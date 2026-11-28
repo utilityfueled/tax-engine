@@ -23,6 +23,21 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact local Chromium and encrypted recovery passed on `95c43aef2`. ARM64 run `46120985997` passed archive verification, Compose recovery and cleanup. Its strict browser step timed out in 12 Ohio cases. The revision with the tracked Form 6198 blank is queued. |
 
+## November 28 actual cash 529 expense dates
+
+`1458d7322` holds a saved 2026 cash 529 expense marked paid after the
+observation date when the federal worksheet uses that payment. The guide
+preserves the original record for correction. The same check applies to
+annual pooled receipts and eligible room and board. Prepaid-only and fully
+refunded receipts with no cash expense capacity do not block the cash result.
+
+Three initial regressions and one overly broad validation case failed before
+the corrections. The final checks passed 252 tests, all 17 scoped spec
+references, both typechecks, the staged inventory and the browser audit
+source binding. Lint reported nine existing warnings and zero errors. Both
+coverage entries remain partial pending qualified review and filing output.
+[IRS Publication 970, chapter 7](https://www.irs.gov/publications/p970).
+
 ## November 28 pending AI attempts and quality evidence
 
 `7068c4f4a` distinguishes a durable evaluation dispatch from an observed

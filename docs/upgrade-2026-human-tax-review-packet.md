@@ -241,6 +241,25 @@ same-day original records explicitly report zero qualifying interest.
 [2026 Form 1098-E](https://www.irs.gov/pub/irs-pdf/f1098e.pdf) ·
 [Engineering evidence](upgrade-2026-progress.md#november-28-student-loan-original-facts).
 
+### 2026 cash 529 payment timing
+
+A fictional 2026 taxpayer receives a $4,000 ordinary cash 529 distribution in
+August, including $800 of earnings. The taxpayer supplies one otherwise
+qualified $4,000 postsecondary tuition receipt and has no other expenses,
+adjustments or additional-tax exceptions. On November 28, 2026, compare the
+following records with the original distribution unchanged.
+
+| Receipt status as of November 28 | Engineering expected result |
+| --- | --- |
+| Actual paid date of November 28 | $0 of taxable earnings and $0 of additional tax |
+| Entered as paid on December 31, 2026 | Hold the incomplete claim and preserve the source record for correction |
+| Confirmed no expense paid | $800 of taxable earnings and $80 of additional tax |
+
+Please independently derive each result and confirm how expense timing and any
+exceptions affect the earnings and additional tax. The same timing rule is
+tested with annual pooled cash distributions and room-and-board receipts.
+[IRS Publication 970, chapter 7](https://www.irs.gov/publications/p970).
+
 ### Capital loss carryover from 2025 into 2026
 
 Independently complete the IRS Capital Loss Carryover Worksheet for a single

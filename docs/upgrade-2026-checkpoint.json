@@ -5,7 +5,8 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "95c43aef288b0b04fa88d1e60aa89b55c26b8bac",
-    "latestScopedApplicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
+    "latestScopedApplicationCommit": "1458d7322bb0dc5d0a853ce7a8c033f59d25bbfb",
+    "latestCash529ExpenseObservationEvidenceKey": "activeContinuation.nov28Cash529ExpenseObservation",
     "latestStudentLoanObservationEvidenceKey": "activeContinuation.nov28StudentLoanObservationDate",
     "latestFinalFormAvailabilityEvidenceKey": "activeContinuation.nov28FinalFormAvailability",
     "latestW2GObservationEvidenceKey": "activeContinuation.nov28ProfessionalW2GObservationDate",
@@ -223,6 +224,16 @@
     ]
   },
   "activeContinuation": {
+    "nov28Cash529ExpenseObservation": {
+      "applicationCommit": "1458d7322bb0dc5d0a853ce7a8c033f59d25bbfb",
+      "scope": "Hold actual 2026 expense dates after the trusted calculation observation date when positive paid amounts affect ordinary cash 529 treatment. The same rule covers ordinary allocations, annual cash pools and eligible room and board. Preserve the saved workpaper and existing prepaid-only, fully refunded, zero, empty and historical cases.",
+      "checks": "Three genuine spec-first failures and one separately reproduced prepaid-only false positive. Final rerun 252 passes across 30 files, 17 scoped spec references, both typechecks, exact inventory and source audit. Lint had zero errors and nine existing warnings. Both inventory entries are partial.",
+      "redLogSha256": "28cc174cd7c26088e6ad5b27571412935add98c8ee41a7a5abc1a5e90612031a",
+      "prepaidControlRedLogSha256": "0460cbce1a7b29bce01f4acf893ab68ec18278810e1e8e279809ec4f4710c102",
+      "affectedLogSha256": "2df5b9b2a87f7444019cd13bd923cfc199afb927f2cee2a5dfce40d8dbb46a15",
+      "source": "https://www.irs.gov/publications/p970",
+      "boundary": "Independent qualified expected outputs and final form qualification remain open."
+    },
     "nov28AiPendingObservation": {
       "commit": "7068c4f4aacfc1977c2b7a69736ace6682079380",
       "scope": "Offline journal reporting of dispatched cases and probes without a result. Recorded billing reconciliation is independent of result observation. Preserve legacy results with no observation field.",
