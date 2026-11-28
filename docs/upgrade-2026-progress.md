@@ -21,7 +21,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact local Chromium and encrypted recovery passed on `3e9c65ac4`. ARM64 run `46120985997` passed archive verification, Compose recovery and cleanup. Its strict browser step timed out in 12 Ohio cases. The revision with the tracked Form 6198 blank is queued. |
+| Self-host release | Exact local Chromium and encrypted recovery passed on `3e9c65ac4`. ARM64 run `46120985997` passed archive verification, Compose recovery and cleanup. Its strict browser step timed out in 12 Ohio cases. The successor with the tracked Form 6198 blank passed archive and Compose recovery and is running Chromium. |
 
 ## November 28 actual cash 529 expense dates
 
@@ -125,12 +125,22 @@ the native timeouts remains unconfirmed.
 [Completed ARM64 run](https://github.com/utilityfueled/tax-engine/actions/runs/46113946817)
 · [ARM64 successor](https://github.com/utilityfueled/tax-engine/actions/runs/46120985997).
 
-The exact source with the tracked Form 6198 blank is queued separately on
-`bf76e9f24`. Both ARM64 rehearsals retain their existing browser requirements.
+The separate ARM64 run on `bf76e9f24` includes the tracked Form 6198 blank.
+It passed native archive and Compose recovery checks before starting the
+strict browser suite. The existing browser requirements still apply.
 [Current-source ARM64](https://github.com/utilityfueled/tax-engine/actions/runs/46136373270)
 · [GitHub CI](https://github.com/utilityfueled/tax-engine/actions/runs/46136306545)
 · [Linux Web](https://github.com/utilityfueled/tax-engine/actions/runs/46136306506)
 · [Docker](https://github.com/utilityfueled/tax-engine/actions/runs/46136306571).
+
+A local diagnostic compared overlapping artifact writes with the original
+ordered writes on the same build. Both legs selected the same 14 Ohio cases.
+The baseline passed nine and the candidate passed ten. All nine failures were
+HTTP 429 responses after combining cases from three distinct stock test
+windows. The runs cannot establish a timing difference. The test and app
+sources remain unmodified. A split replay recipe preserves the original
+windows, assertions, deadlines and artifacts. Sanitized receipt SHA-256
+`11efff1476eceba074f5283488984ece52134f48f3377b07cdfe8f49e45178af`.
 
 ## November 28 guided sole-proprietor Form 6198 records
 
