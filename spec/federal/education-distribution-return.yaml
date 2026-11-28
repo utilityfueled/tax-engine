@@ -9,6 +9,25 @@ lines:
     description: "Return-year source handoff"
     formula: "Pass actual return taxYear to1099Q;2026 requires actual ledger and statement source facts, never the historical2025 fallback."
     testRef: "tests/engine/federal-education-distribution.test.ts::uses actual return year for the2026 K12 cap and preserves unknown sources"
+  - line: "cash-expense-observation"
+    description: "Use only observed actual expense payments for ordinary cash 529 distributions"
+    formula: >-
+      For confirmed 2026 ordinary cash 529 distributions, validate positive
+      qualified expense payments for the same beneficiary against the caller's
+      actual civil observation date or default to the current local date. A
+      supplied date must be valid and no later than today. Apply the same
+      requirement to receipt costs included in the annual cash pool without an
+      elected source allocation. Check the costs used by the cash worksheet
+      after reductions and allocations. Prepaid-only costs and fully refunded
+      costs contribute no cash capacity. Keep existing source calendar-year and
+      eligibility rules, transfer and in-kind fields, Coverdell contribution
+      treatment, historical returns, and explicit zero or no-expense treatment.
+    irsRef: "IRS Publication 970 chapter 7, Figuring the Taxable Portion of a Distribution; https://www.irs.gov/publications/p970; IRC 529(c)(3)(B)(ii)"
+    testRef: "tests/engine/federal-education-distribution.test.ts::binds actual 2026 cash 529 expense payments to the federal observation date"
+    testRefs:
+      - "tests/engine/federal-education-distribution.test.ts::holds a future annual cash 529 receipt without an elected source allocation"
+      - "tests/engine/federal-education-distribution.test.ts::keeps prepaid-only and fully refunded receipts outside the cash 529 observation rule"
+      - "tests/engine/federal-education-distribution.test.ts::checks actual room and board payments when the cash calculation uses period capacity"
   - line: "recipient"
     description: "Only actual return recipients affect income and additional tax"
     formula: "Own primary/spouse earnings enter Schedule1line8z once and own recipient additionalTax enters Schedule2; other recipients stay in source result only. A spouse source requires an actual joint-return spouse."

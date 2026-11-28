@@ -10,6 +10,7 @@ import { calculateFederalTax } from "@/engine/federal.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { simpleW2Fixture } from "../fixtures/simple-w2.js";
 import { disqualifiedEducationSource, disqualifiedEducationSummary } from "../fixtures/education-disqualification-source.js";
+import { roomBoardPeriodFixture } from "../fixtures/education-room-board-periods.js";
 const statement=(year=2026,overrides:Record<string,unknown>={})=>({sourceId:"q1",accountId:"account1",beneficiaryId:"student1",recipientOwner:"primary",taxYear:year,payerName:"Synthetic plan",accountType:"529",grossDistribution:"5300",earnings:"950",basis:"4350",isTrusteeToTrustee:false,isQtpToRoth:false,recipientNotBeneficiary:false,sourceFactsConfirmed:true,transfer:{kind:"none"},...overrides});
 const expense=(year=2026,overrides:Record<string,unknown>={})=>({id:"e1",beneficiaryId:"student1",category:"postsecondary_tuition",paidDate:`${year}-08-15`,amount:"8300",refundedAmount:"0",taxFreeAssistance:"3100",educationCreditAmount:"4000",otherTaxBenefitAmount:"0",qualificationConfirmed:true,...overrides});
 const facts=(year=2026,overrides:Record<string,unknown>={})=>({taxYear:year,sourceFactsConfirmed:true,allDistributionsReconciled:true,beneficiaries:[{id:"student1",name:"Jane Doe",studentTaxId:"123456789",outsideK12QualifiedDistributions:"0"}],expenses:[expense(year)],allocations:[{expenseId:"e1",sourceId:"q1",amount:"1200",creditAmount:"4000"}],loanBorrowers:[],coverdellAccounts:[],penaltyExceptions:[],...overrides});
@@ -18,6 +19,115 @@ const education={primarySsnEligible:true,primaryTinEligible:true,claimedAsDepend
 const raw=(year=2026)=>({...simpleW2Fixture,taxpayer:{...simpleW2Fixture.taxpayer,taxYear:year},w2s:[{...simpleW2Fixture.w2s[0],wages:"50000",socialSecurityWages:"50000",socialSecurityWithheld:"3100",socialSecurityTips:"0",medicareWages:"50000",medicareWithheld:"725",box12:[]}],form1099Q:[statement(year)],qualifiedEducationExpenses:{sourceFacts:facts(year)},educationExpenses:education});
 const calculate=(value:unknown)=>calculateFederalTax(TaxYearInputSchema.parse(value));
 describe("Federal education distribution source integration",()=>{
+  it("binds actual 2026 cash 529 expense payments to the federal observation date", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 28, 12));
+    try {
+      const withReceipt = (year: 2025 | 2026, paidDate?: string, amount = "4000") => TaxYearInputSchema.parse({
+        ...raw(year), educationExpenses: undefined,
+        form1099Q: [statement(year, { distributionDate: `${year}-08-15`, grossDistribution: "4000", earnings: "800", basis: "3200" })],
+        qualifiedEducationExpenses: { sourceFacts: facts(year, {
+          expenses: paidDate ? [expense(year, { paidDate, amount, taxFreeAssistance: "0", educationCreditAmount: "0" })] : [],
+          allocations: paidDate ? [{ expenseId: "e1", sourceId: "q1", amount, creditAmount: "0" }] : [],
+        }) },
+      });
+      const amounts = (source: ReturnType<typeof withReceipt>, asOfDate?: string) => {
+        const result = calculateFederalTax(source, { asOfDate });
+        return [result.form1099Q?.taxableEarnings.toFixed(), result.form1099Q?.netPenalty.toFixed()];
+      };
+      const sameDay = withReceipt(2026, "2026-11-28");
+      expect(amounts(sameDay, "2026-11-28")).toEqual(["0", "0"]);
+      expect(amounts(withReceipt(2026))).toEqual(["800", "80"]);
+      expect(amounts(withReceipt(2026, "2026-12-31", "0.00"))).toEqual(["800", "80"]);
+      expect(amounts(withReceipt(2025, "2025-12-31"), "2025-11-28")).toEqual(["0", "0"]);
+      expect(() => amounts(withReceipt(2026, "2026-12-31"))).toThrow(/actual cash 529 expense payment.*as-of date/i);
+      expect(() => amounts(sameDay, "2026-11-27")).toThrow(/actual cash 529 expense payment.*as-of date/i);
+      expect(() => amounts(sameDay, "2026-11-29")).toThrow(/valid calculation as-of date/i);
+      expect(() => amounts(sameDay, "2026-11-31")).toThrow(/valid calculation as-of date/i);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("holds a future annual cash 529 receipt without an elected source allocation", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 28, 12));
+    try {
+      const withReceipt = (paidDate: string) => ({
+        ...raw(), educationExpenses: undefined,
+        form1099Q: [statement(2026, { distributionMedium: "cash", distributionDate: "2026-08-15", grossDistribution: "2000", earnings: "400", basis: "1600" }),
+          statement(2026, { sourceId: "q2", accountId: "account2", distributionMedium: "cash", distributionDate: "2026-08-16", grossDistribution: "2000", earnings: "400", basis: "1600" })],
+        qualifiedEducationExpenses: { sourceFacts: facts(2026, {
+          expenses: [expense(2026, { category: "k12_tuition", paidDate, amount: "4000", taxFreeAssistance: "0", educationCreditAmount: "0" })],
+          allocations: [],
+        }) },
+      });
+      const observed = calculate(withReceipt("2026-11-28"));
+      expect(observed.form1099Q?.adjustedQEE.toFixed()).toBe("4000");
+      expect(observed.form1099Q?.taxableEarnings.toFixed()).toBe("0");
+      expect(() => calculate(withReceipt("2026-12-31"))).toThrow(/actual cash 529 expense payment.*as-of date/i);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps prepaid-only and fully refunded receipts outside the cash 529 observation rule", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 28, 12));
+    try {
+      const receipt = expense(2026, { paidDate: "2026-12-31", amount: "4000", taxFreeAssistance: "0", educationCreditAmount: "0" });
+      const cash = statement(2026, { sourceId: "cash", accountId: "cash-account", distributionMedium: "cash",
+        grossDistribution: "4000", earnings: "800", basis: "3200", distributionDate: "2026-08-15" });
+      const original = { ...raw(), educationExpenses: undefined };
+      const mixed = calculate({ ...original, form1099Q: [cash,
+        statement(2026, { distributionMedium: "in_kind_prepaid_tuition", grossDistribution: "4000", earnings: "800", basis: "3200" })],
+      qualifiedEducationExpenses: { sourceFacts: facts(2026, {
+        expenses: [receipt], allocations: [{ sourceId: "q1", expenseId: "e1", amount: "4000", creditAmount: "0" }],
+        inKindBenefits: [{ id: "provided1", sourceId: "q1", expenseId: "e1", amount: "4000", providedDate: "2026-08-15",
+          qualificationConfirmed: true, sourceReference: "original prepaid benefit" }],
+      }) } });
+      expect(mixed.form1099Q?.taxableEarnings.toFixed()).toBe("800");
+      expect(mixed.form1099Q?.netPenalty.toFixed()).toBe("80");
+
+      const refunded = calculate({ ...original, form1099Q: [cash], qualifiedEducationExpenses: { sourceFacts: facts(2026, {
+        expenses: [{ ...receipt, refundedAmount: "4000", refundHistoryCompleteConfirmed: true }], allocations: [],
+        expenseRefunds: [{ id: "refund1", expenseId: "e1", amount: "4000", receivedDate: "2026-12-31", receivedByBeneficiary: true,
+          disposition: "cash_retained", sourceReference: "original refund", sourceFactsConfirmed: true }],
+      }) } });
+      expect(refunded.form1099Q?.taxableEarnings.toFixed()).toBe("800");
+      expect(refunded.form1099Q?.netPenalty.toFixed()).toBe("80");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("checks actual room and board payments when the cash calculation uses period capacity", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 28, 12));
+    try {
+      for (const annual of [false, true]) {
+        const { input, form, facts } = roomBoardPeriodFixture(2026);
+        const receipt = facts.expenses?.[0];
+        if (!receipt) throw new Error("Missing original synthetic room and board receipt");
+        form.distributionMedium = "cash";
+        facts.inKindBenefits = [];
+        if (annual) {
+          Object.assign(form, { grossDistribution: "5000", basis: "4000", earnings: "1000" });
+          input.form1099Q?.push({ ...form, sourceId: "cash2", accountId: "cash-account2" });
+          facts.allocations = [];
+        }
+        receipt.paidDate = "2026-11-28";
+        const observed = calculate(input);
+        expect(observed.form1099Q?.adjustedQEE.toFixed()).toBe("6000");
+        expect(observed.form1099Q?.netPenalty.toFixed()).toBe("80");
+        receipt.paidDate = "2026-12-31";
+        expect(() => calculate(input)).toThrow(/actual cash 529 expense payment.*as-of date/i);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("reconciles omitted 2026 student TIN with the actual household", () => {
     const base = raw();
     const input = {

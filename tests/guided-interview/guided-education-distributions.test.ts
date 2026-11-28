@@ -1,8 +1,8 @@
 // Spec: spec/federal/guided-education-distributions.yaml
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { buildEducationDistributionInputs, educationDistributionFactErrors, type EducationDistributionData } from "@/lib/guided-education-distributions";
 import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
-import { emptyAdjustmentData, emptyCreditsData, updateSectionData, validateSection } from "@/lib/guided-interview-flow";
+import { emptyAdjustmentData, emptyCreditsData, parseGuidedFlowState, updateSectionData, validateSection } from "@/lib/guided-interview-flow";
 import { calculateForm1099Q } from "@/engine/forms/form-1099-q";
 import { startCompleteInterview, completeEducationClaimant, completeAocEligibility, completeIraSources } from "./complete-facts";
 import { inKindCreditFixture } from "../fixtures/education-in-kind-credit.js";
@@ -128,6 +128,53 @@ describe("actual guided education distributions", () => {
     allocation.amount = "4001";
     expect(Object.keys(educationDistributionFactErrors(data, 2025, "single")).length).toBeGreaterThan(0);
     expect(Object.keys(educationDistributionFactErrors(actualEducationDistribution(), 2026, "single")).length).toBeGreaterThan(0);
+  });
+
+  it("holds future actual 2026 cash 529 expense payments after reopening a saved interview", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 28, 12));
+    try {
+      const reopen = (year: 2025 | 2026, paidDate?: string, amount = "4000") => {
+        const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null });
+        state.taxYear = year;
+        const distribution = actualEducationDistribution();
+        const form = distribution.forms?.[0];
+        const receipt = distribution.expenses?.[0];
+        const allocation = distribution.allocations?.[0];
+        if (!form || !receipt || !allocation) throw new Error("Missing synthetic cash distribution facts");
+        const educationDistributions = {
+          ...distribution, taxYear: String(year),
+          forms: [{ ...form, fields: { ...form.fields, taxYear: String(year), distributionDate: `${year}-08-15` } }],
+          expenses: paidDate ? [{ ...receipt, paidDate, amount }] : [],
+          allocations: paidDate ? [{ ...allocation, amount }] : [],
+        };
+        const credits = { ...emptyCreditsData, ...state.sectionData.credits, educationDistributions };
+        const entered = updateSectionData(state, "credits", credits);
+        const saved = parseGuidedFlowState(JSON.stringify(updateSectionData(entered, "credits", credits)));
+        if (!saved) throw new Error("Missing saved synthetic interview");
+        return saved;
+      };
+      const calculate = (saved: ReturnType<typeof reopen>) => {
+        expect(validateSection(saved, "credits").status).toBe("complete");
+        const input = buildTaxInputFromGuidedData(saved);
+        if (!input?.form1099Q) throw new Error("Missing entered distribution sources");
+        const result = calculateForm1099Q(input.form1099Q, input.qualifiedEducationExpenses, { taxYear: saved.taxYear ?? undefined });
+        return [result.taxableEarnings.toFixed(), result.netPenalty.toFixed()];
+      };
+      expect(calculate(reopen(2026, "2026-11-28"))).toEqual(["0", "0"]);
+      expect(calculate(reopen(2026))).toEqual(["800", "80"]);
+      expect(calculate(reopen(2026, "2026-12-31", "0.00"))).toEqual(["800", "80"]);
+      expect(calculate(reopen(2025, "2025-12-31"))).toEqual(["0", "0"]);
+
+      const future = reopen(2026, "2026-12-31");
+      const savedBytes = JSON.stringify(future);
+      expect(future.sectionData.credits?.educationDistributions?.expenses?.[0]?.paidDate).toBe("2026-12-31");
+      expect(validateSection(future, "credits").fieldErrors?.educationDistributions).toMatch(/actual cash 529 expense payment.*as-of date/i);
+      expect(buildTaxInputFromGuidedData(future)).toBeNull();
+      expect(JSON.stringify(future)).toBe(savedBytes);
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it("rejects unlinked or excessive education credits during section validation", () => {
     const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null });

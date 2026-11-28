@@ -16,6 +16,17 @@ lines:
     description: "Carry actual statements and expense allocations to federal calculation"
     formula: "Forward actual year, statement identities, recipient ownership, complete expense ledger and selected credit allocations without creating zeros or replacing existing education credits"
     testRef: "tests/guided-interview/guided-education-distributions.test.ts::forwards actual education distributions and validates the linked source ledger"
+  - line: "cash-expense-observation"
+    description: "Confirm actual cash 529 expenses have been paid before using them"
+    formula: >-
+      For a confirmed 2026 ordinary cash 529 ledger, a positive qualified
+      expense admitted by the cash worksheet must have been paid on or before the
+      current local civil date. When a saved expense is dated later, hold
+      Credits and canonical conversion with a payment-date error while
+      retaining the saved source facts. Same-day payment, explicit zero,
+      confirmed empty ledgers and historical returns retain their treatment.
+    irsRef: "IRS Publication 970 chapter 7, Figuring the Taxable Portion of a Distribution; https://www.irs.gov/publications/p970"
+    testRef: "tests/guided-interview/guided-education-distributions.test.ts::holds future actual 2026 cash 529 expense payments after reopening a saved interview"
   - line: "credit-link-validation"
     description: "Section completion and engine bridge share actual credit coordination"
     formula: "When source records claim credit expenses, require actual matching eligible-credit student inputs and enforce per-student and return limits before marking the section complete; missing student facts remain errors"

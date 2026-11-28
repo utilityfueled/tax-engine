@@ -61,7 +61,8 @@ export function roundEducationSourceAmounts(values: readonly { amount: Decimal; 
 
 /** Source records stay unchanged; computed shares are not expense allocations. */
 export function calculateAnnualCashQtpPools(forms: readonly Form1099Q[], facts: Facts,
-  roomBoard: RoomBoardPeriodResults, taxYear: number): { sources: Map<string, AnnualCashQtpSource>; pools: AnnualCashQtpPool[]; loanInterest: Map<string, AnnualLoanInterestReporting> } {
+  roomBoard: RoomBoardPeriodResults, taxYear: number, observeCashExpense?: (paidDate: string | undefined) => void,
+): { sources: Map<string, AnnualCashQtpSource>; pools: AnnualCashQtpPool[]; loanInterest: Map<string, AnnualLoanInterestReporting> } {
   const result = { sources: new Map<string, AnnualCashQtpSource>(), pools: [] as AnnualCashQtpPool[], loanInterest: new Map<string, AnnualLoanInterestReporting>() };
   const sourceNumbers: Decimal[] = [];
   const scan = (value: unknown): void => {
@@ -144,6 +145,7 @@ export function calculateAnnualCashQtpPools(forms: readonly Form1099Q[], facts: 
       const category = categorySources.get(expense.id);
       if (category) {
         const remaining = D.max(0, new D(category.qualified).minus(prepaidQualified));
+        if (remaining.gt(0)) observeCashExpense?.(expense.paidDate);
         if (category.k12) k12 = k12.plus(remaining);
         else if (category.borrowerId) {
           loanCosts.set(category.borrowerId, (loanCosts.get(category.borrowerId) ?? new D(0)).plus(remaining));
@@ -151,8 +153,10 @@ export function calculateAnnualCashQtpPools(forms: readonly Form1099Q[], facts: 
         } else qualified = qualified.plus(remaining);
         continue;
       }
-      qualified = qualified.plus(available.minus(prepaidQualified));
-      credits = credits.plus(credit.minus(prepaidCredit));
+      const cashQualified = available.minus(prepaidQualified), cashCredit = credit.minus(prepaidCredit);
+      if (cashQualified.gt(0) || cashCredit.gt(0)) observeCashExpense?.(expense.paidDate);
+      qualified = qualified.plus(cashQualified);
+      credits = credits.plus(cashCredit);
     }
     const k12Limit = new D(taxYear === 2026 ? '20000' : '10000');
     const qualifiedK12 = D.min(k12, k12Limit);
@@ -179,7 +183,9 @@ export function calculateAnnualCashQtpPools(forms: readonly Form1099Q[], facts: 
       const capacity = period.inputs['Derived period capacity'];
       if (!Decimal.isDecimal(capacity)) throw new Error('Annual cash QTP requires the completed original academic-period capacity');
       const prepaid = total([...period.qualifiedBySource].filter(([id]) => prepaidIds.has(id)).map(([, value]) => value));
-      qualified = qualified.plus(D.max(0, new D(capacity).minus(prepaid)));
+      const cashQualified = D.max(0, new D(capacity).minus(prepaid));
+      if (observeCashExpense && cashQualified.gt(0)) period.cashExpensePaymentDates?.forEach(observeCashExpense);
+      qualified = qualified.plus(cashQualified);
     }
     const gross = total(cash.map(form => money(form.grossDistribution, 'cash gross')));
     // The mixed-purpose counterfactual is linear only before either cap binds.

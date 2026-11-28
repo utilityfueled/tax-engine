@@ -1657,7 +1657,8 @@
       "enginePath": "src/engine/federal.ts",
       "packetPath": null,
       "implementationTestRefs": [
-        "tests/engine/federal-education-distribution.test.ts::uses actual return year for the2026 K12 cap and preserves unknown sources"
+        "tests/engine/federal-education-distribution.test.ts::uses actual return year for the2026 K12 cap and preserves unknown sources",
+        "tests/engine/federal-education-distribution.test.ts::binds actual 2026 cash 529 expense payments to the federal observation date"
       ],
       "implementationNote": "The named method is exercised through this shared engine module by this specification's own regression references. No additional packet or filing support is claimed. This association neither changes scenario exclusions nor establishes independent human review.",
       "specExists": true,
@@ -7897,16 +7898,19 @@
       "taxYear": 2026,
       "sourceAuthority": "https://www.irs.gov/publications/p970",
       "specPath": "spec/federal/guided-education-distributions.yaml",
-      "enginePath": null,
+      "enginePath": "src/engine/forms/form-1099-q.ts",
       "packetPath": null,
+      "implementationTestRefs": [
+        "tests/guided-interview/guided-education-distributions.test.ts::holds future actual 2026 cash 529 expense payments after reopening a saved interview"
+      ],
+      "implementationNote": "The saved guide validates observed cash education receipts before forwarding source facts. Qualified human review and filing export remain open.",
       "specExists": true,
-      "engineExists": false,
+      "engineExists": true,
       "packetGenerationExists": false,
       "testCoverageExists": true,
       "efileBusinessRuleCoverageExists": false,
-      "status": "unsupported",
+      "status": "partial",
       "knownGaps": [
-        "Missing engine implementation",
         "Missing packet generation or inclusion rule",
         "Missing e-file and business-rule validation coverage"
       ]

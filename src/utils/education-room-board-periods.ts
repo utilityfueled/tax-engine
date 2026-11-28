@@ -10,13 +10,17 @@ export interface RoomBoardPeriodResult {
   qualifiedBySource: Map<string, Decimal>;
   /** Determined cash capacity awaits the separate annual cash fraction. */
   annualCashQualified?: Decimal;
+  /** Paid receipt costs remaining after prepaid allocations, for the annual cash pool. */
+  cashExpensePaymentDates?: string[];
 }
 export interface RoomBoardPeriodResults {
   periods: RoomBoardPeriodResult[];
   expenseIds: Set<string>;
   qualifiedBySource: Map<string, Decimal>;
 }
-export function calculateRoomBoardPeriods(forms: readonly Form1099Q[], facts: Facts, taxYear: number | undefined): RoomBoardPeriodResults {
+export function calculateRoomBoardPeriods(forms: readonly Form1099Q[], facts: Facts, taxYear: number | undefined,
+  observeCashExpense?: (paidDate: string | undefined) => void,
+): RoomBoardPeriodResults {
   const empty: RoomBoardPeriodResults = { periods: [], expenseIds: new Set(), qualifiedBySource: new Map() };
   if (facts.roomBoardPeriods === undefined) {
     if (facts.roomBoardPeriodExpenses !== undefined || facts.roomBoardEsaAllocations !== undefined || facts.roomBoardPriorUses !== undefined || facts.roomBoardPriorUseExpenses !== undefined)
@@ -179,7 +183,8 @@ export function calculateRoomBoardPeriods(forms: readonly Form1099Q[], facts: Fa
       const coveredStart = date(link.coveredStart, 'receipt service start'), coveredEnd = date(link.coveredEnd, 'receipt service end');
       if (coveredStart > coveredEnd || coveredStart < start || coveredEnd > end)
         throw new Error('Room-and-board receipt service period conflicts with its actual academic period');
-      if (Number(date(expense.paidDate, 'receipt paid date').slice(0, 4)) !== taxYear)
+      const paidDate = date(expense.paidDate, 'receipt paid date');
+      if (Number(paidDate.slice(0, 4)) !== taxYear)
         throw new Error('Room-and-board actual paid year does not match return year');
       const amount = money(expense.amount, 'receipt amount'), refund = money(expense.refundedAmount, 'receipt refunds'), assistance = money(expense.taxFreeAssistance, 'receipt assistance');
       if (!money(expense.educationCreditAmount, 'receipt education credit').isZero() || !money(expense.otherTaxBenefitAmount, 'receipt other benefit').isZero())
@@ -191,7 +196,7 @@ export function calculateRoomBoardPeriods(forms: readonly Form1099Q[], facts: Fa
         throw new Error('Room-and-board receipt enrollment conflicts with period source');
       if ((expense.roomBoardAllowance !== undefined && !money(expense.roomBoardAllowance, 'legacy receipt allowance').eq(allowance)) || (expense.schoolOwnedHousingCharge !== undefined && !money(expense.schoolOwnedHousingCharge, 'legacy housing invoice').eq(invoice)))
         throw new Error('Room-and-board receipt limit conflicts with its one actual period source');
-      return { expense, amount, refund, assistance, qualifies };
+      return { expense, paidDate, amount, refund, assistance, qualifies };
     });
     const ids = new Set(periodExpenses.map(e => e.expense.id));
     const groupForms = forms.filter(f => f.beneficiaryId === beneficiaryId);
@@ -327,6 +332,21 @@ export function calculateRoomBoardPeriods(forms: readonly Form1099Q[], facts: Fa
     if ([...qualified].some(([sourceId, amount]) => amount.gt(rawBySource.get(sourceId) ?? new D(0)))
       || !total([...qualified.values(), annualCashQualified ?? new D(0)]).eq(target))
       throw new Error('Room-and-board derived allocation must conserve each original source and the one period capacity');
+    const cashExpensePaymentDates: string[] = [];
+    if (observeCashExpense) {
+      const prepaidIds = new Set(groupForms.filter(form => form.distributionMedium === 'in_kind_prepaid_tuition').map(form => form.sourceId));
+      const directCashIds = new Set(groupForms.filter(form => form.distributionMedium === 'cash' && form.accountType === '529'
+        && form.sourceId && qualified.get(form.sourceId)?.gt(0)).map(form => form.sourceId));
+      for (const receipt of periodExpenses.filter(receipt => receipt.qualifies)) {
+        const allocations = (facts.allocations ?? []).filter(row => row.expenseId === receipt.expense.id);
+        const cashAllocated = allocations.some(row => directCashIds.has(row.sourceId) && money(row.amount, 'period cash allocation').gt(0));
+        if (cashAllocated) observeCashExpense(receipt.paidDate);
+        const prepaidAllocated = total(allocations.filter(row => prepaidIds.has(row.sourceId)).map(row => money(row.amount, 'period prepaid allocation')));
+        if (receipt.amount.minus(receipt.refund).minus(receipt.assistance).gt(prepaidAllocated)) {
+          cashExpensePaymentDates.push(receipt.paidDate);
+        }
+      }
+    }
     const inputs: Record<string, Decimal | string> = { 'Actual period costs': cost, 'Applicable institutional allowance': allowance, 'Actual institutional housing invoice': invoice, 'Period assistance': assistance, 'Derived period capacity': capacity, 'Original allocated costs': total([...originalBySource.values()]), 'Eligible allocated costs': requested, 'Half-time enrollment': halfTime ? 'yes' : 'no', 'Institution eligible': institution ? 'yes' : 'no', 'Period start': start, 'Period end': end, 'Living arrangement': period.livingArrangement ?? '' };
     if (historyRequired) Object.assign(inputs, { 'Prior actual period costs': priorCost, 'Prior qualified cost before assistance': priorQualified,
       'Prior period assistance': priorAssistance, 'Prior adjusted qualified expenses': priorAdjusted, 'Remaining period limit': remainingLimit,
@@ -338,7 +358,9 @@ export function calculateRoomBoardPeriods(forms: readonly Form1099Q[], facts: Fa
     inputs['Original linked receipts'] = JSON.stringify(periodExpenses.map(row => ({ expense: row.expense, link: rows.find(link => link.expenseId === row.expense.id) })).sort((a, b) => a.expense.id.localeCompare(b.expense.id)));
     inputs['Original period allocations'] = JSON.stringify((facts.allocations ?? []).filter(row => ids.has(row.expenseId)).slice().sort((a, b) => (a.sourceId + '\0' + a.expenseId).localeCompare(b.sourceId + '\0' + b.expenseId)));
     inputs['Actual ESA allocation records'] = JSON.stringify(choices.filter(row => row.periodId === id).slice().sort((a, b) => (a.sourceId ?? '').localeCompare(b.sourceId ?? '')));
-    const result = { id, beneficiaryId, expenseIds: [...ids], inputs, qualifiedBySource: qualified, annualCashQualified };
+    const result = { id, beneficiaryId, expenseIds: [...ids], inputs, qualifiedBySource: qualified, annualCashQualified,
+      ...(cashExpensePaymentDates.length ? { cashExpensePaymentDates } : {}),
+    };
     empty.periods.push(result);
     ids.forEach(id => empty.expenseIds.add(id));
     for (const [sourceId, amount] of qualified)

@@ -2,6 +2,7 @@ import Decimal from "decimal.js";
 import { z } from "zod";
 import { Form1099QSchema, QualifiedEducationExpenseSummarySchema, type EducationExpenses, type TaxYearInput } from "@/models/inputs.js";
 import { calculateForm1099Q } from "@/engine/forms/form-1099-q.js";
+import { currentLocalCivilDate } from "@/utils/civil-date.js";
 import type { AdjustmentData, FilingStatus, GuidedFlowState } from "./guided-interview-flow";
 import { buildCoverdellBankInterest, educationOriginalOptions, educationOriginalValues, invalidateCoverdellBankInterest, type CoverdellBankInterestData, type EducationOriginalContext } from "./guided-coverdell-bank-interest";
 import { guidedSourceValuesChanged } from "./guided-source-confirmation";
@@ -212,7 +213,10 @@ function collect(data: EducationDistributionData, year?: number | null, status?:
     allDistributionsReconciled: data.allDistributionsReconciled ?? undefined, exceptionsDistinctFromCreditConfirmed: data.exceptionsDistinctFromCreditConfirmed ?? undefined } });
   if (year === 2026) assertRothTransferContributions(forms, summary, originalContext);
   if (!educationExpenses && summary.sourceFacts?.expenses?.some(expense => parseGuidedCurrency(expense.educationCreditAmount).gt(0))) throw new Error("Link each credit allocation to one actual education-credit student before calculating.");
-  calculateForm1099Q(forms, summary, { taxYear: year, educationExpenses, ...(data.forms.some(entry => entry.bankInterestConversion) ? educationOriginalOptions(originalContext, year, status) : {}) });
+  calculateForm1099Q(forms, summary, {
+    taxYear: year, educationExpenses, cashExpenseObservation: year === 2026 ? { today: currentLocalCivilDate() } : undefined,
+    ...(data.forms.some(entry => entry.bankInterestConversion) ? educationOriginalOptions(originalContext, year, status) : {}),
+  });
   return { form1099Q: forms, qualifiedEducationExpenses: summary };
 }
 export function educationDistributionFactErrors(data?: EducationDistributionData, year?: number | null, status?: FilingStatus | null, educationExpenses?: EducationExpenses, originalContext?: EducationDistributionOriginalContext): Record<string, string> {

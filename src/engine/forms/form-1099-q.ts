@@ -20,6 +20,7 @@ import type { Form1099Q, Form1099Int, QualifiedEducationExpenseSummary, Educatio
 import type { CalculatedLine } from "@/models/outputs.js";
 import { d, sum, zeroFloor, roundDollar } from "@/utils/decimal.js";
 import { AuditTrail } from "@/utils/audit.js";
+import { isActualDate } from "@/utils/civil-date.js";
 import { assertDistinctEducationBeneficiaries } from "@/utils/education-beneficiary-identity.js";
 import { calculateAnnualCashQtpPools, roundEducationSourceAmounts, type AnnualCashReportingAmounts, type AnnualLoanInterestReporting } from "@/utils/annual-cash-qtp.js";
 import { calculateRoomBoardPeriods } from "@/utils/education-room-board-periods.js";
@@ -115,6 +116,8 @@ export interface EducationRecipientResult {
 }
 export interface Form1099QOptions {
   taxYear?: number;
+  /** Trusted caller civil date for payments used by the ordinary cash QTP calculation. */
+  cashExpenseObservation?: { today: string; asOfDate?: string };
   /** Actual originals already reported by ScheduleB; never synthesized here. */
   originalInterestStatements?: Form1099Int[];
   /** Actual return identities are required to reconcile canonical in-kind income ownership. */
@@ -578,6 +581,16 @@ function calculateSourceDistributions(forms: Form1099Q[], summary: QualifiedEduc
   const facts = summary?.sourceFacts;
   if (!facts || facts.sourceFactsConfirmed !== true || facts.allDistributionsReconciled !== true) throw new Error("Form1099Q actual reconciled education distribution source facts are required");
   if (facts.taxYear !== options.taxYear) throw new Error("Form1099Q source year does not match return year");
+  const observation = options.taxYear === 2026 ? options.cashExpenseObservation : undefined;
+  const observeCashExpense = observation && ((paidDate: string | undefined) => {
+    const { today, asOfDate = today } = observation;
+    if (!isActualDate(asOfDate) || asOfDate > today) {
+      throw new Error("Form 1099-Q cash 529 expenses require a valid calculation as-of date on or before today.");
+    }
+    if (paidDate && paidDate > asOfDate) {
+      throw new Error("Form 1099-Q requires the actual cash 529 expense payment date on or before the calculation as-of date.");
+    }
+  });
   const audit = new AuditTrail();
   if (summary && Object.entries(summary).some(([key, value]) => key !== "sourceFacts" && value !== undefined)) throw new Error("Form1099Q legacy aggregate fields require explicit source reconciliation and removal before using the source ledger");
   const beneficiaries = uniqueBy(requireList(facts.beneficiaries, "beneficiaries"), item => item.id, "beneficiary");
@@ -715,7 +728,7 @@ function calculateSourceDistributions(forms: Form1099Q[], summary: QualifiedEduc
     return { expense, form, amount, credit: actualAmount(item.creditAmount, "credit expense allocation"), allowed: ZERO, loanInterest };
   });
   if (facts.roomBoardPeriods !== undefined) assertDistinctEducationBeneficiaries(verifiedForms, facts);
-  const roomBoardPeriods = calculateRoomBoardPeriods(verifiedForms, facts, options.taxYear);
+  const roomBoardPeriods = calculateRoomBoardPeriods(verifiedForms, facts, options.taxYear, observeCashExpense);
   for (const period of roomBoardPeriods.periods) {
     if (period.annualCashQualified !== undefined) audit.record("Form1099-Q", `${period.id}:annual-cash-period`,
       "Qualified period cash costs used once in the annual fraction", period.annualCashQualified,
@@ -938,7 +951,14 @@ function calculateSourceDistributions(forms: Form1099Q[], summary: QualifiedEduc
       ["12", "Account qualified expense ratio", exemptRatio], ["13", "Account tax-free earnings", taxFree], ["14", "Account taxable earnings", earnings.minus(taxFree)], ["15", "Coverdell ending basis", basis.minus(distributedBasis)]] as const) audit.record(auditForm, `${accountId}:${line}`, description, amount, auditForm === "Pub970 WS6-3" ? "Actual account history and beneficiary Worksheet6-3 expense ratio; computed once per account" : "Separate rollover reconciliation: line3=line1+line2+incoming basis-outgoing basis; other account ratios follow Worksheet6-3");
   }
   if (accountResults.length) audit.record(accountResults.some(row => row.auditForm === "Coverdell rollover worksheet") ? "Coverdell rollover worksheet" : "Pub970 WS6-3", "16", "Total taxable Coverdell earnings", sum(...[...derived.values()].map(item => item.earnings.minus(item.taxFree))), "Sum each account line14 once; preserve statement split totals");
-  const annualCash = calculateAnnualCashQtpPools(verifiedForms, facts, roomBoardPeriods, options.taxYear);
+  const annualCash = calculateAnnualCashQtpPools(verifiedForms, facts, roomBoardPeriods, options.taxYear, observeCashExpense);
+  if (observeCashExpense) {
+    for (const { form, expense, allowed, credit } of allocations) {
+      if (form.accountType === "529" && form.distributionMedium !== "in_kind_prepaid_tuition" && form.transfer?.kind === "none"
+        && !roomBoardPeriods.expenseIds.has(expense.id) && !annualCash.sources.has(form.sourceId)
+        && (allowed.gt(0) || credit.gt(0))) observeCashExpense(expense.paidDate);
+    }
+  }
   // Annual category costs come from the completed pool, never an invented
   // receipt allocation. Other source methods retain their existing audits.
   for (const pool of annualCash.pools) if (pool.categoryCosts) {

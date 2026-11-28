@@ -294,11 +294,17 @@ function calculateFederalTaxBeforeOhioSchoolScheduleA(input: TaxYearInput, conte
 
 const rentalUseAsOfDate = Symbol("rentalUseAsOfDate");
 type FederalInputWithRentalUseDate = TaxYearInput & { [rentalUseAsOfDate]?: string };
+const cashQtpAsOfDate = Symbol("cashQtpAsOfDate");
+type FederalInputWithCashQtpDate = TaxYearInput & { [cashQtpAsOfDate]?: string };
 
 /** Spec: claim-of-right.yaml. Pub525 compares each method's tax for the year of repayment. */
 function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: string }): TaxReturnResult {
   if (duplicate2026ReturnTaxIdentifierIndexes(input.taxpayer).length) {
     throw new Error(HOUSEHOLD_TAX_IDENTIFIER_CONFLICT);
+  }
+  if (input.taxpayer.taxYear === 2026 && input.form1099Q?.length && context?.asOfDate !== undefined) {
+    const datedInput: FederalInputWithCashQtpDate = { ...input, [cashQtpAsOfDate]: context.asOfDate };
+    input = datedInput;
   }
   const studentLoanFacts = input.studentLoanInterestFacts;
   if (input.taxpayer.taxYear === 2026 && studentLoanFacts?.sourceTaxYear === 2026 && studentLoanFacts.loans?.length) {
@@ -2320,6 +2326,7 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
       taxpayer: input.taxpayer,
       originalInterestStatements: input.form1099Int,
       educationExpenses: input.educationExpenses ?? {aocStudents:[],llcExpenses:"0"},
+      cashExpenseObservation: year === 2026 ? { today, asOfDate: (sourceInput as FederalInputWithCashQtpDate)[cashQtpAsOfDate] } : undefined,
     })
     : undefined;
   if (form1099Q) {
