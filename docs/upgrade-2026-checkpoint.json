@@ -4,7 +4,7 @@
     "asOf": "2026-11-28",
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
-    "applicationCommit": "95c43aef288b0b04fa88d1e60aa89b55c26b8bac",
+    "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
     "latestScopedApplicationCommit": "1458d7322bb0dc5d0a853ce7a8c033f59d25bbfb",
     "latestCash529ExpenseObservationEvidenceKey": "activeContinuation.nov28Cash529ExpenseObservation",
     "latestStudentLoanObservationEvidenceKey": "activeContinuation.nov28StudentLoanObservationDate",
@@ -212,7 +212,7 @@
     "annualScheduleBSourceEvidenceKey": "activeContinuation.nov24ScheduleBFinalSource",
     "annualScheduleBReviewEvidenceKey": "activeContinuation.nov24ScheduleBOrdinaryReview",
     "pensionTaxableAmountEvidenceKey": "activeContinuation.nov24ReportedPensionTaxableAmount",
-    "completeLocalBaselineEvidenceKey": "activeContinuation.nov28ExactProfessionalW2GAndAiCombined",
+    "completeLocalBaselineEvidenceKey": "activeContinuation.nov28ExactStudentLoanCombined",
     "rrtaTimingEvidenceKey": "activeContinuation.nov24RRTALinuxComparison",
     "unitCoverageEvidenceKey": "activeContinuation.nov27ExactFederalPaymentCombined",
     "remaining": [
@@ -224,6 +224,57 @@
     ]
   },
   "activeContinuation": {
+    "nov28ExactStudentLoanCombined": {
+      "commit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
+      "exactArchiveSha256": "dfef5ab3b7817c2af5cdc65b267202d22263040af2bc404df4d8a9656aed6f50",
+      "localEvidenceMarker": "nov28-student-loan-exact-path",
+      "manifestSha256": "5905b412549257bfa0f75cafb57a632134057f0ffe5bb295a331855aeb485a95",
+      "allElevenLocalChecksPassed": true,
+      "commandsPassed": [
+        "test",
+        "coverage",
+        "typecheck",
+        "contracts",
+        "web-types",
+        "spec",
+        "inventory",
+        "build",
+        "build-web",
+        "lint",
+        "browser"
+      ],
+      "prerequisites": {
+        "node": "26.13.1",
+        "pypdf": "6.10.0"
+      },
+      "officialSampleDocumentsVerified": 15,
+      "offlineEvaluatorArtifactCheckPassed": true,
+      "unit": {
+        "passed": 31624,
+        "skipped": 83
+      },
+      "coverage": {
+        "passed": 31624,
+        "skipped": 83,
+        "branchPercent": "88.82"
+      },
+      "browser": {
+        "passed": 655,
+        "skipped": 5,
+        "windows": 9,
+        "listenerCleanup": true,
+        "summarySha256": "9b3b747164b6ed96e1e1a76fb1a4fe487578af6f1a0f950081bba4cda5f65bc2",
+        "sourceBuildSha256": "c379eb56367df62f77469eab218b3c3260735b30c65b71d4b06bba30456ebfdd"
+      },
+      "standaloneEncryptedRecovery": {
+        "exit": 0,
+        "logSha256": "daaeb82cae413705aa59cdf9821ca75a1e9ad7c92db21f8597dd7b4a86311ef0",
+        "receiptSha256": "58c070c534b87d0fa2d967e393618d69f6d00a45717484ac285afcc303fb9a31",
+        "listenerCleanup": true
+      },
+      "linuxNativeQualified": false,
+      "hostedQualified": false
+    },
     "nov28Cash529ExpenseObservation": {
       "applicationCommit": "1458d7322bb0dc5d0a853ce7a8c033f59d25bbfb",
       "scope": "Hold actual 2026 expense dates after the trusted calculation observation date when positive paid amounts affect ordinary cash 529 treatment. The same rule covers ordinary allocations, annual cash pools and eligible room and board. Preserve the saved workpaper and existing prepaid-only, fully refunded, zero, empty and historical cases.",
