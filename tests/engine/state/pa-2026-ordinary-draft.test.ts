@@ -1,6 +1,6 @@
 import Decimal from 'decimal.js';
 import {Form1099GSchema,Form1099IntSchema} from '@/models/inputs.js';
-import {it,expect} from 'vitest';
+import {it,expect,vi} from 'vitest';
 import {calculatePAOrdinaryReturn,calculatePA2026OrdinaryDraft,calculatePA2026OrdinaryUnemploymentDraft} from '@/engine/state/pa-ordinary-return.js';
 import {calculatePAResidencySources} from '@/engine/state/pa-residency-sources.js';
 import {calculateFederalTax} from '@/engine/federal.js';
@@ -62,6 +62,73 @@ it('PA2026 draft holds future use-tax receipts and reports same-day purchases', 
  const result = calculatePA2026OrdinaryDraft(f.input, f.facts, f.sources);
  expect(result.pa.pa40.useTax.toFixed()).toBe('800');
  expect(result.pa.pa40.totalAmountDue.toFixed()).toBe('800');
+});
+
+const datedInvestmentCases = [
+ ['resident', 'interest', '75120', '2306'],
+ ['part_year', 'interest', '39040', '1199'],
+ ['nonresident', 'interest', '9000', '276'],
+ ['resident', 'dividend', '75120', '2306'],
+ ['part_year', 'dividend', '39040', '1199'],
+ ['nonresident', 'dividend', '9000', '276'],
+] as const;
+
+function investmentDateFixture(status: typeof datedInvestmentCases[number][0], kind: typeof datedInvestmentCases[number][1]) {
+ if (kind === 'interest') {
+  const draft = pa2026OrdinaryBankInterestFixture(status);
+  return {draft, credit: draft.input.paResidencySources.interest[0].credits[1]};
+ }
+ const draft = pa2026OrdinaryCashDividendFixture(status);
+ return {draft, credit: draft.residency.dividends[0].credits[1]};
+}
+
+function setDraftObservation(draft: ReturnType<typeof pa2026OrdinaryDraftFixture>, date: string) {
+ draft.facts.timing.asOfDate = date;
+ for (const account of draft.sources.otherStateTaxes.jurisdictions) account.completeThroughDate = date;
+}
+
+it.each(datedInvestmentCases)('PA2026 %s %s draft holds a credit after its confirmed observation date', (status, kind, taxable, tax) => {
+ const {draft, credit} = investmentDateFixture(status, kind);
+ credit.creditedOn = '2026-07-01';
+ setDraftObservation(draft, '2026-06-30');
+ const run = () => calculatePA2026OrdinaryDraft(draft.input, draft.facts, draft.sources);
+ vi.useFakeTimers({toFake: ['Date']});
+ try {
+  vi.setSystemTime(new Date(2026, 7, 1, 12));
+  expect(run).toThrow(/actual (?:bank interest|cash dividend) credit date.*confirmed observation/i);
+  setDraftObservation(draft, '2026-07-01');
+  const result = run();
+  expect(result.pa.residencyStatus).toBe(status);
+  expect(result.pa.pa40.totalPATaxableIncome.toFixed()).toBe(taxable);
+  expect(result.pa.pa40.taxLiability.toFixed()).toBe(tax);
+  expect(result.pa.scheduleSP.eligibilityIncome.toFixed()).toBe('75120');
+ } finally {
+  vi.useRealTimers();
+ }
+});
+
+it.each(datedInvestmentCases)('PA2026 %s %s draft holds a credit until its date occurs', (status, kind, taxable, tax) => {
+ const {draft, credit} = investmentDateFixture(status, kind);
+ credit.creditedOn = '2026-12-31';
+ setDraftObservation(draft, '2026-12-31');
+ const run = () => calculatePA2026OrdinaryDraft(draft.input, draft.facts, draft.sources);
+ vi.useFakeTimers({toFake: ['Date']});
+ try {
+  vi.setSystemTime(new Date(2026, 11, 30, 12));
+  expect(run).toThrow(/actual (?:bank interest|cash dividend) credit date.*future/i);
+  vi.setSystemTime(new Date(2026, 11, 31, 12));
+  expect(run().pa.pa40.taxLiability.toFixed()).toBe(tax);
+  vi.setSystemTime(new Date(2027, 0, 20, 12));
+  setDraftObservation(draft, '2027-01-20');
+  const result = run();
+  expect(result.pa.residencyStatus).toBe(status);
+  expect(result.pa.pa40.totalPATaxableIncome.toFixed()).toBe(taxable);
+  expect(result.pa.pa40.taxLiability.toFixed()).toBe(tax);
+  expect(result.pa.scheduleSP.eligibilityIncome.toFixed()).toBe('75120');
+  expect(result.readiness.filingEligible).toBe(false);
+ } finally {
+  vi.useRealTimers();
+ }
 });
 
 it('PA2026 part-year bank interest replays one complete original and its dated credits', () => {
@@ -234,6 +301,30 @@ function interestAndDividends(withholding: string, status: 'part_year' | 'reside
  rebindPA2026Draft(f);
  return f;
 }
+
+it('PA2026 combined investments require both credit ledgers to have been observed', () => {
+ const draft = interestAndDividends('1200');
+ setDraftObservation(draft, '2026-07-01');
+ const interest = draft.residency.interest[0].credits[1];
+ const dividend = draft.residency.dividends[0].credits[1];
+ const run = () => calculatePA2026OrdinaryDraft(draft.input, draft.facts, draft.sources);
+ vi.useFakeTimers({toFake: ['Date']});
+ try {
+  vi.setSystemTime(new Date(2026, 7, 1, 12));
+  interest.creditedOn = '2026-07-02';
+  expect(run).toThrow(/actual bank interest credit date.*confirmed observation/i);
+  interest.creditedOn = '2026-07-01';
+  dividend.creditedOn = '2026-07-02';
+  expect(run).toThrow(/actual cash dividend credit date.*confirmed observation/i);
+  dividend.creditedOn = '2026-07-01';
+  const result = run();
+  expect(result.pa.pa40.totalPATaxableIncome.toFixed()).toBe('39080');
+  expect(result.pa.pa40.taxLiability.toFixed()).toBe('1200');
+  expect(result.pa.scheduleSP.eligibilityIncome.toFixed()).toBe('75240');
+ } finally {
+  vi.useRealTimers();
+ }
+});
 
 const annualCombinedInvestmentScenarios = [
  ['resident', '2310', '75240', '120', '0'],

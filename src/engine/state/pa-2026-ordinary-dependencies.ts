@@ -3,6 +3,7 @@ import {snapshotPAOrdinaryReturnOriginals} from './pa-ordinary-return-facts.js';
 /** Limited state-only dependency proof. Spec: state/pa-2026-ordinary-draft.yaml. */
 import Decimal from 'decimal.js';
 import { z } from 'zod';
+import {currentLocalCivilDate} from '@/utils/civil-date.js';
 import {roundDollar} from '@/utils/decimal.js';
 import {meetsEicChildlessAgeTest} from '@/utils/eic-age.js';
 import {StandardDeductionFactsSchema,type TaxYearInput} from '@/models/inputs.js';
@@ -161,6 +162,21 @@ export function calculatePA2026OrdinaryDependencies(input:TaxYearInput,p:PAOrdin
   }
   const creditReferences = dividendSource.credits.map(credit => credit.sourceReference.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase());
   if (new Set(creditReferences).size !== creditReferences.length) fail('conflicting dated dividend credits reuse the same actual credit reference');
+ }
+ if (bankInterest || cashDividend) {
+  const today = currentLocalCivilDate();
+  const ledgers = [
+   ['bank interest', r.interest[0]?.credits ?? []],
+   ['cash dividend', r.dividends?.[0]?.credits ?? []],
+  ] as const;
+  for (const [kind, credits] of ledgers) {
+   if (credits.some(credit => credit.creditedOn > p.timing.asOfDate)) {
+    fail(`actual ${kind} credit date cannot exceed the confirmed observation date`);
+   }
+   if (credits.some(credit => credit.creditedOn > today)) {
+    fail(`actual ${kind} credit date cannot be in the future`);
+   }
+  }
  }
  if (input.childTaxCredit !== undefined) {
   const parsed = childCreditContext.safeParse(input.childTaxCredit);
