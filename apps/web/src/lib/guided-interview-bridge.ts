@@ -949,7 +949,7 @@ function buildGuidedSourceInput(state: GuidedFlowState, capturePassenger=false,c
     } else {
       form8936 = buildVehicleCreditInput(vehicles, state.taxYear, segmentation.filingStatus);
     }
-    assertKnownFacts(adoptionFactErrors(creditsData?.adoption, state.taxYear, segmentation.filingStatus, personalInfo));
+    assertKnownFacts(adoptionFactErrors(creditsData?.adoption, state.taxYear, segmentation.filingStatus, personalInfo, w2Data?.entries));
   } catch { return null; }
 
   const stateCode = segmentation.stateCode;
@@ -1194,7 +1194,7 @@ function buildGuidedSourceInput(state: GuidedFlowState, capturePassenger=false,c
     energyCredits,
     ...(form8911 ? { form8911 } : {}),
     form8936,
-    form8839: buildAdoptionInput(creditsData?.adoption, state.taxYear, segmentation.filingStatus, personalInfo),
+    form8839: buildAdoptionInput(creditsData?.adoption, state.taxYear, segmentation.filingStatus, personalInfo, w2Data?.entries),
     scheduleH,
     iraDeductionWorksheet,
     adjustments: adjustments

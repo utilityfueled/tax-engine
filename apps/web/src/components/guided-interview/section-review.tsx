@@ -335,6 +335,8 @@ function CreditsSummary({ data }: { data: CreditsData | undefined }) {
 
   const adoptionExpenses = (data.adoption?.children ?? []).flatMap(child => child.expensesByYear ?? []).filter(entry => entry.amount.trim());
   if (adoptionExpenses.length) items.push({ label: "Entered adoption expenses (all source years)", value: sumGuidedDisplayAmounts(adoptionExpenses.map(entry => entry.amount)).toString() });
+  const attemptExpenses = data.adoption?.singleDomesticAttempt2026?.paid2025QualifiedExpenses;
+  if (attemptExpenses?.trim()) items.push({ label: "Entered 2025 domestic adoption attempt expenses", value: attemptExpenses });
   const adoptionBenefits = (data.adoption?.children ?? []).filter(child => child.employerBenefits?.trim());
   if (adoptionBenefits.length) items.push({ label: "Employer adoption benefits", value: sumGuidedDisplayAmounts(adoptionBenefits.map(child => child.employerBenefits ?? "")).toString() });
   const vehicleReports = (data.vehicles?.entries ?? []).filter(vehicle => vehicle.sellerReportCreditAmount?.trim());
@@ -348,7 +350,7 @@ function CreditsSummary({ data }: { data: CreditsData | undefined }) {
     items.push({ label: "Prior-year residential clean-energy carryforward", value: data.energy.priorYearCarryforward });
   }
 
-  if (items.length === 0) return <p className="guided-review-empty">{data.education.aocStudents.length || data.education.llcStudents?.length || data.adoption?.children.length || data.vehicles?.entries.length ? "Credit source records need more details." : "No credits entered."}</p>;
+  if (items.length === 0) return <p className="guided-review-empty">{data.education.aocStudents.length || data.education.llcStudents?.length || data.adoption?.children.length || data.adoption?.singleDomesticAttempt2026 || data.vehicles?.entries.length ? "Credit source records need more details." : "No credits entered."}</p>;
 
   return (
     <div className="guided-review-card">

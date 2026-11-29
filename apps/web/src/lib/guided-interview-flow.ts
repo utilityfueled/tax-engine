@@ -3763,7 +3763,7 @@ function validateSectionUsing(state: GuidedFlowState, sectionId: InterviewSectio
           { data: credits?.dependentCareBenefits, year: state.taxYear, sources }, personal?.dependents),
         ...energyFactErrors(credits?.energy, state.taxYear, state.segmentation.filingStatus),
         ...vehicleFactErrors(credits?.vehicles, state.taxYear, state.segmentation.filingStatus, guidedCommercialScheduleCContext(state)),
-        ...adoptionFactErrors(credits?.adoption, state.taxYear, state.segmentation.filingStatus, state.sectionData["personal-info"]),
+        ...adoptionFactErrors(credits?.adoption, state.taxYear, state.segmentation.filingStatus, personal, getSectionData(state, "income-w2")?.entries),
       });
     }
     case "other-taxes":

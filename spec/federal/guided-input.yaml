@@ -370,6 +370,13 @@ lines:
     testRef: "tests/guided-interview/guided-adoption-facts.test.ts::holds contradictory or ambiguous 2026 adoption expense years in Credits and at the bridge"
     testRefs:
       - "tests/apps/web/adoption-prior-benefit-interactions.test.tsx::collects incapacity for one payment year and clears it after payment or child changes"
+  - line: "single-domestic-adoption-attempt"
+    description: "Collect alternate substantiation for one 2025 domestic attempt"
+    formula: "Offer a separate 2026 source record for a single documented unsuccessful domestic effort without an identified child. Collect a private source reference linking the completed authorized placement agency home study, unsuccessful closure record and reconciled positive amount paid in 2025. Collect the actual dates, eligibility for the one intended placement, and review of related efforts, excluded methods, and prior or employer benefits. Require an observed closure by the civil as-of date. Clear source attestations after an input reference, amount or source date edit. Hold conflicts with an identified child, carryforward or W-2 Code T at Credits and at the bridge. Keep the original documents with the taxpayer and keep the reference out of review and audit output."
+    irsRef: "2026 draft Form 8839 instructions, Part I and Part II; IRS Notice 2010-66 section 3(2)(b)"
+    testRef: "tests/guided-interview/guided-adoption-facts.test.ts::bridges only a complete isolated 2026 domestic attempt"
+    testRefs:
+      - "tests/apps/web/adoption-prior-benefit-interactions.test.tsx::collects one domestic attempt without inventing child identifiers"
   - line: "money"
     description: "Aggregate monetary source amounts exactly"
     formula: "Parse validated decimal strings; add using Decimal; preserve cents, zero and negative values. Reject malformed nonempty amounts. Apply form-line rounding in the engine, never binary floating point in the adapter."

@@ -80,3 +80,53 @@ it('collects incapacity for one payment year and clears it after payment or chil
     element.remove();
   }
 });
+
+it('collects one domestic attempt without inventing child identifiers', async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const element = document.createElement('div');
+  document.body.appendChild(element);
+  const root = createRoot(element);
+  let latest: AdoptionCreditData = { children: [] };
+  function Harness() {
+    const [data, setData] = useState(latest);
+    return <AdoptionSourceDetails taxYear={2026} data={data} onChange={next => { latest = next; setData(next); }} />;
+  }
+  async function change(label: string, value: string) {
+    const input = [...element.querySelectorAll('label')].find(node => node.querySelector('.guided-field-label')?.textContent === label)?.querySelector<HTMLInputElement | HTMLSelectElement>('input,select');
+    if (!input) throw new Error(`Missing ${label}`);
+    await act(async () => {
+      const isSelect = input.tagName === 'SELECT';
+      Object.getOwnPropertyDescriptor(isSelect ? HTMLSelectElement.prototype : HTMLInputElement.prototype, 'value')?.set?.call(input, value);
+      input.dispatchEvent(new Event(isSelect ? 'change' : 'input', { bubbles: true }));
+    });
+  }
+  try {
+    await act(async () => root.render(<Harness />));
+    const add = [...element.querySelectorAll('button')].find(node => node.textContent === 'Add domestic attempt without an identified child');
+    expect(add).toBeDefined();
+    await act(async () => add?.click());
+    expect(latest.children).toEqual([]);
+    expect(latest.singleDomesticAttempt2026).toEqual({});
+    expect(element.textContent).not.toContain("Child's actual birth year");
+    expect(element.textContent).not.toContain("Child's SSN, ATIN or ITIN");
+    await change('Private adoption records reference', 'My source packet');
+    expect(latest.singleDomesticAttempt2026?.packetReference).toBe('My source packet');
+    await change('Qualified unreimbursed expenses actually paid in 2025', '1000.10');
+    await change('Do payment records support the full qualified 2025 amount?', 'true');
+    expect(latest.singleDomesticAttempt2026?.qualifiedExpensesReconciledConfirmed).toBe(true);
+    await change('Actual date the agency closed the attempt unsuccessfully', '2025-11-15');
+    expect(latest.singleDomesticAttempt2026?.qualifiedExpensesReconciledConfirmed).toBeNull();
+    await change('Do payment records support the full qualified 2025 amount?', 'true');
+    await change('Qualified unreimbursed expenses actually paid in 2025', '1500');
+    expect(latest.singleDomesticAttempt2026?.qualifiedExpensesReconciledConfirmed).toBeNull();
+    await change('Do payment records support the full qualified 2025 amount?', 'true');
+    await change('Do records confirm the home study was completed by an authorized placement agency?', 'true');
+    await change('Private adoption records reference', 'Replacement source packet');
+    expect(latest.singleDomesticAttempt2026).toMatchObject({
+      packetReference: 'Replacement source packet', qualifiedExpensesReconciledConfirmed: null, authorizedAgencyHomeStudyConfirmed: null,
+    });
+  } finally {
+    await act(async () => root.unmount());
+    element.remove();
+  }
+});

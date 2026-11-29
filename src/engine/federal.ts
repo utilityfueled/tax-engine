@@ -356,6 +356,13 @@ function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: s
   }
   assertCode3DisabilityPensionSources(input, context?.asOfDate);
   assert2026QcdTransferDates(input, context?.asOfDate);
+  const domesticAdoptionAttempt = input.form8839?.singleDomesticAttempt2026;
+  if (domesticAdoptionAttempt && context?.asOfDate !== undefined) {
+    const { asOfDate } = context;
+    if (!isActualDate(asOfDate) || asOfDate > currentLocalCivilDate() || domesticAdoptionAttempt.closedUnsuccessfullyOn > asOfDate) {
+      throw new Error("The domestic attempt must have closed unsuccessfully on or before the valid calculation as-of date.");
+    }
+  }
   const form8919ReceiptDate = input.form8919?.reasonANecSource?.determinationReceivedDate;
   if (form8919ReceiptDate !== undefined && context?.asOfDate !== undefined) {
     const { asOfDate } = context;
@@ -1054,7 +1061,7 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
   const calculateAdoption = (creditAgi: Decimal, taxLiabilityLimit: Decimal) => input.form8839
     ? calculateForm8839({
       ...input.form8839,
-      taxYear: year, filingStatus, agi: creditAgi, taxLiabilityLimit,
+      taxYear: year, filingStatus, agi: creditAgi, taxLiabilityLimit, asOfDate: today,
       sourceTaxpayer: input.taxpayer,
       form2555Source: form2555,
       foreignEarnedIncomeExclusion: form2555 ? form2555IncomeReduction : d(input.form8839.foreignEarnedIncomeExclusion),
@@ -1068,6 +1075,9 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
     throw new Error("Adoption classification, employer benefits or prior lifetime history is unknown");
   }
   const reportedAdoptionBenefits = sum(...input.w2s.map(w2 => d(w2.box12CodeT)));
+  if (input.form8839?.singleDomesticAttempt2026 && input.w2s.some(w2 => !d(w2.box12CodeT).isZero())) {
+    throw new Error("The domestic attempt cannot be combined with Form W-2 Box 12 Code T adoption benefits.");
+  }
   if (reportedAdoptionBenefits.gt(0) && !input.form8839) throw new Error("Reported W-2 adoption benefits require actual Form 8839 facts");
   if (reportedAdoptionBenefits.gt(0) && input.form8839 && !reportedAdoptionBenefits.eq(sum(...input.form8839.children.map(child => d(child.employerBenefits))))) {
     throw new Error("Reported W-2 adoption benefits do not reconcile with actual child benefit amounts");

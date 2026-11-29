@@ -3,10 +3,11 @@ import { resolveForm2555WorksheetAddback } from "@/engine/forms/form-2555-worksh
 /** Form 8839 — spec/federal/form-8839.yaml. Decimal, year-aware, per-child limits. */
 import Decimal from "decimal.js";
 import type { FilingStatus } from "@/models/constants.js";
-import type { Form8839Child } from "@/models/inputs.js";
+import { Form8839SingleDomesticAttempt2026Schema, type Form8839Child, type Form8839SingleDomesticAttempt2026 } from "@/models/inputs.js";
 import type { CalculatedLine } from "@/models/outputs.js";
 import { d, sum, roundDollar, zeroFloor } from "@/utils/decimal.js";
 import { AuditTrail } from "@/utils/audit.js";
+import { isActualDate } from "@/utils/civil-date.js";
 import { form8839ExpenseAgeError, isForm8839ExpenseClaimYear } from "./form-8839-expense-eligibility.js";
 import { resolveForm8839PriorBenefits, type AdoptionSourceTaxpayer } from "./form-8839-prior-benefits.js";
 
@@ -15,6 +16,9 @@ export interface AdoptionCarryforward { originTaxYear: number; amount: Decimal }
 export interface Form8839Params {
   taxYear?: number;
   eligibilityConfirmed?: boolean;
+  /** Civil calculation date supplied by the normal federal dispatcher. */
+  asOfDate?: string;
+  singleDomesticAttempt2026?: Form8839SingleDomesticAttempt2026;
   /** Original return identities used only for actual historical benefit binding. */
   sourceTaxpayer?: AdoptionSourceTaxpayer;
   filingStatus: FilingStatus;
@@ -93,11 +97,31 @@ export interface Form8839Result {
 }
 
 export function calculateForm8839(params: Form8839Params): Form8839Result {
-  const { filingStatus, agi, children, constants } = params;
+  const { filingStatus, agi, constants } = params;
   const taxYear = params.taxYear ?? 2025;
   if (taxYear !== 2025 && taxYear !== 2026) throw new Error("Unsupported Form 8839 tax year");
   if (taxYear === 2026 && (params.eligibilityConfirmed === undefined || params.taxLiabilityLimit === undefined)) {
     throw new Error("2026 adoption calculation requires eligibility and actual tax-liability limit");
+  }
+  const attempt = params.singleDomesticAttempt2026;
+  let children = params.children;
+  if (attempt !== undefined) {
+    const source = Form8839SingleDomesticAttempt2026Schema.safeParse(attempt);
+    if (taxYear !== 2026 || params.eligibilityConfirmed !== true || filingStatus === "married_filing_separately"
+      || children.length > 0 || params.carryforwards?.length || params.exclusionMagi !== undefined || !source.success) {
+      throw new Error("The 2026 domestic attempt requires complete source facts, ordinary eligibility and no competing adoption records.");
+    }
+    const { closedUnsuccessfullyOn, paid2025QualifiedExpenses } = source.data;
+    if (!params.asOfDate || !isActualDate(params.asOfDate) || closedUnsuccessfullyOn > params.asOfDate) {
+      throw new Error("The domestic attempt home study and unsuccessful closure dates must reconcile on or before the calculation date.");
+    }
+    // The documented effort uses one calculation limit. Its input has no child records.
+    children = [{
+      childName: "Domestic adoption attempt", isSpecialNeeds: false, isForeignAdoption: false,
+      adoptionBecameFinal: false, adoptionFinalizedYear: null,
+      expensesByYear: [{ year: 2025, amount: paid2025QualifiedExpenses }],
+      qualifiedExpenses: "0", employerBenefits: "0", priorYearCreditsClaimed: "0", priorYearExclusionsClaimed: "0",
+    }];
   }
   const childIds = new Set<string>();
   for (const child of children) {
@@ -176,7 +200,7 @@ export function calculateForm8839(params: Form8839Params): Form8839Result {
         paymentYears?.add(entry.year);
         const amount = nonnegative(d(entry.amount), "expense amount");
         if (!isForm8839ExpenseClaimYear(entry.year, taxYear, finalYear, child.isForeignAdoption)) continue;
-        if (taxYear === 2026 && eligible && !special && amount.gt(0)) {
+        if (taxYear === 2026 && eligible && !special && attempt === undefined && amount.gt(0)) {
           const ageError = form8839ExpenseAgeError(entry.year, child.childBirthYear, finalYear ?? taxYear, entry.incapableOfSelfCareWhenPaid);
           if (ageError) throw new Error(ageError);
         }

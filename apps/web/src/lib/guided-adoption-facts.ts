@@ -1,10 +1,11 @@
 import type { FilingStatus, PersonalInfoData } from "./guided-interview-flow";
 import { parseGuidedCurrency } from "./guided-currency";
-import { Form8839ChildSchema } from "@/models/inputs";
+import { Form8839ChildSchema, Form8839SingleDomesticAttempt2026Schema, type Form8839SingleDomesticAttempt2026 } from "@/models/inputs";
 import { getConstants } from "@/models/constants";
 import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed";
 import { form8839ExpenseAgeError, isForm8839ExpenseClaimYear } from "@/engine/forms/form-8839-expense-eligibility";
 import { resolveForm8839PriorBenefits } from "@/engine/forms/form-8839-prior-benefits";
+import { currentLocalCivilDate } from "@/utils/civil-date";
 import { buildGuidedAdoptionHistory, type AdoptionPriorBenefitHistoryData } from "./guided-adoption-prior-benefits";
 
 export interface AdoptionChildData {
@@ -19,12 +20,16 @@ export interface AdoptionChildData {
 }
 export interface AdoptionCreditData {
   children: AdoptionChildData[];
+  singleDomesticAttempt2026?: GuidedSingleDomesticAdoptionAttempt;
   eligibilityConfirmed?: boolean | null;
   foreignEarnedIncomeExclusion?: string; foreignHousingExclusion?: string; possessionIncomeExclusion?: string;
   exclusionMagi?: string;
   carryforwardHistoryConfirmed?: boolean | null; carryforwardReconciled2025?: boolean | null;
   carryforwards?: { originTaxYear: string; amount: string }[];
 }
+export type GuidedSingleDomesticAdoptionAttempt = {
+  [Field in keyof Form8839SingleDomesticAttempt2026]?: Form8839SingleDomesticAttempt2026[Field] extends true ? boolean | null : string;
+};
 const present = (value: string | undefined) => !!value?.trim();
 function actualAmount(value: string | undefined, signed = false): boolean {
   if (!present(value)) return false;
@@ -32,10 +37,16 @@ function actualAmount(value: string | undefined, signed = false): boolean {
 }
 function amount(value: string | undefined): string { parseGuidedCurrency(value); return (value ?? "").trim().replace(/,/g, ""); }
 function year(value: string | undefined, latest: number): boolean { return !!value && /^\d{4}$/.test(value) && Number(value) >= 1900 && Number(value) <= latest; }
+function singleDomesticAttemptFacts(source: GuidedSingleDomesticAdoptionAttempt) {
+  const paid = source?.paid2025QualifiedExpenses;
+  return Form8839SingleDomesticAttempt2026Schema.safeParse({
+    ...source, paid2025QualifiedExpenses: actualAmount(paid) ? amount(paid) : undefined,
+  });
+}
 
-export function adoptionFactErrors(data: AdoptionCreditData | undefined, taxYear?: number | null, filingStatus?: FilingStatus | null, personal?: PersonalInfoData): Record<string, string> {
+export function adoptionFactErrors(data: AdoptionCreditData | undefined, taxYear?: number | null, filingStatus?: FilingStatus | null, personal?: PersonalInfoData, w2s: readonly { box12CodeT?: string }[] = []): Record<string, string> {
   const errors: Record<string, string> = {};
-  if (!data?.children.length) return errors;
+  if (!data || (!data.children.length && data.singleDomesticAttempt2026 === undefined)) return errors;
   const currentYear = taxYear ?? 0;
   if (taxYear !== 2025 && taxYear !== 2026) errors.adoptionTaxYear = "Select the actual supported 2025 or 2026 adoption return year";
   if (typeof data.eligibilityConfirmed !== "boolean") errors.adoptionEligibility = "Confirm actual adoption credit and exclusion eligibility";
@@ -43,6 +54,22 @@ export function adoptionFactErrors(data: AdoptionCreditData | undefined, taxYear
   for (const field of ["foreignEarnedIncomeExclusion", "foreignHousingExclusion", "possessionIncomeExclusion"] as const) if (!actualAmount(data[field])) errors[`adoption-${field}`] = "Enter each actual adoption MAGI adjustment, including zero";
   if (present(data.exclusionMagi) && !actualAmount(data.exclusionMagi, true)) errors.adoptionExclusionMagi = "Enter the actual Form 8839 employer-benefit exclusion MAGI worksheet amount";
   if (data.carryforwardHistoryConfirmed !== true) errors.adoptionHistory = "Review actual prior adoption-credit carryforwards, including a confirmed empty history";
+  if (data.singleDomesticAttempt2026 !== undefined) {
+    const source = singleDomesticAttemptFacts(data.singleDomesticAttempt2026);
+    if (taxYear !== 2026 || !filingStatus || filingStatus === "mfs" || data.eligibilityConfirmed !== true) {
+      errors.domesticAdoptionEligibility = "The domestic attempt requires ordinary adoption credit eligibility on a 2026 return.";
+    }
+    if (data.children.length || data.carryforwards?.length || present(data.exclusionMagi) || w2s.some(({ box12CodeT }) =>
+      present(box12CodeT) && (!actualAmount(box12CodeT) || !parseGuidedCurrency(box12CodeT).isZero()))) {
+      errors.domesticAdoptionConflict = "This domestic attempt requires a separate method when identified children, carryforwards or employer adoption benefits, including W-2 Code T, are present.";
+    }
+    if (!source.success) {
+      errors.domesticAdoptionSource = "Confirm the completed agency home study, documented unsuccessful closure, positive 2025 payments and the single-effort facts.";
+    } else if (source.data.closedUnsuccessfullyOn > currentLocalCivilDate()) {
+      errors.domesticAdoptionSource = "Enter an unsuccessful closure date that has already occurred.";
+    }
+    return errors;
+  }
   const ids = new Set<string>();
   data.children.forEach((child, index) => {
     const key = `adoption-${index}`;
@@ -97,10 +124,11 @@ export function adoptionFactErrors(data: AdoptionCreditData | undefined, taxYear
   }
   return errors;
 }
-export function buildAdoptionInput(data: AdoptionCreditData | undefined, taxYear?: number | null, status?: FilingStatus | null, personal?: PersonalInfoData) {
-  if (!data?.children.length) return undefined;
-  const errors = adoptionFactErrors(data, taxYear, status, personal);
+export function buildAdoptionInput(data: AdoptionCreditData | undefined, taxYear?: number | null, status?: FilingStatus | null, personal?: PersonalInfoData, w2s?: readonly { box12CodeT?: string }[]) {
+  if (!data || (!data.children.length && data.singleDomesticAttempt2026 === undefined)) return undefined;
+  const errors = adoptionFactErrors(data, taxYear, status, personal, w2s);
   if (Object.keys(errors).length) throw new Error(Object.values(errors)[0]);
+  const domesticAttempt = data.singleDomesticAttempt2026 === undefined ? undefined : singleDomesticAttemptFacts(data.singleDomesticAttempt2026);
   return {
     eligibilityConfirmed: data.eligibilityConfirmed as boolean,
     foreignEarnedIncomeExclusion: amount(data.foreignEarnedIncomeExclusion), foreignHousingExclusion: amount(data.foreignHousingExclusion), possessionIncomeExclusion: amount(data.possessionIncomeExclusion),
@@ -108,6 +136,7 @@ export function buildAdoptionInput(data: AdoptionCreditData | undefined, taxYear
     carryforwards: (data.carryforwards ?? []).map((entry) => ({ originTaxYear: Number(entry.originTaxYear), amount: amount(entry.amount) })),
     carryforwardReconciled2025: data.carryforwardReconciled2025 ?? undefined,
     children: mapAdoptionChildren(data),
+    ...(domesticAttempt?.success ? { singleDomesticAttempt2026: domesticAttempt.data } : {}),
   };
 }
 function mapAdoptionChildren(data: AdoptionCreditData) {

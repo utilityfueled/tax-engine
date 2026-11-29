@@ -8,6 +8,7 @@ vi.mock("@/models/constants.js",async(importOriginal)=>{
 import {calculateFederalTax} from "@/engine/federal.js";
 import {TaxYearInputSchema} from "@/models/inputs.js";
 import {simpleW2Fixture} from "../fixtures/simple-w2.js";
+import {singleDomesticAttempt2026} from "../fixtures/form-8839-single-domestic-attempt.js";
 const fixture=(year:number,overrides:Record<string,unknown>={})=>TaxYearInputSchema.parse({...simpleW2Fixture,form2210: { // Explicit synthetic prior-year exception; unrelated credit/deduction assertions stay intact.
       calendarYearTaxpayer:true,residentReturn:true,farmerOrFisher:false,disasterReliefClaimed:false,waiverRequested:false,
       calculationMethod:"regular",withholdingMethod:"equal-installments",priorYearTaxStatus:"no-tax-liability",priorYearFullYear:true,
@@ -27,6 +28,25 @@ describe("Personal credit return integration",()=>{
     const r=calculateFederalTax(fixture(2026,{form8839:{eligibilityConfirmed:true,possessionIncomeExclusion:"0",children:[{...adoptionChild,adoptionFinalizedYear:2026,expensesByYear:[{year:2026,amount:"10000"}]}]}}));
     expect(line(r,"30")).toBe("5120");
     expect(r.form8839?.carryforwardRemaining.toString()).toBe("4880");
+  });
+  it("calculates one substantiated 2026 domestic attempt without creating a child identity", () => {
+    const form8839 = {
+      eligibilityConfirmed: true, possessionIncomeExclusion: "0", children: [],
+      singleDomesticAttempt2026: { ...singleDomesticAttempt2026, packetReference: `  ${singleDomesticAttempt2026.packetReference}  `, paid2025QualifiedExpenses: "10000.25" },
+    };
+    const input = fixture(2026, { form8839 });
+    expect(input.form8839?.children).toEqual([]);
+    expect(input.form8839?.singleDomesticAttempt2026?.packetReference).toBe(singleDomesticAttempt2026.packetReference);
+    const result = calculateFederalTax(input);
+    expect(result.form8839?.adoptionCredit.toFixed()).toBe("10000");
+    expect(result.form8839?.childResults).toHaveLength(1);
+    expect(line(result, "30")).toBe("5120");
+    expect(result.form8839?.carryforwardRemaining.toFixed()).toBe("4880");
+    expect(JSON.stringify(result.form8839)).not.toContain(singleDomesticAttempt2026.packetReference);
+    expect(JSON.stringify(result.allLines)).not.toContain(singleDomesticAttempt2026.packetReference);
+    expect(() => calculateFederalTax(input, { asOfDate: "2025-11-14" })).toThrow(/domestic attempt.*as-of date/i);
+    const w2 = [{ ...simpleW2Fixture.w2s[0], box12CodeT: "1000" }];
+    expect(() => calculateFederalTax(fixture(2026, { form8839, w2s: w2 }))).toThrow(/domestic attempt.*Code T/i);
   });
   it("includes excess employer adoption benefits in wages using the actual exclusion worksheet",()=>{
     const r=calculateFederalTax(fixture(2026,{w2s:[{...simpleW2Fixture.w2s[0],wages:"100000"}],form8839:{eligibilityConfirmed:true,possessionIncomeExclusion:"0",exclusionMagi:"120000",children:[{...adoptionChild,qualifiedExpenses:"0",employerBenefits:"20000",employerPlanQualified:true,adoptionFinalizedYear:2026,expensesByYear:[]}]}}));

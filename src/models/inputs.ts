@@ -4917,20 +4917,44 @@ export const Form8839ChildSchema = z.preprocess(sourceFactPresence(["isSpecialNe
   priorYearExclusionsClaimed: optionalDecimal,
 }));
 
+export const Form8839SingleDomesticAttempt2026Schema = z.strictObject({
+  packetReference: z.string().trim().min(1),
+  homeStudyCompletedOn: z.iso.date().refine(value => value >= "1900-01-01", "Enter the actual agency home-study completion date"),
+  closedUnsuccessfullyOn: z.iso.date(),
+  paid2025QualifiedExpenses: decimal.pipe(z.string().refine(value => d(value).isFinite() && d(value).gt(0), "Enter positive qualified expenses paid in 2025")),
+  authorizedAgencyHomeStudyConfirmed: z.literal(true),
+  eligibleDomesticPlacementConfirmed: z.literal(true),
+  soleEffortAndNoChildIdentifiedConfirmed: z.literal(true),
+  qualifiedExpensesReconciledConfirmed: z.literal(true),
+  noPriorUsageCarryforwardOrEmployerBenefitsConfirmed: z.literal(true),
+}).refine(({ homeStudyCompletedOn, closedUnsuccessfullyOn }) => homeStudyCompletedOn <= closedUnsuccessfullyOn
+  && closedUnsuccessfullyOn >= "2025-01-01" && closedUnsuccessfullyOn <= "2026-12-31", {
+  message: "Enter an actual unsuccessful closure in 2025 or 2026 on or after the agency completed the home study.",
+  path: ["closedUnsuccessfullyOn"],
+});
+
 export const Form8839Schema = z.object({
   eligibilityConfirmed: z.boolean().optional(),
   possessionIncomeExclusion: optionalDecimalInput,
   exclusionMagi: optionalDecimalInput,
   carryforwards: z.array(z.object({originTaxYear: z.number().int(), amount: decimal})).optional(),
   carryforwardReconciled2025: z.boolean().optional(),
-  children: z.array(Form8839ChildSchema).min(1),
+  children: z.array(Form8839ChildSchema),
+  singleDomesticAttempt2026: Form8839SingleDomesticAttempt2026Schema.optional(),
   /** Foreign earned income exclusion amount (Form 2555) for MAGI computation */
   foreignEarnedIncomeExclusion: optionalDecimal,
   /** Foreign housing exclusion amount (Form 2555) for MAGI computation */
   foreignHousingExclusion: optionalDecimal,
+}).refine(({ children, singleDomesticAttempt2026, carryforwards, exclusionMagi }) =>
+  singleDomesticAttempt2026
+    ? children.length === 0 && !carryforwards?.length && exclusionMagi === undefined
+    : children.length > 0, {
+  path: ["children"],
+  message: "Enter identified children or one separate domestic attempt with no identified-child, carryforward or employer-benefit records.",
 });
 export type Form8839Child = z.infer<typeof Form8839ChildSchema>;
 export type Form8839Input = z.infer<typeof Form8839Schema>;
+export type Form8839SingleDomesticAttempt2026 = z.infer<typeof Form8839SingleDomesticAttempt2026Schema>;
 
 /**
  * Form 3800 — General Business Credit

@@ -4,7 +4,8 @@ import { adoptionFactErrors, buildAdoptionInput, type AdoptionCreditData } from 
 import { Form8839Schema } from "../../src/models/inputs";
 import { emptyCreditsData, validateSection } from "@/lib/guided-interview-flow";
 import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
-import { startCompleteInterview } from "./complete-facts";
+import { completeW2Entry, startCompleteInterview } from "./complete-facts";
+import { singleDomesticAttempt2026 } from "../fixtures/form-8839-single-domestic-attempt";
 
 function actual(): AdoptionCreditData { return {
   eligibilityConfirmed: true, foreignEarnedIncomeExclusion: "0", foreignHousingExclusion: "0", possessionIncomeExclusion: "0", carryforwardHistoryConfirmed: true, carryforwards: [],
@@ -80,5 +81,26 @@ describe("guided actual adoption records", () => {
     expect(() => buildAdoptionInput(data, 2026, "mfs")).toThrow();
     expect(buildAdoptionInput({ ...data, eligibilityConfirmed: false }, 2026, "mfs")?.eligibilityConfirmed).toBe(false);
     expect(buildAdoptionInput(undefined, 2026, "single")).toBeUndefined();
+  });
+  it("bridges only a complete isolated 2026 domestic attempt", () => {
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: "OH" });
+    const data: AdoptionCreditData = { ...actual(), children: [], singleDomesticAttempt2026 };
+    function interview(adoption = data, codeT?: string, taxYear = 2026) {
+      return { ...state, taxYear, sectionData: { ...state.sectionData, credits: { ...emptyCreditsData, adoption },
+        ...(codeT === undefined ? {} : { "income-w2": { entries: [{ ...completeW2Entry, box12CodeT: codeT }] } }),
+      } };
+    }
+    expect(validateSection(interview(), "credits").status).toBe("complete");
+    const valid = Form8839Schema.parse(buildTaxInputFromGuidedData(interview())?.form8839);
+    expect(valid.children).toEqual([]);
+    expect(valid.singleDomesticAttempt2026).toEqual(singleDomesticAttempt2026);
+    for (const invalid of [
+      interview({ ...data, children: actual().children }), interview(data, "100"),
+      interview(data, undefined, 2025), interview({ ...data, carryforwards: [{ originTaxYear: "2025", amount: "10" }] }),
+      interview({ ...data, singleDomesticAttempt2026: { ...singleDomesticAttempt2026, authorizedAgencyHomeStudyConfirmed: null } }),
+    ]) {
+      expect(validateSection(invalid, "credits")).toMatchObject({ allowSkip: false, status: "partial" });
+      expect(buildTaxInputFromGuidedData(invalid)).toBeNull();
+    }
   });
 });

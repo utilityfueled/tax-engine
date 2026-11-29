@@ -1,6 +1,6 @@
 "use client";
 
-import type { AdoptionChildData, AdoptionCreditData } from "@/lib/guided-adoption-facts";
+import type { AdoptionChildData, AdoptionCreditData, GuidedSingleDomesticAdoptionAttempt } from "@/lib/guided-adoption-facts";
 import { BooleanFact, TextFact } from "./fact-fields";
 import { CurrencyField } from "./currency-field";
 import { AdoptionPriorBenefitDetails } from "./adoption-prior-benefit-details";
@@ -11,6 +11,19 @@ type ExpenseRow = NonNullable<AdoptionChildData["expensesByYear"]>[number];
 export function AdoptionSourceDetails({ data, taxYear, onChange }: { data: AdoptionCreditData | undefined; taxYear?: number | null; onChange: (data: AdoptionCreditData) => void }) {
   const current = data ?? { children: [] };
   const update = (values: Partial<AdoptionCreditData>) => onChange(updateAdoptionSources(current, values));
+  const domesticAttempt = current.singleDomesticAttempt2026;
+  const changeAttempt = (values: Partial<GuidedSingleDomesticAdoptionAttempt>) =>
+    update({ singleDomesticAttempt2026: { ...domesticAttempt, ...values } });
+  function changeAttemptSource(values: Partial<GuidedSingleDomesticAdoptionAttempt>) {
+    changeAttempt({
+      ...values,
+      authorizedAgencyHomeStudyConfirmed: null,
+      eligibleDomesticPlacementConfirmed: null,
+      soleEffortAndNoChildIdentifiedConfirmed: null,
+      qualifiedExpensesReconciledConfirmed: null,
+      noPriorUsageCarryforwardOrEmployerBenefitsConfirmed: null,
+    });
+  }
   return <div className="guided-w2-card" style={{ padding: "12px" }}>
     <h3 className="guided-w2-card-title">Adoption Credit and Employer Benefits (Form 8839)</h3>
     <p className="guided-hint">Use actual child records, unreimbursed qualified expenses, employer benefits and prior returns. Expenses must exclude reimbursements, surrogate parenting and adoption of a spouse's child. Special needs require a qualifying state or tribal determination. <a href="https://www.irs.gov/instructions/i8839" target="_blank" rel="noreferrer">Review the IRS eligibility and expense timing rules.</a></p>
@@ -50,9 +63,25 @@ export function AdoptionSourceDetails({ data, taxYear, onChange }: { data: Adopt
         <button type="button" className="utility-button" onClick={() => update({ children: current.children.filter((_, itemIndex) => itemIndex !== index) })}>Remove adopted child {index + 1}</button>
       </fieldset>;
     })}
-    <button type="button" className="utility-button" onClick={() => update({ children: [...current.children, {}] })}>Add adopted child</button>
-    {current.children.length > 0 && <fieldset className="guided-fieldset"><legend>Adoption worksheet and carryforward history</legend>
-      <BooleanFact label="Do actual records establish taxpayer, child and expense eligibility under Form 8839?" value={current.eligibilityConfirmed} onChange={(value) => update({ eligibilityConfirmed: value })} />
+    {!domesticAttempt && <button type="button" className="utility-button" onClick={() => update({ children: [...current.children, {}] })}>Add adopted child</button>}
+    {taxYear === 2026 && !domesticAttempt && current.children.length === 0 &&
+      <button type="button" className="utility-button" onClick={() => update({ singleDomesticAttempt2026: {}, eligibilityConfirmed: null, carryforwardHistoryConfirmed: null })}>Add domestic attempt without an identified child</button>}
+    {domesticAttempt && <fieldset className="guided-fieldset"><legend>Unsuccessful domestic adoption attempt</legend>
+      <p className="guided-hint">Use the completed home study, the agency’s closure record and your payment records for this private 2026 estimate. Keep the documents with your tax records. Use your own short reference for the three records, without personal identifiers.</p>
+      <TextFact label="Private adoption records reference" value={domesticAttempt.packetReference ?? ""} onChange={packetReference => changeAttemptSource({ packetReference })} />
+      <TextFact label="Actual date the authorized agency completed the home study" type="date" value={domesticAttempt.homeStudyCompletedOn ?? ""} onChange={homeStudyCompletedOn => changeAttemptSource({ homeStudyCompletedOn })} />
+      <TextFact label="Actual date the agency closed the attempt unsuccessfully" type="date" value={domesticAttempt.closedUnsuccessfullyOn ?? ""} onChange={closedUnsuccessfullyOn => changeAttemptSource({ closedUnsuccessfullyOn })} />
+      <CurrencyField label="Qualified unreimbursed expenses actually paid in 2025" value={domesticAttempt.paid2025QualifiedExpenses ?? ""} onChange={paid2025QualifiedExpenses => changeAttemptSource({ paid2025QualifiedExpenses })} />
+      <BooleanFact label="Do records confirm the home study was completed by an authorized placement agency?" value={domesticAttempt.authorizedAgencyHomeStudyConfirmed} onChange={authorizedAgencyHomeStudyConfirmed => changeAttempt({ authorizedAgencyHomeStudyConfirmed })} />
+      <BooleanFact label="Do records show one intended placement of a U.S. citizen or resident child under 18, with no intercountry, spouse-child, surrogacy or special-needs adoption claim?" value={domesticAttempt.eligibleDomesticPlacementConfirmed} onChange={eligibleDomesticPlacementConfirmed => changeAttempt({ eligibleDomesticPlacementConfirmed })} />
+      <BooleanFact label="Do the closure and other records show no child was ever identified, no other or related attempt, and no other adopter outside this return?" value={domesticAttempt.soleEffortAndNoChildIdentifiedConfirmed} onChange={soleEffortAndNoChildIdentifiedConfirmed => changeAttempt({ soleEffortAndNoChildIdentifiedConfirmed })} />
+      <BooleanFact label="Do payment records support the full qualified 2025 amount?" value={domesticAttempt.qualifiedExpensesReconciledConfirmed} onChange={qualifiedExpensesReconciledConfirmed => changeAttempt({ qualifiedExpensesReconciledConfirmed })} />
+      <p className="guided-hint">Use one total after removing reimbursements, government-funded amounts and amounts already used for another tax benefit.</p>
+      <BooleanFact label="Do prior returns and benefit records confirm zero adoption credit usage, carryforwards and employer adoption benefits or exclusions?" value={domesticAttempt.noPriorUsageCarryforwardOrEmployerBenefitsConfirmed} onChange={noPriorUsageCarryforwardOrEmployerBenefitsConfirmed => changeAttempt({ noPriorUsageCarryforwardOrEmployerBenefitsConfirmed })} />
+      <button type="button" className="utility-button" onClick={() => update({ singleDomesticAttempt2026: undefined, eligibilityConfirmed: null, carryforwardHistoryConfirmed: null })}>Remove domestic adoption attempt</button>
+    </fieldset>}
+    {(current.children.length > 0 || domesticAttempt) && <fieldset className="guided-fieldset"><legend>Adoption worksheet and carryforward history</legend>
+      <BooleanFact label={domesticAttempt ? "Do actual records establish ordinary taxpayer and expense eligibility for this adoption attempt?" : "Do actual records establish taxpayer, child and expense eligibility under Form 8839?"} value={current.eligibilityConfirmed} onChange={(value) => update({ eligibilityConfirmed: value })} />
       {([ ["foreignEarnedIncomeExclusion", "Adoption MAGI foreign earned income exclusion"], ["foreignHousingExclusion", "Adoption MAGI foreign housing exclusion"], ["possessionIncomeExclusion", "Adoption MAGI Puerto Rico / American Samoa exclusion"], ["exclusionMagi", "Employer-benefit exclusion MAGI from the actual worksheet"] ] as const).map(([field, label]) => <CurrencyField key={field} label={label} value={current[field] ?? ""} onChange={(value) => update({ [field]: value })} />)}
       <p className="guided-hint">Enter each unused credit by the year it originated. The employer-benefit exclusion MAGI is required when benefits or an eligible special-needs plan are present.</p>
       {(current.carryforwards ?? []).map((entry, index) => <div className="guided-form-grid" key={index}>
@@ -60,7 +89,7 @@ export function AdoptionSourceDetails({ data, taxYear, onChange }: { data: Adopt
         <CurrencyField label={`Unused adoption credit ${index + 1}`} value={entry.amount} onChange={(value) => update({ carryforwards: current.carryforwards?.map((item, itemIndex) => itemIndex === index ? { ...item, amount: value } : item), carryforwardHistoryConfirmed: null })} />
         <button type="button" className="utility-button" onClick={() => update({ carryforwards: current.carryforwards?.filter((_, itemIndex) => itemIndex !== index), carryforwardHistoryConfirmed: null })}>Remove adoption carryforward {index + 1}</button>
       </div>)}
-      <button type="button" className="utility-button" onClick={() => update({ carryforwards: [...(current.carryforwards ?? []), { originTaxYear: "", amount: "" }], carryforwardHistoryConfirmed: null })}>Add adoption carryforward</button>
+      {!domesticAttempt && <button type="button" className="utility-button" onClick={() => update({ carryforwards: [...(current.carryforwards ?? []), { originTaxYear: "", amount: "" }], carryforwardHistoryConfirmed: null })}>Add adoption carryforward</button>}
       <BooleanFact label="Have all prior adoption-credit carryforwards been reviewed, including none if applicable?" value={current.carryforwardHistoryConfirmed} onChange={(value) => update({ carryforwardHistoryConfirmed: value })} />
       {(current.carryforwards?.length ?? 0) > 0 && <BooleanFact label="Do carryforwards reconcile to the corrected 2025 refundable-credit worksheet?" value={current.carryforwardReconciled2025} onChange={(value) => update({ carryforwardReconciled2025: value })} />}
     </fieldset>}

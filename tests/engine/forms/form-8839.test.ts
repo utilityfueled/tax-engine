@@ -5,6 +5,7 @@ import { TAX_CONSTANTS } from "@/models/constants.js";
 import { Form8839Schema } from "@/models/inputs.js";
 import type { FilingStatus } from "@/models/constants.js";
 import type { Form8839Child } from "@/models/inputs.js";
+import { singleDomesticAttempt2026 } from "../../fixtures/form-8839-single-domestic-attempt.js";
 
 const constants2025 = TAX_CONSTANTS[2025].adoptionCredit;
 const ZERO = new Decimal(0);
@@ -622,6 +623,42 @@ describe("Form 8839 year-aware credit and carryforward", () => {
       taxYear: 2025, constants: constants2025,
     });
     expect(calculateForm8839(historical).adoptionCredit.toFixed()).toBe("8000");
+  });
+  it("rejects incomplete or competing 2026 domestic attempt facts", () => {
+    const attempt = singleDomesticAttempt2026;
+    const supported = () => Form8839Schema.parse({ children: [], eligibilityConfirmed: true, singleDomesticAttempt2026: attempt });
+    const currentAttempt = () => {
+      const { children, eligibilityConfirmed, singleDomesticAttempt2026: source } = supported();
+      return current(children, { eligibilityConfirmed, singleDomesticAttempt2026: source, asOfDate: "2026-11-29" });
+    };
+    expect(calculateForm8839(currentAttempt()).adoptionCredit.toFixed()).toBe("17670");
+    const limited = { ...currentAttempt(), taxLiabilityLimit: new Decimal("1000"),
+      singleDomesticAttempt2026: { ...attempt, paid2025QualifiedExpenses: "8000" } };
+    const result = calculateForm8839(limited);
+    expect(result.refundableAdoptionCredit.toFixed()).toBe("5120");
+    expect(result.nonrefundableAdoptionCredit.toFixed()).toBe("1000");
+    expect(result.carryforwardRemaining.toFixed()).toBe("1880");
+    expect(calculateForm8839({ ...limited, agi: new Decimal("285080") }).refundableAdoptionCredit.toFixed()).toBe("4000");
+    for (const [field, value] of Object.entries(attempt)) {
+      if (value !== true) continue;
+      expect(Form8839Schema.safeParse({ children: [], singleDomesticAttempt2026: { ...attempt, [field]: false } }).success).toBe(false);
+    }
+    for (const conflictingAttempt of [
+      { ...attempt, paid2025QualifiedExpenses: "0" },
+      { ...attempt, childBirthYear: 2018 },
+      { ...attempt, closedUnsuccessfullyOn: "2026-11-31" },
+      { ...attempt, homeStudyCompletedOn: "0000-01-01" },
+      { ...attempt, packetReference: "   " },
+    ]) {
+      expect(Form8839Schema.safeParse({ children: [], singleDomesticAttempt2026: conflictingAttempt }).success).toBe(false);
+    }
+    expect(calculateForm8839({ ...limited, singleDomesticAttempt2026: { ...attempt, homeStudyCompletedOn: "2024-10-01" } }).refundableAdoptionCredit.toFixed()).toBe("5120");
+    for (const conflicting of [
+      { taxYear: 2025 }, { filingStatus: "married_filing_separately" as const }, { eligibilityConfirmed: false },
+      { asOfDate: "2025-11-14" },
+      { singleDomesticAttempt2026: { ...attempt, homeStudyCompletedOn: "2026-01-01" } },
+      { children: [child()] }, { carryforwards: [{ originTaxYear: 2025, amount: new Decimal("1") }] },
+    ]) expect(() => calculateForm8839({ ...currentAttempt(), ...conflicting })).toThrow(/domestic attempt/i);
   });
   it("rejects unknown adoption history and unreconciled carryforwards", () => {
     for(const overrides of [{eligibilityConfirmed:undefined},{taxLiabilityLimit:undefined},{taxYear:2027},{carryforwards:[{originTaxYear:2025,amount:new Decimal("1")}]}]) {
