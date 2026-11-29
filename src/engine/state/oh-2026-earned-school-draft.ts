@@ -27,16 +27,16 @@ export interface Ohio2026EarnedSchoolDraftResult{
 export function calculateOhio2026EarnedSchoolDraft(input:TaxYearInput,raw:unknown):Ohio2026EarnedSchoolDraftResult{
  const parsed=Ohio2026EarnedSchoolDraftSourcesSchema.safeParse(raw);if(!parsed.success)fail('complete confirmed separate school and state originals required');const s=parsed.data;
  const context=calculateOhio2026EarnedSchoolEmployeeSource(input,raw);
- const schoolContext=calculateOhio2026SchoolDraftSource(input,s.schoolSources),actual=readOhio2026SchoolSource(schoolContext,input,s.schoolSources);
  const proof=s.schoolPaymentSources,p=proof.payments,person=input.taxpayer.primary;
+ const timing=p.currentTiming,valuation=timing.kind==='filed'?timing.filedDate:timing.expectedDate;
+ const schoolContext=calculateOhio2026SchoolDraftSource(input,s.schoolSources,timing.asOfDate),actual=readOhio2026SchoolSource(schoolContext,input,s.schoolSources);
  const {scheduleBPartThree:_scheduleB,...stateInput}=input;
  const {scheduleBPartThree:_storedScheduleB,...storedStateInput}=proof.originalTaxInput;
  if(!same(storedStateInput,stateInput)||!same(proof.originalSchoolSources,s.schoolSources)||!same(proof.owner.originalTaxpayer,person)||proof.districtCode!==actual.districtCode)fail('current complete school payment originals owner district or input differs');
  if(p.paymentRows.length||p.priorReturn.status!=='no_return'||p.priorCreditCarryforward.status!=='none'||!cash(p.account.estimatedPaymentsCredited).isZero()||!cash(p.account.priorCreditApplied).isZero()||!cash(p.refundDisposition.outgoingCarryforward).isZero())fail('separate actual no estimates prior return carry or election required');
  if(p.account.taxYear!==2026||p.account.returnType!=='sd100'||name(p.account.accountName)!==name(person.firstName+' '+person.lastName)||tin(p.account.accountSsn)!==tin(person.ssn))fail('actual school account owner year type differs');
- const timing=p.currentTiming,valuation=timing.kind==='filed'?timing.filedDate:timing.expectedDate;
- for(const date of [timing.asOfDate,valuation,p.account.asOfDate])day(date);
- if(timing.asOfDate<'2027-01-01'||timing.asOfDate>'2027-04-15'||valuation<'2027-01-01'||valuation>'2027-04-15'||p.account.asOfDate!==timing.asOfDate||timing.kind==='filed'&&valuation>timing.asOfDate||timing.kind==='expected'&&valuation<timing.asOfDate)fail('actual timely complete school filing and account chronology required');
+ day(valuation);
+ if(timing.asOfDate<'2027-01-01'||timing.asOfDate>'2027-04-15'||valuation<'2027-01-01'||valuation>'2027-04-15'||timing.kind==='filed'&&valuation>timing.asOfDate||timing.kind==='expected'&&valuation<timing.asOfDate)fail('actual timely complete school filing and account chronology required');
  const state=calculateOhio2026ReturnDraft(input,raw,context);
  if(state.actualBalancePayment)fail('separate state and school withholding coverage only; actual balance method not composed');
  const rawCompensation=cash(actual.residentCompensation),rate=cash(actual.rate),rawTaxLevy=rawCompensation.times(rate),rawWithholding=cash(actual.schoolWithholding);

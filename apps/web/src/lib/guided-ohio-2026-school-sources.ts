@@ -3,6 +3,7 @@ import type { TaxYearInput } from '@/models/inputs';
 import { OhioResidencyFactsSchema } from '@/models/ohio-residency';
 import { Ohio2026SchoolSourcesSchema } from '@/models/ohio-2026-school-sources';
 import { calculateOhio2026SchoolSource, readOhio2026SchoolSource } from '@/engine/state/oh-2026-school-source';
+import { currentLocalCivilDate, isActualDate } from '@/utils/civil-date';
 import { emptyOhioResidencyDraft, type OhioResidencyDraft } from './guided-ohio-residency-facts';
 type Answer = boolean | null;
 interface Address {
@@ -42,6 +43,7 @@ export interface Ohio2026SchoolDraft {
     taxYear: string;
     sourceReference: string;
     sourceFactsConfirmed: Answer;
+    sourceFactsConfirmedOn?: string;
     originalFederalSources?: Record<string, unknown>;
     originalTaxInput?: Record<string, unknown>;
     confirmedSourceFacts?: Record<string, unknown>;
@@ -135,27 +137,31 @@ function canonical(input: TaxYearInput, draft: Ohio2026SchoolDraft): TaxYearInpu
     return { ...stateInput, ohioResidency: residency };
 }
 function packet(d: Ohio2026SchoolDraft) {
-    const { residency: _residency, noStateAdjustmentsConfirmed: _adjustments, originalFederalSources: _base, confirmedSourceFacts: _sourceProof, ...s } = structuredClone(d);
+    const { residency: _residency, noStateAdjustmentsConfirmed: _adjustments, originalFederalSources: _base, confirmedSourceFacts: _sourceProof, sourceFactsConfirmedOn: _confirmationDate, ...s } = structuredClone(d);
     return Ohio2026SchoolSourcesSchema.parse({ ...s, taxYear: year(d.taxYear), residence: { ...s.residence, finder: { ...s.residence.finder, taxYear: year(s.residence.finder.taxYear) } }, employmentOriginals: s.employmentOriginals.map(e => ({ ...e, sourceTaxYear: year(e.sourceTaxYear), serviceRows: e.serviceRows.map(row => ({ ...row, wages: normalizeOhio2026SchoolCash(row.wages) })) })) });
 }
-/** Pure replay; no read refreshes either captured snapshot or its confirmation. */
-export function buildGuidedOhio2026SchoolSource(input: TaxYearInput, draft: Ohio2026SchoolDraft | undefined) {
+/** Replay existing proof without refreshing either captured snapshot or its confirmation. */
+export function buildGuidedOhio2026SchoolSource(input: TaxYearInput, draft: Ohio2026SchoolDraft | undefined, observedOn = currentLocalCivilDate()) {
     if (!draft || draft.sourceFactsConfirmed !== true)
         fail('explicit source confirmation required after the last edit');
     if (!draft.confirmedSourceFacts || !same(draft.confirmedSourceFacts, ohio2026SchoolActualValues(draft)))
         fail('source confirmation is stale; explicitly reconfirm current entered originals');
-    const current = canonical(input, draft), sources = packet(draft), context = calculateOhio2026SchoolSource(current, sources);
+    const confirmedOn = draft.sourceFactsConfirmedOn;
+    if (!isActualDate(observedOn) || (confirmedOn !== undefined && (!isActualDate(confirmedOn) || confirmedOn > observedOn)))
+        fail('actual confirmation date must be valid and no later than the observation date');
+    const current = canonical(input, draft), sources = packet(draft);
+    const context = calculateOhio2026SchoolSource(current, sources, confirmedOn ?? observedOn);
     return readOhio2026SchoolSource(context, current, sources);
 }
 /** Final confirmation is separate from capture; complete actual originals must pass the existing API. */
-export function confirmGuidedOhio2026SchoolSource(input: TaxYearInput, draft: Ohio2026SchoolDraft): Ohio2026SchoolDraft {
-    const current = canonical(input, draft), next = { ...structuredClone(draft), sourceFactsConfirmed: true, originalTaxInput: structuredClone(current), confirmedSourceFacts: structuredClone(ohio2026SchoolActualValues(draft)) as Record<string, unknown> };
-    buildGuidedOhio2026SchoolSource(input, next);
+export function confirmGuidedOhio2026SchoolSource(input: TaxYearInput, draft: Ohio2026SchoolDraft, observedOn = currentLocalCivilDate()): Ohio2026SchoolDraft {
+    const current = canonical(input, draft), next = { ...structuredClone(draft), sourceFactsConfirmed: true, sourceFactsConfirmedOn: observedOn, originalTaxInput: structuredClone(current), confirmedSourceFacts: structuredClone(ohio2026SchoolActualValues(draft)) as Record<string, unknown> };
+    buildGuidedOhio2026SchoolSource(input, next, observedOn);
     return next;
 }
 export function ohio2026SchoolActualValues(draft: Ohio2026SchoolDraft | undefined): unknown {
     if (!draft)
         return undefined;
-    const { sourceFactsConfirmed: _confirmed, originalFederalSources: _base, originalTaxInput: _complete, confirmedSourceFacts: _sourceProof, ...actual } = draft;
+    const { sourceFactsConfirmed: _confirmed, sourceFactsConfirmedOn: _confirmationDate, originalFederalSources: _base, originalTaxInput: _complete, confirmedSourceFacts: _sourceProof, ...actual } = draft;
     return actual;
 }

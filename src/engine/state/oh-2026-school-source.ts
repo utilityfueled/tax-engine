@@ -58,13 +58,13 @@ export function readOhio2026SchoolSource(context: Ohio2026SchoolSourceContext, t
     return structuredClone(actual.projection);
 }
 /** Validates current actual inputs without inferring liability, payment coverage or final form rules. */
-export function calculateOhio2026SchoolSource(input: TaxYearInput, raw: unknown): Ohio2026SchoolSourceContext {
-    return bindEarnedSource(input, raw, false);
+export function calculateOhio2026SchoolSource(input: TaxYearInput, raw: unknown, observedThrough?: string): Ohio2026SchoolSourceContext {
+    return bindEarnedSource(input, raw, false, observedThrough);
 }
 
 /** Documentary source proof for the paired state and school calculation. */
-export function calculateOhio2026SchoolDraftSource(input: TaxYearInput, raw: unknown): Ohio2026SchoolSourceContext {
-    return bindEarnedSource(input, raw, true);
+export function calculateOhio2026SchoolDraftSource(input: TaxYearInput, raw: unknown, observedThrough: string): Ohio2026SchoolSourceContext {
+    return bindEarnedSource(input, raw, true, observedThrough);
 }
 
 /** Complete current source proof for the standalone traditional pre-credit levy. */
@@ -73,7 +73,7 @@ export function readOhio2026TraditionalSchoolOriginals(input: TaxYearInput, raw:
     return { districtCode: district.code, rate: district.rate, residentCompensation: wages };
 }
 
-function qualifyOhio2026SchoolSource(taxInput: TaxYearInput, raw: unknown, allowSenior: boolean, taxBase: 'earned' | 'traditional') {
+function qualifyOhio2026SchoolSource(taxInput: TaxYearInput, raw: unknown, allowSenior: boolean, taxBase: 'earned' | 'traditional', observedThrough?: string) {
     const { scheduleBPartThree: _disclosure, ...input } = taxInput;
     const parsed = Ohio2026SchoolSourcesSchema.safeParse(raw), taxpayer = TaxpayerSchema.strict().safeParse(input.taxpayer), resident = OhioResidencyFactsSchema.safeParse(input.ohioResidency), standard = StandardDeductionFactsSchema.strict().safeParse(input.standardDeductionFacts);
     if (!parsed.success || !taxpayer.success || !resident.success || !standard.success)
@@ -108,7 +108,9 @@ function qualifyOhio2026SchoolSource(taxInput: TaxYearInput, raw: unknown, allow
     const r = s.residence, f = r.finder;
     day(r.from);
     day(r.through);
-    day(f.lookupDate);
+    const lookupDate = day(f.lookupDate);
+    if (observedThrough !== undefined && lookupDate > day(observedThrough))
+        fail('actual Finder lookup date cannot be after the observation date');
     if (r.from !== '2026-01-01' || r.through !== '2026-12-31' || f.lookupDate < '2026-01-01' || t.address.state !== 'OH' || digest(r.originalAddress) !== digest(t.address) || digest(f.originalAddress) !== digest(t.address))
         fail('actual full-year Ohio address and year-specific Finder original required');
     const district = lookupOhio2026SchoolDistrict(2026, r.districtCode);
@@ -198,8 +200,8 @@ function qualifyOhio2026SchoolSource(taxInput: TaxYearInput, raw: unknown, allow
     return { input, district, wages, withheld };
 }
 
-function bindEarnedSource(taxInput: TaxYearInput, raw: unknown, allowSenior: boolean): Ohio2026SchoolSourceContext {
-    const { input, district, wages, withheld } = qualifyOhio2026SchoolSource(taxInput, raw, allowSenior, 'earned');
+function bindEarnedSource(taxInput: TaxYearInput, raw: unknown, allowSenior: boolean, observedThrough?: string): Ohio2026SchoolSourceContext {
+    const { input, district, wages, withheld } = qualifyOhio2026SchoolSource(taxInput, raw, allowSenior, 'earned', observedThrough);
     const currentDigest = digest({ input, sources: raw }), context: Ohio2026SchoolSourceContext = Object.freeze({ methodId: 'oh-2026-earned-school-source-v1', sourceCommitment: currentDigest });
     contexts.set(context, { currentDigest, projection: { taxYear: 2026, districtCode: district.code, districtName: district.name, taxBase: 'earned', rate: district.rate,
             residentCompensation: wages.toFixed(), schoolWithholding: withheld.toFixed(), taxLiability: null, payments: null, refund: null, underpaymentPenalty: null, lateInterest: null,

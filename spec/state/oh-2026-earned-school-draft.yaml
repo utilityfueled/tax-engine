@@ -37,6 +37,14 @@ lines:
     description: "Actual independent school account and chronology without state cash mixing"
     formula: "Complete separate owner/SSN/year/SD100/district account and input/school snapshots, all payments known, no estimates/prior return/carry, credited amounts0, outgoing0, original regular calendar return, no extension. Account asOf=current asOf, actual timely Jan1-Apr15,2027 expected/filed chronology; no inferred absent amount/date zero. State IT1040 sources remain complete and separately cover state tax."
     testRef: "tests/engine/state/oh-2026-earned-school-draft.test.ts::rejects incomplete contradictory school payment originals %s"
+  - line: "finder-observation"
+    description: "Prove the 2026 Finder lookup was observed by the school account review date"
+    formula: >-
+      Require the actual lookup date to be on or before the supplied SD100 account
+      observation date. A matching tax-year 2026 lookup on that day qualifies even
+      during 2027. Apply this rule in both the direct employee-source adapter and
+      the composed draft with no clock-based fallback.
+    testRef: "tests/engine/state/oh-2026-earned-school-draft.test.ts::checks the Finder lookup against the supplied school observation date"
   - line: "coverage-and-settlement"
     description: "Conservative actual separate and combined withholding coverage"
     formula: "Require raw school withholding at least raw wage*rate after the separate senior credit and reported school withholding at least reported school tax after that credit, plus independently covered state liability. Under5747.09 equal-quarter compensation withholding covers each and combined current tax, so installment penalty0. Timely fully covered original return yields late interest0 and amountDue0; reported schoolrefund=reported schoolwithholding-schooltax, separate from state refund. External account settlement remains unobserved/null, no balance receipt or cross-account netting."

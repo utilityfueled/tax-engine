@@ -321,7 +321,9 @@ export function calculateOhio2026VaResidentCreditEmployeeSource(input: TaxYearIn
 export function calculateOhio2026EarnedSchoolEmployeeSource(input:TaxYearInput,raw:unknown):Ohio2026OrdinaryContext {
  const parsed=Ohio2026EarnedSchoolDraftSourcesSchema.safeParse(raw);
  if(!parsed.success)fail('complete distinct earned-school parent packet required');
- const school=calculateOhio2026SchoolDraftSource(input,parsed.data.schoolSources);
+ const {account,currentTiming}=parsed.data.schoolPaymentSources.payments;
+ if(account.asOfDate!==currentTiming.asOfDate)fail('actual school account and review observation dates must agree');
+ const school=calculateOhio2026SchoolDraftSource(input,parsed.data.schoolSources,currentTiming.asOfDate);
  return qualifyEmployee(input,raw,{school});
 }
 function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, residentCredit, school, unemployment, treasuryCoupon, bankInterest, cashDividend }: {

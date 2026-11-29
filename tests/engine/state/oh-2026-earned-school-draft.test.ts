@@ -12,6 +12,20 @@ it('composes independent literal school and state drafts',()=>{const p=ohio2026E
 
 const run=(p:ReturnType<typeof ohio2026EarnedSchoolDraftFixture>)=>calculateOhio2026ReturnDraftFromSources({taxInput:p.input,sources:p.sources});
 
+it('checks the Finder lookup against the supplied school observation date', () => {
+  const p = ohio2026EarnedSchoolDraftFixture();
+  const timing = p.sources.schoolPaymentSources.payments.currentTiming;
+  p.sources.schoolSources.residence.finder.lookupDate = timing.asOfDate;
+  rebindOhio2026EarnedSchoolDraft(p);
+  expect(run(p).school.incomeTax.toFixed()).toBe('625');
+
+  p.sources.schoolSources.residence.finder.lookupDate = '2027-03-02';
+  rebindOhio2026EarnedSchoolDraft(p);
+  const unobserved = /Finder lookup date.*observation date/i;
+  expect.soft(() => calculateOhio2026EarnedSchoolEmployeeSource(p.input, p.sources)).toThrow(unobserved);
+  expect.soft(() => run(p)).toThrow(unobserved);
+});
+
 function withSeniorSchoolOwner(wages: string, schoolWithholding: string, birthDate = '1961-12-31') {
   const p = ohio2026EarnedSchoolDraftFixture(wages, schoolWithholding, '10000');
   p.input.taxpayer.primary.dateOfBirth = birthDate;

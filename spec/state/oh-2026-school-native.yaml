@@ -21,6 +21,18 @@ lines:
     description: "Use existing opaque source proof and preserve unknown financial settlement"
     formula: "Replay actual source API;50000 wages/625.25 actual school withholding project exactly, with annual earned base/rate, null school liability/payments/refund/penalty/interest and filingQualifiedfalse. Do not invoke full federal tax or bypass final2026 guards."
     testRef: "tests/apps/web/guided-oh-2026-school-native.test.ts::projects documentary amounts with every settlement field unknown"
+  - line: "finder-observation"
+    description: "Bind the actual Finder lookup to guided confirmation and saved replay"
+    formula: >-
+      Require a valid lookup date no later than the local civil day of confirmation.
+      Retain the confirmation day for later replay and check it against the current day.
+      For older saved originals without a recorded confirmation day, revalidate against
+      the current day without backfilling a historical confirmation date. A lookup made
+      in a later calendar year may still document tax year 2026.
+    testRef: "tests/apps/web/oh-2026-school-native-saved.test.ts::rejects an unobserved Finder lookup on confirmation and saved replay"
+    testRefs:
+      - "tests/apps/web/oh-2026-school-native-saved.test.ts::replays a valid later-calendar Finder lookup without inventing legacy confirmation dates"
+      - "tests/apps/web/oh-2026-school-native.test.tsx::retains a no-op and revokes same-cash provenance without recapturing originals"
   - line: "native-invalidation"
     description: "Keep exact no-op and revoke edited original provenance"
     formula: "An exact stored primitive no-op emits no write; any material source or parent change revokes or fails current confirmation, retaining original snapshots. Equal-money replacement references remain different source facts."
