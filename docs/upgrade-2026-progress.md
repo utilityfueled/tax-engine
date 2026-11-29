@@ -16,12 +16,89 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | `1fd35a5f7` passed 88.88% branch coverage and standalone encrypted recovery. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | `c53717793` passed 88.89% branch coverage. The corresponding application revision passed standalone encrypted recovery. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact `1fd35a5f7` passed local standalone encrypted recovery. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. More recent AMD64 runs `46297731205` and `46297667641` each failed 11 Ohio deadlines. The latter also failed one RRTA saved-PDF inspection deadline. |
+| Self-host release | Exact `1fd35a5f7` passed local standalone encrypted recovery. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. AMD64 runs `46298499020` and `46297851330` passed recovery and image checks, with strict browser deadline failures. Final-image qualification remains open. |
+
+## November 29 Schedule H payroll rule year
+
+`15df8484d` binds an explicit 2026 Schedule H calculation to the immutable
+2026 payroll pack. Direct callers previously could provide stale payroll
+limits alongside the 2026 return year. The canonical federal caller
+already supplies matching rules. The direct helper now uses the 2026
+FICA, Additional Medicare and FUTA rules together. Prior-year and undated
+calls retain their existing input behavior. [IRS Publication 926](https://www.irs.gov/publications/p926).
+
+Two regressions failed before the fix. The $2,950 test retains $17.70
+of FUTA with zero Social Security and Medicare tax. The $3,000
+test applies both FICA taxes. The wage-base and both FUTA section checks
+exercise the full pack. All 43 scoped tests and 105 independent tests
+passed. Lint, 15 spec references and exact staged spec, inventory, browser
+source bindings and root type checks passed.
+
+## November 29 guided mortgage interest without Form 1098
+
+`82a2ea794` adds a private 2026 guided route for a single itemizer who
+paid interest on one documented original acquisition loan from a named
+non-seller lender for their main home. The guide collects actual lender,
+loan and payment records, an observation date and the documented highest
+balance. It requires confirmation that no Form 1098 was issued, received
+or expected. The existing Decimal mortgage worksheet transfers qualified
+interest to Schedule A line 8b. Interest reported on Form 1098, another
+borrower's statement and seller financing remain separate cases. Saved
+and incomplete reported records cannot be relabeled. During 2026 the
+result is an estimate using the actual records through the stated date.
+After year-end the route requires records through December 31. Public
+filing remains gated. [Draft 2026 Schedule A](https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf) ·
+[Schedule A instructions](https://www.irs.gov/instructions/i1040sca) ·
+[Publication 936](https://www.irs.gov/publications/p936).
+
+Three regressions failed before implementation. All 475 scoped tests in
+21 files passed, and independent review passed 53 final cases covering
+the guide, canonical calculation, saved record restoration and export
+policy. The controls retain documented zero, reject unknown amounts and
+future dates, and clear confirmation after relevant edits. Exact staged
+spec, inventory, browser source bindings and root types passed. Scoped
+lint completed with zero errors, and web types passed. The test-only
+fixture cleanup `0784825c4` passed all 14 guided and DOM checks.
+
+## November 29 observed state receipts and Form 8863 school EIN
+
+- `144561bb1` requires actual Ohio employee and supported business balance payments to have an observation date on or before the calculation date. The due-date check still applies and an expected filing date can be future. The initial regression failed, then 259 tests passed with five skips. Independent checks passed 237 with four skips. [Ohio Revised Code §5747.08](https://codes.ohio.gov/ohio-revised-code/section-5747.08) · [§5747.09](https://codes.ohio.gov/ohio-revised-code/section-5747.09).
+- `d681b505a` applies the observed date to each ordinary bank interest, cash dividend and directly held Treasury coupon receipt in the Ohio draft. Three initial regressions reproduced future receipt admission. Independent checks passed 401 with seven skips. The mixed same-day case preserves the expected $58,000 federal AGI. [26 CFR §1.451-2](https://www.ecfr.gov/current/title-26/section-1.451-2) · [Ohio Revised Code §5747.20](https://codes.ohio.gov/ohio-revised-code/section-5747.20).
+- `7bcbdb57c` rejects future observation dates for Pennsylvania's single late estimated installment. The regression failed first. All 295 scoped tests passed, including the same-day and later replay of $1.296 in worksheet interest. An independent check passed 14 with three skips. [2026 REV-413(I)](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_rev-413i.pdf) · [Pennsylvania Tax Reform Code §352(d)](https://www.legis.state.pa.us/WU01/LI/LI/US/HTM/1971/0/0002.003.000.052.000..HTM).
+- `beaf631ee` uses actual school EINs in the 2026 guide, education calculation and private Form 8863 review. A supplied conflicting summary EIN still blocks the workpaper. AOTC stopped by four prior claims can leave the EIN blank. The engine and saved guide first reproduced the admission errors. The private PDF also failed before the mapper fix. The final package passed 322 scoped tests and 49 independent tests, including reopening both private PDF variants. The official blank's SHA-256 is `290771de5dbbbede2de9e7cb2ba8a7d51a08aa10e89b4ed74cfdbdb631af167f`. Public filing gates remain closed. [Final 2026 Form 8863](https://www.irs.gov/pub/irs-prior/f8863--2026.pdf#page=2) · [Draft 2026 instructions](https://www.irs.gov/pub/irs-dft/i8863--dft.pdf).
+
+The four scoped commits passed exact staged spec, inventory, browser source
+bindings and root type checks. Scoped lint and diff checks passed. The
+first full run caught a stale DOM fixture for the former summary EIN label.
+The test-only follow-up `c53717793` edits both the actual school's EIN and
+the optional saved summary, then verifies both values and the existing
+history and support assertions. All 67 focused tests passed. Both full unit
+and coverage runs passed 31,697 tests with 83 existing skips. Branch
+coverage was 88.89% against the 85% gate. The production build passed five
+Chromium education and Ohio cases. Its standalone build
+restored an encrypted synthetic backup after deletion and reload. The
+application revision's CI, Docker and Web runs were queued at first
+readback. [Application Web run](https://github.com/utilityfueled/tax-engine/actions/runs/46312510063).
+
+Two earlier Linux AMD64 strict runs passed archive, Compose recovery and
+immutable-image checks. `c042eaf0b` had 651 strict passes and four Ohio
+deadline failures, with 655 managed passes. `940f03faf` had 639 strict
+passes, 14 Ohio deadline failures and two RRTA saved-PDF inspection
+deadline failures. Managed Chromium hit the same two RRTA deadlines with
+653 passes. Each leg had five existing skips. A local paired comparison
+of a source snapshot optimization saved about four to five microseconds
+per snapshot, below two milliseconds across the tested native entries.
+The optimization was dropped. The two strict and two managed RRTA failure
+traces spent 2.261–2.458 seconds in content-context parsing, with
+2.139–2.406 seconds of CPU time in that phase. All four had reached the
+start of page-text extraction when their four-second deadline expired. A
+same-image comparison and passing final strict AMD64 and ARM64 runs remain
+open. [First strict artifact](https://github.com/utilityfueled/tax-engine/actions/runs/46298499020/artifacts/15329054585) · [Second strict artifact](https://github.com/utilityfueled/tax-engine/actions/runs/46297851330/artifacts/15329707435).
 
 ## November 29 documented unsuccessful domestic adoption attempt
 

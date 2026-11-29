@@ -5,7 +5,10 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "1fd35a5f7fa87b614a8109a39607924758aae2ba",
+    "latestScopedApplicationCommit": "15df8484d1791d6d4c6e2d10dff64c0df8f9df63",
+    "latestScheduleHPayrollRuleYearEvidenceKey": "activeContinuation.nov29ScheduleHPayrollRuleYear",
+    "latestGuidedUnreportedMortgageEvidenceKey": "activeContinuation.nov29GuidedUnreportedMortgage",
+    "latestObservedStateAndEducationEvidenceKey": "activeContinuation.nov29ObservedStateAndEducation",
     "latestSingleDomesticAdoptionAttemptEvidenceKey": "activeContinuation.nov29SingleDomesticAdoptionAttempt",
     "latestCombinedSingleDomesticChecksEvidenceKey": "activeContinuation.nov29CombinedSingleDomesticChecks",
     "latestLinuxSuccessorEvidenceKey": "activeContinuation.nov29LinuxSuccessor",
@@ -244,7 +247,7 @@
     "rrtaTimingEvidenceKey": "activeContinuation.nov24RRTALinuxComparison",
     "unitCoverageEvidenceKey": "activeContinuation.nov27ExactFederalPaymentCombined",
     "remaining": [
-      "Both strict Linux browser gates and final runtime image evidence remain open. ARM64 46136373270 on bf76e9f24 passed native archive verification and Compose recovery, with 644 strict browser passes, 11 failures and five skips. AMD64 runs 46297731205 and 46297667641 both passed Compose recovery, archive and immutable-image checks and each hit 11 Ohio browser deadlines with five existing skips. The latter also hit one RRTA saved-PDF inspection deadline. These are earlier source revisions. See activeContinuation.nov29LinuxSuccessor for the case details and measured entry actions.",
+      "Both strict Linux browser gates and final runtime image evidence remain open. ARM64 46136373270 on bf76e9f24 passed native archive verification and Compose recovery, with 644 strict browser passes, 11 failures and five skips. AMD64 runs 46298499020 and 46297851330 passed Compose recovery, archive and immutable-image checks, with Ohio browser deadlines and two RRTA saved-PDF deadlines in the latter. These are earlier source revisions. See activeContinuation.nov29ObservedStateAndEducation and activeContinuation.nov29LinuxSuccessor for counts and measured entry actions.",
       "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
       "Assign independent human AI-case reviewers, preserve the held-out labeled corpus, obtain selected Google project access and collect comparable provider runs before any promotion.",
       "Resolve or assign each applicable final-image advisory with an owner and expiry before release. The November 27 public npm audits of the unchanged lockfile returned zero findings across 550 total and 457 production packages.",
@@ -252,6 +255,72 @@
     ]
   },
   "activeContinuation": {
+    "nov29ScheduleHPayrollRuleYear": {
+      "source": "15df8484d1791d6d4c6e2d10dff64c0df8f9df63",
+      "result": "An explicit 2026 Schedule H uses the immutable 2026 FICA and FUTA rates and limits. Legacy or undated callers retain supplied constants. The canonical federal caller was already matched. A synthetic $2950 in wages yields no FICA and $17.70 in FUTA; $3000 triggers FICA.",
+      "sources": ["https://www.irs.gov/publications/p926"],
+      "scoped": { "red": 2, "passed": 43, "independentPassed": 105, "specRefsPassed": 15, "lintErrors": 0 },
+      "exactStaged": "Spec, inventory, browser source bindings, root types and diff checks passed.",
+      "evidencePath": ".local/upgrade-evidence/nov29-schedule-h-year-binding",
+      "combinedEvidencePath": ".local/upgrade-evidence/nov29-combined-mortgage-and-payroll"
+    },
+    "nov29GuidedUnreportedMortgage": {
+      "source": "82a2ea794dbff0ffd141c8fad7fea9f46cae5d51",
+      "result": "Private guided line 8b for one qualifying 2026 single itemizer with documented non-seller acquisition debt and no issued, received or expected Form 1098. Actual-to-date estimate during 2026. Require records through December 31 after year-end. Saved reported records and public filing gates are preserved.",
+      "sources": ["https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf", "https://www.irs.gov/instructions/i1040sca", "https://www.irs.gov/publications/p936"],
+      "scoped": { "red": 3, "passed": 475, "files": 21, "independentPassed": 53, "lintErrors": 0, "webTypesPassed": true },
+      "fixtureCleanup": { "source": "0784825c44a577234588fed52a1f2f4ea432db49", "passed": 14, "lintErrors": 0 },
+      "exactStaged": "Spec, inventory, browser source bindings, root types and diff checks passed.",
+      "evidencePath": ".local/upgrade-evidence/nov29-guided-no1098"
+    },
+    "nov29ObservedStateAndEducation": {
+      "source": "beaf631eeb7578a30c4a2059225437fe30a497c3",
+      "ohioBalance": {
+        "source": "144561bb1ee0d99c207d54e31911f1c7cbfba17f",
+        "check": "Actual payment and its observed-through date must be on or before today for the employee and business routes. An expected filing date can still be future.",
+        "scoped": { "passed": 259, "skipped": 5 },
+        "independent": { "passed": 237, "skipped": 4 },
+        "sources": ["https://codes.ohio.gov/ohio-revised-code/section-5747.08", "https://codes.ohio.gov/ohio-revised-code/section-5747.09"],
+        "evidencePath": ".local/upgrade-evidence/nov29-ohio-payment-observation"
+      },
+      "ohioInvestment": {
+        "source": "d681b505aeda9b44fcb294452fb30e84a5749019",
+        "check": "Three failing controls covered future ordinary interest, cash dividend and Treasury coupon receipts. Same-day evidence works, including the mixed $58000 AGI case.",
+        "independent": { "passed": 401, "skipped": 7 },
+        "sources": ["https://www.ecfr.gov/current/title-26/section-1.451-2", "https://codes.ohio.gov/ohio-revised-code/section-5747.20"],
+        "evidencePath": ".local/upgrade-evidence/nov29-ohio-investment-observation"
+      },
+      "pennsylvaniaInstallment": {
+        "source": "7bcbdb57c63f605f83c55b1a2f96c29de968ee00",
+        "check": "Reject a future observation while preserving a same-day or later replay of the synthetic $1.296 interest result.",
+        "scoped": { "passed": 295 },
+        "independent": { "passed": 14, "skipped": 3 },
+        "sources": ["https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_rev-413i.pdf", "https://www.legis.state.pa.us/WU01/LI/LI/US/HTM/1971/0/0002.003.000.052.000..HTM"],
+        "evidencePath": ".local/upgrade-evidence/nov29-pa-installment-observation"
+      },
+      "form8863": {
+        "source": "beaf631eeb7578a30c4a2059225437fe30a497c3",
+        "check": "The original school EIN suffices in the guide, direct calculation and one-school private review. A conflicting summary blocks. AOTC stopped after four years may omit the EIN. The PDF reopened both positive variants with only transfer lines 8 and 19 populated.",
+        "scoped": { "passed": 322, "files": 14 },
+        "independent": { "passed": 49, "files": 3 },
+        "officialBlankSha256": "290771de5dbbbede2de9e7cb2ba8a7d51a08aa10e89b4ed74cfdbdb631af167f",
+        "sources": ["https://www.irs.gov/pub/irs-prior/f8863--2026.pdf#page=2", "https://www.irs.gov/pub/irs-dft/i8863--dft.pdf"],
+        "evidencePath": ".local/upgrade-evidence/nov29-form-8863-school-ein"
+      },
+      "scopedChecks": "All packages passed staged spec, inventory, browser source binding and root types. Scoped lint and diff checks passed.",
+      "firstCombined": { "passed": 31696, "failed": 1, "skipped": 83, "failure": "Stale DOM fixture used the previous optional summary EIN label." },
+      "interactionTestFollowup": { "source": "c5371779351facac9bc251e5b79d3974f9399fcf", "focusedPassed": 67, "files": 5, "lint": "passed", "result": "Edits and verifies both the school source and separately saved EIN while retaining all history and support assertions." },
+      "exactUnitFollowup": { "source": "c5371779351facac9bc251e5b79d3974f9399fcf", "passed": 31697, "skipped": 83, "testFiles": 2272, "unitExit": 0, "coverageExit": 0, "branchPercent": 88.89, "branchGate": 85, "evidencePath": ".local/upgrade-evidence/nov29-combined-education-interactions" },
+      "browserAndRecovery": { "source": "beaf631eeb7578a30c4a2059225437fe30a497c3", "browserPassed": 5, "browserSkipped": 0, "standaloneRecoveryPassed": 1, "build": "webpack production", "platform": "local macOS Chromium", "listenerClosed": true, "contractTypesPassed": true },
+      "strictAmd64": [
+        { "source": "c042eaf0b", "run": 46298499020, "artifact": 15329054585, "strictPassed": 651, "strictFailedOhio": 4, "strictFailedRrta": 0, "managedPassed": 655, "managedFailed": 0, "skipsPerLeg": 5 },
+        { "source": "940f03faf", "run": 46297851330, "artifact": 15329707435, "strictPassed": 639, "strictFailedOhio": 14, "strictFailedRrta": 2, "managedPassed": 653, "managedFailed": 2, "skipsPerLeg": 5 }
+      ],
+      "rrtaPhaseReadback": { "run": 46297851330, "jobs": [141455792196, 141455792480], "failedTraces": 4, "contentContextsWallMs": [2261, 2458], "contentContextsCpuMs": [2139, 2406], "lastPhase": "start of page-text extraction", "deadlineMs": 4000, "result": "Content-context parsing dominates both managed and strict failures. No inspector or deadline change." },
+      "linuxReadback": "Both AMD64 runs passed archive, Compose recovery and immutable-image checks. The local paired source snapshot improvement was under two milliseconds for the tested native entries and was dropped. ARM64 latest known strict failure was 46136373270. Exact CI, Docker and Web runs were queued on first readback.",
+      "pushedRunsAtReadback": { "ci": 46312510086, "docker": 46312510131, "web": 46312510063, "status": "queued" },
+      "combinedEvidencePath": ".local/upgrade-evidence/nov29-combined-observed-state-and-education"
+    },
     "nov29CombinedSingleDomesticChecks": {
       "source": "1fd35a5f7fa87b614a8109a39607924758aae2ba",
       "plain": { "passed": 31684, "skipped": 83, "files": 2272, "exit": 0 },
