@@ -1,6 +1,6 @@
 // Spec: spec/federal/form-2441.yaml actual-care-source-records and guided-part-ii-return-year.
 import { describe, expect, it } from "vitest";
-import { buildDependentCareInput } from "@/lib/guided-interview-bridge";
+import { buildDependentCareInput, buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
 import { careFactErrors } from "@/lib/guided-credit-facts";
 import {
   emptyCreditsData, loadGuidedFlowState, saveGuidedFlowState, setInterviewTaxYear,
@@ -13,9 +13,9 @@ import {
   completeDependent, completeInterestSource, completePersonalInfo, completeW2Entry, startCompleteInterview,
 } from "./complete-facts";
 
-function withCurrentInterestFacts(state: GuidedFlowState, year: number) {
+function withCurrentInterestFacts(state: GuidedFlowState, year: number, dependent = completeDependent) {
   const personal = updateSectionData(state, "personal-info", {
-    ...structuredClone(completePersonalInfo), dependentCount: "1", dependents: [{ ...completeDependent }],
+    ...structuredClone(completePersonalInfo), dependentCount: "1", dependents: [{ ...dependent }],
   });
   return updateSectionData(personal, "income-investments", {
     interestEntries: [{ ...completeInterestSource, payer: `Bank for ${year}`, sourceTaxYear: String(year), interestIncome: "60000" }],
@@ -100,6 +100,35 @@ describe("actual care source facts", () => {
 
     const withVerified2025Credit = updateSectionData(switched, "credits", { ...emptyCreditsData, dependentCare: care });
     expect(computeGuidedPreviewEvaluation(withVerified2025Credit).preview.metrics?.totalTax).toBe("2675");
+  });
+  it("holds known over-age care claims after reopening without changing saved answers", () => {
+    const year = 2026;
+    function recordedCare(dateOfBirth: string) {
+      const draft = startInterview({ filingStatus: "single", incomeTypes: ["investments", "w2-wages"], lifeEvents: [], stateCode: null }, year);
+      const person = { ...completeDependent, dateOfBirth };
+      const base = withCurrentInterestFacts(draft, year, person);
+      const withWages = updateSectionData(base, "income-w2", { entries: [{ ...completeW2Entry,
+        sourceTaxYear: "2026", wages: "1000", socialSecurityWages: "1000", socialSecurityWithheld: "62",
+        medicareWages: "1000", medicareWithheld: "14.50", box12CodeQ: "0" }] });
+      const reviewed = updateSectionData(withWages, "review", { qof2026Disclosure: false });
+      const care = completeCareSource({ expenses: "1000", qualifyingIndividuals: "1", primaryEarnedIncome: "1000",
+        providers: completeCareSource().providers?.map(provider => ({ ...provider, amountPaid: "1000" })),
+        qualifyingPersons: [{ firstName: person.firstName, lastName: person.lastName, identifierType: "tax_id", taxId: person.ssn,
+          over12Disabled: false, qualifyingPersonConfirmed: true, qualifiedExpenses: "1000" }] });
+      return updateSectionData(reviewed, "credits", { ...emptyCreditsData, dependentCare: care });
+    }
+
+    const original = recordedCare("2013-01-01");
+    const restored = reopen(original);
+    expect(validateSection(restored, "personal-info").status).toBe("complete");
+    expect(validateSection(restored, "credits").fieldErrors).toHaveProperty("care-person-0-age");
+    expect(buildTaxInputFromGuidedData(restored)).toBeNull();
+    expect(restored.sectionData.credits?.dependentCare).toEqual(original.sectionData.credits?.dependentCare);
+    expect(restored.sectionData["personal-info"]?.dependents).toEqual(original.sectionData["personal-info"]?.dependents);
+
+    const allowed = reopen(recordedCare("2013-02-01"));
+    expect(validateSection(allowed, "credits").status).toBe("complete");
+    expect(buildTaxInputFromGuidedData(allowed)?.dependentCare?.expenses).toBe("1000");
   });
   it("requires source records and explicit zero answers without mutating old saved care facts", () => {
     const legacy = { expenses: "5000", qualifyingIndividuals: "2", primaryEarnedIncome: "30000", excludedDependentCareBenefits: "0", eligibilityConfirmed: true };

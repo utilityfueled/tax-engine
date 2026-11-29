@@ -114,6 +114,24 @@ lines:
       Preserve confirmations on the same return year and on first assignment of a return year to an unbound draft.
     irsRef: "2025 Form 2441 instructions, lines 3 and 9b and Worksheet A (https://www.irs.gov/instructions/i2441)"
     testRef: "tests/guided-interview/guided-care-source-facts.test.ts::requires reconfirmation before a Worksheet A credit can reach a different return year"
+  - line: "current-care-age-conflict"
+    description: "Reconcile a current care claim against the same dependent's known date of birth"
+    formula: >-
+      For 2026 positive current-year care expenses with eligibility confirmed,
+      match confirmed care people by valid nine-digit TIN to recorded dependents.
+      A matching actual birth date on or before January 1 thirteen years earlier
+      conflicts with a claim whose over-age-12 incapacity answer is no. Hold the
+      claim, including a zero-expense person counted toward the current-year cap.
+      Preserve earlier-year-only expenses and the reported facts. A birthday
+      during the year still requires the existing eligibility confirmation for
+      actual qualifying care; a name match alone cannot establish identity.
+    irsRef: "26 USC 21(b)(1), IRS Publication 503, Qualifying Person Test (https://www.irs.gov/publications/p503), and Rev. Rul. 2003-72 (https://www.irs.gov/irb/2003-33_IRB)"
+    testRef: "tests/engine/federal-care-2026.test.ts::holds an over-age non-incapacitated dependent counted for current care"
+  - line: "guided-current-care-age-conflict"
+    description: "Show the conflicting qualifying-person row and retain the original draft"
+    formula: "Use the same 2026 birth date and TIN conflict rule before guided completion and current-year source mapping. Preserve the recorded care and dependent facts on reopening."
+    irsRef: "IRS Publication 503, Qualifying Person Test (https://www.irs.gov/publications/p503)"
+    testRef: "tests/guided-interview/guided-care-source-facts.test.ts::holds known over-age care claims after reopening without changing saved answers"
   - line: "6"
     description: "Earned-income-limited qualifying expenses"
     formula: "max(0,min(line 3,line 4,line 5))"

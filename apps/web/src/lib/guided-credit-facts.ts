@@ -3,6 +3,7 @@ import type { DependentCareData, FilingStatus } from "./guided-interview-flow";
 import { parseGuidedCurrency } from "./guided-currency";
 import { calculateGuidedCareBenefits, careBenefitsFactErrors, type CareBenefitsContext } from "./guided-dependent-care-benefits";
 import { amountError, hasEnteredAmount } from "./guided-required-facts";
+import { hasCarePersonBirthDateConflict, type DependentBirthDate } from "@/engine/forms/form-2441-qualifying-person";
 
 const mfsLivingApartFields = ["spouseLivedApartLast6Months", "paidOverHalfHomeCost", "qualifyingPersonMainHomeOverHalfYear"] as const;
 
@@ -10,7 +11,8 @@ export function supportsGuidedCarePartIILivingApart(taxYear: number | null | und
   return taxYear === 2025 || (taxYear === 2026 && !hasPartIII);
 }
 
-export function careFactErrors(data: DependentCareData | undefined, filingStatus?: FilingStatus | null, benefitsContext?: CareBenefitsContext): Record<string, string> {
+export function careFactErrors(data: DependentCareData | undefined, filingStatus?: FilingStatus | null,
+  benefitsContext?: CareBenefitsContext, dependents: readonly DependentBirthDate[] = []): Record<string, string> {
   if (!data) return {};
   const partIII = benefitsContext?.data;
   const supportsPartII = supportsGuidedCarePartIILivingApart(benefitsContext?.year, partIII !== undefined);
@@ -91,6 +93,9 @@ export function careFactErrors(data: DependentCareData | undefined, filingStatus
       || (!errors[`${key}-amount`] && !parseGuidedCurrency(provider.amountPaid).isZero()))) errors[`${key}-employer`] = "Employer-furnished care requires benefits received, no household employment and the actual zero payment entry described in Form 2441.";
   });
   const personIds = new Set<string>();
+  const year = benefitsContext?.year;
+  const checkBirthDates = year === 2026 && data.eligibilityConfirmed === true
+    && !errors.careExpenses && parseGuidedCurrency(data.expenses).gt(0);
   persons.forEach((person, index) => {
     const key = `care-person-${index}`;
     if (!person.firstName.trim() || !person.lastName.trim()) errors[`${key}-name`] = "Enter the qualifying person's actual name.";
@@ -102,6 +107,9 @@ export function careFactErrors(data: DependentCareData | undefined, filingStatus
       else personIds.add(identifier);
     }
     if (typeof person.over12Disabled !== "boolean") errors[`${key}-disabled`] = "Confirm the over-age-12 and incapable-of-self-care answer at the time care was provided.";
+    if (checkBirthDates && hasCarePersonBirthDateConflict(person, dependents, year)) {
+      errors[`${key}-age`] = "Reconcile current qualifying care with this dependent's birth date and incapacity answer.";
+    }
     if (typeof person.qualifyingPersonConfirmed !== "boolean" || (data.eligibilityConfirmed && !person.qualifyingPersonConfirmed)) errors[`${key}-eligibility`] = "Confirm this person's qualifying-child, disabled-person, residence and dependency requirements in Form 2441.";
     recordAmount(`${key}-expenses`, person.qualifiedExpenses, "qualified expenses incurred and paid for this person, after excluded benefits");
   });

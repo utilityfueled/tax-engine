@@ -11,6 +11,19 @@ import { TaxYearInputSchema } from "@/models/inputs.js";
 import { simpleW2Fixture } from "../fixtures/simple-w2.js";
 const make = (care:Record<string,unknown>, taxYear=2026) => TaxYearInputSchema.parse({...simpleW2Fixture,taxpayer:{...simpleW2Fixture.taxpayer,taxYear,filingStatus:"married_filing_jointly",spouse:{firstName:"Synthetic",lastName:"Spouse",ssn:"999-88-7777",dateOfBirth:"1990-01-01"}},w2s:[{...simpleW2Fixture.w2s[0],accountHolder:"primary",wages:"50000"}],dependentCare:{expenses:"6000",qualifyingIndividuals:2,...care}});
 const known = {primaryEarnedIncome:"49000",spouseEarnedIncome:"1000",excludedDependentCareBenefits:"0",priorYearExpenseCredit:"0",eligibilityConfirmed:true};
+
+function currentCareWithDependent(dateOfBirth: string, over12Disabled: boolean, expenses = "6000", priorYearExpenseCredit = "0") {
+  const input = make({ ...known, expenses, priorYearExpenseCredit, qualifyingPersons: [
+    { firstName: "Casey", lastName: "Example", identifierType: "tax_id", taxId: "999887001",
+      over12Disabled: false, qualifyingPersonConfirmed: true, qualifiedExpenses: expenses },
+    { firstName: "Jordan", lastName: "Example", identifierType: "tax_id", taxId: "999-88-7002",
+      over12Disabled, qualifyingPersonConfirmed: true, qualifiedExpenses: "0" },
+  ] });
+  input.taxpayer.dependents = [{ firstName: "Jordan", lastName: "Example", ssn: "999887002", relationship: "child", dateOfBirth,
+    monthsLivedWithYou: 12, qualifiesForCTC: false, qualifiesForEIC: false, qualifiesForODC: false }];
+  return input;
+}
+
 describe("2026 dependent-care facts integration",()=>{
   it("uses actual spouse income and the 2026 rate",()=>{
     const r=calculateFederalTax(make(known));
@@ -30,5 +43,15 @@ describe("2026 dependent-care facts integration",()=>{
   });
   it("preserves legacy 2025 calculation when new fields are absent",()=>{
     expect(calculateFederalTax(make({},2025)).form2441?.credit.toString()).toBe("1200");
+  });
+  it("holds an over-age non-incapacitated dependent counted for current care", () => {
+    expect(() => calculateFederalTax(currentCareWithDependent("2013-01-01", false))).toThrow(/qualifying care.*birth date/i);
+    expect(calculateFederalTax(currentCareWithDependent("2013-02-01", false)).form2441?.credit.toString()).toBe("350");
+    expect(calculateFederalTax(currentCareWithDependent("2013-01-01", true)).form2441?.credit.toString()).toBe("350");
+    expect(calculateFederalTax(currentCareWithDependent("2013-01-01", false, "0", "200")).form2441?.credit.toString()).toBe("200");
+
+    const differentPerson = currentCareWithDependent("2013-01-01", false);
+    differentPerson.taxpayer.dependents = differentPerson.taxpayer.dependents.map(person => ({ ...person, ssn: "999887003" }));
+    expect(calculateFederalTax(differentPerson).form2441?.credit.toString()).toBe("350");
   });
 });
