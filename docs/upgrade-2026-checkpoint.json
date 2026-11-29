@@ -5,7 +5,9 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "136e77eabb8e47a80448455a9b79ac3b44c833f6",
+    "latestScopedApplicationCommit": "43afbbbd5f73972649ca3e8f0c2fc62953256dee",
+    "latestSelfHostBaselinePreflightEvidenceKey": "activeContinuation.nov29SelfHostBaselinePreflight",
+    "latestOhioSchoolFinderObservationEvidenceKey": "activeContinuation.nov29OhioSchoolFinderObservation",
     "latestOrdinaryOhioNonOhioPayrollEvidenceKey": "activeContinuation.nov29OrdinaryOhioNonOhioPayroll",
     "latestSchedule1AVehicleDeductionOverlapEvidenceKey": "activeContinuation.nov29Schedule1AVehicleDeductionOverlap",
     "latestAiProbeTranscriptBindingEvidenceKey": "activeContinuation.nov29AiProbeTranscriptBinding",
@@ -253,7 +255,7 @@
     "rrtaTimingEvidenceKey": "activeContinuation.nov24RRTALinuxComparison",
     "unitCoverageEvidenceKey": "activeContinuation.nov27ExactFederalPaymentCombined",
     "remaining": [
-      "Both strict Linux browser gates and final runtime image evidence remain open. ARM64 46136373270 on bf76e9f24 passed native archive verification and Compose recovery, with 644 strict browser passes, 11 failures and five skips. AMD64 runs 46298499020 and 46297851330 passed Compose recovery, archive and immutable-image checks, with Ohio browser deadlines and two RRTA saved-PDF deadlines in the latter. These are earlier source revisions. See activeContinuation.nov29ObservedStateAndEducation and activeContinuation.nov29LinuxSuccessor for counts and measured entry actions.",
+      "Both strict Linux browser gates and final runtime image evidence remain open. Standard ARM64 46320635503 and AMD64 Web 46320612985 were queued on exact 43afbbbd5. Earlier ARM64 46136373270 passed archive and Compose recovery with 11 strict Ohio failures; AMD64 46299705888 passed image and recovery checks with eight strict Ohio failures. Exact b24eadd01 passed local standalone recovery, Ohio desktop/mobile intake and the 85% coverage gate. See activeContinuation.nov29SelfHostBaselinePreflight for the local and tracked remote runs.",
       "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
       "Assign independent human AI-case reviewers, preserve the held-out labeled corpus, obtain selected Google project access and collect comparable provider runs before any promotion.",
       "Resolve or assign each applicable final-image advisory with an owner and expiry before release. The November 27 public npm audits of the unchanged lockfile returned zero findings across 550 total and 457 production packages.",
@@ -261,6 +263,28 @@
     ]
   },
   "activeContinuation": {
+    "nov29SelfHostBaselinePreflight": {
+      "source": "b24eadd016b21d896d4faeba93fa22f95f9d8a8e",
+      "candidateGuardSource": "43afbbbd5f73972649ca3e8f0c2fc62953256dee",
+      "supportedPreviousSchemaSource": "d32cb8cf3d607c643c4c7f7e1b845fcace61563f",
+      "result": "The release command now checks the actual previous image revision and its local Git object before Compose. The independent entry-path fixtures use a stub runtime and do not establish final-image release qualification.",
+      "checks": { "expectedRed": 3, "focusedReleaseTestsPassed": 58, "crossPackageTestsPassed": 82, "scopedLint": "passed", "diff": "passed" },
+      "candidateGuardChecks": { "expectedRed": 1, "focusedReleaseTestsPassed": 59, "scopedLint": "passed", "diff": "passed" },
+      "candidateGuardRunsAtReadback": { "nativeArm64": 46320635503, "ci": 46320613010, "docker": 46320612975, "web": 46320612985, "status": "queued" },
+      "pushedRunsAtReadback": { "ci": 46320002551, "docker": 46320002546, "web": 46320002550, "status": "queued" },
+      "exactCoverage": { "source": "b24eadd016b21d896d4faeba93fa22f95f9d8a8e", "passed": 31740, "skipped": 83, "branchPercent": 88.91, "branchGate": 85, "exit": 0, "evidencePath": ".local/upgrade-evidence/nov29-tax-and-release-current" },
+      "exactBuildAndManagedBrowser": { "source": "b24eadd016b21d896d4faeba93fa22f95f9d8a8e", "engineAndWebProductionBuild": "passed", "ohioSchoolDesktopAndMobile": 2, "encryptedRecovery": 1, "failures": 0, "evidencePath": ".local/upgrade-evidence/nov29-tax-and-release-current" },
+      "exactStandaloneBrowser": { "source": "b24eadd016b21d896d4faeba93fa22f95f9d8a8e", "encryptedRecovery": 1, "failures": 0, "listenerClosed": true, "evidencePath": ".local/upgrade-evidence/nov29-tax-and-release-current" },
+      "evidencePath": ".local/upgrade-evidence/nov29-self-host-schema-baseline"
+    },
+    "nov29OhioSchoolFinderObservation": {
+      "source": "919247c9e6684187eb6db508793bfa3b97ca19df",
+      "reviewSource": "cc8cfa227da9a3bbf0a5774a1ca0937ad880e055",
+      "result": "New 2026 Ohio guided earned-school confirmations bind the Finder lookup to the confirmation date. Earned return calculation binds lookup to the supplied draft review and account date. Old guided saves use the current observation date without backfilling a confirmation day. Traditional levy source-only paths have no school observation date.",
+      "checks": { "expectedRed": 3, "focusedTestsPassed": 221, "ohioSpecReferencesPassed": 988, "rootAndWebTypes": "passed", "scopedLint": "passed", "exactStaged": "spec, inventory, browser bindings, root types and diff passed" },
+      "sources": ["https://tax.ohio.gov/individual/file-now/school-district-income-tax-page"],
+      "evidencePath": ".local/upgrade-evidence/nov29-oh-school-finder-observation"
+    },
     "nov29OrdinaryOhioNonOhioPayroll": {
       "source": "3828c68e699fcc28ff8a9c05a4c77786a672b32b",
       "result": "Documented out-of-state services before the Ohio move now enter the ordinary nonresident-credit method for all five reciprocal states. Actual Ohio services with reciprocal domicile, incomplete facts and mismatched employers remain held. No public filing expansion.",
@@ -275,6 +299,7 @@
       "sources": ["https://www.irs.gov/irb/2026-39_irb", "https://www.irs.gov/pub/irs-dft/f1040s1a--dft.pdf"],
       "currentAnnualSources": ["https://www.irs.gov/pub/irs-pdf/f1040.pdf", "https://www.irs.gov/pub/irs-dft/f1040--dft.pdf", "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40.pdf", "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf"],
       "pushedRunsAtReadback": { "ci": 46319285178, "docker": 46319285131, "web": 46319285125, "status": "queued" },
+      "exactCombinedChecks": { "unitPassed": 31733, "coveragePassed": 31733, "skipped": 83, "branchPercent": 88.91, "branchGate": 85, "exit": 0, "initialSandboxRestriction": "EPERM on local test listener", "evidencePath": ".local/upgrade-evidence/nov29-ohio-vehicle-combined-local" },
       "evidencePath": ".local/upgrade-evidence/nov29-schedule-1a-vehicle-overlap"
     },
     "nov29AiProbeTranscriptBinding": {

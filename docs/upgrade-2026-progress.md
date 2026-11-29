@@ -16,12 +16,55 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | `e0b0398d1` passed 88.90% branch coverage. `21d200084` passed standalone encrypted recovery. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | `b24eadd01` passed 88.91% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact `15df8484d` passed local standalone encrypted recovery. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. The latest completed AMD64 run `46299705888` passed recovery and image checks, with eight strict Ohio browser failures. Final-image qualification remains open. |
+| Self-host release | Exact `b24eadd01` passed local standalone encrypted recovery. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. The latest completed AMD64 run `46299705888` passed recovery and image checks, with eight strict Ohio browser failures. Exact `43afbbbd5` was queued for both architectures. |
+
+## November 29 self-host release baseline preflight
+
+`b24eadd01` checks the actual previous image label and the pinned historical
+schema commit's local availability before starting Compose. The local guide
+names the same historical baseline as the AMD64 and ARM64 jobs and calls for
+the candidate image and source to match `HEAD`. A normal-entry test with a
+stub runtime and local ports reproduced three failures reaching Compose
+before the fix. All 58 focused recovery and release tests, scoped lint and
+diff checks passed. An additional cross-package run passed all 82 tests.
+Native image qualification is tracked in the release checklist above.
+[Self-host rehearsal](self-hosting.md#isolated-release-rehearsal).
+The exact source passed 31,740 covered tests with 83 skips and 88.91%
+branch coverage against the 85% gate. The engine and web production builds
+passed. Managed Chromium passed desktop and mobile Ohio school intake and
+encrypted backup recovery, with three passes and zero failures.
+The same compiled standalone bundle passed the encrypted recovery journey in
+a fresh Chromium profile. Its loopback listener closed after the test.
+The candidate's public checks were queued at first readback.
+[CI](https://github.com/utilityfueled/tax-engine/actions/runs/46320002551) · [Docker](https://github.com/utilityfueled/tax-engine/actions/runs/46320002546) · [Web](https://github.com/utilityfueled/tax-engine/actions/runs/46320002550).
+
+`43afbbbd5` also moves the existing candidate image revision check before
+Compose. Direct schema rehearsal calls still enforce the same checkout check
+and compare the staged schema bytes. A fourth stub-runtime regression reached
+Compose before the fix. All 59 focused recovery and release tests passed
+with scoped lint and diff checks.
+GitHub confirmed that the manually dispatched standard ARM64 rehearsal and
+the automatic AMD64 Web job were queued on exactly `43afbbbd5`.
+[ARM64](https://github.com/utilityfueled/tax-engine/actions/runs/46320635503) · [AMD64](https://github.com/utilityfueled/tax-engine/actions/runs/46320612985).
+
+## November 29 Ohio school district lookup dates
+
+`919247c9e` checks the Ohio Finder lookup date against the guided
+confirmation day and the earned-school draft's actual review date. New
+guided confirmations retain their date. Older records replay against the
+current observation day without being assigned a historical date. A 2027
+lookup can document the 2026 tax year when it has already occurred.
+The independent traditional levy has no school observation date.
+`cc8cfa227` verifies the confirmation button rejects a future lookup and
+accepts the corrected date. Three regressions failed before the fix.
+All 221 focused tests on pinned Node, 988 Ohio spec references, root and web
+types, scoped lint and the staged browser source binding passed.
+[Ohio school district income tax](https://tax.ohio.gov/individual/file-now/school-district-income-tax-page).
 
 ## November 29 Ohio wages and federal vehicle-interest reconciliation
 
@@ -48,6 +91,11 @@ loans and Schedule E/F allocations still need their own source methods.
 
 The combined source's CI, Docker and browser workflows were queued at
 readback. [CI](https://github.com/utilityfueled/tax-engine/actions/runs/46319285178) · [Docker](https://github.com/utilityfueled/tax-engine/actions/runs/46319285131) · [Web](https://github.com/utilityfueled/tax-engine/actions/runs/46319285125).
+
+Exact `136e77eab` passed 31,733 tests with 83 skips in both the plain and
+covered suites. Branch coverage was 88.91% against the 85% gate. The first
+plain run hit the sandbox's loopback listener restriction. The repeat ran
+with local test listeners available and passed both suites.
 
 The IRS current Form 1040 link still serves the 2025 revision. The August
 19, 2026 revision of Form 1040 and the Ohio 2026 IT 1040 and SD 100 booklet
