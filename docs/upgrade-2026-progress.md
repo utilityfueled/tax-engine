@@ -21,7 +21,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact local Chromium and encrypted recovery passed on `3e9c65ac4`. ARM64 run `46136373270` passed archive verification, Compose recovery and cleanup. Its strict browser step failed in 11 Ohio cases. |
+| Self-host release | Exact local Chromium and encrypted recovery passed on `3e9c65ac4`. ARM64 run `46136373270` passed archive verification, Compose recovery and cleanup. Its strict browser step failed in 11 Ohio cases. The latest strict AMD64 run failed in nine Ohio cases. |
 
 ## November 29 release verification and CI corrections
 
@@ -43,7 +43,13 @@ viewports. Build, archive and Compose recovery passed. [GitHub Web run](https://
 `a623a17d3` fetches the already pinned previous-schema source for both unit
 CI jobs. A shallow checkout failed before reaching the intended assertion.
 Fetching that commit alone restored all eight cases while keeping the
-candidate checkout shallow. Full remote verification remains open.
+candidate checkout shallow. Both GitHub unit shards, coverage, typecheck,
+lint, build and spec validation passed on the pushed revision. Its managed
+`pnpm test:web` command also passed. The application files are identical to
+`1458d7322`. Strict AMD64 passed 646, failed nine and skipped five. All nine
+failures were Ohio cases, with one business, two reciprocal, two
+resident-credit and four school-district cases. [GitHub CI](https://github.com/utilityfueled/tax-engine/actions/runs/46284997223)
+· [GitHub Web](https://github.com/utilityfueled/tax-engine/actions/runs/46284997302).
 
 ## November 28 actual cash 529 expense dates
 
