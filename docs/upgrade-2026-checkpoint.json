@@ -5,8 +5,12 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "8f237824c08fb92acf86a18fb8528857253508be",
+    "latestScopedApplicationCommit": "1fd35a5f7fa87b614a8109a39607924758aae2ba",
+    "latestSingleDomesticAdoptionAttemptEvidenceKey": "activeContinuation.nov29SingleDomesticAdoptionAttempt",
+    "latestCombinedSingleDomesticChecksEvidenceKey": "activeContinuation.nov29CombinedSingleDomesticChecks",
+    "latestLinuxSuccessorEvidenceKey": "activeContinuation.nov29LinuxSuccessor",
     "latestAdoptionExpenseAgeEvidenceKey": "activeContinuation.nov29AdoptionExpenseAge",
+    "latestCombinedAdoptionDigitalChecksEvidenceKey": "activeContinuation.nov29CombinedAdoptionDigitalChecks",
     "latestDigitalLotCashCostsEvidenceKey": "activeContinuation.nov29DigitalLotCashCosts",
     "latestManagedLocalEntryEvidenceKey": "activeContinuation.nov29ManagedLocalEntry",
     "latestCarePriorYearMfsEvidenceKey": "activeContinuation.nov29CarePriorYearMfs",
@@ -240,7 +244,7 @@
     "rrtaTimingEvidenceKey": "activeContinuation.nov24RRTALinuxComparison",
     "unitCoverageEvidenceKey": "activeContinuation.nov27ExactFederalPaymentCombined",
     "remaining": [
-      "Both strict Linux browser gates and final runtime image evidence remain open. ARM64 46136373270 on bf76e9f24 passed native archive verification and Compose recovery and recorded 644 strict browser passes, 11 failures and five skips. Later AMD64 runs 46294586944 and 46294757074 each passed Compose recovery, archive and immutable-image evidence and failed 16 of 660 strict browser cases with five original skips. Fourteen Ohio cases hit the 30-second browser deadline and two RRTA cases hit the separate four-second inspection deadline on each run. Those are earlier source revisions.",
+      "Both strict Linux browser gates and final runtime image evidence remain open. ARM64 46136373270 on bf76e9f24 passed native archive verification and Compose recovery, with 644 strict browser passes, 11 failures and five skips. AMD64 runs 46297731205 and 46297667641 both passed Compose recovery, archive and immutable-image checks and each hit 11 Ohio browser deadlines with five existing skips. The latter also hit one RRTA saved-PDF inspection deadline. These are earlier source revisions. See activeContinuation.nov29LinuxSuccessor for the case details and measured entry actions.",
       "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
       "Assign independent human AI-case reviewers, preserve the held-out labeled corpus, obtain selected Google project access and collect comparable provider runs before any promotion.",
       "Resolve or assign each applicable final-image advisory with an owner and expiry before release. The November 27 public npm audits of the unchanged lockfile returned zero findings across 550 total and 457 production packages.",
@@ -248,6 +252,55 @@
     ]
   },
   "activeContinuation": {
+    "nov29CombinedSingleDomesticChecks": {
+      "source": "1fd35a5f7fa87b614a8109a39607924758aae2ba",
+      "plain": { "passed": 31684, "skipped": 83, "files": 2272, "exit": 0 },
+      "coverage": { "passed": 31684, "skipped": 83, "branchPercent": 88.88, "branchGate": 85, "exit": 0 },
+      "browser": { "passed": 4, "skipped": 0, "build": "webpack production", "platform": "local macOS Chromium" },
+      "standaloneRecovery": { "passed": 1, "skipped": 0, "listenerClosed": true },
+      "otherChecks": "Engine build, contract and web types, exact staged root types, spec, inventory and source bindings passed. Full lint finished with 12269 warnings and zero errors.",
+      "pushedRunsAtReadback": { "ci": 46310342411, "docker": 46310342399, "web": 46310342113, "status": "queued" },
+      "evidencePath": ".local/upgrade-evidence/nov29-exact-single-domestic"
+    },
+    "nov29SingleDomesticAdoptionAttempt": {
+      "source": "1fd35a5f7fa87b614a8109a39607924758aae2ba",
+      "sources": [
+        "https://uscode.house.gov/us/usc/119-124/t26/s23/",
+        "https://www.irs.gov/pub/irs-dft/i8839--dft.pdf",
+        "https://www.irs.gov/pub/irs-access/p5851b_accessible.pdf",
+        "https://www.irs.gov/irb/2010-42_IRB#NOT-2010-66"
+      ],
+      "result": "Private draft method for one documented closed domestic attempt with no identified child and one reconciled 2025 annual payment total. Document reference stays private. Other attempts, benefits, prior usage and carryforward are held.",
+      "checks": "Four initial red regressions, 259 scoped passes across 20 suites, 78 independent passes, exact staged spec/inventory, source bindings, root and web types, scoped lint and diff checks.",
+      "remaining": "Ongoing and grouped attempts, qualified human review, final Form 8839 and Schedule 3-A, and release runtime qualification.",
+      "evidencePath": ".local/upgrade-evidence/nov29-single-domestic-adoption-attempt"
+    },
+    "nov29LinuxSuccessor": {
+      "managedCases": { "passed": 655, "skipped": 5, "jobs": [141457804813, 141457127979] },
+      "strictAmd64": [
+        { "source": "eb23554c0", "run": 46297731205, "artifact": 15328269957, "passed": 644, "failedOhio": 11, "failedRrta": 0, "skips": 5 },
+        { "source": "7de3a32e4", "run": 46297667641, "artifact": 15328990022, "passed": 643, "failedOhio": 11, "failedRrta": 1, "skips": 5 }
+      ],
+      "result": "Managed browser, Compose recovery/rollback, archive and immutable-image evidence passed for both strict runs. The failed Ohio cases reached the 30-second deadline. The RRTA case reached the 4-second saved PDF inspection deadline. Native ARM64 run 46136373270 remains its latest failed strict result.",
+      "schoolEntryMillis": {
+        "source": "eb23554c0",
+        "actions": { "labels": 137, "fills": 98, "selects": 39, "tabs": 98 },
+        "refund1280": { "phase": 11669, "label": 1547, "fill": 3831, "select": 1636, "tab": 2952 },
+        "covered1280": { "phase": 12366, "label": 1556, "fill": 4230, "select": 1628, "tab": 3328 },
+        "refund390": { "phase": 10471, "label": 1325, "fill": 3901, "select": 1614, "tab": 2545 },
+        "covered390": { "phase": 8671, "label": 1122, "fill": 3108, "select": 1144, "tab": 2350 },
+        "matchedFocusedLeg": false
+      },
+      "remaining": "Exact strict Linux browser and final release artifacts for both distributions."
+    },
+    "nov29CombinedAdoptionDigitalChecks": {
+      "source": "8f237824c08fb92acf86a18fb8528857253508be",
+      "plain": { "passed": 31680, "skipped": 83, "files": 2272, "exit": 0 },
+      "coverage": { "passed": 31680, "skipped": 83, "branchPercent": 88.88, "branchGate": 85, "exit": 0 },
+      "otherChecks": "Engine build, root, web and contract types, exact staged spec, inventory and source bindings passed. Lint finished with 12269 warnings and zero errors.",
+      "browser": { "passed": 4, "skipped": 0, "build": "webpack production", "platform": "local macOS Chromium" },
+      "evidencePath": ".local/upgrade-evidence/nov29-exact-adoption-digital"
+    },
     "nov29AdoptionExpenseAge": {
       "source": "8f237824c08fb92acf86a18fb8528857253508be",
       "sources": [

@@ -1268,3 +1268,20 @@ each claim needs.
 [26 U.S.C. § 23](https://uscode.house.gov/us/usc/119-124/t26/s23/) ·
 [Draft 2026 instructions](https://www.irs.gov/pub/irs-dft/i8839--dft.pdf) ·
 [Notice 2010-66](https://www.irs.gov/irb/2010-42_IRB#NOT-2010-66).
+
+## November 29 unsuccessful domestic adoption attempt
+
+A single taxpayer worked with an authorized placement agency to adopt
+one eligible U.S. child. The agency completed a home study in 2024.
+The taxpayer paid $8,000 of eligible unreimbursed expenses in 2025.
+No child was identified. The agency documented unsuccessful closure
+in September 2026. There were no related or shared efforts, employer
+benefits, prior credit use, carryforwards, or special-needs determination.
+The 2026 liability limit for the credit is $1,000. Determine the credit,
+refundable and nonrefundable amounts, carryforward, and entries left
+blank in Part I. Repeat for Form 8839 MAGI of $285,080. Confirm the
+documentation and reporting required if a separate earlier effort formed
+part of the same intended placement or the current effort is still ongoing.
+[Draft 2026 Form 8839 instructions](https://www.irs.gov/pub/irs-dft/i8839--dft.pdf) ·
+[IRS Publication 5851-B](https://www.irs.gov/pub/irs-access/p5851b_accessible.pdf) ·
+[Notice 2010-66](https://www.irs.gov/irb/2010-42_IRB#NOT-2010-66).

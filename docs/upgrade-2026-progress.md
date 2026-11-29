@@ -16,12 +16,45 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | `25bd11c4d` passed the local combined checks and standalone encrypted recovery. `0b6774ede` passed 88.87% branch coverage. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | `1fd35a5f7` passed 88.88% branch coverage and standalone encrypted recovery. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact `25bd11c4d` passed the local builds and Chromium encrypted recovery. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. Two later AMD64 runs each failed 14 Ohio deadlines and two RRTA saved-PDF inspection deadlines. |
+| Self-host release | Exact `1fd35a5f7` passed local standalone encrypted recovery. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. More recent AMD64 runs `46297731205` and `46297667641` each failed 11 Ohio deadlines. The latter also failed one RRTA saved-PDF inspection deadline. |
+
+## November 29 documented unsuccessful domestic adoption attempt
+
+`1fd35a5f7` adds private 2026 calculation for one documented domestic
+adoption attempt with no identified child. The method requires an
+authorized agency's completed home study, an actual unsuccessful closure,
+one reconciled total of qualifying 2025 payments, and a private reference
+to the supporting records. The closure must be on or before the valid
+observation date. Changes to source dates, the amount, or the packet
+reference clear the confirmations. The reference stays out of calculation
+and review outputs. Competing child records, employer benefits, prior
+credit usage, carryforwards, and ongoing or multiple attempts require a
+separate method. Draft 2026 filing and PDF availability gates remain in
+force. [Draft 2026 instructions](https://www.irs.gov/pub/irs-dft/i8839--dft.pdf) ·
+[IRS Publication 5851-B](https://www.irs.gov/pub/irs-access/p5851b_accessible.pdf) ·
+[Notice 2010-66](https://www.irs.gov/irb/2010-42_IRB#NOT-2010-66).
+
+Four initial regressions reproduced the missing method. Final scoped
+verification passed 259 tests across 20 suites, and independent review
+passed 78 engine, federal integration, guided and DOM tests. The
+synthetic $8,000 case with a $1,000 liability limit yields $5,120
+refundable, $1,000 nonrefundable, and $1,880 carried forward. Exact
+staged spec, inventory, source bindings and root types passed. Web
+typecheck and scoped lint passed.
+
+The exact revision passed 31,684 tests with 83 skips in each of the
+local unit and coverage runs. Branch coverage was 88.88% against
+the 85% gate. Both production builds and four desktop/mobile Chromium
+regression cases passed. The standalone build restored a synthetic
+encrypted backup, including original bytes and private answers, after
+deletion and reload. Its owned loopback listener closed. Contract and
+web types passed. Full lint completed with 12,269 warnings and zero
+errors. [Exact Web run](https://github.com/utilityfueled/tax-engine/actions/runs/46310342113).
 
 ## November 29 Form 8839 expense-year eligibility
 
@@ -45,6 +78,16 @@ files, and independent review passed 61 tests. Exact staged spec,
 inventory, source bindings and root types passed. Scoped lint reported
 zero errors. Eligible attempts with unavailable child information need a
 separate evidence path. [IRS Publication 5851-B](https://www.irs.gov/pub/irs-access/p5851b_accessible.pdf).
+
+On the combined `8f237824c` revision, the local unit and coverage runs
+each passed 31,680 tests with 83 skips across 2,272 files. Branch
+coverage was 88.88% against the 85% gate. The engine build, web and
+contract types, and exact staged root types passed. Full lint reported
+12,269 warnings and zero errors. These results provide local evidence
+for both the expense-year and digital lot changes. The webpack
+production build passed, and all four historical adoption and
+original digital-asset Chromium cases passed at desktop and mobile
+widths with zero skips.
 
 ## November 29 cash selling costs on a corrected digital-asset lot
 
@@ -70,8 +113,31 @@ lint and diff checks.
 The exact `0b6774ede` managed-browser entry preflight was also rerun
 locally with pinned Node 26.13.1. All 58 entry tests passed with zero
 skips. This resolves the local reproduction of that stage. The managed
-Linux and strict container jobs still need qualifying receipts.
+Linux and strict container jobs for that exact revision still need
+qualifying receipts.
 [GitHub Web run](https://github.com/utilityfueled/tax-engine/actions/runs/46306828774).
+
+Two earlier managed Linux browser jobs on `c042eaf0b` and `8ad40ddb9`
+passed 655 cases with the five existing skips. Strict AMD64 `eb23554c0`
+passed 644 browser cases and failed 11 Ohio deadlines with five skips.
+Strict AMD64 `7de3a32e4` passed 643 browser cases with the same 11 Ohio
+deadline failures and one RRTA PDF inspection deadline failure, with five
+skips. Both strict runs passed the Compose recovery and rollback,
+native archive and immutable-image checks. Strict browser release
+qualification remains open.
+[Managed Linux](https://github.com/utilityfueled/tax-engine/actions/runs/46298499020/job/141457804813) ·
+[Second managed Linux run](https://github.com/utilityfueled/tax-engine/actions/runs/46298272873/job/141457127979) ·
+[Strict AMD64 644 cases](https://github.com/utilityfueled/tax-engine/actions/runs/46297731205/artifacts/15328269957) ·
+[Strict AMD64 643 cases](https://github.com/utilityfueled/tax-engine/actions/runs/46297667641/artifacts/15328990022).
+
+All four strict school cases on `eb23554c0` finished school entry and
+first confirmation, followed by header entry and first confirmation.
+Each school case recorded 137 label checks, 98 fills, 39 selects and 98
+Tabs. The school-entry phase took 8.67–12.37 seconds. The four cases hit
+the 30-second overall deadline at different later steps, including a
+filing rejection request after the review download and PDF inspection.
+The same-revision managed job passed those cases. The push had the full
+strict leg and no matched focused leg. [Strict and managed jobs](https://github.com/utilityfueled/tax-engine/actions/runs/46297731205).
 
 ## November 29 prior-year care for separate filers
 
