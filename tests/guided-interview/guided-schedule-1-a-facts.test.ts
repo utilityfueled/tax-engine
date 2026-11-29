@@ -33,6 +33,31 @@ it("binds actual employee business and overtime records without profit overrides
   const unknown = actualAdditionalDeductions(); unknown.overtime[0]!.requiredByFlsa = null; expect(() => buildSchedule1AInput(unknown, state)).toThrow();
   const noFlsa = actualAdditionalDeductions(); noFlsa.overtime[0]!.requiredByFlsa = false; expect(buildSchedule1AInput(noFlsa, state)?.overtime[0]?.requiredByFlsa).toBe(false);
 });
+
+it("holds 2026 MISC overtime until gross income classification is supported", async () => {
+  const { parseGuidedFlowState, validateSection } = await import("@/lib/guided-interview-flow");
+  const { buildTaxInputFromGuidedData } = await import("@/lib/guided-interview-bridge");
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["additional-deductions"], stateCode: null });
+  state.taxYear = 2026;
+  const facts: Schedule1AData = {
+    ...emptySchedule1AData, sourceTaxYear: "2026", sourceReference: "Fictional deduction records",
+    sourceFactsConfirmed: true, allSourcesIncluded: true, excludedPuertoRicoIncome: "0", form4563Exclusion: "0",
+  };
+  state.sectionData["additional-deductions"] = { schedule1A: facts };
+  expect(validateSection(state, "additional-deductions").status).toBe("complete");
+  expect(buildTaxInputFromGuidedData(state)?.schedule1A?.overtime).toEqual([]);
+  facts.overtime = [{
+    owner: "primary", compensationSourceId: "form1099Misc:0", qualifiedPremium: "200",
+    compensationExcludedFromWages: "", requiredByFlsa: true, reportingSourceReference: "Fictional 2026 MISC Box 14",
+  }];
+  const restored = parseGuidedFlowState(JSON.stringify(state));
+  if (!restored) throw new Error("The held 2026 deduction claim could not reopen");
+  expect(restored.sectionData["additional-deductions"]?.schedule1A?.overtime).toEqual(facts.overtime);
+  expect(validateSection(restored, "additional-deductions").status).toBe("partial");
+  expect(() => buildSchedule1AInput(facts, restored)).toThrow(/compensation source is missing/);
+  expect(buildTaxInputFromGuidedData(restored)).toBeNull();
+});
+
 it("preserves actual loan and senior facts and rejects unknown or conflicting sources", () => {
   const state = stateWithSources(); const facts = actualAdditionalDeductions(); facts.employeeTips = []; facts.businessTips = []; facts.overtime = []; facts.seniorOwners = ["primary"];
   state.sectionData["personal-info"]!.dateOfBirth = "1960-02-14";

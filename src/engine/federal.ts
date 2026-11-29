@@ -306,6 +306,11 @@ function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: s
   if (duplicate2026ReturnTaxIdentifierIndexes(input.taxpayer).length) {
     throw new Error(HOUSEHOLD_TAX_IDENTIFIER_CONFLICT);
   }
+  if (input.taxpayer.taxYear === 2026 && input.schedule1A?.overtime.some(claim =>
+    claim.compensationSourceId?.trim().startsWith("form1099Misc:") && claim.requiredByFlsa && d(claim.qualifiedPremium).gt(0)
+  )) {
+    throw new Error("Form 1099-MISC overtime requires verified Box 3 income classification and any applicable self-employment treatment.");
+  }
   if (input.taxpayer.taxYear === 2026 && input.schedule1A?.vehicleLoans?.length) {
     const today = currentLocalCivilDate();
     assertObservedVehicleLoanDates(input.schedule1A.vehicleLoans, context?.asOfDate ?? today, today);

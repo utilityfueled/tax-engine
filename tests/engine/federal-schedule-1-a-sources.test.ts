@@ -13,6 +13,57 @@ vi.mock("@/models/constants.js", async importOriginal => {
   return { ...original, getConstants: (year: number) => year === 2026 ? FEDERAL_2026_CONSTANTS : original.getConstants(year) };
 });
 
+function miscOvertimeInput(year = 2026, business = false) {
+  return TaxYearInputSchema.parse({
+    ...simpleW2Fixture,
+    taxpayer: { ...simpleW2Fixture.taxpayer, taxYear: year, primary: {
+      ...simpleW2Fixture.taxpayer.primary, employmentValidSsnIssuedByDueDate: true,
+    } },
+    w2s: [{ ...simpleW2Fixture.w2s[0], taxYear: year, accountHolder: "primary" }],
+    form1099Misc: [{
+      payer: "Fictional payer", payerTin: "90-2911640", accountReference: "Statement account 1214",
+      sourceId: "Fictional original MISC", taxYear: year, accountHolder: "primary", otherIncome: "1000",
+      ...(year === 2026 ? { sourceFormRevision: "2026-12", qualifiedOvertimeCompensation: "200", cashTips: "0" } : {}),
+    }],
+    ...(business ? { scheduleC: {
+      businessName: "Fictional solo business", ein: "90-2911641", accountHolder: "primary",
+      grossReceipts: "1000", allInvestmentAtRisk: true,
+    } } : {}),
+    schedule1A: {
+      sourceTaxYear: year, sourceReference: "Fictional payer records", sourceFactsConfirmed: true,
+      allSourcesIncluded: true, primarySsnEligible: true, excludedPuertoRicoIncome: "0", form4563Exclusion: "0",
+      employeeTips: [], businessTips: [], vehicleLoans: [], seniorOwners: [],
+      overtime: [{ owner: "primary", qualifiedPremium: "200", reportedCompensation: "1000", requiredByFlsa: true,
+        compensationSourceId: "form1099Misc:0", reportingSourceReference: "Fictional overtime premium record" }],
+    },
+  });
+}
+
+it("holds positive 2026 MISC overtime without verified Box 3 income classification", () => {
+  for (const withBusiness of [false, true]) {
+    const input = miscOvertimeInput(2026, withBusiness);
+    expect(() => calculateFederalTax(input)).toThrow(/1099-MISC overtime.*Box 3 income classification/u);
+  }
+  const direct = miscOvertimeInput();
+  direct.schedule1A!.overtime[0]!.compensationSourceId = " form1099Misc:0 ";
+  expect(() => calculateFederalTax(direct)).toThrow(/1099-MISC overtime.*Box 3 income classification/u);
+});
+
+it("preserves unclaimed 2026 MISC Box 14 and the 2025 MISC overtime transition", () => {
+  const input = miscOvertimeInput();
+  const facts = input.schedule1A!;
+  const original = facts.overtime[0]!;
+  const baseline = calculateFederalTax({ ...input, form1099Misc: [], schedule1A: undefined });
+  const bareBox14 = calculateFederalTax({ ...input, schedule1A: undefined });
+  expect(bareBox14.agi.minus(baseline.agi).toFixed()).toBe("1000");
+  for (const overtime of [[], [{ ...original, requiredByFlsa: false }], [{ ...original, qualifiedPremium: "0" }]]) {
+    const unclaimed = calculateFederalTax({ ...input, schedule1A: { ...facts, overtime } });
+    expect(unclaimed.agi.eq(bareBox14.agi)).toBe(true);
+    expect(unclaimed.schedule1A?.overtimeDeduction.toFixed()).toBe("0");
+  }
+  expect(calculateFederalTax(miscOvertimeInput(2025)).schedule1A?.overtimeDeduction.toFixed()).toBe("200");
+});
+
 function originalVehicleLoanInput(acquiredDate: string, loanOriginationDate: string, box3a?: string, interestPaid = "900", year = 2026) {
   return TaxYearInputSchema.parse({
     ...simpleW2Fixture,
