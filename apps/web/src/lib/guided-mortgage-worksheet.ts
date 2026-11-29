@@ -11,6 +11,7 @@ import { parseGuidedCurrency } from "./guided-currency";
 import { buildGuidedMortgageBalance } from "./guided-mortgage-balances";
 import { buildGuidedMortgagePoints, isGuidedMortgageSuccessorAmountRatable } from "./guided-mortgage-points";
 import { buildGuidedMortgageRecoveries, type MortgageRecoveryData, type RecoveryOnlyStatementData, type RecoveryMiscData } from "./guided-mortgage-recoveries";
+import { buildUnreportedMortgageWorksheet } from "./guided-mortgage-unreported";
 
 export interface MortgageWorksheetData {
   sourceTaxYear: string;
@@ -39,6 +40,18 @@ export const mortgagePaymentAmounts = {
 } as const;
 const statuses = { single: "single", mfj: "married_filing_jointly", mfs: "married_filing_separately", hoh: "head_of_household", qss: "qualifying_surviving_spouse" } as const;
 const sourceIdentity = (entry: MortgageEntryData) => `${entry.lender.trim()}:${entry.accountReference?.trim() ?? ""}`;
+
+function hasReportedFact(value: unknown): boolean {
+  if (typeof value === "string") return Boolean(value.trim());
+  if (Array.isArray(value)) return value.length > 0;
+  return value != null;
+}
+
+export function hasSavedReportedMortgageFacts(data: MortgageDeductionData): boolean {
+  return hasEnteredAmount(data.mortgageInterest) || (data.mortgageEntries ?? []).some(entry =>
+    entry.mortgageAcquisitionDate === null || Object.values(entry).some(hasReportedFact)) ||
+    Object.values(data.mortgageWorksheet ?? {}).some(hasReportedFact);
+}
 
 function originalMortgageStatement({ sourceFactsConfirmed: _confirmation, ...entry }: MortgageEntryData) {
   if (!entry.insurancePrepaid) return entry;
@@ -94,6 +107,13 @@ function currentPrepaidParentValues(data: MortgageDeductionData, taxYear: number
 function buildMortgageInputs(data: MortgageDeductionData | undefined, taxYear?: number | null, filingStatus?: FilingStatus | null, spouse?: unknown, reviewOriginals = false): Pick<HomeMortgageInterestInput, 'form1098' | 'mortgageInterestWorksheet'> & Partial<Pick<HomeMortgageInterestInput, 'form1099Misc'>> {
   const root = data?.mortgageWorksheet;
   const entries = (data?.mortgageEntries ?? []).filter(isEnteredMortgageStatement);
+  if (data?.method === "itemized" && data.unreportedMortgage) {
+    if (taxYear !== 2026 || filingStatus !== "single") throw new Error("Mortgage interest without Form 1098 is supported here for a single 2026 filer.");
+    if (hasSavedReportedMortgageFacts(data)) {
+      throw new Error("Keep Form 1098 and saved mortgage worksheet records separate. Reconcile the original records before using interest without Form 1098.");
+    }
+    return { form1098: [], mortgageInterestWorksheet: buildUnreportedMortgageWorksheet(data.unreportedMortgage) };
+  }
   const recoverySources = buildGuidedMortgageRecoveries(root, entries, taxYear, filingStatus, spouse);
   const recoveryPresent = root?.priorYearInterestRecoveriesPresent === true;
   if (data && data.method !== "itemized" && entries.some(entry => amountError(entry.refundOfOverpaidInterest, "actual earlier-year interest refund"))) throw new Error("The earlier-year interest refund on a saved mortgage source is unknown; confirm the actual source before excluding possible recovery income.");

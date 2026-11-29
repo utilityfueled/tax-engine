@@ -2,9 +2,79 @@
 // Spec: spec/federal/guided-mortgage-worksheet.yaml
 import React, { act, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { DeductionSourceDetails } from "@/components/guided-interview/deduction-source-details";
-import { emptyDeductionData, type DeductionData } from "@/lib/guided-interview-flow";
+import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
+import { emptyDeductionData, emptyMortgageEntry, updateSectionData, validateSection, type DeductionData } from "@/lib/guided-interview-flow";
+import { startCompleteInterview } from "../../guided-interview/complete-facts";
+
+it("collects unreported mortgage records separately and clears confirmation after edits", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 2, 31, 12));
+  const interview = { ...startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["bought-home"], stateCode: null }), taxYear: 2026 };
+  let latest = updateSectionData(interview, "deductions", { ...emptyDeductionData, method: "itemized", mortgageEntries: [emptyMortgageEntry] });
+  function Harness({ draft }: { draft: typeof latest }) {
+    const [state, setState] = useState(draft);
+    return <DeductionSourceDetails data={state.sectionData.deductions!} taxYear={2026} filingStatus="single"
+      onChange={next => { latest = updateSectionData(state, "deductions", next); setState(latest); }} />;
+  }
+  async function change(label: string, value: string) {
+    const control = [...container.querySelectorAll("label")].find(entry => entry.querySelector(".guided-field-label")?.textContent === label)?.querySelector<HTMLInputElement | HTMLSelectElement>("input,select");
+    if (!control) throw new Error(`Missing ${label}`);
+    const select = control instanceof HTMLSelectElement;
+    const setter = Object.getOwnPropertyDescriptor(select ? HTMLSelectElement.prototype : HTMLInputElement.prototype, "value")?.set;
+    await act(async () => { setter?.call(control, value); control.dispatchEvent(new Event(select ? "change" : "input", { bubbles: true })); });
+  }
+  const button = (label: string) => [...container.querySelectorAll("button")].find(control => control.textContent === label);
+  try {
+    const restoredAggregate = updateSectionData(interview, "deductions", { ...emptyDeductionData, method: "itemized", mortgageEntries: [], mortgageInterest: "4000" });
+    await act(async () => root.render(<Harness key="restored" draft={restoredAggregate} />));
+    expect(button("Add mortgage without Form 1098")).toBeUndefined();
+    expect(button("Remove mortgage #1")).toBeDefined();
+    await act(async () => root.render(<Harness key="blank" draft={latest} />));
+    const add = button("Add mortgage without Form 1098");
+    expect(add).toBeDefined();
+    await act(async () => add?.click());
+    expect(latest.sectionData.deductions?.unreportedMortgage?.noForm1098Confirmed).toBeNull();
+    expect(latest.sectionData.deductions?.mortgageEntries).toEqual([emptyMortgageEntry]);
+    expect(buildTaxInputFromGuidedData(latest)).toBeNull();
+
+    for (const [label, value] of [
+      ["Actual mortgage lender", "Actual Lender"], ["Loan reference from your records", "Loan 01"],
+      ["Address of the main home securing the loan", "100 Main St"], ["Actual loan origination date", "2020-01-01"],
+      ["Date through which your payment and balance records are complete", "2026-03-31"],
+      ["Loan, lender and payment record reference", "Actual note and payment ledger"],
+      ["Highest balance record reference", "Actual balance ledger"], ["Actual highest mortgage balance through the record date", "100000"],
+      ["Do actual lender records confirm that no Form 1098 was issued, received or expected for this loan?", "true"],
+      ["Do your records confirm the loan and main-home requirements below?", "true"],
+      ["Do your records confirm the payment requirements below?", "true"],
+    ]) await change(label, value);
+    await change("Actual mortgage interest paid", "4000.10");
+    await change("Have you checked these unreported mortgage records?", "true");
+    expect(latest.sectionData.deductions?.unreportedMortgage?.sourceFactsConfirmed).toBe(true);
+    expect(validateSection(latest, "deductions").status).toBe("complete");
+    expect(buildTaxInputFromGuidedData(latest)).toMatchObject({ form1098: [], mortgageInterestWorksheet: { loans: [{ interestPaid: "4000.1" }] } });
+    await change("Actual mortgage interest paid", "4000.20");
+    expect(latest.sectionData.deductions?.unreportedMortgage).toMatchObject({ actualInterestPaid: "4000.20", sourceFactsConfirmed: null });
+    expect(latest.sectionData.deductions?.mortgageInterest).toBe("");
+    expect(validateSection(latest, "deductions").status).toBe("partial");
+    expect(buildTaxInputFromGuidedData(latest)).toBeNull();
+    const standard = updateSectionData(latest, "deductions", { ...latest.sectionData.deductions!, method: "standard" });
+    await act(async () => root.render(<Harness key="standard" draft={standard} />));
+    expect(button("Add mortgage without Form 1098")).toBeUndefined();
+    expect(button("Remove mortgage without Form 1098")).toBeUndefined();
+    expect(button("Add mortgage")).toBeDefined();
+    expect(standard.sectionData.deductions?.unreportedMortgage?.actualInterestPaid).toBe("4000.20");
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+    vi.useRealTimers();
+  }
+});
 
 it("collects actual mortgage worksheet facts and invalidates changed sources", async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

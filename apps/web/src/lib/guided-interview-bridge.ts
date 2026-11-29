@@ -392,7 +392,7 @@ export function buildDependents(
 export function buildScheduleAInput(deductionData: DeductionData | undefined, stateReturnData?: StateReturnData, retirementEntries?:RetirementEntryData[], taxYear?:number, sourceContext?:{state:GuidedFlowState;originals:ReadonlyArray<Form1099Misc>}) {
   if (!deductionData) return undefined;
   assertKnownFacts(deductionAmountYearErrors(deductionData, taxYear));
-  assertKnownFacts(deductionFactErrors({ ...deductionData, mortgageInterest: "", mortgageEntries: [], mortgageWorksheet: undefined }, taxYear));
+  assertKnownFacts(deductionFactErrors({ ...deductionData, mortgageInterest: "", mortgageEntries: [], mortgageWorksheet: undefined, unreportedMortgage: undefined }, taxYear));
   const medicalMileage = buildGuidedMedicalMileage(deductionData, taxYear, sourceContext?.state.segmentation.filingStatus, sourceContext?.state.sectionData['personal-info']?.spouse, sourceContext?.state.sectionData['personal-info']);
   let matchedRetirement = new Decimal(0);
   if (stateReturnData?.paResidencySources?.retirementSources !== undefined) {
@@ -463,7 +463,7 @@ export function buildForm1098Inputs(deductionData: DeductionData | undefined, ta
 
 export function buildDonationsInput(deductionData: DeductionData | undefined, taxYear?: number | null) {
   if (!deductionData) return [];
-  assertKnownFacts(deductionFactErrors({ ...deductionData, mortgageInterest: "", mortgageEntries: [], mortgageWorksheet: undefined }, taxYear));
+  assertKnownFacts(deductionFactErrors({ ...deductionData, mortgageInterest: "", mortgageEntries: [], mortgageWorksheet: undefined, unreportedMortgage: undefined }, taxYear));
   return (deductionData.donationEntries ?? []).map((entry) => ({
     organization: entry.organization.trim(),
     type: entry.type as "cash" | "appreciated_stock" | "property" | "other",

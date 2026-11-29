@@ -8,6 +8,9 @@ import { sumSourceMoney } from "@/utils/sum-source-money";
 import { CurrencyField } from "./currency-field";
 import { MortgageSourceFields } from "./mortgage-source-fields";
 import { MortgageWorksheetDetails } from "./mortgage-worksheet-details";
+import { MortgageUnreportedFields } from "./mortgage-unreported-fields";
+import { emptyUnreportedMortgage } from "@/lib/guided-mortgage-unreported";
+import { hasSavedReportedMortgageFacts } from "@/lib/guided-mortgage-worksheet";
 import { isEnteredMortgageStatement } from "@/lib/guided-mortgage-facts";
 import { guidedSourceValuesChanged } from "@/lib/guided-source-confirmation";
 import { amountError, cashCreditExceedsFifteenPercent, guidedAmountChanged, requiresGuidedTangiblePropertyUse } from "@/lib/guided-required-facts";
@@ -25,7 +28,10 @@ const newMortgageStatement: MortgageEntryData = { ...emptyMortgageEntry, mortgag
 export function DeductionSourceDetails({ data, onChange, includeMortgages = true, includeDonations = true, taxYear, filingStatus }: { taxYear?:number|null;filingStatus?:FilingStatus|null;data: DeductionData; onChange: (data: DeductionData) => void; includeMortgages?: boolean; includeDonations?: boolean }) {
   // An old aggregate is preserved as the amount needing source details. No other
   // fact is inferred, and merely rendering does not rewrite the saved workspace.
-  const mortgages = data.mortgageEntries ?? (data.mortgageInterest.trim() ? [{ ...newMortgageStatement, mortgageInterest: data.mortgageInterest }] : []);
+  const savedMortgageEntries = taxYear === 2026 && !data.mortgageEntries?.length ? undefined : data.mortgageEntries;
+  const mortgages = savedMortgageEntries ?? (data.mortgageInterest.trim() ? [{ ...newMortgageStatement, mortgageInterest: data.mortgageInterest }] : []);
+  const showUnreportedMortgage = taxYear === 2026 && filingStatus === "single";
+  const hasReportedMortgageRecords = hasSavedReportedMortgageFacts(data);
   const donations = data.donationEntries ?? (data.charitableContributions.trim() ? [{ ...emptyDonationEntry, amount: data.charitableContributions }] : []);
   function setMortgages(entries: MortgageEntryData[]) {
     const entered = entries.filter(isEnteredMortgageStatement);
@@ -47,6 +53,12 @@ export function DeductionSourceDetails({ data, onChange, includeMortgages = true
   }
   return <>
     {includeMortgages && <>
+    {data.method === "itemized" && (data.unreportedMortgage ? <MortgageUnreportedFields data={data.unreportedMortgage} active={showUnreportedMortgage}
+      onChange={unreportedMortgage => onChange({ ...data, unreportedMortgage })}
+      onRemove={() => onChange({ ...data, unreportedMortgage: undefined })} />
+      : showUnreportedMortgage && !hasReportedMortgageRecords && <button type="button" className="utility-button"
+        onClick={() => onChange({ ...data, unreportedMortgage: { ...emptyUnreportedMortgage } })}>Add mortgage without Form 1098</button>)}
+    {(data.method !== "itemized" || !data.unreportedMortgage || hasReportedMortgageRecords) && <>
     <h4>Mortgage interest — Form 1098</h4>
     <p className="guided-hint">Copy each lender&apos;s actual amounts and dates. If the original statement leaves Box 11 blank, record that separately.</p>
     <MortgageWorksheetDetails data={data.mortgageWorksheet} entries={mortgages.filter(isEnteredMortgageStatement)} onChange={mortgageWorksheet => {
@@ -70,6 +82,7 @@ export function DeductionSourceDetails({ data, onChange, includeMortgages = true
       </div><button type="button" className="utility-button" onClick={() => setMortgages(mortgages.filter((_, i) => i !== index))}>Remove mortgage #{index + 1}</button></fieldset>;
     })}
     <button type="button" className="utility-button" onClick={() => setMortgages([...mortgages, { ...newMortgageStatement }])}>Add mortgage</button>
+    </>}
     </>}
     {includeDonations && <><h4>Charitable contributions</h4>
     {donations.map((entry, index) => {

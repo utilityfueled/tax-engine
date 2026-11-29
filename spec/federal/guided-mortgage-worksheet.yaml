@@ -31,6 +31,42 @@ lines:
     formula: "Require actual return year, all-home-debt completeness, source reference and confirmation, plus explicit confirmation of no prior-year recoveries for this ordinary path. Highest annual balance or lender average drives the canonical debt limit; never substitute Box 2 or silently reject a fully supported loan merely for exceeding the statutory limit."
     irsRef: "Publication 936 Part II Average Mortgage Balance and Table 1"
     testRef: "tests/guided-interview/guided-mortgage-worksheet.test.ts::applies the canonical debt limit to actual highest balances and lender averages"
+  - line: "2026-ordinary-unreported-interest"
+    description: "Collect actual Schedule A line 8b interest without a Form 1098"
+    formula: >-
+      Support one itemizing 2026 single taxpayer with one original acquisition
+      loan from a named non-seller lender on their owned and secured main home.
+      Confirm all proceeds went to the purchase and the debt did not exceed
+      the home's cost or fair market value.
+      Require the actual lender, loan reference, home address, loan origination,
+      record cutoff, cited loan and payment originals, paid current-year interest,
+      and actual positive highest balance with its record reference. The supported
+      origination window begins April 1, 2018. Dates must be actual and the record
+      cutoff must be in the return year and on or before today. A cutoff before
+      year-end supplies an actual-to-date private estimate only. When the year has
+      ended, require the complete year's paid-interest and balance records through
+      December 31. Require confirmation from the records that no Form 1098 was
+      issued, received, or expected, including
+      on another borrower's statement, plus explicit confirmation of the ordinary
+      debt and payment scope. Hold other home debt, repayment or ownership allocations,
+      seller financing, prior recovery, points, refunds, insurance and special uses.
+      The explicit payment confirmation establishes the zero exclusions. Existing
+      Form 1098 records, their worksheet, and any saved statement aggregate must be
+      kept and reconciled through their own route. Do not relabel or combine them.
+      Blank source placeholders can coexist with the unreported route.
+      Only the validated new source produces an unlinked canonical loan. The existing
+      Decimal debt worksheet determines Schedule A line 8b. Review again after a
+      substantive source, taxpayer, filing status or year change. Preserve prior-year
+      behavior and keep preparation and filing gates unchanged.
+    sources:
+      - "https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf (2026 draft Schedule A line 8b)"
+      - "https://www.irs.gov/instructions/i1040sca (line 8b; separate seller and other-borrower methods)"
+      - "https://www.irs.gov/publications/p936 (Secured Debt, Home Acquisition Debt, and highest mortgage balance)"
+    testRef: "tests/guided-interview/guided-mortgage-worksheet.test.ts::projects actual 2026 unreported interest to Schedule A line 8b without a Form 1098"
+    testRefs:
+      - "tests/guided-interview/guided-mortgage-worksheet.test.ts::holds unsupported or conflicting 2026 unreported mortgage originals"
+      - "tests/guided-interview/guided-mortgage-worksheet.test.ts::checks the actual 2026 mortgage cutoff before and after year-end"
+      - "tests/apps/web/mortgage-worksheet-interactions.test.tsx::collects unreported mortgage records separately and clears confirmation after edits"
   - line: "acquired-mortgage-statements"
     description: "Keep the original Box 11 acquisition date distinct from origination and hold unreconciled debt"
     formula: |

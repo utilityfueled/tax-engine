@@ -1,11 +1,14 @@
 // Spec: spec/federal/guided-mortgage-worksheet.yaml
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import Decimal from "decimal.js";
 import { calculateHomeMortgageInterest } from "@/engine/forms/home-mortgage-interest";
 import { calculateFederalTax } from "@/engine/federal";
+import { calculateScheduleA } from "@/engine/schedules/schedule-a";
 import { Form1098Schema, TaxYearInputSchema } from "@/models/inputs";
+import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed";
 import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
-import { buildGuidedMortgageInputs, distinctMortgageLoansConfirmation } from "@/lib/guided-mortgage-worksheet";
-import { emptyDeductionData, loadGuidedFlowState, saveGuidedFlowState, updateSectionData, validateSection, type GuidedFlowState } from "@/lib/guided-interview-flow";
+import { buildGuidedMortgageInputs, distinctMortgageLoansConfirmation, emptyMortgageWorksheet } from "@/lib/guided-mortgage-worksheet";
+import { computeDeductionComparison, emptyDeductionData, emptyMortgageEntry, loadGuidedFlowState, saveGuidedFlowState, setInterviewTaxYear, updateSectionData, validateSection, type GuidedFlowState } from "@/lib/guided-interview-flow";
 import { completeMortgageSource, completeMortgageWorksheet, completeW2Entry, startCompleteInterview } from "./complete-facts";
 
 function facts() {
@@ -25,6 +28,84 @@ function reopen(state: GuidedFlowState): GuidedFlowState {
   if (!reopened) throw new Error("Expected a reopened mortgage worksheet.");
   return reopened;
 }
+
+const unreportedOriginal = {
+  lender: "Actual lender", accountReference: "Loan 2020-01", homeAddress: "100 Main Street",
+  originationDate: "2020-03-01", recordsThroughDate: "2026-03-31", sourceReference: "Loan and paid-interest records",
+  balanceSourceReference: "Actual balance history", maximumBalance: "100000", actualInterestPaid: "4000.20",
+  noForm1098Confirmed: true, ordinaryDebtConfirmed: true, ordinaryPaymentsConfirmed: true, sourceFactsConfirmed: true,
+};
+
+describe("actual guided mortgage interest without Form 1098", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 2, 31, 12));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("projects actual 2026 unreported interest to Schedule A line 8b without a Form 1098", () => {
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["bought-home"], stateCode: null });
+    const drafts = [unreportedOriginal, { ...unreportedOriginal, maximumBalance: "1000000", actualInterestPaid: "12000" }];
+    for (const [index, unreportedMortgage] of drafts.entries()) {
+      const deductions = { ...emptyDeductionData, method: "itemized" as const, unreportedMortgage };
+      const reopened = reopen(updateSectionData({ ...state, taxYear: 2026 }, "deductions", deductions));
+      expect(reopened.sectionData.deductions?.unreportedMortgage).toEqual(unreportedMortgage);
+      expect(validateSection(reopened, "deductions").status).toBe("complete");
+      const input = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(reopened));
+      expect(input.form1098).toEqual([]);
+      expect(input.mortgageInterestWorksheet?.loans[0]).toMatchObject({ lenderName: "Actual lender", loanAccountReference: "Loan 2020-01",
+        interestPaid: new Decimal(unreportedMortgage.actualInterestPaid).toFixed(), balance: { method: "highest_balance", amount: unreportedMortgage.maximumBalance } });
+      expect(input.mortgageInterestWorksheet?.loans[0]?.form1098SourceId).toBeUndefined();
+      const scheduleA = calculateScheduleA(input, new Decimal(100000), "single", FEDERAL_2026_CONSTANTS);
+      expect(scheduleA.lines.find(line => line.form === "Sched A" && line.line === "8b")?.value.toFixed()).toBe(index === 0 ? "4000" : "9000");
+      expect(computeDeductionComparison("single", deductions, 2026).itemizedTotal).toBe(index === 0 ? "4000" : "9000");
+    }
+  });
+
+  it("holds unsupported or conflicting 2026 unreported mortgage originals", () => {
+    const state = { ...startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["bought-home"], stateCode: null }), taxYear: 2026 };
+    const data = { ...emptyDeductionData, method: "itemized" as const, unreportedMortgage: unreportedOriginal };
+    const diagnosed = (change: Partial<typeof unreportedOriginal>) => buildGuidedMortgageInputs({ ...data, unreportedMortgage: { ...unreportedOriginal, ...change } }, 2026, "single");
+    expect(() => diagnosed({ lender: " " })).toThrow(/actual lender/i);
+    expect(() => diagnosed({ noForm1098Confirmed: false })).toThrow(/no Form 1098/i);
+    expect(() => diagnosed({ ordinaryDebtConfirmed: false })).toThrow(/ordinary debt/i);
+    expect(() => diagnosed({ ordinaryPaymentsConfirmed: false })).toThrow(/payment scope/i);
+    expect(() => diagnosed({ actualInterestPaid: "" })).toThrow(/interest/i);
+    expect(() => diagnosed({ maximumBalance: "0" })).toThrow(/balance/i);
+    expect(() => diagnosed({ recordsThroughDate: "2025-12-31" })).toThrow(/cutoff/i);
+    expect(() => diagnosed({ originationDate: "2018-03-31" })).toThrow(/origination/i);
+    expect(buildGuidedMortgageInputs({ ...data, mortgageEntries: [emptyMortgageEntry, { ...emptyMortgageEntry, mortgageAcquisitionDate: "" }],
+      mortgageWorksheet: emptyMortgageWorksheet }, 2026, "single").mortgageInterestWorksheet?.loans).toHaveLength(1);
+    for (const conflicting of [
+      { mortgageEntries: [completeMortgageSource] }, { mortgageEntries: [{ ...emptyMortgageEntry, mortgageAcquisitionDate: null }] },
+      { mortgageEntries: [{ ...emptyMortgageEntry, lender: "Saved lender" }] }, { mortgageInterest: "4000.20", mortgageEntries: [] },
+      { mortgageInterest: "0" }, { mortgageWorksheet: completeMortgageWorksheet },
+    ]) {
+      const conflicted = { ...data, ...conflicting };
+      expect(() => buildGuidedMortgageInputs(conflicted, 2026, "single")).toThrow(/separate.*records/i);
+      const reopened = reopen(updateSectionData(state, "deductions", conflicted));
+      expect(validateSection(reopened, "deductions").fieldErrors?.mortgageWorksheet).toMatch(/separate.*records/i);
+      expect(buildTaxInputFromGuidedData(reopened)).toBeNull();
+    }
+    expect(() => buildGuidedMortgageInputs(data, 2026, "mfj")).toThrow(/single/i);
+    expect(() => buildGuidedMortgageInputs(data, 2025, "single")).toThrow(/2026/i);
+    const entered = updateSectionData(state, "deductions", data);
+    const switched = setInterviewTaxYear(entered, 2025);
+    expect(switched.sectionData.deductions?.unreportedMortgage).toMatchObject({ sourceFactsConfirmed: null, actualInterestPaid: "4000.20" });
+    const changed = updateSectionData(entered, "personal-info", { ...state.sectionData["personal-info"]!, ssn: "888-55-4321" });
+    expect(changed.sectionData.deductions?.unreportedMortgage).toMatchObject({ sourceFactsConfirmed: null, actualInterestPaid: "4000.20" });
+  });
+  it("checks the actual 2026 mortgage cutoff before and after year-end", () => {
+    const from = (recordsThroughDate: string) => buildGuidedMortgageInputs({ ...emptyDeductionData, method: "itemized",
+      unreportedMortgage: { ...unreportedOriginal, recordsThroughDate },
+    }, 2026, "single");
+    expect(from("2026-03-31").mortgageInterestWorksheet?.loans).toHaveLength(1);
+    expect(() => from("2026-04-01")).toThrow(/cutoff.*before today/i);
+    vi.setSystemTime(new Date(2027, 0, 1, 12));
+    expect(() => from("2026-12-30")).toThrow(/complete year.*December 31/i);
+    expect(from("2026-12-31").mortgageInterestWorksheet?.loans).toHaveLength(1);
+  });
+});
 
 describe("actual guided mortgage worksheet", () => {
   it("holds a 2026 same-account copy when only lender spacing differs", () => {

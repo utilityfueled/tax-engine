@@ -9,6 +9,7 @@ import {ohio2026SchoolActualValues,type Ohio2026SchoolDraft} from './guided-ohio
 import {invalidateMortgagePrepaid} from './guided-mortgage-insurance-prepaid';
 import {buildGuidedMortgageInputs} from './guided-mortgage-worksheet';
 import {calculateMortgageInsurancePrepaid} from '@/engine/forms/mortgage-insurance-prepaid';
+import { calculateHomeMortgageInterest } from "@/engine/forms/home-mortgage-interest";
 import {buildGuidedOhioReturnHeaderSources,type OhioReturnHeaderDraft} from './guided-ohio-return-header-sources';
 import {buildGuidedOhioReciprocalWages,type OhioReciprocalWagesDraft} from './guided-oh-reciprocal-wages';
 import {ohioBusinessActualValues,invalidateOhioBusiness} from './guided-ohio-business-facts';
@@ -101,6 +102,7 @@ import { nonW2TaxAllocationErrors } from "./guided-salt-facts";
 import { isStartedUnemployment, unemploymentEntries, unemploymentFactErrors, type UnemploymentSourceData } from "./guided-unemployment-facts";
 import type { MortgageSourceData } from "./guided-mortgage-facts";
 import type { MortgageWorksheetData } from "./guided-mortgage-worksheet";
+import type { UnreportedMortgageData } from "./guided-mortgage-unreported";
 import { guidedSocialSecurityFactContext, socialSecurityFactErrors, socialSecurityEntries, isSmall2026SocialSecurityRepayment, isStartedSocialSecurity, type SocialSecuritySourceData } from "./guided-social-security-facts";
 import { clearGuidedPensionCoverage, updateGuidedPensionCoverage, type RetirementSourceData } from "./guided-retirement-facts";
 import { invalidateEditedGuidedQcdSource, replayGuidedQcdOwnerReview, updateGuidedBeneficiaryRothRolloverReview, updateGuidedQcdEntries } from "./guided-retirement-source-inputs";
@@ -316,6 +318,11 @@ export function computeDeductionComparison(
   const standardAmount = getStandardDeductionAmount(filingStatus, taxYear);
   const data = deductions ?? emptyDeductionData;
 
+  let mortgageInterest = data.mortgageInterest;
+  if (data.method === "itemized" && data.unreportedMortgage) {
+    const sources = buildGuidedMortgageInputs(data, taxYear, filingStatus);
+    mortgageInterest = calculateHomeMortgageInterest({ ...sources, taxpayer: { taxYear: 2026, filingStatus: "single" }, form1099Misc: [] }).line8b.toFixed();
+  }
   const originalAllocations = new Map<MortgageEntryData,string>();
   if(data.mortgageEntries?.some(entry=>entry.insuranceAllocationMethod==='current-original-prepaid')) {
     if(taxYear!==2026 || !filingStatus)throw new Error('Confirm the actual 2026 context and original premium sources before comparison.');
@@ -331,7 +338,7 @@ export function computeDeductionComparison(
     data.stateLocalTaxes,
     data.realEstateTaxes,
     data.personalPropertyTaxes ?? "",
-    data.mortgageInterest,
+    mortgageInterest,
     ...(data.mortgageEntries ?? []).flatMap(entry => [entry.pointsPaid ?? "", entry.propertyTaxPaid ?? "", ...(taxYear === 2026 && entry.hasMortgageInsuranceAllocation === true ? [originalAllocations.get(entry) ?? entry.insurancePremiumsAllocableToYear ?? ""] : [])]),
     data.donationEntries?.length ? sumSourceMoney(...data.donationEntries.map(entry => guidedDonationValue(entry, taxYear, true))).toFixed() : data.charitableContributions,
     data.casualtyLosses,
@@ -1073,6 +1080,7 @@ export interface DeductionData {
   gamblingExpenses?: string;
   mortgageEntries?: MortgageEntryData[];
   mortgageWorksheet?: MortgageWorksheetData;
+  unreportedMortgage?: UnreportedMortgageData;
   donationEntries?: DonationEntryData[];
   charitableCarryoverSources?: CharitableCarryoverData;
   k1CharitableSources?: K1CharitableSourcesData;
@@ -1887,6 +1895,7 @@ export function setInterviewTaxYear(state: GuidedFlowState, taxYear: number | nu
       ...(Number.isInteger(state.taxYear) && deductions ? {
         deductions: {
           ...deductions,
+          ...(deductions.unreportedMortgage ? { unreportedMortgage: { ...deductions.unreportedMortgage, sourceFactsConfirmed: null } } : {}),
           ...(hasEnteredAmount(deductions.gamblingWinnings) ? { manualWinningsTaxYear: null } : {}),
           ...(hasEnteredAmount(deductions.nonW2IncomeTaxesDeductedElsewhere) ? { withholdingAllocationTaxYear: null } : {}),
           ...(directItemizedAmountFields.some(field => hasEnteredAmount(deductions[field])) ? { directItemizedAmountsTaxYear: null } : {}),
@@ -2613,8 +2622,13 @@ export function updateSectionData(
   const previousDeductions = state.sectionData.deductions;
   if (sectionId === "deductions" && data && previousDeductions) {
     const next = data as DeductionData;
+    const unreportedMortgageChanged = previousDeductions.unreportedMortgage && next.unreportedMortgage && guidedSourceValuesChanged(
+      [previousDeductions.unreportedMortgage, previousDeductions.mortgageEntries, previousDeductions.mortgageWorksheet, previousDeductions.mortgageInterest],
+      [next.unreportedMortgage, next.mortgageEntries, next.mortgageWorksheet, next.mortgageInterest],
+    );
     data = {
       ...next,
+      ...(unreportedMortgageChanged && next.unreportedMortgage ? { unreportedMortgage: { ...next.unreportedMortgage, sourceFactsConfirmed: null } } : {}),
       ...(state.taxYear === 2026 && next.donationEntries ? { donationEntries: invalidateEditedNoncashDonationDates(previousDeductions.donationEntries, next.donationEntries) } : {}),
       ...(previousDeductions.manualWinningsTaxYear !== undefined ? { manualWinningsTaxYear: annualConfirmationAfterEdit(
         previousDeductions.manualWinningsTaxYear, next.manualWinningsTaxYear,
@@ -2931,7 +2945,9 @@ export function updateSectionData(
   const nolSourcesChanged = sourceValuesChanged && ["personal-info", "income-w2", "income-self-employment", "income-retirement", "income-investments", "income-rental", "income-royalties", "income-social-security", "income-unemployment", "adjustments", "credits", "deductions", "additional-deductions", "other-taxes"].includes(sectionId) && nextAdjustments?.netOperatingLossSources;
   const foreignIncomeSourcesChanged = sourceValuesChanged && ["personal-info", "income-w2", "income-self-employment", "adjustments", "credits", "deductions"].includes(sectionId) && nextAdjustments?.foreignIncome;
   const healthSourcesChanged = sourceValuesChanged && ["personal-info", "income-w2", "income-self-employment", "income-retirement", "income-investments", "income-rental", "income-royalties", "credits", "adjustments"].includes(sectionId) && nextAdjustments?.healthInsuranceFacts;
-  const mortgageSourcesChanged = sourceValuesChanged && sectionId === "personal-info" && state.sectionData.deductions?.mortgageEntries?.length ? state.sectionData.deductions : undefined;
+  const savedDeductions = state.sectionData.deductions;
+  const mortgageSourcesChanged = sourceValuesChanged && sectionId === "personal-info" &&
+    (savedDeductions?.mortgageEntries?.length || savedDeductions?.unreportedMortgage) ? savedDeductions : undefined;
   const nextDeductions = sectionId === "deductions" ? data as DeductionData : state.sectionData.deductions;
   const medicalMileage = nextDeductions?.medicalMileage;
   const medicalMileageChanged = medicalMileage && (
@@ -3174,6 +3190,7 @@ export function updateSectionData(
           ...(charitableCarryoverChanged.filingUnitHistory ? { filingUnitHistory: { ...charitableCarryoverChanged.filingUnitHistory, sourceFactsConfirmed: null } } : {}),
         } } : {}),
         ...(mortgageSourcesChanged ? { mortgageEntries: mortgageSourcesChanged.mortgageEntries?.map(entry => ({ ...entry, sourceFactsConfirmed: null, ...(entry.insurancePrepaid ? {insurancePrepaid:invalidateMortgagePrepaid(entry.insurancePrepaid)} : {}) })), ...(mortgageSourcesChanged.mortgageWorksheet ? { mortgageWorksheet: { ...mortgageSourcesChanged.mortgageWorksheet, sourceFactsConfirmed: null, distinctMortgageLoansConfirmation: undefined } } : {}) } : {}),
+        ...(mortgageSourcesChanged?.unreportedMortgage ? { unreportedMortgage: { ...mortgageSourcesChanged.unreportedMortgage, sourceFactsConfirmed: null } } : {}),
         ...(investmentInterestSourcesChanged ? { investmentInterestSources: Object.fromEntries(Object.entries(investmentInterestSourcesChanged).map(([key, worksheet]) => [key, worksheet ? { ...worksheet, sourceFactsConfirmed: null, ...(worksheet.childIncomeSources ? { childIncomeSources: { ...worksheet.childIncomeSources, sourceFactsConfirmed: null } } : {}) } : worksheet])) } : {}),
       } } : {}),
       ...((ohioInterestChanged || stateOriginalsChanged) && ohioStateReturn ? { "state-return": {
