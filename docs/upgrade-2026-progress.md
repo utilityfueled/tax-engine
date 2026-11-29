@@ -23,6 +23,46 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact local Chromium and encrypted recovery passed on `3e9c65ac4`. ARM64 run `46136373270` passed archive verification, Compose recovery and cleanup. Its strict browser step failed in 11 Ohio cases. The latest strict AMD64 run failed in nine Ohio cases. |
 
+## November 29 observed death dates and offline AI accounting
+
+`7de3a32e4` holds a 2026 federal return when an actual death date is later
+than the observation date. The prior guided and calculation paths accepted
+a future death date and could lower the standard deduction and remove the
+enhanced senior deduction. The shared validation accepts a same-day death,
+checks both spouses and supports an earlier observation date for replay.
+Four regressions failed before the fix. All 103 focused tests and 30
+independent checks passed, along with both typechecks and the exact spec and
+inventory checks. See the [IRS final-return guidance](https://www.irs.gov/individuals/file-the-final-income-tax-returns-of-a-deceased-person)
+and [Publication 505](https://www.irs.gov/publications/p505).
+
+`eb23554c0` checks AI response and billing references against the same attempt
+at the report cutoff. An attempt can use one reference for its own response
+and receipt. Reuse by another attempt blocks promotion qualification while
+preserving independently observed matching-model charges. Conflicting usage
+that depends on reconciliation and receipts that contradict the billed model
+remain unverified. In the regression, the verified total stays at $0.324.
+All 130 focused tests, 54 independent checks, benchmark artifact checks and
+exact spec and inventory checks passed with offline evidence.
+
+## November 29 matched Linux school-action timing
+
+`813a3fc55` adds the existing school-entry timing marker to the focused
+strict container leg of the opt-in Web comparison. Both strict legs now
+record the same label check, fill, select and Tab totals from the same
+candidate image. The workflow contract failed before the flag was added.
+All 58 contract tests, 10 scoped spec references and `actionlint` passed.
+The two-worker setup, zero retries, 30-second deadline and exact case
+selection are unchanged.
+
+For a completed paired run, use the full and focused `rate-window-*`
+directories in `container-runtime-evidence`. Run
+`scripts/browser-recovery-observation.mjs` with each `summary.json` and
+the same source and image identities. Verify the same container identity
+with the reader's `expectedContainerId` option. Compare matching school case
+IDs with the 30-second deadlines and the projected `schoolEntryActions`.
+This change has no new matched Linux result. Existing strict browser
+qualification is still in progress.
+
 ## November 29 Form 2441 qualifying-person age
 
 `000e62f88` checks a confirmed positive 2026 current-care claim against the

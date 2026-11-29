@@ -5,7 +5,9 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "000e62f8873f3ca21d51222fc4663a504c0d5cfb",
+    "latestScopedApplicationCommit": "eb23554c0df96228f28fab85bd95c59bf3b36fdc",
+    "latestDecedentObservationEvidenceKey": "activeContinuation.nov29DecedentObservation",
+    "latestAiResponseOwnershipEvidenceKey": "activeContinuation.nov29AiResponseOwnership",
     "latestMedicalMileageObservationEvidenceKey": "activeContinuation.nov29MedicalMileageObservation",
     "latestCashGiftStateCreditEvidenceKey": "activeContinuation.nov29CashGiftStateCredit",
     "latestCareAgeReconciliationEvidenceKey": "activeContinuation.nov29CareAgeReconciliation",
@@ -18,6 +20,7 @@
     "latestAiPendingObservationEvidenceKey": "activeContinuation.nov28AiPendingObservation",
     "latestAiOfflineReportCutoffEvidenceKey": "activeContinuation.nov29AiOfflineReportCutoff",
     "latestOhioTimingBindingEvidenceKey": "activeContinuation.nov29OhioTimingSourceBinding",
+    "latestOhioMatchedSchoolTimingEvidenceKey": "activeContinuation.nov29OhioMatchedSchoolTiming",
     "latestForm8863JointPrimaryEvidenceKey": "activeContinuation.nov27Form8863JointPrimary",
     "latestSchedule8812PayrollActcEvidenceKey": "activeContinuation.nov27Schedule8812PayrollActc",
     "latestGuidedHsaCivilDatesEvidenceKey": "activeContinuation.nov27GuidedHsaCivilDates",
@@ -230,6 +233,23 @@
     ]
   },
   "activeContinuation": {
+    "nov29DecedentObservation": {
+      "commit": "7de3a32e41d85edd38af81a91eb2e0e44ffb970b",
+      "scope": "Require reported actual primary and spouse death dates on 2026 federal returns to fall on or before the observation date. Same-day deaths and earlier historical replay work through the guided and public calculation paths.",
+      "checks": "Four regressions failed before the change. All 103 focused tests, 30 independent checks, both typechecks, 20 scoped references and exact spec and inventory checks passed.",
+      "sources": ["https://www.irs.gov/individuals/file-the-final-income-tax-returns-of-a-deceased-person", "https://www.irs.gov/publications/p505"]
+    },
+    "nov29AiResponseOwnership": {
+      "commit": "eb23554c0df96228f28fab85bd95c59bf3b36fdc",
+      "scope": "Use one attempt ownership index for provider response and billing references at the exact cutoff. Cross-attempt reuse blocks qualification while independently observed matching-model usage remains known. Reconciliation-only and genuinely contradictory evidence remains unverified.",
+      "checks": "All 130 focused and 54 independently run tests passed. The conflicting case retains $0.324 in known usage. Benchmark artifact generation, 19 scoped spec references, exact spec and inventory checks and root types passed. All inputs were offline."
+    },
+    "nov29OhioMatchedSchoolTiming": {
+      "commit": "813a3fc55",
+      "scope": "Enable the existing fixed action marker in the explicitly dispatched focused strict container leg so its school-entry counts and wall times match the full strict observation format. Same image path, case selection, workers, retries and deadlines.",
+      "checks": "The workflow contract failed on the missing flag. All 58 focused contracts, 10 scoped spec references and actionlint passed. Independent review confirmed the existing artifact retains both receipt sets, which can be projected with the current source- and image-bound observation reader.",
+      "remaining": "No new matched strict Linux result. Original Web runs 46294586944 and 46294757074 completed Compose upgrade, recovery and rollback and were still running strict Chromium when checked. They are earlier source revisions."
+    },
     "nov29CareAgeReconciliation": {
       "commit": "000e62f8873f3ca21d51222fc4663a504c0d5cfb",
       "scope": "A 2026 current-care claim cannot count a confirmed person whose matching actual dependent TIN and birth date show the person was at least 13 on January 1 when the claimed incapacity answer is no. The test covers a zero-expense secondary person who can affect the cap. Saved facts, later birthdays, confirmed incapacity and prior-only worksheets are preserved.",
