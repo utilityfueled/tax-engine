@@ -7,7 +7,7 @@
  */
 
 import Decimal from "decimal.js";
-import { FEDERAL_2026_CALIFORNIA_FUTA_CREDIT_REDUCTION_RATE } from "@/models/federal-2026-indexed.js";
+import { FEDERAL_2026_CALIFORNIA_FUTA_CREDIT_REDUCTION_RATE, FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed.js";
 import type { CalculatedLine } from "@/models/outputs.js";
 import { d, sum } from "@/utils/decimal.js";
 import { AuditTrail } from "@/utils/audit.js";
@@ -103,7 +103,7 @@ export function householdFutaNoError(employees: readonly FutaEmployee[], quarter
 
 export function calculateScheduleH(input: ScheduleHInput): ScheduleHResult {
   const audit = new AuditTrail();
-  const c = input.constants;
+  const c = input.taxYear === 2026 ? FEDERAL_2026_CONSTANTS.householdEmployment : input.constants;
   const ZERO = new Decimal(0);
   const periods = input.futaStatePeriods ?? [];
   const californiaWorksheet = input.taxYear === 2026 && periods.some(period => period.state === "CA");

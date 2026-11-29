@@ -44,6 +44,12 @@ notes: |
   employee share on wages exceeding $200,000 (per IRC §3101(b)(2)).
 
 lines:
+  - line: "2026-payroll-rule-year"
+    description: "A 2026 Schedule H uses the immutable federal payroll rules for that year"
+    formula: "For an explicit 2026 tax year, derive all FICA and FUTA limits and rates from the 2026 federal rule pack before evaluating employees or the quarterly applicability answer. Use the $3,000 cash-wage threshold, $184,500 Social Security wage base, and the current Medicare, Additional Medicare and FUTA rules together. Preserve caller-supplied payroll constants for prior years and legacy calls with no explicit tax year."
+    irsRef: "IRS Publication 926 (2026), Table 1, Social Security and Medicare Taxes, and FUTA Tax"
+    testRef: "tests/engine/forms/schedule-h-fact-boundaries.test.ts::uses the 2026 cash-wage threshold even when supplied 2025 payroll constants"
+
   - line: "1"
     description: "Total cash wages subject to Social Security tax"
     formula: "Sum of each employee's qualifying wages, capped at $176,100 per employee"

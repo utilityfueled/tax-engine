@@ -1,6 +1,8 @@
 // Specs: spec/federal/schedule-h.yaml and spec/federal/2026/schedule-h.yaml
 import { describe, expect, it } from "vitest";
+import Decimal from "decimal.js";
 import { calculateScheduleH } from "@/engine/forms/schedule-h.js";
+import { TAX_CONSTANTS } from "@/models/constants.js";
 import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed.js";
 import { ScheduleHSchema } from "@/models/inputs.js";
 import { calculateFederalTax } from "@/engine/federal.js";
@@ -22,6 +24,56 @@ const californiaEmployer = {
 };
 
 describe("Schedule H independent tax bases", () => {
+  it("uses the 2026 cash-wage threshold even when supplied 2025 payroll constants", () => {
+    const input = {
+      employees: [{ ...employee, cashWages: "2950" }],
+      futaApplies: true,
+      futaSectionA: true,
+      constants: TAX_CONSTANTS[2025].householdEmployment,
+    };
+    const current = calculateScheduleH({ ...input, taxYear: 2026 });
+    expect([current.line2.toFixed(2), current.line4.toFixed(2), current.futaTax.toFixed(2)]).toEqual(["0.00", "0.00", "17.70"]);
+    const threshold = calculateScheduleH({ ...input, taxYear: 2026, employees: [{ ...employee, cashWages: "3000" }] });
+    expect([threshold.line2.toFixed(2), threshold.line4.toFixed(2)]).toEqual(["372.00", "87.00"]);
+    for (const year of [2025, undefined]) {
+      const legacy = calculateScheduleH({ ...input, taxYear: year });
+      expect([legacy.line2.toFixed(2), legacy.line4.toFixed(2)]).toEqual(["365.80", "85.55"]);
+    }
+  });
+
+  it("uses the complete 2026 pack for the wage base, Medicare, and both FUTA sections", () => {
+    const input = {
+      taxYear: 2026,
+      employees: [{ ...employee, cashWages: "200100" }],
+      futaApplies: true,
+      futaSectionA: true,
+      constants: {
+        ...TAX_CONSTANTS[2025].householdEmployment,
+        socialSecurityRate: new Decimal("0.12"),
+        medicareRate: new Decimal("0.02"),
+        additionalMedicareThreshold: new Decimal("190000"),
+        additionalMedicareRate: new Decimal("0.01"),
+        futaWageBase: new Decimal("8000"),
+        futaGrossRate: new Decimal("0.05"),
+        futaMaxCredit: new Decimal("0.04"),
+        futaNetRate: new Decimal("0.01"),
+        futaQuarterlyThreshold: new Decimal("999999"),
+      },
+    };
+    const sectionA = calculateScheduleH(input);
+    expect([sectionA.line1.toFixed(), sectionA.line2.toFixed(2), sectionA.line4.toFixed(2), sectionA.line5.toFixed(), sectionA.line6.toFixed(2), sectionA.futaTax.toFixed(2)])
+      .toEqual(["184500", "22878.00", "5802.90", "100", "0.90", "42.00"]);
+    const sectionB = calculateScheduleH({
+      ...input,
+      futaSectionA: false,
+      futaStatePeriods: [period],
+      stateUnemploymentContributionsPaidLate: "0",
+      futaCreditReduction: "0",
+    });
+    expect(sectionB.futaTax.toFixed(2)).toBe("42.00");
+    expect(() => calculateScheduleH({ ...input, futaApplies: false })).toThrow(/cash wages.*\$1,000.*quarter/i);
+  });
+
   it("rejects a negative FUTA answer when employee wages guarantee a qualifying quarter", () => {
     const employees = [{ ...employee, cashWages: "2000.01" }, { ...employee, name: "Second Employee", cashWages: "1999.99" }];
     const no = ScheduleHSchema.parse({ employees, futaApplies: false });
