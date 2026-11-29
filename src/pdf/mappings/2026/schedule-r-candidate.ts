@@ -7,7 +7,7 @@
 import { createHash } from "node:crypto";
 import { PDFDocument } from "pdf-lib";
 import { z } from "zod";
-import { calculateScheduleR } from "@/engine/forms/schedule-r.js";
+import { calculateScheduleR, type ScheduleRParams, type ScheduleRResult } from "@/engine/forms/schedule-r.js";
 import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed.js";
 import { d } from "@/utils/decimal.js";
 import { markReviewPdf } from "../../export-policy.js";
@@ -55,7 +55,22 @@ export const SCHEDULE_R_2026_CANDIDATE = Object.freeze({
 });
 
 const wholeDollars = z.string().regex(/^(?:0|[1-9]\d{0,11})$/u);
+const signedWholeDollars = z.string().regex(/^(?:0|-?[1-9]\d{0,11})$/u);
 const sourceReference = z.string().trim().min(1);
+
+const returnWorksheetSchema = z.strictObject({
+  sourceReference,
+  sameReturnAndIncomeOwnerConfirmed: z.literal(true),
+  allApplicableNontaxableBenefitsConfirmed: z.literal(true),
+  actualCreditLimitWorksheetConfirmed: z.literal(true),
+  scheduleRLine13aBenefits: wholeDollars,
+  scheduleRLine13bBenefits: wholeDollars,
+  form1040Line11b: wholeDollars,
+  form1040Line18: wholeDollars,
+  schedule3Line1: wholeDollars,
+  schedule3Line2: wholeDollars,
+  schedule3Line6l: wholeDollars,
+});
 
 const reviewSourcesSchema = z.strictObject({
   taxYear: z.literal(2026),
@@ -80,29 +95,56 @@ const reviewSourcesSchema = z.strictObject({
     sourceReference,
     taxableDisabilityIncome: wholeDollars,
   }),
-  returnWorksheet: z.strictObject({
-    sourceReference,
-    sameReturnAndIncomeOwnerConfirmed: z.literal(true),
-    allApplicableNontaxableBenefitsConfirmed: z.literal(true),
-    actualCreditLimitWorksheetConfirmed: z.literal(true),
-    scheduleRLine13aBenefits: wholeDollars,
-    scheduleRLine13bBenefits: wholeDollars,
-    form1040Line11b: wholeDollars,
-    form1040Line18: wholeDollars,
-    schedule3Line1: wholeDollars,
-    schedule3Line2: wholeDollars,
-    schedule3Line6l: wholeDollars,
-  }),
+  returnWorksheet: returnWorksheetSchema,
 });
 
+const ageSourceSchema = z.strictObject({
+  sourceReference,
+  dateOfBirth: z.iso.date().refine(value => value >= "0001-01-01" && value <= "2026-12-31"),
+  sameReturnOwnerConfirmed: z.literal(true),
+  aliveOnDecember31Confirmed: z.literal(true),
+  citizenshipOrResidentAlienAllYearConfirmed: z.literal(true),
+});
+const jointAgeSourceSchema = ageSourceSchema.extend({
+  retiredOnPermanentAndTotalDisability: z.boolean().optional(),
+});
+const ageBasedWorksheet = {
+  taxYear: z.literal(2026),
+  returnWorksheet: returnWorksheetSchema.extend({ form1040Line11b: signedWholeDollars }),
+};
+const ageBasedReviewSourcesSchema = z.discriminatedUnion("filingStatus", [
+  z.strictObject({
+    ...ageBasedWorksheet,
+    filingStatus: z.enum(["single", "head_of_household", "qualifying_surviving_spouse"]),
+    primary: ageSourceSchema,
+  }),
+  z.strictObject({
+    ...ageBasedWorksheet,
+    filingStatus: z.literal("married_filing_jointly"),
+    primary: jointAgeSourceSchema,
+    spouse: jointAgeSourceSchema,
+  }),
+  z.strictObject({
+    ...ageBasedWorksheet,
+    filingStatus: z.literal("married_filing_separately"),
+    primary: ageSourceSchema,
+    livedApartAllYearConfirmed: z.literal(true),
+  }),
+]);
+
 const printedAmountLines = ["10", "11", "12", "13a", "13b", "13c", "14", "15", "16", "17", "18", "19", "20", "21", "22"] as const;
+// For federal income tax the taxpayer attains age 65 the day before the birthday.
+const lastEligibleDateOfBirth = "1962-01-01";
 
 /** Render the supported source-confirmed worksheet for private review only. */
-export async function renderPrivateScheduleR2026Review(rawSources: unknown, blank: Uint8Array): Promise<Uint8Array> {
+export async function renderPrivateScheduleR2026Review(
+  rawSources: unknown,
+  blank: Uint8Array,
+): Promise<Uint8Array> {
   const source = reviewSourcesSchema.safeParse(rawSources);
   if (!source.success) throw new Error("Schedule R requires confirmed 2026 Box 2 and Part II sources");
-  const { dateOfBirth, retirementDate, incomeWorksheet, returnWorksheet, priorPhysicianStatement } = source.data;
-  if (dateOfBirth <= "1962-01-01" || retirementDate <= dateOfBirth || retirementDate > "2026-12-31" ||
+  const { filingStatus, dateOfBirth, retirementDate, incomeWorksheet, returnWorksheet, priorPhysicianStatement } = source.data;
+  if (dateOfBirth <= lastEligibleDateOfBirth || retirementDate <= dateOfBirth || retirementDate > "2026-12-31" ||
     !d(incomeWorksheet.taxableDisabilityIncome).gt(0)) {
     throw new Error("Schedule R requires an under-65 disability retirement and positive qualifying income");
   }
@@ -110,23 +152,71 @@ export async function renderPrivateScheduleR2026Review(rawSources: unknown, blan
   if (signedDate < retirementDate || signedDate > "2025-12-31" || signedDate.slice(0, 4) !== String(sourceYear)) {
     throw new Error("Schedule R requires a prior Line B signature dated in its stated year and on or after disability retirement");
   }
-  if (createHash("sha256").update(blank).digest("hex") !== SCHEDULE_R_2026_CANDIDATE.sha256) {
-    throw new Error("Unreviewed Schedule R 2026 template revision");
+  const result = calculateReviewWorksheet(filingStatus, returnWorksheet, {
+    primaryQualifies: true,
+    primaryAge65OrOlder: false,
+    primaryDisabilityIncome: incomeWorksheet.taxableDisabilityIncome,
+    spouseDisabilityIncome: "0",
+    nontaxablePensionsAnnuities: returnWorksheet.scheduleRLine13bBenefits,
+  });
+  if (result.box !== 2 || !result.allowedCredit?.gt(0)) {
+    throw new Error("Schedule R review requires a positive allowed Box 2 credit");
   }
+  return renderReviewWorksheet(result, result.box, blank, true);
+}
 
-  const result = calculateScheduleR({
-    taxYear: source.data.taxYear,
-    filingStatus: source.data.filingStatus,
+/** Render the final-blank proof for age-based claims with completed private sources. */
+export async function renderPrivateScheduleRAgeBased2026Review(
+  rawSources: unknown,
+  blank: Uint8Array,
+): Promise<Uint8Array> {
+  const source = ageBasedReviewSourcesSchema.safeParse(rawSources);
+  if (!source.success) throw new Error("Schedule R requires confirmed 2026 age and return worksheet sources");
+  const { filingStatus, primary, returnWorksheet } = source.data;
+  const primaryAge65 = primary.dateOfBirth <= lastEligibleDateOfBirth;
+  let spouseAge65 = false;
+  if (source.data.filingStatus === "married_filing_jointly") {
+    const spouse = source.data.spouse;
+    spouseAge65 = spouse.dateOfBirth <= lastEligibleDateOfBirth;
+    if (primaryAge65 !== spouseAge65) {
+      const younger = primaryAge65 ? spouse : source.data.primary;
+      if (younger.retiredOnPermanentAndTotalDisability !== false) {
+        throw new Error("Schedule R requires an explicit negative disability retirement answer for the younger spouse");
+      }
+    }
+  }
+  if (!primaryAge65 && !spouseAge65) throw new Error("Schedule R requires at least one age-qualified taxpayer");
+
+  const result = calculateReviewWorksheet(filingStatus, returnWorksheet, {
+    primaryQualifies: primaryAge65,
+    primaryAge65OrOlder: primaryAge65,
+    spouseQualifies: spouseAge65,
+    spouseAge65OrOlder: spouseAge65,
+    // Disability income is outside the age-based worksheet and line 11 stays blank.
+    primaryDisabilityIncome: "0",
+    spouseDisabilityIncome: "0",
+    nontaxablePensionsAnnuities: returnWorksheet.scheduleRLine13bBenefits,
+  }, filingStatus === "married_filing_separately" ? false : undefined);
+  if (!result.box || result.line11Amount !== undefined || !result.allowedCredit?.gt(0)) {
+    throw new Error("Schedule R review requires a positive allowed age-based credit");
+  }
+  return renderReviewWorksheet(result, result.box, blank);
+}
+
+function calculateReviewWorksheet(
+  filingStatus: ScheduleRParams["filingStatus"],
+  returnWorksheet: z.infer<typeof returnWorksheetSchema>,
+  scheduleRInput: ScheduleRParams["scheduleRInput"],
+  livedWithSpouse?: boolean,
+): ScheduleRResult {
+  return calculateScheduleR({
+    taxYear: 2026,
+    filingStatus,
     constants: FEDERAL_2026_CONSTANTS.elderlyOrDisabledCredit,
     agi: d(returnWorksheet.form1040Line11b),
     nontaxableSocialSecurity: d(returnWorksheet.scheduleRLine13aBenefits),
-    scheduleRInput: {
-      primaryQualifies: true,
-      primaryAge65OrOlder: false,
-      primaryDisabilityIncome: incomeWorksheet.taxableDisabilityIncome,
-      spouseDisabilityIncome: "0",
-      nontaxablePensionsAnnuities: returnWorksheet.scheduleRLine13bBenefits,
-    },
+    scheduleRInput,
+    livedWithSpouse,
     creditLimitWorksheet: {
       taxBeforeCredits: d(returnWorksheet.form1040Line18),
       foreignTaxCredit: d(returnWorksheet.schedule3Line1),
@@ -134,16 +224,24 @@ export async function renderPrivateScheduleR2026Review(rawSources: unknown, blan
       schedule3Line6l: d(returnWorksheet.schedule3Line6l),
     },
   });
-  if (result.box !== 2 || !result.allowedCredit?.gt(0)) {
-    throw new Error("Schedule R review requires a positive allowed Box 2 credit");
-  }
+}
 
+async function renderReviewWorksheet(
+  result: ScheduleRResult,
+  box: NonNullable<ScheduleRResult["box"]>,
+  blank: Uint8Array,
+  priorPhysicianStatement = false,
+): Promise<Uint8Array> {
+  if (createHash("sha256").update(blank).digest("hex") !== SCHEDULE_R_2026_CANDIDATE.sha256) {
+    throw new Error("Unreviewed Schedule R 2026 template revision");
+  }
   const pdf = await PDFDocument.load(blank);
   const form = pdf.getForm();
   const fields = SCHEDULE_R_2026_CANDIDATE.fields;
-  form.getCheckBox(fields.box2).check();
-  form.getCheckBox(fields.priorPhysicianStatement).check();
+  form.getCheckBox(fields[`box${box}`]).check();
+  if (priorPhysicianStatement) form.getCheckBox(fields.priorPhysicianStatement).check();
   for (const line of printedAmountLines) {
+    if (line === "11" && result.line11Amount === undefined) continue;
     const amount = result.lines.find(row => row.form === "Sched R" && row.line === line)?.value;
     if (!amount?.isInteger()) throw new Error(`Schedule R line ${line} requires a whole-dollar calculated value`);
     const field: keyof typeof fields = line === "14" ? "line14Agi" : `line${line}`;

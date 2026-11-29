@@ -8,10 +8,11 @@ import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { PDFArray, PDFCheckBox, PDFDict, PDFDocument, PDFName, PDFRawStream, PDFTextField, decodePDFRawStream } from "pdf-lib";
-import { renderPrivateScheduleR2026Review, SCHEDULE_R_2026_CANDIDATE as candidate } from "@/pdf/mappings/2026/schedule-r-candidate.js";
+import * as scheduleRCandidate from "@/pdf/mappings/2026/schedule-r-candidate.js";
 import { assertPdfExportAllowed, markReviewPdf, PDF_MAPPING_PACKS, REVIEW_PDF_NOTICE } from "@/pdf/export-policy.js";
 import { assertReviewTemplateBytes, REVIEW_TEMPLATE_PACKS } from "@/pdf/template-registry.js";
 
+const { renderPrivateScheduleR2026Review, SCHEDULE_R_2026_CANDIDATE: candidate } = scheduleRCandidate;
 type SourceContract = { filename: string; sha256: string; leafWidgets: number;
   locations: Record<string, { fieldName: string; page: number; rect: string[]; type: string }> };
 const original = JSON.parse(await readFile("tests/fixtures/pdf-2026/schedule-r-source.json", "utf8")) as SourceContract;
@@ -56,7 +57,156 @@ const jesseSources = {
   },
 };
 
+const olderTaxpayer = {
+  dateOfBirth: "1962-01-01",
+  sourceReference: "PRIVATE-DATE-OF-BIRTH",
+  sameReturnOwnerConfirmed: true,
+  aliveOnDecember31Confirmed: true,
+  citizenshipOrResidentAlienAllYearConfirmed: true,
+};
+const youngerSpouse = {
+  ...olderTaxpayer,
+  dateOfBirth: "1962-01-02",
+  sourceReference: "PRIVATE-YOUNGER-SPOUSE-ORIGINAL",
+  retiredOnPermanentAndTotalDisability: false,
+};
+const olderSpouse = {
+  ...olderTaxpayer,
+  dateOfBirth: "1961-06-23",
+  sourceReference: "PRIVATE-OLDER-SPOUSE-ORIGINAL",
+};
+const ageBasedSources = {
+  taxYear: 2026,
+  filingStatus: "single",
+  primary: olderTaxpayer,
+  returnWorksheet: {
+    ...jesseSources.returnWorksheet,
+    sourceReference: "PRIVATE-COMPLETE-TAX-RETURN",
+    scheduleRLine13aBenefits: "125",
+    scheduleRLine13bBenefits: "75",
+    form1040Line11b: "10001",
+    form1040Line18: "550",
+    schedule3Line1: "9",
+    schedule3Line2: "20",
+    schedule3Line6l: "5",
+  },
+};
+
 describe("Final 2026 schedule-r physical candidate", () => {
+  it.each([
+    { label: "single", filingStatus: "single", box: 1, agi: "10001", initial: "5000", threshold: "7500",
+      excess: "2501", half: "1251", reduction: "1451", base: "3549", tentative: "532", allowed: "516", facts: {} },
+    { label: "head of household", filingStatus: "head_of_household", box: 1, agi: "10001", initial: "5000", threshold: "7500",
+      excess: "2501", half: "1251", reduction: "1451", base: "3549", tentative: "532", allowed: "516", facts: {} },
+    { label: "qualifying surviving spouse", filingStatus: "qualifying_surviving_spouse", box: 1, agi: "10001", initial: "5000",
+      threshold: "7500", excess: "2501", half: "1251", reduction: "1451", base: "3549", tentative: "532", allowed: "516", facts: {} },
+    { label: "joint two older filers", filingStatus: "married_filing_jointly", box: 3, agi: "12001", initial: "7500",
+      threshold: "10000", excess: "2001", half: "1001", reduction: "1201", base: "6299", tentative: "945", allowed: "516",
+      facts: { spouse: olderSpouse } },
+    { label: "joint older primary", filingStatus: "married_filing_jointly", box: 7, agi: "12001", initial: "5000",
+      threshold: "10000", excess: "2001", half: "1001", reduction: "1201", base: "3799", tentative: "570", allowed: "516",
+      facts: { spouse: youngerSpouse } },
+    { label: "joint older spouse", filingStatus: "married_filing_jointly", box: 7, agi: "12001", initial: "5000",
+      threshold: "10000", excess: "2001", half: "1001", reduction: "1201", base: "3799", tentative: "570", allowed: "516",
+      facts: { primary: youngerSpouse, spouse: olderSpouse } },
+    { label: "separate and apart all year", filingStatus: "married_filing_separately", box: 8, agi: "6501", initial: "3750",
+      threshold: "5000", excess: "1501", half: "751", reduction: "951", base: "2799", tentative: "420", allowed: "420",
+      facts: { livedApartAllYearConfirmed: true } },
+  ])("renders the documented age-based case $label without Part II or line 11", async scenario => {
+    const bytes = await scheduleRCandidate.renderPrivateScheduleRAgeBased2026Review({
+      ...ageBasedSources,
+      ...scenario.facts,
+      filingStatus: scenario.filingStatus,
+      returnWorksheet: { ...ageBasedSources.returnWorksheet, form1040Line11b: scenario.agi },
+    }, await readFile(sourcePath));
+    const form = (await PDFDocument.load(bytes)).getForm();
+    for (const box of [1, 2, 3, 4, 5, 6, 7, 8, 9] as const) {
+      expect(form.getCheckBox(candidate.fields[`box${box}`]).isChecked()).toBe(box === scenario.box);
+    }
+    expect(form.getCheckBox(candidate.fields.priorPhysicianStatement).isChecked()).toBe(false);
+    expect(form.getTextField(candidate.fields.line11).getText()).toBeUndefined();
+    const expected = {
+      line10: scenario.initial, line12: scenario.initial, line13a: "125", line13b: "75", line13c: "200",
+      line14Agi: scenario.agi, line15: scenario.threshold, line16: scenario.excess, line17: scenario.half,
+      line18: scenario.reduction, line19: scenario.base, line20: scenario.tentative, line21: "516", line22: scenario.allowed,
+    } as const;
+    for (const [key, value] of Object.entries(expected)) {
+      expect(form.getTextField(candidate.fields[key as keyof typeof expected]).getText()).toBe(value);
+    }
+  });
+
+  it("holds unresolved age-based eligibility and worksheet sources", async () => {
+    const blank = await readFile(sourcePath);
+    const joint = { ...ageBasedSources, filingStatus: "married_filing_jointly" };
+    const separate = { ...ageBasedSources, filingStatus: "married_filing_separately" };
+    const scenarios = [
+      { ...ageBasedSources, taxYear: 2025 },
+      { ...ageBasedSources, primary: { ...olderTaxpayer, dateOfBirth: "1962-01-02" } },
+      { ...ageBasedSources, primary: { ...olderTaxpayer, dateOfBirth: "0000-01-01" } },
+      { ...ageBasedSources, primary: { ...olderTaxpayer, sameReturnOwnerConfirmed: false } },
+      { ...ageBasedSources, primary: { ...olderTaxpayer, aliveOnDecember31Confirmed: false } },
+      { ...ageBasedSources, primary: { ...olderTaxpayer, citizenshipOrResidentAlienAllYearConfirmed: undefined } },
+      { ...ageBasedSources, primary: { ...olderTaxpayer, sourceReference: " " } },
+      { ...ageBasedSources, spouse: olderSpouse },
+      joint,
+      { ...joint, primary: youngerSpouse, spouse: youngerSpouse },
+      { ...joint, spouse: { ...youngerSpouse, dateOfBirth: "2027-01-01" } },
+      { ...joint, spouse: { ...youngerSpouse, retiredOnPermanentAndTotalDisability: undefined } },
+      { ...joint, spouse: { ...youngerSpouse, retiredOnPermanentAndTotalDisability: true } },
+      separate,
+      { ...separate, livedApartAllYearConfirmed: false },
+      { ...ageBasedSources, returnWorksheet: { ...ageBasedSources.returnWorksheet, scheduleRLine13aBenefits: undefined } },
+      { ...ageBasedSources, returnWorksheet: { ...ageBasedSources.returnWorksheet, actualCreditLimitWorksheetConfirmed: false } },
+      { ...ageBasedSources, returnWorksheet: { ...ageBasedSources.returnWorksheet, form1040Line11b: "10001.01" } },
+      { ...ageBasedSources, returnWorksheet: { ...ageBasedSources.returnWorksheet, form1040Line11b: "25000" } },
+      { ...ageBasedSources, returnWorksheet: { ...ageBasedSources.returnWorksheet, form1040Line18: "34" } },
+    ];
+    for (const sources of scenarios) {
+      const render = scheduleRCandidate.renderPrivateScheduleRAgeBased2026Review(sources, blank).then(() => "Unexpected rendered PDF");
+      await expect(render).rejects.toThrow(/Schedule R /);
+    }
+  });
+
+  it("keeps age evidence private and verifies the final blank and both review notices", async () => {
+    const blank = await readFile(sourcePath);
+    const sources = {
+      ...ageBasedSources,
+      filingStatus: "married_filing_jointly",
+      spouse: youngerSpouse,
+      returnWorksheet: {
+        ...ageBasedSources.returnWorksheet, form1040Line11b: "-1",
+        scheduleRLine13aBenefits: "0", scheduleRLine13bBenefits: "0",
+      },
+    };
+    const bytes = await scheduleRCandidate.renderPrivateScheduleRAgeBased2026Review(sources, blank);
+    const output = execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? "python3", ["-I", "-B", "-c", [
+      "from io import BytesIO",
+      "from sys import stdin",
+      "from pypdf import PdfReader",
+      "from json import dumps",
+      "reader = PdfReader(BytesIO(stdin.buffer.read()), strict=True)",
+      "fields = {name: str(field.get('/V', '')) for name, field in reader.get_fields().items()}",
+      "print(dumps({'fields': fields, 'pages': [page.extract_text() for page in reader.pages]}))",
+    ].join("\n")], { input: bytes, encoding: "utf8" });
+    const proof = JSON.parse(output) as { fields: Record<string, string>; pages: string[] };
+    expect(proof.fields[candidate.fields.name]).toBe("");
+    expect(proof.fields[candidate.fields.ssn]).toBe("");
+    expect(proof.fields[candidate.fields.line14Agi]).toBe("-1");
+    expect(proof.fields[candidate.fields.line16]).toBe("0");
+    expect(proof.fields[candidate.fields.line13c]).toBe("0");
+    expect(proof.fields[candidate.fields.line22]).toBe("516");
+    expect(proof.pages).toHaveLength(2);
+    expect(proof.pages.every(page => page.includes(REVIEW_PDF_NOTICE))).toBe(true);
+    for (const privateValue of [sources.primary.dateOfBirth, sources.primary.sourceReference,
+      sources.spouse.dateOfBirth, sources.spouse.sourceReference, sources.returnWorksheet.sourceReference]) {
+      expect(output).not.toContain(privateValue);
+    }
+    expect(() => assertPdfExportAllowed(2026, 2026)).toThrow(/No qualified review/);
+    const altered = Buffer.concat([blank, Buffer.from("different revision")]);
+    await expect(scheduleRCandidate.renderPrivateScheduleRAgeBased2026Review(sources, altered))
+      .rejects.toThrow(/Unreviewed Schedule R 2026 template revision/);
+  });
+
   it("renders a redacted source-bound Box 2 and Part II proof from the published 2026 worksheet", async () => {
     const bytes = await renderPrivateScheduleR2026Review(jesseSources, await readFile(sourcePath));
     const saved = (await PDFDocument.load(bytes)).getForm();
