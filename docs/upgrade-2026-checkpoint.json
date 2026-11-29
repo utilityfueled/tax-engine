@@ -5,8 +5,10 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "8c6519ffd34dea5313dcd1580d5a8023ae1e01be",
+    "latestScopedApplicationCommit": "000e62f8873f3ca21d51222fc4663a504c0d5cfb",
     "latestMedicalMileageObservationEvidenceKey": "activeContinuation.nov29MedicalMileageObservation",
+    "latestCashGiftStateCreditEvidenceKey": "activeContinuation.nov29CashGiftStateCredit",
+    "latestCareAgeReconciliationEvidenceKey": "activeContinuation.nov29CareAgeReconciliation",
     "latestCash529ExpenseObservationEvidenceKey": "activeContinuation.nov28Cash529ExpenseObservation",
     "latestStudentLoanObservationEvidenceKey": "activeContinuation.nov28StudentLoanObservationDate",
     "latestFinalFormAvailabilityEvidenceKey": "activeContinuation.nov29AnnualSourceAvailability",
@@ -14,6 +16,8 @@
     "latestW2GObservationEvidenceKey": "activeContinuation.nov28ProfessionalW2GObservationDate",
     "latestAiExactBenefitEvidenceKey": "activeContinuation.nov28AiExactBenefitThreshold",
     "latestAiPendingObservationEvidenceKey": "activeContinuation.nov28AiPendingObservation",
+    "latestAiOfflineReportCutoffEvidenceKey": "activeContinuation.nov29AiOfflineReportCutoff",
+    "latestOhioTimingBindingEvidenceKey": "activeContinuation.nov29OhioTimingSourceBinding",
     "latestForm8863JointPrimaryEvidenceKey": "activeContinuation.nov27Form8863JointPrimary",
     "latestSchedule8812PayrollActcEvidenceKey": "activeContinuation.nov27Schedule8812PayrollActc",
     "latestGuidedHsaCivilDatesEvidenceKey": "activeContinuation.nov27GuidedHsaCivilDates",
@@ -226,6 +230,29 @@
     ]
   },
   "activeContinuation": {
+    "nov29CareAgeReconciliation": {
+      "commit": "000e62f8873f3ca21d51222fc4663a504c0d5cfb",
+      "scope": "A 2026 current-care claim cannot count a confirmed person whose matching actual dependent TIN and birth date show the person was at least 13 on January 1 when the claimed incapacity answer is no. The test covers a zero-expense secondary person who can affect the cap. Saved facts, later birthdays, confirmed incapacity and prior-only worksheets are preserved.",
+      "checks": "Two final regressions failed on the pre-fix checkout. Node 26.13.1 passed 148 tests in 10 files, plus root and web typechecks, 22 scoped spec references, exact spec/inventory and source bindings. Scoped lint had zero errors. Independent reviewer reran both age tests and passed the guided and federal paths.",
+      "sources": ["https://uscode.house.gov/us/usc/119-118/t26/s21/", "https://www.irs.gov/publications/p503", "https://www.irs.gov/irb/2003-33_IRB"]
+    },
+    "nov29CashGiftStateCredit": {
+      "commit": "0203e32c0",
+      "scope": "2026 guided gross cash gifts require the actual credit received or expected. The inclusive 15% exception uses that amount. Above it the supported reduction uses the maximum allowable credit for the payment. Legacy unknown credits, material mixed benefits and possible itemized SALT safe-harbor claims remain held.",
+      "checks": "Two regressions failed before the fixes. 57 focused tests, both typechecks, scoped lint, exact spec/inventory and browser source bindings passed. Independent code reviewer reran 22 focused tests. A $1,000 gift with a $600 expected credit and $700 maximum yields a $300 contribution and $200 Schedule A line 11 at $20,000 AGI.",
+      "sources": ["https://www.irs.gov/irb/2019-27_IRB", "https://www.irs.gov/irb/2020-38_IRB"]
+    },
+    "nov29AiOfflineReportCutoff": {
+      "commit": "c11d10a23",
+      "scope": "Offline report CLI accepts one exact ISO timestamp with an offset and passes it to the existing scorer. With no option, report through the current instant.",
+      "checks": "Two regressions initially failed. 120 focused tests and 19 scoped spec references passed. Independent code review passed; no provider requests. The independent held-out review still has zero completed cases."
+    },
+    "nov29OhioTimingSourceBinding": {
+      "commit": "c11be48ae",
+      "failedManagedJob": "https://github.com/utilityfueled/tax-engine/actions/runs/46294586944/job/141445565283",
+      "scope": "Refresh only the exact plain-import diagnostic digest after instrumenting the Ohio school case.",
+      "checks": "Original contract failure reproduced at 57/58. 58 timing contracts and 36 diagnostic and recovery tests passed after the fix with Node 26.13.1. The repaired remote browser suite remains unverified."
+    },
     "nov29MedicalMileageObservation": {
       "commit": "8c6519ffd",
       "status": "Independently code reviewed and scoped checks passed. Exact combined qualification and independent tax review remain open.",

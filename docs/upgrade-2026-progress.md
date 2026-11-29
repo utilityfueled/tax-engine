@@ -23,6 +23,60 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact local Chromium and encrypted recovery passed on `3e9c65ac4`. ARM64 run `46136373270` passed archive verification, Compose recovery and cleanup. Its strict browser step failed in 11 Ohio cases. The latest strict AMD64 run failed in nine Ohio cases. |
 
+## November 29 Form 2441 qualifying-person age
+
+`000e62f88` checks a confirmed positive 2026 current-care claim against the
+same dependent's saved birth date when their TINs match. A person already 13
+on January 1 who was reported as capable of self-care cannot count toward
+the current-year cap. The guided validation and bridge hold the claim while
+preserving saved records. Federal calculation applies the same rule.
+Controls cover a later birthday, confirmed incapacity, a namesake with a
+different TIN, and a prior-year-only worksheet amount. [IRS Publication 503](https://www.irs.gov/publications/p503)
+· [Rev. Rul. 2003-72](https://www.irs.gov/irb/2003-33_IRB)
+
+The final guided and federal regressions failed on the pre-fix checkout.
+With the Node 26.13.1 release runtime, 148 tests passed across 10 Form 2441,
+guided and PA/OH integration files. Both typechecks, 22 scoped spec references,
+exact spec and inventory checks, and browser source bindings passed. Scoped
+lint reported zero errors. Independent code review passed after the reopened
+guide fixture was corrected to include matching actual synthetic wages and
+complete household facts. Independent tax sign-off remains open.
+
+## November 29 cash gifts with state or local tax credits
+
+`0203e32c0` collects the actual credit received or expected on a positive
+2026 gross cash gift. A credit at or below 15% leaves the amount unchanged.
+Above that threshold the supported calculation reduces the payment by the
+documented maximum credit for the payment. A reopened $1,000 gift with a $600
+expected credit and a $700 maximum gives a $300 net gift and $200 on Schedule A
+line 11 in the $20,000 AGI regression. Unknown facts, a material credit with
+goods or services, and possible itemized SALT safe-harbor claims remain pending.
+[Treasury Decision 9864](https://www.irs.gov/irb/2019-27_IRB) ·
+[Treasury Decision 9907](https://www.irs.gov/irb/2020-38_IRB)
+
+Two regressions failed before the fixes. The package passed 57 tests in
+seven files, both typechecks, scoped lint with zero errors and one existing
+warning, and the exact-source spec, inventory and browser bindings. Independent
+code review ran 22 focused tests and verified the inclusive threshold, amount
+reduction and the 2025 and explicit net entry cases.
+
+## November 29 offline AI reporting and browser source binding
+
+`c11d10a23` adds a reproducible `--as-of` cutoff to the offline AI evaluation
+report. The CLI passes one offset-bearing timestamp to the scorer unchanged.
+A synthetic response appears at its exact observation instant. The tests
+exercise the preceding microsecond, the equal instant with another offset,
+and invalid, missing and duplicate options. There were 120 focused passes
+and 19 scoped spec references. The held-out corpus still has 80 cases and
+requires independent human labels. No provider call was made for this change.
+
+Managed Web run `46294586944` failed its timing-contract check before browser
+execution. The separate digest for the ordinary Playwright import still
+pinned the pre-instrumentation file. `c11be48ae` binds the exact transformed
+source. All 58 timing contracts and 36 focused diagnostic and recovery tests
+then passed locally with Node 26.13.1. All 58 timing contracts also passed
+after the Form 2441 commit. [GitHub job](https://github.com/utilityfueled/tax-engine/actions/runs/46294586944/job/141445565283)
+
 ## November 29 actual Schedule A medical mileage dates
 
 `8c6519ffd` holds a 2026 Schedule A trip dated after the observation date
