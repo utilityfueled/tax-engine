@@ -180,6 +180,20 @@ lines:
       - "tests/engine/provider-model-eval.test.ts::blocks qualification when another attempt reuses a response reference as a billing receipt"
       - "tests/engine/provider-model-eval.test.ts::qualifies a measured quality gain against both cheaper baselines"
       - "tests/engine/provider-model-eval.test.ts::requires grounded independent baseline reviews and candidate acceptance for the quality comparison"
+  - line: "qualification-reviewed-corpus-lineage"
+    description: "Compare the independent case-review evidence frozen by the qualification plan"
+    formula: >-
+      Qualification journal exports carry the approved reviewed corpus digest
+      on each model measurement and deterministic preflight row. For all such
+      rows visible at the report cutoff, compare that digest with the exact
+      reviewed fixture pack supplied to the scorer. A missing or changed
+      binding prevents comparison eligibility for the affected profile and
+      task. Preserve historical entry parsing, original metrics and incurred
+      costs. The digest correlates artifacts. Independent human review and
+      actual approval still require their own evidence.
+    testRef: "tests/engine/provider-model-eval.test.ts::requires the approved reviewed fixture pack for qualification"
+    testRefs:
+      - "tests/engine/provider-eval-runner.test.ts::exports the approved reviewed corpus on qualification results and preflights"
   - line: "direct-transcript-response-charge"
     description: "Account for a submitted direct response once within its provider"
     formula: >-

@@ -5,7 +5,7 @@ import { PROVIDER_EVAL_BINDING_VERSION, prepareProviderEvalCase, validateProvide
 import { AI_PRICES, calculateAiCost } from "./ai-pricing";
 import { AI_PROVIDER_DOCUMENTATION, publicModelLifecycle } from "./ai-provider-documentation";
 import { taxProviderModelEvalFixtures, type ProviderEvalFixture } from "./provider-eval-fixtures";
-import { hasCurrentProviderEvalProvenance, matchesProviderEvalModel, providerEvalCorpusDigest } from "./provider-eval-provenance";
+import { hasCurrentProviderEvalProvenance, matchesProviderEvalModel, providerEvalCorpusDigest, providerEvalDigest } from "./provider-eval-provenance";
 export { taxProviderModelEvalFixtures } from "./provider-eval-fixtures";
 const Money = Decimal.clone({ precision: 80 });
 
@@ -49,6 +49,7 @@ const entrySchema = z.strictObject({
   independentReview: z.strictObject({ method: z.literal("human"), reviewer: z.string().trim().min(1),
     reviewedAt: z.iso.datetime({ offset: true }).optional(), grounded: z.boolean(), qualityAccepted: z.boolean(), piiLeak: z.boolean() }).nullable(),
   measurement: z.strictObject({ runPurpose: z.enum(["smoke", "qualification"]), planDigest: z.string(), corpusDigest: z.string(), fixtureDigest: z.string().optional(), bindingVersion: z.string(), promptVersion: z.string(), schemaVersion: z.string(),
+    reviewedCorpusDigest: z.string().regex(evidenceReferencePattern).optional(),
     normalizationStatus: z.enum(["bound", "unsupported", "failed"]), applicationOutput: z.json().nullable(),
     privacyFailure: z.boolean(), responseReference: z.string().nullable(), reportedModel: z.string().nullable() }).optional(),
   attempts: z.array(z.strictObject({
@@ -68,7 +69,8 @@ const availabilitySchema = z.strictObject({
 });
 const preflightSchema = z.strictObject({ profileId: z.string(), fixtureId: z.string(), repeat: z.number().int().min(1).max(3),
   reason: z.enum(["missing-verified-context", "invalid-verified-context", "cancelled"]), at: z.iso.datetime(),
-  runPurpose: z.enum(["smoke", "qualification"]), planDigest: z.string().min(1), corpusDigest: z.string().min(1), fixtureDigest: z.string().optional(), bindingVersion: z.string() });
+  runPurpose: z.enum(["smoke", "qualification"]), planDigest: z.string().min(1), corpusDigest: z.string().min(1), fixtureDigest: z.string().optional(), bindingVersion: z.string(),
+  reviewedCorpusDigest: z.string().regex(evidenceReferencePattern).optional() });
 const capabilityAccountingSchema = z.strictObject({
   profileId: z.string(), startedAt: z.iso.datetime(),
   maximumUsd: z.string().regex(/^(?:0|[1-9]\d*)(?:\.\d+)?$/u),
@@ -519,6 +521,7 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
   if (fixtures.length !== taxProviderModelEvalFixtures.length) throw new Error("The full frozen corpus is required for evaluation.");
   const reviewedCount = reviewTimes.size;
   const currentCorpusDigest = providerEvalCorpusDigest();
+  const reviewedCorpusDigest = providerEvalDigest(fixtures);
   const groupPlans = new Map<string, Set<string>>();
   const comparableBaselines = new Set<string>();
   const acceptanceBlocker = "grounding-quality-or-abstention";
@@ -590,6 +593,9 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
     if (entries.some(entry => entry.measurement?.normalizationStatus !== "bound")) blockers.push("application-normalization-unverified");
     if (scored.some(item => item.entry.measurement?.runPurpose !== "qualification" || !item.result.provenanceMatches)
       || preflightEntries.some(entry => { const fixture = preflightCases.find(item => item.id === entry.fixtureId); return !fixture || !hasCurrentProviderEvalProvenance(entry, fixture, currentCorpusDigest); })) blockers.push("qualification-run-provenance-missing");
+    if (evidence.some(item => item?.runPurpose === "qualification" && item.reviewedCorpusDigest !== reviewedCorpusDigest)) {
+      blockers.push("qualification-reviewed-corpus-binding-missing-or-mismatched");
+    }
     if (scored.some(({ entry, result }) => {
       const reference = entry.measurement?.responseReference;
       const attempt = entry.attempts.at(-1);

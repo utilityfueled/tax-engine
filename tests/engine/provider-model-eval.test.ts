@@ -15,6 +15,7 @@ import { providerEvalCorpusDigest, providerEvalDigest, providerEvalFixtureDigest
 // Every synthetic entry uses this same unmodified corpus. Hash it once when
 // preparing the test fixtures; the production report still validates provenance.
 const syntheticCorpusDigest = providerEvalCorpusDigest();
+const syntheticReviewedCorpusDigest = providerEvalDigest(reviewedFixtures("2026-10-24"));
 
 function run(fixture: ProviderEvalFixture, profileId = "luna-high", repeat = 1): ProviderModelLiveEvalEntry {
   // Test-only payloads are built from literal test oracles. Never written to a run artifact.
@@ -28,7 +29,8 @@ function run(fixture: ProviderEvalFixture, profileId = "luna-high", repeat = 1):
   return {
     profileId, fixtureId: fixture.id, fixtureVersion: 1, repeat, elapsedMs: 1000,
     applicationSchemaValid: validated.applicationSchemaValid, output: validated.output,
-    measurement: { runPurpose: "qualification", planDigest: "0".repeat(64), corpusDigest: syntheticCorpusDigest, fixtureDigest: providerEvalFixtureDigest(fixture), bindingVersion: PROVIDER_EVAL_BINDING_VERSION,
+    measurement: { runPurpose: "qualification", planDigest: "0".repeat(64), corpusDigest: syntheticCorpusDigest, reviewedCorpusDigest: syntheticReviewedCorpusDigest,
+      fixtureDigest: providerEvalFixtureDigest(fixture), bindingVersion: PROVIDER_EVAL_BINDING_VERSION,
       promptVersion: AI_TASKS[fixture.task].promptVersion, schemaVersion: AI_TASKS[fixture.task].schemaVersion,
       normalizationStatus: validated.normalizationStatus, applicationOutput, privacyFailure: false,
       responseReference: providerEvalDigest(["unit-test-only", profileId, fixture.id, repeat]), reportedModel: profile.model },
@@ -278,6 +280,38 @@ describe("measured task model evaluation", () => {
     changePayload(entries[0]!, payload => { const amount = payload.facts[0]; if (!amount) throw new Error("Missing amount."); amount.value = "999"; });
     const rejected = summarizeProviderModelLiveEvalTemplate({ version: 2, entries, availability }, fixtures);
     expect(rejected.groups.find(group => group.profileId === "luna-high" && group.task === "income-extraction")!.blockers).toContain("critical-field-regression");
+  });
+  it("requires the approved reviewed fixture pack for qualification", () => {
+    const { entries } = qualityComparison();
+    for (const entry of entries.filter(entry => entry.profileId === "luna-high")) {
+      entry.attempts[0].usage = { inputTokens: 1000, outputTokens: 1000 };
+    }
+    const approved = reviewedFixtures("2026-10-24");
+    const template = { version: 2 as const, entries, availability };
+    const group = (fixtures: ProviderEvalFixture[]) => {
+      const report = summarizeProviderModelLiveEvalTemplate(template, fixtures, reportAt);
+      expect(report.independentlyReviewedCases).toBe(240);
+      expect(report.productionPromotion).toBe(false);
+      return report.groups.find(group => group.profileId === "luna-high" && group.task === "income-extraction");
+    };
+    const measured = { acceptedRuns: 90, providerCostUsd: "0.054" };
+    const lineageBlocker = "qualification-reviewed-corpus-binding-missing-or-mismatched";
+    expect(group(approved)).toMatchObject({ ...measured, eligibleForPromotionReview: true, blockers: [] });
+    const substituted = structuredClone(approved);
+    const changed = substituted.find(fixture => fixture.task === "tax-explanation");
+    if (!changed) throw new Error("Missing out-of-task review control.");
+    changed.review.reviewer = "substituted-test-only-reviewer";
+    expect(group(substituted)).toMatchObject({ ...measured, eligibleForPromotionReview: false,
+      blockers: expect.arrayContaining([lineageBlocker]) });
+
+    const baseline = entries.find(entry => entry.profileId === "baseline-gpt-5-mini")?.measurement;
+    if (!baseline) throw new Error("Missing synthetic baseline measurement.");
+    baseline.reviewedCorpusDigest = providerEvalDigest(substituted);
+    expect(group(approved)).toMatchObject({ ...measured, eligibleForPromotionReview: false, blockers: ["baseline-comparison-incomplete"] });
+
+    for (const { measurement } of entries) delete measurement?.reviewedCorpusDigest;
+    expect(group(approved)).toMatchObject({ ...measured, eligibleForPromotionReview: false,
+      blockers: expect.arrayContaining([lineageBlocker]) });
   });
   it("blocks an over-budget held-out attempt while retaining exact cost", () => {
     const fixtures = reviewedFixtures("2026-10-24");
@@ -708,7 +742,7 @@ describe("measured task model evaluation", () => {
         profileId: "sol-high", fixtureId: preflight.id, repeat: 1, at: eventAt,
         reason: "missing-verified-context", runPurpose: "qualification", planDigest: "0".repeat(64),
         corpusDigest: syntheticCorpusDigest, fixtureDigest: providerEvalFixtureDigest(preflight),
-        bindingVersion: PROVIDER_EVAL_BINDING_VERSION,
+        bindingVersion: PROVIDER_EVAL_BINDING_VERSION, reviewedCorpusDigest: providerEvalDigest("unrelated-test-only-review-pack"),
       }],
     };
 
@@ -724,6 +758,7 @@ describe("measured task model evaluation", () => {
     expect(beforeCandidate?.blockers).not.toContain("provider-response-evidence-missing-or-reused");
     expect(beforePreflight).toMatchObject({ availability: null, deterministicPreflightRuns: 0, deterministicPreflightPassed: 0 });
     expect(beforePreflight?.blockers).toContain("account-capability-unverified-or-unavailable");
+    expect(beforePreflight?.blockers).not.toContain("qualification-reviewed-corpus-binding-missing-or-mismatched");
 
     const at = summarizeProviderModelLiveEvalTemplate(template, fixtures, atEvent);
     const atCandidate = at.groups.find(group => group.profileId === "luna-high" && group.task === extraction.task);
@@ -734,6 +769,7 @@ describe("measured task model evaluation", () => {
     ]) });
     expect(atPreflight).toMatchObject({ availability: { status: "available" }, deterministicPreflightRuns: 1, deterministicPreflightPassed: 1 });
     expect(atPreflight?.blockers).not.toContain("account-capability-unverified-or-unavailable");
+    expect(atPreflight?.blockers).toContain("qualification-reviewed-corpus-binding-missing-or-mismatched");
     expect(atCandidate?.blockers).not.toContain("account-capability-unverified-or-unavailable");
 
     baselineAttempt.usage.inputTokens = -1;

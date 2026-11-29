@@ -1178,6 +1178,21 @@ describe("guarded repeated provider executor", () => {
     expect(createProviderEvalPlan(input, reviewed).fixtureIds).toHaveLength(240);
     expect(() => createProviderEvalPlan(input, taxProviderModelEvalFixtures)).toThrow(/review/i);
   });
+  it("exports the approved reviewed corpus on qualification results and preflights", async () => {
+    const reviewedFixtures = taxProviderModelEvalFixtures.map(fixture => ({ ...fixture, review: { ...fixture.review,
+      status: "reviewed" as const, reviewer: "test-only-fixture-reviewer", reviewedAt: at } }));
+    const state = setup();
+    const plan = createProviderEvalPlan({ ...state.plan, purpose: "qualification", fixtureIds: undefined }, reviewedFixtures);
+    const transport = vi.fn(async (request: ProviderEvalRequest) => ({ ...good, responseReference: `test:${request.attemptId}`,
+      payload: request.kind === "capability" ? good.payload : validCasePayload }));
+    const run = await executeProviderEval({ ...state, plan, reviewedFixtures, transport,
+      approval: { ...state.approval, planDigest: providerEvalDigest(plan), maximumRequests: 2 } });
+    expect(transport).toHaveBeenCalledTimes(2);
+    const lineage = { runPurpose: "qualification", reviewedCorpusDigest: providerEvalDigest(reviewedFixtures) };
+    expect.soft(run.template.entries[0]?.measurement).toMatchObject(lineage);
+    expect.soft(run.template.preflightEntries?.[0]).toMatchObject(lineage);
+    expect(summarizeProviderEvalJournal(plan, state.records).template).toEqual(run.template);
+  });
   it("rejects qualification review after plan creation even with a matching approval digest", async () => {
     const reviewed = taxProviderModelEvalFixtures.map(fixture => ({ ...fixture, review: { ...fixture.review,
       status: "reviewed" as const, reviewer: "synthetic-independent-reviewer", reviewedAt: at } }));

@@ -234,12 +234,18 @@ function validateReconciliationCorrection(records: readonly EvalJournalRecord[],
 }
 export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: readonly EvalJournalRecord[]) {
   validatePlan(plan);
+  const planEvidence = {
+    runPurpose: plan.purpose === "qualification" ? "qualification" as const : "smoke" as const,
+    planDigest: providerEvalDigest(plan),
+    corpusDigest: plan.corpusDigest,
+    ...(plan.purpose === "qualification" && plan.reviewedCorpusDigest !== null ? { reviewedCorpusDigest: plan.reviewedCorpusDigest } : {}),
+  };
   const capabilityAccounting: NonNullable<ProviderModelLiveEvalTemplate["capabilityAccounting"]> = [];
   const template: ProviderModelLiveEvalTemplate = { version: 2, entries: [], availability: [], capabilityAccounting, preflightEntries: records.flatMap(record => {
     if (record.type !== "preflight") return [];
     const fixture = taxProviderModelEvalFixtures.find(item => item.id === record.fixtureId);
     if (!fixture) throw new Error("Journal fixture is unknown.");
-    return [{ profileId: record.profileId, fixtureId: record.fixtureId, repeat: record.repeat, reason: record.reason, at: record.at, runPurpose: plan.purpose === "qualification" ? "qualification" as const : "smoke" as const, planDigest: providerEvalDigest(plan), corpusDigest: plan.corpusDigest, fixtureDigest: providerEvalFixtureDigest(fixture), bindingVersion: PROVIDER_EVAL_BINDING_VERSION }];
+    return [{ profileId: record.profileId, fixtureId: record.fixtureId, repeat: record.repeat, reason: record.reason, at: record.at, ...planEvidence, fixtureDigest: providerEvalFixtureDigest(fixture), bindingVersion: PROVIDER_EVAL_BINDING_VERSION }];
   }) };
   const dispatches = records.filter((item): item is Dispatch => item.type === "dispatch");
   if (new Set(dispatches.map(item => item.attemptId)).size !== dispatches.length) throw new Error("Duplicate durable dispatch identity.");
@@ -338,7 +344,7 @@ export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: re
             billedModel: reconciliation.billedModel, evidenceReference: evidenceDigest,
             recordedAt: reconciliation.at, usageSource: "reconciliation" as const,
           } }) }],
-        measurement: { runPurpose: plan.purpose === "qualification" ? "qualification" : "smoke", planDigest: providerEvalDigest(plan), corpusDigest: plan.corpusDigest, fixtureDigest: providerEvalFixtureDigest(fixture), bindingVersion: PROVIDER_EVAL_BINDING_VERSION, promptVersion: AI_TASKS[fixture.task].promptVersion,
+        measurement: { ...planEvidence, fixtureDigest: providerEvalFixtureDigest(fixture), bindingVersion: PROVIDER_EVAL_BINDING_VERSION, promptVersion: AI_TASKS[fixture.task].promptVersion,
           schemaVersion: AI_TASKS[fixture.task].schemaVersion, normalizationStatus: evaluation?.normalizationStatus ?? "failed",
           applicationOutput: evaluation?.applicationOutput ?? null,
           privacyFailure: modelMatches && !!result?.usage && result.evaluation?.privacyFailure === true,
