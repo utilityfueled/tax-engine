@@ -19,6 +19,13 @@ describe("Actual standard deduction",()=>{
   expect(calc({taxpayer:taxpayer(2026,"single","1961-02-14"),facts:{...facts,primaryDeathDate:"2026-02-13"}}).standardDeduction.toString()).toBe("18150");
   expect(calc({taxpayer:taxpayer(2026,"single","1961-02-14"),facts:{...facts,primaryDeathDate:"2026-02-12"}}).standardDeduction.toString()).toBe("16100");
  });
+ it("honors an explicit 2026 household observation date in the standalone worksheet",()=>{
+  const senior=taxpayer(2026,"single","1962-01-01");
+  const actualDeath={...facts,primaryDeathDate:"2026-11-29"};
+  expect(calc({taxpayer:senior,facts:actualDeath,asOfDate:"2026-11-29"}).standardDeduction.toFixed()).toBe("16100");
+  expect(calc({taxpayer:senior,asOfDate:"2026-11-28"}).standardDeduction.toFixed()).toBe("18150");
+  expect(() => calc({taxpayer:senior,facts:actualDeath,asOfDate:"2026-11-28"})).toThrow(/actual.*death date.*as-of/i);
+ });
  it("matches the IRS blind-dependent and married examples",()=>{
   const c2025=getConstants(2025);
   expect(calc({taxpayer:taxpayer(2025),constants:c2025,facts:{...facts,primaryBlind:true,primaryCanBeClaimedAsDependent:true,dependentEarnedIncome:"2900"}}).standardDeduction.toString()).toBe("5350");

@@ -5,6 +5,7 @@ irsReference: "https://www.irs.gov/instructions/i1040gi"
 sources:
   - "https://www.irs.gov/publications/p501"
   - "https://www.irs.gov/irb/2025-45_IRB"
+  - "https://www.irs.gov/individuals/file-the-final-income-tax-returns-of-a-deceased-person"
 notes: |
   Pub501 Table8 and examples use actual earned income including taxable scholarships
   and net business income after the deductible half of SEtax. No AGI/W2-only proxy.
@@ -36,6 +37,18 @@ lines:
     description: "Actual relevant facts remain unknown until supplied"
     formula: "No defaultfalse for2026 primary blindness/dependency/death/residency/shortyear or applicable spousefacts; dependency requires actual earned-income worksheet"
     testRef: "tests/engine/forms/standard-deduction.test.ts::requires actual relevant2026 facts and preserves them in the model"
+  - line: "guided-2026-death-observation"
+    description: "Require an observed death date before using the saved household facts"
+    formula: "A claimed actual 2026 primary or applicable spouse death must be on or before the current local civil date when validating or projecting the saved interview. Preserve future dates in the draft for correction. Same-day dates, explicit alive and historical2025 keep their existing meaning."
+    testRef: "tests/guided-interview/guided-standard-deduction-facts.test.ts::holds future 2026 deaths when reopening and projecting the household"
+  - line: "1040-2026-death-observation"
+    description: "Bind actual decedent facts before federal tax calculations"
+    formula: "For submitted 2026 primary or spouse death dates, the federal observation date defaults to local today and an explicit trusted as-of date must be a valid civil date no later than today. A death date after the observation date cannot enter any federal deduction, credit or election. Explicit alive and historical2025 treatment are preserved."
+    testRef: "tests/engine/federal-standard-deduction.test.ts::uses only observed 2026 death dates for the standard and senior deductions"
+  - line: "2026-death-observation-worksheet"
+    description: "Validate dated sources against an explicitly supplied worksheet observation date"
+    formula: "When a standalone worksheet is given a trusted observation date, check actual2026 death dates against that date before calculating any standard deduction. Same-day death is observed. The source-only worksheet otherwise uses its supplied year and date facts without a live clock."
+    testRef: "tests/engine/forms/standard-deduction.test.ts::honors an explicit 2026 household observation date in the standalone worksheet"
   - line: "1040-election"
     description: "Return uses the actual worksheet and deduction election"
     formula: "Automatic selects the larger eligible standard plus nonitemizer charity or itemized deduction; explicit standard requires eligibility; explicit itemized or ineligible standard never switches to standard after the2026 section68 limit"

@@ -10,10 +10,10 @@ import { calculateScheduleC } from "@/engine/schedules/schedule-c.js";
 import { calculateFederalTax } from "@/engine/federal.js";
 import { complexMFJFixture, simpleW2Fixture } from "../../fixtures/simple-w2.js";
 const facts = Schedule1ASchema.parse({ primarySsnEligible: true, spouseSsnEligible: true, excludedPuertoRicoIncome: "0", form4563Exclusion: "0", employeeTips: [], businessTips: [], overtime: [], vehicleLoans: [], seniorOwners: ["primary"] });
-function calculate(death: string | null | undefined, dob = "1960-02-14", year = 2025, verified = false) {
+function calculate(death: string | null | undefined, dob = "1960-02-14", year = 2025, verified = false, asOfDate?: string) {
   return calculateSchedule1A({ taxpayer: { ...simpleW2Fixture.taxpayer, taxYear: year, primary: { ...simpleW2Fixture.taxpayer.primary, dateOfBirth: dob } },
     agi: new Decimal("50000"), foreignExcludedIncome: new Decimal(0), facts: { ...facts, ...(verified ? { sourceFactsConfirmed: true, sourceTaxYear: year, sourceReference: "Actual senior source records", allSourcesIncluded: true } : {}) },
-    standardDeductionFacts: { primaryDeathDate: death } });
+    standardDeductionFacts: { primaryDeathDate: death }, asOfDate });
 }
 it("uses actual senior death dates and preserves unknown status", () => {
   expect(calculate("2025-02-12").seniorDeduction.toFixed()).toBe("0");
@@ -36,6 +36,11 @@ it("binds senior eligibility to the canonical household death record", () => {
   const reached65 = calculateFederalTax({ ...base, standardDeductionFacts: { primaryDeathDate: "2025-02-13" } });
   expect(reached65.schedule1A?.seniorDeduction.toFixed()).toBe("6000");
   expect(reached65.agi.toFixed()).toBe(result.agi.toFixed());
+});
+it("honors an explicit 2026 senior observation date in the standalone worksheet", () => {
+  expect(calculate(null, "1962-01-01", 2026, true, "2026-11-28").seniorDeduction.toFixed()).toBe("6000");
+  expect(calculate("2026-11-29", "1962-01-01", 2026, true, "2026-11-29").seniorDeduction.toFixed()).toBe("0");
+  expect(() => calculate("2026-11-29", "1962-01-01", 2026, true, "2026-11-28")).toThrow(/actual.*death date.*as-of/i);
 });
 
 const statement = {

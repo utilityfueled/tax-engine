@@ -15,6 +15,40 @@ const facts = { primaryBlind: false, primaryCanBeClaimedAsDependent: false, prim
   dualStatusAlien: false, nonresidentAlien: false, shortTaxYear: false };
 const base = { ...simpleW2Fixture, taxpayer: { ...simpleW2Fixture.taxpayer, taxYear: 2026 }, standardDeductionFacts: facts };
 describe("Federal standard deduction integration", () => {
+  it("uses only observed 2026 death dates for the standard and senior deductions", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(2026, 10, 29, 12));
+      const senior = { ...base,
+        taxpayer: { ...base.taxpayer, primary: { ...base.taxpayer.primary, dateOfBirth: "1962-01-01", employmentValidSsnIssuedByDueDate: true } },
+        w2s: [{ ...base.w2s[0], wages: "50000", socialSecurityWages: "50000", medicareWages: "50000" }],
+        schedule1A: { sourceTaxYear: 2026, sourceReference: "Synthetic household sources", sourceFactsConfirmed: true, allSourcesIncluded: true,
+          primarySsnEligible: true, excludedPuertoRicoIncome: "0", form4563Exclusion: "0", seniorOwners: ["primary"],
+          employeeTips: [], businessTips: [], overtime: [], vehicleLoans: [] },
+      };
+      const calc = (primaryDeathDate: string | null, asOfDate?: string) => calculateFederalTax(TaxYearInputSchema.parse({
+        ...senior, standardDeductionFacts: { ...facts, primaryDeathDate },
+      }), asOfDate === undefined ? undefined : { asOfDate });
+      const alive = calc(null);
+      expect(alive.standardDeduction.toFixed()).toBe("18150");
+      expect(alive.schedule1A?.seniorDeduction.toFixed()).toBe("6000");
+      const observed = calc("2026-11-29");
+      expect(observed.standardDeduction.toFixed()).toBe("16100");
+      expect(observed.schedule1A?.seniorDeduction.toFixed()).toBe("0");
+      expect(calc("2026-11-28", "2026-11-28").schedule1A?.seniorDeduction.toFixed()).toBe("0");
+
+      expect.soft(() => calc("2026-12-30")).toThrow(/actual.*death date.*as-of/i);
+      expect.soft(() => calc("2026-11-29", "2026-11-28")).toThrow(/actual.*death date.*as-of/i);
+      for (const cutoff of ["2026-02-30", "2026-12-30"]) {
+        expect.soft(() => calc("2026-11-28", cutoff)).toThrow(/valid.*as-of/i);
+      }
+      const historic = calculateFederalTax(TaxYearInputSchema.parse({ ...senior, schedule1A: undefined,
+        taxpayer: { ...senior.taxpayer, taxYear: 2025 }, standardDeductionFacts: { ...facts, primaryDeathDate: "2025-12-30" },
+      }), { asOfDate: "2025-11-29" });
+      expect(historic.standardDeduction.toFixed()).toBe("15750");
+    } finally { vi.useRealTimers(); }
+  });
+
   it("uses actual standard worksheet facts and rejects missing2026 facts", () => {
     const senior = calculateFederalTax(TaxYearInputSchema.parse({ ...base,
       taxpayer: { ...base.taxpayer, primary: { ...base.taxpayer.primary, dateOfBirth: "1962-01-01" } },

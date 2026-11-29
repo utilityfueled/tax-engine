@@ -1,4 +1,5 @@
-import { isActualDate } from "@/utils/civil-date";
+import { assertObservedTaxpayerDeathDates } from "@/engine/forms/standard-deduction";
+import { currentLocalCivilDate, isActualDate } from "@/utils/civil-date";
 import type { FilingStatus, PersonalInfoData } from "./guided-interview-flow";
 import { parseGuidedCurrency } from "./guided-currency";
 import { guidedSourceValuesChanged } from "./guided-source-confirmation";
@@ -110,7 +111,14 @@ export function standardDeductionFactErrors(data: StandardDeductionData | undefi
     const deceased = who === "primary" ? data?.primaryDeceased : data?.spouseDeceased;
     const death = who === "primary" ? data?.primaryDeathDate : data?.spouseDeathDate;
     const birth = who === "primary" ? personal?.dateOfBirth : personal?.spouse?.dateOfBirth;
-    if (deceased === true && !actualDate(death, taxYear, birth)) errors[`standard-${who}-death`] = "Enter the actual death date within this return year and on or after birth.";
+    if (deceased === true) {
+      if (!actualDate(death, taxYear, birth)) {
+        errors[`standard-${who}-death`] = "Enter the actual death date within this return year and on or after birth.";
+      } else if (taxYear === 2026) {
+        try { assertObservedTaxpayerDeathDates([death], currentLocalCivilDate()); }
+        catch { errors[`standard-${who}-death`] = "Enter the actual death date on or before today."; }
+      }
+    }
     if (deceased === false && death?.trim()) errors[`standard-${who}-death`] = "Clear the death date or correct the answer that this filer was alive at year end.";
   }
   if (data?.primaryCanBeClaimedAsDependent || (status === "mfj" && data?.spouseCanBeClaimedAsDependent) || data?.dependentEarnedIncome?.trim()) {

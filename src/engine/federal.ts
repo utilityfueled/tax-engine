@@ -106,7 +106,7 @@ import { calculateSelectedCharitableCarryover } from "./forms/selected-charitabl
 import { calculateFederalDeductionSelection } from "./forms/federal-deduction-selection.js";
 import { calculateSchedule1AReturn } from "./forms/schedule-1-a-return.js";
 import { calculateItemizedDeductionLimit } from "./forms/itemized-deduction-limit.js";
-import { calculateStandardDeduction } from "./forms/standard-deduction.js";
+import { assertObservedTaxpayerDeathDates, calculateStandardDeduction } from "./forms/standard-deduction.js";
 import { calculateStateLocalIncomeTaxDeduction } from "./forms/state-local-income-tax-deduction.js";
 import { calculateForm1099OID } from "./forms/form-1099-oid.js";
 import { calculateForm6251, type Form6251Input, type Form6251IncomeInput } from "./forms/form-6251.js";
@@ -304,6 +304,13 @@ type FederalInputWithMedicalMileageDate = TaxYearInput & { [medicalMileageAsOfDa
 function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: string }): TaxReturnResult {
   if (duplicate2026ReturnTaxIdentifierIndexes(input.taxpayer).length) {
     throw new Error(HOUSEHOLD_TAX_IDENTIFIER_CONFLICT);
+  }
+  if (input.taxpayer.taxYear === 2026 && input.standardDeductionFacts) {
+    const { primaryDeathDate, spouseDeathDate } = input.standardDeductionFacts;
+    if (primaryDeathDate != null || spouseDeathDate != null) {
+      const today = currentLocalCivilDate();
+      assertObservedTaxpayerDeathDates([primaryDeathDate, spouseDeathDate], context?.asOfDate ?? today, today);
+    }
   }
   if (input.taxpayer.taxYear === 2026 && input.scheduleA?.medicalMileage) {
     const today = currentLocalCivilDate();

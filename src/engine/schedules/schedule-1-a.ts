@@ -6,6 +6,7 @@ import type { CalculatedLine } from "@/models/outputs.js";
 import { d, min, sum, zeroFloor, roundDollar } from "@/utils/decimal.js";
 import { AuditTrail } from "@/utils/audit.js";
 import { sumSourceMoney } from "@/utils/sum-source-money.js";
+import { assertObservedTaxpayerDeathDates } from "../forms/standard-deduction.js";
 
 export interface Schedule1AParams {
   taxpayer: Taxpayer;
@@ -15,6 +16,8 @@ export interface Schedule1AParams {
   /** Set only after the canonical return resolver validates actual source links. */
   canonicalSourcesVerified?: boolean;
   standardDeductionFacts?: { primaryDeathDate?: string | null; spouseDeathDate?: string | null };
+  /** Trusted observation context for direct worksheet replay. */
+  asOfDate?: string;
 }
 export interface Schedule1AResult {
   magi: Decimal;
@@ -81,6 +84,10 @@ function verifyForm1098Vli(loan: Schedule1AInput["vehicleLoans"][number], taxYea
 export function calculateSchedule1A(input: Schedule1AParams): Schedule1AResult {
   const { taxpayer } = input;
   if (![2025, 2026].includes(taxpayer.taxYear)) throw new Error("Unsupported Schedule 1-A tax year");
+  if (taxpayer.taxYear === 2026 && input.asOfDate !== undefined) {
+    const { primaryDeathDate, spouseDeathDate } = input.standardDeductionFacts ?? {};
+    assertObservedTaxpayerDeathDates([primaryDeathDate, spouseDeathDate], input.asOfDate);
+  }
   const lines = taxpayer.taxYear === 2026
     ? { tips: "15", overtime: "27", vehicleInterest: "36", seniors: "43", total: "44" }
     : { tips: "13", overtime: "21", vehicleInterest: "30", seniors: "37", total: "38" };

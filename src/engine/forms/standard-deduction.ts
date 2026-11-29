@@ -4,11 +4,14 @@ import type {TaxYearInput} from "@/models/inputs.js";
 import type {YearConstants} from "@/models/constants.js";
 import type {CalculatedLine} from "@/models/outputs.js";
 import {AuditTrail} from "@/utils/audit.js";
+import {isActualDate} from "@/utils/civil-date.js";
 import {d,roundDollar} from "@/utils/decimal.js";
 interface StandardDeductionInput {
   taxpayer: TaxYearInput["taxpayer"];
   facts?: TaxYearInput["standardDeductionFacts"];
   constants: YearConstants;
+  /** Trusted observation context for direct worksheet replay. */
+  asOfDate?: string;
 }
 export interface StandardDeductionResult {
   eligibleForStandardDeduction: boolean;
@@ -21,6 +24,16 @@ export interface StandardDeductionResult {
 }
 function actual(value: unknown,label: string): void {
   if (value === undefined) throw new Error(`Standard deduction actual ${label} is unknown`);
+}
+export function assertObservedTaxpayerDeathDates(dates: readonly (string | null | undefined)[], asOfDate: string, today = asOfDate): void {
+  const supplied = dates.filter(date => date != null);
+  if (supplied.length === 0) return;
+  if (!isActualDate(asOfDate) || asOfDate > today) {
+    throw new Error("Household death facts require a valid calculation as-of date on or before today.");
+  }
+  if (supplied.some(date => !isActualDate(date) || date > asOfDate)) {
+    throw new Error("Enter the actual death date on or before the calculation as-of date.");
+  }
 }
 function date(value: string,label:string): Date {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error(`Standard deduction ${label} must be an actual ISO date`);
@@ -43,6 +56,9 @@ export function calculateStandardDeduction(input: StandardDeductionInput):Standa
   const strict=year===2026;
   if(strict && !input.facts) throw new Error("Standard deduction actual relevant facts are required for2026");
   const facts=input.facts ?? {};
+  if (strict && input.asOfDate !== undefined) {
+    assertObservedTaxpayerDeathDates([facts.primaryDeathDate, facts.spouseDeathDate], input.asOfDate);
+  }
   const joint=taxpayer.filingStatus==="married_filing_jointly";
   const separate=taxpayer.filingStatus==="married_filing_separately";
   if(strict) {
