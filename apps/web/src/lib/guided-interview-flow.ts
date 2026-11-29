@@ -88,7 +88,7 @@ import { assertSavedStateEstimatesMatchReceipts, validateStatePaymentFacts } fro
 import {zeroIncomeMiscSourceFactErrors,type ZeroIncomeMiscSourceDraft} from './guided-zero-income-misc-sources';
 import { guidedOhioInterestFactErrors, type OhioInterestAllocation } from "./guided-ohio-interest-facts";
 import { careBenefitsFactErrors, guidedCareBenefitSources, type CareBenefitsData } from "./guided-dependent-care-benefits";
-import { careFactErrors } from "./guided-credit-facts";
+import { careFactErrors, clearGuidedMfsPriorYearCareConfirmation } from "./guided-credit-facts";
 import { energyFactErrors } from "./guided-energy-facts";
 import { combatPayElectionErrors, isStartedW2, retainCombatPayElection, w2FactErrors } from "./guided-w2-facts";
 import { investmentFactErrors, investmentRowsStarted, type InvestmentSourceData, type InvestmentData } from "./guided-investment-facts";
@@ -1199,6 +1199,7 @@ export interface DependentCareData {
   excludedDependentCareBenefits?: string;
   eligibilityConfirmed?: boolean | null;
   priorYearExpenseCredit?: string;
+  mfsPriorYearExpenseEligibilityConfirmed?: boolean | null;
   sourceFactsConfirmed?: boolean | null;
   receivedBenefits?: boolean | null;
   usesDeemedIncome?: boolean | null;
@@ -1824,8 +1825,9 @@ export function setInterviewTaxYear(state: GuidedFlowState, taxYear: number | nu
     spouse?.usResidencyMonths, spouse?.employmentValidSsnIssuedByDueDate, spouse?.tinIssuedByDueDate,
   ].some(answer => answer != null && answer !== "");
   const credits = state.sectionData.credits;
-  const requireCareReview = credits?.dependentCare?.sourceFactsConfirmed === true &&
-    (Number.isInteger(state.taxYear) || state.segmentation.filingStatus === "mfs");
+  const requireCareReview = credits?.dependentCare?.mfsPriorYearExpenseEligibilityConfirmed != null
+    || (credits?.dependentCare?.sourceFactsConfirmed === true &&
+      (Number.isInteger(state.taxYear) || state.segmentation.filingStatus === "mfs"));
   const education = credits?.education;
   const aotcSourcesEntered = education && (education.aocStudents.length > 0 ||
     [education.aotcClaimantFactsTaxYear, education.aocBanInEffect, education.form8862Required, education.form8862Completed,
@@ -1968,7 +1970,7 @@ export function setInterviewTaxYear(state: GuidedFlowState, taxYear: number | nu
       } : {}),
       ...(credits && (requireCareReview || aotcSourcesEntered || llcSourcesEntered || clearStudentLoanEducationDependency || bankInterestSourcesEntered || credits.saversCredit || credits.personalEvCharger || credits.vehicles?.commercialOriginal?.scheduleCLink) ? { credits: { ...credits,
         ...(credits.vehicles?.commercialOriginal?.scheduleCLink ? { vehicles: clearCommercialScheduleCLink(credits.vehicles) } : {}),
-        ...(requireCareReview ? { dependentCare: { ...credits.dependentCare, sourceFactsConfirmed: null } } : {}),
+        ...(requireCareReview ? { dependentCare: { ...clearGuidedMfsPriorYearCareConfirmation(credits.dependentCare), sourceFactsConfirmed: null } } : {}),
         ...(credits.saversCredit ? { saversCredit: requireGuidedSaversReview(credits.saversCredit, Boolean(guidedSaversHistoricalEvidence(credits.saversCredit))) } : {}),
         ...(credits.personalEvCharger ? { personalEvCharger: invalidatePersonalEvChargerSource(credits.personalEvCharger) } : {}),
         ...(education && (aotcSourcesEntered || llcSourcesEntered || clearStudentLoanEducationDependency) ? { education: {
@@ -3003,10 +3005,20 @@ export function updateSectionData(
       }, ownerChanged);
     });
   const care = nextCredits?.dependentCare;
-  const careEarnedIncomeChanged = care?.sourceFactsConfirmed === true && (
+  const careIncomeSourcesChanged = care !== undefined && (
     (sectionId === "income-w2" && guidedSourceValuesChanged(
       previousW2?.entries.map(w2OriginalFields), nextW2?.entries.map(w2OriginalFields),
     )) || (sectionId === "income-self-employment" && sourceValuesChanged)
+  );
+  const careEarnedIncomeChanged = care?.sourceFactsConfirmed === true && careIncomeSourcesChanged;
+  const careWorksheetSources = (value: DependentCareData | undefined) => value && {
+    ...value, sourceFactsConfirmed: undefined, mfsPriorYearExpenseEligibilityConfirmed: undefined,
+  };
+  const carePriorYearSourceChanged = care?.mfsPriorYearExpenseEligibilityConfirmed === true && (
+    careIncomeSourcesChanged || (sectionId === "personal-info" && sourceValuesChanged)
+    || (sectionId === "credits" && (nextCredits?.dependentCareBenefits !== undefined
+      || (previousCreditValues?.dependentCare.mfsPriorYearExpenseEligibilityConfirmed === true
+        && guidedSourceValuesChanged(careWorksheetSources(previousCreditValues.dependentCare), careWorksheetSources(care)))))
   );
   const invalidatedW2 = nextW2 && (sectionId === "income-w2" || sectionId === "personal-info" && sourceValuesChanged) ? {
     ...nextW2,
@@ -3198,13 +3210,15 @@ export function updateSectionData(
         ...(studentLoanWorksheetYearChanged ? { studentLoanFacts: invalidateStudentLoanYearFacts(nextStudentLoanFacts) }
           : studentLoanSourcesChanged ? { studentLoanFacts: { ...studentLoanSourcesChanged, sourceFactsConfirmed: null } } : {}),
         ...(foreignIncomeSourcesChanged ? { foreignIncome: { ...foreignIncomeSourcesChanged, sourceFactsConfirmed: null } } : {}), ...(healthSourcesChanged ? { healthInsuranceFacts: invalidateHealthInsuranceSources(healthSourcesChanged) } : {}), ...(iraSourcesChanged ? { iraContributions: { ...iraSourcesChanged, sourceFactsConfirmed: null } } : {}), ...(hsaSourcesToReview ? { hsaAccounts: hsaSourcesToReview } : {}), ...(educatorSourcesChanged ? { educatorExpenseSources: educatorSourcesChanged.map(source => ({ ...source, sourceFactsConfirmed: null })) } : {}) } } : {}),
-      ...((careEarnedIncomeChanged || benefitSourcesChanged || educationSourcesChanged || bondSourcesChanged || premiumTaxCreditSourcesChanged || minimumTaxCreditSourcesChanged || adoptionHistoryChanged || saversCreditToReconfirm || aotcClaimantIdentityChanged || chargerOwnerChanged) && nextCredits ? { credits: { ...nextCredits,
+      ...((careEarnedIncomeChanged || carePriorYearSourceChanged || benefitSourcesChanged || educationSourcesChanged || bondSourcesChanged || premiumTaxCreditSourcesChanged || minimumTaxCreditSourcesChanged || adoptionHistoryChanged || saversCreditToReconfirm || aotcClaimantIdentityChanged || chargerOwnerChanged) && nextCredits ? { credits: { ...nextCredits,
         ...(aotcClaimantIdentityChanged ? { education: { ...nextCredits.education, aotcClaimantFactsTaxYear: undefined } } : {}),
         ...(chargerOwnerChanged ? { personalEvCharger: invalidatePersonalEvChargerSource(charger) } : {}),
         ...(saversCreditToReconfirm ? { saversCredit: requireGuidedSaversReview(saversCreditToReconfirm, Boolean(saversProofChanged)) } : {}),
         ...(adoptionHistoryChanged ? { adoption: invalidateAdoptionHistories(adoptionHistoryChanged) } : {}),
         ...(minimumTaxCreditSourcesChanged ? { minimumTaxCredit: { ...minimumTaxCreditSourcesChanged, sourceFactsConfirmed: null } } : {}),
-        ...(careEarnedIncomeChanged ? { dependentCare: { ...care, sourceFactsConfirmed: null } } : {}),
+        ...(careEarnedIncomeChanged || carePriorYearSourceChanged ? {
+          dependentCare: { ...clearGuidedMfsPriorYearCareConfirmation(nextCredits.dependentCare), sourceFactsConfirmed: null },
+        } : {}),
         ...(benefitSourcesChanged ? { dependentCareBenefits: { ...nextCredits.dependentCareBenefits, sourceFactsConfirmed: null, earnedIncomeWorksheetConfirmed: null, creditExpenseCoordinationConfirmed: null } } : {}),
         ...(educationSourcesChanged ? { educationDistributions: invalidateEducationPeriodSources(nextCredits.educationDistributions) } : {}),
         ...(premiumTaxCreditSourcesChanged ? { premiumTaxCredit: { ...premiumTaxCreditSourcesChanged, sourceFactsConfirmed: null, ...(premiumTaxCreditSourcesChanged.sharedPolicyAllocations ? { sharedPolicyAllocations: invalidateSharedPolicySources(premiumTaxCreditSourcesChanged.sharedPolicyAllocations, sectionId !== "credits" || marriedThirdFamilyOriginalsChanged(credits?.premiumTaxCredit, premiumTaxCreditSourcesChanged)) } : {}), ...(premiumTaxCreditSourcesChanged.marriageSources ? { marriageSources: invalidateMarriageSources(premiumTaxCreditSourcesChanged.marriageSources) } : {}) } } : {}),

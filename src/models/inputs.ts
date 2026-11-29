@@ -3309,6 +3309,8 @@ export const DependentCareSchema = z.object({
   })).max(20).optional(),
   /** Actual completed prior-year expense worksheet credit; missing is not zero. */
   priorYearExpenseCredit: optionalDecimalInput,
+  /** Confirms the 2026 married-separate exception for eligible prior services paid in 2026. */
+  mfsPriorYearExpenseEligibilityConfirmed: z.boolean().optional(),
   /** Earned income after applicable exclusions, SE adjustments and substantiated deemed monthly income. */
   primaryEarnedIncome: optionalDecimalInput,
   spouseEarnedIncome: optionalDecimalInput,

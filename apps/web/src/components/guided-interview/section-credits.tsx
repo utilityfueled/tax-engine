@@ -21,7 +21,7 @@ import { PremiumTaxCreditSourceDetails } from "./premium-tax-credit-source-detai
 import { SavingsBondSourceDetails } from "./savings-bond-source-details";
 import { CareBenefitsDetails } from "./care-benefits-details";
 import type { CareBenefitSource } from "@/lib/guided-dependent-care-benefits";
-import { supportsGuidedCarePartIILivingApart } from "@/lib/guided-credit-facts";
+import { clearGuidedMfsPriorYearCareConfirmation, isGuidedMfsPriorYearCareCandidate, supportsGuidedCarePartIILivingApart } from "@/lib/guided-credit-facts";
 import { CareSourceDetails } from "./care-source-details";
 import { MinimumTaxCreditDetails } from "./minimum-tax-credit-details";
 import { SaversCreditDetails } from "./savers-credit-details";
@@ -51,6 +51,10 @@ function DependentCareSection({
   onChange: (data: DependentCareData) => void;
 }) {
   const needsQualifyingIndividuals = data.expenses.trim() !== "" && data.qualifyingIndividuals === "";
+  const priorYearOnly = isGuidedMfsPriorYearCareCandidate(data, filingStatus, taxYear, hasBenefitFacts === true);
+  const change = (patch: Partial<DependentCareData>) => onChange({
+    ...clearGuidedMfsPriorYearCareConfirmation(data), ...patch, sourceFactsConfirmed: false,
+  });
 
   return (
     <div className="guided-w2-card" style={{ padding: "12px" }}>
@@ -66,9 +70,9 @@ function DependentCareSection({
       <div className="guided-form-grid">
         <CurrencyField
           label="Total care expenses paid"
-          hint="Daycare, babysitter, after-school care, summer camp, etc."
+          hint={taxYear === 2026 && filingStatus === "mfs" ? "Enter qualifying care incurred and paid in 2026, including zero. Record eligible 2025 care paid in 2026 under Worksheet A below." : "Daycare, babysitter, after-school care, summer camp, etc."}
           value={data.expenses}
-          onChange={(v) => onChange({ ...data, sourceFactsConfirmed: false, expenses: v })}
+          onChange={(expenses) => change({ expenses })}
         />
         <label className="guided-field">
           <span className="guided-field-label">Qualifying individuals</span>
@@ -79,7 +83,7 @@ function DependentCareSection({
             step="1"
             className="guided-input guided-input-narrow"
             value={data.qualifyingIndividuals}
-            onChange={(e) => onChange({ ...data, sourceFactsConfirmed: false, qualifyingIndividuals: e.target.value })}
+            onChange={(e) => change({ qualifyingIndividuals: e.target.value })}
             aria-describedby="qualifying-individuals-hint"
           />
           <span className="guided-field-hint" id="qualifying-individuals-hint">
@@ -92,16 +96,16 @@ function DependentCareSection({
           ) : null}
         </label>
       </div>
-      <EligibilityFact label="Do the qualifying-person, work-related care and eligible-provider requirements in Form 2441 apply?" value={data.eligibilityConfirmed} onChange={(value) => onChange({ ...data, sourceFactsConfirmed: false, eligibilityConfirmed: value })} />
+      <EligibilityFact label="Do the qualifying-person, work-related care and eligible-provider requirements in Form 2441 apply?" value={data.eligibilityConfirmed} onChange={(eligibilityConfirmed) => change({ eligibilityConfirmed })} />
       {filingStatus === "mfs" && supportsGuidedCarePartIILivingApart(taxYear, hasBenefitFacts === true) && (!hasBenefitFacts || data.mfsLivingApart) && <fieldset>
         <legend>Filing separately and living apart (Form 2441)</legend>
         {mfsLivingApartQuestions.map(([field, label]) => <EligibilityFact key={field} label={label} value={data.mfsLivingApart?.[field]}
-          onChange={value => onChange({ ...data, sourceFactsConfirmed: false, mfsLivingApart: { ...data.mfsLivingApart, [field]: value } })} />)}
+          onChange={value => change({ mfsLivingApart: { ...data.mfsLivingApart, [field]: value } })} />)}
       </fieldset>}
-      <CurrencyField label="Your earned income for Form 2441 line 4" allowNegative hint="Use the completed worksheet after applicable self-employment adjustments, exclusions and student or disability rules. If you elect to include combat pay in this credit, include all of your W-2 Box 12 Code Q. This election is separate from EIC and the Part III benefit election." value={data.primaryEarnedIncome ?? ""} onChange={(value) => onChange({ ...data, sourceFactsConfirmed: false, primaryEarnedIncome: value })} />
-      {filingStatus === "mfj" && <CurrencyField label="Spouse's earned income for Form 2441 line 5" allowNegative hint="Use your spouse's own worksheet amount, including any substantiated deemed income. Your spouse makes their own choice about including all of their Box 12 Code Q. Enter 0 only when zero is established." value={data.spouseEarnedIncome ?? ""} onChange={(value) => onChange({ ...data, sourceFactsConfirmed: false, spouseEarnedIncome: value })} />}
-      <CurrencyField label="Excluded dependent-care benefits from Form 2441 Part III" hint={hasBenefitFacts ? "Leave blank to use the validated Part III line 28 amount. If supplied, this amount must match it exactly." : "Confirm 0 when no benefits were received. Otherwise complete the actual dependent-care benefit details above."} value={data.excludedDependentCareBenefits ?? ""} onChange={(value) => onChange({ ...data, sourceFactsConfirmed: false, excludedDependentCareBenefits: value })} />
-      <CareSourceDetails data={data} onChange={onChange} />
+      <CurrencyField label="Your earned income for Form 2441 line 4" allowNegative hint="Use the completed worksheet after applicable self-employment adjustments, exclusions and student or disability rules. If you elect to include combat pay in this credit, include all of your W-2 Box 12 Code Q. This election is separate from EIC and the Part III benefit election." value={data.primaryEarnedIncome ?? ""} onChange={(primaryEarnedIncome) => change({ primaryEarnedIncome })} />
+      {filingStatus === "mfj" && <CurrencyField label="Spouse's earned income for Form 2441 line 5" allowNegative hint="Use your spouse's own worksheet amount, including any substantiated deemed income. Your spouse makes their own choice about including all of their Box 12 Code Q. Enter 0 only when zero is established." value={data.spouseEarnedIncome ?? ""} onChange={(spouseEarnedIncome) => change({ spouseEarnedIncome })} />}
+      <CurrencyField label="Excluded dependent-care benefits from Form 2441 Part III" hint={hasBenefitFacts ? "Leave blank to use the validated Part III line 28 amount. If supplied, this amount must match it exactly." : "Confirm 0 when no benefits were received. Otherwise complete the actual dependent-care benefit details above."} value={data.excludedDependentCareBenefits ?? ""} onChange={(excludedDependentCareBenefits) => change({ excludedDependentCareBenefits })} />
+      <CareSourceDetails data={data} onChange={onChange} priorYearOnly={priorYearOnly} />
     </div>
   );
 }

@@ -4463,7 +4463,8 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
   let dependentCareCredit = new Decimal(0);
   let form2441: ReturnType<typeof calculateForm2441> | undefined;
   if (input.dependentCare && (filingStatus !== "married_filing_separately"
-    || hasForm2441MfsException(input.dependentCare, input.dependentCareBenefits))) {
+    || hasForm2441MfsException(input.dependentCare, input.dependentCareBenefits)
+    || (year === 2026 && input.dependentCare.mfsPriorYearExpenseEligibilityConfirmed === true))) {
     const currentCareExpenses = d(input.dependentCare.expenses);
     if (year === 2026 && input.dependentCare.eligibilityConfirmed === true && currentCareExpenses.gt(0)
       && input.dependentCare.qualifyingPersons?.some(person => hasCarePersonBirthDateConflict(person, input.taxpayer.dependents, year))) {
@@ -4486,6 +4487,7 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
       filingStatus,
       eligibilityConfirmed: input.dependentCare.eligibilityConfirmed,
       priorYearExpenseCredit: input.dependentCare.priorYearExpenseCredit === undefined ? undefined : d(input.dependentCare.priorYearExpenseCredit),
+      mfsPriorYearExpenseEligibilityConfirmed: year === 2026 ? input.dependentCare.mfsPriorYearExpenseEligibilityConfirmed : undefined,
       earnedIncomeFactsVerified: input.dependentCare.primaryEarnedIncome !== undefined
         && (filingStatus !== "married_filing_jointly" || input.dependentCare.spouseEarnedIncome !== undefined),
       spouseEarnedIncome: input.dependentCare.spouseEarnedIncome === undefined ? undefined : d(input.dependentCare.spouseEarnedIncome),

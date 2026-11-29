@@ -93,7 +93,7 @@ import { confirmedStateEstimatedPaymentYear, statePaymentFactErrors, sumAddition
 import {buildGuidedZeroIncomeMiscSources} from './guided-zero-income-misc-sources';
 import {reconcileGuidedZeroIncomeMiscOriginalClaims} from './guided-zero-income-misc-withholding-reconciliation';
 import { buildCareBenefitsInput, careBenefitsFactErrors, guidedCareBenefitSources, type CareBenefitSource } from "./guided-dependent-care-benefits";
-import { careFactErrors, supportsGuidedCarePartIILivingApart } from "./guided-credit-facts";
+import { careFactErrors, isGuidedMfsPriorYearCareCandidate, supportsGuidedCarePartIILivingApart } from "./guided-credit-facts";
 import { buildActualEnergyInput, energyFactErrors } from "./guided-energy-facts";
 import { combatPayElectionErrors, isStartedW2, w2FactErrors } from "./guided-w2-facts";
 import { businessFactErrors, hasBusinessSourceData, isStartedNec, sumKnownBusinessAmounts, type BusinessSourceData } from "./guided-business-facts";
@@ -672,13 +672,14 @@ export function buildRentalPropertyInputs(entries: RentalPropertyEntryData[] | u
 export function buildDependentCareInput(creditsData: CreditsData | undefined, filingStatus?: FilingStatus | null, taxYear?: number | null, sources?: CareBenefitSource[]) {
   if (!creditsData) return undefined;
   const { dependentCare } = creditsData;
+  const hasPartIII = creditsData.dependentCareBenefits !== undefined;
   assertKnownFacts(careFactErrors(dependentCare, filingStatus, { data: creditsData.dependentCareBenefits, year: taxYear, sources }));
   if (!hasEnteredAmount(dependentCare.expenses)) return undefined;
 
   const qualifyingIndividuals = Number.parseInt(dependentCare.qualifyingIndividuals, 10);
   if (Number.isNaN(qualifyingIndividuals) || qualifyingIndividuals < 1) return undefined;
 
-  const livingApart = filingStatus === "mfs" && supportsGuidedCarePartIILivingApart(taxYear, creditsData.dependentCareBenefits !== undefined)
+  const livingApart = filingStatus === "mfs" && supportsGuidedCarePartIILivingApart(taxYear, hasPartIII)
     ? dependentCare.mfsLivingApart : undefined;
   return {
     expenses: toDecimalString(dependentCare.expenses),
@@ -688,6 +689,9 @@ export function buildDependentCareInput(creditsData: CreditsData | undefined, fi
     ...(hasEnteredAmount(dependentCare.excludedDependentCareBenefits) ? { excludedDependentCareBenefits: toDecimalString(dependentCare.excludedDependentCareBenefits) } : {}),
     eligibilityConfirmed: dependentCare.eligibilityConfirmed as boolean,
     priorYearExpenseCredit: toDecimalString(dependentCare.priorYearExpenseCredit),
+    ...(isGuidedMfsPriorYearCareCandidate(dependentCare, filingStatus, taxYear, hasPartIII) && {
+      mfsPriorYearExpenseEligibilityConfirmed: dependentCare.mfsPriorYearExpenseEligibilityConfirmed === true,
+    }),
     sourceFactsConfirmed: dependentCare.sourceFactsConfirmed as boolean,
     receivedBenefits: dependentCare.receivedBenefits as boolean,
     usesDeemedIncome: dependentCare.usesDeemedIncome as boolean,

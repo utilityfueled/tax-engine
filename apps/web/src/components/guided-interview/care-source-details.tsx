@@ -1,6 +1,7 @@
 "use client";
 
 import type { CareProviderData, CareQualifyingPersonData, DependentCareData } from "@/lib/guided-interview-flow";
+import { clearGuidedMfsPriorYearCareConfirmation } from "@/lib/guided-credit-facts";
 import { CurrencyField } from "./currency-field";
 
 function Fact({ label, value, onChange }: { label: string; value?: boolean | null; onChange: (value: boolean | null) => void }) {
@@ -13,30 +14,43 @@ function Text({ label, value, onChange }: { label: string; value?: string; onCha
   return <label className="guided-field"><span className="guided-field-label">{label}</span><input className="guided-input" value={value ?? ""} onChange={event => onChange(event.target.value)} /></label>;
 }
 
-export function CareSourceDetails({ data, onChange }: { data: DependentCareData; onChange: (data: DependentCareData) => void }) {
+export function CareSourceDetails({ data, onChange, priorYearOnly }: {
+  data: DependentCareData;
+  onChange: (data: DependentCareData) => void;
+  priorYearOnly?: boolean;
+}) {
   const providers = data.providers ?? [];
   const persons = data.qualifyingPersons ?? [];
-  const change = (patch: Partial<DependentCareData>) => onChange({ ...data, ...patch, sourceFactsConfirmed: false });
+  const change = (patch: Partial<DependentCareData>) => onChange({
+    ...clearGuidedMfsPriorYearCareConfirmation(data), ...patch, sourceFactsConfirmed: false,
+  });
   const personChange = (index: number, patch: Partial<CareQualifyingPersonData>) => change({ qualifyingPersons: persons.map((person, i) => i === index ? { ...person, ...patch } : person) });
   return <div className="guided-w2-stack">
     <CurrencyField label="Prior-year care expense worksheet credit" value={data.priorYearExpenseCredit ?? ""} hint="Enter the completed Form 2441 Worksheet A credit for earlier-year expenses paid this year. Enter 0 only if none applies." onChange={value => change({ priorYearExpenseCredit: value })} />
+    {priorYearOnly && <>
+      <Fact label="Do your records confirm eligibility for the 2026 Worksheet A credit for 2025 care paid in 2026?"
+        value={data.mfsPriorYearExpenseEligibilityConfirmed}
+        onChange={mfsPriorYearExpenseEligibilityConfirmed => change({ mfsPriorYearExpenseEligibilityConfirmed })} />
+      <p className="guided-hint">Check your filed 2025 return, Form 2441, and 2026 payment records. Confirm the care met the 2025 filing and qualifying-care rules, the expenses were paid in 2026 and were not previously claimed, and the amount matches line 13 of the completed 2026 Worksheet A. List the providers, payments made in 2026, and qualifying person records from that worksheet below.</p>
+    </>}
     <Fact label="Did you receive dependent-care benefits, including employer-provided care?" value={data.receivedBenefits} onChange={value => change({ receivedBenefits: value })} />
     <Fact label="Does either earned-income amount include student or incapacity deemed income?" value={data.usesDeemedIncome} onChange={value => change({ usesDeemedIncome: value })} />
     <CareProviderSourceDetails providers={providers} onChange={next => change({ providers: next })} />
     <h4>Qualifying persons</h4>
-    <p className="guided-hint">List each qualifying person, including a person with zero expenses. Allocate expenses incurred and paid this year after excluded benefits; omit prior-year expenses and prepaid future care.</p>
+    <p className="guided-hint">{priorYearOnly ? "Use the qualifying-person records from Worksheet A. Enter zero for each person's 2026 current-care expenses." : "List each qualifying person, including a person with zero expenses. Allocate expenses incurred and paid this year after excluded benefits; omit prior-year expenses and prepaid future care."}</p>
     {persons.map((person, index) => <fieldset className="guided-w2-card" key={index}>
       <legend>Qualifying person {index + 1}</legend>
       <Text label={`Qualifying person ${index + 1} first name`} value={person.firstName} onChange={firstName => personChange(index, { firstName })} />
       <Text label={`Qualifying person ${index + 1} last name`} value={person.lastName} onChange={lastName => personChange(index, { lastName })} />
       <label className="guided-field"><span className="guided-field-label">Qualifying person {index + 1} identification status</span>
         <select className="guided-input" value={person.identifierType} onChange={event => personChange(index, { identifierType: event.target.value as CareQualifyingPersonData["identifierType"] })}>
-          <option value="">Choose from actual records</option><option value="tax_id">SSN, ITIN or ATIN</option><option value="died">Born and died this year without a tax ID</option>
+          <option value="">Choose from actual records</option><option value="tax_id">SSN, ITIN or ATIN</option>
+          {!priorYearOnly && <option value="died">Born and died this year without a tax ID</option>}
         </select></label>
       {person.identifierType === "tax_id" && <Text label={`Qualifying person ${index + 1} tax ID`} value={person.taxId} onChange={taxId => personChange(index, { taxId })} />}
       {person.identifierType === "died" && <p className="guided-hint">The required birth/death or hospital evidence must accompany any future filing.</p>}
       <Fact label={`Was person ${index + 1} over age 12 and incapable of self-care when care was provided?`} value={person.over12Disabled} onChange={over12Disabled => personChange(index, { over12Disabled })} />
-      <Fact label={`Does person ${index + 1} meet the Form 2441 qualifying-person, residence and dependency requirements?`} value={person.qualifyingPersonConfirmed} onChange={qualifyingPersonConfirmed => personChange(index, { qualifyingPersonConfirmed })} />
+      <Fact label={`Does person ${index + 1} meet the Form 2441 qualifying-person, residence and dependency requirements${priorYearOnly ? " for the 2025 care" : ""}?`} value={person.qualifyingPersonConfirmed} onChange={qualifyingPersonConfirmed => personChange(index, { qualifyingPersonConfirmed })} />
       <CurrencyField label={`Qualified expenses for person ${index + 1}`} value={person.qualifiedExpenses} onChange={qualifiedExpenses => personChange(index, { qualifiedExpenses })} />
       <button className="guided-button" type="button" onClick={() => change({ qualifyingPersons: persons.filter((_, i) => i !== index) })}>Remove qualifying person {index + 1}</button>
     </fieldset>)}

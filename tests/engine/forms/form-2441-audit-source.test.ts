@@ -32,6 +32,37 @@ describe("Form2441 source audit", () => {
     for (const value of ["-1", "NaN", "Infinity"]) expect(() => calculateForm2441(source({ priorYearExpenseCredit: d(value) }))).toThrow(/prior-year/i);
   });
 
+  // Spec: spec/federal/form-2441.yaml, worksheet-a-mfs-2026
+  it("uses the confirmed 2026 Worksheet A exception without allowing current expenses", () => {
+    const priorOnly = source({
+      taxYear: 2026, filingStatus: "married_filing_separately", careExpenses: d("0"), qualifyingIndividuals: 1,
+      receivedBenefits: false, eligibilityConfirmed: false, priorYearExpenseCredit: d("200"),
+      mfsLivingApart: { spouseLivedApartLast6Months: false, paidOverHalfHomeCost: true, qualifyingPersonMainHomeOverHalfYear: true },
+      mfsPriorYearExpenseEligibilityConfirmed: true,
+    });
+    const lines = (overrides: Partial<Form2441Input> = {}) => Object.fromEntries(
+      calculateForm2441({ ...priorOnly, ...overrides }).lines.map(line => [line.line, line.value.toFixed()]),
+    );
+    expect(lines()).toMatchObject({ A: "1", "3": "0", "9a": "0", "9b": "200", "9c": "200", "11": "123" });
+    for (const patch of [
+      { mfsPriorYearExpenseEligibilityConfirmed: undefined },
+      { mfsPriorYearExpenseEligibilityConfirmed: false },
+      { mfsLivingApart: { spouseLivedApartLast6Months: false } },
+      { mfsLivingApart: undefined },
+      { receivedBenefits: undefined },
+      { receivedBenefits: true },
+      { excludedDependentCareBenefits: d("1") },
+      { careExpenses: d("1") },
+      { qualifyingIndividuals: 0 },
+      { priorYearExpenseCredit: d("0.49") },
+      { priorYearExpenseCredit: d("1051") },
+      { qualifyingIndividuals: 2, priorYearExpenseCredit: d("2101") },
+      { taxYear: 2025 },
+    ]) expect(lines(patch)).toMatchObject({ A: "0", "9a": "0", "9b": "0", "11": "0" });
+    expect(lines({ priorYearExpenseCredit: d("1050") })["9b"]).toBe("1050");
+    expect(lines({ qualifyingIndividuals: 2, priorYearExpenseCredit: d("2100") })["9b"]).toBe("2100");
+  });
+
   it("care signed income stays on the actual source lines while line6 floors at zero", () => {
     const result = calculateForm2441(source({ earnedIncome: d("-0.75"), spouseEarnedIncome: d("100"), agi: d("-10"), priorYearExpenseCredit: d("0") }));
     const values = Object.fromEntries(result.lines.map(line => [line.line, line.value.toString()]));

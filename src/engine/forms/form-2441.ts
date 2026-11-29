@@ -33,6 +33,8 @@ export interface Form2441Input {
   taxLiabilityLimit?: Decimal;
   /** Actual completed Worksheet A credit, including a confirmed zero. */
   priorYearExpenseCredit?: Decimal;
+  /** Prior services qualified, and the amount is the completed Worksheet A credit for prior care paid this year. */
+  mfsPriorYearExpenseEligibilityConfirmed?: boolean;
   /** Historical adapters may provide combined/limited income, not individual source facts. */
   earnedIncomeFactsVerified?: boolean;
   /** Gross paid qualifying expenses before the benefit coordination; retained as source evidence. */
@@ -66,6 +68,20 @@ const livingApartFields = [
   "paidOverHalfHomeCost",
   "qualifyingPersonMainHomeOverHalfYear",
 ] as const;
+
+export function hasForm2441MfsLivingApartDisqualification(
+  facts: Partial<Record<(typeof livingApartFields)[number], boolean | null>> | undefined,
+): boolean {
+  return livingApartFields.every(field => typeof facts?.[field] === "boolean")
+    && livingApartFields.some(field => facts?.[field] === false);
+}
+
+export function hasForm2441MfsWorksheetACredit(credit: Decimal | undefined, qualifyingIndividuals: number): boolean {
+  if (!credit?.isFinite() || !Number.isInteger(qualifyingIndividuals) || qualifyingIndividuals < 1) return false;
+  const rounded = roundDollar(credit);
+  const expenseCap = qualifyingIndividuals === 1 ? MAX_EXPENSES_ONE : MAX_EXPENSES_TWO;
+  return rounded.gt(0) && rounded.lte(expenseCap.times(BASE_PERCENTAGE));
+}
 
 /** Resolve line A from actual Part II facts or validated Part III facts for an MFS return. */
 export function hasForm2441MfsException(
@@ -109,9 +125,17 @@ export function calculateForm2441(input: Form2441Input): Form2441Result {
   if (!Number.isInteger(input.qualifyingIndividuals) || input.qualifyingIndividuals < 0) throw new Error("Invalid qualifying individual count");
   const isMfs = input.filingStatus === "married_filing_separately";
   const filingStatusAllowsCredit = !isMfs || hasForm2441MfsException(input, input.dependentCareBenefits);
+  const allowsMfsPriorYearOnly = taxYear === 2026 && isMfs && !benefitsResult
+    && input.mfsPriorYearExpenseEligibilityConfirmed === true
+    && hasForm2441MfsLivingApartDisqualification(input.mfsLivingApart)
+    && input.careExpenses.isZero() && input.receivedBenefits === false
+    && input.excludedDependentCareBenefits?.isZero() === true
+    && hasForm2441MfsWorksheetACredit(input.priorYearExpenseCredit, input.qualifyingIndividuals);
   if (isMfs) {
-    audit.record("Form 2441", "A", "Married-separate living-apart exception", new Decimal(filingStatusAllowsCredit ? 1 : 0),
-      benefitsResult ? "Part III living-apart facts" : "Part II no-benefit confirmation and living-apart facts");
+    audit.record("Form 2441", "A", allowsMfsPriorYearOnly ? "Married-separate prior-year expense exception" : "Married-separate living-apart exception",
+      new Decimal(filingStatusAllowsCredit || allowsMfsPriorYearOnly ? 1 : 0),
+      allowsMfsPriorYearOnly ? "Confirmed eligibility for prior-year Worksheet A expenses paid in 2026"
+        : benefitsResult ? "Part III living-apart facts" : "Part II no-benefit confirmation and living-apart facts");
   }
   if (benefitsResult) {
     if (!benefits.eq(benefitsResult.totalBenefitsApplied)) throw new Error("Form 2441 benefits must reconcile to actual Part III line 28");
@@ -172,7 +196,7 @@ export function calculateForm2441(input: Form2441Input): Form2441Result {
   // Line 9: Credit amount
   const tentativeCredit = roundDollar(earnedIncomeLimit.times(percentage));
   const priorCredit = input.priorYearExpenseCredit === undefined ? undefined
-    : filingStatusAllowsCredit ? roundDollar(input.priorYearExpenseCredit) : new Decimal(0);
+    : filingStatusAllowsCredit || allowsMfsPriorYearOnly ? roundDollar(input.priorYearExpenseCredit) : new Decimal(0);
   const totalTentativeCredit = tentativeCredit.plus(priorCredit ?? 0);
   const limit = input.taxLiabilityLimit;
   if (limit !== undefined && (!limit.isFinite() || limit.isNegative())) throw new Error("Care credit tax-liability limit must be finite and nonnegative");

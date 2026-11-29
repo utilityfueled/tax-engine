@@ -4,11 +4,11 @@ import { calculateForm2441 } from "@/engine/forms/form-2441.js";
 import { buildDependentCareInput, buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
 import { careFactErrors } from "@/lib/guided-credit-facts";
 import type { CareBenefitsData } from "@/lib/guided-dependent-care-benefits";
-import { emptyCreditsData, loadGuidedFlowState, saveGuidedFlowState, setInterviewTaxYear, validateSection, type DependentCareData } from "@/lib/guided-interview-flow";
+import { emptyCreditsData, loadGuidedFlowState, saveGuidedFlowState, setInterviewTaxYear, updateSectionData, validateSection, type DependentCareData } from "@/lib/guided-interview-flow";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { describe, expect, it } from "vitest";
 import { completeCareSource } from "./care-source-fixture";
-import { completeW2Entry, startCompleteInterview } from "./complete-facts";
+import { completeDependent, completeW2Entry, startCompleteInterview } from "./complete-facts";
 
 const livingApart = {
   spouseLivedApartLast6Months: true,
@@ -78,6 +78,82 @@ describe("guided Form 2441 Part II for separately filing spouses", () => {
     expect(form.credit.toFixed()).toBe("1110");
     expect(form.lines.find(line => line.line === "A")?.value.toFixed()).toBe("1");
     expect(() => calculateFederalTax(input)).toThrow(/2026.*incomplete/);
+  });
+
+  // Spec: spec/federal/form-2441.yaml, worksheet-a-mfs-2026
+  it("admits only confirmed 2026 MFS prior-year care through the guided bridge", () => {
+    const care = completeCareSource();
+    const priorOnly: Partial<DependentCareData> = {
+      expenses: "0", eligibilityConfirmed: false, priorYearExpenseCredit: "200", mfsPriorYearExpenseEligibilityConfirmed: true,
+      mfsLivingApart: { ...livingApart, spouseLivedApartLast6Months: false },
+      providers: care.providers?.map(provider => ({ ...provider, amountPaid: "1000" })),
+      qualifyingPersons: care.qualifyingPersons?.slice(0, 1).map(person => ({ ...person, qualifiedExpenses: "0" })),
+    };
+    const state = reopen(interview(priorOnly, "0", 2026));
+    expect(validateSection(state, "credits").status).toBe("complete");
+    const input = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(state));
+    expect(input.dependentCare).toMatchObject({
+      expenses: "0", eligibilityConfirmed: false, priorYearExpenseCredit: "200", mfsPriorYearExpenseEligibilityConfirmed: true,
+    });
+    expect(() => calculateFederalTax(input)).toThrow(/2026.*incomplete/);
+    const historical = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(interview()));
+    expect(calculateFederalTax({ ...historical, dependentCare: input.dependentCare }).form2441).toBeUndefined();
+    for (const patch of [
+      { mfsPriorYearExpenseEligibilityConfirmed: undefined },
+      { mfsPriorYearExpenseEligibilityConfirmed: false },
+      { priorYearExpenseCredit: "" },
+      { priorYearExpenseCredit: "0" },
+      { priorYearExpenseCredit: "0.49" },
+      { priorYearExpenseCredit: "1051" },
+      { expenses: "" },
+      { expenses: "10" },
+      { receivedBenefits: undefined },
+      { receivedBenefits: true },
+      { excludedDependentCareBenefits: "" },
+      { excludedDependentCareBenefits: "1" },
+      { sourceFactsConfirmed: false },
+      { mfsLivingApart: { ...livingApart, spouseLivedApartLast6Months: null } },
+      { qualifyingPersons: priorOnly.qualifyingPersons?.map(person => ({ ...person, qualifyingPersonConfirmed: false })) },
+      { qualifyingPersons: priorOnly.qualifyingPersons?.map(person => ({ ...person, identifierType: "died" as const, taxId: undefined })) },
+      { providers: priorOnly.providers?.map(provider => ({ ...provider, amountPaid: "0" })) },
+      { providers: priorOnly.providers?.map(provider => ({ ...provider, amountPaid: "100" })) },
+    ]) expect(buildTaxInputFromGuidedData(interview({ ...priorOnly, ...patch }, "0", 2026))).toBeNull();
+    for (const box10 of ["", "1"]) expect(buildTaxInputFromGuidedData(interview(priorOnly, box10, 2026))).toBeNull();
+    const afterYearEdits = setInterviewTaxYear(setInterviewTaxYear(state, 2025), 2026);
+    expect(afterYearEdits.sectionData.credits?.dependentCare.mfsPriorYearExpenseEligibilityConfirmed).toBeNull();
+    expect(buildTaxInputFromGuidedData(afterYearEdits)).toBeNull();
+    const wages = state.sectionData["income-w2"];
+    if (!wages) throw new Error("Missing synthetic wages");
+    const afterW2Edit = updateSectionData(state, "income-w2", {
+      ...wages, entries: wages.entries.map(row => ({ ...row, box10DependentCareBenefits: "1" })),
+    });
+    expect(afterW2Edit.sectionData.credits?.dependentCare.mfsPriorYearExpenseEligibilityConfirmed).toBeNull();
+    expect(buildTaxInputFromGuidedData(afterW2Edit)).toBeNull();
+    const editedCredits = state.sectionData.credits;
+    if (!editedCredits) throw new Error("Missing synthetic care credits");
+    const afterWorksheetEdit = updateSectionData(state, "credits", {
+      ...editedCredits, dependentCare: { ...editedCredits.dependentCare, priorYearExpenseCredit: "201" },
+    });
+    expect(afterWorksheetEdit.sectionData.credits?.dependentCare.mfsPriorYearExpenseEligibilityConfirmed).toBeNull();
+    expect(buildTaxInputFromGuidedData(afterWorksheetEdit)).toBeNull();
+    const recordedCareWithBirthDate = (dateOfBirth: string) => {
+      const dependent = { ...completeDependent, dateOfBirth };
+      const recordedCare = interview({ ...priorOnly, qualifyingPersons: priorOnly.qualifyingPersons?.map(person => ({
+        ...person, firstName: dependent.firstName, lastName: dependent.lastName, taxId: dependent.ssn,
+      })) }, "0", 2026);
+      const personal = recordedCare.sectionData["personal-info"];
+      if (!personal) throw new Error("Missing synthetic personal facts");
+      personal.dependentCount = "1";
+      personal.dependents = [dependent];
+      return recordedCare;
+    };
+    const tooOldFor2025Care = recordedCareWithBirthDate("2012-01-01");
+    expect(validateSection(tooOldFor2025Care, "credits").fieldErrors).toHaveProperty("care-person-0-age");
+    expect(buildTaxInputFromGuidedData(tooOldFor2025Care)).toBeNull();
+    expect(buildTaxInputFromGuidedData(recordedCareWithBirthDate("2013-01-01"))?.dependentCare?.priorYearExpenseCredit).toBe("200");
+    const bornAfter2025Care = recordedCareWithBirthDate("2026-01-01");
+    expect(validateSection(bornAfter2025Care, "credits").fieldErrors).toHaveProperty("care-person-0-age");
+    expect(buildTaxInputFromGuidedData(bornAfter2025Care)).toBeNull();
   });
 
   it.each([2025, 2026])("holds each unknown or false %d answer and preserves both through draft storage", year => {

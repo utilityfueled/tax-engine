@@ -11,7 +11,9 @@ notes: |
   2026 instructions corroboration (draft, not for filing): https://www.irs.gov/pub/irs-dft/i2441--dft.pdf
   2026 requires confirmed qualifying-person/provider/work-related-expense eligibility, actual
   taxpayer earned income, separately determined spouse earned income for MFJ, and explicit
-  section 129 excluded benefits, including an explicit zero. Unknown facts reject computation; known ineligibility yields zero.
+  section 129 excluded benefits, including an explicit zero. Unknown facts reject computation.
+  Known ineligibility yields zero for current-year care. The 2026 separate-return Worksheet A
+  route uses independently confirmed eligibility for the prior-year expenses.
   Expense/benefit amounts are finite and nonnegative; earned-income losses are allowed
   and floored at zero only when limiting the credit.
   Earned-income inputs must already reflect applicable foreign exclusions and section 164(f),
@@ -59,6 +61,27 @@ lines:
       which applies the 2026 nonjoint credit percentage. Annual calculation and export qualification stay separate.
     irsRef: "26 USC 21(a)(2) and (e)(4) (https://uscode.house.gov/us/usc/119-120/t26/s21/); 2026 draft Form 2441 instructions, Married Persons Filing Separately and Line A (https://www.irs.gov/pub/irs-dft/i2441--dft.pdf)"
     testRef: "tests/guided-interview/guided-care-mfs-no-benefits.test.ts::2026 guided MFS no-benefit facts reach Form 2441 Part II after reopening"
+  - line: "worksheet-a-mfs-2026"
+    description: "Review eligible 2025 care paid in 2026 by a separate filer who cannot claim a current-year credit"
+    formula: >-
+      In the 2026 draft worksheet, admit a separate-return prior-year-only claim with all three current
+      living-apart answers known and at least one No, explicit zero current qualified expenses, no current
+      benefits, zero excluded benefits, and no Part III worksheet. Require affirmative confirmation that
+      the prior services qualified under the 2025 filing and care rules, that the expenses were paid
+      in 2026, and that the positive amount is the completed 2026 Worksheet A line 13 without duplicate
+      claims. Require a positive Worksheet A person count and a credit that rounds to a positive dollar
+      amount within the 2025 maximum of 35 percent of the $3,000 or $6,000 limit. Guided sources also
+      require zero on every actual W-2 Box 10, 2026 provider payments at least equal to the confirmed
+      credit, actual qualifying-person TINs, reconciliation of available birth dates and age facts for 2025 services,
+      and current source review. Check Line A, leave Line 9a at zero, carry the
+      verified Worksheet A amount to Line 9b, and apply the tax liability limit to Line 11. Unknown
+      or contradictory evidence does not qualify. Retain the existing 2025 and current-care rules.
+      The 2026 public annual calculation, export, and filing gates remain closed.
+    irsRef: "26 USC 21(e)(2), (4) (https://uscode.house.gov/us/usc/119-120/t26/s21/); 26 CFR 1.21-1(a)(3)-(4) (https://www.govinfo.gov/content/pkg/CFR-2025-title26-vol1/xhtml/CFR-2025-title26-vol1-sec1-21-1.html); 2026 draft Instructions for Form 2441, Line A, Line 9b and Worksheet A (https://www.irs.gov/pub/irs-dft/i2441--dft.pdf); final 2025 Instructions for Form 2441, Line A (https://www.irs.gov/instructions/i2441)"
+    testRef: "tests/engine/forms/form-2441-audit-source.test.ts::uses the confirmed 2026 Worksheet A exception without allowing current expenses"
+    testRefs:
+      - "tests/guided-interview/guided-care-mfs-no-benefits.test.ts::admits only confirmed 2026 MFS prior-year care through the guided bridge"
+      - "tests/apps/web/guided-care-mfs-no-benefits-ui.test.tsx::collects the 2026 MFS Worksheet A exception from actual prior-year records"
   - line: "A"
     description: "Credit-only married-separate living-apart exception"
     formula: "For an MFS claim with no Part III, require actual confirmation of no dependent-care benefits, an explicit zero in excluded benefits and three affirmative Part II facts. The taxpayer lived apart from the spouse for the last six months, the taxpayer's home was the qualifying person's main home for over half the year, and the taxpayer paid over half the cost of keeping up that home. Other credit eligibility remains required. A false or missing answer does not qualify. Use actual taxpayer earned income on lines 4 and 5, qualifying expenses on line 3, and the normal lines 6–11. Mark line A on the 2025 review PDF when the exception is established. Leave Part III blank when no Part III audit is present."

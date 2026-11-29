@@ -8,6 +8,7 @@ import { emptyCreditsData, type CreditsData, type FilingStatus } from "@/lib/gui
 const lastSixMonths = "Did you live apart from your spouse for the last six months of the year?";
 const householdCosts = "Did you pay more than half the cost of keeping up that home for the year?";
 const qualifyingMainHome = "Was your home the qualifying person's main home for more than half the year?";
+const priorYearEligibility = "Do your records confirm eligibility for the 2026 Worksheet A credit for 2025 care paid in 2026?";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -79,5 +80,26 @@ describe("guided Form 2441 Part II living-apart answers", () => {
     } }, "mfs", 2026);
     expect(select(lastSixMonths)).toBeUndefined();
     expect(select("Did your spouse live apart from you throughout the last six months of the year?")).toBeDefined();
+  });
+
+  // Spec: spec/federal/form-2441.yaml, worksheet-a-mfs-2026
+  it("collects the 2026 MFS Worksheet A exception from actual prior-year records", async () => {
+    const credits = { ...emptyCreditsData, dependentCare: { ...emptyCreditsData.dependentCare,
+      expenses: "0", excludedDependentCareBenefits: "0", receivedBenefits: false, priorYearExpenseCredit: "200",
+      mfsLivingApart: { spouseLivedApartLast6Months: false, paidOverHalfHomeCost: true, qualifyingPersonMainHomeOverHalfYear: true },
+    } };
+    await render(credits, "mfs", 2026);
+    expect(select(priorYearEligibility)?.value).toBe("");
+    await change(priorYearEligibility, "true");
+    expect(latest.dependentCare.mfsPriorYearExpenseEligibilityConfirmed).toBe(true);
+    await change(householdCosts, "false");
+    expect(select(priorYearEligibility)?.value).toBe("");
+    expect(latest.dependentCare.sourceFactsConfirmed).toBe(false);
+    await render(credits, "mfs", 2025);
+    expect(select(priorYearEligibility)).toBeUndefined();
+    await render(credits, "mfj", 2026);
+    expect(select(priorYearEligibility)).toBeUndefined();
+    await render({ ...credits, dependentCareBenefits: {} }, "mfs", 2026);
+    expect(select(priorYearEligibility)).toBeUndefined();
   });
 });
