@@ -19,7 +19,9 @@ it("collects unreported mortgage records separately and clears confirmation afte
   let latest = updateSectionData(interview, "deductions", { ...emptyDeductionData, method: "itemized", mortgageEntries: [emptyMortgageEntry] });
   function Harness({ draft }: { draft: typeof latest }) {
     const [state, setState] = useState(draft);
-    return <DeductionSourceDetails data={state.sectionData.deductions!} taxYear={2026} filingStatus="single"
+    const deductions = state.sectionData.deductions;
+    if (!deductions) throw new Error("Expected the synthetic deduction draft");
+    return <DeductionSourceDetails data={deductions} taxYear={2026} filingStatus="single"
       onChange={next => { latest = updateSectionData(state, "deductions", next); setState(latest); }} />;
   }
   async function change(label: string, value: string) {
@@ -63,7 +65,9 @@ it("collects unreported mortgage records separately and clears confirmation afte
     expect(latest.sectionData.deductions?.mortgageInterest).toBe("");
     expect(validateSection(latest, "deductions").status).toBe("partial");
     expect(buildTaxInputFromGuidedData(latest)).toBeNull();
-    const standard = updateSectionData(latest, "deductions", { ...latest.sectionData.deductions!, method: "standard" });
+    const deductions = latest.sectionData.deductions;
+    if (!deductions) throw new Error("Expected the edited deduction draft");
+    const standard = updateSectionData(latest, "deductions", { ...deductions, method: "standard" });
     await act(async () => root.render(<Harness key="standard" draft={standard} />));
     expect(button("Add mortgage without Form 1098")).toBeUndefined();
     expect(button("Remove mortgage without Form 1098")).toBeUndefined();

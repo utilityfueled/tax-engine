@@ -92,7 +92,9 @@ describe("actual guided mortgage interest without Form 1098", () => {
     const entered = updateSectionData(state, "deductions", data);
     const switched = setInterviewTaxYear(entered, 2025);
     expect(switched.sectionData.deductions?.unreportedMortgage).toMatchObject({ sourceFactsConfirmed: null, actualInterestPaid: "4000.20" });
-    const changed = updateSectionData(entered, "personal-info", { ...state.sectionData["personal-info"]!, ssn: "888-55-4321" });
+    const personal = state.sectionData["personal-info"];
+    if (!personal) throw new Error("Expected the synthetic taxpayer");
+    const changed = updateSectionData(entered, "personal-info", { ...personal, ssn: "888-55-4321" });
     expect(changed.sectionData.deductions?.unreportedMortgage).toMatchObject({ sourceFactsConfirmed: null, actualInterestPaid: "4000.20" });
   });
   it("checks the actual 2026 mortgage cutoff before and after year-end", () => {
