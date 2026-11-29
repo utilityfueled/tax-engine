@@ -1,6 +1,8 @@
 import { buildVehicleRefinancingSources, type VehicleRefinancingData } from "./guided-vehicle-refinancing";
 import { calculateVehicleRefinancing } from "@/engine/forms/vehicle-refinancing";
+import { assertObservedVehicleLoanDates } from "@/engine/schedules/schedule-1-a";
 import { Schedule1ASchema, type Schedule1AInput } from "@/models/inputs";
+import { currentLocalCivilDate } from "@/utils/civil-date";
 import { sumSourceMoney } from "@/utils/sum-source-money";
 import { isQualifiedTippedOccupationCode } from "@/utils/tipped-occupation-code.js";
 import type { GuidedFlowState } from "./guided-interview-flow";
@@ -386,6 +388,7 @@ export function buildSchedule1AInput(data: Schedule1AData | undefined, state: Gu
     const flags = Object.fromEntries((["borrowerQualificationConfirmed", "firstLien", "originalUse", "finalAssemblyUnitedStates", "personalUse", "relatedParty", "lease", "fleet", "salvageOrScrap", "refinanced"] as const).map(key => [key, flag(loan[key], key)]));
     return { ...loan, ...flags, form1098Vli, refinancingSources: loan.refinanced === true ? buildVehicleRefinancingSources(loan.refinancingSources) : undefined, owner, sourceTaxYear: year, lenderName: text(loan.lenderName, "lender"), loanAccountReference: text(loan.loanAccountReference, "loan account reference"), sourceReference: text(loan.sourceReference, "loan source reference"), grossVehicleWeightRating: /^\d+$/.test(loan.grossVehicleWeightRating) ? Number(loan.grossVehicleWeightRating) : undefined, interestPaid: interestPaid.toFixed(), businessInterestDeducted: money(loan.businessInterestDeducted, "interest already deducted elsewhere").toFixed(), nonqualifyingInterest: nonqualifyingInterest.toFixed() };
   });
+  if (year === 2026 && vehicleLoans.length) assertObservedVehicleLoanDates(vehicleLoans, currentLocalCivilDate());
   const seniorOwners = data.seniorOwners.map(requireOwner); if (seniorOwners.length) buildStandardDeductionFacts(household?.standardDeductionFacts, state.segmentation.filingStatus, year, household);
   const excludedPuertoRicoIncome = money(data.excludedPuertoRicoIncome, "actual excluded PuertoRico income"); const form4563Exclusion = money(data.form4563Exclusion, "actual Form4563 exclusion");
   for (const [actual, other] of [[excludedPuertoRicoIncome, household?.childTaxCredit?.puertoRicoExcludedIncome], [form4563Exclusion, household?.childTaxCredit?.form4563ExcludedIncome], [excludedPuertoRicoIncome, state.sectionData["income-social-security"]?.puertoRicoIncomeExclusion], [form4563Exclusion, state.sectionData["income-social-security"]?.americanSamoaIncomeExclusion]] as const) if (hasEnteredAmount(other) && !actual.eq(money(other, "other supplied exclusion source"))) throw new Error("Reconcile the conflicting actual income exclusions across household worksheets.");

@@ -1,7 +1,8 @@
-// Specs: spec/federal/schedule-1-a-return.yaml and spec/federal/schedule-1-a.yaml.
+// Specs: spec/federal/schedule-1-a-return.yaml, spec/federal/schedule-1-a.yaml and spec/federal/schedule-1-a-sources.yaml.
 import { expect, it, vi } from "vitest";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { calculateFederalTax } from "@/engine/federal.js";
+import { calculateFederalTax as calculatePublicFederalTax } from "@/index.js";
 import { simpleW2Fixture } from "../fixtures/simple-w2.js";
 
 // Draft constants are injected only for current-law integration tests. The
@@ -10,6 +11,50 @@ vi.mock("@/models/constants.js", async importOriginal => {
   const original = await importOriginal<typeof import("@/models/constants.js")>();
   const { FEDERAL_2026_CONSTANTS } = await import("@/models/federal-2026-indexed.js");
   return { ...original, getConstants: (year: number) => year === 2026 ? FEDERAL_2026_CONSTANTS : original.getConstants(year) };
+});
+
+it("requires observed 2026 vehicle acquisition and loan origination in the public federal return", () => {
+  const makeInput = (acquiredDate: string, loanOriginationDate: string, box3a = loanOriginationDate) =>
+    TaxYearInputSchema.parse({
+      ...simpleW2Fixture,
+      taxpayer: { ...simpleW2Fixture.taxpayer, taxYear: 2026 },
+      schedule1A: {
+        sourceTaxYear: 2026, sourceReference: "Complete original lender and purchase records",
+        sourceFactsConfirmed: true, allSourcesIncluded: true, primarySsnEligible: true,
+        excludedPuertoRicoIncome: "0", form4563Exclusion: "0", employeeTips: [], businessTips: [], overtime: [], seniorOwners: [],
+        vehicleLoans: [{
+          owner: "primary", sourceTaxYear: 2026, sourceReference: "Original purchase and payment ledger",
+          lenderName: "Fictional lender", loanAccountReference: "loan-1", borrowerQualificationConfirmed: true,
+          vin: "1HGCM82633A004352", acquiredDate, loanOriginationDate,
+          interestPaid: "900", businessInterestDeducted: "0", nonqualifyingInterest: "0", firstLien: true,
+          originalUse: true, finalAssemblyUnitedStates: true, personalUse: true, vehicleType: "car",
+          grossVehicleWeightRating: 4000, relatedParty: false, lease: false, fleet: false, salvageOrScrap: false, refinanced: false,
+          form1098Vli: {
+            taxYear: 2026, sourceReference: "Fictional Copy B", factsConfirmed: true, corrected: false, payer: "primary",
+            lenderName: "Fictional lender", loanAccountReference: "loan-1", vin: "1HGCM82633A004352",
+            originationDate: box3a, lenderAcquisitionDate: null, reportedInterest: "900", directThirdPartyInterest: "0",
+            reimbursedBorrowerInterest: "0", priorYearInterestRefund: "0", originalUseChecked: true, usAssemblyChecked: true,
+          },
+        }],
+      },
+    });
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 10, 29, 12));
+  try {
+    const sameDay = makeInput("2026-11-29", "2026-11-29");
+    const loanBeforeDelivery = makeInput("2026-11-29", "2026-11-28");
+    expect(calculatePublicFederalTax(sameDay).schedule1A?.vehicleInterestDeduction.toFixed()).toBe("900");
+    expect(calculatePublicFederalTax(loanBeforeDelivery, { asOfDate: "2026-11-29" }).schedule1A?.vehicleInterestDeduction.toFixed()).toBe("900");
+    expect(calculatePublicFederalTax(makeInput("2025-12-30", "2025-12-30"), { asOfDate: "2026-11-28" })
+      .schedule1A?.vehicleInterestDeduction.toFixed()).toBe("900");
+    expect.soft(() => calculatePublicFederalTax(makeInput("2026-11-30", "2026-11-28"))).toThrow(/actual vehicle acquisition date.*as-of/i);
+    expect.soft(() => calculatePublicFederalTax(makeInput("2026-11-29", "2026-11-30"))).toThrow(/actual original loan origination date.*as-of/i);
+    expect.soft(() => calculatePublicFederalTax(makeInput("2026-11-29", "2026-11-28", "2026-11-30"))).toThrow(/actual original loan origination date.*as-of/i);
+    expect.soft(() => calculatePublicFederalTax(loanBeforeDelivery, { asOfDate: "2026-11-28" })).toThrow(/actual vehicle acquisition date.*as-of/i);
+    expect.soft(() => calculatePublicFederalTax(sameDay, { asOfDate: "2026-11-30" })).toThrow(/valid calculation as-of date/i);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 function cardTipInput() {

@@ -48,6 +48,21 @@ lines:
       boxes 2a–2c and box 4 principal stay on the original statement.
     irsRef: "https://www.irs.gov/pub/irs-pdf/f1098vli.pdf#page=3; https://www.irs.gov/instructions/i1098vli"
     testRef: "tests/engine/schedules/schedule-1-a-sources.test.ts::reconciles current 1098-VLI interest before applying the existing vehicle deduction"
+  - line: "form-1098-vli-2026-observation"
+    description: "Require observed vehicle acquisition and original loan origination for actual 2026 Copy B"
+    formula: |
+      For an actual 2026 Form 1098-VLI source, require the taxpayer's vehicle
+      acquisition date and the matched original loan origination date (Box 3a)
+      to be real civil dates on or before the observation date. The saved
+      guided interview uses the current local day, and the federal return
+      accepts that day or a valid earlier calculation as-of date. The standalone
+      worksheet also honors an explicitly supplied observation date. Same-day
+      events and documented earlier financing are allowed. Box 3b is the lender's
+      acquisition of the loan and remains subject to the existing separate hold.
+      Preserve the actual entered dates for correction and leave the source-free
+      and historical calculations and separate refinance method unchanged.
+    irsRef: "https://uscode.house.gov/us/usc/t26/s163/ (§163(h)(4)(B)(i)); https://www.irs.gov/irb/2026-39_irb (T.D. 10054, §1.163-16); https://www.irs.gov/instructions/i1098vli (Boxes 3a and 3b)"
+    testRef: "tests/engine/federal-schedule-1-a-sources.test.ts::requires observed 2026 vehicle acquisition and loan origination in the public federal return"
   - line: "vehicle-loan-account-identity"
     description: "Hold repeated actual vehicle-loan accounts for review"
     formula: |

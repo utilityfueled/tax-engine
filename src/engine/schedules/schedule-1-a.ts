@@ -5,6 +5,7 @@ import { Schedule1ASchema, type Schedule1AInput, type Taxpayer } from "@/models/
 import type { CalculatedLine } from "@/models/outputs.js";
 import { d, min, sum, zeroFloor, roundDollar } from "@/utils/decimal.js";
 import { AuditTrail } from "@/utils/audit.js";
+import { isActualDate } from "@/utils/civil-date.js";
 import { sumSourceMoney } from "@/utils/sum-source-money.js";
 import { assertObservedTaxpayerDeathDates } from "../forms/standard-deduction.js";
 
@@ -27,6 +28,25 @@ export interface Schedule1AResult {
   seniorDeduction: Decimal;
   totalDeduction: Decimal;
   lines: CalculatedLine[];
+}
+
+type VehicleLoanDates = Pick<Schedule1AInput["vehicleLoans"][number], "acquiredDate" | "loanOriginationDate">
+  & { form1098Vli?: { originationDate: string } };
+
+export function assertObservedVehicleLoanDates(loans: readonly VehicleLoanDates[], asOfDate: string, today = asOfDate): void {
+  if (!loans.some(loan => loan.form1098Vli !== undefined)) return;
+  if (!isActualDate(asOfDate) || asOfDate > today) {
+    throw new Error("Form 1098-VLI requires a valid calculation as-of date on or before today.");
+  }
+  for (const loan of loans) {
+    if (!loan.form1098Vli) continue;
+    if (!isActualDate(loan.acquiredDate) || loan.acquiredDate > asOfDate) {
+      throw new Error("Enter the actual vehicle acquisition date on or before the calculation as-of date for Form 1098-VLI.");
+    }
+    if ([loan.loanOriginationDate, loan.form1098Vli.originationDate].some(date => !isActualDate(date) || date > asOfDate)) {
+      throw new Error("Enter the actual original loan origination date (Box 3a) on or before the calculation as-of date for Form 1098-VLI.");
+    }
+  }
 }
 
 function verifyForm1098Vli(loan: Schedule1AInput["vehicleLoans"][number], taxYear: number) {
@@ -93,6 +113,9 @@ export function calculateSchedule1A(input: Schedule1AParams): Schedule1AResult {
     : { tips: "13", overtime: "21", vehicleInterest: "30", seniors: "37", total: "38" };
   if (!input.agi.isFinite() || !input.foreignExcludedIncome.isFinite() || input.foreignExcludedIncome.lt(0)) throw new Error("Invalid Schedule 1-A MAGI inputs");
   const facts = Schedule1ASchema.parse(input.facts);
+  if (taxpayer.taxYear === 2026 && input.asOfDate !== undefined) {
+    assertObservedVehicleLoanDates(facts.vehicleLoans, input.asOfDate);
+  }
   const actualSources = facts.sourceTaxYear !== undefined || facts.sourceReference !== undefined || facts.sourceFactsConfirmed !== undefined || facts.allSourcesIncluded !== undefined
     || facts.employeeTips.some(entry => entry.w2SourceIds !== undefined || entry.form4137EmployerSourceId !== undefined || entry.reportingMethod !== undefined || entry.reportingSourceReference !== undefined)
     || facts.businessTips.some(entry => entry.businessSourceId !== undefined || entry.reportedTipSources !== undefined)

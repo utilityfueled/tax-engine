@@ -66,13 +66,24 @@ function vehicleSourceFacts(loan: Record<string, unknown>, taxYear: number) {
     sourceReference: "Fictional Schedule 1-A originals", allSourcesIncluded: true, vehicleLoans: [loan], seniorOwners: [] });
 }
 
-function calculateVehicleSource(loan: Record<string, unknown>, taxYear = 2026) {
+function calculateVehicleSource(loan: Record<string, unknown>, taxYear = 2026, asOfDate?: string) {
   return calculateSchedule1A({
     taxpayer: { ...simpleW2Fixture.taxpayer, taxYear },
     agi: new Decimal("50000"), foreignExcludedIncome: new Decimal(0),
-    facts: vehicleSourceFacts(loan, taxYear),
+    facts: vehicleSourceFacts(loan, taxYear), asOfDate,
   });
 }
+
+it("honors a supplied observation date for actual 2026 vehicle loan sources in the worksheet", () => {
+  const sameDay = {
+    ...vehicleLoan, acquiredDate: "2026-11-29", loanOriginationDate: "2026-11-29",
+    form1098Vli: { ...statement, originationDate: "2026-11-29" },
+  };
+  expect(calculateVehicleSource(sameDay, 2026, "2026-11-29").vehicleInterestDeduction.toFixed()).toBe("550");
+  expect.soft(() => calculateVehicleSource(sameDay, 2026, "2026-11-28")).toThrow(/actual vehicle acquisition date.*as-of/i);
+  expect.soft(() => calculateVehicleSource({ ...sameDay, acquiredDate: "2026-11-28" }, 2026, "2026-11-28"))
+    .toThrow(/actual original loan origination date.*as-of/i);
+});
 
 const secondVehicleLoan = {
   ...vehicleLoan,

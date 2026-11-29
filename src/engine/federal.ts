@@ -105,6 +105,7 @@ import { assertObservedMedicalMileageDates, calculateScheduleA, TERRITORY_DEDUCT
 import { calculateSelectedCharitableCarryover } from "./forms/selected-charitable-carryover.js";
 import { calculateFederalDeductionSelection } from "./forms/federal-deduction-selection.js";
 import { calculateSchedule1AReturn } from "./forms/schedule-1-a-return.js";
+import { assertObservedVehicleLoanDates } from "./schedules/schedule-1-a.js";
 import { calculateItemizedDeductionLimit } from "./forms/itemized-deduction-limit.js";
 import { assertObservedTaxpayerDeathDates, calculateStandardDeduction } from "./forms/standard-deduction.js";
 import { calculateStateLocalIncomeTaxDeduction } from "./forms/state-local-income-tax-deduction.js";
@@ -304,6 +305,10 @@ type FederalInputWithMedicalMileageDate = TaxYearInput & { [medicalMileageAsOfDa
 function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: string }): TaxReturnResult {
   if (duplicate2026ReturnTaxIdentifierIndexes(input.taxpayer).length) {
     throw new Error(HOUSEHOLD_TAX_IDENTIFIER_CONFLICT);
+  }
+  if (input.taxpayer.taxYear === 2026 && input.schedule1A?.vehicleLoans?.length) {
+    const today = currentLocalCivilDate();
+    assertObservedVehicleLoanDates(input.schedule1A.vehicleLoans, context?.asOfDate ?? today, today);
   }
   if (input.taxpayer.taxYear === 2026 && input.standardDeductionFacts) {
     const { primaryDeathDate, spouseDeathDate } = input.standardDeductionFacts;
