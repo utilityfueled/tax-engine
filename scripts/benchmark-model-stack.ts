@@ -35,6 +35,10 @@ try {
     }
     console.log("provider model eval artifacts are in sync");
   } else if (args.includes("--live-summary")) {
+    const cutoffFlags = args.filter(arg => arg === "--as-of" || arg.startsWith("--as-of="));
+    if (cutoffFlags.length > 1) throw new Error("--as-of may be specified only once.");
+    const cutoff = option("--as-of");
+    if (cutoffFlags.length && (!cutoff || cutoff.startsWith("--"))) throw new Error("--as-of requires an ISO timestamp with an offset.");
     const file = option("--live-run-file") ?? "prompts/provider-model-eval/live-run-template.json";
     const template = parseProviderModelLiveEvalTemplate(JSON.parse(await readFile(path.resolve(root.pathname, file), "utf8")));
     let fixtures = taxProviderModelEvalFixtures;
@@ -52,7 +56,7 @@ try {
       }
       fixtures = pack.fixtures;
     }
-    console.log(JSON.stringify(summarizeProviderModelLiveEvalTemplate(template, fixtures), null, 2));
+    console.log(JSON.stringify(summarizeProviderModelLiveEvalTemplate(template, fixtures, cutoff), null, 2));
   } else if (args.includes("--markdown")) {
     console.log(renderProviderModelBenchmarkMarkdown());
   } else {

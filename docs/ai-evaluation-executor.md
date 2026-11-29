@@ -258,8 +258,13 @@ measurement and usage fields as recorded.
 ```sh
 pnpm eval:models:live-summary -- \
   --live-run-file=.local/ai-eval/reviewed-results.json \
-  --reviewed-fixtures-file=.local/ai-eval/reviewed-fixtures.json
+  --reviewed-fixtures-file=.local/ai-eval/reviewed-fixtures.json \
+  --as-of=2026-10-25T12:05:00Z
 ```
+
+Use `--as-of` with one ISO timestamp including its timezone to reproduce a
+historical report. Evidence with an observation or receipt date first counts
+at that exact instant. Omit the option to report through the current instant.
 
 Results remain nonqualifying until independent fixture and output review,
 measured coverage, actual application normalization and every existing gate

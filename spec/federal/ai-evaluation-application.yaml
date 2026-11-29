@@ -119,11 +119,15 @@ lines:
       after the capability check and strictly before its expiry. Compare full
       timestamp precision and interpret date-only fixture reviews as UTC
       midnight. Do not infer completion or response-review timestamps from
-      attempt starts.
+      attempt starts. The offline live-summary CLI accepts one optional
+      ISO timestamp with offset via --as-of and passes it unchanged to the
+      scorer. Missing, malformed and duplicate cutoff arguments are errors.
     testRef: "tests/engine/provider-model-eval.test.ts::applies one inclusive reporting cutoff to dated evidence and baseline comparisons"
     testRefs:
       - "tests/engine/provider-model-eval.test.ts::keeps submillisecond case reviews and capability windows in event order"
       - "tests/engine/provider-model-eval.test.ts::enforces positive capability windows up to exactly 30 days"
+      - "tests/engine/provider-model-eval-script.test.ts::reports dated evidence at the exact requested cutoff"
+      - "tests/engine/provider-model-eval-script.test.ts::rejects invalid, missing and duplicate report cutoffs"
   - line: "response-review-cutoff"
     description: "Independent response review is usable as of its actual timestamp"
     formula: >-
