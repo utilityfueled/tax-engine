@@ -39,6 +39,53 @@ function documentedCorrection(): DigitalAssetEntryData {
   return entry;
 }
 
+it('carries a documented extra cash selling cost and reopens edited notice evidence', () => {
+  const entry = documentedCorrection();
+  const [row] = entry.transactions!;
+  Object.assign(row, {
+    sellingExpenses: '3.17',
+    sellingCostsNotInProceedsConfirmed: true,
+    notice202620Lot: {
+      ...row.notice202620Lot,
+      cashSellingCostsReference: 'Cash fee receipt reference F1',
+      cashSellingCostsPaidSeparatelyConfirmed: true,
+      cashSellingCostsOutsideBothBasesConfirmed: true,
+    },
+  });
+  const build = (d: DigitalAssetEntryData) => buildDigitalAssetInputs([d], 'single', 2026, completePersonalInfo)[0].transactions[0];
+  expect(build(entry)).toMatchObject({
+    sellingExpenses: '3.17', sellingCostsNotInProceedsConfirmed: true,
+    notice202620Lot: {
+      cashSellingCostsReference: 'Cash fee receipt reference F1',
+      cashSellingCostsPaidSeparatelyConfirmed: true,
+      cashSellingCostsOutsideBothBasesConfirmed: true,
+    },
+  });
+  const draftedProof = row.notice202620Lot!;
+  for (const patch of [
+    { sellingExpenses: '3.18' },
+    { sellingExpenses: '0' },
+    { notice202620Lot: { ...draftedProof, cashSellingCostsReference: 'Cash fee receipt reference F2' } },
+  ]) {
+    const changed = updateDigitalAssetTransaction(row, patch);
+    expect(changed.notice202620Lot).toMatchObject({
+      cashSellingCostsPaidSeparatelyConfirmed: null, cashSellingCostsOutsideBothBasesConfirmed: null, sameAccountCustodyConfirmed: null,
+    });
+    expect(updateDigitalAssetEntry(entry, { transactions: [changed] }).sourceFactsConfirmed).toBeNull();
+  }
+  const state = { ...stateFor(entry), taxYear: 2026 };
+  const investment = state.sectionData['income-investments']!;
+  const changedViaReducer = updateSectionData(state, 'income-investments', {
+    ...investment, digitalAssetEntries: [{ ...entry, accountHolder: 'spouse' }],
+  });
+  expect(changedViaReducer.sectionData['income-investments']?.digitalAssetEntries?.[0]?.transactions?.[0]?.notice202620Lot)
+    .toMatchObject({
+      cashSellingCostsReference: 'Cash fee receipt reference F1',
+      cashSellingCostsPaidSeparatelyConfirmed: null,
+      cashSellingCostsOutsideBothBasesConfirmed: null,
+    });
+});
+
 it('binds a documented 2026 lot and preserves the broker-reported term', () => {
   const correction = documentedCorrection();
   const build = (entry: DigitalAssetEntryData, year = 2026) => buildDigitalAssetInputs([entry], 'single', year, completePersonalInfo)[0].transactions[0];

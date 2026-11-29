@@ -24,7 +24,11 @@ const noticeLotConfirmationKeys = [
   'noConflictingBrokerInstructionConfirmed', 'noTransitionalBasisDependencyConfirmed',
 ] as const;
 export type DigitalAssetNoticeLotDraft = Partial<Record<'lotId' | 'sourceReference' | 'accountReference' | 'dateIdentified' | 'quantity', string>>
-  & Partial<Record<typeof noticeLotConfirmationKeys[number], boolean | null>>;
+  & Partial<Record<typeof noticeLotConfirmationKeys[number], boolean | null>> & {
+    cashSellingCostsReference?: string;
+    cashSellingCostsPaidSeparatelyConfirmed?: boolean | null;
+    cashSellingCostsOutsideBothBasesConfirmed?: boolean | null;
+  };
 
 export type DigitalAssetTransactionData = Partial<Record<typeof digitalAmountFields[number][0] | 'sourceId' | 'securityIdentifier' | 'digitalAssetCode' | 'digitalAssetName' | 'ticker' | 'quantity' | 'dateAcquired' | 'dateSold' | 'reportedDateAcquired' | 'reportedCostBasis' | 'basisSourceReference' | 'gainOrLoss' | 'paCostBasis' | 'paBasisSourceReference', string>>
   & Partial<Record<typeof digitalBooleanFields[number][0] | 'reportedDateAcquiredBlank' | 'reportedCostBasisBlank' | 'basisFactsConfirmed' | 'basisCorrectionConfirmed' | 'sellingCostsNotInProceedsConfirmed' | 'originIncomeIncludedConfirmed' | 'inheritedBasisConfirmed' | 'giftSourceConfirmed' | 'giftHoldingDocumented' | 'giftFromSpouse' | 'paBasisFactsConfirmed' | 'paTransactionForProfitConfirmed', boolean | null>> & {
@@ -79,6 +83,9 @@ function completedNoticeLot(row: DigitalAssetTransactionData) {
     quantity: amount(proof.quantity, 'identified lot units'),
     sameAccountCustodyConfirmed: true, disposedUnitsConfirmed: true,
     noConflictingBrokerInstructionConfirmed: true, noTransitionalBasisDependencyConfirmed: true,
+    cashSellingCostsReference: proof.cashSellingCostsReference?.trim() || undefined,
+    cashSellingCostsPaidSeparatelyConfirmed: proof.cashSellingCostsPaidSeparatelyConfirmed ?? undefined,
+    cashSellingCostsOutsideBothBasesConfirmed: proof.cashSellingCostsOutsideBothBasesConfirmed ?? undefined,
   };
 }
 function toSource(entry: DigitalAssetEntryData, context: MarketDiscountContext): Form1099DA {
@@ -143,17 +150,21 @@ export function digitalAssetFactErrors(entries: DigitalAssetEntryData[] | undefi
 function noticeLotMaterialFacts(row: DigitalAssetTransactionData) {
   const { notice202620Lot, basisFactsConfirmed: _basis, basisCorrectionConfirmed: _correction, paBasisFactsConfirmed: _pa,
     marketDiscountFacts: _marketDiscount, ...disposition } = row;
-  const { lotId, sourceReference, accountReference, dateIdentified, quantity } = notice202620Lot ?? {};
-  return { ...disposition, notice202620Lot: { lotId, sourceReference, accountReference, dateIdentified, quantity } };
+  const { lotId, sourceReference, accountReference, dateIdentified, quantity, cashSellingCostsReference } = notice202620Lot ?? {};
+  return { ...disposition, notice202620Lot: { lotId, sourceReference, accountReference, dateIdentified, quantity, cashSellingCostsReference } };
 }
 
 function invalidateNoticeLot(row: DigitalAssetTransactionData): DigitalAssetTransactionData {
   if (!row.notice202620Lot) return row;
+  const proof = row.notice202620Lot;
+  const hasCashCostEvidence = proof.cashSellingCostsReference !== undefined
+    || proof.cashSellingCostsPaidSeparatelyConfirmed != null || proof.cashSellingCostsOutsideBothBasesConfirmed != null;
   return {
     ...row, basisFactsConfirmed: null, basisCorrectionConfirmed: null,
     notice202620Lot: {
-      ...row.notice202620Lot, sameAccountCustodyConfirmed: null, disposedUnitsConfirmed: null,
+      ...proof, sameAccountCustodyConfirmed: null, disposedUnitsConfirmed: null,
       noConflictingBrokerInstructionConfirmed: null, noTransitionalBasisDependencyConfirmed: null,
+      ...(hasCashCostEvidence ? { cashSellingCostsPaidSeparatelyConfirmed: null, cashSellingCostsOutsideBothBasesConfirmed: null } : {}),
     },
   };
 }

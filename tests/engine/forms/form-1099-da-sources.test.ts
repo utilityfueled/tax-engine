@@ -250,6 +250,73 @@ const notice202620 = (rowPatch: Record<string, unknown> = {}, proofPatch: Record
   return TaxYearInputSchema.parse({ ...simpleW2Fixture, taxpayer: { ...simpleW2Fixture.taxpayer, taxYear }, form1099DA: [form] });
 };
 
+const confirmedNoticeCashFee = {
+  cashSellingCostsReference: 'Actual fee payment row F1',
+  cashSellingCostsPaidSeparatelyConfirmed: true,
+  cashSellingCostsOutsideBothBasesConfirmed: true,
+};
+const noticeCost = { sellingExpenses: '37.29', sellingCostsNotInProceedsConfirmed: true };
+
+it('combines supported 2026 lot and cash selling cost adjustments without rewriting originals', () => {
+  for (const rowPatch of [
+    { ...noticeCost, gainOrLoss: '1000' },
+    { ...noticeCost, costBasis: '9000', gainOrLoss: '1000' },
+    { ...noticeCost, costBasis: '8962.71', gainOrLoss: '1000' },
+  ]) {
+    const source = notice202620(rowPatch, confirmedNoticeCashFee);
+    const original = structuredClone(source);
+    const unchangedBasis = rowPatch.costBasis === '9000';
+    const netZero = rowPatch.costBasis === '8962.71';
+    const adjustment = netZero ? '0' : unchangedBasis ? '-37.29' : '2962.71';
+    const gain = netZero ? '1000' : unchangedBasis ? '962.71' : '3962.71';
+    const reporting = calculateForm8949(source);
+    expect(reporting.shortTermBoxG.transactions).toHaveLength(0);
+    const [row] = reporting.longTermBoxJ.transactions;
+    expect(row).toMatchObject({ dateAcquired: '2025-01-15', adjustmentCode: unchangedBasis ? 'ET' : 'BET' });
+    expect([row.proceeds, row.costBasis, row.adjustment, row.gainLoss].map(value => value.toFixed()))
+      .toEqual(['10000', '9000', adjustment, gain]);
+    expect(reporting.totalLongTermGainLoss.toFixed()).toBe(gain);
+    expect(source).toEqual(original);
+    const result = calculateForm1099DASources(source);
+    expect(result.lines.find(line => line.line === 'capital:0:0')?.value.toFixed()).toBe(gain);
+    expect(JSON.stringify(result.lines)).not.toContain(confirmedNoticeCashFee.cashSellingCostsReference);
+  }
+  expect(() => calculateForm8949(notice202620({ ...noticeCost, gainOrLoss: '962.71' }, confirmedNoticeCashFee)))
+    .toThrow(/statement gain/);
+});
+
+it('holds unsupported fee facts on a 2026 identified lot', () => {
+  for (const patch of [
+    { cashSellingCostsReference: undefined },
+    { cashSellingCostsPaidSeparatelyConfirmed: undefined },
+    { cashSellingCostsPaidSeparatelyConfirmed: false },
+    { cashSellingCostsOutsideBothBasesConfirmed: undefined },
+    { cashSellingCostsOutsideBothBasesConfirmed: false },
+  ]) {
+    expect(() => calculateForm8949(notice202620(noticeCost, { ...confirmedNoticeCashFee, ...patch })))
+      .toThrow(/separate cash selling costs/i);
+  }
+  expect(() => calculateForm8949(notice202620({ ...noticeCost, onlyCashProceeds: false }, confirmedNoticeCashFee)))
+    .toThrow(/cash proceeds/i);
+  expect(() => calculateForm8949(notice202620({ sellingExpenses: '0' }, confirmedNoticeCashFee)))
+    .toThrow(/positive amount/i);
+  expect(() => calculateForm8949(notice202620({ ...noticeCost, sellingCostsNotInProceedsConfirmed: false }, confirmedNoticeCashFee)))
+    .toThrow(/Box 1f/);
+  expect(() => calculateForm8949(notice202620({ ...noticeCost, washSale: true, washSaleDisallowed: '0' }, confirmedNoticeCashFee)))
+    .toThrow(/other adjustments/);
+
+  const first = notice202620(noticeCost, confirmedNoticeCashFee);
+  const second = (ref: string) => notice202620({ ...noticeCost, sourceId: 'Distinct disposition' }, {
+    ...confirmedNoticeCashFee, lotId: 'Purchased lot B', cashSellingCostsReference: ref,
+  }, { sourceId: 'Actual DA statement B', brokerTin: '123456789' });
+  expect(() => calculateForm8949({ ...first, form1099DA: [
+    ...first.form1099DA, ...second(' ACTUAL   FEE PAYMENT ROW F1 ').form1099DA,
+  ] })).toThrow(/fee reference.*once/i);
+  expect(calculateForm8949({ ...first, form1099DA: [
+    ...first.form1099DA, ...second('Actual fee payment row F2').form1099DA,
+  ] }).totalLongTermGainLoss.toFixed()).toBe('7925.42');
+});
+
 it('corrects 2026 broker basis and term from a timely named customer lot', () => {
   const source = notice202620({ gainOrLoss: '1000' });
   const original = structuredClone(source);
@@ -361,6 +428,18 @@ it('holds imprecise 2026 Form 8949 totals that include exact lot corrections', (
   const mixed = withOrdinary('100000000000000000000');
   expect(() => calculateForm8949(mixed)).toThrow(/preserve exact Form 8949 totals/);
   expect(calculateForm8949({ ...mixed, form1099DA: [] }).totalLongTermGainLoss.toFixed()).toBe('100000000000000000000');
+});
+
+it('holds imprecise 2026 Form 8949 totals with a documented selling cost and term correction', () => {
+  for (const reportedCostBasis of ['9000', '6000']) {
+    const corrected = notice202620({ ...noticeCost, reportedCostBasis }, confirmedNoticeCashFee);
+    expect(calculateForm8949(corrected).totalLongTermGainLoss.toFixed()).toBe('3962.71');
+    const mixed = TaxYearInputSchema.parse({ ...corrected, form1099B: [{ broker: 'Ordinary broker',
+      transactions: [{ description: 'Ordinary reported stock sale', dateAcquired: '2024-01-15', dateSold: '2026-06-01',
+        proceeds: '100000000000000000000', costBasis: '0', basisReportedToIRS: true, holdingPeriod: 'long' }],
+    }] });
+    expect(() => calculateForm8949(mixed)).toThrow(/preserve exact Form 8949 totals/);
+  }
 });
 
 it('checks exact 2026 Form 8949 totals with 130000 ordinary rows and a lot correction', () => {

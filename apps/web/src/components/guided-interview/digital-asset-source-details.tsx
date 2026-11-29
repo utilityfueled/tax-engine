@@ -2,6 +2,7 @@
 import { MarketDiscountSourceDetails } from "./market-discount-source-details";
 import { marketDiscountConfirmationCurrent, type MarketDiscountContext } from "@/lib/guided-market-discount-sources";
 import { digitalAmountFields, digitalBooleanFields, updateDigitalAssetEntry, updateDigitalAssetTransaction, type DigitalAssetEntryData, type DigitalAssetNoticeLotDraft, type DigitalAssetTransactionData } from '@/lib/guided-digital-asset-facts';
+import { parseGuidedDisplayAmount } from '@/lib/guided-currency';
 import { BooleanFact, TextFact } from './fact-fields';
 import { CurrencyField } from './currency-field';
 
@@ -23,6 +24,11 @@ function NoticeLotDetails({ row, prefix, onChange }: { row: DigitalAssetTransact
       <BooleanFact label={`${prefix} — The identified units match all units sold on this row`} value={proof.disposedUnitsConfirmed} onChange={disposedUnitsConfirmed => update({ disposedUnitsConfirmed })} />
       <BooleanFact label={`${prefix} — No conflicting lot instruction was given to the broker`} value={proof.noConflictingBrokerInstructionConfirmed} onChange={noConflictingBrokerInstructionConfirmed => update({ noConflictingBrokerInstructionConfirmed })} />
       <BooleanFact label={`${prefix} — The lot basis does not depend on the Rev. Proc. 2024-28 transition`} value={proof.noTransitionalBasisDependencyConfirmed} onChange={noTransitionalBasisDependencyConfirmed => update({ noTransitionalBasisDependencyConfirmed })} />
+      {parseGuidedDisplayAmount(row.sellingExpenses).gt(0) && <>
+        <TextFact label={`${prefix} — Cash fee payment or receipt line reference`} value={proof.cashSellingCostsReference ?? ''} onChange={cashSellingCostsReference => update({ cashSellingCostsReference })} />
+        <BooleanFact label={`${prefix} — I paid these costs separately in U.S. dollars for this sale`} value={proof.cashSellingCostsPaidSeparatelyConfirmed} onChange={cashSellingCostsPaidSeparatelyConfirmed => update({ cashSellingCostsPaidSeparatelyConfirmed })} />
+        <BooleanFact label={`${prefix} — Neither Box 1g nor my completed basis includes these costs`} value={proof.cashSellingCostsOutsideBothBasesConfirmed} onChange={cashSellingCostsOutsideBothBasesConfirmed => update({ cashSellingCostsOutsideBothBasesConfirmed })} />
+      </>}
     </div>
     {row.notice202620Lot && <button type="button" className="utility-button utility-button-small" onClick={() => onChange({ notice202620Lot: undefined })}>Remove lot evidence from {prefix}</button>}
   </fieldset>;

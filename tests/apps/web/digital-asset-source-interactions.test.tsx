@@ -90,13 +90,24 @@ it('collects the original Box 6 term and independent 2026 lot proof', async () =
     await change('DA 1 sale 1 — Account reference in lot records', 'Actual account A');
     await change('DA 1 sale 1 — Date the lot was identified in your records', '2026-05-31');
     await change('DA 1 sale 1 — Units identified in your records', '0.001000000000000001');
+    await change('DA 1 sale 1 — Selling expenses not included in reported basis or proceeds', '3.17');
+    await change('DA 1 sale 1 — Cash fee payment or receipt line reference', 'Receipt line F1');
+    await change('DA 1 sale 1 — These selling costs are not already reflected in Box 1f, which brokers usually reduce by transaction costs', 'true');
     await change('DA 1 sale 1 — The same asset and lot stayed in this broker account from purchase through sale', 'true');
     await change('DA 1 sale 1 — The identified units match all units sold on this row', 'true');
     await change('DA 1 sale 1 — No conflicting lot instruction was given to the broker', 'true');
     await change('DA 1 sale 1 — The lot basis does not depend on the Rev. Proc. 2024-28 transition', 'true');
-    expect(latest[0].transactions?.[0].notice202620Lot).toMatchObject({ lotId: 'Dated lot A', quantity: '0.001000000000000001', sameAccountCustodyConfirmed: true, disposedUnitsConfirmed: true });
+    await change('DA 1 sale 1 — I paid these costs separately in U.S. dollars for this sale', 'true');
+    await change('DA 1 sale 1 — Neither Box 1g nor my completed basis includes these costs', 'true');
+    expect(latest[0].transactions?.[0].notice202620Lot).toMatchObject({
+      lotId: 'Dated lot A', quantity: '0.001000000000000001', sameAccountCustodyConfirmed: true, disposedUnitsConfirmed: true,
+      cashSellingCostsReference: 'Receipt line F1', cashSellingCostsPaidSeparatelyConfirmed: true, cashSellingCostsOutsideBothBasesConfirmed: true,
+    });
     await change('DA 1 sale 1 — Completed taxpayer cost basis', '91.24');
-    expect(latest[0].transactions?.[0].notice202620Lot).toMatchObject({ lotId: 'Dated lot A', quantity: '0.001000000000000001', sameAccountCustodyConfirmed: null, disposedUnitsConfirmed: null });
+    expect(latest[0].transactions?.[0].notice202620Lot).toMatchObject({
+      lotId: 'Dated lot A', quantity: '0.001000000000000001', sameAccountCustodyConfirmed: null, disposedUnitsConfirmed: null,
+      cashSellingCostsReference: 'Receipt line F1', cashSellingCostsPaidSeparatelyConfirmed: null, cashSellingCostsOutsideBothBasesConfirmed: null,
+    });
     await change('DA statement 1 — Actual taxpayer owner', 'spouse');
     await change('DA statement 1 — Actual source tax year', '2025');
     expect(latest[0]).toMatchObject({ taxYear: '2025', accountHolder: 'spouse', sourceFactsConfirmed: null, transactions: [{ reportedHoldingPeriod: 'long', notice202620Lot: { lotId: 'Dated lot A' } }] });

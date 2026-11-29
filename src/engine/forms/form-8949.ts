@@ -241,7 +241,7 @@ export function calculateForm8949(input: TaxYearInput): Form8949Result {
     .reduce((total, category) => total.plus(category.totalGainLoss), new Decimal(0));
   // The canonical source adapter is the only path that supplies these Box J codes in 2026.
   // A row-level precision check cannot catch rounding when combining accepted rows.
-  if (input.taxpayer.taxYear === 2026 && transactions.J.some(row => row.adjustmentCode === 'T' || row.adjustmentCode === 'BT')) {
+  if (input.taxpayer.taxYear === 2026 && transactions.J.some(row => ['T', 'BT', 'ET', 'BET'].includes(row.adjustmentCode ?? ''))) {
     if (!longTermBoxJ.totalProceeds.eq(sumSourceMoneyValues(transactions.J.map(row => row.proceeds)))
       || !longTermBoxJ.totalCostBasis.eq(sumSourceMoneyValues(transactions.J.map(row => row.costBasis)))
       || !longTermBoxJ.totalAdjustments.eq(sumSourceMoneyValues(transactions.J.map(row => row.adjustment)))

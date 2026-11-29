@@ -86,12 +86,27 @@ function notice202620LotEvidence(form: Form1099DA, row: Form1099DA['transactions
   const tin = form.brokerTin?.replace(/[-\s]/g, '') ?? '';
   return {
     key: JSON.stringify([proof.accountReference.trim(), row.digitalAssetCode?.trim().toUpperCase(), proof.lotId.trim()]),
+    accountReference: proof.accountReference,
     brokerTin: /^\d{9}$/.test(tin) && tin !== '000000000' ? tin : null,
     reportedBasis,
     auditInputs: { dateIdentified: identified, reportedDateAcquired: reportedAcquired,
       reportedCostBasis: reportedBasis.toFixed(), reportedHoldingPeriod: row.reportedHoldingPeriod,
       dateAcquired: acquired, holdingPeriod: row.holdingPeriod },
   };
+}
+
+function claimBrokerSource(
+  claimed: Map<string, Set<string | null>>,
+  key: string,
+  brokerTin: string | null,
+  duplicateError: string,
+) {
+  const brokers = claimed.get(key) ?? new Set<string | null>();
+  if (brokers.has(brokerTin) || brokers.has(null) || (brokerTin === null && brokers.size > 0)) {
+    throw new Error(duplicateError);
+  }
+  brokers.add(brokerTin);
+  claimed.set(key, brokers);
 }
 
 function isActualSource(form: Form1099DA, year: number): boolean {
@@ -111,6 +126,7 @@ export function calculateForm1099DASources(input: DigitalSourceInput, options: {
   const marketDiscountSources: Array<{ statementIndex: number; transactionIndex: number; owner: 'primary' | 'spouse'; interest: Decimal }> = [];
   const marketDiscountDispositions = new Set<string>();
   const usedCustodyLots = new Map<string, Set<string | null>>();
+  const usedCustodyCashCosts = new Map<string, Set<string | null>>();
   const identifiers = new Set<string>(), receiptUnits = new Map<object, Decimal>();
   const existing = new Set(input.form1099B.flatMap(form => form.sourceId?.trim() ? [form.sourceId.trim()] : []));
   let federalWithheld = d(0);
@@ -225,22 +241,38 @@ export function calculateForm1099DASources(input: DigitalSourceInput, options: {
         if (reportedColumn) costBasis = reportedColumn.toFixed();
         const adjustment = (reportedColumn?.minus(basis) ?? new Decimal(0)).minus(sellingExpenses).minus(marketDiscount?.interest ?? 0);
         if (noticeLot) {
-          if (row.washSale || sellingExpenses.gt(0) || marketDiscount) throw new Error('Notice 2026-20 lot correction with other adjustments requires a separate source method.');
-          const { brokerTin, key, reportedBasis } = noticeLot;
-          const previousBrokers = usedCustodyLots.get(key) ?? new Set<string | null>();
-          if (previousBrokers.has(brokerTin) || previousBrokers.has(null) || (brokerTin === null && previousBrokers.size > 0)) {
-            throw new Error('Notice 2026-20 lot correction can use a named lot for the same broker account and asset only once.');
+          if (row.washSale || marketDiscount) throw new Error('Notice 2026-20 lot correction with other adjustments requires a separate source method.');
+          const { brokerTin, key, reportedBasis, accountReference } = noticeLot;
+          const hasExtraCost = sellingExpenses.gt(0);
+          const proof = row.notice202620Lot;
+          if (!hasExtraCost && proof?.cashSellingCostsPaidSeparatelyConfirmed === true) {
+            throw new Error('Notice 2026-20 separate cash selling costs confirmation needs a positive amount.');
           }
-          previousBrokers.add(brokerTin);
-          usedCustodyLots.set(key, previousBrokers);
+          if (hasExtraCost) {
+            if (row.onlyCashProceeds !== true) throw new Error('Notice 2026-20 separate cash selling costs require actual cash proceeds.');
+            const feeReference = proof?.cashSellingCostsReference?.trim();
+            if (!feeReference || proof?.cashSellingCostsPaidSeparatelyConfirmed !== true
+              || proof.cashSellingCostsOutsideBothBasesConfirmed !== true) {
+              throw new Error('For Notice 2026-20 separate cash selling costs, confirm the fee payment in U.S. dollars and that it is absent from both basis amounts.');
+            }
+            const costKey = JSON.stringify([accountReference, feeReference]
+              .map(reference => reference.trim().replace(/\s+/gu, ' ').toLowerCase()));
+            claimBrokerSource(usedCustodyCashCosts, costKey, brokerTin,
+              'Notice 2026-20 can use the same cash fee reference in a broker account only once.');
+          }
+          claimBrokerSource(usedCustodyLots, key, brokerTin,
+            'Notice 2026-20 lot correction can use a named lot for the same broker account and asset only once.');
           // Mirror Form8949's row reconstruction and the individual source additions to its totals.
           if (!proceeds.plus(0).eq(proceeds) || !reportedBasis.plus(0).eq(reportedBasis)
-            || !adjustment.eq(sumSourceMoney(reportedBasis, basis.negated()))
-            || !proceeds.minus(reportedBasis).plus(adjustment).eq(sumSourceMoney(proceeds, basis.negated()))) {
+            || !adjustment.eq(sumSourceMoney(reportedBasis, basis.negated(), sellingExpenses.negated()))
+            || !proceeds.minus(reportedBasis).plus(adjustment).eq(sumSourceMoney(proceeds, basis.negated(), sellingExpenses.negated()))) {
             throw new Error('Notice 2026-20 lot correction cannot preserve exact source amounts on Form 8949.');
           }
           audit.record('Form1099DA', `lot-correction:${formIndex}:${transactionIndex}`, 'Actual basis from the identified broker-custody lot', basis,
-            'Notice 2026-20 uses the timely lot on the taxpayer books; Form8949 uses its term and preserves reported basis', noticeLot.auditInputs);
+            'Notice 2026-20 uses the timely lot on the taxpayer books; Form8949 uses its term and preserves reported basis', {
+              ...noticeLot.auditInputs,
+              ...(hasExtraCost ? { separatelyPaidCashSellingCosts: sellingExpenses.toFixed() } : {}),
+            });
         }
         rowAdjustment = adjustment.toFixed();
         adjustmentCodes = `${basisCorrected ? 'B' : ''}${sellingExpenses.gt(0) ? 'E' : ''}${marketDiscount?.interest.gt(0) ? 'D' : ''}${noticeLot ? 'T' : ''}` || undefined;

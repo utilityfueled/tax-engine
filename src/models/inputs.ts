@@ -371,6 +371,9 @@ export const Form1099DANotice202620LotSchema = z.object({
   disposedUnitsConfirmed: z.boolean(),
   noConflictingBrokerInstructionConfirmed: z.boolean(),
   noTransitionalBasisDependencyConfirmed: z.boolean(),
+  cashSellingCostsReference: z.string().trim().min(1).optional(),
+  cashSellingCostsPaidSeparatelyConfirmed: z.boolean().optional(),
+  cashSellingCostsOutsideBothBasesConfirmed: z.boolean().optional(),
 }).strict();
 
 export const Form1099DATransactionSchema = z.preprocess((value) => {
