@@ -264,6 +264,15 @@
       "candidate": { "cases": 14, "passed": 10, "http429": 4 },
       "stockWindows": { "6": 2, "7": 8, "8": 4 },
       "boundary": "The combined diagnostic did not respect the original stock windows. Both arms failed and the timing is inconclusive. No app or test change was made and the isolated listener closed.",
+      "splitComparison": {
+        "baselinePassed": 14,
+        "candidatePassed": 14,
+        "baselineCaseTimeMs": 125162,
+        "candidateCaseTimeMs": 124273,
+        "pairedMedianCandidateMinusBaselineMs": -70,
+        "boundary": "Same immutable build, stock windows and deadlines, matching per-case artifacts, no retries, and verified waits on both clocks. This single baseline-first macOS comparison does not establish a Linux benefit. Candidate remained uncommitted and the isolated listener closed.",
+        "evidenceSha256": "d3cbc4e8d447266a51ece790fea101b9ff71bf77f3a7f9b1f7840a9bc81c204d"
+      },
       "evidenceSha256": "11efff1476eceba074f5283488984ece52134f48f3377b07cdfe8f49e45178af"
     },
     "nov28ExactStudentLoanCombined": {

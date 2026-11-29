@@ -175,6 +175,14 @@ sources remain unmodified. A split replay recipe preserves the original
 windows, assertions, deadlines and artifacts. Sanitized receipt SHA-256
 `11efff1476eceba074f5283488984ece52134f48f3377b07cdfe8f49e45178af`.
 
+The subsequent split macOS comparison passed all 14 cases in both arms, with
+matching per-case artifacts and verified waits in all six stock windows.
+Summed case time was 125.162 seconds with ordered writes and 124.273 seconds
+with overlapping writes, a 0.71% difference. The paired median difference
+was 70 ms. This single baseline-first run did not establish an improvement
+on Linux. The candidate remains uncommitted. Sanitized receipt SHA-256
+`d3cbc4e8d447266a51ece790fea101b9ff71bf77f3a7f9b1f7840a9bc81c204d`.
+
 ## November 28 guided sole-proprietor Form 6198 records
 
 The guide in `1b131cf5d` separately collects the original Form 6198 and
