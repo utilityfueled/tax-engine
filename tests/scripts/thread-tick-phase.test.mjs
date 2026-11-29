@@ -304,17 +304,23 @@ test('diagnostic source pins refresh without changing original budgets or collec
  assert.equal(upload.caseCount,31);
  assert.deepEqual(upload.requestSourceLines,[]);
  assert.deepEqual(Object.values(upload.bounds),[0,0,0,0]);
+ // The standard deduction follow-up adds one browser case without protected requests.
+ const deductions=audit.files['deductions-credits.spec.ts'];
+ assert.equal(deductions.caseCount,36);
+ assert.deepEqual(deductions.requestSourceLines,[]);
+ assert.deepEqual(Object.values(deductions.bounds),[0,0,0,0]);
  // The touch lifecycle adds one case and moves the existing request call sites.
  const lifecycle=audit.files['complete-local-lifecycle.spec.ts'];
  assert.equal(lifecycle.caseCount,3);
  assert.deepEqual(lifecycle.requestSourceLines,[129,239,246,298]);
- const beforeTouch={...audit,files:{...audit.files,
+ const historicalAudit={...audit,files:{...audit.files,
   'complete-local-lifecycle.spec.ts':{...lifecycle,caseCount:2,requestSourceLines:[110,197,204,242]},
+  'deductions-credits.spec.ts':{...deductions,caseCount:35},
   'workspace-upload.spec.ts':{...upload,caseCount:30},
  }};
- assert.equal(sha(JSON.stringify(project(beforeTouch,['sourceHashes']))),'f0b4f93c11260d72e39ea769b87028195048a765ef647e02fb316c1938312198');
- assert.equal(cases.currentFullCaseCount,659);
- assert.equal(cases.currentFullCollectionSha256,'9788f713c390d1426a5843b64f38d6d5bad476852bbf967b6f66188ebcc6e0c9');
+ assert.equal(sha(JSON.stringify(project(historicalAudit,['sourceHashes']))),'f0b4f93c11260d72e39ea769b87028195048a765ef647e02fb316c1938312198');
+ assert.equal(cases.currentFullCaseCount,660);
+ assert.equal(cases.currentFullCollectionSha256,'767bfd9857c7d44d20587a1bad5c65a248e9f4e170d9f4b9d418b95684ec5f8e');
  const previousCases={...cases,currentFullCaseCount:657,currentFullCollectionSha256:'c486b270fbc2136a6f6b11c3b0ae1c64c8e03107dc34fc5c77ed7f90aa355525'};
  assert.equal(sha(JSON.stringify(project(previousCases,['auditSha256','targetSourceSha256']))),'f5b67f03b7c03f5b92635aa2cb2725d0fdf04006509a0dab81f104580657d1bb');
  // The full-batch pin refers to its historical 655-case source selection.
