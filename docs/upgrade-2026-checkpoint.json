@@ -224,6 +224,20 @@
     ]
   },
   "activeContinuation": {
+    "nov29Cash529PartialReleaseValidation": {
+      "applicationCommit": "1458d7322bb0dc5d0a853ce7a8c033f59d25bbfb",
+      "unitAndCoverage": { "passed": 31631, "skipped": 83, "branchPercent": "88.83" },
+      "standalone": { "productionBuild": true, "encryptedRecovery": true, "listenerCleanup": true, "reportSha256": "88ef78872c6b3588ae2083ac8ced02ee144254ed7090b413eb234ea1779756ac" },
+      "localBrowserAttempts": [
+        { "status": "failed before testing with ENOSPC", "logSha256": "106dbaa89bf311bd18c58e7c8344b69ea41e6465f0e235864ea377d3c74fdc37" },
+        { "status": "failed with recorded workstation sleep", "passed": 554, "failed": 101, "skipped": 5, "logSha256": "52e52e1d3d4768d59c7dccb47f076f4d281d693b287f7d94c9a2774e31f626c6" },
+        { "status": "failed at build tracing before browser launch", "logSha256": "609ff657defff3306a479aad5606bf02383f7488a4a6bb509bcdee1412eb1cde" }
+      ],
+      "ciTimingContractCommit": "b8f7853c6",
+      "ciPreviousSchemaCheckoutCommit": "a623a17d3",
+      "remoteWeb": { "runId": "46246376390", "managedPassed": 653, "managedFailed": 2, "strictAmd64Passed": 639, "strictAmd64Failed": 16, "skippedPerSuite": 5 },
+      "boundary": "No complete browser gate or final release qualification. Native ARM64 evidence is recorded separately."
+    },
     "nov28Arm64Tracked6198Result": {
       "revision": "bf76e9f24a8d2de0074f1dae2497ccf4595f65ed",
       "run": "https://github.com/utilityfueled/tax-engine/actions/runs/46136373270",

@@ -23,6 +23,28 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact local Chromium and encrypted recovery passed on `3e9c65ac4`. ARM64 run `46136373270` passed archive verification, Compose recovery and cleanup. Its strict browser step failed in 11 Ohio cases. |
 
+## November 29 release verification and CI corrections
+
+On exact application `1458d7322`, the unit and coverage runs each passed
+31,631 tests with 83 skips. Branch coverage was 88.83%. The production web
+build and the separate standalone backup, deletion, restore and listener
+cleanup passed. The full local browser attempts remain failed. The first
+ran out of disk before testing. The second recorded 101 failures while the
+Mac entered repeated sleep. The third stopped at build tracing before
+Chromium started. All three results are retained.
+
+`b8f7853c6` corrected the stale Web timing contract after collection grew to
+660 cases. All 58 contract tests passed. Its Linux managed run passed 653
+cases with two RRTA failures and five skips. Strict AMD64 passed 639, failed
+16 and skipped five. Fourteen strict Ohio cases reached 30 seconds. Both
+runners hit the existing four-second saved-PDF inspection limit in both RRTA
+viewports. Build, archive and Compose recovery passed. [GitHub Web run](https://github.com/utilityfueled/tax-engine/actions/runs/46246376390).
+
+`a623a17d3` fetches the already pinned previous-schema source for both unit
+CI jobs. A shallow checkout failed before reaching the intended assertion.
+Fetching that commit alone restored all eight cases while keeping the
+candidate checkout shallow. Full remote verification remains open.
+
 ## November 28 actual cash 529 expense dates
 
 `1458d7322` holds a saved 2026 cash 529 expense marked paid after the
