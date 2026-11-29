@@ -1234,3 +1234,37 @@ public output.
 [Draft 2026 Form 2441 instructions](https://www.irs.gov/pub/irs-dft/i2441--dft.pdf) ·
 [26 U.S.C. § 21](https://uscode.house.gov/us/usc/119-120/t26/s21/) ·
 [26 CFR § 1.21-1](https://www.govinfo.gov/content/pkg/CFR-2025-title26-vol1/xhtml/CFR-2025-title26-vol1-sec1-21-1.html).
+
+## November 29 cash fees on a corrected covered digital-asset lot
+
+A covered 2026 cash sale used a qualifying documented long-term lot,
+although the broker reported it short term. The broker reported
+$10,000 in Box 1f, $9,000 in Box 1g, and a $1,000 gain. The actual
+lot basis was $6,000. A separate account receipt documents a $37.29
+U.S.-dollar fee attributable to the sale. Neither Box 1f, Box 1g nor
+the actual lot basis includes the fee. Determine the Form 8949 box,
+columns (d) through (h), and codes. Repeat for actual basis of $9,000
+and $8,962.71. Compare a cost already netted in Box 1f and a single
+receipt supplied for two distinct dispositions with no allocation.
+[Disposition costs](https://www.ecfr.gov/current/title-26/section-1.1001-7) ·
+[Notice 2026-20](https://www.irs.gov/irb/2026-15_IRB#NOT-2026-20) ·
+[Form 8949 instructions](https://www.irs.gov/instructions/i8949).
+
+## November 29 Form 8839 payment-year eligibility
+
+For each example, assume a qualifying adoption effort, no prior credit
+usage or employer benefits, and income below the phase-out. First, a
+domestic adoption finalizes in 2026. The child was born in 2008. A
+$4,000 annual total for expenses paid in 2025 and $5,000 for 2026 are
+otherwise fully documented. The child was capable of self-care. Identify
+which payments need evidence of payment before the 18th birthday and how
+those payments enter the 2026 credit. Second, a foreign adoption of an
+adult finalizes in 2026. Records show that the adult could care for themself
+when $4,000 was paid in 2024 but was incapable of self-care when $5,000 was
+paid in 2026. Determine which amount qualifies. Compare a single annual
+total accidentally entered twice and an unfinished domestic effort with
+substantiated expenses but no identified child. State what documentation
+each claim needs.
+[26 U.S.C. § 23](https://uscode.house.gov/us/usc/119-124/t26/s23/) ·
+[Draft 2026 instructions](https://www.irs.gov/pub/irs-dft/i8839--dft.pdf) ·
+[Notice 2010-66](https://www.irs.gov/irb/2010-42_IRB#NOT-2010-66).

@@ -23,6 +23,56 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact `25bd11c4d` passed the local builds and Chromium encrypted recovery. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. Two later AMD64 runs each failed 14 Ohio deadlines and two RRTA saved-PDF inspection deadlines. |
 
+## November 29 Form 8839 expense-year eligibility
+
+`8f237824c` checks the recipient's age when preparing the draft 2026
+adoption credit. Each positive payment year used for the credit requires
+a valid birth year or evidence of incapacity for self-care when all the
+expenses in that annual row were paid. A known year that includes the
+18th birthday needs payment-date support unless the incapacity condition
+is satisfied. The calculator also rejects duplicate annual totals for one
+child. The guided form clears the payment-year confirmation on payment or
+identity changes. Prior-year inputs and reconciled carryforward-only
+claims keep their established treatment.
+[26 U.S.C. § 23](https://uscode.house.gov/us/usc/119-124/t26/s23/) ·
+[Draft 2026 Form 8839 instructions](https://www.irs.gov/pub/irs-dft/i8839--dft.pdf) ·
+[Independent tax review cases](upgrade-2026-human-tax-review-packet.md#november-29-form-8839-payment-year-eligibility).
+
+The regressions reproduced an otherwise supported adult credit, an
+undated incapacity confirmation applying to past expenses, and a
+duplicated annual total. The final scoped run passed 255 tests in 20
+files, and independent review passed 61 tests. Exact staged spec,
+inventory, source bindings and root types passed. Scoped lint reported
+zero errors. Eligible attempts with unavailable child information need a
+separate evidence path. [IRS Publication 5851-B](https://www.irs.gov/pub/irs-access/p5851b_accessible.pdf).
+
+## November 29 cash selling costs on a corrected digital-asset lot
+
+`634a80a64` covers a documented, separately paid U.S.-dollar selling
+cost for a covered 2026 cash sale using an eligible Notice 2026-20 lot.
+It requires proof the fee is absent from original proceeds and both basis
+figures, and rejects repeated use of the same fee reference in the same
+broker account. Form 8949 retains the broker amounts in columns (d) and
+(e). Column (g) includes the fee with the term correction using code ET
+or BET. The original statement gain still reconciles before the extra
+fee. The federal draft calculation and filing gates stay in place.
+[Disposition costs](https://www.ecfr.gov/current/title-26/section-1.1001-7) ·
+[Notice 2026-20](https://www.irs.gov/irb/2026-15_IRB#NOT-2026-20) ·
+[2026 Form 1099-DA instructions](https://www.irs.gov/instructions/i1099da) ·
+[Form 8949 instructions](https://www.irs.gov/instructions/i8949).
+
+Three focused regressions reproduced the old hold. All 41 focused
+tests passed after the change, including the guided DOM controls.
+Independent review passed 60 tests in eight suites. Exact staged spec,
+inventory, source-binding and root type checks passed with the scoped
+lint and diff checks.
+
+The exact `0b6774ede` managed-browser entry preflight was also rerun
+locally with pinned Node 26.13.1. All 58 entry tests passed with zero
+skips. This resolves the local reproduction of that stage. The managed
+Linux and strict container jobs still need qualifying receipts.
+[GitHub Web run](https://github.com/utilityfueled/tax-engine/actions/runs/46306828774).
+
 ## November 29 prior-year care for separate filers
 
 `0b6774ede` carries eligible 2025 care paid in 2026 into the draft

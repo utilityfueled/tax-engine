@@ -5,7 +5,10 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "0b6774ede2bab42f0cc22405a9a0df82c4ecbbdb",
+    "latestScopedApplicationCommit": "8f237824c08fb92acf86a18fb8528857253508be",
+    "latestAdoptionExpenseAgeEvidenceKey": "activeContinuation.nov29AdoptionExpenseAge",
+    "latestDigitalLotCashCostsEvidenceKey": "activeContinuation.nov29DigitalLotCashCosts",
+    "latestManagedLocalEntryEvidenceKey": "activeContinuation.nov29ManagedLocalEntry",
     "latestCarePriorYearMfsEvidenceKey": "activeContinuation.nov29CarePriorYearMfs",
     "latestProviderCatalogReadbackEvidenceKey": "activeContinuation.nov29PublicProviderCatalogReadback",
     "latestAgeBasedScheduleRProofEvidenceKey": "activeContinuation.nov29AgeBasedScheduleRProof",
@@ -245,6 +248,39 @@
     ]
   },
   "activeContinuation": {
+    "nov29AdoptionExpenseAge": {
+      "source": "8f237824c08fb92acf86a18fb8528857253508be",
+      "sources": [
+        "https://uscode.house.gov/us/usc/119-124/t26/s23/",
+        "https://www.irs.gov/pub/irs-dft/i8839--dft.pdf",
+        "https://www.irs.gov/pub/irs-access/p5851b_accessible.pdf",
+        "https://www.irs.gov/irb/2010-42_IRB#NOT-2010-66"
+      ],
+      "result": "The 2026 draft calculation validates age or payment-period incapacity for every positive annual amount claimed, rejects duplicate payment years for the same child, and clears confirmations on guided source changes.",
+      "checks": "Observed adult credit before fix and red regressions for unsupported birth, undated incapacity and duplicate rows. 255 scoped tests across 20 files, 61 independently run tests, exact staged spec, inventory, source bindings and root types, scoped lint and diff check.",
+      "remaining": "Separate substantiation and grouping for eligible unidentified domestic attempts, qualified human expectations, final 2026 form and release runtime qualification.",
+      "evidencePath": ".local/upgrade-evidence/nov29-adoption-paid-expense-age"
+    },
+    "nov29DigitalLotCashCosts": {
+      "source": "634a80a64990c81601e2288a8bae39f437f0f3c8",
+      "sources": [
+        "https://www.ecfr.gov/current/title-26/section-1.1001-7",
+        "https://www.irs.gov/irb/2026-15_IRB#NOT-2026-20",
+        "https://www.irs.gov/instructions/i1099da",
+        "https://www.irs.gov/instructions/i8949"
+      ],
+      "result": "A distinct documented U.S.-dollar selling cost for an eligible Notice 2026-20 covered cash sale enters Form 8949 via ET or BET. Original broker proceeds, basis and gain are retained. Missing, contradictory or duplicate fee evidence and imprecise totals are held.",
+      "checks": "Three expected red regressions, 41 focused tests, 60 independently run tests across eight suites, exact staged spec and inventory checks, root types, scoped ESLint and diff check.",
+      "webRun": "https://github.com/utilityfueled/tax-engine/actions/runs/46308884469",
+      "remaining": "Qualified human expectations, final 2026 filing materials and release runtime qualification.",
+      "evidencePath": ".local/upgrade-evidence/nov29-digital-lot-cash-costs"
+    },
+    "nov29ManagedLocalEntry": {
+      "source": "0b6774ede2bab42f0cc22405a9a0df82c4ecbbdb",
+      "result": "The file-verified local copy of the workflow original-entry preflight passed 58 tests with zero skips on pinned Node 26.13.1.",
+      "run": "https://github.com/utilityfueled/tax-engine/actions/runs/46306828774",
+      "remaining": "The local entry preflight supplies no qualifying full managed Linux or strict container browser result."
+    },
     "nov29CombinedCareScheduleRChecks": {
       "commit": "0b6774ede2bab42f0cc22405a9a0df82c4ecbbdb",
       "unit": "31671 passed, 83 skipped.",
