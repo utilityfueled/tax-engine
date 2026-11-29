@@ -16,7 +16,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | `21d200084` passed 88.90% branch coverage and standalone encrypted recovery. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | `e0b0398d1` passed 88.90% branch coverage. `21d200084` passed standalone encrypted recovery. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
@@ -61,6 +61,21 @@ Both production builds, managed Chromium recovery and standalone encrypted
 recovery passed. The standalone listener closed. The first coverage attempt
 hit the scratch disk limit during the separate web build. The isolated
 retry passed and the original failure log is retained. [Exact Web run](https://github.com/utilityfueled/tax-engine/actions/runs/46316433030).
+
+`e0b0398d1` adds opaque response digests to new offline capability-probe
+exports and recognizes a matching case in a separately submitted journal.
+Verified direct spend stays with one uniquely earlier observation.
+Competing tied or undated charges remain held. A distinct receipt settles
+spend at its own cutoff, while disputed availability, output and latency
+stay out of qualification. Older summaries remain readable and report
+their missing probe binding. The raw response identifier stays outside
+the export. Three red regressions reproduced the duplicated charge,
+asymmetric undated treatment and incorrect qualification. All 172 scoped
+offline tests passed, along with 30 spec references, TypeScript, artifact
+validation, scoped lint, exact staged checks and independent review.
+The exact full coverage run passed 31,722 tests with 83 existing skips
+and 88.90% branch coverage. Public CI, Docker and Web runs were queued
+at readback. There were no live provider calls. [Exact Web run](https://github.com/utilityfueled/tax-engine/actions/runs/46317920589).
 
 ## November 29 Form 1099-MISC overtime income classification
 
