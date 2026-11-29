@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 // Spec: spec/state/pa-2026-childless-eic-dependency.yaml
-import React,{act,useState} from 'react';import {createRoot} from 'react-dom/client';import {it,expect} from 'vitest';
+import React,{act,useState} from 'react';import {createRoot} from 'react-dom/client';import { afterEach, beforeEach, it, expect, vi } from 'vitest';
 import {PAOrdinaryReturnCompletionDetails} from '@/components/guided-interview/pa-ordinary-return-completion-details';
 import {buildGuidedPAOrdinaryReturnCompletionSources,type GuidedPAOrdinaryReturnCompletionSources} from '../../../apps/web/src/lib/guided-pa-ordinary-return-completion.js';
 import {calculatePA2026OrdinaryDraft} from '@/engine/state/pa-ordinary-return.js';
 import {pa2026ChildlessEicFixture} from '../../fixtures/pa-2026-childless-eic.js';
+
+// The annual source fixtures include fictional year-end payroll.
+beforeEach(() => vi.setSystemTime(new Date(2027, 3, 16, 12)));
+afterEach(() => vi.useRealTimers());
 function control(el:HTMLElement,label:string,value:string){const l=[...el.querySelectorAll('label')].find(v=>v.querySelector('.guided-field-label')?.textContent===label),n=l?.querySelector('input,select');if(!n)throw Error('Missing actual '+label);const p=n instanceof HTMLSelectElement?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value')!.set!.call(n,value);n.dispatchEvent(new Event(n instanceof HTMLSelectElement?'change':'input',{bubbles:true}));}
 function click(el:HTMLElement,text:string){const n=[...el.querySelectorAll('button')].find(b=>b.textContent===text);if(!n)throw Error('Missing actual '+text);n.click();}
 async function setup(){(globalThis as{IS_REACT_ACT_ENVIRONMENT?:boolean}).IS_REACT_ACT_ENVIRONMENT=true;const f=pa2026ChildlessEicFixture();let latest:GuidedPAOrdinaryReturnCompletionSources={...f.sources};delete latest.eitcChildInventory;const el=document.createElement('div');document.body.appendChild(el);const root=createRoot(el);let replace:(d:GuidedPAOrdinaryReturnCompletionSources)=>void=()=>{throw Error('Not mounted');};function Harness(){const[d,set]=useState(latest);replace=set;return <PAOrdinaryReturnCompletionDetails originalInput={f.input} ordinaryFacts={f.facts} data={d} onChange={next=>{if(!next)throw Error('Unexpected whole parent removal');latest=next;set(next);}}/>;}await act(async()=>root.render(<Harness/>));return{f,el,root,get latest(){return latest;},async restore(d:GuidedPAOrdinaryReturnCompletionSources){latest=d;await act(async()=>replace(d));},async close(){await act(async()=>root.unmount());el.remove();}};}

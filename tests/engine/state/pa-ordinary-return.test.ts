@@ -1,5 +1,5 @@
 /** Spec: state/pa-ordinary-return.yaml. All expected amounts pinned before product. */
-import {it,expect} from 'vitest';
+import { afterEach, beforeEach, it, expect, vi } from 'vitest';
 import {calculatePA2026OrdinaryDraft,calculatePAOrdinaryReturn} from '@/engine/state/pa-ordinary-return.js';
 import {paOrdinaryReturnFixture,paOrdinaryReturnReciprocalFixture,paOrdinaryReturnExtensionFixture,paOrdinaryReturnRefundFixture} from '../../fixtures/pa-ordinary-return.js';
 import {pa2026OrdinaryDraftFixture,rebindPA2026Draft} from '../../fixtures/pa-2026-ordinary-draft.js';
@@ -7,6 +7,10 @@ import {snapshotPAOrdinaryReturnOriginals} from '@/engine/state/pa-ordinary-retu
 import {ScheduleK1Schema, type TaxYearInput} from '@/models/inputs.js';
 import {preparePAOrdinaryReturnReview} from '@/pdf/pa-ordinary-return-review-context.js';
 
+
+// The annual source fixtures include fictional year-end payroll.
+beforeEach(() => vi.setSystemTime(new Date(2027, 3, 16, 12)));
+afterEach(() => vi.useRealTimers());
 function partnershipNrk1Fixture() {
  const f = paOrdinaryReturnFixture('nonresident');
  const taxpayer = f.input.taxpayer.primary;

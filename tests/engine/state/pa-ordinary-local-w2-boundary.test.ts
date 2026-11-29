@@ -1,5 +1,5 @@
 /** Spec: spec/state/pa-ordinary-local-w2-boundary.yaml. Literal independent tax invariants. */
-import {expect,it} from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import {calculatePAOrdinaryReturn} from '@/engine/state/pa-ordinary-return.js';
 import Decimal from 'decimal.js';
 import {paOrdinaryLocalW2Fixture,refreshPAOrdinaryLocalW2} from '../../fixtures/pa-ordinary-local-w2.js';
@@ -7,6 +7,8 @@ import {paOrdinaryReturnFixture} from '../../fixtures/pa-ordinary-return.js';
 import {preparePAOrdinaryReturnReview,assertPAOrdinaryReturnReview} from '@/pdf/pa-ordinary-return-review-context.js';
 import {calculateFederalTax} from '@/engine/federal.js';
 import {redactReviewIdentifiers} from '@/pdf/redact-review-identifiers.js';
+
+afterEach(() => vi.useRealTimers());
 const calculate=(f:ReturnType<typeof paOrdinaryLocalW2Fixture>)=>calculatePAOrdinaryReturn(f.input,f.facts,f.sources);
 function reported(value:ReturnType<typeof calculatePAOrdinaryReturn>){return value.localBoundary.reportedW2LocalRows;}
 it('single PA actual local W2 rows preserve all three residency return calculations',()=>{
@@ -46,6 +48,7 @@ it('single PA local W2 handoff retains a distinct explicitly zero second origina
  const r=calculate(f);expect(r.pa40.compensation.toFixed()).toBe('50000');expect(r.pa40.stateWithholding.toFixed()).toBe('1539');expect(reported(r)).toMatchObject([{originalIndex:0,printedRow:1,jurisdictionIndex:0},{originalIndex:1,printedRow:1,jurisdictionIndex:null}]);expect(reported(r)?.[1].withheld.toFixed()).toBe('0');
 });
 it('single PA local W2 handoff preserves separate obligations year and source gates',()=>{
+  vi.setSystemTime(new Date(2027, 0, 2, 12));
  const f=paOrdinaryLocalW2Fixture(),r=calculate(f);expect(r.localBoundary.status).toBe('separate_return_required');expect(r.readiness.filingEligible).toBe(false);expect(r.readiness.blockers).toContain('separate-local-return-required');for(const field of ['taxDue','rate','refund','settledPayment'])expect(r.localBoundary).not.toHaveProperty(field);
  const next=paOrdinaryLocalW2Fixture('resident',{year:2026});expect(()=>calculate(next)).toThrow(/2026.*rule pack.*incomplete/i);
 });

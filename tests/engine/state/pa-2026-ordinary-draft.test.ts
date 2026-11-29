@@ -1,6 +1,6 @@
 import Decimal from 'decimal.js';
 import {Form1099GSchema,Form1099IntSchema} from '@/models/inputs.js';
-import {it,expect,vi} from 'vitest';
+import {afterEach,beforeEach,it,expect,vi} from 'vitest';
 import {calculatePAOrdinaryReturn,calculatePA2026OrdinaryDraft,calculatePA2026OrdinaryUnemploymentDraft} from '@/engine/state/pa-ordinary-return.js';
 import {calculatePAResidencySources} from '@/engine/state/pa-residency-sources.js';
 import {calculateFederalTax} from '@/engine/federal.js';
@@ -12,6 +12,13 @@ import {paOrdinaryLocalW2Fixture} from '../../fixtures/pa-ordinary-local-w2.js';
 import {confirmGuidedPAOrdinaryReturnFacts,buildGuidedPAOrdinaryReturnFacts,updateGuidedPAOrdinaryReturnFacts} from '../../../apps/web/src/lib/guided-pa-ordinary-return-facts.js';
 import {confirmGuidedPAOrdinaryReturnCompletionSources,buildGuidedPAOrdinaryReturnCompletionSources,updateGuidedPAOrdinaryReturnCompletionSources} from '../../../apps/web/src/lib/guided-pa-ordinary-return-completion.js';
 // Spec: spec/state/pa-2026-ordinary-draft.yaml; all literal oracles fixed before implementation.
+// The annual originals include year-end payroll and some April 2027 tax receipts.
+beforeEach(() => {
+ vi.useFakeTimers({toFake: ['Date']});
+ vi.setSystemTime(new Date(2027, 3, 16, 12));
+});
+afterEach(() => vi.useRealTimers());
+
 it('PA2026 draft composes all actual residency sources without full federal admission',()=>{
  for(const [status,taxable,tax] of [['resident','75000','2303'],['part_year','39000','1197'],['nonresident','9000','276']] as const){
   const f=pa2026OrdinaryDraftFixture(status),before=JSON.stringify(f),r=calculatePA2026OrdinaryDraft(f.input,f.facts,f.sources);
@@ -46,8 +53,8 @@ it('PA2026 draft holds future use-tax receipts and reports same-day purchases', 
  const f = pa2026OrdinaryDraftFixture();
  const asOfDate = '2026-12-30';
  const date = '2026-12-31';
- f.facts.timing.asOfDate = asOfDate;
- for (const account of f.sources.otherStateTaxes.jurisdictions) account.completeThroughDate = asOfDate;
+ settleDraftPayroll(f, '2026-12-29');
+ setDraftObservation(f, asOfDate);
  f.facts.timing.remainingTaxPayment = { status: 'expected_payment', date: '2027-04-15', amountAppliedToTax: '800',
   sourceReference: 'Synthetic planned balance payment' };
  const purchase = { sourceReference: 'Synthetic Philadelphia invoice', date, kind: 'goods' as const,
@@ -76,10 +83,19 @@ const datedInvestmentCases = [
 function investmentDateFixture(status: typeof datedInvestmentCases[number][0], kind: typeof datedInvestmentCases[number][1]) {
  if (kind === 'interest') {
   const draft = pa2026OrdinaryBankInterestFixture(status);
+  settleDraftPayroll(draft, '2026-09-30');
   return {draft, credit: draft.input.paResidencySources.interest[0].credits[1]};
  }
  const draft = pa2026OrdinaryCashDividendFixture(status);
+ settleDraftPayroll(draft, '2026-09-30');
  return {draft, credit: draft.residency.dividends[0].credits[1]};
+}
+
+function settleDraftPayroll(draft: ReturnType<typeof pa2026OrdinaryDraftFixture>, date: string) {
+ const payroll = draft.input.paResidencySources.wages[0].payroll.at(-1);
+ if (!payroll) throw new Error('Fictional final original payroll is required');
+ Object.assign(payroll, {paidOn: date, serviceThrough: date});
+ rebindPA2026Draft(draft);
 }
 
 function setDraftObservation(draft: ReturnType<typeof pa2026OrdinaryDraftFixture>, date: string) {
@@ -87,16 +103,56 @@ function setDraftObservation(draft: ReturnType<typeof pa2026OrdinaryDraftFixture
  for (const account of draft.sources.otherStateTaxes.jurisdictions) account.completeThroughDate = date;
 }
 
-it.each(datedInvestmentCases)('PA2026 %s %s draft holds a credit after its confirmed observation date', (status, kind, taxable, tax) => {
- const {draft, credit} = investmentDateFixture(status, kind);
- credit.creditedOn = '2026-07-01';
- setDraftObservation(draft, '2026-06-30');
+it.each(['resident', 'part_year', 'nonresident'] as const)('binds actual payroll dates to both observations for %s', status => {
+ const draft = pa2026OrdinaryDraftFixture(status);
  const run = () => calculatePA2026OrdinaryDraft(draft.input, draft.facts, draft.sources);
  vi.useFakeTimers({toFake: ['Date']});
  try {
-  vi.setSystemTime(new Date(2026, 7, 1, 12));
+  vi.setSystemTime(new Date(2027, 0, 1, 12));
+  setDraftObservation(draft, '2026-12-30');
+  expect(run).toThrow(/actual payroll payment date.*observation/i);
+  vi.setSystemTime(new Date(2026, 11, 30, 12));
+  setDraftObservation(draft, '2026-12-31');
+  expect(run).toThrow(/actual payroll payment date.*current local date/i);
+  vi.setSystemTime(new Date(2026, 11, 31, 12));
+  expect(run().pa.residencyStatus).toBe(status);
+  vi.setSystemTime(new Date(2027, 0, 1, 12));
+  setDraftObservation(draft, '2027-01-01');
+  expect(run().pa.residencyStatus).toBe(status);
+ } finally {
+  vi.useRealTimers();
+ }
+});
+
+it('holds a future actual filing until observed and allows an expected filing', () => {
+ const draft = pa2026OrdinaryDraftFixture();
+ const run = () => calculatePA2026OrdinaryDraft(draft.input, draft.facts, draft.sources);
+ vi.useFakeTimers({toFake: ['Date']});
+ try {
+  vi.setSystemTime(new Date(2027, 0, 31, 12));
+  setDraftObservation(draft, '2027-01-31');
+  draft.facts.timing.date = '2027-02-01';
+  expect(run().pa.pa40.taxLiability.toFixed()).toBe('2303');
+  setDraftObservation(draft, '2027-02-01');
+  draft.facts.timing.kind = 'filed';
+  expect(run).toThrow(/actual filed.*observation/i);
+  vi.setSystemTime(new Date(2027, 1, 1, 12));
+  expect(run().pa.pa40.taxLiability.toFixed()).toBe('2303');
+ } finally {
+  vi.useRealTimers();
+ }
+});
+
+it.each(datedInvestmentCases)('PA2026 %s %s draft holds a credit after its confirmed observation date', (status, kind, taxable, tax) => {
+ const {draft, credit} = investmentDateFixture(status, kind);
+ credit.creditedOn = '2026-10-02';
+ setDraftObservation(draft, '2026-10-01');
+ const run = () => calculatePA2026OrdinaryDraft(draft.input, draft.facts, draft.sources);
+ vi.useFakeTimers({toFake: ['Date']});
+ try {
+  vi.setSystemTime(new Date(2026, 10, 1, 12));
   expect(run).toThrow(/actual (?:bank interest|cash dividend) credit date.*confirmed observation/i);
-  setDraftObservation(draft, '2026-07-01');
+  setDraftObservation(draft, '2026-10-02');
   const result = run();
   expect(result.pa.residencyStatus).toBe(status);
   expect(result.pa.pa40.totalPATaxableIncome.toFixed()).toBe(taxable);
@@ -304,19 +360,20 @@ function interestAndDividends(withholding: string, status: 'part_year' | 'reside
 
 it('PA2026 combined investments require both credit ledgers to have been observed', () => {
  const draft = interestAndDividends('1200');
- setDraftObservation(draft, '2026-07-01');
+ settleDraftPayroll(draft, '2026-09-30');
+ setDraftObservation(draft, '2026-10-01');
  const interest = draft.residency.interest[0].credits[1];
  const dividend = draft.residency.dividends[0].credits[1];
  const run = () => calculatePA2026OrdinaryDraft(draft.input, draft.facts, draft.sources);
  vi.useFakeTimers({toFake: ['Date']});
  try {
-  vi.setSystemTime(new Date(2026, 7, 1, 12));
-  interest.creditedOn = '2026-07-02';
+  vi.setSystemTime(new Date(2026, 10, 1, 12));
+  interest.creditedOn = '2026-10-02';
   expect(run).toThrow(/actual bank interest credit date.*confirmed observation/i);
-  interest.creditedOn = '2026-07-01';
-  dividend.creditedOn = '2026-07-02';
+  interest.creditedOn = '2026-10-01';
+  dividend.creditedOn = '2026-10-02';
   expect(run).toThrow(/actual cash dividend credit date.*confirmed observation/i);
-  dividend.creditedOn = '2026-07-01';
+  dividend.creditedOn = '2026-10-01';
   const result = run();
   expect(result.pa.pa40.totalPATaxableIncome.toFixed()).toBe('39080');
   expect(result.pa.pa40.taxLiability.toFixed()).toBe('1200');
@@ -1032,6 +1089,24 @@ function changePAWages(f: ReturnType<typeof paidWageBalance>, wages: string, pai
   rebindPA2026Draft(f);
   f.sources.estimatedTaxReview2026.originalPAResidencySources = structuredClone(f.input.paResidencySources);
 }
+
+it('holds future actual balance receipts until observed', () => {
+ const draft = paidWageBalance();
+ draft.facts.timing.date = '2027-03-20';
+ const run = () => calculatePA2026OrdinaryDraft(draft.input, draft.facts, draft.sources);
+ vi.useFakeTimers({toFake: ['Date']});
+ try {
+  vi.setSystemTime(new Date(2027, 3, 14, 12));
+  expect(run).toThrow(/actual payment receipt.*future/i);
+  vi.setSystemTime(new Date(2027, 3, 15, 12));
+  const result = run();
+  expect(result.pa.pa40.taxLiability.toFixed()).toBe('276');
+  expect(result.actualBalancePayment?.actualBalancePaymentApplied.toFixed()).toBe('276');
+  expect(result.actualBalancePayment?.outstandingTaxBalance.toFixed()).toBe('0');
+ } finally {
+  vi.useRealTimers();
+ }
+});
 
 it('PA2026 draft reconciles a timely actual nonresident small balance separately from return tax', () => {
   const f = paidWageBalance();

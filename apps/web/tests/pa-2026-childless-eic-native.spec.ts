@@ -1,4 +1,5 @@
 // Spec: spec/state/pa-2026-childless-eic-native-browser.yaml. Prospective actual browser source lifecycle only.
+import {mock} from 'node:test';
 import {expect,test,type Page} from '@playwright/test';
 import {guidedPAOrdinaryPanelFixture} from '../../../tests/fixtures/guided-pa-ordinary-panels';
 import {pa2026OrdinaryDraftFixture} from '../../../tests/fixtures/pa-2026-ordinary-draft';
@@ -12,6 +13,7 @@ import {confirmGuidedPAResidencySources} from '../src/lib/guided-pa-residency-fa
 import {confirmGuidedPAOrdinaryReturnFacts} from '../src/lib/guided-pa-ordinary-return-facts';
 import {confirmGuidedPAOrdinaryReturnCompletionSources,buildGuidedPA2026EicChildInventory} from '../src/lib/guided-pa-ordinary-return-completion';
 const sourceReference='Actual private2026 complete EIC child original review',editedReference='Actual private2026 edited complete EIC child original review',password='Never-send-childless-original-password';
+const observationTime = new Date('2027-01-02T12:00:00Z');
 const scopes=[['filledReturn',/^\/api\/workspace\/filled-return\/?$/u],['provider',/^\/api\/provider(?:\/.*)?$/u],['businessExpenseAnalysis',/^\/api\/business-expense-analysis\/?$/u],['selfEmploymentIncomeAnalysis',/^\/api\/self-employment-income-analysis\/?$/u]]as const;
 function required<T>(v:T|null|undefined):T{if(v==null)throw Error('Actual saved original absent');return v;}
 function control(page:Page,label:string){return page.getByRole('textbox',{name:label,exact:true}).or(page.getByRole('combobox',{name:label,exact:true})).or(page.getByRole('spinbutton',{name:label,exact:true}));}
@@ -36,7 +38,16 @@ for(const width of[1280,390])test.describe(`Actual2026 PA child inventory at ${w
   await page.setViewportSize({width,height:900});const errors:string[]=[],downloads:string[]=[],requests:Array<{url:string;body:string;method:string}>=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});page.on('request',r=>requests.push({url:r.url(),body:r.postData()??'',method:r.method()}));page.on('download',d=>downloads.push(d.suggestedFilename()));
   await page.goto('/returns/new');await expect(page).toHaveURL(/\/returns\/(?!new(?:[/?#]|$))[a-z0-9-]+/iu);const id=required(new URL(page.url()).pathname.split('/').at(-1));await expect.poll(()=>page.evaluate(id=>Boolean(JSON.parse(localStorage.getItem('tax-engine.return-workspaces.v1')??'{}').workspaces?.[id]),id)).toBe(true);
-  const initial=setup(),markers=privateMarkers(initial);expect(completion(initial).eitcChildInventory).toBeUndefined();
+  await page.clock.setFixedTime(observationTime);
+  // Node fixture confirmation and browser replay observe the same fictional year-end originals.
+  mock.timers.enable({apis: ['Date'], now: observationTime});
+  let initial: GuidedFlowState;
+  try {
+   initial = setup();
+  } finally {
+   mock.timers.reset();
+  }
+  const markers=privateMarkers(initial);expect(completion(initial).eitcChildInventory).toBeUndefined();
   // Sole setup write: unrelated factual2026 originals only; no target child draft, capture, snapshot or confirmation.
   await page.evaluate(({id,state})=>{localStorage.setItem(`tax-engine:guided-mode:${id}`,'true');localStorage.setItem(`tax-engine.guided-flow-state.v1:${id}`,JSON.stringify(state));},{id,state:initial});await page.reload();
   await expect(page.getByText('You can save 2026 facts. The 2026 rules and filing forms are not yet qualified.',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Add actual EIC child inventory',exact:true}).click();

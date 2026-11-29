@@ -1,4 +1,4 @@
-import {it,expect} from 'vitest';
+import { afterEach, beforeEach, it, expect, vi } from 'vitest';
 import Decimal from 'decimal.js';
 import {TaxYearInputSchema} from '@/models/inputs.js';
 import {guidedPAOrdinaryPanelFixture} from '../../fixtures/guided-pa-ordinary-panels.js';
@@ -16,6 +16,10 @@ import {preparePAOrdinaryReturnReview} from '@/pdf/pa-ordinary-return-review-con
 import * as native from '../../../apps/web/src/lib/guided-pa-ordinary-return-completion.js';
 import {calculatePA2026OrdinaryDraft} from '@/engine/state/pa-ordinary-return.js';
 import {pa2026ChildlessEicFixture,rebindPA2026Childless} from '../../fixtures/pa-2026-childless-eic.js';
+
+// The annual source fixtures include fictional year-end payroll.
+beforeEach(() => vi.setSystemTime(new Date(2027, 3, 16, 12)));
+afterEach(() => vi.useRealTimers());
 // Spec: spec/state/pa-2026-childless-eic-dependency.yaml
 it('PA2026 childless draft composes literal FY PY NR taxes',()=>{
  for(const[status,taxable,tax]of[['resident','50000','1535'],['part_year','26000','798'],['nonresident','6000','184']]as const){const f=pa2026ChildlessEicFixture(status),r=calculatePA2026OrdinaryDraft(f.input,f.facts,f.sources);expect(r.pa.pa40.totalPATaxableIncome.toFixed()).toBe(taxable);expect(r.pa.pa40.taxLiability.toFixed()).toBe(tax);expect(r.pa.workingCredit.credit.toFixed()).toBe('0');expect(r.dependencyProof.federalEarnedIncomeCredit.toFixed()).toBe('0');}

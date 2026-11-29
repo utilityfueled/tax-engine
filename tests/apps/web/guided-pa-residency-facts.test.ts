@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { confirmGuidedPAResidencySources, buildGuidedPAResidencySources, updateGuidedPAResidencySources } from "@/lib/guided-pa-residency-facts";
 import { confirmGuidedPAOrdinaryReturnFacts } from "@/lib/guided-pa-ordinary-return-facts";
 import { confirmGuidedPAOrdinaryReturnCompletionSources } from "@/lib/guided-pa-ordinary-return-completion";
@@ -11,6 +11,10 @@ import { calculatePA2026OrdinaryDraft } from "@/engine/state/pa-ordinary-return.
 import { pa2026FloridaMoveResidentFixture, pa2026OrdinaryDraftFixture, pa2026OutboundNonresidentFixture, pa2026TexasMoveResidentFixture, rebindPA2026Draft } from "../../fixtures/pa-2026-ordinary-draft.js";
 import { paOrdinaryResidencyFixture } from "../../fixtures/pa-residency-sources.js";
 import { completePersonalInfo, completeW2Entry } from "../../guided-interview/complete-facts.js";
+
+// The annual source fixtures include fictional year-end payroll.
+beforeEach(() => vi.setSystemTime(new Date(2027, 3, 16, 12)));
+afterEach(() => vi.useRealTimers());
 // Spec: spec/state/pa-residency-sources.yaml guide-confirmation.
 
 it("PA residency guide - binds actual originals and resets source confirmation", () => {

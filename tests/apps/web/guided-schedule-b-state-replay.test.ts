@@ -1,5 +1,5 @@
 // Spec: spec/federal/schedule-b.yaml, part-three-state-originals.
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from 'vitest';
 import { calculateFederalTax } from "@/engine/federal";
 import { calculateOhioCanonicalBusinessSource } from "@/engine/state/oh-business-source";
 import { calculateOhio2026ReturnDraftFromSources } from "@/engine/state/oh-engine";
@@ -26,6 +26,8 @@ import { pa2026OrdinaryDraftFixture } from "../../fixtures/pa-2026-ordinary-draf
 import { paReciprocityFixture } from "../../fixtures/pa-reciprocity";
 import { paOrdinaryResidencyFixture } from "../../fixtures/pa-residency-sources";
 
+
+afterEach(() => vi.useRealTimers());
 function replay(state: GuidedFlowState) {
   return buildGuidedStateOriginals(TaxYearInputSchema.parse(buildTaxInputFromGuidedData(state)), state);
 }
@@ -63,6 +65,7 @@ it("keeps confirmed Ohio originals usable after editing Schedule B Part III", ()
 });
 
 it("keeps confirmed 2026 ordinary state drafts usable after editing Schedule B Part III", () => {
+  vi.setSystemTime(new Date(2027, 0, 2, 12));
   const pennsylvania = pa2026OrdinaryDraftFixture();
   const paBefore = calculatePA2026OrdinaryDraft(pennsylvania.input, pennsylvania.facts, pennsylvania.sources);
   const paAfter = calculatePA2026OrdinaryDraft({ ...pennsylvania.input, scheduleBPartThree: disclosure }, pennsylvania.facts, pennsylvania.sources);

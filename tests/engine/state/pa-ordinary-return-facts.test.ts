@@ -1,7 +1,8 @@
 import {paReciprocityFixture} from '../../fixtures/pa-reciprocity.js';
-import {it,expect} from 'vitest';import Decimal from 'decimal.js';
+import {afterEach,it,expect,vi} from 'vitest';import Decimal from 'decimal.js';
 import {calculatePAOrdinaryReturnFacts,reconcilePAOrdinaryReturnDisposition,snapshotPAOrdinaryReturnOriginals} from '@/engine/state/pa-ordinary-return-facts.js';
 import {paOrdinaryReturnFactsFixture} from '../../fixtures/pa-ordinary-return-facts.js';
+afterEach(() => vi.useRealTimers());
 it('PA ordinary facts bind current originals and reject stale identity',()=>{const {input,facts}=paOrdinaryReturnFactsFixture();const p=calculatePAOrdinaryReturnFacts(input,facts);expect(JSON.stringify(p.lines)).not.toContain(input.taxpayer.primary.ssn);input.taxpayer.primary.firstName='Different';expect(()=>calculatePAOrdinaryReturnFacts(input,facts)).toThrow(/original|snapshot|identity/i);});
 it('PA ordinary facts retain exact receipt sums and reject duplicate identities',()=>{const {input,facts}=paOrdinaryReturnFactsFixture();const row={sourceReference:'Private actual receipt',intendedInstallment:1,original:{accountName:'Avery Pennsylvania',accountSsn:input.taxpayer.primary.ssn,taxYear:2025,returnType:'pa40',kind:'estimated',date:'2025-04-15',amount:'100.25',confirmationNumber:'Actual-A'}};facts.payments.rows=[row,{...structuredClone(row),original:{...row.original,confirmationNumber:'Actual-B'}}];expect(calculatePAOrdinaryReturnFacts(input,facts).estimatedPayments.toString()).toBe('200.5');facts.payments.rows[1].original.confirmationNumber='Actual-A';expect(()=>calculatePAOrdinaryReturnFacts(input,facts)).toThrow(/duplicate/i);});
 it('PA ordinary facts derive worldwide SP without losing nonresident income',()=>{for(const [status,line6] of [['resident','0'],['part_year','24080'],['nonresident','44120']] as const){const {input,facts}=paOrdinaryReturnFactsFixture(status);const p=calculatePAOrdinaryReturnFacts(input,facts);expect(p.spOutsidePAIncome.toString()).toBe(line6);expect(p.spNontaxableIncome.plus(p.paTaxableIncome).toString()).toBe('50120');}});
@@ -15,6 +16,7 @@ function purchase(receiptNumber: string, locality: string, amount: string, taxPa
 }
 
 it('PA ordinary facts calculate 2026 use tax at each verified purchase locality', () => {
+ vi.setSystemTime(new Date(2027, 0, 2, 12));
  const { input, facts } = paOrdinaryReturnFactsFixture('resident', 2026);
  const raw = { ...facts, useTax: { status: 'itemized', sourceReference: 'Synthetic 2026 delivery receipts', classificationConfirmed: true,
   purchases: [purchase('A', 'philadelphia', '10000', '0'), purchase('B', 'allegheny_county', '10000', '0'),
@@ -27,6 +29,7 @@ it('PA ordinary facts calculate 2026 use tax at each verified purchase locality'
 });
 
 it('PA ordinary facts reject unresolved 2026 purchase localities', () => {
+ vi.setSystemTime(new Date(2027, 0, 2, 12));
  const { input, facts } = paOrdinaryReturnFactsFixture('resident', 2026);
  const philadelphia = purchase('A', 'philadelphia', '10000', '0');
  const allegheny = purchase('B', 'allegheny_county', '10000', '0');
@@ -43,7 +46,61 @@ it('PA ordinary facts reject unresolved 2026 purchase localities', () => {
 it('PA ordinary facts reconcile actual elections to fresh overpayment',()=>{const {input,facts}=paOrdinaryReturnFactsFixture();facts.disposition={kind:'allocation',sourceReference:'Actual elected31',refundRequested:'10',nextYearCreditRequested:'20',donations:[{code:'A',amount:'1'}]};const p=calculatePAOrdinaryReturnFacts(input,facts);expect(()=>reconcilePAOrdinaryReturnDisposition(p,new Decimal(31))).not.toThrow();expect(()=>reconcilePAOrdinaryReturnDisposition(p,new Decimal(32))).toThrow(/allocation|overpayment/i);});
 it.each(['unknownCategory','futureReceipt','unknownWithholding','wrongOwner','unknownPrior','unknownRefund','scalarPenalty','missingPaymentDate'])('PA ordinary facts reject missing or contradictory %s',kind=>{const {input,facts}=paOrdinaryReturnFactsFixture();const raw:Record<string,unknown>=structuredClone(facts);if(kind==='unknownCategory')delete facts.sp.categories['2'];if(kind==='futureReceipt'){facts.timing.kind='filed';facts.timing.asOfDate='2024-01-01';}if(kind==='unknownWithholding')delete input.w2s[0].stateTaxWithheld;if(kind==='wrongOwner')facts.owner.originalTaxpayer.ssn='999-99-9999';if(kind==='unknownPrior')Object.assign(facts.payments.priorReturn,{status:'unknown'});if(kind==='unknownRefund')Object.assign(facts.disposition,{refundRequested:undefined});if(kind==='scalarPenalty')raw.penalty='0';if(kind==='missingPaymentDate')Object.assign(facts.timing.remainingTaxPayment,{date:undefined});expect(()=>calculatePAOrdinaryReturnFacts(input,kind==='scalarPenalty'?raw:facts)).toThrow();});
 it('PA ordinary facts retain actual service wages apart from taxable residency income',()=>{const {input,facts}=paOrdinaryReturnFactsFixture('part_year');expect(calculatePAOrdinaryReturnFacts(input,facts).actualPAServiceCompensation.toString()).toBe('6000');});
-it('PA ordinary facts use actual 2026 second installment June15',()=>{const {input,facts}=paOrdinaryReturnFactsFixture('resident',2026);facts.timing.asOfDate='2026-06-15';facts.payments.rows=[{sourceReference:'Actual June15',intendedInstallment:2,original:{accountName:'Avery Pennsylvania',accountSsn:input.taxpayer.primary.ssn,taxYear:2026,returnType:'pa40',kind:'estimated',date:'2026-06-15',amount:'50',confirmationNumber:'JUNE15'}}];expect(calculatePAOrdinaryReturnFacts(input,facts).quarterlyEstimatedPayments.map(x=>x.toString())).toEqual(['0','50','0','0']);facts.timing.asOfDate='2026-06-16';facts.payments.rows[0].original.date='2026-06-16';expect(()=>calculatePAOrdinaryReturnFacts(input,facts)).toThrow(/dated|endpoint|installment/i);});
+
+it.each(['estimated', 'extension'] as const)('PA ordinary facts hold a future 2026 actual %s receipt until observed', kind => {
+ const {input, facts} = paOrdinaryReturnFactsFixture('resident', 2026);
+ const date = '2027-01-15';
+ facts.timing.asOfDate = date;
+ const raw = {...facts, payments: {...facts.payments, rows: [{
+  sourceReference: 'Synthetic actual PA payment confirmation',
+  intendedInstallment: kind === 'estimated' ? 4 : null,
+  original: {accountName: 'Avery Pennsylvania', accountSsn: input.taxpayer.primary.ssn, taxYear: 2026,
+   returnType: 'pa40', kind, date, amount: '50.25', confirmationNumber: 'PA-JAN15'},
+ }]}};
+ const run = () => calculatePAOrdinaryReturnFacts(input, raw);
+ vi.useFakeTimers({toFake: ['Date']});
+ try {
+  vi.setSystemTime(new Date(2027, 0, 14, 12));
+  expect(run).toThrow(/actual receipt.*future/i);
+  vi.setSystemTime(new Date(2027, 0, 15, 12));
+  raw.timing.asOfDate = '2027-01-14';
+  expect(run).toThrow(/actual receipt.*future/i);
+  raw.timing.asOfDate = date;
+  const result = run();
+  const total = kind === 'estimated' ? result.quarterlyEstimatedPayments[3] : result.extensionPayment;
+  expect(total.toFixed()).toBe('50.25');
+  expect(result.timing.remainingTaxPayment.status).toBe('expected_payment');
+ } finally {
+  vi.useRealTimers();
+ }
+});
+
+it('PA ordinary facts preserve the 2025 observation rules', () => {
+ const {input, facts} = paOrdinaryReturnFactsFixture('resident', 2025);
+ facts.timing.asOfDate = '2025-06-01';
+ vi.useFakeTimers({toFake: ['Date']});
+ try {
+  vi.setSystemTime(new Date(2025, 5, 1, 12));
+  expect(calculatePAOrdinaryReturnFacts(input, facts).paTaxableIncome.toFixed()).toBe('50120');
+ } finally {
+  vi.useRealTimers();
+ }
+});
+
+it('PA ordinary facts use actual 2026 second installment June15', () => {
+ const {input, facts} = paOrdinaryReturnFactsFixture('resident', 2026);
+ Object.assign(input.paResidencySources.wages[0].payroll[0], {paidOn: '2026-06-14', serviceThrough: '2026-06-14'});
+ vi.setSystemTime(new Date(2026, 5, 16, 12));
+ facts.timing.asOfDate = '2026-06-15';
+ facts.payments.rows = [{sourceReference: 'Actual June15', intendedInstallment: 2, original: {
+  accountName: 'Avery Pennsylvania', accountSsn: input.taxpayer.primary.ssn, taxYear: 2026,
+  returnType: 'pa40', kind: 'estimated', date: '2026-06-15', amount: '50', confirmationNumber: 'JUNE15',
+ }}];
+ expect(calculatePAOrdinaryReturnFacts(input, facts).quarterlyEstimatedPayments.map(x => x.toString())).toEqual(['0', '50', '0', '0']);
+ facts.timing.asOfDate = '2026-06-16';
+ facts.payments.rows[0].original.date = '2026-06-16';
+ expect(() => calculatePAOrdinaryReturnFacts(input, facts)).toThrow(/dated|endpoint|installment/i);
+});
 it('PA ordinary facts preserve actual additional SP source amount',()=>{const {input,facts}=paOrdinaryReturnFactsFixture();facts.sp.categories['5']={status:'entries',sourceReference:'Actual gift source',entries:[{sourceReference:'Actual private gift receipt',date:'2025-08-01',amount:'250.25',notElsewhereConfirmed:true}]};expect(calculatePAOrdinaryReturnFacts(input,facts).spOtherIncomeByLine['5'].toString()).toBe('250');});
 it.each(['actualFutureReceipt','wrongReceiptYear','wrongReceiptKind','wrongReceiptOwner','wrongInstallmentDate','unknownAmount'])('PA ordinary facts reject actual payment %s',kind=>{const {input,facts}=paOrdinaryReturnFactsFixture();const original={accountName:'Avery Pennsylvania',accountSsn:input.taxpayer.primary.ssn,taxYear:2025,returnType:'pa40',kind:'estimated',date:'2025-04-15',amount:'50',confirmationNumber:'CONFIRM'};facts.timing.asOfDate='2025-04-15';if(kind==='actualFutureReceipt')facts.timing.asOfDate='2025-04-14';if(kind==='wrongReceiptYear')original.taxYear=2024;if(kind==='wrongReceiptKind')original.kind='balance';if(kind==='wrongReceiptOwner')original.accountName='Someone Else';if(kind==='wrongInstallmentDate'){original.date='2025-04-16';facts.timing.asOfDate='2025-04-17';}if(kind==='unknownAmount')original.amount='';facts.payments.rows=[{sourceReference:'Actual payment source',intendedInstallment:1,original}];expect(()=>calculatePAOrdinaryReturnFacts(input,facts)).toThrow();});
 it.each(['J','M'])('PA ordinary facts retain but guard household filing %s',choice=>{const {input,facts}=paOrdinaryReturnFactsFixture();facts.filing.choice=choice;expect(()=>calculatePAOrdinaryReturnFacts(input,facts)).toThrow(/household|spouse|successor/i);});

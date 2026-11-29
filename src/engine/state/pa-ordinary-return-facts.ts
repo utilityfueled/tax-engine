@@ -6,6 +6,7 @@ import {calculateW2StateLocalSources} from '@/engine/forms/w2-state-local.js';
 import type {TaxYearInput} from '@/models/inputs.js';import type {CalculatedLine} from '@/models/outputs.js';
 import {PAOrdinaryReturnFactsSchema,PA_SP_OTHER_LINES,type PAOrdinaryReturnFacts} from '@/models/pa-ordinary-return-facts.js';
 import {PAResidencySourcesSchema} from '@/models/pa-residency.js';import {roundDollar} from '@/utils/decimal.js';import {AuditTrail} from '@/utils/audit.js';
+import {currentLocalCivilDate} from '@/utils/civil-date.js';
 import {calculatePAResidencySources} from './pa-residency-sources.js';import {calculateScheduleSP} from './pa-schedule-sp.js';import {calculatePAUseTax,getPAUseTaxRate} from './pa-use-tax.js';
 import type {PA2026GovernmentUnemploymentContext} from './pa-2026-unemployment-source.js';
 const fail=(s:string):never=>{throw new Error('PA ordinary return sources: '+s);};
@@ -48,8 +49,14 @@ export function calculatePAOrdinaryReturnFacts(input:TaxYearInput,raw:unknown,un
  }
  const sourcePacket=(input as TaxYearInput&{paResidencySources?:unknown}).paResidencySources;const income=calculatePAResidencySources(input,sourcePacket,unemployment);const residency=PAResidencySourcesSchema.parse(sourcePacket);
  const asOf=day(facts.timing.asOfDate),filingDate=day(facts.timing.date),timing=facts.timing;
+ const today=y===2026?currentLocalCivilDate():asOf;
+ const latestActualDate=today<asOf?today:asOf;
+ if(y===2026&&residency.wages.some(source=>source.payroll.some(row=>row.paidOn>latestActualDate))){
+  return fail('actual payroll payment date cannot exceed the confirmed filing-source observation or current local date');
+ }
  if(residency.employeeSources && day(residency.employeeSources.asOfDate)>asOf)return fail("actual employer/expense proof is later than confirmed filing source as-of");
  if(timing.kind===''||(timing.kind==='filed'?filingDate>asOf:filingDate<asOf))return fail('actual filed versus expected filing date contradicts as-of sources');
+ if(timing.kind==='filed'&&filingDate>latestActualDate)return fail('actual filed return date is later than the current local observation');
  if(timing.returnKind!=='original'||timing.filingExtension!=='none'||timing.paymentExtension!=='none')return fail('amended/extension timing requires its actual dated successor method');
  if(filingDate<`${y}-01-01`)return fail('filing date predates its source tax year');
  const receiptConfirmations=new Set<string>();
@@ -64,7 +71,7 @@ export function calculatePAOrdinaryReturnFacts(input:TaxYearInput,raw:unknown,un
  if(remaining.status==='actual_payment'||remaining.status==='expected_payment'){
   const paid=day(remaining.date);localMoney(remaining.amountAppliedToTax);if(paid!==`${y+1}-04-15`)return fail('remaining tax payment needs its actual dated successor method outside the first April15 endpoint');
   if(remaining.status==='actual_payment'){
-   if(paid>asOf||!remaining.original)return fail('actual payment receipt cannot be future or missing');owner(remaining.original,input);
+   if(paid>latestActualDate||!remaining.original)return fail('actual payment receipt cannot be future or missing');owner(remaining.original,input);
    if(remaining.original.taxYear!==y||remaining.original.returnType!=='pa40'||remaining.original.kind!=='balance'||day(remaining.original.date)!==paid||!localMoney(remaining.original.amount).eq(localMoney(remaining.amountAppliedToTax)))return fail('actual original remaining payment identity/date/amount differs');
    recordReceiptConfirmation(remaining.original.confirmationNumber);
   }else if(paid<asOf||remaining.original)return fail('expected payment cannot be past or passed off as an actual receipt');
@@ -74,7 +81,7 @@ export function calculatePAOrdinaryReturnFacts(input:TaxYearInput,raw:unknown,un
  let hasNonendpointEstimatedPayment=false,hasEarlyExtensionPayment=false;
  const firstExtensionDate=`${y+1}-01-01`,extensionDueDate=`${y+1}-04-15`;
  const dates=[`${y}-04-15`,`${y}-06-${y===2025?'16':'15'}`,`${y}-09-15`,`${y+1}-01-15`];
- for(const row of payments.rows){ref(row.sourceReference);const o=row.original;owner(o,input);const paid=day(o.date),amount=localMoney(o.amount);if(o.taxYear!==y||o.returnType!=='pa40'||paid>asOf)return fail('actual receipt year/return/date is invalid or future');
+ for(const row of payments.rows){ref(row.sourceReference);const o=row.original;owner(o,input);const paid=day(o.date),amount=localMoney(o.amount);if(o.taxYear!==y||o.returnType!=='pa40'||paid>latestActualDate)return fail('actual receipt year/return/date is invalid or future');
   recordReceiptConfirmation(o.confirmationNumber);
   if(o.kind==='estimated'){const installment=row.intendedInstallment;if(installment===null||installment<1||installment>4)return fail('actual installment period is missing');const endpoint=dates[installment-1],previous=installment===1?`${y}-01-01`:dates[installment-2];if(paid>endpoint||(installment===1?paid<previous:paid<=previous))return fail('actual installment date is outside its intended published period; dated successor method required');if(paid!==endpoint)hasNonendpointEstimatedPayment=true;quarterly[installment-1]=quarterly[installment-1].plus(amount);estimates=estimates.plus(amount);}
   else if(o.kind==='extension'){

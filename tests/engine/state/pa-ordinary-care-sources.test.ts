@@ -1,8 +1,10 @@
 // Spec: spec/state/pa-ordinary-care-sources.yaml.
-import {expect,it} from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import {calculatePAOrdinaryReturn} from '@/engine/state/pa-ordinary-return.js';
 import {snapshotPAOrdinaryReturnOriginals} from '@/engine/state/pa-ordinary-return-facts.js';
 import {paOrdinaryCareFixture} from '../../fixtures/pa-ordinary-care-sources.js';
+
+afterEach(() => vi.useRealTimers());
 it('actual resident care originals reach refundable PA23 once',()=>{
  const f=paOrdinaryCareFixture(),before=structuredClone(f),r=calculatePAOrdinaryReturn(f.input,f.facts,f.sources);
  expect(r.pa40.totalPATaxableIncome.toString()).toBe('100120');expect(r.pa40.taxLiability.toString()).toBe('3074');
@@ -24,5 +26,6 @@ it.each(['missing','unconfirmed','wrongYear','staleOriginal','unknownBenefits','
  expect(()=>calculatePAOrdinaryReturn(f.input,f.facts,f.sources)).toThrow(/care|source|original|benefit|earned|resident/i);
 });
 it('actual care composition preserves public2026 rule pack denial',()=>{
+  vi.setSystemTime(new Date(2027, 0, 2, 12));
  const f=paOrdinaryCareFixture(2026);expect(()=>calculatePAOrdinaryReturn(f.input,f.facts,f.sources)).toThrow(/2026.*rule pack.*incomplete/i);
 });

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Spec: spec/state/pa-ordinary-facts-native.yaml
 import React, { useState } from 'react';
-import { expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { PAOrdinaryReturnDetails } from '@/components/guided-interview/pa-ordinary-return-details';
 import { buildGuidedPAOrdinaryReturnFacts } from '@/lib/guided-pa-ordinary-return-facts';
 import { calculatePA2026OrdinaryDraft, calculatePAOrdinaryReturn } from '@/engine/state/pa-ordinary-return.js';
@@ -14,6 +14,8 @@ import { paOrdinaryInvestmentFixture } from '../../fixtures/pa-ordinary-investme
 import { pa2026OrdinaryDraftFixture } from '../../fixtures/pa-2026-ordinary-draft';
 import { mountGuidedPanel } from './guided-panel-dom';
 
+
+afterEach(() => vi.useRealTimers());
 type Panel = Awaited<ReturnType<typeof mountGuidedPanel>>;
 const confirm = 'Confirm all actual PA return sources after the last edit';
 
@@ -347,6 +349,7 @@ it('Native purchase and worldwide receipts produce the documented PA liability',
 });
 
 it('confirms mixed 2026 use-tax localities from each purchase original', async () => {
+  vi.setSystemTime(new Date(2027, 0, 2, 12));
   const { input, facts, sources } = pa2026OrdinaryDraftFixture();
   const date = '2026-05-01';
   facts.useTax = { status: 'itemized', sourceReference: 'Synthetic original delivery invoices', locality: 'philadelphia',
@@ -397,9 +400,11 @@ it('confirms mixed 2026 use-tax localities from each purchase original', async (
 });
 
 it('holds future 2026 use-tax receipts on confirmation and reopen', async () => {
+  vi.setSystemTime(new Date(2027, 0, 2, 12));
   const { input, facts } = pa2026OrdinaryDraftFixture();
   const asOfDate = '2026-12-30';
   const date = '2026-12-31';
+  Object.assign(input.paResidencySources.wages[0].payroll[0], { paidOn: '2026-12-29', serviceThrough: '2026-12-29' });
   facts.timing.asOfDate = asOfDate;
   facts.useTax = { status: 'itemized', sourceReference: 'Synthetic delivery invoice', classificationConfirmed: true,
     purchases: [{ sourceReference: 'Synthetic Philadelphia invoice', date, kind: 'goods', locality: 'philadelphia',

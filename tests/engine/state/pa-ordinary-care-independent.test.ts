@@ -1,11 +1,13 @@
 // Spec: spec/state/pa-ordinary-care-independent.yaml.
-import {expect,it} from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import {calculatePAOrdinaryReturn} from '@/engine/state/pa-ordinary-return';
 import {calculatePAOrdinaryCareSources} from '@/engine/state/pa-ordinary-care-sources';
 import {calculatePAResidencySources} from '@/engine/state/pa-residency-sources';
 import {snapshotPAOrdinaryReturnOriginals} from '@/engine/state/pa-ordinary-return-facts';
 import {calculateFederalTax} from '@/engine/federal';
 import {paOrdinaryCareFixture} from '../../fixtures/pa-ordinary-care-sources';
+
+afterEach(() => vi.useRealTimers());
 type F=ReturnType<typeof paOrdinaryCareFixture>;
 function care(f:F){const c=f.input.dependentCare;if(!c?.providers?.length||!c.qualifyingPersons?.length)throw Error('Explicit actual fixture care originals required');return {c,providers:c.providers,persons:c.qualifyingPersons};}
 // Explicitly authored new synthetic source variants. Never a production refresh.
@@ -52,6 +54,7 @@ it.each(['unsubstantiated-zero-person','unconfirmed-zero-person','duplicate-coun
  bind(f);const before=structuredClone(f);expect(()=>replay(f)).toThrow();expect(f).toEqual(before);
 });
 it.each(['metadata-owner','future-payment','invalid-calendar-day','before-birth-service','reversed-service','no-original','same-money-stale-provider','unmatched-document','exact-cents-mismatch','2026-public']as const)('independent care preserves source date and original gates %s',kind=>{
+ if (kind === '2026-public') vi.setSystemTime(new Date(2027, 0, 2, 12));
  const f=paOrdinaryCareFixture(kind==='2026-public'?2026:2025),row=f.sources.care.careSources.payments[0];
  if(kind==='metadata-owner')f.sources.care.originalCarePayments[0].recipientTin='900-70-0399';
  if(kind==='future-payment'){f.facts.timing.asOfDate='2025-11-01';}

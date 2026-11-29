@@ -24,6 +24,30 @@ lines:
     description: "Actual S or Final Return facts and independent timing"
     formula: "Actual PA F means Final Return, not marital status. Permit residentF with actual no-next-year PA income reason. Actual filed versus expected filing date is independent of actual/expected balance payment; no payment date inferred. Unknown 2027 interest and arbitrary dated penalty methods remain guarded."
     testRef: "tests/engine/state/pa-ordinary-return-facts.test.ts::PA ordinary facts retain resident Final Return source choice"
+  - line: "2026-actual-payroll-and-payment-observation"
+    description: "Actual 2026 payroll, filing, and tax payment observations"
+    formula: >-
+      Admit actual payroll by its original paid-on date, the filed return by
+      its actual filing date, and estimated, extension, and balance receipts
+      by their original payment dates. Each actual date must be on or before
+      both the confirmed filing-source as-of date and the current local civil
+      date. The same day and later replay of an already observed record are
+      valid, subject to the existing tax-year, account, and endpoint checks.
+      Future expected filing and balance payment dates keep their existing
+      planning rules. Expected dates do not establish actual filing or payment.
+      Preserve the 2025 admission rules and derive no dates from tax year or
+      deadlines.
+    sources:
+      - "https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter101/s101.7.html"
+      - "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/brief-overview-and-filing-requirements"
+      - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_rev-413i.pdf"
+      - "https://www.pa.gov/services/revenue/make-a-personal-income-tax-payment"
+    testRef: "tests/engine/state/pa-2026-ordinary-draft.test.ts::binds actual payroll dates to both observations for %s"
+    testRefs:
+      - "tests/engine/state/pa-2026-ordinary-draft.test.ts::holds a future actual filing until observed and allows an expected filing"
+      - "tests/engine/state/pa-2026-ordinary-draft.test.ts::holds future actual balance receipts until observed"
+      - "tests/engine/state/pa-ordinary-return-facts.test.ts::PA ordinary facts hold a future 2026 actual %s receipt until observed"
+      - "tests/engine/state/pa-ordinary-return-facts.test.ts::PA ordinary facts preserve the 2025 observation rules"
   - line: "use-tax"
     description: "Actual itemized purchase worksheet"
     formula: >-

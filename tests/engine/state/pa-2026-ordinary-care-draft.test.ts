@@ -1,10 +1,14 @@
 import Decimal from 'decimal.js';
-import { expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { calculatePA2026OrdinaryDraft, calculatePAOrdinaryReturn } from '@/engine/state/pa-ordinary-return.js';
 import { calculateScheduleDC } from '@/engine/state/pa-schedule-dc.js';
 import { pa2026OrdinaryDraftFixture, rebindPA2026Draft } from '../../fixtures/pa-2026-ordinary-draft.js';
 import { paOrdinaryCareFixture } from '../../fixtures/pa-ordinary-care-sources.js';
 
+
+// The annual source fixtures include fictional year-end payroll.
+beforeEach(() => vi.setSystemTime(new Date(2027, 3, 16, 12)));
+afterEach(() => vi.useRealTimers());
 type DraftCareFixture = ReturnType<typeof careFixture>;
 
 function bind(f: DraftCareFixture) {
