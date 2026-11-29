@@ -463,6 +463,39 @@ describe("required fact interaction boundaries", () => {
     expect(latest.donationEntries?.[0]).toMatchObject({ amount: "70", cashAmountBasis: null });
   });
 
+  it("collects explicit 2026 gross gift tax credits and reconfirms a changed credit", async () => {
+    const original: DonationEntryData = { ...emptyDonationEntry, type: "cash", organization: "Synthetic public charity",
+      amount: "1000", date: "2026-02-28", qualifiedOrganization: true, recipientCategory: "fifty-percent",
+      cashAmountBasis: "gross-payment", cashBenefitValue: "0" };
+    let latest: DeductionData = { ...emptyDeductionData, method: "itemized", donationEntries: [original] };
+    function Harness() { const [data, setData] = useState(latest); return <DeductionSourceDetails data={data} taxYear={2026} includeMortgages={false} onChange={next => { latest = next; setData(next); }} />; }
+    await act(async () => root.render(<Harness />));
+    const credit = "State or local tax credits received or expected";
+    const maximum = "Maximum allowable state or local tax credits for this payment";
+    const applied = "Was any of this credit applied to state or local tax for this year or the preceding year?";
+    expect(control(credit).value).toBe("");
+    expect(latest.donationEntries?.[0]).toEqual(original);
+    expect(() => buildDonationsInput(latest, 2026)).toThrow(/credit/i);
+    await change(credit, "0");
+    expect(buildDonationsInput(latest, 2026)[0].amount).toBe("1000");
+    await change(credit, "600");
+    expect(control(maximum).value).toBe("");
+    expect(() => buildDonationsInput(latest, 2026)).toThrow(/maximum/i);
+    await change(maximum, "700");
+    expect(control(applied).value).toBe("");
+    await change(applied, "false");
+    expect(buildDonationsInput(latest, 2026)[0].amount).toBe("300");
+    await change(credit, "600.00");
+    expect(control(applied).value).toBe("false");
+    await change(credit, "601");
+    expect(control(maximum).value).toBe("");
+    await change(maximum, "700");
+    expect(control(applied).value).toBe("");
+    expect(() => buildDonationsInput(latest, 2026)).toThrow(/applied/i);
+    await change("Gross cash payment", "1001");
+    expect(control(credit).value).toBe("");
+  });
+
   it.each(["cash", "appreciated_stock"] as const)("reconfirms 2026 donation eligibility after a saved recipient changes (%s)", async type => {
     let state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null });
     state.taxYear = 2026;

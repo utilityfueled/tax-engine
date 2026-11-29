@@ -10,14 +10,14 @@ import { MortgageSourceFields } from "./mortgage-source-fields";
 import { MortgageWorksheetDetails } from "./mortgage-worksheet-details";
 import { isEnteredMortgageStatement } from "@/lib/guided-mortgage-facts";
 import { guidedSourceValuesChanged } from "@/lib/guided-source-confirmation";
-import { amountError, guidedAmountChanged, requiresGuidedTangiblePropertyUse } from "@/lib/guided-required-facts";
+import { amountError, cashCreditExceedsFifteenPercent, guidedAmountChanged, requiresGuidedTangiblePropertyUse } from "@/lib/guided-required-facts";
 
 function TextFact({ label, value, onChange, type = "text" }: { label: string; value: string; onChange: (value: string) => void; type?: "text" | "date" }) {
   return <label className="guided-field"><span className="guided-field-label">{label}</span><input type={type} className="guided-input" value={value} onChange={(event) => onChange(event.target.value)} aria-required="true" /></label>;
 }
 
-function BooleanFact({ label, value, onChange }: { label: string; value: boolean | null | undefined; onChange: (value: boolean | null) => void }) {
-  return <label className="guided-field"><span className="guided-field-label">{label}</span><select className="guided-input" value={value == null ? "" : String(value)} onChange={(event) => onChange(event.target.value === "" ? null : event.target.value === "true")}><option value="">Confirm from your records</option><option value="true">Yes</option><option value="false">No</option></select></label>;
+function BooleanFact({ label, value, onChange, required }: { label: string; value: boolean | null | undefined; onChange: (value: boolean | null) => void; required?: boolean }) {
+  return <label className="guided-field"><span className="guided-field-label">{label}</span><select className="guided-input" aria-required={required} value={value == null ? "" : String(value)} onChange={(event) => onChange(event.target.value === "" ? null : event.target.value === "true")}><option value="">Confirm from your records</option><option value="true">Yes</option><option value="false">No</option></select></label>;
 }
 
 const newMortgageStatement: MortgageEntryData = { ...emptyMortgageEntry, mortgageAcquisitionDate: "" };
@@ -83,15 +83,22 @@ export function DeductionSourceDetails({ data, onChange, includeMortgages = true
         setDonations(donations.map((item, i) => i === index
           ? { ...item, ...change, ...(changesProperty ? { tangiblePropertyUse: undefined } : {}) } : item));
       };
-      const clearBenefit = { cashBenefitValue: undefined, cashExcessGiftIntended: undefined };
+      const clearCreditDetails = { cashStateLocalTaxCreditMaximum: undefined, cashStateLocalTaxCreditApplied: undefined };
+      const clearCredit = { cashStateLocalTaxCredit: undefined, ...clearCreditDetails };
+      const clearBenefit = { cashBenefitValue: undefined, cashExcessGiftIntended: undefined, ...clearCredit };
       const clearCashBasis = { cashAmountBasis: null, ...clearBenefit };
       const isGross = entry.type === "cash" && entry.cashAmountBasis === "gross-payment";
       const benefit = parseGuidedDisplayAmount(entry.cashBenefitValue);
       const amount = parseGuidedDisplayAmount(entry.amount);
+      const hasCreditQuestion = taxYear === 2026 && isGross && amount.gt(0) && entry.qualifiedOrganization !== false;
+      const credit = parseGuidedDisplayAmount(entry.cashStateLocalTaxCredit);
+      const hasMaximumCreditQuestion = hasCreditQuestion && credit.lte(amount) && benefit.isZero() && cashCreditExceedsFifteenPercent(amount, credit);
+      const maximumCredit = parseGuidedDisplayAmount(entry.cashStateLocalTaxCreditMaximum);
       const confirmExcess = isGross && benefit.gt(0) && amount.gt(benefit);
       const legacyPublic = taxYear !== 2026 && entry.recipientCategory === undefined && entry.isPrivateFoundation === false;
       const categoryRequired = taxYear === 2026 && entry.qualifiedOrganization === true && amount.gt(0)
-        && (!isGross || benefit.isZero() || (confirmExcess && entry.cashExcessGiftIntended === true));
+        && (!isGross || (benefit.isZero() && !(hasMaximumCreditQuestion && maximumCredit.eq(amount)))
+          || (confirmExcess && entry.cashExcessGiftIntended === true));
       const amountLabel = entry.type !== "cash" ? "Donation amount / fair market value"
         : isGross ? "Gross cash payment" : entry.cashAmountBasis === "net-contribution" ? "Net charitable contribution" : "Cash amount";
       const updateRecipient = (organization: string) => {
@@ -121,7 +128,7 @@ export function DeductionSourceDetails({ data, onChange, includeMortgages = true
           update({ cashAmountBasis, ...(cashAmountBasis !== entry.cashAmountBasis ? clearBenefit : {}) });
         }}><option value="">Confirm from your records</option><option value="net-contribution">Net charitable contribution on the acknowledgment</option><option value="gross-payment">Gross payment before subtracting benefits</option></select></label>}
         <CurrencyField label={amountLabel} value={entry.amount} onChange={amount => update({ amount,
-          ...(isGross && guidedAmountChanged(entry.amount, amount) ? { cashExcessGiftIntended: undefined } : {}),
+          ...(isGross && guidedAmountChanged(entry.amount, amount) ? { cashExcessGiftIntended: undefined, ...clearCredit } : {}),
         })} required />
         <TextFact label="Donation date" value={entry.date} type="date" onChange={date => update({ date,
           ...(isGross && date !== entry.date ? clearBenefit : {}),
@@ -131,6 +138,19 @@ export function DeductionSourceDetails({ data, onChange, includeMortgages = true
           onChange={cashBenefitValue => update({ cashBenefitValue,
             ...(guidedAmountChanged(entry.cashBenefitValue, cashBenefitValue) ? { cashExcessGiftIntended: undefined } : {}),
           })} required />}
+        {hasCreditQuestion && <CurrencyField label="State or local tax credits received or expected" value={entry.cashStateLocalTaxCredit ?? ""}
+          hint="Enter the combined state and local tax credits for this payment, even if you have used only part of a credit. Enter zero if there are none."
+          onChange={cashStateLocalTaxCredit => update({ cashStateLocalTaxCredit,
+            ...(guidedAmountChanged(entry.cashStateLocalTaxCredit, cashStateLocalTaxCredit) ? clearCreditDetails : {}),
+          })} required={entry.qualifiedOrganization === true} />}
+        {hasMaximumCreditQuestion && <CurrencyField label="Maximum allowable state or local tax credits for this payment" value={entry.cashStateLocalTaxCreditMaximum ?? ""}
+          hint="Use the maximum credit for this payment shown by your state or local program records."
+          onChange={cashStateLocalTaxCreditMaximum => update({ cashStateLocalTaxCreditMaximum,
+            ...(guidedAmountChanged(entry.cashStateLocalTaxCreditMaximum, cashStateLocalTaxCreditMaximum) ? { cashStateLocalTaxCreditApplied: undefined } : {}),
+          })} required={entry.qualifiedOrganization === true} />}
+        {data.method === "itemized" && hasMaximumCreditQuestion && maximumCredit.gte(credit) && maximumCredit.lte(amount) &&
+          <BooleanFact label="Was any of this credit applied to state or local tax for this year or the preceding year?"
+            value={entry.cashStateLocalTaxCreditApplied} onChange={cashStateLocalTaxCreditApplied => update({ cashStateLocalTaxCreditApplied })} required={entry.qualifiedOrganization === true} />}
         {confirmExcess && <BooleanFact label="Did you intend to contribute the excess as a gift?" value={entry.cashExcessGiftIntended} onChange={cashExcessGiftIntended => update({ cashExcessGiftIntended })} />}
         <label className="guided-field"><span className="guided-field-label">Recipient tax category</span><select className="guided-input" aria-required={categoryRequired}
           value={legacyPublic ? "legacy-public" : entry.recipientCategory ?? ""}

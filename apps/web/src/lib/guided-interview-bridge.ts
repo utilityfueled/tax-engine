@@ -467,7 +467,8 @@ export function buildDonationsInput(deductionData: DeductionData | undefined, ta
   return (deductionData.donationEntries ?? []).map((entry) => ({
     organization: entry.organization.trim(),
     type: entry.type as "cash" | "appreciated_stock" | "property" | "other",
-    amount: entry.type === "cash" && entry.cashAmountBasis === "gross-payment" ? guidedDonationValue(entry).toFixed() : toDecimalString(entry.amount),
+    amount: entry.type === "cash" && entry.cashAmountBasis === "gross-payment"
+      ? guidedDonationValue(entry, taxYear, deductionData.method === "itemized").toFixed() : toDecimalString(entry.amount),
     dateOfDonation: entry.date,
     ...(entry.type !== "cash" && hasEnteredAmount(entry.costBasis) ? { costBasis: toDecimalString(entry.costBasis) } : {}),
     ...(entry.type !== "cash" && typeof entry.isLongTermCapitalGain === "boolean" ? { isLongTermCapitalGain: entry.isLongTermCapitalGain } : {}),

@@ -333,7 +333,7 @@ export function computeDeductionComparison(
     data.personalPropertyTaxes ?? "",
     data.mortgageInterest,
     ...(data.mortgageEntries ?? []).flatMap(entry => [entry.pointsPaid ?? "", entry.propertyTaxPaid ?? "", ...(taxYear === 2026 && entry.hasMortgageInsuranceAllocation === true ? [originalAllocations.get(entry) ?? entry.insurancePremiumsAllocableToYear ?? ""] : [])]),
-    data.donationEntries?.length ? sumSourceMoney(...data.donationEntries.map(guidedDonationValue)).toFixed() : data.charitableContributions,
+    data.donationEntries?.length ? sumSourceMoney(...data.donationEntries.map(entry => guidedDonationValue(entry, taxYear, true))).toFixed() : data.charitableContributions,
     data.casualtyLosses,
     ...(data.investmentInterestExpense !== undefined || data.gamblingLosses !== undefined || data.gamblingExpenses !== undefined
       ? [data.investmentInterestExpense ?? "", data.gamblingLosses ?? "", data.gamblingExpenses ?? ""]
@@ -1027,6 +1027,10 @@ export interface DonationEntryData {
   cashAmountBasis?: "net-contribution" | "gross-payment" | null;
   cashBenefitValue?: string;
   cashExcessGiftIntended?: boolean | null;
+  cashStateLocalTaxCredit?: string;
+  cashStateLocalTaxCreditMaximum?: string;
+  /** Whether any credit was applied against tax for the year of payment or the preceding year. */
+  cashStateLocalTaxCreditApplied?: boolean | null;
   tangiblePropertyUse?: {
     sourceReference?: string;
     doneeUse?: "related" | "unrelated" | null;

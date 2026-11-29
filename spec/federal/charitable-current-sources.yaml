@@ -50,6 +50,26 @@ lines:
       valuation.
     irsRef: "26 CFR §1.170A-1(h)(1)–(2); IRS Instructions for Schedule A (Form 1040), Line 11; IRS Publication 526"
     testRef: "tests/guided-interview/guided-required-facts.test.ts::uses the net cash gift on Schedule A and preserves the net object contract"
+  - line: "guided-2026-gross-state-local-credit"
+    description: "Use the actual combined state and local tax credits associated with a gross cash gift"
+    formula: >-
+      For a positive 2026 gross cash payment to a confirmed qualified recipient,
+      require the total related state and local tax credits received or expected,
+      including explicit zero. A saved gross source with a missing amount stays
+      pending. Ignore the combined credits if they are at most 15 percent of
+      the gross payment. Above that threshold require the documented maximum
+      allowable credit that corresponds to the payment and reduce the payment
+      by that full maximum, including for a nonitemizer. Hold an unavailable
+      maximum, a maximum below the received or expected amount, credits above
+      the payment and material credits combined with positive goods or services
+      for separate review. On the itemized path, require confirmation that a
+      material credit was not applied against tax for the year of payment or
+      the preceding year. A possible section 164 safe-harbor amount needs
+      separate review and is never created from an expected credit. Preserve
+      the saved gross source, the explicit net-contribution path and historical
+      2025 handling. The 15 percent comparison and net use exact source amounts.
+    irsRef: "26 CFR §1.170A-1(h)(3)(i), (iv), (vi), (vii) (https://www.irs.gov/irb/2019-27_IRB); 26 CFR §1.164-3(j) (https://www.irs.gov/irb/2020-38_IRB); IRC §170(p)"
+    testRef: "tests/guided-interview/guided-charitable-recipient.test.ts::uses the actual combined state and local credit from a reopened 2026 gross gift"
   - line: "nol-eligibility"
     description: "Known ineligible receipts do not enter the charitable NOL replay"
     formula: "Both actual and counterfactual current-public-cash sums use the same validated eligible current receipts. A known nonqualified gift remains in original input but creates no deduction, carry or nonexcess source amount. Unknown qualification still rejects."

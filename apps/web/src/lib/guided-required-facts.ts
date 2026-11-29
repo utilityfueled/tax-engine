@@ -109,7 +109,13 @@ export function amountError(value: string | undefined, label: string): string | 
   return undefined;
 }
 
-export function guidedDonationValue(entry: DonationEntryData): Decimal {
+export function cashCreditExceedsFifteenPercent(payment: Decimal, credit: Decimal): boolean {
+  if (!payment.isFinite() || !credit.isFinite()) return false;
+  const ExactDecimal = Decimal.clone({ precision: payment.precision() + 2 });
+  return new ExactDecimal(payment).times("0.15").lt(credit);
+}
+
+export function guidedDonationValue(entry: DonationEntryData, taxYear: number | null | undefined, itemized: boolean): Decimal {
   const amount = parseGuidedCurrency(entry.amount);
   if (requiresGuidedTangiblePropertyUse(entry)) {
     const use = readGuidedTangiblePropertyUse(entry);
@@ -118,7 +124,9 @@ export function guidedDonationValue(entry: DonationEntryData): Decimal {
   }
   if (entry.type !== "cash" || entry.qualifiedOrganization === false || amount.isZero()) return amount;
   if (entry.cashAmountBasis === "net-contribution") {
-    if (hasEnteredAmount(entry.cashBenefitValue) || entry.cashExcessGiftIntended != null) {
+    if (hasEnteredAmount(entry.cashBenefitValue) || entry.cashExcessGiftIntended != null
+      || (taxYear === 2026 && (hasEnteredAmount(entry.cashStateLocalTaxCredit)
+        || hasEnteredAmount(entry.cashStateLocalTaxCreditMaximum) || entry.cashStateLocalTaxCreditApplied != null))) {
       throw new Error("Reconcile the gross-payment facts before using a net charitable contribution.");
     }
     return amount;
@@ -129,6 +137,25 @@ export function guidedDonationValue(entry: DonationEntryData): Decimal {
   const benefitError = amountError(entry.cashBenefitValue, "fair market value of goods or services");
   if (benefitError) throw new Error(benefitError);
   const benefit = parseGuidedCurrency(entry.cashBenefitValue);
+  if (taxYear === 2026) {
+    const creditError = amountError(entry.cashStateLocalTaxCredit, "total state or local tax credit received or expected");
+    if (creditError) throw new Error(creditError);
+    const credit = parseGuidedCurrency(entry.cashStateLocalTaxCredit);
+    if (credit.gt(amount)) throw new Error("A tax credit greater than the gross cash payment needs separate review.");
+    if (cashCreditExceedsFifteenPercent(amount, credit)) {
+      if (benefit.gt(0)) throw new Error("A state or local tax credit above 15% combined with goods or services needs separate review.");
+      const maximumError = amountError(entry.cashStateLocalTaxCreditMaximum, "maximum allowable state or local tax credit for this payment");
+      if (maximumError) throw new Error(maximumError);
+      const maximum = parseGuidedCurrency(entry.cashStateLocalTaxCreditMaximum);
+      if (maximum.lt(credit) || maximum.gt(amount)) {
+        throw new Error("The maximum allowable credit must cover the credit received or expected and cannot exceed the gross payment in this method.");
+      }
+      if (itemized && entry.cashStateLocalTaxCreditApplied !== false) {
+        throw new Error("Confirm whether any credit was applied to tax for this year or the preceding year. An applied credit needs separate state and local tax deduction review.");
+      }
+      return sumSourceMoney(amount, maximum.negated());
+    }
+  }
   if (benefit.isZero()) return amount;
   if (amount.lte(benefit)) return new Decimal(0);
   if (typeof entry.cashExcessGiftIntended !== "boolean") {
@@ -198,7 +225,7 @@ export function deductionFactErrors(data: DeductionData | undefined, taxYear?: n
     if (entry.qualifiedOrganization === false) return;
     let contribution = error ? undefined : parseGuidedCurrency(entry.amount);
     if (entry.type === "cash" && entry.qualifiedOrganization === true && !error) {
-      try { contribution = guidedDonationValue(entry); }
+      try { contribution = guidedDonationValue(entry, taxYear, data.method === "itemized"); }
       catch (cause) {
         contribution = undefined;
         errors[`donation-${index}-cash-basis`] = cause instanceof Error ? cause.message : "Confirm the actual cash contribution amount.";

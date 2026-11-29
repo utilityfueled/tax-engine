@@ -117,7 +117,7 @@ function collectGuidedNetOperatingLoss(validateDeductions: boolean, data: NetOpe
   const donations = directGiftFacts?.donationEntries ?? [];
   const contributionAmount = (row: DonationEntryData) => taxYear === 2026 && row.type === 'cash'
     && row.qualifiedOrganization === true && row.cashAmountBasis === 'gross-payment'
-    ? guidedDonationValue(row) : parseGuidedCurrency(row.amount);
+    ? guidedDonationValue(row, taxYear, directGiftFacts?.method === 'itemized') : parseGuidedCurrency(row.amount);
   // The saved total reconciles original payments, which can include benefits.
   const savedTotal = taxYear === 2026 && donations.length ? undefined : directGiftFacts?.charitableContributions;
   const hasGifts = (savedTotal?.trim() && !parseGuidedCurrency(savedTotal).isZero())

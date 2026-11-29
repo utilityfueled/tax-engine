@@ -6,11 +6,74 @@ import { calculateScheduleA } from '@/engine/schedules/schedule-a.js';
 import { FEDERAL_2026_CONSTANTS } from '@/models/federal-2026-indexed.js';
 import { TaxYearInputSchema } from '@/models/inputs.js';
 import { buildDonationsInput, buildTaxInputFromGuidedData } from '@/lib/guided-interview-bridge';
-import { emptyAdjustmentData, emptyDeductionData, emptyDonationEntry, loadGuidedFlowState, parseGuidedFlowState, saveGuidedFlowState, startInterview, updateSectionData, validateSection, type DonationEntryData } from '@/lib/guided-interview-flow';
+import { computeDeductionComparison, emptyAdjustmentData, emptyDeductionData, emptyDonationEntry, loadGuidedFlowState, parseGuidedFlowState, saveGuidedFlowState, startInterview, updateSectionData, validateSection, type DonationEntryData } from '@/lib/guided-interview-flow';
 import { buildGuidedNetOperatingLoss } from '@/lib/guided-net-operating-loss';
 import { actualGuidedCharitableCarryover } from '../fixtures/guided-charitable-carryover';
 import { actualGuidedNolSources } from '../fixtures/guided-net-operating-loss';
 import { completePersonalInfo, completeW2Entry, startCompleteInterview } from './complete-facts';
+
+// Spec: spec/federal/charitable-current-sources.yaml, guided-2026-gross-state-local-credit.
+it('uses the actual combined state and local credit from a reopened 2026 gross gift', () => {
+ const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: [], lifeEvents: [], stateCode: null });
+ state.taxYear = 2026;
+ const gross = { ...emptyDonationEntry, organization: 'Synthetic public charity', type: 'cash' as const,
+  cashAmountBasis: 'gross-payment' as const, cashBenefitValue: '0', amount: '1000.00', date: '2026-08-15',
+  qualifiedOrganization: true, recipientCategory: 'fifty-percent' as const, supportingOrganization: false, donorAdvisedFund: false };
+ const reopen = (gift: DonationEntryData, method: 'itemized' | 'standard' = 'itemized') => {
+  const saved = updateSectionData(state, 'deductions', { ...emptyDeductionData, method, donationEntries: [gift] });
+  const restored = parseGuidedFlowState(JSON.stringify(saved));
+  expect(restored?.sectionData.deductions?.donationEntries?.[0]).toEqual(gift);
+  if (!restored) throw new Error('Expected reopened gross or net original');
+  return restored;
+ };
+ for (const [credit, maximum, net, line11] of [
+  ['700', '700', '300.00', '200'], ['600', '700', '300.00', '200'], ['150', undefined, '1000.00', '900'],
+  ['150.01', '150.01', '849.99', '750'], ['0', undefined, '1000.00', '900'], ['1000', '1000', '0.00', '0'],
+ ]) {
+  const restored = reopen({ ...gross, cashStateLocalTaxCredit: credit, cashStateLocalTaxCreditMaximum: maximum, cashStateLocalTaxCreditApplied: false });
+  expect(validateSection(restored, 'deductions').status).toBe('complete');
+  const input = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(restored));
+  expect.soft(new Decimal(input.donations[0].amount).toFixed(2), credit).toBe(net);
+  expect.soft(new Decimal(computeDeductionComparison('single', restored.sectionData.deductions, 2026).itemizedTotal).toFixed(2), credit).toBe(net);
+  expect.soft(calculateScheduleA(input, new Decimal('20000'), 'single', FEDERAL_2026_CONSTANTS).charitableCurrentCash.toFixed(), credit).toBe(line11);
+ }
+
+ const materialCredit = { ...gross, cashStateLocalTaxCredit: '700', cashStateLocalTaxCreditMaximum: '700' };
+ for (const entry of [gross, { ...gross, cashStateLocalTaxCredit: '-0.01' }, materialCredit,
+  { ...materialCredit, cashStateLocalTaxCreditApplied: true },
+  { ...materialCredit, cashStateLocalTaxCreditApplied: false, cashBenefitValue: '50', cashExcessGiftIntended: true },
+  { ...materialCredit, cashStateLocalTaxCredit: '1000.01', cashStateLocalTaxCreditApplied: false },
+  { ...materialCredit, cashStateLocalTaxCreditMaximum: undefined, cashStateLocalTaxCreditApplied: false },
+  { ...materialCredit, cashStateLocalTaxCreditMaximum: '699.99', cashStateLocalTaxCreditApplied: false },
+  { ...materialCredit, cashStateLocalTaxCreditMaximum: '1000.01', cashStateLocalTaxCreditApplied: false },
+ ]) {
+  const restored = reopen(entry);
+  expect.soft(validateSection(restored, 'deductions').fieldErrors).toHaveProperty('donation-0-cash-basis');
+  expect.soft(buildTaxInputFromGuidedData(restored)).toBeNull();
+ }
+
+ const standard = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(reopen(materialCredit, 'standard')));
+ expect.soft(calculateScheduleA(standard, new Decimal('20000'), 'single', FEDERAL_2026_CONSTANTS).nonitemizerCharitableDeduction.toFixed(2)).toBe('300.00');
+ const net = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(reopen({ ...gross,
+  cashAmountBasis: 'net-contribution', cashBenefitValue: undefined, amount: '300.00' })));
+ expect(new Decimal(net.donations[0].amount).toFixed(2)).toBe('300.00');
+
+ for (const [entry, amount] of [
+  [{ ...gross, amount: '0', recipientCategory: null }, '0'],
+  [{ ...gross, qualifiedOrganization: false, recipientCategory: null }, '1000'],
+  [{ ...gross, cashStateLocalTaxCredit: '150', cashBenefitValue: '50', cashExcessGiftIntended: true }, '950'],
+  [{ ...gross, cashStateLocalTaxCredit: '150000000000000000000.01', amount: '1000000000000000000000.10' }, '1000000000000000000000.1'],
+  [{ ...gross, cashStateLocalTaxCredit: '150000000000000000000.02', cashStateLocalTaxCreditMaximum: '150000000000000000000.02', amount: '1000000000000000000000.10', cashStateLocalTaxCreditApplied: false }, '850000000000000000000.08'],
+ ] as const) {
+  const restored = reopen(entry);
+  expect(validateSection(restored, 'deductions').status).toBe('complete');
+  expect(new Decimal(TaxYearInputSchema.parse(buildTaxInputFromGuidedData(restored)).donations[0].amount).toFixed()).toBe(amount);
+ }
+
+ state.taxYear = 2025;
+ const historical = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(reopen({ ...gross, date: '2025-08-15' })));
+ expect(new Decimal(historical.donations[0].amount).toFixed(2)).toBe('1000.00');
+});
 
 it('reopens a 2026 saved nonfoundation gift as pending actual category', () => {
  const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: [], lifeEvents: [], stateCode: null });
@@ -38,7 +101,7 @@ it('reopens a 2026 saved nonfoundation gift as pending actual category', () => {
  expect(deduction({ organization: 'Synthetic 50%-limit charity', recipientCategory: 'fifty-percent' })).toBe('500.00');
  expect(deduction({ qualifiedOrganization: false })).toBe('0.00');
  expect(deduction({ amount: '0.00', isPrivateFoundation: null })).toBe('0.00');
- expect(deduction({ cashAmountBasis: 'gross-payment', cashBenefitValue: '500.00', isPrivateFoundation: null })).toBe('0.00');
+ expect(deduction({ cashAmountBasis: 'gross-payment', cashBenefitValue: '500.00', cashStateLocalTaxCredit: '0', isPrivateFoundation: null })).toBe('0.00');
 });
 
 it('keeps a 2026 gross payment offset by benefits out of NOL charitable history', () => {
@@ -50,7 +113,7 @@ it('keeps a 2026 gross payment offset by benefits out of NOL charitable history'
  expect(buildTaxInputFromGuidedData(state)?.netOperatingLoss?.vintages).toEqual([]);
 
  const gift = { ...emptyDonationEntry, organization: 'Synthetic qualified recipient', type: 'cash' as const,
-  cashAmountBasis: 'gross-payment' as const, cashBenefitValue: '500.00', amount: '500.00', date: '2026-03-31',
+  cashAmountBasis: 'gross-payment' as const, cashBenefitValue: '500.00', cashStateLocalTaxCredit: '0', amount: '500.00', date: '2026-03-31',
   qualifiedOrganization: true, supportingOrganization: false, donorAdvisedFund: false };
  state.sectionData.deductions = { ...emptyDeductionData, method: 'standard', charitableContributions: '500.00', donationEntries: [gift] };
  const reopened = parseGuidedFlowState(JSON.stringify(state));
