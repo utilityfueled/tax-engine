@@ -40,15 +40,21 @@ it.each([0,1]as const)('matches actual component definitions and all original ac
  const html=renderToStaticMarkup(<OhioSchoolDistrictDetails data={renderDraft} onChange={()=>{}} originalInput={packet.original} ohioResidency={undefined} ohioPayments={undefined} taxYear={2025}/>),root=document.createElement('div'),actions:Array<{label:string;value:string;kind:string}>=[],buttons:string[]=[];
  root.innerHTML=html;
  const source=fs.readFileSync(path.join(R,'apps/web/tests/oh-school-district-part-year-native.spec.ts'),'utf8');const body=source.slice(source.indexOf('async function enterSchool('),source.indexOf('\nasync function enterHeader('));
- const known=async(_page:unknown,label:string,value:string,kind:string)=>{
+ const runAction = Symbol('school entry action observer');
+ const known=async(_page:unknown,label:string,value:string,kind:string,observer:unknown)=>{
+  expect(observer).toBe(runAction);
   const labels=[...root.querySelectorAll('label span')].filter(n=>n.textContent===label);expect(labels,label).toHaveLength(1);const nodes=required(labels[0]?.parentElement).querySelectorAll('input,select');expect(nodes,label).toHaveLength(1);const n=required(nodes[0]);expect(n.tagName,label).toBe(kind==='select'?'SELECT':'INPUT');
   if(kind==='select')expect([...n.querySelectorAll('option')].some(o=>o.value===value),label).toBe(true);actions.push({label,value,kind});
  };
  const page={getByRole(role:string,options:{name:string;exact:boolean}){expect(role).toBe('button');expect(options.exact).toBe(true);return{async click(){buttons.push(options.name);}};}};
  const js=ts.transpileModule(body,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText;
  const run=Function('required','enteredSchoolDraft','guidedSchoolDistrictFixture','schoolNativeFields','read','enterKnownNativeControl','schoolPartYearNativeKind',js+';return enterSchool;')(required,enteredSchoolDraft,guidedSchoolDistrictFixture,schoolNativeFields,scalar,known,schoolPartYearNativeKind);
- await run(page,packet);expect(actions).toHaveLength(137);expect(new Set(actions.map(a=>a.label)).size).toBe(137);expect(actions.filter(a=>a.kind==='input')).toHaveLength(98);expect(actions.filter(a=>a.kind==='select')).toHaveLength(39);expect(buttons).toHaveLength(11);
- const adapter="\n const enter=(page:Page,label:string,value:string)=>enterKnownNativeControl(page,label,value,schoolPartYearNativeKind(label));\n const fields=async(page:Page,rows:readonly(readonly[string,string])[])=>{for(const[label,value]of rows)await enter(page,label,value);};";
+ await run(page,packet,runAction);expect(actions).toHaveLength(137);expect(new Set(actions.map(a=>a.label)).size).toBe(137);expect(actions.filter(a=>a.kind==='input')).toHaveLength(98);expect(actions.filter(a=>a.kind==='select')).toHaveLength(39);expect(buttons).toHaveLength(11);
+ const adapter = [
+  '',
+  ' const enter=(page:Page,label:string,value:string)=>enterKnownNativeControl(page,label,value,schoolPartYearNativeKind(label),run);',
+  ' const fields=async(page:Page,rows:readonly(readonly[string,string])[])=>{for(const[label,value]of rows)await enter(page,label,value);};',
+ ].join('\n');
  const originalBody=body.replace(adapter,'');expect(originalBody).not.toBe(body);
  const baselineActions:Array<{label:string;value:string;kind:string}>=[],baselineButtons:string[]=[];
  const oldEnter=async(_page:unknown,label:string,value:string)=>{baselineActions.push({label,value,kind:schoolPartYearNativeKind(label)});};const oldFields=async(p:unknown,rows:readonly(readonly[string,string])[])=>{for(const[label,v]of rows)await oldEnter(p,label,v);};
