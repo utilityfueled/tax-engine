@@ -308,9 +308,16 @@ export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: re
     }
     if (dispatch.kind === "capability") {
       const capabilityPassed = !!resultUsage && result?.capabilityPassed === true && observedAt !== null;
+      const responseDigest = result?.responseReference;
       capabilityAccounting.push({
         profileId: dispatch.profileId, startedAt: dispatch.startedAt, maximumUsd: dispatch.maximumUsd,
-        settlement: usage ? { usage, recordedAt: resultUsage ? observedAt ?? null : reconciliation.at } : null,
+        ...(responseDigest && /^[a-f0-9]{64}$/u.test(responseDigest) ? { responseDigest } : {}),
+        settlement: usage ? {
+          usage, recordedAt: resultUsage ? observedAt ?? null : reconciliation.at,
+          ...(!resultUsage && evidenceDigest && reconciliation.billedModel ? {
+            receiptEvidence: { digest: evidenceDigest, billedModel: reconciliation.billedModel },
+          } : {}),
+        } : null,
       });
       template.availability?.push({ profileId: dispatch.profileId, status: capabilityPassed ? "available" : result?.status === "unavailable" ? "unavailable" : "failed",
         checkedAt: dispatch.startedAt, expiresAt: new Date(Date.parse(dispatch.startedAt) + PROVIDER_EVAL_CONTRACT.capabilityLifetimeMs).toISOString(),

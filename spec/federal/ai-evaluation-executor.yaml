@@ -271,6 +271,31 @@ lines:
       - "tests/engine/provider-eval-runner.test.ts::holds a capability charge in reports preceding authoritative reconciliation"
       - "tests/engine/provider-eval-runner.test.ts::reports directly measured probe costs only after observing the response"
       - "tests/engine/provider-model-eval.test.ts::counts only dated response reviews that follow the measured result and meet the report cutoff"
+  - line: "submitted-probe-response-binding"
+    description: "Compare probe and case billing from separately exported synthetic runs"
+    formula: >-
+      Export optional SHA-256 probe response and reconciled receipt digests from
+      the journal with the existing observation and settlement times. Keep raw
+      references private and never create evidence for an unobserved result.
+      At the report cutoff, compare probe and case references within their
+      provider. Keep the uniquely earliest dated direct charge. Hold the later
+      direct claims, or every competing direct claim if the earliest is tied
+      or a claim is undated. A dispatch with verified usage but no observation
+      time can contest a paid digest without becoming an observed result.
+      An independent model-bound receipt can establish
+      dated spend if its reference is unique, without making disputed response
+      evidence qualify for case completion, acceptance or latency. Preserve
+      diagnostics for the case that owns the first verified direct response.
+      A historical export lacking probe response identity remains readable and
+      discloses the unverified binding.
+    testRef: "tests/engine/provider-eval-runner.test.ts::binds synthetic probe and case spend across separately exported runs"
+    testRefs:
+      - "tests/engine/provider-model-eval.test.ts::holds ambiguous probe and case claims without a uniquely dated first response"
+      - "tests/engine/provider-model-eval.test.ts::holds a dated probe when a matching paid case lost its observation clock"
+      - "tests/engine/provider-model-eval.test.ts::keeps the earlier case charge and accepts equal response digests across providers"
+      - "tests/engine/provider-model-eval.test.ts::distinguishes observed unpaid probe responses from undated observations"
+      - "tests/engine/provider-model-eval.test.ts::prices only a distinct verified probe receipt without restoring capability"
+      - "tests/engine/provider-model-eval.test.ts::restores case spend alone when a separate receipt follows a disputed probe response"
   - line: "provider-result-observation-cutoff"
     description: "Report direct provider evidence once its result has been observed"
     formula: >-

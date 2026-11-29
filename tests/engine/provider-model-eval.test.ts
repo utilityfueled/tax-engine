@@ -68,6 +68,20 @@ const availability: ProviderModelLiveEvalTemplate["availability"] = providerMode
   evidenceReference: "test-only-account-capability", structuredOutput: true, reasoningEffort: true, reportedUsage: true, reason: "Synthetic test evidence",
 }));
 
+function probeAndCaseTranscript(profileId = "luna-high") {
+  const entry = run(extraction);
+  const reference = entry.measurement?.responseReference;
+  const probe = availability.find(item => item.profileId === profileId);
+  if (!reference || !probe) throw new Error("Missing synthetic probe or case.");
+  const observedAt = "2026-10-24T12:00:01.000002Z";
+  entry.attempts[0].observedAt = "2026-10-24T12:00:01.000001Z";
+  return {
+    version: 2 as const, entries: [entry], availability: [{ ...probe, observedAt: observedAt as string | null | undefined }],
+    capabilityAccounting: [{ profileId, startedAt: probe.checkedAt, maximumUsd: "0.01", responseDigest: reference,
+      settlement: { usage: { inputTokens: 1000, outputTokens: 1000 }, recordedAt: observedAt as string | null } }],
+  };
+}
+
 function qualityComparison() {
   const fixtures = reviewedFixtures("2026-10-24");
   const cases = fixtures.filter(fixture => fixture.task === "income-extraction");
@@ -494,6 +508,111 @@ describe("measured task model evaluation", () => {
       knownProviderCostUsd: "0.0006", assumedProviderCostUsd: "0", providerCostUsd: null,
       blockers: expect.arrayContaining(["provider-response-evidence-missing-or-reused"]),
     });
+  });
+  it("holds ambiguous probe and case claims without a uniquely dated first response", () => {
+    const tie = "2026-10-24T12:00:01.0000010Z";
+    for (const observedAt of [tie, undefined, null]) {
+      const transcript = probeAndCaseTranscript();
+      const [probe] = transcript.capabilityAccounting;
+      probe.settlement.recordedAt = observedAt ?? null;
+      transcript.availability[0] = { ...transcript.availability[0], observedAt,
+        ...(observedAt === null ? { status: "failed", structuredOutput: false, reasoningEffort: false } : {}) };
+      const report = summarizeProviderModelLiveEvalTemplate(transcript, undefined, reportAt);
+      expect(report.capabilityAccounting?.[0]).toMatchObject({ providerCostUsd: null, unknownMaximumUsd: "0.01" });
+      expect(report.groups.find(item => item.profileId === "luna-high" && item.task === extraction.task)).toMatchObject({
+        knownProviderCostUsd: "0", assumedProviderCostUsd: "0.0006", availability: null,
+        blockers: expect.arrayContaining(["provider-response-evidence-missing-or-reused", "account-capability-unverified-or-unavailable"]),
+      });
+    }
+  });
+  it("keeps the earlier case charge and accepts equal response digests across providers", () => {
+    for (const [profileId, probeCost, reservation] of [["luna-high", null, "0.01"], ["gemini-flash-high", "0.0045", "0"]] as const) {
+      const transcript = probeAndCaseTranscript(profileId);
+      const report = summarizeProviderModelLiveEvalTemplate(transcript, undefined, reportAt);
+      expect(report.capabilityAccounting?.[0]).toMatchObject({ providerCostUsd: probeCost, unknownMaximumUsd: reservation });
+      const group = report.groups.find(item => item.profileId === "luna-high" && item.task === extraction.task);
+      expect(group).toMatchObject({ knownProviderCostUsd: "0.0006", assumedProviderCostUsd: "0" });
+      expect(group?.blockers.includes("provider-response-evidence-missing-or-reused")).toBe(profileId === "luna-high");
+    }
+  });
+  it("holds a dated probe when a matching paid case lost its observation clock", () => {
+    const transcript = probeAndCaseTranscript();
+    const [caseAttempt] = transcript.entries[0].attempts;
+    caseAttempt.startedAt = "2026-10-24T12:00:01.000003Z";
+    caseAttempt.observedAt = null;
+    const report = (cutoff = reportAt) => summarizeProviderModelLiveEvalTemplate(transcript, undefined, cutoff);
+    expect(report("2026-10-24T12:00:01.000002Z").capabilityAccounting?.[0]).toMatchObject({
+      providerCostUsd: "0.0006", unknownMaximumUsd: "0",
+    });
+    const disputed = report(caseAttempt.startedAt);
+    expect(disputed.capabilityAccounting?.[0]).toMatchObject({ providerCostUsd: null, unknownMaximumUsd: "0.01" });
+    const group = (summary: ReturnType<typeof report>) => summary.groups.find(item => item.profileId === "luna-high" && item.task === extraction.task);
+    expect(group(disputed)).toMatchObject({ availability: null, knownProviderCostUsd: "0", assumedProviderCostUsd: "0",
+      schemaValidity: null, p95LatencyMs: null, completedRuns: 0 });
+    caseAttempt.usage = null;
+    expect(report().capabilityAccounting?.[0]).toMatchObject({ providerCostUsd: "0.0006", unknownMaximumUsd: "0" });
+  });
+  it("distinguishes observed unpaid probe responses from undated observations", () => {
+    const transcript = probeAndCaseTranscript();
+    const [probe] = transcript.capabilityAccounting;
+    const failed = { ...transcript.availability[0], status: "failed" as const, structuredOutput: false, reasoningEffort: false };
+    for (const observedAt of [failed.observedAt, null]) {
+      const report = summarizeProviderModelLiveEvalTemplate({
+        ...transcript, availability: [{ ...failed, reportedUsage: false, observedAt }],
+        capabilityAccounting: [{ ...probe, settlement: null }],
+      }, undefined, reportAt);
+      const group = report.groups.find(item => item.profileId === "luna-high" && item.task === extraction.task);
+      expect(group).toMatchObject({ knownProviderCostUsd: "0.0006", assumedProviderCostUsd: "0" });
+      expect(group?.blockers.includes("provider-response-evidence-missing-or-reused")).toBe(observedAt !== null);
+      expect(group?.availability?.status ?? null).toBe(observedAt ? "failed" : null);
+      expect(report.capabilityAccounting?.[0]).toMatchObject({ providerCostUsd: null, unknownMaximumUsd: "0.01" });
+    }
+    expect(() => summarizeProviderModelLiveEvalTemplate({
+      ...transcript, availability: [{ ...failed, observedAt: null }],
+    }, undefined, reportAt)).toThrow(/capability.*response observation/i);
+    expect(() => summarizeProviderModelLiveEvalTemplate({
+      ...transcript, capabilityAccounting: [{ ...probe, responseDigest: "raw-provider-reference" }],
+    }, undefined, reportAt)).toThrow(/invalid provider model live-eval file/i);
+  });
+  it("prices only a distinct verified probe receipt without restoring capability", () => {
+    const transcript = probeAndCaseTranscript();
+    const [probe] = transcript.capabilityAccounting;
+    const recordedAt = "2026-10-24T12:00:01.000004Z";
+    transcript.availability[0] = { ...transcript.availability[0], status: "failed", structuredOutput: false, reasoningEffort: false };
+    const inputWithReceipt = (digest: string, billedModel = "gpt-6-luna") => ({
+      ...transcript, capabilityAccounting: [{ ...probe, settlement: { ...probe.settlement, recordedAt, receiptEvidence: { digest, billedModel } } }],
+    });
+    const distinct = providerEvalDigest("synthetic distinct probe charge");
+    const report = (cutoff: string, digest = distinct) => summarizeProviderModelLiveEvalTemplate(inputWithReceipt(digest), undefined, cutoff);
+    expect(report("2026-10-24T12:00:01.000003Z").capabilityAccounting?.[0]).toMatchObject({
+      providerCostUsd: null, unknownMaximumUsd: "0.01",
+    });
+    expect(report(recordedAt, probe.responseDigest).capabilityAccounting?.[0]).toMatchObject({
+      providerCostUsd: null, unknownMaximumUsd: "0.01",
+    });
+    const settled = report(recordedAt);
+    expect(settled.capabilityAccounting?.[0]).toMatchObject({ providerCostUsd: "0.0006", unknownMaximumUsd: "0" });
+    expect(settled.groups.find(item => item.profileId === "luna-high" && item.task === extraction.task)).toMatchObject({
+      knownProviderCostUsd: "0.0006", availability: { status: "failed" },
+      blockers: expect.arrayContaining(["provider-response-evidence-missing-or-reused", "account-capability-unverified-or-unavailable"]),
+    });
+    expect(() => summarizeProviderModelLiveEvalTemplate(inputWithReceipt(distinct, "gpt-6.1-sol"), undefined, recordedAt)).toThrow(/capability.*billing evidence/i);
+  });
+  it("restores case spend alone when a separate receipt follows a disputed probe response", () => {
+    const transcript = probeAndCaseTranscript();
+    const [caseAttempt] = transcript.entries[0].attempts;
+    const group = (cutoff = reportAt) => summarizeProviderModelLiveEvalTemplate(transcript, undefined, cutoff).groups
+      .find(item => item.profileId === "luna-high" && item.task === extraction.task);
+    const reuseBlocker = "provider-response-evidence-missing-or-reused";
+    expect(group()).toMatchObject({ completedRuns: 1, acceptedRuns: 1, p95LatencyMs: 1000, schemaValidity: 1,
+      blockers: expect.arrayContaining([reuseBlocker]) });
+    caseAttempt.observedAt = "2026-10-24T12:00:01.000003Z";
+    caseAttempt.billingEvidence = { billedModel: "gpt-6-luna", evidenceReference: providerEvalDigest("synthetic distinct case charge"),
+      recordedAt: "2026-10-24T12:06:00Z", usageSource: "reconciliation" };
+    expect(group("2026-10-24T12:05:59Z")).toMatchObject({ knownProviderCostUsd: "0", completedRuns: 0,
+      acceptedRuns: 0, p95LatencyMs: null, schemaValidity: null });
+    expect(group()).toMatchObject({ knownProviderCostUsd: "0.0006", providerCostUsd: "0.0006", completedRuns: 0,
+      acceptedRuns: 0, p95LatencyMs: null, schemaValidity: null, blockers: expect.arrayContaining([reuseBlocker]) });
   });
   it("blocks qualification when another attempt reuses a response reference as a billing receipt", () => {
     const { entries, summarize, reviewedEntry, baselineIds } = qualityComparison();

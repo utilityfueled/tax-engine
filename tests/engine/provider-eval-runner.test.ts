@@ -201,6 +201,51 @@ describe("guarded repeated provider executor", () => {
     delete template.capabilityAccounting;
     expect(summarizeProviderModelLiveEvalTemplate(template, undefined, at).capabilityAccounting).toBeNull();
   });
+  it("binds synthetic probe and case spend across separately exported runs", async () => {
+    const reference = "synthetic-only-probe-and-case-reference";
+    const probeState = setup();
+    const probeAt = "2026-10-25T12:00:01.000001Z";
+    const caseAt = "2026-10-25T12:00:01.000003Z";
+    const probePlan = createProviderEvalPlan({ runId: "probe-only-transcript", purpose: "capability",
+      profileIds: ["luna-high"], maximumProviderUsd: "1", maximumRequests: 1,
+      createdAt: at, expiresAt: probeState.plan.expiresAt });
+    const probeApproval = { ...probeState.approval, planDigest: providerEvalDigest(probePlan), maximumRequests: 1 };
+    let probeClock = at;
+    const probe = await executeProviderEval({ ...probeState, plan: probePlan, approval: probeApproval, now: () => probeClock,
+      transport: async () => { probeClock = probeAt; return { ...good, responseReference: ` ${reference}\t` }; } });
+    const caseState = setup();
+    const cases = await executeProviderEval({ ...caseState, now: () => caseAt,
+      transport: async request => request.kind === "capability" ? { ...good, responseReference: "another-run-probe" }
+        : { ...good, responseReference: request.attemptId.endsWith(":1") ? reference : `fixture:${request.attemptId}`,
+          payload: validCasePayload } });
+    expect(probeState.records[0]).not.toEqual(caseState.records[0]);
+    expect(probe.template.entries).toEqual([]);
+    expect(cases.template.entries[0]?.measurement?.responseReference).toBe(providerEvalDigest(reference));
+    const submitted = { ...probe.template, entries: cases.template.entries.slice(0, 1) };
+    const report = (cutoff: string, template = submitted) => summarizeProviderModelLiveEvalTemplate(template, undefined, cutoff);
+    const caseGroup = (summary: ReturnType<typeof report>) => summary.groups.find(group =>
+      group.profileId === "luna-high" && group.task === "income-extraction");
+
+    expect(report(at)).toMatchObject({ unboundCapabilityProfiles: ["luna-high"], capabilityAccounting: [
+      { providerCostUsd: null, unknownMaximumUsd: "0.0016896" },
+    ] });
+    const before = report("2026-10-25T07:00:01.000002-05:00");
+    expect(before.capabilityAccounting?.[0]).toMatchObject({ providerCostUsd: "0.00006", unknownMaximumUsd: "0" });
+    expect(caseGroup(before)).toMatchObject({ knownProviderCostUsd: "0", assumedProviderCostUsd: "0" });
+    const after = report(caseAt);
+    expect(after.capabilityAccounting?.[0]).toMatchObject({ providerCostUsd: "0.00006", unknownMaximumUsd: "0" });
+    expect(caseGroup(after)).toMatchObject({ knownProviderCostUsd: "0", assumedProviderCostUsd: "0.00006", providerCostUsd: null,
+      blockers: expect.arrayContaining(["provider-response-evidence-missing-or-reused"]) });
+    expect(probe.template.capabilityAccounting?.[0]).toMatchObject({ responseDigest: providerEvalDigest(reference) });
+    expect(JSON.stringify(probe.template)).not.toContain(reference);
+
+    const legacy = { ...submitted, capabilityAccounting: submitted.capabilityAccounting?.map(row => ({
+      profileId: row.profileId, startedAt: row.startedAt, maximumUsd: row.maximumUsd, settlement: row.settlement,
+    })) };
+    expect(report(caseAt, legacy)).toMatchObject({ unboundCapabilityProfiles: ["luna-high"] });
+    expect(caseGroup(report(caseAt, legacy))).toMatchObject({ knownProviderCostUsd: "0.00006" });
+    expect(after).toMatchObject({ unboundCapabilityProfiles: [] });
+  });
   it("holds a capability charge in reports preceding authoritative reconciliation", async () => {
     const state = setup();
     const first = await executeProviderEval({ ...state, transport: async () => ({ ...good, usage: null }) });
@@ -210,6 +255,10 @@ describe("guarded repeated provider executor", () => {
       billedModel: "gpt-6-luna", usage: good.usage, at: settledAt,
     }));
     const { template } = summarizeProviderEvalJournal(state.plan, state.records);
+    expect(template.capabilityAccounting?.[0]?.settlement).toMatchObject({ receiptEvidence: {
+      digest: providerEvalDigest("synthetic-capability-receipt"), billedModel: "gpt-6-luna",
+    } });
+    expect(JSON.stringify(template)).not.toContain("synthetic-capability-receipt");
     const report = (cutoff: string) => summarizeProviderModelLiveEvalTemplate(template, undefined, cutoff);
     expect(report(at).capabilityAccounting?.[0]).toMatchObject({ providerCostUsd: null, unknownMaximumUsd: first.unknownMaximumUsd });
     expect(report(settledAt).capabilityAccounting?.[0]).toMatchObject({ providerCostUsd: "0.00006", unknownMaximumUsd: "0" });
