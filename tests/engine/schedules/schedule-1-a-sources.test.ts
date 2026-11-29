@@ -85,6 +85,27 @@ it("honors a supplied observation date for actual 2026 vehicle loan sources in t
     .toThrow(/actual original loan origination date.*as-of/i);
 });
 
+it("holds future ordinary 2026 dates during explicit worksheet replay and preserves source-free examples", () => {
+  const loan = { ...vehicleLoan, form1098Vli: undefined, interestPaid: "500.50", businessInterestDeducted: "0" };
+  const sameDay = { ...loan, acquiredDate: "2026-11-29", loanOriginationDate: "2026-11-29" };
+  const futureAcquisition = { ...sameDay, acquiredDate: "2026-11-30" };
+  const futureOrigination = { ...sameDay, loanOriginationDate: "2026-11-30" };
+  expect(calculateVehicleSource(sameDay, 2026, "2026-11-29").vehicleInterestDeduction.toFixed()).toBe("501");
+  expect.soft(() => calculateVehicleSource(futureAcquisition, 2026, "2026-11-29")).toThrow(/actual vehicle acquisition date.*as-of/i);
+  expect.soft(() => calculateVehicleSource(futureOrigination, 2026, "2026-11-29")).toThrow(/actual original loan origination date.*as-of/i);
+  expect(calculateVehicleSource(futureOrigination).vehicleInterestDeduction.toFixed()).toBe("501");
+
+  const unsourced = {
+    ...futureOrigination, owner: undefined, sourceTaxYear: undefined, sourceReference: undefined,
+    lenderName: undefined, loanAccountReference: undefined, borrowerQualificationConfirmed: undefined,
+  };
+  expect(calculateSchedule1A({
+    taxpayer: { ...simpleW2Fixture.taxpayer, taxYear: 2026 }, agi: new Decimal("50000"),
+    foreignExcludedIncome: new Decimal(0), facts: { ...facts, vehicleLoans: [unsourced], seniorOwners: [] },
+    asOfDate: "2026-11-29",
+  }).vehicleInterestDeduction.toFixed()).toBe("501");
+});
+
 const secondVehicleLoan = {
   ...vehicleLoan,
   owner: "spouse",

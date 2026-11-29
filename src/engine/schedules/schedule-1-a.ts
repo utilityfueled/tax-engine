@@ -30,26 +30,30 @@ export interface Schedule1AResult {
   lines: CalculatedLine[];
 }
 
-type VehicleLoanDates = Pick<Schedule1AInput["vehicleLoans"][number], "acquiredDate" | "loanOriginationDate" | "refinancingSources">
+type VehicleLoanDates = Pick<Schedule1AInput["vehicleLoans"][number],
+  "acquiredDate" | "loanOriginationDate" | "refinancingSources" | "sourceTaxYear">
   & { form1098Vli?: { originationDate: string } };
 
 export function assertObservedVehicleLoanDates(loans: readonly VehicleLoanDates[], asOfDate: string, today = asOfDate): void {
-  const sourcedLoan = loans.find(loan => loan.form1098Vli || loan.refinancingSources);
-  if (!sourcedLoan) return;
+  const documented = loans.filter(loan => loan.sourceTaxYear === 2026 || loan.form1098Vli || loan.refinancingSources);
+  if (documented.length === 0) return;
   if (!isActualDate(asOfDate) || asOfDate > today) {
-    const source = sourcedLoan.form1098Vli ? "Form 1098-VLI" : "Vehicle refinancing";
-    throw new Error(`${source} requires a valid calculation as-of date on or before today.`);
+    throw new Error("Documented vehicle loans require a valid calculation as-of date on or before today.");
   }
-  for (const loan of loans) {
-    if (!loan.form1098Vli) {
+  for (const loan of documented) {
+    if (loan.refinancingSources && !loan.form1098Vli) {
       assertObservedVehicleRefinancingDates(loan, asOfDate);
       continue;
     }
+    const statement = loan.form1098Vli;
+    const source = statement ? "Form 1098-VLI" : "the documented original vehicle loan";
     if (!isActualDate(loan.acquiredDate) || loan.acquiredDate > asOfDate) {
-      throw new Error("Enter the actual vehicle acquisition date on or before the calculation as-of date for Form 1098-VLI.");
+      throw new Error(`Enter the actual vehicle acquisition date on or before the calculation as-of date for ${source}.`);
     }
-    if ([loan.loanOriginationDate, loan.form1098Vli.originationDate].some(date => !isActualDate(date) || date > asOfDate)) {
-      throw new Error("Enter the actual original loan origination date (Box 3a) on or before the calculation as-of date for Form 1098-VLI.");
+    const originationDates = statement ? [loan.loanOriginationDate, statement.originationDate] : [loan.loanOriginationDate];
+    if (originationDates.some(date => !isActualDate(date) || date > asOfDate)) {
+      const box = statement ? " (Box 3a)" : "";
+      throw new Error(`Enter the actual original loan origination date${box} on or before the calculation as-of date for ${source}.`);
     }
   }
 }

@@ -63,6 +63,20 @@ lines:
       and historical calculations and separate refinance method unchanged.
     irsRef: "https://uscode.house.gov/us/usc/t26/s163/ (§163(h)(4)(B)(i)); https://www.irs.gov/irb/2026-39_irb (T.D. 10054, §1.163-16); https://www.irs.gov/instructions/i1098vli (Boxes 3a and 3b)"
     testRef: "tests/engine/federal-schedule-1-a-sources.test.ts::requires observed 2026 vehicle acquisition and loan origination in the public federal return"
+  - line: "ordinary-vehicle-loan-2026-observation"
+    description: "Require observed acquisition and original loan dates for a documented ordinary 2026 vehicle loan"
+    formula: |
+      Apply the same 2026 civil observation date to the taxpayer's actual
+      vehicle acquisition and original loan origination when a matching-year
+      ordinary loan is supported by borrower records without Copy B or refinance
+      records. Include the observation day and preserve earlier dates, including
+      documented financing before delivery. Hold future dates through guided
+      completion, public calculation, and an explicitly dated worksheet replay.
+      Leave saved dates, known-zero amounts, exact cents, 2025 and source-free
+      worksheet examples intact. The lender's per-loan $600 reporting threshold
+      does not add a deduction threshold or require Copy B.
+    irsRef: "https://uscode.house.gov/us/usc/t26/s163/ (§163(h)(4)(B)(i)); https://www.irs.gov/irb/2026-39_irb (T.D. 10054, §1.163-16(c)(2), (d)(1)); https://www.irs.gov/instructions/i1098vli (Who Must File)"
+    testRef: "tests/engine/federal-schedule-1-a-sources.test.ts::requires observed dates for documented 2026 original vehicle loans without Copy B"
   - line: "vehicle-loan-account-identity"
     description: "Hold repeated actual vehicle-loan accounts for review"
     formula: |

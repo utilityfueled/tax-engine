@@ -107,6 +107,41 @@ it("holds unobserved 2026 vehicle acquisition and loan origination when reopenin
   }
 });
 
+it("holds future dates for a documented ordinary 2026 loan without Copy B on reopening", async () => {
+  const { parseGuidedFlowState, validateSection } = await import("@/lib/guided-interview-flow");
+  const { buildTaxInputFromGuidedData } = await import("@/lib/guided-interview-bridge");
+  const { facts, loan } = vehicleStatementFacts();
+  const reopen = (acquiredDate: string, loanOriginationDate: string) => {
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["additional-deductions"], stateCode: null });
+    state.taxYear = 2026;
+    state.sectionData["additional-deductions"] = { schedule1A: { ...facts, vehicleLoans: [{
+      ...loan, acquiredDate, loanOriginationDate, interestPaid: "500.50", businessInterestDeducted: "0", form1098Vli: undefined,
+    }] } };
+    const restored = parseGuidedFlowState(JSON.stringify(state));
+    if (!restored) throw new Error("Vehicle loan workspace did not reopen");
+    return restored;
+  };
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 10, 29, 12));
+  try {
+    const observed = reopen("2026-11-29", "2026-11-28");
+    expect(validateSection(observed, "additional-deductions").status).toBe("complete");
+    expect(buildTaxInputFromGuidedData(observed)?.schedule1A?.vehicleLoans[0]).toMatchObject({
+      acquiredDate: "2026-11-29", loanOriginationDate: "2026-11-28", interestPaid: "500.5",
+      form1098Vli: undefined, refinancingSources: undefined,
+    });
+    for (const [acquiredDate, loanOriginationDate] of [["2026-11-30", "2026-11-28"], ["2026-11-28", "2026-11-30"]] as const) {
+      const restored = reopen(acquiredDate, loanOriginationDate);
+      expect(restored.sectionData["additional-deductions"]?.schedule1A?.vehicleLoans[0])
+        .toMatchObject({ acquiredDate, loanOriginationDate, interestPaid: "500.50" });
+      expect.soft(validateSection(restored, "additional-deductions").status).toBe("partial");
+      expect.soft(buildTaxInputFromGuidedData(restored), `acquisition ${acquiredDate}, origination ${loanOriginationDate}`).toBeNull();
+    }
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("holds repeated actual vehicle loan accounts through the guided source bridge", async () => {
   const { buildTaxInputFromGuidedData } = await import("@/lib/guided-interview-bridge");
   const state = stateWithSources(2026);
