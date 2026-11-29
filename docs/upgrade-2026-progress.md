@@ -23,6 +23,22 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact `b24eadd01` passed local standalone encrypted recovery. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. The latest completed AMD64 run `46299705888` passed recovery and image checks, with eight strict Ohio browser failures. Exact `43afbbbd5` was queued for both architectures. |
 
+## November 29 final form endpoints and standalone recovery
+
+The second November 29 check pulled 60 official endpoints. All 25 available
+current federal blanks are byte-identical to November 25 and still print 2025.
+Schedule 3-A had no current blank. The 26 checked year-specific federal paths
+and both Pennsylvania 2026 annual paths returned 404. Form 1040, Schedule 1-A
+and Schedule 3-A still carry the IRS draft warning, and the Ohio 2026 IT 1040 and
+SD 100 booklet still carries a draft label. Final mapping qualification remains
+open for these materials. [Checked forms and digests](upgrade-2026-form-source-refresh.json).
+
+The standalone build for application revision `9084909a0` passed the synthetic
+encrypted backup test in a fresh Chromium profile. After deletion and reload it
+restored original document bytes and private local answers. The test listener
+closed after the run. Linux Compose recovery and final image qualification
+remain separate evidence.
+
 ## November 29 documented mixed-use vehicle loan interest and Pennsylvania actual dates
 
 `13d2366b0` reconciles one original Form 1098-VLI against the same cash

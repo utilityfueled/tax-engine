@@ -2,6 +2,25 @@
   "refreshedAt": "2026-10-25",
   "scope": "37 existing federal blank-form endpoints from the historical template manifest. This records the current official endpoint response, not an exhaustive proof that another final or draft revision is unavailable. No export registry changed.",
   "inspection": "Year and creation date checked against each printed first-page footer. Generic draft/Do not file matches in ScheduleF describe draft livestock and form applicability, not a draft watermark.",
+  "latestAnnualEndpointCheck": {
+    "firstResponseObservedAt": "2026-11-29T23:47:44.047469+00:00",
+    "lastResponseObservedAt": "2026-11-29T23:47:48.421623+00:00",
+    "currentFederalPdfsWithPrinted2025YearAndUnchangedSha256": 25,
+    "currentFederal404": ["f1040s3a.pdf"],
+    "yearSpecificFederal2026Http404Count": 26,
+    "irsDraftSha256": {
+      "f1040--dft.pdf": "e044e765ace334c76bda7910bd3193fc813c7789d06340124359b885c98d58d0",
+      "f1040s1a--dft.pdf": "e22aec7feb2f5b734e16ee74d70acfdfdc0d66a5292f69cf0ced3b87543d95ac",
+      "f1040s3a--dft.pdf": "787e1ae1eaa3e23a184074d0f437f6b2a8fe3f01290f366201f14eeecc82b8db"
+    },
+    "pa2025ControlsServedAsPdf": ["2025_pa-40.pdf", "2025_pa-40in.pdf"],
+    "pa2026AnnualHttp404": ["2026_pa-40.pdf", "2026_pa-40in.pdf"],
+    "ohio2026BookletStatus": "draft",
+    "ohio2026DraftBookletSha256": "44cd225a94dda4c0482ce3bd180bf9cf6e2a47601eab5475bdef842310922089",
+    "receiptSha256": "bc642f55b6d44dbfdc8c3a70f9d7f09168a65621602bd185caa418f7214e256d",
+    "receiptPath": ".local/upgrade-evidence/nov29-annual-form-register-refresh/summary.json",
+    "scope": "Same 52 federal current and year-specific blank endpoints as followUp, three separately labeled IRS drafts, two PA annual revisions and the Ohio draft booklet. The check establishes the response of those endpoints at this observation."
+  },
   "followUp": {
     "checkedOn": "2026-11-25",
     "scope": "The 23 federal templates in the original register that still lack a physical 2026 blank, plus Schedule 1-A, draft Schedule 3-A and Form 8962. This is an endpoint comparison for the named forms.",

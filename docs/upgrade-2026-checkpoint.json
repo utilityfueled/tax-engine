@@ -44,7 +44,7 @@
     "latestCareAgeReconciliationEvidenceKey": "activeContinuation.nov29CareAgeReconciliation",
     "latestCash529ExpenseObservationEvidenceKey": "activeContinuation.nov28Cash529ExpenseObservation",
     "latestStudentLoanObservationEvidenceKey": "activeContinuation.nov28StudentLoanObservationDate",
-    "latestFinalFormAvailabilityEvidenceKey": "activeContinuation.nov29AnnualSourceAvailability",
+    "latestFinalFormAvailabilityEvidenceKey": "activeContinuation.nov29AnnualEndpointReceipt",
     "latestOhioSchoolControlTimingEvidenceKey": "activeContinuation.nov29OhioSchoolControlTiming",
     "latestW2GObservationEvidenceKey": "activeContinuation.nov28ProfessionalW2GObservationDate",
     "latestAiExactBenefitEvidenceKey": "activeContinuation.nov28AiExactBenefitThreshold",
@@ -264,6 +264,19 @@
     ]
   },
   "activeContinuation": {
+    "nov29AnnualEndpointReceipt": {
+      "observedOn": "2026-11-29",
+      "result": "All 25 available current federal control PDFs retained their 2025 bytes; no checked 2026 year-specific federal or PA annual path supplied a final blank. Separate draft materials are still labeled. The Ohio published rate highlights agree with enacted thresholds; the booklet remains draft.",
+      "receiptSha256": "bc642f55b6d44dbfdc8c3a70f9d7f09168a65621602bd185caa418f7214e256d",
+      "sourceRegister": "docs/upgrade-2026-form-source-refresh.json#latestAnnualEndpointCheck",
+      "previousRuleObservation": "activeContinuation.nov29AnnualSourceAvailability"
+    },
+    "nov29PaVehicleStandaloneRecovery": {
+      "applicationSource": "9084909a071106d51183afe548c2a952f3bbd666",
+      "result": "Managed production build's standalone bundle restored encrypted original bytes and private local answers after deletion and reload in a fresh Chromium profile. Local listener closed. This is a local standalone test, separate from Linux Compose recovery.",
+      "testsPassed": 1,
+      "evidencePath": ".local/upgrade-evidence/nov29-pa-vehicle-current-standalone"
+    },
     "nov29FederalMixedUseVehicleInterest": {
       "source": "13d2366b05097a302ca060c95ec4e2849094e491",
       "result": "One original 2026 Form 1098-VLI can reconcile its business deduction to cash Schedule C line 16b and documented 2026 mileage. The Treasury example produces $400 on Schedule C and $600 on Schedule 1-A. Edits require renewed guided confirmation. Other overlapping vehicle expense paths, refinancing and recoveries remain gated.",
