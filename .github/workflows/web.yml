@@ -281,7 +281,7 @@ jobs:
           # Let the last full-suite request window expire before reusing the app.
           sleep 65
           strict=0
-          TAX_BROWSER_OHIO_SCHEDULER_MODE=container TAX_BROWSER_OHIO_SCHEDULER_SCOPE=focused PLAYWRIGHT_DISABLE_WEBSERVER=true PLAYWRIGHT_BASE_URL=http://127.0.0.1:3109 \
+          TAX_BROWSER_OHIO_SCHEDULER_MODE=container TAX_BROWSER_OHIO_SCHEDULER_SCOPE=focused TAX_BROWSER_SCHOOL_PHASES=1 PLAYWRIGHT_DISABLE_WEBSERVER=true PLAYWRIGHT_BASE_URL=http://127.0.0.1:3109 \
             pnpm test:web "${args[@]}" 2>&1 | tee ohio-same-runner-container.log || strict=$?
           managed=0
           TAX_BROWSER_OHIO_SCHEDULER_MODE=managed TAX_BROWSER_OHIO_SCHEDULER_SCOPE=focused pnpm test:web "${args[@]}" 2>&1 | tee ohio-same-runner-managed.log || managed=$?

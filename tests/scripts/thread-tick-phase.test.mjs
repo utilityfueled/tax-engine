@@ -261,10 +261,12 @@ test('workflow phase observer requires explicit full-batch dispatch opt-in',asyn
  assert.deepEqual(comparison[0].env,{CANDIDATE_IMAGE_ID:'${{ steps.candidate.outputs.image_id }}'});
  assert.match(comparison[0].run,/--workers=2 --retries=0 --timeout=30000/u);
  const focusedScope=' TAX_BROWSER_OHIO_SCHEDULER_SCOPE=focused';
- assert.equal(comparison[0].run.split(`TAX_BROWSER_OHIO_SCHEDULER_MODE=container${focusedScope} PLAYWRIGHT_DISABLE_WEBSERVER=true`).length,2);
+ const schoolPhases=' TAX_BROWSER_SCHOOL_PHASES=1';
+ assert.equal(comparison[0].run.split(`TAX_BROWSER_OHIO_SCHEDULER_MODE=container${focusedScope}${schoolPhases} PLAYWRIGHT_DISABLE_WEBSERVER=true`).length,2);
  assert.equal(comparison[0].run.split(`TAX_BROWSER_OHIO_SCHEDULER_MODE=managed${focusedScope} pnpm test:web`).length,2);
  assert.equal(comparison[0].run.split(focusedScope).length,3);
- assert.equal(createHash('sha256').update(comparison[0].run.replaceAll(focusedScope,'')).digest('hex'),'517514634705730b704f5c9a8ae19cf7ff35a48e5121ca2167ec179f5e9c24bd');
+ assert.equal(comparison[0].run.split(schoolPhases).length,2);
+ assert.equal(createHash('sha256').update(comparison[0].run.replaceAll(focusedScope,'').replace(schoolPhases,'')).digest('hex'),'517514634705730b704f5c9a8ae19cf7ff35a48e5121ca2167ec179f5e9c24bd');
  for(const delta of [traceInput,traceBlock,traceGroup,ohioInput,ohioBlock,ohioGroup,'            ohio-same-runner-*.log\n            ohio-same-runner-status.txt\n']){
   assert.equal(original.split(delta).length,2);
   original=original.replace(delta,'');
