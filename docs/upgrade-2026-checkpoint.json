@@ -5,7 +5,11 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "eb23554c0df96228f28fab85bd95c59bf3b36fdc",
+    "latestScopedApplicationCommit": "6b908346d71a607764b97560f97faaf310939935",
+    "latestVehicleRefinancingObservationEvidenceKey": "activeContinuation.nov29VehicleRefinancingObservation",
+    "latestCombinedLocalEvidenceKey": "activeContinuation.nov29CombinedLocalEvidence",
+    "latestVehicleLoanObservationEvidenceKey": "activeContinuation.nov29VehicleLoanObservation",
+    "latestOhioNativeActionContractEvidenceKey": "activeContinuation.nov29OhioNativeActionContract",
     "latestDecedentObservationEvidenceKey": "activeContinuation.nov29DecedentObservation",
     "latestAiResponseOwnershipEvidenceKey": "activeContinuation.nov29AiResponseOwnership",
     "latestMedicalMileageObservationEvidenceKey": "activeContinuation.nov29MedicalMileageObservation",
@@ -233,6 +237,31 @@
     ]
   },
   "activeContinuation": {
+    "nov29CombinedLocalEvidence": {
+      "fullUnitCommit": "c042eaf0b106439077b60cb44983283a8ca88d41",
+      "fullUnit": "Exact tracked-source archive passed pnpm test with 31649 passes and 83 skips, including the fixed Ohio stock contract and ordinary temporary loopback fixture.",
+      "coverageCommit": "6b908346d71a607764b97560f97faaf310939935",
+      "coverage": "In progress.",
+      "evidencePathLocator": ".local/upgrade-evidence/nov29-combined-path"
+    },
+    "nov29VehicleRefinancingObservation": {
+      "commit": "6b908346d71a607764b97560f97faaf310939935",
+      "scope": "Hold future vehicle acquisition, original debt and replacement origination dates in the separate 2026 no-Copy-B refinancing ledger at the guide, public federal and explicit worksheet cutoff. Keep valid same-day, historical, zero and principal-limit behavior.",
+      "checks": "Three genuine red cases. All 104 affected and 45 independently run tests, both typechecks, six scoped spec references, exact spec and inventory checks and browser bindings passed.",
+      "sources": ["https://www.federalregister.gov/d/2026-18219", "https://www.irs.gov/irb/2026-39_irb"]
+    },
+    "nov29VehicleLoanObservation": {
+      "commit": "c042eaf0b106439077b60cb44983283a8ca88d41",
+      "scope": "For the 2026 confirmed direct Form 1098-VLI lane, bind the actual taxpayer vehicle acquisition date and actual original loan origination including Box 3a to the observation date. Lender assignment Box 3b remains separately validated.",
+      "checks": "Three genuine red cases reproduced. All 101 affected and 41 independently run tests, both typechecks, 11 scoped references, exact spec and inventory checks and browser bindings passed.",
+      "sources": ["https://www.federalregister.gov/d/2026-18219", "https://www.irs.gov/instructions/i1098vli"]
+    },
+    "nov29OhioNativeActionContract": {
+      "commit": "8ad40ddb93f05b3df732d070acade1216637ae79",
+      "coveragePreFix": "Exact eb23554c0 passed 31641 tests, failed two Ohio contract cases, and lacked a local sandbox loopback listener for another suite. It did not produce a passing coverage gate.",
+      "scope": "Repair the stock Ohio school fixed-adapter expectation after adding action timing. Check observer forwarding for all 137 calls and keep the full comparison against the original action list, its 98 input and 39 select calls and 11 button clicks.",
+      "checks": "All eight focused tests passed independently and four spec references resolved. Exact baseline archive static checks passed including the three typechecks, spec and inventory and lint (zero errors)."
+    },
     "nov29DecedentObservation": {
       "commit": "7de3a32e41d85edd38af81a91eb2e0e44ffb970b",
       "scope": "Require reported actual primary and spouse death dates on 2026 federal returns to fall on or before the observation date. Same-day deaths and earlier historical replay work through the guided and public calculation paths.",

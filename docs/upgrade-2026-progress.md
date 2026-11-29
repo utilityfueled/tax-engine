@@ -23,6 +23,42 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact local Chromium and encrypted recovery passed on `3e9c65ac4`. ARM64 run `46136373270` passed archive verification, Compose recovery and cleanup. Its strict browser step failed in 11 Ohio cases. The latest strict AMD64 run failed in nine Ohio cases. |
 
+## November 29 Form 1098-VLI dates and the Ohio browser contract
+
+`c042eaf0b` holds a confirmed 2026 Form 1098-VLI when the taxpayer's actual
+vehicle acquisition or original loan origination is in the future. Before
+the fix either date let a $900 interest deduction reach Schedule 1-A line 36.
+The guided interview, public calculation and internal replay with an explicit
+cutoff enforce the same rule. Same-day transactions, documented earlier
+financing and the separate lender-assignment evidence keep their existing
+treatment. Three regressions failed before the correction. All 101 affected
+tests, 41 independent checks, both typechecks, 11 scoped spec references and
+exact spec, inventory and browser source checks passed. See the
+[final Treasury rule](https://www.federalregister.gov/d/2026-18219) and
+[Form 1098-VLI instructions](https://www.irs.gov/instructions/i1098vli).
+
+`6b908346d` applies the same observation cutoff to the separately documented
+2026 vehicle refinancing path. Before the fix, a December 31 replacement
+closing counted $1,000 in a November 29 calculation. The check covers
+acquisition, original debt and every replacement closing. Earlier and
+same-day dates, zero interest, historical 2025 records and the existing
+principal limits retain their treatment. All three regressions reproduced
+before the fix. All 104 affected tests, 45 independent checks, both
+typechecks and exact spec, inventory and browser source checks passed.
+[Treasury refinancing rule](https://www.federalregister.gov/d/2026-18219).
+
+The exact `eb23554c0` coverage run passed 31,641 tests and exposed a stale
+adapter expectation in both Ohio school fixtures. The same run could not
+start the existing loopback TLS fixture inside the local shell sandbox.
+`8ad40ddb9` repaired the stale expectation and checks observer forwarding for
+all 137 native calls while retaining the original action order, labels,
+types and counts. All eight focused tests and four spec references passed.
+The `8ad40ddb9` archive passed root, contracts and web typechecks, spec and
+inventory checks, and lint with zero errors. The exact `c042eaf0b` archive
+passed the full `pnpm test` suite with 31,649 passes and 83 skips, including
+both corrected Ohio tests and the loopback fixture. Exact coverage on
+`6b908346d` and the separate strict Linux browser jobs are in progress.
+
 ## November 29 observed death dates and offline AI accounting
 
 `7de3a32e4` holds a 2026 federal return when an actual death date is later
@@ -166,6 +202,14 @@ nonresident presumption election. Existing Ohio nonresident estimates use
 domicile and allocation facts. A separate claim needs its own eligibility,
 truthful statement and final checkbox mapping review. Final annual filing
 qualification remains open.
+
+Independent comparison against R.C. 5747.24 confirmed that the missing
+presumption statement is separate from the existing ordinary nonresident
+calculation. All eight focused tests passed, including the result allocating
+documented bank interest outside Ohio while including Ohio wages. The
+statutory presumption requires five affirmative facts and a timely taxpayer
+or estate statement, and does not cover a change in domicile during the year.
+[Ohio Revised Code §5747.24](https://codes.ohio.gov/ohio-revised-code/section-5747.24).
 
 ## November 29 release verification and CI corrections
 
