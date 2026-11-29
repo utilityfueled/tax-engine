@@ -183,8 +183,20 @@ function entryAsOf(entry: ProviderModelLiveEvalEntry, cutoff?: string): ReportEn
       privacyFailure: false, responseReference: null, reportedModel: null } }) };
 }
 
-function countAttemptEvidenceReferences(entries: readonly ProviderModelLiveEvalEntry[], cutoff?: string) {
+type EvalAttempt = ProviderModelLiveEvalEntry["attempts"][number];
+
+function attemptEvidenceKey(attempt: EvalAttempt, reference: string) {
+  return `${candidate(attempt.profileId).provider}:${reference}`;
+}
+
+function hasDirectModelEvidence(attempt: EvalAttempt, reportedModel: string | null | undefined) {
+  return attempt.billingEvidence?.usageSource !== "reconciliation"
+    && matchesProviderEvalModel(candidate(attempt.profileId).model, reportedModel);
+}
+
+function indexAttemptEvidence(entries: readonly ProviderModelLiveEvalEntry[], cutoff?: string) {
   const counts = new Map<string, number>();
+  const pricedResponses = new Map<string, EvalAttempt[]>();
   for (const { attempts, measurement } of entries) {
     for (const [index, attempt] of attempts.entries()) {
       const evidence = billingEvidenceAsOf(attempt, cutoff);
@@ -192,19 +204,41 @@ function countAttemptEvidenceReferences(entries: readonly ProviderModelLiveEvalE
       const responseReference = index === attempts.length - 1 ? measurement?.responseReference : null;
       // An output and billing record may refer to the same provider response for this attempt.
       for (const reference of new Set([billingReference, responseReference])) {
-        if (reference) counts.set(reference, (counts.get(reference) ?? 0) + 1);
+        if (!reference) continue;
+        const key = attemptEvidenceKey(attempt, reference);
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+      if (attempt.usage && responseReference && evidenceReferencePattern.test(responseReference)
+        && hasDirectModelEvidence(attempt, measurement?.reportedModel)) {
+        const key = attemptEvidenceKey(attempt, responseReference);
+        const observations = pricedResponses.get(key) ?? [];
+        observations.push(attempt);
+        pricedResponses.set(key, observations);
       }
     }
   }
-  return counts;
+  const contestedDirectUsage = new Set<EvalAttempt>();
+  for (const observations of pricedResponses.values()) {
+    if (observations.length < 2) continue;
+    const dated = observations.filter((attempt): attempt is EvalAttempt & { observedAt: string } => !!attempt.observedAt);
+    dated.sort((left, right) => timestampAtOrBefore(left.observedAt, right.observedAt)
+      ? (timestampAtOrBefore(right.observedAt, left.observedAt) ? 0 : -1) : 1);
+    const [first, second] = dated;
+    const earliest = dated.length === observations.length && first && second
+      && !timestampAtOrBefore(second.observedAt, first.observedAt) ? first : undefined;
+    for (const attempt of observations) {
+      if (attempt !== earliest) contestedDirectUsage.add(attempt);
+    }
+  }
+  return { counts, contestedDirectUsage };
 }
 
 export function scoreProviderEvalEntry(entry: ProviderModelLiveEvalEntry, fixture: ProviderEvalFixture) {
   const observed = entryAsOf(entry);
-  return scoreForCorpus(observed, fixture, providerEvalCorpusDigest(), countAttemptEvidenceReferences([observed]));
+  return scoreForCorpus(observed, fixture, providerEvalCorpusDigest(), indexAttemptEvidence([observed]));
 }
 function scoreForCorpus(entry: ReportEntry, fixture: ProviderEvalFixture, currentCorpusDigest: string,
-  evidenceReferences: ReadonlyMap<string, number>, cutoff?: string) {
+  evidence: ReturnType<typeof indexAttemptEvidence>, cutoff?: string) {
   const provenanceMatches = hasCurrentProviderEvalProvenance(entry.measurement, fixture, currentCorpusDigest)
     && entry.fixtureId === fixture.id && entry.fixtureVersion === fixture.version;
   const validated = validateProviderEvalOutput(fixture, entry.measurement?.applicationOutput);
@@ -260,14 +294,14 @@ function scoreForCorpus(entry: ReportEntry, fixture: ProviderEvalFixture, curren
   let billingEvidenceUnverified = false;
   for (const { attempt, usage, billingEvidence } of attemptsAsOf) {
     const profile = candidate(attempt.profileId);
-    const directModelBound = attempt === finalAttempt && attempt.billingEvidence?.usageSource !== "reconciliation"
-      && matchesProviderEvalModel(profile.model, entry.measurement?.reportedModel);
-    const billingReferenceUnique = billingEvidence && evidenceReferences.get(billingEvidence.evidenceReference) === 1;
-    const modelBound = billingEvidence ? matchesProviderEvalModel(profile.model, billingEvidence.billedModel)
+    const directModelBound = attempt === finalAttempt && hasDirectModelEvidence(attempt, entry.measurement?.reportedModel);
+    const billingReferenceUnique = billingEvidence
+      && evidence.counts.get(attemptEvidenceKey(attempt, billingEvidence.evidenceReference)) === 1;
+    const modelBound = !evidence.contestedDirectUsage.has(attempt) && (billingEvidence ? matchesProviderEvalModel(profile.model, billingEvidence.billedModel)
       && timestampAtOrBefore(attempt.startedAt, billingEvidence.recordedAt)
       && evidenceReferencePattern.test(billingEvidence.evidenceReference)
       && (billingReferenceUnique || directModelBound)
-      : directModelBound;
+      : directModelBound);
     // A reused receipt blocks qualification even when the final response independently establishes its charge.
     if (billingEvidence && (!billingReferenceUnique || !usage)) billingEvidenceUnverified = true;
     if (!usage) {
@@ -425,7 +459,7 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
   if (fixtures.length !== taxProviderModelEvalFixtures.length) throw new Error("The full frozen corpus is required for evaluation.");
   const reviewedCount = reviewTimes.size;
   const currentCorpusDigest = providerEvalCorpusDigest();
-  const attemptEvidenceReferences = countAttemptEvidenceReferences(reportEntries, reportCutoff);
+  const attemptEvidence = indexAttemptEvidence(reportEntries, reportCutoff);
   const groupPlans = new Map<string, Set<string>>();
   const comparableBaselines = new Set<string>();
   const acceptanceBlocker = "grounding-quality-or-abstention";
@@ -438,7 +472,7 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
   const scoreEntry = (entry: ReportEntry, fixture: ProviderEvalFixture) => {
     const previous = entryScores.get(entry);
     if (previous) return previous;
-    const score = scoreForCorpus(entry, fixture, currentCorpusDigest, attemptEvidenceReferences, reportCutoff);
+    const score = scoreForCorpus(entry, fixture, currentCorpusDigest, attemptEvidence, reportCutoff);
     entryScores.set(entry, score);
     return score;
   };
@@ -496,9 +530,11 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
     if (entries.some(entry => entry.measurement?.normalizationStatus !== "bound")) blockers.push("application-normalization-unverified");
     if (scored.some(item => item.entry.measurement?.runPurpose !== "qualification" || !item.result.provenanceMatches)
       || preflightEntries.some(entry => { const fixture = preflightCases.find(item => item.id === entry.fixtureId); return !fixture || !hasCurrentProviderEvalProvenance(entry, fixture, currentCorpusDigest); })) blockers.push("qualification-run-provenance-missing");
-    if (complete.some(({ entry }) => {
+    if (scored.some(({ entry, result }) => {
       const reference = entry.measurement?.responseReference;
-      return !reference || !evidenceReferencePattern.test(reference) || attemptEvidenceReferences.get(reference) !== 1;
+      const attempt = entry.attempts.at(-1);
+      const claims = attempt && reference ? attemptEvidence.counts.get(attemptEvidenceKey(attempt, reference)) : undefined;
+      return (claims ?? 0) > 1 || (result.complete && (!reference || !evidenceReferencePattern.test(reference) || claims !== 1));
     })) blockers.push("provider-response-evidence-missing-or-reused");
     const reviewInTime = (fixtureId: string, at: string) => {
       const reviewedAt = reviewTimes.get(fixtureId);

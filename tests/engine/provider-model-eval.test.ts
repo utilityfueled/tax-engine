@@ -381,7 +381,7 @@ describe("measured task model evaluation", () => {
     expect(candidateGroup()).toMatchObject({ eligibleForPromotionReview: false,
       blockers: ["grounding-quality-or-abstention", "no-measured-quality-or-cost-benefit"] });
   });
-  it("blocks mixed plans and missing or reused provider responses without dropping spend", () => {
+  it("blocks mixed plans and missing or reused provider responses while separating unverified spend", () => {
     const fixtures = reviewedFixtures("2026-10-24");
     const cases = fixtures.filter(fixture => fixture.task === "income-extraction");
     const measurements = ["luna-high", "baseline-gpt-5-mini", "baseline-gemini-3-flash-preview"]
@@ -399,8 +399,100 @@ describe("measured task model evaluation", () => {
     second.measurement.responseReference = third.measurement.responseReference;
     expect(group(conflicted)).toMatchObject({
       eligibleForPromotionReview: false,
-      providerCostUsd: control?.providerCostUsd,
+      providerCostUsd: null,
+      knownProviderCostUsd: "0.0528",
+      assumedProviderCostUsd: "0.0012",
       blockers: expect.arrayContaining(["qualification-comparison-mixed-plans", "provider-response-evidence-missing-or-reused"]),
+    });
+  });
+  it("keeps equal submitted response references independent across providers", () => {
+    const openai = run(extraction, "luna-high");
+    const google = run(extraction, "gemini-flash-high");
+    const reference = openai.measurement?.responseReference;
+    if (!reference || !google.measurement) throw new Error("Missing synthetic response measurement.");
+    google.measurement.responseReference = reference;
+    for (const entry of [openai, google]) {
+      const billedModel = entry.measurement?.reportedModel;
+      if (!billedModel) throw new Error("Missing synthetic reported model.");
+      entry.attempts[0].billingEvidence = {
+        billedModel, evidenceReference: reference,
+        recordedAt: entry.attempts[0].startedAt,
+      };
+    }
+    const report = summarizeProviderModelLiveEvalTemplate(
+      { version: 2, entries: [openai, google], availability }, reviewedFixtures("2026-10-24"), reportAt,
+    );
+    for (const [profileId, cost] of [["luna-high", "0.0006"], ["gemini-flash-high", "0.0045"]]) {
+      const group = report.groups.find(item => item.profileId === profileId && item.task === extraction.task);
+      expect(group).toMatchObject({ completedRuns: 1, knownProviderCostUsd: cost, providerCostUsd: cost });
+      expect(group?.blockers).not.toContain("provider-response-evidence-missing-or-reused");
+      expect(group?.blockers).not.toContain("attempt-billing-evidence-unverified");
+    }
+  });
+  it("keeps only the earliest dated direct charge across submitted plans", () => {
+    const earlier = run(extraction);
+    const later = run(extraction, "luna-high", 2);
+    const reference = earlier.measurement?.responseReference;
+    if (!reference || !later.measurement) throw new Error("Missing synthetic response measurement.");
+    earlier.attempts[0].observedAt = "2026-10-24T12:00:01.000001Z";
+    later.attempts[0].observedAt = "2026-10-24T12:00:01.000002Z";
+    later.measurement.responseReference = reference;
+    later.measurement.planDigest = providerEvalDigest("other synthetic plan");
+    const laterResponse = "2026-10-24T07:00:01.0000020-05:00";
+    const group = (cutoff: string, entries = [later, earlier]) => summarizeProviderModelLiveEvalTemplate(
+      { version: 2, entries, availability }, reviewedFixtures("2026-10-24"), cutoff,
+    ).groups.find(item => item.profileId === "luna-high" && item.task === extraction.task);
+    const prior = "2026-10-24T12:00:01.0000019Z";
+    expect(group(prior)).toMatchObject({ knownProviderCostUsd: "0.0006", assumedProviderCostUsd: "0", providerCostUsd: null });
+    expect(group(prior)?.blockers).not.toContain("provider-response-evidence-missing-or-reused");
+    expect(group(laterResponse)).toMatchObject({ knownProviderCostUsd: "0.0006", assumedProviderCostUsd: "0.0006",
+      providerCostUsd: null, blockers: expect.arrayContaining(["provider-response-evidence-missing-or-reused"]) });
+    expect(group(laterResponse)).toEqual(group(laterResponse, [earlier, later]));
+
+    const separateReceipt = { billedModel: "gpt-6-luna", evidenceReference: providerEvalDigest("separate invoice row"),
+      recordedAt: "2026-10-24T12:06:00.000002Z" };
+    later.attempts[0].billingEvidence = separateReceipt;
+    expect(group(separateReceipt.recordedAt)).toMatchObject({
+      knownProviderCostUsd: "0.0006", assumedProviderCostUsd: "0.0006", providerCostUsd: null,
+    });
+    later.attempts[0].billingEvidence = { ...separateReceipt, usageSource: "reconciliation" };
+    expect(group("2026-10-24T12:06:00.000001Z")).toMatchObject({ knownProviderCostUsd: "0.0006", assumedProviderCostUsd: "0", providerCostUsd: null });
+    expect(group("2026-10-24T12:06:00.000002Z")).toMatchObject({ knownProviderCostUsd: "0.0012", assumedProviderCostUsd: "0",
+      providerCostUsd: "0.0012", blockers: expect.arrayContaining(["provider-response-evidence-missing-or-reused"]) });
+  });
+  it.each(["equal instants", "undated observation"] as const)("holds competing direct costs when observation order is unproved (%s)", format => {
+    const first = run(extraction);
+    const anotherProfile = run(extraction, "sol-low");
+    const reference = first.measurement?.responseReference;
+    if (!reference || !anotherProfile.measurement) throw new Error("Missing synthetic response measurement.");
+    first.attempts[0].observedAt = "2026-10-24T12:00:02.000001Z";
+    anotherProfile.attempts[0].startedAt = "2026-10-24T12:00:01Z";
+    anotherProfile.attempts[0].observedAt = format === "equal instants" ? "2026-10-24T12:00:02.0000010Z" : undefined;
+    anotherProfile.measurement.responseReference = reference;
+    const report = summarizeProviderModelLiveEvalTemplate(
+      { version: 2, entries: [anotherProfile, first], availability }, reviewedFixtures("2026-10-24"), reportAt,
+    );
+    for (const [profileId, cost] of [["luna-high", "0.0006"], ["sol-low", "0.012"]]) {
+      const group = report.groups.find(item => item.profileId === profileId && item.task === extraction.task);
+      expect(group).toMatchObject({ knownProviderCostUsd: "0", assumedProviderCostUsd: cost, providerCostUsd: null,
+        blockers: expect.arrayContaining(["provider-response-evidence-missing-or-reused"]) });
+    }
+  });
+  it("retains the directly priced claim when a duplicate transcript response has no direct usage", () => {
+    const first = run(extraction);
+    const pending = run(extraction, "luna-high", 2);
+    const reference = first.measurement?.responseReference;
+    if (!reference || !pending.measurement) throw new Error("Missing synthetic response measurement.");
+    first.attempts[0].observedAt = "2026-10-24T12:00:01Z";
+    pending.attempts[0].observedAt = first.attempts[0].observedAt;
+    pending.attempts[0].usage = null;
+    pending.measurement.responseReference = reference;
+    const report = summarizeProviderModelLiveEvalTemplate(
+      { version: 2, entries: [pending, first], availability }, reviewedFixtures("2026-10-24"), reportAt,
+    );
+    expect(report.groups.find(item => item.profileId === "luna-high" && item.task === extraction.task)).toMatchObject({
+      knownProviderCostUsd: "0.0006", assumedProviderCostUsd: "0", providerCostUsd: null,
+      blockers: expect.arrayContaining(["provider-response-evidence-missing-or-reused"]),
     });
   });
   it("blocks qualification when another attempt reuses a response reference as a billing receipt", () => {
@@ -518,7 +610,7 @@ describe("measured task model evaluation", () => {
     const atCandidate = at.groups.find(group => group.profileId === "luna-high" && group.task === extraction.task);
     const atPreflight = at.groups.find(group => group.profileId === "sol-high" && group.task === preflight.task);
     expect(at.entries).toBe(3);
-    expect(atCandidate).toMatchObject({ completedRuns: 1, acceptedRuns: 1, blockers: expect.arrayContaining([
+    expect(atCandidate).toMatchObject({ completedRuns: 0, acceptedRuns: 0, blockers: expect.arrayContaining([
       "qualification-comparison-mixed-plans", "provider-response-evidence-missing-or-reused",
     ]) });
     expect(atPreflight).toMatchObject({ availability: { status: "available" }, deterministicPreflightRuns: 1, deterministicPreflightPassed: 1 });

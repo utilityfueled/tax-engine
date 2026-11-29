@@ -160,13 +160,13 @@ lines:
       model and deterministic preflight rows for that task must share one
       exact plan digest. Each claimed completed provider measurement must
       carry a distinct opaque SHA-256 reference to the provider response.
-      Check response and billing references with the same attempt ownership
-      index at the report cutoff. A response and receipt for the same attempt
-      may share one reference. A different attempt's reuse, including across
-      profiles or evidence fields, blocks qualification once both claims are
-      visible. Preserve the exact known charge from a directly observed
-      response and report cost and diagnostics for incomplete or conflicting
-      evidence. Digests correlate
+      Check response and billing references within the actual attempt
+      provider's namespace at the report cutoff. A response and receipt for
+      the same attempt may share one reference. A different attempt's reuse
+      within a provider, including across profiles, plans or evidence fields,
+      blocks qualification once both claims are visible. Preserve exact known
+      and separately estimated costs under the direct response and receipt
+      rules. Digests correlate
       records. Authorization, authentic provider history and independent
       human review require external evidence. A fully measured baseline may
       contribute to the quality comparison when its only rejected responses
@@ -175,11 +175,34 @@ lines:
       rejected in baseline metrics and diagnostics. Preserve every other
       baseline and candidate gate, including grounding, independent review,
       safety, exact fields, appropriate answer or abstention, usage and coverage.
-    testRef: "tests/engine/provider-model-eval.test.ts::blocks mixed plans and missing or reused provider responses without dropping spend"
+    testRef: "tests/engine/provider-model-eval.test.ts::blocks mixed plans and missing or reused provider responses while separating unverified spend"
     testRefs:
       - "tests/engine/provider-model-eval.test.ts::blocks qualification when another attempt reuses a response reference as a billing receipt"
       - "tests/engine/provider-model-eval.test.ts::qualifies a measured quality gain against both cheaper baselines"
       - "tests/engine/provider-model-eval.test.ts::requires grounded independent baseline reviews and candidate acceptance for the quality comparison"
+  - line: "direct-transcript-response-charge"
+    description: "Account for a submitted direct response once within its provider"
+    formula: >-
+      If cutoff-visible direct case responses with model-bound usage reuse
+      one provider-scoped response reference, only a uniquely earliest actual
+      observation can provide direct billed-usage evidence. Compare exact
+      timestamps including cutoff offsets and fractional seconds. Contested direct usages
+      are estimates when a unique earliest observation cannot be established
+      or when the direct observation follows it. An undated observation has
+      no assumed order, and dispatch times and input order do not break ties.
+      A distinct, valid model-bound receipt for explicitly reconciled usage
+      can still establish the affected attempt's cost at its own inclusive
+      receipt cutoff. A legacy receipt without that usage provenance cannot
+      certify contested direct usage. A pending response
+      without direct usage cannot displace an existing direct charge. Reusing
+      the response remains a qualification blocker. Legacy capability accounting has no
+      provider response reference and cannot identify a probe-to-case
+      collision spanning separately submitted transcripts.
+    testRef: "tests/engine/provider-model-eval.test.ts::keeps only the earliest dated direct charge across submitted plans"
+    testRefs:
+      - "tests/engine/provider-model-eval.test.ts::keeps equal submitted response references independent across providers"
+      - "tests/engine/provider-model-eval.test.ts::holds competing direct costs when observation order is unproved (%s)"
+      - "tests/engine/provider-model-eval.test.ts::retains the directly priced claim when a duplicate transcript response has no direct usage"
   - line: "exact-comparison-cost-benefit"
     description: "Apply the inclusive ten percent cost benefit at exact accepted-run rates"
     formula: >-
