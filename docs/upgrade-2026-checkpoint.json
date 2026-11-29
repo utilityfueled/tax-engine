@@ -5,7 +5,11 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "dc87f697ec059ca8a2d063d28096ce7d534b4972",
+    "latestScopedApplicationCommit": "0b6774ede2bab42f0cc22405a9a0df82c4ecbbdb",
+    "latestCarePriorYearMfsEvidenceKey": "activeContinuation.nov29CarePriorYearMfs",
+    "latestProviderCatalogReadbackEvidenceKey": "activeContinuation.nov29PublicProviderCatalogReadback",
+    "latestAgeBasedScheduleRProofEvidenceKey": "activeContinuation.nov29AgeBasedScheduleRProof",
+    "latestCombinedCareScheduleRChecksEvidenceKey": "activeContinuation.nov29CombinedCareScheduleRChecks",
     "latestBeneficiaryRothRolloverEvidenceKey": "activeContinuation.nov29BeneficiaryRothRollover",
     "latestOrdinaryIraParityEvidenceKey": "activeContinuation.nov29OrdinaryIraParity",
     "latestLinuxReceiptComparisonEvidenceKey": "activeContinuation.nov29LinuxReceiptComparison",
@@ -241,6 +245,35 @@
     ]
   },
   "activeContinuation": {
+    "nov29CombinedCareScheduleRChecks": {
+      "commit": "0b6774ede2bab42f0cc22405a9a0df82c4ecbbdb",
+      "unit": "31671 passed, 83 skipped.",
+      "coverage": "31671 passed, 83 skipped, 88.87% branches against unchanged 85% gate.",
+      "otherLocalChecks": "Engine and webpack production builds and standard contract and web typechecks passed. Full lint finished with 12266 warnings and zero errors.",
+      "browser": "Two scoped production-build Chromium cases passed with zero skips and clean server shutdown. The prior-year-specific controls ran in the focused DOM suite. Summary SHA-256 50ed521edb37ac3746297c54c0064f1f4e5186aa140805018e056c76e6dc0b5f.",
+      "githubRuns": ["https://github.com/utilityfueled/tax-engine/actions/runs/46306828774", "https://github.com/utilityfueled/tax-engine/actions/runs/46306828746", "https://github.com/utilityfueled/tax-engine/actions/runs/46306828708"]
+    },
+    "nov29PublicProviderCatalogReadback": {
+      "result": "The configured Luna and Sol Standard rates and Gemini 3.8 Flash January rates match the November 27 record. GPT-5 Mini still lists December 11, 2026 shutdown; Gemini 3 Flash Preview lists no shutdown date. Public catalog readback only. Account availability, independent labels and qualification remain open.",
+      "sources": ["https://developers.openai.com/api/docs/models/gpt-6-luna", "https://developers.openai.com/api/docs/models/gpt-6.1-sol", "https://developers.openai.com/api/docs/deprecations", "https://aistudio.google.com/docs/pricing", "https://ai.google.dev/gemini-api/docs/deprecations"]
+    },
+    "nov29CarePriorYearMfs": {
+      "commit": "0b6774ede2bab42f0cc22405a9a0df82c4ecbbdb",
+      "scope": "Draft 2026 MFS prior-year-only path uses documented eligible 2025 care paid in 2026, known current-year ineligibility and absence of benefits, actual provider and person facts, and a completed positive Worksheet A amount. Line 9a is zero and the normal tax limit applies. Preserve earlier years and public readiness gates.",
+      "checks": "Red admission and invalid-source failures reproduced. Pinned focused 1484 across 18 files and independent focused 22 passed. Root and web types, exact spec, inventory and browser source bindings passed. Scoped lint had 10 warnings and zero errors.",
+      "sources": ["https://www.irs.gov/pub/irs-dft/i2441--dft.pdf", "https://uscode.house.gov/us/usc/119-120/t26/s21/", "https://www.govinfo.gov/content/pkg/CFR-2025-title26-vol1/xhtml/CFR-2025-title26-vol1-sec1-21-1.html"]
+    },
+    "nov29AgeBasedScheduleRProof": {
+      "commit": "770f09422d73cc552bf06a8df6dedae5b936f7b9",
+      "scope": "Private final-blank proof for age-only Boxes 1, 3, 7 and 8, with actual confirmed birth dates, household evidence and whole-dollar worksheet amounts. Disable missing or contradictory fact admission; leave Part II and line 11 blank, and preserve the legacy Box 2 private proof.",
+      "checks": "Nine age-based tests initially red and a separate future-date regression was reproduced during independent review. Focused 126 passed, including 17 independently rerun physical PDF tests. Exact staged spec, inventory, browser source bindings and root types passed. Scoped lint had zero warnings.",
+      "sources": ["https://www.irs.gov/pub/irs-prior/f1040sr--2026.pdf", "https://www.irs.gov/instructions/i1040sr"]
+    },
+    "nov29StrictLinuxReceiptRevalidation": {
+      "passingBuild": "https://github.com/utilityfueled/tax-engine/actions/runs/46303895418",
+      "sameRunnerComparison": "https://github.com/utilityfueled/tax-engine/actions/runs/45982119919",
+      "result": "Strict AMD64 and ARM64 recovery and immutable archive evidence precede recurring browser deadline failures. Same-runner full and focused school header entry took 5.60 and 3.40–3.46 seconds respectively. Renderer runnable wait was 915 ms full versus 24–28 ms focused. Keep Linux gates open at original thresholds."
+    },
     "nov29BeneficiaryRothRollover": {
       "commit": "dc87f697ec059ca8a2d063d28096ce7d534b4972",
       "scope": "Guide verified eligible 2026 designated Roth direct rollovers for 4H and H4. Capture actual beneficiary, destination and documented amount, reject ineligible or incomplete facts, and reopen changed statement and recipient reviews.",

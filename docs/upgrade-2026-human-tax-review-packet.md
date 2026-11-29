@@ -1183,3 +1183,54 @@ private foundation can establish §170(b)(1)(A) status on its own. For the
 last case, also state whether the payment creates any charitable carryover
 or affects a charitable calculation involving a net operating loss.
 [26 U.S.C. §170](https://uscode.house.gov/us/usc/119-124/t26/s170/) · [IRS Publication 526](https://www.irs.gov/publications/p526)
+
+## November 29 age-based Schedule R amounts
+
+Independently select the eligibility box and derive every applicable
+printed worksheet amount for these synthetic 2026 returns. The
+taxpayers are documented U.S. citizens alive at year-end. The primary
+birth date is January 1, 1962 unless specified. The applicable return
+reports $125 of nontaxable Social Security and $75 of other applicable
+nontaxable benefits, $550 on Form 1040 line 18, and $9, $20 and $5 on the
+three applicable Schedule 3 credit-limit worksheet lines.
+
+- Single, head of household or qualifying surviving spouse with
+  $10,001 of adjusted gross income.
+- Joint return with $12,001 of adjusted gross income. Compare an older
+  spouse born June 23, 1961 with a younger spouse born January 2, 1962
+  who did not retire on permanent and total disability. Reverse which
+  spouse is older and verify the result again.
+- Married separate return with $6,501 of adjusted gross income and
+  documented full-year separation. Compare the same case when the
+  taxpayer lived with the spouse during part of the year.
+
+Verify the birth-date boundary, the treatment of half-dollar values on
+line 17 and the line 21 credit limit. Explain which cases leave Part II
+and line 11 empty. Reconcile the final parent-return transfer before
+qualifying filing output.
+[Final 2026 Schedule R](https://www.irs.gov/pub/irs-prior/f1040sr--2026.pdf) ·
+[2026 Schedule R instructions](https://www.irs.gov/instructions/i1040sr).
+
+## November 29 Form 2441 expenses paid after the service year
+
+In 2025, a married couple filed jointly with $50,000 adjusted gross
+income and each spouse earned more than $10,000. One qualifying child
+received care from an eligible provider. The original 2025 Form 2441
+reports $500 of expenses on line 3 and $500 on line 6. The couple
+excluded no dependent-care benefits. A separate $1,000 bill for
+qualified 2025 services was paid in 2026 with verified provider
+and child identification, and the bill was never used for a credit
+or exclusion.
+
+For 2026, the claimant files separately, lived with the spouse during
+the last six months, has zero qualified care expense for services in
+2026, and received zero dependent-care benefits. The 2026 tax liability
+limit for this credit is $180. Derive all applicable Worksheet A amounts
+using the 2025 facts. Verify how the draft's Line A and lines 9a through
+11 treat the payment. Compare a payment with no qualifying person in the
+service year and a bill already used on the 2025 return. Recheck the
+2026 draft treatment against the final instructions before qualifying
+public output.
+[Draft 2026 Form 2441 instructions](https://www.irs.gov/pub/irs-dft/i2441--dft.pdf) ·
+[26 U.S.C. § 21](https://uscode.house.gov/us/usc/119-120/t26/s21/) ·
+[26 CFR § 1.21-1](https://www.govinfo.gov/content/pkg/CFR-2025-title26-vol1/xhtml/CFR-2025-title26-vol1-sec1-21-1.html).

@@ -16,12 +16,71 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | `25bd11c4d` passed the local combined checks and standalone encrypted recovery. `dc87f697e` passed 88.85% branch coverage. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | `25bd11c4d` passed the local combined checks and standalone encrypted recovery. `0b6774ede` passed 88.87% branch coverage. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact `25bd11c4d` passed the local builds and Chromium encrypted recovery. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. Two later AMD64 runs each failed 14 Ohio deadlines and two RRTA saved-PDF inspection deadlines. |
+
+## November 29 prior-year care for separate filers
+
+`0b6774ede` carries eligible 2025 care paid in 2026 into the draft
+2026 Form 2441 worksheet for a married separate filer outside the
+current-year living-apart exception. The guided route requires positive
+provider payments, actual qualifying-person identification, and
+confirmation from the completed prior-year worksheet. Known birth-date
+conflicts are checked against the 2025 service year. Line 9a stays zero,
+line 9b carries the verified credit, and line 11 applies the tax limit.
+The existing 2025 path and 2026 public calculation and export gates are
+unchanged.
+[Draft 2026 instructions](https://www.irs.gov/pub/irs-dft/i2441--dft.pdf) ·
+[26 U.S.C. § 21](https://uscode.house.gov/us/usc/119-120/t26/s21/) ·
+[26 CFR § 1.21-1](https://www.govinfo.gov/content/pkg/CFR-2025-title26-vol1/xhtml/CFR-2025-title26-vol1-sec1-21-1.html) ·
+[Independent tax review cases](upgrade-2026-human-tax-review-packet.md#november-29-form-2441-expenses-paid-after-the-service-year).
+
+The red suites reproduced the missing credit and invalid-source
+admissions. The final scoped run passed 1,484 tests across 18 files.
+An independent run passed all 22 engine, guided and UI checks.
+Root and web typechecking, exact staged spec and inventory checks and
+browser source bindings passed. Scoped lint reported zero errors.
+
+The combined revision passed 31,671 tests with 83 skips in each of the
+plain and coverage runs. Branch coverage was 88.87% against the 85% gate.
+The engine and webpack production builds and the contract and web
+typechecks passed. Full lint reported 12,266 warnings and zero errors.
+Two managed Chromium cases covered the credit section and its
+source-fact hold with zero skips and clean server shutdown. The
+prior-year-specific UI checks ran in the focused DOM suite.
+
+## November 29 age-based Schedule R and Linux release evidence
+
+`770f09422` verifies age-based Boxes 1, 3, 7 and 8 on the final 2026
+Schedule R blank. It requires documented birth dates and same-return sources,
+including both spouses on a joint return. The mixed-age route requires an
+affirmative record that the younger spouse did not retire on permanent and
+total disability. A separate filer must confirm living apart for all of 2026.
+The saved proof leaves Part II, line 11, names and taxpayer identifiers blank.
+It retains whole-dollar worksheet entries and both review notices.
+[Final 2026 Schedule R](https://www.irs.gov/pub/irs-prior/f1040sr--2026.pdf) ·
+[2026 instructions](https://www.irs.gov/instructions/i1040sr) ·
+[Independent tax review cases](upgrade-2026-human-tax-review-packet.md#november-29-age-based-schedule-r-amounts).
+
+Nine new tests failed before the private route was implemented. A separate
+regression caught a birth date past the tax-year end. All 126 scoped tests
+passed, including 17 independently rerun physical PDF tests with pinned
+pypdf. Exact staged spec, inventory, browser source bindings and root
+typechecking passed. The existing Box 2 proof and public export gates retain
+their previous behavior.
+
+GitHub confirmed a successful Docker build on `cb3ed64ad`. The retained
+AMD64 and ARM64 strict runs passed archive and recovery checks before
+failing browser or saved-PDF deadlines. The same-runner timing comparison
+did not isolate a code change to address those failures.
+[Passing build](https://github.com/utilityfueled/tax-engine/actions/runs/46303895418) ·
+[Same-runner comparison](https://github.com/utilityfueled/tax-engine/actions/runs/45982119919) ·
+[ARM64 strict run](https://github.com/utilityfueled/tax-engine/actions/runs/46136373270) ·
+[AMD64 strict run](https://github.com/utilityfueled/tax-engine/actions/runs/46294757074).
 
 ## November 29 beneficiary Roth direct rollovers
 
