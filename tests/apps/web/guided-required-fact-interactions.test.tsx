@@ -75,7 +75,8 @@ describe("required fact interaction boundaries", () => {
     await change("Enrolled at least half-time for at least one academic period", "false");
     await change("Pursuing a degree or recognized education credential", "false");
     await change("Had a felony drug conviction by the end of the tax year", "true");
-    await change("AOTC institution EIN from the actual institution record", "12-3456789");
+    await change("Institution EIN (required for AOTC or a received Form 1098-T)", "98-7654321");
+    await change("Separate AOTC institution EIN from your saved interview (optional)", "98-7654321");
     await change("Is an AOTC ban from a prior claim in effect?", "false");
     await change("Is Form 8862 required because of a prior AOTC disallowance?", "true");
     await change("Has the required Form 8862 been completed?", "false");
@@ -90,7 +91,10 @@ describe("required fact interaction boundaries", () => {
     await click("Confirm 2026 AOTC claimant answers");
     const actualPersonal = { ...completePersonalInfo, standardDeductionFacts: { ...completePersonalInfo.standardDeductionFacts, nonresidentAlien: true, residentJointElection: false } };
     const result = buildEducationInput({ ...emptyCreditsData, education: latest }, 2026, "mfj", actualPersonal);
-    expect(result).toMatchObject({ residentJointElection: false, form8862Completed: false, refundableAocFacts: { fullTimeStudent: false, parentAlive: false, earnedIncome: "0", totalSupport: "9007199254740993.01" }, aocStudents: [{ priorYearsClaimed: 1, felonyDrugConviction: true, enrolledAtLeastHalfTime: false }] });
+    expect(result).toMatchObject({ residentJointElection: false, form8862Completed: false, refundableAocFacts: { fullTimeStudent: false, parentAlive: false, earnedIncome: "0", totalSupport: "9007199254740993.01" }, aocStudents: [{
+      priorYearsClaimed: 1, felonyDrugConviction: true, enrolledAtLeastHalfTime: false,
+      institutionEin: "98-7654321", institutions: [{ ein: "98-7654321" }],
+    }] });
     expect(result?.refundableAocEligible).toBeUndefined();
     await click("Remove AOTC student 1");
     await click("Add AOTC student");
