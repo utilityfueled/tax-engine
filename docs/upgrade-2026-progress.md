@@ -16,12 +16,51 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | `d7bd5a6a2` passed 88.89% branch coverage. The previous application revision passed standalone encrypted recovery. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | `21d200084` passed 88.90% branch coverage and standalone encrypted recovery. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact `15df8484d` passed local standalone encrypted recovery. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. AMD64 runs `46298499020` and `46297851330` passed recovery and image checks, with strict browser deadline failures. Final-image qualification remains open. |
+| Self-host release | Exact `15df8484d` passed local standalone encrypted recovery. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. The latest completed AMD64 run `46299705888` passed recovery and image checks, with eight strict Ohio browser failures. Final-image qualification remains open. |
+
+## November 29 offline evaluation journal response ownership
+
+`33e375a5f` holds the later attempt when the same provider reuses a
+direct response reference within an evaluation journal. The first
+independently verified charge stays priced. Further dispatch pauses
+while the later reservation remains unresolved. Distinct billing evidence
+can settle the later attempt. The duplicate response and its latency stay
+out of qualification metrics, and the original observation remains in the
+journal. The same reference text from two different providers can identify
+two distinct observations. Existing receipt validation remains in place.
+
+Two collision regressions and a latency regression failed before the fix.
+All 160 offline tests in nine suites passed. Scoped lint, TypeScript,
+29 spec references, the benchmark check and independent review passed.
+There were no live provider calls or promotion decisions. Submitted
+transcript evidence across separate journals has its own scorer checks.
+
+`21d200084` scopes submitted transcript evidence to the provider that
+made the observation. A same-provider replay keeps only the uniquely
+earliest dated direct charge verified. Equal or missing timestamps hold
+all competing direct charges. A valid distinct reconciliation receipt
+can verify its own amount at its recorded time. Reused response evidence
+still blocks qualification. Legacy capability summaries lack the direct
+response reference needed to compare a probe with a case from another
+journal.
+
+Four scorer regressions and the supplemental untagged-receipt regression
+failed first. The final package passed 64 core tests, 144 offline tests,
+20 spec references, provider-script types, artifact validation, scoped
+lint and independent review. Exact staged browser source bindings and
+root types passed. No live provider calls were made.
+
+The exact revision passed 31,715 tests with 83 existing skips in both the
+unit and coverage runs. Branch coverage was 88.90% against the 85% gate.
+Both production builds, managed Chromium recovery and standalone encrypted
+recovery passed. The standalone listener closed. The first coverage attempt
+hit the scratch disk limit during the separate web build. The isolated
+retry passed and the original failure log is retained. [Exact Web run](https://github.com/utilityfueled/tax-engine/actions/runs/46316433030).
 
 ## November 29 Form 1099-MISC overtime income classification
 
@@ -134,6 +173,14 @@ coordinate cells and 22 checkbox checks, with matching page rasters. Its
 in-memory version saved a median 58.3 ms across eight pairs and was faster
 in five. The change was dropped. A same-image comparison and passing final
 strict AMD64 and ARM64 runs remain open. [First strict artifact](https://github.com/utilityfueled/tax-engine/actions/runs/46298499020/artifacts/15329054585) · [Second strict artifact](https://github.com/utilityfueled/tax-engine/actions/runs/46297851330/artifacts/15329707435).
+
+The three newly completed AMD64 runs passed Compose recovery and rollback,
+independent archive import, the immutable image checks and web build.
+`25bd11c4d` passed 647 strict cases with eight Ohio timeouts and 655
+managed cases with zero failures. `f5d9e214d` and `6b908346d` each passed
+639 strict cases with 14 Ohio and two RRTA failures. The managed run of
+`f5d9e214d` failed two RRTA cases. The managed run of `6b908346d` passed
+all 655. Each leg had five existing skips. [Latest strict job](https://github.com/utilityfueled/tax-engine/actions/runs/46299705888/job/141461559673) · [Latest managed job](https://github.com/utilityfueled/tax-engine/actions/runs/46299705888/job/141461559890).
 
 ## November 29 documented unsuccessful domestic adoption attempt
 

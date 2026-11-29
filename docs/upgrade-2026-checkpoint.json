@@ -5,7 +5,9 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "d7bd5a6a26ac020a50a9947a0e9d1ec65e2a2579",
+    "latestScopedApplicationCommit": "21d20008489f381db6388d68ccdb407dcc37a040",
+    "latestAiTranscriptResponseOwnershipEvidenceKey": "activeContinuation.nov29AiTranscriptResponseOwnership",
+    "latestAiJournalResponseOwnershipEvidenceKey": "activeContinuation.nov29AiJournalResponseOwnership",
     "latestMiscOvertimeClassificationEvidenceKey": "activeContinuation.nov29MiscOvertimeClassification",
     "latestScheduleHPayrollRuleYearEvidenceKey": "activeContinuation.nov29ScheduleHPayrollRuleYear",
     "latestGuidedUnreportedMortgageEvidenceKey": "activeContinuation.nov29GuidedUnreportedMortgage",
@@ -256,6 +258,26 @@
     ]
   },
   "activeContinuation": {
+    "nov29AiTranscriptResponseOwnership": {
+      "source": "21d20008489f381db6388d68ccdb407dcc37a040",
+      "result": "Submitted case response and receipt references use the actual provider namespace. A same-provider direct replay is verified at most once and only if the first observation is uniquely dated. A distinct, explicitly reconciled receipt is evaluated at its own cutoff. Response evidence reuse remains a qualification blocker.",
+      "remainingEvidenceLimitation": "Legacy capability summaries omit direct response references, so collisions between those probes and separately submitted cases cannot be verified.",
+      "scoped": { "red": 5, "corePassed": 64, "offlinePassed": 144, "specRefsPassed": 20, "independentReview": "passed", "lint": "passed", "types": "passed", "artifact": "passed" },
+      "exactStaged": "Spec, inventory, browser source bindings, root types and diff checks passed.",
+      "evidencePath": ".local/upgrade-evidence/nov29-ai-transcript-response-collision",
+      "combinedEvidencePath": ".local/upgrade-evidence/nov29-combined-offline-accounting",
+      "exactLocal": { "unitPassed": 31715, "unitSkipped": 83, "unitExit": 0, "coveragePassed": 31715, "coverageSkipped": 83, "coverageExit": 0, "branchPercent": 88.90, "branchGate": 85, "engineBuildPassed": true, "webBuildPassed": true, "managedRecoveryPassed": 1, "standaloneRecoveryPassed": 1, "listenerClosed": true, "firstCoverageExit": 1, "firstCoverageFailure": "Scratch disk write returned ENOSPC during the concurrent web build. Original failure log retained. Isolated retry passed." },
+      "pushedRunsAtReadback": { "ci": 46316432971, "docker": 46316433026, "web": 46316433030, "status": "queued" },
+      "liveProviderCalls": 0
+    },
+    "nov29AiJournalResponseOwnership": {
+      "source": "33e375a5f4b9bf018112478e9c2f8e3bfbab7179",
+      "result": "Provider- and journal-scoped direct response reuse holds the later reservation, preserves the first directly verified charge and pauses dispatch until distinct billing evidence resolves it. Duplicate output and latency remain unqualified after receipt settlement. Raw observations remain in the journal.",
+      "scoped": { "red": 3, "passed": 160, "files": 9, "specRefsPassed": 29, "independentReview": "passed", "lint": "passed", "types": "passed", "benchmark": "passed" },
+      "exactStaged": "Spec, inventory, existing browser source bindings, root types and diff checks passed.",
+      "evidencePath": ".local/upgrade-evidence/nov29-ai-direct-response-collision",
+      "liveProviderCalls": 0
+    },
     "nov29MiscOvertimeClassification": {
       "source": "d7bd5a6a26ac020a50a9947a0e9d1ec65e2a2579",
       "result": "Positive FLSA-required 2026 Form 1099-MISC overtime claims remain held in the guide and fail closed in the full federal return. Bare Box 14, 2025 and standalone source conservation keep prior behavior. Synthetic duplicate Box 3 and Schedule C entry overstated AGI by exactly $1000.",
@@ -327,6 +349,11 @@
       "interactionTestFollowup": { "source": "c5371779351facac9bc251e5b79d3974f9399fcf", "focusedPassed": 67, "files": 5, "lint": "passed", "result": "Edits and verifies both the school source and separately saved EIN while retaining all history and support assertions." },
       "exactUnitFollowup": { "source": "c5371779351facac9bc251e5b79d3974f9399fcf", "passed": 31697, "skipped": 83, "testFiles": 2272, "unitExit": 0, "coverageExit": 0, "branchPercent": 88.89, "branchGate": 85, "evidencePath": ".local/upgrade-evidence/nov29-combined-education-interactions" },
       "browserAndRecovery": { "source": "beaf631eeb7578a30c4a2059225437fe30a497c3", "browserPassed": 5, "browserSkipped": 0, "standaloneRecoveryPassed": 1, "build": "webpack production", "platform": "local macOS Chromium", "listenerClosed": true, "contractTypesPassed": true },
+      "newlyCompletedLinuxAmd64": [
+        { "source": "25bd11c4d", "run": 46299705888, "strictJob": 141461559673, "strictPassed": 647, "strictFailedOhio": 8, "strictFailedRrta": 0, "managedPassed": 655, "managedFailed": 0, "skipsPerLeg": 5 },
+        { "source": "f5d9e214d", "run": 46299045841, "strictJob": 141459491295, "strictPassed": 639, "strictFailedOhio": 14, "strictFailedRrta": 2, "managedPassed": 653, "managedFailed": 2, "skipsPerLeg": 5 },
+        { "source": "6b908346d", "run": 46298925309, "strictJob": 141459112317, "strictPassed": 639, "strictFailedOhio": 14, "strictFailedRrta": 2, "managedPassed": 655, "managedFailed": 0, "skipsPerLeg": 5 }
+      ],
       "strictAmd64": [
         { "source": "c042eaf0b", "run": 46298499020, "artifact": 15329054585, "strictPassed": 651, "strictFailedOhio": 4, "strictFailedRrta": 0, "managedPassed": 655, "managedFailed": 0, "skipsPerLeg": 5 },
         { "source": "940f03faf", "run": 46297851330, "artifact": 15329707435, "strictPassed": 639, "strictFailedOhio": 14, "strictFailedRrta": 2, "managedPassed": 653, "managedFailed": 2, "skipsPerLeg": 5 }
