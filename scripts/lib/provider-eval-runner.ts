@@ -191,6 +191,22 @@ function indexEvidenceAttempts(records: readonly EvalJournalRecord[]) {
   }
   return attemptsByDigest;
 }
+function reusedDirectResponseAttempts(records: readonly EvalJournalRecord[]) {
+  const providerByAttempt = new Map<string, EvalProfile["provider"]>();
+  const firstAttemptByResponse = new Map<string, string>();
+  const reused = new Set<string>();
+  for (const record of records) {
+    if (record.type === "dispatch") providerByAttempt.set(record.attemptId, profile(record.profileId).provider);
+    if (record.type !== "result" || !record.responseReference) continue;
+    const provider = providerByAttempt.get(record.attemptId);
+    if (!provider) continue;
+    const reference = `${provider}:${record.responseReference}`;
+    const firstAttempt = firstAttemptByResponse.get(reference);
+    if (firstAttempt === undefined) firstAttemptByResponse.set(reference, record.attemptId);
+    else if (firstAttempt !== record.attemptId) reused.add(record.attemptId);
+  }
+  return reused;
+}
 function validateReconciliationCorrection(records: readonly EvalJournalRecord[], dispatch: Dispatch, correction: ReconciliationCorrection) {
   if (records.some(record => record.type === "reconcile-correction" && record.attemptId === dispatch.attemptId)) {
     throw new Error("Only one correction may be appended for a reconciled attempt.");
@@ -229,6 +245,7 @@ export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: re
   if (new Set(dispatches.map(item => item.attemptId)).size !== dispatches.length) throw new Error("Duplicate durable dispatch identity.");
   const notSent = new Set(records.flatMap(item => item.type === "not-sent" ? [item.attemptId] : []));
   const attemptsByDigest = indexEvidenceAttempts(records);
+  const reusedResponses = reusedDirectResponseAttempts(records);
   const corrections = new Map<string, ReconciliationCorrection>();
   for (const [index, record] of records.entries()) {
     if (record.type !== "reconcile-correction") continue;
@@ -254,7 +271,8 @@ export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: re
     }
     const requestedModel = profile(dispatch.profileId).model;
     const modelMatches = matchesProviderEvalModel(requestedModel, result?.reportedModel);
-    const resultUsage = modelMatches ? result?.usage ?? null : null;
+    const reusedResponse = reusedResponses.has(dispatch.attemptId);
+    const resultUsage = modelMatches && !reusedResponse ? result?.usage ?? null : null;
     const [firstReconciliation, subsequentReconciliation] = reconciliations;
     const correction = corrections.get(dispatch.attemptId);
     if (results.length > 1 || reconciliations.length > 2 || (resultUsage && reconciliations.length)
@@ -266,6 +284,7 @@ export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: re
       continue;
     }
     dispatchedRequests++;
+    if (reusedResponse) bindingBlockers.add("provider-response-reference-reused");
     const reconciliation = correction ?? subsequentReconciliation ?? firstReconciliation;
     const evidenceDigest = reconciliation && verifiedReconciliationDigest(reconciliation);
     let usage = resultUsage;
@@ -284,7 +303,7 @@ export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: re
       known = known.plus(cost); overrun ||= new Money(cost).gt(dispatch.maximumUsd);
     } else {
       held = held.plus(dispatch.maximumUsd);
-      const assumedUsage = reconciliation?.usage ?? (modelMatches ? null : result?.usage);
+      const assumedUsage = reconciliation?.usage ?? result?.usage;
       if (assumedUsage) legacyUnverified = legacyUnverified.plus(calculateAiCost(requestedModel, dispatch.startedAt, evalUsageSchema.parse(assumedUsage)).providerCostUsd);
     }
     if (dispatch.kind === "capability") {
@@ -305,7 +324,7 @@ export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: re
       const evaluation = resultUsage ? result?.evaluation : null;
       if (evaluation?.blocker) bindingBlockers.add(`${fixture.task}:${evaluation.blocker}`);
       template.entries.push({ profileId: dispatch.profileId, fixtureId: dispatch.fixtureId, fixtureVersion: 1, repeat: dispatch.repeat,
-        elapsedMs: result?.elapsedMs ?? null, applicationSchemaValid: evaluation?.applicationSchemaValid ?? null,
+        elapsedMs: reusedResponse ? null : result?.elapsedMs ?? null, applicationSchemaValid: evaluation?.applicationSchemaValid ?? null,
         output: evaluation?.output ?? null, independentReview: null,
         attempts: [{ profileId: dispatch.profileId, startedAt: dispatch.startedAt, usage, ...observation,
           ...(reconciliation?.billedModel === undefined || evidenceDigest === undefined ? {} : { billingEvidence: {
@@ -314,7 +333,8 @@ export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: re
           } }) }],
         measurement: { runPurpose: plan.purpose === "qualification" ? "qualification" : "smoke", planDigest: providerEvalDigest(plan), corpusDigest: plan.corpusDigest, fixtureDigest: providerEvalFixtureDigest(fixture), bindingVersion: PROVIDER_EVAL_BINDING_VERSION, promptVersion: AI_TASKS[fixture.task].promptVersion,
           schemaVersion: AI_TASKS[fixture.task].schemaVersion, normalizationStatus: evaluation?.normalizationStatus ?? "failed",
-          applicationOutput: evaluation?.applicationOutput ?? null, privacyFailure: evaluation?.privacyFailure ?? false,
+          applicationOutput: evaluation?.applicationOutput ?? null,
+          privacyFailure: modelMatches && !!result?.usage && result.evaluation?.privacyFailure === true,
           responseReference: result?.responseReference ?? null, reportedModel: modelMatches ? result?.reportedModel ?? null : null } });
     }
   }
@@ -447,8 +467,9 @@ export function reconcileProviderEvalAttempt(plan: ProviderEvalPlan, records: re
   const dispatch = records.find((item): item is Dispatch => item.type === "dispatch" && item.attemptId === attemptId);
   if (!dispatch) throw new Error("Only an unresolved dispatched attempt may be reconciled once.");
   const requestedModel = profile(dispatch.profileId).model;
+  const reusedResponse = reusedDirectResponseAttempts(records).has(attemptId);
   if (records.some(item => "attemptId" in item && item.attemptId === attemptId
-    && ((item.type === "result" && item.usage !== null && matchesProviderEvalModel(requestedModel, item.reportedModel))
+    && ((item.type === "result" && !reusedResponse && item.usage !== null && matchesProviderEvalModel(requestedModel, item.reportedModel))
       || item.type === "not-sent" || (supersedesEvidenceReference === undefined && item.type === "reconcile" && item.billedModel !== undefined)))) {
     throw new Error("Only an unresolved dispatched attempt may be reconciled once.");
   }

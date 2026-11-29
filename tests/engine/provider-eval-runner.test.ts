@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createProviderEvalPlan, executeProviderEval, providerEvalDigest, providerEvalExecutionContract, reconcileProviderEvalAttempt, summarizeProviderEvalJournal, validatePlan, validateProviderEvalJournal, type EvalJournalRecord } from "../../scripts/lib/provider-eval-runner";
+import { createProviderEvalPlan, executeProviderEval, providerEvalDigest, providerEvalExecutionContract, reconcileProviderEvalAttempt, summarizeProviderEvalJournal, validatePlan, validateProviderEvalJournal, type EvalJournalRecord, type ProviderEvalRequest } from "../../scripts/lib/provider-eval-runner";
 import { openProviderEvalJournal } from "../../scripts/lib/provider-eval-journal";
 import { taxProviderModelEvalFixtures } from "../../packages/engine/src/provider-eval-fixtures";
 import { buildProviderModelEvalFixturePack, providerModelCandidates, scoreProviderEvalEntry, summarizeProviderModelLiveEvalTemplate } from "../../packages/engine/src/provider-model-eval";
@@ -20,7 +20,9 @@ function setup(maximumProviderUsd = "1", start = at, expiresAt = "2026-10-25T13:
   return { plan, approval, records, append: async (record: EvalJournalRecord) => { records.push(structuredClone(record)); }, now: () => start };
 }
 const good = { status: "completed" as const, usage: { inputTokens: 100, outputTokens: 100 }, elapsedMs: 50,
-  reportedModel: "gpt-6-luna", responseReference: "response:test", payload: { probe: "ok" } };
+  reportedModel: "gpt-6-luna", responseReference: null, payload: { probe: "ok" } };
+const validCasePayload = { disposition: "answer", sourceIds: ["case-income-w2-zero-withholding:source"], facts: [],
+  label: "Statement", payer: "[organization-1]", documentPeriod: "2026", summary: "Unconfirmed extraction", suggestions: [] };
 
 function interruptAfterDispatch(state: ReturnType<typeof setup>, kind: "capability" | "case") {
   return async (record: EvalJournalRecord) => {
@@ -31,7 +33,7 @@ function interruptAfterDispatch(state: ReturnType<typeof setup>, kind: "capabili
 
 async function priorVerifiedReceiptAndNextHold() {
   const state = setup();
-  const transport = vi.fn().mockResolvedValueOnce(good)
+  const transport = vi.fn().mockResolvedValueOnce({ ...good, responseReference: "response:test" })
     .mockRejectedValueOnce(new Error("first synthetic timeout"))
     .mockRejectedValueOnce(new Error("second synthetic timeout")).mockResolvedValue(good);
   const evidence = (repeat: number, evidenceReference: string) => ({
@@ -51,13 +53,11 @@ async function priorVerifiedReceiptAndNextHold() {
 async function priorResponseAndNextHold() {
   const state = setup();
   const references = { capability: "synthetic-capability-response", case: "shared-id", own: "synthetic-timeout-response" };
-  const payload = { disposition: "answer", sourceIds: ["case-income-w2-zero-withholding:source"], facts: [],
-    label: "Statement", payer: "[organization-1]", documentPeriod: "2026", summary: "Unconfirmed extraction", suggestions: [] };
   const transport = vi.fn()
     .mockResolvedValueOnce({ ...good, responseReference: references.capability })
-    .mockResolvedValueOnce({ ...good, responseReference: ` \t${references.case}\n`, payload })
+    .mockResolvedValueOnce({ ...good, responseReference: ` \t${references.case}\n`, payload: validCasePayload })
     .mockResolvedValueOnce({ ...good, status: "failed", reportedModel: null, usage: null, responseReference: references.own, payload: null })
-    .mockResolvedValue({ ...good, payload });
+    .mockResolvedValue({ ...good, payload: validCasePayload });
   const evidence = (evidenceReference: string) => ({
     attemptId: "luna-high:case-income-w2-zero-withholding:2", evidenceReference,
     billedModel: "gpt-6-luna", usage: good.usage, at,
@@ -69,6 +69,108 @@ async function priorResponseAndNextHold() {
 }
 
 describe("guarded repeated provider executor", () => {
+  it("holds a case reusing its probe response and resumes only on distinct billing evidence", async () => {
+    const state = setup();
+    const reference = "synthetic-probe-case-response";
+    const transport = vi.fn(async (request: ProviderEvalRequest) => request.kind === "capability"
+      ? { ...good, responseReference: reference }
+      : request.attemptId.endsWith(":1")
+        ? { ...good, responseReference: ` \t${reference}\n`, elapsedMs: 9000, payload: validCasePayload }
+        : { ...good, responseReference: `fixture:${request.attemptId}`, payload: validCasePayload });
+
+    const held = await executeProviderEval({ ...state, transport });
+    expect(held).toMatchObject({ stoppedReason: "unknown-usage", knownProviderCostUsd: "0.00006",
+      unknownMaximumUsd: "0.0111056", legacyUnverifiedProviderCostUsd: "0.00006",
+      bindingBlockers: ["provider-response-reference-reused"] });
+    expect(held.template.entries[0]).toMatchObject({ applicationSchemaValid: null, output: null,
+      attempts: [{ usage: null }], measurement: { normalizationStatus: "failed", responseReference: providerEvalDigest(reference) } });
+    expect((await executeProviderEval({ ...state, transport })).stoppedReason).toBe("unknown-usage");
+    expect(transport).toHaveBeenCalledTimes(2);
+    expect(() => validateProviderEvalJournal(state.plan, state.records)).not.toThrow();
+
+    const receipt = { attemptId: "luna-high:case-income-w2-zero-withholding:1", evidenceReference: reference,
+      billedModel: "gpt-6-luna", usage: good.usage, at };
+    expect(() => reconcileProviderEvalAttempt(state.plan, state.records, receipt)).toThrow(/identifies another attempt/i);
+    const receiptAt = "2026-10-25T12:00:01.000001Z";
+    await state.append(reconcileProviderEvalAttempt(state.plan, state.records, { ...receipt, at: receiptAt,
+      evidenceReference: "distinct-case-invoice-row" }));
+    const completed = await executeProviderEval({ ...state, transport, now: () => receiptAt });
+    expect(completed).toMatchObject({ stoppedReason: "completed", knownProviderCostUsd: "0.00024", unknownMaximumUsd: "0",
+      legacyUnverifiedProviderCostUsd: "0", bindingBlockers: ["provider-response-reference-reused"] });
+    const [reconciled] = completed.template.entries;
+    expect(reconciled).toMatchObject({ output: null, elapsedMs: null,
+      attempts: [{ usage: good.usage, billingEvidence: { usageSource: "reconciliation" } }],
+      measurement: { normalizationStatus: "failed" } });
+    const fixture = taxProviderModelEvalFixtures.find(item => item.id === reconciled?.fixtureId);
+    if (!fixture || !reconciled) throw new Error("Missing reconciled test entry or fixture.");
+    expect(scoreProviderEvalEntry(reconciled, fixture)).toMatchObject({ schemaValid: false, accepted: false });
+    expect(state.records).toContainEqual(expect.objectContaining({ type: "result", attemptId: receipt.attemptId,
+      elapsedMs: 9000, observedAt: at }));
+    const groupAt = (cutoff: string) => summarizeProviderModelLiveEvalTemplate(completed.template, undefined, cutoff).groups
+      .find(group => group.profileId === "luna-high" && group.task === "income-extraction");
+    expect(groupAt(at)).toMatchObject({ knownProviderCostUsd: "0", completedRuns: 0, p95LatencyMs: null });
+    expect(groupAt(receiptAt)).toMatchObject({ knownProviderCostUsd: "0.00018", completedRuns: 0, p95LatencyMs: 50 });
+    expect(transport).toHaveBeenCalledTimes(4);
+    expect(() => validateProviderEvalJournal(state.plan, state.records)).not.toThrow();
+  });
+
+  it("retains the first case charge when a later case reuses its response", async () => {
+    const state = setup();
+    const transport = vi.fn(async (request: ProviderEvalRequest) => request.kind === "capability"
+      ? { ...good, responseReference: "synthetic-probe" }
+      : { ...good, responseReference: "synthetic-shared-case-response", payload: validCasePayload });
+
+    const held = await executeProviderEval({ ...state, transport });
+    expect(held).toMatchObject({ stoppedReason: "unknown-usage", knownProviderCostUsd: "0.00012",
+      unknownMaximumUsd: "0.0111056", legacyUnverifiedProviderCostUsd: "0.00006",
+      bindingBlockers: ["provider-response-reference-reused"] });
+    expect(held.template.entries).toMatchObject([
+      { applicationSchemaValid: true, attempts: [{ usage: good.usage }], measurement: { normalizationStatus: "bound" } },
+      { applicationSchemaValid: null, output: null, attempts: [{ usage: null }], measurement: { normalizationStatus: "failed" } },
+    ]);
+    expect(transport).toHaveBeenCalledTimes(3);
+  });
+
+  it("preserves an earlier distinct receipt when its case response reference is reused", async () => {
+    const state = setup();
+    const responseReference = "synthetic-case-response";
+    const transport = vi.fn().mockResolvedValueOnce({ ...good, responseReference: "synthetic-probe" })
+      .mockResolvedValueOnce({ ...good, responseReference, usage: null, payload: validCasePayload })
+      .mockResolvedValueOnce({ ...good, responseReference, payload: validCasePayload });
+    expect(await executeProviderEval({ ...state, transport })).toMatchObject({ knownProviderCostUsd: "0.00006",
+      unknownMaximumUsd: "0.0111056", bindingBlockers: [] });
+    const reference = "independent-case-receipt";
+    await state.append(reconcileProviderEvalAttempt(state.plan, state.records, {
+      attemptId: "luna-high:case-income-w2-zero-withholding:1", evidenceReference: reference,
+      billedModel: "gpt-6-luna", usage: good.usage, at,
+    }));
+
+    const held = await executeProviderEval({ ...state, transport });
+    expect(held).toMatchObject({ stoppedReason: "unknown-usage", knownProviderCostUsd: "0.00012",
+      unknownMaximumUsd: "0.0111056", bindingBlockers: ["provider-response-reference-reused"] });
+    expect(held.template.entries).toMatchObject([
+      { attempts: [{ usage: good.usage, billingEvidence: { evidenceReference: providerEvalDigest(reference) } }] },
+      { output: null, attempts: [{ usage: null }] },
+    ]);
+    expect(transport).toHaveBeenCalledTimes(3);
+  });
+
+  it("keeps direct response identity separate by provider", async () => {
+    const state = setup();
+    const plan = createProviderEvalPlan({ runId: "test-provider-response-namespaces", purpose: "capability",
+      profileIds: ["luna-high", "gemini-flash-high"], maximumProviderUsd: "1", maximumRequests: 2,
+      createdAt: at, expiresAt: state.plan.expiresAt });
+    const approval = { ...state.approval, planDigest: providerEvalDigest(plan), maximumRequests: 2 };
+    const transport = vi.fn(async (request: ProviderEvalRequest) => ({ ...good, reportedModel: request.profile.model,
+      responseReference: "synthetic-shared-across-providers" }));
+
+    const completed = await executeProviderEval({ ...state, plan, approval, transport });
+    expect(completed).toMatchObject({ stoppedReason: "completed", unknownMaximumUsd: "0", bindingBlockers: [] });
+    expect(completed.template.availability?.map(item => item.status)).toEqual(["available", "available"]);
+    expect(transport).toHaveBeenCalledTimes(2);
+    expect(() => validateProviderEvalJournal(plan, state.records)).not.toThrow();
+  });
+
   it("requires exact current approval before any paid dispatch", async () => {
     const state = setup(); let calls = 0;
     const transport = async () => { calls++; return good; };

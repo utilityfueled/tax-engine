@@ -131,6 +131,25 @@ lines:
       - "tests/engine/provider-eval-runner.test.ts::preserves charges and holds when a historical receipt reuses a %s response"
       - "tests/engine/provider-eval-runner.test.ts::treats a blank provider reference as missing"
       - "tests/engine/provider-eval-transport.test.ts::normalizes provider references before choosing a fallback"
+  - line: "direct-response-reference-uniqueness"
+    description: "Hold later usage that reuses a provider's response reference"
+    formula: >-
+      Walk the durable result records in append order and bind each nonblank
+      response reference within its provider's namespace to the first attempt.
+      A later result with that reference on a different attempt supplies neither
+      verified usage nor independently attributable output or latency, including
+      between capability and case results. Preserve the earlier independently verified
+      usage or distinctly referenced receipt, keep the later reservation and
+      report its claimed cost separately until a distinct model-bound receipt
+      settles it. Stop further dispatch while any reservation remains unresolved.
+      Retain original records on replay, preserve the existing rules for absent
+      references and receipts, and permit equal response references from
+      different providers.
+    testRef: "tests/engine/provider-eval-runner.test.ts::holds a case reusing its probe response and resumes only on distinct billing evidence"
+    testRefs:
+      - "tests/engine/provider-eval-runner.test.ts::retains the first case charge when a later case reuses its response"
+      - "tests/engine/provider-eval-runner.test.ts::preserves an earlier distinct receipt when its case response reference is reused"
+      - "tests/engine/provider-eval-runner.test.ts::keeps direct response identity separate by provider"
   - line: "reconciliation-collision-correction"
     description: "Correct one historical cross-attempt receipt collision using distinct authoritative evidence"
     formula: >-
