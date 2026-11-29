@@ -16,12 +16,44 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | `3e9c65ac4` passed all 11 local checks, the 85% branch gate and standalone encrypted recovery. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | `25bd11c4d` passed the local combined checks and standalone encrypted recovery. `dc87f697e` passed 88.85% branch coverage. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact `25bd11c4d` passed the local builds and Chromium encrypted recovery. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. Two later AMD64 runs each failed 14 Ohio deadlines and two RRTA saved-PDF inspection deadlines. |
+
+## November 29 beneficiary Roth direct rollovers
+
+`dc87f697e` admits verified 2026 Form 1099-R Codes 4H and H4 in the
+guided interview. A surviving spouse can select their own or an inherited
+Roth IRA. A designated nonspouse beneficiary needs an inherited Roth IRA.
+Records must confirm that the full Box 1 amount was eligible and moved
+directly from the designated Roth account, with no required minimum
+distribution or withholding included. The guide keeps the entered amounts
+and reopens confirmation when the statement or selected recipient changes.
+[2026 Form 1099-R instructions](https://www.irs.gov/instructions/i1099r) ·
+[IRS Notice 2026-13](https://www.irs.gov/irb/2026-06_IRB#NOT-2026-13).
+
+Three guide and control regressions failed before the change. The focused
+run passed 342 tests across 14 files. Independent engineering review passed
+59 guided and DOM tests, 169 engine and adjacent tests, and 13 additional
+controls for prior routes and persisted review. Both exact archived test
+runs passed 31,659 tests with 83 skips. Branch coverage was 88.85% against
+the 85% gate. Root, contract and web typechecking, exact spec and
+inventory checks, and browser source bindings passed. Full lint exited zero
+with 12,266 warnings and zero errors. The engine and webpack production
+builds passed. One local Chromium smoke test reached the 1099-R section
+through the guided interview with zero skips. The managed server closed
+cleanly. The 4H/H4-specific controls ran in the guide and DOM suites.
+
+The IRS final download links still serve the 2025 Form 1040 and Schedule 1-A.
+Pennsylvania still links the 2025 annual PA-40. Ohio's 2026 instruction
+booklet is labeled draft. Annual form qualification stays open.
+[IRS Form 1040](https://www.irs.gov/pub/irs-pdf/f1040.pdf) ·
+[IRS Schedule 1-A](https://www.irs.gov/pub/irs-pdf/f1040s1a.pdf) ·
+[Pennsylvania personal income tax](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax) ·
+[Ohio draft 2026 instructions](https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf).
 
 ## November 29 ordinary IRA source amounts and Linux receipts
 

@@ -5,7 +5,8 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "6eed368959c5d9ce8748d91cd7dd5b0d883abb3b",
+    "latestScopedApplicationCommit": "dc87f697ec059ca8a2d063d28096ce7d534b4972",
+    "latestBeneficiaryRothRolloverEvidenceKey": "activeContinuation.nov29BeneficiaryRothRollover",
     "latestOrdinaryIraParityEvidenceKey": "activeContinuation.nov29OrdinaryIraParity",
     "latestLinuxReceiptComparisonEvidenceKey": "activeContinuation.nov29LinuxReceiptComparison",
     "latestOrdinaryVehicleLoanObservationEvidenceKey": "activeContinuation.nov29OrdinaryVehicleLoanObservation",
@@ -240,6 +241,13 @@
     ]
   },
   "activeContinuation": {
+    "nov29BeneficiaryRothRollover": {
+      "commit": "dc87f697ec059ca8a2d063d28096ce7d534b4972",
+      "scope": "Guide verified eligible 2026 designated Roth direct rollovers for 4H and H4. Capture actual beneficiary, destination and documented amount, reject ineligible or incomplete facts, and reopen changed statement and recipient reviews.",
+      "checks": "Three guide and UI regressions reproduced the gap before implementation. Focused 342 tests passed. Independently, 59 guide and DOM tests, 169 engine and adjacent tests and 13 persisted/older-route controls passed. Exact plain and coverage runs passed 31659 each with 83 skips and 88.85% branches. Root, contract and web types, exact spec, inventory and browser bindings passed. Full lint ended with 12266 warnings and zero errors.",
+      "localBuildAndBrowser": "Exact engine and webpack production builds passed. One managed Chromium 1099-R guided-entry smoke passed with zero skips and clean server shutdown. Pair-specific UI assertions use DOM tests. Browser summary SHA-256 273adfeaf47286e2f0a5fb079d464a7e8a663ca9580d5f21d3b17f07e63160df.",
+      "sources": ["https://www.irs.gov/instructions/i1099r", "https://www.irs.gov/irb/2026-06_IRB#NOT-2026-13"]
+    },
     "nov29OrdinaryIraParity": {
       "commit": "6eed368959c5d9ce8748d91cd7dd5b0d883abb3b",
       "scope": "Hold contradictory entered Box 1 and Box 2a amounts in the guided 2026 ordinary zero-basis IRA route, preserving exact amounts, both Box 2b answers, known zero, separate methods and earlier years.",
