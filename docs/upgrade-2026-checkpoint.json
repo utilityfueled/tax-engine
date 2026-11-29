@@ -5,7 +5,9 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "e0b0398d1864b05d83917d607f9e0c6de9a68515",
+    "latestScopedApplicationCommit": "136e77eabb8e47a80448455a9b79ac3b44c833f6",
+    "latestOrdinaryOhioNonOhioPayrollEvidenceKey": "activeContinuation.nov29OrdinaryOhioNonOhioPayroll",
+    "latestSchedule1AVehicleDeductionOverlapEvidenceKey": "activeContinuation.nov29Schedule1AVehicleDeductionOverlap",
     "latestAiProbeTranscriptBindingEvidenceKey": "activeContinuation.nov29AiProbeTranscriptBinding",
     "latestAiTranscriptResponseOwnershipEvidenceKey": "activeContinuation.nov29AiTranscriptResponseOwnership",
     "latestAiJournalResponseOwnershipEvidenceKey": "activeContinuation.nov29AiJournalResponseOwnership",
@@ -259,6 +261,22 @@
     ]
   },
   "activeContinuation": {
+    "nov29OrdinaryOhioNonOhioPayroll": {
+      "source": "3828c68e699fcc28ff8a9c05a4c77786a672b32b",
+      "result": "Documented out-of-state services before the Ohio move now enter the ordinary nonresident-credit method for all five reciprocal states. Actual Ohio services with reciprocal domicile, incomplete facts and mismatched employers remain held. No public filing expansion.",
+      "checks": { "expectedRed": 5, "ohioEngineTestsPassed": 2716, "ohioSpecReferencesPassed": 986, "exactStaged": "spec, inventory, browser bindings, root types and diff passed" },
+      "sources": ["https://codes.ohio.gov/ohio-revised-code/section-5747.20", "https://codes.ohio.gov/ohio-revised-code/section-5747.05", "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf#page=25"],
+      "evidencePath": ".local/upgrade-evidence/nov29-ohio-reciprocal-domicile-commit"
+    },
+    "nov29Schedule1AVehicleDeductionOverlap": {
+      "source": "136e77eabb8e47a80448455a9b79ac3b44c833f6",
+      "result": "The 2026 federal return holds same-owner positive vehicle-interest deductions where Schedule C lacks loan-level attribution. Same-owner loans that contribute zero and the separately owned spouse deduction retain their existing treatment. Same-owner separate loans and Schedule E/F allocations remain outside the supported method.",
+      "checks": { "expectedRed": 2, "expectedSeparateOwnerRed": 2, "focusedTestsPassed": 228, "specReferencesPassed": 10, "exactStaged": "spec, inventory, browser bindings, root types and diff passed" },
+      "sources": ["https://www.irs.gov/irb/2026-39_irb", "https://www.irs.gov/pub/irs-dft/f1040s1a--dft.pdf"],
+      "currentAnnualSources": ["https://www.irs.gov/pub/irs-pdf/f1040.pdf", "https://www.irs.gov/pub/irs-dft/f1040--dft.pdf", "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40.pdf", "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf"],
+      "pushedRunsAtReadback": { "ci": 46319285178, "docker": 46319285131, "web": 46319285125, "status": "queued" },
+      "evidencePath": ".local/upgrade-evidence/nov29-schedule-1a-vehicle-overlap"
+    },
     "nov29AiProbeTranscriptBinding": {
       "source": "e0b0398d1864b05d83917d607f9e0c6de9a68515",
       "result": "New capability exports carry validated opaque hashes for direct responses and distinct receipts. Shared provider-plus-digest custody applies across a probe and a submitted case. Earliest uniquely dated direct spend is retained, competing tied or undated charges are held, and explicit distinct receipts settle their own amount without qualifying disputed availability, output or latency. Legacy missing references remain unbound and are disclosed.",

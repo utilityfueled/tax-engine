@@ -23,6 +23,38 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact `15df8484d` passed local standalone encrypted recovery. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. The latest completed AMD64 run `46299705888` passed recovery and image checks, with eight strict Ohio browser failures. Final-image qualification remains open. |
 
+## November 29 Ohio wages and federal vehicle-interest reconciliation
+
+`3828c68e6` corrects the private 2026 Ohio draft for documented services
+outside Ohio while domiciled in a reciprocal state. The case with $50,000
+in wages, including $20,000 for non-Ohio work before the move, returns a
+$373 credit, $559 tax and $441 refund. Five regression cases across
+reciprocal states failed before the change. Controls still hold actual
+Ohio services that require separate reciprocity records, unknown service
+locations, wages straddling a domicile change and mismatched employers.
+All 2,716 Ohio engine tests passed. [Ohio allocation law](https://codes.ohio.gov/ohio-revised-code/section-5747.20) · [Ohio credit law](https://codes.ohio.gov/ohio-revised-code/section-5747.05) · [2026 Ohio draft instructions](https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf#page=25).
+
+`136e77eab` holds a positive 2026 Schedule 1-A vehicle-interest deduction
+when the owner's Schedule C includes vehicle interest without loan-level
+attribution. The same owner's loan must contribute positive eligible
+interest to trigger the hold. A spouse's deduction still passes if the
+business owner's loan is ineligible or contributes zero. Two original
+regressions and two separate-owner controls failed before their respective
+fixes. All 228 targeted Schedule 1-A and Schedule C tests passed on the
+pinned Node runtime. Both packages passed spec, inventory, browser binding,
+root type and diff checks on their staged sources. Same-owner separate
+loans and Schedule E/F allocations still need their own source methods.
+[Treasury Decision 10054, § 1.163-16(g)](https://www.irs.gov/irb/2026-39_irb).
+
+The combined source's CI, Docker and browser workflows were queued at
+readback. [CI](https://github.com/utilityfueled/tax-engine/actions/runs/46319285178) · [Docker](https://github.com/utilityfueled/tax-engine/actions/runs/46319285131) · [Web](https://github.com/utilityfueled/tax-engine/actions/runs/46319285125).
+
+The IRS current Form 1040 link still serves the 2025 revision. The August
+19, 2026 revision of Form 1040 and the Ohio 2026 IT 1040 and SD 100 booklet
+are drafts. Pennsylvania's official annual PA-40 located in this check
+is still 2025. Final annual export qualification remains open.
+[IRS current Form 1040](https://www.irs.gov/pub/irs-pdf/f1040.pdf) · [IRS 2026 draft](https://www.irs.gov/pub/irs-dft/f1040--dft.pdf) · [Pennsylvania annual PA-40](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40.pdf) · [Ohio 2026 draft booklet](https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf).
+
 ## November 29 offline evaluation journal response ownership
 
 `33e375a5f` holds the later attempt when the same provider reuses a
