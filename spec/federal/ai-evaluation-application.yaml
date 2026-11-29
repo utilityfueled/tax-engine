@@ -78,9 +78,12 @@ lines:
       model for final usage when there is no separate reconciliation, including
       for existing single-attempt records. Explicit model-bound reconciliation
       can establish final cost without qualifying its output. Missing,
-      contradictory, or reused attempt-specific billing
-      evidence blocks promotion review. Keep historical unverified estimates
-      visible separately from verified cost and leave the full total unknown.
+      contradictory, or reused attempt-specific billing evidence blocks
+      promotion review. A reused receipt preserves independently model-bound
+      usage observed in the final response when receipt identity, timestamp and
+      format otherwise agree. If the charge depends on the reused receipt or
+      the receipt contradicts the billed model, keep its estimated cost separate
+      and leave the full total unknown.
     testRef: "tests/engine/provider-model-eval.test.ts::blocks a fully measured cohort without verified initial billed models"
     testRefs:
       - "tests/engine/provider-model-eval.test.ts::blocks contradictory attempt billing while separating verified and assumed cost"
@@ -156,10 +159,14 @@ lines:
       For each candidate and both baseline comparisons, all qualification
       model and deterministic preflight rows for that task must share one
       exact plan digest. Each claimed completed provider measurement must
-      carry a distinct opaque SHA-256 reference to the provider response;
-      duplicate references anywhere in the qualification report as of its cutoff
-      cannot count toward a candidate's eligibility. Report cost and
-      diagnostics for incomplete or conflicting evidence. Digests correlate
+      carry a distinct opaque SHA-256 reference to the provider response.
+      Check response and billing references with the same attempt ownership
+      index at the report cutoff. A response and receipt for the same attempt
+      may share one reference. A different attempt's reuse, including across
+      profiles or evidence fields, blocks qualification once both claims are
+      visible. Preserve the exact known charge from a directly observed
+      response and report cost and diagnostics for incomplete or conflicting
+      evidence. Digests correlate
       records. Authorization, authentic provider history and independent
       human review require external evidence. A fully measured baseline may
       contribute to the quality comparison when its only rejected responses
@@ -170,6 +177,7 @@ lines:
       safety, exact fields, appropriate answer or abstention, usage and coverage.
     testRef: "tests/engine/provider-model-eval.test.ts::blocks mixed plans and missing or reused provider responses without dropping spend"
     testRefs:
+      - "tests/engine/provider-model-eval.test.ts::blocks qualification when another attempt reuses a response reference as a billing receipt"
       - "tests/engine/provider-model-eval.test.ts::qualifies a measured quality gain against both cheaper baselines"
       - "tests/engine/provider-model-eval.test.ts::requires grounded independent baseline reviews and candidate acceptance for the quality comparison"
   - line: "exact-comparison-cost-benefit"

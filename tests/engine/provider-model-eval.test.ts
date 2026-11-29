@@ -403,6 +403,52 @@ describe("measured task model evaluation", () => {
       blockers: expect.arrayContaining(["qualification-comparison-mixed-plans", "provider-response-evidence-missing-or-reused"]),
     });
   });
+  it("blocks qualification when another attempt reuses a response reference as a billing receipt", () => {
+    const { entries, summarize, reviewedEntry, baselineIds } = qualityComparison();
+    for (const profileId of baselineIds) reviewedEntry(profileId).review.qualityAccepted = false;
+    const fixture = taxProviderModelEvalFixtures.find(item => item.id === "case-income-w2-injection" && item.split === "held-out");
+    if (!fixture) throw new Error("Missing held-out case.");
+    const [direct, sameAttempt] = entries.filter(entry => entry.profileId === "luna-high" && entry.fixtureId === fixture.id);
+    const directReference = direct?.measurement?.responseReference;
+    const directAttempt = direct?.attempts[0];
+    const sameReference = sameAttempt?.measurement?.responseReference;
+    const sameReceipt = sameAttempt?.attempts[0];
+    if (!direct || !directAttempt || !directReference || !sameReceipt || !sameReference) throw new Error("Missing synthetic provider response references.");
+    directAttempt.observedAt = "2026-10-24T12:00:01Z";
+    sameReceipt.billingEvidence = { billedModel: "gpt-6-luna", evidenceReference: sameReference, recordedAt: sameReceipt.startedAt };
+
+    const taskGroup = (report: ReturnType<typeof summarize>, profileId = "luna-high") =>
+      report.groups.find(group => group.profileId === profileId && group.task === fixture.task);
+    const control = taskGroup(summarize());
+    expect(control).toMatchObject({ eligibleForPromotionReview: true, acceptedRuns: 90, providerCostUsd: "0.324", blockers: [] });
+
+    const receiptAt = "2026-10-24T12:06:00.1234Z";
+    const otherProfile = run(fixture, "sol-low", direct.repeat);
+    otherProfile.attempts[0].observedAt = "2026-10-24T12:00:01Z";
+    otherProfile.attempts[0].billingEvidence = { billedModel: "gpt-6.1-sol", evidenceReference: directReference,
+      recordedAt: receiptAt, usageSource: "reconciliation" };
+    expect(otherProfile.measurement?.responseReference).not.toBe(directReference);
+    entries.push(otherProfile);
+
+    const report = (cutoff: string) => summarizeProviderModelLiveEvalTemplate({ version: 2, entries, availability }, reviewedFixtures("2026-10-24"), cutoff);
+    expect(taskGroup(report("2026-10-24T07:06:00.12339-05:00"))).toEqual(control);
+    const atReceipt = report("2026-10-24T07:06:00.123400-05:00");
+    expect(taskGroup(atReceipt)).toMatchObject({ eligibleForPromotionReview: false, acceptedRuns: 90, providerCostUsd: "0.324",
+      knownProviderCostUsd: "0.324", blockers: ["provider-response-evidence-missing-or-reused"] });
+    expect(taskGroup(atReceipt, "sol-low")).toMatchObject({ providerCostUsd: null,
+      blockers: expect.arrayContaining(["attempt-billing-evidence-unverified"]) });
+    expect(taskGroup(summarize())).toEqual(taskGroup(atReceipt));
+
+    directAttempt.billingEvidence = { billedModel: "gpt-6-luna", evidenceReference: directReference, recordedAt: directAttempt.observedAt };
+    expect(taskGroup(report("2026-10-24T07:06:00.12339-05:00"))).toEqual(control);
+    const withOwnReceipt = report("2026-10-24T07:06:00.123400-05:00");
+    expect(taskGroup(withOwnReceipt)).toMatchObject({ eligibleForPromotionReview: false, acceptedRuns: 90, providerCostUsd: "0.324",
+      knownProviderCostUsd: "0.324", assumedProviderCostUsd: "0",
+      blockers: ["attempt-billing-evidence-unverified", "provider-response-evidence-missing-or-reused"] });
+    expect(taskGroup(withOwnReceipt, "sol-low")).toMatchObject({ providerCostUsd: null, knownProviderCostUsd: "0",
+      blockers: expect.arrayContaining(["attempt-billing-evidence-unverified"]) });
+    expect(taskGroup(summarize())).toEqual(taskGroup(withOwnReceipt));
+  });
   it("rejects altered authors and does not count disguised self-review or future review", () => {
     const template = buildProviderModelLiveEvalTemplate();
     const withAlteredAuthor = reviewedFixtures("2026-10-24");
@@ -545,7 +591,7 @@ describe("measured task model evaluation", () => {
     for (const cutoff of [receiptAt, "2026-10-24T12:00:03.000000Z"]) {
       expect(group(cutoff)).toMatchObject({ knownProviderCostUsd: "0.00006", assumedProviderCostUsd: "0", providerCostUsd: null });
     }
-    expect(group(finalObservedAt)).toMatchObject({ knownProviderCostUsd: "0", assumedProviderCostUsd: "0.00126", providerCostUsd: null,
+    expect(group(finalObservedAt)).toMatchObject({ knownProviderCostUsd: "0.0012", assumedProviderCostUsd: "0.00006", providerCostUsd: null,
       blockers: expect.arrayContaining(["attempt-billing-evidence-unverified"]) });
   });
   it("counts only dated response reviews that follow the measured result and meet the report cutoff", () => {

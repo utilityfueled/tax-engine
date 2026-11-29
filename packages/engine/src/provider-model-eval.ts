@@ -260,14 +260,18 @@ function scoreForCorpus(entry: ReportEntry, fixture: ProviderEvalFixture, curren
   let billingEvidenceUnverified = false;
   for (const { attempt, usage, billingEvidence } of attemptsAsOf) {
     const profile = candidate(attempt.profileId);
+    const directModelBound = attempt === finalAttempt && attempt.billingEvidence?.usageSource !== "reconciliation"
+      && matchesProviderEvalModel(profile.model, entry.measurement?.reportedModel);
+    const billingReferenceUnique = billingEvidence && evidenceReferences.get(billingEvidence.evidenceReference) === 1;
     const modelBound = billingEvidence ? matchesProviderEvalModel(profile.model, billingEvidence.billedModel)
       && timestampAtOrBefore(attempt.startedAt, billingEvidence.recordedAt)
       && evidenceReferencePattern.test(billingEvidence.evidenceReference)
-      && evidenceReferences.get(billingEvidence.evidenceReference) === 1
-      : attempt === finalAttempt && matchesProviderEvalModel(profile.model, entry.measurement?.reportedModel);
+      && (billingReferenceUnique || directModelBound)
+      : directModelBound;
+    // A reused receipt blocks qualification even when the final response independently establishes its charge.
+    if (billingEvidence && (!billingReferenceUnique || !usage)) billingEvidenceUnverified = true;
     if (!usage) {
       allCostsKnown = false;
-      if (billingEvidence) billingEvidenceUnverified = true;
       continue;
     }
     const actual = calculateAiCost(profile.model, attempt.startedAt, usage).providerCostUsd;
@@ -422,14 +426,6 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
   const reviewedCount = reviewTimes.size;
   const currentCorpusDigest = providerEvalCorpusDigest();
   const attemptEvidenceReferences = countAttemptEvidenceReferences(reportEntries, reportCutoff);
-  const providerReferences = new Map<string, number>();
-  for (const entry of reportEntries) {
-    const measurement = entry.measurement;
-    if (measurement?.runPurpose === "qualification" && measurement.responseReference) {
-      const reference = measurement.responseReference;
-      providerReferences.set(reference, (providerReferences.get(reference) ?? 0) + 1);
-    }
-  }
   const groupPlans = new Map<string, Set<string>>();
   const comparableBaselines = new Set<string>();
   const acceptanceBlocker = "grounding-quality-or-abstention";
@@ -502,7 +498,7 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
       || preflightEntries.some(entry => { const fixture = preflightCases.find(item => item.id === entry.fixtureId); return !fixture || !hasCurrentProviderEvalProvenance(entry, fixture, currentCorpusDigest); })) blockers.push("qualification-run-provenance-missing");
     if (complete.some(({ entry }) => {
       const reference = entry.measurement?.responseReference;
-      return !reference || !evidenceReferencePattern.test(reference) || providerReferences.get(reference) !== 1;
+      return !reference || !evidenceReferencePattern.test(reference) || attemptEvidenceReferences.get(reference) !== 1;
     })) blockers.push("provider-response-evidence-missing-or-reused");
     const reviewInTime = (fixtureId: string, at: string) => {
       const reviewedAt = reviewTimes.get(fixtureId);
