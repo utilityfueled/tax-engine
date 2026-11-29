@@ -5,7 +5,8 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "15df8484d1791d6d4c6e2d10dff64c0df8f9df63",
+    "latestScopedApplicationCommit": "d7bd5a6a26ac020a50a9947a0e9d1ec65e2a2579",
+    "latestMiscOvertimeClassificationEvidenceKey": "activeContinuation.nov29MiscOvertimeClassification",
     "latestScheduleHPayrollRuleYearEvidenceKey": "activeContinuation.nov29ScheduleHPayrollRuleYear",
     "latestGuidedUnreportedMortgageEvidenceKey": "activeContinuation.nov29GuidedUnreportedMortgage",
     "latestObservedStateAndEducationEvidenceKey": "activeContinuation.nov29ObservedStateAndEducation",
@@ -255,6 +256,18 @@
     ]
   },
   "activeContinuation": {
+    "nov29MiscOvertimeClassification": {
+      "source": "d7bd5a6a26ac020a50a9947a0e9d1ec65e2a2579",
+      "result": "Positive FLSA-required 2026 Form 1099-MISC overtime claims remain held in the guide and fail closed in the full federal return. Bare Box 14, 2025 and standalone source conservation keep prior behavior. Synthetic duplicate Box 3 and Schedule C entry overstated AGI by exactly $1000.",
+      "sources": ["https://www.irs.gov/instructions/i1099mec", "https://www.irs.gov/pub/taxpros/fs-2026-13.pdf", "https://www.irs.gov/pub/irs-dft/f1040s1a--dft.pdf"],
+      "scoped": { "red": 2, "passed": 116, "independentPassed": 102, "webTypesPassed": true, "lintErrors": 0 },
+      "exactStaged": "Spec, inventory, browser source bindings, root types and diff checks passed.",
+      "exactCombined": { "passed": 31706, "skipped": 83, "unitExit": 0, "coverageExit": 0, "branchPercent": 88.89, "branchGate": 85 },
+      "pushedRunsAtReadback": { "ci": 46314814038, "docker": 46314814042, "web": 46314814035, "status": "queued" },
+      "remaining": "Independent tax treatment and an exactly-once Box 3 income and self-employment allocation with required business and payer identity for any enabled route.",
+      "evidencePath": ".local/upgrade-evidence/nov29-misc-overtime-guide",
+      "combinedEvidencePath": ".local/upgrade-evidence/nov29-combined-misc-overtime"
+    },
     "nov29ScheduleHPayrollRuleYear": {
       "source": "15df8484d1791d6d4c6e2d10dff64c0df8f9df63",
       "result": "An explicit 2026 Schedule H uses the immutable 2026 FICA and FUTA rates and limits. Legacy or undated callers retain supplied constants. The canonical federal caller was already matched. A synthetic $2950 in wages yields no FICA and $17.70 in FUTA; $3000 triggers FICA.",
@@ -262,6 +275,8 @@
       "scoped": { "red": 2, "passed": 43, "independentPassed": 105, "specRefsPassed": 15, "lintErrors": 0 },
       "exactStaged": "Spec, inventory, browser source bindings, root types and diff checks passed.",
       "evidencePath": ".local/upgrade-evidence/nov29-schedule-h-year-binding",
+      "exactCombined": { "passed": 31703, "skipped": 83, "unitExit": 0, "coverageExit": 0, "branchPercent": 88.89, "branchGate": 85, "browserPassed": 3, "browserSkipped": 0, "standaloneRecoveryPassed": 1, "listenerClosed": true },
+      "pushedRunsAtReadback": { "ci": 46313885989, "docker": 46313885982, "web": 46313885956, "status": "queued" },
       "combinedEvidencePath": ".local/upgrade-evidence/nov29-combined-mortgage-and-payroll"
     },
     "nov29GuidedUnreportedMortgage": {
@@ -317,6 +332,7 @@
         { "source": "940f03faf", "run": 46297851330, "artifact": 15329707435, "strictPassed": 639, "strictFailedOhio": 14, "strictFailedRrta": 2, "managedPassed": 653, "managedFailed": 2, "skipsPerLeg": 5 }
       ],
       "rrtaPhaseReadback": { "run": 46297851330, "jobs": [141455792196, 141455792480], "failedTraces": 4, "contentContextsWallMs": [2261, 2458], "contentContextsCpuMs": [2139, 2406], "lastPhase": "start of page-text extraction", "deadlineMs": 4000, "result": "Content-context parsing dominates both managed and strict failures. No inspector or deadline change." },
+      "localPdfMergeComparison": { "source": "d7bd5a6a26ac020a50a9947a0e9d1ec65e2a2579", "fixtures": 2, "pagesPerFixture": 31, "coordinateChecks": 165, "checkboxChecks": 22, "matchingPageRasters": true, "pairs": 8, "fasterPairs": 5, "pairedMedianSavedMs": 58.3, "result": "No repeatable material improvement. No patch or deadline change.", "evidencePath": ".local/upgrade-evidence/nov29-federal-review-pdf-roundtrip-ab" },
       "linuxReadback": "Both AMD64 runs passed archive, Compose recovery and immutable-image checks. The local paired source snapshot improvement was under two milliseconds for the tested native entries and was dropped. ARM64 latest known strict failure was 46136373270. Exact CI, Docker and Web runs were queued on first readback.",
       "pushedRunsAtReadback": { "ci": 46312510086, "docker": 46312510131, "web": 46312510063, "status": "queued" },
       "combinedEvidencePath": ".local/upgrade-evidence/nov29-combined-observed-state-and-education"

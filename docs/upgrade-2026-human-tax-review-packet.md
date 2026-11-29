@@ -1269,6 +1269,21 @@ each claim needs.
 [Draft 2026 instructions](https://www.irs.gov/pub/irs-dft/i8839--dft.pdf) ·
 [Notice 2010-66](https://www.irs.gov/irb/2010-42_IRB#NOT-2010-66).
 
+## November 29 Form 1099-MISC overtime classification
+
+A 2026 Form 1099-MISC shows $1,000 in Box 3, including $200 in Box 14.
+The payer identifies the $200 as the required FLSA premium. Determine
+which original facts establish that the 1099-MISC is the correct return
+and whether Box 3 belongs in Schedule 1 other income or a business
+schedule. Identify the self-employment treatment, the required payer and
+business entries on Schedule 1-A line 18, and the transfer amounts under
+each supported classification. Show how a return with the same $1,000
+already recorded in business receipts avoids counting it again. State
+which claims require a corrected information return. [Form 1099-MISC
+instructions](https://www.irs.gov/instructions/i1099mec) · [IRS overtime
+FAQ](https://www.irs.gov/pub/taxpros/fs-2026-13.pdf) · [Draft 2026
+Schedule 1-A](https://www.irs.gov/pub/irs-dft/f1040s1a--dft.pdf).
+
 ## November 29 unsuccessful domestic adoption attempt
 
 A single taxpayer worked with an authorized placement agency to adopt

@@ -16,12 +16,36 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | `c53717793` passed 88.89% branch coverage. The corresponding application revision passed standalone encrypted recovery. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | `d7bd5a6a2` passed 88.89% branch coverage. The previous application revision passed standalone encrypted recovery. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact `1fd35a5f7` passed local standalone encrypted recovery. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. AMD64 runs `46298499020` and `46297851330` passed recovery and image checks, with strict browser deadline failures. Final-image qualification remains open. |
+| Self-host release | Exact `15df8484d` passed local standalone encrypted recovery. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. AMD64 runs `46298499020` and `46297851330` passed recovery and image checks, with strict browser deadline failures. Final-image qualification remains open. |
+
+## November 29 Form 1099-MISC overtime income classification
+
+`d7bd5a6a2` holds a positive 2026 Form 1099-MISC overtime claim in the
+full federal return until the Box 3 amount has a supported income and
+self-employment classification. The guide already holds that claim. A
+synthetic return with the same $1,000 entered in Box 3 and Schedule C
+overstated AGI by $1,000. Zeroing the original Box 3 amount instead broke
+the compensation reconciliation. The IRS identifies the qualified
+premium as part of Box 3 and distinguishes federal tax classification
+from classification under the FLSA. A positive intake route still needs
+an independently reviewed reporting, self-employment and draft line 18
+workpaper with income counted once. [Form 1099-MISC instructions](https://www.irs.gov/instructions/i1099mec) ·
+[IRS overtime FAQ](https://www.irs.gov/pub/taxpros/fs-2026-13.pdf) ·
+[Draft 2026 Schedule 1-A](https://www.irs.gov/pub/irs-dft/f1040s1a--dft.pdf).
+
+The admission and direct padded-source-ID regressions failed first. All
+116 scoped tests and 102 independent tests passed. Bare Box 14 reports,
+2025 calculations and the standalone source worksheet retain their
+previous treatment. Web types, lint with zero errors, exact spec and
+inventory checks, browser source bindings and root types passed.
+The exact revision passed 31,706 unit and coverage tests with 83 existing
+skips. Branch coverage was 88.89% against the 85% gate. Public CI, Docker
+and Web runs were queued at readback. [Exact Web run](https://github.com/utilityfueled/tax-engine/actions/runs/46314814035).
 
 ## November 29 Schedule H payroll rule year
 
@@ -38,6 +62,14 @@ test applies both FICA taxes. The wage-base and both FUTA section checks
 exercise the full pack. All 43 scoped tests and 105 independent tests
 passed. Lint, 15 spec references and exact staged spec, inventory, browser
 source bindings and root type checks passed.
+
+The exact revision passed 31,703 tests and 83 existing skips in both the
+unit and coverage runs. Branch coverage was 88.89% against the 85% gate.
+The production build passed three Chromium cases for existing mortgage
+entry and desktop/mobile recovery. The standalone build restored a
+synthetic encrypted backup, including original bytes and private answers,
+after deletion and reload. Its loopback listener closed. Public CI,
+Docker and Web runs were queued at first readback. [Exact Web run](https://github.com/utilityfueled/tax-engine/actions/runs/46313885956).
 
 ## November 29 guided mortgage interest without Form 1098
 
@@ -97,8 +129,11 @@ The optimization was dropped. The two strict and two managed RRTA failure
 traces spent 2.261–2.458 seconds in content-context parsing, with
 2.139–2.406 seconds of CPU time in that phase. All four had reached the
 start of page-text extraction when their four-second deadline expired. A
-same-image comparison and passing final strict AMD64 and ARM64 runs remain
-open. [First strict artifact](https://github.com/utilityfueled/tax-engine/actions/runs/46298499020/artifacts/15329054585) · [Second strict artifact](https://github.com/utilityfueled/tax-engine/actions/runs/46297851330/artifacts/15329707435).
+local PDF merge comparison held two 31-page Ohio fixtures to all 165
+coordinate cells and 22 checkbox checks, with matching page rasters. Its
+in-memory version saved a median 58.3 ms across eight pairs and was faster
+in five. The change was dropped. A same-image comparison and passing final
+strict AMD64 and ARM64 runs remain open. [First strict artifact](https://github.com/utilityfueled/tax-engine/actions/runs/46298499020/artifacts/15329054585) · [Second strict artifact](https://github.com/utilityfueled/tax-engine/actions/runs/46297851330/artifacts/15329707435).
 
 ## November 29 documented unsuccessful domestic adoption attempt
 
