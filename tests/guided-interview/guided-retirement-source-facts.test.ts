@@ -503,6 +503,57 @@ it("holds a 2026 guided Code H original with a checked IRA source box", () => {
   }
 });
 
+// Spec: spec/federal/guided-input.yaml, retirement-2026-ordinary-ira-taxable-amount
+it("reconciles entered Box 2a with Box 1 before admitting an ordinary 2026 zero-basis IRA", () => {
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null });
+  state.taxYear = 2026;
+  const original = {
+    ...completeRetirementSource, sourceTaxYear: "2026", isIraSepSimple: true,
+    grossDistribution: "1,000.01", taxableAmount: "1000.01",
+  };
+
+  for (const distributionCode of ["1", "2", "4", "7"]) {
+    for (const taxableAmountNotDetermined of [false, true]) {
+      const statement = { ...original, distributionCode, taxableAmountNotDetermined };
+      state.sectionData["income-retirement"] = { entries: [statement] };
+      expect(validateSection(state, "income-retirement").status).toBe("complete");
+      const input = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(state));
+      expect(calculateForm1099R(input.form1099R, { taxYear: 2026 }).iraTaxable.toFixed(2)).toBe("1000.01");
+
+      for (const taxableAmount of ["0", "1000.00"]) {
+        const inconsistent = { ...statement, taxableAmount };
+        state.sectionData["income-retirement"] = { entries: [inconsistent] };
+        const validation = validateSection(state, "income-retirement");
+        expect(validation.fieldErrors, `${distributionCode}, Box 2b ${taxableAmountNotDetermined}, Box 2a ${taxableAmount}`).toHaveProperty(
+          "retirement-0-taxableAmount", expect.stringMatching(/Box 2a.*Box 1.*basis/i),
+        );
+        expect(validation.status).toBe("partial");
+        expect(buildTaxInputFromGuidedData(state)).toBeNull();
+        expect(state.sectionData["income-retirement"].entries[0]).toEqual(inconsistent);
+      }
+    }
+  }
+
+  for (const statement of [
+    { ...original, grossDistribution: "0", taxableAmount: "0" },
+    { ...original, isIraSepSimple: false, taxableAmount: "1000.00" },
+    { ...original, distributionCode: "G", taxableAmount: "0", directRolloverConfirmed: true },
+    { ...original, sourceTaxYear: "2025", taxableAmount: "1000.00" },
+  ]) {
+    state.taxYear = Number(statement.sourceTaxYear);
+    state.sectionData["income-retirement"] = { entries: [statement] };
+    expect(validateSection(state, "income-retirement").status).toBe("complete");
+    expect(buildTaxInputFromGuidedData(state)?.form1099R?.[0]?.taxableAmount).toBe(statement.taxableAmount);
+  }
+
+  const blank = { ...original, taxableAmount: "" };
+  state.taxYear = 2026;
+  state.sectionData["income-retirement"] = { entries: [blank] };
+  expect(validateSection(state, "income-retirement").fieldErrors["retirement-0-taxableAmount"]).toMatch(/unknown amounts/i);
+  expect(buildTaxInputFromGuidedData(state)).toBeNull();
+  expect(buildRetirementInputs([blank], "single", 2026)[0]?.taxableAmount).toBeUndefined();
+});
+
 it("keeps the 2026 qualified lump-sum reporting decision for a spaced Code A pair", () => {
   const statement = { ...completeRetirementSource, sourceTaxYear: "2026", distributionCode: "4 A" };
   expect(() => buildRetirementInputs([statement], "single", 2026)).toThrow(/actual reporting method/i);

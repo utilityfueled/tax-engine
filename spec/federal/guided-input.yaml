@@ -106,6 +106,18 @@ lines:
       supported Code G direct payment from an IRA to an accepting employer plan.
     irsRef: "2026 Instructions for Forms 1099-R and 5498, Designated Roth accounts, Box 7b and Table 1 (https://www.irs.gov/instructions/i1099r)"
     testRef: "tests/guided-interview/guided-retirement-source-facts.test.ts::holds a 2026 guided Code H original with a checked IRA source box"
+  - line: "retirement-2026-ordinary-ira-taxable-amount"
+    description: "Reconcile entered Box 2a with Box 1 for an ordinary 2026 zero-basis IRA"
+    formula: >-
+      On a 2026 return, for an original 2026 Code 1, 2, 4 or 7 distribution
+      with Box 7b checked and confirmed zero nondeductible IRA basis, compare
+      entered Boxes 1 and 2a as exact Decimal amounts. Hold inconsistencies
+      at the Box 2a field before the guided input reaches the calculation.
+      Keep both source amounts, accept matching explicit zero, and retain the
+      existing missing-value treatment. Preserve separate Form 8606 basis,
+      QCD and direct rollover routes, non-IRA sources and historical handling.
+    irsRef: "2026 Instructions for Forms 1099-R and 5498, Box 2a, Traditional IRA; Publication 590-B, Distributions Fully or Partly Taxable (https://www.irs.gov/instructions/i1099r; https://www.irs.gov/publications/p590b)"
+    testRef: "tests/guided-interview/guided-retirement-source-facts.test.ts::reconciles entered Box 2a with Box 1 before admitting an ordinary 2026 zero-basis IRA"
   - line: "retirement-source-identity"
     description: "Distinguish original statements by source year, recipient, payer and account reference"
     formula: "Compare actual same-year and same-recipient retirement statements using the payer's nine-digit TIN without hyphens and the trimmed case-insensitive local account reference. Repeated identities stay unresolved until the original or correction is reconciled. Each joint-return recipient may have their own statement with the same payer and local account label. Preserve the source-entered TIN and account reference for the other original-source checks. When the interview updates a statement, a change of recipient, normalized payer TIN, normalized account reference or normalized annuity contract reference clears this original's Simplified Method Box 1 coverage confirmation. A change to the taxpayer in the selected recipient role also requires fresh coverage. Preserve the worksheet facts for review, subject to the existing statement-year reset for annual facts. Equivalent formatting, row order, independently added statements and edits to unrelated worksheet details on an individually retained original preserve coverage. If a replacement cannot be distinguished from a copied or reassigned confirmation, require fresh coverage on the affected statements. This includes a simultaneous removal of a reviewed original and a substantive worksheet change under a retained identity whose previous review cannot establish those facts. General source review alone cannot establish coverage for the edited original, including after reopening. A saved draft without prior versions does not identify past changes."

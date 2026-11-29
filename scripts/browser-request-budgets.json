@@ -409,7 +409,7 @@
     "apps/web/src/lib/guided-required-facts.ts": "d3490bf49b68d65020213b281e8205fb63127c0da607647fc05e1ef06606fa18",
     "apps/web/src/lib/guided-retirement-disability.ts": "0d13498e8cf1696f142e968fe572164060023bd16474a668c595a52f8b9bf1b0",
     "apps/web/src/lib/guided-retirement-education.ts": "432a50c3680c96bfc970c44d677d198047432dc4cee1aaaec708814f04d7dfc0",
-    "apps/web/src/lib/guided-retirement-facts.ts": "27b7f47a9d3667db4aaaf9729248f5357d737076af22c67c1ec167380d60791d",
+    "apps/web/src/lib/guided-retirement-facts.ts": "a187168ad375c11a8bcd69f9378127aedb612e1767d14b696009b24a37a6abc1",
     "apps/web/src/lib/guided-retirement-first-home.ts": "618201085030b49f6baddca26fbff8b4826a02d009bdf8d00f8bcbb7a94518dc",
     "apps/web/src/lib/guided-retirement-source-inputs.ts": "c186bfe0f0520e4080925f5da1d516c200fd121e46b21f77cd9ae8f11cfc174b",
     "apps/web/src/lib/guided-retirement-withholding-reconciliation.ts": "7a3a85da5022cde89a5901c983b66eea0e9ef74b72880a43ef4a3d4225b7d1c2",

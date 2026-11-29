@@ -381,7 +381,14 @@ export function retirementFactErrors(entries: RetirementEntryData[] | undefined,
     for (const [field, label] of [["grossDistribution", "gross distribution"], ...(needsConfirmedTaxableAmount || hasEnteredAmount(entry.taxableAmount) ? [["taxableAmount", "taxable amount; unknown amounts need their actual worksheet"]] : []), ["federalWithheld", "federal tax withheld"], ...retirementSourceAmounts] as [keyof RetirementEntryData, string][]) {
       const message = amountError(entry[field] as string | undefined, label); if (message) fail(field, message);
     }
-    if (hasEnteredAmount(entry.taxableAmount) && !amountError(entry.taxableAmount, "taxable amount") && !amountError(entry.grossDistribution, "gross distribution") && parseGuidedCurrency(entry.taxableAmount).gt(parseGuidedCurrency(entry.grossDistribution))) fail("taxableAmount", "Taxable amount cannot exceed gross distribution; review the source form.");
+    if (hasEnteredAmount(entry.taxableAmount) && !amountError(entry.taxableAmount, "taxable amount") && !amountError(entry.grossDistribution, "gross distribution")) {
+      const taxable = parseGuidedCurrency(entry.taxableAmount);
+      const gross = parseGuidedCurrency(entry.grossDistribution);
+      const ordinaryZeroBasisIra = is2026Statement && entry.isIraSepSimple === true && entry.iraBasisConfirmedZero === true
+        && !boundIra && !qcdStatement && ["1", "2", "4", "7"].includes(code);
+      if (taxable.gt(gross)) fail("taxableAmount", "Taxable amount cannot exceed gross distribution; review the source form.");
+      else if (ordinaryZeroBasisIra && taxable.lt(gross)) fail("taxableAmount", "Reconcile the entered Box 2a with Box 1 and the IRA basis records. The amounts must match for this ordinary zero-basis distribution.");
+    }
     for (const field of ["isIraSepSimple", "taxableAmountNotDetermined", "eligibleGovernmental457bPlan", "militaryPensionOrSurvivorBenefit", "qualifiedJointSurvivorAnnuity"] as const) if (typeof entry[field] !== "boolean") fail(field, "Confirm the actual retirement source checkbox or classification; blank is not no.");
     if (needsConfirmedTaxableAmount && entry.taxableAmountConfirmed !== true) fail("taxable-confirmation", "Confirm taxability from the actual source and applicable basis records; Box 2a or a default zero alone cannot establish it.");
     if (entry.isIraSepSimple === true && !boundIra && entry.iraBasisConfirmedZero !== true) fail("ira-basis", "An IRA with unknown or positive nondeductible basis requires the actual Form 8606 owner worksheet before calculation.");
