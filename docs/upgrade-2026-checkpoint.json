@@ -5,7 +5,8 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "6b908346d71a607764b97560f97faaf310939935",
+    "latestScopedApplicationCommit": "25bd11c4d9b4074e3310a47d118690821f8146dc",
+    "latestOrdinaryVehicleLoanObservationEvidenceKey": "activeContinuation.nov29OrdinaryVehicleLoanObservation",
     "latestVehicleRefinancingObservationEvidenceKey": "activeContinuation.nov29VehicleRefinancingObservation",
     "latestCombinedLocalEvidenceKey": "activeContinuation.nov29CombinedLocalEvidence",
     "latestVehicleLoanObservationEvidenceKey": "activeContinuation.nov29VehicleLoanObservation",
@@ -229,7 +230,7 @@
     "rrtaTimingEvidenceKey": "activeContinuation.nov24RRTALinuxComparison",
     "unitCoverageEvidenceKey": "activeContinuation.nov27ExactFederalPaymentCombined",
     "remaining": [
-      "Both strict Linux browser gates and final runtime image evidence remain open. ARM64 46136373270 on bf76e9f24 passed native archive verification and Compose recovery. It recorded 644 strict browser passes, 11 failures and five skips. All failing IDs recurred from 46120985997. On the same application code as 1458d7322, a623a17d3 passed Docker, GitHub CI 46284997223, and managed Chromium. Its strict AMD64 run 46284997302 failed in nine Ohio cases.",
+      "Both strict Linux browser gates and final runtime image evidence remain open. ARM64 46136373270 on bf76e9f24 passed native archive verification and Compose recovery and recorded 644 strict browser passes, 11 failures and five skips. Later AMD64 runs 46294586944 and 46294757074 each passed Compose recovery, archive and immutable-image evidence and failed 16 of 660 strict browser cases with five original skips. Fourteen Ohio cases hit the 30-second browser deadline and two RRTA cases hit the separate four-second inspection deadline on each run. Those are earlier source revisions.",
       "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
       "Assign independent human AI-case reviewers, preserve the held-out labeled corpus, obtain selected Google project access and collect comparable provider runs before any promotion.",
       "Resolve or assign each applicable final-image advisory with an owner and expiry before release. The November 27 public npm audits of the unchanged lockfile returned zero findings across 550 total and 457 production packages.",
@@ -237,11 +238,19 @@
     ]
   },
   "activeContinuation": {
+    "nov29OrdinaryVehicleLoanObservation": {
+      "commit": "25bd11c4d9b4074e3310a47d118690821f8146dc",
+      "scope": "Apply the inclusive actual-date cutoff to ordinary documented 2026 loans without Copy B or a refinance packet. All admitted actual-loan representations share the existing guide, public and explicit worksheet policy. The $600 lender reporting threshold, exact cents, zero, 2025 and deterministic source-free worksheet examples retain their treatment.",
+      "checks": "Three regressions failed before the change. All 107 affected and 47 independently run tests, both typechecks, 12 scoped spec references, exact spec and inventory checks and browser bindings passed.",
+      "sources": ["https://www.irs.gov/instructions/i1098vli", "https://www.irs.gov/irb/2026-39_irb"]
+    },
     "nov29CombinedLocalEvidence": {
       "fullUnitCommit": "c042eaf0b106439077b60cb44983283a8ca88d41",
       "fullUnit": "Exact tracked-source archive passed pnpm test with 31649 passes and 83 skips, including the fixed Ohio stock contract and ordinary temporary loopback fixture.",
       "coverageCommit": "6b908346d71a607764b97560f97faaf310939935",
-      "coverage": "In progress.",
+      "coverage": "Exact tracked-source archive passed full coverage with 31652 passes and 83 skips. Branch coverage 88.84% met the 85% gate. The exact engine build passed.",
+      "latestCandidate": "25bd11c4d9b4074e3310a47d118690821f8146dc",
+      "latestChecks": "Exact unit and coverage each passed 31655 tests with 83 skips and branch coverage of 88.84%. All three typechecks, spec and inventory checks, lint (zero errors), engine and webpack builds, and Chromium encrypted backup recovery against the built standalone artifact passed. The local managed Chromium suite remains in progress.",
       "evidencePathLocator": ".local/upgrade-evidence/nov29-combined-path"
     },
     "nov29VehicleRefinancingObservation": {
@@ -277,7 +286,7 @@
       "commit": "813a3fc55",
       "scope": "Enable the existing fixed action marker in the explicitly dispatched focused strict container leg so its school-entry counts and wall times match the full strict observation format. Same image path, case selection, workers, retries and deadlines.",
       "checks": "The workflow contract failed on the missing flag. All 58 focused contracts, 10 scoped spec references and actionlint passed. Independent review confirmed the existing artifact retains both receipt sets, which can be projected with the current source- and image-bound observation reader.",
-      "remaining": "No new matched strict Linux result. Original Web runs 46294586944 and 46294757074 completed Compose upgrade, recovery and rollback and were still running strict Chromium when checked. They are earlier source revisions."
+      "remaining": "No new matched strict Linux result. Original Web runs 46294586944 and 46294757074 completed Compose upgrade, recovery and rollback, then each failed 16 strict Chromium cases. They are earlier source revisions."
     },
     "nov29CareAgeReconciliation": {
       "commit": "000e62f8873f3ca21d51222fc4663a504c0d5cfb",

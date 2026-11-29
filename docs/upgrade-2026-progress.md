@@ -21,7 +21,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact local Chromium and encrypted recovery passed on `3e9c65ac4`. ARM64 run `46136373270` passed archive verification, Compose recovery and cleanup. Its strict browser step failed in 11 Ohio cases. The latest strict AMD64 run failed in nine Ohio cases. |
+| Self-host release | Exact `25bd11c4d` passed the local builds and Chromium encrypted recovery. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. Two later AMD64 runs each failed 14 Ohio deadlines and two RRTA saved-PDF inspection deadlines. |
 
 ## November 29 Form 1098-VLI dates and the Ohio browser contract
 
@@ -47,6 +47,16 @@ before the fix. All 104 affected tests, 45 independent checks, both
 typechecks and exact spec, inventory and browser source checks passed.
 [Treasury refinancing rule](https://www.federalregister.gov/d/2026-18219).
 
+`25bd11c4d` closes the same date gap for ordinary documented 2026 original
+loans without Copy B or a refinancing packet. A source-confirmed borrower
+ledger still qualifies when the lender has no reporting obligation. The
+cutoff now covers all three admitted actual-loan paths. Existing source-free
+worksheet projections, same-day events, known zero and 2025 calculations
+retain their treatment. The guide preserves exact cents for review. Three
+regressions reproduced before the fix. All 107 affected tests, 47 independent
+checks, both typechecks, 12 scoped references and exact spec, inventory and
+browser source checks passed. [IRS reporting instructions](https://www.irs.gov/instructions/i1098vli).
+
 The exact `eb23554c0` coverage run passed 31,641 tests and exposed a stale
 adapter expectation in both Ohio school fixtures. The same run could not
 start the existing loopback TLS fixture inside the local shell sandbox.
@@ -56,8 +66,24 @@ types and counts. All eight focused tests and four spec references passed.
 The `8ad40ddb9` archive passed root, contracts and web typechecks, spec and
 inventory checks, and lint with zero errors. The exact `c042eaf0b` archive
 passed the full `pnpm test` suite with 31,649 passes and 83 skips, including
-both corrected Ohio tests and the loopback fixture. Exact coverage on
-`6b908346d` and the separate strict Linux browser jobs are in progress.
+both corrected Ohio tests and the loopback fixture. Exact `6b908346d` passed
+the full coverage suite with 31,652 passes, 83 skips and 88.84% branch
+coverage, above the 85% gate. Exact `25bd11c4d` passed unit and coverage
+with 31,655 passes and 83 skips and the same 88.84% branch coverage. Its
+engine and webpack builds, all three typechecks, spec and inventory checks,
+and lint with zero errors passed. Chromium recovered original bytes and
+private local answers using encrypted backup against the exact standalone
+artifact, and its local listener closed. The full local managed Chromium
+suite for `25bd11c4d` is running separately.
+
+Two earlier strict AMD64 runs each recorded 660 cases, 16 failures and five
+original skips after successful Compose recovery, archive verification and
+immutable-image evidence. Each run had 14 Ohio cases hit the 30-second
+browser timeout and two RRTA cases hit the separate four-second saved-PDF
+inspection timeout. The Ohio failures cover business part-year, reciprocity,
+resident credit and school district cases. Both runs tested earlier
+revisions. [First strict run](https://github.com/utilityfueled/tax-engine/actions/runs/46294586944)
+· [Second strict run](https://github.com/utilityfueled/tax-engine/actions/runs/46294757074).
 
 ## November 29 observed death dates and offline AI accounting
 
@@ -96,8 +122,8 @@ directories in `container-runtime-evidence`. Run
 the same source and image identities. Verify the same container identity
 with the reader's `expectedContainerId` option. Compare matching school case
 IDs with the 30-second deadlines and the projected `schoolEntryActions`.
-This change has no new matched Linux result. Existing strict browser
-qualification is still in progress.
+Matched Linux evidence remains pending. The two original strict jobs
+finished on earlier source revisions as recorded above.
 
 ## November 29 Form 2441 qualifying-person age
 
