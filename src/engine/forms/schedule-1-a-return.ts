@@ -242,8 +242,12 @@ export function calculateSchedule1AReturn(params: Params) {
     audit.record("Schedule1-A Source Worksheet", `business:${id}`, `Net-income limited tips: ${row.businessName}`, limited, "Actual reported tips limited by calculated business profit less reconciled attributable deductions", { "Net profit": params.scheduleC.netProfit, "Other allocable deductions": allocable });
     return { ...row, netProfit: params.scheduleC.netProfit.toFixed(), otherAllocableDeductions: allocable.toFixed() };
   });
+  const scheduleCBusiness = input.scheduleC;
+  const scheduleCVehicleInterestOwner = year === 2026 && d(scheduleCBusiness?.sourceFacts?.interest?.vehicleLoanInterest).gt(0)
+    ? scheduleCBusiness?.accountHolder
+    : undefined;
   const schedule1A = calculateSchedule1A({ taxpayer: input.taxpayer, agi: params.agi, foreignExcludedIncome: params.foreignExcludedIncome, facts,
-    canonicalSourcesVerified: true, standardDeductionFacts: input.standardDeductionFacts });
+    canonicalSourcesVerified: true, standardDeductionFacts: input.standardDeductionFacts, scheduleCVehicleInterestOwner });
   const eligibleBusiness = limitedBusiness.filter(row => row.amount.gt(0));
   const totalEligibleTips = eligibleEmployeeTips.plus(sum(...limitedBusiness.map(row => row.amount)));
   const threshold = input.taxpayer.filingStatus === "married_filing_jointly" ? d(300000) : d(150000);

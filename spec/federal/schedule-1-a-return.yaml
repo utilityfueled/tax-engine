@@ -1,5 +1,5 @@
 form: "Schedule1-A canonical source and QBI coordination"
-fullName: "Source-bound tips and overtime with section199A coordination"
+fullName: "Source-bound compensation and vehicle interest with section199A coordination"
 taxYear: 2026
 irsReference: "https://www.irs.gov/instructions/i1040gi"
 notes: |
@@ -27,6 +27,23 @@ lines:
     formula: "For tax year 2026, a positive FLSA-required overtime claim linked to Form 1099-MISC requires a supported classification of its originating Box 3 gross payment and any applicable business and self-employment treatment. Until the return can reconcile that link, reject the claim before federal income aggregation. Keeping the original alongside the same Schedule C gross receipts otherwise counts Box 3 twice, while replacing Box 3 with zero contradicts the original and the premium source. Leave Box 14 amounts with no positive FLSA-required claim on their existing income path. Preserve stand-alone source conservation, Form W-2 and Form 1099-NEC claims, and 2025 transition treatment."
     irsRef: "https://www.irs.gov/pub/taxpros/fs-2026-13.pdf (Topic C, Q7); https://www.irs.gov/instructions/i1099mec (MISC Box 14 and NEC Box 1a); https://www.irs.gov/pub/irs-dft/f1040s1a--dft.pdf (line 18)"
     testRef: "tests/engine/federal-schedule-1-a-sources.test.ts::holds positive 2026 MISC overtime without verified Box 3 income classification"
+  - line: "2026-schedule-c-vehicle-interest-return-admission"
+    description: "Require loan-level reconciliation of Schedule C and Schedule 1-A vehicle interest"
+    formula: |
+      For 2026, hold a positive Schedule 1-A vehicle interest deduction when
+      a loan with positive eligible interest before the return limits belongs
+      to the owner of a Schedule C with positive line 16b vehicle interest.
+      Ineligible loans and fully allocated loans contribute zero. The current
+      Schedule C source records an aggregate amount without the loan or VIN. The
+      separate Schedule 1-A allocation does not establish whether the two
+      claims cover the same interest. A supported mixed-use return requires
+      original loan-level attribution, including any separately documented
+      loans, and must remove independently deducted interest from qualified
+      interest before applying the cap and phaseout. Prior years, zero
+      Schedule 1-A vehicle deductions and returns with no same-owner vehicle
+      interest on Schedule C keep their existing treatment.
+    irsRef: "https://www.irs.gov/irb/2026-39_irb (T.D. 10054, Treas. Reg. 1.163-16(g)(2)–(4), (i)); https://www.irs.gov/pub/irs-dft/f1040s1a--dft.pdf (line 28 columns ii and iii); https://www.irs.gov/pub/irs-dft/i1040sc--dft.pdf (line 16b)"
+    testRef: "tests/engine/federal-schedule-1-a-sources.test.ts::holds same-owner 2026 Schedule C and Schedule 1-A vehicle interest without a linked loan allocation"
   - line: "business-net-limit"
     description: "Derive business profit and deductions from calculated return sources"
     formula: "For actual Schedule C business tips, bind the owner, business identity and original information-return receipts. The existing NEC route and the sole 2026 Form 1099-K cohort defined in schedule-1-a.yaml both require source gross income already included in Schedule C, exact reported-tip allocation totals and known source attribution. Set net profit from calculated Schedule C and allocable deductions from reconciled SE/health/retirement deductions. Caller supplied profit or deduction values must match; no user override can increase the cap."

@@ -1,8 +1,9 @@
 // Specs: spec/federal/schedule-1-a-return.yaml, spec/federal/schedule-1-a.yaml and spec/federal/schedule-1-a-sources.yaml.
-import { expect, it, vi } from "vitest";
+import { assert, expect, it, vi } from "vitest";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { calculateFederalTax } from "@/engine/federal.js";
 import { calculateFederalTax as calculatePublicFederalTax } from "@/index.js";
+import { scheduleCSourceFixture } from "../fixtures/schedule-c-source-facts.js";
 import { simpleW2Fixture } from "../fixtures/simple-w2.js";
 
 // Draft constants are injected only for current-law integration tests. The
@@ -89,6 +90,75 @@ function originalVehicleLoanInput(acquiredDate: string, loanOriginationDate: str
     },
   });
 }
+
+function scheduleCVehicleInterestInput(year: 2025 | 2026) {
+  const input = scheduleCSourceFixture(year);
+  const [w2] = simpleW2Fixture.w2s;
+  assert(w2);
+  input.w2s = [{
+    ...w2, taxYear: year, accountHolder: "primary", wages: "20000",
+    socialSecurityWages: "20000", socialSecurityTips: "0", socialSecurityWithheld: "1240",
+    medicareWages: "20000", medicareWithheld: "290",
+  }];
+  const loanDate = "2025-12-29";
+  const { schedule1A } = originalVehicleLoanInput(loanDate, loanDate, year === 2026 ? loanDate : undefined, "900", year);
+  assert(schedule1A);
+  return { ...input, schedule1A };
+}
+
+it("holds same-owner 2026 Schedule C and Schedule 1-A vehicle interest without a linked loan allocation", () => {
+  const combined = scheduleCVehicleInterestInput(2026);
+  const scheduleCInterest = combined.scheduleC?.sourceFacts?.interest;
+  const [loan] = combined.schedule1A.vehicleLoans;
+  assert(scheduleCInterest?.vehicleLoanInterest && loan);
+  const businessOnly = calculatePublicFederalTax({ ...combined, schedule1A: undefined });
+  expect(businessOnly.allLines.find(row => row.form === "Sched C" && row.line === "16b")?.value.toFixed(2)).toBe("200.20");
+  expect.soft(() => calculatePublicFederalTax(combined)).toThrow(/vehicle interest.*loan-level reconciliation/u);
+
+  loan.businessInterestDeducted = scheduleCInterest.vehicleLoanInterest;
+  expect.soft(() => calculatePublicFederalTax(combined)).toThrow(/vehicle interest.*loan-level reconciliation/u);
+
+  loan.personalUse = false;
+  expect(calculatePublicFederalTax(combined).schedule1A?.vehicleInterestDeduction.toFixed()).toBe("0");
+
+  loan.personalUse = true;
+  loan.businessInterestDeducted = "0";
+  scheduleCInterest.vehicleLoanInterest = "0";
+  scheduleCInterest.otherInterest = "699.90";
+  expect(calculatePublicFederalTax(combined).schedule1A?.vehicleInterestDeduction.toFixed()).toBe("900");
+});
+
+it("preserves separately owned 2026 vehicle interest claims and the prior-year treatment", () => {
+  const joint = scheduleCVehicleInterestInput(2026);
+  joint.taxpayer.filingStatus = "married_filing_jointly";
+  joint.taxpayer.spouse = { firstName: "Taylor", lastName: "Source", ssn: "000-00-0014", dateOfBirth: "1991-04-21" };
+  const [loan] = joint.schedule1A.vehicleLoans;
+  assert(loan?.form1098Vli);
+  loan.owner = "spouse";
+  loan.form1098Vli.payer = "spouse";
+  expect(calculatePublicFederalTax(joint).schedule1A?.vehicleInterestDeduction.toFixed()).toBe("900");
+
+  const vin = "1HGCM82633A004353";
+  const loanAccountReference = "loan-2";
+  const businessOwnerLoan = {
+    ...loan, owner: "primary" as const, vin, loanAccountReference, personalUse: false,
+    form1098Vli: { ...loan.form1098Vli, payer: "primary" as const, vin, loanAccountReference },
+  };
+  joint.schedule1A.vehicleLoans.push(businessOwnerLoan);
+  expect(calculatePublicFederalTax(joint).schedule1A?.vehicleInterestDeduction.toFixed()).toBe("900");
+
+  businessOwnerLoan.personalUse = true;
+  businessOwnerLoan.interestPaid = "200.20";
+  businessOwnerLoan.form1098Vli.reportedInterest = "200.20";
+  businessOwnerLoan.businessInterestDeducted = "200.20";
+  expect(calculatePublicFederalTax(joint).schedule1A?.vehicleInterestDeduction.toFixed()).toBe("900");
+
+  const prior = scheduleCVehicleInterestInput(2025);
+  const [priorLoan] = prior.schedule1A.vehicleLoans;
+  assert(priorLoan);
+  priorLoan.businessInterestDeducted = "200.20";
+  expect(calculatePublicFederalTax(prior).schedule1A?.vehicleInterestDeduction.toFixed()).toBe("700");
+});
 
 it("requires observed 2026 vehicle acquisition and loan origination in the public federal return", () => {
   const makeInput = (acquiredDate: string, loanOriginationDate: string, box3a = loanOriginationDate) =>

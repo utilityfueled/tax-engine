@@ -17,6 +17,8 @@ export interface Schedule1AParams {
   /** Set only after the canonical return resolver validates actual source links. */
   canonicalSourcesVerified?: boolean;
   standardDeductionFacts?: { primaryDeathDate?: string | null; spouseDeathDate?: string | null };
+  /** Owner of positive 2026 Schedule C vehicle interest without loan-level attribution. */
+  scheduleCVehicleInterestOwner?: "primary" | "spouse";
   /** Trusted observation context for direct worksheet replay. */
   asOfDate?: string;
 }
@@ -164,7 +166,7 @@ export function calculateSchedule1A(input: Schedule1AParams): Schedule1AResult {
   const eligibleOvertime = sum(...facts.overtime.map((entry) => ssnEligible(entry.owner) && entry.requiredByFlsa ? d(entry.qualifiedPremium) : d("0")));
   const overtimeDeduction = marriedSeparate ? d("0") : roundDollar(zeroFloor(min(eligibleOvertime, d(joint ? "25000" : "12500")).minus(wageDeductionReduction)));
   audit.record("Schedule 1-A", lines.overtime, "Qualified overtime compensation deduction", overtimeDeduction, "max(0, min(FLSA premium, 12500 [25000 MFJ]) - 100 × floor(MAGI excess / 1000)); MFS excluded");
-  const vehicleInterest = sum(...facts.vehicleLoans.map((loan, loanIndex) => {
+  const eligibleVehicleInterestByLoan = facts.vehicleLoans.map((loan, loanIndex) => {
     verifyForm1098Vli(loan, taxpayer.taxYear);
     if (actualSources || loan.owner !== undefined || loan.sourceTaxYear !== undefined || loan.borrowerQualificationConfirmed !== undefined) {
       if (!loan.owner || loan.sourceTaxYear !== taxpayer.taxYear || !loan.lenderName || !loan.loanAccountReference || !loan.sourceReference || loan.borrowerQualificationConfirmed === undefined) throw new Error("Schedule1-A requires actual vehicle borrower and loan source facts for this year.");
@@ -178,9 +180,15 @@ export function calculateSchedule1A(input: Schedule1AParams): Schedule1AResult {
     if (loan.acquiredDate > yearEnd || loan.loanOriginationDate > yearEnd) throw new Error("Vehicle purchase/loan date is after the tax year");
     if (loan.acquiredDate < "2025-01-01" || loan.loanOriginationDate < "2025-01-01" || (!loan.refinanced && !loan.firstLien) || !loan.originalUse || !loan.finalAssemblyUnitedStates || !loan.personalUse || loan.grossVehicleWeightRating >= 14000 || (!loan.refinanced && loan.relatedParty) || loan.lease || loan.fleet || loan.salvageOrScrap) return d("0");
     return refinancing?.eligibleInterest ?? d(loan.interestPaid).minus(loan.businessInterestDeducted).minus(loan.nonqualifyingInterest);
-  }));
+  });
   const vehicleReduction = zeroFloor(magi.minus(joint ? "200000" : "100000")).div("1000").ceil().times("200");
+  const vehicleInterest = sum(...eligibleVehicleInterestByLoan);
   const vehicleInterestDeduction = roundDollar(zeroFloor(min(vehicleInterest, d("10000")).minus(vehicleReduction)));
+  const businessOwner = input.scheduleCVehicleInterestOwner;
+  if (businessOwner !== undefined && vehicleInterestDeduction.gt(0)
+    && eligibleVehicleInterestByLoan.some((interest, index) => interest.gt(0) && facts.vehicleLoans[index]?.owner === businessOwner)) {
+    throw new Error("Schedule C and Schedule 1-A vehicle interest for the same owner needs loan-level reconciliation.");
+  }
   audit.record("Schedule 1-A", lines.vehicleInterest, "Qualified vehicle loan interest deduction", vehicleInterestDeduction, "max(0, min(eligible interest, 10000) - 200 × ceil(MAGI excess / 1000))");
   const seniorPerPerson = roundDollar(zeroFloor(d("6000").minus(zeroFloor(magi.minus(joint ? "150000" : "75000")).times("0.06"))));
   const seniorAgeEligible = (owner: "primary" | "spouse") => {
