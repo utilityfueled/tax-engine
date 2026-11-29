@@ -118,7 +118,12 @@ export function educationFactErrors(data: CreditsData | undefined, taxYear?: num
       }
     }
     for (const field of ["completedFirstFourYearsBeforeYear", "enrolledAtLeastHalfTime", "pursuingDegreeOrCredential", "felonyDrugConviction"] as const) if (typeof student[field] !== "boolean") errors[`${key}-${field}`] = "Confirm all actual AOTC eligibility facts.";
-    if (!/^\d{9}$/.test(cleanId(student.institutionEin)) || !student.institutions?.some(institution => cleanId(institution.ein) === cleanId(student.institutionEin))) errors[`${key}-ein`] = "Enter the actual AOTC institution EIN and matching institution record.";
+    const summaryEin = cleanId(student.institutionEin);
+    const validSummaryEin = taxYear === 2026 ? /^\d{2}-?\d{7}$/.test(student.institutionEin?.trim() ?? "") : /^\d{9}$/.test(summaryEin);
+    if ((taxYear !== 2026 || present(student.institutionEin)) &&
+      (!validSummaryEin || !student.institutions?.some(institution => cleanId(institution.ein) === summaryEin))) {
+      errors[`${key}-ein`] = "Enter the actual AOTC institution EIN and matching institution record.";
+    }
   });
   llc.forEach((student, index) => { studentFacts(student, `llc-${index}`); if (typeof student.courseEligibilityConfirmed !== "boolean") errors[`llc-${index}-course`] = "Confirm actual postsecondary or job-skills course eligibility."; if (validAmount(student.qualifiedExpenses)) totalLlc = totalLlc.plus(parseGuidedCurrency(student.qualifiedExpenses)); });
   if (present(education.llcExpenses) && (!validAmount(education.llcExpenses) || !totalLlc.eq(parseGuidedCurrency(education.llcExpenses)))) errors.llcExpenses = "Reconcile the saved Lifetime Learning total to actual individual student expenses.";
@@ -182,7 +187,14 @@ export function buildActualEducationInput(data: CreditsData | undefined, taxYear
     };
   };
   return {
-    aocStudents: education.aocStudents.map(student => ({ ...common(student), priorYearsClaimed: Number(student.priorYearsClaimed), completedFirstFourYearsBeforeYear: student.completedFirstFourYearsBeforeYear ?? undefined, enrolledAtLeastHalfTime: student.enrolledAtLeastHalfTime ?? undefined, pursuingDegreeOrCredential: student.pursuingDegreeOrCredential ?? undefined, felonyDrugConviction: student.felonyDrugConviction ?? undefined, institutionEin: student.institutionEin?.trim() })),
+    aocStudents: education.aocStudents.map(student => ({
+      ...common(student), priorYearsClaimed: Number(student.priorYearsClaimed),
+      completedFirstFourYearsBeforeYear: student.completedFirstFourYearsBeforeYear ?? undefined,
+      enrolledAtLeastHalfTime: student.enrolledAtLeastHalfTime ?? undefined,
+      pursuingDegreeOrCredential: student.pursuingDegreeOrCredential ?? undefined,
+      felonyDrugConviction: student.felonyDrugConviction ?? undefined,
+      institutionEin: taxYear === 2026 && !present(student.institutionEin) ? undefined : student.institutionEin?.trim(),
+    })),
     llcStudents: education.llcStudents?.map(student => ({ ...common(student), courseEligibilityConfirmed: student.courseEligibilityConfirmed ?? undefined })),
     llcExpenses: present(education.llcExpenses) ? amount(education.llcExpenses) : (education.llcStudents ?? []).reduce((total, student) => total.plus(parseGuidedCurrency(student.qualifiedExpenses)), new Decimal(0)).toString(),
     primarySsnEligible: education.primarySsnEligible ?? undefined, spouseSsnEligible: education.spouseSsnEligible ?? undefined, primaryTinEligible: education.primaryTinEligible ?? undefined,

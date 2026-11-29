@@ -54,9 +54,12 @@ lines:
       - "tests/engine/forms/form-8863-2026.test.ts::preserves cases without an applicable 2026 joint resident election"
   - line: "22-aotc-institution-ein"
     description: "Actual EINs on the institution records for an American Opportunity Credit"
-    formula: "For the 2025 and 2026 rules, when aggregate Form 8863 line 7 is positive, require a nine-digit EIN on every supplied school record of each student with a positive tentative AOTC and reconcile any student summary EIN to one of those records. Complete 2025 school records can supply the EINs when the separate summary is absent. Form 1098-T exceptions do not supply an EIN. A zero line 7 or zero tentative student credit does not trigger the additional school-list requirement."
+    formula: "For the 2025 and 2026 rules, when aggregate Form 8863 line 7 is positive, require a nine-digit EIN on every supplied school record of each student with a positive tentative AOTC. Complete school originals satisfy the EIN requirement when the separate summary is absent. For 2026 preserve the compatibility input of an explicit valid summary without a school list, and reconcile any provided summary to a supplied school list. Form 1098-T exceptions do not supply an EIN. A zero line 7 or zero tentative student credit does not require an AOTC EIN. Line 23 stops AOTC after four prior claim years. Any LLC claim uses its own student eligibility and expenses."
     irsRef: "26 USC 25A(g)(1)(B); https://uscode.house.gov/us/usc/119-120/t26/s25A/; final Forms 8863, lines 22a(4) and 22b(4); https://www.irs.gov/pub/irs-prior/f8863--2025.pdf; https://www.irs.gov/pub/irs-prior/f8863--2026.pdf"
     testRef: "tests/engine/forms/form-8863-2026.test.ts::holds a missing EIN on a second supplied AOTC school"
+    testRefs:
+      - "tests/engine/forms/form-8863-2026.test.ts::accepts 2026 AOTC school originals without a duplicate EIN"
+      - "tests/engine/forms/form-8863-2026.test.ts::stops 2026 AOTC after four prior claims without requiring an AOTC EIN"
   - line: "22-aotc-institution-ein-2025"
     description: "Honor complete 2025 school originals with or without a separate EIN summary"
     formula: "The required school EINs come from the actual Part III institution records. Validate every supplied record for an eligible positive claim. A separately supplied EIN must match one actual school."

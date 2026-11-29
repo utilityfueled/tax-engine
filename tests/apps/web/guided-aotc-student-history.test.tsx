@@ -69,6 +69,33 @@ function aotcInterview() {
   return state;
 }
 
+it("collects the 2026 AOTC EIN on the actual school record", async () => {
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null });
+  state.taxYear = 2026;
+  const original = { ...completeAocEligibility, name: "Jordan Example", qualifiedExpenses: "4000", priorYearsClaimed: "3",
+    institutionEin: undefined, institutions: completeAocEligibility.institutions.map(school => ({ ...school, ein: undefined })) };
+  state.sectionData.credits = { ...emptyCreditsData, education: { ...completeEducationClaimant,
+    aotcClaimantFactsTaxYear: 2026, llcExpenses: "", aocStudents: [original],
+  } };
+  const { field, change, saved, render, close } = mountInterview(state, "synthetic-aotc-school-ein");
+  const schoolEin = "Institution EIN (required for AOTC or a received Form 1098-T)";
+  try {
+    await render();
+    expect(field(schoolEin)?.value).toBe("");
+    expect(field("AOTC institution EIN from the actual institution record")).toBeUndefined();
+    expect(field("Separate AOTC institution EIN from your saved interview (optional)")).toBeUndefined();
+    expect(buildTaxInputFromGuidedData(saved())).toBeNull();
+    await change(schoolEin, "12-3456789");
+    await render("reopened-school-ein");
+    expect(field(schoolEin)?.value).toBe("12-3456789");
+    const bridged = buildTaxInputFromGuidedData(saved())?.educationExpenses?.aocStudents[0];
+    expect(bridged?.institutions?.[0]?.ein).toBe("12-3456789");
+    expect(bridged?.institutionEin).toBeUndefined();
+  } finally {
+    await close();
+  }
+});
+
 it("requires current student sources in the real interview after identity or year edits", async () => {
   const state = aotcInterview();
   const personal = state.sectionData["personal-info"];

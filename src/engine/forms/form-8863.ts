@@ -166,10 +166,8 @@ export function calculateForm8863(input: Form8863Input): Form8863Result {
   const factor = claimantEligible ? Decimal.min(1,remaining.div(range)) : new Decimal(0);
   const aocPerStudent = input.aocStudents.map((student, index) => {
     const sourceEligible = studentEligible(student, strict && claimantEligible);
-    const summaryInstitutionEin = student.institutionEin?.replaceAll("-", "");
     if (strict && claimantEligible && student.qualifiedExpenses.gt(0)) {
       for (const field of ["priorYearsClaimed", "completedFirstFourYearsBeforeYear", "enrolledAtLeastHalfTime", "pursuingDegreeOrCredential", "felonyDrugConviction"] as const) required(student[field], `student facts: ${field}`);
-      if (!summaryInstitutionEin || !/^\d{9}$/.test(summaryInstitutionEin)) throw new Error("Form8863 actual institution EIN required for AOC");
     }
     const priorYears = student.priorYearsClaimed;
     if (priorYears !== undefined && (!Number.isInteger(priorYears) || priorYears < 0)) throw new Error("Form8863 prior claim years must be a nonnegative integer");
@@ -198,20 +196,24 @@ export function calculateForm8863(input: Form8863Input): Form8863Result {
   });
   const aocTotalTentative = aocPerStudent.reduce((total,s)=>total.plus(s.tentativeCredit), new Decimal(0));
   const aocAfterPhaseOut = roundDollar(aocTotalTentative.times(factor));
-  if (year >= 2025 && aocAfterPhaseOut.gt(0)) {
-    input.aocStudents.forEach((student, index) => {
-      if (!student.institutions || !aocPerStudent[index].tentativeCredit.gt(0)) return;
-      if (student.institutions.some(institution => !/^\d{2}-?\d{7}$/.test(institution.ein ?? ""))) {
-        throw new Error("Form 8863 requires an actual EIN for every AOTC institution");
-      }
-      const summaryEin = student.institutionEin;
-      const summaryMatches = summaryEin === undefined || (/^\d{2}-?\d{7}$/.test(summaryEin) &&
-        student.institutions.some(institution => institution.ein?.replaceAll("-", "") === summaryEin.replaceAll("-", "")));
-      if (!student.institutions.length || !summaryMatches) {
-        throw new Error("Form 8863 requires actual school records matching any supplied AOTC summary EIN");
-      }
-    });
-  }
+  input.aocStudents.forEach((student, index) => {
+    const { institutions, institutionEin } = student;
+    const needsSchoolEin = aocAfterPhaseOut.gt(0) && aocPerStudent[index].tentativeCredit.gt(0);
+    const has2026Summary = strict && student.qualifiedExpenses.gt(0) && institutionEin !== undefined;
+    if (!needsSchoolEin && !has2026Summary) return;
+    if (!institutions) {
+      if (strict && !/^\d{2}-?\d{7}$/.test(institutionEin ?? "")) throw new Error("Form8863 actual institution EIN required for AOC");
+      return;
+    }
+    if (needsSchoolEin && institutions.some(institution => !/^\d{2}-?\d{7}$/.test(institution.ein ?? ""))) {
+      throw new Error("Form 8863 requires an actual EIN for every AOTC institution");
+    }
+    const summaryMatches = institutionEin === undefined || (/^\d{2}-?\d{7}$/.test(institutionEin) &&
+      institutions.some(institution => institution.ein?.replaceAll("-", "") === institutionEin.replaceAll("-", "")));
+    if (!institutions.length || !summaryMatches) {
+      throw new Error("Form 8863 requires actual school records matching any supplied AOTC summary EIN");
+    }
+  });
   const refundEligible = refundableEligible(input, year, aocAfterPhaseOut.gt(0));
   const aocRefundable = refundEligible ? roundDollar(aocAfterPhaseOut.times("0.40")) : new Decimal(0);
   const aocNonrefundable = aocAfterPhaseOut.minus(aocRefundable);

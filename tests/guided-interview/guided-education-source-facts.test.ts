@@ -93,6 +93,42 @@ describe("guided actual education source facts", () => {
     const llcWithStatement = { ...llc, education: { ...llc.education, llcStudents: [{ ...llcStudent, institutions: [{ ...secondSchool, receivedPriorYear1098TWithBox7: true }] }] } };
     expect(educationFactErrors(llcWithStatement, 2026, "single", completePersonalInfo)["llc-0-institutions"]).toMatch(/EIN/);
   });
+  it("uses 2026 AOTC school originals without a duplicate EIN in the saved interview", () => {
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null });
+    state.taxYear = 2026;
+    const original = { ...student, ...completeAocEligibility, qualifiedExpenses: "4000", priorYearsClaimed: "0", institutionEin: " " };
+    const credits = { ...emptyCreditsData, education: { ...base, aotcClaimantFactsTaxYear: 2026, aocStudents: [original] } };
+    const entered = updateSectionData(state, "credits", credits);
+    const id = "fictional-2026-education-school-ein";
+    expect(saveGuidedFlowState(localStorage, id, entered)).toBe(true);
+    const reopened = loadGuidedFlowState(localStorage, id);
+    if (!reopened) throw new Error("Missing reopened fictional return");
+    expect(validateSection(reopened, "credits")).toMatchObject({ status: "complete", fieldErrors: {} });
+    const canonical = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(reopened));
+    expect(canonical.educationExpenses?.aocStudents[0]?.institutions).toEqual(original.institutions);
+    expect(canonical.educationExpenses?.aocStudents[0]?.institutionEin).toBeUndefined();
+
+    const withSummary = (institutionEin: string, taxYear: number) => ({ ...credits, education: { ...credits.education,
+      aotcClaimantFactsTaxYear: taxYear, aocStudents: [{ ...original, institutionEin }],
+    } });
+    expect(buildEducationInput(withSummary("123456789", 2026), 2026, "single", completePersonalInfo)?.aocStudents[0]?.institutionEin).toBe("123456789");
+    expect(() => buildEducationInput(withSummary("98-7654321", 2026), 2026, "single", completePersonalInfo)).toThrow(/matching institution/i);
+    expect(() => buildEducationInput(withSummary("12--3456789", 2026), 2026, "single", completePersonalInfo)).toThrow(/matching institution/i);
+    expect(() => buildEducationInput(withSummary("", 2025), 2025, "single", completePersonalInfo)).toThrow(/matching institution/i);
+  });
+  it("stops 2026 AOTC after four prior claims and evaluates LLC separately", () => {
+    const school = { ...institution, ein: undefined, receivedCurrentYear1098T: false };
+    const original = { ...student, ...completeAocEligibility, qualifiedExpenses: "4000", priorYearsClaimed: "4", institutionEin: undefined, institutions: [school] };
+    const credits = { ...emptyCreditsData, education: { ...base, aotcClaimantFactsTaxYear: 2026, aocStudents: [original] } };
+    const aotc = buildEducationInput(credits, 2026, "single", completePersonalInfo);
+    expect(aotc?.aocStudents[0]).toMatchObject({ priorYearsClaimed: 4, institutions: [school] });
+    expect(aotc?.aocStudents[0]?.institutionEin).toBeUndefined();
+
+    const withReceipt = { ...credits, education: { ...credits.education, aocStudents: [{ ...original, institutions: [{ ...school, receivedCurrentYear1098T: true }] }] } };
+    expect(() => buildEducationInput(withReceipt, 2026, "single", completePersonalInfo)).toThrow(/EIN/i);
+    const llc = { ...credits, education: { ...credits.education, aocStudents: [], llcStudents: [{ ...original, courseEligibilityConfirmed: true }] } };
+    expect(buildEducationInput(llc, 2026, "single", completePersonalInfo)).toMatchObject({ aocStudents: [], llcExpenses: "4000", llcStudents: [{ courseEligibilityConfirmed: true }] });
+  });
   it("preserves actual under-24 refund facts and distinct 2025 timely TIN eligibility", () => {
     const aoc = { ...student, qualifiedExpenses: "4000", priorYearsClaimed: "0", completedFirstFourYearsBeforeYear: false, enrolledAtLeastHalfTime: true, pursuingDegreeOrCredential: true, felonyDrugConviction: false, institutionEin: "12-3456789", studentSsnEligible: undefined, studentTinEligible: false };
     const personal = { ...completePersonalInfo, dateOfBirth: "2005-02-01", employmentValidSsnIssuedByDueDate: false, tinIssuedByDueDate: false };

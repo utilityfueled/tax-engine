@@ -38,9 +38,11 @@ lines:
     description: "Verify the printed whole-dollar transfers for one primary AOTC student"
     formula: >-
       Require a canonical 2026 single return with one primary AOTC student,
-      one matching actual institution and explicit current and prior Form
-      1098-T receipt answers. Accept only the ordinary current-year receipt
-      method without LLC, foreign or possession adjustments. Require confirmed
+      one actual institution with its EIN and explicit current and prior Form
+      1098-T receipt answers. The school original supplies the EIN. A separately
+      supplied summary must match that original and may be absent. Accept only
+      the ordinary current-year receipt method without LLC, foreign or possession
+      adjustments. Require confirmed
       actual Form 1040 line 11a and Credit Limit Worksheet remaining tax, and
       the prepared Form 8863 amounts, bound to the current canonical return
       by its SHA-256. Workpaper and prepared amounts must already be
@@ -113,7 +115,7 @@ lines:
       whole-dollar amounts. Leave all other widgets blank or unchecked and
       place the review notice on both pages.
       The proof remains private and unavailable to public review and filing.
-    testRef: "tests/pdf/form-8863-2026-candidate.test.ts::reopens only the verified private lines 8 and 19 on the pinned final PDF"
+    testRef: "tests/pdf/form-8863-2026-candidate.test.ts::reopens only the verified private lines 8 and 19 on the pinned final PDF %s a summary EIN"
   - line: "held-private-physical-aotc-transfers"
     description: "Preserve a known zero while holding unsupported physical sources"
     formula: >-

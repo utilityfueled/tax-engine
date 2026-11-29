@@ -37,7 +37,7 @@ function expectNonemptyStream(appearance: unknown) {
   expect(decodePDFRawStream(appearance as PDFRawStream).decode().length).toBeGreaterThan(0);
 }
 
-function actualAotcReturn() {
+function actualAotcReturn(includeSummaryEin = true) {
   return TaxYearInputSchema.parse({
     ...simpleW2Fixture,
     taxpayer: {
@@ -51,7 +51,7 @@ function actualAotcReturn() {
       aocStudents: [{
         name: "Jane Doe", studentTaxId: "123-45-6789", studentRole: "primary", studentTinEligible: true,
         qualifiedExpenses: "4000", institutionEligible: true, expensesEligibilityConfirmed: true, form1098TRequirementMet: true,
-        institutionEin: "98-7654321", institutions: [{
+        institutionEin: includeSummaryEin ? "98-7654321" : undefined, institutions: [{
           name: "Synthetic College", address: "1 College Street", ein: "98-7654321",
           receivedCurrentYear1098T: true, receivedPriorYear1098TWithBox7: false,
         }],
@@ -209,6 +209,11 @@ describe("Final 2026 Form 8863 physical candidate", () => {
       const unsupported = { ...input, educationExpenses: { ...educationExpenses, aocStudents: [{ ...student, ...alteration }] } };
       expect(() => projectForm88632026Transfers(unsupported, actualTransferWorkpapers(unsupported))).toThrow(/Form 8863 review/);
     }
+    const [school] = student.institutions ?? [];
+    for (const institutions of [[{ ...school, ein: undefined }], [{ ...school, receivedCurrentYear1098T: false }], [school, school]]) {
+      const unsupported = { ...input, educationExpenses: { ...educationExpenses, aocStudents: [{ ...student, institutionEin: undefined, institutions }] } };
+      expect(() => projectForm88632026Transfers(unsupported, actualTransferWorkpapers(unsupported))).toThrow(/one matching original institution/i);
+    }
   });
 
   it("binds transfers to the exact reported line 6 factor", async () => {
@@ -336,15 +341,15 @@ describe("Final 2026 Form 8863 physical candidate", () => {
     expect(() => projectForm88632026Transfers(input, { ...workpapers, form8863Line19: "701" })).toThrow(/line 8 or line 19/);
   });
 
-  it("reopens only the verified private lines 8 and 19 on the pinned final PDF", async () => {
+  it.each(["with", "without"] as const)("reopens only the verified private lines 8 and 19 on the pinned final PDF %s a summary EIN", async (summary) => {
     const { renderPrivateForm88632026TransferReview } = await import("@/pdf/mappings/2026/form-8863-transfer-review.js");
     const [candidate, template] = await Promise.all([mapping(), readFile(blank)]);
-    const input = actualAotcReturn();
+    const input = actualAotcReturn(summary === "with");
     const workpapers = {
       ...actualTransferWorkpapers(input), creditLimitWorksheetRemainingTax: "3000", form8863Line19: "750",
     };
     const bytes = await renderPrivateForm88632026TransferReview(input, workpapers, template);
-    const outputPath = join(privatePdfOutput, "form-8863-transfer.pdf");
+    const outputPath = join(privatePdfOutput, `form-8863-transfer-${summary}-summary.pdf`);
     await writeFile(outputPath, bytes, { flag: "wx", mode: 0o600 });
     const { stdout: output } = await promisify(execFile)(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? "python3", ["-I", "-B", "-c", [
       "from sys import argv", "from json import dumps", "from pypdf import PdfReader",

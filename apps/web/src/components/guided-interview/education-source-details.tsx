@@ -56,7 +56,9 @@ export function EducationSourceDetails({ data, onChange, taxYear, filingStatus }
           {student.requiresPriorYearsConfirmation && <> Confirm the prior claim count for this student. The saved answer was {student.priorYearsClaimed === "4" ? "4 or more" : student.priorYearsClaimed}.</>}
         </p>
         {([ ["completedFirstFourYearsBeforeYear", "Completed the first four years of postsecondary education before this tax year"], ["enrolledAtLeastHalfTime", "Enrolled at least half-time for at least one academic period"], ["pursuingDegreeOrCredential", "Pursuing a degree or recognized education credential"], ["felonyDrugConviction", "Had a felony drug conviction by the end of the tax year"] ] as const).map(([field, label]) => <BooleanFact key={field} label={label} value={student[field]} onChange={value => change({ [field]: value })} />)}
-        <TextFact label="AOTC institution EIN from the actual institution record" value={student.institutionEin ?? ""} onChange={institutionEin => change({ institutionEin })} />
+        {(taxYear !== 2026 || student.institutionEin !== undefined) && <TextFact
+          label={taxYear === 2026 ? "Separate AOTC institution EIN from your saved interview (optional)" : "AOTC institution EIN from the actual institution record"}
+          value={student.institutionEin ?? ""} onChange={institutionEin => change({ institutionEin })} />}
         {student.sourceFactsConfirmed !== undefined && <>
           <p className="guided-field-hint" id={`guided-aotc-source-review-${index}`}>Check the saved expenses, institution and Form 1098-T records, enrollment, identification, education completed and conviction answers against this student's records for the selected year.</p>
           <BooleanFact label="Have you checked the actual records for this AOTC student and tax year?"

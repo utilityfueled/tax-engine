@@ -42,6 +42,24 @@ describe("Form8863 actual2026 facts",()=>{
   expect(() => calculateForm8863(atRoundingBoundary())).toThrow(/EIN/);
   expect(calculateForm8863(atRoundingBoundary("98-7654321")).aocAfterPhaseOut.toFixed()).toBe("1");
  });
+ it("accepts 2026 AOTC school originals without a duplicate EIN", () => {
+  const firstSchool = { ein: "12-3456789" };
+  const secondSchool = { ein: "98-7654321" };
+  const original = { ...student(), institutionEin: undefined, institutions: [firstSchool, secondSchool] };
+  expect(calculateForm8863(make({ aocStudents: [original] })).aocAfterPhaseOut.toFixed()).toBe("2500");
+  expect(calculateForm8863(make({ aocStudents: [{ ...original, institutionEin: "987654321" }] })).aocAfterPhaseOut.toFixed()).toBe("2500");
+  expect(() => calculateForm8863(make({ aocStudents: [{ ...original, institutionEin: "34-5678901" }] }))).toThrow(/matching.*EIN/i);
+  expect(() => calculateForm8863(make({ aocStudents: [{ ...original, institutions: undefined }] }))).toThrow(/EIN/i);
+  expect(() => calculateForm8863(make({ aocStudents: [{ ...original, institutions: [firstSchool, {}] }] }))).toThrow(/EIN.*every/i);
+ });
+ it("stops 2026 AOTC after four prior claims without requiring an AOTC EIN", () => {
+  const original = { ...student(), institutionEin: undefined, institutions: [{}], priorYearsClaimed: 4 };
+  expect(calculateForm8863(make({ aocStudents: [original] })).aocAfterPhaseOut.toFixed()).toBe("0");
+  expect(() => calculateForm8863(make({ aocStudents: [{ ...original, institutionEin: "12-3456789" }] }))).toThrow(/matching.*EIN/i);
+  expect(calculateForm8863(make({ aocStudents: [{ ...original, priorYearsClaimed: 0 }], magi: d(90000) })).aocAfterPhaseOut.toFixed()).toBe("0");
+  expect(calculateForm8863(make({ aocStudents: [], llcExpenses: d(4000), llcStudents: [{ ...original, courseEligibilityConfirmed: true }] })).llcAfterPhaseOut.toFixed()).toBe("800");
+  expect(calculateForm8863(make({ aocStudents: [], llcExpenses: d(4000), llcStudents: [{ ...original, courseEligibilityConfirmed: false }] })).llcAfterPhaseOut.toFixed()).toBe("0");
+ });
  it("validates supplied 2025 school EINs without requiring a duplicate summary", () => {
   const firstSchool = { ein: "12-3456789" };
   const make2025 = (ein?: string, institutionEin?: string) => make({ taxYear: 2025,

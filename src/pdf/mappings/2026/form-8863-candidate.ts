@@ -204,8 +204,9 @@ export function projectForm88632026Transfers(rawInput: TaxYearInput, rawWorkpape
   if (student.institutionEligible !== true || student.expensesEligibilityConfirmed !== true || student.form1098TRequirementMet !== true) {
     throw new Error("Form 8863 review requires confirmed student education facts.");
   }
+  const summaryEin = student.institutionEin?.replaceAll("-", "");
   if (student.institutions?.length !== 1 || !school?.name.trim() || !school.address.trim()
-    || !school.ein || school.ein.replaceAll("-", "") !== student.institutionEin?.replaceAll("-", "")
+    || !school.ein || (summaryEin !== undefined && school.ein.replaceAll("-", "") !== summaryEin)
     || school.receivedCurrentYear1098T !== true) {
     throw new Error("Form 8863 review requires one matching original institution with a current-year Form 1098-T.");
   }
