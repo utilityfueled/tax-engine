@@ -1,5 +1,5 @@
 // Spec: spec/state/pa-ordinary-care-source-pdf.yaml.
-import {expect,it} from 'vitest';
+import {afterEach,expect,it,vi} from 'vitest';
 import Decimal from 'decimal.js';
 import {join} from 'node:path';
 import {readFile,mkdtemp,writeFile} from 'node:fs/promises';
@@ -14,6 +14,7 @@ import {redactReviewIdentifiers} from '@/pdf/redact-review-identifiers.js';
 import {fillPA40,PA_40_FIELDS as F} from '@/pdf/mappings/2025/fill-pa-40.js';
 import {fillReturn} from '@/pdf/fill-return.js';
 import {paOrdinaryCareFixture} from '../fixtures/pa-ordinary-care-sources.js';
+afterEach(()=>vi.useRealTimers());
 function actual(){const f=paOrdinaryCareFixture();const input=Object.assign(f.input,{paOrdinaryReturnFacts:f.facts,paOrdinaryReturnCompletionSources:f.sources});f.facts.originalFederalSources=snapshotPAOrdinaryReturnOriginals(input);f.sources.originalFederalSources=snapshotPAOrdinaryReturnOriginals(input);const ordinary=calculatePAOrdinaryReturn(input,f.facts,f.sources),result=calculateFederalTax(input);result.stateReturns={pennsylvania:ordinary};return{...f,input,ordinary,result};}
 const readSaved=String.raw`import json,sys
 from pypdf import PdfReader
@@ -56,4 +57,8 @@ it.each(['fabricated','providerName','receiptReference','personName','savedCredi
  if(kind==='savedScheduleDC'){if(!f.ordinary.scheduleDC)throw Error('Actual DC result required');f.ordinary.scheduleDC.credit=new Decimal(1);}
  await expect(fillPA40(redactReviewIdentifiers(f.input),f.result,missing,undefined,kind==='fabricated'?{}as typeof token:token)).rejects.toThrow(/source|original|context|changed|reconcile/i);
 });
-it('actual care packet preserves public future-year denial',()=>{const f=paOrdinaryCareFixture(2026);expect(()=>calculatePAOrdinaryReturn(f.input,f.facts,f.sources)).toThrow(/2026.*rule pack.*incomplete/i);});
+it('actual care packet preserves public future-year denial',()=>{
+ vi.setSystemTime(new Date(2027,0,2,12));
+ const f=paOrdinaryCareFixture(2026);
+ expect(()=>calculatePAOrdinaryReturn(f.input,f.facts,f.sources)).toThrow(/2026.*rule pack.*incomplete/i);
+});

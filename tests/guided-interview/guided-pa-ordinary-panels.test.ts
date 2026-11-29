@@ -1,5 +1,5 @@
 /** Spec: spec/state/guided-pa-ordinary-panels.yaml. Literal facts precede product. */
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import * as flow from "@/lib/guided-interview-flow";
 import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
 import { buildGuidedStateOriginals } from "@/lib/guided-state-engine-inputs";
@@ -17,6 +17,9 @@ import {
   buildGuidedPACareSources, captureGuidedPACareOriginals, confirmGuidedPACareSources, emptyGuidedPA2026CarePayerReview,
   emptyGuidedPA2026OrdinaryCareReview,
 } from "@/lib/guided-pa-care-sources";
+
+afterEach(() => vi.useRealTimers());
+
 function sourceInput(state: flow.GuidedFlowState): TaxYearInput | null {
   const method = (flow as unknown as { buildGuidedPAOrdinarySourceInput?: (state: flow.GuidedFlowState) => TaxYearInput | null }).buildGuidedPAOrdinarySourceInput;
   expect(typeof method).toBe("function"); return required(method)(state);
@@ -24,6 +27,7 @@ function sourceInput(state: flow.GuidedFlowState): TaxYearInput | null {
 function data(state: flow.GuidedFlowState): PAOrdinaryPanelData { return required(state.sectionData["state-return"]); }
 
 it("requires actual federal and payer review and replays it from the saved 2026 Pennsylvania workspace", () => {
+  vi.setSystemTime(new Date(2027, 0, 2, 12));
   const prior = paOrdinaryCareFixture();
   expect(confirmGuidedPACareSources(prior.input, prior.sources.care.careSources)).toEqual(prior.sources.care.careSources);
   const { input, facts, sources } = paOrdinaryCareFixture(2026);
@@ -98,6 +102,7 @@ it("requires actual federal and payer review and replays it from the saved 2026 
 });
 
 it("replays the actual 2026 PA care household worksheet and renews it after original edits", () => {
+  vi.setSystemTime(new Date(2027, 0, 2, 12));
   const { input, facts, sources } = paOrdinaryCareFixture(2026);
   const { firstName, lastName, ssn, dateOfBirth } = input.taxpayer.primary;
   const child = required(input.taxpayer.dependents[0]);
