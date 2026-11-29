@@ -180,6 +180,35 @@ test('retains fixed school phases in a bound native recovery receipt', async t =
   assert.equal(JSON.stringify(report).includes(privateText), false);
 });
 
+test('projects only complete school control timings', async t => {
+  const { read, saveBoundReceipt, receipt } = await fixture(t);
+  const [ordinary, school] = receipt.result.rows;
+  const marker = 'OH_SCHOOL_PY_ACTIONS 3 120 2 300 1 100 2 400\n';
+  for (const [closed, markers, expected] of [
+    [true, [marker], { label: { count: 3, wallMs: 120 }, fill: { count: 2, wallMs: 300 }, select: { count: 1, wallMs: 100 }, tab: { count: 2, wallMs: 400 } }],
+    [false, [marker], null],
+    [true, [marker, marker], null],
+    [true, ['OH_SCHOOL_PY_ACTIONS\n', marker], null],
+    [true, [marker, 'OH_SCHOOL_PY_ACTIONS\n'], null],
+    [true, [marker.replace('2 400', '1 400')], null],
+    [true, [marker.replace('2 400', '2 9000')], null],
+    [true, [marker.replace('\n', ` ${privateText}\n`)], null],
+  ] as const) {
+    const stdout = [
+      'OH_SCHOOL_PY_PHASE school-entry begin 0\n',
+      ...(closed ? ['OH_SCHOOL_PY_PHASE school-entry end 3480\n'] : []),
+      ...markers,
+    ].map(text => ({ text }));
+    const row = { ...school, file: 'oh-school-district-part-year-native.spec.ts', results: [{ ...school.results[0], stdout }] };
+    await saveBoundReceipt({ ...receipt, result: { ...receipt.result, rows: [ordinary, row] } });
+    const report = await read();
+    const result = report.batches[0].cases[1];
+    assert.equal(result.schoolPhases['school-entry'].status, closed ? 'completed' : 'started');
+    assert.deepEqual(result.schoolEntryActions ?? null, expected);
+    assert.equal(JSON.stringify(report).includes(privateText), false);
+  }
+});
+
 test('rejects stale and incomplete receipts while preserving a reconciled partial failure', async t => {
   const { read, save, saveBoundReceipt, summary, receipt } = await fixture(t);
   await assert.rejects(read({ sourceSha: 'd'.repeat(40) }), /source or image/);

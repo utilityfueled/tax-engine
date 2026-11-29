@@ -1,5 +1,5 @@
 // Spec: spec/state/oh-school-district-part-year-native-browser.yaml. Source-first actual native originals.
-import {enterKnownNativeControl} from './helpers/known-native-control';
+import {enterKnownNativeControl,type RunNativeControlAction} from './helpers/known-native-control';
 import {schoolPartYearNativeKind} from './helpers/school-part-year-native-kinds';
 import {schoolParentHeaderNativeKind} from './helpers/ohio-strict-native-kinds';
 import {expect,test,type Page,type Locator,type TestInfo} from '../scripts/browser-cpu-diagnostics/fixture';
@@ -22,6 +22,19 @@ function beginPhase(phase: TimedPhase): () => void {
  const started = performance.now();
  console.info(`OH_SCHOOL_PY_PHASE ${phase} begin 0`);
  return () => console.info(`OH_SCHOOL_PY_PHASE ${phase} end ${Math.round(performance.now() - started)}`);
+}
+
+function observeSchoolEntry() {
+ const totals = { label: [0, 0], fill: [0, 0], select: [0, 0], tab: [0, 0] };
+ const run: RunNativeControlAction = async (action, perform) => {
+  const started = performance.now();
+  const result = await perform();
+  totals[action][0]++;
+  totals[action][1] += performance.now() - started;
+  return result;
+ };
+ const finish = () => console.info(`OH_SCHOOL_PY_ACTIONS ${Object.values(totals).flatMap(([count, ms]) => [count, Math.round(ms)]).join(' ')}`);
+ return { run, finish };
 }
 
 function required<T>(v:T|null|undefined):T{if(v==null)throw Error('Actual supplied PY school source required');return v;}
@@ -75,8 +88,8 @@ const r=packet.canonical.ohioResidency,o=required(r.owners[0]),p=packet.canonica
  await fields(page,[['Ohio payment source year','2025'],['Ohio payment records source reference',p.sourceReference],['These records cover the complete calendar tax year','true'],['All payments and account credits are included','true'],['Current return is original or amended','original'],['Current filing extension records','none'],['Current payment extension records','none'],['Farming or fishing income in these actual records','known_none'],['Military or disaster relief affecting these tax payments','known_none'],['Prior-year Ohio return history','no_return'],['Prior return history source reference',p.priorReturn.sourceReference],['Prior credit carryforward account records','none'],['Prior credit account source reference',p.priorCreditCarryforward.sourceReference],['Records as-of date','2026-04-01'],['Current return filing timing','expected'],['Expected current return filing date','2026-04-15'],['Remaining-tax payment records','no_remaining_tax'],['Remaining-tax payment source reference',p.remainingTaxPayment.sourceReference],['These remaining-tax payment facts match current records','true'],['Use-tax and refund-election source reference',required(p.balanceFacts).sourceReference],['Actual use tax','0'],['Actual outgoing credit carryforward election','0'],['Actual donation election','0']]);
  await page.getByRole('button',{name:parentConfirm,exact:true}).click();await expect.poll(async()=>(await stateData(page,id)).ohioResidency?.sourceFactsConfirmed).toBe(true);await page.getByRole('button',{name:paymentConfirm,exact:true}).click();await expect.poll(async()=>(await stateData(page,id)).ohioPayments?.sourceFactsConfirmed).toBe(true);
 }
-async function enterSchool(page:Page,packet:ReturnType<typeof schoolPyHeaderPacket>){
- const enter=(page:Page,label:string,value:string)=>enterKnownNativeControl(page,label,value,schoolPartYearNativeKind(label));
+async function enterSchool(page:Page,packet:ReturnType<typeof schoolPyHeaderPacket>,run?:RunNativeControlAction){
+ const enter=(page:Page,label:string,value:string)=>enterKnownNativeControl(page,label,value,schoolPartYearNativeKind(label),run);
  const fields=async(page:Page,rows:readonly(readonly[string,string])[])=>{for(const[label,value]of rows)await enter(page,label,value);};const actual=packet.canonical.ohioSchoolDistrict,draft=enteredSchoolDraft(actual),baseline=guidedSchoolDistrictFixture();
  for(let i=0;i<2;i++)await page.getByRole('button',{name:'Add actual school residence period',exact:true}).click();await page.getByRole('button',{name:'Add actual school W2 source coverage',exact:true}).click();await page.getByRole('button',{name:'Add actual local source row',exact:true}).click();
  for(const[label,path]of schoolNativeFields({...baseline,draft}))await enter(page,label,read(draft,path));const period=required(actual.residence.periods[1]);await fields(page,[['School residence period 2 begins',period.from],['School residence period 2 ends',period.through],['School residence period 2 district code',period.districtCode],['School residence period 2 reference',period.sourceReference]]);
@@ -244,7 +257,8 @@ for(const viewport of[{width:1280,height:900},{width:390,height:844}])for(const 
   await validationReadability(page,info,'school-blank-validation',school);await geometry(page,info,'school-blank-validation',school,school.getByRole('button',{name:sdConfirmLabel,exact:true}));
   const observeSchoolPhases=process.env.TAX_BROWSER_SCHOOL_PHASES==='1';
   const finishSchoolEntry=observeSchoolPhases?beginPhase('school-entry'):undefined;
-  await enterSchool(page,packet);finishSchoolEntry?.();
+  const schoolEntry=observeSchoolPhases?observeSchoolEntry():undefined;
+  await enterSchool(page,packet,schoolEntry?.run);finishSchoolEntry?.();schoolEntry?.finish();
   await expect(control(page,'Part-year payroll 1 original SSN')).toHaveAttribute('type','password');expect(required((await stateData(page,id)).ohioSchoolDistrict).sourceFactsConfirmed).toBeNull();await geometry(page,info,'school-entered',school,control(page,'Part-year payroll 2 paid on'));
   const finishFirstSchoolConfirmation=observeSchoolPhases?beginPhase('school-first-confirmation'):undefined;
   await confirmSchool(page,id);finishFirstSchoolConfirmation?.();
