@@ -32,6 +32,8 @@ jobs:
       TAX_ENGINE_TEST_POSTGRES_BIN: /usr/lib/postgresql/16/bin
     steps:
       - uses: actions/checkout@v4
+      - name: Fetch pinned previous-schema verification source
+        run: git fetch --no-tags --depth=1 --no-recurse-submodules origin d32cb8cf3d607c643c4c7f7e1b845fcace61563f
       - name: Verify PostgreSQL recovery client/server majors
         shell: bash
         run: |
