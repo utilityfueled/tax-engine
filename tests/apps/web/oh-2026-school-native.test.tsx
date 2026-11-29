@@ -51,6 +51,17 @@ it('retains a no-op and revokes same-cash provenance without recapturing origina
         await panel.click('Confirm actual2026 earned-school sources after the last edit');
         expect(latest.sourceFactsConfirmed).toBe(true);
         expect(buildGuidedOhio2026SchoolSource(f.baseInput, latest).schoolWithholding).toBe('625.25');
+
+        await panel.change('2026 Finder lookup date', '2099-01-01');
+        const writesBeforeConfirmation = writes;
+        await panel.click('Confirm actual2026 earned-school sources after the last edit');
+        expect(writes).toBe(writesBeforeConfirmation);
+        expect(latest.sourceFactsConfirmed).toBeNull();
+        expect(panel.container.querySelector('[role="alert"]')?.textContent).toMatch(/Finder lookup date.*observation date/i);
+        await panel.change('2026 Finder lookup date', original.residence.finder.lookupDate);
+        await panel.click('Confirm actual2026 earned-school sources after the last edit');
+        expect(latest.sourceFactsConfirmed).toBe(true);
+
         await panel.change('2026 capitalGains nonresidentOhioAmount', '');
         expect(latest.residency.owners[0].amounts?.capitalGains.nonresidentOhioAmount).toBe('');
         await panel.click('Confirm actual2026 earned-school sources after the last edit');
