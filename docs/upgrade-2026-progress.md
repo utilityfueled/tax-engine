@@ -21,7 +21,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact local Chromium and encrypted recovery passed on `3e9c65ac4`. ARM64 run `46120985997` passed archive verification, Compose recovery and cleanup. Its strict browser step timed out in 12 Ohio cases. The successor with the tracked Form 6198 blank passed archive and Compose recovery and is running Chromium. |
+| Self-host release | Exact local Chromium and encrypted recovery passed on `3e9c65ac4`. ARM64 run `46136373270` passed archive verification, Compose recovery and cleanup. Its strict browser step failed in 11 Ohio cases. |
 
 ## November 28 actual cash 529 expense dates
 
@@ -125,9 +125,14 @@ the native timeouts remains unconfirmed.
 [Completed ARM64 run](https://github.com/utilityfueled/tax-engine/actions/runs/46113946817)
 · [ARM64 successor](https://github.com/utilityfueled/tax-engine/actions/runs/46120985997).
 
-The separate ARM64 run on `bf76e9f24` includes the tracked Form 6198 blank.
-It passed native archive and Compose recovery checks before starting the
-strict browser suite. The existing browser requirements still apply.
+The ARM64 run on `bf76e9f24` included the tracked Form 6198 blank. The image
+and smoke tests, independent archive verification, Compose recovery, cleanup
+and immutable evidence binding passed. Strict Chromium passed 644 cases,
+failed 11 and skipped five. All 11 failing IDs recurred from the prior run.
+Ten hit the unchanged 30-second deadline. One reciprocal case had the
+sanitized failure category `other`. One earlier business timeout cleared.
+Sanitized timing SHA-256
+`5e5bf93d185db42970a874d88f9febb1290bd999cf40fbe57d006413644a4880`.
 [Current-source ARM64](https://github.com/utilityfueled/tax-engine/actions/runs/46136373270)
 · [GitHub CI](https://github.com/utilityfueled/tax-engine/actions/runs/46136306545)
 · [Linux Web](https://github.com/utilityfueled/tax-engine/actions/runs/46136306506)

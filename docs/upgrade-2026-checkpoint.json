@@ -216,7 +216,7 @@
     "rrtaTimingEvidenceKey": "activeContinuation.nov24RRTALinuxComparison",
     "unitCoverageEvidenceKey": "activeContinuation.nov27ExactFederalPaymentCombined",
     "remaining": [
-      "Both strict Linux browser gates and final runtime image evidence remain open. GitHub CI 46136306545, Web 46136306506 and Docker 46136306571 were queued on bf76e9f24, including the tracked Form 6198 blank. ARM64 46136373270 passed native archive verification and Compose recovery on that revision and started strict Chromium. ARM64 46120985997 passed image evidence, Compose recovery and cleanup, then reported 643 browser passes, 12 timeouts and five skips. The prior run timed out in 11 of the same browser cases.",
+      "Both strict Linux browser gates and final runtime image evidence remain open. ARM64 46136373270 on bf76e9f24 passed native archive verification and Compose recovery. It recorded 644 strict browser passes, 11 failures and five skips. All failing IDs recurred from 46120985997. On current application 1458d7322, Docker build 46141195505 passed and GitHub CI 46141195531 and Web 46141195498 failed separately.",
       "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
       "Assign independent human AI-case reviewers, preserve the held-out labeled corpus, obtain selected Google project access and collect comparable provider runs before any promotion.",
       "Resolve or assign each applicable final-image advisory with an owner and expiry before release. The November 27 public npm audits of the unchanged lockfile returned zero findings across 550 total and 457 production packages.",
@@ -224,6 +224,15 @@
     ]
   },
   "activeContinuation": {
+    "nov28Arm64Tracked6198Result": {
+      "revision": "bf76e9f24a8d2de0074f1dae2497ccf4595f65ed",
+      "run": "https://github.com/utilityfueled/tax-engine/actions/runs/46136373270",
+      "native": "ARM64 image build and smoke, independent archive verification, isolated Compose recovery, cleanup and immutable evidence binding passed.",
+      "browser": { "windows": 9, "cases": 660, "passed": 644, "failed": 11, "skipped": 5, "timeouts": 10, "otherFailure": 1 },
+      "comparison": "All 11 failures recurred from the predecessor. One business case cleared and no new failing ID appeared. The reciprocal other failure formerly timed out.",
+      "sanitizedTimingArtifactId": "15263815228",
+      "sanitizedTimingSha256": "5e5bf93d185db42970a874d88f9febb1290bd999cf40fbe57d006413644a4880"
+    },
     "nov28OhioArtifactWriteDiagnostic": {
       "observedOn": "2026-11-28",
       "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
