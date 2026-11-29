@@ -23,6 +23,27 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact `b24eadd01` passed local standalone encrypted recovery. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. The latest completed AMD64 run `46299705888` passed recovery and image checks, with eight strict Ohio browser failures. Exact `43afbbbd5` was queued for both architectures. |
 
+## November 29 Pennsylvania investment credit observation
+
+`0f2b15504` requires each 2026 Pennsylvania bank interest or cash dividend
+credit to have occurred by the confirmed filing-source observation and the
+current civil day. The rule covers full-year, part-year and nonresident
+drafts, including credits counted only for Schedule SP. Credits on the
+observation date and legitimate replay after year-end still pass. Thirteen
+regressions failed before the fix. All 2,815 PA engine and API tests passed,
+along with 1,296 PA spec references, lint, type checks and staged source
+verification. [Pennsylvania receipt rule](https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter101/s101.7.html) · [Interest guide](https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/interest) · [Dividend guide](https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/dividends).
+
+The public npm registry reported zero advisories across the unchanged lockfile
+for both the full 550-package and 457-package production queries. Final
+runtime-image advisories remain a separate release gate.
+
+The retained AMD64 school traces spent 85–90% of entry time on 372 native
+actions. In an independent local Node 26.13.1 rerun, school draft replay took
+1.25 ms at p95. The prior overlap trial lacked paired result identities. These
+measurements support retaining the current browser checks and waiting for the
+scheduled Linux runs. No timing change was made.
+
 ## November 29 self-host release baseline preflight
 
 `b24eadd01` checks the actual previous image label and the pinned historical
