@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { describe, expect, it, vi } from 'vitest';
 import { normalizeCandidateImage, admitPreviousSchemaInput, assertPreviousRowsPreserved, materializeHistoricalSchemaSource, rehearsePreviousSchema } from '../../scripts/rehearse-self-host-previous-schema.mjs';
@@ -10,7 +10,70 @@ const revision = 'd32cb8cf3d607c643c4c7f7e1b845fcace61563f';
 const candidateRevision = execFileSync('git', ['rev-parse', 'HEAD'], {encoding:'utf8'}).trim();
 const candidateImage = 'sha256:'+'a'.repeat(64);
 const database = 'postgresql://ai_test@127.0.0.1:54321/postgres';
+
+async function runReleasePreflight(previousRevision: string, options: { missingCommit?: boolean; expectedRevision?: string } = {}) {
+  const directory = await mkdtemp(path.join(tmpdir(), 'previous-schema-release-preflight-'));
+  const calls = path.join(directory, 'compose-calls');
+  const ports = path.join(directory, 'ports.mjs');
+  try {
+    const image = (sourceRevision: string) => [{ Id: candidateImage, Architecture: 'arm64',
+      Config: { Labels: { 'org.opencontainers.image.revision': sourceRevision } } }];
+    await writeFile(path.join(directory, 'docker'), `#!${process.execPath}
+const args = process.argv.slice(2);
+if (args[2] === 'image' && args[3] === 'inspect') {
+  console.log(JSON.stringify(args[4] === 'previous-fixture' ? ${JSON.stringify(image(previousRevision))} : ${JSON.stringify(image(candidateRevision))}));
+} else if (args[2] === 'compose') {
+  require('node:fs').appendFileSync(${JSON.stringify(calls)}, args.includes('up') ? 'up\\n' : 'cleanup\\n');
+  process.exitCode = 88;
+} else process.exitCode = 89;
+`, { mode: 0o700 });
+    if (options.missingCommit) await writeFile(path.join(directory, 'git'), '#!/bin/sh\nexit 128\n', { mode: 0o700 });
+    // Simulate port allocation without opening listeners in the test process.
+    await writeFile(ports, `import net from 'node:net';
+import { syncBuiltinESMExports } from 'node:module';
+let port = 40000;
+net.createServer = () => ({ once() {}, listen(_, _host, ready) { ready(); },
+  address() { return { port: port++ }; }, close(done) { done(); } });
+syncBuiltinESMExports();
+`);
+    const result = spawnSync(process.execPath, ['--import', 'tsx', '--import', ports, 'scripts/rehearse-self-host-release.mjs', 'previous-fixture', 'candidate-fixture'], {
+      encoding: 'utf8', timeout: 5_000,
+      env: { PATH: `${directory}${path.delimiter}${process.env.PATH}`, TMPDIR: directory,
+        DOCKER_HOST: 'unix:///tmp/local-release-preflight-fixture.sock', TAX_ENGINE_CONTAINER_RUNTIME: 'docker',
+        ...(options.expectedRevision ? { PREVIOUS_REVISION: options.expectedRevision } : {}) },
+    });
+    if (result.error) throw result.error;
+    return { status: result.status, stderr: result.stderr, compose: await readFile(calls, 'utf8').catch((error) => {
+      if (error?.code === 'ENOENT') return '';
+      throw error;
+    }) };
+  } finally { await rm(directory, { recursive: true, force: true }); }
+}
+
 describe('pinned previous-schema rehearsal', () => {
+  it('rejects an unsupported previous image label before starting Compose', async () => {
+    const result = await runReleasePreflight(candidateRevision);
+    expect(result.status).toBe(1);
+    expect(result.compose).toBe('');
+    expect(result.stderr).toContain(`Previous image must use the supported schema baseline ${revision}`);
+  });
+  it('requires the pinned previous commit locally before starting Compose', async () => {
+    const result = await runReleasePreflight(revision, { missingCommit: true });
+    expect(result.status).toBe(1);
+    expect(result.compose).toBe('');
+    expect(result.stderr).toContain(`Make the supported previous schema commit ${revision} available locally`);
+  });
+  it('keeps the optional previous revision assertion before starting Compose', async () => {
+    const result = await runReleasePreflight(revision, { expectedRevision: candidateRevision });
+    expect(result.status).toBe(1);
+    expect(result.compose).toBe('');
+    expect(result.stderr).toContain('Previous image revision does not match PREVIOUS_REVISION');
+  });
+  it('admits the pinned previous image when its source is available locally', async () => {
+    const result = await runReleasePreflight(revision);
+    expect(result.compose).toBe('up\ncleanup\n');
+    expect(result.stderr).toContain('Compose up failed (exit 88)');
+  });
   it('admits only the existing loopback disposable database and immutable revision', () => {
     expect(admitPreviousSchemaInput(revision, database).port).toBe('54321');
     for (const value of ['postgresql://ai_test@external.invalid:54321/postgres', 'postgresql://ai_test:secret@127.0.0.1:54321/postgres', database+'?options=foreign', 'postgresql://other@127.0.0.1:54321/postgres', 'postgresql://ai_test@127.0.0.1/postgres', database.replace('/postgres','/unowned')]) expect(() => admitPreviousSchemaInput(revision, value)).toThrow();

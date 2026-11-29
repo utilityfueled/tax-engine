@@ -11,6 +11,7 @@ import { URL } from 'node:url';
 const root = path.resolve(import.meta.dirname, '..');
 const exec = promisify(execFile);
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+const SUPPORTED_PREVIOUS_SCHEMA_REVISION = 'd32cb8cf3d607c643c4c7f7e1b845fcace61563f';
 const HISTORICAL_FILES = ['apps/web/src/lib/hosted-server-db.ts', 'apps/web/src/lib/deployment-mode.ts', 'packages/contracts/src/index.ts', 'package.json'];
 const CANDIDATE_FILES = [...HISTORICAL_FILES, ...['hosted-ai-credit-issuance-schema', 'hosted-ai-ledger-schema', 'hosted-ai-storage-mode', 'hosted-billing-event-schema'].map(name => `apps/web/src/lib/${name}.ts`)];
 const identifier = value => { assert.match(value, /^[a-z_][a-z0-9_]*$/u); return `"${value}"`; };
@@ -18,6 +19,20 @@ const identifier = value => { assert.match(value, /^[a-z_][a-z0-9_]*$/u); return
 export function normalizeCandidateImage(value) {
   assert.ok(typeof value === 'string' && /^(?:sha256:)?[a-f0-9]{64}$/u.test(value), 'Expected immutable candidate image identity');
   return `sha256:${value.replace(/^sha256:/u, '')}`;
+}
+
+export async function requirePreviousSchemaCommit(revision, expectedRevision) {
+  if (expectedRevision && revision !== expectedRevision) throw new Error('Previous image revision does not match PREVIOUS_REVISION.');
+  if (revision !== SUPPORTED_PREVIOUS_SCHEMA_REVISION) {
+    throw new Error(`Previous image must use the supported schema baseline ${SUPPORTED_PREVIOUS_SCHEMA_REVISION} in its org.opencontainers.image.revision label.`);
+  }
+  try {
+    await exec('git', ['cat-file', '-e', `${revision}^{commit}`], {
+      cwd: root, timeout: 10_000, env: { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: '' },
+    });
+  } catch {
+    throw new Error(`Make the supported previous schema commit ${SUPPORTED_PREVIOUS_SCHEMA_REVISION} available locally before rehearsing the release.`);
+  }
 }
 
 export function admitPreviousSchemaInput(revision, rawUrl) {

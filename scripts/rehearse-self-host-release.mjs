@@ -14,7 +14,7 @@ import { PDFDocument, StandardFonts } from "pdf-lib";
 import { ensureHostedAppSchema, getHostedServerDatabase } from "../apps/web/src/lib/hosted-server-db.ts";
 import { assertEncryptedRecoveryOriginals, expectedRecoveryFileTimestamp } from "../apps/web/tests/helpers/encrypted-recovery-review.ts";
 import { resolveLocalContainerRuntime } from "./local-container-runtime.mjs";
-import { rehearsePreviousSchema } from "./rehearse-self-host-previous-schema.mjs";
+import { rehearsePreviousSchema, requirePreviousSchemaCommit } from "./rehearse-self-host-previous-schema.mjs";
 import { collectRehearsalPageState, createRehearsalBrowserDiagnostics } from "./rehearsal-browser-diagnostics.mjs";
 
 // Run with node --import tsx. This creates its own local-only Compose project,
@@ -203,6 +203,11 @@ try {
   evidence.platform = `linux/${candidate.Architecture}`;
   evidence.previousDigest = previous.Id;
   evidence.candidateDigest = candidate.Id;
+  phase = "previous-schema-preflight";
+  browserDiagnostics.setPhase(phase);
+  const previousRevision = previous.Config?.Labels?.["org.opencontainers.image.revision"];
+  const candidateRevision = candidate.Config?.Labels?.["org.opencontainers.image.revision"];
+  await requirePreviousSchemaCommit(previousRevision, process.env.PREVIOUS_REVISION);
   await writeFile(passfile, `127.0.0.1:${pgPort}:postgres:ai_test:${databasePassword}\n`, { mode: 0o600, flag: "wx" });
   await configure(previousImage, candidate.Architecture);
   phase = "start-previous";
@@ -213,9 +218,6 @@ try {
   await ready();
   const dbEnv = { TAX_ENGINE_DEPLOYMENT_MODE: "hosted", NODE_ENV: "test", DATABASE_URL: authenticatedDatabaseUrl.toString() };
   await verifyDatabaseAuthentication();
-  const previousRevision = previous.Config?.Labels?.["org.opencontainers.image.revision"];
-  if (process.env.PREVIOUS_REVISION) assert.equal(previousRevision, process.env.PREVIOUS_REVISION);
-  const candidateRevision = candidate.Config?.Labels?.["org.opencontainers.image.revision"];
   evidence.previousSchemaMigration = await rehearsePreviousSchema({ previousRevision, candidateRevision, candidateImage: candidate.Id, databaseUrl, pgPassFile: passfile });
   await ensureHostedAppSchema(dbEnv);
   db = await getHostedServerDatabase(dbEnv);

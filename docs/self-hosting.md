@@ -114,10 +114,14 @@ The downloaded PDFs land in `sample-documents/downloads/` and are ignored by git
 
 ## Isolated release rehearsal
 
-Build both images for the same architecture from their exact Git revisions.
-Set `org.opencontainers.image.revision` to the full source commit on each
-image. Run from the candidate checkout with its schema source matching HEAD
-and the previous commit available locally. Install the workspace dependencies,
+Build the previous image from `d32cb8cf3d607c643c4c7f7e1b845fcace61563f`,
+the baseline for the historical schema fixture, and keep that commit available
+in the local checkout. Build the candidate image from the checkout's `HEAD`
+and run the rehearsal from the same checkout with its candidate schema files
+matching `HEAD`. Build both images for the same architecture and set
+`org.opencontainers.image.revision` to the full source commit on each image.
+The rehearsal checks the previous image label and local baseline commit before
+starting Compose. Install the workspace dependencies,
 Playwright Chromium and patched PostgreSQL 16 client tools (`pg_dump` and
 `pg_restore` version 16.16 or later in the 16.x series), then run:
 
