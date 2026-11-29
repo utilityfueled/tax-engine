@@ -23,6 +23,56 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact local Chromium and encrypted recovery passed on `3e9c65ac4`. ARM64 run `46136373270` passed archive verification, Compose recovery and cleanup. Its strict browser step failed in 11 Ohio cases. The latest strict AMD64 run failed in nine Ohio cases. |
 
+## November 29 actual Schedule A medical mileage dates
+
+`8c6519ffd` holds a 2026 Schedule A trip dated after the observation date
+in guided draft validation, direct Schedule A calculation, federal
+calculation, and the Form 172 itemized-source replay. Drafts retain entered
+dates and mileage. The worksheet accepts same-day trips and uses its existing
+2026 rates. The implementation followed the [medical deduction statute](https://uscode.house.gov/us/usc/119-120/t26/s213/),
+[Publication 502](https://www.irs.gov/publications/p502) and the
+[IRS standard mileage rates](https://www.irs.gov/tax-professionals/standard-mileage-rates).
+
+The guided and worksheet regressions reproduced before the fixes. Independent
+code review found the direct worksheet bypass, then verified future dates,
+historical cutoffs, same-day use, the June/July rate boundary, non-mileage
+expenses, the Form 172 replay, and 59 Medicare cases. The package passed 181
+affected tests across 14 files, root and web typecheck, scoped lint with zero
+errors and ten existing warnings, exact-source spec and inventory checks, and
+browser source bindings. Independent tax sign-off remains open.
+
+## November 29 Ohio browser observation and annual sources
+
+`5fb8c72a6` adds aggregate label-check, fill, select and Tab timings to the
+existing opt-in Ohio school entry observation. The same inputs, native actions,
+assertions, worker count and deadlines apply. The receipt retains timings only
+for a completed phase with one valid summary. The exact staged checkout passed
+36 diagnostic tests, eight recovery tests, root typecheck, source bindings,
+spec validation and the inventory check.
+
+The four Ohio school cases passed in a focused macOS smoke against the
+previously built `3e9c65ac4` self-host app at the existing 30-second limit.
+Median label-check, fill, select and Tab wall times were 223, 514.5, 174.5 and
+305 ms. The school-entry phases took 1.531–1.628 seconds. The isolated server
+was stopped and its listener closed. Whole-suite Linux timing remains open.
+On exact `1458d7322` application files, 200 synthetic edits per fixture put
+median whole-state replay at 0.69–2.31 ms across four Ohio fixtures. Federal
+calculation accounted for the largest measured part of the local replay.
+This profile has no Linux scheduler measurements.
+
+The current IRS [Form 1040](https://www.irs.gov/pub/irs-pdf/f1040.pdf) and
+[Schedule 1-A](https://www.irs.gov/pub/irs-pdf/f1040s1a.pdf) files still show
+2025. The [Pennsylvania department](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax)
+still links the 2025 PA-40. The Ohio department's [2026 draft booklet](https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf)
+has conflicting thresholds on printed pages 4 and 22. The detailed table and
+[R.C. 5747.02](https://codes.ohio.gov/ohio-revised-code/section-5747.02) confirm
+zero through $26,050, then $332 plus 2.75% of the excess on nonbusiness income
+before credits. The draft also describes a separate [R.C. 5747.24](https://codes.ohio.gov/ohio-revised-code/section-5747.24)
+nonresident presumption election. Existing Ohio nonresident estimates use
+domicile and allocation facts. A separate claim needs its own eligibility,
+truthful statement and final checkbox mapping review. Final annual filing
+qualification remains open.
+
 ## November 29 release verification and CI corrections
 
 On exact application `1458d7322`, the unit and coverage runs each passed

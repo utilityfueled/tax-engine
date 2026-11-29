@@ -1,14 +1,16 @@
 {
   "resume": {
     "aiSourceFirstCaseReviewEvidenceKey": "activeContinuation.nov27AiSourceFirstCaseReview",
-    "asOf": "2026-11-28",
+    "asOf": "2026-11-29",
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "1458d7322bb0dc5d0a853ce7a8c033f59d25bbfb",
+    "latestScopedApplicationCommit": "8c6519ffd34dea5313dcd1580d5a8023ae1e01be",
+    "latestMedicalMileageObservationEvidenceKey": "activeContinuation.nov29MedicalMileageObservation",
     "latestCash529ExpenseObservationEvidenceKey": "activeContinuation.nov28Cash529ExpenseObservation",
     "latestStudentLoanObservationEvidenceKey": "activeContinuation.nov28StudentLoanObservationDate",
-    "latestFinalFormAvailabilityEvidenceKey": "activeContinuation.nov28FinalFormAvailability",
+    "latestFinalFormAvailabilityEvidenceKey": "activeContinuation.nov29AnnualSourceAvailability",
+    "latestOhioSchoolControlTimingEvidenceKey": "activeContinuation.nov29OhioSchoolControlTiming",
     "latestW2GObservationEvidenceKey": "activeContinuation.nov28ProfessionalW2GObservationDate",
     "latestAiExactBenefitEvidenceKey": "activeContinuation.nov28AiExactBenefitThreshold",
     "latestAiPendingObservationEvidenceKey": "activeContinuation.nov28AiPendingObservation",
@@ -224,6 +226,44 @@
     ]
   },
   "activeContinuation": {
+    "nov29MedicalMileageObservation": {
+      "commit": "8c6519ffd",
+      "status": "Independently code reviewed and scoped checks passed. Exact combined qualification and independent tax review remain open.",
+      "scope": "Reject future 2026 observed medical mileage during guided intake, canonical federal calculation, direct Schedule A, and the Form 172 itemized source replay. Retain saved facts and accept same-day trips. Preserve both statutory mileage rates and the separate rule-pack gate.",
+      "spec": "spec/federal/schedule-a-medical-mileage-2026.yaml",
+      "tests": "Original guided and canonical failures reproduced. The separate direct worksheet, cutoff and Form 172 failures also reproduced before the shared boundary fix. 181 focused tests passed across 14 files, plus root/web typechecks, scoped lint, exact spec/inventory and browser bindings. Independent reviewer confirmed the mileage rate boundary, historical cutoff, non-mileage fallback, Form 172 itemized replay and 59 Medicare tests.",
+      "sources": [
+        "https://uscode.house.gov/us/usc/119-120/t26/s213/",
+        "https://www.irs.gov/publications/p502",
+        "https://www.irs.gov/tax-professionals/standard-mileage-rates"
+      ]
+    },
+    "nov29OhioSchoolControlTiming": {
+      "commit": "5fb8c72a6",
+      "scope": "Opt-in diagnostic only. Existing assertions, deadlines, ordered native actions and runtime code are unchanged.",
+      "checks": "36 Node diagnostics and 8 Vitest recovery tests passed on the exact staged checkout, plus root typecheck, spec validation, inventory and audit bindings. Four focused Chromium cases passed on the previously verified 3e9c65ac4 macOS standalone app with 2 workers and the existing 30-second limit.",
+      "focusedSchoolEntryMs": [1628, 1611, 1578, 1531],
+      "focusedMedianBrowserActionWallMs": {"label": 223, "fill": 514.5, "select": 174.5, "tab": 305},
+      "focusedReceiptSha256": "aead49d5a61273c00637227cbbff3333fef1ef6863a270269d09f5f36d195b42",
+      "localProfile": "Node 26, 200 edits per synthetic Ohio fixture on 1458d7322 application source. Median guided eval 0.69–2.31 ms. Federal calculation is the largest local inclusive stage; this does not establish the Linux cause.",
+      "localCpuProfileSha256": "a5bc1d97895849d39197bb77f7bd3483847e2a57298f95fd940948bdb025a11f",
+      "remaining": "Obtain full strict AMD64 and ARM64 browser passes. A duplicate ARM64 dispatch was rejected by automatic approval review as potentially overlapping and was not retried."
+    },
+    "nov29AnnualSourceAvailability": {
+      "observedOn": "2026-11-29",
+      "federal": "The current IRS 1040 and Schedule 1-A files still show tax year 2025.",
+      "pennsylvania": "Pennsylvania's personal income tax landing page still links the 2025 PA-40. No final annual 2026 PA-40 was found in the official results reviewed.",
+      "ohio": "The joint 2026 IT 1040 and SD 100 booklet remains draft. The printed page 4 $26,650 sentence conflicts with the detailed table and ORC 5747.02(A)(3), which specify no tax through $26,050 and $332 plus 2.75% of the excess. Current 2026 private engine uses the enacted values.",
+      "ohioNonresidentPresumption": "Draft pages 5, 19 and 49 describe a separate IT 10 or IT 1040 checkbox replacing IT NRS. ORC 5747.24 requires a qualifying statement and facts beyond ordinary domicile and sourcing; part-year domicile changes exclude the presumption. No existing private 2026 return draft claims it. A future filing claim requires independently reviewed eligibility facts, timing and final checkbox mapping.",
+      "sources": [
+        "https://www.irs.gov/pub/irs-pdf/f1040.pdf",
+        "https://www.irs.gov/pub/irs-pdf/f1040s1a.pdf",
+        "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax",
+        "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf",
+        "https://codes.ohio.gov/ohio-revised-code/section-5747.02",
+        "https://codes.ohio.gov/ohio-revised-code/section-5747.24"
+      ]
+    },
     "nov29PinnedHistoryRemoteVerification": {
       "revision": "a623a17d3",
       "applicationCommit": "1458d7322bb0dc5d0a853ce7a8c033f59d25bbfb",
