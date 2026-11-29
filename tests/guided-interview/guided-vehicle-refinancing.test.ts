@@ -1,11 +1,44 @@
 // Spec: spec/federal/guided-vehicle-refinancing.yaml
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { buildSchedule1AInput, type Schedule1AData } from "@/lib/guided-schedule-1-a-facts";
 import { calculateSchedule1A } from "@/engine/schedules/schedule-1-a";
 import { TaxpayerSchema } from "@/models/inputs";
 import { d } from "@/utils/decimal";
 import { guidedVehicleRefinancingFixture } from "../fixtures/guided-vehicle-refinancing";
 import { simpleW2Fixture } from "../fixtures/simple-w2";
+
+it("holds a future actual 2026 refinance after reopening the saved guide", async () => {
+  const { parseGuidedFlowState, validateSection } = await import("@/lib/guided-interview-flow");
+  const { buildTaxInputFromGuidedData } = await import("@/lib/guided-interview-bridge");
+  const reopen = (replacementDate: string) => {
+    const { state, data } = guidedVehicleRefinancingFixture(2026);
+    const replacement = data.vehicleLoans[0]?.refinancingSources?.refinancings?.[0];
+    if (!replacement) throw new Error("Missing synthetic refinance");
+    replacement.originationDate = replacementDate;
+    state.sectionData["additional-deductions"] = { schedule1A: data };
+    const restored = parseGuidedFlowState(JSON.stringify(state));
+    if (!restored) throw new Error("Refinance workspace did not reopen");
+    return restored;
+  };
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 10, 29, 12));
+  try {
+    const observed = reopen("2026-11-29");
+    expect(validateSection(observed, "additional-deductions").status).toBe("complete");
+    expect(buildTaxInputFromGuidedData(observed)?.schedule1A?.vehicleLoans[0]).toMatchObject({
+      form1098Vli: undefined, refinancingSources: {
+        originalLoan: { originationDate: "2025-01-01" }, refinancings: [{ originationDate: "2026-11-29" }],
+      },
+    });
+    const future = reopen("2026-12-31");
+    expect(future.sectionData["additional-deductions"]?.schedule1A?.vehicleLoans[0]?.refinancingSources?.refinancings?.[0]?.originationDate)
+      .toBe("2026-12-31");
+    expect.soft(validateSection(future, "additional-deductions").status).toBe("partial");
+    expect.soft(buildTaxInputFromGuidedData(future)).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});
 
 it("hands off actual refinancing sources with exact amounts and return year", () => {
   for (const year of [2025, 2026]) {

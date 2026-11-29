@@ -3,9 +3,31 @@ import Decimal from "decimal.js";
 import type { Schedule1AInput } from "@/models/inputs.js";
 import type { CalculatedLine } from "@/models/outputs.js";
 import { AuditTrail } from "@/utils/audit.js";
+import { isActualDate } from "@/utils/civil-date.js";
 import { d, sum } from "@/utils/decimal.js";
 import { VehicleRefinancingSourcesSchema } from "@/models/vehicle-refinancing-sources.js";
 type Loan = Schedule1AInput["vehicleLoans"][number];
+type RefinancingDates = Pick<Loan, "acquiredDate" | "loanOriginationDate" | "refinancingSources">;
+
+/** The caller supplies the operative observation date. Allocation and historical replay stay pure. */
+export function assertObservedVehicleRefinancingDates(loan: RefinancingDates, asOfDate: string): void {
+  const sources = loan.refinancingSources;
+  if (!sources) return;
+  const observed = (raw: string | undefined) => {
+    const date = raw?.trim();
+    return date !== undefined && isActualDate(date) && date <= asOfDate;
+  };
+  if (!observed(loan.acquiredDate)) {
+    throw new Error("Enter the actual vehicle acquisition date on or before the calculation as-of date for vehicle refinancing.");
+  }
+  if (!observed(loan.loanOriginationDate) || (sources.originalLoan && !observed(sources.originalLoan.originationDate))) {
+    throw new Error("Enter the actual original loan origination date on or before the calculation as-of date for vehicle refinancing.");
+  }
+  if (sources.refinancings?.some(refinance => !observed(refinance.originationDate))) {
+    throw new Error("Enter each actual replacement loan origination date on or before the calculation as-of date for vehicle refinancing.");
+  }
+}
+
 function amount(value: string | undefined, label: string): Decimal {
   if (value === undefined || !/^\d+(\.\d+)?$/.test(value) || !d(value).isFinite()) throw new Error(`Vehicle refinancing requires actual nonnegative ${label}`);
   return d(value);
@@ -19,8 +41,8 @@ function flag(value: boolean | undefined, label: string): boolean {
   return value;
 }
 function date(value: string | undefined): string {
-  const raw = text(value, "loan date"), parsed = new Date(`${raw}T00:00:00Z`);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw) || !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== raw) throw new Error("Vehicle refinancing needs an actual valid loan date");
+  const raw = text(value, "loan date");
+  if (!isActualDate(raw)) throw new Error("Vehicle refinancing needs an actual valid loan date");
   return raw;
 }
 export function calculateVehicleRefinancing(loan: Loan, taxYear: number, auditId = "1"): { eligibleInterest: Decimal; lines: CalculatedLine[] } {

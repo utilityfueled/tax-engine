@@ -1,6 +1,6 @@
 /** Schedule 1-A — Additional Deductions. Spec: spec/federal/schedule-1-a.yaml */
 import Decimal from "decimal.js";
-import { calculateVehicleRefinancing } from "@/engine/forms/vehicle-refinancing.js";
+import { assertObservedVehicleRefinancingDates, calculateVehicleRefinancing } from "@/engine/forms/vehicle-refinancing.js";
 import { Schedule1ASchema, type Schedule1AInput, type Taxpayer } from "@/models/inputs.js";
 import type { CalculatedLine } from "@/models/outputs.js";
 import { d, min, sum, zeroFloor, roundDollar } from "@/utils/decimal.js";
@@ -30,16 +30,21 @@ export interface Schedule1AResult {
   lines: CalculatedLine[];
 }
 
-type VehicleLoanDates = Pick<Schedule1AInput["vehicleLoans"][number], "acquiredDate" | "loanOriginationDate">
+type VehicleLoanDates = Pick<Schedule1AInput["vehicleLoans"][number], "acquiredDate" | "loanOriginationDate" | "refinancingSources">
   & { form1098Vli?: { originationDate: string } };
 
 export function assertObservedVehicleLoanDates(loans: readonly VehicleLoanDates[], asOfDate: string, today = asOfDate): void {
-  if (!loans.some(loan => loan.form1098Vli !== undefined)) return;
+  const sourcedLoan = loans.find(loan => loan.form1098Vli || loan.refinancingSources);
+  if (!sourcedLoan) return;
   if (!isActualDate(asOfDate) || asOfDate > today) {
-    throw new Error("Form 1098-VLI requires a valid calculation as-of date on or before today.");
+    const source = sourcedLoan.form1098Vli ? "Form 1098-VLI" : "Vehicle refinancing";
+    throw new Error(`${source} requires a valid calculation as-of date on or before today.`);
   }
   for (const loan of loans) {
-    if (!loan.form1098Vli) continue;
+    if (!loan.form1098Vli) {
+      assertObservedVehicleRefinancingDates(loan, asOfDate);
+      continue;
+    }
     if (!isActualDate(loan.acquiredDate) || loan.acquiredDate > asOfDate) {
       throw new Error("Enter the actual vehicle acquisition date on or before the calculation as-of date for Form 1098-VLI.");
     }

@@ -21,6 +21,21 @@ lines:
     formula: "Require actual year,VIN,source references,all-loans confirmation,ordinary pro-rata principal method and original-borrower continuity. Link each refinancing to the preceding source exactly once, with valid dates and actual balances no greater than the preceding principal. A paid-off loan before the receipt year has zero current-year interest. Source interest and independent exclusions reconcile exactly to the original Schedule1A source totals; latest lender/account,first-lien and related-party facts match the selected loan. Reject missing,conflicting,negative or nonfinite facts."
     irsRef: "1.163-16(c)(2),(3),(5),d(4)-(5); original documents and accounting-year requirements"
     testRef: "tests/engine/schedules/vehicle-refinancing.test.ts::rejects incomplete or contradictory original loan sources"
+  - line: "2026-observed-source-dates"
+    description: "Require observed purchase, original loan and actual replacement loan dates in 2026"
+    formula: |
+      For the separately documented refinancing method on a 2026 return,
+      require the taxpayer's vehicle acquisition, original loan origination and
+      each replacement loan origination to have occurred by the observation date.
+      Require real civil dates and preserve their original precision and the existing
+      chronological chain and matching rules. Same-day transactions qualify and
+      earlier financing remains eligible for this date check. The guide uses
+      the current local day; the public federal return also accepts a valid earlier
+      as-of date. A standalone worksheet may use an explicitly supplied replay date.
+      Preserve saved source facts, 2025, reconciled zero interest, and the separate
+      Form 1098-VLI reporting and review gates.
+    irsRef: "https://www.irs.gov/irb/2026-39_irb (T.D. 10054, §1.163-16(d)(1), (2), (4)); https://uscode.house.gov/us/usc/t26/s163/ (§163(h)(4)(B)(i), (E)(ii))"
+    testRef: "tests/engine/federal-vehicle-refinancing-observation-2026.test.ts::requires observed 2026 vehicle refinance source dates in the public federal return"
   - line: "qualification-and-return"
     description: "Retain per-loan eligibility and canonical return effects"
     formula: "Unknown qualification rejects; an actually ineligible loan contributes zero and cannot create a qualifying balance in a later refinance. Earlier eligible interest remains separate from an ineligible later loan. Retain actual owner and vehicle qualification and apply the existing per-return cap and phase-down once. Deduction reduces taxable income after AGI and does not change payroll/withholding;2026 entry gates stay closed."

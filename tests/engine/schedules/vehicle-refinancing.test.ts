@@ -7,7 +7,21 @@ import { d } from "@/utils/decimal.js";
 import { simpleW2Fixture } from "../../fixtures/simple-w2.js";
 import { vehicleRefinancingFixture } from "../../fixtures/vehicle-refinancing.js";
 const facts = (loan = vehicleRefinancingFixture()) => Schedule1ASchema.parse({ primarySsnEligible: true, excludedPuertoRicoIncome: "0", form4563Exclusion: "0", employeeTips: [], businessTips: [], overtime: [], seniorOwners: [], vehicleLoans: [loan] });
-const calc = (loan = vehicleRefinancingFixture(), magi = "50000") => calculateSchedule1A({ taxpayer: TaxpayerSchema.parse({ ...simpleW2Fixture.taxpayer, taxYear: loan.sourceTaxYear }), agi: d(magi), foreignExcludedIncome: d("0"), facts: facts(loan) });
+const calc = (loan = vehicleRefinancingFixture(), magi = "50000", asOfDate?: string) => calculateSchedule1A({ taxpayer: TaxpayerSchema.parse({ ...simpleW2Fixture.taxpayer, taxYear: loan.sourceTaxYear }), agi: d(magi), foreignExcludedIncome: d("0"), facts: facts(loan), asOfDate });
+
+it("requires every 2026 replacement loan to be observed at the worksheet date", () => {
+  const loan = vehicleRefinancingFixture(2026);
+  const first = loan.refinancingSources.refinancings[0];
+  if (!first) throw new Error("Missing synthetic refinance");
+  loan.refinancingSources.refinancings.push({
+    ...first, sourceId: "refinance-2", previousLoanSourceId: "refinance-1", originationDate: "2026-11-29",
+    principal: "16000", previousOutstandingPrincipal: "12500", interestPaid: "160", loanAccountReference: "third-account",
+  });
+  loan.loanAccountReference = "third-account";
+  loan.interestPaid = "1360";
+  expect(calc(loan, "50000", "2026-11-29").vehicleInterestDeduction.toFixed()).toBe("1100");
+  expect(() => calc(loan, "50000", "2026-11-28")).toThrow(/actual replacement loan origination date.*as-of/i);
+});
 
 it("conserves actual interest through cash-out and repeated refinancings", () => {
   for (const year of [2025, 2026]) {
