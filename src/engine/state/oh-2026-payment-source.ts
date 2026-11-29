@@ -1,6 +1,7 @@
 /** Spec: state/oh-2026-actual-balance-payment.yaml. No historical/year gate expansion. */
 import Decimal from 'decimal.js';
 import {roundDollar} from '@/utils/decimal.js';
+import {currentLocalCivilDate} from '@/utils/civil-date.js';
 import type {TaxYearInput} from '@/models/inputs.js';
 import {OhioPaymentFactsSchema, type OhioPaymentFacts} from '@/models/ohio-payments.js';
 import type {Ohio2026ActualBalancePaymentProjection} from '@/models/ohio-2026-return-draft.js';
@@ -23,6 +24,7 @@ export function validateOhio2026ActualBalancePaymentSources(input:TaxYearInput):
   const person=pay.accountHolder==='primary'?input.taxpayer.primary:input.taxpayer.filingStatus==='married_filing_jointly'?input.taxpayer.spouse:undefined;
   if (!person||!/^\d{9}$/.test(ssn(pay.original.accountSsn))||ssn(pay.original.accountSsn)!==ssn(person.ssn)||name(pay.original.accountName)!==name(person.firstName+' '+person.lastName)) fail('actual payment account owner differs');
   const paid=date(pay.date),originalDate=date(pay.original.date),asOf=date(facts.currentTiming.asOfDate);
+  if (asOf>currentLocalCivilDate()) fail('actual payment observation cannot be in the future');
   const valued=date(facts.currentTiming.kind==='filed'?facts.currentTiming.filedDate:facts.currentTiming.expectedDate);
   // The filing and receipt must be timely even when both are observed later.
   if (paid<'2027-01-01'||paid>'2027-04-15'||paid>asOf||originalDate!==paid||asOf<'2027-01-01'||valued<'2027-01-01'||valued>'2027-04-15'

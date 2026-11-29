@@ -1,11 +1,19 @@
 // Spec: spec/state/oh-2026-business-draft.yaml. Independent literal examples, not engine-derived expectations.
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { calculateOhio2026ReturnDraftFromSources } from '@/engine/state/oh-engine.js';
 import { calculateFederalTax } from '@/engine/federal.js';
 import { OHIO_TAX_CONSTANTS, TAX_CONSTANTS } from '@/models/constants.js';
 import { ohio2026BusinessDraftFixture, rebindOhio2026BusinessDraft } from '../../fixtures/oh-2026-business-draft.js';
 import { ohioResidentCreditFixture } from '../../fixtures/oh-resident-credit-sources.js';
 import { reciprocalOhioWageFixture } from '../../fixtures/oh-reciprocal-wage-sources.js';
+
+beforeEach(() => {
+  // The fixtures include documentary settlement observed in April 2027.
+  vi.useFakeTimers({toFake: ['Date']});
+  vi.setSystemTime(new Date(2027, 3, 16, 12));
+});
+afterEach(() => vi.useRealTimers());
+
 const examples = [
   ['100000','7065','92935','92935','0','1900','0','0.0000','0','0'],
   ['400000','16796','383204','250000','133204','1900','3939','1.0000','3939','0'],
@@ -223,6 +231,14 @@ it.each((['nonresident', 'part_year_resident'] as const).map(status => ({status}
   expect(run(other).sourceCommitment).not.toBe(v.sourceCommitment);
   expect(() => calculateFederalTax(p.input)).toThrow(/incomplete; calculation is unavailable/);
 });
+it('holds actual business settlement before the saved observation date', () => {
+  const fixture = paidBusiness();
+  vi.setSystemTime(new Date(2027, 3, 14, 12));
+  expect(() => run(fixture)).toThrow(/observation.*future/i);
+  vi.setSystemTime(new Date(2027, 3, 15, 12));
+  expect(run(fixture).actualBalancePayment?.actualBalancePaymentApplied.toFixed()).toBe('300');
+});
+
 it.each(['nonresident', 'part_year_resident'] as const)('replays a timely filed and paid business balance after the deadline for %s', status => {
   const p = paidBusiness(status);
   const onDeadline = run(p);

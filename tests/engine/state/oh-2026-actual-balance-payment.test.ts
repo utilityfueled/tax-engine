@@ -1,8 +1,13 @@
 /** Spec: state/oh-2026-actual-balance-payment.yaml. Literal enacted-law/original account oracles. */
-import {expect,it} from 'vitest';
+import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {calculateOhio2026ReturnDraftFromSources} from '@/engine/state/oh-engine.js';
 import {ohio2026ActualBalanceFixture} from '../../fixtures/oh-2026-actual-balance-payment.js';
 const run=(p:ReturnType<typeof ohio2026ActualBalanceFixture>)=>calculateOhio2026ReturnDraftFromSources({taxInput:p.input,sources:p.sources});
+beforeEach(() => {
+  vi.useFakeTimers({toFake: ['Date']});
+  vi.setSystemTime(new Date(2027, 3, 16, 12));
+});
+afterEach(() => vi.useRealTimers());
 it.each([['500','432'],['499','433']])('admits actual timely balance at statutory boundary %s',(due,withholding)=>{
  const p=ohio2026ActualBalanceFixture('full_year_resident',withholding,due),before=JSON.stringify(p),r=run(p);
  expect(r.incomeTax.toFixed()).toBe('932');expect(r.withholding.toFixed()).toBe(withholding);expect(r.amountDue.toFixed()).toBe(due);expect(r.refund.toFixed()).toBe('0');expect(r.underpaymentPenalty.toFixed()).toBe('0');expect(r.latePaymentInterest.toFixed()).toBe('0');expect(JSON.stringify(p)).toBe(before);
@@ -12,6 +17,28 @@ import {calculateOhio2026ReturnDraft} from '@/engine/state/oh-2026-return-draft.
 import {ohio2026OrdinaryFixture} from '../../fixtures/oh-2026-ordinary-return.js';
 function facts(p:ReturnType<typeof ohio2026ActualBalanceFixture>){const f=p.input.ohioPayments;if(!f)throw Error('Actual fixture payment facts required');return f;}
 function payment(p:ReturnType<typeof ohio2026ActualBalanceFixture>){const f=facts(p).remainingTaxPayment;if(f.status!=='actual_payment')throw Error('Actual fixture balance receipt required');return f;}
+
+it('holds a dated actual settlement until its observation has occurred', () => {
+  const fixture = ohio2026ActualBalanceFixture();
+  vi.setSystemTime(new Date(2026, 10, 29, 12));
+  expect(() => run(fixture)).toThrow(/observation.*future/i);
+
+  vi.setSystemTime(new Date(2027, 3, 15, 12));
+  expect(run(fixture).actualBalancePayment?.actualBalancePaymentApplied.toFixed()).toBe('500');
+  facts(fixture).currentTiming.asOfDate = '2027-04-16';
+  expect(() => run(fixture)).toThrow(/observation.*future/i);
+  vi.setSystemTime(new Date(2027, 3, 16, 12));
+  expect(run(fixture).actualBalancePayment?.actualBalancePaymentApplied.toFixed()).toBe('500');
+});
+
+it('keeps an expected filing future-dated after an observed actual payment', () => {
+  const fixture = ohio2026ActualBalanceFixture();
+  const receipt = payment(fixture);
+  receipt.date = receipt.original.date = '2027-04-12';
+  facts(fixture).currentTiming = {kind: 'expected', expectedDate: '2027-04-15', asOfDate: '2027-04-12'};
+  vi.setSystemTime(new Date(2027, 3, 12, 12));
+  expect(run(fixture).actualBalancePayment?.actualPaymentDate).toBe('2027-04-12');
+});
 it.each([
  ['full_year_resident','432','500','932','0'],
  ['part_year_resident','59','500','559','373'],
