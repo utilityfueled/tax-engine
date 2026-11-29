@@ -3,6 +3,7 @@ import { expect, it, vi } from "vitest";
 import { buildSchedule1AInput, emptySchedule1AData, emptyVehicleInterest, type Schedule1AData, type VehicleInterestData } from "@/lib/guided-schedule-1-a-facts";
 import { completeBusinessSection, completeW2Entry, startCompleteInterview } from "./complete-facts";
 import { actualTipIncome, actualTipW2 } from "./guided-tip-income-fixtures";
+import { scheduleCSourceFixture } from "../fixtures/schedule-c-source-facts";
 function stateWithSources(year = 2025) {
   const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages", "self-employment"], lifeEvents: ["additional-deductions"], stateCode: null }); state.taxYear = year;
   state.sectionData["income-w2"] = { entries: [{ ...actualTipW2, wages: "50000", sourceTaxYear: String(year), box12CodeTP: "7000", box12CodeTT: "1000", treasuryTippedOccupationCodes: ["102"] }] };
@@ -96,6 +97,65 @@ function vehicleStatementFacts() {
   };
   return { facts, loan, form1098Vli };
 }
+
+it("routes and reconfirms original 2026 mixed-use vehicle interest records", async () => {
+  const { buildTaxInputFromGuidedData } = await import("@/lib/guided-interview-bridge");
+  const { parseGuidedFlowState, updateSectionData, validateSection } = await import("@/lib/guided-interview-flow");
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["self-employment"], lifeEvents: ["additional-deductions"], stateCode: null });
+  state.taxYear = 2026;
+  const source = scheduleCSourceFixture(2026).scheduleC?.sourceFacts;
+  const interest = source?.interest;
+  const owner = state.sectionData["personal-info"];
+  if (!owner || !source || !interest?.sourceReference) throw new Error("Missing actual synthetic business records");
+  const business = { ...structuredClone(completeBusinessSection), manualGrossReceipts: "40000", expenses: {
+    ...completeBusinessSection.expenses, otherExpenses: "500",
+  }, businessFacts: {
+    ...completeBusinessSection.businessFacts, businessName: source.businessName, ein: source.businessEIN,
+    businessInterest: "1199.80", scheduleCSourceFacts: {
+      ...source, ownerName: `${owner.firstName} ${owner.lastName}`, interest: { ...interest, vehicleLoanInterest: "400", reclassification: undefined },
+    },
+  } };
+  state.sectionData["income-self-employment"] = business;
+  const { facts, loan, form1098Vli } = vehicleStatementFacts();
+  const proof = {
+    borrower: "primary" as const, lenderName: "fictional   Lender", loanAccountReference: " LOAN- 1 ", vin: loan.vin.toLowerCase(),
+    loanOriginationDate: loan.loanOriginationDate, scheduleCInterestReference: interest.sourceReference,
+    mileageLogReference: "Private original mileage record", mileageTaxYear: "2026", businessMiles: "4000", personalMiles: "6000", totalMiles: "10000",
+    expectedPersonalUseOverHalfAtOriginationConfirmed: true, completeUseAndSoleScheduleCVehicleConfirmed: true, sourceFactsConfirmed: true,
+  };
+  const documentedLoan = { ...loan, interestPaid: "1000", businessInterestDeducted: "400", scheduleCVehicleInterestAllocation: proof,
+    form1098Vli: { ...form1098Vli, reportedInterest: "1000", directThirdPartyInterest: "0", reimbursedBorrowerInterest: "0" },
+  };
+  const worksheet = { ...facts, vehicleLoans: [documentedLoan] };
+  state.sectionData["additional-deductions"] = { schedule1A: worksheet };
+  const restored = parseGuidedFlowState(JSON.stringify(state));
+  if (!restored) throw new Error("Saved allocation did not reopen");
+  expect(buildSchedule1AInput(restored.sectionData["additional-deductions"]?.schedule1A, restored)?.vehicleLoans[0]?.scheduleCVehicleInterestAllocation).toBeDefined();
+  expect(validateSection(restored, "income-self-employment")).toMatchObject({ status: "complete" });
+  expect(buildTaxInputFromGuidedData(restored)?.schedule1A?.vehicleLoans[0]?.scheduleCVehicleInterestAllocation).toMatchObject({
+    ...proof, loanAccountReference: "LOAN- 1", vin: loan.vin, mileageTaxYear: 2026,
+  });
+  const editedBusiness = structuredClone(business);
+  editedBusiness.businessFacts.scheduleCSourceFacts.interest.vehicleLoanInterest = "401";
+  const changed = updateSectionData(restored, "income-self-employment", editedBusiness);
+  const saved = changed.sectionData["additional-deductions"]?.schedule1A;
+  expect(saved?.vehicleLoans[0]?.scheduleCVehicleInterestAllocation).toMatchObject({ ...proof, sourceFactsConfirmed: null });
+  expect(buildTaxInputFromGuidedData(changed)).toBeNull();
+
+  for (const mileageTaxYear of ["", "2025"]) {
+    const stale = structuredClone(restored);
+    stale.sectionData["additional-deductions"] = { schedule1A: { ...worksheet, vehicleLoans: [{
+      ...documentedLoan, scheduleCVehicleInterestAllocation: { ...proof, mileageTaxYear },
+    }] } };
+    expect(buildTaxInputFromGuidedData(stale)).toBeNull();
+  }
+
+  const batched = updateSectionData(restored, "additional-deductions", { schedule1A: { ...worksheet, vehicleLoans: [{
+    ...documentedLoan, scheduleCVehicleInterestAllocation: { ...proof, businessMiles: "4001", personalMiles: "5999" },
+  }] } });
+  expect(batched.sectionData["additional-deductions"]?.schedule1A?.vehicleLoans[0]?.scheduleCVehicleInterestAllocation)
+    .toMatchObject({ ...proof, businessMiles: "4001", personalMiles: "5999", sourceFactsConfirmed: null });
+});
 
 it("holds unobserved 2026 vehicle acquisition and loan origination when reopening the saved guide", async () => {
   const { parseGuidedFlowState, validateSection } = await import("@/lib/guided-interview-flow");

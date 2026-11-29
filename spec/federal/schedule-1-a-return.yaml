@@ -35,15 +35,42 @@ lines:
       to the owner of a Schedule C with positive line 16b vehicle interest.
       Ineligible loans and fully allocated loans contribute zero. The current
       Schedule C source records an aggregate amount without the loan or VIN. The
-      separate Schedule 1-A allocation does not establish whether the two
-      claims cover the same interest. A supported mixed-use return requires
-      original loan-level attribution, including any separately documented
-      loans, and must remove independently deducted interest from qualified
-      interest before applying the cap and phaseout. Prior years, zero
+      separate Schedule 1-A allocation requires the documented one-loan
+      method below to establish which interest the two claims cover. Other
+      same-owner mixed-use returns remain held. Prior years, zero
       Schedule 1-A vehicle deductions and returns with no same-owner vehicle
       interest on Schedule C keep their existing treatment.
     irsRef: "https://www.irs.gov/irb/2026-39_irb (T.D. 10054, Treas. Reg. 1.163-16(g)(2)–(4), (i)); https://www.irs.gov/pub/irs-dft/f1040s1a--dft.pdf (line 28 columns ii and iii); https://www.irs.gov/pub/irs-dft/i1040sc--dft.pdf (line 16b)"
     testRef: "tests/engine/federal-schedule-1-a-sources.test.ts::holds same-owner 2026 Schedule C and Schedule 1-A vehicle interest without a linked loan allocation"
+  - line: "2026-schedule-c-vehicle-interest-same-loan"
+    description: "Reconcile one original mixed-use vehicle loan to Schedule C and Schedule 1-A"
+    formula: |
+      Require one 2026 vehicle claim with a confirmed uncorrected Form
+      1098-VLI Copy B from the original lender and the current borrower.
+      The loan and all claimed interest must qualify. Hold refinancing,
+      lender assignment, recoveries, third-party payments, reimbursements,
+      nonqualifying debt, and Schedule C vehicle expenses or depreciation
+      outside this method. Also hold returns with the separate standard
+      mileage packet, Form 4562, Schedule F, or Schedule E rental, royalty or
+      Schedule K-1 sources. Those records lack a complete loan-level link
+      to rule out additional claims on the financed vehicle's interest.
+      Confirm from the origination record that the taxpayer expected personal
+      use greater than 50% over expected ownership.
+      Separately require the independently identified 2026 mileage record for
+      the financed vehicle. Reconcile its business and personal mileage to
+      the independent total and include commuting in personal mileage. Bind
+      the original Schedule C allocation ledger to the expense source and corroborate the
+      same borrower, lender, masked account, VIN and origination date.
+      The independently deductible business amount must be positive, come
+      entirely from this loan and equal both the canonical line 16b amount
+      and the amount deducted elsewhere in Schedule 1-A. Its product with
+      total mileage cannot exceed Box 1 borrower interest times eligible
+      business mileage. Use exact dollars and cents without rounding the
+      ratio. Record this amount for draft line 28 column (ii). Subtract it
+      once from borrower interest for column (iii) before the existing cap
+      and phaseout. Source references and identifiers remain private.
+    irsRef: "https://www.irs.gov/irb/2026-39_irb (T.D. 10054, Treas. Reg. 1.163-16(f), (g)(2)–(4), (h)); https://www.irs.gov/pub/irs-dft/f1040s1a--dft.pdf (line 28 columns ii and iii); https://www.irs.gov/pub/irs-dft/i1040sc--dft.pdf (line 16b); https://www.irs.gov/publications/p463 (chapter 4 business and personal use and chapter 5 recordkeeping)"
+    testRef: "tests/engine/federal-schedule-1-a-sources.test.ts::reconciles the final Treasury same-loan vehicle interest example from 2026 sources"
   - line: "business-net-limit"
     description: "Derive business profit and deductions from calculated return sources"
     formula: "For actual Schedule C business tips, bind the owner, business identity and original information-return receipts. The existing NEC route and the sole 2026 Form 1099-K cohort defined in schedule-1-a.yaml both require source gross income already included in Schedule C, exact reported-tip allocation totals and known source attribution. Set net profit from calculated Schedule C and allocable deductions from reconciled SE/health/retirement deductions. Caller supplied profit or deduction values must match; no user override can increase the cap."

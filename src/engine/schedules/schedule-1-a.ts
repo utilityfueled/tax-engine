@@ -19,6 +19,8 @@ export interface Schedule1AParams {
   standardDeductionFacts?: { primaryDeathDate?: string | null; spouseDeathDate?: string | null };
   /** Owner of positive 2026 Schedule C vehicle interest without loan-level attribution. */
   scheduleCVehicleInterestOwner?: "primary" | "spouse";
+  /** Set only by the canonical reconciliation of the original loan and line 16b. */
+  scheduleCVehicleInterestAllocationVerified?: true;
   /** Trusted observation context for direct worksheet replay. */
   asOfDate?: string;
 }
@@ -168,6 +170,9 @@ export function calculateSchedule1A(input: Schedule1AParams): Schedule1AResult {
   audit.record("Schedule 1-A", lines.overtime, "Qualified overtime compensation deduction", overtimeDeduction, "max(0, min(FLSA premium, 12500 [25000 MFJ]) - 100 × floor(MAGI excess / 1000)); MFS excluded");
   const eligibleVehicleInterestByLoan = facts.vehicleLoans.map((loan, loanIndex) => {
     verifyForm1098Vli(loan, taxpayer.taxYear);
+    if (loan.scheduleCVehicleInterestAllocation && input.scheduleCVehicleInterestAllocationVerified !== true) {
+      throw new Error("The mixed-use vehicle interest requires the canonical Schedule C reconciliation.");
+    }
     if (actualSources || loan.owner !== undefined || loan.sourceTaxYear !== undefined || loan.borrowerQualificationConfirmed !== undefined) {
       if (!loan.owner || loan.sourceTaxYear !== taxpayer.taxYear || !loan.lenderName || !loan.loanAccountReference || !loan.sourceReference || loan.borrowerQualificationConfirmed === undefined) throw new Error("Schedule1-A requires actual vehicle borrower and loan source facts for this year.");
       if (loan.owner === "spouse" && (!joint || !taxpayer.spouse)) throw new Error("Schedule1-A spouse vehicle borrower requires the actual joint household.");
@@ -179,10 +184,16 @@ export function calculateSchedule1A(input: Schedule1AParams): Schedule1AResult {
     const yearEnd = `${taxpayer.taxYear}-12-31`;
     if (loan.acquiredDate > yearEnd || loan.loanOriginationDate > yearEnd) throw new Error("Vehicle purchase/loan date is after the tax year");
     if (loan.acquiredDate < "2025-01-01" || loan.loanOriginationDate < "2025-01-01" || (!loan.refinanced && !loan.firstLien) || !loan.originalUse || !loan.finalAssemblyUnitedStates || !loan.personalUse || loan.grossVehicleWeightRating >= 14000 || (!loan.refinanced && loan.relatedParty) || loan.lease || loan.fleet || loan.salvageOrScrap) return d("0");
-    return refinancing?.eligibleInterest ?? d(loan.interestPaid).minus(loan.businessInterestDeducted).minus(loan.nonqualifyingInterest);
+    return refinancing?.eligibleInterest ?? sumSourceMoney(d(loan.interestPaid), d(loan.businessInterestDeducted).negated(), d(loan.nonqualifyingInterest).negated());
   });
   const vehicleReduction = zeroFloor(magi.minus(joint ? "200000" : "100000")).div("1000").ceil().times("200");
-  const vehicleInterest = sum(...eligibleVehicleInterestByLoan);
+  const vehicleInterest = sumSourceMoney(...eligibleVehicleInterestByLoan);
+  if (input.scheduleCVehicleInterestAllocationVerified && vehicleInterest.gt(0)) {
+    audit.record("Schedule 1-A", "28(ii)", "Vehicle interest deducted as business interest", d(facts.vehicleLoans[0]?.businessInterestDeducted), "Reconciled Schedule C line 16b");
+    audit.record("Schedule 1-A", "28(iii)", "Qualified vehicle interest after business allocation", vehicleInterest, "Borrower interest less reconciled Schedule C interest");
+  } else if (input.scheduleCVehicleInterestAllocationVerified) {
+    throw new Error("The mixed-use vehicle interest must qualify under the original passenger vehicle loan rules.");
+  }
   const vehicleInterestDeduction = roundDollar(zeroFloor(min(vehicleInterest, d("10000")).minus(vehicleReduction)));
   const businessOwner = input.scheduleCVehicleInterestOwner;
   if (businessOwner !== undefined && vehicleInterestDeduction.gt(0)

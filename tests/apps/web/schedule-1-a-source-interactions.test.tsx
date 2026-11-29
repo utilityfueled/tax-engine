@@ -74,6 +74,34 @@ function vehicleRefundHarness() {
     dispose: async () => { await act(async () => root.unmount()); container.remove(); } };
 }
 
+it("collects mixed-use records without changing the original Copy B proof", async () => {
+  const { initial, root, field, change, Harness, saved, dispose } = vehicleRefundHarness();
+  const original = initial.vehicleLoans[0]?.form1098Vli;
+  if (!original) throw new Error("Missing original synthetic Copy B");
+  original.sourceFactsConfirmed = true;
+  const prefix = "Vehicle loan 1: Schedule C allocation";
+  try {
+    await act(async () => root.render(<Harness draft={initial} />));
+    const add = [...document.querySelectorAll("button")].find(button => button.textContent === "Vehicle loan 1: Add Schedule C allocation records");
+    if (!add) throw new Error("Missing vehicle allocation control");
+    await act(async () => add.click());
+    expect(field(`${prefix} borrower`)?.value).toBe("");
+    expect(field(`${prefix} mileage record tax year`)?.value).toBe("");
+    expect(field(`${prefix} business miles`)?.value).toBe("");
+    await change(`${prefix} interest worksheet reference`, "Actual Schedule C worksheet");
+    await change(`${prefix} mileage record tax year`, "2026");
+    await change(`${prefix} business miles`, "4000");
+    await change(`${prefix} checked after the last edit`, "true");
+    await change(`${prefix} business miles`, "4001");
+    await act(async () => root.render(<Harness key="replay" draft={saved()} />));
+    expect(field(`${prefix} interest worksheet reference`)?.value).toBe("Actual Schedule C worksheet");
+    expect(field(`${prefix} mileage record tax year`)?.value).toBe("2026");
+    expect(field(`${prefix} business miles`)?.value).toBe("4001");
+    expect(field(`${prefix} checked after the last edit`)?.value).toBe("");
+    expect(saved().vehicleLoans[0]?.form1098Vli?.sourceFactsConfirmed).toBe(true);
+  } finally { await dispose(); }
+});
+
 it("retains positive Box 5 evidence and requires reconfirmation after edits", async () => {
   const { initial, root, field, change, Harness, saved, dispose } = vehicleRefundHarness();
   const prefix = "Vehicle loan 1: Form 1098-VLI Box 5";

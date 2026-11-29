@@ -7016,6 +7016,22 @@ const form1098VliSchema = z.object({
   originalUseChecked: z.boolean(),
   usAssemblyChecked: z.boolean(),
 }).strict();
+const scheduleCVehicleInterestAllocationSchema = z.strictObject({
+  borrower: schedule1AOwner,
+  lenderName: z.string().trim().min(1),
+  loanAccountReference: z.string().trim().min(1),
+  vin: z.string().trim().toUpperCase().regex(/^[A-HJ-NPR-Z0-9]{17}$/),
+  loanOriginationDate: schedule1ADate,
+  scheduleCInterestReference: z.string().trim().min(1),
+  mileageLogReference: z.string().trim().min(1),
+  mileageTaxYear: z.literal(2026),
+  businessMiles: mileageDistance,
+  personalMiles: mileageDistance,
+  totalMiles: mileageDistance,
+  expectedPersonalUseOverHalfAtOriginationConfirmed: z.literal(true),
+  completeUseAndSoleScheduleCVehicleConfirmed: z.literal(true),
+  sourceFactsConfirmed: z.literal(true),
+});
 const schedule1ATipFacts = {
   owner: schedule1AOwner,
   occupationCode: z.string().regex(/^\d{3}$/),
@@ -7096,6 +7112,7 @@ export const Schedule1ASchema = z.object({
     refinanced: z.boolean(),
     refinancingSources: VehicleRefinancingSourcesSchema.optional(),
     form1098Vli: form1098VliSchema.optional(),
+    scheduleCVehicleInterestAllocation: scheduleCVehicleInterestAllocationSchema.optional(),
   }).refine((value) => d(value.businessInterestDeducted).plus(value.nonqualifyingInterest).lte(value.interestPaid), "Excluded interest exceeds interest paid")),
   seniorOwners: z.array(schedule1AOwner),
 }).superRefine((facts, ctx) => {

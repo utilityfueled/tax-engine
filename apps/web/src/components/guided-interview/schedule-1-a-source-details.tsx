@@ -3,9 +3,9 @@
 import { useId } from "react";
 import {
   emptySchedule1AData, emptyEmployeeTipDeduction, emptyBusinessTipDeduction,
-  emptyOvertimeDeduction, emptyVehicleInterest, emptyVehicleInterestStatement, emptyVehicleInterestRefund, invalidateVehicleRefundPaymentEvidence,
-  invalidateEditedVehicleRefundProof, vehicleRefundLoanIdentityChanged,
-  type Schedule1AData, type EmployeeTipDeductionData, type VehicleInterestStatementData, type VehicleInterestRefundData, type GuidedCardTipProof,
+  emptyOvertimeDeduction, emptyVehicleInterest, emptyVehicleInterestStatement, emptyVehicleInterestRefund, emptyVehicleInterestAllocation, invalidateVehicleRefundPaymentEvidence,
+  invalidateEditedVehicleInterestAllocation, invalidateEditedVehicleRefundProof, vehicleRefundLoanIdentityChanged,
+  type Schedule1AData, type EmployeeTipDeductionData, type VehicleInterestStatementData, type VehicleInterestRefundData, type VehicleInterestAllocationData, type GuidedCardTipProof,
 } from "@/lib/guided-schedule-1-a-facts";
 import { cardTipStatementId, type GuidedCardTipSource } from "@/lib/guided-card-tip-source";
 import { parseGuidedDisplayAmount } from "@/lib/guided-currency";
@@ -20,6 +20,35 @@ function Choice({ label, value, choices, onChange }: { label: string; value: str
 }
 const owners: ChoiceEntry[] = [["primary", "You"], ["spouse", "Spouse on joint return"]];
 const statementPayers: ChoiceEntry[] = [...owners, ["other", "Someone else"]];
+
+function VehicleInterestAllocationDetails({ label, data, onChange, onRemove }: {
+  label: string;
+  data: VehicleInterestAllocationData;
+  onChange: (data: VehicleInterestAllocationData, confirmationOnly?: boolean) => void;
+  onRemove: () => void;
+}) {
+  const prefix = `${label}: Schedule C allocation`;
+  return <fieldset>
+    <legend>Schedule C allocation for the same vehicle loan</legend>
+    <p className="guided-hint">Use the Schedule C interest worksheet and 2026 mileage records for this loan. Enter a masked account reference or nickname. Include commuting in personal mileage.</p>
+    <div className="guided-form-grid">
+      <Choice label={`${prefix} borrower`} value={data.borrower} choices={owners} onChange={value => onChange({ ...data, borrower: value as VehicleInterestAllocationData["borrower"] })} />
+      {([
+        ["scheduleCInterestReference", "interest worksheet reference"], ["mileageLogReference", "mileage record reference"], ["mileageTaxYear", "mileage record tax year"],
+        ["lenderName", "lender"], ["loanAccountReference", "masked account reference"], ["vin", "VIN"],
+        ["loanOriginationDate", "origination date"], ["businessMiles", "business miles"], ["personalMiles", "personal miles"], ["totalMiles", "total miles"],
+      ] as const).map(([field, text]) => <TextFact key={field} label={`${prefix} ${text}`} value={data[field]}
+        type={field === "loanOriginationDate" ? "date" : undefined} onChange={value => onChange({ ...data, [field]: value })} />)}
+      <BooleanFact label={`${prefix} expected personal use over half of all use at origination, over the time you planned to own it`} value={data.expectedPersonalUseOverHalfAtOriginationConfirmed}
+        onChange={value => onChange({ ...data, expectedPersonalUseOverHalfAtOriginationConfirmed: value })} />
+      <BooleanFact label={`${prefix} mileage is complete and this loan accounts for all Schedule C vehicle interest`} value={data.completeUseAndSoleScheduleCVehicleConfirmed}
+        onChange={value => onChange({ ...data, completeUseAndSoleScheduleCVehicleConfirmed: value })} />
+      <BooleanFact label={`${prefix} checked after the last edit`} value={data.sourceFactsConfirmed}
+        onChange={value => onChange({ ...data, sourceFactsConfirmed: value }, true)} />
+    </div>
+    <button type="button" onClick={onRemove}>{label}: Remove Schedule C allocation records</button>
+  </fieldset>;
+}
 const emptyCardTipProof: GuidedCardTipProof = {
   receiptLedgerReference: "", solePaymentCohortConfirmed: null, scheduleCBusinessReceiptsConfirmed: null, qualifiedTipsReconciledConfirmed: null,
 };
@@ -196,17 +225,18 @@ export function Schedule1ASourceDetails({ data, compensationSources = [], busine
     {data.vehicleLoans.map((entry, index) => {
       const label = `Vehicle loan ${index + 1}`;
       const statement = entry.form1098Vli;
+      const allocation = entry.scheduleCVehicleInterestAllocation;
       const update = (patch: Partial<typeof entry>, confirmationOnly = false) => {
         const next = { ...entry, ...patch };
         if (next.owner !== entry.owner) next.borrowerQualificationConfirmed = null;
-        if (statement && !("form1098Vli" in patch)) {
+        if (statement && !("form1098Vli" in patch) && !("scheduleCVehicleInterestAllocation" in patch)) {
           next.form1098Vli = { ...statement, sourceFactsConfirmed: null };
           if (statement.priorYearRefundProof) {
             next.form1098Vli.priorYearRefundProof = invalidateVehicleRefundPaymentEvidence(statement.priorYearRefundProof, vehicleRefundLoanIdentityChanged(entry, next));
           }
         }
         set({
-          vehicleLoans: data.vehicleLoans.map((row, position) => position === index ? next : row),
+          vehicleLoans: data.vehicleLoans.map((row, position) => position === index ? invalidateEditedVehicleInterestAllocation(entry, next) : row),
           ...(confirmationOnly ? { sourceFactsConfirmed: data.sourceFactsConfirmed } : {}),
         });
       };
@@ -230,6 +260,11 @@ export function Schedule1ASourceDetails({ data, compensationSources = [], busine
         {(entry.refinanced === true || entry.refinancingSources !== undefined) && <VehicleRefinancingDetails label={`${label} refinancing`} data={entry.refinancingSources} onChange={refinancingSources => update({ refinancingSources })} />}
         {statement && <VehicleInterestStatementDetails label={label} data={statement} onChange={updateStatement} onRemove={() => update({ form1098Vli: undefined })} />}
         {!statement && data.sourceTaxYear === "2026" && <button type="button" onClick={() => update({ form1098Vli: { ...emptyVehicleInterestStatement } })}>{label}: Add 2026 Form 1098-VLI</button>}
+        {allocation && <VehicleInterestAllocationDetails label={label} data={allocation}
+          onChange={(scheduleCVehicleInterestAllocation, confirmationOnly) => update({ scheduleCVehicleInterestAllocation }, confirmationOnly)}
+          onRemove={() => update({ scheduleCVehicleInterestAllocation: undefined })} />}
+        {!allocation && statement && data.sourceTaxYear === "2026"
+          && <button type="button" onClick={() => update({ scheduleCVehicleInterestAllocation: { ...emptyVehicleInterestAllocation } })}>{label}: Add Schedule C allocation records</button>}
         <button type="button" onClick={() => set({ vehicleLoans: data.vehicleLoans.filter((_, position) => position !== index) })}>{label}: Remove vehicle loan</button>
       </fieldset>;
     })}

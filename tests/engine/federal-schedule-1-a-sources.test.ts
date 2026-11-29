@@ -160,6 +160,69 @@ it("preserves separately owned 2026 vehicle interest claims and the prior-year t
   expect(calculatePublicFederalTax(prior).schedule1A?.vehicleInterestDeduction.toFixed()).toBe("700");
 });
 
+function documentedMixedUseVehicleInterest() {
+  const combined = scheduleCVehicleInterestInput(2026);
+  const interest = combined.scheduleC?.sourceFacts?.interest;
+  const expenses = combined.scheduleC?.expenses;
+  const [originalLoan] = combined.schedule1A.vehicleLoans;
+  assert(interest && expenses && originalLoan?.form1098Vli);
+  interest.vehicleLoanInterest = "400";
+  delete interest.reclassification;
+  expenses.businessInterest = "1199.80";
+
+  const loan = {
+    ...originalLoan, interestPaid: "1000", businessInterestDeducted: "400",
+    form1098Vli: { ...originalLoan.form1098Vli, reportedInterest: "1000" },
+    scheduleCVehicleInterestAllocation: {
+      borrower: "primary", lenderName: "Fictional lender", loanAccountReference: "loan-1",
+      vin: originalLoan.vin, loanOriginationDate: originalLoan.loanOriginationDate,
+      scheduleCInterestReference: interest.sourceReference, mileageLogReference: "Private reconciled mileage record", mileageTaxYear: 2026,
+      businessMiles: "4000", personalMiles: "6000", totalMiles: "10000",
+      expectedPersonalUseOverHalfAtOriginationConfirmed: true,
+      completeUseAndSoleScheduleCVehicleConfirmed: true,
+      sourceFactsConfirmed: true,
+    },
+  };
+  return { ...combined, schedule1A: { ...combined.schedule1A, vehicleLoans: [loan] } };
+}
+
+it("reconciles the final Treasury same-loan vehicle interest example from 2026 sources", () => {
+  const original = documentedMixedUseVehicleInterest();
+  const result = calculatePublicFederalTax(TaxYearInputSchema.parse(original));
+  const businessOnly = calculatePublicFederalTax(TaxYearInputSchema.parse({ ...original, schedule1A: undefined }));
+  const line = (form: string, id: string) => result.allLines.find(row => row.form === form && row.line === id)?.value.toFixed();
+  expect(line("Sched C", "16b")).toBe("400");
+  expect(line("Schedule 1-A", "28(ii)")).toBe("400");
+  expect(line("Schedule 1-A", "28(iii)")).toBe("600");
+  expect(result.schedule1A?.vehicleInterestDeduction.toFixed()).toBe("600");
+  expect(result.agi.eq(businessOnly.agi)).toBe(true);
+  expect(JSON.stringify(result.allLines)).not.toMatch(/Private reconciled mileage record|1HGCM82633A004352|loan-1/u);
+  original.schedule1A.vehicleLoans[0].scheduleCVehicleInterestAllocation.mileageTaxYear = 2025;
+  expect(() => calculatePublicFederalTax(TaxYearInputSchema.parse(original))).toThrow(/mileageTaxYear/u);
+});
+
+it("holds wrong mixed-use vehicle identity, mileage and business allocations", () => {
+  const reject = (edit: (input: ReturnType<typeof documentedMixedUseVehicleInterest>) => void) => {
+    const input = documentedMixedUseVehicleInterest();
+    edit(input);
+    expect.soft(() => calculatePublicFederalTax(TaxYearInputSchema.parse(input))).toThrow(/mixed-use vehicle interest/u);
+  };
+  reject(input => { input.schedule1A.vehicleLoans[0].scheduleCVehicleInterestAllocation.loanAccountReference = "loan-2"; });
+  reject(input => { input.schedule1A.vehicleLoans[0].scheduleCVehicleInterestAllocation.scheduleCInterestReference = "Different Schedule C source"; });
+  reject(input => { input.schedule1A.vehicleLoans[0].scheduleCVehicleInterestAllocation.totalMiles = "10001"; });
+  reject(input => {
+    const proof = input.schedule1A.vehicleLoans[0].scheduleCVehicleInterestAllocation;
+    proof.businessMiles = "3999.999";
+    proof.personalMiles = "6000.001";
+  });
+  reject(input => { input.schedule1A.vehicleLoans[0].businessInterestDeducted = "399.99"; });
+  reject(input => {
+    const expenses = input.scheduleC?.expenses;
+    assert(expenses);
+    expenses.carAndTruck = "5";
+  });
+});
+
 it("requires observed 2026 vehicle acquisition and loan origination in the public federal return", () => {
   const makeInput = (acquiredDate: string, loanOriginationDate: string, box3a = loanOriginationDate) =>
     originalVehicleLoanInput(acquiredDate, loanOriginationDate, box3a);

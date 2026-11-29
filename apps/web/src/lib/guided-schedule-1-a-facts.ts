@@ -76,8 +76,23 @@ export interface VehicleInterestData {
   vehicleType: "" | Schedule1AInput["vehicleLoans"][number]["vehicleType"]; grossVehicleWeightRating: string;
   refinancingSources?: VehicleRefinancingData;
   form1098Vli?: VehicleInterestStatementData;
+  scheduleCVehicleInterestAllocation?: VehicleInterestAllocationData;
   relatedParty: boolean | null; lease: boolean | null; fleet: boolean | null; salvageOrScrap: boolean | null; refinanced: boolean | null;
 }
+type VehicleInterestAllocationInput = NonNullable<Schedule1AInput["vehicleLoans"][number]["scheduleCVehicleInterestAllocation"]>;
+export type VehicleInterestAllocationData = Omit<VehicleInterestAllocationInput,
+  "borrower" | "mileageTaxYear" | "expectedPersonalUseOverHalfAtOriginationConfirmed" | "completeUseAndSoleScheduleCVehicleConfirmed" | "sourceFactsConfirmed"> & {
+  borrower: "" | Owner;
+  mileageTaxYear: string;
+  expectedPersonalUseOverHalfAtOriginationConfirmed: boolean | null;
+  completeUseAndSoleScheduleCVehicleConfirmed: boolean | null;
+  sourceFactsConfirmed: boolean | null;
+};
+export const emptyVehicleInterestAllocation: VehicleInterestAllocationData = {
+  borrower: "", lenderName: "", loanAccountReference: "", vin: "", loanOriginationDate: "",
+  scheduleCInterestReference: "", mileageLogReference: "", mileageTaxYear: "", businessMiles: "", personalMiles: "", totalMiles: "",
+  expectedPersonalUseOverHalfAtOriginationConfirmed: null, completeUseAndSoleScheduleCVehicleConfirmed: null, sourceFactsConfirmed: null,
+};
 export interface Schedule1AData {
   sourceTaxYear: string; sourceReference: string; sourceFactsConfirmed: boolean | null; allSourcesIncluded: boolean | null;
   excludedPuertoRicoIncome: string; form4563Exclusion: string; employeeTips: EmployeeTipDeductionData[]; businessTips: BusinessTipDeductionData[]; overtime: OvertimeDeductionData[]; vehicleLoans: VehicleInterestData[]; seniorOwners: ("" | Owner)[];
@@ -150,7 +165,7 @@ export function invalidateEditedVehicleLoanCredit(previous: VehicleInterestData,
   const reviewedBorrower = previous.owner === next.owner ? next : { ...next, borrowerQualificationConfirmed: null };
   if (!statement) return reviewedBorrower;
   if (!proof) return { ...reviewedBorrower, form1098Vli: { ...statement, sourceFactsConfirmed: null } };
-  const paymentFacts = (loan: VehicleInterestData) => ({ ...loan, borrowerQualificationConfirmed: undefined,
+  const paymentFacts = (loan: VehicleInterestData) => ({ ...loan, borrowerQualificationConfirmed: undefined, scheduleCVehicleInterestAllocation: undefined,
     form1098Vli: { ...loan.form1098Vli, priorYearRefundProof: undefined } });
   const paymentChanged = guidedSourceValuesChanged(paymentFacts(previous), paymentFacts(next));
   let reviewed = invalidateEditedVehicleRefundProof(oldProof, proof);
@@ -158,6 +173,15 @@ export function invalidateEditedVehicleLoanCredit(previous: VehicleInterestData,
   if (reviewed === proof) return reviewedBorrower;
   return { ...reviewedBorrower,
     form1098Vli: { ...statement, sourceFactsConfirmed: null, priorYearRefundProof: reviewed } };
+}
+
+export function invalidateVehicleInterestAllocation(loan: VehicleInterestData): VehicleInterestData {
+  const proof = loan.scheduleCVehicleInterestAllocation;
+  return proof ? { ...loan, scheduleCVehicleInterestAllocation: { ...proof, sourceFactsConfirmed: null } } : loan;
+}
+
+export function invalidateEditedVehicleInterestAllocation(previous: VehicleInterestData, next: VehicleInterestData): VehicleInterestData {
+  return guidedSourceValuesChanged(previous, next) ? invalidateVehicleInterestAllocation(next) : next;
 }
 
 type Form1098VliInput = NonNullable<Schedule1AInput["vehicleLoans"][number]["form1098Vli"]>;
@@ -269,6 +293,19 @@ function buildForm1098Vli(
 }
 
 const normal = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
+function buildVehicleInterestAllocation(loan: VehicleInterestData, owner: Owner, year: number, state: GuidedFlowState) {
+  const proof = loan.scheduleCVehicleInterestAllocation;
+  if (!proof) return undefined;
+  const business = state.sectionData["income-self-employment"]?.businessFacts;
+  const source = business?.scheduleCSourceFacts?.interest;
+  if (year !== 2026 || proof.mileageTaxYear !== "2026" || !source?.sourceReference || business?.accountHolder !== owner || proof.borrower !== owner
+    || normal(proof.scheduleCInterestReference) !== normal(source.sourceReference)
+    || proof.sourceFactsConfirmed !== true || proof.expectedPersonalUseOverHalfAtOriginationConfirmed !== true
+    || proof.completeUseAndSoleScheduleCVehicleConfirmed !== true) {
+    throw new Error("Recheck the original mixed-use vehicle interest proof and matching Schedule C source.");
+  }
+  return { ...proof, mileageTaxYear: 2026 };
+}
 export function schedule1ACompensationSources(state: GuidedFlowState) {
   const w2 = (state.sectionData["income-w2"]?.entries ?? []).filter(entry => hasEnteredAmount(entry.wages) || hasEnteredAmount(entry.federalWithheld)).map((entry, index) => ({ sourceId: `formW2:${index}`, kind: "w2" as const, accountHolder: entry.accountHolder, name: entry.employerName, amount: entry.wages, entry }));
   const nec = (state.sectionData["income-self-employment"]?.necEntries ?? []).filter(isStartedNec).map((entry, index) => ({ sourceId: `form1099Nec:${index}`, kind: "nec" as const, accountHolder: entry.accountHolder, name: entry.payerName, amount: entry.nonemployeeCompensation, entry }));
@@ -384,9 +421,10 @@ export function buildSchedule1AInput(data: Schedule1AData | undefined, state: Gu
     const interestPaid = money(loan.interestPaid, "original loan interest");
     const nonqualifyingInterest = money(loan.nonqualifyingInterest, "nonqualifying loan interest");
     const form1098Vli = buildForm1098Vli(loan, owner, year, interestPaid, nonqualifyingInterest);
+    const scheduleCVehicleInterestAllocation = buildVehicleInterestAllocation(loan, owner, year, state);
     if (loan.refinanced !== true && loan.refinancingSources !== undefined) throw new Error("Saved refinancing records conflict with the actual refinanced-loan answer.");
     const flags = Object.fromEntries((["borrowerQualificationConfirmed", "firstLien", "originalUse", "finalAssemblyUnitedStates", "personalUse", "relatedParty", "lease", "fleet", "salvageOrScrap", "refinanced"] as const).map(key => [key, flag(loan[key], key)]));
-    return { ...loan, ...flags, form1098Vli, refinancingSources: loan.refinanced === true ? buildVehicleRefinancingSources(loan.refinancingSources) : undefined, owner, sourceTaxYear: year, lenderName: text(loan.lenderName, "lender"), loanAccountReference: text(loan.loanAccountReference, "loan account reference"), sourceReference: text(loan.sourceReference, "loan source reference"), grossVehicleWeightRating: /^\d+$/.test(loan.grossVehicleWeightRating) ? Number(loan.grossVehicleWeightRating) : undefined, interestPaid: interestPaid.toFixed(), businessInterestDeducted: money(loan.businessInterestDeducted, "interest already deducted elsewhere").toFixed(), nonqualifyingInterest: nonqualifyingInterest.toFixed() };
+    return { ...loan, ...flags, form1098Vli, scheduleCVehicleInterestAllocation, refinancingSources: loan.refinanced === true ? buildVehicleRefinancingSources(loan.refinancingSources) : undefined, owner, sourceTaxYear: year, lenderName: text(loan.lenderName, "lender"), loanAccountReference: text(loan.loanAccountReference, "loan account reference"), sourceReference: text(loan.sourceReference, "loan source reference"), grossVehicleWeightRating: /^\d+$/.test(loan.grossVehicleWeightRating) ? Number(loan.grossVehicleWeightRating) : undefined, interestPaid: interestPaid.toFixed(), businessInterestDeducted: money(loan.businessInterestDeducted, "interest already deducted elsewhere").toFixed(), nonqualifyingInterest: nonqualifyingInterest.toFixed() };
   });
   if (year === 2026 && vehicleLoans.length) assertObservedVehicleLoanDates(vehicleLoans, currentLocalCivilDate());
   const seniorOwners = data.seniorOwners.map(requireOwner); if (seniorOwners.length) buildStandardDeductionFacts(household?.standardDeductionFacts, state.segmentation.filingStatus, year, household);

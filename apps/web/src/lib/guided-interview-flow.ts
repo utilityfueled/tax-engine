@@ -55,7 +55,7 @@ import { investmentInterestFactErrors, type InvestmentInterestSourceData } from 
 import { guidedForeignTaxFactErrors, type ForeignTaxElectionData } from "./guided-foreign-tax-election";
 import { foreignCreditKnownFacts } from './guided-foreign-tax-direct-credit';
 import { premiumTaxCreditFactErrors, type PremiumTaxCreditData } from "./guided-premium-tax-credit-facts";
-import { clearSchedule1ACardTipConfirmations, invalidateEditedVehicleLoanCredit, invalidateVehicleRefundPaymentEvidence, schedule1AFactErrors, type VehicleInterestData } from "./guided-schedule-1-a-facts";
+import { clearSchedule1ACardTipConfirmations, invalidateEditedVehicleInterestAllocation, invalidateEditedVehicleLoanCredit, invalidateVehicleInterestAllocation, invalidateVehicleRefundPaymentEvidence, schedule1AFactErrors, type VehicleInterestData } from "./guided-schedule-1-a-facts";
 import { tipIncomeFactErrors, type AdditionalDeductionsData } from "./guided-tip-income-facts";
 import { form8919ReasonAFactErrors } from "./guided-form-8919-reason-a";
 import { hasMovingW2Source, invalidateMovingExpenses, movingExpenseFactErrors, type MovingExpensesDraft } from './guided-moving-expenses';
@@ -2552,7 +2552,7 @@ function invalidateChangedVehicleBorrowers(loans: VehicleInterestData[], before?
     const statement = loan.form1098Vli;
     if (!changed(loan.owner) && !changed(statement?.payer)) return loan;
     return {
-      ...loan,
+      ...invalidateVehicleInterestAllocation(loan),
       borrowerQualificationConfirmed: null,
       ...(statement ? { form1098Vli: {
         ...statement, sourceFactsConfirmed: null,
@@ -2905,14 +2905,22 @@ export function updateSectionData(
       || guidedAmountChanged(previousBusiness?.manualGrossReceipts, nextBusiness?.manualGrossReceipts)
       || previousBusiness?.businessFacts?.accountHolder !== nextBusiness?.businessFacts?.accountHolder);
   const previousVehicleLoans = state.sectionData["additional-deductions"]?.schedule1A?.vehicleLoans;
+  const vehicleInterestSources = (business: typeof nextBusiness) => ({
+    owner: business?.businessFacts?.accountHolder,
+    interest: business?.businessFacts?.scheduleCSourceFacts?.interest,
+    aggregateInterest: business?.businessFacts?.businessInterest,
+  });
+  const linkedVehicleInterestChanged = sectionId === "income-self-employment"
+    && guidedSourceValuesChanged(vehicleInterestSources(previousBusiness), vehicleInterestSources(nextBusiness));
   const schedule1AToReconfirm = additionalSourcesChanged && {
     ...(cardTipStatementChanged || cardTipRecipientChanged ? clearSchedule1ACardTipConfirmations(additionalSourcesChanged) : additionalSourcesChanged),
     sourceFactsConfirmed: null,
     ...(sectionId === "personal-info" ? { vehicleLoans: invalidateChangedVehicleBorrowers(additionalSourcesChanged.vehicleLoans, formerPersonal, nextPersonal) } : {}),
+    ...(linkedVehicleInterestChanged ? { vehicleLoans: additionalSourcesChanged.vehicleLoans.map(invalidateVehicleInterestAllocation) } : {}),
     ...(sectionId === "additional-deductions" && previousVehicleLoans ? { vehicleLoans: additionalSourcesChanged.vehicleLoans.map((loan, index) => {
       const previous = previousVehicleLoans.find(row => row.vin && row.vin === loan.vin && row.loanAccountReference === loan.loanAccountReference)
         ?? previousVehicleLoans[index];
-      return previous ? invalidateEditedVehicleLoanCredit(previous, loan) : loan;
+      return previous ? invalidateEditedVehicleInterestAllocation(previous, invalidateEditedVehicleLoanCredit(previous, loan)) : loan;
     }) } : {}),
   };
   const nextAdjustments = sectionId === "adjustments" ? data as AdjustmentData : adjustments;

@@ -24,6 +24,27 @@ lines:
     formula: "Adding Copy B is explicit. Payer attribution and payment amounts start unknown, including zero and the absence of a Box 3b date. The taxpayer compares the shared lender, masked account reference, VIN and origination date against both the loan records and Copy B, and explicitly confirms the current statement and allocation. Material changes require reconfirmation. Saved partial and exceptional facts survive replay. Collect no TIN or full loan account number in this source panel."
     irsRef: "2026 Form 1098-VLI Copy B and issuer instructions for payer of record and payments by third parties"
     testRef: "tests/apps/web/schedule-1-a-source-interactions.test.tsx::collects and reconfirms actual 2026 Copy B without overwriting loan records"
+  - line: "2026-mixed-use-schedule-c-vehicle-interest"
+    description: "Retain actual records for one mixed-use vehicle loan with Schedule C interest"
+    formula: |
+      Collect the same-loan Schedule C ledger and mileage evidence from the
+      existing vehicle loan panel. Start identity, mileage tax year, mileage
+      amounts and confirmations unknown. Retain the documented borrower, lender, masked account or
+      nickname, VIN and origination date independently from Copy B. Confirm
+      expected predominant personal use at origination separately from the
+      actual business and personal mileage in the use record. Require the
+      original mileage record to identify 2026 before routing it. Compare the
+      expense source reference with the current guided Schedule C interest
+      source. Changes to this loan, its borrower, this proof, or the linked
+      Schedule C interest source revoke the affected proof confirmation while
+      preserving the draft. Canonical federal reconciliation authorizes the
+      split; the guide supplies its originals without substituting amounts.
+    irsRef: "https://www.irs.gov/irb/2026-39_irb (T.D. 10054, Treas. Reg. 1.163-16(f), (g)); https://www.irs.gov/publications/p463 (chapter 5)"
+    testRef: "tests/guided-interview/guided-schedule-1-a-facts.test.ts::routes and reconfirms original 2026 mixed-use vehicle interest records"
+  - line: "2026-mixed-use-vehicle-controls"
+    description: "Collect the matching Schedule C proof from the existing Copy B panel"
+    formula: "Open the allocation fields on request. Keep the Schedule C worksheet identity separate from Copy B and the loan inputs. Editing the allocation revokes its own confirmation and the outer source confirmation while preserving correctly checked Copy B. Reopening retains actual records and unknown answers."
+    testRef: "tests/apps/web/schedule-1-a-source-interactions.test.tsx::collects mixed-use records without changing the original Copy B proof"
   - line: "2026-vehicle-interest-cash-refund"
     description: "Reconcile cash received for previously undeducted 2025 loan interest"
     formula: "The cash path requires a confirmed 2026 cash refund equal to Box 5 in exact cents for the matched loan purchased and originated in 2025. Confirm that the same borrower paid and bore the recovered 2025 interest and received the cash refund. Retain independent references to the cash receipt, the 2025 lender payment evidence and the filed federal return history, including any amendment. A 2025 lender portal or annual statement may substantiate lender payment evidence. Require actual zero prior deductions of the recovered interest on Schedule 1-A, business schedules and any other deduction or carryforward. This refund has no prior tax benefit and does not change the independent Box 1 reconciliation. Mixed refunds, third-party payments of recovered interest, missing return history, and deductions greater than zero require separate review. Any separate interest on the refund is handled independently as interest income."
