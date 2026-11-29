@@ -73,8 +73,9 @@ with 31,655 passes and 83 skips and the same 88.84% branch coverage. Its
 engine and webpack builds, all three typechecks, spec and inventory checks,
 and lint with zero errors passed. Chromium recovered original bytes and
 private local answers using encrypted backup against the exact standalone
-artifact, and its local listener closed. The full local managed Chromium
-suite for `25bd11c4d` is running separately.
+artifact, and its local listener closed. The exact local managed Chromium
+suite completed all nine batches with 655 passes, five baseline skips and
+zero failures. The runner verified cleanup, and the managed listener closed.
 
 Two earlier strict AMD64 runs each recorded 660 cases, 16 failures and five
 original skips after successful Compose recovery, archive verification and
@@ -84,6 +85,17 @@ inspection timeout. The Ohio failures cover business part-year, reciprocity,
 resident credit and school district cases. Both runs tested earlier
 revisions. [First strict run](https://github.com/utilityfueled/tax-engine/actions/runs/46294586944)
 · [Second strict run](https://github.com/utilityfueled/tax-engine/actions/runs/46294757074).
+
+The four RRTA diagnostics placed content-context parsing at 2.161–2.399
+seconds. Each reached page-text extraction at 3.256–3.599 seconds before
+the separate four-second timeout. Two equivalent optimizations on the exact
+retained synthetic desktop and phone PDFs preserved all eight result fields
+with CPU differences within measurement noise. The inspector and limits
+were kept. The exact `25bd11c4d` Docker build workflow passed. Final runtime
+qualification remains open. [Docker build](https://github.com/utilityfueled/tax-engine/actions/runs/46299705918).
+The exact revision's [GitHub CI](https://github.com/utilityfueled/tax-engine/actions/runs/46299706086)
+and [Web workflow](https://github.com/utilityfueled/tax-engine/actions/runs/46299705888)
+were queued at the time of this check.
 
 ## November 29 observed death dates and offline AI accounting
 

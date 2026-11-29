@@ -250,7 +250,11 @@
       "coverageCommit": "6b908346d71a607764b97560f97faaf310939935",
       "coverage": "Exact tracked-source archive passed full coverage with 31652 passes and 83 skips. Branch coverage 88.84% met the 85% gate. The exact engine build passed.",
       "latestCandidate": "25bd11c4d9b4074e3310a47d118690821f8146dc",
-      "latestChecks": "Exact unit and coverage each passed 31655 tests with 83 skips and branch coverage of 88.84%. All three typechecks, spec and inventory checks, lint (zero errors), engine and webpack builds, and Chromium encrypted backup recovery against the built standalone artifact passed. The local managed Chromium suite remains in progress.",
+      "latestChecks": "Exact unit and coverage each passed 31655 tests with 83 skips and branch coverage of 88.84%. All three typechecks, spec and inventory checks, lint (zero errors), engine and webpack builds, and Chromium encrypted backup recovery against the built standalone artifact passed. The exact local managed Chromium suite passed 655, skipped five baseline cases, and failed zero across nine batches. Cleanup and listener closure were verified.",
+      "dockerBuild": "https://github.com/utilityfueled/tax-engine/actions/runs/46299705918",
+      "ciRun": "https://github.com/utilityfueled/tax-engine/actions/runs/46299706086",
+      "webRun": "https://github.com/utilityfueled/tax-engine/actions/runs/46299705888",
+      "olderStrictRrtaTiming": "All four failures reached page-text extraction between 3.256 and 3.599 seconds before the original four-second child cutoff. Content contexts took 2.161–2.399 seconds. Two exact-result optimization candidates measured within noise on retained synthetic desktop and phone PDFs. No inspector change.",
       "evidencePathLocator": ".local/upgrade-evidence/nov29-combined-path"
     },
     "nov29VehicleRefinancingObservation": {
