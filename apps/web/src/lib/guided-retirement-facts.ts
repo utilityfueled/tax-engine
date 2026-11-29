@@ -9,10 +9,11 @@ import { amountError, currentLocalCivilDate, guidedAmountChanged, hasEnteredAmou
 import { buildGuidedIraBasisSources, type GuidedIraBasisContext } from "./guided-ira-basis";
 import {reconcileGuidedRetirementWithholding}from "./guided-retirement-withholding-reconciliation";
 import {
-  guidedSimplifiedMethodPlanReference, isGuidedQcdStatement, isGuidedQualifiedLumpSum, isStartedRetirement, needsGuidedSimplifiedMethod, normalizeGuidedRetirementCode,
+  guidedSimplifiedMethodPlanReference, hasReviewedGuidedBeneficiaryRothRollover, isGuidedBeneficiaryRothRollover, isGuidedQcdStatement,
+  isGuidedQualifiedLumpSum, isStartedRetirement, needsGuidedSimplifiedMethod, normalizeGuidedRetirementCode,
   retirementQcdAmounts, retirementQcdConfirmations, retirementQcdTextFields, retirementSourceInput,
   simplifiedMethodPlanIdentifier, simplifiedMethodWholeNumber,
-  type GuidedRetirementQcdSource, type GuidedRetirementSimplifiedMethod,
+  type GuidedBeneficiaryRothRollover, type GuidedRetirementQcdSource, type GuidedRetirementSimplifiedMethod,
 } from "./guided-retirement-source-inputs";
 import { buildGuidedFirstHomeSource, guidedCode1IraOriginalSnapshot, guidedFirstHomeOriginalError, type GuidedFirstHomeWorksheet } from "./guided-retirement-first-home";
 import { buildGuidedIraEducationSource, guidedIraEducationOriginalError, guidedIraEducationOwnerFingerprint, type GuidedIraEducationOriginal, type GuidedIraEducationWorksheet } from "./guided-retirement-education";
@@ -138,6 +139,7 @@ export interface RetirementSourceData {
   eligibleGovernmental457bPlan?: boolean | null;
   governmental457bTransferredTaxableAmount?: string;
   directRolloverConfirmed?: boolean | null;
+  beneficiaryRothRollover?: GuidedBeneficiaryRothRollover;
   militaryPensionOrSurvivorBenefit?: boolean | null;
   qualifiedJointSurvivorAnnuity?: boolean | null;
   trumpAccount?: boolean | null;
@@ -329,10 +331,11 @@ export function retirementFactErrors(entries: RetirementEntryData[] | undefined,
       fail("taxable-worksheet", "Reconcile the saved Simplified Method worksheet with the original statement year, distribution code and Box 2b answer.");
     }
     const is2026Statement = taxYear === 2026 && entry.sourceTaxYear === "2026";
+    const beneficiaryRothRollover = is2026Statement && isGuidedBeneficiaryRothRollover(entry);
     const code3Statement = is2026Statement && code === "3";
     const code3WithCodeD = is2026Statement && (code === "3D" || code === "D3");
     if (!/^[1-9ABCDEFGHJKLMNPQRSTUWY]{1,2}$/.test(code)) fail("code", "Enter the actual Form 1099-R distribution code from Box 7 (2026 Box 7a).");
-    else if (!code3Statement && !code3WithCodeD && !qualifiedLumpSum && !qcdStatement
+    else if (!code3Statement && !code3WithCodeD && !qualifiedLumpSum && !qcdStatement && !beneficiaryRothRollover
       && !["1", "2", "4", "7", "G", "H", "1D", "2D", "4D", "7D", "D1", "D2", "D4", "D7"].includes(code)) {
       fail("code", "This distribution code needs its actual basis, Roth, disability, QCD or other special worksheet; the ordinary guided route cannot calculate it yet.");
     }
@@ -377,7 +380,8 @@ export function retirementFactErrors(entries: RetirementEntryData[] | undefined,
     if (code.includes("D") && (entry.isIraSepSimple !== false || entry.eligibleGovernmental457bPlan !== false)) fail("nonqualified-plan", "Code D identifies a nonqualified source; reconcile the actual IRA and governmental-plan classifications.");
     if (entry.requiresIraConfirmation) fail("isIraSepSimple", "Reconfirm the actual IRA checkbox; older versions prefilled an unchecked answer.");
     if (entry.requiresCodeConfirmation) fail("code", "Reconfirm the saved distribution code from the actual Form 1099-R; older versions prefilled code 7.");
-    const needsConfirmedTaxableAmount = qualifiedLumpSum || (requireTaxableAmount && !boundIra && !qcdStatement && !needsSimplifiedMethod);
+    const needsConfirmedTaxableAmount = qualifiedLumpSum || beneficiaryRothRollover
+      || (requireTaxableAmount && !boundIra && !qcdStatement && !needsSimplifiedMethod);
     for (const [field, label] of [["grossDistribution", "gross distribution"], ...(needsConfirmedTaxableAmount || hasEnteredAmount(entry.taxableAmount) ? [["taxableAmount", "taxable amount; unknown amounts need their actual worksheet"]] : []), ["federalWithheld", "federal tax withheld"], ...retirementSourceAmounts] as [keyof RetirementEntryData, string][]) {
       const message = amountError(entry[field] as string | undefined, label); if (message) fail(field, message);
     }
@@ -401,7 +405,7 @@ export function retirementFactErrors(entries: RetirementEntryData[] | undefined,
     if (entry.eligibleGovernmental457bPlan === false && hasEnteredAmount(entry.governmental457bTransferredTaxableAmount) && (amountError(entry.governmental457bTransferredTaxableAmount, "457(b) transferred amount") || !parseGuidedCurrency(entry.governmental457bTransferredTaxableAmount).isZero())) fail("457-transfer", "Reconcile saved 457(b) transferred funds with the answer that this is not a governmental 457(b) plan.");
     if (entry.isIraSepSimple === true && entry.militaryPensionOrSurvivorBenefit === true) fail("military-plan", "An IRA distribution is not a U.S. military pension or survivor benefit. Reconcile the actual source classification.");
     if (earlyPension2026) fail("taxable-worksheet", "Keep the original Code 1 and review the payment dates, any modified payment series and applicable early-distribution treatment before calculating this pension.");
-    else if (entry.isIraSepSimple === false && entry.taxableAmountNotDetermined === true && !needsSimplifiedMethod && entry.simplifiedMethod === undefined) fail("taxable-worksheet", "A pension with taxable amount not determined needs the actual Simplified Method or General Rule worksheet; this ordinary route cannot use a guessed Box 2a.");
+    else if (entry.isIraSepSimple === false && entry.taxableAmountNotDetermined === true && !needsSimplifiedMethod && entry.simplifiedMethod === undefined && !beneficiaryRothRollover) fail("taxable-worksheet", "A pension with taxable amount not determined needs the actual Simplified Method or General Rule worksheet; this ordinary route cannot use a guessed Box 2a.");
     if (qualifiedLumpSum && entry.qualifiedLumpSumReporting === "ordinary_pension") {
       if (!amountError(entry.capitalGainIncluded, "Box 3") && !amountError(entry.taxableAmount, "Box 2a")
         && parseGuidedCurrency(entry.capitalGainIncluded).gt(parseGuidedCurrency(entry.taxableAmount))) {
@@ -412,12 +416,28 @@ export function retirementFactErrors(entries: RetirementEntryData[] | undefined,
     }
     for (const field of ["netUnrealizedAppreciation", "otherSourceAmount", "inPlanRothRolloverAmount"] as const) if (!amountError(entry[field], field) && parseGuidedCurrency(entry[field]).gt(0)) fail(field, "Preserve this actual source amount; it needs its additional retirement worksheet before calculation.");
     if (entry.isIraSepSimple === true && !amountError(entry.employeeContributions, "employee contributions") && parseGuidedCurrency(entry.employeeContributions).gt(0)) fail("ira-employee-contributions", "Positive IRA contribution/basis amounts need their actual Form 8606 history.");
-    if (entry.sourceTaxYear === "2026" && code === "H" && entry.isIraSepSimple === true) {
+    if (entry.sourceTaxYear === "2026" && (code === "H" || beneficiaryRothRollover) && entry.isIraSepSimple === true) {
       fail("code-h-ira-source", "Code H requires a designated Roth employer-plan source and an unchecked Box 7b. Reconcile these facts with the original statement.");
     }
     if (["G", "H"].includes(code)) {
       if (entry.directRolloverConfirmed !== true) fail("rollover", "Confirm the actual direct rollover destination and completion from source records.");
       if (!amountError(entry.taxableAmount, "taxable amount") && !parseGuidedCurrency(entry.taxableAmount).isZero()) fail("rollover-taxable", "Taxable rollover or conversion amounts need the actual conversion and basis worksheet.");
+    }
+    if (beneficiaryRothRollover) {
+      const rollover = entry.beneficiaryRothRollover;
+      if (rollover?.beneficiaryType !== "surviving_spouse" && rollover?.beneficiaryType !== "designated_nonspouse") {
+        fail("rollover-beneficiary", "Confirm the actual beneficiary relationship to the deceased plan participant.");
+      }
+      if (rollover?.destination !== "inherited_roth_ira" && !(rollover?.beneficiaryType === "surviving_spouse" && rollover.destination === "roth_ira")) {
+        fail("rollover-destination", "Confirm the receiving Roth IRA. A designated nonspouse beneficiary requires an inherited Roth IRA.");
+      }
+      if (!hasReviewedGuidedBeneficiaryRothRollover(entry, basisContext?.personal)) {
+        fail("rollover-completion", "Confirm from current records that the full Box 1 amount was eligible and moved directly from the designated Roth account to the beneficiary’s Roth IRA.");
+      }
+      if (entry.taxableAmountNotDetermined !== false) fail("rollover-box2b", "Confirm that the taxable amount not determined checkbox in Box 2b is unchecked.");
+      if (!amountError(entry.grossDistribution, "gross distribution") && parseGuidedCurrency(entry.grossDistribution).isZero()) fail("rollover-gross", "Enter the actual positive direct rollover amount from Box 1.");
+      if (!amountError(entry.taxableAmount, "taxable amount") && !parseGuidedCurrency(entry.taxableAmount).isZero()) fail("rollover-taxable", "Confirm the actual zero Box 2a reported for the designated Roth direct rollover.");
+      if (!amountError(entry.federalWithheld, "federal tax withheld") && !parseGuidedCurrency(entry.federalWithheld).isZero()) fail("rollover-withholding", "Reconcile the reported withholding. This route requires a fully direct rollover with zero federal withholding.");
     }
     if (entry.sourceTaxYear === "2026") {
       if (entry.trumpAccount !== false) fail("trump-account", "Confirm the actual Box 7c checkbox. Trump-account distributions require their separate source worksheet and are not supported by this ordinary route.");

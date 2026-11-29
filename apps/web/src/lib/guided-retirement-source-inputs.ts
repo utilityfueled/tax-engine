@@ -182,6 +182,66 @@ export function isGuidedQcdStatement(entry: RetirementEntryData): boolean {
   return entry.sourceTaxYear === '2026' && (code === 'Y7' || (code === '7' && entry.qcdSource !== undefined));
 }
 
+export interface GuidedBeneficiaryRothRollover {
+  beneficiaryType?: 'surviving_spouse' | 'designated_nonspouse';
+  destination?: 'roth_ira' | 'inherited_roth_ira';
+  directCompletionConfirmed?: boolean | null;
+  reviewedSourceFingerprint?: string;
+}
+
+export function isGuidedBeneficiaryRothRollover(entry: RetirementEntryData): boolean {
+  return entry.sourceTaxYear === '2026' && /^(?:4H|H4)$/u.test(normalizeGuidedRetirementCode(entry.distributionCode));
+}
+
+function beneficiaryRolloverReviewFingerprint(entry: RetirementEntryData, personal?: PersonalInfoData): string | undefined {
+  const rollover = entry.beneficiaryRothRollover;
+  const recipient = entry.accountHolder === 'primary' ? personal : entry.accountHolder === 'spouse' ? personal?.spouse : undefined;
+  const recipientFingerprint = iraEducationOwnerFingerprint(recipient);
+  if (!rollover || !isGuidedBeneficiaryRothRollover(entry) || !recipientFingerprint) return undefined;
+
+  const amounts = [
+    entry.grossDistribution, entry.taxableAmount, entry.federalWithheld, entry.employeeContributions, entry.capitalGainIncluded,
+    entry.netUnrealizedAppreciation, entry.otherSourceAmount, entry.inPlanRothRolloverAmount,
+    entry.governmental457bTransferredTaxableAmount, entry.excessContributionEarnings,
+    entry.stateWithheld, entry.stateDistribution, entry.localTaxWithheld, entry.localDistribution,
+  ];
+  try {
+    const facts = [
+      recipientFingerprint, recipient?.dateOfBirth?.trim(), entry.accountHolder,
+      entry.payer.trim().replace(/\s+/gu, ' ').toLowerCase(), entry.payerTin?.trim().replaceAll('-', ''),
+      entry.accountReference?.trim().replace(/\s+/gu, ' ').toLowerCase(), entry.isIraSepSimple, entry.taxableAmountNotDetermined,
+      entry.eligibleGovernmental457bPlan, entry.militaryPensionOrSurvivorBenefit, entry.qualifiedJointSurvivorAnnuity,
+      entry.trumpAccount, entry.stateTaxReporting, entry.state?.trim().toUpperCase(), entry.localTaxReporting,
+      entry.locality?.trim().toLowerCase(), entry.additionalWorksheetRequired,
+      amounts.map(value => value?.trim() ? parseGuidedCurrency(value).toString() : null),
+      rollover.beneficiaryType, rollover.destination,
+    ];
+    return bytesToHex(sha256(new TextEncoder().encode(JSON.stringify(facts))));
+  } catch {
+    return undefined;
+  }
+}
+
+export function hasReviewedGuidedBeneficiaryRothRollover(entry: RetirementEntryData, personal?: PersonalInfoData): boolean {
+  const rollover = entry.beneficiaryRothRollover;
+  return rollover?.directCompletionConfirmed === true && !!rollover.reviewedSourceFingerprint
+    && rollover.reviewedSourceFingerprint === beneficiaryRolloverReviewFingerprint(entry, personal);
+}
+
+export function updateGuidedBeneficiaryRothRolloverReview(entry: RetirementEntryData, personal?: PersonalInfoData, acceptNewReview = false): RetirementEntryData {
+  const rollover = entry.beneficiaryRothRollover;
+  if (rollover?.directCompletionConfirmed !== true) return entry;
+  const fingerprint = beneficiaryRolloverReviewFingerprint(entry, personal);
+  if (fingerprint && rollover.reviewedSourceFingerprint === fingerprint) return entry;
+  if (fingerprint && acceptNewReview && rollover.reviewedSourceFingerprint === undefined) {
+    return { ...entry, beneficiaryRothRollover: { ...rollover, reviewedSourceFingerprint: fingerprint } };
+  }
+  return {
+    ...entry, sourceFactsConfirmed: null,
+    beneficiaryRothRollover: { ...rollover, directCompletionConfirmed: null, reviewedSourceFingerprint: undefined },
+  };
+}
+
 export function isStartedRetirement(entry: RetirementEntryData): boolean {
   // Older drafts prefilled an unchecked IRA box and need the taxpayer to answer it again.
   const answeredNoToIra = entry.isIraSepSimple === false && entry.requiresIraConfirmation === false;
@@ -196,6 +256,7 @@ export function isStartedRetirement(entry: RetirementEntryData): boolean {
   ].includes(false);
   return answeredNoToIra || answeredNoToAnotherSourceFact
     || entry.qcdSource !== undefined || entry.simplifiedMethod !== undefined || entry.code1IraEducationSource !== undefined || entry.code3DisabilitySource !== undefined
+    || entry.beneficiaryRothRollover !== undefined
     || Object.entries(entry).some(([key, value]) => !['requiresCodeConfirmation', 'requiresIraConfirmation'].includes(key) && (typeof value === 'string' ? value.trim() !== '' : value === true));
 }
 function amount(value: string | undefined): string | undefined {

@@ -106,6 +106,30 @@ lines:
       supported Code G direct payment from an IRA to an accepting employer plan.
     irsRef: "2026 Instructions for Forms 1099-R and 5498, Designated Roth accounts, Box 7b and Table 1 (https://www.irs.gov/instructions/i1099r)"
     testRef: "tests/guided-interview/guided-retirement-source-facts.test.ts::holds a 2026 guided Code H original with a checked IRA source box"
+  - line: "retirement-2026-beneficiary-roth-direct-rollover"
+    description: "Admit an original Code 4 and H beneficiary rollover after source confirmation"
+    formula: >-
+      On a 2026 return with a 2026 original, accept Codes 4 and H in either
+      printed order. Preserve the saved code and the reported Box 5 basis.
+      Require documented beneficiary type and receiving account type. A surviving
+      spouse can use a Roth IRA, and a designated nonspouse requires an inherited
+      Roth IRA. Confirm from plan and receiving account records that the full
+      positive Box 1 amount was eligible for rollover and the employer plan
+      moved it directly from a designated Roth account into that eligible Roth
+      IRA. A required minimum distribution is ineligible. Require actual zero
+      in Box 2a, confirmed no federal withholding entered as zero, and unchecked Boxes
+      2b and 7b. Existing original, recipient, and special-amount checks also
+      apply. Bind the beneficiary rollover confirmation to the reviewed
+      original, recipient, and destination. Block a carried confirmation
+      when those facts change. Keep full Box 1 on the pension gross line and
+      zero taxable through the existing engine. Preserve the current treatment
+      of standalone G and H, Code 4 and G, other destinations, historical inputs,
+      and return and filing availability.
+    irsRef: "2026 Instructions for Forms 1099-R and 5498, Direct Rollovers, Designated Roth accounts, Boxes 2a, 2b, 4, 5, 7a and 7b and Table 1 (https://www.irs.gov/instructions/i1099r); Notice 2007-7, Q&A 13 (https://www.irs.gov/irb/2007-05_IRB#NOT-2007-7)"
+    testRef: "tests/guided-interview/guided-retirement-source-facts.test.ts::passes a documented 2026 beneficiary Roth direct rollover to the existing pension calculation"
+    testRefs:
+      - "tests/guided-interview/guided-retirement-source-facts.test.ts::holds stale and contradictory 2026 beneficiary Roth rollover facts"
+      - "tests/apps/web/retirement-source-interactions.test.tsx::requires actual beneficiary rollover controls and resets review when the original changes"
   - line: "retirement-2026-ordinary-ira-taxable-amount"
     description: "Reconcile entered Box 2a with Box 1 for an ordinary 2026 zero-basis IRA"
     formula: >-

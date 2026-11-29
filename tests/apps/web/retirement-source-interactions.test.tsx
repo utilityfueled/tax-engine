@@ -11,11 +11,11 @@ import { emptyRetirementEntry, getGuidedFlowStorageKey, loadGuidedFlowState, sav
 import { completePersonalInfo, completeRetirementSource, startCompleteInterview } from "../../guided-interview/complete-facts";
 import { iraEducationOwnerFingerprint } from "@/utils/ira-education-owner.js";
 
-async function render(initial: RetirementEntryData[], run: (context: { latest: () => RetirementEntryData[]; container: HTMLDivElement; change: (label: string, value: string, rowIndex?: number) => Promise<void> }) => Promise<void>, taxYear = 2025, ownerBirthDate = "1966-02-01", filingStatus: FilingStatus = "single") {
+async function render(initial: RetirementEntryData[], run: (context: { latest: () => RetirementEntryData[]; container: HTMLDivElement; change: (label: string, value: string, rowIndex?: number) => Promise<void> }) => Promise<void>, taxYear = 2025, ownerBirthDate = "1966-02-01", filingStatus: FilingStatus = "single", applyEntries = (entries: RetirementEntryData[]) => entries) {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div"); document.body.appendChild(container);
   const root = createRoot(container); let latest = initial;
-  function Harness() { const [entries, setEntries] = useState(initial); return <SectionRetirementIncome entries={entries} filingStatus={filingStatus} taxYear={taxYear} primaryDateOfBirth={ownerBirthDate} primaryOwnerFingerprint={iraEducationOwnerFingerprint(completePersonalInfo)} onEntriesChange={next => { latest = next; setEntries(next); }} />; }
+  function Harness() { const [entries, setEntries] = useState(initial); return <SectionRetirementIncome entries={entries} filingStatus={filingStatus} taxYear={taxYear} primaryDateOfBirth={ownerBirthDate} primaryOwnerFingerprint={iraEducationOwnerFingerprint(completePersonalInfo)} onEntriesChange={next => { latest = applyEntries(next); setEntries(latest); }} />; }
   async function change(label: string, value: string, rowIndex?: number) {
     const scope = rowIndex === undefined ? container : container.querySelectorAll(".guided-w2-card")[rowIndex];
     const element = scope && [...scope.querySelectorAll("label")].find(entry => entry.querySelector(".guided-field-label")?.textContent === label)?.querySelector<HTMLInputElement | HTMLSelectElement>("input,select");
@@ -32,6 +32,58 @@ const confirm = "Have you checked all retirement source and taxability facts aft
 const publicSafetyOfficerElection = "Are you electing the retired public safety officer insurance premium exclusion for this pension?";
 
 afterEach(() => vi.useRealTimers());
+
+// Spec: spec/federal/guided-input.yaml, retirement-2026-beneficiary-roth-direct-rollover
+it("requires actual beneficiary rollover controls and resets review when the original changes", async () => {
+  const code = "Distribution code (Box 7a)";
+  const ordinaryCompletion = "Do actual records confirm the completed direct rollover and its destination?";
+  const beneficiaryType = "Beneficiary relationship to the deceased plan participant";
+  const destination = "Receiving retirement account shown in the rollover records";
+  const completion = "Do records confirm the full Box 1 amount was eligible and moved directly from the designated Roth account to the receiving Roth IRA?";
+  const source = { ...completeRetirementSource, sourceTaxYear: "2026", distributionCode: "H", grossDistribution: "5000", taxableAmount: "0",
+    employeeContributions: "4700", federalWithheld: "0", directRolloverConfirmed: true };
+  let draft = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null });
+  draft.taxYear = 2026;
+  draft = updateSectionData(draft, "income-retirement", { entries: [source] });
+  const updateEntries = (entries: RetirementEntryData[]) => {
+    draft = updateSectionData(draft, "income-retirement", { entries });
+    return draft.sectionData["income-retirement"]?.entries ?? [];
+  };
+  await render([source], async ({ container, latest, change }) => {
+    expect(container.textContent).toContain(ordinaryCompletion);
+    expect(container.textContent).not.toContain(beneficiaryType);
+    expect(validateSection(draft, "income-retirement").status).toBe("complete");
+
+    await change(code, "4 H");
+    expect(container.textContent).toContain(beneficiaryType);
+    expect(container.textContent).not.toContain(ordinaryCompletion);
+    expect(container.textContent).toMatch(/enter (\$)?0 only after confirming no federal income tax was withheld/i);
+    expect(container.textContent).toContain("A required minimum distribution is ineligible for rollover.");
+    await change(confirm, "true");
+    expect(buildTaxInputFromGuidedData(draft)).toBeNull();
+    await change(beneficiaryType, "designated_nonspouse");
+    await change(destination, "inherited_roth_ira");
+    await change(completion, "true");
+    await change(confirm, "true");
+    expect(buildTaxInputFromGuidedData(draft)?.form1099R?.[0]).toMatchObject({ distributionCode: "4H", taxableAmount: "0", employeeContributions: "4700" });
+
+    await change("Gross distribution (Box 1)", "5001");
+    expect(latest()[0]?.beneficiaryRothRollover?.directCompletionConfirmed).toBeNull();
+    await change(confirm, "true");
+    expect(buildTaxInputFromGuidedData(draft)).toBeNull();
+    await change(completion, "true");
+    await change(confirm, "true");
+    expect(buildTaxInputFromGuidedData(draft)?.form1099R?.[0]?.grossDistribution).toBe("5001");
+
+    await change(code, "H");
+    expect(container.textContent).toContain(ordinaryCompletion);
+    expect(container.textContent).not.toContain(beneficiaryType);
+    await change(code, "H4");
+    expect(latest()[0]?.beneficiaryRothRollover).toMatchObject({ beneficiaryType: "designated_nonspouse", destination: "inherited_roth_ira", directCompletionConfirmed: null });
+    await change(confirm, "true");
+    expect(buildTaxInputFromGuidedData(draft)).toBeNull();
+  }, 2026, "1966-02-01", "single", updateEntries);
+});
 
 const sourceCheckboxes = [
   ["IRA / SEP / SIMPLE checkbox (Box 7)", "isIraSepSimple"],

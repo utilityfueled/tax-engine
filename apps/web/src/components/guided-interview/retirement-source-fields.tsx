@@ -2,7 +2,7 @@
 
 import type { RetirementEntryData } from "@/lib/guided-interview-flow";
 import { guidedCode1IraAgeFacts, guidedCode1IraEducationOriginal, guidedCode1IraOriginal, hasStartedGuidedCode1IraAgeSource, retirementSourceAmounts } from "@/lib/guided-retirement-facts";
-import { isGuidedQcdStatement, isGuidedQualifiedLumpSum, needsGuidedSimplifiedMethod, retirementQcdAmounts, retirementQcdConfirmations, retirementQcdTextFields, type GuidedRetirementSimplifiedMethod } from "@/lib/guided-retirement-source-inputs";
+import { isGuidedBeneficiaryRothRollover, isGuidedQcdStatement, isGuidedQualifiedLumpSum, needsGuidedSimplifiedMethod, retirementQcdAmounts, retirementQcdConfirmations, retirementQcdTextFields, type GuidedBeneficiaryRothRollover, type GuidedRetirementSimplifiedMethod } from "@/lib/guided-retirement-source-inputs";
 import { guidedFirstHomeOriginalError, matchesGuidedCode1IraOriginal, type GuidedFirstHomeWorksheet } from "@/lib/guided-retirement-first-home";
 import { guidedIraEducationOriginalError, matchesGuidedIraEducationOriginal, type GuidedIraEducationWorksheet } from "@/lib/guided-retirement-education";
 import { guidedDisabilityPensionOriginal, guidedDisabilityPensionOriginalError, guidedDisabilityPensionPublicSafetyOfficerReview, matchesGuidedDisabilityPensionOriginal, type GuidedDisabilityPensionWorksheet } from "@/lib/guided-retirement-disability";
@@ -90,6 +90,8 @@ export function RetirementSourceFields({ entry, onUpdate, basisMode = false, dat
   const worksheet = entry.simplifiedMethod;
   const worksheetYear = entry.sourceTaxYear === "2025" || entry.sourceTaxYear === "2026" ? Number(entry.sourceTaxYear) : undefined;
   const updateWorksheet = (change: Partial<GuidedRetirementSimplifiedMethod>) => onUpdate("simplifiedMethod", { ...worksheet, ...change });
+  const beneficiaryRollover = entry.beneficiaryRothRollover;
+  const updateBeneficiaryRollover = (change: Partial<GuidedBeneficiaryRothRollover>) => onUpdate("beneficiaryRothRollover", { ...beneficiaryRollover, ...change });
   return <>
     <Text label="Retirement statement tax year" value={entry.sourceTaxYear} onChange={value => onUpdate("sourceTaxYear", value)} />
     <Text label="Payer TIN shown on the retirement form" value={entry.payerTin} onChange={value => onUpdate("payerTin", value)} />
@@ -144,6 +146,33 @@ export function RetirementSourceFields({ entry, onUpdate, basisMode = false, dat
     <Fact label="Is this a U.S. military pension or survivor benefit?" value={entry.militaryPensionOrSurvivorBenefit} onChange={value => onUpdate("militaryPensionOrSurvivorBenefit", value)} />
     <Fact label="Is this a qualified joint-and-survivor annuity benefit?" value={entry.qualifiedJointSurvivorAnnuity} onChange={value => onUpdate("qualifiedJointSurvivorAnnuity", value)} />
     {["G", "H"].includes(entry.distributionCode.trim().toUpperCase()) && <Fact label="Do actual records confirm the completed direct rollover and its destination?" value={entry.directRolloverConfirmed} onChange={value => onUpdate("directRolloverConfirmed", value)} />}
+    {isGuidedBeneficiaryRothRollover(entry) && <fieldset className="guided-form-grid" style={{ gridColumn: "1 / -1" }}>
+      <legend>Beneficiary direct rollover</legend>
+      <label className="guided-field">
+        <span className="guided-field-label">Beneficiary relationship to the deceased plan participant</span>
+        <select className="guided-input" value={beneficiaryRollover?.beneficiaryType ?? ""} onChange={event => updateBeneficiaryRollover({
+          beneficiaryType: (event.target.value || undefined) as GuidedBeneficiaryRothRollover["beneficiaryType"],
+        })}>
+          <option value="">Choose from the plan records</option>
+          <option value="surviving_spouse">Surviving spouse</option>
+          <option value="designated_nonspouse">Designated nonspouse beneficiary</option>
+        </select>
+      </label>
+      <label className="guided-field">
+        <span className="guided-field-label">Receiving retirement account shown in the rollover records</span>
+        <select className="guided-input" value={beneficiaryRollover?.destination ?? ""} onChange={event => updateBeneficiaryRollover({
+          destination: (event.target.value || undefined) as GuidedBeneficiaryRothRollover["destination"],
+        })}>
+          <option value="">Choose from the receiving account records</option>
+          <option value="roth_ira">Roth IRA</option>
+          <option value="inherited_roth_ira">Inherited Roth IRA</option>
+        </select>
+        <span className="guided-field-hint">For a designated nonspouse beneficiary, the inherited Roth IRA must identify the deceased participant and the beneficiary.</span>
+      </label>
+      <Fact label="Do records confirm the full Box 1 amount was eligible and moved directly from the designated Roth account to the receiving Roth IRA?"
+        value={beneficiaryRollover?.directCompletionConfirmed} onChange={directCompletionConfirmed => updateBeneficiaryRollover({ directCompletionConfirmed, reviewedSourceFingerprint: undefined })} />
+      <p className="guided-hint">Check both the employer plan and receiving account records. A required minimum distribution is ineligible for rollover.</p>
+    </fieldset>}
     {entry.sourceTaxYear === "2026" && <>
       <Fact label="Is the Trump account checkbox in Box 7c checked?" value={entry.trumpAccount} onChange={value => onUpdate("trumpAccount", value)} />
       <CurrencyField label="Earnings on excess contributions (Box 7d)" value={entry.excessContributionEarnings ?? ""} onChange={value => onUpdate("excessContributionEarnings", value)} required />

@@ -103,7 +103,7 @@ import type { MortgageSourceData } from "./guided-mortgage-facts";
 import type { MortgageWorksheetData } from "./guided-mortgage-worksheet";
 import { guidedSocialSecurityFactContext, socialSecurityFactErrors, socialSecurityEntries, isSmall2026SocialSecurityRepayment, isStartedSocialSecurity, type SocialSecuritySourceData } from "./guided-social-security-facts";
 import { clearGuidedPensionCoverage, updateGuidedPensionCoverage, type RetirementSourceData } from "./guided-retirement-facts";
-import { invalidateEditedGuidedQcdSource, replayGuidedQcdOwnerReview, updateGuidedQcdEntries } from "./guided-retirement-source-inputs";
+import { invalidateEditedGuidedQcdSource, replayGuidedQcdOwnerReview, updateGuidedBeneficiaryRothRolloverReview, updateGuidedQcdEntries } from "./guided-retirement-source-inputs";
 import type { GuidedIraBasisData, GuidedIraBasisContext } from "./guided-ira-basis";
 import { guidedCommercialScheduleCContext, reviewCommercialScheduleCLink } from "./guided-commercial-vehicle-schedule-c";
 import { reopenCommercialVehicleWorkpaper, reviewCommercialVehicleWorkpaper } from "./guided-commercial-vehicle-workpaper";
@@ -2798,6 +2798,10 @@ export function updateSectionData(
   } else if (retirementEntries && sectionId === "personal-info") {
     retirementEntries = invalidateChangedRetirementOwners(retirementEntries, formerPersonal, nextPersonal);
   }
+  if ((sectionId === "income-retirement" || sectionId === "personal-info")
+    && retirementEntries?.some(entry => entry.beneficiaryRothRollover?.directCompletionConfirmed === true)) {
+    retirementEntries = retirementEntries.map(entry => updateGuidedBeneficiaryRothRolloverReview(entry, nextPersonal, sectionId === "income-retirement"));
+  }
   const iraBasisSourcesChanged = sourceValuesChanged && ["income-retirement", "personal-info", "adjustments"].includes(sectionId) && nextRetirement?.basisSources;
   const nextRoyalties = sectionId === "income-royalties" ? data as RoyaltyIncomeData : state.sectionData["income-royalties"];
   const royaltySourcesChanged = sourceValuesChanged && ["personal-info", "income-royalties"].includes(sectionId) && nextRoyalties;
@@ -3974,11 +3978,15 @@ export function parseGuidedFlowState(raw: string | null): GuidedFlowState | null
 
     const sectionData = withDefaultSectionData(parsed.sectionData as SectionDataMap);
     if (sectionData["income-retirement"]) {
+      const personal = sectionData["personal-info"];
       sectionData["income-retirement"] = {
         ...sectionData["income-retirement"],
-        entries: sectionData["income-retirement"].entries.map(entry => replayGuidedQcdOwnerReview({
-          ...entry, requiresIraConfirmation: entry.requiresIraConfirmation || (entry.isIraSepSimple === false && entry.sourceTaxYear === undefined && entry.sourceFactsConfirmed === undefined),
-        }, sectionData["personal-info"])),
+        entries: sectionData["income-retirement"].entries.map(entry => {
+          const reviewed = replayGuidedQcdOwnerReview({
+            ...entry, requiresIraConfirmation: entry.requiresIraConfirmation || (entry.isIraSepSimple === false && entry.sourceTaxYear === undefined && entry.sourceFactsConfirmed === undefined),
+          }, personal);
+          return updateGuidedBeneficiaryRothRolloverReview(reviewed, personal);
+        }),
       };
     }
     const preV2Facts = parsed.factsVersion !== 2 && parsed.factsVersion !== LLC_YEAR_FACTS_VERSION;

@@ -11,7 +11,7 @@ import { RetirementSourceFields } from "./retirement-source-fields";
 import { IraBasisSourceFields } from "./ira-basis-source-fields";
 import type { GuidedIraBasisData } from "@/lib/guided-ira-basis";
 import { guidedDatedRetirementOwnerBirthDate, invalidateEditedGuidedPensionCoverage } from "@/lib/guided-retirement-facts";
-import { invalidateEditedGuidedQcdSource, isGuidedQcdStatement, needsGuidedSimplifiedMethod } from "@/lib/guided-retirement-source-inputs";
+import { invalidateEditedGuidedQcdSource, isGuidedBeneficiaryRothRollover, isGuidedQcdStatement, needsGuidedSimplifiedMethod } from "@/lib/guided-retirement-source-inputs";
 
 const code1IraSourceFields: readonly (keyof RetirementEntryData)[] = [
   "sourceTaxYear", "payer", "payerTin", "accountReference", "accountHolder", "distributionCode",
@@ -87,6 +87,7 @@ function RetirementCard({
         />
         <CurrencyField
           label="Federal tax withheld (Box 4)"
+          hint={isGuidedBeneficiaryRothRollover(entry) ? "Enter $0 only after confirming no federal income tax was withheld on the direct rollover. Box 4 may be blank on the original." : undefined}
           value={entry.federalWithheld}
           onChange={(v) => onUpdate("federalWithheld", v)}
           required

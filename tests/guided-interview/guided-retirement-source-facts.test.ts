@@ -503,6 +503,96 @@ it("holds a 2026 guided Code H original with a checked IRA source box", () => {
   }
 });
 
+const beneficiaryRolloverOriginal: RetirementEntryData = {
+  ...completeRetirementSource, sourceTaxYear: "2026", distributionCode: "4 H",
+  grossDistribution: "5000.00", taxableAmount: "0", employeeContributions: "4700.00", federalWithheld: "0",
+};
+
+// Spec: spec/federal/guided-input.yaml, retirement-2026-beneficiary-roth-direct-rollover
+it("passes a documented 2026 beneficiary Roth direct rollover to the existing pension calculation", () => {
+  for (const [distributionCode, normalizedCode, accountHolder, beneficiaryType, destination] of [
+    ["4 H", "4H", "primary", "surviving_spouse", "roth_ira"],
+    ["H 4", "H4", "primary", "surviving_spouse", "inherited_roth_ira"],
+    [" h4 ", "H4", "spouse", "designated_nonspouse", "inherited_roth_ira"],
+  ] as const) {
+    const start = startCompleteInterview({ filingStatus: "mfj", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null });
+    start.taxYear = 2026;
+    const state = updateSectionData(start, "income-retirement", { entries: [{
+      ...beneficiaryRolloverOriginal, distributionCode, accountHolder,
+      beneficiaryRothRollover: { beneficiaryType, destination, directCompletionConfirmed: true },
+    }] });
+    const { state: reopened, entries } = reopenPensionDraft(state);
+    expect(entries[0]?.distributionCode).toBe(distributionCode);
+    expect(validateSection(reopened, "income-retirement").status).toBe("complete");
+    const input = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(reopened));
+    expect(input.form1099R?.[0]).toMatchObject({ distributionCode: normalizedCode, accountHolder, iraSepSimple: false,
+      taxableAmountNotDetermined: false, employeeContributions: "4700.00", taxableAmount: "0", federalWithheld: "0" });
+    const result = calculateForm1099R(input.form1099R, { taxYear: 2026, hasJointSpouse: true });
+    expect(result.pensionGrossReported.toFixed(2)).toBe("5000.00");
+    expect(result.pensionTaxable.isZero()).toBe(true);
+    expect(result.iraGrossReported.isZero()).toBe(true);
+    expect(result.iraTaxable.isZero()).toBe(true);
+    expect(result.federalWithholding.isZero()).toBe(true);
+    expect(() => calculateFederalTax(input)).toThrow(/2026.*incomplete; calculation is unavailable/);
+    expect(() => assertPdfExportAllowed(input.taxpayer.taxYear, input.taxpayer.taxYear)).toThrow(/No qualified review PDF mapping is available for tax year 2026/);
+  }
+});
+
+it("holds stale and contradictory 2026 beneficiary Roth rollover facts", () => {
+  const start = startCompleteInterview({ filingStatus: "mfj", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null });
+  start.taxYear = 2026;
+  const reviewed = { beneficiaryType: "designated_nonspouse", destination: "inherited_roth_ira", directCompletionConfirmed: true } as const;
+  for (const [edit, field] of [
+    [{ beneficiaryRothRollover: undefined, directRolloverConfirmed: true }, "rollover-beneficiary"],
+    [{ beneficiaryRothRollover: { ...reviewed, beneficiaryType: undefined } }, "rollover-beneficiary"],
+    [{ beneficiaryRothRollover: { ...reviewed, destination: "roth_ira" } }, "rollover-destination"],
+    [{ beneficiaryRothRollover: { ...reviewed, destination: "designated_roth_plan" } }, "rollover-destination"],
+    [{ beneficiaryRothRollover: { ...reviewed, destination: undefined } }, "rollover-destination"],
+    [{ beneficiaryRothRollover: { ...reviewed, directCompletionConfirmed: false } }, "rollover-completion"],
+    [{ sourceTaxYear: "2025" }, "year"],
+    [{ distributionCode: "4 G" }, "code"],
+    [{ distributionCode: "H7" }, "code"],
+    [{ distributionCode: "BH" }, "code"],
+    [{ isIraSepSimple: true }, "code-h-ira-source"],
+    [{ isIraSepSimple: null }, "isIraSepSimple"],
+    [{ taxableAmountNotDetermined: true }, "rollover-box2b"],
+    [{ taxableAmountNotDetermined: null }, "rollover-box2b"],
+    [{ taxableAmount: "" }, "taxableAmount"],
+    [{ taxableAmount: "0.01" }, "rollover-taxable"],
+    [{ taxableAmountConfirmed: false }, "taxable-confirmation"],
+    [{ grossDistribution: "0" }, "rollover-gross"],
+    [{ federalWithheld: "" }, "federalWithheld"],
+    [{ federalWithheld: "0.01" }, "rollover-withholding"],
+    [{ accountHolder: undefined }, "owner"],
+    [{ excessContributionEarnings: "0.01" }, "excess-earnings"],
+  ] as const) {
+    const state = updateSectionData(start, "income-retirement", { entries: [{ ...beneficiaryRolloverOriginal, beneficiaryRothRollover: reviewed, ...edit }] });
+    const validation = validateSection(state, "income-retirement");
+    expect(validation.fieldErrors, JSON.stringify(edit)).toHaveProperty(`retirement-0-${field}`);
+    expect(buildTaxInputFromGuidedData(state)).toBeNull();
+  }
+
+  const state = updateSectionData(start, "income-retirement", { entries: [{ ...beneficiaryRolloverOriginal, beneficiaryRothRollover: reviewed }] });
+  const original = state.sectionData["income-retirement"]?.entries[0];
+  if (!original) throw new Error("Missing the confirmed rollover original");
+  const formatted = updateSectionData(state, "income-retirement", { entries: [{ ...original, distributionCode: " h 4 ", grossDistribution: "5,000.0", payerTin: "123456789" }] });
+  expect(validateSection(reopenPensionDraft(formatted).state, "income-retirement").status).toBe("complete");
+
+  const changed = updateSectionData(state, "income-retirement", { entries: [{ ...original, accountReference: "corrected original" }] });
+  const replaced = updateSectionData(state, "personal-info", { ...state.sectionData["personal-info"], ssn: "444-55-3333" });
+  const savedWithChangedFacts = { ...state, sectionData: { ...state.sectionData, "income-retirement": { entries: [{ ...original, taxableAmount: "0.01" }] } } };
+  const savedWithUnboundReview = { ...state, sectionData: { ...state.sectionData, "income-retirement": { entries: [{ ...original, beneficiaryRothRollover: reviewed }] } } };
+  for (const changedState of [changed, replaced, savedWithChangedFacts, savedWithUnboundReview]) {
+    const { state: reopened, entries } = reopenPensionDraft(changedState);
+    expect(entries[0]?.beneficiaryRothRollover).toMatchObject({ beneficiaryType: reviewed.beneficiaryType, destination: reviewed.destination, directCompletionConfirmed: null });
+    expect(validateSection(reopened, "income-retirement").fieldErrors).toHaveProperty("retirement-0-rollover-completion");
+    expect(buildTaxInputFromGuidedData(reopened)).toBeNull();
+  }
+  const historical = updateSectionData({ ...start, taxYear: 2025 }, "income-retirement", { entries: [{ ...original, sourceTaxYear: "2025" }] });
+  expect(validateSection(historical, "income-retirement").fieldErrors).toHaveProperty("retirement-0-code");
+  expect(buildTaxInputFromGuidedData(historical)).toBeNull();
+});
+
 // Spec: spec/federal/guided-input.yaml, retirement-2026-ordinary-ira-taxable-amount
 it("reconciles entered Box 2a with Box 1 before admitting an ordinary 2026 zero-basis IRA", () => {
   const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null });
