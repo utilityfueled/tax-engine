@@ -5,7 +5,7 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "0f2b15504072aa655ded104a8372ecea8ff7418e",
+    "latestScopedApplicationCommit": "9084909a071106d51183afe548c2a952f3bbd666",
     "latestPaObservedInvestmentCreditsEvidenceKey": "activeContinuation.nov29PaObservedInvestmentCredits",
     "latestSelfHostBaselinePreflightEvidenceKey": "activeContinuation.nov29SelfHostBaselinePreflight",
     "latestOhioSchoolFinderObservationEvidenceKey": "activeContinuation.nov29OhioSchoolFinderObservation",
@@ -34,7 +34,7 @@
     "latestLinuxReceiptComparisonEvidenceKey": "activeContinuation.nov29LinuxReceiptComparison",
     "latestOrdinaryVehicleLoanObservationEvidenceKey": "activeContinuation.nov29OrdinaryVehicleLoanObservation",
     "latestVehicleRefinancingObservationEvidenceKey": "activeContinuation.nov29VehicleRefinancingObservation",
-    "latestCombinedLocalEvidenceKey": "activeContinuation.nov29CombinedLocalEvidence",
+    "latestCombinedLocalEvidenceKey": "activeContinuation.nov29PaActualPayrollAndPayments",
     "latestVehicleLoanObservationEvidenceKey": "activeContinuation.nov29VehicleLoanObservation",
     "latestOhioNativeActionContractEvidenceKey": "activeContinuation.nov29OhioNativeActionContract",
     "latestDecedentObservationEvidenceKey": "activeContinuation.nov29DecedentObservation",
@@ -254,9 +254,9 @@
     "pensionTaxableAmountEvidenceKey": "activeContinuation.nov24ReportedPensionTaxableAmount",
     "completeLocalBaselineEvidenceKey": "activeContinuation.nov28ExactStudentLoanCombined",
     "rrtaTimingEvidenceKey": "activeContinuation.nov24RRTALinuxComparison",
-    "unitCoverageEvidenceKey": "activeContinuation.nov27ExactFederalPaymentCombined",
+    "unitCoverageEvidenceKey": "activeContinuation.nov29PaActualPayrollAndPayments",
     "remaining": [
-      "Both strict Linux browser gates and final runtime image evidence remain open. Standard ARM64 46320635503 and AMD64 Web 46320612985 were queued on exact 43afbbbd5, which passed the 85% local coverage gate. Earlier ARM64 46136373270 passed archive and Compose recovery with 11 strict Ohio failures; AMD64 46299705888 passed image and recovery checks with eight strict Ohio failures. The application source at b24eadd01 passed local standalone recovery and Ohio desktop/mobile intake. See activeContinuation.nov29SelfHostBaselinePreflight for the local and tracked remote runs.",
+      "Both strict Linux browser gates and final runtime image evidence remain open. Standard ARM64 46320635503 and AMD64 Web 46320612985 remain queued on exact 43afbbbd5. Earlier ARM64 46136373270 passed archive and Compose recovery with 11 strict Ohio failures; AMD64 46299705888 passed image and recovery checks with eight strict Ohio failures. Exact 8523ff1cc passed the local coverage gate at 88.92%. See activeContinuation.nov29SelfHostBaselinePreflight for the tracked remote runs and activeContinuation.nov29PaActualPayrollAndPayments for current local checks.",
       "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
       "Assign independent human AI-case reviewers, preserve the held-out labeled corpus, obtain selected Google project access and collect comparable provider runs before any promotion.",
       "Resolve or assign each applicable final-image advisory with an owner and expiry before release. November 29 public npm audits of the unchanged lockfile returned zero findings across 550 total and 457 production packages.",
@@ -264,6 +264,23 @@
     ]
   },
   "activeContinuation": {
+    "nov29FederalMixedUseVehicleInterest": {
+      "source": "13d2366b05097a302ca060c95ec4e2849094e491",
+      "result": "One original 2026 Form 1098-VLI can reconcile its business deduction to cash Schedule C line 16b and documented 2026 mileage. The Treasury example produces $400 on Schedule C and $600 on Schedule 1-A. Edits require renewed guided confirmation. Other overlapping vehicle expense paths, refinancing and recoveries remain gated.",
+      "checks": { "focusedTestsPassed": 117, "specReferencesPassed": 31, "types": "root and web passed", "scopeLint": "zero errors", "exactStaged": "spec, inventory, browser bindings, root types and diff passed" },
+      "sources": ["https://www.irs.gov/irb/2026-39_irb", "https://www.irs.gov/pub/irs-dft/f1040sc--dft.pdf", "https://www.irs.gov/pub/irs-dft/f1040s1a--dft.pdf"],
+      "checksPath": ".local/upgrade-evidence/nov29-federal-mixed-vehicle"
+    },
+    "nov29PaActualPayrollAndPayments": {
+      "source": "9084909a071106d51183afe548c2a952f3bbd666",
+      "fixtureFollowUp": "8523ff1ccdfecae84804a2e383d34e4ab60cee1a",
+      "result": "Actual 2026 payroll, filed returns and tax receipts must be dated within both the confirmed observation and the current local day. Same-day records, future expected dates, and 2025 admission continue to pass.",
+      "checks": { "expectedRed": 7, "stateAndGuidedTestsPassed": 8146, "paTestsPassed": 2852, "paSpecReferencesPassed": 1297, "scopeLint": "zero errors", "exactStaged": "spec, inventory, browser bindings, root types and diff passed" },
+      "combinedChecks": { "applicationSource": "9084909a071106d51183afe548c2a952f3bbd666", "focusedChromiumPassed": 4, "engineAndManagedWebBuilds": "passed", "contractTypes": "passed", "specReferencesPassed": 10416, "inventoryAndLint": "passed", "correctedGuidedAndPdfTestsPassed": 27 },
+      "exactFullCoverage": { "source": "8523ff1ccdfecae84804a2e383d34e4ab60cee1a", "testsPassed": 31766, "testsSkipped": 83, "branchPercent": 88.92, "requiredBranchPercent": 85, "rootAndWebTypes": "passed", "evidencePath": ".local/upgrade-evidence/nov29-pa-vehicle-final" },
+      "sources": ["https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter101/s101.7.html", "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/brief-overview-and-filing-requirements", "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_rev-413i.pdf", "https://www.pa.gov/services/revenue/make-a-personal-income-tax-payment"],
+      "checksPath": ".local/upgrade-evidence/nov29-pa-actual-payroll-and-payments"
+    },
     "nov29PaObservedInvestmentCredits": {
       "source": "0f2b15504072aa655ded104a8372ecea8ff7418e",
       "result": "The 2026 PA ordinary draft now requires each actual cash interest or dividend credit to have occurred by the confirmed filing-source observation and local civil day. Same-day credits and actual after-year replay pass for each residency status; combined ledgers and nonresident Schedule SP are included.",

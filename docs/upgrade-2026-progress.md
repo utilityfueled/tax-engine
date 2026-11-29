@@ -16,12 +16,40 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | `43afbbbd5` passed 88.91% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | `8523ff1cc` passed 88.92% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact `b24eadd01` passed local standalone encrypted recovery. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. The latest completed AMD64 run `46299705888` passed recovery and image checks, with eight strict Ohio browser failures. Exact `43afbbbd5` was queued for both architectures. |
+
+## November 29 documented mixed-use vehicle loan interest and Pennsylvania actual dates
+
+`13d2366b0` reconciles one original Form 1098-VLI against the same cash
+Schedule C interest record and confirmed 2026 business and personal mileage.
+The legal fixture reproduces Treasury's $1,000 example with $400 on Schedule C
+and $600 on Schedule 1-A. The guided interview requires fresh confirmation after
+source edits. Refinancing, recoveries and other potentially overlapping vehicle
+expense paths require further source support. The change passed 117 focused
+tests, 31 spec references, root and web type checks, inventory, scoped lint and
+the staged browser-source binding check. [Treasury Decision 10054](https://www.irs.gov/irb/2026-39_irb) · [Draft 2026 Schedule C](https://www.irs.gov/pub/irs-dft/f1040sc--dft.pdf) · [Draft 2026 Schedule 1-A](https://www.irs.gov/pub/irs-dft/f1040s1a--dft.pdf).
+
+`9084909a0` checks actual Pennsylvania payroll, filing, and estimated,
+extension and balance-payment receipts against the earlier of the confirmed
+filing-source observation and the current local date. It covers all three
+ordinary residency paths and preserves same-day records and future planning
+dates. Seven regressions failed before the fix. The state and guided sweep
+passed 8,146 tests, the dedicated PA suite passed 2,852, and all 1,297 PA spec
+references passed. [Pennsylvania filing guide](https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/brief-overview-and-filing-requirements) · [2026 estimated payment instructions](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_rev-413i.pdf).
+
+The combined revision passed the engine and managed web builds, four targeted
+Chromium desktop/mobile cases, contracts type check, all 10,416 spec references,
+inventory and lint. The first full coverage run exposed three fictional annual
+fixtures outside the focused suites that had used the real clock. `8523ff1cc`
+pins only those test clocks, preserves the original assertions and passed the
+27 guided and PDF tests in the two affected files. The full rerun on that
+revision passed 31,766 tests with 83 skips and 88.92% branch coverage. Root and
+web type checks also passed. The two queued Linux runs still target `43afbbbd5`.
 
 ## November 29 Pennsylvania investment credit observation
 
