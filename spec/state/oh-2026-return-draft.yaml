@@ -439,6 +439,26 @@ lines:
     description: "Full-year, part-year, and nonresident actual-source computation"
     formula: "Reuse actual owner timeline/category validation and ITNRC allocation with 2026 source-contract evidence. Full-year source totals include all income; PY uses actual resident/nonresident services periods, not calendar ratio. Nonresident services are Ohio only when actually sourced here. Use min(1,truncate4(outsideOhioAGI/OhioAGI)); multiply tax after every preceding credit and roundDollar once. Reciprocal compensation requires separate current agreement/source method and cannot be treated as ordinary taxable OH wages."
     testRef: "tests/engine/state/oh-2026-return-draft.test.ts::uses actual services amounts rather than residency day counts"
+  - line: "non-ohio-work-during-reciprocal-state-domicile"
+    description: "Apply ordinary nonresident credit rules to documented work outside Ohio"
+    formula: >-
+      Use the documented service state and the matching domicile period for
+      each reconciled payroll row. Compensation earned and paid while domiciled
+      in Indiana, Kentucky, Michigan, Pennsylvania, or West Virginia for
+      services physically performed outside Ohio remains in federal and Ohio
+      AGI, with zero Ohio allocation for that row of IT NRC wages. Keep the
+      separate reciprocity-method requirement for services physically performed
+      in Ohio while domiciled in one of those states. Require the existing
+      complete employer and payroll originals, payment within the documented
+      domicile period, supported withholding, and reconciled wage categories.
+    sources:
+      - "https://codes.ohio.gov/ohio-revised-code/section-5747.20"
+      - "https://codes.ohio.gov/ohio-revised-code/section-5747.05"
+      - "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf#page=25"
+    testRef: "tests/engine/state/oh-2026-return-draft.test.ts::allocates documented non-Ohio work during %s domicile through IT NRC"
+    testRefs:
+      - "tests/engine/state/oh-2026-return-draft.test.ts::requires separate reciprocal sources for Ohio services during Pennsylvania domicile"
+      - "tests/engine/state/oh-2026-return-draft.test.ts::holds %s for work during Pennsylvania domicile"
   - line: "nrc-worksheet-applicability"
     description: "Expose the draft IT NRC only for a household with a nonresident period"
     formula: >-

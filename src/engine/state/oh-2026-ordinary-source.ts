@@ -430,7 +430,9 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
       if (from !== next || to < from || row.to > '2026-12-31' || row.paymentDate > '2026-12-31' || paid < to) fail('complete unique current-year service and payment periods required');
       const period = owner.periods.find(p => row.from >= p.from && row.to <= p.to && row.paymentDate >= p.from && row.paymentDate <= p.to);
       if (!period) fail('actual compensation crossing domicile periods needs its separate timing method');
-      if (!reciprocal && period.domicileState !== 'OH' && ['IN', 'KY', 'MI', 'PA', 'WV'].includes(period.domicileState)) fail('actual reciprocal compensation requires its separate current method');
+      if (!reciprocal && row.serviceState === 'OH' && ['IN', 'KY', 'MI', 'PA', 'WV'].includes(period.domicileState)) {
+        fail('actual reciprocal compensation requires its separate current method');
+      }
       const value = cash(row.wages);
       wages = wages.plus(value);
       if (period.domicileState === 'OH') residentWages[employment.accountHolder] = residentWages[employment.accountHolder].plus(value);

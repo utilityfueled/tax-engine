@@ -23,6 +23,22 @@ const amounts = (p: Packet) => current(owner(p).amounts);
 const employment = (p: Packet) => current(p.sources.employmentOriginals[0]);
 const service = (p: Packet) => current(employment(p).serviceRows[0]);
 const payments = (p: Packet) => current(p.input.ohioPayments);
+
+function partYearOutsideOhioWork(state: string) {
+  const packet = ohio2026OrdinaryFixture('part_year_resident', '50000', '30000');
+  packet.input.taxpayer.stateResidency = 'part-year';
+  period(packet).domicileState = state;
+  service(packet).serviceState = state;
+  const original = w2(packet);
+  const reporting = current(original.stateLocalSources);
+  original.stateWages = '30000';
+  current(reporting.stateRows[0]).wages = '30000';
+  const { stateLocalSources: _reporting, ...printedW2 } = original;
+  reporting.originalW2 = structuredClone(printedW2);
+  rebindOhio2026Ordinary(packet);
+  return packet;
+}
+
 function withSeniorHistory(p: Packet, joint = false) {
   p.input.taxpayer.primary.dateOfBirth = '1961-12-31';
   if (joint) current(p.input.taxpayer.spouse).dateOfBirth = '1957-06-01';
@@ -215,6 +231,43 @@ describe('Ohio2026 current ordinary source-to-return draft', () => {
     expect(r.nonresidentRatio.toFixed(4)).toBe('0.6666');
     expect(r.nonresidentCredit.toFixed()).toBe('621');
     expect(r.incomeTax.toFixed()).toBe('311');
+  });
+
+  it.each(['IN', 'KY', 'MI', 'PA', 'WV'])('allocates documented non-Ohio work during %s domicile through IT NRC', state => {
+    const result = run(partYearOutsideOhioWork(state));
+    const ohioWages = result.lines.find(line => line.form === 'OH-IT-NRC' && line.line === '1');
+    expect(ohioWages?.value.toFixed()).toBe('30000');
+    expect(result.federalAgi.toFixed()).toBe('50000');
+    expect(result.ohioAgi.toFixed()).toBe('50000');
+    expect(result.reciprocalWageExclusion).toBeUndefined();
+    expect(result.nonresidentRatio.toFixed(4)).toBe('0.4000');
+    expect(result.nonresidentCredit.toFixed()).toBe('373');
+    expect(result.incomeTax.toFixed()).toBe('559');
+    expect(result.refund.toFixed()).toBe('441');
+    expect(result.filingQualified).toBe(false);
+  });
+
+  it('requires separate reciprocal sources for Ohio services during Pennsylvania domicile', () => {
+    const packet = partYearOutsideOhioWork('PA');
+    const first = service(packet);
+    const ohioService = { ...first, sourceId: 'PRIVATE-OH-VISIT', sourceReference: 'PRIVATE-OH-VISIT-PAYROLL',
+      from: '2026-06-01', serviceState: 'OH', wages: '2000' };
+    first.to = '2026-05-31';
+    first.paymentDate = first.to;
+    first.wages = '18000';
+    employment(packet).serviceRows.splice(1, 0, ohioService);
+    amounts(packet).wages.nonresidentOhioAmount = '2000';
+    expect(() => run(packet)).toThrow(/actual reciprocal compensation requires its separate current method/);
+  });
+
+  it.each<[string, (p: Packet) => void, RegExp]>([
+    ['an unknown service state', p => { Reflect.deleteProperty(service(p), 'serviceState'); }, /complete confirmed current source packets/],
+    ['a different employer', p => { employment(p).employerTin = '90-7000999'; }, /actual current employer identity differs/],
+    ['payment across the move date', p => { service(p).paymentDate = '2026-07-01'; }, /actual compensation crossing domicile periods/],
+  ])('holds %s for work during Pennsylvania domicile', (_label, change, error) => {
+    const packet = partYearOutsideOhioWork('PA');
+    change(packet);
+    expect(() => run(packet)).toThrow(error);
   });
 
   it.each([
