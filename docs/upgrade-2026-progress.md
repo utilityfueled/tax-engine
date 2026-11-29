@@ -16,7 +16,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | `b24eadd01` passed 88.91% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | `43afbbbd5` passed 88.91% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
@@ -51,6 +51,16 @@ with scoped lint and diff checks.
 GitHub confirmed that the manually dispatched standard ARM64 rehearsal and
 the automatic AMD64 Web job were queued on exactly `43afbbbd5`.
 [ARM64](https://github.com/utilityfueled/tax-engine/actions/runs/46320635503) · [AMD64](https://github.com/utilityfueled/tax-engine/actions/runs/46320612985).
+
+Exact `43afbbbd5` passed 31,741 covered tests with 83 skips and 88.91%
+branch coverage. The first run hit the scratch disk limit after the
+production web build left a 1.4 GiB build cache. The failure log was
+retained and the same suite passed after clearing the generated cache and
+partial report. The application source, packages and specs match the
+`b24eadd01` revision used for production build and browser evidence.
+That revision also passed contract types, the offline AI artifact check,
+the inventory check and all 10,411 spec references. Full lint exited zero
+with warnings. All 13 preflight tests passed against the current checkout.
 
 ## November 29 Ohio school district lookup dates
 
