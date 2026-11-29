@@ -1,7 +1,9 @@
 // Spec: spec/federal/schedule-a-medical-mileage-2026.yaml
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { calculateFederalTax } from "@/engine/federal.js";
+import { calculateForm172ItemizedSources } from "@/engine/forms/form-172-itemized-sources.js";
 import { calculateScheduleA } from "@/engine/schedules/schedule-a.js";
+import * as constants from "@/models/constants.js";
 import { getConstants } from "@/models/constants.js";
 import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
@@ -25,8 +27,53 @@ const log = {
 const taxpayer = { ...simpleW2Fixture.taxpayer, taxYear: 2026 };
 const scheduleA = { medicalMileage: log };
 const fixture = { taxpayer, scheduleA };
+const withTrip = (date: string) => TaxYearInputSchema.parse({ ...fixture, scheduleA: { medicalMileage: {
+  ...log, otherEligibleUnreimbursedMedicalExpenses: "1500", parkingAndTolls: "0", entries: [{ date, miles: "100" }],
+} } });
 
 describe("2026 Schedule A medical mileage", () => {
+  it("requires an observed trip date at the 2026 federal source boundary", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 29, 12));
+    try {
+      const actual = withTrip("2026-11-29");
+      const result = calculateScheduleA(actual, d("20000"), "single", FEDERAL_2026_CONSTANTS);
+      expect(result.medicalDeduction.toFixed()).toBe("23.5");
+      expect(result.lines.find(line => line.form === "Sched A" && line.line === "1")?.value.toFixed()).toBe("1523.5");
+      expect(() => calculateFederalTax(actual, { asOfDate: "2026-11-29" })).toThrow(/2026.*incomplete/i);
+      expect(() => calculateFederalTax(withTrip("2026-12-31"))).toThrow(/medical mileage.*trip date.*as-of date/i);
+      expect(() => calculateFederalTax(actual, { asOfDate: "2026-11-28" })).toThrow(/medical mileage.*trip date.*as-of date/i);
+      expect(() => calculateFederalTax(actual, { asOfDate: "2026-11-30" })).toThrow(/medical mileage.*valid calculation as-of date/i);
+      expect(() => calculateFederalTax(actual, { asOfDate: "2026-11-31" })).toThrow(/medical mileage.*valid calculation as-of date/i);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("holds future trips at the direct worksheet and Form 172 replay boundaries", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 29, 12));
+    const originalConstants = getConstants;
+    const annualConstants = vi.spyOn(constants, "getConstants").mockImplementation(year =>
+      year === 2026 ? FEDERAL_2026_CONSTANTS : originalConstants(year));
+    try {
+      const actual = withTrip("2026-11-29");
+      const future = withTrip("2026-12-31");
+      const agi = d("20000");
+      const worksheet = calculateScheduleA(actual, agi, "single", FEDERAL_2026_CONSTANTS, { medicalMileageAsOfDate: "2026-11-29" });
+      expect(worksheet.medicalDeduction.toFixed()).toBe("23.5");
+      const replay = { agi, scheduleA: worksheet, deductionAmount: d("23.50"), investmentIncome: d("0"), alternativeTaxPrivateActivityInterest: d("0") };
+      expect(calculateForm172ItemizedSources(actual, replay).regular.toFixed()).toBe("23.5");
+      expect.soft(() => calculateScheduleA(future, agi, "single", FEDERAL_2026_CONSTANTS)).toThrow(/medical mileage.*trip date.*as-of date/i);
+      expect.soft(() => calculateScheduleA(actual, agi, "single", FEDERAL_2026_CONSTANTS, { medicalMileageAsOfDate: "2026-11-28" })).toThrow(/medical mileage.*trip date.*as-of date/i);
+      expect.soft(() => calculateScheduleA(future, agi, "single", FEDERAL_2026_CONSTANTS, { medicalMileageAsOfDate: "2026-12-31" })).toThrow(/medical mileage.*valid calculation as-of date/i);
+      expect(() => calculateForm172ItemizedSources(future, replay)).toThrow(/medical mileage.*trip date.*as-of date/i);
+    } finally {
+      annualConstants.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   it("applies both rate periods and eligible parking and tolls before the medical floor", () => {
     const input = TaxYearInputSchema.parse(JSON.parse(JSON.stringify(fixture)));
     const result = calculateScheduleA(input, d("20000"), "single", FEDERAL_2026_CONSTANTS, { medicalExpenses: d("0") });
@@ -46,10 +93,16 @@ describe("2026 Schedule A medical mileage", () => {
     ["2026-07-01", "0.235"],
     ["2026-12-31", "0.235"],
   ])("applies the exact rate for a single eligible mile on %s", (date, expected) => {
-    const input = TaxYearInputSchema.parse({ ...fixture, scheduleA: {
-      medicalMileage: { ...log, otherEligibleUnreimbursedMedicalExpenses: "0", parkingAndTolls: "0", entries: [{ date, miles: "1" }] },
-    } });
-    expect(calculateScheduleA(input, d("0"), "single", FEDERAL_2026_CONSTANTS).medicalDeduction.toFixed()).toBe(expected);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 31, 12));
+    try {
+      const input = TaxYearInputSchema.parse({ ...fixture, scheduleA: {
+        medicalMileage: { ...log, otherEligibleUnreimbursedMedicalExpenses: "0", parkingAndTolls: "0", entries: [{ date, miles: "1" }] },
+      } });
+      expect(calculateScheduleA(input, d("0"), "single", FEDERAL_2026_CONSTANTS, { medicalMileageAsOfDate: date }).medicalDeduction.toFixed()).toBe(expected);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("rejects unknown eligibility contradictory sources and mismatched years", () => {

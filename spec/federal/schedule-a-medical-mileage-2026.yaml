@@ -46,6 +46,22 @@ lines:
       cross-year, missing or conflicting amounts. Other patient, mixed
       reimbursement, actual cost, and physical output methods are separate.
     testRef: "tests/engine/schedules/schedule-a-medical-mileage-2026.test.ts::rejects unknown eligibility contradictory sources and mismatched years"
+  - line: "1-trip-observation"
+    description: "Confirm the dated mileage reflects a trip already taken"
+    formula: >-
+      An active actual 2026 medical mileage ledger can use only trips taken
+      on or before the observation date. The interview uses the current local
+      civil date. Federal calculation and the Schedule A worksheet accept a
+      trusted caller's valid civil as-of date on or before the current local
+      date, which is also the default used by the Form 172 itemized replay. Hold a
+      future dated trip without clearing its saved original or treating other
+      expenses as unknown. Accept actual same-day trips and retain the annual
+      eligibility and filing gates.
+    irsRef: "IRC 213(a) and (d)(1)(B); IRS Publication 502, What Expenses Can You Include This Year?"
+    testRef: "tests/engine/schedules/schedule-a-medical-mileage-2026.test.ts::requires an observed trip date at the 2026 federal source boundary"
+    testRefs:
+      - "tests/apps/web/guided-medical-mileage.test.tsx::holds future medical mileage in a reopened 2026 itemized interview"
+      - "tests/engine/schedules/schedule-a-medical-mileage-2026.test.ts::holds future trips at the direct worksheet and Form 172 replay boundaries"
   - line: "4"
     description: "Apply the medical expense threshold to the combined Line 1"
     formula: >

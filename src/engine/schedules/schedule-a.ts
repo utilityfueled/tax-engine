@@ -21,6 +21,7 @@ import type { CalculatedLine } from "@/models/outputs.js";
 import type { FilingStatus, YearConstants } from "@/models/constants.js";
 import { d, sum, zeroFloor, min, roundDollar } from "@/utils/decimal.js";
 import { AuditTrail } from "@/utils/audit.js";
+import { currentLocalCivilDate, isActualDate } from "@/utils/civil-date.js";
 import { calculateSALTLimit } from "@/utils/tax-math.js";
 import { calculateCharitableContributionWorksheet, type CharitableCategory, type CharitableContributionWorksheetInput } from "@/engine/forms/charitable-contribution-worksheet.js";
 import { calculateK1CharitableReturnSources } from "@/engine/forms/k1-charitable-return-sources.js";
@@ -50,6 +51,8 @@ export interface ScheduleAInput {
   /** Completed canonical exact educator ownership context, never a taxpayer override. */
   educatorBondSources?: EducatorBondSourceContext;
   medicalExpenses?: Decimal;
+  /** Trusted observation date outside the taxpayer's medical mileage records. */
+  medicalMileageAsOfDate?: string;
   personalPropertyTaxes?: Decimal; // Line 5c: annual value-based taxes
   /** Form 2555 lines 45 + 50, computed by the federal orchestrator. */
   saltMagiAdditions?: Decimal;
@@ -146,12 +149,23 @@ export interface ScheduleAResult {
 
 const ZERO = new Decimal(0);
 
+/** The caller supplies today's local civil date for actual mileage records. */
+export function assertObservedMedicalMileageDates(entries: readonly { date: string }[], today: string, asOfDate = today): void {
+  if (!isActualDate(asOfDate) || asOfDate > today) {
+    throw new Error("Medical mileage requires a valid calculation as-of date on or before today.");
+  }
+  if (entries.some(({ date }) => date > asOfDate)) {
+    throw new Error("Medical mileage requires the actual trip date on or before the calculation as-of date.");
+  }
+}
+
 function calculateMedicalExpenses(
   input: TaxYearInput,
   filingStatus: FilingStatus,
   constants: YearConstants,
   legacyExpenses: Decimal | undefined,
   audit: AuditTrail,
+  observeMileage: (entries: readonly { date: string }[]) => void,
 ) {
   const source = input.scheduleA?.medicalMileage;
   if (source === undefined) {
@@ -166,6 +180,7 @@ function calculateMedicalExpenses(
   const facts = parsed.data;
   if (filingStatus === "head_of_household") validateMedicalMileageHohSource(facts.headOfHouseholdSources, input);
   else if (facts.headOfHouseholdSources !== undefined) throw new Error("A single medical mileage return cannot carry an unconsumed HOH source packet");
+  observeMileage(facts.entries);
   let beforeJuly = new Decimal(0);
   let fromJuly = new Decimal(0);
   for (const entry of facts.entries) {
@@ -200,7 +215,8 @@ export function calculateScheduleA(
   const audit = new AuditTrail();
 
   // ── Medical (Lines 1-4) ────────────────────────────────
-  const medicalExpenses = calculateMedicalExpenses(input, filingStatus, constants, extra?.medicalExpenses, audit);
+  const medicalExpenses = calculateMedicalExpenses(input, filingStatus, constants, extra?.medicalExpenses, audit,
+    entries => assertObservedMedicalMileageDates(entries, currentLocalCivilDate(), extra?.medicalMileageAsOfDate));
   // Section213(a) allows actual expenses paid. A negative AGI cannot create
   // additional expenses; retain signed return AGI but floor this limitation.
   const medicalThreshold = roundDollar(zeroFloor(agi).times(new Decimal("0.075")));

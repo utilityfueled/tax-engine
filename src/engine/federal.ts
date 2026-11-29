@@ -101,7 +101,7 @@ import { calculateK1PassiveDistributionSources } from "./forms/k1-passive-distri
 import { calculateK1OrdinarySelfEmployment } from "./forms/k1-ordinary-self-employment.js";
 import { calculateScheduleSE, k1SelfEmploymentAmount } from "./schedules/schedule-se.js";
 import { calculateHomeMortgageInterest } from "./forms/home-mortgage-interest.js";
-import { calculateScheduleA, TERRITORY_DEDUCTION_ALLOCATION_REQUIRED } from "./schedules/schedule-a.js";
+import { assertObservedMedicalMileageDates, calculateScheduleA, TERRITORY_DEDUCTION_ALLOCATION_REQUIRED } from "./schedules/schedule-a.js";
 import { calculateSelectedCharitableCarryover } from "./forms/selected-charitable-carryover.js";
 import { calculateFederalDeductionSelection } from "./forms/federal-deduction-selection.js";
 import { calculateSchedule1AReturn } from "./forms/schedule-1-a-return.js";
@@ -296,11 +296,20 @@ const rentalUseAsOfDate = Symbol("rentalUseAsOfDate");
 type FederalInputWithRentalUseDate = TaxYearInput & { [rentalUseAsOfDate]?: string };
 const cashQtpAsOfDate = Symbol("cashQtpAsOfDate");
 type FederalInputWithCashQtpDate = TaxYearInput & { [cashQtpAsOfDate]?: string };
+const medicalMileageAsOfDate = Symbol("medicalMileageAsOfDate");
+type FederalInputWithMedicalMileageDate = TaxYearInput & { [medicalMileageAsOfDate]?: string };
 
 /** Spec: claim-of-right.yaml. Pub525 compares each method's tax for the year of repayment. */
 function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: string }): TaxReturnResult {
   if (duplicate2026ReturnTaxIdentifierIndexes(input.taxpayer).length) {
     throw new Error(HOUSEHOLD_TAX_IDENTIFIER_CONFLICT);
+  }
+  if (input.taxpayer.taxYear === 2026 && input.scheduleA?.medicalMileage) {
+    const today = currentLocalCivilDate();
+    const asOfDate = context?.asOfDate ?? today;
+    assertObservedMedicalMileageDates(input.scheduleA.medicalMileage.entries, today, asOfDate);
+    const datedInput: FederalInputWithMedicalMileageDate = { ...input, [medicalMileageAsOfDate]: asOfDate };
+    input = datedInput;
   }
   if (input.taxpayer.taxYear === 2026 && input.form1099Q?.length && context?.asOfDate !== undefined) {
     const datedInput: FederalInputWithCashQtpDate = { ...input, [cashQtpAsOfDate]: context.asOfDate };
@@ -3054,6 +3063,7 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
       : {
         educatorBondSources,
         medicalExpenses: d(input.scheduleA?.medicalExpenses),
+        medicalMileageAsOfDate: (sourceInput as FederalInputWithMedicalMileageDate)[medicalMileageAsOfDate],
         personalPropertyTaxes: d(input.scheduleA?.personalPropertyTaxes),
         saltMagiAdditions: form2555IncomeReduction.plus(form2555HousingDeduction),
         investmentInterestExpense: form4952DeductibleAmount ?? d(input.scheduleA?.investmentInterestExpense),

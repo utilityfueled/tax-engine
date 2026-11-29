@@ -1,6 +1,8 @@
 import {buildGuidedMedicalMileageHoh,clearMedicalMileageHohConfirmations,medicalMileageHohDraftSchema} from './guided-medical-mileage-hoh';
 import { z } from 'zod';
+import { assertObservedMedicalMileageDates } from '@/engine/schedules/schedule-a';
 import { ScheduleAMedicalMileageSchema } from '@/models/inputs';
+import { currentLocalCivilDate } from '@/utils/civil-date';
 import { parseGuidedCurrency } from './guided-currency';
 import type { DeductionData, FilingStatus, PersonalInfoData } from './guided-interview-flow';
 
@@ -74,6 +76,7 @@ export function buildGuidedMedicalMileage(data: DeductionData | undefined, taxYe
   if (!result.success) {
     throw new Error('Complete the medical mileage reference, one eligible mileage total per date, both actual dollar amounts and all four confirmations.');
   }
+  assertObservedMedicalMileageDates(result.data.entries, currentLocalCivilDate());
   return result.data;
 }
 

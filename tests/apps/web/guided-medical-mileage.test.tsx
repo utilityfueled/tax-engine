@@ -1,16 +1,57 @@
 // @vitest-environment jsdom
 // Spec: spec/federal/schedule-a-medical-mileage-2026.yaml
 import React, { useState } from 'react';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { SectionDeductions } from '@/components/guided-interview/section-deductions';
 import { buildTaxInputFromGuidedData } from '@/lib/guided-interview-bridge';
-import { emptyDeductionData, startInterview, updateSectionData, validateSection } from '@/lib/guided-interview-flow';
+import { emptyDeductionData, parseGuidedFlowState, startInterview, updateSectionData, validateSection } from '@/lib/guided-interview-flow';
 import { calculateScheduleA } from '@/engine/schedules/schedule-a';
 import { FEDERAL_2026_CONSTANTS } from '@/models/federal-2026-indexed';
 import { TaxYearInputSchema } from '@/models/inputs';
 import { d } from '@/utils/decimal';
 import { completePersonalInfo } from '../../guided-interview/complete-facts';
 import { mountGuidedPanel } from './guided-panel-dom';
+
+it('holds future medical mileage in a reopened 2026 itemized interview', () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 10, 29, 12));
+  try {
+    const household = updateSectionData(
+      startInterview({ filingStatus: 'single', incomeTypes: [], lifeEvents: [], stateCode: null }, 2026),
+      'personal-info', { ...structuredClone(completePersonalInfo), spouse: undefined },
+    );
+    const reopen = (date: string) => {
+      const deductions = { ...emptyDeductionData, method: 'itemized' as const, medicalMileage: {
+        taxYear: 2026 as const, logReference: 'synthetic-medical-trip-log', otherEligibleUnreimbursedMedicalExpenses: '1500', parkingAndTolls: '0',
+        taxpayerOwnEssentialQualifiedCareConfirmed: true, singleVehicleMileageAndEligibleParkingTollsConfirmed: true,
+        allTransportationCostsPaidAndUnreimbursedConfirmed: true, noActualVehicleCostsOrDuplicatedTaxBenefitsConfirmed: true,
+        entries: [{ date, miles: '100' }],
+      } };
+      const entered = updateSectionData(household, 'deductions', deductions);
+      const saved = parseGuidedFlowState(JSON.stringify(updateSectionData(entered, 'deductions', deductions)));
+      if (!saved) throw new Error('Missing saved synthetic mileage interview');
+      return saved;
+    };
+    const actual = reopen('2026-11-29');
+    expect(validateSection(actual, 'deductions').status).toBe('complete');
+    const input = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(actual));
+    expect(calculateScheduleA(input, d('20000'), 'single', FEDERAL_2026_CONSTANTS).medicalDeduction.toFixed()).toBe('23.5');
+
+    const future = reopen('2026-12-31');
+    const retained = future.sectionData.deductions;
+    if (!retained) throw new Error('Missing retained synthetic mileage');
+    const savedBytes = JSON.stringify(future);
+    expect(retained.medicalMileage?.entries).toEqual([{ date: '2026-12-31', miles: '100' }]);
+    expect(validateSection(future, 'deductions').fieldErrors?.medicalMileage).toMatch(/medical mileage.*trip date.*as-of date/i);
+    expect(buildTaxInputFromGuidedData(future)).toBeNull();
+    expect(JSON.stringify(future)).toBe(savedBytes);
+    const standard = updateSectionData(future, 'deductions', { ...retained, method: 'standard' });
+    expect(buildTaxInputFromGuidedData(standard)?.scheduleA?.medicalMileage).toBeUndefined();
+    expect(standard.sectionData.deductions?.medicalMileage).toEqual(retained.medicalMileage);
+  } finally {
+    vi.useRealTimers();
+  }
+});
 
 it('keeps actual zeros and dates and clears confirmation when a source value changes', async () => {
   const household = updateSectionData(
