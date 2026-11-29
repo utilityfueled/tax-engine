@@ -30,7 +30,7 @@ function VehicleInterestAllocationDetails({ label, data, onChange, onRemove }: {
   const prefix = `${label}: Schedule C allocation`;
   return <fieldset>
     <legend>Schedule C allocation for the same vehicle loan</legend>
-    <p className="guided-hint">Use the Schedule C interest worksheet and 2026 mileage records for this loan. Enter a masked account reference or nickname. Include commuting in personal mileage.</p>
+    <p className="guided-hint">Use the Schedule C interest worksheet and 2026 mileage records for this loan. Use the same log reference if you entered a business mileage log. Enter a masked account reference or nickname. Include commuting in personal mileage.</p>
     <div className="guided-form-grid">
       <Choice label={`${prefix} borrower`} value={data.borrower} choices={owners} onChange={value => onChange({ ...data, borrower: value as VehicleInterestAllocationData["borrower"] })} />
       {([

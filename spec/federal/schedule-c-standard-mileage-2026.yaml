@@ -43,13 +43,14 @@ lines:
       The eligible miles and the two personal classifications must reconcile to
       that total exactly. Require confirmation that the method and costs are
       exclusive and that reimbursements, other vehicle deductions and mixed
-      activity allocation are absent. A nonzero precomputed line 9, Form 4562,
+      activity allocation are absent, apart from the independently documented
+      vehicle interest below. A nonzero precomputed line 9, Form 4562,
       separate depreciation, foreign use and professional wagering require
       separate treatment. The mileage log supplies all of line 9. The generic
       expense record's default zero for line 9 can coexist with the log and
       ordinary business expenses. No claim is generated from unknowns.
-      Leased vehicles, previous elections, separate interest, property taxes,
-      basis, disposition, and physical Part IV and state output require
+      Leased vehicles, previous elections, unlinked separate interest,
+      property taxes, basis, disposition, and physical Part IV and state output require
       separate qualification.
     testRef: "tests/engine/schedules/schedule-c-standard-mileage-2026.test.ts::rejects incomplete conflicting and out of scope vehicle evidence"
   - line: "9, 18, 28"
@@ -66,6 +67,25 @@ lines:
       Schedule SE engine with the actual primary owner. Preserve historical
       precomputed line 9 and existing full-year calculation and output gates.
     testRef: "tests/engine/schedules/schedule-c-standard-mileage-2026.test.ts::routes the deduction through Schedule SE and preserves historical and full year gates"
+  - line: "9-and-16b"
+    description: "Business standard mileage with independently deductible interest on the same loan"
+    formula: >
+      Keep line 9 based on the original dated mileage log and eligible parking
+      and tolls. Permit a separately substantiated line 16b amount when the
+      same 2026 original loan and log reconcile to the Schedule 1-A allocation.
+      Match the private log reference, business miles, commuting plus other
+      personal miles, and total miles. The financed vehicle's acquisition
+      precedes or matches its first business-use date. Include the claimed
+      independently deductible amount once in Schedule C and subtract it once
+      from the same borrower interest for Schedule 1-A. This combined method's
+      Schedule C interest expense consists entirely of the matched loan. Other
+      separate interest methods with mileage remain held.
+    irsRef: "https://www.irs.gov/pub/irs-drop/rp-19-46.pdf (section 4.03); https://www.irs.gov/publications/p463 (standard mileage and interest); https://www.irs.gov/irb/2026-39_irb (T.D. 10054, Treas. Reg. 1.163-16(g)(4)(ii))"
+    testRef: "tests/engine/federal-schedule-1-a-sources.test.ts::uses standard mileage and either Treasury interest allocation on the same 2026 vehicle"
+  - line: "9-and-16b (originals)"
+    description: "Require the same original loan and complete use record"
+    formula: "A missing allocation, different log reference, conflicting mileage totals, or first business use before acquisition prevents the combined method."
+    testRef: "tests/engine/federal-schedule-1-a-sources.test.ts::holds separate vehicle interest when the standard-mileage log or original loan differs"
   - line: "9, 29, 31, 43-47 (guided)"
     description: "Collect original standard-mileage records in the guided interview"
     formula: >
@@ -84,3 +104,12 @@ lines:
       separate treatment prevent the guided calculation. Preserve the
       separate tax-year and paper-output release gates.
     testRef: "tests/apps/web/guided-business-mileage.test.tsx::reconciles the original Schedule C log through the guided return and clears changed evidence"
+  - line: "9-and-16b (guided)"
+    description: "Link the ordinary first-year mileage log to the original vehicle interest claim"
+    formula: >
+      Retain separately entered current-year mileage and vehicle interest records.
+      Complete the Schedule C mileage and interest source before recording the
+      Schedule 1-A same-loan allocation. Require the matching original log and
+      vehicle allocation at the return boundary. Reconfirm the affected proof
+      following material edits to either the mileage or interest source.
+    testRef: "tests/guided-interview/guided-schedule-1-a-facts.test.ts::replays same-loan interest and standard mileage through the guided return"

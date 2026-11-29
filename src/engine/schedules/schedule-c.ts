@@ -14,6 +14,7 @@ import { assertStatementYear } from "../assert-statement-year.js";
 import {calculateScheduleCSourceFacts} from "./schedule-c-source-facts.js";
 import { reconcileProfessionalWageringStatements } from "./schedule-c-wagering-sources.js";
 import {
+  Schedule1ASchema,
   ScheduleCProfessionalWageringSchema,
   ScheduleCStandardMileageSchema,
   type Form8829Input,
@@ -27,6 +28,7 @@ import { d as legacyAmount, min, roundDollar } from "@/utils/decimal.js";
 import { sumSourceMoney, sumSourceMoneyValues } from "@/utils/sum-source-money.js";
 import { AuditTrail } from "@/utils/audit.js";
 import { reconcileScheduleCStandardMileage } from "@/utils/schedule-c-standard-mileage.js";
+import { reconcileScheduleCVehicleInterest } from "@/utils/schedule-c-vehicle-interest-allocation.js";
 import type { Form4562Result } from "@/engine/forms/form-4562.js";
 import { calculateForm4562 } from "@/engine/forms/form-4562.js";
 import { calculateForm8829 } from "@/engine/forms/form-8829.js";
@@ -181,13 +183,29 @@ function calculateStandardMileage(input: TaxYearInput, business: ScheduleCInput 
   }
   const expenses = business.expenses;
   if (input.form4562 || input.form2555
-    || business.sourceFacts?.interest || business.sourceFacts?.depreciation || business.sourceFacts?.passengerFirstYear
-    || [expenses?.carAndTruck, expenses?.depreciation, expenses?.businessInterest]
+    || business.sourceFacts?.depreciation || business.sourceFacts?.passengerFirstYear
+    || [expenses?.carAndTruck, expenses?.depreciation]
       .some(amount => !legacyAmount(amount).isZero())) {
-    throw new Error("Schedule C standard mileage requires separate methods for other vehicle expenses, depreciation, interest or foreign use");
+    throw new Error("Schedule C standard mileage requires separate methods for other vehicle expenses, depreciation or foreign use");
   }
 
-  return reconcileScheduleCStandardMileage(facts);
+  const mileage = reconcileScheduleCStandardMileage(facts);
+  const interestSource = business.sourceFacts?.interest;
+  const aggregateInterest = legacyAmount(expenses?.businessInterest);
+  if (interestSource || !aggregateInterest.isZero()) {
+    const schedule1A = Schedule1ASchema.safeParse(input.schedule1A);
+    const allocation = schedule1A.success ? reconcileScheduleCVehicleInterest(input, schedule1A.data) : undefined;
+    if (business !== input.scheduleC || !allocation || !aggregateInterest.eq(allocation.businessInterest)) {
+      throw new Error("Schedule C standard mileage requires a verified same-loan allocation for the separate vehicle interest expense.");
+    }
+    if (allocation.loan.acquiredDate > facts.placedInService || facts.logReference !== allocation.proof.mileageLogReference
+      || !sumSourceMoney(mileage.beforeJuly, mileage.fromJuly).eq(allocation.businessMiles)
+      || !sumSourceMoney(legacyAmount(facts.commutingMiles), legacyAmount(facts.otherPersonalMiles)).eq(allocation.personalMiles)
+      || !allocation.totalMiles.eq(facts.totalMiles)) {
+      throw new Error("Schedule C standard mileage and the mixed-use vehicle interest must reconcile to the same original log and use totals.");
+    }
+  }
+  return mileage;
 }
 
 function readScheduleCAtRiskOriginal(input: TaxYearInput, business: ScheduleCInput | undefined, careAdjustment?: Decimal) {

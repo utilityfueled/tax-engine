@@ -304,6 +304,9 @@ function buildVehicleInterestAllocation(loan: VehicleInterestData, owner: Owner,
     || proof.completeUseAndSoleScheduleCVehicleConfirmed !== true) {
     throw new Error("Recheck the original mixed-use vehicle interest proof and matching Schedule C source.");
   }
+  if (business.standardMileage && proof.mileageLogReference.trim() !== business.standardMileage.logReference.trim()) {
+    throw new Error("Use the same original mileage log reference for the Schedule C mileage election and vehicle interest allocation.");
+  }
   return { ...proof, mileageTaxYear: 2026 };
 }
 export function schedule1ACompensationSources(state: GuidedFlowState) {

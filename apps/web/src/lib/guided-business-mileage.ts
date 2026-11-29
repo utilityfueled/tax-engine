@@ -9,7 +9,7 @@ export const businessMileageConfirmations = {
   ownedVehicleFirstBusinessYearAndElectionConfirmed: 'I own the vehicle and chose standard mileage in its first business year',
   writtenCompleteMileageLogConfirmed: 'I kept a complete written mileage log',
   eligibleBusinessParkingAndTollsConfirmed: 'Parking and tolls are eligible business costs',
-  noOtherActivityAllocationReimbursementsOrVehicleDeductionsConfirmed: 'No reimbursements, other vehicle deductions or other business use',
+  noOtherActivityAllocationReimbursementsOrVehicleDeductionsConfirmed: 'No reimbursements, other business use, or vehicle deductions beyond separately documented loan interest',
   noDispositionInServiceYearConfirmed: 'I did not dispose of this vehicle in 2026',
 } as const;
 
@@ -63,6 +63,7 @@ export function businessMileageOriginals(facts: BusinessSourceData | undefined) 
   return {
     owner: facts?.accountHolder, method: facts?.accountingMethod, activity: facts?.activityDescription,
     code: facts?.businessCode, name: facts?.businessName, ein: facts?.ein,
+    interest: facts?.scheduleCSourceFacts?.interest, aggregateInterest: facts?.businessInterest,
     log: parsed.success ? { ...clearBusinessMileageConfirmations(parsed.data), partIV: undefined } : undefined,
   };
 }
@@ -86,9 +87,14 @@ export function readGuidedBusinessMileage(data: SelfEmploymentSectionData | unde
     || facts.depreciationMethod === 'assets' || facts.depreciationMethod === 'passenger'
     || facts.macrsAssets !== undefined || facts.passengerSources !== undefined
     || facts.scheduleCSourceFacts?.depreciation !== undefined || facts.scheduleCSourceFacts?.passengerFirstYear !== undefined
-    || facts.scheduleCSourceFacts?.interest !== undefined
-    || [data?.expenses.carAndTruck, facts.depreciation, facts.businessInterest].some(value => !parseGuidedCurrency(value).isZero())) {
-    throw new Error('Reconcile the mileage log with any separate vehicle expenses, depreciation, interest, foreign income or business care-benefit allocation.');
+    || [data?.expenses.carAndTruck, facts.depreciation].some(value => !parseGuidedCurrency(value).isZero())) {
+    throw new Error('Reconcile the mileage log with any separate vehicle expenses, depreciation, foreign income or business care-benefit allocation.');
+  }
+  const interest = facts.scheduleCSourceFacts?.interest;
+  const aggregateInterest = parseGuidedCurrency(facts.businessInterest);
+  if ((interest || !aggregateInterest.isZero())
+    && (!interest?.sourceReference?.trim() || !aggregateInterest.gt(0) || !aggregateInterest.eq(parseGuidedCurrency(interest.vehicleLoanInterest)))) {
+    throw new Error('Business mileage with vehicle interest needs the original Schedule C interest worksheet and a matching business-use amount.');
   }
   const saved = businessMileageDraftSchema.safeParse(facts.standardMileage);
   if (!saved.success) throw new Error('Replace the saved business mileage log with a supported source record.');

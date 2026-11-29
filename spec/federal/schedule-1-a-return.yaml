@@ -50,8 +50,9 @@ lines:
       The loan and all claimed interest must qualify. Hold refinancing,
       lender assignment, recoveries, third-party payments, reimbursements,
       nonqualifying debt, and Schedule C vehicle expenses or depreciation
-      outside this method. Also hold returns with the separate standard
-      mileage packet, Form 4562, Schedule F, or Schedule E rental, royalty or
+      outside this method. Admit the documented one-vehicle standard mileage
+      path when the same original log independently reconciles. Hold returns
+      with Form 4562, Schedule F, or Schedule E rental, royalty or
       Schedule K-1 sources. Those records lack a complete loan-level link
       to rule out additional claims on the financed vehicle's interest.
       Confirm from the origination record that the taxpayer expected personal
@@ -71,6 +72,17 @@ lines:
       and phaseout. Source references and identifiers remain private.
     irsRef: "https://www.irs.gov/irb/2026-39_irb (T.D. 10054, Treas. Reg. 1.163-16(f), (g)(2)–(4), (h)); https://www.irs.gov/pub/irs-dft/f1040s1a--dft.pdf (line 28 columns ii and iii); https://www.irs.gov/pub/irs-dft/i1040sc--dft.pdf (line 16b); https://www.irs.gov/publications/p463 (chapter 4 business and personal use and chapter 5 recordkeeping)"
     testRef: "tests/engine/federal-schedule-1-a-sources.test.ts::reconciles the final Treasury same-loan vehicle interest example from 2026 sources"
+  - line: "2026-schedule-c-vehicle-interest-allocation-election"
+    description: "Conserve the same interest across either lawful allocation"
+    formula: >
+      For $12,000 interest with 30% business use and modified AGI below
+      $100,000, accept $2,000 business interest and $10,000 Schedule 1-A,
+      or $3,600 business interest and $8,400 Schedule 1-A. Honor the actual
+      interest claimed on Schedule C when it fits the exact business share.
+      Apply the return-wide Schedule 1-A limit after subtracting the amount
+      already deducted as business interest.
+    irsRef: "https://www.irs.gov/irb/2026-39_irb (T.D. 10054, Treas. Reg. 1.163-16(g)(4)(ii))"
+    testRef: "tests/engine/federal-schedule-1-a-sources.test.ts::uses standard mileage and either Treasury interest allocation on the same 2026 vehicle"
   - line: "business-net-limit"
     description: "Derive business profit and deductions from calculated return sources"
     formula: "For actual Schedule C business tips, bind the owner, business identity and original information-return receipts. The existing NEC route and the sole 2026 Form 1099-K cohort defined in schedule-1-a.yaml both require source gross income already included in Schedule C, exact reported-tip allocation totals and known source attribution. Set net profit from calculated Schedule C and allocable deductions from reconciled SE/health/retirement deductions. Caller supplied profit or deduction values must match; no user override can increase the cap."

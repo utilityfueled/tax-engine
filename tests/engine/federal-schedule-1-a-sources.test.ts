@@ -201,6 +201,55 @@ it("reconciles the final Treasury same-loan vehicle interest example from 2026 s
   expect(() => calculatePublicFederalTax(TaxYearInputSchema.parse(original))).toThrow(/mileageTaxYear/u);
 });
 
+function mixedUseMileageInterest(businessInterest: string) {
+  const original = documentedMixedUseVehicleInterest();
+  const interest = original.scheduleC?.sourceFacts?.interest;
+  const [loan] = original.schedule1A.vehicleLoans;
+  assert(original.scheduleC && interest && loan);
+  Object.assign(interest, { mortgageInterest: "0", otherInterest: "0", vehicleLoanInterest: businessInterest });
+  Object.assign(loan, { interestPaid: "12000", businessInterestDeducted: businessInterest });
+  loan.form1098Vli.reportedInterest = "12000";
+  Object.assign(loan.scheduleCVehicleInterestAllocation, { businessMiles: "3000", personalMiles: "7000" });
+  const mileage = {
+    taxYear: 2026, logReference: loan.scheduleCVehicleInterestAllocation.mileageLogReference, placedInService: "2026-01-01",
+    ownedVehicleFirstBusinessYearAndElectionConfirmed: true, writtenCompleteMileageLogConfirmed: true,
+    eligibleBusinessParkingAndTollsConfirmed: true, noOtherActivityAllocationReimbursementsOrVehicleDeductionsConfirmed: true,
+    noDispositionInServiceYearConfirmed: true, commutingMiles: "1000", otherPersonalMiles: "6000", totalMiles: "10000",
+    parkingAndTolls: "17.25", entries: [{ date: "2026-06-30", miles: "1000" }, { date: "2026-07-01", miles: "2000" }],
+  };
+  const scheduleC = { ...original.scheduleC, expenses: { ...original.scheduleC.expenses, businessInterest } };
+  return { ...original, scheduleC, mileage };
+}
+
+it("uses standard mileage and either Treasury interest allocation on the same 2026 vehicle", () => {
+  for (const [businessInterest, personalInterest] of [["2000", "10000"], ["3600", "8400"]] as const) {
+    const { mileage, ...original } = mixedUseMileageInterest(businessInterest);
+    for (const standardMileage of [undefined, mileage]) {
+      const result = calculatePublicFederalTax(TaxYearInputSchema.parse({ ...original, scheduleC: { ...original.scheduleC, standardMileage } }));
+      const line = (form: string, id: string) => result.allLines.find(row => row.form === form && row.line === id)?.value.toFixed();
+      expect(line("Sched C", "9")).toBe(standardMileage ? "2262.25" : "0");
+      expect(line("Sched C", "16b")).toBe(businessInterest);
+      expect(line("Schedule 1-A", "28(ii)")).toBe(businessInterest);
+      expect(line("Schedule 1-A", "28(iii)")).toBe(personalInterest);
+      expect(result.schedule1A?.vehicleInterestDeduction.toFixed()).toBe(personalInterest);
+      expect(JSON.stringify(result.allLines)).not.toContain(mileage.logReference);
+    }
+  }
+});
+
+it("holds separate vehicle interest when the standard-mileage log or original loan differs", () => {
+  const { mileage, ...original } = mixedUseMileageInterest("3600");
+  const [loan] = original.schedule1A.vehicleLoans;
+  const makeInput = (standardMileage = mileage, vehicleLoan = loan) => TaxYearInputSchema.parse({
+    ...original, scheduleC: { ...original.scheduleC, standardMileage },
+    schedule1A: { ...original.schedule1A, vehicleLoans: [vehicleLoan] },
+  });
+  expect(() => calculatePublicFederalTax(makeInput({ ...mileage, logReference: "Different original log" }))).toThrow(/same original log/u);
+  expect(() => calculatePublicFederalTax(makeInput({ ...mileage, commutingMiles: "2000", totalMiles: "11000" }))).toThrow(/same original log/u);
+  expect(() => calculatePublicFederalTax(makeInput(mileage, { ...loan, acquiredDate: "2026-02-01" }))).toThrow(/same original log/u);
+  expect(() => calculatePublicFederalTax({ ...makeInput(), schedule1A: undefined })).toThrow(/verified same-loan allocation/u);
+});
+
 it("holds wrong mixed-use vehicle identity, mileage and business allocations", () => {
   const reject = (edit: (input: ReturnType<typeof documentedMixedUseVehicleInterest>) => void) => {
     const input = documentedMixedUseVehicleInterest();

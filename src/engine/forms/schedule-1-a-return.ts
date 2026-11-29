@@ -8,7 +8,7 @@ import type { ScheduleCResult } from "../schedules/schedule-c.js";
 import { calculateSchedule1A } from "../schedules/schedule-1-a.js";
 import { AuditTrail } from "@/utils/audit.js";
 import { d, min, sum, zeroFloor } from "@/utils/decimal.js";
-import { sumSourceMoney } from "@/utils/sum-source-money.js";
+import { reconcileScheduleCVehicleInterest } from "@/utils/schedule-c-vehicle-interest-allocation.js";
 import { isQualifiedTippedOccupationCode } from "@/utils/tipped-occupation-code.js";
 
 type Owner = "primary" | "spouse";
@@ -44,45 +44,6 @@ function occupationReporting(codes: string[] | undefined) {
   if (!codes?.length || codes.some(code => code !== "000" && !isQualifiedTippedOccupationCode(code))) throw new Error("Schedule1-A requires actual valid TTOC occupation reporting for2026.");
   // IRS permits any two codes when there are more occupations. A missing third
   // code does not disprove the independently documented actual occupation.
-}
-
-function reconcileScheduleCVehicleInterest(params: Params, facts: Schedule1AInput) {
-  const { input, scheduleC } = params;
-  const [loan] = facts.vehicleLoans.filter(row => row.scheduleCVehicleInterestAllocation !== undefined);
-  const proof = loan?.scheduleCVehicleInterestAllocation;
-  if (!loan || !proof) return undefined;
-  const business = input.scheduleC;
-  const interestSource = business?.sourceFacts?.interest;
-  const statement = loan.form1098Vli;
-  const line16b = scheduleC.lines.find(line => line.line === "16b" && line.form === "Sched C")?.value;
-  if (input.taxpayer.taxYear !== 2026 || facts.vehicleLoans.length !== 1 || business?.accountingMethod !== "cash"
-    || !interestSource?.sourceReference || !line16b?.gt(0) || !statement || loan.refinanced || loan.refinancingSources
-    || statement.lenderAcquisitionDate !== null || statement.priorYearRefundProof
-    || [statement.directThirdPartyInterest, statement.reimbursedBorrowerInterest, statement.priorYearInterestRefund, loan.nonqualifyingInterest].some(amount => !d(amount).isZero())
-    || business.standardMileage || d(business.expenses?.carAndTruck).gt(0) || d(business.expenses?.depreciation).gt(0)
-    || input.form4562 || input.scheduleF || input.rentalProperties.length || input.royaltyPropertySources || input.scheduleK1.length) {
-    throw new Error("The mixed-use vehicle interest method requires one original Form 1098-VLI, ordinary cash Schedule C interest and no other vehicle deduction activity.");
-  }
-  const normalizeAccount = (value: string) => value.toLowerCase().replace(/\s+/gu, "");
-  if (proof.borrower !== loan.owner || loan.owner !== business.accountHolder || !loan.lenderName || !loan.loanAccountReference
-    || normalized(proof.scheduleCInterestReference) !== normalized(interestSource.sourceReference)
-    || normalized(proof.lenderName) !== normalized(loan.lenderName)
-    || normalizeAccount(proof.loanAccountReference) !== normalizeAccount(loan.loanAccountReference)
-    || proof.vin !== loan.vin || proof.loanOriginationDate !== loan.loanOriginationDate) {
-    throw new Error("The mixed-use vehicle interest records must identify the same borrower, lender, masked account, VIN, origination date and Schedule C source.");
-  }
-  const borrowerInterest = d(loan.interestPaid);
-  const businessMiles = d(proof.businessMiles);
-  const personalMiles = d(proof.personalMiles);
-  const totalMiles = d(proof.totalMiles);
-  const Exact = Decimal.clone({ precision: Math.max(line16b.sd(), borrowerInterest.sd()) + Math.max(businessMiles.sd(), totalMiles.sd()) });
-  if (!line16b.eq(interestSource.vehicleLoanInterest ?? "0") || !line16b.eq(loan.businessInterestDeducted)
-    || line16b.decimalPlaces() > 2 || !borrowerInterest.gt(line16b)
-    || !businessMiles.gt(0) || !personalMiles.gt(0) || !sumSourceMoney(businessMiles, personalMiles).eq(totalMiles)
-    || new Exact(line16b).times(totalMiles).gt(new Exact(borrowerInterest).times(businessMiles))) {
-    throw new Error("The mixed-use vehicle interest must reconcile to Schedule C and the borrower interest allocated from the actual mileage records.");
-  }
-  return true;
 }
 
 function qualifiedCardTips(params: Params, row: BusinessTip, reports: NonNullable<BusinessTip["reportedTipSources"]>, audit: AuditTrail): Decimal {
@@ -283,7 +244,12 @@ export function calculateSchedule1AReturn(params: Params) {
     return { ...row, netProfit: params.scheduleC.netProfit.toFixed(), otherAllocableDeductions: allocable.toFixed() };
   });
   const scheduleCBusiness = input.scheduleC;
-  const scheduleCVehicleInterestAllocationVerified = reconcileScheduleCVehicleInterest(params, facts);
+  const allocation = reconcileScheduleCVehicleInterest(input, facts);
+  const line16b = params.scheduleC.lines.find(line => line.line === "16b" && line.form === "Sched C")?.value;
+  if (allocation && !line16b?.eq(allocation.businessInterest)) {
+    throw new Error("The mixed-use vehicle interest must match the calculated Schedule C line 16b.");
+  }
+  const scheduleCVehicleInterestAllocationVerified = allocation ? true : undefined;
   const scheduleCVehicleInterestOwner = !scheduleCVehicleInterestAllocationVerified && year === 2026 && d(scheduleCBusiness?.sourceFacts?.interest?.vehicleLoanInterest).gt(0)
     ? scheduleCBusiness?.accountHolder
     : undefined;

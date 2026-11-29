@@ -2909,6 +2909,7 @@ export function updateSectionData(
     owner: business?.businessFacts?.accountHolder,
     interest: business?.businessFacts?.scheduleCSourceFacts?.interest,
     aggregateInterest: business?.businessFacts?.businessInterest,
+    mileage: businessMileageOriginals(business?.businessFacts).log,
   });
   const linkedVehicleInterestChanged = sectionId === "income-self-employment"
     && guidedSourceValuesChanged(vehicleInterestSources(previousBusiness), vehicleInterestSources(nextBusiness));

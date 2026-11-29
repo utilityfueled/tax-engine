@@ -1226,7 +1226,7 @@ function buildGuidedSourceInput(state: GuidedFlowState, capturePassenger=false,c
   }
   if(seData?.businessFacts?.depreciationMethod==='passenger'||seData?.businessFacts?.passengerSources){try{const bound=bindGuidedPassengerInput(input,seData.businessFacts,capturePassenger);if(!bound)return null;Object.assign(input,bound.input);}catch(error){if(capturePassenger)throw error;return null;}}
   if(input.scheduleC?.sourceFacts || input.scheduleC?.expenses?.businessInterest){try{calculateScheduleCSourceFacts(input as Parameters<typeof calculateScheduleCSourceFacts>[0],input.scheduleC);}catch{return null;}}
-  if (ordinaryAtRiskScheduleC) {
+  if (ordinaryAtRiskScheduleC || (standardMileage && input.scheduleC?.sourceFacts?.interest)) {
     try { calculateScheduleC(TaxYearInputSchema.parse(input)); }
     catch { return null; }
   }
