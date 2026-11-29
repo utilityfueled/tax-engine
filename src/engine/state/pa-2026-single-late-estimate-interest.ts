@@ -2,6 +2,7 @@ import type Decimal from 'decimal.js';
 import { z } from 'zod';
 import type { CalculatedLine } from '@/models/outputs.js';
 import { AuditTrail } from '@/utils/audit.js';
+import { currentLocalCivilDate } from '@/utils/civil-date.js';
 import { d } from '@/utils/decimal.js';
 
 const sourceAmount = z.string().regex(/^(?:0|[1-9]\d{0,11})(?:\.\d{1,2})?$/u);
@@ -60,6 +61,9 @@ interface SingleLateInterestEstimate {
 /** Statutory draft estimate for a single missed first installment that cleared entirely before the second deadline. */
 export function estimatePennsylvania2026SingleLateInstallmentInterest(input: z.input<typeof sources>): SingleLateInterestEstimate {
   const source = sources.parse(input);
+  if (source.actualAsOfDate > currentLocalCivilDate()) {
+    throw new RangeError('The actual payment observation cannot be in the future.');
+  }
   const dueDate = dueDates[0];
   const annualTax = d(source.actualAnnualIncomeTax);
   const estimatedTax = annualTax.times('0.9');

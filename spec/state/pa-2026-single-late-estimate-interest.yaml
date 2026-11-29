@@ -26,7 +26,8 @@ notes: |
   overpayment or payment from an unsupported source. Require actual payment
   and account credit dates to agree and one original for each installment.
   The source packet is necessarily retrospective and has an actual as-of date
-  on or after the last payment; no future payment is treated as timely.
+  on or after the last payment and on or before the current local civil date.
+  No future payment is treated as timely.
 
   Prove the ordinary pre-April declaration and payment duty without using the
   inconsistent $14,000 boundary or administrative half-dollar rule. Require an
@@ -79,6 +80,10 @@ lines:
     description: "Admit one exact late Q1 payoff and three independently timely installments"
     formula: "Validate tax year, intent, identity, civil dates and original paid and credit date equality and the as-of date. Apply zero Q1 credits by April 15, require exactly that installment after April 15 and before June 15 and exactly one equal independently designated receipt on each other deadline. Exclude due day and include clearing date."
     testRef: "tests/engine/state/pa-2026-single-late-estimate-interest.test.ts::rejects ambiguous, partial, future or mistimed receipts"
+  - line: "actual payment observation cutoff"
+    description: "Require the retrospective observation to have occurred"
+    formula: "The actual as-of date must be on or before the current local civil date and on or after all four matched account credits. Same-day observation and later replay preserve the established payment dates and exact Q1 interest."
+    testRef: "tests/engine/state/pa-2026-single-late-estimate-interest.test.ts::holds the actual installment packet until its observation date"
   - line: "prior-return source and declaration comparison"
     description: "Use whole-dollar originals and preserve the exact declaration boundary"
     formula: "Validate prior PA-40 line 11 and tax forgiveness as whole dollars without rounding. Multiply reported prior taxable income by the current 3.07% rate and require at least 90% of confirmed current annual income tax for the declaration comparison. Use the prior source independently to prove the §352(d)(2)(A) exception threshold is positive."

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { estimatePennsylvania2026SingleLateInstallmentInterest } from '@/engine/state/pa-2026-single-late-estimate-interest.js';
 
 type Source = Parameters<typeof estimatePennsylvania2026SingleLateInstallmentInterest>[0];
@@ -39,6 +39,25 @@ function estimate(change: object = {}) {
 }
 
 describe('2026 Pennsylvania first installment underpayment estimate', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2027, 0, 15, 12));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('holds the actual installment packet until its observation date', () => {
+    vi.setSystemTime(new Date(2026, 10, 29, 12));
+    expect(() => estimate()).toThrow(/actual payment observation.*future/i);
+
+    vi.setSystemTime(new Date(2027, 0, 15, 12));
+    const sameDay = estimate();
+    expect(sameDay.exactInterest.toFixed()).toBe('1.296');
+    expect(() => estimate({ actualAsOfDate: '2027-01-16' })).toThrow(/actual payment observation.*future/i);
+
+    vi.setSystemTime(new Date(2027, 0, 16, 12));
+    expect(estimate({ actualAsOfDate: '2027-01-16' })).toEqual(sameDay);
+  });
+
   it('computes a single fully cleared first-quarter interest span exactly', () => {
     const result = estimate();
     const fourth = source.estimatedPaymentOriginals[3];
