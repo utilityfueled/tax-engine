@@ -5,7 +5,9 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "25bd11c4d9b4074e3310a47d118690821f8146dc",
+    "latestScopedApplicationCommit": "6eed368959c5d9ce8748d91cd7dd5b0d883abb3b",
+    "latestOrdinaryIraParityEvidenceKey": "activeContinuation.nov29OrdinaryIraParity",
+    "latestLinuxReceiptComparisonEvidenceKey": "activeContinuation.nov29LinuxReceiptComparison",
     "latestOrdinaryVehicleLoanObservationEvidenceKey": "activeContinuation.nov29OrdinaryVehicleLoanObservation",
     "latestVehicleRefinancingObservationEvidenceKey": "activeContinuation.nov29VehicleRefinancingObservation",
     "latestCombinedLocalEvidenceKey": "activeContinuation.nov29CombinedLocalEvidence",
@@ -238,6 +240,18 @@
     ]
   },
   "activeContinuation": {
+    "nov29OrdinaryIraParity": {
+      "commit": "6eed368959c5d9ce8748d91cd7dd5b0d883abb3b",
+      "scope": "Hold contradictory entered Box 1 and Box 2a amounts in the guided 2026 ordinary zero-basis IRA route, preserving exact amounts, both Box 2b answers, known zero, separate methods and earlier years.",
+      "checks": "Genuine failing guided case before the fix. Node 26 passed 327 affected and 31 independently run tests. Web typecheck, scoped lint with zero errors, exact spec, inventory and browser source checks passed. Exact full unit suite passed 31656 with 83 skips.",
+      "sources": ["https://www.irs.gov/instructions/i1099r", "https://www.irs.gov/publications/p590b"]
+    },
+    "nov29LinuxReceiptComparison": {
+      "localCommit": "25bd11c4d9b4074e3310a47d118690821f8146dc",
+      "localSummarySha256": "9b3b747164b6ed96e1e1a76fb1a4fe487578af6f1a0f950081bba4cda5f65bc2",
+      "linuxRun": "https://github.com/utilityfueled/tax-engine/actions/runs/46136373270",
+      "result": "All 11 earlier ARM64 failed IDs independently matched exact local managed passes of 7.488–10.180 seconds. The four ARM64 school cases completed school and header entry before failing later at three distinct locations. Runtime, deadline and trace settings differ. Preserve strict Linux qualification as open."
+    },
     "nov29OrdinaryVehicleLoanObservation": {
       "commit": "25bd11c4d9b4074e3310a47d118690821f8146dc",
       "scope": "Apply the inclusive actual-date cutoff to ordinary documented 2026 loans without Copy B or a refinance packet. All admitted actual-loan representations share the existing guide, public and explicit worksheet policy. The $600 lender reporting threshold, exact cents, zero, 2025 and deterministic source-free worksheet examples retain their treatment.",

@@ -23,6 +23,30 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact `25bd11c4d` passed the local builds and Chromium encrypted recovery. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. Two later AMD64 runs each failed 14 Ohio deadlines and two RRTA saved-PDF inspection deadlines. |
 
+## November 29 ordinary IRA source amounts and Linux receipts
+
+`6eed36895` reconciles an entered Form 1099-R Box 2a with Box 1 before the
+guided interview admits an ordinary 2026 zero-basis IRA distribution.
+A confirmed return with $1,000 in Box 1 and zero in Box 2a previously reached
+the calculation and failed there. The guide now shows the conflict at Box 2a
+and preserves both originals. It accepts matching zeroes and keeps the
+separate Form 8606, QCD, rollover, pension and historical handling. The new
+regression failed before the fix. Node 26 passed 327 affected tests and 31
+independently run checks. Web typecheck, scoped lint with zero errors, spec,
+inventory and browser source bindings passed. The exact archived revision
+passed the full unit suite with 31,656 passes and 83 skips.
+[2026 Form 1099-R instructions](https://www.irs.gov/instructions/i1099r) ·
+[IRS Publication 590-B](https://www.irs.gov/publications/p590b).
+
+An independent comparison matched all 11 earlier ARM64 timeout IDs from
+`46136373270` to the `25bd11c4d` local managed Chromium receipts. Those cases
+passed locally in 7.488–10.180 seconds. All four ARM64 school cases finished
+school and header entry before timing out at three later locations. The
+local Mac used the managed deadline and different trace settings. The
+comparison establishes no single cause for strict Linux timeouts. Keep both
+strict Linux gates open pending comparable evidence.
+[ARM64 browser job](https://github.com/utilityfueled/tax-engine/actions/runs/46136373270).
+
 ## November 29 Form 1098-VLI dates and the Ohio browser contract
 
 `c042eaf0b` holds a confirmed 2026 Form 1098-VLI when the taxpayer's actual
