@@ -14,7 +14,7 @@ import { PDFDocument, StandardFonts } from "pdf-lib";
 import { ensureHostedAppSchema, getHostedServerDatabase } from "../apps/web/src/lib/hosted-server-db.ts";
 import { assertEncryptedRecoveryOriginals, expectedRecoveryFileTimestamp } from "../apps/web/tests/helpers/encrypted-recovery-review.ts";
 import { resolveLocalContainerRuntime } from "./local-container-runtime.mjs";
-import { rehearsePreviousSchema, requirePreviousSchemaCommit } from "./rehearse-self-host-previous-schema.mjs";
+import { rehearsePreviousSchema, requireCandidateSchemaCheckout, requirePreviousSchemaCommit } from "./rehearse-self-host-previous-schema.mjs";
 import { collectRehearsalPageState, createRehearsalBrowserDiagnostics } from "./rehearsal-browser-diagnostics.mjs";
 
 // Run with node --import tsx. This creates its own local-only Compose project,
@@ -208,6 +208,9 @@ try {
   const previousRevision = previous.Config?.Labels?.["org.opencontainers.image.revision"];
   const candidateRevision = candidate.Config?.Labels?.["org.opencontainers.image.revision"];
   await requirePreviousSchemaCommit(previousRevision, process.env.PREVIOUS_REVISION);
+  phase = "candidate-schema-preflight";
+  browserDiagnostics.setPhase(phase);
+  await requireCandidateSchemaCheckout(candidateRevision);
   await writeFile(passfile, `127.0.0.1:${pgPort}:postgres:ai_test:${databasePassword}\n`, { mode: 0o600, flag: "wx" });
   await configure(previousImage, candidate.Architecture);
   phase = "start-previous";

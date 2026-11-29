@@ -11,7 +11,7 @@ const candidateRevision = execFileSync('git', ['rev-parse', 'HEAD'], {encoding:'
 const candidateImage = 'sha256:'+'a'.repeat(64);
 const database = 'postgresql://ai_test@127.0.0.1:54321/postgres';
 
-async function runReleasePreflight(previousRevision: string, options: { missingCommit?: boolean; expectedRevision?: string } = {}) {
+async function runReleasePreflight(previousRevision: string, options: { missingCommit?: boolean; expectedRevision?: string; candidateImageRevision?: string } = {}) {
   const directory = await mkdtemp(path.join(tmpdir(), 'previous-schema-release-preflight-'));
   const calls = path.join(directory, 'compose-calls');
   const ports = path.join(directory, 'ports.mjs');
@@ -21,7 +21,7 @@ async function runReleasePreflight(previousRevision: string, options: { missingC
     await writeFile(path.join(directory, 'docker'), `#!${process.execPath}
 const args = process.argv.slice(2);
 if (args[2] === 'image' && args[3] === 'inspect') {
-  console.log(JSON.stringify(args[4] === 'previous-fixture' ? ${JSON.stringify(image(previousRevision))} : ${JSON.stringify(image(candidateRevision))}));
+  console.log(JSON.stringify(args[4] === 'previous-fixture' ? ${JSON.stringify(image(previousRevision))} : ${JSON.stringify(image(options.candidateImageRevision ?? candidateRevision))}));
 } else if (args[2] === 'compose') {
   require('node:fs').appendFileSync(${JSON.stringify(calls)}, args.includes('up') ? 'up\\n' : 'cleanup\\n');
   process.exitCode = 88;
@@ -73,6 +73,12 @@ describe('pinned previous-schema rehearsal', () => {
     const result = await runReleasePreflight(revision);
     expect(result.compose).toBe('up\ncleanup\n');
     expect(result.stderr).toContain('Compose up failed (exit 88)');
+  });
+  it('rejects a candidate image from a different checkout before starting Compose', async () => {
+    const result = await runReleasePreflight(revision, { candidateImageRevision: revision });
+    expect(result.status).toBe(1);
+    expect(result.compose).toBe('');
+    expect(result.stderr).toContain('Candidate image revision must match this checkout');
   });
   it('admits only the existing loopback disposable database and immutable revision', () => {
     expect(admitPreviousSchemaInput(revision, database).port).toBe('54321');

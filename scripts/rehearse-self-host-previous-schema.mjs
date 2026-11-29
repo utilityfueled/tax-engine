@@ -35,6 +35,11 @@ export async function requirePreviousSchemaCommit(revision, expectedRevision) {
   }
 }
 
+export async function requireCandidateSchemaCheckout(candidateRevision) {
+  const { stdout: checkout } = await exec('git', ['rev-parse', 'HEAD'], { cwd: root, timeout: 10_000, maxBuffer: 1024 });
+  assert.equal(checkout.trim(), candidateRevision, 'Candidate image revision must match this checkout');
+}
+
 export function admitPreviousSchemaInput(revision, rawUrl) {
   assert.match(revision, /^[a-f0-9]{40}$/u);
   const url = new URL(rawUrl);
@@ -71,8 +76,7 @@ export async function rehearsePreviousSchema({ previousRevision, candidateRevisi
   const url = admitPreviousSchemaInput(previousRevision, databaseUrl);
   assert.match(candidateRevision, /^[a-f0-9]{40}$/u);
   candidateImage = normalizeCandidateImage(candidateImage);
-  const { stdout: checkout } = await exec('git', ['rev-parse', 'HEAD'], { cwd: root, timeout: 10_000, maxBuffer: 1024 });
-  assert.equal(checkout.trim(), candidateRevision, 'Candidate image revision must match this checkout');
+  await requireCandidateSchemaCheckout(candidateRevision);
   const schema = `previous_schema_${randomUUID().replaceAll('-', '')}`;
   const require = createRequire(new URL('../apps/web/package.json', import.meta.url));
   const { Pool } = require('pg');

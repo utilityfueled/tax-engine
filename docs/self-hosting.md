@@ -120,10 +120,11 @@ in the local checkout. Build the candidate image from the checkout's `HEAD`
 and run the rehearsal from the same checkout with its candidate schema files
 matching `HEAD`. Build both images for the same architecture and set
 `org.opencontainers.image.revision` to the full source commit on each image.
-The rehearsal checks the previous image label and local baseline commit before
-starting Compose. Install the workspace dependencies,
-Playwright Chromium and patched PostgreSQL 16 client tools (`pg_dump` and
-`pg_restore` version 16.16 or later in the 16.x series), then run:
+Before starting Compose, the rehearsal checks both image labels against their
+source commits and confirms the historical commit is available locally. Install
+the workspace dependencies, Playwright Chromium and patched PostgreSQL 16
+client tools (`pg_dump` and `pg_restore` version 16.16 or later in the 16.x
+series) before running the following command.
 
 ```bash
 node --import tsx scripts/rehearse-self-host-release.mjs PREVIOUS_IMAGE CANDIDATE_IMAGE
