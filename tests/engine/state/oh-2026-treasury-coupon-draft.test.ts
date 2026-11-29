@@ -1,5 +1,5 @@
 // Spec: state/oh-2026-return-draft.yaml#direct-treasury-coupon.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { calculateOhio2026OrdinarySource, calculateOhio2026TreasuryCouponEmployeeSource } from '@/engine/state/oh-2026-ordinary-source.js';
 import { calculateOhio2026ReturnDraft, calculateOhio2026TreasuryCouponReturnDraft } from '@/engine/state/oh-2026-return-draft.js';
 import { calculateOhio2026ReturnDraftFromSources } from '@/engine/state/oh-engine.js';
@@ -75,6 +75,19 @@ function withAccountReference(accountReference: string): Packet {
   rebindOhio2026Ordinary(packet);
   return JSON.parse(JSON.stringify(packet)) as Packet;
 }
+
+it('holds the Treasury coupon until its payment date occurs', () => {
+  const packet = treasuryFixture();
+  vi.useFakeTimers({toFake: ['Date']});
+  try {
+    vi.setSystemTime(new Date(2026, 5, 14, 12));
+    expect(() => run(packet)).toThrow(/Treasury coupon payment.*future/i);
+    vi.setSystemTime(new Date(2026, 5, 15, 12));
+    expect(run(packet).ohioAgi.toFixed()).toBe('50000');
+  } finally {
+    vi.useRealTimers();
+  }
+});
 
 describe('Ohio 2026 private direct Treasury coupon draft', () => {
   it('holds normalized zeros without recorded Treasury original amounts', () => {

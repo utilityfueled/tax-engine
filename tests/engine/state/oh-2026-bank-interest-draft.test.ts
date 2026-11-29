@@ -1,5 +1,5 @@
 // Spec: state/oh-2026-return-draft.yaml#part-year-bank-interest.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { calculateOhio2026BankInterestReturnDraft } from '@/engine/state/oh-2026-return-draft.js';
 import { calculateOhio2026ReturnDraftFromSources } from '@/engine/state/oh-engine.js';
 import { Form1099IntSchema } from '@/models/inputs.js';
@@ -82,6 +82,19 @@ type Packet = ReturnType<typeof bankFixture>;
 function run({ input, sources }: Packet) {
   return calculateOhio2026BankInterestReturnDraft(input, sources);
 }
+
+it('holds a bank credit until the credited date occurs', () => {
+  const packet = bankFixture();
+  vi.useFakeTimers({toFake: ['Date']});
+  try {
+    vi.setSystemTime(new Date(2026, 5, 30, 12));
+    expect(() => run(packet)).toThrow(/bank credit.*future/i);
+    vi.setSystemTime(new Date(2026, 6, 1, 12));
+    expect(run(packet).federalAgi.toFixed()).toBe('54000');
+  } finally {
+    vi.useRealTimers();
+  }
+});
 
 describe('Ohio 2026 private bank interest draft', () => {
   it('allocates actual bank credits on both sides of the Ohio move', () => {

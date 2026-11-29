@@ -31,6 +31,16 @@ notes: |
   Calculation status remains incomplete, filingQualified=false, review pending;
   final2026 form identities/numbering and professional review are separate gates.
 lines:
+  - line: "actual-investment-receipt-observation"
+    description: "Use only investment receipts that have occurred"
+    formula: "For the existing ordinary cash methods, every dated bank interest credit, cash dividend credit, and Treasury coupon payment claimed as actual must be on or before the current local civil date. Continue to require actual availability or payment inside calendar 2026, matching original amounts, and the existing domicile allocations. Reject a mixed bank-and-dividend packet if either source contains a future actual credit. An actual credit or payment on the current date remains admissible."
+    sources:
+      - "https://www.ecfr.gov/current/title-26/section-1.451-2"
+      - "https://codes.ohio.gov/ohio-revised-code/section-5747.20"
+    testRef: "tests/engine/state/oh-2026-bank-interest-draft.test.ts::holds a bank credit until the credited date occurs"
+    testRefs:
+      - "tests/engine/state/oh-2026-cash-dividend-draft.test.ts::holds future cash dividend and combined investment packets"
+      - "tests/engine/state/oh-2026-treasury-coupon-draft.test.ts::holds the Treasury coupon until its payment date occurs"
   - line: "part-year-bank-interest"
     description: "Private 2026 ordinary employee draft for one nonbusiness deposit account and actual part-year bank interest"
     formula: >-

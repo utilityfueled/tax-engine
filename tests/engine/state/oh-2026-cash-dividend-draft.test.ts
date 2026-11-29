@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { calculateOhio2026ReturnDraftFromSources } from '@/engine/state/oh-engine.js';
 import { Form1099DivSchema, Form1099IntSchema } from '@/models/inputs.js';
 import { ohio2026OrdinaryFixture, rebindOhio2026Ordinary } from '../../fixtures/oh-2026-ordinary-return.js';
@@ -102,6 +102,27 @@ function matchAccountReferences(packet: Packet, accountReference: string) {
   for (const credit of packet.original.credits) credit.accountReference = accountReference;
   rebindOhio2026Ordinary(packet);
 }
+
+it('holds future cash dividend and combined investment packets', () => {
+  const dividend = dividendFixture();
+  const mixed = combinedInvestmentFixture();
+  vi.useFakeTimers({toFake: ['Date']});
+  try {
+    vi.setSystemTime(new Date(2026, 5, 30, 12));
+    expect(() => run(dividend)).toThrow(/cash dividend credit.*future/i);
+    expect(() => run(mixed)).toThrow(/bank credit.*future/i);
+    vi.setSystemTime(new Date(2026, 6, 1, 12));
+    expect(run(dividend).federalAgi.toFixed()).toBe('54000');
+    expect(run(mixed).federalAgi.toFixed()).toBe('58000');
+
+    mixed.original.credits[1].creditedOn = '2026-07-02';
+    expect(() => run(mixed)).toThrow(/cash dividend credit.*future/i);
+    vi.setSystemTime(new Date(2026, 6, 2, 12));
+    expect(run(mixed).federalAgi.toFixed()).toBe('58000');
+  } finally {
+    vi.useRealTimers();
+  }
+});
 
 describe('Ohio 2026 private ordinary cash dividend draft', () => {
   const fullYearCombinedScenarios = [

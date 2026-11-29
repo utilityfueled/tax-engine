@@ -21,6 +21,7 @@ import { OhioPaymentFactsSchema } from '@/models/ohio-payments.js';
 import { FEDERAL_2026_INDEXED } from '@/models/federal-2026-indexed.js';
 import { calculateW2StateLocalSources } from '@/engine/forms/w2-state-local.js';
 import { calculateOhioITNRC } from './oh-it-nrc.js';
+import { currentLocalCivilDate } from '@/utils/civil-date.js';
 import { allocateOhioUnemploymentReceipts, assertOhio2026PrimaryResidencyDeclaration } from './oh-residency-source.js';
 import { calculateOhio2026PartYearPaReciprocalWageSource, calculateOhio2026ReciprocalWageSource, readOhio2026ReciprocalWageSource, type Ohio2026ReciprocalWageContext } from './oh-2026-reciprocal-source.js';
 import { calculateOhio2026ResidentCreditSource, readOhio2026ResidentCreditSource, type Ohio2026ResidentCreditSourceContext } from './oh-2026-resident-credit-source.js';
@@ -126,6 +127,7 @@ function qualifyTreasuryCoupon(input: TaxYearInput, facts: OhioResidencyFacts, o
     fail('distinct original Form 1099-INT, security and receipt references required');
   day(receipt.paidOn);
   if (receipt.paidOn < '2026-01-01' || receipt.paidOn > '2026-12-31') fail('actual Treasury coupon payment must be in current calendar 2026');
+  if (receipt.paidOn > currentLocalCivilDate()) fail('actual Treasury coupon payment cannot be in the future');
   const otherAmounts = [rawForm.interestIncome, rawForm.earlyWithdrawalPenalty, rawForm.federalWithheld, rawForm.foreignTaxPaid,
     rawForm.taxExemptInterest, rawForm.privateActivityBondInterest, rawForm.stateWithheld];
   if (otherAmounts.includes(undefined)) fail('unknown original boxes must be documented for the Form 1099-INT Treasury coupon method');
@@ -228,6 +230,7 @@ function reconcileInvestmentCredits(
 ): Decimal {
   const dividend = 'completeActualCashDistributionsConfirmed' in original;
   const kind = dividend ? 'cash dividend' : 'bank';
+  const observedThrough = currentLocalCivilDate();
   const references = new Set([identity(original.sourceReference)]);
   let annualAmount = new Decimal(0);
   let residentAmount = new Decimal(0);
@@ -240,6 +243,7 @@ function reconcileInvestmentCredits(
     if (credit.creditedOn < '2026-01-01' || credit.creditedOn > '2026-12-31') fail(`actual ${kind} credit must be in current calendar 2026`);
     const period = owner.periods.find(row => row.from <= credit.creditedOn && credit.creditedOn <= row.to);
     if (!period) fail(`actual ${kind} credit date must be covered by confirmed domicile`);
+    if (credit.creditedOn > observedThrough) fail(`actual ${kind} credit cannot be in the future`);
     if ('domicileStateAtCredit' in credit && credit.domicileStateAtCredit !== period.domicileState)
       fail('cash dividend domicile at payment differs from the confirmed timeline');
     const amount = cash(credit.amount);
