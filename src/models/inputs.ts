@@ -4890,7 +4890,12 @@ export const Form8839ChildSchema = z.preprocess(sourceFactPresence(["isSpecialNe
   childIdentifyingNumber: z.string().regex(/^\d{3}-?\d{2}-?\d{4}$/).optional(),
   childPermanentlyDisabled: z.boolean().optional(),
   adoptionFinalizedYear: z.number().int().nullable().optional(),
-  expensesByYear: z.array(z.object({year: z.number().int(), amount: decimal})).optional(),
+  expensesByYear: z.array(z.object({
+    year: z.number().int(),
+    amount: decimal,
+    /** Actual records confirm incapacity for self-care when every expense in this row was paid. */
+    incapableOfSelfCareWhenPaid: z.boolean().optional(),
+  })).optional(),
   employerPlanQualified: z.boolean().optional(),
   priorYearForeignBenefits: optionalDecimalInput,
   priorYearForeignBenefitHistory: AdoptionPriorBenefitHistorySchema.optional(),

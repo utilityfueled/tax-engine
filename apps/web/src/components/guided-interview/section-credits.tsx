@@ -182,7 +182,7 @@ export function SectionCredits({
           />
           <PersonalEvChargerDetails data={current.personalEvCharger} taxYear={taxYear} filingStatus={filingStatus}
             onChange={personalEvCharger => onDataChange({ ...current, personalEvCharger })} />
-          <AdoptionSourceDetails data={current.adoption} onChange={(next) => onDataChange({ ...current, adoption: next })} />
+          <AdoptionSourceDetails data={current.adoption} taxYear={taxYear} onChange={(next) => onDataChange({ ...current, adoption: next })} />
           <VehicleSourceDetails data={current.vehicles} taxYear={taxYear} filingStatus={filingStatus} scheduleCContext={commercialScheduleCContext} onChange={(next) => onDataChange({ ...current, vehicles: next })} />
         </div>
       </div>

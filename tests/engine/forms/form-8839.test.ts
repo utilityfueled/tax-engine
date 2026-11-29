@@ -460,7 +460,7 @@ describe("Form 8839 year-aware credit and carryforward", () => {
     children, ...overrides,
   });
   const child = (overrides: Partial<import("@/engine/forms/form-8839.js").Form8839Params["children"][number]> = {}) => ({
-    ...makeParams({children:[{}]}).children[0], adoptionFinalizedYear: 2026,
+    ...makeParams({children:[{}]}).children[0], adoptionFinalizedYear: 2026, childBirthYear: 2020,
     expensesByYear: [{year: 2026, amount: "20000"}], ...overrides,
   });
   it.each([2025, 2026] as const)("rejects duplicate known child identifiers under the %s per-child limits", taxYear => {
@@ -516,6 +516,68 @@ describe("Form 8839 year-aware credit and carryforward", () => {
     expect(special.adoptionCredit.toString()).toBe("17670");
     expect(calculateForm8839(current([child({isSpecialNeeds:true,isForeignAdoption:true,priorYearForeignBenefits:"0",expensesByYear:[]})])).adoptionCredit.toString()).toBe("0");
   });
+  it("2026 verifies each positive applicable expense in its payment year", () => {
+    const record = child({
+      childFirstName: "Sam", childLastName: "Example", childIdentifyingNumber: "900-11-2222",
+      childBirthYear: 2007, childPermanentlyDisabled: false,
+    });
+    function calculate(changes: Partial<typeof record>, overrides: Parameters<typeof current>[1] = {}) {
+      const { children } = Form8839Schema.parse({ children: [{ ...record, ...changes }] });
+      return calculateForm8839(current(children, overrides));
+    }
+
+    const beforeAge18 = { year: 2024, amount: "2000" };
+    const turned18 = { year: 2025, amount: "3000" };
+    const already18 = { year: 2026, amount: "4000" };
+    expect(() => calculate({ expensesByYear: [already18] })).toThrow(/already 18.*2026/i);
+    expect(() => calculate({ expensesByYear: [turned18] })).toThrow(/payment dates.*2025/i);
+    const foreign = { isForeignAdoption: true, priorYearForeignBenefits: "0" };
+    expect(calculate({ ...foreign, expensesByYear: [beforeAge18, { ...already18, amount: "0" }] }).adoptionCredit.toFixed()).toBe("2000");
+    expect(() => calculate({ ...foreign, expensesByYear: [beforeAge18, turned18, already18] })).toThrow(/payment dates.*2025/i);
+    expect(() => calculate({ ...foreign, expensesByYear: [beforeAge18, already18] })).toThrow(/already 18.*2026/i);
+    expect(calculate({ ...foreign, childPermanentlyDisabled: true, expensesByYear: [
+      beforeAge18, { ...turned18, incapableOfSelfCareWhenPaid: true }, { ...already18, incapableOfSelfCareWhenPaid: true },
+    ] }).adoptionCredit.toFixed()).toBe("9000");
+
+    expect(calculate({ childBirthYear: 2008, expensesByYear: [turned18] }).adoptionCredit.toFixed()).toBe("3000");
+    const carryOnly = calculate({ adoptionFinalizedYear: 2025, expensesByYear: [turned18] }, {
+      carryforwardReconciled2025: true, carryforwards: [{ originTaxYear: 2025, amount: new Decimal("1000") }],
+    });
+    expect(carryOnly.adoptionCredit.toFixed()).toBe("0");
+    expect(carryOnly.nonrefundableAdoptionCredit.toFixed()).toBe("1000");
+    expect(calculate({ childBirthYear: 2000, adoptionFinalizedYear: 2025, expensesByYear: [turned18] }, {
+      taxYear: 2025, constants: constants2025,
+    }).adoptionCredit.toFixed()).toBe("3000");
+  });
+  it("requires age evidence or incapacity for each 2026 claimed payment row", () => {
+    const earlier = { year: 2024, amount: "3000" };
+    const currentExpense = { year: 2026, amount: "4000" };
+    const confirmedExpense = { ...currentExpense, incapableOfSelfCareWhenPaid: true };
+    const record = child({ childPermanentlyDisabled: true, expensesByYear: [currentExpense] });
+    function calculate(changes: Partial<typeof record>, overrides: Parameters<typeof current>[1] = {}) {
+      const { children } = Form8839Schema.parse({ children: [{ ...record, ...changes }] });
+      return calculateForm8839(current(children, overrides));
+    }
+
+    expect(() => calculate({ childBirthYear: undefined })).toThrow(/birth year.*2026/i);
+    expect(() => calculate({ childBirthYear: 2027 })).toThrow(/birth year.*2026/i);
+    expect(() => calculate({ childBirthYear: 2027, expensesByYear: [confirmedExpense] })).toThrow(/birth year.*2026/i);
+    expect(() => calculate({ childBirthYear: 2026, adoptionFinalizedYear: 2025 })).toThrow(/birth year.*2026/i);
+    expect(() => calculate({ childBirthYear: 2000 })).toThrow(/already 18.*2026/i);
+    expect(calculate({ childBirthYear: undefined, expensesByYear: [confirmedExpense] }).adoptionCredit.toFixed()).toBe("4000");
+
+    const foreign = { isForeignAdoption: true, priorYearForeignBenefits: "0" };
+    expect(() => calculate({ ...foreign, childBirthYear: 2000, expensesByYear: [earlier, confirmedExpense] })).toThrow(/already 18.*2024/i);
+    expect(calculate({ ...foreign, childBirthYear: 2000, expensesByYear: [
+      { ...earlier, incapableOfSelfCareWhenPaid: true }, confirmedExpense,
+    ] }).adoptionCredit.toFixed()).toBe("7000");
+
+    const carryOnly = calculate({ childBirthYear: undefined, adoptionFinalizedYear: 2024, expensesByYear: [earlier] }, {
+      carryforwardReconciled2025: true, carryforwards: [{ originTaxYear: 2025, amount: new Decimal("1000") }],
+    });
+    expect(carryOnly.adoptionCredit.toFixed()).toBe("0");
+    expect(carryOnly.nonrefundableAdoptionCredit.toFixed()).toBe("1000");
+  });
   it("credit and employer exclusion have separate lifetime limits", () => {
     const r=calculateForm8839(current([child({employerBenefits:"15000",employerPlanQualified:true,priorYearExclusionsClaimed:"5000"})],{exclusionMagi:new Decimal("100000")}));
     expect(r.adoptionCredit.toString()).toBe("17670");
@@ -544,10 +606,22 @@ describe("Form 8839 year-aware credit and carryforward", () => {
     expect(carryOnly.nonrefundableAdoptionCredit.toString()).toBe("2000"); // no repeatMAGIphaseout
   });
   it("aggregates expense cents before rounding each form line", () => {
-    const r=calculateForm8839(current([child({expensesByYear:[{year:2026,amount:"6000.25"},{year:2026,amount:"0.25"}]})],{agi:new Decimal("285080")}));
+    const r=calculateForm8839(current([child({expensesByYear:[{year:2025,amount:"6000.25"},{year:2026,amount:"0.25"}]})],{agi:new Decimal("285080")}));
     expect(r.netTentativeCredit.toString()).toBe("6001");
     expect(r.phaseOutReduction.toString()).toBe("3001");
     expect(r.adoptionCredit.toString()).toBe("3000");
+  });
+  it("requires one actual expense total per child and payment year in 2026", () => {
+    const duplicate = [{ year: 2025, amount: "4000" }, { year: 2025, amount: "4000" }];
+    const { children } = Form8839Schema.parse({ children: [child({ expensesByYear: duplicate })] });
+    expect(() => calculateForm8839(current(children))).toThrow(/one actual expense total.*2025/i);
+
+    const separateChildren = calculateForm8839(current(duplicate.map(expense => child({ expensesByYear: [expense] }))));
+    expect(separateChildren.adoptionCredit.toFixed()).toBe("8000");
+    const historical = current([child({ adoptionFinalizedYear: 2025, expensesByYear: duplicate })], {
+      taxYear: 2025, constants: constants2025,
+    });
+    expect(calculateForm8839(historical).adoptionCredit.toFixed()).toBe("8000");
   });
   it("rejects unknown adoption history and unreconciled carryforwards", () => {
     for(const overrides of [{eligibilityConfirmed:undefined},{taxLiabilityLimit:undefined},{taxYear:2027},{carryforwards:[{originTaxYear:2025,amount:new Decimal("1")}]}]) {

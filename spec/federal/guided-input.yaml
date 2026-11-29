@@ -363,6 +363,13 @@ lines:
     formula: "Require actual child identity, birth year, disability, domestic/foreign and special-needs answers, adoption finality, annual unreimbursed expenses, prior credit/exclusion usage and employer-plan facts. Preserve unknown separately from false and zero. Require reviewed carryforward history and actual origin years; never invent an empty history. Positive historical foreign employer benefits require the unsupported historical exclusion worksheet. Forward exact Decimal amounts and actual MAGI adjustments."
     irsRef: "Form 8839 instructions Part I, qualified adoption expenses, credit/exclusion timing and carryforward worksheet; https://www.irs.gov/instructions/i8839"
     testRef: "tests/guided-interview/guided-adoption-facts.test.ts::requires actual adoption history and preserves exact source amounts"
+  - line: "adoption-expense-age-eligibility"
+    description: "Review age in the actual payment year for 2026 adoption credit expenses"
+    formula: "For each positive qualified expense amount used in the 2026 credit, use the existing verified birth year to support age eligibility or require contemporaneous incapacity for self-care supported by actual records when all payments in that row were made. Collect and forward the confirmation on each payment row. Reset it when the payment year, amount, or child identity changes. The general Form 8839 disability answer does not confirm incapacity for any given payment year. Hold an unconfirmed 18th-birthday payment year for separate payment-date review. Preserve existing domestic and foreign claim-year rules and the prior-return reconciliation for carryforward-only claims."
+    irsRef: "26 USC 23(d)(1)-(2) and draft 2026 Instructions for Form 8839, https://www.irs.gov/pub/irs-dft/i8839--dft.pdf"
+    testRef: "tests/guided-interview/guided-adoption-facts.test.ts::holds contradictory or ambiguous 2026 adoption expense years in Credits and at the bridge"
+    testRefs:
+      - "tests/apps/web/adoption-prior-benefit-interactions.test.tsx::collects incapacity for one payment year and clears it after payment or child changes"
   - line: "money"
     description: "Aggregate monetary source amounts exactly"
     formula: "Parse validated decimal strings; add using Decimal; preserve cents, zero and negative values. Reject malformed nonempty amounts. Apply form-line rounding in the engine, never binary floating point in the adapter."

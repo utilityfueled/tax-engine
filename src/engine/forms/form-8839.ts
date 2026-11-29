@@ -7,6 +7,7 @@ import type { Form8839Child } from "@/models/inputs.js";
 import type { CalculatedLine } from "@/models/outputs.js";
 import { d, sum, roundDollar, zeroFloor } from "@/utils/decimal.js";
 import { AuditTrail } from "@/utils/audit.js";
+import { form8839ExpenseAgeError, isForm8839ExpenseClaimYear } from "./form-8839-expense-eligibility.js";
 import { resolveForm8839PriorBenefits, type AdoptionSourceTaxpayer } from "./form-8839-prior-benefits.js";
 
 const ZERO = new Decimal(0);
@@ -20,7 +21,6 @@ export interface Form8839Params {
   agi: Decimal;
   children: (Form8839Child & {
     adoptionFinalizedYear?: number | null;
-    expensesByYear?: { year: number; amount: string }[];
     employerPlanQualified?: boolean;
     priorYearForeignBenefits?: string;
   })[];
@@ -145,13 +145,17 @@ export function calculateForm8839(params: Form8839Params): Form8839Result {
     const rawBenefits = nonnegative(d(child.employerBenefits), "employer benefits").plus(priorBenefits);
     const benefits = roundDollar(rawBenefits);
     totalEmployerBenefits = totalEmployerBenefits.plus(benefits);
-    const finalYear = child.adoptionFinalizedYear;
-    if (taxYear === 2026 && (finalYear === undefined || child.expensesByYear === undefined)) {
+    const suppliedFinalYear = child.adoptionFinalizedYear;
+    if (taxYear === 2026 && (suppliedFinalYear === undefined || child.expensesByYear === undefined)) {
       throw new Error("2026 adoption requires actual finality year and expenses by year");
     }
-    if (finalYear !== undefined && finalYear !== null && (!Number.isInteger(finalYear) || finalYear > taxYear || finalYear < 1900)) throw new Error("Invalid adoption finality year");
-    const finalized = finalYear === undefined ? child.adoptionBecameFinal : finalYear !== null;
-    const finalizedThisYear = finalYear === undefined ? child.adoptionBecameFinal : finalYear === taxYear;
+    if (suppliedFinalYear !== undefined && suppliedFinalYear !== null &&
+      (!Number.isInteger(suppliedFinalYear) || suppliedFinalYear > taxYear || suppliedFinalYear < 1900)) {
+      throw new Error("Invalid adoption finality year");
+    }
+    const finalYear = suppliedFinalYear === undefined ? (child.adoptionBecameFinal ? taxYear : null) : suppliedFinalYear;
+    const finalized = finalYear !== null;
+    const finalizedThisYear = finalYear === taxYear;
     const special = child.isSpecialNeeds && !child.isForeignAdoption && finalizedThisYear;
     if (taxYear === 2026 && child.isForeignAdoption && finalizedThisYear && child.priorYearForeignBenefits === undefined) {
       throw new Error("2026 foreign adoption requires prior-year employer-benefit history");
@@ -163,14 +167,20 @@ export function calculateForm8839(params: Form8839Params): Form8839Result {
     let expenses = nonnegative(d(child.qualifiedExpenses), "expenses");
     if (child.expensesByYear !== undefined) {
       expenses = ZERO;
+      const paymentYears = taxYear === 2026 ? new Set<number>() : undefined;
       for (const entry of child.expensesByYear) {
         if (!Number.isInteger(entry.year) || entry.year > taxYear || entry.year < 1900) throw new Error("Invalid adoption expense year");
+        if (paymentYears?.has(entry.year)) {
+          throw new Error(`Reconcile the child's Form 8839 records to one actual expense total for ${entry.year}.`);
+        }
+        paymentYears?.add(entry.year);
         const amount = nonnegative(d(entry.amount), "expense amount");
-        const eligibleYear = child.isForeignAdoption
-          ? finalized && (finalizedThisYear || entry.year === taxYear)
-          : finalizedThisYear ? entry.year >= taxYear - 1
-            : finalized ? entry.year === taxYear : entry.year === taxYear - 1;
-        if (eligibleYear) expenses = expenses.plus(amount);
+        if (!isForm8839ExpenseClaimYear(entry.year, taxYear, finalYear, child.isForeignAdoption)) continue;
+        if (taxYear === 2026 && eligible && !special && amount.gt(0)) {
+          const ageError = form8839ExpenseAgeError(entry.year, child.childBirthYear, finalYear ?? taxYear, entry.incapableOfSelfCareWhenPaid);
+          if (ageError) throw new Error(ageError);
+        }
+        expenses = expenses.plus(amount);
       }
     }
     expenses = roundDollar(expenses);

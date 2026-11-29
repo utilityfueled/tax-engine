@@ -6,7 +6,9 @@ import { CurrencyField } from "./currency-field";
 import { AdoptionPriorBenefitDetails } from "./adoption-prior-benefit-details";
 import { updateAdoptionSources } from "@/lib/guided-adoption-prior-benefits";
 
-export function AdoptionSourceDetails({ data, onChange }: { data: AdoptionCreditData | undefined; onChange: (data: AdoptionCreditData) => void }) {
+type ExpenseRow = NonNullable<AdoptionChildData["expensesByYear"]>[number];
+
+export function AdoptionSourceDetails({ data, taxYear, onChange }: { data: AdoptionCreditData | undefined; taxYear?: number | null; onChange: (data: AdoptionCreditData) => void }) {
   const current = data ?? { children: [] };
   const update = (values: Partial<AdoptionCreditData>) => onChange(updateAdoptionSources(current, values));
   return <div className="guided-w2-card" style={{ padding: "12px" }}>
@@ -14,8 +16,19 @@ export function AdoptionSourceDetails({ data, onChange }: { data: AdoptionCredit
     <p className="guided-hint">Use actual child records, unreimbursed qualified expenses, employer benefits and prior returns. Expenses must exclude reimbursements, surrogate parenting and adoption of a spouse's child. Special needs require a qualifying state or tribal determination. <a href="https://www.irs.gov/instructions/i8839" target="_blank" rel="noreferrer">Review the IRS eligibility and expense timing rules.</a></p>
     {current.children.map((child, index) => {
       const change = (values: Partial<AdoptionChildData>) => update({ children: current.children.map((item, itemIndex) => itemIndex === index ? { ...item, ...values } : item) });
+      function changeExpense(expenseIndex: number, values: Partial<ExpenseRow>) {
+        const paymentChanged = values.year !== undefined || values.amount !== undefined;
+        change({
+          expensesByYear: child.expensesByYear?.map((row, rowIndex) => rowIndex !== expenseIndex ? row : {
+            ...row, ...values, ...(paymentChanged ? { incapableOfSelfCareWhenPaid: undefined } : {}),
+          }),
+          ...(paymentChanged ? { expensesConfirmed: null } : {}),
+        });
+      }
       return <fieldset className="guided-fieldset" key={index}><legend>Adopted child {index + 1}</legend>
-        {([ ["childFirstName", "Child's actual first name"], ["childLastName", "Child's actual last name"], ["childBirthYear", "Child's actual birth year"], ["childIdentifyingNumber", "Child's SSN, ATIN or ITIN"] ] as const).map(([field, label]) => <TextFact key={field} label={label} value={child[field] ?? ""} onChange={(value) => change({ [field]: value })} />)}
+        {([ ["childFirstName", "Child's actual first name"], ["childLastName", "Child's actual last name"], ["childBirthYear", "Child's actual birth year"], ["childIdentifyingNumber", "Child's SSN, ATIN or ITIN"] ] as const).map(([field, label]) => <TextFact key={field} label={label} value={child[field] ?? ""} onChange={(value) => change({
+          [field]: value, expensesByYear: child.expensesByYear?.map(({ year, amount }) => ({ year, amount })),
+        })} />)}
         <BooleanFact label="Was the child physically or mentally incapable of self-care?" value={child.childPermanentlyDisabled} onChange={(value) => change({ childPermanentlyDisabled: value })} />
         <BooleanFact label="Is this a foreign adoption under the IRS rules?" value={child.isForeignAdoption} onChange={(value) => change({ isForeignAdoption: value })} />
         <BooleanFact label="Does the child have the required special-needs determination?" value={child.isSpecialNeeds} onChange={(value) => change({ isSpecialNeeds: value })} />
@@ -23,8 +36,10 @@ export function AdoptionSourceDetails({ data, onChange }: { data: AdoptionCredit
         {(child.adoptionFinalized || child.adoptionFinalizedYear?.trim()) && <TextFact label="Actual year the adoption became final" value={child.adoptionFinalizedYear ?? ""} onChange={(value) => change({ adoptionFinalizedYear: value })} />}
         <p className="guided-hint">Enter one total for each actual year expenses were paid. The calculation applies domestic or foreign adoption timing rules. Confirm an empty history only when there were no qualified unreimbursed expenses.</p>
         {(child.expensesByYear ?? []).map((entry, expenseIndex) => <div className="guided-form-grid" key={expenseIndex}>
-          <TextFact label={`Expense year ${expenseIndex + 1}`} value={entry.year} onChange={(value) => change({ expensesByYear: child.expensesByYear?.map((item, itemIndex) => itemIndex === expenseIndex ? { ...item, year: value } : item), expensesConfirmed: null })} />
-          <CurrencyField label={`Qualified unreimbursed expenses ${expenseIndex + 1}`} value={entry.amount} onChange={(value) => change({ expensesByYear: child.expensesByYear?.map((item, itemIndex) => itemIndex === expenseIndex ? { ...item, amount: value } : item), expensesConfirmed: null })} />
+          <TextFact label={`Expense year ${expenseIndex + 1}`} value={entry.year} onChange={year => changeExpense(expenseIndex, { year })} />
+          <CurrencyField label={`Qualified unreimbursed expenses ${expenseIndex + 1}`} value={entry.amount} onChange={amount => changeExpense(expenseIndex, { amount })} />
+          {taxYear === 2026 && /^\d{4}$/.test(entry.year) && Number(entry.year) - Number(child.childBirthYear) >= 18 &&
+            <BooleanFact label={`Do records confirm the child was physically or mentally incapable of self-care when all of these ${entry.year} expenses were paid?`} value={entry.incapableOfSelfCareWhenPaid} onChange={incapableOfSelfCareWhenPaid => changeExpense(expenseIndex, { incapableOfSelfCareWhenPaid })} />}
           <button type="button" className="utility-button" onClick={() => change({ expensesByYear: child.expensesByYear?.filter((_, itemIndex) => itemIndex !== expenseIndex), expensesConfirmed: null })}>Remove expense year {expenseIndex + 1}</button>
         </div>)}
         <button type="button" className="utility-button" onClick={() => change({ expensesByYear: [...(child.expensesByYear ?? []), { year: "", amount: "" }], expensesConfirmed: null })}>Add expense year for child {index + 1}</button>

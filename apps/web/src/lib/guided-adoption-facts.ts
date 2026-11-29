@@ -3,6 +3,7 @@ import { parseGuidedCurrency } from "./guided-currency";
 import { Form8839ChildSchema } from "@/models/inputs";
 import { getConstants } from "@/models/constants";
 import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed";
+import { form8839ExpenseAgeError, isForm8839ExpenseClaimYear } from "@/engine/forms/form-8839-expense-eligibility";
 import { resolveForm8839PriorBenefits } from "@/engine/forms/form-8839-prior-benefits";
 import { buildGuidedAdoptionHistory, type AdoptionPriorBenefitHistoryData } from "./guided-adoption-prior-benefits";
 
@@ -10,7 +11,8 @@ export interface AdoptionChildData {
   childFirstName?: string; childLastName?: string; childBirthYear?: string; childIdentifyingNumber?: string;
   childPermanentlyDisabled?: boolean | null; isSpecialNeeds?: boolean | null; isForeignAdoption?: boolean | null;
   adoptionFinalized?: boolean | null; adoptionFinalizedYear?: string;
-  expensesConfirmed?: boolean | null; expensesByYear?: { year: string; amount: string }[];
+  expensesConfirmed?: boolean | null;
+  expensesByYear?: { year: string; amount: string; incapableOfSelfCareWhenPaid?: boolean | null }[];
   employerBenefits?: string; employerPlanQualified?: boolean | null;
   priorYearCreditsClaimed?: string; priorYearExclusionsClaimed?: string; priorYearForeignBenefits?: string;
   priorYearForeignBenefitHistory?: AdoptionPriorBenefitHistoryData;
@@ -52,9 +54,20 @@ export function adoptionFactErrors(data: AdoptionCreditData | undefined, taxYear
     if (child.adoptionFinalized && (!year(child.adoptionFinalizedYear, currentYear) || Number(child.adoptionFinalizedYear) < Number(child.childBirthYear))) errors[`${key}-finality`] = "Enter the actual finality year, on or after birth and no later than this return";
     if (child.adoptionFinalized === false && present(child.adoptionFinalizedYear)) errors[`${key}-finality`] = "Clear the finality year or correct the answer that the adoption was not finalized";
     if (child.expensesConfirmed !== true || !child.expensesByYear) errors[`${key}-expenses`] = "Confirm the complete actual unreimbursed expense history, including no expenses if applicable";
+    const finalYear = child.adoptionFinalized ? Number(child.adoptionFinalizedYear) : null;
+    const usesActualExpenses = taxYear === 2026 && data.eligibilityConfirmed === true && filingStatus !== "mfs"
+      && typeof child.adoptionFinalized === "boolean" && typeof child.isForeignAdoption === "boolean"
+      && !errors[`${key}-finality`] && !errors[`${key}-birthYear`]
+      && !(child.isSpecialNeeds && !child.isForeignAdoption && finalYear === taxYear);
     const years = new Set<string>();
     for (const expense of child.expensesByYear ?? []) {
-      if (!year(expense.year, currentYear) || years.has(expense.year) || !actualAmount(expense.amount)) errors[`${key}-expenses`] = "Enter one actual nonnegative expense total per calendar year";
+      if (!year(expense.year, currentYear) || years.has(expense.year) || !actualAmount(expense.amount)) {
+        errors[`${key}-expenses`] = "Enter one actual nonnegative expense total per calendar year";
+      } else if (usesActualExpenses && isForm8839ExpenseClaimYear(Number(expense.year), currentYear, finalYear, child.isForeignAdoption === true)
+        && parseGuidedCurrency(expense.amount).gt(0)) {
+        const ageError = form8839ExpenseAgeError(Number(expense.year), Number(child.childBirthYear), finalYear ?? currentYear, expense.incapableOfSelfCareWhenPaid ?? undefined);
+        if (ageError) errors[`${key}-expenses`] ??= ageError;
+      }
       years.add(expense.year);
     }
     for (const field of ["employerBenefits", "priorYearCreditsClaimed", "priorYearExclusionsClaimed"] as const) if (!actualAmount(child[field])) errors[`${key}-${field}`] = "Enter actual benefits and prior credit/exclusion usage, including zero";
@@ -102,7 +115,10 @@ function mapAdoptionChildren(data: AdoptionCreditData) {
       childName: `${child.childFirstName?.trim()} ${child.childLastName?.trim()}`, childFirstName: child.childFirstName?.trim(), childLastName: child.childLastName?.trim(), childBirthYear: Number(child.childBirthYear), childIdentifyingNumber: child.childIdentifyingNumber?.trim(), childPermanentlyDisabled: child.childPermanentlyDisabled as boolean,
       isSpecialNeeds: child.isSpecialNeeds as boolean, isForeignAdoption: child.isForeignAdoption as boolean,
       adoptionBecameFinal: child.adoptionFinalized as boolean, adoptionFinalizedYear: child.adoptionFinalized ? Number(child.adoptionFinalizedYear) : null,
-      expensesByYear: (child.expensesByYear ?? []).map((entry) => ({ year: Number(entry.year), amount: amount(entry.amount) })),
+      expensesByYear: (child.expensesByYear ?? []).map((entry) => ({
+        year: Number(entry.year), amount: amount(entry.amount),
+        ...(typeof entry.incapableOfSelfCareWhenPaid === "boolean" ? { incapableOfSelfCareWhenPaid: entry.incapableOfSelfCareWhenPaid } : {}),
+      })),
       employerBenefits: amount(child.employerBenefits), employerPlanQualified: child.employerPlanQualified as boolean,
       priorYearCreditsClaimed: amount(child.priorYearCreditsClaimed), priorYearExclusionsClaimed: amount(child.priorYearExclusionsClaimed),
       ...(present(child.priorYearForeignBenefits) ? { priorYearForeignBenefits: amount(child.priorYearForeignBenefits) } : {}),
