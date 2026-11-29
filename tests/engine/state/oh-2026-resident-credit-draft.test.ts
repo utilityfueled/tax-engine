@@ -1,6 +1,6 @@
 /** Specs: spec/state/oh-2026-resident-credit-draft.yaml and oh-2026-return-draft.yaml. */
 import Decimal from 'decimal.js';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { calculateOhio2026ReturnDraftFromSources } from '@/engine/state/oh-engine.js';
 import { calculateOhio2026ReturnDraft } from '@/engine/state/oh-2026-return-draft.js';
 import { calculateOhio2026VaResidentCreditEmployeeSource } from '@/engine/state/oh-2026-ordinary-source.js';
@@ -17,6 +17,42 @@ const owner = (p: Packet) => current(current(p.input.ohioResidency).owners[0]);
 const receipt = (p: Packet) => current(credit(p).completedAccount.payments[0]);
 const filed = (p: Packet) => credit(p).filedReturn;
 const account = (p: Packet) => credit(p).completedAccount;
+
+// The standard fixtures retain the completed February 2027 Virginia account.
+beforeEach(() => vi.setSystemTime(new Date(2027, 2, 1, 12)));
+afterEach(() => vi.useRealTimers());
+
+it.each([
+  ['withholding and refund', ohio2026VaResidentCreditFixture],
+  ['settled ACH and refund', ohio2026VaSettledTransactionsFixture],
+] as const)('observes the actual Virginia statement before applying the %s credit', (_case, fixture) => {
+  const p = fixture();
+  const timing = current(p.input.ohioPayments).currentTiming;
+  vi.setSystemTime(new Date(2027, 1, 14, 12));
+  expect(() => run(p)).toThrow(/completed filed return\/account.*observation/i);
+  vi.setSystemTime(new Date(2027, 1, 27, 12));
+  expect(() => run(p)).toThrow(/completed filed return\/account.*observation/i);
+  vi.setSystemTime(new Date(2027, 1, 28, 12));
+  timing.asOfDate = '2027-02-27';
+  expect(() => run(p)).toThrow(/completed filed return\/account.*observation/i);
+  timing.asOfDate = '2027-02-28';
+  const result = run(p);
+  expect(result.residentCredit?.toFixed()).toBe('1000');
+  expect(result.incomeTax.toFixed()).toBe('1313');
+  expect(result).toMatchObject({ calculationStatus: 'incomplete', filingQualified: false });
+  vi.setSystemTime(new Date(2027, 2, 1, 12));
+  timing.asOfDate = '2027-03-01';
+  expect(run(p).residentCredit?.toFixed()).toBe('1000');
+});
+
+it('holds the future employer original even after the paid account is observed', () => {
+  const p = ohio2026VaResidentCreditFixture();
+  credit(p).employerEntityOriginal.documentDate = '2027-03-01';
+  vi.setSystemTime(new Date(2027, 1, 28, 12));
+  expect(() => run(p)).toThrow(/actual.*employer original.*observation/i);
+  vi.setSystemTime(new Date(2027, 2, 1, 12));
+  expect(run(p).residentCredit?.toFixed()).toBe('1000');
+});
 
 it.each(['part-year', 'nonresident'] as const)('rejects a conflicting Ohio declaration on the Virginia resident-credit draft: %s', declaration => {
   const p = ohio2026VaResidentCreditFixture();

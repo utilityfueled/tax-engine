@@ -65,7 +65,7 @@ it("keeps confirmed Ohio originals usable after editing Schedule B Part III", ()
 });
 
 it("keeps confirmed 2026 ordinary state drafts usable after editing Schedule B Part III", () => {
-  vi.setSystemTime(new Date(2027, 0, 2, 12));
+  vi.setSystemTime(new Date(2027, 2, 1, 12));
   const pennsylvania = pa2026OrdinaryDraftFixture();
   const paBefore = calculatePA2026OrdinaryDraft(pennsylvania.input, pennsylvania.facts, pennsylvania.sources);
   const paAfter = calculatePA2026OrdinaryDraft({ ...pennsylvania.input, scheduleBPartThree: disclosure }, pennsylvania.facts, pennsylvania.sources);

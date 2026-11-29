@@ -24,6 +24,23 @@ lines:
   - line: "filed-and-settled"
     formula: "Original2026 VA763 single annual filed return, actual net income-tax liability after nonpayment credits, agency completed account, all applied withholding/estimate/balance receipts and completed refunds must reconcile exact cents. VA income equals actual service/W2 wages; Ohio resident wages include that same income exactly once. VA W2 withholding is not tax paid: payments minus refunds must equal net liability, with unpaid/unapplied/outgoing/other-tax/penalty/interest all explicitly0 and no pending refund changes. Match owner/year/state/period and actual filing<=statement<=OH asOf; validate all amounts/dates before known-zero shortcuts."
     testRef: "tests/engine/state/oh-2026-resident-credit-draft.test.ts::rejects unsettled contradictory or unavailable paid-account originals: %s"
+  - line: "actual-resident-credit-observation"
+    description: "Observe the originals before admitting the paid resident credit"
+    formula: >-
+      Require the actual employer original and completed Virginia account
+      statement on or before both the Ohio payment-source as-of date and the
+      current local civil date. The filed return, remittances, refunds and
+      agency posting originals must continue to be dated on or before that
+      completed statement. Admit same-day originals and later replay once
+      observed, preserving the existing exact amount, settlement and account
+      reconciliation. An expected Ohio filing date does not substantiate an
+      actual Virginia return, payment, refund, or account statement.
+    sources:
+      - "https://codes.ohio.gov/ohio-revised-code/section-5747.05 (B)(5)(c) and (F)"
+      - "https://codes.ohio.gov/ohio-administrative-code/rule-5703-7-03 (A)(2)"
+    testRef: "tests/engine/state/oh-2026-resident-credit-draft.test.ts::observes the actual Virginia statement before applying the %s credit"
+    testRefs:
+      - "tests/engine/state/oh-2026-resident-credit-draft.test.ts::holds the future employer original even after the paid account is observed"
   - line: "actual-transactions"
     formula: "Keep normalized receipt ID/reference uniqueness and exact sum-before-rounding. Provided settled ACH-credit originals apply only to positive balance receipts: exact current taxpayer/VA/2026-12-31/income-tax-balance/amount and numeric15 trace match bank settlement and applied agency posting; posting date/account reference/posting identity reconcile. Any supplied partial/contradictory pair rejects. Repeated kind/date/amount requires every colliding payment to have distinct valid bank trace AND posting identity, and trace/posting reuse anywhere rejects. No generic filing/provider confirmation substitutes for cash."
     testRef: "tests/engine/state/oh-2026-resident-credit-draft.test.ts::reconciles distinct settled remittances and exact cents before rounding"
