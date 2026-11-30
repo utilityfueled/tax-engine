@@ -5,8 +5,9 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "4859bddb1f4dd9d808529bbf5050f32e498eeb54",
-    "latestSurvivingSpouseEligibilityEvidenceKey": "activeContinuation.nov30SurvivingSpouseLifetime",
+    "latestScopedApplicationCommit": "57fbe3ec72031669eac9e0beb5af2e71d269dd1c",
+    "latestSurvivingSpouseEligibilityEvidenceKey": "activeContinuation.nov30SurvivingSpouseNewbornPlacement",
+    "latestSurvivingSpouseRequestEvidenceKey": "activeContinuation.nov30SurvivingSpouseRequest",
     "generatedSurvivingSpouseInventoryCommit": "a6e92a0b4b57510353733a05ac116e4464953c4b",
     "latestSoleBorrowerMortgageEvidenceKey": "activeContinuation.nov30SoleBorrowerMortgage",
     "latestJointUnreportedMortgageEvidenceKey": "activeContinuation.nov30JointUnreportedMortgage",
@@ -320,6 +321,44 @@
     ]
   },
   "activeContinuation": {
+    "nov30SurvivingSpouseRequest": {
+      "applicationCommit": "57fbe3ec72031669eac9e0beb5af2e71d269dd1c",
+      "push": "Published to main. Vercel reported Canceled by Ignored Build Step.",
+      "change": "Keep guided residence confirmations, placement and lifetime evidence out of the federal request, preserving the selected filing status and supported dependent facts.",
+      "checks": "Regression failed before implementation. Then 213 focused cases, 2414 guided cases with the documented PDF Python, web typecheck, 10509 working-checkout spec references, inventory and 2149 source pins passed. First broad run without the configured PDF Python had one failure.",
+      "guidedEvidence": ".local/upgrade-evidence/nov30-spouse-federal-request-check.Z05jGCDx",
+      "exactChecks": {"status": "Local checks running. Managed Chromium starts after the placement browser volume detaches.", "localEvidence": ".local/upgrade-evidence/nov30-spouse-request-exact-57fb.OrRVQym3", "unitSession": 99413, "managedChromiumSession": 17362},
+      "availableFinalSourcesEvidence": ".local/upgrade-evidence/nov30-final-candidate-check.W4TAuqve/report.json",
+      "availableFinalSourcesResult": "Official final 2026 IRS Schedule 8812, B, C, R and SE PDFs match all five repository-pinned SHA-256 values. This verifies source revisions only.",
+      "remoteAtReadback": {"ci": "46474452860 queued", "web": "46474452747 queued", "docker": "46474452845 queued"}
+    },
+    "nov30SurvivingSpouseNewbornPlacement": {
+      "applicationCommit": "137a67805b76743ec44e2bd010ac93892a8ffc9c",
+      "push": "Published to main. Vercel reported Canceled by Ignored Build Step.",
+      "sources": ["https://www.irs.gov/instructions/i1040gi", "https://www.irs.gov/publications/p501"],
+      "change": "Allow documented 2026 placement or adoption of a listed child born in the same year if the child lived with the taxpayer from the placement or adoption through year end. Validate event chronology and reported months. Placement followed by death remains held independently of the lifetime test.",
+      "checks": "Two intended failures before implementation. Then 212 focused cases, web typecheck, 10509 working-checkout spec references, generated inventory and 2149 browser source pins passed.",
+      "exactChecks": {
+        "localEvidence": ".local/upgrade-evidence/nov30-spouse-placement-exact-137a.fOQGhtjN",
+        "managedChromiumEvidence": ".local/upgrade-evidence/nov30-managed-chromium-placement-137a.8hImbs84",
+        "targetedChromiumEvidence": ".local/upgrade-evidence/nov30-spouse-placement-live-137a.qiApjetk",
+        "targetedChromium": "Passed at 1280 and 390. Restored saved source data, required reconfirmation after a date change and advanced the fictional return. Loopback server cleanup passed.",
+        "local": "Passed 32064 cases in each unit and coverage run with 92 skips, 88.98% branch coverage, all static checks, lint with warnings and zero errors, browser harness checks and builds. All exit codes and detach were 0.",
+        "status": "Exact local checks passed. Managed Chromium continues."
+      },
+      "unlistedChildDraftProbe": {
+        "evidence": ".local/upgrade-evidence/nov30-1040-unlisted-draft.sxKDMNbJ",
+        "url": "https://www.irs.gov/pub/irs-dft/f1040--dft.pdf",
+        "sha256": "e044e765ace334c76bda7910bd3193fc813c7789d06340124359b885c98d58d0",
+        "field": "topmostSubform[0].Page1[0].f1_29[0]",
+        "result": "Draft only. The standalone qualifying-child name field accepted and preserved a fictional test value. All four dependent identifier fields retained Died in the value and decoded appearance. Final form, supporting records and eligibility evidence remain open."
+      },
+      "finalIndividualFormProbe": {
+        "evidence": ".local/upgrade-evidence/nov30-final-individual-forms.rIIfBKnk/report.json",
+        "result": "All 12 tested final IRS endpoints served 2025 PDFs. Checked printed years and saved source URLs and SHA-256 hashes. No 2026 final physical candidate was added."
+      },
+      "remoteAtReadback": {"ci": "46471648343 queued", "web": "46471648568 queued", "docker": "46471648460 queued"}
+    },
     "nov30SurvivingSpouseLifetime": {
       "applicationCommit": "4859bddb1f4dd9d808529bbf5050f32e498eeb54",
       "push": "Published to main. Vercel reported Canceled by Ignored Build Step.",
