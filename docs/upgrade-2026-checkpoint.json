@@ -5,7 +5,8 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "9ab84e2bd296c069b2a41585360ffd2a947305d6",
+    "latestScopedApplicationCommit": "96406b74e53ea21dcbb759d1de7a1bea334579d3",
+    "latestOhioUnemploymentAndDonatedStockEvidenceKey": "activeContinuation.nov30OhioUnemploymentAndDonatedStock",
     "latestExactFollowingYearHsaEvidenceKey": "activeContinuation.nov30PaReceiptIdentityAndFollowingYearHsa.exactChecks",
     "latestOhioEmploymentAndMortgageObservationEvidenceKey": "activeContinuation.nov30OhioEmploymentAndMortgageObservation",
     "latestPaReceiptIdentityAndFollowingYearHsaEvidenceKey": "activeContinuation.nov30PaReceiptIdentityAndFollowingYearHsa",
@@ -314,12 +315,33 @@
     ]
   },
   "activeContinuation": {
+    "nov30OhioUnemploymentAndDonatedStock": {
+      "ohioApplicationCommit": "96406b74e53ea21dcbb759d1de7a1bea334579d3",
+      "stockApplicationCommit": "c7f5183e3baf5d91b719fccefab497e5d1090340",
+      "push": "Both published to main. Vercel reported Canceled by Ignored Build Step for both.",
+      "ohio": "Guided 2026 part-year receipt schedule binds one actual unemployment original and replays $400 Ohio of $1000 federal in the independent fixture, with $51000 federal AGI and $572 private Ohio draft tax. Two RED, then 79 focused tests, guided spec, web typecheck, scoped lint and browser source closure passed. Filing held.",
+      "stock": "2026 confirmed positive stock gift reported as long-term capital gain property holds when verified donation-date value is at or below source basis. Two RED then 19 focused tests and seven source spec references passed.",
+      "remoteAtReadback": {
+        "web": "46430312361 queued",
+        "docker": "46430311571 queued",
+        "ci": "46430311976 queued"
+      },
+      "localExactInProgress": ".local/upgrade-evidence/nov30-combined-96406b74e.w2HCydEt",
+      "sources": [
+        "https://codes.ohio.gov/ohio-revised-code/section-5747.20",
+        "https://www.irs.gov/publications/p526",
+        "https://uscode.house.gov/us/usc/119-134/t26/s170/"
+      ]
+    },
     "nov30OhioEmploymentAndMortgageObservation": {
       "ohioApplicationCommit": "e80afd4fb453efe49842b269918d6ec795433cc5",
       "mortgageApplicationCommit": "9ab84e2bd296c069b2a41585360ffd2a947305d6",
+      "mortgagePointsCompatibilityCommit": "15712cf4856a85aeb9a8ed38a6f59cba191a92c3",
       "push": "Both published to main. Vercel reported Canceled by Ignored Build Step for both.",
       "ohio": "Fully reconciled ordinary withholding-only employment with documented in-year starts/departures now qualifies for full-year, part-year and nonresident drafts. Three RED then 296 focused passes; 994 spec references, scoped lint clean. Interior gaps, actual balance and specialist policies remain separate.",
       "mortgage": "Explicit 2026 replay holds positive current-year mortgage interest before actual origination. One RED then 91 focused passes, 21 spec references, engine typecheck and intact browser source closure. Scoped lint zero errors, nine existing warnings. Context-free projections and historical behavior are preserved.",
+      "combinedReadback": "Exact 9ab84e2bd unit run had 32040 passes, 92 existing skips and three federal-itemized mortgage points failures. Published 15712cf48 restores points date diagnostics and holds ordinary premature interest. All 56 focused mortgage/itemized cases passed. Vercel ignored the correction's production build.",
+      "fullRunFailureEvidence": ".local/upgrade-evidence/nov30-combined-9ab84e2bd.kH2kEV6h",
       "sources": [
         "https://codes.ohio.gov/ohio-revised-code/section-5747.20",
         "https://www.irs.gov/instructions/i1098",

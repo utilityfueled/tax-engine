@@ -23,6 +23,26 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact `63bd52d44` passed the standalone build and ten selected Chromium recovery and Coverdell cases. Full managed Chromium on `894e0e0fc` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. AMD64 Web `46422337119` and matched Linux comparison `46417534104` were queued at readback. |
 
+## November 30 Ohio unemployment receipts and donated stock facts
+
+- `96406b74e` lets a 2026 Ohio part-year resident enter multiple
+  verified receipts from one Form 1099-G, then confirm and reopen the
+  schedule. In the independent example, $600 of the $1,000 original
+  arrived before the move and $400 after. The private draft allocates
+  $400 to Ohio and computes $572 in Ohio income tax. Two intake
+  regressions failed before the fix. All 79 focused tests, targeted specs,
+  web typecheck and browser source checks passed. The schedule is for
+  private review. [Ohio Revised Code §5747.20](https://codes.ohio.gov/ohio-revised-code/section-5747.20).
+- `c7f5183e3` holds a 2026 gifted stock entry marked as long-term
+  capital gain property when known donation-date value is at or below
+  adjusted basis. Guided confirmation and canonical replay request
+  reconciliation. Two new regressions reproduced the contradiction.
+  The 19 focused cases and seven source spec references passed.
+  [IRS Publication 526](https://www.irs.gov/publications/p526) ·
+  [26 U.S.C. §170](https://uscode.house.gov/us/usc/119-134/t26/s170/).
+- Both commits were published to `main`. Vercel reported that it
+  canceled both production builds at the ignored-build step.
+
 ## November 30 Ohio employment and federal mortgage observation
 
 - `e80afd4fb` admits documented midyear starts and departures in the
@@ -44,6 +64,12 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
   [Publication 936](https://www.irs.gov/publications/p936).
 - Both commits are on `main`. Vercel canceled both production builds at
   the ignored-build step.
+- The exact `9ab84e2bd` full run passed 32,040 tests and failed three
+  existing mortgage-points cases because the new interest check replaced
+  their more specific date diagnostics. `15712cf48` restores the points
+  diagnostics and still enforces ordinary interest chronology. All 56
+  federal itemized and mortgage tests passed on the correction. The fix is
+  on `main`, and Vercel canceled its production build.
 
 ## November 30 Pennsylvania receipt identity and settled next-year HSA corrections
 
