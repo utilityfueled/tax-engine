@@ -16,7 +16,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact `90ee82fbc` passed 32,077 tests in each full run and reached 88.99% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact `aec5f65a2` passed 32,081 tests in each full run and reached 88.99% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Obtain qualified independent review and final form qualification, including the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
@@ -154,9 +154,12 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 - The two intended red cases preceded 26 focused passes. Root and web
   typechecks, 10,517 working-checkout spec references, inventory, 2,149
   browser source pins and 60 browser harness checks passed. Scoped lint
-  found zero errors and five preexisting warnings. The tracked-source
-  full run is queued locally behind the Ohio browser run. Vercel canceled
-  the production build.
+  found zero errors and five preexisting warnings. The exact tracked unit
+  and coverage runs each passed 32,081 tests with 92 skips. Branch coverage
+  was 88.99%. Three typechecks, inventory, lint, 10,514 spec references,
+  both builds and the browser harness passed. Strict local Chromium
+  passed 655 runnable cases with five existing skips, zero retries and
+  clean shutdown. Vercel canceled the production build.
   [Statute](https://uscode.house.gov/us/usc/119-120/t26/s2/) ·
   [Draft 2026 Form 1040 instructions](https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=19) ·
   [Application commit](https://github.com/utilityfueled/tax-engine/commit/aec5f65a2e126e2faeef748bc38dde33226e4bf9).

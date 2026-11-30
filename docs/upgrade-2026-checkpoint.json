@@ -313,7 +313,7 @@
     "annualScheduleBSourceEvidenceKey": "activeContinuation.nov24ScheduleBFinalSource",
     "annualScheduleBReviewEvidenceKey": "activeContinuation.nov24ScheduleBOrdinaryReview",
     "pensionTaxableAmountEvidenceKey": "activeContinuation.nov24ReportedPensionTaxableAmount",
-    "completeLocalBaselineEvidenceKey": "activeContinuation.nov28ExactStudentLoanCombined",
+    "completeLocalBaselineEvidenceKey": "activeContinuation.nov30SurvivingSpouseDependentOverlap",
     "rrtaTimingEvidenceKey": "activeContinuation.nov24RRTALinuxComparison",
     "unitCoverageEvidenceKey": "activeContinuation.nov30FinalMainUnitCoverage",
     "remaining": [
@@ -392,7 +392,8 @@
       "authority": ["https://uscode.house.gov/us/usc/119-120/t26/s2/","https://uscode.house.gov/us/usc/119-120/t26/s152/","https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=19"],
       "evidence": [".local/upgrade-evidence/nov30-qss-dependent-overlap-red.36Ocdnut/red.log",".local/upgrade-evidence/nov30-qss-dependent-overlap-focused.l4uq8Cjm/test.log"],
       "checks": "Two expected reds, 26 focused passes, root and web typechecks, 10517 working-checkout spec references, inventory, 2149 browser source pins and 60 browser harness checks. Scoped lint found zero errors and five preexisting warnings.",
-      "exactLocalStatus": "Full tracked-source verification queued after the Ohio NRC browser run. Do not run both CPU-bound browser groups together.",
+      "exactLocalEvidence": ".local/upgrade-evidence/nov30-qss-overlap-exact-aec5.k4lX3P7b",
+      "exactLocalStatus": "Each tracked-source unit and coverage run passed 32081 tests with 92 skips. Branch coverage 88.99%. Three typechecks, inventory, lint, 10514 spec references, both builds and browser harness passed. Strict local Chromium passed 655 cases with five existing skips across nine groups, zero retries, successful server cleanup and volume detach.",
       "productionBuild": "Canceled by Ignored Build Step",
       "remaining": "Overlap of placement and death, death determination after kidnapping, birth and death before assignment of an identifier, and independent tax review and final form transfer for all admitted facts."
     },
