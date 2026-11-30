@@ -7,7 +7,7 @@ import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed";
 import { TaxYearInputSchema } from "@/models/inputs";
 import { calculateTaxFromBrackets } from "@/utils/tax-math";
 import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
-import { setInterviewTaxYear, updateSectionData, validateSection, type PersonalInfoData } from "@/lib/guided-interview-flow";
+import { setInterviewTaxYear, updateSectionData, validateSection, type PersonalInfoData, type QualifyingSurvivingSpouseData } from "@/lib/guided-interview-flow";
 import { completePersonalInfo, completeW2Entry, startCompleteInterview, survivingSpouseChild, survivingSpouseFacts } from "./complete-facts";
 
 const eligiblePersonal = {
@@ -291,6 +291,39 @@ describe("guided 2026 qualifying surviving spouse", () => {
     } });
     expect(buildTaxInputFromGuidedData(edited)).toBeNull();
     expect(buildTaxInputFromGuidedData(setInterviewTaxYear(setInterviewTaxYear(state, 2025), 2026))).toBeNull();
+  });
+
+  it("requires fresh combined confirmation when the survivor is claimable and has one child exception", () => {
+    const identity = { firstName: "Bea", lastName: "Example", relationship: "stepchild" as const, principalHomeAllYear: true };
+    const standardDeductionFacts = { primaryBlind: false, primaryDeceased: false, dualStatusAlien: false,
+      nonresidentAlien: false, shortTaxYear: false, primaryCanBeClaimedAsDependent: true, dependentEarnedIncome: "4900" };
+    for (const [key, child, incompatibleEdit] of [
+      ["unlistedJointReturnChild", { ...identity, otherwiseClaimable: true, filedJointly: true, refundOnly: false }, { refundOnly: true }],
+      ["unlistedGrossIncomeChild", { ...identity, meetsOtherQualifyingRelativeTests: true, grossIncome: "5300" }, { grossIncome: "5299.99" }],
+    ] as const) {
+      type Candidate = NonNullable<QualifyingSurvivingSpouseData["unlistedJointReturnChild" | "unlistedGrossIncomeChild"]>;
+      const setChild = (exception: Candidate & { confirmedForDependentTaxpayer?: boolean }) => ({
+        ...eligiblePersonal, dependentCount: "0", dependents: [], standardDeductionFacts,
+        qualifyingSurvivingSpouse: { ...survivingSpouseFacts, [key]: exception },
+      });
+      const personal = setChild({ ...child, confirmedForDependentTaxpayer: true });
+      const state = interview(personal);
+      const input = buildTaxInputFromGuidedData(state);
+      expect(input?.taxpayer).toMatchObject({ filingStatus: "qualifying_surviving_spouse", dependents: [] });
+      expect(input?.standardDeductionFacts?.dependentEarnedIncome).toBe("4900");
+      expect(JSON.stringify(input)).not.toContain("Bea");
+      expect(buildTaxInputFromGuidedData(interview(setChild(child)))).toBeNull();
+      expect(buildTaxInputFromGuidedData(interview(setChild({ ...child, ...incompatibleEdit, confirmedForDependentTaxpayer: true })))).toBeNull();
+
+      const edited = updateSectionData(state, "personal-info", setChild({ ...child, lastName: "Changed", confirmedForDependentTaxpayer: true }));
+      expect(edited.sectionData["personal-info"]?.qualifyingSurvivingSpouse?.[key]?.confirmedForDependentTaxpayer).toBeNull();
+      expect(buildTaxInputFromGuidedData(edited)).toBeNull();
+      const unclaimable = updateSectionData(state, "personal-info", { ...personal,
+        standardDeductionFacts: { ...standardDeductionFacts, primaryCanBeClaimedAsDependent: false },
+      });
+      expect(unclaimable.sectionData["personal-info"]?.qualifyingSurvivingSpouse?.[key]?.confirmedForDependentTaxpayer).toBeNull();
+      expect(buildTaxInputFromGuidedData(updateSectionData(unclaimable, "personal-info", personal))).toBeNull();
+    }
   });
 
   it("uses dated legal adoption or placement evidence for a listed child", () => {

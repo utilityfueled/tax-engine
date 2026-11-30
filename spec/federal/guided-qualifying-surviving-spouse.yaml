@@ -176,6 +176,23 @@ lines:
     testRef: "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::requires complete facts when one child meets both child-specific exceptions"
     additionalTestRefs:
       - "tests/apps/web/personal-facts-interactions.test.tsx::records both child-specific exceptions for the same unlisted child"
+  - line: "dependent-survivor-with-one-child-exception"
+    description: "Allow the dependent-taxpayer restriction and either child exception to apply together"
+    formula: >-
+      For a surviving spouse claimable by another taxpayer, use the actual
+      unlisted child's joint-return exception or the child's exact
+      qualifying-relative gross-income exception when the remaining
+      dependency requirements are explicitly confirmed in that context.
+      A previously saved single-exception confirmation cannot supply
+      this combined confirmation. Require zero claimed dependents and
+      the separate dependent deduction inputs. Invalidate the confirmation
+      when the survivor's claimability or the child's relevant facts
+      change. Keep the child's identity and exception evidence out of the
+      calculation request and maintain final form and human review gates.
+    irsRef: "26 U.S.C. §§2(a)(1)(B), 152(b)(1) and (2), 152(d)(1)(B); draft 2026 Form 1040 instructions page 18"
+    testRef: "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::requires fresh combined confirmation when the survivor is claimable and has one child exception"
+    additionalTestRefs:
+      - "tests/apps/web/personal-facts-interactions.test.tsx::confirms one child exception together with the surviving spouse's dependency"
   - line: "listed-child-still-missing-after-kidnapping"
     description: "Record the statutory residency exception for an otherwise eligible listed child still missing at year end"
     formula: >-

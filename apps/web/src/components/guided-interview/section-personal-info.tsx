@@ -543,7 +543,7 @@ export function SectionPersonalInfo({
             value={survivingSpouseFacts?.jointReturnEligibleInDeathYear} onChange={(jointReturnEligibleInDeathYear) => updateSurvivingSpouse({ jointReturnEligibleInDeathYear })} />
           <BooleanFact label="Did you remarry by the end of 2026?"
             value={survivingSpouseFacts?.remarriedByYearEnd} onChange={(remarriedByYearEnd) => updateSurvivingSpouse({ remarriedByYearEnd })} />
-          {!survivingSpouseIsClaimable && <details className="guided-expand">
+          <details className="guided-expand">
             <summary className="guided-expand-trigger">Unlisted child who filed jointly</summary>
             <div className="guided-expand-body">
               <UnlistedSurvivingSpouseIdentityFields child={unlistedJointChild} onChange={updateUnlistedJointChild} labels={{
@@ -551,15 +551,21 @@ export function SectionPersonalInfo({
               }} />
               <BooleanFact label="Was your home this child's main home all year, including qualifying temporary absences?"
                 value={unlistedJointChild?.principalHomeAllYear} onChange={principalHomeAllYear => updateUnlistedJointChild({ principalHomeAllYear })} />
-              <BooleanFact label="Could you claim this child as a dependent if they had filed separately?"
-                value={unlistedJointChild?.otherwiseClaimable} onChange={otherwiseClaimable => updateUnlistedJointChild({ otherwiseClaimable })} />
               <BooleanFact label="Did this child file a joint return with their spouse for 2026?"
                 value={unlistedJointChild?.filedJointly} onChange={filedJointly => updateUnlistedJointChild({ filedJointly })} />
               {unlistedJointChild?.filedJointly === true && <BooleanFact label="Was that joint return filed only to recover withheld income tax or estimated payments?"
                 value={unlistedJointChild.refundOnly} onChange={refundOnly => updateUnlistedJointChild({ refundOnly })} />}
+              <BooleanFact label={survivingSpouseIsClaimable
+                ? "Could you claim this child if they had filed separately and nobody could claim you as a dependent?"
+                : "Could you claim this child as a dependent if they had filed separately?"}
+                value={survivingSpouseIsClaimable ? unlistedJointChild?.confirmedForDependentTaxpayer : unlistedJointChild?.otherwiseClaimable}
+                onChange={otherwiseClaimable => updateUnlistedJointChild({
+                  otherwiseClaimable,
+                  ...(survivingSpouseIsClaimable ? { confirmedForDependentTaxpayer: otherwiseClaimable } : {}),
+                })} />
             </div>
-          </details>}
-          {!survivingSpouseIsClaimable && <details className="guided-expand">
+          </details>
+          <details className="guided-expand">
             <summary className="guided-expand-trigger">Unlisted child whose gross income was too high</summary>
             <div className="guided-expand-body">
               <UnlistedSurvivingSpouseIdentityFields child={unlistedGrossIncomeChild} onChange={updateUnlistedGrossIncomeChild} labels={{
@@ -572,13 +578,18 @@ export function SectionPersonalInfo({
               <BooleanFact label="Was this child's main home your home throughout 2026, including qualifying temporary absences?"
                 value={unlistedGrossIncomeChild?.principalHomeAllYear}
                 onChange={principalHomeAllYear => updateUnlistedGrossIncomeChild({ principalHomeAllYear })} />
-              <BooleanFact label="Apart from gross income, did this child meet all the qualifying relative tests?"
+              <BooleanFact label={survivingSpouseIsClaimable
+                ? "Apart from the child's gross income and your dependent status, could you claim this child as a qualifying relative?"
+                : "Apart from gross income, did this child meet all the qualifying relative tests?"}
                 describedBy="qss-gross-income-relative-tests"
-                value={unlistedGrossIncomeChild?.meetsOtherQualifyingRelativeTests}
-                onChange={meetsOtherQualifyingRelativeTests => updateUnlistedGrossIncomeChild({ meetsOtherQualifyingRelativeTests })} />
+                value={survivingSpouseIsClaimable ? unlistedGrossIncomeChild?.confirmedForDependentTaxpayer : unlistedGrossIncomeChild?.meetsOtherQualifyingRelativeTests}
+                onChange={meetsOtherQualifyingRelativeTests => updateUnlistedGrossIncomeChild({
+                  meetsOtherQualifyingRelativeTests,
+                  ...(survivingSpouseIsClaimable ? { confirmedForDependentTaxpayer: meetsOtherQualifyingRelativeTests } : {}),
+                })} />
               <p className="guided-hint" id="qss-gross-income-relative-tests">Check the support, joint return, and citizenship or residency rules in IRS Publication 501. Also check whether the child counts as your qualifying child or anyone else’s.</p>
             </div>
-          </details>}
+          </details>
           {survivingSpouseIsClaimable && <details className="guided-expand">
             <summary className="guided-expand-trigger">Unlisted child if someone can claim you</summary>
             <div className="guided-expand-body">

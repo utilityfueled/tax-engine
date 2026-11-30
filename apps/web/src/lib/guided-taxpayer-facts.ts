@@ -257,14 +257,13 @@ function qualifyingSurvivingSpouseErrors(data: PersonalInfoData | undefined, tax
   const combined = facts.unlistedCombinedExceptionChild;
   const confirmedCombinedChild = combined && combined.filedJointly === true && combined.refundOnly === false
     && hasUnlistedSurvivingSpouseIdentity(combined) && meetsUnlistedGrossIncomeException(combined);
+  const confirmedJointChild = joint && hasUnlistedSurvivingSpouseIdentity(joint)
+    && joint.otherwiseClaimable === true && joint.filedJointly === true && joint.refundOnly === false;
+  const confirmedGrossIncomeChild = grossIncome && hasUnlistedSurvivingSpouseIdentity(grossIncome)
+    && meetsUnlistedGrossIncomeException(grossIncome);
   const confirmedUnlisted: UnlistedSurvivingSpouseChildIdentity[] = [];
-  if (joint && hasUnlistedSurvivingSpouseIdentity(joint)
-      && joint.otherwiseClaimable === true && joint.filedJointly === true && joint.refundOnly === false) {
-    confirmedUnlisted.push(joint);
-  }
-  if (grossIncome && hasUnlistedSurvivingSpouseIdentity(grossIncome) && meetsUnlistedGrossIncomeException(grossIncome)) {
-    confirmedUnlisted.push(grossIncome);
-  }
+  if (confirmedJointChild) confirmedUnlisted.push(joint);
+  if (confirmedGrossIncomeChild) confirmedUnlisted.push(grossIncome);
   if (confirmedCombinedChild) confirmedUnlisted.push(combined);
   const childConfirmed = confirmedUnlisted.length > 0 || dependents.some(child => hasSurvivingSpouseChild(child, taxYear, today));
   const unlistedChildAlsoListed = confirmedUnlisted.some(unlisted => dependents.some(child =>
@@ -273,9 +272,12 @@ function qualifyingSurvivingSpouseErrors(data: PersonalInfoData | undefined, tax
   ));
   if (data?.standardDeductionFacts?.primaryCanBeClaimedAsDependent === true) {
     const child = facts.unlistedTaxpayerDependentChild;
+    const confirmedChildWithAnotherException = confirmedCombinedChild
+      || (confirmedJointChild && joint.confirmedForDependentTaxpayer === true)
+      || (confirmedGrossIncomeChild && grossIncome.confirmedForDependentTaxpayer === true);
     if (dependents.length > 0) {
       errors.survivingSpouseChild = "Remove claimed dependents if another taxpayer can claim you. Enter the qualifying child in the unlisted child section.";
-    } else if (!confirmedCombinedChild && (!child || child.otherwiseClaimable !== true || !hasUnlistedSurvivingSpouseIdentity(child))) {
+    } else if (!confirmedChildWithAnotherException && (!child || child.otherwiseClaimable !== true || !hasUnlistedSurvivingSpouseIdentity(child))) {
       errors.survivingSpouseChild = "Confirm an unlisted qualifying child or stepchild and the dependency exceptions that apply.";
     }
   } else if (unlistedChildAlsoListed) {

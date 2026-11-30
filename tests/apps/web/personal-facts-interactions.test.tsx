@@ -230,6 +230,37 @@ it("records both child-specific exceptions for the same unlisted child", async (
   expect(validateSection(latest, "personal-info").fieldErrors?.survivingSpouseChild).toBeTruthy();
 });
 
+it("confirms one child exception together with the surviving spouse's dependency", async () => {
+  let latest = { ...startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }), taxYear: 2026 };
+  function Harness() {
+    const [state, setState] = useState(latest);
+    return <SectionPersonalInfo data={state.sectionData["personal-info"]} filingStatus="qss" taxYear={state.taxYear} onDataChange={next => {
+      latest = updateSectionData(state, "personal-info", next);
+      setState(latest);
+    }} />;
+  }
+  await act(async () => root.render(<Harness />));
+  await answer("Date your spouse died", "2024-02-29");
+  await answer("Were you eligible to file a joint return for the year your spouse died?", "true");
+  await answer("Did you remarry by the end of 2026?", "false");
+  await answer("Total eligible costs of keeping up your home in 2026", "200.02");
+  await answer("Eligible home costs you paid in 2026", "100.02");
+  const claimable = "Could another taxpayer claim you as a dependent for the standard deduction?";
+  await answer(claimable, "true");
+  await answer("Actual dependent earned-income worksheet amount", "4900");
+  await answer("First name of child with gross income", "Lee");
+  await answer("Last name of child with gross income", "Example");
+  await answer("Relationship of child with gross income", "stepchild");
+  await answer("Child's 2026 gross income for the qualifying relative test", "5300");
+  await answer("Was this child's main home your home throughout 2026, including qualifying temporary absences?", "true");
+  await answer("Apart from the child's gross income and your dependent status, could you claim this child as a qualifying relative?", "true");
+  expect(validateSection(latest, "personal-info").status).toBe("complete");
+  expect(latest.sectionData["personal-info"]?.dependents).toHaveLength(0);
+  await answer(claimable, "false");
+  await answer(claimable, "true");
+  expect(validateSection(latest, "personal-info").fieldErrors?.survivingSpouseChild).toBeTruthy();
+});
+
 it("records an unlisted child after confirming the surviving spouse can be claimed", async () => {
   let latest = { ...startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }), taxYear: 2026 };
   function Harness() {
