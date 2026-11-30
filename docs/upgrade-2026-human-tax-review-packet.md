@@ -504,6 +504,12 @@ with an unresolved EIN requires source reconciliation. Verify both the
 duplicate-record treatment and the resident, part-year and nonresident
 expected amounts. [Pennsylvania Department of Revenue gross compensation guide](https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation)
 
+For the 2026 ordinary draft, verify the district attached to the actual
+December 31 principal residence. The directory lists Pittsburgh as `02745`
+and Gettysburg Area as `01375`. An unlisted code or an inconsistent name
+holds the draft. Review the outside-PA residence example with code `99999`
+separately. [Pennsylvania Department of Revenue district guidance](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/school-district-personal-income-tax/school-district-codes)
+
 ## November 22 first-home IRA and Ohio early-withdrawal material
 
 Review the single primary taxpayer examples in `8b8a7d84` and `00cd051c`.
@@ -519,6 +525,12 @@ artifact records the tax printed for Schedule 2 line 5. Annual instructions and
 public export qualification remain open. [26 U.S.C. §72](https://uscode.house.gov/us/usc/119-124/t26/s72/),
 [2026 Form 5329](https://www.irs.gov/pub/irs-prior/f5329--2026.pdf) and
 [2025 exception instructions](https://www.irs.gov/pub/irs-prior/i5329--2025.pdf).
+
+Verify the first-home replay timing in `e304c0784`. With a documented
+$6,500 payment on November 29, the November 28 actual replay holds the
+exception until the payment date. November 29 retains the expected $6,000
+exception and $100 of additional tax. The cross-year day-120 example
+remains eligible once the January payment is observed. [IRS Publication 590-B](https://www.irs.gov/publications/p590b)
 
 Review the 2025 full-year Ohio single-filer example in `e44e8b31`. One primary
 non-IRA Code 1 Form 1099-R reports a documented $6,000 withdrawal before

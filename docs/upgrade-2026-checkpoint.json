@@ -5,7 +5,11 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "daa4f95af86d51cf439cf05956532a81c524a830",
+    "latestScopedApplicationCommit": "ce5b71878b40f7cfe0ba4406925a81d3d46e29cb",
+    "latestCandidateCombinedEvidenceKey": "activeContinuation.nov29FirstHomePASchoolFinal",
+    "latestMatchedBrowserContractEvidenceKey": "activeContinuation.nov29MatchedLinuxBrowserContract",
+    "latestPASchoolDistrictReconciliationEvidenceKey": "activeContinuation.nov29PASchoolDistrictReconciliation",
+    "latestFirstHomeIraReplayEvidenceKey": "activeContinuation.nov29FirstHomeIraReplay",
     "latestPublicQualificationPathAuditEvidenceKey": "activeContinuation.nov29PublicQualificationPathAudit",
     "latestPAOriginalPayrollEvidenceKey": "activeContinuation.nov29PAOriginalPayrollReconciliation",
     "latestAiCreditOfferEntitlementEvidenceKey": "activeContinuation.nov29AiCreditOfferEntitlement",
@@ -29,7 +33,7 @@
     "latestPaObservedInvestmentCreditsEvidenceKey": "activeContinuation.nov29PaObservedInvestmentCredits",
     "latestSelfHostBaselinePreflightEvidenceKey": "activeContinuation.nov29SelfHostBaselinePreflight",
     "latestLinuxSchoolFollowupPhasesEvidenceKey": "activeContinuation.nov29LinuxSchoolFollowupPhases",
-    "latestStandaloneWorkspaceRecoveryEvidenceKey": "activeContinuation.nov29CurrentMortgagePointsChecks",
+    "latestStandaloneWorkspaceRecoveryEvidenceKey": "activeContinuation.nov29PayrollRatableBillingCombined",
     "latestOhioSchoolFinderObservationEvidenceKey": "activeContinuation.nov29OhioSchoolFinderObservation",
     "latestOrdinaryOhioNonOhioPayrollEvidenceKey": "activeContinuation.nov29OrdinaryOhioNonOhioPayroll",
     "latestSchedule1AVehicleDeductionOverlapEvidenceKey": "activeContinuation.nov29Schedule1AVehicleDeductionOverlap",
@@ -56,8 +60,8 @@
     "latestLinuxReceiptComparisonEvidenceKey": "activeContinuation.nov29LinuxReceiptComparison",
     "latestOrdinaryVehicleLoanObservationEvidenceKey": "activeContinuation.nov29OrdinaryVehicleLoanObservation",
     "latestVehicleRefinancingObservationEvidenceKey": "activeContinuation.nov29VehicleRefinancingObservation",
-    "latestCombinedLocalEvidenceKey": "activeContinuation.nov29CurrentMortgagePointsChecks",
-    "latestFullManagedBrowserEvidenceKey": "activeContinuation.nov29CurrentMortgagePointsChecks",
+    "latestCombinedLocalEvidenceKey": "activeContinuation.nov29PayrollRatableBillingCombined",
+    "latestFullManagedBrowserEvidenceKey": "activeContinuation.nov29PayrollRatableBillingCombined",
     "latestVehicleLoanObservationEvidenceKey": "activeContinuation.nov29VehicleLoanObservation",
     "latestOhioNativeActionContractEvidenceKey": "activeContinuation.nov29OhioNativeActionContract",
     "latestDecedentObservationEvidenceKey": "activeContinuation.nov29DecedentObservation",
@@ -277,9 +281,9 @@
     "pensionTaxableAmountEvidenceKey": "activeContinuation.nov24ReportedPensionTaxableAmount",
     "completeLocalBaselineEvidenceKey": "activeContinuation.nov28ExactStudentLoanCombined",
     "rrtaTimingEvidenceKey": "activeContinuation.nov24RRTALinuxComparison",
-    "unitCoverageEvidenceKey": "activeContinuation.nov29CurrentMortgagePointsChecks",
+    "unitCoverageEvidenceKey": "activeContinuation.nov29PayrollRatableBillingCombined",
     "remaining": [
-      "Both strict Linux browser gates and final runtime image evidence remain open. Standard ARM64 46320635503 passed archive and Compose recovery on 43afbbbd5, with 11 strict Ohio browser failures. ARM64 46344302578 is queued on d0ffdd5a3, whose application files match ca0e3d0d3. Current source ca0e3d0d3 CI 46339220144, AMD64 Web 46339220104 and Docker 46339220083 are queued. AMD64 Web 46320612985 for the older revision is also queued. Earlier ARM64 46136373270 passed archive and Compose recovery with 11 strict Ohio failures; AMD64 46299705888 passed image and recovery checks with eight strict Ohio failures. Current exact application passed the local 85% branch gate at 88.94% and all 655 runnable managed Chromium cases. See activeContinuation.nov29CurrentMortgagePointsChecks for the current local checks.",
+      "Both strict Linux browser gates and final runtime image evidence remain open. ARM64 46320635503 passed archive, image and Compose recovery on 43afbbbd5, with 11 strict Ohio browser failures. ARM64 46344302578 targets d0ffdd5a3, whose application files match ca0e3d0d3. AMD64 46299705888 passed the image and recovery checks with eight strict Ohio failures. Web run 46347935940 includes the repaired timing preflight. Exact daa4f95af passed 31,842 unit cases, the 85% branch gate at 88.94%, all 655 runnable managed Chromium cases and six standalone recovery cases. The subsequent first-home and PA district candidate adfd9aee4 is undergoing combined exact checks after regeneration of the inventory.",
       "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
       "Assign independent human AI-case reviewers, preserve the held-out labeled corpus, obtain selected Google project access and collect comparable provider runs before any promotion.",
       "Resolve or assign each applicable final-image advisory with an owner and expiry before release. November 29 public npm audits of the unchanged lockfile returned zero findings across 550 total and 457 production packages.",
@@ -287,6 +291,53 @@
     ]
   },
   "activeContinuation": {
+    "nov29FirstHomePASchoolFinal": {
+      "source": "adfd9aee4b2a431a0b13702de0a51b8cedd0b531",
+      "applicationSource": "ce5b71878b40f7cfe0ba4406925a81d3d46e29cb",
+      "statusAtLaunch": "queued behind the preceding isolated unit and coverage run",
+      "inventory": { "independentlyRegenerated": true, "entryCount": 1169, "catalogEntryAdded": true, "unrelatedWorkingInventoryPreserved": true },
+      "qualified": false,
+      "evidencePath": ".local/upgrade-evidence/nov29-first-home-pa-district-final"
+    },
+    "nov29FirstHomePASchoolCombined": {
+      "source": "ad45624296057528b0acce81785bcbdc3c94e861",
+      "applicationSource": "ce5b71878b40f7cfe0ba4406925a81d3d46e29cb",
+      "statusAtLaunch": "ran after the preceding exact local browser and recovery checks",
+      "checkFailure": "Generated coverage inventory was missing the source catalog entry. No combined success or browser result is attributed to this pre-correction revision.",
+      "qualified": false,
+      "evidencePath": ".local/upgrade-evidence/nov29-first-home-pa-district-combined"
+    },
+    "nov29MatchedLinuxBrowserContract": {
+      "source": "ad45624296057528b0acce81785bcbdc3c94e861",
+      "result": "Managed CI verifies all nine historical source blobs and the frozen manifest at 5fb8c72a6defdce62a4148142153e86530db9b73. Live diagnostic admission still rejects source drift, incomplete evidence, and any altered original case window or request limit. The explicit full managed comparison dispatch now uses the strict 30-second deadline, zero retries and trace retention while excluding trace archives from managed artifact upload. Separate hosts still limit causal comparisons.",
+      "checks": { "nodeTimingTestsPassed": 59, "nodeVersion": "26.13.1", "browserSpecReferencesPassed": 71, "actionlint": "passed", "exactStaged": "passed" },
+      "frozenManifestSha256": "f383b85d3b126dcb68486de1b7153d15fe2b91425c15f9cc74dce76c7e6a8ea2",
+      "remoteAtPushReadback": { "web": 46347935940, "ci": 46347935967, "docker": 46347935907, "status": "queued", "productionTarget": "canceled" },
+      "evidencePath": ".local/upgrade-evidence/nov29-matched-linux-browser-contract"
+    },
+    "nov29PayrollRatableBillingCombined": {
+      "source": "daa4f95af86d51cf439cf05956532a81c524a830",
+      "checks": { "unitTestsPassed": 31842, "coverageTestsPassed": 31842, "unitTestsSkipped": 83, "unitFilesPassed": 2264, "unitFilesSkipped": 8, "branchCoveragePercent": 88.94, "branchGatePercent": 85, "typecheck": "passed", "contractTypecheck": "passed", "webTypecheck": "passed", "specLinesValidated": 10441, "inventory": "passed", "lintErrors": 0, "lintWarnings": 12273, "build": "passed", "webBuild": "passed" },
+      "ratablePointsStandaloneChromium": { "widths": [1280, 390], "casesPassed": 2, "casesFailed": 0, "loopbackListenerClosed": true },
+      "fullManagedChromium": { "casesPassed": 655, "casesFailed": 0, "casesSkipped": 5, "batches": 9, "cleanup": true, "exit": 0 },
+      "standaloneWorkspaceRecovery": { "chromiumCasesPassed": 6, "chromiumCasesFailed": 0, "chromiumCasesSkipped": 0, "loopbackListenerClosed": true },
+      "githubRunsAtReadback": { "ci": 46345818955, "docker": 46345818949, "web": 46345818875, "status": "queued", "productionTarget": "canceled" },
+      "evidencePath": ".local/upgrade-evidence/nov29-payroll-ratable-billing-combined"
+    },
+    "nov29PASchoolDistrictReconciliation": {
+      "source": "ce5b71878b40f7cfe0ba4406925a81d3d46e29cb",
+      "result": "The 2026 ordinary PA draft reconciles a PA December 31 residence's school code and name with the 500 unique Department of Revenue directory entries, across guided confirmation, saved-source replay and direct calculation. The guide offers the published name for a listed code. Outside-PA code 99999 and historical rules are preserved.",
+      "checks": { "expectedRed": 5, "focusedTestsPassed": 358, "focusedFilesPassed": 7, "rootRepeatTestsPassed": 305, "webTypecheck": "passed", "scopedLintErrors": 0, "exactStaged": "passed" },
+      "sources": ["https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/taxtypes/pit/documents/school_codes.pdf"],
+      "evidencePath": ".local/upgrade-evidence/nov29-pa-school-district-reconciliation"
+    },
+    "nov29FirstHomeIraReplay": {
+      "source": "e304c078439dc8f743d8cf49383a132c44786aaf",
+      "result": "Explicit actual 2026 federal replay requires the IRA receipt, binding contract and qualified payment by a valid observation date. An observed cross-year day-120 payment remains valid. The synthetic same-day case keeps $7,000 taxable IRA income, $6,000 exception 09 and $100 additional tax. Historical 2025 and no-context projections are preserved.",
+      "checks": { "expectedRedAssertions": 7, "focusedTestsPassed": 327, "focusedFilesPassed": 9, "rootRepeatTestsPassed": 39, "scopedSpecReferencesPassed": 5, "rootTypecheck": "passed", "scopedLintErrors": 0, "exactStaged": "passed" },
+      "sources": ["https://www.irs.gov/publications/p590b"],
+      "evidencePath": ".local/upgrade-evidence/nov29-first-home-ira-explicit-replay"
+    },
     "nov29RatableMortgagePaymentObservation": {
       "source": "daa4f95af86d51cf439cf05956532a81c524a830",
       "result": "An actual positive 2026 ratable allowance requires dated payments that match the actual count, points payment, original loan inception and observation date. A refinanced source can carry the points loan date separately. Guided edits clear source confirmations. Zero allowances, prior years and context-free projections retain their existing controls.",
@@ -320,7 +371,7 @@
       "job": 141527699727,
       "sanitizedReceiptArtifact": 15343795623,
       "receiptSha256": "23a8538680b69cad69221d2ebf3e07d3bfd167422f06e70b2e9c1c5e27c4142d",
-      "strictBrowser": { "status": "failed", "batches": 9, "passed": 644, "skipped": 5, "failed": 11, "timeouts": 8, "otherFailures": 3, "cleanup": true },
+      "strictBrowser": { "status": "failed", "batches": 9, "passed": 644, "skipped": 5, "failed": 11, "playwrightTimedOut": 8, "playwrightFailed": 3, "primaryTimeoutClues": 11, "cleanup": true },
       "failedOhioCases": { "partYearBusiness": 1, "reciprocalEmployee": 4, "residentCredit": 2, "partYearSchool": 4 },
       "schoolTiming": "Two cases reached the start of header entry. Two completed the first header confirmation, and one of those reached the start of the review download. The sanitized timing does not isolate a single root cause.",
       "archiveVerification": "passed",

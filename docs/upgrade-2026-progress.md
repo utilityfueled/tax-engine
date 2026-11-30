@@ -16,12 +16,56 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | `ca0e3d0d3` passed 88.94% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | `daa4f95af` passed 31,842 unit cases and 88.94% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | The standalone bundle built from `ca0e3d0d3` passed all six local Chromium recovery and reset cases. ARM64 run `46320635503` passed archive and Compose recovery, then reported 11 strict Ohio browser failures. Current ARM64 run `46344302578` and AMD64 Web run `46339220104` are queued. The latest completed AMD64 run `46299705888` passed recovery and image checks with eight strict Ohio browser failures. |
+| Self-host release | `daa4f95af` passed 655 managed Chromium cases and six standalone recovery and reset cases. ARM64 run `46320635503` passed archive and Compose recovery, then reported 11 strict Ohio browser failures. ARM64 `46344302578` is in progress and updated AMD64 Web run `46347935940` is queued. The latest completed AMD64 run `46299705888` passed recovery and image checks with eight strict Ohio browser failures. |
+
+## November 29 matched browser timing and combined local checks
+
+`ad4562429` separates the historical replay preflight from current managed
+browser qualification. The preflight verifies the frozen manifest and nine
+source blobs from the reviewed Git revision. An optional live historical
+replay still requires exact source and case-window identity. The current
+660-case collection cannot run those historical windows. The optional
+full managed comparison now uses the strict 30-second deadline, zero
+retries and trace-on-failure settings. The timed managed and container jobs
+still use separate hosts. All 59 timing tests and 71 browser spec references
+passed, along with `actionlint`. [Current Web workflow](https://github.com/utilityfueled/tax-engine/actions/runs/46347935940)
+
+`daa4f95af` passed both production builds, all three typechecks, 10,441 spec
+lines, inventory, and ESLint with zero errors and 12,273 warnings. Unit and
+coverage runs each passed 31,842 cases and skipped 83. Two additional
+standalone Chromium runs exercised the actual ratable points date input
+at desktop and mobile widths. Both retained the dates and new confirmations
+across reload. The full managed suite passed 655 cases and skipped five
+across nine windows. The standalone passed all six workspace recovery and
+reset cases. Both loopback servers closed.
+
+`ad4562429` found a stale generated coverage inventory after the Pennsylvania
+catalog was added. `adfd9aee4` regenerates the 1,169-entry inventory from a
+tracked source snapshot. Only the new catalog entry was staged. The unrelated
+local inventory edit was preserved. The corrected candidate is queued for the
+same combined checks in the isolated checkout.
+
+## November 29 first-home IRA replay and Pennsylvania school district
+
+`e304c0784` requires the IRA receipt, binding contract and qualified acquisition
+payment to be observed by the explicit calculation date in actual 2026 replay.
+An observed January 13 payment still qualifies for a September 15 receipt
+under the 120-day rule. The same-day case retains $7,000 of taxable IRA
+income, the $6,000 exception and $100 of additional tax. Seven assertions
+reproduced the unobserved-date gap. All 327 related tests passed after the
+fix, with 39 separate replay and browser audit checks. [IRS Publication 590-B](https://www.irs.gov/publications/p590b)
+
+`ce5b71878` reconciles the December 31 Pennsylvania school district name and
+code for the 2026 ordinary draft at confirmation, reopen and direct
+calculation. The Department of Revenue directory contains 597 county entries
+for 500 distinct codes. The guide can use the published name for a listed
+code. Five cases reproduced the inconsistency and 358 scoped tests then
+passed. A separate 305-test review run passed. [Pennsylvania Department of Revenue directory](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/taxtypes/pit/documents/school_codes.pdf)
 
 ## November 29 public qualification, payroll originals and credit offers
 
@@ -109,9 +153,10 @@ ARM64 run `46320635503` on `43afbbbd5` passed archive verification,
 Compose recovery and immutable image evidence. The strict native browser
 suite passed 644 cases, skipped five and failed 11 across Ohio part-year
 business, reciprocal employment, resident credit and part-year school
-flows. Eight failures were timeouts. Two school cases timed out during
-header entry, and two finished first header confirmation before timing
-out. The strict Linux release gate remains open. [ARM64 job](https://github.com/utilityfueled/tax-engine/actions/runs/46320635503/job/141527699727), [Sanitized timing receipt](https://github.com/utilityfueled/tax-engine/actions/runs/46320635503/artifacts/15343795623)
+flows. Playwright labeled eight cases timed out and three failed. Each of
+the 11 primary diagnostic clues recorded a timeout. Two school cases
+timed out during header entry, and two finished first header confirmation
+before timing out. The strict Linux release gate remains open. [ARM64 job](https://github.com/utilityfueled/tax-engine/actions/runs/46320635503/job/141527699727), [Sanitized timing receipt](https://github.com/utilityfueled/tax-engine/actions/runs/46320635503/artifacts/15343795623)
 
 The current IRS Form 1040 link still serves the 2025 revision. Pennsylvania
 still links the 2025 PA-40. Ohio's 2026 IT 1040 and SD 100 instructions still
