@@ -1,4 +1,5 @@
 import { isActualDate } from "@/utils/civil-date.js";
+import { duplicateHouseholdTaxIdentifierIndexes } from "@/utils/household-tax-identifiers.js";
 
 type CarePerson = {
   identifierType: string;
@@ -8,6 +9,16 @@ type CarePerson = {
 };
 
 export type DependentBirthDate = { ssn: string; dateOfBirth: string };
+
+export function assertCareQualifyingPersonCount(qualifyingIndividuals: number, persons: readonly CarePerson[]): void {
+  if (persons.length !== qualifyingIndividuals || persons.some(person => person.qualifyingPersonConfirmed !== true)) {
+    throw new Error("Reconcile the Form 2441 qualifying-person count with the confirmed records.");
+  }
+  const taxIdentifiers = persons.map(person => person.identifierType === "tax_id" ? person.taxId : undefined);
+  if (duplicateHouseholdTaxIdentifierIndexes(taxIdentifiers).length > 0) {
+    throw new Error("Reconcile the duplicate Form 2441 qualifying person before calculating the credit.");
+  }
+}
 
 export function hasCarePersonBirthDateConflict(
   person: CarePerson,

@@ -155,6 +155,20 @@ lines:
     formula: "Use the same 2026 birth date and TIN conflict rule before guided completion and current-year source mapping. Preserve the recorded care and dependent facts on reopening."
     irsRef: "IRS Publication 503, Qualifying Person Test (https://www.irs.gov/publications/p503)"
     testRef: "tests/guided-interview/guided-care-source-facts.test.ts::holds known over-age care claims after reopening without changing saved answers"
+  - line: "current-care-qualifying-person-count"
+    description: "Reconcile the current credit limit to the supplied qualifying-person records"
+    formula: >-
+      For a confirmed eligible 2026 current-year credit with positive
+      expenses and a supplied qualifying-person list, the claimed count must
+      equal the number of confirmed rows. A TIN may identify only one row even
+      if the names or TIN formatting differ. A distinct qualifying person can
+      have zero expenses and still count. Preserve count-only worksheets when
+      the detail list is omitted, earlier-year returns and zero-current-expense
+      Worksheet A claims.
+    irsRef: "26 USC 21(b)(1) and (c); https://uscode.house.gov/us/usc/119-118/t26/s21/; draft 2026 Form 2441 instructions, Part II line 2 column (d), https://www.irs.gov/pub/irs-dft/i2441--dft.pdf"
+    testRef: "tests/engine/federal-care-2026.test.ts::holds a 2026 public current care count that exceeds the confirmed roster"
+    testRefs:
+      - "tests/engine/federal-care-2026.test.ts::holds a repeated care person TIN in the 2026 public return"
   - line: "6"
     description: "Earned-income-limited qualifying expenses"
     formula: "max(0,min(line 3,line 4,line 5))"

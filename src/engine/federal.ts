@@ -121,7 +121,7 @@ import { calculateK1QbiLossReturn } from "./forms/k1-qbi-loss-return.js";
 import type { PassiveActivity } from "./forms/form-8582.js";
 import { calculateForm2441, hasForm2441MfsException } from "./forms/form-2441.js";
 import { calculateForm2441Benefits } from "./forms/form-2441-benefits.js";
-import { hasCarePersonBirthDateConflict } from "./forms/form-2441-qualifying-person.js";
+import { assertCareQualifyingPersonCount, hasCarePersonBirthDateConflict } from "./forms/form-2441-qualifying-person.js";
 import { calculateForm3903 } from "./forms/form-3903.js";
 import { assertMovingCodePReconciliation } from "./moving-code-p-sources.js";
 import { calculateDependentCareBenefitSources } from "./forms/dependent-care-benefit-sources.js";
@@ -4516,9 +4516,13 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
     || hasForm2441MfsException(input.dependentCare, input.dependentCareBenefits)
     || (year === 2026 && input.dependentCare.mfsPriorYearExpenseEligibilityConfirmed === true))) {
     const currentCareExpenses = d(input.dependentCare.expenses);
+    const { qualifyingIndividuals, qualifyingPersons } = input.dependentCare;
     if (year === 2026 && input.dependentCare.eligibilityConfirmed === true && currentCareExpenses.gt(0)
-      && input.dependentCare.qualifyingPersons?.some(person => hasCarePersonBirthDateConflict(person, input.taxpayer.dependents, year))) {
-      throw new Error("Reconcile current qualifying care with the dependent's birth date and incapacity answer.");
+      && qualifyingPersons !== undefined) {
+      assertCareQualifyingPersonCount(qualifyingIndividuals, qualifyingPersons);
+      if (qualifyingPersons.some(person => hasCarePersonBirthDateConflict(person, input.taxpayer.dependents, year))) {
+        throw new Error("Reconcile current qualifying care with the dependent's birth date and incapacity answer.");
+      }
     }
     // Per IRS Form 2441 Instructions (Lines 4-5), SE earned income =
     // Schedule SE Line 3 (net SE earnings) minus Schedule 1 Line 15
@@ -4544,7 +4548,7 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
       excludedDependentCareBenefits: input.dependentCare.excludedDependentCareBenefits === undefined ? undefined : d(input.dependentCare.excludedDependentCareBenefits),
       taxLiabilityLimit: zeroFloor(taxBeforeCredits.minus(foreignTaxCredit)),
       careExpenses: currentCareExpenses,
-      qualifyingIndividuals: input.dependentCare.qualifyingIndividuals,
+      qualifyingIndividuals,
       earnedIncome,
       agi,
     });

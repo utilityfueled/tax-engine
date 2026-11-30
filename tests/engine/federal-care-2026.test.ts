@@ -7,10 +7,24 @@ vi.mock("@/models/constants.js", async (importOriginal) => {
   return {...original,getConstants:(year:number)=>year===2026?FEDERAL_2026_CONSTANTS:original.getConstants(year)};
 });
 import { calculateFederalTax } from "@/engine/federal.js";
+import { calculateFederalTax as calculatePublicFederalTax, parseInput } from "@/index.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { simpleW2Fixture } from "../fixtures/simple-w2.js";
 const make = (care:Record<string,unknown>, taxYear=2026) => TaxYearInputSchema.parse({...simpleW2Fixture,taxpayer:{...simpleW2Fixture.taxpayer,taxYear,filingStatus:"married_filing_jointly",spouse:{firstName:"Synthetic",lastName:"Spouse",ssn:"999-88-7777",dateOfBirth:"1990-01-01"}},w2s:[{...simpleW2Fixture.w2s[0],accountHolder:"primary",wages:"50000"}],dependentCare:{expenses:"6000",qualifyingIndividuals:2,...care}});
 const known = {primaryEarnedIncome:"49000",spouseEarnedIncome:"1000",excludedDependentCareBenefits:"0",priorYearExpenseCredit:"0",eligibilityConfirmed:true};
+
+const currentCarePerson = { firstName: "Casey", lastName: "Example", identifierType: "tax_id", taxId: "999887001",
+  over12Disabled: false, qualifyingPersonConfirmed: true, qualifiedExpenses: "6000" };
+const secondCarePerson = { ...currentCarePerson, firstName: "Jordan", taxId: "999-88-7002", qualifiedExpenses: "0" };
+
+function replayCare(care: Record<string, unknown>, year: 2025 | 2026 = 2026) {
+  const input = make({ ...known, spouseEarnedIncome: undefined, sourceFactsConfirmed: true, receivedBenefits: false,
+    usesDeemedIncome: false, providers: [{ name: "Fictional Child Care", address: "123 Main St", identifierType: "tin",
+      taxId: "129998888", householdEmployee: false, amountPaid: "6000" }], ...care }, year);
+  input.taxpayer.filingStatus = "single";
+  delete input.taxpayer.spouse;
+  return calculatePublicFederalTax(parseInput(JSON.parse(JSON.stringify(input))), { asOfDate: `${year}-11-28` });
+}
 
 function currentCareWithDependent(dateOfBirth: string, over12Disabled: boolean, expenses = "6000", priorYearExpenseCredit = "0") {
   const input = make({ ...known, expenses, priorYearExpenseCredit, qualifyingPersons: [
@@ -43,6 +57,23 @@ describe("2026 dependent-care facts integration",()=>{
   });
   it("preserves legacy 2025 calculation when new fields are absent",()=>{
     expect(calculateFederalTax(make({},2025)).form2441?.credit.toString()).toBe("1200");
+  });
+  it("holds a 2026 public current care count that exceeds the confirmed roster", () => {
+    const qualifyingPersons = [currentCarePerson];
+    expect(replayCare({ qualifyingIndividuals: 1, qualifyingPersons }).form2441?.credit.toFixed()).toBe("1050");
+    expect(replayCare({ qualifyingPersons: [currentCarePerson, secondCarePerson] }).form2441?.credit.toFixed()).toBe("2100");
+    expect(replayCare({}).form2441?.credit.toFixed()).toBe("2100");
+    expect(replayCare({ qualifyingPersons }, 2025).form2441?.credit.toFixed()).toBe("1200");
+    expect(replayCare({ qualifyingPersons, expenses: "0", priorYearExpenseCredit: "200" }).form2441?.credit.toFixed()).toBe("200");
+
+    expect(() => replayCare({ qualifyingPersons })).toThrow(/qualifying-person count.*confirmed records/i);
+    expect(() => replayCare({ qualifyingPersons: [currentCarePerson, { ...secondCarePerson, qualifyingPersonConfirmed: false }] }))
+      .toThrow(/qualifying-person count.*confirmed records/i);
+  });
+  it("holds a repeated care person TIN in the 2026 public return", () => {
+    const qualifyingPersons = [currentCarePerson, { ...secondCarePerson, taxId: "999-88-7001" }];
+    expect(replayCare({ qualifyingPersons, eligibilityConfirmed: false }).form2441?.credit.toFixed()).toBe("0");
+    expect(() => replayCare({ qualifyingPersons })).toThrow(/duplicate.*qualifying person/i);
   });
   it("holds an over-age non-incapacitated dependent counted for current care", () => {
     expect(() => calculateFederalTax(currentCareWithDependent("2013-01-01", false))).toThrow(/qualifying care.*birth date/i);
