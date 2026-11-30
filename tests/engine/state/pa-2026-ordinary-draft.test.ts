@@ -386,6 +386,51 @@ function setDraftObservation(draft: ReturnType<typeof pa2026OrdinaryDraftFixture
  for (const account of draft.sources.otherStateTaxes.jurisdictions) account.completeThroughDate = date;
 }
 
+function withPriorAnnualReturn(draft: ReturnType<typeof pa2026OrdinaryDraftFixture>, filedOn: string) {
+ const person = draft.input.taxpayer.primary;
+ return {...draft.facts, payments: {...draft.facts.payments, priorReturn: {
+  status: 'return', sourceReference: 'Fictional filed prior annual return', filedConfirmed: true, fullYearResidentConfirmed: true,
+  original: {accountName: `${person.firstName} ${person.lastName}`, accountSsn: person.ssn,
+   taxYear: 2025, returnType: 'pa40', residency: 'resident', filingStatus: 'S', filedOn, taxableIncome: '25000', taxForgivenessCredit: '0'},
+ }}};
+}
+
+const priorObservationResidencies = ['resident', 'part_year', 'nonresident'] as const;
+
+it.each(priorObservationResidencies.flatMap(status => [
+ ['premature', status, '2025-12-31'],
+ ['future', status, '2027-04-15'],
+] as const))('holds a %s prior PA return for %s until its filing is supported', (_kind, status, filedOn) => {
+ const draft = pa2026OrdinaryDraftFixture(status);
+ vi.setSystemTime(new Date(2027, 3, 14, 12));
+ setDraftObservation(draft, '2027-04-15');
+ const facts = withPriorAnnualReturn(draft, filedOn);
+ const saved = JSON.parse(JSON.stringify(facts)) as typeof facts;
+ const unsupported = /actual prior annual PA-40 filing date/i;
+
+ expect.soft(() => confirmGuidedPAOrdinaryReturnFacts(draft.input, facts)).toThrow(unsupported);
+ expect.soft(() => buildGuidedPAOrdinaryReturnFacts(draft.input, saved)).toThrow(unsupported);
+ expect(() => calculatePA2026OrdinaryDraft(draft.input, saved, draft.sources)).toThrow(unsupported);
+});
+
+it.each(priorObservationResidencies.flatMap(status => [
+ ['first calendar date', status, '2026-01-01'],
+ ['late filing on both observation dates', status, '2027-04-15'],
+] as const))('accepts the observed %s prior PA return for %s', (_kind, status, filedOn) => {
+ const draft = pa2026OrdinaryDraftFixture(status);
+ vi.setSystemTime(new Date(2027, 3, 15, 12));
+ setDraftObservation(draft, '2027-04-15');
+ const facts = confirmGuidedPAOrdinaryReturnFacts(draft.input, withPriorAnnualReturn(draft, filedOn));
+ const reopened = buildGuidedPAOrdinaryReturnFacts(draft.input, JSON.parse(JSON.stringify(facts)));
+ const result = calculatePA2026OrdinaryDraft(draft.input, reopened, draft.sources);
+
+ expect(reopened.payments.priorReturn.original?.filedOn).toBe(filedOn);
+ expect(result.pa.residencyStatus).toBe(status);
+ expect(result.pa.pa40.stateWithholding.toFixed()).toBe({resident: '2303', part_year: '1197', nonresident: '276'}[status]);
+ expect(result.pa.rev1630.totalInterest.toFixed()).toBe('0');
+ expect(result.readiness.filingEligible).toBe(false);
+});
+
 it.each(['resident', 'part_year', 'nonresident'] as const)('binds actual payroll dates to both observations for %s', status => {
  const draft = pa2026OrdinaryDraftFixture(status);
  const run = () => calculatePA2026OrdinaryDraft(draft.input, draft.facts, draft.sources);

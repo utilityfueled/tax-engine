@@ -1214,7 +1214,7 @@
     "src/engine/state/pa-ordinary-employee-sources.ts": "4b4e8fe990d2b2eb13e6103d476b2eb406c1c0de88a83bf2cf28b9ed9d4f8cc8",
     "src/engine/state/pa-ordinary-local-w2-boundary.ts": "61965f29be9991893344ba34f5f0a97ee7b62b811d5b38cb322c6f1cd698a126",
     "src/engine/state/pa-ordinary-oid-sources.ts": "9c556768e43f1a5fd855b280c6ea35131da5fe0353795d8c38b819da1a7abf5f",
-    "src/engine/state/pa-ordinary-return-facts.ts": "792913f90bbfdfc697520b3c2d3004b7f1fa20481763b1b9113db130fad07853",
+    "src/engine/state/pa-ordinary-return-facts.ts": "60df0edda4ba92f2d3e3d0d5e95fc00df61cc823736b0d018036c91ed65e8b68",
     "src/engine/state/pa-ordinary-return.ts": "7ec58e373fd0099ad35b9636fbb05879407c72f71edff43d3504b494c9c9f9ae",
     "src/engine/state/pa-ordinary-royalty-sources.ts": "9d87ad8dec49c483b121df1f9f87baff73d0f1036128097cf58cfa3956919311",
     "src/engine/state/pa-ordinary-source-precision.ts": "327389ed7781753e787e4f28ede1c5e7ef8365abc6f777fc0af90bc353aa6283",

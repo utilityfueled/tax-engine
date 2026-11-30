@@ -98,7 +98,16 @@ export function calculatePAOrdinaryReturnFacts(input:TaxYearInput,raw:unknown,un
   else return fail('actual receipt kind must be estimated or extension, not a balance payment');
  }
  let priorIncome:Decimal|undefined,priorForgiveness:Decimal|undefined,prior100=false;const prior=payments.priorReturn;ref(prior.sourceReference);
- if(prior.status==='return'){const o=prior.original;if(!o||prior.filedConfirmed!==true||prior.fullYearResidentConfirmed!==true)return fail('prior actual filed full-year resident original is required');owner(o,input);if(o.taxYear!==y-1||o.returnType!=='pa40'||o.residency!=='resident'||!['S','F'].includes(o.filingStatus)||day(o.filedOn)>asOf)return fail('prior original owner/year/filing/residency source is invalid');priorIncome=localWhole(o.taxableIncome);priorForgiveness=localWhole(o.taxForgivenessCredit);
+ if(prior.status==='return'){
+  const o=prior.original;
+  if(!o||prior.filedConfirmed!==true||prior.fullYearResidentConfirmed!==true)return fail('prior actual filed full-year resident original is required');
+  owner(o,input);
+  if(o.taxYear!==y-1||o.returnType!=='pa40'||o.residency!=='resident'||!['S','F'].includes(o.filingStatus))return fail('prior original owner/year/filing/residency source is invalid');
+  const filedOn=day(o.filedOn);
+  if(y===2026){
+   if(filedOn<`${y}-01-01`||filedOn>latestActualDate)return fail('actual prior annual PA-40 filing date must follow the prior calendar year and cannot exceed the confirmed or current local observation');
+  }else if(filedOn>asOf)return fail('prior original owner/year/filing/residency source is invalid');
+  priorIncome=localWhole(o.taxableIncome);priorForgiveness=localWhole(o.taxForgivenessCredit);
   if(prior.completedSP){owner(prior.completedSP.original,input);const sp=replaySP(prior.completedSP,y-1);if(!sp.paTaxableIncome.eq(priorIncome)||!sp.taxForgivenessCredit.eq(priorForgiveness))return fail('prior PA40 and completed SP original amounts differ');prior100=sp.forgivenessPercentage.eq(100);}
  }else if(!['no_return','ineligible'].includes(prior.status)||prior.original||prior.completedSP)return fail('prior return history is unknown or contradictory');
  const carry=payments.priorCredit;ref(carry.sourceReference);let credit=new Money(0);

@@ -48,6 +48,22 @@ lines:
       - "tests/engine/state/pa-2026-ordinary-draft.test.ts::holds future actual balance receipts until observed"
       - "tests/engine/state/pa-ordinary-return-facts.test.ts::PA ordinary facts hold a future 2026 actual %s receipt until observed"
       - "tests/engine/state/pa-ordinary-return-facts.test.ts::PA ordinary facts preserve the 2025 observation rules"
+  - line: "2026-actual-prior-return-observation"
+    description: "Observe the actual prior annual Pennsylvania return before using its payment history"
+    formula: >-
+      For the 2026 calendar-year ordinary method, an actual prior full-year
+      resident 2025 PA-40 must be filed after the prior calendar year ends and
+      on or before both the confirmed 2026 filing-source as-of date and the
+      current local civil date. Admit a filing on either observation boundary
+      and a prior return filed late once actually observed. The current expected
+      filing date does not substantiate an actual prior filing for the
+      underpayment exception or carryover credit. Preserve the 2025 rules.
+    sources:
+      - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
+      - "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/income-subject-withholding-estimated-payments-penalties-interest-other-additions"
+    testRef: "tests/engine/state/pa-2026-ordinary-draft.test.ts::holds a %s prior PA return for %s until its filing is supported"
+    testRefs:
+      - "tests/engine/state/pa-2026-ordinary-draft.test.ts::accepts the observed %s prior PA return for %s"
   - line: "use-tax"
     description: "Actual itemized purchase worksheet"
     formula: >-
