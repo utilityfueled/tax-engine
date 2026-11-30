@@ -21,7 +21,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact `63bd52d44` passed the standalone build and all ten selected Chromium recovery and Coverdell cases. ARM64 `46400649730` on `c80b733cb` passed archive and Compose recovery and reproduced the same 11 strict Chromium timeouts as `46353155587`. Current AMD64 Web `46417108150` and matched Linux comparison `46417534104` were queued at readback. |
+| Self-host release | Exact `63bd52d44` passed the standalone build and ten selected Chromium recovery and Coverdell cases. Full managed Chromium on `894e0e0fc` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. Current AMD64 Web `46417108150` and matched Linux comparison `46417534104` were queued at readback. |
 
 ## November 30 carryforward, dependent care, Pennsylvania jurisdiction and Coverdell checks
 
@@ -66,7 +66,10 @@ skips, all three typechecks, the engine build, lint with zero errors, 2,149
 browser source fingerprints and all 60 browser harness tests. Its initial
 spec-validation failure is recorded above. The separate `894e0e0fc` revision
 changes only the spec reference and passed 88.95% branch coverage against
-the 85% gate. The Coverdell revision `63bd52d44` passed all three typechecks,
+the 85% gate. Its full macOS managed Chromium run passed 655 cases with
+five existing skips and zero failures across nine batches. The retained
+receipt consists of the full runner log and exit records. The dedicated
+test volume detached. The Coverdell revision `63bd52d44` passed all three typechecks,
 the engine build, lint with zero errors, all 10,483 spec references and the
 inventory check. Its coverage run passed 32,017 tests with 92 existing
 skips and reached 88.96% branch coverage. The standalone build passed all
