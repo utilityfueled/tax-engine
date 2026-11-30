@@ -1,4 +1,5 @@
 // Spec: spec/state/oh-2026-return-draft.yaml. Independent literal statutory oracles.
+import Decimal from 'decimal.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { calculateOhio2026ReturnDraftFromSources } from '@/engine/state/oh-engine.js';
 import { calculateFederalTax } from '@/engine/federal.js';
@@ -59,7 +60,111 @@ function withSeniorHistory(p: Packet, joint = false) {
   return packet;
 }
 
+function rebindW2Reporting(original: ReturnType<typeof w2>) {
+  const { stateLocalSources, ...printed } = original;
+  current(stateLocalSources).originalW2 = structuredClone(printed);
+}
+
+function setW2Withholding(original: ReturnType<typeof w2>, withheld: string) {
+  original.stateTaxWithheld = withheld;
+  current(current(original.stateLocalSources).stateRows[0]).withheld = withheld;
+  rebindW2Reporting(original);
+}
+
+function appendW2Statement(p: Packet, original: ReturnType<typeof w2>, from: Packet, fromIndex: number) {
+  const statementIndex = p.input.w2s.length;
+  const ledger = structuredClone(current(from.sources.employmentOriginals[fromIndex]));
+  ledger.w2Index = statementIndex;
+  ledger.employerTin = original.employer.ein;
+  ledger.employerName = original.employer.name;
+  ledger.sourceReference += `-statement-${statementIndex}`;
+  for (const row of ledger.serviceRows) {
+    row.sourceId += `-statement-${statementIndex}`;
+    row.sourceReference += `-statement-${statementIndex}`;
+  }
+  const targetOwner = current(residency(p).owners.find(record => record.accountHolder === ledger.accountHolder));
+  const originOwner = current(residency(from).owners.find(record => record.accountHolder === ledger.accountHolder));
+  const target = current(targetOwner.amounts).wages;
+  const addition = current(originOwner.amounts).wages;
+  for (const key of ['federalAmount', 'residentAmount', 'nonresidentOhioAmount'] as const) {
+    target[key] = new Decimal(target[key]).plus(addition[key]).toFixed();
+  }
+  rebindW2Reporting(original);
+  p.input.w2s.push(original);
+  p.sources.employmentOriginals.push(ledger);
+  rebindOhio2026Ordinary(p);
+}
+
+function copiedW2WithDifferentFederalWithholding(p: Packet, index: number) {
+  const original = w2(p, index);
+  current(original.stateLocalSources).sourceReference = 'Fictional final W-2 original';
+  setW2Withholding(original, '2000');
+  const copy = structuredClone(original);
+  copy.federalWithheld = '1';
+  copy.employer.ein = copy.employer.ein.replace('-', '');
+  current(copy.stateLocalSources).sourceReference = '  FICTIONAL FINAL  W-2 ORIGINAL  ';
+  return copy;
+}
+
 describe('Ohio2026 current ordinary source-to-return draft', () => {
+  const repeatedOriginal = /reconcile.*repeated.*W-2 original reference.*taxpayer and employer/i;
+
+  it.each([
+    ['full_year_resident', '50000'],
+    ['part_year_resident', '30000'],
+    ['nonresident', '10000'],
+  ] as const)('holds a repeated W-2 original reference for %s', (status, ohioWages) => {
+    const p = ohio2026OrdinaryFixture(status, '50000', ohioWages);
+    appendW2Statement(p, copiedW2WithDifferentFederalWithholding(p, 0), p, 0);
+    const original = JSON.stringify(p);
+    expect(() => run(p)).toThrow(repeatedOriginal);
+    expect(JSON.stringify(p)).toBe(original);
+  });
+
+  it.each([['primary', 0], ['spouse', 1]] as const)('holds a repeated W-2 original reference for the joint %s owner', (_holder, index) => {
+    const p = ohio2026OrdinaryFixture('full_year_resident', '50000', '50000', true);
+    appendW2Statement(p, copiedW2WithDifferentFederalWithholding(p, index), p, index);
+    expect(() => run(p)).toThrow(repeatedOriginal);
+  });
+
+  it('counts separate W-2 originals from the same employer and owner', () => {
+    const p = ohio2026OrdinaryFixture();
+    setW2Withholding(w2(p), '2000');
+    const separate = ohio2026OrdinaryFixture('full_year_resident', '30000');
+    const additional = w2(separate);
+    current(additional.stateLocalSources).sourceReference = 'Fictional distinct additional W-2 original';
+    appendW2Statement(p, additional, separate, 0);
+    const result = run(p);
+    expect(result.federalAgi.toFixed()).toBe('80000');
+    expect(result.withholding.toFixed()).toBe('3000');
+    expect(result).toMatchObject({ calculationStatus: 'incomplete', filingQualified: false });
+  });
+
+  it('allows a shared W-2 reference for distinct joint owners at the same employer', () => {
+    const p = ohio2026OrdinaryFixture('full_year_resident', '50000', '50000', true);
+    const spouseW2 = w2(p, 1);
+    spouseW2.employer = structuredClone(w2(p).employer);
+    const spouseLedger = current(p.sources.employmentOriginals[1]);
+    spouseLedger.employerTin = spouseW2.employer.ein;
+    spouseLedger.employerName = spouseW2.employer.name;
+    current(spouseW2.stateLocalSources).sourceReference = current(w2(p).stateLocalSources).sourceReference;
+    rebindW2Reporting(spouseW2);
+    rebindOhio2026Ordinary(p);
+    const result = run(p);
+    expect(result.federalAgi.toFixed()).toBe('100000');
+    expect(result.withholding.toFixed()).toBe('2500');
+  });
+
+  it('allows a shared W-2 reference for distinct employers of the same owner', () => {
+    const p = ohio2026OrdinaryFixture();
+    const additional = copiedW2WithDifferentFederalWithholding(p, 0);
+    additional.employer = { name: 'Fictional distinct corporation', ein: '90-7000100' };
+    appendW2Statement(p, additional, p, 0);
+    const result = run(p);
+    expect(result.federalAgi.toFixed()).toBe('100000');
+    expect(result.withholding.toFixed()).toBe('4000');
+  });
+
   it.each([
     ['full_year_resident', '50000', '932', '68'],
     ['part_year_resident', '30000', '559', '441'],

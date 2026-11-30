@@ -408,13 +408,21 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
   const nonresidentWages = { primary: new Decimal(0), spouse: new Decimal(0) };
   let withholding = unemploymentAmounts?.ohioWithholding ?? new Decimal(0);
   const indexes = new Set<number>(), documentIds = new Set<string>();
+  const originalW2References = new Set<string>();
   for (const employment of source.employmentOriginals) {
     const index = employment.w2Index, w2 = input.w2s[index];
     if (indexes.has(index) || !w2 || !W2Schema.strict().safeParse(w2).success || w2.taxYear !== 2026 || w2.accountHolder !== employment.accountHolder || !holders.includes(employment.accountHolder)) fail('each current original W2 owner year and index required once');
     indexes.add(index);
     const owner = facts.owners.find(o => o.accountHolder === employment.accountHolder);
-    if (!owner || !/^\d{9}$/.test(tin(w2.employer.ein)) || tin(employment.employerTin) !== tin(w2.employer.ein) || identity(employment.employerName) !== identity(w2.employer.name)) fail('actual current employer identity differs');
-    const actual = calculateW2StateLocalSources(input, index, w2.stateLocalSources);
+    const employerTin = tin(w2.employer.ein);
+    if (!owner || !/^\d{9}$/.test(employerTin) || tin(employment.employerTin) !== employerTin || identity(employment.employerName) !== identity(w2.employer.name)) fail('actual current employer identity differs');
+    const reporting = w2.stateLocalSources;
+    if (!reporting) fail('complete actual W-2 state and local source packet required');
+    const actual = calculateW2StateLocalSources(input, index, reporting);
+    const originalReference = reporting.sourceReference.trim().replace(/\s+/g, ' ').toUpperCase();
+    const originalKey = JSON.stringify([employment.accountHolder, employerTin, originalReference]);
+    if (originalW2References.has(originalKey)) fail('reconcile a repeated W-2 original reference for the same taxpayer and employer');
+    originalW2References.add(originalKey);
     if ((!school && (actual.localRows.length || !cash(w2.localTaxWithheld).isZero() || !cash(w2.localWages).isZero()))
       || actual.stateRows.some(row => row.state !== 'OH' && !(residentCredit && row.state === 'VA')
         && !(partYearReciprocal && row.state === 'PA') && !row.withheld.isZero())) fail('local school or other-state tax source requires its separate method');
