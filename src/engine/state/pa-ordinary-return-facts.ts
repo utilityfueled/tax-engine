@@ -212,12 +212,12 @@ export function calculatePAOrdinaryReturnFacts(input:TaxYearInput,raw:unknown,un
    if (purchase.kind === '' || purchase.date !== purchase.original.date || !base.eq(localMoney(purchase.original.amount))) {
     return fail('actual classified purchase and original date/amount differ');
    }
+   if (y === 2026 && purchase.date > latestActualDate) return fail('actual use-tax purchase date cannot be later than the confirmed filing-source as-of date or the current local date');
    const key = normalizedName(purchase.original.receiptNumber);
    if (seen.has(key)) return fail('duplicate original purchase receipt');
    seen.add(key);
    if (perPurchaseLocality) {
     if (!purchase.locality || purchase.locality !== purchase.original.locality) return fail('each purchase requires matching original delivery or use locality');
-    if (purchase.date > latestActualDate) return fail('actual use-tax purchase date cannot be later than the confirmed filing-source as-of date or the current local date');
     const components = purchase.original.taxComponents ?? [];
     if (!originalTax.isZero() && !components.length) return fail('positive original tax requires its verified receipt tax breakdown');
     const seenComponents = new Set<string>();

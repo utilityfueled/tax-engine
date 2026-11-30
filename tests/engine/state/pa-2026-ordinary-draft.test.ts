@@ -416,6 +416,39 @@ it.each(['resident', 'part_year', 'nonresident'] as const)('PA2026 draft applies
  expect(run().pa.pa40.totalAmountDue.toFixed()).toBe('800');
 });
 
+it.each(['resident', 'part_year', 'nonresident'] as const)('PA2026 observes legacy zero-tax purchase receipts for %s', status => {
+ const f = pa2026OrdinaryDraftFixture(status);
+ const date = '2026-12-31';
+ settleDraftPayroll(f, '2026-12-29');
+ setDraftObservation(f, '2026-12-30');
+ f.facts.useTax = { status: 'itemized', sourceReference: 'Fictional retained single-locality purchase ledger',
+  classificationConfirmed: true, locality: 'philadelphia', purchases: [{
+   sourceReference: 'Fictional Philadelphia invoice', date, kind: 'goods', taxableAmount: '1', allowableTaxPaid: '0',
+   original: { receiptNumber: 'INVOICE-PHL', date, amount: '1', taxPaid: '0' },
+  }] };
+
+ const savedFacts = () => JSON.parse(JSON.stringify(f.facts));
+ const confirm = () => confirmGuidedPAOrdinaryReturnFacts(f.input, f.facts);
+ const reopen = () => buildGuidedPAOrdinaryReturnFacts(f.input, savedFacts());
+ const run = () => calculatePA2026OrdinaryDraft(f.input, f.facts, f.sources);
+
+ // Each clock holds the receipt independently while the other permits it.
+ for (const check of [confirm, reopen, run]) expect.soft(check).toThrow(/actual use-tax purchase date.*as-of/i);
+ setDraftObservation(f, date);
+ vi.setSystemTime(new Date(2026, 11, 30, 23, 30));
+ for (const check of [confirm, reopen, run]) expect.soft(check).toThrow(/actual use-tax purchase date.*current local date/i);
+
+ vi.setSystemTime(new Date(2026, 11, 31, 0, 30));
+ expect(confirm().useTax).toEqual(f.facts.useTax);
+ expect(reopen().useTax).toEqual(f.facts.useTax);
+ expect(run().pa.pa40.useTax.toFixed()).toBe('0');
+ expect(run().readiness.filingEligible).toBe(false);
+ vi.setSystemTime(new Date(2027, 0, 2, 12));
+ setDraftObservation(f, '2027-01-02');
+ expect(reopen().useTax.purchases?.[0].original.date).toBe(date);
+ expect(run().pa.pa40.totalAmountDue.toFixed()).toBe('0');
+});
+
 const datedInvestmentCases = [
  ['resident', 'interest', '75120', '2306'],
  ['part_year', 'interest', '39040', '1199'],
