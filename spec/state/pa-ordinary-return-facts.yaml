@@ -183,6 +183,22 @@ lines:
     description: Actual PA child relation must agree with retained federal original
     formula: PA40IN p38 includes natural/adopted/step/foster children and grandchildren who can be federal dependents, including adult children. Require unique actual child identities and a valid birth date no later than the tax year. A federal sibling/other adult is not a PA child; do not let an independent PA classification contradict the retained original relationship.
     testRef: "tests/engine/state/pa-ordinary-return-facts.test.ts::PA ordinary facts bind child classification to actual federal relationship"
+  - line: "2026-sp-actual-dependent-birth-observation"
+    description: "An actual Schedule SP child must be born by the confirmed observation"
+    formula: >-
+      For all three ordinary 2026 residencies, compare the retained, valid
+      birth date of each claimed Schedule SP child to both the confirmed
+      filing-source as-of date and the current local civil date. Hold future
+      births at guided confirmation, saved replay, and direct calculation.
+      Same-date birth and later replay of observed births are valid under the
+      existing original, relationship and qualification requirements. Preserve
+      2025 admission and existing expected filing rules.
+    sources:
+      - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40sp.pdf"
+    testRef: "tests/engine/state/pa-2026-ordinary-draft.test.ts::holds a Schedule SP child birth beyond the %s for %s"
+    testRefs:
+      - "tests/engine/state/pa-2026-ordinary-draft.test.ts::accepts an actual Schedule SP child born on the observation date for %s"
+      - "tests/engine/state/pa-2026-ordinary-draft.test.ts::retains historical Schedule SP child admission for 2025"
   - line: multistate-actual-withholding-successor
     description: Replay complete actual W2 state rows and preserve jurisdiction boundaries
     formula: Present current canonical packets require complete calculateW2StateLocalSources validation; malformed/stale/duplicate/unknown packets never fall back. Select actual PA Box17 once independent of first scalar or unused legacy projection. Primitive facts may retain OH1000/PA1535 and project PA1535, binding outside actual1000 in raw originals without claiming resident credit or local completion. All actual payroll/residency/Box12/source guards persist; composer separately requires every actual jurisdiction history and guards positive outside/local withholding pending actual successors.

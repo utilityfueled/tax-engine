@@ -144,7 +144,27 @@ export function calculatePAOrdinaryReturnFacts(input:TaxYearInput,raw:unknown,un
   }
   else return fail('each actual SP category requires known-none or complete original entries');other[line]=roundDollar(exact);nontax=nontax.plus(other[line]);
  }
- const childIndices=new Set<number>(),childIdentities=new Set<string>();const relationships:Record<string,string[]>={natural_child:['CHILD','SON','DAUGHTER','NATURAL CHILD','SON OR DAUGHTER'],adopted_child:['CHILD','SON','DAUGHTER','ADOPTED CHILD','ADOPTED SON','ADOPTED DAUGHTER'],stepchild:['CHILD','STEPCHILD','STEP CHILD','STEPSON','STEPDAUGHTER'],grandchild:['GRANDCHILD','GRAND CHILD','GRANDSON','GRANDDAUGHTER'],foster_child:['FOSTER CHILD','ELIGIBLE FOSTER CHILD']};for(const child of f.dependentChildren){ref(child.sourceReference);const index=child.originalIndex;if(child.factsConfirmed!==true||child.federalReturnClaimConfirmed!==true||child.noOtherClaimByAgreementOrDecreeConfirmed!==true||child.relationship===''||index===null||index<0||index>=input.taxpayer.dependents.length||childIndices.has(index)||!child.originalFederalDependent||stable(child.originalFederalDependent)!==stable(input.taxpayer.dependents[index]))return fail('actual dependent child qualification and original source identity are required');const original=input.taxpayer.dependents[index],childSsn=ssn(original.ssn);if(!(relationships[child.relationship]??[]).includes(normalizedName(original.relationship.replace(/[_-]/g,' '))))return fail('PA child relationship contradicts the retained federal original');if(day(original.dateOfBirth)>`${y}-12-31`)return fail('actual child birth date is after the tax year');if(!/^\d{9}$/.test(childSsn)||childSsn===ssn(actual.ssn)||childIdentities.has(childSsn))return fail('duplicate or invalid actual child identity');childIdentities.add(childSsn);childIndices.add(index);}
+ const childIndices=new Set<number>(),childIdentities=new Set<string>();
+ const relationships:Record<string,string[]>={natural_child:['CHILD','SON','DAUGHTER','NATURAL CHILD','SON OR DAUGHTER'],adopted_child:['CHILD','SON','DAUGHTER','ADOPTED CHILD','ADOPTED SON','ADOPTED DAUGHTER'],stepchild:['CHILD','STEPCHILD','STEP CHILD','STEPSON','STEPDAUGHTER'],grandchild:['GRANDCHILD','GRAND CHILD','GRANDSON','GRANDDAUGHTER'],foster_child:['FOSTER CHILD','ELIGIBLE FOSTER CHILD']};
+ for(const child of f.dependentChildren){
+  ref(child.sourceReference);
+  const index=child.originalIndex;
+  if(child.factsConfirmed!==true||child.federalReturnClaimConfirmed!==true||child.noOtherClaimByAgreementOrDecreeConfirmed!==true
+    ||child.relationship===''||index===null||index<0||index>=input.taxpayer.dependents.length||childIndices.has(index)
+    ||!child.originalFederalDependent||stable(child.originalFederalDependent)!==stable(input.taxpayer.dependents[index])){
+   return fail('actual dependent child qualification and original source identity are required');
+  }
+  const original=input.taxpayer.dependents[index],childSsn=ssn(original.ssn);
+  if(!(relationships[child.relationship]??[]).includes(normalizedName(original.relationship.replace(/[_-]/g,' ')))){
+   return fail('PA child relationship contradicts the retained federal original');
+  }
+  const birthDate=day(original.dateOfBirth);
+  if(birthDate>`${y}-12-31`)return fail('actual child birth date is after the tax year');
+  if(y===2026&&birthDate>latestActualDate)return fail('actual Schedule SP child birth date cannot exceed the confirmed filing-source observation or current local date');
+  if(!/^\d{9}$/.test(childSsn)||childSsn===ssn(actual.ssn)||childIdentities.has(childSsn))return fail('duplicate or invalid actual child identity');
+  childIdentities.add(childSsn);
+  childIndices.add(index);
+ }
  // A federal dependent count alone supplies neither a PA-child qualification nor
  // an exclusion. Every retained original must have one actual relationship source.
  const reviewedIndices=new Set(childIndices),reviewedIdentities=new Set(childIdentities);

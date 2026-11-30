@@ -454,9 +454,9 @@ function setSPGift(facts: ReturnType<typeof paOrdinaryReturnFixture>['facts'], d
  ]};
 }
 
-const spReceiptResidencies = ['resident', 'part_year', 'nonresident'] as const;
+const scheduleSPResidencies = ['resident', 'part_year', 'nonresident'] as const;
 
-it.each(spReceiptResidencies.flatMap(status => [
+it.each(scheduleSPResidencies.flatMap(status => [
  ['confirmed observation', status, '2026-11-30', new Date(2026, 11, 1, 12)],
  ['current local date', status, '2026-12-01', new Date(2026, 10, 30, 12)],
 ] as const))('holds a Schedule SP receipt beyond the %s for %s', (_bound, status, asOf, now) => {
@@ -473,7 +473,7 @@ it.each(spReceiptResidencies.flatMap(status => [
  expect(() => calculatePA2026OrdinaryDraft(input, facts, sources)).toThrow(observation);
 });
 
-it.each(spReceiptResidencies)('accepts a Schedule SP receipt on the observation date for %s', status => {
+it.each(scheduleSPResidencies)('accepts a Schedule SP receipt on the observation date for %s', status => {
  vi.setSystemTime(new Date(2026, 11, 1, 12));
  const draft = pa2026OrdinaryDraftFixture(status);
  settleDraftPayroll(draft, '2026-11-30');
@@ -499,6 +499,64 @@ it('retains historical Schedule SP entry admission for 2025', () => {
  const confirmed = confirmGuidedPAOrdinaryReturnFacts(input, {...facts, sourceFactsConfirmed: null});
  const reopened = buildGuidedPAOrdinaryReturnFacts(input, JSON.parse(JSON.stringify(confirmed)));
  expect(calculatePAOrdinaryReturnFacts(input, reopened).spOtherIncomeByLine['5'].toFixed()).toBe('250');
+});
+
+function setScheduleSPChild(draft: ReturnType<typeof paOrdinaryReturnFixture>, dateOfBirth: string) {
+ const child = {firstName: 'Taylor', lastName: 'Pennsylvania', ssn: '900-70-0322', relationship: 'Son',
+  dateOfBirth, monthsLivedWithYou: 0, qualifiesForCTC: false, qualifiesForODC: false, qualifiesForEIC: false};
+ draft.input.taxpayer.dependents = [child];
+ draft.facts.filing.dependentChildren = [{originalIndex: 0, relationship: 'natural_child',
+  sourceReference: 'Fictional child birth and federal claim records', factsConfirmed: true, federalReturnClaimConfirmed: true,
+  noOtherClaimByAgreementOrDecreeConfirmed: true, originalFederalDependent: structuredClone(child)}];
+ rebindPA2026Draft(draft);
+}
+
+it.each(scheduleSPResidencies.flatMap(status => [
+ ['confirmed observation', status, '2026-11-30', new Date(2026, 11, 1, 12)],
+ ['current local date', status, '2026-12-01', new Date(2026, 10, 30, 12)],
+ ['confirmed observation and current local date', status, '2026-11-30', new Date(2026, 10, 30, 12)],
+] as const))('holds a Schedule SP child birth beyond the %s for %s', (_bound, status, asOf, now) => {
+ vi.setSystemTime(now);
+ const draft = pa2026OrdinaryDraftFixture(status);
+ settleDraftPayroll(draft, '2026-11-30');
+ setDraftObservation(draft, asOf);
+ setScheduleSPChild(draft, '2026-12-01');
+ const {input, facts, sources} = draft;
+ const observation = /actual Schedule SP child birth date.*confirmed filing-source observation or current local date/i;
+
+ expect.soft(() => confirmGuidedPAOrdinaryReturnFacts(input, {...facts, sourceFactsConfirmed: null})).toThrow(observation);
+ expect.soft(() => buildGuidedPAOrdinaryReturnFacts(input, JSON.parse(JSON.stringify(facts)))).toThrow(observation);
+ expect(() => calculatePA2026OrdinaryDraft(input, facts, sources)).toThrow(observation);
+});
+
+it.each(scheduleSPResidencies)('accepts an actual Schedule SP child born on the observation date for %s', status => {
+ vi.setSystemTime(new Date(2026, 11, 1, 12));
+ const draft = pa2026OrdinaryDraftFixture(status);
+ settleDraftPayroll(draft, '2026-11-30');
+ setDraftObservation(draft, '2026-12-01');
+ setScheduleSPChild(draft, '2026-12-01');
+ const {input, facts, sources} = draft;
+ const confirmed = confirmGuidedPAOrdinaryReturnFacts(input, {...facts, sourceFactsConfirmed: null});
+ const saved = JSON.parse(JSON.stringify(confirmed));
+ const reopened = buildGuidedPAOrdinaryReturnFacts(input, saved);
+
+ expect(calculatePAOrdinaryReturnFacts(input, reopened).spDependentChildren).toBe(1);
+ expect(reopened.timing).toMatchObject({kind: 'expected', date: '2027-04-15'});
+ expect(calculatePA2026OrdinaryDraft(input, reopened, sources).readiness.filingEligible).toBe(false);
+
+ vi.setSystemTime(new Date(2027, 0, 2, 12));
+ expect(calculatePAOrdinaryReturnFacts(input, buildGuidedPAOrdinaryReturnFacts(input, saved)).spDependentChildren).toBe(1);
+});
+
+it('retains historical Schedule SP child admission for 2025', () => {
+ vi.setSystemTime(new Date(2025, 10, 30, 12));
+ const draft = paOrdinaryReturnFixture('resident', 2025);
+ setDraftObservation(draft, '2025-11-30');
+ setScheduleSPChild(draft, '2025-12-01');
+ const {input, facts} = draft;
+ const confirmed = confirmGuidedPAOrdinaryReturnFacts(input, {...facts, sourceFactsConfirmed: null});
+ const reopened = buildGuidedPAOrdinaryReturnFacts(input, JSON.parse(JSON.stringify(confirmed)));
+ expect(calculatePAOrdinaryReturnFacts(input, reopened).spDependentChildren).toBe(1);
 });
 
 function withPriorAnnualReturn(draft: ReturnType<typeof pa2026OrdinaryDraftFixture>, filedOn: string) {
