@@ -21,7 +21,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Full managed Chromium on `96406b74e` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. AMD64 Web `46422337119` and matched Linux comparison `46417534104` were queued at readback. |
+| Self-host release | Full local managed Chromium on `12bc603f0` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. AMD64 Web `46422337119` and matched Linux comparison `46417534104` were queued at readback. |
 
 ## November 30 dependent education and ODC identification
 
@@ -39,6 +39,11 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
   with 32,049 passes, 92 existing skips and 88.96% branch coverage. All
   three typechecks, 10,499 spec references, inventory, engine and standalone
   web builds, lint and browser source checks passed.
+- Full managed Chromium on the exact same revision passed 655 cases
+  with five existing skips and zero failures across nine windows. Desktop
+  and mobile education save-and-reload cases passed, and the owned process
+  and source volume closed normally. The successful run used the original
+  test limits and waited for the previous run to release its loopback port.
 
 ## November 30 Ohio unemployment receipts and donated stock facts
 

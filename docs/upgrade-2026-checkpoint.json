@@ -331,8 +331,9 @@
         "unit": "Both pnpm test and pnpm test:coverage passed 32049 tests with 92 existing skips and eight workers, using the original test timeouts.",
         "coverage": "88.96 percent branches against the 85 percent gate.",
         "static": "Three typechecks, 10499 spec references, checked inventory, engine and standalone web builds, lint with zero errors and 2149 browser source pins passed. The source volume detached successfully.",
-        "browserInProgress": ".local/upgrade-evidence/nov30-managed-chromium-current-12bc.6MR7cM1P",
-        "browserInitialAttempt": "The first two attempts collided with the preceding revision's managed loopback port and exited before any browser case ran. The corrected run starts only after the earlier controller closes its server and detaches."
+        "browserEvidence": ".local/upgrade-evidence/nov30-managed-chromium-current-12bc.6MR7cM1P",
+        "browser": "PASS: exact application archive, 660 collected, 655 passed, five existing skips, zero failures across nine windows. Both desktop/mobile education reloads passed, the owned server closed and the source volume detached.",
+        "browserInitialAttempt": "The first two attempts collided with the preceding revision's managed loopback port and exited before any browser case ran. The successful run began after the earlier controller closed its server and detached, with the original test limits."
       },
       "remoteAtReadback": {
         "web": "46434262983 queued",
