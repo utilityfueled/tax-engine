@@ -1,5 +1,7 @@
 import { isQualifyingRelativeCategory } from "@/utils/child-credit-relationship";
+import Decimal from "decimal.js";
 import { duplicateHouseholdTaxIdentifierIndexes, HOUSEHOLD_TAX_IDENTIFIER_CONFLICT } from "@/utils/household-tax-identifiers";
+import { isActualDate } from "@/utils/civil-date";
 import { standardDeductionFactErrors } from "./guided-standard-deduction-facts";
 import { eicClaimantFactErrors } from "./guided-eic-eligibility";
 import { allowsBlankEicChildIdentifier } from "./guided-eic-separated-spouse";
@@ -15,7 +17,10 @@ export function isResidencyMonths(value: string | undefined): boolean {
 }
 
 function clearDependentCreditEligibility(entry: DependentEntryData): DependentEntryData {
-  return { ...entry, qualifiesForCTC: null, qualifiesForODC: null, qualifiesForEIC: null };
+  return {
+    ...entry, qualifiesForCTC: null, qualifiesForODC: null, qualifiesForEIC: null,
+    ...(entry.confirmedSurvivingSpouseChild !== undefined ? { confirmedSurvivingSpouseChild: null } : {}),
+  };
 }
 
 export function clearGuidedDependentAnnualFacts(entry: DependentEntryData): DependentEntryData {
@@ -112,6 +117,44 @@ export function dependentFactErrors(entry: DependentEntryData, index: number, ta
   return errors;
 }
 
+function qualifyingSurvivingSpouseErrors(data: PersonalInfoData | undefined, taxYear: number): Record<string, string> {
+  const facts = data?.qualifyingSurvivingSpouse;
+  if (!facts || facts.taxYear !== taxYear) return { survivingSpouseYear: "Enter qualifying surviving spouse facts for this tax year" };
+
+  const errors: Record<string, string> = {};
+  const death = facts.spouseDeathDate ?? "";
+  if (!isActualDate(death) || death < `${taxYear - 2}-01-01` || death > `${taxYear - 1}-12-31`) {
+    errors.survivingSpouseDeath = `Enter the actual date your spouse died in ${taxYear - 2} or ${taxYear - 1}`;
+  }
+  if (facts.jointReturnEligibleInDeathYear !== true) {
+    errors.survivingSpousePriorJoint = "Confirm you were eligible to file a joint return for the year your spouse died";
+  }
+  if (facts.remarriedByYearEnd !== false) {
+    errors.survivingSpouseRemarriage = "Qualifying surviving spouse requires that you did not remarry by year end";
+  }
+  const childConfirmed = data?.dependents?.some((child) =>
+    (child.relationship === "child" || child.relationship === "stepchild")
+    && child.dateOfBirth < `${taxYear}-01-01`
+    && child.monthsLivedWithYou === "12"
+    && child.confirmedSurvivingSpouseChild === true,
+  );
+  if (!childConfirmed || data?.standardDeductionFacts?.primaryCanBeClaimedAsDependent === true) {
+    errors.survivingSpouseChild = "Confirm a listed qualifying child or stepchild for this status. Exceptions for unlisted children or special residence cases need a separate review.";
+  }
+  try {
+    const total = parseGuidedCurrency(facts.totalHomeCosts);
+    const paid = parseGuidedCurrency(facts.homeCostsPaidByTaxpayer);
+    const ExactDecimal = Decimal.clone({ precision: total.precision() + 1 });
+    const half = new ExactDecimal(total).div(2);
+    if (!total.gt(0) || paid.gt(total) || !paid.gt(half)) {
+      errors.survivingSpouseCosts = "Enter actual home costs showing you paid more than half of the total";
+    }
+  } catch {
+    errors.survivingSpouseCosts = "Enter valid amounts for total home costs and the amount you paid";
+  }
+  return errors;
+}
+
 export function personalFactErrors(data: PersonalInfoData | undefined, status: FilingStatus | null, taxYear?: number | null): Record<string, string> {
   const errors: Record<string, string> = {};
   for (const [field, label] of [["firstName", "First name"], ["lastName", "Last name"], ["addressLine1", "Address"], ["city", "City"], ["state", "State"], ["zip", "ZIP code"]] as const) {
@@ -168,6 +211,7 @@ export function personalFactErrors(data: PersonalInfoData | undefined, status: F
     .filter((value): value is string => !!value).map((value) => value.replace(/-/g, ""));
   if (new Set(taxIds).size !== taxIds.length) errors.taxIds = "Each taxpayer, spouse and dependent must have a different taxpayer ID";
   Object.assign(errors, standardDeductionFactErrors(data?.standardDeductionFacts, status, taxYear, data));
+  if (status === "qss" && taxYear === 2026) Object.assign(errors, qualifyingSurvivingSpouseErrors(data, taxYear));
   Object.assign(errors, eicClaimantFactErrors(data, status, taxYear));
   return errors;
 }

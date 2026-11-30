@@ -4,8 +4,8 @@ import React, { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { SectionPersonalInfo } from "@/components/guided-interview/section-personal-info";
-import { emptyPersonalInfo, updateSectionData, type PersonalInfoData } from "@/lib/guided-interview-flow";
-import { startCompleteInterview } from "../../guided-interview/complete-facts";
+import { emptyPersonalInfo, updateSectionData, validateSection, type PersonalInfoData } from "@/lib/guided-interview-flow";
+import { completeDependent, startCompleteInterview } from "../../guided-interview/complete-facts";
 
 let root: Root;
 let container: HTMLDivElement;
@@ -16,6 +16,21 @@ beforeEach(() => {
   root = createRoot(container);
 });
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); });
+
+const control = (label: string) => [...container.querySelectorAll("label")]
+  .find(element => element.querySelector(".guided-field-label")?.textContent === label)
+  ?.querySelector<HTMLInputElement | HTMLSelectElement>("input, select");
+
+async function answer(label: string, value: string) {
+  const field = control(label);
+  if (!field) throw new Error(`Missing field: ${label}`);
+  const isSelect = field instanceof HTMLSelectElement;
+  const setter = Object.getOwnPropertyDescriptor(isSelect ? HTMLSelectElement.prototype : HTMLInputElement.prototype, "value")?.set;
+  await act(async () => {
+    setter?.call(field, value);
+    field.dispatchEvent(new Event(isSelect ? "change" : "input", { bubbles: true }));
+  });
+}
 
 it("offers one standard-deduction answer per fact in the full personal section", async () => {
   let latest: PersonalInfoData = { ...emptyPersonalInfo, firstName: "Synthetic" };
@@ -45,19 +60,6 @@ it("records the two short-period dates and confirms them against the selected re
       setState(latest);
     }} />;
   }
-  const control = (label: string) => [...container.querySelectorAll("label")]
-    .find(element => element.querySelector(".guided-field-label")?.textContent === label)
-    ?.querySelector<HTMLInputElement | HTMLSelectElement>("input, select");
-  async function answer(label: string, value: string) {
-    const field = control(label);
-    if (!field) throw new Error(`Missing field: ${label}`);
-    const isSelect = field instanceof HTMLSelectElement;
-    const setter = Object.getOwnPropertyDescriptor(isSelect ? HTMLSelectElement.prototype : HTMLInputElement.prototype, "value")?.set;
-    await act(async () => {
-      setter?.call(field, value);
-      field.dispatchEvent(new Event(isSelect ? "change" : "input", { bubbles: true }));
-    });
-  }
   const startLabel = "Short period start date";
   const endLabel = "Short period end date";
   const confirmationLabel = "Do the dates match this taxpayer’s prior return and the approval or applicable automatic approval procedure, with both accounting years using regular month ends?";
@@ -75,4 +77,29 @@ it("records the two short-period dates and confirms them against the selected re
   await answer(endLabel, "2026-02-28");
   expect(period()).toMatchObject({ endsOn: "2026-02-28", sourceFactsConfirmed: null });
   expect(control(confirmationLabel)?.value).toBe("");
+});
+
+it("records qualifying surviving spouse eligibility from the personal interview", async () => {
+  let latest = { ...startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }), taxYear: 2026 };
+  latest = updateSectionData(latest, "personal-info", {
+    ...latest.sectionData["personal-info"], dependentCount: "1", dependents: [completeDependent],
+  });
+  function Harness() {
+    const [state, setState] = useState(latest);
+    return <SectionPersonalInfo data={state.sectionData["personal-info"]} filingStatus="qss" taxYear={state.taxYear} onDataChange={next => {
+      latest = updateSectionData(state, "personal-info", next);
+      setState(latest);
+    }} />;
+  }
+  await act(async () => root.render(<Harness />));
+  await answer("Date your spouse died", "2024-02-29");
+  await answer("Were you eligible to file a joint return for the year your spouse died?", "true");
+  await answer("Did you remarry by the end of 2026?", "false");
+  await answer("Total eligible costs of keeping up your home in 2026", "200.02");
+  await answer("Eligible home costs you paid in 2026", "100.02");
+  expect(validateSection(latest, "personal-info").fieldErrors?.survivingSpouseChild).toBeTruthy();
+  await answer("Can you claim this child as a dependent, and was your home their main home all year, including qualifying temporary absences?", "true");
+  expect(validateSection(latest, "personal-info").status).toBe("complete");
+  await answer("Date your spouse died", "2025-02-28");
+  expect(control("Were you eligible to file a joint return for the year your spouse died?")?.value).toBe("");
 });

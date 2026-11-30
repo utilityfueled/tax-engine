@@ -635,6 +635,7 @@ export interface DependentEntryData {
   dateOfBirth: string;
   relationship: DependentRelationship | "";
   monthsLivedWithYou: string;
+  confirmedSurvivingSpouseChild?: boolean | null;
   qualifiesForCTC: boolean | null;
   qualifiesForODC: boolean | null;
   qualifiesForEIC: boolean | null;
@@ -666,7 +667,17 @@ export interface SpouseInfoData {
 
 export const emptySpouseInfo: SpouseInfoData = { firstName: "", lastName: "", ssn: "", dateOfBirth: "", usResidencyMonths: "" };
 
+export interface QualifyingSurvivingSpouseData {
+  taxYear: number;
+  spouseDeathDate?: string;
+  jointReturnEligibleInDeathYear?: boolean | null;
+  remarriedByYearEnd?: boolean | null;
+  totalHomeCosts?: string;
+  homeCostsPaidByTaxpayer?: string;
+}
+
 export interface PersonalInfoData {
+  qualifyingSurvivingSpouse?: QualifyingSurvivingSpouseData;
   eicRecertificationSources?: import('./guided-form-8862').Form8862Data;
   eicDisallowanceHistory?: import('./guided-eic-disallowance-history').EicDisallowanceHistoryData;
   eicSeparatedSpouseSources?: import('./guided-eic-separated-spouse').EicSeparatedSpouseData;
@@ -1905,9 +1916,10 @@ export function setInterviewTaxYear(state: GuidedFlowState, taxYear: number | nu
           ...(directItemizedAmountFields.some(field => hasEnteredAmount(deductions[field])) ? { directItemizedAmountsTaxYear: null } : {}),
         },
       } : {}),
-      ...(personal && (filerYearFactsEntered || personal.dependents?.length || shortAccountingPeriod?.sourceFactsConfirmed === true) ? {
+      ...(personal && (filerYearFactsEntered || personal.dependents?.length || personal.qualifyingSurvivingSpouse || shortAccountingPeriod?.sourceFactsConfirmed === true) ? {
         "personal-info": {
           ...personal,
+          ...(personal.qualifyingSurvivingSpouse ? { qualifyingSurvivingSpouse: undefined } : {}),
           ...(shortAccountingPeriod?.sourceFactsConfirmed === true ? {
             standardDeductionFacts: { ...personal.standardDeductionFacts, shortAccountingPeriod: { ...shortAccountingPeriod, sourceFactsConfirmed: null } },
           } : {}),
@@ -2604,8 +2616,17 @@ export function updateSectionData(
 ): GuidedFlowState {
   if (sectionId === "personal-info" && data) {
     const previous = state.sectionData["personal-info"];
-    const next = invalidateEditedShortAccountingPeriod(previous, data as PersonalInfoData, state.segmentation.filingStatus, state.taxYear);
-    data = state.taxYear === 2026 ? invalidateEditedDependentOriginals(previous, next) : next;
+    let next = invalidateEditedShortAccountingPeriod(previous, data as PersonalInfoData, state.segmentation.filingStatus, state.taxYear);
+    if (state.taxYear === 2026) {
+      const before = previous?.qualifyingSurvivingSpouse;
+      const after = next.qualifyingSurvivingSpouse;
+      if (before?.jointReturnEligibleInDeathYear === true && after && before.spouseDeathDate?.slice(0, 4) !== after.spouseDeathDate?.slice(0, 4)) {
+        next = { ...next, qualifyingSurvivingSpouse: { ...after, jointReturnEligibleInDeathYear: null } };
+      }
+      data = invalidateEditedDependentOriginals(previous, next);
+    } else {
+      data = next;
+    }
   }
   if (sectionId === "payments" && data && state.taxYear === 2026) {
     const previous = state.sectionData.payments;

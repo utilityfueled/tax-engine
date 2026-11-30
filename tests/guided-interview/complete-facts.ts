@@ -21,6 +21,15 @@ export const completeDependent: DependentEntryData = {
   ctcSsnEligible: true, odcTinEligible: true,
 };
 
+export const survivingSpouseChild = {
+  ...completeDependent, qualifiesForCTC: false, confirmedSurvivingSpouseChild: true,
+} as const;
+
+export const survivingSpouseFacts = {
+  taxYear: 2026, spouseDeathDate: "2024-01-01", jointReturnEligibleInDeathYear: true,
+  remarriedByYearEnd: false, totalHomeCosts: "20000.02", homeCostsPaidByTaxpayer: "10000.02",
+} as const;
+
 export function startCompleteInterview(segmentation: SegmentationAnswers) {
   const state = startInterview(segmentation, 2025);
   state.sectionData["personal-info"] = structuredClone(completePersonalInfo);

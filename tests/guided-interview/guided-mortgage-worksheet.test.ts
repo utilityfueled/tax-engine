@@ -9,7 +9,7 @@ import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed";
 import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
 import { buildGuidedMortgageInputs, distinctMortgageLoansConfirmation, emptyMortgageWorksheet } from "@/lib/guided-mortgage-worksheet";
 import { computeDeductionComparison, emptyDeductionData, emptyMortgageEntry, loadGuidedFlowState, saveGuidedFlowState, setInterviewTaxYear, updateSectionData, validateSection, type GuidedFlowState } from "@/lib/guided-interview-flow";
-import { completeMortgageSource, completeMortgageWorksheet, completeW2Entry, startCompleteInterview } from "./complete-facts";
+import { completeMortgageSource, completeMortgageWorksheet, completeW2Entry, startCompleteInterview, survivingSpouseChild, survivingSpouseFacts } from "./complete-facts";
 
 function facts() {
   return { ...emptyDeductionData, method: "itemized" as const, mortgageInterest: "40000.10",
@@ -143,13 +143,19 @@ describe("actual guided mortgage interest without Form 1098", () => {
       ["qss", "qualifying_surviving_spouse", "36000", 32200],
       ["mfs", "married_filing_separately", "18000", 16100],
     ] as const) {
-      const state = startCompleteInterview({ filingStatus, incomeTypes: [], lifeEvents: ["bought-home"], stateCode: null });
+      let state = { ...startCompleteInterview({ filingStatus, incomeTypes: [], lifeEvents: ["bought-home"], stateCode: null }), taxYear: 2026 };
+      const personal = state.sectionData["personal-info"];
+      if (filingStatus === "qss" && personal) {
+        state = updateSectionData(state, "personal-info", {
+          ...personal, dependentCount: "1", dependents: [survivingSpouseChild], qualifyingSurvivingSpouse: survivingSpouseFacts,
+        });
+      }
       const unreportedMortgage = {
         ...unreportedOriginal, maximumBalance: "1,000,000", actualInterestPaid: "48,000",
         ...(filingStatus === "mfs" ? { separateFundsConfirmed: true } : {}),
       };
       const deductions = { ...emptyDeductionData, method: "itemized" as const, unreportedMortgage };
-      const reopened = reopen(updateSectionData({ ...state, taxYear: 2026 }, "deductions", deductions));
+      const reopened = reopen(updateSectionData(state, "deductions", deductions));
       expect(validateSection(reopened, "deductions").status).toBe("complete");
       const input = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(reopened));
       expect(input.taxpayer.filingStatus).toBe(federalStatus);

@@ -1,0 +1,72 @@
+// Spec: spec/federal/guided-qualifying-surviving-spouse.yaml
+import { describe, expect, it } from "vitest";
+import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
+import { setInterviewTaxYear, updateSectionData, validateSection, type PersonalInfoData } from "@/lib/guided-interview-flow";
+import { completePersonalInfo, startCompleteInterview, survivingSpouseChild, survivingSpouseFacts } from "./complete-facts";
+
+const eligiblePersonal = {
+  ...completePersonalInfo, dependentCount: "1", dependents: [survivingSpouseChild],
+  qualifyingSurvivingSpouse: survivingSpouseFacts,
+};
+
+function interview(personal: PersonalInfoData, taxYear = 2026) {
+  const state = startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null });
+  return updateSectionData({ ...state, taxYear }, "personal-info", personal);
+}
+
+describe("guided 2026 qualifying surviving spouse", () => {
+  it("requires the death-year, marriage, qualifying child, and exact upkeep facts", () => {
+    for (const [patch, field] of [
+      [{ qualifyingSurvivingSpouse: undefined }, "survivingSpouseYear"],
+      [{ qualifyingSurvivingSpouse: { ...survivingSpouseFacts, taxYear: 2025 } }, "survivingSpouseYear"],
+      [{ qualifyingSurvivingSpouse: { ...survivingSpouseFacts, spouseDeathDate: "2023-12-31" } }, "survivingSpouseDeath"],
+      [{ qualifyingSurvivingSpouse: { ...survivingSpouseFacts, spouseDeathDate: "2026-01-01" } }, "survivingSpouseDeath"],
+      [{ qualifyingSurvivingSpouse: { ...survivingSpouseFacts, spouseDeathDate: "2025-02-29" } }, "survivingSpouseDeath"],
+      [{ qualifyingSurvivingSpouse: { ...survivingSpouseFacts, jointReturnEligibleInDeathYear: false } }, "survivingSpousePriorJoint"],
+      [{ qualifyingSurvivingSpouse: { ...survivingSpouseFacts, remarriedByYearEnd: true } }, "survivingSpouseRemarriage"],
+      [{ qualifyingSurvivingSpouse: { ...survivingSpouseFacts, remarriedByYearEnd: undefined } }, "survivingSpouseRemarriage"],
+      [{ qualifyingSurvivingSpouse: { ...survivingSpouseFacts, homeCostsPaidByTaxpayer: "10000.01" } }, "survivingSpouseCosts"],
+      [{ qualifyingSurvivingSpouse: { ...survivingSpouseFacts, homeCostsPaidByTaxpayer: "20000.03" } }, "survivingSpouseCosts"],
+      [{ qualifyingSurvivingSpouse: { ...survivingSpouseFacts, totalHomeCosts: "" } }, "survivingSpouseCosts"],
+      [{ qualifyingSurvivingSpouse: { ...survivingSpouseFacts, totalHomeCosts: "1,00" } }, "survivingSpouseCosts"],
+      [{ dependents: [{ ...survivingSpouseChild, relationship: "foster-child" }] }, "survivingSpouseChild"],
+      [{ dependents: [{ ...survivingSpouseChild, monthsLivedWithYou: "11" }] }, "survivingSpouseChild"],
+      [{ dependents: [{ ...survivingSpouseChild, dateOfBirth: "2026-01-01" }] }, "survivingSpouseChild"],
+      [{ dependents: [{ ...survivingSpouseChild, confirmedSurvivingSpouseChild: undefined }] }, "survivingSpouseChild"],
+      [{ dependents: [], dependentCount: "0" }, "survivingSpouseChild"],
+      [{ standardDeductionFacts: { primaryCanBeClaimedAsDependent: true } }, "survivingSpouseChild"],
+    ] satisfies [Partial<PersonalInfoData>, string][]) {
+      const state = interview({ ...eligiblePersonal, ...patch });
+      expect(validateSection(state, "personal-info").fieldErrors?.[field]).toBeTruthy();
+      expect(buildTaxInputFromGuidedData(state)).toBeNull();
+    }
+    const eligible = interview(eligiblePersonal);
+    expect(validateSection(eligible, "personal-info").status).toBe("complete");
+    expect(buildTaxInputFromGuidedData(eligible)?.taxpayer.filingStatus).toBe("qualifying_surviving_spouse");
+    const secondYear = interview({
+      ...eligiblePersonal, dependents: [{ ...survivingSpouseChild, relationship: "stepchild" }],
+      qualifyingSurvivingSpouse: { ...survivingSpouseFacts, spouseDeathDate: "2025-12-31" },
+    });
+    expect(buildTaxInputFromGuidedData(secondYear)?.taxpayer.filingStatus).toBe("qualifying_surviving_spouse");
+  });
+
+  it("revalidates annual evidence and edited child sources while preserving legacy behavior", () => {
+    const eligible = interview(eligiblePersonal);
+    const editedDeathYear = updateSectionData(eligible, "personal-info", {
+      ...eligiblePersonal, qualifyingSurvivingSpouse: { ...survivingSpouseFacts, spouseDeathDate: "2025-12-31" },
+    });
+    expect(validateSection(editedDeathYear, "personal-info").fieldErrors?.survivingSpousePriorJoint).toBeTruthy();
+    expect(buildTaxInputFromGuidedData(editedDeathYear)).toBeNull();
+    for (const patch of [{ firstName: "Morgan" }, { relationship: "stepchild" }, { monthsLivedWithYou: "11" }] as const) {
+      const edited = updateSectionData(eligible, "personal-info", {
+        ...eligiblePersonal, dependents: [{ ...survivingSpouseChild, ...patch }],
+      });
+      expect(edited.sectionData["personal-info"]?.dependents?.[0]?.confirmedSurvivingSpouseChild).toBeFalsy();
+      expect(buildTaxInputFromGuidedData(edited)).toBeNull();
+    }
+    const restoredYear = setInterviewTaxYear(setInterviewTaxYear(eligible, 2025), 2026);
+    expect(validateSection(restoredYear, "personal-info").fieldErrors?.survivingSpouseYear).toBeTruthy();
+    expect(buildTaxInputFromGuidedData(restoredYear)).toBeNull();
+    expect(buildTaxInputFromGuidedData(interview(completePersonalInfo, 2025))?.taxpayer.filingStatus).toBe("qualifying_surviving_spouse");
+  });
+});

@@ -6,6 +6,7 @@ import {
   type DependentEntryData,
   type DependentRelationship,
   type PersonalInfoData,
+  type QualifyingSurvivingSpouseData,
   type FilingStatus,
   dependentRelationshipOptions,
   emptyDependentEntry,
@@ -13,7 +14,7 @@ import {
   emptySpouseInfo,
   filingStatusOptions,
 } from "@/lib/guided-interview-flow";
-import { BooleanFact } from "./fact-fields";
+import { BooleanFact, TextFact } from "./fact-fields";
 import { StandardDeductionSourceDetails } from "./standard-deduction-source-details";
 import { EicClaimantSourceDetails } from "./eic-claimant-source-details";
 import { EicSeparatedSpouseDetails } from "./eic-separated-spouse-details";
@@ -25,11 +26,13 @@ import { CurrencyField } from "./currency-field";
 function DependentCard({
   index,
   entry,
+  askSurvivingSpouseEligibility,
   onChange,
   onRemove,
 }: {
   index: number;
   entry: DependentEntryData;
+  askSurvivingSpouseEligibility: boolean;
   onChange: (updated: DependentEntryData) => void;
   onRemove: () => void;
 }) {
@@ -129,6 +132,10 @@ function DependentCard({
         />
       </label>
 
+      {askSurvivingSpouseEligibility && (entry.relationship === "child" || entry.relationship === "stepchild") &&
+        <BooleanFact label="Can you claim this child as a dependent, and was your home their main home all year, including qualifying temporary absences?"
+          value={entry.confirmedSurvivingSpouseChild} onChange={(value) => onChange({ ...entry, confirmedSurvivingSpouseChild: value })} />}
+
       <fieldset className="guided-fieldset">
         <legend className="guided-fieldset-legend">Credit eligibility</legend>
         {([ ["qualifiesForCTC", "Child tax credit (CTC)"], ["qualifiesForODC", "Other dependent credit (ODC)"], ["qualifiesForEIC", "Earned income credit (EIC)"] ] as const).map(([field, label]) => (
@@ -173,9 +180,16 @@ export function SectionPersonalInfo({
   const depCount = Number(current.dependentCount) || 0;
   const dependents = current.dependents ?? [];
   const claimsDependentCredit = dependents.some((entry) => entry.qualifiesForCTC || entry.qualifiesForODC);
+  const askSurvivingSpouseEligibility = filingStatus === "qss" && taxYear === 2026;
+  const survivingSpouseFacts = current.qualifyingSurvivingSpouse?.taxYear === taxYear ? current.qualifyingSurvivingSpouse : undefined;
 
   function update(field: keyof PersonalInfoData, value: string) {
     onDataChange({ ...current, [field]: value });
+  }
+
+  function updateSurvivingSpouse(facts: Partial<QualifyingSurvivingSpouseData>) {
+    if (!askSurvivingSpouseEligibility) return;
+    onDataChange({ ...current, qualifyingSurvivingSpouse: { ...survivingSpouseFacts, ...facts, taxYear } });
   }
 
   // Sync dependents array length when dependentCount changes
@@ -419,12 +433,27 @@ export function SectionPersonalInfo({
                 key={i}
                 index={i}
                 entry={dep}
+                askSurvivingSpouseEligibility={askSurvivingSpouseEligibility}
                 onChange={(updated) => handleDependentChange(i, updated)}
                 onRemove={() => handleRemoveDependent(i)}
               />
             ))}
           </div>
         )}
+        {askSurvivingSpouseEligibility && <fieldset className="guided-fieldset">
+          <legend className="guided-fieldset-legend">Qualifying surviving spouse eligibility</legend>
+          <TextFact type="date" label="Date your spouse died" value={survivingSpouseFacts?.spouseDeathDate ?? ""}
+            onChange={(spouseDeathDate) => updateSurvivingSpouse({ spouseDeathDate })} />
+          <BooleanFact label="Were you eligible to file a joint return for the year your spouse died?"
+            value={survivingSpouseFacts?.jointReturnEligibleInDeathYear} onChange={(jointReturnEligibleInDeathYear) => updateSurvivingSpouse({ jointReturnEligibleInDeathYear })} />
+          <BooleanFact label="Did you remarry by the end of 2026?"
+            value={survivingSpouseFacts?.remarriedByYearEnd} onChange={(remarriedByYearEnd) => updateSurvivingSpouse({ remarriedByYearEnd })} />
+          <CurrencyField required label="Total eligible costs of keeping up your home in 2026" value={survivingSpouseFacts?.totalHomeCosts ?? ""}
+            onChange={(totalHomeCosts) => updateSurvivingSpouse({ totalHomeCosts })} />
+          <CurrencyField required label="Eligible home costs you paid in 2026" value={survivingSpouseFacts?.homeCostsPaidByTaxpayer ?? ""}
+            onChange={(homeCostsPaidByTaxpayer) => updateSurvivingSpouse({ homeCostsPaidByTaxpayer })} />
+          <p className="guided-hint"><a href="https://www.irs.gov/publications/p501" target="_blank" rel="noreferrer">IRS Publication 501</a> explains which costs to include and which temporary absences count. Include a qualifying temporary absence when entering months lived together.</p>
+        </fieldset>}
         <StandardDeductionSourceDetails data={current.standardDeductionFacts} filingStatus={filingStatus} taxYear={taxYear} personal={current} onChange={standardDeductionFacts => onDataChange({ ...current, standardDeductionFacts })} />
         <EicClaimantSourceDetails data={current.eicClaimantEligibility} filingStatus={filingStatus} childless={!hasRecordedEicChild(current, filingStatus)} primaryDependent={current.standardDeductionFacts?.primaryCanBeClaimedAsDependent} spouseDependent={current.standardDeductionFacts?.spouseCanBeClaimedAsDependent} onChange={eicClaimantEligibility => onDataChange({ ...current, eicClaimantEligibility })} />
         <EicSeparatedSpouseDetails personal={current} filingStatus={filingStatus} onChange={eicSeparatedSpouseSources => onDataChange({ ...current, eicSeparatedSpouseSources })} />
