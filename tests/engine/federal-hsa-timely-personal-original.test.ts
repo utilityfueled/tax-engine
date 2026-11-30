@@ -1,5 +1,5 @@
 // Spec: spec/federal/form-5329-hsa-timely-personal-original.yaml
-import { expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 vi.mock("@/models/constants.js", async importOriginal => {
   const original = await importOriginal<typeof import("@/models/constants.js")>();
   const { FEDERAL_2026_CONSTANTS } = await import("@/models/federal-2026-indexed.js");
@@ -9,6 +9,13 @@ import { calculateFederalTax } from "@/engine/federal.js";
 import { calculateFederalTax as calculatePublicFederalTax, parseInput } from "@/index.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { hsaExcessSource, hsaOwnerInput } from "../fixtures/hsa-excess-owner.js";
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2027, 0, 15, 12));
+});
+afterEach(() => vi.useRealTimers());
+
 function required<T>(value: T | null | undefined): T { if (value == null) throw new Error("Missing synthetic fixture"); return value; }
 function fixture() {
   const base = hsaOwnerInput();
@@ -124,32 +131,39 @@ it("binds dated HSA corrections for either owner to the federal observation date
     (raw: ReturnType<typeof fixture>["raw"], asOfDate?: string) => calculateFederalTax(TaxYearInputSchema.parse(raw), { asOfDate }),
     (raw: ReturnType<typeof fixture>["raw"], asOfDate?: string) => calculatePublicFederalTax(parseInput(JSON.parse(JSON.stringify(raw))), { asOfDate }),
   ];
-  vi.useFakeTimers({ toFake: ["Date"] });
-  try {
-    for (const owner of ["primary", "spouse"] as const) {
-      const f = fixture();
-      if (owner === "spouse") moveCorrectionToSpouse(f);
-      for (const replay of replays) {
-        vi.setSystemTime(new Date(2026, 10, 30, 12));
-        f.original.receivedDate = "2026-11-28";
-        const sameDay = replay(f.raw, "2026-11-28");
-        expect(sameDay.form5329HsaByOwner?.[owner]?.line47.toFixed()).toBe("0");
-        expect(sameDay.totalIncome.toFixed()).toBe("85025");
+  for (const owner of ["primary", "spouse"] as const) {
+    const f = fixture();
+    if (owner === "spouse") moveCorrectionToSpouse(f);
+    for (const replay of replays) {
+      vi.setSystemTime(new Date(2026, 10, 30, 12));
+      f.original.receivedDate = "2026-11-28";
+      const sameDay = replay(f.raw, "2026-11-28");
+      expect(sameDay.form5329HsaByOwner?.[owner]?.line47.toFixed()).toBe("0");
+      expect(sameDay.totalIncome.toFixed()).toBe("85025");
 
-        f.original.receivedDate = "2026-11-29";
-        expect(() => replay(f.raw, "2026-11-28")).toThrow(/HSA correction.*receipt.*observation/i);
-        expect(() => replay(f.raw, "2026-11-31")).toThrow(/valid observation date/i);
-        expect(() => replay(f.raw, "2026-12-01")).toThrow(/valid observation date/i);
+      f.original.receivedDate = "2026-11-29";
+      expect(() => replay(f.raw, "2026-11-28")).toThrow(/HSA correction.*receipt.*observation/i);
+      expect(() => replay(f.raw, "2026-11-31")).toThrow(/valid observation date/i);
+      expect(() => replay(f.raw, "2026-12-01")).toThrow(/valid observation date/i);
 
-        f.original.receivedDate = "2026-12-15";
-        expect(replay(f.raw).form5329HsaByOwner?.[owner]?.line47.toFixed()).toBe("0");
-        vi.setSystemTime(new Date(2027, 0, 15, 12));
-        expect(replay(f.raw, "2027-01-15").form5329HsaByOwner?.[owner]?.line47.toFixed()).toBe("0");
-      }
+      f.original.receivedDate = "2026-12-15";
+      vi.setSystemTime(new Date(2027, 0, 15, 12));
+      expect(replay(f.raw, "2027-01-15").form5329HsaByOwner?.[owner]?.line47.toFixed()).toBe("0");
     }
-  } finally {
-    vi.useRealTimers();
   }
+});
+
+it("uses local today when a full return omits the HSA observation date", () => {
+  const f = fixture();
+  moveCorrectionToSpouse(f);
+  const parsed = parseInput(JSON.parse(JSON.stringify(f.raw)));
+  vi.setSystemTime(new Date(2026, 11, 15, 12));
+  expect(calculatePublicFederalTax(parsed).form5329HsaByOwner?.spouse?.line47.toFixed()).toBe("0");
+  expect(calculateFederalTax(parsed).totalIncome.toFixed()).toBe("85025");
+
+  vi.setSystemTime(new Date(2026, 11, 14, 12));
+  expect(() => calculatePublicFederalTax(parsed)).toThrow(/HSA correction.*receipt.*observation/i);
+  expect(() => calculateFederalTax(parsed)).toThrow(/HSA correction.*receipt.*observation/i);
 });
 
 it("binds the same original packet to the actual spouse rather than the primary", () => {
