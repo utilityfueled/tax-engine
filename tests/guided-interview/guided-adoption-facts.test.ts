@@ -35,6 +35,33 @@ describe("guided actual adoption records", () => {
     data.carryforwardReconciled2025 = true;
     expect(buildAdoptionInput(data, 2026, "single")?.carryforwards).toEqual([{ originTaxYear: 2025, amount: "100.01" }]);
   });
+  it("holds impossible 2026 adoption chronology in Credits and at the bridge", () => {
+    const data = actual();
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: "OH" });
+    function interview(childBirthYear: string, adoptionFinalizedYear: string) {
+      return { ...state, taxYear: 2026, sectionData: { ...state.sectionData, credits: {
+        ...emptyCreditsData, adoption: { ...data, children: [{
+          ...data.children[0], isSpecialNeeds: true, expensesByYear: [], childBirthYear, adoptionFinalizedYear,
+        }] },
+      } } };
+    }
+
+    const laterBirth = interview("2027", "2026");
+    expect(validateSection(laterBirth, "credits").fieldErrors).toMatchObject({
+      "adoption-0-birthYear": expect.stringMatching(/actual birth year/i),
+    });
+    expect(buildTaxInputFromGuidedData(laterBirth)).toBeNull();
+    const beforeBirth = interview("2020", "2019");
+    expect(validateSection(beforeBirth, "credits").fieldErrors).toMatchObject({
+      "adoption-0-finality": expect.stringMatching(/on or after birth/i),
+    });
+    expect(buildTaxInputFromGuidedData(beforeBirth)).toBeNull();
+    const sameYear = interview("2026", "2026");
+    expect(validateSection(sameYear, "credits").status).toBe("complete");
+    expect(buildTaxInputFromGuidedData(sameYear)?.form8839?.children[0]).toMatchObject({
+      childBirthYear: 2026, adoptionFinalizedYear: 2026,
+    });
+  });
   it("holds contradictory or ambiguous 2026 adoption expense years in Credits and at the bridge", () => {
     const data = actual();
     const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: "OH" });

@@ -306,6 +306,8 @@ const observedRmdExciseYear = Symbol("observedRmdExciseYear");
 type FederalInputWithObservedRmd = TaxYearInput & { [observedRmdExciseYear]?: 2026 };
 const form4137AsOfDate = Symbol("form4137AsOfDate");
 type FederalInputWithForm4137Date = TaxYearInput & { [form4137AsOfDate]?: string };
+const adoptionAsOfDate = Symbol("adoptionAsOfDate");
+type FederalInputWithAdoptionDate = TaxYearInput & { [adoptionAsOfDate]?: string };
 
 /** Spec: claim-of-right.yaml. Pub525 compares each method's tax for the year of repayment. */
 function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: string }): TaxReturnResult {
@@ -375,6 +377,14 @@ function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: s
     if (!isActualDate(asOfDate) || asOfDate > currentLocalCivilDate() || domesticAdoptionAttempt.closedUnsuccessfullyOn > asOfDate) {
       throw new Error("The domestic attempt must have closed unsuccessfully on or before the valid calculation as-of date.");
     }
+  }
+  if (input.taxpayer.taxYear === 2026 && input.form8839?.children.length && context?.asOfDate !== undefined) {
+    const { asOfDate } = context;
+    if (!isActualDate(asOfDate) || asOfDate > currentLocalCivilDate()) {
+      throw new Error("Form 8839 requires a valid observation date on or before today.");
+    }
+    const datedInput: FederalInputWithAdoptionDate = { ...input, [adoptionAsOfDate]: asOfDate };
+    input = datedInput;
   }
   const form8919ReceiptDate = input.form8919?.reasonANecSource?.determinationReceivedDate;
   if (form8919ReceiptDate !== undefined && context?.asOfDate !== undefined) {
@@ -1112,10 +1122,12 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
 
   // Adoption benefit exclusion must precede AGI. The completed Part III MAGI
   // worksheet is an actual input; final credit MAGI is calculated later from AGI.
+  const adoptionObservationDate = (sourceInput as FederalInputWithAdoptionDate)[adoptionAsOfDate];
   const calculateAdoption = (creditAgi: Decimal, taxLiabilityLimit: Decimal) => input.form8839
     ? calculateForm8839({
       ...input.form8839,
-      taxYear: year, filingStatus, agi: creditAgi, taxLiabilityLimit, asOfDate: today,
+      taxYear: year, filingStatus, agi: creditAgi, taxLiabilityLimit,
+      asOfDate: input.form8839.singleDomesticAttempt2026 ? today : adoptionObservationDate,
       sourceTaxpayer: input.taxpayer,
       form2555Source: form2555,
       foreignEarnedIncomeExclusion: form2555 ? form2555IncomeReduction : d(input.form8839.foreignEarnedIncomeExclusion),

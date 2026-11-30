@@ -16,7 +16,7 @@ export interface AdoptionCarryforward { originTaxYear: number; amount: Decimal }
 export interface Form8839Params {
   taxYear?: number;
   eligibilityConfirmed?: boolean;
-  /** Civil calculation date supplied by the normal federal dispatcher. */
+  /** Civil observation date for actual replay or the documented domestic attempt. */
   asOfDate?: string;
   singleDomesticAttempt2026?: Form8839SingleDomesticAttempt2026;
   /** Original return identities used only for actual historical benefit binding. */
@@ -103,6 +103,12 @@ export function calculateForm8839(params: Form8839Params): Form8839Result {
   if (taxYear === 2026 && (params.eligibilityConfirmed === undefined || params.taxLiabilityLimit === undefined)) {
     throw new Error("2026 adoption calculation requires eligibility and actual tax-liability limit");
   }
+  const asOfDate = params.asOfDate;
+  let observationYear: number | undefined;
+  if (taxYear === 2026 && params.children.length && asOfDate !== undefined) {
+    if (!isActualDate(asOfDate)) throw new Error("Form 8839 requires a valid civil observation date.");
+    observationYear = Number(asOfDate.slice(0, 4));
+  }
   const attempt = params.singleDomesticAttempt2026;
   let children = params.children;
   if (attempt !== undefined) {
@@ -178,6 +184,23 @@ export function calculateForm8839(params: Form8839Params): Form8839Result {
       throw new Error("Invalid adoption finality year");
     }
     const finalYear = suppliedFinalYear === undefined ? (child.adoptionBecameFinal ? taxYear : null) : suppliedFinalYear;
+    if (taxYear === 2026) {
+      const birthYear = child.childBirthYear;
+      if (birthYear !== undefined && (!Number.isInteger(birthYear) || birthYear < 1900 || birthYear > taxYear)) {
+        throw new Error("Enter a whole Form 8839 birth year from 1900 through the 2026 return year.");
+      }
+      if (birthYear !== undefined && finalYear !== null && finalYear < birthYear) {
+        throw new Error("Form 8839 finality year must be on or after the child's birth year for the 2026 return.");
+      }
+      if (observationYear !== undefined) {
+        if (birthYear !== undefined && birthYear > observationYear) {
+          throw new Error("Form 8839 birth year must be on or before the observation year.");
+        }
+        if (finalYear !== null && finalYear > observationYear) {
+          throw new Error("Form 8839 finality year must be on or before the observation year.");
+        }
+      }
+    }
     const finalized = finalYear !== null;
     const finalizedThisYear = finalYear === taxYear;
     const special = child.isSpecialNeeds && !child.isForeignAdoption && finalizedThisYear;

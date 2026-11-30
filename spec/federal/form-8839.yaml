@@ -45,6 +45,22 @@ lines:
     description: "Eligible child and finality facts"
     formula: "Confirm eligible child, adoption type, actual finality year and allowed expense years; MFS ordinary claim is ineligible"
     testRef: "tests/engine/forms/form-8839.test.ts::2026 uses actual finality and payment years"
+  - line: "1-child-chronology-2026"
+    description: "Reconcile known birth and finality years before calculating a 2026 credit or exclusion"
+    formula: >-
+      For 2026, require a supplied birth year to be a whole year from 1900
+      through the return year. When birth and finality years are both known,
+      finality must be in or after the birth year. For explicit actual replay,
+      use a valid civil observation date no later than today and hold a known
+      birth or finality year after its calendar year. Preserve events within the
+      same year without inferring a day, earlier returns, and the separate
+      documented procedure for a domestic attempt without an identified child.
+      This chronology check does not supply a missing birth or finality year.
+    irsRef: "IRS Adoption Credit, When to claim the credit, https://www.irs.gov/credits-deductions/individuals/adoption-credit; draft 2026 Form 8839 instructions, Part I column (g) and Part II line 5, https://www.irs.gov/pub/irs-dft/i8839--dft.pdf"
+    testRef: "tests/engine/forms/form-8839.test.ts::requires coherent 2026 birth and finality years even with zero expenses"
+    testRefs:
+      - "tests/engine/federal-credit-integration.test.ts::holds contradictory 2026 adoption years on public serialized replay"
+      - "tests/guided-interview/guided-adoption-facts.test.ts::holds impossible 2026 adoption chronology in Credits and at the bridge"
   - line: "1-unique-child-identity"
     description: "Apply per-child limits once to each known child"
     formula: "For 2025 and 2026, reject multiple rows with the same supplied nine-digit child identifying number after removing hyphens. Reconcile the child's expenses and benefit records in one row before calculating. Missing identifiers do not identify a child or create a duplicate."

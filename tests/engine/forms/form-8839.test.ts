@@ -517,6 +517,24 @@ describe("Form 8839 year-aware credit and carryforward", () => {
     expect(special.adoptionCredit.toString()).toBe("17670");
     expect(calculateForm8839(current([child({isSpecialNeeds:true,isForeignAdoption:true,priorYearForeignBenefits:"0",expensesByYear:[]})])).adoptionCredit.toString()).toBe("0");
   });
+  it("requires coherent 2026 birth and finality years even with zero expenses", () => {
+    const special = child({ isSpecialNeeds: true, expensesByYear: [] });
+    function calculate(birthYear: number | undefined, finalityYear: number | null, asOfDate?: string) {
+      return calculateForm8839(current([
+        { ...special, childBirthYear: birthYear, adoptionFinalizedYear: finalityYear },
+      ], { asOfDate }));
+    }
+    for (const birthYear of [undefined, 2018, 2026]) {
+      const result = calculate(birthYear, 2026, "2026-01-01");
+      expect(result.adoptionCredit.toFixed()).toBe("17670");
+      expect(result.refundableAdoptionCredit.toFixed()).toBe("5120");
+    }
+    expect.soft(() => calculate(2027, 2026)).toThrow(/birth year.*return year/i);
+    expect.soft(() => calculate(2020, 2019)).toThrow(/finality year.*birth year/i);
+    expect.soft(() => calculate(2026, null, "2025-12-31")).toThrow(/birth year.*observation year/i);
+    expect.soft(() => calculate(2018, 2026, "2025-12-31")).toThrow(/finality year.*observation year/i);
+    expect.soft(() => calculate(2018, 2026, "2026-02-30")).toThrow(/valid.*observation date/i);
+  });
   it("2026 verifies each positive applicable expense in its payment year", () => {
     const record = child({
       childFirstName: "Sam", childLastName: "Example", childIdentifyingNumber: "900-11-2222",

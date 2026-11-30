@@ -6,6 +6,7 @@ vi.mock("@/models/constants.js",async(importOriginal)=>{
   return {...original,getConstants:(year:number)=>year===2026?FEDERAL_2026_CONSTANTS:original.getConstants(year)};
 });
 import {calculateFederalTax} from "@/engine/federal.js";
+import {calculateFederalTax as calculatePublicFederalTax, parseInput} from "@/index.js";
 import {TaxYearInputSchema} from "@/models/inputs.js";
 import {simpleW2Fixture} from "../fixtures/simple-w2.js";
 import {singleDomesticAttempt2026} from "../fixtures/form-8839-single-domestic-attempt.js";
@@ -28,6 +29,36 @@ describe("Personal credit return integration",()=>{
     const r=calculateFederalTax(fixture(2026,{form8839:{eligibilityConfirmed:true,possessionIncomeExclusion:"0",children:[{...adoptionChild,adoptionFinalizedYear:2026,expensesByYear:[{year:2026,amount:"10000"}]}]}}));
     expect(line(r,"30")).toBe("5120");
     expect(r.form8839?.carryforwardRemaining.toString()).toBe("4880");
+  });
+  it("holds contradictory 2026 adoption years on public serialized replay", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 30, 12));
+    try {
+      function replay(birthYear: number | undefined, finalityYear: number | null, asOfDate?: string, taxYear = 2026) {
+        const form8839 = { eligibilityConfirmed: true, possessionIncomeExclusion: "0", children: [{
+          ...adoptionChild, childBirthYear: birthYear, adoptionFinalizedYear: finalityYear,
+          adoptionBecameFinal: finalityYear !== null, isSpecialNeeds: true, qualifiedExpenses: "0", expensesByYear: [],
+        }] };
+        const input = parseInput(JSON.parse(JSON.stringify(fixture(taxYear, { w2s: simpleW2Fixture.w2s, form8839 }))));
+        return calculatePublicFederalTax(input, asOfDate === undefined ? undefined : { asOfDate });
+      }
+      for (const birthYear of [undefined, 2018, 2026]) {
+        const result = replay(birthYear, 2026, "2026-11-30");
+        expect(result.form8839?.adoptionCredit.toFixed()).toBe("17670");
+        expect(line(result, "30")).toBe("5120");
+      }
+      expect(line(replay(2026, 2026), "30")).toBe("5120");
+      expect(line(replay(2026, 2025, "2024-12-31", 2025), "30")).toBe("5000");
+      expect.soft(() => replay(2027, 2026, "2026-11-30")).toThrow(/birth year.*return year/i);
+      expect.soft(() => replay(2020, 2019, "2026-11-30")).toThrow(/finality year.*birth year/i);
+      expect.soft(() => replay(2026, null, "2025-12-31")).toThrow(/birth year.*observation year/i);
+      expect.soft(() => replay(2018, 2026, "2025-12-31")).toThrow(/finality year.*observation year/i);
+      for (const cutoff of ["2026-11-31", "2026-12-01"]) {
+        expect.soft(() => replay(2018, 2026, cutoff)).toThrow(/valid.*observation date/i);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it("calculates one substantiated 2026 domestic attempt without creating a child identity", () => {
     const form8839 = {
