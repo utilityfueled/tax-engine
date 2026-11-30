@@ -2,6 +2,10 @@ import Decimal from 'decimal.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { calculatePA2026OrdinaryDraft, calculatePAOrdinaryReturn } from '@/engine/state/pa-ordinary-return.js';
 import { calculateScheduleDC } from '@/engine/state/pa-schedule-dc.js';
+import { confirmGuidedPACareSources } from '../../../apps/web/src/lib/guided-pa-care-sources.js';
+import {
+  buildGuidedPAOrdinaryReturnCompletionSources, confirmGuidedPAOrdinaryReturnCompletionSources,
+} from '../../../apps/web/src/lib/guided-pa-ordinary-return-completion.js';
 import { pa2026OrdinaryDraftFixture, rebindPA2026Draft } from '../../fixtures/pa-2026-ordinary-draft.js';
 import { paOrdinaryCareFixture } from '../../fixtures/pa-ordinary-care-sources.js';
 
@@ -196,6 +200,61 @@ it('PA2026 actual resident care retains the one-child cap and separate federal p
   expect(result.pa.scheduleDC?.federalCredit.toFixed()).toBe('1020');
   expect(result.pa.scheduleDC?.credit.toFixed()).toBe('600');
   expect(result.pa.pa40.netOverpayment.toFixed()).toBe('797');
+});
+
+function careObservationFixture(asOfDate: string, paidOn: string, serviceThrough: string) {
+  const f = careFixture();
+  const payroll = f.input.paResidencySources.wages[0].payroll[0];
+  payroll.paidOn = '2026-11-29';
+  payroll.serviceThrough = payroll.paidOn;
+  f.facts.timing.asOfDate = asOfDate;
+  f.sources.otherStateTaxes.jurisdictions[0].completeThroughDate = asOfDate;
+  const payment = f.sources.care.careSources.payments[0];
+  payment.paidOn = paidOn;
+  payment.originalReceipt.date = paidOn;
+  payment.serviceThrough = serviceThrough;
+  f.sources.care.originalCarePayments[0].recordDate = paidOn;
+  return f;
+}
+
+const unobservedCare = /actual.*care.*date.*later than.*filing-source as-of date.*current local date/i;
+
+// Spec: spec/state/pa-ordinary-care-sources.yaml#2026-actual-care-observation
+it.each([
+  ['payment', 'local', '2026-12-01', '2026-12-01', '2026-11-29'],
+  ['service', 'local', '2026-12-01', '2026-11-29', '2026-12-01'],
+  ['payment', 'filing-source', '2026-11-29', '2026-11-30', '2026-11-29'],
+  ['service', 'filing-source', '2026-11-29', '2026-11-29', '2026-11-30'],
+])('PA2026 care holds actual %s after the %s observation', (_kind, limit, asOfDate, paidOn, serviceThrough) => {
+  vi.setSystemTime(new Date(2026, 10, 30, 12));
+  const { input, facts, sources } = careObservationFixture(asOfDate, paidOn, serviceThrough);
+  const saved = JSON.parse(JSON.stringify(sources));
+
+  if (limit === 'local') {
+    expect.soft(() => confirmGuidedPACareSources(input, sources.care.careSources)).toThrow(unobservedCare);
+  }
+  expect.soft(() => confirmGuidedPAOrdinaryReturnCompletionSources(input, sources, facts)).toThrow(unobservedCare);
+  expect.soft(() => buildGuidedPAOrdinaryReturnCompletionSources(input, saved, facts)).toThrow(unobservedCare);
+  const draftError = limit === 'local' ? unobservedCare : /actual.*care.*date.*(?:not future|later than)/i;
+  expect.soft(() => calculatePA2026OrdinaryDraft(input, facts, sources)).toThrow(draftError);
+});
+
+it('PA2026 care accepts same-day originals and later saved replay', () => {
+  vi.setSystemTime(new Date(2026, 10, 30, 12));
+  const date = '2026-11-30';
+  const { input, facts, sources } = careObservationFixture(date, date, date);
+  const care = confirmGuidedPACareSources(input, sources.care.careSources);
+  const confirmed = confirmGuidedPAOrdinaryReturnCompletionSources(input, {
+    ...sources, care: { ...sources.care, careSources: care },
+  }, facts);
+  expect(calculatePA2026OrdinaryDraft(input, facts, confirmed).pa.scheduleDC?.credit.toFixed()).toBe('360');
+
+  vi.setSystemTime(new Date(2027, 0, 2, 12));
+  const reopened = buildGuidedPAOrdinaryReturnCompletionSources(input, JSON.parse(JSON.stringify(confirmed)), facts);
+  expect(reopened.care.careSources?.payments[0].originalReceipt).toEqual(care.payments[0].originalReceipt);
+  const result = calculatePA2026OrdinaryDraft(input, facts, reopened);
+  expect(result.pa.pa40.netOverpayment.toFixed()).toBe('588');
+  expect(result.readiness.filingEligible).toBe(false);
 });
 
 it('PA2026 ordinary care cannot bypass the public Schedule DC federal-limit requirement', () => {

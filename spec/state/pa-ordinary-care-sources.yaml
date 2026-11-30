@@ -22,6 +22,22 @@ lines:
   - line: "actual-payment-replay"
     formula: "Reconcile each actual receipt once to its original provider and qualifying person, current-year paid/incurred dates, current canonical care originals and complete reviewed metadata. Exact Decimal totals must equal source totals before rounding."
     testRef: "tests/engine/state/pa-ordinary-care-sources.test.ts::actual resident care originals reach refundable PA23 once"
+  - line: "2026-actual-care-observation"
+    formula: >-
+      For 2026 ordinary care, require actual payment, original receipt and
+      service dates in the tax year on or before both the local civil date and
+      the confirmed filing-source as-of date. Check the local limit at care
+      source confirmation and both limits when the filing-source observation
+      is available at completion confirmation, saved reopen and draft
+      replay. Accept equal dates and later replay of an observed receipt.
+      An expected filing date supplies no evidence of a payment or service.
+      Preserve the historical admission rules and source amounts.
+    sources:
+      - "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/child-and-dependent-care-credit"
+      - "https://www.irs.gov/instructions/i2441"
+    testRef: "tests/engine/state/pa-2026-ordinary-care-draft.test.ts::PA2026 care holds actual %s after the %s observation"
+    testRefs:
+      - "tests/engine/state/pa-2026-ordinary-care-draft.test.ts::PA2026 care accepts same-day originals and later saved replay"
   - line: "credit-order"
     formula: "Fresh 2025 federal9a=600 on min(3000,100000) at20%; actual PA credit600. PA taxable100120, tax3074, withholding3074, SP0, refundable600, refund-request600."
     testRef: "tests/engine/state/pa-ordinary-care-sources.test.ts::actual resident care originals reach refundable PA23 once"

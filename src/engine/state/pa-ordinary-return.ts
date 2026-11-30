@@ -23,6 +23,7 @@ import {PAResidencySourcesSchema} from '@/models/pa-residency.js';
 import type {CalculatedLine} from '@/models/outputs.js';
 import {calculateFederalTax} from '@/engine/federal.js';
 import {AuditTrail} from '@/utils/audit.js';
+import {currentLocalCivilDate} from '@/utils/civil-date.js';
 import {ordinarySourcePrecision,publicOrdinaryMoney} from './pa-ordinary-source-precision.js';
 import {calculatePAOrdinaryReturnFacts,reconcilePAOrdinaryReturnDisposition,snapshotPAOrdinaryReturnOriginals} from './pa-ordinary-return-facts.js';
 import {calculatePAResidencySources,validatePAOutboundNonresidentJurisdictions,type PAResidencySourcesResult} from './pa-residency-sources.js';
@@ -184,6 +185,8 @@ function composePAOrdinaryReturn(input:TaxYearInput,ordinaryRaw:unknown,completi
  const {residentCredit,localBoundary}=completeCreditSources(input,sources,p.timing.asOfDate,ordinaryRaw,unemployment);
  if(p.timing.date<`${year+1}-01-01`)return fail('an original annual filing cannot predate the end of its actual tax year');
  const income=calculatePAResidencySources(input,(input as TaxYearInput&{paResidencySources?:unknown}).paResidencySources,unemployment);
+ const today=year===2026&&sources.care.status==='actual_expenses'?currentLocalCivilDate():p.timing.asOfDate;
+ const careAsOfDate=today<p.timing.asOfDate?today:p.timing.asOfDate;
  let dependencyProof:PA2026OrdinaryDependencyProof|undefined;
  let scheduleDC:ScheduleDCResult|undefined;
  let federalEarnedIncomeCredit:Decimal;
@@ -191,7 +194,7 @@ function composePAOrdinaryReturn(input:TaxYearInput,ordinaryRaw:unknown,completi
   dependencyProof=calculatePA2026OrdinaryDependencies(input,p,sources,income,unemployment);
   federalEarnedIncomeCredit=dependencyProof.federalEarnedIncomeCredit;
   if(sources.care.status==='actual_expenses'){
-   scheduleDC=calculatePAOrdinaryCareSources(input,sources.care,income,{draftWageAgi:dependencyProof.ordinaryWages},p.timing.asOfDate);
+   scheduleDC=calculatePAOrdinaryCareSources(input,sources.care,income,{draftWageAgi:dependencyProof.ordinaryWages},careAsOfDate);
    if(!scheduleDC)return fail('actual care draft did not reconcile a Schedule DC result');
    dependencyProof.careCredit=scheduleDC.credit;
   }
@@ -201,7 +204,7 @@ function composePAOrdinaryReturn(input:TaxYearInput,ordinaryRaw:unknown,completi
   if (income.nrk1Withholding !== undefined && federal.deductionUsed !== 'standard') {
    return fail('NRK-1 requires the standard federal deduction here; itemized state withholding needs its own method');
   }
-  scheduleDC=calculatePAOrdinaryCareSources(input,sources.care,income,federal,p.timing.asOfDate);
+  scheduleDC=calculatePAOrdinaryCareSources(input,sources.care,income,federal,careAsOfDate);
   federalEarnedIncomeCredit=federal.earnedIncomeCredit;
  }
  const zero=new Decimal(0);

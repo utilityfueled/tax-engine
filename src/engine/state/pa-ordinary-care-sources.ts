@@ -4,20 +4,28 @@ import type {TaxYearInput} from '@/models/inputs.js';
 import type {TaxReturnResult} from '@/models/outputs.js';
 import type {PAOrdinaryReturnCompletionSources} from '@/models/pa-ordinary-return-completion.js';
 import {PACompletionOriginalRecordSchema} from '@/models/pa-ordinary-return-completion.js';
-import {PAOrdinaryCareSourcesSchema} from '@/models/pa-care-sources.js';
+import {PAOrdinaryCareSourcesSchema,type PAOrdinaryCareSources} from '@/models/pa-care-sources.js';
 import {MedicalMileageHohSchema} from '@/models/medical-mileage-hoh.js';
 import {calculateForm2441,type Form2441Input} from '@/engine/forms/form-2441.js';
 import {validateMedicalMileageHohSource} from '@/engine/schedules/schedule-a-medical-mileage-hoh.js';
 import type {PAResidencySourcesResult} from './pa-residency-sources.js';
 import {calculatePA2026OrdinaryDraftScheduleDC,calculateScheduleDC,type ScheduleDCInput,type ScheduleDCResult} from './pa-schedule-dc.js';
 import {ordinarySourcePrecision,publicOrdinaryMoney} from './pa-ordinary-source-precision.js';
+import {isActualDate} from '@/utils/civil-date.js';
 const fail=(detail:string):never=>{throw new Error('PA actual care sources: '+detail);};
 function stable(value:unknown):string{if(Array.isArray(value))return '['+value.map(stable).join(',')+']';if(value&&typeof value==='object')return '{'+Object.entries(value).filter(([,v])=>v!==undefined).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>JSON.stringify(k)+':'+stable(v)).join(',')+'}';return JSON.stringify(value)??'null';}
 const identity=(s:string)=>s.trim().replace(/\s+/g,' ').toUpperCase();
 const tin=(s:string)=>s.replace(/\D/g,'');
 const ref=(s:string)=>{if(!s.trim())return fail('actual original reference is missing');};
-function isActualDate(s:string):boolean{const n=Date.parse(s+'T00:00:00Z');return /^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===s;}
 function day(s:string,y:number,asOf:string):void{if(!isActualDate(s)||!s.startsWith(y+'-')||s>asOf)return fail('actual paid/incurred date must be in the current tax year and not future');}
+
+export function validatePA2026CareObservationDates(payment:PAOrdinaryCareSources['payments'][number],latestActualDate:string):void{
+ for(const date of [payment.paidOn,payment.originalReceipt.date,payment.serviceFrom,payment.serviceThrough]){
+  if(!isActualDate(date)||!date.startsWith('2026-'))return fail('valid actual 2026 care payment, receipt and service dates are required');
+  if(date>latestActualDate)return fail('actual care date is later than the confirmed filing-source as-of date or the current local date');
+ }
+}
+
 export function calculatePAOrdinaryCareSources(input:TaxYearInput,care:PAOrdinaryReturnCompletionSources['care'],income:PAResidencySourcesResult,federal:TaxReturnResult|{draftWageAgi:Decimal},asOf:string):ScheduleDCResult|undefined{
  const useDraftFloor='draftWageAgi' in federal;
  const Money=Decimal.clone({precision:ordinarySourcePrecision(input,care),rounding:Decimal.ROUND_HALF_UP});
@@ -101,7 +109,9 @@ export function calculatePAOrdinaryCareSources(input:TaxYearInput,care:PAOrdinar
  for(const row of source.payments){
   ref(row.sourceReference);const pi=row.providerIndex,qi=row.qualifyingPersonIndex;
   if(row.originalAvailableConfirmed!==true||row.employmentRelatedConfirmed!==true||row.notClaimedOnAnotherReturnConfirmed!==true||pi===null||qi===null||pi<0||qi<0||pi>=c.providers.length||qi>=c.qualifyingPersons.length)return fail('actual available work-related receipt and provider/person assignment are required');
-  for(const d of [row.paidOn,row.serviceFrom,row.serviceThrough])day(d,y,asOf);if(row.serviceFrom>row.serviceThrough)return fail('actual service period is reversed');
+  if(y===2026)validatePA2026CareObservationDates(row,asOf);
+  else for(const date of [row.paidOn,row.serviceFrom,row.serviceThrough])day(date,y,asOf);
+  if(row.serviceFrom>row.serviceThrough)return fail('actual service period is reversed');
   const provider=c.providers[pi],person=c.qualifyingPersons[qi],original=row.originalReceipt,amount=money(row.amount);ref(original.receiptNumber);
   const dependent=input.taxpayer.dependents.find(d=>tin(d.ssn)===tin(person.taxId??''));
   if(!dependent||dependent.dateOfBirth>row.serviceFrom)return fail('actual service cannot predate qualifying-person birth');

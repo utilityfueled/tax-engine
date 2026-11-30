@@ -1,8 +1,10 @@
 import Decimal from 'decimal.js';
 import type {TaxYearInput} from '@/models/inputs';
 import {PAOrdinaryCareSourcesSchema,type PAOrdinaryCareSources,type PACarePaperIdentitySources} from '@/models/pa-care-sources';
+import {validatePA2026CareObservationDates} from '@/engine/state/pa-ordinary-care-sources';
 import {validatePACarePaperIdentitySources} from '@/engine/state/pa-care-paper-sources';
 import {validateMedicalMileageHohSource} from '@/engine/schedules/schedule-a-medical-mileage-hoh';
+import {currentLocalCivilDate,isActualDate} from '@/utils/civil-date';
 import {clearMedicalMileageHohConfirmations, normalizeGuidedMedicalMileageHoh, readGuidedMedicalMileageHoh} from './guided-medical-mileage-hoh';
 type Payment = PAOrdinaryCareSources['payments'][number];
 type OrdinaryReview = NonNullable<PAOrdinaryCareSources['ordinaryDraft2026']>;
@@ -86,7 +88,7 @@ export function captureGuidedPACareOriginals(input:TaxYearInput,data:PAOrdinaryC
  return {...current,sourceFactsConfirmed:null,originalDependentCare:structuredClone(input.dependentCare),...(current.paperIdentitySources?{paperIdentitySources:{...current.paperIdentitySources,sourceFactsConfirmed:null}}:{})};
 }
 /** Source confirmation only; full return and credit qualification remain the engine's responsibility. */
-export function buildGuidedPACareSources(input:TaxYearInput,raw:unknown):PAOrdinaryCareSources{
+export function buildGuidedPACareSources(input:TaxYearInput,raw:unknown,asOfDate?:string):PAOrdinaryCareSources{
  const data=PAOrdinaryCareSourcesSchema.parse(raw);
  if(data.sourceFactsConfirmed!==true||data.sourceTaxYear!==input.taxpayer.taxYear||!data.sourceReference.trim())fail('confirm actual current year and collection source after the last edit');
  if(!input.dependentCare||stable(data.originalDependentCare)!==stable(input.dependentCare))return fail('retained actual federal care originals are missing or stale');
@@ -109,6 +111,8 @@ export function buildGuidedPACareSources(input:TaxYearInput,raw:unknown):PAOrdin
    return fail('confirm the complete actual 2026 federal care review and its original source reference');
  }
  const household = hasDraftReview && headOfHousehold ? buildGuidedPA2026CareHousehold(input, data) : undefined;
+ const today = hasDraftReview ? currentLocalCivilDate() : undefined;
+ const latestActualDate = today && asOfDate && asOfDate < today ? asOfDate : today;
  for(const row of data.payments){
   const payer = row.payerReview2026;
   if (hasDraftReview && (!payer?.sourceReference.trim() || payer.claimantPaidWithOwnFundsConfirmed !== true
@@ -117,7 +121,8 @@ export function buildGuidedPACareSources(input:TaxYearInput,raw:unknown):PAOrdin
   }
   if(!row.sourceReference.trim()||row.providerIndex===null||row.providerIndex<0||row.qualifyingPersonIndex===null||row.qualifyingPersonIndex<0||row.originalAvailableConfirmed!==true||row.employmentRelatedConfirmed!==true||row.notClaimedOnAnotherReturnConfirmed!==true)return fail('complete and confirm every actual payment source');
   if(!input.dependentCare.providers?.[row.providerIndex]||!input.dependentCare.qualifyingPersons?.[row.qualifyingPersonIndex])fail('select actual current provider and qualifying person');
-  for(const value of [row.paidOn,row.serviceFrom,row.serviceThrough,row.originalReceipt.date]){const d=new Date(value+'T00:00:00Z');if(!/^\d{4}-\d{2}-\d{2}$/.test(value)||!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==value)fail('complete actual valid receipt and service dates');}
+  if(latestActualDate)validatePA2026CareObservationDates(row,latestActualDate);
+  else if([row.paidOn,row.serviceFrom,row.serviceThrough,row.originalReceipt.date].some(value=>!isActualDate(value)))fail('complete actual valid receipt and service dates');
   for(const amount of [row.amount,row.originalReceipt.amount])if(!/^\d+(\.\d+)?$/.test(amount)||!new Decimal(amount).isFinite())fail('complete actual payment and receipt amounts; unknown is not zero');
   for(const value of Object.values(row.originalReceipt))if(!value.trim())fail('complete actual receipt identity and amount');
  }
