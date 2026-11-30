@@ -1202,6 +1202,14 @@ const Form1099RQcdSourceSchema = z.object({
   transferReference: z.string().optional(), // Original trustee transfer and charity record
   distributionDate: z.string().optional(),
   recipientName: z.string().optional(),
+  inheritedIra: z.strictObject({
+    custodianRecordReference: z.string().trim().optional(),
+    beneficiary: z.enum(["primary", "spouse"]).optional(),
+    accountReference: z.string().trim().optional(),
+    decedentDeathDate: z.string().optional(),
+    beneficiaryStatusConfirmed: z.boolean().optional(),
+    decedentBasisConfirmedZero: z.boolean().optional(),
+  }).optional(),
   ordinaryTraditionalIraConfirmed: z.boolean().optional(),
   ageRequirementConfirmed: z.boolean().optional(),
   directTrusteeTransferConfirmed: z.boolean().optional(),
@@ -1269,7 +1277,7 @@ export const Form1099RSchema = z.object({
   returnedContributionByDueDate: z.boolean().default(false), // Current-year IRA contribution returned by due date; Box 2a is taxable earnings only
   excessContributionReturnedWithoutEarnings: z.boolean().default(false), // Traditional IRA excess contribution returned after the due date with no earnings
   qualifiedCharitableDistribution: optionalDecimal, // Historical excludable QCD amount routed to charity from an IRA
-  qcdSource: Form1099RQcdSourceSchema.optional(), // Actual 2026 ordinary QCD and owner worksheet; missing facts remain unknown.
+  qcdSource: Form1099RQcdSourceSchema.optional(), // Actual 2026 IRA QCD and recipient worksheet; missing facts remain unknown.
   federalWithheld: optionalDecimal, // Box 4
   stateWithheld: optionalDecimal, // Box 14
   stateTaxWithheld: optionalDecimal, // State withholding carried to NY IT-1099-R / IT-201 line 72

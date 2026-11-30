@@ -5,6 +5,7 @@ import { calculateForm1099R, resolveForm1099RTaxableAmount } from "@/engine/form
 import { calculateFederalTax } from "@/engine/federal.js";
 import { calculateSchedule1 } from "@/engine/schedules/schedule-1.js";
 import { Form1099RSchema, TaxYearInputSchema } from "@/models/inputs.js";
+import { calculateFederalTax as calculatePublicFederalTax } from "@/index.js";
 import { simpleW2Fixture } from "../../fixtures/simple-w2.js";
 
 vi.mock("@/models/constants.js", async (importOriginal) => {
@@ -136,7 +137,7 @@ it.each([
 });
 
 it.each([
-  [{ distributionCode: "Y4" }, /separate method/i],
+  [{ distributionCode: "Y4" }, /inherited IRA/i],
   [{ distributionCode: "YK" }, /separate method/i],
   [{ distributionCode: "7Y" }, /separate method/i],
   [{ distributionCode: "7", qualifiedCharitableDistribution: "6500" }, /manual QCD/i],
@@ -203,6 +204,73 @@ it("carries the verified QCD into the parsed federal return", () => {
   expect(result.iraDistributionsGross.toString()).toBe("6500");
   expect(result.iraDistributionsTaxable.toString()).toBe("4000");
   expect(result.agi.toString()).toBe("89000");
+});
+
+const inheritedIra = {
+  custodianRecordReference: "Private synthetic inherited IRA custody record",
+  beneficiary: "primary" as "primary" | "spouse",
+  accountReference: "Synthetic inherited traditional IRA",
+  decedentDeathDate: "2023-07-16",
+  beneficiaryStatusConfirmed: true,
+  decedentBasisConfirmedZero: true,
+};
+
+it("reconciles an inherited IRA Y4 and optional-Y Code 4 on the beneficiary federal return", () => {
+  const original = { ...statement, accountReference: "Synthetic inherited traditional IRA", taxableAmount: undefined, iraBasisConfirmedZero: undefined,
+    distributionCode: "Y4", qcdSource: { ...qcdSource, inheritedIra } };
+  const inheritedOnly = calculatePublicFederalTax(federalInput({ form1099R: [original] }));
+  expect(inheritedOnly.iraDistributionsGross.toFixed()).toBe("6500");
+  expect(inheritedOnly.iraDistributionsTaxable.toFixed()).toBe("4000");
+  expect(inheritedOnly.allLines.find(line => line.form === "5329" && line.line === "1")).toBeUndefined();
+  expect(JSON.stringify(inheritedOnly.allLines)).not.toContain(inheritedIra.custodianRecordReference);
+  expect(JSON.stringify(inheritedOnly.allLines)).not.toContain(inheritedIra.decedentDeathDate);
+
+  const optionalY = { ...original, distributionCode: "4", qcdSource: { ...original.qcdSource, transferAmount: "5500.37" } };
+  expect(calculatePublicFederalTax(federalInput({ form1099R: [optionalY] })).iraDistributionsTaxable.toFixed()).toBe("4999.63");
+  const noQcdClaim = { ...optionalY, qcdSource: undefined, iraBasisConfirmedZero: true };
+  expect(calculatePublicFederalTax(federalInput({ form1099R: [noQcdClaim] })).iraDistributionsTaxable.toFixed()).toBe("6500");
+
+  const own = { ...statement, grossDistribution: "3000", taxableAmount: "3000",
+    qcdSource: { ...qcdSource, transferAmount: "3000", transferReference: "Separate own-IRA transfer" } };
+  const paired = calculatePublicFederalTax(federalInput({ form1099R: [original, own] }));
+  expect(paired.iraDistributionsGross.toFixed()).toBe("9500");
+  expect(paired.iraDistributionsTaxable.toFixed()).toBe("4000");
+  expect(() => calculatePublicFederalTax(federalInput({ form1099R: [original] }, "1956-05-01"))).toThrow(/age.*distribution date/i);
+});
+
+it("holds conflicting or incomplete inherited IRA QCD evidence", () => {
+  const original = { ...statement, accountReference: inheritedIra.accountReference, distributionCode: "Y4" };
+  const rejects = (changes: Partial<typeof inheritedIra>, error: RegExp) => {
+    const inherited = { ...qcdSource, inheritedIra: { ...inheritedIra, ...changes } };
+    expect(() => calculatePublicFederalTax(federalInput({ form1099R: [{ ...original, qcdSource: inherited }] }))).toThrow(error);
+  };
+  rejects({ custodianRecordReference: "" }, /custodian record/i);
+  rejects({ beneficiary: "spouse" }, /same beneficiary and account/i);
+  rejects({ accountReference: "Other inherited IRA" }, /same beneficiary and account/i);
+  rejects({ beneficiaryStatusConfirmed: false }, /beneficiary status/i);
+  rejects({ decedentBasisConfirmedZero: false }, /zero decedent basis/i);
+  rejects({ decedentDeathDate: "2026-10-31" }, /date of death.*transfer date/i);
+  rejects({ decedentDeathDate: "2023-02-29" }, /actual date of death/i);
+  const proof = { ...qcdSource, inheritedIra };
+  expect(() => calculatePublicFederalTax(federalInput({ form1099R: [{ ...original, qcdSource: { ...proof, transferAmount: "6499.99" } }] })))
+    .toThrow(/transfer amount/i);
+  expect(() => calculatePublicFederalTax(federalInput({ form1099R: [{ ...original, distributionCode: "Y7", qcdSource: proof }] })))
+    .toThrow(/reconcile the inherited IRA/i);
+  expect(() => calculatePublicFederalTax(federalInput({ form1099R: [{ ...original, distributionCode: "4Y", qcdSource: proof }] })))
+    .toThrow(/separate method/i);
+  expect(() => calculateForm1099R([Form1099RSchema.parse({ ...original, qcdSource: proof })], options))
+    .toThrow(/actual beneficiary.*age/i);
+});
+
+it.each([
+  ["1955-08-31", "2026-02-27", "2026-02-28"],
+  ["1956-02-29", "2026-08-28", "2026-08-29"],
+])("preserves the ordinary QCD half-year age boundary for birth %s", (birth, prior, attained) => {
+  const withDate = (distributionDate: string) => federalInput({
+    form1099R: [{ ...statement, qcdSource: { ...qcdSource, distributionDate } }],
+  }, birth);
+  expect(() => calculatePublicFederalTax(withDate(prior))).toThrow(/age.*distribution date/i);
+  expect(calculatePublicFederalTax(withDate(attained)).iraDistributionsTaxable.toFixed()).toBe("4000");
 });
 
 it("uses the federal caller date for the actual 2026 QCD transfer", () => {

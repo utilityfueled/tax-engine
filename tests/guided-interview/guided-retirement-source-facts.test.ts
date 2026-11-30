@@ -769,6 +769,35 @@ function jointQcdDraft() {
   return { state, personal };
 }
 
+it("routes and reconfirms a documented inherited IRA QCD in the saved guide", () => {
+  const { state } = jointQcdDraft();
+  const inheritedIra = {
+    custodianRecordReference: "Private inherited IRA trustee record", decedentDeathDate: "2023-06-15",
+    beneficiary: "spouse" as const, accountReference: qcdStatement.accountReference,
+    beneficiaryStatusConfirmed: true, decedentBasisConfirmedZero: true,
+  };
+  const entry = { ...qcdStatement, distributionCode: "Y4", accountHolder: "spouse" as const, iraBasisConfirmedZero: null,
+    qcdSource: { ...qcdWorksheet, inheritedIra } };
+  const reviewed = updateSectionData(state, "income-retirement", { entries: [entry] });
+  const reopened = parseGuidedFlowState(JSON.stringify(reviewed));
+  if (!reopened) throw new Error("Could not reopen the inherited QCD evidence");
+  expect(validateSection(reopened, "income-retirement").status).toBe("complete");
+  const input = buildTaxInputFromGuidedData(reopened)?.form1099R?.[0];
+  expect(input?.qcdSource).toMatchObject({ inheritedIra });
+  expect(input?.taxableAmount).toBeUndefined();
+  expect(input?.distributionCode).toBe("Y4");
+
+  const saved = reopened.sectionData["income-retirement"]?.entries[0];
+  if (!saved?.qcdSource) throw new Error("Missing the saved inherited worksheet");
+  const edited = updateSectionData(reopened, "income-retirement", { entries: [{
+    ...saved, qcdSource: { ...saved.qcdSource, inheritedIra: { ...inheritedIra, decedentDeathDate: "2023-06-14" } },
+  }] });
+  expect(edited.sectionData["income-retirement"]?.entries[0]?.qcdSource?.inheritedIra).toMatchObject({
+    ...inheritedIra, decedentDeathDate: "2023-06-14", beneficiaryStatusConfirmed: null, decedentBasisConfirmedZero: null,
+  });
+  expect(buildTaxInputFromGuidedData(edited)).toBeNull();
+});
+
 it("holds a future 2026 QCD transfer after saving and reopening the guide", () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 10, 28, 12));

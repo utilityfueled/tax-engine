@@ -1,5 +1,6 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
+import { isInheritedQcdIraCode, type InheritedQcdIraEvidence } from '@/models/qcd-inherited-ira-2026.js';
 import { isActualDate } from '@/utils/civil-date.js';
 import { iraEducationOwnerFingerprint } from '@/utils/ira-education-owner.js';
 import type { PersonalInfoData, RetirementEntryData } from './guided-interview-flow';
@@ -29,6 +30,7 @@ export type GuidedRetirementQcdSource =
   Partial<Record<(typeof retirementQcdTextFields)[number][0] | 'distributionDate', string>> &
   Partial<Record<(typeof retirementQcdAmounts)[number][0], string>> &
   Partial<Record<(typeof retirementQcdConfirmations)[number][0], boolean | null>> & {
+    inheritedIra?: InheritedQcdIraEvidence;
     reviewedSourceFingerprint?: string;
   };
 
@@ -58,7 +60,12 @@ export function invalidateEditedGuidedQcdSource(
   const historyChanged = transferChanged || prior.adjustmentWorksheetReference !== current.adjustmentWorksheetReference
     || prior.unusedPriorDeductedContributions !== current.unusedPriorDeductedContributions
     || prior.currentDeductedContributions !== current.currentDeductedContributions;
-  if (!statementChanged && !historyChanged) return next;
+  const inheritedIra = current.inheritedIra;
+  const inheritedOriginalChanged = prior.inheritedIra?.custodianRecordReference !== inheritedIra?.custodianRecordReference
+    || prior.inheritedIra?.beneficiary !== inheritedIra?.beneficiary
+    || prior.inheritedIra?.accountReference !== inheritedIra?.accountReference
+    || prior.inheritedIra?.decedentDeathDate !== inheritedIra?.decedentDeathDate;
+  if (!statementChanged && !historyChanged && !inheritedOriginalChanged) return next;
 
   return {
     ...next,
@@ -72,6 +79,11 @@ export function invalidateEditedGuidedQcdSource(
       ...(statementChanged || transferChanged ? { directTrusteeTransferConfirmed: null } : {}),
       ...(statementChanged || transferChanged ? { eligibleRecipientAndAcknowledgmentConfirmed: null } : {}),
       ...(statementChanged || historyChanged ? { allOwnerTransfersAndContributionsConfirmed: null } : {}),
+      ...(inheritedIra && { inheritedIra: {
+        ...inheritedIra,
+        ...(statementChanged || inheritedOriginalChanged || dateChanged ? { beneficiaryStatusConfirmed: null } : {}),
+        ...(statementChanged || inheritedOriginalChanged ? { decedentBasisConfirmedZero: null } : {}),
+      } }),
     },
   };
 }
@@ -82,6 +94,7 @@ function currentQcdReviewFingerprint(entry: RetirementEntryData, personal?: Pers
   const ownerFingerprint = iraEducationOwnerFingerprint(owner);
   const birthDate = owner?.dateOfBirth?.trim();
   if (!source || !ownerFingerprint || !isActualDate(birthDate)) return undefined;
+  const inherited = source.inheritedIra;
 
   const facts = [
     entry.accountHolder, ownerFingerprint, birthDate,
@@ -91,6 +104,8 @@ function currentQcdReviewFingerprint(entry: RetirementEntryData, personal?: Pers
     ...retirementQcdTextFields.map(([field]) => source[field]),
     ...retirementQcdAmounts.map(([field]) => source[field]),
     ...retirementQcdConfirmations.map(([field]) => source[field]),
+    ...(inherited ? [inherited.custodianRecordReference, inherited.beneficiary, inherited.accountReference, inherited.decedentDeathDate,
+      inherited.beneficiaryStatusConfirmed, inherited.decedentBasisConfirmedZero] : []),
   ];
   return bytesToHex(sha256(new TextEncoder().encode(JSON.stringify(facts))));
 }
@@ -108,7 +123,9 @@ function updateGuidedQcdReview(
   const previousFingerprint = prior?.reviewedSourceFingerprint;
   const previouslyBound = previous && previousFingerprint && previousFingerprint === currentQcdReviewFingerprint(previous, personal);
   if (previous && previousFingerprint && !previouslyBound) return invalidateEditedGuidedQcdSource(previous, updated, true);
-  const reviewedAnswerChanged = retirementQcdConfirmations.some(([field]) => typeof current[field] === 'boolean' && current[field] !== prior?.[field]);
+  const reviewedAnswerChanged = retirementQcdConfirmations.some(([field]) => typeof current[field] === 'boolean' && current[field] !== prior?.[field])
+    || (['beneficiaryStatusConfirmed', 'decedentBasisConfirmedZero'] as const).some(field =>
+      typeof current.inheritedIra?.[field] === 'boolean' && current.inheritedIra[field] !== prior?.inheritedIra?.[field]);
   // A matching prior review can carry confirmations that the edit did not revoke.
   const canPreserveReview = previouslyBound && previous.accountHolder === updated.accountHolder;
   const reviewedSourceFingerprint = canPreserveReview || reviewedAnswerChanged ? currentQcdReviewFingerprint(updated, personal) : undefined;
@@ -179,7 +196,8 @@ export function isGuidedQualifiedLumpSum(entry: RetirementEntryData): boolean {
 
 export function isGuidedQcdStatement(entry: RetirementEntryData): boolean {
   const code = normalizeGuidedRetirementCode(entry.distributionCode);
-  return entry.sourceTaxYear === '2026' && (code === 'Y7' || (code === '7' && entry.qcdSource !== undefined));
+  return entry.sourceTaxYear === '2026' && (code === 'Y7' || code === 'Y4'
+    || ((code === '7' || isInheritedQcdIraCode(code)) && entry.qcdSource !== undefined));
 }
 
 export interface GuidedBeneficiaryRothRollover {
@@ -283,6 +301,14 @@ export function retirementSourceInput(entry: RetirementEntryData) {
       transferReference: qcd.transferReference?.trim(),
       distributionDate: qcd.distributionDate,
       recipientName: qcd.recipientName?.trim(),
+      ...(qcd.inheritedIra && { inheritedIra: {
+        custodianRecordReference: qcd.inheritedIra.custodianRecordReference?.trim(),
+        beneficiary: qcd.inheritedIra.beneficiary,
+        accountReference: qcd.inheritedIra.accountReference?.trim(),
+        decedentDeathDate: qcd.inheritedIra.decedentDeathDate,
+        beneficiaryStatusConfirmed: qcd.inheritedIra.beneficiaryStatusConfirmed ?? undefined,
+        decedentBasisConfirmedZero: qcd.inheritedIra.decedentBasisConfirmedZero ?? undefined,
+      } }),
       ordinaryTraditionalIraConfirmed: qcd.ordinaryTraditionalIraConfirmed ?? undefined,
       ageRequirementConfirmed: qcd.ageRequirementConfirmed ?? undefined,
       directTrusteeTransferConfirmed: qcd.directTrusteeTransferConfirmed ?? undefined,

@@ -3,7 +3,8 @@ import {ordinarySourcePrecision}from '@/engine/state/pa-ordinary-source-precisio
 import {statePaymentFactErrors}from './guided-state-facts';
 import type { CreditsData, FilingStatus, RetirementEntryData, StateReturnData } from "./guided-interview-flow";
 import { parseGuidedCurrency } from "./guided-currency";
-import { requireObserved2026QcdTransferDate } from "@/models/qcd-transfer-date-2026.js";
+import { isInheritedQcdIraCode, requireInheritedQcdIraEvidence } from "@/models/qcd-inherited-ira-2026.js";
+import { isQcdAgeEligible, requireObserved2026QcdTransferDate } from "@/models/qcd-transfer-date-2026.js";
 import { isBeforeAge59AndHalfDate } from "@/utils/retirement-age";
 import { amountError, currentLocalCivilDate, guidedAmountChanged, hasEnteredAmount, isActualDate } from "./guided-required-facts";
 import { buildGuidedIraBasisSources, type GuidedIraBasisContext } from "./guided-ira-basis";
@@ -314,6 +315,7 @@ export function retirementFactErrors(entries: RetirementEntryData[] | undefined,
     const code = normalizeGuidedRetirementCode(entry.distributionCode);
     const qualifiedLumpSum = isGuidedQualifiedLumpSum(entry);
     const qcdStatement = isGuidedQcdStatement(entry);
+    const inheritedQcd = qcdStatement && isInheritedQcdIraCode(code);
     const needsSimplifiedMethod = needsGuidedSimplifiedMethod(entry);
     const earlyPension2026 = entry.sourceTaxYear === "2026" && code === "1"
       && entry.isIraSepSimple === false && entry.taxableAmountNotDetermined === true;
@@ -353,12 +355,25 @@ export function retirementFactErrors(entries: RetirementEntryData[] | undefined,
     if (qcdStatement) {
       if (!qcd) fail("qcd-source", "Enter the actual QCD transfer and owner adjustment worksheet.");
       else {
-        if (basisBound || entry.isIraSepSimple !== true || entry.iraBasisConfirmedZero !== true) fail("qcd-basis", "This QCD worksheet requires an actual ordinary traditional IRA with zero nondeductible owner basis.");
+        if (basisBound || entry.isIraSepSimple !== true || (inheritedQcd ? entry.iraBasisConfirmedZero === false : entry.iraBasisConfirmedZero !== true)) {
+          fail("qcd-basis", "This QCD worksheet requires an actual traditional IRA with zero nondeductible basis.");
+        }
         for (const [field, label] of retirementQcdTextFields) if (!qcd[field]?.trim()) fail(`qcd-${field}`, `Enter the ${label.toLowerCase()}.`);
+        let transferDate: string | undefined;
         try {
-          requireObserved2026QcdTransferDate(qcd.distributionDate, currentLocalCivilDate());
+          transferDate = requireObserved2026QcdTransferDate(qcd.distributionDate, currentLocalCivilDate());
         } catch (error) {
           fail("qcd-date", error instanceof Error ? error.message : "Enter the actual QCD transfer date in this return year.");
+        }
+        if (inheritedQcd && transferDate) {
+          try { requireInheritedQcdIraEvidence(qcd.inheritedIra, { beneficiary: entry.accountHolder || undefined, accountReference, transferDate }); }
+          catch (error) { fail("qcd-inherited", error instanceof Error ? error.message : "Review the original inherited IRA custodian records."); }
+          const beneficiary = accountHolder === "spouse" ? basisContext?.personal?.spouse : basisContext?.personal;
+          if (!isQcdAgeEligible(beneficiary?.dateOfBirth, transferDate)) {
+            fail("qcd-beneficiary-age", "The actual beneficiary must have attained age 70½ by the transfer date.");
+          }
+        } else if (!inheritedQcd && qcd.inheritedIra) {
+          fail("qcd-inherited", "Reconcile the inherited IRA evidence with the original Code 4 or Y4 statement.");
         }
         for (const [field, label] of retirementQcdAmounts) {
           const problem = amountError(qcd[field], label.toLowerCase());
@@ -366,7 +381,14 @@ export function retirementFactErrors(entries: RetirementEntryData[] | undefined,
         }
         if (!amountError(qcd.transferAmount, "transfer amount") && !amountError(entry.grossDistribution, "gross distribution")) {
           const transfer = parseGuidedCurrency(qcd.transferAmount);
-          if (transfer.lte(0) || transfer.gt(parseGuidedCurrency(entry.grossDistribution))) fail("qcd-transferAmount", "Reconcile the positive QCD transfer amount with the gross distribution.");
+          const gross = parseGuidedCurrency(entry.grossDistribution);
+          if (transfer.lte(0) || transfer.gt(gross) || (code === "Y4" && !transfer.eq(gross))) {
+            fail("qcd-transferAmount", "Reconcile the positive QCD transfer amount with the gross distribution.");
+          }
+          if (inheritedQcd && hasEnteredAmount(entry.taxableAmount) && !amountError(entry.taxableAmount, "taxable amount")
+            && !parseGuidedCurrency(entry.taxableAmount).eq(gross)) {
+            fail("qcd-box2a", "Reconcile the printed Box 2a with the gross distribution from the zero-basis inherited IRA.");
+          }
         }
         for (const [field, label] of retirementQcdConfirmations) if (qcd[field] !== true) fail(`qcd-${field}`, `Confirm this QCD fact from actual records. ${label}`);
       }
@@ -395,7 +417,7 @@ export function retirementFactErrors(entries: RetirementEntryData[] | undefined,
     }
     for (const field of ["isIraSepSimple", "taxableAmountNotDetermined", "eligibleGovernmental457bPlan", "militaryPensionOrSurvivorBenefit", "qualifiedJointSurvivorAnnuity"] as const) if (typeof entry[field] !== "boolean") fail(field, "Confirm the actual retirement source checkbox or classification; blank is not no.");
     if (needsConfirmedTaxableAmount && entry.taxableAmountConfirmed !== true) fail("taxable-confirmation", "Confirm taxability from the actual source and applicable basis records; Box 2a or a default zero alone cannot establish it.");
-    if (entry.isIraSepSimple === true && !boundIra && entry.iraBasisConfirmedZero !== true) fail("ira-basis", "An IRA with unknown or positive nondeductible basis requires the actual Form 8606 owner worksheet before calculation.");
+    if (entry.isIraSepSimple === true && !boundIra && !inheritedQcd && entry.iraBasisConfirmedZero !== true) fail("ira-basis", "An IRA with unknown or positive nondeductible basis requires the actual Form 8606 owner worksheet before calculation.");
     if (entry.eligibleGovernmental457bPlan === true) {
       if (entry.isIraSepSimple !== false) fail("457-plan", "A governmental 457(b) distribution cannot also be an IRA distribution.");
       const message = amountError(entry.governmental457bTransferredTaxableAmount, "457(b) taxable amount attributable to transferred qualified-plan funds");

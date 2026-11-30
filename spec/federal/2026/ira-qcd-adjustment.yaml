@@ -23,10 +23,36 @@ lines:
       confirmation of the recipient and acknowledgment, and a valid payment
       date. Reconcile the original date when supplied and the owner's actual
       date of birth on the full return. A legacy amount cannot qualify a 2026
-      distribution. Hold inherited, unavailable-FMV, split-interest and
-      supported-basis coordination for a separate method. Historical results
-      retain their existing behavior.
+      distribution. Apply the inherited method below only to a documented
+      zero-basis traditional IRA. Hold unavailable-FMV, split-interest and
+      nonzero or unresolved basis coordination for a separate method.
+      Historical results retain their existing behavior.
     testRef: "tests/engine/forms/form-1099-r-qcd-2026.test.ts::holds Code Y without an actual owner worksheet"
+  - line: "inherited-traditional-ira"
+    description: "Use the actual beneficiary and decedent’s zero basis for inherited IRA transfers"
+    formula: >-
+      Accept Y4 from an inherited traditional IRA held for the actual individual
+      beneficiary, or an optional-Y Code 4 original with independently documented
+      direct trustee transfer. Require the local custodian record reference, the
+      beneficiary and masked account reference to match the original Form 1099-R,
+      the former owner's actual civil date of death no later than the transfer
+      date, confirmation that the account was held for the beneficiary after death
+      at transfer, and confirmation from the inherited account records that
+      no nondeductible basis passed from the decedent. Check that the current
+      beneficiary attained 70½ by the observed transfer date. Apply the existing
+      annual cap and contribution adjustment to the same beneficiary's own and
+      inherited transfers together. A separately stated Y4 must reconcile to all
+      otherwise taxable distribution. The taxable remainder of an independently
+      documented partial Code 4 transfer stays on Form 1040 line 4b. Keep the
+      inherited record reference and death date out of calculation output.
+      A standalone calculation without the actual beneficiary birth date from
+      the return cannot verify this method. The verified beneficiary's transfer
+      and any taxable remainder are outside Form 5329 Part I's distributions
+      received before age 59½.
+    irsRef: "https://www.irs.gov/instructions/i1099r (2026 QCDs, Y with 4 and optional Y); https://www.irs.gov/irb/2007-05_IRB (Notice 2007-7 Q&A 37); https://www.irs.gov/publications/p590b (Inherited IRAs and QCD adjustment worksheet); https://www.irs.gov/pub/irs-prior/f5329--2026.pdf (final Part I age condition)"
+    testRef: "tests/engine/forms/form-1099-r-qcd-2026.test.ts::reconciles an inherited IRA Y4 and optional-Y Code 4 on the beneficiary federal return"
+    testRefs:
+      - "tests/engine/forms/form-1099-r-qcd-2026.test.ts::holds conflicting or incomplete inherited IRA QCD evidence"
   - line: "observed-transfer-date"
     description: "Use only an actual transfer completed by the calculation date"
     formula: >-
@@ -42,6 +68,7 @@ lines:
     testRefs:
       - "tests/engine/forms/form-1099-r-qcd-2026.test.ts::uses an actual as-of date for direct 2026 QCD aggregation"
       - "tests/engine/forms/form-1099-r-qcd-2026.test.ts::uses the federal caller date for the actual 2026 QCD transfer"
+      - "tests/engine/forms/form-1099-r-qcd-2026.test.ts::preserves the ordinary QCD half-year age boundary for birth %s"
   - line: "current-owner-exclusion"
     description: "Calculate the exclusion using each owner's actual adjustment worksheet"
     formula: >-
@@ -63,9 +90,9 @@ lines:
       Require one explicit transfer reference per supplied original distribution.
       Hold duplicate references or indistinguishable duplicate transfer
       facts even with different references. Require a positive transfer within
-      the otherwise taxable original distribution. Hold a partial Y7
-      distribution for separate source reconciliation. For ordinary Code 7,
-      any remainder stays taxable. Require each history amount explicitly,
+      the otherwise taxable original distribution. Hold a partial payer-marked
+      Y7 or Y4 distribution for separate source reconciliation. For ordinary
+      Code 7 or Code 4, any remainder stays taxable. Require each history amount explicitly,
       including known zero. A one-statement resolver cannot compute an owner
       exclusion.
     testRef: "tests/engine/forms/form-1099-r-qcd-2026.test.ts::rejects a duplicated underlying transfer with relabeled evidence"
@@ -110,6 +137,17 @@ lines:
       incomplete packet and require fresh confirmation after edits. Calculate
       taxable income from the confirmed ordinary zero-basis sources.
     testRef: "tests/guided-interview/guided-retirement-source-facts.test.ts::forwards the actual 2026 QCD worksheet without inventing Box 2a"
+  - line: "guided-inherited-ira"
+    description: "Review the inherited IRA evidence alongside the actual QCD worksheet"
+    formula: >-
+      Collect and retain the original inherited account evidence independently
+      of the beneficiary's ordinary IRA worksheet. Preserve the blank Box 2a
+      of a confirmed indeterminate original. Bind inherited records to the
+      reviewed source, beneficiary and transfer. Preserve the record reference
+      and death date after an edit while requiring affected confirmations again.
+    testRef: "tests/guided-interview/guided-retirement-source-facts.test.ts::routes and reconfirms a documented inherited IRA QCD in the saved guide"
+    testRefs:
+      - "tests/apps/web/retirement-source-interactions.test.tsx::collects inherited IRA QCD records from the actual Code 4 source"
   - line: "guided-worksheet-edit-confirmation"
     description: "Review edited transfers and owner records again"
     formula: >-

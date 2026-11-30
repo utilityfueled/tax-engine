@@ -573,7 +573,7 @@ it("keeps a saved QCD worksheet visible and requires source confirmation after a
     expect(container.querySelector("legend")?.textContent).toContain("Qualified charitable distribution");
     await change("Charity named on the transfer and acknowledgment", "Corrected charity");
     expect(latest()[0]).toMatchObject({ qcdSource: { recipientName: "Corrected charity" }, sourceFactsConfirmed: null });
-    await change("Distribution code (Box 7a)", "4");
+    await change("Distribution code (Box 7a)", "2");
     await change(confirm, "true");
     expect(() => buildRetirementInputs(latest(), "single", 2026)).toThrow(/reconcile this QCD worksheet/i);
     const remove = [...container.querySelectorAll("button")].find(button => button.textContent === "Remove QCD worksheet");
@@ -610,6 +610,31 @@ const complete2026QcdEntry = {
     currentDeductedContributions: "0",
   },
 } satisfies RetirementEntryData;
+
+it("collects inherited IRA QCD records from the actual Code 4 source", async () => {
+  const original = { ...complete2026QcdEntry, distributionCode: "4", qcdSource: undefined };
+  await render([original], async ({ container, latest, change }) => {
+    expect(container.textContent).not.toContain("Inherited IRA custodian records");
+    const add = [...container.querySelectorAll("button")].find(button => button.textContent === "Enter a QCD worksheet");
+    if (!add) throw new Error("Missing optional Code 4 worksheet control");
+    await act(async () => add.click());
+    expect(container.textContent).toContain("Was the beneficiary at least 70½ on the transfer date?");
+    expect(latest()[0]?.qcdSource?.inheritedIra).toBeUndefined();
+    await change("Local reference for the inherited IRA custodian record", "Private inherited custodian original");
+    await change("Beneficiary on the inherited IRA custodian record", "primary");
+    await change("Masked inherited IRA account reference", "Inherited original account");
+    await change("Former IRA owner's actual date of death", "2023-07-16");
+    await change("Was this IRA held for the beneficiary after the former owner's death and before the transfer?", "true");
+    await change("Do inherited IRA records show zero nondeductible basis carried over from the former owner?", "true");
+    expect(latest()[0]?.qcdSource?.inheritedIra).toEqual({
+      custodianRecordReference: "Private inherited custodian original", decedentDeathDate: "2023-07-16",
+      beneficiary: "primary", accountReference: "Inherited original account",
+      beneficiaryStatusConfirmed: true, decedentBasisConfirmedZero: true,
+    });
+    await change("Former IRA owner's actual date of death", "2023-07-15");
+    expect(latest()[0]?.qcdSource?.inheritedIra).toMatchObject({ beneficiaryStatusConfirmed: null, decedentBasisConfirmedZero: null });
+  }, 2026, "1952-02-15");
+});
 
 it("requires fresh QCD facts after changing the actual IRA owner", async () => {
   await render([complete2026QcdEntry], async ({ latest, change }) => {

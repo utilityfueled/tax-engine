@@ -7822,6 +7822,8 @@ function isSupportedDeathDistribution(form: Form1099R): boolean {
     || isReturnedContributionByDueDate(form)
     || form.excessContributionReturnedWithoutEarnings
     || form.disabilityPensionBeforeMinimumRetirementAge
+    // The inherited QCD reconciliation has already verified the beneficiary's age of at least 70½.
+    || (form.taxYear === 2026 && form.qcdSource?.inheritedIra !== undefined)
   ) {
     return false;
   }

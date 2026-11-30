@@ -11,7 +11,8 @@ import Decimal from "decimal.js";
 import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed.js";
 import type { Form1099R, TaxYearInput } from "@/models/inputs.js";
 import type { CalculatedLine } from "@/models/outputs.js";
-import { requireObserved2026QcdTransferDate } from "@/models/qcd-transfer-date-2026.js";
+import { isInheritedQcdIraCode, requireInheritedQcdIraEvidence } from "@/models/qcd-inherited-ira-2026.js";
+import { isQcdAgeEligible, requireObserved2026QcdTransferDate } from "@/models/qcd-transfer-date-2026.js";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
 import { d, sum } from "@/utils/decimal.js";
 import { AuditTrail } from "@/utils/audit.js";
@@ -122,22 +123,6 @@ export function assert2026QcdTransferDates(input: Pick<TaxYearInput, "taxpayer" 
   }
 }
 
-function actualCalendarDate(value: string | undefined): Date | undefined {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/u.test(value)) return;
-  const date = new Date(`${value}T00:00:00Z`);
-  if (Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value) return date;
-}
-
-function qcdAgeEligible(dateOfBirth: string | undefined, transferDate: Date): boolean {
-  const birth = actualCalendarDate(dateOfBirth);
-  if (!birth) return false;
-  const year = birth.getUTCFullYear() + 70;
-  const month = birth.getUTCMonth() + 6;
-  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-  const attainment = new Date(Date.UTC(year, month, Math.min(birth.getUTCDate(), lastDay)));
-  return transferDate >= attainment;
-}
-
 function sameOriginalQcdStatement(source: Form1099R, other: Form1099R): boolean {
   if (other.iraSepSimple !== true || other.taxYear !== source.taxYear || other.accountHolder !== source.accountHolder
     || other.accountReference?.trim().toLowerCase() !== source.accountReference?.trim().toLowerCase()) return false;
@@ -199,8 +184,9 @@ function resolve2026QcdSources(
   for (const form of forms.filter(hasQcdClaim)) {
     const source = form.qcdSource;
     const code = getUpperDistributionCode(form).replace(/\s+/gu, "");
-    if (code !== "Y7" && code !== "7") {
-      throw new Error("2026 Form 1099-R QCD Code Y outside ordinary Y7 and non-Code-7 methods require a separate method");
+    const inherited = isInheritedQcdIraCode(code);
+    if (!inherited && code !== "Y7" && code !== "7") {
+      throw new Error("2026 Form 1099-R QCD outside the documented Y7, Y4, Code 7 and Code 4 methods requires a separate method");
     }
     if (!source) {
       throw new Error("2026 Form 1099-R QCD requires an actual owner worksheet and transfer source; a manual QCD amount is insufficient");
@@ -214,8 +200,12 @@ function resolve2026QcdSources(
       || !d(form.capitalGainIncluded).isZero()) {
       throw new Error("2026 Form 1099-R QCD with IRA basis, conversion or another distribution classification requires a separate method");
     }
-    // For ordinary Y7, apply the same original IRA evidence requirements as Code 7.
-    assert2026IraTaxability({ ...form, distributionCode: "7" }, false, options.hasJointSpouse === true);
+    assert2026IraTaxability({
+      ...form,
+      distributionCode: inherited ? "4" : "7",
+      iraBasisConfirmedZero: inherited && form.iraBasisConfirmedZero === undefined
+        ? source.inheritedIra?.decedentBasisConfirmedZero : form.iraBasisConfirmedZero,
+    }, false, options.hasJointSpouse === true);
     const owner = form.accountHolder;
     if (owner === undefined) throw new Error("2026 Form 1099-R QCD requires an actual return owner");
     const payer = form.payer.trim();
@@ -235,12 +225,19 @@ function resolve2026QcdSources(
     if (form.distributionDate !== undefined && form.distributionDate !== distributionDate) {
       throw new Error("2026 Form 1099-R QCD requires the transfer date to match the original distribution date when supplied.");
     }
-    if (input && !qcdAgeEligible(input.taxpayer[owner]?.dateOfBirth, new Date(`${distributionDate}T00:00:00Z`))) {
+    if (inherited) {
+      requireInheritedQcdIraEvidence(source.inheritedIra, { beneficiary: owner, accountReference: account, transferDate: distributionDate });
+      if (!isQcdAgeEligible(input?.taxpayer[owner]?.dateOfBirth, distributionDate)) {
+        throw new Error("2026 inherited IRA QCD requires the actual beneficiary to have attained age 70½ by the distribution date.");
+      }
+    } else if (source.inheritedIra !== undefined) {
+      throw new Error("Reconcile the inherited IRA QCD evidence with the original Code 4 or Y4 statement.");
+    } else if (input && !isQcdAgeEligible(input.taxpayer[owner]?.dateOfBirth, distributionDate)) {
       throw new Error("2026 Form 1099-R QCD owner must have attained age 70½ by the actual distribution date");
     }
     const amount = d(source.transferAmount);
     const beforeQcd = resolveTaxableAmountBeforeQcd(form);
-    if (!amount.isFinite() || !amount.gt(0) || amount.gt(beforeQcd) || (code === "Y7" && !amount.eq(beforeQcd))) {
+    if (!amount.isFinite() || !amount.gt(0) || amount.gt(beforeQcd) || (code.startsWith("Y") && !amount.eq(beforeQcd))) {
       throw new Error("2026 Form 1099-R QCD transfer amount must reconcile to the otherwise taxable original distribution");
     }
     const prior = d(source.unusedPriorDeductedContributions);

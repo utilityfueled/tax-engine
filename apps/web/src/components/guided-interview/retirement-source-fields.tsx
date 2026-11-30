@@ -1,8 +1,9 @@
 "use client";
 
 import type { RetirementEntryData } from "@/lib/guided-interview-flow";
+import { isInheritedQcdIraCode, type InheritedQcdIraEvidence } from "@/models/qcd-inherited-ira-2026.js";
 import { guidedCode1IraAgeFacts, guidedCode1IraEducationOriginal, guidedCode1IraOriginal, hasStartedGuidedCode1IraAgeSource, retirementSourceAmounts } from "@/lib/guided-retirement-facts";
-import { isGuidedBeneficiaryRothRollover, isGuidedQcdStatement, isGuidedQualifiedLumpSum, needsGuidedSimplifiedMethod, retirementQcdAmounts, retirementQcdConfirmations, retirementQcdTextFields, type GuidedBeneficiaryRothRollover, type GuidedRetirementSimplifiedMethod } from "@/lib/guided-retirement-source-inputs";
+import { isGuidedBeneficiaryRothRollover, isGuidedQcdStatement, isGuidedQualifiedLumpSum, needsGuidedSimplifiedMethod, normalizeGuidedRetirementCode, retirementQcdAmounts, retirementQcdConfirmations, retirementQcdTextFields, type GuidedBeneficiaryRothRollover, type GuidedRetirementSimplifiedMethod } from "@/lib/guided-retirement-source-inputs";
 import { guidedFirstHomeOriginalError, matchesGuidedCode1IraOriginal, type GuidedFirstHomeWorksheet } from "@/lib/guided-retirement-first-home";
 import { guidedIraEducationOriginalError, matchesGuidedIraEducationOriginal, type GuidedIraEducationWorksheet } from "@/lib/guided-retirement-education";
 import { guidedDisabilityPensionOriginal, guidedDisabilityPensionOriginalError, guidedDisabilityPensionPublicSafetyOfficerReview, matchesGuidedDisabilityPensionOriginal, type GuidedDisabilityPensionWorksheet } from "@/lib/guided-retirement-disability";
@@ -76,8 +77,16 @@ function EducationWorksheetFields({ worksheet, onChange }: {
 
 export function RetirementSourceFields({ entry, onUpdate, basisMode = false, datedOwnerBirthDate, primaryOwnerFingerprint }: { entry: RetirementEntryData; onUpdate: <K extends keyof RetirementEntryData>(field: K, value: RetirementEntryData[K]) => void; basisMode?: boolean; datedOwnerBirthDate?: string; primaryOwnerFingerprint?: string }) {
   const qcdStatement = isGuidedQcdStatement(entry);
-  const ordinaryQcdEligibleCode = entry.sourceTaxYear === "2026" && entry.isIraSepSimple === true && entry.distributionCode.trim() === "7";
+  const code = normalizeGuidedRetirementCode(entry.distributionCode);
+  const inheritedQcd = qcdStatement && isInheritedQcdIraCode(code);
+  const optionalQcdCode = entry.sourceTaxYear === "2026" && entry.isIraSepSimple === true && (code === "7" || code === "4");
   const qcd = entry.qcdSource;
+  const inheritedIra = qcd?.inheritedIra;
+  const updateInheritedIra = (change: InheritedQcdIraEvidence) => onUpdate("qcdSource", { ...qcd, inheritedIra: { ...inheritedIra, ...change } });
+  const inheritedConfirmationLabels = {
+    ordinaryTraditionalIraConfirmed: "Do the custodian records identify this as an inherited traditional IRA?",
+    ageRequirementConfirmed: "Was the beneficiary at least 70½ on the transfer date?",
+  };
   const needsSimplifiedMethod = needsGuidedSimplifiedMethod(entry);
   const ageFacts = guidedCode1IraAgeFacts(entry, datedOwnerBirthDate);
   const ageSource = entry.code1IraAgeSource;
@@ -112,7 +121,9 @@ export function RetirementSourceFields({ entry, onUpdate, basisMode = false, dat
     <Fact label="Is taxable amount not determined checked in Box 2b?" value={entry.taxableAmountNotDetermined} onChange={value => onUpdate("taxableAmountNotDetermined", value)} />
     {!basisMode && !qcdStatement && !needsSimplifiedMethod && <Fact label="Have you established the actual taxable amount from the source and applicable basis records?" value={entry.taxableAmountConfirmed} onChange={value => onUpdate("taxableAmountConfirmed", value)} />}
     {retirementSourceAmounts.map(([field, label]) => <CurrencyField key={field} label={label} value={entry[field] ?? ""} onChange={value => onUpdate(field, value)} required />)}
-    {!basisMode && entry.isIraSepSimple === true && <Fact label="Do actual owner records establish zero nondeductible IRA basis?" value={entry.iraBasisConfirmedZero} onChange={value => onUpdate("iraBasisConfirmedZero", value)} />}
+    {!basisMode && entry.isIraSepSimple === true && (!inheritedQcd || entry.iraBasisConfirmedZero === false) && <Fact
+      label={inheritedQcd ? "Do the records establish zero basis for this inherited IRA?" : "Do actual owner records establish zero nondeductible IRA basis?"}
+      value={entry.iraBasisConfirmedZero} onChange={value => onUpdate("iraBasisConfirmedZero", value)} />}
     {ageFacts && <>
       <Fact label="Does Box 1 report one payment with no other distributions?" value={ageSource?.singlePaymentConfirmed}
         onChange={value => onUpdate("code1IraAgeSource", { singlePaymentConfirmed: value, ownerBirthDate: value === true ? datedOwnerBirthDate : undefined })} />
@@ -194,10 +205,25 @@ export function RetirementSourceFields({ entry, onUpdate, basisMode = false, dat
       {retirementQcdTextFields.map(([field, label]) => <Text key={field} label={label} value={qcd?.[field]} onChange={value => onUpdate("qcdSource", { ...qcd, [field]: value })} />)}
       <Text label="Actual IRA trustee transfer date" type="date" value={qcd?.distributionDate} onChange={value => onUpdate("qcdSource", { ...qcd, distributionDate: value })} />
       {retirementQcdAmounts.map(([field, label]) => <CurrencyField key={field} label={label} value={qcd?.[field] ?? ""} onChange={value => onUpdate("qcdSource", { ...qcd, [field]: value })} required />)}
-      {retirementQcdConfirmations.map(([field, label]) => <Fact key={field} label={label} value={qcd?.[field]} onChange={value => onUpdate("qcdSource", { ...qcd, [field]: value })} />)}
+      {retirementQcdConfirmations.map(([field, label]) => <Fact key={field}
+        label={inheritedQcd && (field === "ordinaryTraditionalIraConfirmed" || field === "ageRequirementConfirmed") ? inheritedConfirmationLabels[field] : label}
+        value={qcd?.[field]} onChange={value => onUpdate("qcdSource", { ...qcd, [field]: value })} />)}
+      {inheritedQcd && <fieldset className="guided-form-grid">
+        <legend>Inherited IRA custodian records</legend>
+        <Text label="Local reference for the inherited IRA custodian record" value={inheritedIra?.custodianRecordReference} onChange={custodianRecordReference => updateInheritedIra({ custodianRecordReference })} />
+        <label className="guided-field"><span className="guided-field-label">Beneficiary on the inherited IRA custodian record</span>
+          <select className="guided-input" value={inheritedIra?.beneficiary ?? ""} onChange={event => updateInheritedIra({ beneficiary: event.target.value as InheritedQcdIraEvidence["beneficiary"] || undefined })}>
+            <option value="">Confirm from actual records</option><option value="primary">You</option><option value="spouse">Spouse on joint return</option>
+          </select>
+        </label>
+        <Text label="Masked inherited IRA account reference" value={inheritedIra?.accountReference} onChange={accountReference => updateInheritedIra({ accountReference })} />
+        <Text label="Former IRA owner's actual date of death" type="date" value={inheritedIra?.decedentDeathDate} onChange={decedentDeathDate => updateInheritedIra({ decedentDeathDate })} />
+        <Fact label="Was this IRA held for the beneficiary after the former owner's death and before the transfer?" value={inheritedIra?.beneficiaryStatusConfirmed} onChange={beneficiaryStatusConfirmed => updateInheritedIra({ beneficiaryStatusConfirmed })} />
+        <Fact label="Do inherited IRA records show zero nondeductible basis carried over from the former owner?" value={inheritedIra?.decedentBasisConfirmedZero} onChange={decedentBasisConfirmedZero => updateInheritedIra({ decedentBasisConfirmedZero })} />
+      </fieldset>}
       {qcd && <button type="button" className="utility-button utility-button-small" onClick={() => onUpdate("qcdSource", undefined)}>Remove QCD worksheet</button>}
     </fieldset>}
-    {ordinaryQcdEligibleCode && !qcd && !basisMode && <button type="button" className="utility-button utility-button-small" onClick={() => onUpdate("qcdSource", {})}>Enter a QCD worksheet</button>}
+    {optionalQcdCode && !qcd && !basisMode && <button type="button" className="utility-button utility-button-small" onClick={() => onUpdate("qcdSource", {})}>Enter a QCD worksheet</button>}
     {(needsSimplifiedMethod || worksheet !== undefined) && <fieldset className="guided-form-grid" style={{ gridColumn: "1 / -1" }}>
       <legend>{worksheetYear ? `${worksheetYear} ` : ""}Simplified Method pension worksheet</legend>
       <p className="guided-hint" style={{ gridColumn: "1 / -1" }}>Use the plan’s annuity records and any prior-year worksheet. This path covers single-life annuities starting in 1998 or later when the annuitant was under 75.</p>
