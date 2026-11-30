@@ -281,6 +281,28 @@ actual dates. Pennsylvania's final 2026 form and instructions are still needed
 for export qualification.
 [Pennsylvania child and dependent care credit](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/child-and-dependent-care-credit).
 
+### 2026 Schedule 1-A original occupation reporting
+
+Compare a fictional W-2 Code TP amount or Form 1099-NEC Box 1b amount with
+only `000` on the same original against a statement listing a qualifying
+occupation. The engine admits zero from the first original toward the
+deduction. The reported income remains included. Review the separate
+same-employer original, mixed-code statement, and Form 4137 controls and
+confirm how each can support the deduction.
+[IRS Form W-2](https://www.irs.gov/pub/irs-prior/fw2--2026.pdf) ·
+[IRS Form 1099-NEC](https://www.irs.gov/pub/irs-prior/f1099nec--2026.pdf#page=5).
+
+### 2026 Pennsylvania prior annual return observation
+
+Compare a calendar-year 2025 PA-40 shown as filed on December 31, 2025 with
+an otherwise identical prior return filed on or after January 1, 2026.
+Also compare a filing after the current local date or the confirmed
+filing-source as-of date. The draft holds pre-close and future records.
+Please confirm which prior return facts a taxpayer can use on REV-1630 and
+for a carried credit, including a late return that has actually been filed.
+[Pennsylvania PA-40 instructions](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf) ·
+[Pennsylvania payment and penalty guide](https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/income-subject-withholding-estimated-payments-penalties-interest-other-additions).
+
 ### 2026 Ohio repeated Form W-2 originals
 
 For each Ohio residency type, use a fictional Form W-2 with $50,000 in wages

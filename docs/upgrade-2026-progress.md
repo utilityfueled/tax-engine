@@ -16,12 +16,40 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | `7b401818c` passed 31,879 unit cases and 88.95% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | `121ae5efb` passed 31,895 unit cases and 88.95% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | `c74fd8a5d` passed 655 managed Chromium cases and six standalone recovery and reset cases. `7b401818c` passed 12 standalone recovery and Ohio cases. Prior ARM64 `46344302578` and AMD64 `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. Standard ARM64 `46353155587` and current AMD64 Web `46367603807` were queued at readback. |
+| Self-host release | `121ae5efb` passed 655 managed Chromium cases and six standalone recovery cases. Prior ARM64 `46344302578` and AMD64 `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. Standard ARM64 `46353155587` and current AMD64 Web `46371484031` were queued at readback. |
+
+## November 30 Schedule 1-A occupation and Pennsylvania prior-return sources
+
+- `121ae5efb` excludes an original's W-2 Code TP or Form 1099-NEC Box 1b
+  from the 2026 qualified-tip limit when the original reports only occupation
+  code `000`. Four guided and public replay regressions reproduced the gap.
+  Afterward 141 tests passed across nine files. Mixed codes, a separate
+  eligible original and Form 4137 have explicit controls.
+  [IRS Form W-2](https://www.irs.gov/pub/irs-prior/fw2--2026.pdf) ·
+  [IRS Form 1099-NEC](https://www.irs.gov/pub/irs-prior/f1099nec--2026.pdf#page=5)
+- `7fda7d461` requires a 2025 annual PA-40 used as 2026 payment-history
+  evidence to have been filed after the annual period closed and by both
+  observation dates. Confirmation, saved reopen, and direct draft calculation
+  apply the check across all three residency types. Six regressions reproduced
+  the gap. Afterward 598 tests passed across 11 suites. A late filing remains
+  eligible once observed.
+  [Pennsylvania PA-40 instructions](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf)
+
+Combined verification on `121ae5efb` passed. All 6,847 tracked files in the
+test checkout matched the Git revision. Unit and coverage runs each passed
+31,895 tests and reported 84 skips. Branch coverage was 88.95% against the 85%
+gate. Three typechecks, both builds, the inventory check, 10,456 spec lines
+with zero broken references, and 59 browser source-binding tests passed.
+Lint reported zero errors. The stock managed Chromium run passed 655 cases
+with five existing skips and zero failures. All six standalone workspace
+recovery cases passed. CI `46371484071`, Web `46371484031` and Docker
+`46371484040` were queued at readback. Vercel reported that the production
+build was skipped.
 
 ## November 30 official form and provider recheck
 
