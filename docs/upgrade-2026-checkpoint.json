@@ -7,6 +7,7 @@
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
     "latestScopedApplicationCommit": "ce5b71878b40f7cfe0ba4406925a81d3d46e29cb",
     "latestCandidateCombinedEvidenceKey": "activeContinuation.nov29FirstHomePASchoolFinal",
+    "latestAmd64BrowserEvidenceKey": "activeContinuation.nov29Amd64PriorBrowserResult",
     "latestMatchedBrowserContractEvidenceKey": "activeContinuation.nov29MatchedLinuxBrowserContract",
     "latestPASchoolDistrictReconciliationEvidenceKey": "activeContinuation.nov29PASchoolDistrictReconciliation",
     "latestFirstHomeIraReplayEvidenceKey": "activeContinuation.nov29FirstHomeIraReplay",
@@ -33,7 +34,7 @@
     "latestPaObservedInvestmentCreditsEvidenceKey": "activeContinuation.nov29PaObservedInvestmentCredits",
     "latestSelfHostBaselinePreflightEvidenceKey": "activeContinuation.nov29SelfHostBaselinePreflight",
     "latestLinuxSchoolFollowupPhasesEvidenceKey": "activeContinuation.nov29LinuxSchoolFollowupPhases",
-    "latestStandaloneWorkspaceRecoveryEvidenceKey": "activeContinuation.nov29PayrollRatableBillingCombined",
+    "latestStandaloneWorkspaceRecoveryEvidenceKey": "activeContinuation.nov29FirstHomePASchoolFinal",
     "latestOhioSchoolFinderObservationEvidenceKey": "activeContinuation.nov29OhioSchoolFinderObservation",
     "latestOrdinaryOhioNonOhioPayrollEvidenceKey": "activeContinuation.nov29OrdinaryOhioNonOhioPayroll",
     "latestSchedule1AVehicleDeductionOverlapEvidenceKey": "activeContinuation.nov29Schedule1AVehicleDeductionOverlap",
@@ -60,8 +61,8 @@
     "latestLinuxReceiptComparisonEvidenceKey": "activeContinuation.nov29LinuxReceiptComparison",
     "latestOrdinaryVehicleLoanObservationEvidenceKey": "activeContinuation.nov29OrdinaryVehicleLoanObservation",
     "latestVehicleRefinancingObservationEvidenceKey": "activeContinuation.nov29VehicleRefinancingObservation",
-    "latestCombinedLocalEvidenceKey": "activeContinuation.nov29PayrollRatableBillingCombined",
-    "latestFullManagedBrowserEvidenceKey": "activeContinuation.nov29PayrollRatableBillingCombined",
+    "latestCombinedLocalEvidenceKey": "activeContinuation.nov29FirstHomePASchoolFinal",
+    "latestFullManagedBrowserEvidenceKey": "activeContinuation.nov29FirstHomePASchoolFinal",
     "latestVehicleLoanObservationEvidenceKey": "activeContinuation.nov29VehicleLoanObservation",
     "latestOhioNativeActionContractEvidenceKey": "activeContinuation.nov29OhioNativeActionContract",
     "latestDecedentObservationEvidenceKey": "activeContinuation.nov29DecedentObservation",
@@ -281,9 +282,9 @@
     "pensionTaxableAmountEvidenceKey": "activeContinuation.nov24ReportedPensionTaxableAmount",
     "completeLocalBaselineEvidenceKey": "activeContinuation.nov28ExactStudentLoanCombined",
     "rrtaTimingEvidenceKey": "activeContinuation.nov24RRTALinuxComparison",
-    "unitCoverageEvidenceKey": "activeContinuation.nov29PayrollRatableBillingCombined",
+    "unitCoverageEvidenceKey": "activeContinuation.nov29FirstHomePASchoolFinal",
     "remaining": [
-      "Both strict Linux browser gates and final runtime image evidence remain open. ARM64 46320635503 passed archive, image and Compose recovery on 43afbbbd5, with 11 strict Ohio browser failures. ARM64 46344302578 targets d0ffdd5a3, whose application files match ca0e3d0d3. AMD64 46299705888 passed the image and recovery checks with eight strict Ohio failures. Web run 46347935940 includes the repaired timing preflight. Exact daa4f95af passed 31,842 unit cases, the 85% branch gate at 88.94%, all 655 runnable managed Chromium cases and six standalone recovery cases. The subsequent first-home and PA district candidate adfd9aee4 is undergoing combined exact checks after regeneration of the inventory.",
+      "Both strict Linux browser gates and final runtime image evidence remain open. ARM64 46320635503 passed archive, image and Compose recovery on 43afbbbd5 with 11 strict browser failures. ARM64 46344302578 was still running at final local readback and targets older app source ca0e3d0d3. The terminal older AMD64 run 46320612985 passed archive and Compose recovery, with 11 strict browser failures and two managed RRTA saved-PDF inspection timeouts. Exact adfd9aee4 passed all local checks, 31,852 unit cases, the 85% branch gate at 88.94%, 655 runnable managed Chromium cases and six standalone recovery tests. Its Web, CI and Docker jobs (46349282271, 46349282259, 46349282292) were queued at readback.",
       "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
       "Assign independent human AI-case reviewers, preserve the held-out labeled corpus, obtain selected Google project access and collect comparable provider runs before any promotion.",
       "Resolve or assign each applicable final-image advisory with an owner and expiry before release. November 29 public npm audits of the unchanged lockfile returned zero findings across 550 total and 457 production packages.",
@@ -291,11 +292,23 @@
     ]
   },
   "activeContinuation": {
+    "nov29Amd64PriorBrowserResult": {
+      "source": "43afbbbd5f73972649ca3e8f0c2fc62953256dee",
+      "workflow": 46320612985,
+      "managedBrowser": { "job": 141527621937, "timingPreflight": "passed", "caseCount": 660, "passed": 653, "skipped": 5, "failed": 2, "failingCase": "RRTA paper review at both viewport widths", "errorClass": "bounded saved-PDF inspection timeout" },
+      "strictContainerBrowser": { "job": 141527622037, "caseCount": 660, "passed": 644, "skipped": 5, "failed": 11, "archiveVerification": "passed", "composeRecoveryAndRollback": "passed" },
+      "qualification": "failed"
+    },
     "nov29FirstHomePASchoolFinal": {
       "source": "adfd9aee4b2a431a0b13702de0a51b8cedd0b531",
       "applicationSource": "ce5b71878b40f7cfe0ba4406925a81d3d46e29cb",
-      "statusAtLaunch": "queued behind the preceding isolated unit and coverage run",
+      "localQualification": "passed",
+      "checks": { "unitTestsPassed": 31852, "coverageTestsPassed": 31852, "unitTestsSkipped": 83, "unitFilesPassed": 2264, "unitFilesSkipped": 8, "branchCoveragePercent": 88.94, "branchGatePercent": 85, "typecheck": "passed", "contractTypecheck": "passed", "webTypecheck": "passed", "specLinesValidated": 10444, "brokenSpecReferences": 0, "inventory": "passed", "lintErrors": 0, "lintWarnings": 12273, "build": "passed", "webBuild": "passed" },
       "inventory": { "independentlyRegenerated": true, "entryCount": 1169, "catalogEntryAdded": true, "unrelatedWorkingInventoryPreserved": true },
+      "fullManagedChromium": { "casesPassed": 655, "casesFailed": 0, "casesSkipped": 5, "batches": 9, "cleanup": true, "exit": 0 },
+      "standaloneWorkspaceRecovery": { "chromiumCasesPassed": 6, "chromiumCasesFailed": 0, "chromiumCasesSkipped": 0, "loopbackListenerClosed": true },
+      "standalonePaDistrictChromium": { "unlistedCodeHeld": true, "mismatchedNameHeld": true, "publishedNameSelected": true, "confirmed": true, "reopened": true, "loopbackListenerClosed": true },
+      "githubRunsAtReadback": { "ci": 46349282259, "docker": 46349282292, "web": 46349282271, "status": "queued", "priorArm64": 46344302578, "priorArm64Status": "in progress", "productionTarget": "canceled" },
       "qualified": false,
       "evidencePath": ".local/upgrade-evidence/nov29-first-home-pa-district-final"
     },
@@ -303,7 +316,7 @@
       "source": "ad45624296057528b0acce81785bcbdc3c94e861",
       "applicationSource": "ce5b71878b40f7cfe0ba4406925a81d3d46e29cb",
       "statusAtLaunch": "ran after the preceding exact local browser and recovery checks",
-      "checkFailure": "Generated coverage inventory was missing the source catalog entry. No combined success or browser result is attributed to this pre-correction revision.",
+      "checkFailure": "Generated coverage inventory was missing the source catalog entry. Unit tests passed 31,852 cases, but coverage stopped on ENOSPC. No combined success or browser result is attributed to this pre-correction revision.",
       "qualified": false,
       "evidencePath": ".local/upgrade-evidence/nov29-first-home-pa-district-combined"
     },

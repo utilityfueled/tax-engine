@@ -16,12 +16,12 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | `daa4f95af` passed 31,842 unit cases and 88.94% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | `adfd9aee4` passed 31,852 unit cases and 88.94% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | `daa4f95af` passed 655 managed Chromium cases and six standalone recovery and reset cases. ARM64 run `46320635503` passed archive and Compose recovery, then reported 11 strict Ohio browser failures. ARM64 `46344302578` is in progress and updated AMD64 Web run `46347935940` is queued. The latest completed AMD64 run `46299705888` passed recovery and image checks with eight strict Ohio browser failures. |
+| Self-host release | `adfd9aee4` passed 655 managed Chromium cases and six standalone recovery and reset cases. Prior ARM64 run `46320635503` and prior AMD64 run `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. ARM64 `46344302578` remains in progress and the corrected AMD64 Web run `46349282271` was queued at readback. |
 
 ## November 29 matched browser timing and combined local checks
 
@@ -45,10 +45,26 @@ across nine windows. The standalone passed all six workspace recovery and
 reset cases. Both loopback servers closed.
 
 `ad4562429` found a stale generated coverage inventory after the Pennsylvania
-catalog was added. `adfd9aee4` regenerates the 1,169-entry inventory from a
-tracked source snapshot. Only the new catalog entry was staged. The unrelated
-local inventory edit was preserved. The corrected candidate is queued for the
-same combined checks in the isolated checkout.
+catalog was added. Coverage also stopped after the isolated checkout ran out
+of disk space. `adfd9aee4` regenerates the 1,169-entry inventory from a tracked
+source snapshot. Only the new catalog entry was staged. The unrelated local
+inventory edit was preserved. The repeat used fresh generated caches.
+
+`adfd9aee4` passed 31,852 unit and coverage cases with 83 existing skips,
+88.94% branch coverage, all three typechecks, 10,444 spec lines with zero
+broken references, the inventory, both production builds, and ESLint with
+zero errors and 12,273 warnings. All 655 runnable managed Chromium cases
+passed across nine windows with five configured skips. Six standalone
+recovery tests passed. A separate standalone Chromium exercise held the
+unlisted and mismatched Pennsylvania district entries, selected the published
+Pittsburgh name, confirmed the corrected answer and reopened it. All local
+listeners closed. [Corrected Web workflow](https://github.com/utilityfueled/tax-engine/actions/runs/46349282271)
+
+Prior AMD64 run `46320612985` passed the independent Docker archive and
+Compose recovery and rollback. Its managed suite passed 653 cases, skipped
+five and failed two RRTA paper-review cases at the saved-PDF inspection
+deadline. The strict container suite passed 644 cases, skipped five and
+failed 11. These results remain in the release evidence. [Prior AMD64 run](https://github.com/utilityfueled/tax-engine/actions/runs/46320612985)
 
 ## November 29 first-home IRA replay and Pennsylvania school district
 
