@@ -23,6 +23,18 @@ lines:
     description: "Require actual origination, current recipient, posted distribution and timely receipt"
     formula: "Bind one uniquely referenced original contribution and one uniquely referenced code2 HSA statement to actual current recipient full name/SSN, owner,2026 header/origin, trusteeTIN/account, original contribution date and actual received2026 return date. Require posted/nonreversed, all attributable income returned, personal funding and ordinary calendar-year/no-relief confirmation; reject short/final-year household facts. Exact posted Box1/2 amounts must match the linked distribution; blanks are not zero."
     testRef: "tests/engine/federal-hsa-timely-personal-original.test.ts::rejects missing mismatched or unqualified original allocation"
+  - line: "receipt-observation"
+    description: "Bind the actual receipt in each owner's packet to the federal observation date"
+    formula: >-
+      When replay of a 2026 federal return includes an explicit actual civil
+      observation date and either owner supplies a timely personal correction
+      packet, require a valid observation date on or before today's local date
+      and the packet's received date on or before the observation. Same-day
+      2026 receipts and 2026 receipts observed in a later calendar year remain
+      eligible. Preserve context-free calculations, legacy sources without
+      the packet, and the packet's existing same-year source scope.
+    irsRef: "26 USC 223(f)(3), https://uscode.house.gov/us/usc/119-118/t26/s223/; IRS Instructions for Form 8889, Excess Contributions, https://www.irs.gov/instructions/i8889"
+    testRef: "tests/engine/federal-hsa-timely-personal-original.test.ts::binds dated HSA corrections for either owner to the federal observation date"
   - line: "results"
     description: "Keep correct physical lines and other owner's liability"
     formula: "Original5000, returned600, net4400 and earnings25: Form8889 lines2/13=4400;14a/14b=625;16/17b=0; Form5329 primary47=0. Uncorrected spouse5000 remains600 excess and36 tax. Earnings25 are separate current other income. Explicit zero earnings stays supported."

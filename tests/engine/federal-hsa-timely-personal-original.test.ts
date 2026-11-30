@@ -6,6 +6,7 @@ vi.mock("@/models/constants.js", async importOriginal => {
   return { ...original, getConstants: (year: number) => year === 2026 ? FEDERAL_2026_CONSTANTS : original.getConstants(year) };
 });
 import { calculateFederalTax } from "@/engine/federal.js";
+import { calculateFederalTax as calculatePublicFederalTax, parseInput } from "@/index.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { hsaExcessSource, hsaOwnerInput } from "../fixtures/hsa-excess-owner.js";
 function required<T>(value: T | null | undefined): T { if (value == null) throw new Error("Missing synthetic fixture"); return value; }
@@ -28,6 +29,17 @@ function fixture() {
     form1099SA: [source],
   };
   return { raw, source, original };
+}
+function moveCorrectionToSpouse({ raw, source, original }: ReturnType<typeof fixture>) {
+  const spouse = required(raw.taxpayer.spouse);
+  original.accountOwner = source.accountHolder = "spouse";
+  original.recipientFirstName = spouse.firstName;
+  original.recipientLastName = spouse.lastName;
+  original.recipientSsn = source.recipientSsn = spouse.ssn;
+  delete (raw.form5329HsaByOwner.primary as { timelyPersonalContributionReturn?: unknown }).timelyPersonalContributionReturn;
+  Object.assign(raw.form5329HsaByOwner.spouse, { timelyPersonalContributionReturn: original });
+  raw.form8889ByOwner.primary.contributionsMade = "5000";
+  raw.form8889ByOwner.spouse.contributionsMade = "4400";
 }
 it("reconciles actual original principal with net line2 before computing owner excess", () => {
   const { raw } = fixture();
@@ -102,23 +114,48 @@ it("retains the legacy gross source path and unproven net hold", () => {
   delete (raw.form5329HsaByOwner.primary as { timelyPersonalContributionReturn?: unknown }).timelyPersonalContributionReturn;
   expect(() => calculateFederalTax(TaxYearInputSchema.parse(raw))).toThrow(/timely correction exceeds/);
   raw.form8889ByOwner.primary.contributionsMade = "5000";
-  const legacy = calculateFederalTax(TaxYearInputSchema.parse(raw));
+  const legacy = calculateFederalTax(TaxYearInputSchema.parse(raw), { asOfDate: "2026-11-28" });
   expect(legacy.form5329HsaByOwner?.primary?.line47.toString()).toBe("0");
   expect(legacy.form8889ByOwner?.primary?.line13.toString()).toBe("4400");
 });
 
+it("binds dated HSA corrections for either owner to the federal observation date", () => {
+  const replays = [
+    (raw: ReturnType<typeof fixture>["raw"], asOfDate?: string) => calculateFederalTax(TaxYearInputSchema.parse(raw), { asOfDate }),
+    (raw: ReturnType<typeof fixture>["raw"], asOfDate?: string) => calculatePublicFederalTax(parseInput(JSON.parse(JSON.stringify(raw))), { asOfDate }),
+  ];
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    for (const owner of ["primary", "spouse"] as const) {
+      const f = fixture();
+      if (owner === "spouse") moveCorrectionToSpouse(f);
+      for (const replay of replays) {
+        vi.setSystemTime(new Date(2026, 10, 30, 12));
+        f.original.receivedDate = "2026-11-28";
+        const sameDay = replay(f.raw, "2026-11-28");
+        expect(sameDay.form5329HsaByOwner?.[owner]?.line47.toFixed()).toBe("0");
+        expect(sameDay.totalIncome.toFixed()).toBe("85025");
+
+        f.original.receivedDate = "2026-11-29";
+        expect(() => replay(f.raw, "2026-11-28")).toThrow(/HSA correction.*receipt.*observation/i);
+        expect(() => replay(f.raw, "2026-11-31")).toThrow(/valid observation date/i);
+        expect(() => replay(f.raw, "2026-12-01")).toThrow(/valid observation date/i);
+
+        f.original.receivedDate = "2026-12-15";
+        expect(replay(f.raw).form5329HsaByOwner?.[owner]?.line47.toFixed()).toBe("0");
+        vi.setSystemTime(new Date(2027, 0, 15, 12));
+        expect(replay(f.raw, "2027-01-15").form5329HsaByOwner?.[owner]?.line47.toFixed()).toBe("0");
+      }
+    }
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("binds the same original packet to the actual spouse rather than the primary", () => {
-  const { raw, source, original } = fixture();
-  const spouse = required(raw.taxpayer.spouse);
-  original.accountOwner = source.accountHolder = "spouse";
-  original.recipientFirstName = spouse.firstName;
-  original.recipientLastName = spouse.lastName;
-  original.recipientSsn = source.recipientSsn = spouse.ssn;
-  const primaryFacts = raw.form5329HsaByOwner.primary;
-  delete (primaryFacts as { timelyPersonalContributionReturn?: unknown }).timelyPersonalContributionReturn;
-  Object.assign(raw.form5329HsaByOwner.spouse, { timelyPersonalContributionReturn: original });
-  raw.form8889ByOwner.primary.contributionsMade = "5000";
-  raw.form8889ByOwner.spouse.contributionsMade = "4400";
+  const f = fixture();
+  moveCorrectionToSpouse(f);
+  const { raw, original } = f;
   const result = calculateFederalTax(TaxYearInputSchema.parse(raw));
   expect(result.form5329HsaByOwner?.primary?.line47.toString()).toBe("600");
   expect(result.form5329HsaByOwner?.spouse?.line47.toString()).toBe("0");

@@ -371,6 +371,18 @@ function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: s
   assert2026QcdTransferDates(input, context?.asOfDate);
   assert2026SimplifiedMethodPensionObservation(input.form1099R ?? [], input.taxpayer.taxYear, context?.asOfDate);
   assertObservedMortgagePointsSources(input, context?.asOfDate);
+  const hsaCorrectionAsOfDate = context?.asOfDate;
+  if (input.taxpayer.taxYear === 2026 && hsaCorrectionAsOfDate !== undefined && input.form5329HsaByOwner !== undefined) {
+    const receiptDates = Object.values(input.form5329HsaByOwner)
+      .map(facts => facts?.timelyPersonalContributionReturn?.receivedDate)
+      .filter(date => date !== undefined);
+    if (receiptDates.length && (!isActualDate(hsaCorrectionAsOfDate) || hsaCorrectionAsOfDate > currentLocalCivilDate())) {
+      throw new Error("Form 5329 HSA correction requires a valid observation date on or before today.");
+    }
+    if (receiptDates.some(date => isActualDate(date) && date > hsaCorrectionAsOfDate)) {
+      throw new Error("Form 5329 HSA correction receipt must occur on or before the calculation observation date.");
+    }
+  }
   const domesticAdoptionAttempt = input.form8839?.singleDomesticAttempt2026;
   if (domesticAdoptionAttempt && context?.asOfDate !== undefined) {
     const { asOfDate } = context;
