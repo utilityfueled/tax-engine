@@ -25,13 +25,17 @@ const priorFirst = {
   requiredByDate: "2026-04-01",
 };
 
-function replay(asOfDate?: string, facts: Record<string, unknown> = {}, taxYear = 2026) {
+function replayReturn(asOfDate?: string, facts: Record<string, unknown> = {}, taxYear = 2026) {
   const input = parseInput(JSON.parse(JSON.stringify({
     ...simpleW2Fixture,
     taxpayer: { ...simpleW2Fixture.taxpayer, taxYear, primary: { ...simpleW2Fixture.taxpayer.primary, dateOfBirth: "1952-01-15" } },
     form5329: { requiredMinimumDistribution: "10000.40", actualDistributionsForRMD: "5000.20", ...facts },
   })));
-  return calculateFederalTax(input, asOfDate === undefined ? undefined : { asOfDate }).form5329?.totalAdditionalTax.toFixed();
+  return calculateFederalTax(input, asOfDate === undefined ? undefined : { asOfDate });
+}
+
+function replay(asOfDate?: string, facts: Record<string, unknown> = {}, taxYear = 2026) {
+  return replayReturn(asOfDate, facts, taxYear).form5329?.totalAdditionalTax.toFixed();
 }
 
 beforeEach(() => {
@@ -97,4 +101,29 @@ it("preserves actual satisfied RMDs, historical replay and context-free projecti
   expect(replay(undefined)).toBe("1250.05");
   expect(replay(undefined, { rmdShortfallCorrectedWithinWindow: true })).toBe("500.02");
   expect(replay("2025-11-28", {}, 2025)).toBe("1250.05");
+});
+
+it("labels verified Part IX amounts by the 2026 due year in both public audit views", () => {
+  for (const [source, asOfDate] of [[regular, "2027-01-01"], [priorFirst, "2026-04-02"]] as const) {
+    const result = replayReturn(asOfDate, { rmdDeadlineSource: source });
+    for (const audit of [result.form5329?.lines, result.allLines]) {
+      const part = audit?.filter(row => row.form === "Form 5329" && ["54", "55", "56", "57"].includes(row.line));
+      expect(part?.map(({ line, value }) => [line, value.toFixed()])).toEqual([
+        ["54", "10000.4"], ["55", "5000.2"], ["56", "5000.2"], ["57", "1250.05"],
+      ]);
+      expect.soft(part?.slice(0, 2).map(row => row.description)).toEqual([
+        "Required minimum distribution due in 2026", "Timely distributions toward the RMD due in 2026",
+      ]);
+    }
+  }
+});
+
+it("preserves unobserved and historical Part IX audit descriptions even with a supplied source", () => {
+  const sourced = { rmdDeadlineSource: regular };
+  for (const result of [replayReturn(undefined, sourced), replayReturn("2025-11-28", sourced, 2025)]) {
+    const part = result.form5329?.lines.filter(row => ["54", "55"].includes(row.line));
+    expect(part?.map(row => row.description)).toEqual([
+      "Minimum required distribution for 2025", "Amount actually distributed for 2025",
+    ]);
+  }
 });

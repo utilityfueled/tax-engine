@@ -861,6 +861,19 @@ lines:
       Historical and context-free calculations retain their existing defaults.
     irsRef: "IRC section 4974(a); Form 5329 Instructions, Part IX, Lines 54 and 55"
     testRef: "tests/engine/federal-rmd-observation-2026.test.ts::distinguishes omitted Part IX amounts from a reported zero in actual 2026 replay"
+  - line: "Part IX audit description (2026)"
+    description: "Describe a confirmed observed shortfall by the year the RMD was due"
+    formula: >-
+      For a positive shortfall after a documented deadline in explicit actual
+      2026 replay, describe logical line 54 as the required minimum distribution
+      due in 2026 and logical line 55 as timely distributions toward that RMD.
+      The descriptions apply to both the regular 2026 distribution and the
+      deferred first 2025 distribution due in 2026. Both descriptions use the
+      due year and leave payment receipt dates unspecified. Keep the logical line identifiers,
+      Decimal amounts, historical and context-free descriptions, and separate
+      physical 2026 Part IX line mapping.
+    irsRef: "26 CFR section 54.4974-1(a)(1), (f)"
+    testRef: "tests/engine/federal-rmd-observation-2026.test.ts::labels verified Part IX amounts by the 2026 due year in both public audit views"
 
   - line: "54"
     description: "Minimum required distribution for 2025"

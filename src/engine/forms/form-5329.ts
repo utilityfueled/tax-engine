@@ -21,11 +21,11 @@ import { AuditTrail } from "@/utils/audit.js";
 import { isActualDate } from "@/utils/civil-date.js";
 import { d } from "@/utils/decimal.js";
 
-/** Scope: explicit actual 2026 replay of one ordinary RMD deadline. */
-export function assertObserved2026RmdShortfall(input: Form5329Input, asOfDate: string, today: string): void {
+/** Returns true for a positive shortfall verified against one ordinary 2026 deadline. */
+export function validateObserved2026RmdShortfall(input: Form5329Input, asOfDate: string, today: string): boolean {
   const { requiredMinimumDistribution, actualDistributionsForRMD, rmdDeadlineSource: source } = input;
   if (requiredMinimumDistribution === undefined && actualDistributionsForRMD === undefined
-    && !source && !input.rmdShortfallCorrectedWithinWindow) return;
+    && !source && !input.rmdShortfallCorrectedWithinWindow) return false;
 
   const required = d(requiredMinimumDistribution);
   const timely = d(actualDistributionsForRMD);
@@ -33,7 +33,7 @@ export function assertObserved2026RmdShortfall(input: Form5329Input, asOfDate: s
     || (required.gt(0) && actualDistributionsForRMD === undefined)) {
     throw new Error("Form 5329 requires the actual required and timely distribution amounts for the 2026 excise year.");
   }
-  if (required.lte(timely)) return;
+  if (required.lte(timely)) return false;
 
   if (!isActualDate(asOfDate) || asOfDate > today) {
     throw new Error("Form 5329 requires a valid calculation as-of date on or before today for an actual RMD shortfall.");
@@ -58,6 +58,7 @@ export function assertObserved2026RmdShortfall(input: Form5329Input, asOfDate: s
     && (!correction || !isActualDate(correction) || correction <= requiredByDate || correction > asOfDate || correction > "2028-12-31")) {
     throw new Error("Form 5329 requires an actual corrective distribution date after the RMD deadline, within the correction window, and on or before the as-of date.");
   }
+  return true;
 }
 
 export interface Form5329Result {
@@ -174,7 +175,7 @@ interface CombinedAnnualExceptionAllocation {
   supportedRothAmount: Decimal;
 }
 
-export function calculateForm5329(input: Form5329Input): Form5329Result {
+export function calculateForm5329(input: Form5329Input, auditContext?: { observedRmdExciseYear?: 2026 }): Form5329Result {
   const audit = new AuditTrail();
 
   const directEarlyDistributions = Decimal.max(new Decimal(0), d(input.earlyDistributionsIncludedInIncome));
@@ -1009,9 +1010,10 @@ export function calculateForm5329(input: Form5329Input): Form5329Result {
   const line57 = line56.times(rmdTaxRate);
 
   if (line54.greaterThan(0) || line55.greaterThan(0)) {
-    audit.record("Form 5329", "54", "Minimum required distribution for 2025", line54,
+    const dueYear = auditContext?.observedRmdExciseYear;
+    audit.record("Form 5329", "54", dueYear ? `Required minimum distribution due in ${dueYear}` : "Minimum required distribution for 2025", line54,
       "Aggregate required minimum distribution from qualified retirement plans and IRAs");
-    audit.record("Form 5329", "55", "Amount actually distributed for 2025", line55,
+    audit.record("Form 5329", "55", dueYear ? `Timely distributions toward the RMD due in ${dueYear}` : "Amount actually distributed for 2025", line55,
       "Total distributions taken to satisfy the RMD requirement");
     audit.record("Form 5329", "56", "Excess accumulation (RMD shortfall)", line56,
       "max(0, Line 54 - Line 55)", {

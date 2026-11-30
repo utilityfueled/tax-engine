@@ -166,7 +166,7 @@ import {
 } from "./forms/form-1099-r.js";
 import { calculateForm1099SA } from "./forms/form-1099-sa.js";
 import type { Form8889Result } from "./forms/form-8889.js";
-import { assertObserved2026RmdShortfall, calculateForm5329, type Form5329Result } from "./forms/form-5329.js";
+import { calculateForm5329, validateObserved2026RmdShortfall, type Form5329Result } from "./forms/form-5329.js";
 import { calculateForm4797 } from "./forms/form-4797.js";
 import {
   calculateForm8880,
@@ -302,6 +302,8 @@ const cashQtpAsOfDate = Symbol("cashQtpAsOfDate");
 type FederalInputWithCashQtpDate = TaxYearInput & { [cashQtpAsOfDate]?: string };
 const medicalMileageAsOfDate = Symbol("medicalMileageAsOfDate");
 type FederalInputWithMedicalMileageDate = TaxYearInput & { [medicalMileageAsOfDate]?: string };
+const observedRmdExciseYear = Symbol("observedRmdExciseYear");
+type FederalInputWithObservedRmd = TaxYearInput & { [observedRmdExciseYear]?: 2026 };
 
 /** Spec: claim-of-right.yaml. Pub525 compares each method's tax for the year of repayment. */
 function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: string }): TaxReturnResult {
@@ -400,8 +402,10 @@ function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: s
       throw new Error("Section 45W carryback requires a prior return filing date after 2025 and on or before the calculation as-of date.");
     }
   }
-  if (input.taxpayer.taxYear === 2026 && input.form5329 && context?.asOfDate !== undefined) {
-    assertObserved2026RmdShortfall(input.form5329, context.asOfDate, currentLocalCivilDate());
+  if (input.taxpayer.taxYear === 2026 && input.form5329 && context?.asOfDate !== undefined
+    && validateObserved2026RmdShortfall(input.form5329, context.asOfDate, currentLocalCivilDate())) {
+    const observedInput: FederalInputWithObservedRmd = { ...input, [observedRmdExciseYear]: 2026 };
+    input = observedInput;
   }
   const firstHomeSource = input.form5329FirstHomeSource;
   if (input.taxpayer.taxYear === 2026 && firstHomeSource && context?.asOfDate !== undefined) {
@@ -5151,7 +5155,9 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
   const niitTax = form8960.niitTax;
   audit.merge(form8960.lines);
 
-  const form5329 = normalizedForm5329 ? calculateForm5329(normalizedForm5329) : undefined;
+  const form5329 = normalizedForm5329 ? calculateForm5329(normalizedForm5329, {
+    observedRmdExciseYear: (sourceInput as FederalInputWithObservedRmd)[observedRmdExciseYear],
+  }) : undefined;
   if (sched1.form5329HsaByOwner && filingStatus === "married_filing_jointly" && form5329?.totalAdditionalTax.gt(0)) {
     throw new Error("Separate HSA5329 sources with other joint5329 taxes require actual owner allocation for those other parts");
   }
