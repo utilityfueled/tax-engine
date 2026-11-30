@@ -16,12 +16,39 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact `12bc603f0` passed 32,049 unit cases in both full runs and reached 88.96% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact `c9bb6f489` passed 32,052 unit cases in both full runs and reached 88.97% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Full local managed Chromium on `12bc603f0` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. AMD64 Web `46422337119` and matched Linux comparison `46417534104` were queued at readback. |
+| Self-host release | Full local managed Chromium on `c9bb6f489` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. AMD64 Web `46422337119` and matched Linux comparison `46417534104` were queued at readback. |
+
+## November 30 joint mortgage interest without Form 1098
+
+- `c9bb6f489` adds private 2026 guided calculation for one original
+  mortgage on the joint filers' main home. The original records must show
+  both spouses are the only borrowers, jointly own the home and paid all
+  the reported interest. The draft keeps one loan and balance, uses the
+  joint deduction comparison and holds conflicting sole-borrower facts.
+  In the synthetic case, $48,000 paid on $1,000,000 of acquisition debt
+  produces $36,000 on Schedule A line 8b. The federal filing gate remains
+  in place. The published final Schedule A was still tax year 2025 at
+  readback and the 2026 draft showed line 8b.
+  [Schedule A instructions](https://www.irs.gov/instructions/i1040sca) ·
+  [2026 Schedule A draft](https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf) ·
+  [IRS Publication 936](https://www.irs.gov/publications/p936).
+- Three regressions failed before the change. All 281 focused cases,
+  ten spec references, web typecheck and 2,149 browser source checks
+  passed. Scoped lint had zero errors. Vercel reported an ignored
+  production build.
+- The exact archive passed 32,052 tests in both full runs, with 92
+  existing skips and 88.97% branch coverage. All three typechecks,
+  10,500 spec references, the spec inventory, engine and standalone web
+  builds, lint and 60 browser harness cases passed.
+- Managed local Chromium passed 655 cases across nine windows, with
+  five existing skips and zero failures. The owned server closed and
+  the source volume detached. The candidate is in the independent
+  [tax review packet](upgrade-2026-human-tax-review-packet.md).
 
 ## November 30 dependent education and ODC identification
 

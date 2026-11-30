@@ -1572,3 +1572,23 @@ part of the same intended placement or the current effort is still ongoing.
 [Draft 2026 Form 8839 instructions](https://www.irs.gov/pub/irs-dft/i8839--dft.pdf) ·
 [IRS Publication 5851-B](https://www.irs.gov/pub/irs-access/p5851b_accessible.pdf) ·
 [Notice 2010-66](https://www.irs.gov/irb/2010-42_IRB#NOT-2010-66).
+
+## November 30 joint mortgage interest without Form 1098
+
+Spouses file jointly and itemize for 2026. They jointly own their main home and
+are the only borrowers on the original purchase loan made in 2020. The lender
+is an individual outside the business of lending and is separate from the
+seller. The principal did not exceed the property's purchase price or fair
+market value, the home secures the loan, and all proceeds went to its purchase.
+Complete 2026 records show a highest balance of $1,000,000 and $48,000 of
+interest paid by the spouses. No Form 1098 was issued. There was no other home
+debt, third-party payer, credit certificate, allocation, or refund.
+
+Determine the deductible interest, Schedule A line, and records needed to
+support the joint claim. Identify any separate attachment requirement.
+Repeat with only a partial-year payment and balance ledger, and with a third
+borrower who received a Form 1098 covering the same loan. Explain which facts
+must be reconciled before using either alternative for a filed return.
+[Schedule A instructions](https://www.irs.gov/instructions/i1040sca) ·
+[Draft 2026 Schedule A](https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf) ·
+[IRS Publication 936](https://www.irs.gov/publications/p936).

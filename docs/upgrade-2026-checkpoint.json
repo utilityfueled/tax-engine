@@ -5,7 +5,8 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "12bc603f0b48a95a1beacf0ae80352326112ead0",
+    "latestScopedApplicationCommit": "c9bb6f489fee20232fd46834c9a2ab4d33dd90c7",
+    "latestJointUnreportedMortgageEvidenceKey": "activeContinuation.nov30JointUnreportedMortgage",
     "latestEducationOdcEvidenceKey": "activeContinuation.nov30EducationOdcTimelyId",
     "latestOhioUnemploymentAndDonatedStockEvidenceKey": "activeContinuation.nov30OhioUnemploymentAndDonatedStock",
     "latestExactFollowingYearHsaEvidenceKey": "activeContinuation.nov30PaReceiptIdentityAndFollowingYearHsa.exactChecks",
@@ -316,6 +317,30 @@
     ]
   },
   "activeContinuation": {
+    "nov30JointUnreportedMortgage": {
+      "applicationCommit": "c9bb6f489fee20232fd46834c9a2ab4d33dd90c7",
+      "push": "Published to main. Vercel reported Canceled by Ignored Build Step.",
+      "change": "A 2026 joint private draft accepts one supported original acquisition mortgage without Form 1098 when both spouses are confirmed as the only borrowers, the joint owners and the only payers. It retains a single balance and uses the joint deduction comparison. A sole-borrower claim or a missing joint attestation holds where the facts conflict.",
+      "checks": "Three RED then 281 focused passes, ten tracked spec references, web typecheck, scoped lint with zero errors and 2149 browser source pins.",
+      "sources": [
+        "https://www.irs.gov/instructions/i1040sca",
+        "https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf",
+        "https://www.irs.gov/publications/p936"
+      ],
+      "exactChecks": {
+        "localExactEvidence": ".local/upgrade-evidence/nov30-joint-mortgage-exact-c9bb.WQjFiyQb",
+        "unit": "Both pnpm test and pnpm test:coverage passed 32052 tests with 92 existing skips and eight workers.",
+        "coverage": "88.97 percent branches against the 85 percent gate.",
+        "static": "Three typechecks, 10500 spec references, checked inventory, engine and standalone web builds, lint with zero errors, 60 browser harness cases and 2149 browser source pins passed. The source volume detached.",
+        "browserEvidence": ".local/upgrade-evidence/nov30-managed-chromium-joint-c9bb.M25aFwlm",
+        "browser": "PASS: exact application archive, 660 collected, 655 passed, five existing skips, zero failures across nine windows. The owned server closed and the source volume detached."
+      },
+      "remoteAtReadback": {
+        "ci": "46443839154 queued",
+        "web": "46443839102 queued",
+        "docker": "46443839187 queued"
+      }
+    },
     "nov30EducationOdcTimelyId": {
       "applicationCommit": "12bc603f0b48a95a1beacf0ae80352326112ead0",
       "push": "Published to main. Vercel reported Canceled by Ignored Build Step.",
