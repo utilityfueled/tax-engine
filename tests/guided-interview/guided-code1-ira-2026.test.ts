@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { calculateFederalTax } from "@/engine/federal";
+import { calculateFederalTax as calculatePublicFederalTax, parseInput } from "@/index.js";
 import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
 import type { RetirementEntryData } from "@/lib/guided-interview-flow";
 import { TaxYearInputSchema } from "@/models/inputs";
@@ -49,6 +50,44 @@ it("projects the 2026 IRA receipt and applies the exact age boundary through For
     expect(form.line2ExceptionNumber).toBe(exception);
     expect([form.line1, form.line2, form.line3, form.line4].map(amount => amount.toFixed())).toEqual(partI);
   }
+});
+
+it("requires an observed ordinary Code 1 receipt on serialized public replay", () => {
+  const projectReceipt = (distributionDate: string) => {
+    const input = project([{ ...original, code1IraAgeSource: { ...receipt, distributionDate } }]);
+    assert.ok(input);
+    return input;
+  };
+  const replay = (input: ReturnType<typeof projectReceipt>, asOfDate?: string) =>
+    calculatePublicFederalTax(parseInput(JSON.parse(JSON.stringify(input))), asOfDate === undefined ? undefined : { asOfDate });
+  const replaceStatement = (input: ReturnType<typeof projectReceipt>, changes: Partial<typeof input.form1099R[number]>) =>
+    ({ ...input, form1099R: input.form1099R.map(form => ({ ...form, ...changes })) });
+  const atAge = projectReceipt("2026-08-01"), beforeAge = projectReceipt("2026-07-31");
+  const observed = replay(atAge, "2026-08-01");
+  expect(observed.iraDistributionsTaxable.toFixed()).toBe("6000");
+  expect(observed.form5329?.line2ExceptionNumber).toBe("12");
+  expect(observed.form5329?.line2.toFixed()).toBe("6000");
+  expect(observed.form5329?.line4.toFixed()).toBe("0");
+  const earlier = replay(beforeAge, "2026-07-31");
+  expect(earlier.iraDistributionsTaxable.toFixed()).toBe("6000");
+  expect(earlier.form5329?.line2.toFixed()).toBe("0");
+  expect(earlier.form5329?.line4.toFixed()).toBe("600");
+
+  const future = replaceStatement(atAge, { distributionDate: "2026-08-02" });
+  expect.soft(() => replay(atAge, "2026-07-31")).toThrow(/Code 1 IRA receipt.*on or before.*as-of date/i);
+  expect.soft(() => replay(future, "2026-08-01")).toThrow(/Code 1 IRA receipt.*on or before.*as-of date/i);
+  for (const asOfDate of ["2026-02-30", "2026-08-02"]) {
+    expect.soft(() => replay(atAge, asOfDate)).toThrow(/Code 1 IRA.*valid.*as-of date.*on or before today/i);
+  }
+  for (const distributionDate of ["2025-07-31", "2026-02-30"]) {
+    expect.soft(() => replay(replaceStatement(atAge, { distributionDate }), "2026-08-01")).toThrow(/Code 1 IRA receipt.*valid.*2026/i);
+  }
+  expect(() => replay(replaceStatement(atAge, { taxYear: 2025 }), "2026-08-01")).toThrow(/Form 1099-R IRA source year must match the 2026 return/i);
+
+  expect(replay(future).form5329?.line4.toFixed()).toBe("0");
+  expect(replay(replaceStatement(atAge, { distributionDate: undefined }), "2026-08-01").form5329?.line4.toFixed()).toBe("600");
+  const historical = replaceStatement({ ...beforeAge, taxpayer: { ...beforeAge.taxpayer, taxYear: 2025 } }, { taxYear: 2025, distributionDate: "2025-07-31" });
+  expect(replay(historical, "2025-07-30").form5329?.line4.toFixed()).toBe("600");
 });
 
 it("holds an invalid or stale 2026 receipt and preserves the separate first-home boundary", () => {

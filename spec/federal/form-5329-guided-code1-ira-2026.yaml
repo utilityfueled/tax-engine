@@ -18,3 +18,17 @@ lines:
     testRef: "tests/guided-interview/guided-code1-ira-2026.test.ts::holds an invalid or stale 2026 receipt and preserves the separate first-home boundary"
     testRefs:
       - "tests/guided-interview/guided-first-home-ira-2026.test.ts::holds future receipt, contract and purchase payment dates until they occur"
+  - line: "actual-replay"
+    description: "Observe the retained ordinary Code 1 IRA receipt before including the distribution"
+    formula: >-
+      For an explicit actual 2026 federal replay with a positive ordinary
+      Code 1 IRA distribution and a retained receipt date, the caller's
+      as-of date must be a valid civil date on or before today. The receipt
+      date must be valid in 2026, match the statement year when provided,
+      and be on or before the observation date. Apply the existing age
+      calculation to the observed receipt, including same-day receipts.
+      Preserve historical years, no-context projections, undated statements,
+      and separately validated first-home and education claims.
+    sources:
+      - "https://www.irs.gov/publications/p590b"
+    testRef: "tests/guided-interview/guided-code1-ira-2026.test.ts::requires an observed ordinary Code 1 receipt on serialized public replay"

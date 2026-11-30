@@ -411,6 +411,25 @@ function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: s
       throw new Error("Form 5329 first-home receipt, contract, and payment dates must be on or before the calculation as-of date.");
     }
   }
+  if (input.taxpayer.taxYear === 2026 && context?.asOfDate !== undefined && !firstHomeSource && !input.form5329EducationSource) {
+    const { asOfDate } = context;
+    const today = currentLocalCivilDate();
+    for (const form of input.form1099R ?? []) {
+      const receiptDate = form.distributionDate;
+      if (receiptDate === undefined || form.distributionCode?.trim() !== "1" || form.iraSepSimple !== true
+        || form.trumpAccount === true || form.qcdSource || isReturnedContributionByDueDate(form)
+        || form.excessContributionReturnedWithoutEarnings || !d(form.grossDistribution).gt(0)) continue;
+      if (!isActualDate(asOfDate) || asOfDate > today) {
+        throw new Error("Form 1099-R Code 1 IRA replay requires a valid as-of date on or before today.");
+      }
+      if (!isActualDate(receiptDate) || !receiptDate.startsWith("2026-")) {
+        throw new Error("The actual Form 1099-R Code 1 IRA receipt date must be a valid date in 2026.");
+      }
+      if (receiptDate > asOfDate) {
+        throw new Error("The actual Form 1099-R Code 1 IRA receipt date must be on or before the calculation as-of date.");
+      }
+    }
+  }
   if (input.paMarriedOrdinarySources?.paymentSources !== undefined) {
     return calculatePAMarriedOrdinaryReturnWithFederal(input, input.paMarriedOrdinarySources).federal;
   }
