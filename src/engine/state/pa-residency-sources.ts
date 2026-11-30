@@ -440,6 +440,10 @@ function amount(value: unknown): Decimal {
     }
     if (!gross.eq(amount(w2.wages))) return error("actual payroll ledger does not reconcile current original W2 compensation");
     const actualRows = actualW2Rows.get(row.originalIndex as number);
+    if (year === 2026 && actualRows === undefined && w2.stateTaxWithheld !== undefined
+      && amount(w2.stateTaxWithheld).gt(0) && !w2.state?.trim()) {
+      return error("reconcile positive W-2 Box 17 withholding with its original Box 15 state");
+    }
     if (residency.outboundMoveNonresident && (actualRows
       ? actualRows.stateRows.some(row => reciprocalCompensationStates.has(row.state))
       : reciprocalCompensationStates.has(w2.state ?? ""))) {

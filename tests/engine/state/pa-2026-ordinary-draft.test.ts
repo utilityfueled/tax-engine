@@ -2,6 +2,7 @@ import Decimal from 'decimal.js';
 import {Form1099GSchema,Form1099IntSchema} from '@/models/inputs.js';
 import {afterEach,beforeEach,it,expect,vi} from 'vitest';
 import {calculatePAOrdinaryReturn,calculatePA2026OrdinaryDraft,calculatePA2026OrdinaryUnemploymentDraft} from '@/engine/state/pa-ordinary-return.js';
+import {calculatePAOrdinaryReturnFacts} from '@/engine/state/pa-ordinary-return-facts.js';
 import {calculatePAResidencySources} from '@/engine/state/pa-residency-sources.js';
 import {calculateFederalTax} from '@/engine/federal.js';
 import {getConstants} from '@/models/constants.js';
@@ -101,6 +102,64 @@ function paTwoStatementPayrollFixture(
  rebindPA2026Draft(draft);
  return {draft, secondW2, secondWage};
 }
+
+function paUnattributedW2WithholdingFixture(
+ status: 'resident' | 'part_year' | 'nonresident',
+ firstWithholding: string,
+ secondWithholding: string,
+) {
+ const {draft, secondW2} = paTwoStatementPayrollFixture(status, secondWithholding);
+ const {input} = draft;
+ secondW2.employer = {name: 'Synthetic separate employer', ein: '98-7654321'};
+ delete secondW2.state;
+ delete secondW2.stateWages;
+ input.w2s[0].stateTaxWithheld = firstWithholding;
+ rebindPA2026Draft(draft);
+ return {draft, secondW2};
+}
+
+const box15Cases = [
+ ['resident', '4605', '5105.25'],
+ ['part_year', '2395', '2895.25'],
+ ['nonresident', '553', '1053.25'],
+] as const;
+
+it.each(box15Cases.flatMap(([status, withholding]) => [
+ ['an omitted', status, withholding, undefined],
+ ['a blank', status, withholding, ''],
+] as const))('PA2026 holds positive W-2 withholding with %s Box 15 for %s', (_missing, status, withholding, state) => {
+ const {draft, secondW2} = paUnattributedW2WithholdingFixture(status, withholding, '500.25');
+ if (state !== undefined) secondW2.state = state;
+ rebindPA2026Draft(draft);
+ const {input, facts, sources} = draft;
+ const residency = input.paResidencySources;
+ const saved = JSON.parse(JSON.stringify(residency)) as typeof residency;
+ const unresolved = /positive W-2 Box 17 withholding.*Box 15 state/i;
+
+ expect.soft(() => confirmGuidedPAResidencySources(input, residency)).toThrow(unresolved);
+ expect.soft(() => buildGuidedPAResidencySources(input, saved)).toThrow(unresolved);
+ expect(() => calculatePA2026OrdinaryDraft(input, facts, sources)).toThrow(unresolved);
+});
+
+it.each(box15Cases)('PA2026 preserves known-zero and resolved PA W-2 withholding for %s', (status, base, exact) => {
+ const {draft, secondW2} = paUnattributedW2WithholdingFixture(status, base, '0.00');
+ const {input, facts, sources} = draft;
+ const reopenResidency = () => {
+  const confirmed = confirmGuidedPAResidencySources(input, input.paResidencySources);
+  input.paResidencySources = buildGuidedPAResidencySources(input, JSON.parse(JSON.stringify(confirmed)));
+ };
+ reopenResidency();
+ expect(calculatePA2026OrdinaryDraft(input, facts, sources).pa.pa40.stateWithholding.toFixed()).toBe(base);
+
+ Object.assign(secondW2, {state: 'PA', stateWages: input.w2s[0].stateWages, stateTaxWithheld: '500.25'});
+ Object.assign(facts.disposition, {kind: 'allocation', refundRequested: '500'});
+ rebindPA2026Draft(draft);
+ reopenResidency();
+ expect(calculatePAOrdinaryReturnFacts(input, facts).paWithholding.toFixed(2)).toBe(exact);
+ const result = calculatePA2026OrdinaryDraft(input, facts, sources);
+ expect(result.pa.pa40.netOverpayment.toFixed()).toBe('500');
+ expect(result.readiness.filingEligible).toBe(false);
+});
 
 it.each([
  ['resident', '2302'],

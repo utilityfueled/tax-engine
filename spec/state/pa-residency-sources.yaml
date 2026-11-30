@@ -129,6 +129,24 @@ lines:
       Reject unknown PA/federal wage differences, nonordinary source facts,
       corrected/void/duplicate originals and unsupported reciprocal exceptions.
     testRef: "tests/engine/state/pa-residency-sources.test.ts::PA actual residency sources - derives actual compensation without day allocation"
+  - line: "2026-w2-withholding-jurisdiction"
+    description: "Resolve the printed state before attributing positive W-2 withholding"
+    formula: >-
+      For all three 2026 ordinary residency paths, require the actual Box 15
+      state when a legacy single-row W-2 reports positive Box 17 withholding.
+      Hold an omitted or blank state at confirmation, saved replay, and direct
+      calculation. Neither the employer location nor an already covered
+      Pennsylvania balance identifies the jurisdiction. Preserve known zero
+      without a state and independently validated complete state/local row
+      packets. Once the printed state and amount are confirmed, apply existing
+      exact Pennsylvania withholding attribution and other-state payment rules.
+      Preserve historical replay and all filing gates.
+    sources:
+      - "https://www.irs.gov/instructions/iw2w3"
+      - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
+    testRef: "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 holds positive W-2 withholding with %s Box 15 for %s"
+    testRefs:
+      - "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 preserves known-zero and resolved PA W-2 withholding for %s"
   - line: "original-payroll-identity-2026"
     description: "Original payroll belongs once to the taxpayer and employer that paid it"
     formula: |
