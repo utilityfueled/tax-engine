@@ -23,6 +23,23 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | `c74fd8a5d` passed 655 managed Chromium cases and six standalone recovery and reset cases. `7b401818c` passed 12 standalone recovery and Ohio cases. Prior ARM64 `46344302578` and AMD64 `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. Standard ARM64 `46353155587` and current AMD64 Web `46367603807` were queued at readback. |
 
+## November 30 official form and provider recheck
+
+I rechecked 60 official form endpoints. The 31 available PDFs matched the
+November 29 hashes, including the checked federal and Ohio drafts. The same
+29 URLs returned 404. The checked Form 1040 and PA-40 annual revisions and
+Ohio's final booklet still require qualification when final versions are
+available. [Form source register](upgrade-2026-form-source-refresh.json)
+
+Public candidate prices still match the registry for Luna and Sol text, and
+Gemini 3.8 Flash's published price change is still January 1, 2027. OpenAI
+continues to list December 11, 2026 for GPT-5 Mini shutdown. These public
+checks establish published terms. Project access and comparable provider
+runs remain open. [Luna model](https://developers.openai.com/api/docs/models/gpt-6-luna) ·
+[OpenAI pricing](https://developers.openai.com/api/docs/pricing) ·
+[OpenAI deprecations](https://developers.openai.com/api/docs/deprecations) ·
+[Google pricing](https://ai.google.dev/gemini-api/docs/pricing)
+
 ## November 30 ordinary cash 529, Pennsylvania care and included AI credits
 
 - `590c1f08c` holds future-dated, positive ordinary cash 529 distributions in

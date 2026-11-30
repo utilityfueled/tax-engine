@@ -57,7 +57,7 @@
     "latestDigitalLotCashCostsEvidenceKey": "activeContinuation.nov29DigitalLotCashCosts",
     "latestManagedLocalEntryEvidenceKey": "activeContinuation.nov29ManagedLocalEntry",
     "latestCarePriorYearMfsEvidenceKey": "activeContinuation.nov29CarePriorYearMfs",
-    "latestProviderCatalogReadbackEvidenceKey": "activeContinuation.nov29PublicProviderCatalogReadback",
+    "latestProviderCatalogReadbackEvidenceKey": "activeContinuation.nov30PublicProviderCatalogReadback",
     "latestAgeBasedScheduleRProofEvidenceKey": "activeContinuation.nov29AgeBasedScheduleRProof",
     "latestCombinedCareScheduleRChecksEvidenceKey": "activeContinuation.nov29CombinedCareScheduleRChecks",
     "latestBeneficiaryRothRolloverEvidenceKey": "activeContinuation.nov29BeneficiaryRothRollover",
@@ -76,7 +76,7 @@
     "latestCareAgeReconciliationEvidenceKey": "activeContinuation.nov29CareAgeReconciliation",
     "latestCash529ExpenseObservationEvidenceKey": "activeContinuation.nov28Cash529ExpenseObservation",
     "latestStudentLoanObservationEvidenceKey": "activeContinuation.nov28StudentLoanObservationDate",
-    "latestFinalFormAvailabilityEvidenceKey": "activeContinuation.nov29AnnualEndpointReceipt",
+    "latestFinalFormAvailabilityEvidenceKey": "activeContinuation.nov30AnnualEndpointReadback",
     "latestOhioSchoolControlTimingEvidenceKey": "activeContinuation.nov29OhioSchoolControlTiming",
     "latestW2GObservationEvidenceKey": "activeContinuation.nov28ProfessionalW2GObservationDate",
     "latestAiExactBenefitEvidenceKey": "activeContinuation.nov28AiExactBenefitThreshold",
@@ -296,6 +296,25 @@
     ]
   },
   "activeContinuation": {
+    "nov30AnnualEndpointReadback": {
+      "observedOn": "2026-11-30",
+      "checkedEndpoints": 60,
+      "result": "All 31 PDFs were byte-identical to the November 29 control, and all 29 unavailable endpoints still returned 404. This covers the same checked federal and Pennsylvania annual endpoints and the separate federal and Ohio drafts. No final form or export gate advanced.",
+      "receiptSha256": "19a2e4acc88191ab0e963647a1f0897b5055bbdb1423081ed321139a3e9c3be8",
+      "sourceRegister": "docs/upgrade-2026-form-source-refresh.json#latestAnnualEndpointReadback",
+      "previousObservation": "activeContinuation.nov29AnnualEndpointReceipt"
+    },
+    "nov30PublicProviderCatalogReadback": {
+      "observedOn": "2026-11-30",
+      "result": "The public Standard input, output and cached input prices for Luna and Sol matched the candidate registry. Google still lists the published January 1 Gemini 3.8 Flash rate change. OpenAI still lists December 11 for GPT-5 Mini shutdown. Provider account access, paid execution and qualification require their own evidence.",
+      "sources": [
+        "https://developers.openai.com/api/docs/models/gpt-6-luna",
+        "https://developers.openai.com/api/docs/pricing",
+        "https://developers.openai.com/api/docs/deprecations",
+        "https://ai.google.dev/gemini-api/docs/pricing"
+      ],
+      "previousObservation": "activeContinuation.nov29PublicProviderCatalogReadback"
+    },
     "nov30OhioW2Original": {
       "application": "7b401818c23c790a82ea3ea84099d916ef3d7c41",
       "regressionsFailedBeforeFix": 5,

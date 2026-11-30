@@ -2,6 +2,26 @@
   "refreshedAt": "2026-10-25",
   "scope": "37 existing federal blank-form endpoints from the historical template manifest. This records the current official endpoint response, not an exhaustive proof that another final or draft revision is unavailable. No export registry changed.",
   "inspection": "Year and creation date checked against each printed first-page footer. Generic draft/Do not file matches in ScheduleF describe draft livestock and form applicability, not a draft watermark.",
+  "latestAnnualEndpointReadback": {
+    "firstResponseObservedAt": "2026-11-30T07:04:20.790707+00:00",
+    "lastResponseObservedAt": "2026-11-30T07:04:27.302059+00:00",
+    "previous": "latestAnnualEndpointCheck",
+    "checkedEndpoints": 60,
+    "unchangedPdfs": {
+      "federalCurrent2025": 25,
+      "federalDraft2026": 3,
+      "paAnnual2025": 2,
+      "ohAnnualDraft2026": 1
+    },
+    "notFound": {
+      "federalCurrent": ["f1040s3a.pdf"],
+      "federalYearSpecific2026": 26,
+      "paAnnual2026": ["2026_pa-40.pdf", "2026_pa-40in.pdf"]
+    },
+    "errors": 0,
+    "receiptSha256": "19a2e4acc88191ab0e963647a1f0897b5055bbdb1423081ed321139a3e9c3be8",
+    "receiptPath": ".local/upgrade-evidence/nov30-annual-form-register-refresh/summary.json"
+  },
   "latestAnnualEndpointCheck": {
     "firstResponseObservedAt": "2026-11-29T23:47:44.047469+00:00",
     "lastResponseObservedAt": "2026-11-29T23:47:48.421623+00:00",
