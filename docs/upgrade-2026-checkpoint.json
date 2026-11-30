@@ -5,7 +5,8 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "fc707fa797e2c7176e9a10b99b0e72925055593e",
+    "latestScopedApplicationCommit": "63f7e37227f5347f270f1fb89a186a7fa8935622",
+    "pairedProviderReceiptsEvidenceKey": "activeContinuation.nov30PairedProviderReceipts",
     "paAnnualFiledDateAndForm5329ReviewNoticeEvidenceKey": "activeContinuation.nov30PaAnnualFiledDateAndForm5329ReviewNotice",
     "paWithholdingRmdAndAiReceiptEvidenceKey": "activeContinuation.nov30PaWithholdingRmdAndAiReceipts",
     "latestForm5329PartIXCandidateEvidenceKey": "activeContinuation.nov30Form5329PartIXPhysicalCandidate",
@@ -293,7 +294,7 @@
     "rrtaTimingEvidenceKey": "activeContinuation.nov24RRTALinuxComparison",
     "unitCoverageEvidenceKey": "activeContinuation.nov30FinalMainUnitCoverage",
     "remaining": [
-      "Strict Linux browser passes and final runtime image evidence remain open. Prior ARM64 46344302578 passed archive, image and Compose recovery and reported 11 strict browser timeouts. Prior AMD64 46320612985 passed archive and Compose recovery, had 11 strict failures, and had two managed RRTA inspection failures. ARM64 46353155587 and AMD64 Web 46389514468 were queued at readback. No verified cause for the Linux timeouts has been established.",
+      "Strict Linux browser passes and final runtime image evidence remain open. Prior ARM64 46344302578 passed archive, image and Compose recovery and reported 11 strict browser timeouts. Prior AMD64 46320612985 passed archive and Compose recovery, had 11 strict failures, and had two managed RRTA inspection failures. ARM64 46353155587 and AMD64 Web 46391466736 were queued at readback. No verified cause for the Linux timeouts has been established.",
       "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
       "Assign independent human AI-case reviewers, preserve the held-out labeled corpus, obtain selected Google project access and collect comparable provider runs before any promotion.",
       "Resolve or assign each applicable final-image advisory with an owner and expiry before release. November 29 public npm audits of the unchanged lockfile returned zero findings across 550 total and 457 production packages.",
@@ -301,6 +302,21 @@
     ]
   },
   "activeContinuation": {
+    "nov30PairedProviderReceipts": {
+      "application": "63f7e37227f5347f270f1fb89a186a7fa8935622",
+      "browserSourceBindingCommit": "080f674a7249b1f6370a9a2e1be470bb62e2ff2d",
+      "failedBeforeFix": { "adapter": 2, "firstSettlement": 2, "pricedReplay": 2 },
+      "syntheticAccountingTestsPassed": 183,
+      "postgresVersion": "16.16",
+      "browserContractTestsPassed": 60,
+      "verifiedSourceHashes": 2148,
+      "refreshedSourceHashes": 11,
+      "offlineEvaluationArtifactCheck": "Passed",
+      "scope": "Paired OpenAI request and response IDs for current writers, including unknown usage and a priced replay anchored by a previously recorded ID. Historical costs remain intact. Qualification must use one writer version because older writers omit the paired response ID.",
+      "ohioOrdinaryReview": "All three residency paths reject premature actual 2026 filings. The observed January 1 boundary passed. The existing guided payment validator still holds 2026 submissions. All 186 focused tests passed.",
+      "gitHub": { "ci": 46391466697, "web": 46391466736, "docker": 46391466510, "arm64": 46353155587, "status": "Queued at readback", "vercelProductionBuild": "Ignored" },
+      "localReceipt": ".local/upgrade-evidence/nov30-ai-paired-provider-receipts/CONTINUATION.md"
+    },
     "nov30PaAnnualFiledDateAndForm5329ReviewNotice": {
       "application": "fc707fa797e2c7176e9a10b99b0e72925055593e",
       "pennsylvaniaAnnualFiledDate": {

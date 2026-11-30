@@ -21,7 +21,30 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | `84a20e3de` passed 655 macOS managed Chromium cases and six standalone recovery cases. Prior ARM64 `46344302578` and AMD64 `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. Standard ARM64 `46353155587` and current AMD64 Web `46389514468` were queued at readback. |
+| Self-host release | `84a20e3de` passed 655 macOS managed Chromium cases and six standalone recovery cases. Prior ARM64 `46344302578` and AMD64 `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. Standard ARM64 `46353155587` and current AMD64 Web `46391466736` were queued at readback. |
+
+## November 30 paired provider receipts and browser source verification
+
+- `63f7e3722` carries both observed OpenAI identifiers to the ledger. It
+  serializes pricing by either exact identifier, recognizes IDs stored
+  under the legacy request field, and attaches a missing ID on replay only
+  when the supplied usage and a previously recorded ID match. Six new
+  adapter and PostgreSQL regressions reproduced the first-settlement and
+  replay gaps. All 183 focused tests passed against PostgreSQL 16.16.
+  The additive migration preserved historical charges. Preview or release
+  qualification must use one writer revision because older writers only
+  check the request column. Web typecheck, scoped lint, spec references
+  and the offline model evaluation artifact check passed. [OpenAI request identifiers](https://developers.openai.com/api/reference/overview#debugging-requests) ·
+  [OpenAI Response id](https://developers.openai.com/api/reference/resources/responses/methods/create)
+- `080f674a7` refreshed 11 stale browser audit hashes across the recently
+  reviewed accounting, federal, Pennsylvania and PDF sources. Direct
+  verification checked all 2,148 pinned files. All 60 browser contract
+  checks passed with identical collection, request limits and retry policy.
+- An independent Ohio check reproduced the existing filing hold across
+  full-year, part-year and nonresident drafts. September 30 and December
+  31 actual filing records were rejected. January 1 was accepted after
+  observation. All 186 focused tests passed. Guided Ohio payment
+  confirmation still holds 2026 submissions. [Ohio filing statute](https://codes.ohio.gov/ohio-revised-code/section-5747.08)
 
 ## November 30 Pennsylvania filing dates and Form 5329 print layout
 
