@@ -23,6 +23,22 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | `90ee82fbc` removes a repeated Ohio IT NRC validation. Its exact-source local checks passed, including all 655 runnable Chromium cases with five existing skips. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Native archive and image evidence steps passed. Strict Linux browser passes remain required. |
 
+## November 30 federal qualified dividend reconciliation
+
+- `11a2f1df4` compares positive Box 1b against Box 1a on each Form
+  1099-DIV before aggregating or rounding. Both direct and serialized
+  returns hold a larger Box 1b even when another statement masks the
+  difference in the total. Equal and omitted values and valid undated
+  historical records still calculate. In the synthetic 2026 example,
+  the corrected equal `$1,000` boxes produce `$3,823` total federal tax.
+- The regression failed before the fix. The smaller set passed 175
+  focused cases, followed by 624 across the federal engine, Schedule B
+  and end-to-end examples. Root typecheck, spec validation, 2,149 browser
+  source pins and 60 harness checks passed. Scoped lint had 13 existing
+  warnings and zero errors. Vercel canceled the production build.
+  [IRS Form 1099-DIV instructions](https://www.irs.gov/instructions/i1099div) ·
+  [Application commit](https://github.com/utilityfueled/tax-engine/commit/11a2f1df420b2283c79b12fd7b46492ec025ae06).
+
 ## November 30 Ohio unemployment receipt reconciliation
 
 - `61eae096b` catches repeated 2026 unemployment receipt references after

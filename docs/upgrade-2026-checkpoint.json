@@ -5,7 +5,7 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "61eae096b961a4d0b9978d8b4cbb6ac487969924",
+    "latestScopedApplicationCommit": "11a2f1df420b2283c79b12fd7b46492ec025ae06",
     "latestOhioNrcSingleReplayEvidenceKey": "activeContinuation.nov30OhioNrcSingleReplay",
     "latestSurvivingSpouseEligibilityEvidenceKey": "activeContinuation.nov30SurvivingSpouseBoundDocumentEvidence",
     "latestLinuxQualificationEvidenceKey": "activeContinuation.nov30MatchedLinuxBrowserRun",
@@ -324,6 +324,14 @@
     ]
   },
   "activeContinuation": {
+    "nov30FederalQualifiedDividendReconciliation": {
+      "source": "11a2f1df420b2283c79b12fd7b46492ec025ae06",
+      "scope": "Hold a positive original 1099-DIV Box 1b above the same statement's Box 1a before aggregation or rounding. Applies to direct and serialized inputs for supported years and preserves valid undated historical statements.",
+      "authority": "https://www.irs.gov/instructions/i1099div",
+      "checks": "Red regression, 175 focused and 624 broader tests, root typecheck, 10519 working spec references, 2149 source pins and 60 harness checks. Scoped lint had 13 existing warnings and zero errors.",
+      "productionBuild": "Canceled by Ignored Build Step",
+      "remaining": "Independent tax review and annual filing qualification remain open."
+    },
     "nov30OhioUnemploymentReceiptReconciliation": {
       "source": "61eae096b961a4d0b9978d8b4cbb6ac487969924",
       "scope": "Match distinct 2026 Ohio unemployment receipts consistently in guided confirmation, saved replay and private calculation. Normalize only for comparison and preserve the original reference and 2025 behavior.",
