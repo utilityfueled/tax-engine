@@ -106,7 +106,7 @@ it("records qualifying surviving spouse eligibility from the personal interview"
   await answer("Earned income credit (EIC)", "false");
   const adoptionDate = "Date you legally adopted this child or they were lawfully placed with you for adoption";
   const adoptionConfirmation = "Can you claim this child as a dependent, and was your main home their main home the entire time since that adoption or placement?";
-  await answer(adoptionDate, "2026-02-01");
+  await answer(adoptionDate, "2026-02-28");
   await answer(adoptionConfirmation, "true");
   expect(validateSection(latest, "personal-info").status).toBe("complete");
   await answer(adoptionDate, "2026-03-01");
@@ -122,6 +122,13 @@ it("records qualifying surviving spouse eligibility from the personal interview"
   await answer(childDeathDate, "2026-10-30");
   expect(control(lifetimeConfirmation)?.value).toBe("");
   expect(validateSection(latest, "personal-info").fieldErrors?.survivingSpouseChild).toBeTruthy();
+  await answer(childDeathDate, "");
+  await answer("Date of birth", "2026-06-20");
+  await answer("Months lived with you", "4");
+  expect(control(lifetimeConfirmation)).toBeDefined();
+  await answer(adoptionDate, "2026-08-15");
+  await answer(adoptionConfirmation, "true");
+  expect(validateSection(latest, "personal-info").fieldErrors?.survivingSpouseChild).toBeUndefined();
   await answer("Date your spouse died", "2025-02-28");
   expect(control("Were you eligible to file a joint return for the year your spouse died?")?.value).toBe("");
 });

@@ -38,19 +38,27 @@ lines:
   - line: "adopted-or-lawfully-placed-child"
     description: "Require actual adoption or placement and residence since that event"
     formula: >-
-      An otherwise claimable listed child born before 2026 can satisfy the
+      An otherwise claimable listed child can satisfy the
       residence condition with an actual 2026 legal adoption by the taxpayer
       or lawful placement with the taxpayer for adoption. Require the
-      documented event date on or before observation and confirmation that
+      documented event date on or after birth and on or before observation
+      and confirmation that
       the taxpayer's main home was the child's main home throughout the
       period since that event. Require the reported residence to include the
-      full calendar months after placement or adoption in the return year.
+      full calendar months since placement or adoption in the return year
+      and to fit the child's lifetime in the return year. A child born and
+      lawfully placed or adopted in 2026 may use the placement or adoption
+      period through year end with no death date reported. For a child
+      deceased in the same year as placement or adoption, an independent
+      lifetime claim still needs its own facts. The combined residence rule
+      remains outside this calculation pending qualification.
       Retain the ordinary annual upkeep test. An edited date or child
       source requires confirmation again.
-    irsRef: "26 U.S.C. §§2(a), 152(f)(1)(B); Publication 501, Qualifying Surviving Spouse, Adopted child"
+    irsRef: "26 U.S.C. §§2(a), 152(f)(1)(B); IRS Instructions for Form 1040, Exception to time lived with you; Publication 501, Qualifying Surviving Spouse, Adopted child"
     testRef: "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::uses dated legal adoption or placement evidence for a listed child"
     additionalTestRefs:
       - "tests/apps/web/personal-facts-interactions.test.tsx::records qualifying surviving spouse eligibility from the personal interview"
+      - "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::allows documented placement of a child born during the return year"
   - line: "2026-guided-wage-return"
     description: "Verify the indexed wage worksheet and preserve the public calculation gate"
     formula: >-

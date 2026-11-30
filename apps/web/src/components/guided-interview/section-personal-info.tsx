@@ -138,7 +138,7 @@ function DependentCard({
       {askSurvivingSpouseEligibility && (entry.relationship === "child" || entry.relationship === "stepchild") && <>
         {!needsLifetimeResidence && <BooleanFact label="Can you claim this child as a dependent, and was your home their main home all year, including qualifying temporary absences?"
           value={entry.confirmedSurvivingSpouseChild} onChange={(value) => onChange({ ...entry, confirmedSurvivingSpouseChild: value })} />}
-        {!needsLifetimeResidence && entry.relationship === "child" && <details className="guided-expand">
+        {!lifetime?.deathDate && entry.relationship === "child" && <details className="guided-expand">
           <summary className="guided-expand-trigger">Adoption or lawful placement during 2026</summary>
           <div className="guided-expand-body">
             <TextFact type="date" label="Date you legally adopted this child or they were lawfully placed with you for adoption"

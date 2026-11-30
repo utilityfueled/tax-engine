@@ -154,15 +154,24 @@ function hasSurvivingSpouseLifetimeResidence(child: DependentEntryData, taxYear:
 
 function hasSurvivingSpouseChild(child: DependentEntryData, taxYear: number, today: string): boolean {
   if (child.relationship !== "child" && child.relationship !== "stepchild") return false;
-  if (child.dateOfBirth >= `${taxYear}-01-01` || child.survivingSpouseLifetime?.deathDate) {
-    return hasSurvivingSpouseLifetimeResidence(child, taxYear, today);
+  const bornThisYear = child.dateOfBirth?.startsWith(`${taxYear}-`) === true;
+  const deathReported = Boolean(child.survivingSpouseLifetime?.deathDate);
+  if (bornThisYear || deathReported) {
+    if (hasSurvivingSpouseLifetimeResidence(child, taxYear, today)) return true;
+  } else if (child.monthsLivedWithYou === "12" && child.confirmedSurvivingSpouseChild === true) {
+    return true;
   }
-  if (child.monthsLivedWithYou === "12" && child.confirmedSurvivingSpouseChild === true) return true;
 
   const adoption = child.survivingSpouseAdoption;
-  return child.relationship === "child" && adoption?.confirmed === true
-    && isActualDate(adoption.eventDate) && adoption.eventDate.startsWith(`${taxYear}-`) && adoption.eventDate <= today
-    && Number(child.monthsLivedWithYou) >= 12 - Number(adoption.eventDate.slice(5, 7));
+  if (deathReported || child.relationship !== "child" || adoption?.confirmed !== true
+      || !hasTaxId(child.ssn) || !isActualBirthDate(child.dateOfBirth, taxYear) || !isResidencyMonths(child.monthsLivedWithYou)
+      || !isActualDate(adoption.eventDate) || !adoption.eventDate.startsWith(`${taxYear}-`)
+      || adoption.eventDate < child.dateOfBirth || adoption.eventDate > today) return false;
+
+  const fullMonthsAfterPlacement = 12 - Number(adoption.eventDate.slice(5, 7)) + Number(adoption.eventDate.endsWith("-01"));
+  const monthsAlive = bornThisYear ? 13 - Number(child.dateOfBirth.slice(5, 7)) : 12;
+  const reportedMonths = Number(child.monthsLivedWithYou);
+  return reportedMonths >= fullMonthsAfterPlacement && reportedMonths <= monthsAlive;
 }
 
 function qualifyingSurvivingSpouseErrors(data: PersonalInfoData | undefined, taxYear: number): Record<string, string> {
