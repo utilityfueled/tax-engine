@@ -39,6 +39,15 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
   batches passed with 655 tests, five skips, zero failures and clean teardown.
   [IRS Publication 501](https://www.irs.gov/publications/p501) · [26 U.S.C. §152(f)(6)](https://uscode.house.gov/us/usc/t26/s152/).
 
+- Four additional exact-source Chromium cases on the self-host build passed
+  on desktop and mobile. The guided interview held $5,299.99 and accepted
+  $5,300.00, preserved the confirmation after reopening and kept the child
+  off the dependent list. The returned-child flow held missing confirmation
+  and required new confirmation after the date changed. The first run also
+  passed the two returned-child cases, and its two gross-income cases timed
+  out at the test's label selector. After correcting the selector, all four
+  cases passed with unchanged deadlines, no retries and clean teardown.
+
 - Exact `38a7aa54e` passed the coverage run with 32,071 tests, 92 skips and
   88.98% branch coverage. Its separate unit run hit the existing five-second
   timeout in one Ohio PDF test. All five tests in that file passed when run by
@@ -472,6 +481,12 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
   88.95%. Three typechecks, engine build, exact inventory, 10,492 exact
   spec references and browser source checks passed. Lint had zero errors.
   Vercel canceled the production build at the ignored-build step.
+- The published `cee0ddd42` self-host build passed the focused HSA browser
+  case at 1,280px and 390px on loopback. With the date fixed to April 15,
+  2027, the normal controls preserved the settled correction and separate
+  receipt after reopening, held a gross mismatch, and required fresh
+  confirmation after correction. Both synthetic cases passed with clean
+  process and volume teardown.
 - Matched managed/container Linux run `46417534104` and AMD64 Web run
   `46422337119` remained queued at readback.
 
