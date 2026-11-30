@@ -101,6 +101,24 @@ lines:
       rounding. Ratable and completed methods keep their own source rules.
     irsRef: "IRS Publication 936, Deduction Allowed in Year Paid and Figure B; https://www.irs.gov/publications/p936"
     testRef: "tests/engine/federal-itemized-2026.test.ts::requires observed current-year 2026 mortgage points payments on public replay"
+  - line: "2026-ratable-points-observation"
+    description: "Reconcile the payments supporting an actual ratable points deduction"
+    formula: >-
+      In explicit actual 2026 replay, validate each positive ratable allowance
+      against the documented dates of exactly the reported number of loan
+      payments. Every payment must be in 2026, on or after both the actual
+      points-loan origination and original points payment, and on or before
+      the valid observation date, which cannot be later than today. An
+      original-loan worksheet must reconcile points paid before its
+      origination using the actual prior-loan or refinancing history. A
+      refinanced or mixed worksheet needs the origination date of the actual
+      points loan, since the current debt statement can be for a successor.
+      Separate payments made on the same date can be listed separately when
+      the original ledger establishes both. Do not infer dates or the count
+      from the loan's scheduled timing. Earlier years, zero allowances and
+      runs without an observation date retain their existing calculation.
+    irsRef: "IRS Publication 936, Deduction Allowed Ratably; https://www.irs.gov/publications/p936"
+    testRef: "tests/engine/federal-itemized-2026.test.ts::requires dated payments supporting positive ratable mortgage points on public replay"
   - line: "2026-completed-points-observation"
     description: "Observe the payoff or refinance supporting completed mortgage points"
     formula: >-

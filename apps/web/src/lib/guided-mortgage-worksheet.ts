@@ -5,7 +5,7 @@ import { Form1098Schema, MortgageInterestWorksheetSchema } from "@/models/inputs
 import { calculateHomeMortgageInterest, type HomeMortgageInterestInput } from "@/engine/forms/home-mortgage-interest";
 import type { DeductionData, FilingStatus, MortgageEntryData } from "./guided-interview-flow";
 import { isEnteredMortgageStatement, mortgageFactErrors, normalizeMortgageReference as normalizedReference } from "./guided-mortgage-facts";
-import { amountError, hasEnteredAmount, isActualDate } from "./guided-required-facts";
+import { amountError, currentLocalCivilDate, hasEnteredAmount, isActualDate } from "./guided-required-facts";
 import { guidedSourceValuesSnapshot } from "./guided-source-confirmation";
 import { parseGuidedCurrency } from "./guided-currency";
 import { buildGuidedMortgageBalance } from "./guided-mortgage-balances";
@@ -169,7 +169,7 @@ function buildMortgageInputs(data: MortgageDeductionData | undefined, taxYear?: 
   const mortgageInterestWorksheet = MortgageInterestWorksheetSchema.parse({ sourceTaxYear: Number(root.sourceTaxYear), sourceReference: root.sourceReference.trim(), sourceFactsConfirmed: root.sourceFactsConfirmed, allHomeDebtIncluded: root.allHomeDebtIncluded, loans, priorYearInterestRecoveries: recoverySources.recoveries });
   const form1099Misc = recoverySources.form1099Misc;
   const actual = { taxpayer:{taxYear,filingStatus:statuses[filingStatus],spouse},form1098,mortgageInterestWorksheet,form1099Misc };
-  const { sourceDeductions } = calculateHomeMortgageInterest(actual);
+  const { sourceDeductions } = calculateHomeMortgageInterest(actual, taxYear === 2026 ? currentLocalCivilDate() : undefined);
   const entriesBySource = new Map(entries.map(entry => [sourceIdentity(entry), entry]));
   const retainedPointsClaims = new Map<string, RetainedPointsClaim[]>();
   for (const { sourceId, pointsBeforeLimit } of sourceDeductions) {

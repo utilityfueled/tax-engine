@@ -11,11 +11,11 @@ it('preserves actual mortgage points history and invalidates changed confirmatio
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement('div'); document.body.appendChild(container); const root = createRoot(container);
   let latest: DeductionData = { ...emptyDeductionData, method: 'itemized', mortgageEntries: [{ ...completeMortgageSource }], mortgageWorksheet: { ...completeMortgageWorksheet } };
-  function Harness() { const [value, setValue] = useState(latest); return <DeductionSourceDetails data={value} onChange={next => { latest = next; setValue(next); }} />; }
+  function Harness({ taxYear = 2025 }: { taxYear?: number }) { const [value, setValue] = useState(latest); return <DeductionSourceDetails taxYear={taxYear} data={value} onChange={next => { latest = next; setValue(next); }} />; }
   async function change(label: string, value: string) {
-    const control = [...container.querySelectorAll('label')].find(node => node.querySelector('.guided-field-label')?.textContent === label)?.querySelector<HTMLInputElement | HTMLSelectElement>('input,select');
+    const control = [...container.querySelectorAll('label')].find(node => node.querySelector('.guided-field-label')?.textContent === label)?.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input,select,textarea');
     if (!control) throw new Error(`Missing ${label}`);
-    const setter = Object.getOwnPropertyDescriptor(control.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype, 'value')?.set;
+    const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(control), 'value')?.set;
     if (!setter) throw new Error(`Missing setter for ${label}`);
     await act(async () => { setter.call(control, value); control.dispatchEvent(new Event(control.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); });
   }
@@ -60,5 +60,18 @@ it('preserves actual mortgage points history and invalidates changed confirmatio
     await change('Which period does the completed points amount cover?', 'successor_only');
     await change('Actual points deduction method', 'ratable');
     expect(latest.mortgageEntries?.[0]?.pointsHistory?.sameLenderWorksheetScope).toBeUndefined();
+    expect(container.textContent).not.toContain('Actual dates of 2026 loan payments');
+    await act(async () => root.render(<Harness taxYear={2026} />));
+    await change('Have you confirmed the complete annual home-debt worksheet after the last change?', 'true');
+    await change('Have you checked all mortgage source and qualification facts after the last edit?', 'true');
+    await change('Original loan, current statement, payment share and past points deductions reconcile', 'true');
+    await change('Actual dates of 2026 loan payments', '2026-03-05\n2026-04-05');
+    expect(latest.mortgageEntries?.[0]?.pointsHistory).toMatchObject({ paymentDatesText: '2026-03-05\n2026-04-05', historyConfirmed: null });
+    expect(latest.mortgageEntries?.[0]?.sourceFactsConfirmed).toBeNull();
+    expect(latest.mortgageWorksheet?.sourceFactsConfirmed).toBeNull();
+    expect(container.textContent).not.toContain('Origination date of the loan whose points are being spread');
+    await change('Actual loan type', 'refinance');
+    await change('Origination date of the loan whose points are being spread', '2024-06-05');
+    expect(latest.mortgageEntries?.[0]?.pointsHistory?.pointsLoanOriginationDate).toBe('2024-06-05');
   } finally { await act(async () => root.unmount()); container.remove(); }
 });

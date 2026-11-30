@@ -77,7 +77,7 @@ export function DeductionSourceDetails({ data, onChange, includeMortgages = true
         <CurrencyField label="Home mortgage interest" value={entry.mortgageInterest} onChange={(mortgageInterest) => update({ mortgageInterest })} required />
         <CurrencyField label="Outstanding mortgage principal (Box 2)" value={entry.outstandingPrincipal} onChange={(outstandingPrincipal) => update({ outstandingPrincipal })} required />
         <TextFact label="Mortgage origination date (Box 3)" value={entry.originationDate} type="date" onChange={(originationDate) => update({ originationDate })} />
-        <MortgageSourceFields entry={entry} onChange={update} />
+        <MortgageSourceFields entry={entry} onChange={update} taxYear={taxYear} />
         {entry.insuranceAllocationMethod === 'current-original-prepaid' && <MortgageInsurancePrepaidFields data={data} index={index} taxYear={taxYear} filingStatus={filingStatus} onChange={insurancePrepaid=>update({insurancePrepaid})}/>}
       </div><button type="button" className="utility-button" onClick={() => setMortgages(mortgages.filter((_, i) => i !== index))}>Remove mortgage #{index + 1}</button></fieldset>;
     })}

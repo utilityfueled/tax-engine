@@ -4,7 +4,7 @@ import type { MortgageInterestWorksheet, TaxYearInput } from "@/models/inputs.js
 import { assertObserved2026MortgagePointsEventDate } from "@/models/mortgage-points-observation-2026.js";
 import type { CalculatedLine } from "@/models/outputs.js";
 import { AuditTrail } from "@/utils/audit.js";
-import { currentLocalCivilDate } from "@/utils/civil-date.js";
+import { currentLocalCivilDate, isActualDate } from "@/utils/civil-date.js";
 import { d, roundDollar, sum } from "@/utils/decimal.js";
 
 type Loan = MortgageInterestWorksheet["loans"][number];
@@ -85,7 +85,27 @@ function balance(loan: Loan): { grandfathered: Decimal; old: Decimal; newer: Dec
   }
   return { grandfathered: ZERO, old: old ? avg : ZERO, newer: old ? ZERO : avg };
 }
-function points(loan: Loan, year: number): { reported: Decimal; unreported: Decimal; retainedPool?: string } {
+function assertObservedRatableMortgagePayments(loan: Loan, source: Extract<Loan["points"], { method: "ratable" }>, observationDate: string): void {
+  const { paymentDates, paymentsInYear, paidDate, pointsLoanOriginationDate } = source;
+  if (!paymentDates || paymentDates.length !== paymentsInYear) {
+    throw new Error("Enter one documented loan payment date for every payment in the reported 2026 count.");
+  }
+  const origin = loan.loanType === "original" ? loan.originationDate : pointsLoanOriginationDate;
+  if (!origin || !isActualDate(origin) || (loan.loanType === "original" && pointsLoanOriginationDate !== undefined && pointsLoanOriginationDate !== origin)) {
+    throw new Error("Reconcile the actual origination date of the points loan with the original records.");
+  }
+  const today = currentLocalCivilDate();
+  for (const paymentDate of paymentDates) {
+    assertObserved2026MortgagePointsEventDate(paymentDate, "loan payment", today, observationDate);
+    if (paymentDate < origin) throw new Error("A claimed mortgage payment falls before the points loan originated.");
+    if (paymentDate < paidDate) throw new Error("A claimed mortgage payment falls before the points were paid.");
+  }
+  if (loan.loanType === "original" && paidDate < origin) {
+    throw new Error("Points paid before the represented original loan date require their actual prior-loan or refinancing history.");
+  }
+}
+
+function points(loan: Loan, year: number, observationDate?: string): { reported: Decimal; unreported: Decimal; retainedPool?: string } {
   const source = loan.points;
   const paid = amount(loan.pointsPaid, "points paid");
   const fees = amount(loan.pointsNotInterest, "points service fees");
@@ -112,6 +132,9 @@ function points(loan: Loan, year: number): { reported: Decimal; unreported: Deci
     const available = paidYear === year ? eligiblePaid : previous;
     if (available.gt(original)) throw new Error("Mortgage remaining points exceed original points");
     allowed = Decimal.min(available, original.div(months).times(source.paymentIntervalMonths).times(source.paymentsInYear));
+    if (year === 2026 && observationDate !== undefined && allowed.gt(0)) {
+      assertObservedRatableMortgagePayments(loan, source, observationDate);
+    }
     reported = reported && paidYear === year;
   } else {
     if (source.sourceTaxYear !== year || source.serviceFeesExcludedConfirmed !== true || !source.worksheetReference.trim()) throw new Error("Mortgage completed point worksheet source is unknown");
@@ -139,17 +162,19 @@ export type HomeMortgageInterestInput = Pick<TaxYearInput, "form1098" | "mortgag
 export function assertObservedMortgagePointsSources(input: HomeMortgageInterestInput, asOfDate?: string): void {
   if (input.taxpayer.taxYear !== 2026 || asOfDate === undefined) return;
   const today = currentLocalCivilDate();
-  for (const { points, pointsPaid, pointsNotInterest } of input.mortgageInterestWorksheet?.loans ?? []) {
-    if (points.method === "current_year" && d(pointsPaid).gt(pointsNotInterest)) {
-      assertObserved2026MortgagePointsEventDate(points.paidDate, "points payment", today, asOfDate);
+  for (const loan of input.mortgageInterestWorksheet?.loans ?? []) {
+    const source = loan.points;
+    if (source.method === "current_year" && d(loan.pointsPaid).gt(loan.pointsNotInterest)) {
+      assertObserved2026MortgagePointsEventDate(source.paidDate, "points payment", today, asOfDate);
     }
-    if (points.method !== "completed_amortization") continue;
-    const deduction = d(points.deductibleAmountBeforeLimit);
+    if (source.method === "ratable") points(loan, 2026, asOfDate);
+    if (source.method !== "completed_amortization") continue;
+    const deduction = d(source.deductibleAmountBeforeLimit);
     if (!deduction.gt(0)) continue;
-    const completion = points.completion;
+    const completion = source.completion;
     if (!completion) throw new Error("Review the actual completed mortgage points method and retain any required ending or refinance date.");
     if (completion.kind === "early_termination") {
-      if (completion.sameLenderRefinance !== false || !deduction.eq(points.unamortizedPointsAvailable)) {
+      if (completion.sameLenderRefinance !== false || !deduction.eq(source.unamortizedPointsAvailable)) {
         throw new Error("Reconcile the actual early mortgage termination and remaining points. A same-lender refinance requires its separate spreading worksheet.");
       }
       assertObserved2026MortgagePointsEventDate(completion.endingDate, "ending", today, asOfDate);
@@ -159,7 +184,7 @@ export function assertObservedMortgagePointsSources(input: HomeMortgageInterestI
   }
 }
 
-export function calculateHomeMortgageInterest(input: HomeMortgageInterestInput): HomeMortgageInterestResult {
+export function calculateHomeMortgageInterest(input: HomeMortgageInterestInput, observationDate?: string): HomeMortgageInterestResult {
   const year = input.taxpayer.taxYear;
   const facts = input.mortgageInterestWorksheet;
   const audit = new AuditTrail();
@@ -244,7 +269,7 @@ export function calculateHomeMortgageInterest(input: HomeMortgageInterestInput):
         ? amount(loan.balance.currentYearInterestPaidInPriorYears, "prior-paid current-year interest") : ZERO);
       if (excluded.gt(currentYearInterest)) throw new Error("Mortgage interest reductions exceed actual current-year interest");
       let interest = currentYearInterest.minus(excluded);
-      let point = points(loan, year);
+      let point = points(loan, year, observationDate);
       const eligible = loan.qualifiedResidence && loan.homeUse !== "other" && loan.securedDebt && loan.ownershipInterest && loan.obligationToRepay;
       const category = balance(loan);
       const qualifiedBalance = sum(category.grandfathered, category.old, category.newer);

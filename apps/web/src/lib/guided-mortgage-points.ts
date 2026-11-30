@@ -10,6 +10,7 @@ export interface MortgagePointsHistoryData {
   sourceTaxYear?: string; sourceReference?: string; originalLender?: string; originalAccountReference?: string; paidDate?: string;
   originalPoints?: string; originalPrincipal?: string; priorPointsDeducted?: string; unamortizedPointsAtStartOfYear?: string;
   loanTermMonths?: string; paymentsInYear?: string; paymentIntervalMonths?: string;
+  paymentDatesText?: string; pointsLoanOriginationDate?: string;
   cashMethod?: boolean | null; comparableLoanTerms?: boolean | null; pointsAreInterest?: boolean | null; historyConfirmed?: boolean | null;
   completedMethod?: '' | 'ongoing_amortization' | 'early_termination' | 'same_lender_refinancing' | 'qualified_improvement_allocation';
   deductibleAmountBeforeLimit?: string; unamortizedPointsAvailable?: string; serviceFeesExcludedConfirmed?: boolean | null; reportedOnCurrentForm1098?: boolean | null;
@@ -95,7 +96,12 @@ export function buildGuidedMortgagePoints(entry: MortgageEntryData, taxYear: num
     const paymentsInYear = integer(source.paymentsInYear, 'number of payments this year', 0, 12);
     const paymentIntervalMonths = integer(source.paymentIntervalMonths, 'months between payments', 1, 12);
     if (typeof source.comparableLoanTerms !== 'boolean') throw new Error('Confirm actual comparable-loan terms; unknown is not false.');
-    return { method: 'ratable', originalPoints, originalPrincipal, loanTermMonths, paymentsInYear, paymentIntervalMonths, unamortizedPointsAtStartOfYear: beginning.toFixed(), cashMethod, comparableLoanTerms: source.comparableLoanTerms, pointsAreInterest, paidDate: source.paidDate };
+    const paymentDates = typeof source.paymentDatesText === 'string'
+      ? source.paymentDatesText.split(/\r?\n/).map(date => date.trim()).filter(Boolean) : undefined;
+    return { method: 'ratable', originalPoints, originalPrincipal, loanTermMonths, paymentsInYear, paymentIntervalMonths, unamortizedPointsAtStartOfYear: beginning.toFixed(), cashMethod, comparableLoanTerms: source.comparableLoanTerms, pointsAreInterest, paidDate: source.paidDate,
+      ...(taxYear === 2026 && paymentDates?.length ? { paymentDates } : {}),
+      ...(taxYear === 2026 && entry.loanType !== 'original' && source.pointsLoanOriginationDate ? { pointsLoanOriginationDate: source.pointsLoanOriginationDate } : {}),
+    };
   }
   if (method !== 'completed_amortization') throw new Error('The entered mortgage points method is unsupported.');
   const kind = source.completedMethod;

@@ -3,7 +3,7 @@ import { isActualDate } from "@/utils/civil-date.js";
 /** Publication 936 ties the points method to the actual payment, payoff, or refinance. */
 export function assertObserved2026MortgagePointsEventDate(
   date: string,
-  event: "points payment" | "ending" | "refinance",
+  event: "points payment" | "loan payment" | "ending" | "refinance",
   today: string,
   asOfDate = today,
 ): void {

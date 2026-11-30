@@ -31,7 +31,8 @@ it('uses the published ratable points sources and retains prior history with zer
   const first = calculate(); expect(first.result.deductiblePoints.toFixed()).toBe('60'); expect(first.result.line8a.toFixed()).toBe('10060');
   expect(first.input.form1098[0]?.pointsPaid).toBe('4800');
   expect(calculate({ propertyUse: 'second-home' }).result.deductiblePoints.toFixed()).toBe('60');
-  const next = calculate({ pointsPaid: '0', pointsPaidByReturnAmount: '0', pointsHistory: { ...history, sourceTaxYear: '2026', priorPointsDeducted: '60', unamortizedPointsAtStartOfYear: '4740', paymentsInYear: '12' }, hasMortgageInsuranceAllocation: false }, 2026);
+  const next = calculate({ pointsPaid: '0', pointsPaidByReturnAmount: '0', pointsHistory: { ...history, sourceTaxYear: '2026', priorPointsDeducted: '60', unamortizedPointsAtStartOfYear: '4740', paymentsInYear: '12',
+    paymentDatesText: Array.from({ length: 12 }, (_, index) => `2026-01-${String(index + 1).padStart(2, '0')}`).join('\n') }, hasMortgageInsuranceAllocation: false }, 2026);
   expect(next.result.deductiblePoints.toFixed()).toBe('240'); expect(next.result.line8c.toFixed()).toBe('240'); expect(next.input.form1098[0]?.pointsPaid).toBe('0');
   expect(next.input.mortgageInterestWorksheet?.loans[0]?.points).toMatchObject({ method: 'ratable', originalPoints: '4800', unamortizedPointsAtStartOfYear: '4740', paymentsInYear: 12 });
 });
@@ -50,6 +51,46 @@ it('binds completed payoff and refinancing histories without accelerating same-l
     balanceMethod: 'category_worksheet', balanceCategories: { sourceTaxYear: '2025', worksheetReference: 'Actual old acquisition refinance', grandfatheredDebt: '0', acquisitionDebtBefore2017: '100000', acquisitionDebtAfter2017: '0', excludedDebt: '0', classificationConfirmed: true, paymentsAppliedInRequiredOrderConfirmed: true, interestAllocationConfirmed: true, refinancingHistoryConfirmed: true } };
   expect(calculate(refinance).result.deductiblePoints.toFixed()).toBe('550');
   expect(() => calculate({ ...refinance, propertyUse: 'second-home' })).toThrow(/main.home|improv/i);
+});
+it('holds unsupported 2026 ratable payment dates after reopening the guided interview', () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 10, 29, 12));
+  try {
+    const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: ['w2-wages'], lifeEvents: ['bought-home'], stateCode: null });
+    state.taxYear = 2026;
+    const reopen = (changes: Record<string, unknown> = {}) => {
+      state.sectionData.deductions = data({
+        originationDate: '2026-02-03',
+        pointsHistory: { ...history, sourceTaxYear: '2026', paidDate: '2026-03-01', paymentsInYear: '1', paymentDatesText: '2026-11-29', ...changes },
+      }, 2026);
+      const saved = parseGuidedFlowState(JSON.stringify(state));
+      if (!saved) throw new Error('Expected the fictional saved mortgage worksheet.');
+      return saved;
+    };
+    const observed = reopen();
+    expect(validateSection(observed, 'deductions').status).toBe('complete');
+    const input = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(observed));
+    expect(calculateHomeMortgageInterest(input).line8a.toFixed()).toBe('10020');
+    expect.soft(input.mortgageInterestWorksheet?.loans[0]?.points).toMatchObject({ paymentDates: ['2026-11-29'] });
+
+    for (const [facts, expected] of [
+      [{ paymentDatesText: undefined }, /documented loan payment date.*reported.*count/i],
+      [{ paymentDatesText: '2026-11-29\n2026-11-29' }, /documented loan payment date.*reported.*count/i],
+      [{ paymentDatesText: '2026-12-15' }, /loan payment date.*observation date/i],
+      [{ paidDate: '2026-12-15' }, /before the points were paid/i],
+      [{ paymentDatesText: '2026-02-03' }, /before the points were paid/i],
+    ] as const) {
+      const pending = reopen(facts), original = JSON.stringify(pending);
+      expect.soft(Object.values(validateSection(pending, 'deductions').fieldErrors).join(' ')).toMatch(expected);
+      expect.soft(buildTaxInputFromGuidedData(pending)).toBeNull();
+      expect(JSON.stringify(pending)).toBe(original);
+    }
+    const zero = reopen({ paidDate: '2026-12-15', paymentsInYear: '0', paymentDatesText: undefined });
+    expect(validateSection(zero, 'deductions').status).toBe('complete');
+    expect(calculateHomeMortgageInterest(TaxYearInputSchema.parse(buildTaxInputFromGuidedData(zero))).line8a.toFixed()).toBe('10000');
+  } finally {
+    vi.useRealTimers();
+  }
 });
 it('holds unobserved 2026 mortgage payoffs after reopening the guided interview', () => {
   vi.useFakeTimers({ toFake: ['Date'] });

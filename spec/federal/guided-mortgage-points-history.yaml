@@ -20,6 +20,20 @@ lines:
     formula: "Preserve the original4800 points,100000 principal,240-month term and actual3 monthly payments; forward to the existing ratable method for60. Actual next-year remaining4740 with12 payments gives240 without changing current Box6zero."
     irsRef: "Publication936 Deduction Allowed Ratably published example"
     testRef: "tests/guided-interview/guided-mortgage-points-history.test.ts::uses the published ratable points sources and retains prior history with zero current Box6"
+  - line: "ratable-2026-observed-payments"
+    description: "Collect and confirm the actual payments for a positive 2026 ratable claim"
+    formula: >-
+      Keep one actual date per separate loan payment shown in the original
+      points ledger. Collect the points-loan origination date from the original
+      records when the worksheet is for refinanced or mixed debt. Confirm this
+      evidence with the original loan worksheet. A saved positive claim needs
+      dates that reconcile to the reported count and fall in 2026 on or after
+      loan origination and points payment and on or before today's local date.
+      Hold missing, inconsistent or future evidence for review after reopening.
+      Keep the entered facts, existing source identity and annual worksheet
+      reconciliation, including prior points with zero current Box 6.
+    irsRef: "Publication 936, Deduction Allowed Ratably"
+    testRef: "tests/guided-interview/guided-mortgage-points-history.test.ts::holds unsupported 2026 ratable payment dates after reopening the guided interview"
   - line: "completed"
     description: "Completed source methods and early payoff"
     formula: "Actual3000 original points less2200 previously deducted leaves800 available. A confirmed current-year loan ending with no same-lender refinancing allows the actual completed800; a same-lender refinance requires its new-loan term and completed spreading worksheet."

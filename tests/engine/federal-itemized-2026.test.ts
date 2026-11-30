@@ -101,6 +101,64 @@ describe("2026 federal itemized limitation integration", () => {
       vi.useRealTimers();
     }
   });
+  it("requires dated payments supporting positive ratable mortgage points on public replay", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 29, 12));
+    try {
+      const sameDay = "2026-11-29";
+      const replay = (changes: Record<string, unknown> = {}, asOfDate: string | null = sameDay, year = 2026, prior = false, mixed = false) => {
+        const source = actualMortgage("23000");
+        const origination = mixed ? "2026-10-03" : prior ? `${year - 1}-02-03` : `${year}-02-03`;
+        const paid = prior ? "0" : "4800";
+        const input = parseInput(JSON.parse(JSON.stringify({ ...base,
+          taxpayer: { ...base.taxpayer, taxYear: year },
+          form1098: source.form1098.map(form => ({ ...form, taxYear: year, pointsPaid: paid, mortgageOriginationDate: origination })),
+          mortgageInterestWorksheet: { ...source.mortgageInterestWorksheet, sourceTaxYear: year,
+            loans: source.mortgageInterestWorksheet.loans.map(loan => ({ ...loan, originationDate: origination, pointsPaid: paid,
+              ...(mixed ? { loanType: "refinanced_mixed", balance: { method: "category_worksheet", grandfatheredDebt: "0",
+                acquisitionDebtBefore2017: "0", acquisitionDebtAfter2017: "100000", excludedDebt: "0", worksheetReference: "Actual synthetic debt categories",
+                classificationConfirmed: true, paymentsAppliedInRequiredOrderConfirmed: true } } : {}),
+              points: { method: "ratable", originalPoints: "4800", originalPrincipal: "100000", loanTermMonths: 240,
+                paymentsInYear: 1, paymentIntervalMonths: 1, unamortizedPointsAtStartOfYear: prior ? "4740" : "0",
+                cashMethod: true, comparableLoanTerms: true, pointsAreInterest: true, paidDate: prior ? `${year - 1}-02-03` : `${year}-03-01`, ...changes,
+              },
+            })),
+          },
+        })));
+        return calculatePublicFederalTax(input, asOfDate === null ? undefined : { asOfDate }).scheduleA.mortgageWorksheet;
+      };
+
+      const observed = replay({ paymentDates: [sameDay] });
+      expect(observed.sourceDeductions[0]?.pointsBeforeLimit.toFixed()).toBe("20");
+      expect(observed.line8a.toFixed()).toBe("23020");
+      expect(replay({ paymentDates: ["2026-02-03"], paidDate: "2026-02-03" }).deductiblePoints.toFixed()).toBe("20");
+      expect(replay({ paymentDates: ["2026-09-04", sameDay], paymentsInYear: 2 }).deductiblePoints.toFixed()).toBe("40");
+      expect(replay({ paymentDates: [sameDay, sameDay], paymentsInYear: 2 }).deductiblePoints.toFixed()).toBe("40");
+      expect(replay({ paymentDates: [sameDay] }, sameDay, 2026, true).line8c.toFixed()).toBe("20");
+      expect(replay({ paymentDates: [sameDay], unamortizedPointsAtStartOfYear: "0.01" }, sameDay, 2026, true).sourceDeductions[0]?.pointsBeforeLimit.toFixed()).toBe("0.01");
+      expect(replay({ paymentDates: ["2026-03-01"], pointsLoanOriginationDate: "2025-02-03" }, sameDay, 2026, true, true).line8c.toFixed()).toBe("20");
+      expect(replay({ paidDate: "2026-01-31", paymentDates: ["2026-02-03"], pointsLoanOriginationDate: "2026-02-03" }, sameDay, 2026, false, true).line8a.toFixed()).toBe("23020");
+      expect(replay({ paymentsInYear: 0, paidDate: "2026-12-15" }).deductiblePoints.toFixed()).toBe("0");
+      expect(replay({ unamortizedPointsAtStartOfYear: "0" }, sameDay, 2026, true).deductiblePoints.toFixed()).toBe("0");
+      expect(replay({}, sameDay, 2025).deductiblePoints.toFixed()).toBe("20");
+      expect(replay({ paidDate: "2026-12-15" }, null).deductiblePoints.toFixed()).toBe("20");
+
+      expect.soft(() => replay()).toThrow(/documented loan payment date.*reported.*count/i);
+      expect.soft(() => replay({ unamortizedPointsAtStartOfYear: "0.01" }, sameDay, 2026, true)).toThrow(/documented loan payment date.*reported.*count/i);
+      expect.soft(() => replay({ paymentDates: [sameDay, sameDay] })).toThrow(/documented loan payment date.*reported.*count/i);
+      expect.soft(() => replay({ paidDate: "2026-12-15", paymentDates: [sameDay] })).toThrow(/before the points were paid/i);
+      expect.soft(() => replay({ paymentDates: ["2026-02-28"] })).toThrow(/before the points were paid/i);
+      expect.soft(() => replay({ paidDate: "2026-01-31", paymentDates: ["2026-02-01"] })).toThrow(/before the points loan originated/i);
+      expect.soft(() => replay({ paidDate: "2026-01-31", paymentDates: [sameDay] })).toThrow(/points paid before the represented original loan date.*actual prior-loan or refinancing history/i);
+      expect.soft(() => replay({ paymentDates: [sameDay] }, "2026-11-28")).toThrow(/loan payment date.*observation date/i);
+      expect.soft(() => replay({ paymentDates: [sameDay] }, "2026-11-30")).toThrow(/valid observation date/i);
+      expect.soft(() => replay({ paymentDates: ["2025-12-15"] }, sameDay, 2026, true)).toThrow(/actual 2026 mortgage loan payment date/i);
+      expect.soft(() => replay({ paymentDates: ["2026-11-31"] })).toThrow(/actual 2026 mortgage loan payment date/i);
+      expect.soft(() => replay({ paymentDates: [sameDay] }, sameDay, 2026, true, true)).toThrow(/actual origination date of the points loan/i);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it("requires observed payoff evidence for completed 2026 mortgage points on public replay", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 10, 29, 12));

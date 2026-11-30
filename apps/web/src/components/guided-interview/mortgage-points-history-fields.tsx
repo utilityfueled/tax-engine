@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from 'react';
 import type { MortgageEntryData } from '@/lib/guided-interview-flow';
 import type { MortgagePointsHistoryData } from '@/lib/guided-mortgage-points';
 import { CurrencyField } from './currency-field';
@@ -7,8 +8,9 @@ import { CurrencyField } from './currency-field';
 function Fact({ label, value, onChange }: { label: string; value: boolean | null | undefined; onChange: (value: boolean | null) => void }) {
   return <label className="guided-field"><span className="guided-field-label">{label}</span><select className="guided-input" value={value == null ? '' : String(value)} onChange={event => onChange(event.target.value === '' ? null : event.target.value === 'true')}><option value="">Confirm from actual records</option><option value="true">Yes</option><option value="false">No</option></select></label>;
 }
-export function MortgagePointsHistoryFields({ entry, onChange }: { entry: MortgageEntryData; onChange: (change: Partial<MortgageEntryData>) => void }) {
+export function MortgagePointsHistoryFields({ entry, onChange, taxYear }: { entry: MortgageEntryData; onChange: (change: Partial<MortgageEntryData>) => void; taxYear?: number | null }) {
   const source = entry.pointsHistory;
+  const paymentDatesLabel = useId();
   const update = (change: Partial<MortgagePointsHistoryData>, entryChange: Partial<MortgageEntryData> = {}) => onChange({ ...entryChange, pointsHistory: { ...source, ...change,
     ...(!('historyConfirmed' in change) && !('completedMethodConfirmed' in change) ? { historyConfirmed: null, completedMethodConfirmed: null } : {}) } });
   function changePointsMethod(pointsMethod: MortgageEntryData['pointsMethod']) {
@@ -36,6 +38,15 @@ export function MortgagePointsHistoryFields({ entry, onChange }: { entry: Mortga
       {fact('cashMethod', 'Do the actual points records use cash-method accounting?')}{fact('pointsAreInterest', 'Are the original eligible points prepaid interest rather than service fees?')}
       {entry.pointsMethod === 'ratable' ? <>
         {text('loanTermMonths', 'Original points loan term in months')}{text('paymentsInYear', 'Actual number of payments this tax year')}{text('paymentIntervalMonths', 'Actual months between payments')}
+        {taxYear === 2026 && <>
+          {entry.loanType && entry.loanType !== 'original' && text('pointsLoanOriginationDate', 'Origination date of the loan whose points are being spread', 'date')}
+          <label className="guided-field">
+            <span className="guided-field-label" id={paymentDatesLabel}>Actual dates of 2026 loan payments</span>
+            <textarea className="guided-input" rows={4} aria-labelledby={paymentDatesLabel} aria-describedby={`${paymentDatesLabel}-help`}
+              value={source?.paymentDatesText ?? ''} onChange={event => update({ paymentDatesText: event.target.value })} />
+            <span className="guided-hint" id={`${paymentDatesLabel}-help`}>For a positive ratable claim, enter one YYYY-MM-DD date per line from your payment records. Check that each entry was a separate completed payment before confirming the points history.</span>
+          </label>
+        </>}
         {fact('comparableLoanTerms', 'Actual comparable-loan terms are established')}
         <p className="guided-hint">The ordinary ratable method requires a term no longer than 30 years. Comparable terms are required for a term longer than 10 years. The original principal and points must meet the Publication 936 limits.</p>
       </> : <>

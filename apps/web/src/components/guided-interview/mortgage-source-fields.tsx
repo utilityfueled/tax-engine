@@ -15,7 +15,7 @@ function Text({ label, value, onChange, type = "text" }: { label: string; value:
   return <label className="guided-field"><span className="guided-field-label">{label}</span><input className="guided-input" type={type} value={value ?? ""} onChange={event => onChange(event.target.value)} /></label>;
 }
 
-export function MortgageSourceFields({ entry, onChange }: { entry: MortgageEntryData; onChange: (change: Partial<MortgageEntryData>) => void }) {
+export function MortgageSourceFields({ entry, onChange, taxYear }: { entry: MortgageEntryData; onChange: (change: Partial<MortgageEntryData>) => void; taxYear?: number | null }) {
   return <>
     <Text label="Mortgage statement tax year" value={entry.sourceTaxYear} onChange={sourceTaxYear => onChange({ sourceTaxYear })} />
     <label className="guided-field">
@@ -49,7 +49,7 @@ export function MortgageSourceFields({ entry, onChange }: { entry: MortgageEntry
     <CurrencyField label="Prior-year interest refund (Box 4)" hint="Keep the actual refund. A positive amount requires a separate tax-benefit recovery worksheet." value={entry.refundOfOverpaidInterest ?? ""} onChange={refundOfOverpaidInterest => onChange({ refundOfOverpaidInterest })} required />
     <CurrencyField label="Mortgage insurance premiums reported (Box 5)" hint="This source amount may differ from premiums allocated to this year." value={entry.mortgageInsurancePremiums ?? ""} onChange={mortgageInsurancePremiums => onChange({ mortgageInsurancePremiums })} required />
     <CurrencyField label="Purchase points reported (Box 6)" value={entry.pointsPaid ?? ""} onChange={pointsPaid => onChange({ pointsPaid })} required />
-    <MortgagePointsHistoryFields entry={entry} onChange={onChange} />
+    <MortgagePointsHistoryFields entry={entry} onChange={onChange} taxYear={taxYear} />
     {entry.pointsMethod === "current_year" && <fieldset className="guided-fieldset"><legend>Current-year purchase points</legend><p className="guided-hint">All conditions must be met for points allocable to this return. Other points require their actual amortization and allocation history.</p>
       <Text label="Actual points payment date" type="date" value={entry.pointsPaidDate} onChange={pointsPaidDate => onChange({ pointsPaidDate })} />
       <label className="guided-field"><span className="guided-field-label">Actual main-home purpose for these points</span><select className="guided-input" value={entry.pointsUse ?? ""} onChange={event => onChange({ pointsUse: event.target.value as MortgageEntryData["pointsUse"] })}><option value="">Choose actual use</option><option value="purchase">Purchased the main home</option><option value="build">Built the main home</option></select></label>
