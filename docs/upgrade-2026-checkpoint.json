@@ -5,7 +5,8 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "11a2f1df420b2283c79b12fd7b46492ec025ae06",
+    "latestScopedApplicationCommit": "852964d3c93ef1903edae94d074c6f20d1cf8448",
+    "latestAiCostEvidenceKey": "activeContinuation.nov30ExactAiCostRollups",
     "latestOhioNrcSingleReplayEvidenceKey": "activeContinuation.nov30OhioNrcSingleReplay",
     "latestSurvivingSpouseEligibilityEvidenceKey": "activeContinuation.nov30SurvivingSpouseBoundDocumentEvidence",
     "latestLinuxQualificationEvidenceKey": "activeContinuation.nov30MatchedLinuxBrowserRun",
@@ -324,6 +325,30 @@
     ]
   },
   "activeContinuation": {
+    "nov30ExactAiCostRollups": {
+      "source": "852964d3c93ef1903edae94d074c6f20d1cf8448",
+      "scope": "Preserve supported exact fractional provider costs through ledger settlement, evaluation totals and execution journal budget admission. Apply ceiling after summing attempts. Keep display ratio precision and exact decision thresholds.",
+      "evidence": ".local/upgrade-evidence/nov30-exact-cost-rollups",
+      "checks": "Five red regressions, 218 integrated tests using disposable PostgreSQL 16.16, 174 additional synthetic tests after display precision review, root/web/script types, 10523 working spec references, 2150 source pins and 60 browser harness tests. Read-only engineering review found no blocker.",
+      "productionBuild": "Canceled by Ignored Build Step",
+      "remaining": "No live provider calls. Independent labels, live reconciliation and promotion qualification remain open."
+    },
+    "nov30ExactAiStoragePricing": {
+      "source": "13344f687bace14b14a3a14e8b3118cb54585be2",
+      "scope": "Preserve fractional billed cache storage before the retail cent ceiling and reject amounts beyond the PostgreSQL NUMERIC scale. Tested omitted, zero, integral, fractional and exponent boundaries. Prices and promotion are unchanged.",
+      "evidence": ".local/upgrade-evidence/nov30-ai-cache-exact",
+      "sourceAuthority": "https://www.postgresql.org/docs/16/datatype-numeric.html",
+      "checks": "Three numerical red regressions, 87 focused passes, root typecheck, scoped lint, 29 scoped spec references, tracked-source inventory and 2149 browser source pins. Synthetic only.",
+      "productionBuild": "Canceled by Ignored Build Step"
+    },
+    "nov30OhioSchoolOwnedPaymentReuse": {
+      "source": "2e7951385bbae31e929d469b34bb8a2920d73999",
+      "scope": "Reuse the existing payment projection only within a producer-owned immutable pending school render. Complete output, durable digests and first errors match the standalone replay.",
+      "evidence": ".local/upgrade-evidence/nov30-oh-school-payment-handoff",
+      "checks": "Whole pending render payment calls 3 to 2 and isolated owned adapter 2 to 1. 366 focused and 97 repeated tests, types, scoped lint, 996 Ohio spec references, tracked-source inventory, 2149 source pins and 60 harness tests. Read-only engineering review found no blocker.",
+      "productionBuild": "Canceled by Ignored Build Step",
+      "remaining": "Strict Linux runtime deadlines and release qualification remain open."
+    },
     "nov30FederalQualifiedDividendReconciliation": {
       "source": "11a2f1df420b2283c79b12fd7b46492ec025ae06",
       "scope": "Hold a positive original 1099-DIV Box 1b above the same statement's Box 1a before aggregation or rounding. Applies to direct and serialized inputs for supported years and preserves valid undated historical statements.",

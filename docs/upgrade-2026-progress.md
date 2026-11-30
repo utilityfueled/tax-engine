@@ -23,6 +23,51 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | `90ee82fbc` removes a repeated Ohio IT NRC validation. Its exact-source local checks passed, including all 655 runnable Chromium cases with five existing skips. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Native archive and image evidence steps passed. Strict Linux browser passes remain required. |
 
+## November 30 exact AI storage pricing
+
+- `13344f687` retains fractional provider storage cost before the
+  retail cent ceiling. A synthetic charge of `$0.01` plus a positive
+  fractional remainder now produces a two-cent charge. The calculation
+  checks that its exact USD result fits PostgreSQL's unconstrained numeric
+  scale. Rates, routing and live promotion settings are unchanged.
+- Three numerical regressions failed before the fix. The 87 focused
+  tests, root typecheck, scoped lint, spec, exact-source inventory and
+  browser source pins passed. Vercel canceled the production build.
+  [PostgreSQL numeric types](https://www.postgresql.org/docs/16/datatype-numeric.html) ·
+  [Application commit](https://github.com/utilityfueled/tax-engine/commit/13344f687bace14b14a3a14e8b3118cb54585be2).
+
+## November 30 exact AI ledger and evaluation totals
+
+- `852964d3c` carries the supported fractional scale through ledger
+  settlement, the evaluation scorer and the execution journal. The
+  ledger applies its existing ceiling after summing attempts. Spend and
+  model-benefit gates compare unrounded totals. Displayed averages keep
+  their previous report precision.
+- Five regressions failed before the fix. An integrated disposable
+  PostgreSQL 16.16 and synthetic-provider run passed 218 tests. A
+  separate run passed 174 tests after confirming both displayed
+  averages. Root, web and script typechecks, spec coverage, 2,150
+  browser source pins and 60 harness checks passed. Read-only review
+  found no blocker. Vercel canceled the production build. Provider
+  access, independent evaluation review and promotion remain open.
+  [Application commit](https://github.com/utilityfueled/tax-engine/commit/852964d3c93ef1903edae94d074c6f20d1cf8448).
+
+## November 30 Ohio school payment replay
+
+- `2e7951385` reuses the payment projection only for the identical
+  source inside the privately owned pending render. The whole render
+  now runs two payment validations where it ran three. The isolated
+  adapter runs once where it ran twice. Standalone and unsupported
+  inputs still replay. Tests compare complete results, three durable
+  digests and the first error for malformed sources.
+- 366 focused tests and a repeat of 97 passed. Types, scoped lint, Ohio
+  spec, tracked-source inventory, 2,149 source pins and 60 harness
+  tests passed. The mixed checkout inventory reflected unrelated
+  SQLite work, so the inventory check was repeated on tracked source.
+  Read-only engineering review found no blocker. Vercel canceled the
+  production build. Linux deadline qualification is still open.
+  [Application commit](https://github.com/utilityfueled/tax-engine/commit/2e7951385bbae31e929d469b34bb8a2920d73999).
+
 ## November 30 federal qualified dividend reconciliation
 
 - `11a2f1df4` compares positive Box 1b against Box 1a on each Form
