@@ -67,6 +67,27 @@ lines:
       - "tests/guided-interview/guided-mortgage-worksheet.test.ts::holds unsupported or conflicting 2026 unreported mortgage originals"
       - "tests/guided-interview/guided-mortgage-worksheet.test.ts::checks the actual 2026 mortgage cutoff before and after year-end"
       - "tests/apps/web/mortgage-worksheet-interactions.test.tsx::collects unreported mortgage records separately and clears confirmation after edits"
+  - line: "2026-joint-unreported-interest"
+    description: "Collect actual Schedule A line 8b interest paid by joint filers without Form 1098"
+    formula: >-
+      Extend the ordinary unreported loan path to one jointly held original
+      loan on the spouses' jointly owned and secured main home on a 2026 joint
+      return. Require affirmative original records confirmation that the two
+      spouses are the only borrowers and the reported amount was paid by them
+      with no third-party payer. The amount is the couple's interest, counted
+      once against one documented loan balance. Represent the original loan as
+      joint and use the existing Schedule A worksheet with the joint filing
+      status. A prior single-filer confirmation does not establish joint facts,
+      and a joint confirmation cannot establish sole-borrower facts. Preserve
+      the other original record requirements and the private draft restriction.
+    sources:
+      - "https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf (2026 draft Schedule A line 8b)"
+      - "https://www.irs.gov/instructions/i1040sca (line 8b and joint-return spouse exception)"
+      - "https://www.irs.gov/publications/p936 (home acquisition debt and Table 1)"
+    testRef: "tests/guided-interview/guided-mortgage-worksheet.test.ts::limits documented joint unreported interest and preserves the reviewed loan after reopen"
+    testRefs:
+      - "tests/guided-interview/guided-mortgage-worksheet.test.ts::holds unreported mortgage loan facts for the wrong filing scope"
+      - "tests/apps/web/mortgage-worksheet-interactions.test.tsx::collects a distinct joint borrower confirmation"
   - line: "acquired-mortgage-statements"
     description: "Keep the original Box 11 acquisition date distinct from origination and hold unreconciled debt"
     formula: |

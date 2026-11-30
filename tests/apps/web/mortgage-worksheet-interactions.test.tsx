@@ -80,6 +80,38 @@ it("collects unreported mortgage records separately and clears confirmation afte
   }
 });
 
+it("collects a distinct joint borrower confirmation", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  let latest: DeductionData = { ...emptyDeductionData, method: "itemized" };
+  function Harness() {
+    const [data, setData] = useState(latest);
+    return <DeductionSourceDetails data={data} taxYear={2026} filingStatus="mfj"
+      onChange={next => { latest = next; setData(next); }} />;
+  }
+  const choose = async (label: RegExp) => {
+    const field = [...container.querySelectorAll("label")].find(entry => label.test(entry.textContent ?? ""));
+    const control = field?.querySelector("select");
+    if (!control) throw new Error(`Missing confirmation: ${String(label)}`);
+    await act(async () => { control.value = "true"; control.dispatchEvent(new Event("change", { bubbles: true })); });
+  };
+  try {
+    await act(async () => root.render(<Harness />));
+    const add = [...container.querySelectorAll("button")].find(control => control.textContent === "Add mortgage without Form 1098");
+    expect(add).toBeDefined();
+    await act(async () => add?.click());
+    expect(latest.unreportedMortgage?.jointBorrowersConfirmed).not.toBe(true);
+    await choose(/both spouses.*only borrowers/i);
+    expect(latest.unreportedMortgage?.jointBorrowersConfirmed).toBe(true);
+    expect(latest.unreportedMortgage?.sourceFactsConfirmed).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+  }
+});
+
 it("collects actual mortgage worksheet facts and invalidates changed sources", async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div"); document.body.appendChild(container); const root = createRoot(container);

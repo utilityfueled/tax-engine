@@ -321,7 +321,10 @@ export function computeDeductionComparison(
   let mortgageInterest = data.mortgageInterest;
   if (data.method === "itemized" && data.unreportedMortgage) {
     const sources = buildGuidedMortgageInputs(data, taxYear, filingStatus);
-    mortgageInterest = calculateHomeMortgageInterest({ ...sources, taxpayer: { taxYear: 2026, filingStatus: "single" }, form1099Misc: [] }).line8b.toFixed();
+    const mortgageFilingStatus = filingStatus === "mfj" ? "married_filing_jointly" : "single";
+    mortgageInterest = calculateHomeMortgageInterest({
+      ...sources, taxpayer: { taxYear: 2026, filingStatus: mortgageFilingStatus }, form1099Misc: [],
+    }).line8b.toFixed();
   }
   const originalAllocations = new Map<MortgageEntryData,string>();
   if(data.mortgageEntries?.some(entry=>entry.insuranceAllocationMethod==='current-original-prepaid')) {

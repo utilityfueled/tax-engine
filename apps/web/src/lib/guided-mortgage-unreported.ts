@@ -13,6 +13,7 @@ export interface UnreportedMortgageData {
   maximumBalance: string;
   actualInterestPaid: string;
   noForm1098Confirmed: boolean | null;
+  jointBorrowersConfirmed?: boolean | null;
   ordinaryDebtConfirmed: boolean | null;
   ordinaryPaymentsConfirmed: boolean | null;
   sourceFactsConfirmed: boolean | null;
@@ -33,7 +34,14 @@ function actualAmount(value: string, name: string) {
   return amount;
 }
 
-export function buildUnreportedMortgageWorksheet(data: UnreportedMortgageData) {
+export function buildUnreportedMortgageWorksheet(data: UnreportedMortgageData, filingStatus: "single" | "mfj") {
+  const isJoint = filingStatus === "mfj";
+  if (isJoint && data.jointBorrowersConfirmed !== true) {
+    throw new Error("Confirm both spouses are the only borrowers, jointly own the main home and paid all the reported interest.");
+  }
+  if (!isJoint && data.jointBorrowersConfirmed === true) {
+    throw new Error("Reconcile the saved joint loan records with the sole borrower on this return.");
+  }
   for (const [field, label] of [
     ["lender", "lender name"], ["accountReference", "loan reference"], ["homeAddress", "main home address"],
     ["sourceReference", "loan, lender and payment record reference"], ["balanceSourceReference", "balance record reference"],
@@ -64,7 +72,7 @@ export function buildUnreportedMortgageWorksheet(data: UnreportedMortgageData) {
     sourceTaxYear: 2026, sourceReference: data.sourceReference.trim(), sourceFactsConfirmed: true, allHomeDebtIncluded: true,
     loans: [{
       sourceId: "unreported-home-mortgage", loanAccountReference: data.accountReference.trim(), lenderName: data.lender.trim(),
-      accountHolder: "primary", homeId: data.homeAddress.trim().toLowerCase().replace(/\s+/gu, " "), homeUse: "main",
+      accountHolder: isJoint ? "joint" : "primary", homeId: data.homeAddress.trim().toLowerCase().replace(/\s+/gu, " "), homeUse: "main",
       qualifiedResidence: true, securedDebt: true, ownershipInterest: true, obligationToRepay: true,
       originationDate, loanType: "original", acquisitionUse: true, currentYearInterestOnly: true,
       interestPaid: interestPaid.toFixed(), interestPaidByOthers: "0", interestDeductedElsewhere: "0", sameYearInterestRefund: "0",

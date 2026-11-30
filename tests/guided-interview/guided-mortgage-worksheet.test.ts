@@ -87,7 +87,6 @@ describe("actual guided mortgage interest without Form 1098", () => {
       expect(validateSection(reopened, "deductions").fieldErrors?.mortgageWorksheet).toMatch(/separate.*records/i);
       expect(buildTaxInputFromGuidedData(reopened)).toBeNull();
     }
-    expect(() => buildGuidedMortgageInputs(data, 2026, "mfj")).toThrow(/single/i);
     expect(() => buildGuidedMortgageInputs(data, 2025, "single")).toThrow(/2026/i);
     const entered = updateSectionData(state, "deductions", data);
     const switched = setInterviewTaxYear(entered, 2025);
@@ -96,6 +95,46 @@ describe("actual guided mortgage interest without Form 1098", () => {
     if (!personal) throw new Error("Expected the synthetic taxpayer");
     const changed = updateSectionData(entered, "personal-info", { ...personal, ssn: "888-55-4321" });
     expect(changed.sectionData.deductions?.unreportedMortgage).toMatchObject({ sourceFactsConfirmed: null, actualInterestPaid: "4000.20" });
+  });
+
+  it("limits documented joint unreported interest and preserves the reviewed loan after reopen", () => {
+    const state = startCompleteInterview({ filingStatus: "mfj", incomeTypes: [], lifeEvents: ["bought-home"], stateCode: null });
+    const unreportedMortgage = { ...unreportedOriginal, jointBorrowersConfirmed: true, maximumBalance: "1,000,000", actualInterestPaid: "48,000" };
+    const deductions = { ...emptyDeductionData, method: "itemized" as const, unreportedMortgage };
+    const reopened = reopen(updateSectionData({ ...state, taxYear: 2026 }, "deductions", deductions));
+
+    expect(reopened.sectionData.deductions?.unreportedMortgage).toEqual(unreportedMortgage);
+    expect(validateSection(reopened, "deductions").status).toBe("complete");
+    const input = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(reopened));
+    expect(input.form1098).toEqual([]);
+    expect(input.mortgageInterestWorksheet?.loans).toMatchObject([{
+      accountHolder: "joint", interestPaid: "48000", balance: { method: "highest_balance", amount: "1000000" },
+    }]);
+    const scheduleA = calculateScheduleA(input, new Decimal(100000), "married_filing_jointly", FEDERAL_2026_CONSTANTS);
+    expect(scheduleA.lines.find(line => line.form === "Sched A" && line.line === "8b")?.value.toFixed()).toBe("36000");
+    expect(computeDeductionComparison("mfj", deductions, 2026)).toEqual({
+      standardAmount: 32200, itemizedTotal: "36000", recommendation: "itemized", savings: "3800",
+    });
+
+    const edited = updateSectionData(reopened, "deductions", {
+      ...deductions, unreportedMortgage: { ...unreportedMortgage, actualInterestPaid: "48001" },
+    });
+    expect(edited.sectionData.deductions?.unreportedMortgage?.sourceFactsConfirmed).toBeNull();
+    expect(buildTaxInputFromGuidedData(edited)).toBeNull();
+  });
+
+  it("holds unreported mortgage loan facts for the wrong filing scope", () => {
+    const state = startCompleteInterview({ filingStatus: "mfj", incomeTypes: [], lifeEvents: ["bought-home"], stateCode: null });
+    for (const jointBorrowersConfirmed of [undefined, null, false]) {
+      const deductions = { ...emptyDeductionData, method: "itemized" as const, unreportedMortgage: { ...unreportedOriginal, jointBorrowersConfirmed } };
+      const reopened = reopen(updateSectionData({ ...state, taxYear: 2026 }, "deductions", deductions));
+      expect(validateSection(reopened, "deductions").fieldErrors?.mortgageWorksheet).toMatch(/both spouses.*only borrowers/i);
+      expect(buildTaxInputFromGuidedData(reopened)).toBeNull();
+    }
+    const deductions = { ...emptyDeductionData, method: "itemized" as const, unreportedMortgage: { ...unreportedOriginal, jointBorrowersConfirmed: true } };
+    expect(() => buildGuidedMortgageInputs(deductions, 2026, "single")).toThrow(/sole borrower/i);
+    expect(() => buildGuidedMortgageInputs(deductions, 2026, "mfs")).toThrow(/single or joint/i);
+    expect(() => buildGuidedMortgageInputs(deductions, 2025, "mfj")).toThrow(/2026/i);
   });
   it("checks the actual 2026 mortgage cutoff before and after year-end", () => {
     const from = (recordsThroughDate: string) => buildGuidedMortgageInputs({ ...emptyDeductionData, method: "itemized",
