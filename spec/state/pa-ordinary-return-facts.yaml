@@ -48,6 +48,21 @@ lines:
       - "tests/engine/state/pa-2026-ordinary-draft.test.ts::holds future actual balance receipts until observed"
       - "tests/engine/state/pa-ordinary-return-facts.test.ts::PA ordinary facts hold a future 2026 actual %s receipt until observed"
       - "tests/engine/state/pa-ordinary-return-facts.test.ts::PA ordinary facts preserve the 2025 observation rules"
+  - line: "2026-original-annual-filing-date-floor"
+    description: "Observe actual 2026 annual filings only after the calendar year closes"
+    formula: >-
+      For an actual filed original calendar-year 2026 PA-40, require the
+      filing date to be on or after January 1, 2027 and on or before both
+      the confirmed filing-source as-of date and the local observation date.
+      Apply these bounds during guided confirmation, saved-source replay, and
+      ordinary draft calculation for resident, part-year, and nonresident
+      returns. Preserve the expected filing and historical admission rules.
+    sources:
+      - "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/brief-overview-and-filing-requirements"
+      - "https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter117/s117.1.html"
+    testRef: "tests/engine/state/pa-2026-ordinary-draft.test.ts::holds a %s actual annual filing before the 2026 tax year closes"
+    testRefs:
+      - "tests/engine/state/pa-2026-ordinary-draft.test.ts::admits a %s actual January 1 filing only once observed"
   - line: "2026-actual-prior-return-observation"
     description: "Observe the actual prior annual Pennsylvania return before using its payment history"
     formula: >-

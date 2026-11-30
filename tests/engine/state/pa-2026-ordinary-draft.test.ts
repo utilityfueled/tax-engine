@@ -533,6 +533,48 @@ it('holds a future actual filing until observed and allows an expected filing', 
  }
 });
 
+// Spec: pa-ordinary-return-facts.yaml, 2026-original-annual-filing-date-floor.
+it.each(['resident', 'part_year', 'nonresident'] as const)('holds a %s actual annual filing before the 2026 tax year closes', status => {
+ const invalid = /original annual filing cannot predate the end of its actual tax year/i;
+ for (const date of ['2026-09-30', '2026-12-31']) {
+  const draft = pa2026OrdinaryDraftFixture(status);
+  settleDraftPayroll(draft, date);
+  setDraftObservation(draft, date);
+  Object.assign(draft.facts.timing, {kind: 'filed', date});
+
+  expect.soft(() => confirmGuidedPAOrdinaryReturnFacts(draft.input, draft.facts)).toThrow(invalid);
+  const saved = JSON.parse(JSON.stringify(draft.facts));
+  expect.soft(() => buildGuidedPAOrdinaryReturnFacts(draft.input, saved)).toThrow(invalid);
+  expect(() => calculatePA2026OrdinaryDraft(draft.input, draft.facts, draft.sources)).toThrow(invalid);
+ }
+});
+
+it.each(['resident', 'part_year', 'nonresident'] as const)('admits a %s actual January 1 filing only once observed', status => {
+ const draft = pa2026OrdinaryDraftFixture(status);
+ const confirm = () => confirmGuidedPAOrdinaryReturnFacts(draft.input, draft.facts);
+ const run = () => calculatePA2026OrdinaryDraft(draft.input, draft.facts, draft.sources);
+ const januaryFirst = '2027-01-01';
+ draft.facts.timing.date = januaryFirst;
+
+ vi.setSystemTime(new Date(2026, 11, 31, 12));
+ setDraftObservation(draft, '2026-12-31');
+ expect(confirm().timing).toMatchObject({kind: 'expected', date: januaryFirst});
+ expect(run().pa.residencyStatus).toBe(status);
+
+ draft.facts.timing.kind = 'filed';
+ setDraftObservation(draft, januaryFirst);
+ expect(() => confirm()).toThrow(/actual filed.*current local observation/i);
+ expect(run).toThrow(/actual filed.*current local observation/i);
+
+ vi.setSystemTime(new Date(2027, 0, 1, 12));
+ setDraftObservation(draft, '2026-12-31');
+ expect(() => confirm()).toThrow(/filed versus expected filing date contradicts as-of/i);
+ setDraftObservation(draft, januaryFirst);
+ const reopened = buildGuidedPAOrdinaryReturnFacts(draft.input, JSON.parse(JSON.stringify(confirm())));
+ expect(reopened.timing).toMatchObject({kind: 'filed', date: januaryFirst});
+ expect(calculatePA2026OrdinaryDraft(draft.input, reopened, draft.sources).pa.residencyStatus).toBe(status);
+});
+
 it.each(datedInvestmentCases)('PA2026 %s %s draft holds a credit after its confirmed observation date', (status, kind, taxable, tax) => {
  const {draft, credit} = investmentDateFixture(status, kind);
  credit.creditedOn = '2026-10-02';

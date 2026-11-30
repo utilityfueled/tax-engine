@@ -65,6 +65,9 @@ export function calculatePAOrdinaryReturnFacts(input:TaxYearInput,raw:unknown,un
  if(timing.kind==='filed'&&filingDate>latestActualDate)return fail('actual filed return date is later than the current local observation');
  if(timing.returnKind!=='original'||timing.filingExtension!=='none'||timing.paymentExtension!=='none')return fail('amended/extension timing requires its actual dated successor method');
  if(filingDate<`${y}-01-01`)return fail('filing date predates its source tax year');
+ if(y===2026&&timing.kind==='filed'&&filingDate<`${y+1}-01-01`){
+  return fail('an original annual filing cannot predate the end of its actual tax year');
+ }
  const receiptConfirmations=new Set<string>();
  // Every original is checked against the same owner, year and PA-40 account.
  const recordReceiptConfirmation=(confirmationNumber:string)=>{
