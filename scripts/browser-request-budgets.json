@@ -729,7 +729,7 @@
     "packages/engine/src/ai-gemini-text-response.ts": "07929e593ba1e1ec4d35e040a62697f547f310b5c79ed46ede08b0987ab5d1f2",
     "packages/engine/src/ai-income-source-box-grounding.ts": "dd4d1959b28e54958e615cb9dbb4c84f2a0f03c3d585d038005af7c3560896c2",
     "packages/engine/src/ai-openai-usage.ts": "5fc30985ba900bfb7300cb65c931712f8616aabe6000b75426a96394c9fa7b90",
-    "packages/engine/src/ai-pricing.ts": "264bb3f01d74a2ed4b42f6d4b8d4d10944adb8959e5c18fd0696a71f3a7da3ee",
+    "packages/engine/src/ai-pricing.ts": "f049ce1149ff40e31eadb3c50b6bcd76bec971bcee19cf4e914363bac078cf77",
     "packages/engine/src/ai-provider-documentation.ts": "5df69130fca5a152ba4a5f1b66fd98e203c1d133a8b34163c00ca20761132d1f",
     "packages/engine/src/ai-task-registry.ts": "a57ce7ada7f13d15ac981d11d6253a945568dd8827c0a35f38e6aef7add158cf",
     "packages/engine/src/index.ts": "123e1b8fd429c41facb43493542bad8faafaf8360f4218fac2adda25ab12ecc0",

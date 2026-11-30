@@ -37,6 +37,28 @@ lines:
     description: "A price source URL is not the provider identity"
     formula: "Reject unconfigured Google regional charges for both current and legacy Flash models using the explicit price provider, even when their documentation URLs differ."
     testRef: "tests/engine/ai-provider-refresh.test.ts::rejects unpriced Google regional usage regardless of the source URL"
+  - line: "exact-cache-storage-cost"
+    description: "Preserve fractional cache storage through the retail cent ceiling"
+    formula: >-
+      Add the exact finite base-10 cache-storage charge to the exact token
+      charges before applying the minimum-one-cent retail ceiling. Derive
+      local Decimal precision from the actual operands, without rounding
+      accepted fractional storage to a fixed significant-digit budget.
+      At the existing Flash-preview rate, 20,000 input tokens and 1e-76
+      token-hours cost exactly 0.01 + 1e-82 USD and require two retail cents.
+      Preserve the existing zero, integral, ordinary fractional and dated-rate
+      results. Provider-cost output must fit the existing PostgreSQL NUMERIC
+      limit of 16,383 fractional decimal digits. Reject out-of-range storage
+      exponents/scales before expanding a decimal output; never silently
+      underflow or round an unrepresentable nonzero charge. Keep the existing
+      safe-integer retail-cent limit.
+    source: "https://www.postgresql.org/docs/16/datatype-numeric.html"
+    testRef: "tests/engine/ai-cache-storage-pricing.test.ts::preserves storage above a whole-cent token cost (%i decimal places)"
+    testRefs:
+      - "tests/engine/ai-cache-storage-pricing.test.ts::preserves storage coefficients and fractional dated rates"
+      - "tests/engine/ai-cache-storage-pricing.test.ts::preserves omitted, zero, integral and ordinary fractional storage"
+      - "tests/engine/ai-cache-storage-pricing.test.ts::accepts the exact ledger scale boundary and rejects the next digit"
+      - "tests/engine/ai-cache-storage-pricing.test.ts::rejects compact unrepresentable exponents before decimal expansion (%s)"
   - line: "hosted-provider-hold"
     description: "Bound the authorized hosted hold before dispatch"
     formula: "Price the full input and output ceilings using the most expensive supported input token treatment and regional uplift. Hold the rounded retail ceiling while settling only actual usage. For 24,000 input and 8,192 output Sol tokens the upper bound is $0.222112 or 23 cents."

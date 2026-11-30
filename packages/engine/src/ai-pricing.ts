@@ -1,7 +1,9 @@
 import Decimal from "decimal.js";
 
-// Exact ledger costs must not inherit the engine's/default significant-digit rounding.
+// Safe-integer token counts and the configured rates fit this isolated context.
 const Money = Decimal.clone({ precision: 80 });
+// Unconstrained PostgreSQL NUMERIC, used by the ledger, supports this fractional scale.
+export const MAX_AI_COST_FRACTION_DIGITS = 16_383;
 
 export interface AiPrice {
   model: string;
@@ -76,8 +78,18 @@ export function calculateAiCost(model: string, at: string, usage: AiTokenUsage) 
   const [input, output, cached, write30m, write12h] = tokenCounts;
   if (cached + write30m + write12h > input) throw new Error("Cache token counts exceed total input.");
   if ((write30m && !price.cacheWrite30m) || (write12h && !price.cacheWrite12h)) throw new Error("Unsupported cache-write price.");
-  const storage = new Money(usage.cachedTokenHours ?? "0");
+  const storageText = usage.cachedTokenHours ?? "0";
+  const storageLiteral = /^\+?(?:\d+(?:\.\d*)?|\.\d+)(?:e([+-]?\d+))?$/iu.exec(storageText);
+  if (!storageLiteral) throw new Error("Unsupported cache storage usage.");
+  // Check compact exponents before Decimal can underflow or an exact context/output expands them.
+  if (Math.abs(Number(storageLiteral[1] ?? "0")) > MAX_AI_COST_FRACTION_DIGITS) {
+    throw new Error("Cache storage usage exceeds the supported ledger decimal scale.");
+  }
+  const storage = new Money(storageText);
   if (!storage.isFinite() || storage.isNegative() || (!storage.isZero() && !price.storagePerMillionTokenHours)) throw new Error("Unsupported cache storage usage.");
+  if (storage.decimalPlaces() > MAX_AI_COST_FRACTION_DIGITS || storage.e > MAX_AI_COST_FRACTION_DIGITS) {
+    throw new Error("Cache storage usage exceeds the supported ledger decimal scale.");
+  }
   const long = price.longContextThreshold !== undefined && input > price.longContextThreshold;
   const inputCost = new Money(input - cached - write30m - write12h).times(price.input)
     .plus(new Money(cached).times(price.cachedInput))
@@ -85,10 +97,22 @@ export function calculateAiCost(model: string, at: string, usage: AiTokenUsage) 
     .plus(new Money(write12h).times(price.cacheWrite12h ?? "0"))
     .times(long ? "2" : "1");
   const outputCost = new Money(output).times(price.output).times(long ? "1.5" : "1");
-  const providerCostUsd = inputCost.plus(outputCost)
-    .plus(storage.times(price.storagePerMillionTokenHours ?? "0"))
-    .div("1000000").times(usage.regionalProcessing ? price.regionalUplift : "1");
-  const retailCharge = Money.max("1", providerCostUsd.times("100").ceil());
+  const storagePrice = new Money(price.storagePerMillionTokenHours ?? "0");
+  const uplift = new Money(usage.regionalProcessing ? price.regionalUplift : "1");
+  // Align every finite decimal digit before addition. Reserve a carry digit and
+  // the uplift's significant digits for the final product; /1M only shifts scale.
+  const integerDigits = Math.max(0, inputCost.e + 1, outputCost.e + 1, storage.e + storagePrice.e + 2);
+  const fractionalDigits = Math.max(inputCost.decimalPlaces(), outputCost.decimalPlaces(),
+    storage.decimalPlaces() + storagePrice.decimalPlaces());
+  const precision = Math.max(Money.precision, integerDigits + fractionalDigits + 1 + uplift.sd());
+  const CostMoney = precision > Money.precision ? Money.clone({ precision }) : Money;
+  const providerCostUsd = new CostMoney(inputCost).plus(outputCost)
+    .plus(new CostMoney(storage).times(storagePrice))
+    .div("1000000").times(uplift);
+  if (providerCostUsd.decimalPlaces() > MAX_AI_COST_FRACTION_DIGITS) {
+    throw new Error("Provider cost exceeds the supported ledger decimal scale.");
+  }
+  const retailCharge = CostMoney.max("1", providerCostUsd.times("100").ceil());
   if (retailCharge.gt(Number.MAX_SAFE_INTEGER)) throw new Error("Charge exceeds the supported ledger range.");
   return { providerCostUsd: providerCostUsd.toFixed(), retailChargeCents: retailCharge.toNumber(), pricingEffectiveFrom: price.effectiveFrom };
 }
