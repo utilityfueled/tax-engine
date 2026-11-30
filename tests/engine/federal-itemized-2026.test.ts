@@ -63,6 +63,51 @@ describe("2026 federal itemized limitation integration", () => {
     expect(result.deductionUsed).toBe("standard");
     expect(result.deductionAmount.toString()).toBe("16100");
   });
+  it("requires observed payoff evidence for completed 2026 mortgage points on public replay", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 29, 12));
+    try {
+      const completed = { method: "completed_amortization", deductibleAmountBeforeLimit: "800.25", unamortizedPointsAvailable: "800.25",
+        sourceTaxYear: 2026, worksheetReference: "Fictional reviewed points ledger", serviceFeesExcludedConfirmed: true, reportedOnCurrentForm1098: false };
+      const termination = (endingDate: string) => ({ kind: "early_termination", endingDate, sameLenderRefinance: false });
+      const spreading = (refinanceDate: string) => ({ kind: "same_lender_refinancing", refinanceDate });
+      const replay = (completion?: Record<string, unknown>, year = 2026, deduction = "800.25") => {
+        const source = actualMortgage("23000");
+        return parseInput(JSON.parse(JSON.stringify({ ...base,
+          taxpayer: { ...base.taxpayer, taxYear: year },
+          form1098: source.form1098.map(form => ({ ...form, taxYear: year })),
+          mortgageInterestWorksheet: { ...source.mortgageInterestWorksheet, sourceTaxYear: year,
+            loans: source.mortgageInterestWorksheet.loans.map(loan => ({ ...loan, points: {
+              ...completed, sourceTaxYear: year, completion, deductibleAmountBeforeLimit: deduction,
+            } })) },
+        })));
+      };
+      const calculate = (input: ReturnType<typeof replay>, asOfDate?: string) =>
+        calculatePublicFederalTax(input, { asOfDate }).scheduleA.mortgageWorksheet.line8c.toFixed();
+      const today = "2026-11-29", observed = replay(termination(today)), pending = replay(termination("2026-12-31"));
+      const observedRefinance = replay(spreading(today), 2026, "27.25"), pendingRefinance = replay(spreading("2026-12-31"), 2026, "27.25");
+      expect(calculate(observed, today)).toBe("800");
+      expect(calculate(pending)).toBe("800");
+      expect(calculate(replay(undefined, 2025), "2025-10-01")).toBe("800");
+      expect(calculate(observedRefinance, today)).toBe("27");
+      expect(calculate(pendingRefinance)).toBe("27");
+      expect(calculate(replay({ kind: "ongoing_amortization" }, 2026, "40.25"), today)).toBe("40");
+      expect(calculate(replay(undefined, 2026, "0"), today)).toBe("0");
+
+      expect(() => calculate(pending, today)).toThrow(/mortgage ending date.*observation date/i);
+      expect(() => calculate(observed, "2026-11-28")).toThrow(/mortgage ending date.*observation date/i);
+      expect(() => calculate(observed, "2026-11-30")).toThrow(/valid observation date/i);
+      expect(() => calculate(replay(termination("2026-11-31")), today)).toThrow(/actual.*mortgage ending date/i);
+      expect(() => calculate(replay(), today)).toThrow(/actual completed mortgage points method/i);
+      expect(observed.mortgageInterestWorksheet?.loans[0]?.points).toMatchObject({ completion: termination(today), deductibleAmountBeforeLimit: "800.25" });
+      expect(() => calculate(pendingRefinance, today)).toThrow(/mortgage refinance date.*observation date/i);
+      expect(() => calculate(observedRefinance, "2026-11-28")).toThrow(/mortgage refinance date.*observation date/i);
+      expect(() => calculate(replay(spreading(""), 2026, "27.25"), today)).toThrow(/actual.*mortgage refinance date/i);
+      expect(observedRefinance.mortgageInterestWorksheet?.loans[0]?.points).toMatchObject({ completion: spreading(today), deductibleAmountBeforeLimit: "27.25" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it("computes QBI before section 68 and subtracts it from the reduction base", () => {
     const input = TaxYearInputSchema.parse({ ...base, w2s: [], form1099Div: [directReitStatement("700000")], ...actualMortgage("100000") });
     const result = calculateFederalTax(input);

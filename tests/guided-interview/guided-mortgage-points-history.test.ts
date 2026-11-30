@@ -1,11 +1,11 @@
 // Spec: spec/federal/guided-mortgage-points-history.yaml
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { calculateHomeMortgageInterest } from '@/engine/forms/home-mortgage-interest';
 import { calculateFederalTax } from '@/engine/federal';
 import { TaxYearInputSchema } from '@/models/inputs';
 import { buildGuidedMortgageInputs, distinctMortgageLoansConfirmation } from '@/lib/guided-mortgage-worksheet';
 import { buildTaxInputFromGuidedData } from '@/lib/guided-interview-bridge';
-import { emptyDeductionData, loadGuidedFlowState, saveGuidedFlowState, type MortgageEntryData } from '@/lib/guided-interview-flow';
+import { emptyDeductionData, loadGuidedFlowState, parseGuidedFlowState, saveGuidedFlowState, validateSection, type MortgageEntryData } from '@/lib/guided-interview-flow';
 import { completeMortgageSource, completeW2Entry, startCompleteInterview } from './complete-facts';
 
 const history = {
@@ -50,6 +50,54 @@ it('binds completed payoff and refinancing histories without accelerating same-l
     balanceMethod: 'category_worksheet', balanceCategories: { sourceTaxYear: '2025', worksheetReference: 'Actual old acquisition refinance', grandfatheredDebt: '0', acquisitionDebtBefore2017: '100000', acquisitionDebtAfter2017: '0', excludedDebt: '0', classificationConfirmed: true, paymentsAppliedInRequiredOrderConfirmed: true, interestAllocationConfirmed: true, refinancingHistoryConfirmed: true } };
   expect(calculate(refinance).result.deductiblePoints.toFixed()).toBe('550');
   expect(() => calculate({ ...refinance, propertyUse: 'second-home' })).toThrow(/main.home|improv/i);
+});
+it('holds unobserved 2026 mortgage payoffs after reopening the guided interview', () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 10, 29, 12));
+  try {
+    const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: ['w2-wages'], lifeEvents: ['bought-home'], stateCode: null });
+    state.taxYear = 2026;
+    const reopen = (endingDate: string, sameLender = false) => {
+      state.sectionData.deductions = data({ originationDate: '2014-01-01', pointsPaid: '0', pointsPaidByReturnAmount: '0',
+        pointsMethod: 'completed_amortization', hasMortgageInsuranceAllocation: false,
+        pointsHistory: { ...payoff, sourceTaxYear: '2026', endingDate, originalPoints: '3000.25', unamortizedPointsAtStartOfYear: '800.25',
+          unamortizedPointsAvailable: '800.25', deductibleAmountBeforeLimit: sameLender ? '27.25' : '800.25',
+          ...(sameLender ? { completedMethod: 'same_lender_refinancing', sameLenderRefinance: true, newLoanReference: 'Fictional successor plan', newLoanTermMonths: '180', sameLenderBalanceSpreadConfirmed: true } : {}),
+        },
+      }, 2026);
+      const saved = parseGuidedFlowState(JSON.stringify(state));
+      if (!saved) throw new Error('Expected the fictional saved mortgage worksheet.');
+      return saved;
+    };
+    const observed = reopen('2026-11-29');
+    expect(validateSection(observed, 'deductions').status).toBe('complete');
+    const input = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(observed));
+    expect(input.form1098[0]?.pointsPaid).toBe('0');
+    expect(calculateHomeMortgageInterest(input).line8c.toFixed()).toBe('800');
+
+    const pending = reopen('2026-12-31'), original = JSON.stringify(pending);
+    expect(pending.sectionData.deductions?.mortgageEntries?.[0]?.pointsHistory?.endingDate).toBe('2026-12-31');
+    expect(Object.values(validateSection(pending, 'deductions').fieldErrors).join(' ')).toMatch(/mortgage ending date.*observation date/i);
+    expect(buildTaxInputFromGuidedData(pending)).toBeNull();
+    expect(JSON.stringify(pending)).toBe(original);
+    expect(buildTaxInputFromGuidedData(reopen(''))).toBeNull();
+    expect(input.mortgageInterestWorksheet?.loans[0]?.points).toMatchObject({
+      completion: { kind: 'early_termination', endingDate: '2026-11-29', sameLenderRefinance: false },
+      deductibleAmountBeforeLimit: '800.25',
+    });
+
+    const refinanced = reopen('2026-11-29', true);
+    expect(validateSection(refinanced, 'deductions').status).toBe('complete');
+    const refinanceInput = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(refinanced));
+    expect(calculateHomeMortgageInterest(refinanceInput).line8c.toFixed()).toBe('27');
+    const futureRefinance = reopen('2026-12-31', true);
+    expect(Object.values(validateSection(futureRefinance, 'deductions').fieldErrors).join(' ')).toMatch(/mortgage refinance date.*observation date/i);
+    expect(buildTaxInputFromGuidedData(futureRefinance)).toBeNull();
+    expect(futureRefinance.sectionData.deductions?.mortgageEntries?.[0]?.pointsHistory?.endingDate).toBe('2026-12-31');
+    expect(refinanceInput.mortgageInterestWorksheet?.loans[0]?.points).toMatchObject({
+      completion: { kind: 'same_lender_refinancing', refinanceDate: '2026-11-29' }, deductibleAmountBeforeLimit: '27.25',
+    });
+  } finally { vi.useRealTimers(); }
 });
 it('rejects unknown and contradictory points history while preserving exact actual amounts', () => {
   for (const patch of [{ sourceTaxYear: '' }, { sourceTaxYear: '2024' }, { sourceReference: '' }, { originalAccountReference: '' }, { paidDate: '' }, { originalPoints: undefined }, { originalPrincipal: 'NaN' },

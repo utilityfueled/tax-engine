@@ -87,6 +87,23 @@ lines:
     formula: "Current-year full points require actual applicable FigureB tests and election; ratable points require cash method, secured home, term<=30years, comparable terms when>10years, principal<=250000 or points<=4/6 by15year boundary, and actual payments/term. Actual completed amortization sources retain prior balances and current allowed amount; no service fees. Apply Table1 ratio to allowed current points. Reported points enter8a; unreported/amortized prior points enter8c."
     irsRef: "Pub936 Points, FigureB, Deduction Allowed Ratably and Table1line13 instructions"
     testRef: "tests/engine/forms/home-mortgage-interest.test.ts::implements the published ratable points example and actual current purchase qualification"
+  - line: "2026-completed-points-observation"
+    description: "Observe the payoff or refinance supporting completed mortgage points"
+    formula: >-
+      For a positive completed mortgage-points claim in an explicit actual
+      2026 federal calculation, retain the completed method. An early
+      termination requires the actual current-year ending date from the
+      reviewed worksheet and an affirmative no-same-lender-refinance fact.
+      A same-lender spreading allowance requires its own actual current-year
+      refinance date and retains the completed spreading amount. The event
+      date must be on or before the valid observation date, which cannot
+      be later than today. A legacy unclassified positive completed claim
+      needs review because its amount alone cannot establish an early payoff
+      or a continuing allowance. Preserve the same-lender spread and ongoing
+      amortization methods, existing improvements, the debt-limit and exact amounts, historical
+      calculations, and projections without an actual observation date.
+    irsRef: "IRS Publication 936, Mortgage ending early; https://www.irs.gov/publications/p936"
+    testRef: "tests/engine/federal-itemized-2026.test.ts::requires observed payoff evidence for completed 2026 mortgage points on public replay"
   - line: "completed-retained-points-source"
     description: "Optional original source for a completed annual claim of retained points"
     formula: >-

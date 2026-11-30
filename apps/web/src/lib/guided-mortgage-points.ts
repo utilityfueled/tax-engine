@@ -1,8 +1,9 @@
 import Decimal from 'decimal.js';
 import type { MortgageInterestWorksheet } from '@/models/inputs';
+import { assertObserved2026MortgagePointsEventDate } from '@/models/mortgage-points-observation-2026.js';
 import type { MortgageEntryData } from './guided-interview-flow';
 import { mortgagePointFacts } from './guided-mortgage-facts';
-import { amountError, isActualDate } from './guided-required-facts';
+import { amountError, currentLocalCivilDate, isActualDate } from './guided-required-facts';
 import { parseGuidedCurrency } from './guided-currency';
 
 export interface MortgagePointsHistoryData {
@@ -97,7 +98,8 @@ export function buildGuidedMortgagePoints(entry: MortgageEntryData, taxYear: num
     return { method: 'ratable', originalPoints, originalPrincipal, loanTermMonths, paymentsInYear, paymentIntervalMonths, unamortizedPointsAtStartOfYear: beginning.toFixed(), cashMethod, comparableLoanTerms: source.comparableLoanTerms, pointsAreInterest, paidDate: source.paidDate };
   }
   if (method !== 'completed_amortization') throw new Error('The entered mortgage points method is unsupported.');
-  if (!['ongoing_amortization', 'early_termination', 'same_lender_refinancing', 'qualified_improvement_allocation'].includes(source.completedMethod ?? '')) throw new Error('Choose the actual completed points worksheet method.');
+  const kind = source.completedMethod;
+  if (!kind || !['ongoing_amortization', 'early_termination', 'same_lender_refinancing', 'qualified_improvement_allocation'].includes(kind)) throw new Error('Choose the actual completed points worksheet method.');
   confirmed(source.completedMethodConfirmed, 'completed amortization method and deduction before the home-debt limitation');
   const serviceFeesExcludedConfirmed = confirmed(source.serviceFeesExcludedConfirmed, 'completed worksheet service-fee exclusion');
   if (typeof source.reportedOnCurrentForm1098 !== 'boolean') throw new Error('Confirm whether the completed points amount is actually reported on the current Form1098.');
@@ -106,19 +108,29 @@ export function buildGuidedMortgagePoints(entry: MortgageEntryData, taxYear: num
   if (!parseGuidedCurrency(available).eq(beginning.plus(eligible))) throw new Error('Completed points available do not reconcile to actual beginning history and current paid points.');
   const deduction = money(source.deductibleAmountBeforeLimit, 'completed points deduction before the home-debt limit');
   if (source.reportedOnCurrentForm1098 ? !current || beginning.gt(0) : eligible.gt(0)) throw new Error('The completed reported/unreported points claim conflicts with the original current statement and prior history.');
-  if (source.completedMethod === 'qualified_improvement_allocation' && (!current || entry.propertyUse !== 'main-home' || entry.proceedsUse === 'other')) throw new Error('An immediate improvement allocation requires current-year qualified main-home improvement sources.');
-  if (source.completedMethod === 'early_termination' || source.completedMethod === 'same_lender_refinancing') {
-    if (!isActualDate(source.endingDate) || !source.endingDate?.startsWith(`${taxYear}-`) || source.endingDate < source.paidDate) throw new Error('Enter the actual current-year mortgage ending or refinancing date.');
+  if (kind === 'qualified_improvement_allocation' && (!current || entry.propertyUse !== 'main-home' || entry.proceedsUse === 'other')) throw new Error('An immediate improvement allocation requires current-year qualified main-home improvement sources.');
+  let completion: Extract<Points, { method: 'completed_amortization' }>['completion'];
+  if (kind === 'early_termination' || kind === 'same_lender_refinancing') {
+    const endingDate = source.endingDate;
+    if (!isActualDate(endingDate) || !endingDate?.startsWith(`${taxYear}-`) || endingDate < source.paidDate) throw new Error('Enter the actual current-year mortgage ending or refinancing date.');
     if (typeof source.sameLenderRefinance !== 'boolean') throw new Error('Confirm whether the mortgage was refinanced with the same lender.');
-    if (source.completedMethod === 'early_termination') {
+    if (taxYear === 2026 && parseGuidedCurrency(deduction).gt(0)) {
+      assertObserved2026MortgagePointsEventDate(endingDate, kind === 'early_termination' ? 'ending' : 'refinance', currentLocalCivilDate());
+    }
+    if (kind === 'early_termination') {
       if (source.sameLenderRefinance) throw new Error('A same-lender refinance cannot accelerate remaining points; its actual spreading worksheet is required.');
       if (!parseGuidedCurrency(deduction).eq(available)) throw new Error('The early-termination worksheet must reconcile the actual remaining points before the debt limit.');
+      completion = { kind, endingDate, sameLenderRefinance: false };
     } else {
       if (!source.sameLenderRefinance || !source.newLoanReference?.trim()) throw new Error('Enter the actual same-lender refinancing and new loan source reference.');
       integer(source.newLoanTermMonths, 'new loan term in months', 1, 1200);
       confirmed(source.sameLenderBalanceSpreadConfirmed, 'remaining balance spread over the new loan term without early acceleration');
+      completion = { kind, refinanceDate: endingDate };
     }
+  } else {
+    completion = { kind };
   }
   return { method: 'completed_amortization', deductibleAmountBeforeLimit: deduction, unamortizedPointsAvailable: available, sourceTaxYear: taxYear,
-    worksheetReference: source.sourceReference.trim(), serviceFeesExcludedConfirmed, reportedOnCurrentForm1098: source.reportedOnCurrentForm1098 };
+    worksheetReference: source.sourceReference.trim(), serviceFeesExcludedConfirmed, reportedOnCurrentForm1098: source.reportedOnCurrentForm1098,
+    ...(taxYear === 2026 ? { completion } : {}) };
 }

@@ -25,6 +25,18 @@ lines:
     formula: "Actual3000 original points less2200 previously deducted leaves800 available. A confirmed current-year loan ending with no same-lender refinancing allows the actual completed800; a same-lender refinance requires its new-loan term and completed spreading worksheet."
     irsRef: "Publication936 Mortgage ending early published example; Refinancing"
     testRef: "tests/guided-interview/guided-mortgage-points-history.test.ts::binds completed payoff and refinancing histories without accelerating same-lender points"
+  - line: "completed-method-2026-observation"
+    description: "Require the observed event for acceleration or same-lender spreading"
+    formula: >-
+      Confirm the existing reviewed 2026 early termination or same-lender
+      refinance took place on or before the current local civil date when it
+      supplies a positive completed deduction. Preserve the appropriate event
+      date and completed method on the canonical return for dated replay. A future
+      or unknown date holds the Deductions section and conversion while the
+      saved worksheet remains available for review. Qualifying same-day
+      payoffs and same-lender spreading retain their existing calculation.
+    irsRef: "Publication 936, Mortgage ending early"
+    testRef: "tests/guided-interview/guided-mortgage-points-history.test.ts::holds unobserved 2026 mortgage payoffs after reopening the guided interview"
   - line: "source-boundaries"
     description: "Unknown history and source conservation"
     formula: "Require an actual points method even when current Box6is0; the current statement cannot establish absence of prior history. Require actual year/reference, original loan identity and date, original points, prior deductions, beginning balance and qualification. Missing differs from zero; false differs from unknown; nonfinite and conflicting originals reject. Current and prior reporting cannot be combined into one invented allocation."

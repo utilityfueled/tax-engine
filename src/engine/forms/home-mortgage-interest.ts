@@ -1,8 +1,10 @@
 /** Actual Publication936 Table1; spec/federal/home-mortgage-interest.yaml. */
 import Decimal from "decimal.js";
 import type { MortgageInterestWorksheet, TaxYearInput } from "@/models/inputs.js";
+import { assertObserved2026MortgagePointsEventDate } from "@/models/mortgage-points-observation-2026.js";
 import type { CalculatedLine } from "@/models/outputs.js";
 import { AuditTrail } from "@/utils/audit.js";
+import { currentLocalCivilDate } from "@/utils/civil-date.js";
 import { d, roundDollar, sum } from "@/utils/decimal.js";
 
 type Loan = MortgageInterestWorksheet["loans"][number];
@@ -133,6 +135,27 @@ function points(loan: Loan, year: number): { reported: Decimal; unreported: Deci
 export type HomeMortgageInterestInput = Pick<TaxYearInput, "form1098" | "mortgageInterestWorksheet" | "form1099Misc"> & {
   taxpayer: Pick<TaxYearInput["taxpayer"], "taxYear" | "filingStatus"> & { spouse?: unknown };
 };
+
+export function assertObservedMortgagePointsSources(input: HomeMortgageInterestInput, asOfDate?: string): void {
+  if (input.taxpayer.taxYear !== 2026 || asOfDate === undefined) return;
+  const today = currentLocalCivilDate();
+  for (const { points } of input.mortgageInterestWorksheet?.loans ?? []) {
+    if (points.method !== "completed_amortization") continue;
+    const deduction = d(points.deductibleAmountBeforeLimit);
+    if (!deduction.gt(0)) continue;
+    const completion = points.completion;
+    if (!completion) throw new Error("Review the actual completed mortgage points method and retain any required ending or refinance date.");
+    if (completion.kind === "early_termination") {
+      if (completion.sameLenderRefinance !== false || !deduction.eq(points.unamortizedPointsAvailable)) {
+        throw new Error("Reconcile the actual early mortgage termination and remaining points. A same-lender refinance requires its separate spreading worksheet.");
+      }
+      assertObserved2026MortgagePointsEventDate(completion.endingDate, "ending", today, asOfDate);
+    } else if (completion.kind === "same_lender_refinancing") {
+      assertObserved2026MortgagePointsEventDate(completion.refinanceDate, "refinance", today, asOfDate);
+    }
+  }
+}
+
 export function calculateHomeMortgageInterest(input: HomeMortgageInterestInput): HomeMortgageInterestResult {
   const year = input.taxpayer.taxYear;
   const facts = input.mortgageInterestWorksheet;
