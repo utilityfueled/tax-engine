@@ -18,9 +18,21 @@ lines:
       current local date when none is supplied. Apply this to the statement
       even when there are no linked qualified expenses. Preserve same-day
       receipts, undated annual statements, earlier years, context-free form
-      calculations and separate transfer, in-kind and Coverdell treatment.
+      calculations and separate transfer and in-kind treatment.
     irsRef: "IRS Instructions for Form 1099-Q, Who Must File; https://www.irs.gov/instructions/i1099q; IRS Publication 970 chapter 7"
     testRef: "tests/engine/federal-education-distribution.test.ts::binds dated actual 2026 ordinary cash 529 distributions on public replay"
+  - line: "coverdell-cash-distribution-observation"
+    description: "Use only received dated ordinary cash Coverdell ESA distributions"
+    formula: >-
+      For a confirmed positive 2026 ordinary cash Coverdell ESA distribution
+      with a known distribution date, blank or ordinary Box 7 code, and no
+      transfer, require the distribution date to be on or before the supplied
+      civil observation date or today's local date if omitted. The observation
+      date may be in a later year. Keep same-day receipts, undated annual
+      statements, earlier years, context-free form calculations, expense
+      and refund observation scope, and separate transfer and correction treatment.
+    irsRef: "IRS Publication 970 chapter 6, Distributions and Figuring the Taxable Portion of a Distribution; https://www.irs.gov/publications/p970; IRS Instructions for Form 1099-Q, Who Must File; https://www.irs.gov/instructions/i1099q"
+    testRef: "tests/engine/education-multiple-esa-return.test.ts::binds dated actual 2026 ordinary cash Coverdell distributions on public replay"
   - line: "cash-expense-observation"
     description: "Use only observed actual expense payments for ordinary cash 529 distributions"
     formula: >-

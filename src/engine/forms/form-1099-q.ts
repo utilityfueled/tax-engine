@@ -116,7 +116,7 @@ export interface EducationRecipientResult {
 }
 export interface Form1099QOptions {
   taxYear?: number;
-  /** Trusted caller civil date for distributions, expense payments and refunds in the ordinary cash QTP calculation. */
+  /** Trusted caller civil date for ordinary cash distributions and cash 529 expense payments and refunds. */
   cashExpenseObservation?: { today: string; asOfDate?: string };
   /** Actual originals already reported by ScheduleB; never synthesized here. */
   originalInterestStatements?: Form1099Int[];
@@ -582,13 +582,14 @@ function calculateSourceDistributions(forms: Form1099Q[], summary: QualifiedEduc
   if (!facts || facts.sourceFactsConfirmed !== true || facts.allDistributionsReconciled !== true) throw new Error("Form1099Q actual reconciled education distribution source facts are required");
   if (facts.taxYear !== options.taxYear) throw new Error("Form1099Q source year does not match return year");
   const observation = options.taxYear === 2026 ? options.cashExpenseObservation : undefined;
-  const observeCashDate = observation && ((date: string | undefined, event: "distribution" | "expense payment" | "expense refund") => {
+  const observeCashDate = observation && ((date: string | undefined, event: "distribution" | "expense payment" | "expense refund",
+    source: "cash 529" | "cash Coverdell ESA" = "cash 529") => {
     const { today, asOfDate = today } = observation;
     if (!isActualDate(asOfDate) || asOfDate > today) {
-      throw new Error("Form 1099-Q cash 529 sources require a valid calculation as-of date on or before today.");
+      throw new Error(`Form 1099-Q ${source} sources require a valid calculation as-of date on or before today.`);
     }
     if (date && date > asOfDate) {
-      throw new Error(`Form 1099-Q requires the actual cash 529 ${event} date on or before the calculation as-of date.`);
+      throw new Error(`Form 1099-Q requires the actual ${source} ${event} date on or before the calculation as-of date.`);
     }
   });
   const observeCashExpense = observeCashDate && ((paidDate: string | undefined) => observeCashDate(paidDate, "expense payment"));
@@ -879,15 +880,16 @@ function calculateSourceDistributions(forms: Form1099Q[], summary: QualifiedEduc
   const accountResults: Form1099QResult["coverdellAccounts"] = [];
   const ordinaryForms = verifiedForms.filter(item => !isReturnedContribution(item) && !disqualifiedBySource.has(item.sourceId));
   if (observeCashDate) {
-    const cashForms = ordinaryForms.filter(form => form.accountType === "529"
-      && form.distributionMedium !== "in_kind_prepaid_tuition" && form.transfer?.kind === "none"
+    const cashForms = ordinaryForms.filter(form => (form.accountType === "529"
+      ? form.distributionMedium !== "in_kind_prepaid_tuition" : form.distributionMedium === "cash")
+      && form.transfer?.kind === "none"
       && d(form.grossDistribution).gt(0));
     for (const form of cashForms) {
       if (form.distributionDate !== undefined && (form.distributionCode === undefined || form.distributionCode === "1")) {
-        observeCashDate(form.distributionDate, "distribution");
+        observeCashDate(form.distributionDate, "distribution", form.accountType === "529" ? "cash 529" : "cash Coverdell ESA");
       }
     }
-    const cashBeneficiaries = new Set(cashForms.map(form => form.beneficiaryId));
+    const cashBeneficiaries = new Set(cashForms.filter(form => form.accountType === "529").map(form => form.beneficiaryId));
     for (const refund of facts.expenseRefunds ?? []) {
       const receipt = expenses.get(refund.expenseId);
       // Test the refund itself since a full refund can remove the expense allocation.
