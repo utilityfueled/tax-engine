@@ -16,12 +16,67 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact `852964d3c` passed 32,105 tests in each full run and reached 89.00% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact `5a4c7808a` passed 32,120 tests in each full run and reached 89.01% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Obtain qualified independent review and final form qualification, including the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact `852964d3c` passed all 655 runnable local Chromium cases with five existing skips. Its managed and container Linux jobs are queued. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Strict Linux browser passes and final image evidence remain required. |
+
+## November 30 historical filing status for state-tax recoveries
+
+- `a187f203c` uses the actual 2025 Single or Head of Household status on
+  the same primary taxpayer's originating return when calculating a supported
+  2026 recovery. The guided collector retains that fact on reopen and requires
+  fresh confirmation after a status edit. Historical Head of Household
+  fixtures retain exact taxable recovery amounts of $25.49 and $25.50 before
+  reporting-rounding. The existing joint-return method remains bounded by its
+  own owner and filing-status evidence.
+- Both new entry-point regressions failed before implementation. All 67
+  scoped tests, a 22-test tracked-source subset, root and web types, scoped
+  lint, 10,531 spec references, inventory and 2,150 browser source pins
+  passed. Independent engineering review covered owner identity and exact
+  money. GitHub queued Web `46538507292`, CI `46538507549` and Docker
+  `46538507385`. Vercel skipped the production build.
+  [IRS Publication 525](https://www.irs.gov/publications/p525) ·
+  [2025 Form 1040 instructions](https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf) ·
+  [Application commit](https://github.com/utilityfueled/tax-engine/commit/a187f203cbe4ed68586d21447f48820547be163a).
+
+## November 30 Publication 915 sample edition
+
+- Live IRS inspection found that the unversioned Publication 915 endpoint now
+  serves the 2026 edition. `395bcc464` binds the registered 2025 Social
+  Security reference to the official 2025 archive and matches its explicit
+  year in workspace uploads. The archived download matched the retained
+  2025 sample byte-for-byte. The generic publication filename and explicit
+  2026 filename produce no 2025 sample match.
+- The registry regression failed before implementation. All 177 focused
+  tests passed, as did contract and web types, scoped lint, 10,528 exact
+  spec references, inventory and 2,150 browser source pins. Independent
+  engineering review covered the archived alias and existing Social Security
+  follow-up. GitHub queued Web `46537971831`, CI `46537971978` and Docker
+  `46537972047`. Vercel skipped the production build.
+  [IRS Publication 915, 2025 edition](https://www.irs.gov/pub/irs-prior/p915--2025.pdf) ·
+  [IRS current Publication 915](https://www.irs.gov/pub/irs-pdf/p915.pdf) ·
+  [Application commit](https://github.com/utilityfueled/tax-engine/commit/395bcc4645c1c12085706005d42ba25f64f72468).
+
+## November 30 exact engine, coverage, web build and recovery
+
+- Exact `5a4c7808a` passed the plain and coverage runs, each with 32,120
+  passes and 93 skips. Coverage was 91.97% statements, 89.01% branches,
+  90.43% functions and 94.85% lines. The root and web builds, all three
+  typechecks, spec validation, inventory and lint command passed. Lint
+  reported 12,277 warnings and zero errors.
+- This build passed both 1280px and 390px Chromium loan journeys and nine
+  local backup, restore and return-lifecycle cases. The browser checks used
+  a 30-second deadline and zero retries. The first recovery run exposed a
+  missing IRS W-2 fixture. All nine passed with the official archived blank
+  W-2. The first coverage attempt stopped for low disk space. The verified
+  RAM volume completed both full test runs and detached normally.
+- These runs establish local build, test and focused browser behavior. The
+  container image, strict Linux browser legs and image release evidence
+  remain open. [Checked revision](https://github.com/utilityfueled/tax-engine/commit/5a4c7808a5c22d592d13b8175a28e78af67f6232) ·
+  [IRS 2025 W-2 fixture](https://www.irs.gov/pub/irs-prior/fw2--2025.pdf).
 
 ## November 30 529 student-loan payment chronology
 

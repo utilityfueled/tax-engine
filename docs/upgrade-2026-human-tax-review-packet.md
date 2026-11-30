@@ -224,6 +224,20 @@ identify any additional records needed before allowing an official export.
 [Official blank](https://www.irs.gov/pub/irs-pdf/f6198.pdf) ·
 [Engineering evidence](upgrade-2026-progress.md#november-28-form-6198-physical-candidate-and-linux-rehearsal).
 
+### 2026 state-tax recovery from a 2025 return
+
+Use a $300 state-tax recovery received in 2026 by the same primary filer
+whose 2025 return supported the deduction. Assume the test's ordinary
+prior-year tax and benefit facts are independently established. Compare
+2025 Head of Household itemized totals of $23,650.49 and $23,650.50 with that
+year's $23,625 standard deduction. The engineering fixture preserves $25.49
+and $25.50 as the exact taxable amounts before reporting-rounding. Verify
+those amounts, final reporting, and whether a confirmed current-year status
+change between Single and Head of Household affects the result.
+[IRS Publication 525](https://www.irs.gov/publications/p525) ·
+[2025 Form 1040 instructions](https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf) ·
+[Engineering case at `a187f203c`](https://github.com/utilityfueled/tax-engine/commit/a187f203cbe4ed68586d21447f48820547be163a).
+
 ### 2026 observed student-loan origination
 
 Consider an otherwise eligible single taxpayer with $50,000 of modified

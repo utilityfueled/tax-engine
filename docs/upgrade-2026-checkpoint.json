@@ -5,7 +5,10 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "5a4c7808a5c22d592d13b8175a28e78af67f6232",
+    "latestScopedApplicationCommit": "a187f203cbe4ed68586d21447f48820547be163a",
+    "latestHistoricalRefundStatusEvidenceKey": "activeContinuation.nov30HistoricalRefundStatus",
+    "latestSocialSecuritySampleEditionEvidenceKey": "activeContinuation.nov30SocialSecuritySampleEdition",
+    "latestExactLocalCoreEvidenceKey": "activeContinuation.nov30QtpExactCoreBuildCoverage",
     "latestLinkedStudentLoanDateEvidenceKey": "activeContinuation.nov30LinkedStudentLoanPaymentDate",
     "latestPaUseTaxDateEvidenceKey": "activeContinuation.nov30PaLegacyUseTaxObservationDate",
     "latestTrackedRecoveryCoreEvidenceKey": "activeContinuation.nov30TrackedRecoveryBuild",
@@ -332,6 +335,29 @@
     ]
   },
   "activeContinuation": {
+    "nov30HistoricalRefundStatus": {
+      "source": "a187f203cbe4ed68586d21447f48820547be163a",
+      "scope": "Use actual prior 2025 Single or Head of Household status for an admitted 2026 state-tax recovery from the same primary owner. Require reconfirmation after status edits and use the historical applicable standard deduction.",
+      "authority": ["https://www.irs.gov/publications/p525", "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"],
+      "evidence": ".local/upgrade-evidence/nov30-refund-2025-single-hoh",
+      "verification": "Guided and federal regressions failed before implementation. 67 scoped tests and 22 exact-candidate tests passed. Root and web types, scoped lint, 10531 spec references, inventory and 2150 browser source pins passed. Independent engineering review verified historical status, owner evidence and exact money.",
+      "remoteWorkflowRuns": {"web": 46538507292, "ci": 46538507549, "docker": 46538507385, "observedStatus": "queued", "vercel": "Canceled by Ignored Build Step"}
+    },
+    "nov30SocialSecuritySampleEdition": {
+      "source": "395bcc4645c1c12085706005d42ba25f64f72468",
+      "scope": "Bind the registered 2025 Social Security reference to the explicit IRS 2025 Publication 915 download. Reject ambiguous and explicit 2026 publication names as 2025 sample matches.",
+      "authority": ["https://www.irs.gov/pub/irs-prior/p915--2025.pdf", "https://www.irs.gov/pub/irs-pdf/p915.pdf"],
+      "evidence": ".local/upgrade-evidence/nov30-p915-sample.njEoQxEp",
+      "verification": "Registry regression failed before implementation. 177 focused tests, contract and web types, scoped lint, 10528 exact candidate spec references, inventory and 2150 source pins passed. The 2025 archive matches the retained sample byte-for-byte. Independent engineering review confirmed archived sample matching.",
+      "remoteWorkflowRuns": {"web": 46537971831, "ci": 46537971978, "docker": 46537972047, "observedStatus": "queued", "vercel": "Canceled by Ignored Build Step"}
+    },
+    "nov30QtpExactCoreBuildCoverage": {
+      "source": "5a4c7808a5c22d592d13b8175a28e78af67f6232",
+      "scope": "Local exact-source unit, coverage, builds, typechecks, lint, spec, inventory and focused browser recovery evidence.",
+      "evidence": [".local/upgrade-evidence/nov30-full-ram.BGFJZm6c", ".local/upgrade-evidence/nov30-current-coverage.tjwsYUsF"],
+      "unitAndCoverage": {"passedTestsEach": 32120, "skippedTestsEach": 93, "statementsPercent": 91.97, "branchesPercent": 89.01, "functionsPercent": 90.43, "linesPercent": 94.85},
+      "verification": "All builds, three typechecks, spec, inventory and lint command passed, with 12277 lint warnings and zero errors. Exact Chromium checks: two loan flows and nine workspace recovery/lifecycle flows passed at 30 seconds with zero retries. Recovery replay used the archived IRS 2025 W-2 blank. The initial coverage attempt stopped due to low disk space before reporting results. The complete retry used a RAM disk, which detached normally."
+    },
     "nov30LinkedStudentLoanPaymentDate": {
       "source": "5a4c7808a5c22d592d13b8175a28e78af67f6232",
       "scope": "Validate a 2026 qualified tuition program payment date against the origination of the loan linked by the actual lender worksheet. Exact identity, same-day and later payment, predecessor and historical behavior are exercised.",
