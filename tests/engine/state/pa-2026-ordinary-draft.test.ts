@@ -641,6 +641,80 @@ it('PA2026 part-year bank interest replays one complete original and its dated c
  expect(JSON.stringify(f.input)).toBe(before);
 });
 
+const bankInterestWithholdingCases = [
+ ['resident', '2306', '2331.25'],
+ ['part_year', '1199', '1224.25'],
+ ['nonresident', '276', '301.25'],
+] as const;
+
+function bindBankInterestWithholding(f: ReturnType<typeof paOrdinaryReturnFixture>, state: string | undefined, amount: string) {
+ const original = f.input.form1099Int[0];
+ if (state === undefined) delete original.state;
+ else original.state = state;
+ original.stateWithheld = amount;
+ f.input.paResidencySources.interest[0].original = structuredClone(original);
+ rebindPA2026Draft(f);
+}
+
+it.each(bankInterestWithholdingCases.flatMap(([status]) => [
+ ['an omitted', status, undefined],
+ ['a blank', status, ''],
+ ['an unrecognized', status, 'ZZ'],
+ ['a lowercase', status, 'pa'],
+ ['a padded', status, ' PA '],
+] as const))('PA2026 holds positive Form 1099-INT withholding with %s Box 15 for %s', (_scenario, status, state) => {
+ const f = pa2026OrdinaryBankInterestFixture(status);
+ bindBankInterestWithholding(f, state, '25.25');
+ const {input, facts, sources} = f;
+ const residency = input.paResidencySources;
+ const unresolved = /positive Form 1099-INT Box 17 withholding.*Box 15 state/i;
+
+ expect.soft(() => confirmGuidedPAResidencySources(input, residency)).toThrow(unresolved);
+ expect.soft(() => buildGuidedPAResidencySources(input, JSON.parse(JSON.stringify(residency)))).toThrow(unresolved);
+ expect.soft(() => confirmGuidedPAOrdinaryReturnFacts(input, {...facts, sourceFactsConfirmed: null})).toThrow(unresolved);
+ expect.soft(() => buildGuidedPAOrdinaryReturnFacts(input, JSON.parse(JSON.stringify(facts)))).toThrow(unresolved);
+ expect(() => calculatePA2026OrdinaryDraft(input, facts, sources)).toThrow(unresolved);
+});
+
+it.each(bankInterestWithholdingCases)('PA2026 preserves known-zero and resolved Form 1099-INT withholding for %s', (status, base, exact) => {
+ const f = pa2026OrdinaryBankInterestFixture(status);
+ const {input, facts, sources} = f;
+ function reopen() {
+  const residency = confirmGuidedPAResidencySources(input, input.paResidencySources);
+  input.paResidencySources = buildGuidedPAResidencySources(input, JSON.parse(JSON.stringify(residency)));
+  const confirmed = confirmGuidedPAOrdinaryReturnFacts(input, {...facts, sourceFactsConfirmed: null});
+  return buildGuidedPAOrdinaryReturnFacts(input, JSON.parse(JSON.stringify(confirmed)));
+ }
+
+ bindBankInterestWithholding(f, undefined, '0.00');
+ const draft = calculatePA2026OrdinaryDraft(input, reopen(), sources);
+ expect(draft.pa.pa40.stateWithholding.toFixed()).toBe(base);
+ expect(draft.readiness.filingEligible).toBe(false);
+
+ bindBankInterestWithholding(f, 'PA', '25.25');
+ expect(calculatePAOrdinaryReturnFacts(input, reopen()).paWithholding.toFixed(2)).toBe(exact);
+ expect(() => calculatePA2026OrdinaryDraft(input, facts, sources)).toThrow(/Box 1.*known-zero/i);
+
+ bindBankInterestWithholding(f, 'NY', '25.25');
+ expect(calculatePAOrdinaryReturnFacts(input, reopen()).paWithholding.toFixed()).toBe(base);
+ expect(() => calculatePA2026OrdinaryDraft(input, facts, sources)).toThrow(/actual other-state bank withholding requires its credit successor/i);
+
+ input.form1099Int[0].state = 'PA';
+ expect(() => buildGuidedPAResidencySources(input, JSON.parse(JSON.stringify(input.paResidencySources)))).toThrow(/original.*changed/i);
+});
+
+it('PA2025 preserves historical Form 1099-INT withholding without Box 15', () => {
+ const f = paOrdinaryReturnFixture('part_year');
+ const {input, facts} = f;
+ const base = calculatePAOrdinaryReturnFacts(input, facts).paWithholding;
+ bindBankInterestWithholding(f, undefined, '25.25');
+ const residency = confirmGuidedPAResidencySources(input, input.paResidencySources);
+ input.paResidencySources = buildGuidedPAResidencySources(input, JSON.parse(JSON.stringify(residency)));
+ const confirmed = confirmGuidedPAOrdinaryReturnFacts(input, {...facts, sourceFactsConfirmed: null});
+ const reopened = buildGuidedPAOrdinaryReturnFacts(input, JSON.parse(JSON.stringify(confirmed)));
+ expect(calculatePAOrdinaryReturnFacts(input, reopened).paWithholding.eq(base)).toBe(true);
+});
+
 const unsupportedBankInterest: Array<[string, (f: ReturnType<typeof pa2026OrdinaryBankInterestFixture>) => void, RegExp]> = [
  ['a missing credit ledger', f => { f.input.paResidencySources.interest[0].credits = []; }, /dated credit ledger/i],
  ['a missing original', f => { f.input.form1099Int = []; }, /every current original/i],

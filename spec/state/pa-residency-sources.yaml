@@ -179,6 +179,23 @@ lines:
       personal bank credits are excluded. Actual business-source or other-box
       positive interest requires its separate source/class method.
     testRef: "tests/engine/state/pa-residency-sources.test.ts::PA actual residency sources - retains known zero and actual interest timing"
+  - line: "2026-1099-int-withholding-jurisdiction"
+    description: "Resolve the printed state before attributing positive Form 1099-INT withholding"
+    formula: >-
+      For all three ordinary 2026 residency paths, reconcile a positive Box 17
+      to the Box 15 jurisdiction on the bound original at guided confirmation,
+      saved replay and direct calculation. Require a canonical U.S. state,
+      district or territory code. Count the exact amount in ordinary PA facts
+      when identified as Pennsylvania and preserve the existing treatment for
+      identified other jurisdictions. Missing jurisdiction with known-zero
+      withholding and historical replay continue to be accepted. The specialized
+      ordinary 2026 bank-interest draft continues to hold positive withholding.
+    sources:
+      - "https://www.irs.gov/instructions/i1099int"
+    testRef: "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 holds positive Form 1099-INT withholding with %s Box 15 for %s"
+    testRefs:
+      - "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 preserves known-zero and resolved Form 1099-INT withholding for %s"
+      - "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2025 preserves historical Form 1099-INT withholding without Box 15"
   - line: "ordinary-tax"
     description: "Source-derived ordinary PA tax before credits and payments"
     formula: |

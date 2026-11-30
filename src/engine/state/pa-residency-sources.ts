@@ -484,6 +484,10 @@ function amount(value: unknown): Decimal {
   for (const row of source.interest) {
     if (row.ordinaryPersonalBankInterestConfirmed !== true || !row.credits.length) return error("actual nonbusiness bank-interest classification and dated credit ledger required");
     const original = input.form1099Int[row.originalIndex as number];
+    if (year === 2026 && original.stateWithheld !== undefined
+      && amount(original.stateWithheld).gt(0) && !isUSStateOrTerritoryCode(original.state ?? "")) {
+      return error("reconcile positive Form 1099-INT Box 17 withholding with its original Box 15 state using a valid uppercase code");
+    }
     for (const key of ["earlyWithdrawalPenalty", "usSavingsBondInterest", "taxExemptInterest", "privateActivityBondInterest", "paDirectObligationInterest"] as const) if (original[key] !== undefined && !amount(original[key]).isZero()) return error("nonordinary interest boxes require their actual PA class/basis method");
     let gross = new Money(0); const references = new Set<string>();
     for (const credit of row.credits) {
