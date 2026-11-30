@@ -99,6 +99,7 @@ it('PA ordinary facts preserve the 2025 observation rules', () => {
 it('PA ordinary facts use actual 2026 second installment June15', () => {
  const {input, facts} = paOrdinaryReturnFactsFixture('resident', 2026);
  Object.assign(input.paResidencySources.wages[0].payroll[0], {paidOn: '2026-06-14', serviceThrough: '2026-06-14'});
+ input.paResidencySources.interest[0].credits[0].creditedOn = '2026-06-14';
  vi.setSystemTime(new Date(2026, 5, 16, 12));
  facts.timing.asOfDate = '2026-06-15';
  facts.payments.rows = [{sourceReference: 'Actual June15', intendedInstallment: 2, original: {

@@ -60,17 +60,17 @@ lines:
   - line: "actual-investment-credit-observation"
     description: "Require each personal bank or cash dividend credit to have occurred by observation"
     formula: >-
-      In the 2026 ordinary draft for each residency status, require each dated
-      personal bank interest and domestic cash dividend credit to fall on or
-      before both the confirmed filing-source as-of date and the local civil
-      date of calculation. This applies to each ledger in the combined method
-      and includes credits used only for worldwide Schedule SP income. Dates
-      equal to either limit are admissible. After year end, replay actual
-      credits received in 2026 against the same original and domicile records.
-      Hold the draft when any necessary credit has yet to occur or postdates
-      the confirmed observation. A later expected filing date cannot establish
-      receipt. Preserve ordinary classification and residency rules for
-      complete, observed credits.
+      In 2026 ordinary facts confirmation, saved replay and direct draft intake
+      for each residency, require each dated personal bank interest and domestic
+      cash dividend credit to fall on or before both the confirmed filing-source
+      as-of date and the local civil date of calculation. This applies to each
+      ledger in the combined method and includes credits used only for worldwide
+      Schedule SP income. Dates equal to either limit are admissible. After year
+      end, replay actual credits received in 2026 against the same original and
+      domicile records. Hold confirmation and replay when a necessary credit has
+      yet to occur or postdates the confirmed observation. A later expected
+      filing date cannot establish receipt. Preserve existing ordinary source
+      qualification, residency rules and historical replay.
     sources:
       - "https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter101/s101.7.html"
       - "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/interest"
@@ -79,6 +79,7 @@ lines:
     testRefs:
       - "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 %s %s draft holds a credit until its date occurs"
       - "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 combined investments require both credit ledgers to have been observed"
+      - "tests/engine/state/pa-2026-ordinary-draft.test.ts::preserves historical 2025 investment credit admission in ordinary facts"
   - line: "primary-residency-declaration"
     description: "Reconcile the retained Pennsylvania declaration with documented residency on draft replay"
     formula: |

@@ -740,17 +740,31 @@ it.each(['resident', 'part_year', 'nonresident'] as const)('admits a %s actual J
  expect(calculatePA2026OrdinaryDraft(draft.input, reopened, draft.sources).pa.residencyStatus).toBe(status);
 });
 
+function guidedInvestmentFacts({input, facts}: ReturnType<typeof paOrdinaryReturnFixture>) {
+ return {
+  confirm: () => confirmGuidedPAOrdinaryReturnFacts(input, {...facts, sourceFactsConfirmed: null}),
+  reopen: (saved = JSON.stringify(facts)) => buildGuidedPAOrdinaryReturnFacts(input, JSON.parse(saved)),
+ };
+}
+
 it.each(datedInvestmentCases)('PA2026 %s %s draft holds a credit after its confirmed observation date', (status, kind, taxable, tax) => {
  const {draft, credit} = investmentDateFixture(status, kind);
  credit.creditedOn = '2026-10-02';
  setDraftObservation(draft, '2026-10-01');
+ const {confirm, reopen} = guidedInvestmentFacts(draft);
  const run = () => calculatePA2026OrdinaryDraft(draft.input, draft.facts, draft.sources);
  vi.useFakeTimers({toFake: ['Date']});
  try {
   vi.setSystemTime(new Date(2026, 10, 1, 12));
-  expect(run).toThrow(/actual (?:bank interest|cash dividend) credit date.*confirmed observation/i);
+  const unobserved = /actual (?:bank interest|cash dividend) credit date.*confirmed observation/i;
+  expect.soft(confirm).toThrow(unobserved);
+  expect.soft(() => reopen()).toThrow(unobserved);
+  expect(run).toThrow(unobserved);
   setDraftObservation(draft, '2026-10-02');
-  const result = run();
+  const actual = reopen(JSON.stringify(confirm()));
+  expect(actual.sourceFactsConfirmed).toBe(true);
+  expect(actual.timing.asOfDate).toBe('2026-10-02');
+  const result = calculatePA2026OrdinaryDraft(draft.input, actual, draft.sources);
   expect(result.pa.residencyStatus).toBe(status);
   expect(result.pa.pa40.totalPATaxableIncome.toFixed()).toBe(taxable);
   expect(result.pa.pa40.taxLiability.toFixed()).toBe(tax);
@@ -764,14 +778,20 @@ it.each(datedInvestmentCases)('PA2026 %s %s draft holds a credit until its date 
  const {draft, credit} = investmentDateFixture(status, kind);
  credit.creditedOn = '2026-12-31';
  setDraftObservation(draft, '2026-12-31');
+ const {confirm, reopen} = guidedInvestmentFacts(draft);
  const run = () => calculatePA2026OrdinaryDraft(draft.input, draft.facts, draft.sources);
  vi.useFakeTimers({toFake: ['Date']});
  try {
   vi.setSystemTime(new Date(2026, 11, 30, 12));
-  expect(run).toThrow(/actual (?:bank interest|cash dividend) credit date.*future/i);
+  const future = /actual (?:bank interest|cash dividend) credit date.*future/i;
+  expect.soft(confirm).toThrow(future);
+  expect.soft(() => reopen()).toThrow(future);
+  expect(run).toThrow(future);
   vi.setSystemTime(new Date(2026, 11, 31, 12));
-  expect(run().pa.pa40.taxLiability.toFixed()).toBe(tax);
+  const saved = JSON.stringify(confirm());
+  expect(calculatePA2026OrdinaryDraft(draft.input, reopen(saved), draft.sources).pa.pa40.taxLiability.toFixed()).toBe(tax);
   vi.setSystemTime(new Date(2027, 0, 20, 12));
+  expect(calculatePAOrdinaryReturnFacts(draft.input, reopen(saved)).paTaxableIncome.toFixed()).toBe(taxable);
   setDraftObservation(draft, '2027-01-20');
   const result = run();
   expect(result.pa.residencyStatus).toBe(status);
@@ -782,6 +802,16 @@ it.each(datedInvestmentCases)('PA2026 %s %s draft holds a credit until its date 
  } finally {
   vi.useRealTimers();
  }
+});
+
+it('preserves historical 2025 investment credit admission in ordinary facts', () => {
+ vi.setSystemTime(new Date(2025, 10, 30, 12));
+ const draft = paOrdinaryReturnFixture('resident', 2025);
+ setDraftObservation(draft, '2025-11-30');
+ draft.input.paResidencySources.interest[0].credits[0].creditedOn = '2025-12-01';
+ const {confirm, reopen} = guidedInvestmentFacts(draft);
+ const actual = reopen(JSON.stringify(confirm()));
+ expect(calculatePAOrdinaryReturnFacts(draft.input, actual).paTaxableIncome.toFixed()).toBe('50120');
 });
 
 it('PA2026 part-year bank interest replays one complete original and its dated credits', () => {
@@ -1035,17 +1065,25 @@ it('PA2026 combined investments require both credit ledgers to have been observe
  setDraftObservation(draft, '2026-10-01');
  const interest = draft.residency.interest[0].credits[1];
  const dividend = draft.residency.dividends[0].credits[1];
+ const {confirm, reopen} = guidedInvestmentFacts(draft);
  const run = () => calculatePA2026OrdinaryDraft(draft.input, draft.facts, draft.sources);
  vi.useFakeTimers({toFake: ['Date']});
  try {
   vi.setSystemTime(new Date(2026, 10, 1, 12));
   interest.creditedOn = '2026-10-02';
-  expect(run).toThrow(/actual bank interest credit date.*confirmed observation/i);
+  const unobservedInterest = /actual bank interest credit date.*confirmed observation/i;
+  expect.soft(confirm).toThrow(unobservedInterest);
+  expect.soft(() => reopen()).toThrow(unobservedInterest);
+  expect(run).toThrow(unobservedInterest);
   interest.creditedOn = '2026-10-01';
   dividend.creditedOn = '2026-10-02';
-  expect(run).toThrow(/actual cash dividend credit date.*confirmed observation/i);
+  const unobservedDividend = /actual cash dividend credit date.*confirmed observation/i;
+  expect.soft(confirm).toThrow(unobservedDividend);
+  expect.soft(() => reopen()).toThrow(unobservedDividend);
+  expect(run).toThrow(unobservedDividend);
   dividend.creditedOn = '2026-10-01';
-  const result = run();
+  const actual = reopen(JSON.stringify(confirm()));
+  const result = calculatePA2026OrdinaryDraft(draft.input, actual, draft.sources);
   expect(result.pa.pa40.totalPATaxableIncome.toFixed()).toBe('39080');
   expect(result.pa.pa40.taxLiability.toFixed()).toBe('1200');
   expect(result.pa.scheduleSP.eligibilityIncome.toFixed()).toBe('75240');

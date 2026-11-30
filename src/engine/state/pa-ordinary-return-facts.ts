@@ -57,8 +57,19 @@ export function calculatePAOrdinaryReturnFacts(input:TaxYearInput,raw:unknown,un
  const asOf=day(facts.timing.asOfDate),filingDate=day(facts.timing.date),timing=facts.timing;
  const today=y===2026?currentLocalCivilDate():asOf;
  const latestActualDate=today<asOf?today:asOf;
- if(y===2026&&residency.wages.some(source=>source.payroll.some(row=>row.paidOn>latestActualDate))){
-  return fail('actual payroll payment date cannot exceed the confirmed filing-source observation or current local date');
+ if(y===2026){
+  if(residency.wages.some(source=>source.payroll.some(row=>row.paidOn>latestActualDate))){
+   return fail('actual payroll payment date cannot exceed the confirmed filing-source observation or current local date');
+  }
+  const ledgers = [['bank interest', residency.interest], ['cash dividend', residency.dividends ?? []]] as const;
+  for (const [kind, sources] of ledgers) {
+   if (sources.some(source => source.credits.some(credit => credit.creditedOn > asOf))) {
+    return fail(`actual ${kind} credit date cannot exceed the confirmed observation date`);
+   }
+   if (sources.some(source => source.credits.some(credit => credit.creditedOn > today))) {
+    return fail(`actual ${kind} credit date cannot be in the future`);
+   }
+  }
  }
  if(residency.employeeSources && day(residency.employeeSources.asOfDate)>asOf)return fail("actual employer/expense proof is later than confirmed filing source as-of");
  if(timing.kind===''||(timing.kind==='filed'?filingDate>asOf:filingDate<asOf))return fail('actual filed versus expected filing date contradicts as-of sources');
