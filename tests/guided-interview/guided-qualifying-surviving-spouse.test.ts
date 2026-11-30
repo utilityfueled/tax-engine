@@ -397,6 +397,42 @@ describe("guided 2026 qualifying surviving spouse", () => {
     expect(buildTaxInputFromGuidedData(state)).toBeNull();
   });
 
+  it("requires post-return majority residence for a listed child returned after a kidnapping", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2027, 0, 15, 12));
+    const source = {
+      kidnappedOn: "2019-06-21", returnedOn: "2026-07-01", nonfamilyPresumptionConfirmed: true,
+      priorMajorityResidenceConfirmed: true, postReturnMajorityResidenceConfirmed: true, otherwiseEligibleConfirmed: true,
+    };
+    const child = {
+      ...survivingSpouseChild, monthsLivedWithYou: "6", confirmedSurvivingSpouseChild: undefined, survivingSpouseKidnapping: source,
+    };
+    const personal = { ...eligiblePersonal, dependents: [child] };
+    const state = interview(personal);
+    const input = buildTaxInputFromGuidedData(state);
+    expect(input?.taxpayer.filingStatus).toBe("qualifying_surviving_spouse");
+    expect(input?.taxpayer.dependents[0]?.monthsLivedWithYou).toBe(6);
+    expect(JSON.stringify(input)).not.toContain("2026-07-01");
+
+    for (const change of [
+      { returnedOn: "" }, { returnedOn: "2019-06-21" }, { returnedOn: "2026-12-31" }, { returnedOn: "2027-01-01" },
+      { returnedOn: "2026-02-29" }, { missingAtYearEndConfirmed: true }, { postReturnMajorityResidenceConfirmed: null },
+    ]) {
+      const rejected = interview({ ...personal, dependents: [{ ...child, survivingSpouseKidnapping: { ...source, ...change } }] });
+      expect(validateSection(rejected, "personal-info").fieldErrors?.survivingSpouseChild).toBeTruthy();
+      expect(buildTaxInputFromGuidedData(rejected)).toBeNull();
+    }
+    const sameYear = { ...child, survivingSpouseKidnapping: { ...source, kidnappedOn: "2026-04-01", returnedOn: "2026-09-30" } };
+    expect(buildTaxInputFromGuidedData(interview({ ...personal, dependents: [sameYear] }))?.taxpayer.dependents[0]?.monthsLivedWithYou).toBe(6);
+    expect(buildTaxInputFromGuidedData(interview({ ...personal, dependents: [{ ...sameYear, monthsLivedWithYou: "7" }] }))).toBeNull();
+
+    const edited = updateSectionData(state, "personal-info", { ...personal, dependents: [{
+      ...child, survivingSpouseKidnapping: { ...source, returnedOn: "2026-07-02" },
+    }] });
+    expect(edited.sectionData["personal-info"]?.dependents?.[0]?.survivingSpouseKidnapping?.postReturnMajorityResidenceConfirmed).toBeNull();
+    expect(buildTaxInputFromGuidedData(edited)).toBeNull();
+  });
+
   it("uses the confirmed status in the indexed wage worksheet and preserves the public hold", () => {
     const state = startCompleteInterview({ filingStatus: "qss", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null });
     const personal = updateSectionData({ ...state, taxYear: 2026 }, "personal-info", {

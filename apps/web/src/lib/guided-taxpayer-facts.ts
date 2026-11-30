@@ -24,9 +24,9 @@ function clearSurvivingSpouseEligibility(entry: DependentEntryData): DependentEn
     ...(entry.survivingSpouseAdoption ? { survivingSpouseAdoption: { ...entry.survivingSpouseAdoption, confirmed: null } } : {}),
     ...(entry.survivingSpouseLifetime ? { survivingSpouseLifetime: { ...entry.survivingSpouseLifetime, confirmed: null } } : {}),
     ...(entry.survivingSpouseKidnapping ? { survivingSpouseKidnapping: {
-      kidnappedOn: entry.survivingSpouseKidnapping.kidnappedOn,
+      ...entry.survivingSpouseKidnapping,
       nonfamilyPresumptionConfirmed: null, priorMajorityResidenceConfirmed: null,
-      missingAtYearEndConfirmed: null, otherwiseEligibleConfirmed: null,
+      missingAtYearEndConfirmed: null, postReturnMajorityResidenceConfirmed: null, otherwiseEligibleConfirmed: null,
     } } : {}),
   };
 }
@@ -82,7 +82,8 @@ export function invalidateEditedDependentOriginals(previous: PersonalInfoData | 
       const residenceChanged = isResidencyMonths(original.monthsLivedWithYou) && original.monthsLivedWithYou !== entry.monthsLivedWithYou;
       if (relationshipChanged || residenceChanged) return clearDependentCreditEligibility(entry);
       if ((original.survivingSpouseLifetime?.deathDate ?? "") !== (entry.survivingSpouseLifetime?.deathDate ?? "")
-          || (original.survivingSpouseKidnapping?.kidnappedOn ?? "") !== (entry.survivingSpouseKidnapping?.kidnappedOn ?? "")) {
+          || (original.survivingSpouseKidnapping?.kidnappedOn ?? "") !== (entry.survivingSpouseKidnapping?.kidnappedOn ?? "")
+          || (original.survivingSpouseKidnapping?.returnedOn ?? "") !== (entry.survivingSpouseKidnapping?.returnedOn ?? "")) {
         return clearSurvivingSpouseEligibility(entry);
       }
       const adoption = entry.survivingSpouseAdoption;
@@ -168,7 +169,7 @@ function hasSurvivingSpouseKidnappingResidence(child: DependentEntryData, taxYea
   const yearEnd = `${taxYear}-12-31`;
   if (!source || today <= yearEnd
       || source.nonfamilyPresumptionConfirmed !== true || source.priorMajorityResidenceConfirmed !== true
-      || source.missingAtYearEndConfirmed !== true || source.otherwiseEligibleConfirmed !== true
+      || source.otherwiseEligibleConfirmed !== true
       || !hasTaxId(child.ssn) || !isActualBirthDate(child.dateOfBirth, taxYear) || !isResidencyMonths(child.monthsLivedWithYou)
       || child.dateOfBirth < `${taxYear - 18}-01-01`
       || !isActualDate(source.kidnappedOn) || source.kidnappedOn > yearEnd
@@ -177,7 +178,19 @@ function hasSurvivingSpouseKidnappingResidence(child: DependentEntryData, taxYea
   const possibleMonthsBeforeKidnapping = source.kidnappedOn.startsWith(`${taxYear}-`)
     ? Number(source.kidnappedOn.slice(5, 7)) - Number(source.kidnappedOn.endsWith("-01"))
     : 0;
-  return Number(child.monthsLivedWithYou) <= possibleMonthsBeforeKidnapping;
+  const reportedMonths = Number(child.monthsLivedWithYou);
+  const returnedOn = source.returnedOn;
+  if (!returnedOn) return source.missingAtYearEndConfirmed === true && reportedMonths <= possibleMonthsBeforeKidnapping;
+  if (source.missingAtYearEndConfirmed === true || source.postReturnMajorityResidenceConfirmed !== true
+      || !isActualDate(returnedOn) || !returnedOn.startsWith(`${taxYear}-`)
+      || returnedOn <= source.kidnappedOn || returnedOn >= yearEnd) return false;
+
+  const returnMonth = Number(returnedOn.slice(5, 7));
+  const returnDay = Number(returnedOn.slice(8));
+  const daysInReturnMonth = new Date(Date.UTC(taxYear, returnMonth, 0)).getUTCDate();
+  const possibleMonthsAfterReturn = 12 - returnMonth + Number(returnDay < daysInReturnMonth);
+  const possibleResidenceMonths = Math.min(12, possibleMonthsBeforeKidnapping + possibleMonthsAfterReturn);
+  return reportedMonths <= possibleResidenceMonths;
 }
 
 function hasSurvivingSpouseChild(child: DependentEntryData, taxYear: number, today: string): boolean {

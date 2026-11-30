@@ -265,3 +265,41 @@ it("records the residence exception for a listed child still missing at year end
     vi.useRealTimers();
   }
 });
+
+it("switches to the post-return residence question when a listed child returns", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date(2027, 0, 15, 12));
+    const starting = { ...startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }), taxYear: 2026 };
+    let latest = updateSectionData(starting, "personal-info", {
+      ...starting.sectionData["personal-info"], dependentCount: "1", qualifyingSurvivingSpouse: survivingSpouseFacts,
+      dependents: [{ ...survivingSpouseChild, confirmedSurvivingSpouseChild: undefined, monthsLivedWithYou: "6" }],
+    });
+    function Harness() {
+      const [state, setState] = useState(latest);
+      return <SectionPersonalInfo data={state.sectionData["personal-info"]} filingStatus="qss" taxYear={state.taxYear} onDataChange={next => {
+        latest = updateSectionData(state, "personal-info", next);
+        setState(latest);
+      }} />;
+    }
+    await act(async () => root.render(<Harness />));
+    const missing = "Was this child still missing at the end of 2026, with no determination of death?";
+    const returned = "Date this child returned in 2026, if applicable";
+    const postReturn = "After the date the child returned, did the child share your main home for more than half the rest of 2026?";
+    await answer("Date this child was kidnapped", "2019-06-21");
+    expect(control(missing)).toBeTruthy();
+    await answer(returned, "2026-07-01");
+    expect(control(missing)).toBeUndefined();
+    await answer("Do law enforcement authorities presume someone outside your family and the child's family kidnapped the child?", "true");
+    await answer("In the year of the kidnapping, did the child share your main home for more than half the time before the kidnapping?", "true");
+    await answer("Could you have claimed this child and filed as a surviving spouse if they had not been kidnapped?", "true");
+    expect(validateSection(latest, "personal-info").fieldErrors?.survivingSpouseChild).toBeTruthy();
+    await answer(postReturn, "true");
+    expect(validateSection(latest, "personal-info").status).toBe("complete");
+    await answer(returned, "2026-07-02");
+    expect(control(postReturn)?.value).toBe("");
+    expect(validateSection(latest, "personal-info").fieldErrors?.survivingSpouseChild).toBeTruthy();
+  } finally {
+    vi.useRealTimers();
+  }
+});

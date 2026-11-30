@@ -640,9 +640,11 @@ export interface DependentEntryData {
   survivingSpouseLifetime?: { deathDate?: string; confirmed?: boolean | null };
   survivingSpouseKidnapping?: {
     kidnappedOn: string;
+    returnedOn?: string;
     nonfamilyPresumptionConfirmed?: boolean | null;
     priorMajorityResidenceConfirmed?: boolean | null;
     missingAtYearEndConfirmed?: boolean | null;
+    postReturnMajorityResidenceConfirmed?: boolean | null;
     otherwiseEligibleConfirmed?: boolean | null;
   };
   qualifiesForCTC: boolean | null;

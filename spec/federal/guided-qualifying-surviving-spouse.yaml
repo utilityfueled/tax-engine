@@ -7,9 +7,9 @@ notes: |
   path covers a listed child or stepchild and the joint-return,
   qualifying-relative gross-income and dependent-taxpayer exceptions for
   an unlisted child. The listed-child kidnapping path covers a child still
-  missing at the end of the return year. Cases combining multiple exceptions,
-  return or death during the kidnapping, and a child born and deceased
-  without a taxpayer ID remain held.
+  missing at the end of the return year or returned during it. Cases
+  combining multiple exceptions, a death determination without return, and
+  a child born and deceased without a taxpayer ID remain held.
 lines:
   - line: "qualifying-surviving-spouse-eligibility"
     description: "Require annual evidence before using qualifying surviving spouse rates"
@@ -173,11 +173,27 @@ lines:
       months at least partly before the kidnapping. Preserve the reported
       residence months and separate credit facts.
       Require fresh confirmations after a source, identity or return-year
-      change. Keep the kidnapping facts out of the federal request. Cases
-      with a return or death determination during the year stay held for
-      separate qualification. Independent scenario review and final filing
-      qualification still apply.
+      change. Keep the kidnapping facts out of the federal request. A death
+      determination without return stays held for separate qualification.
+      Independent scenario review and final filing qualification still apply.
     irsRef: "26 U.S.C. §§2(a), 152(f)(6)(A), (B)(iii), (D); Publication 501, Qualifying Surviving Spouse, Kidnapped child; Form 1040 instructions, Kidnapped child"
     testRef: "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::validates a listed child still missing at year end after a kidnapping"
     additionalTestRefs:
       - "tests/apps/web/personal-facts-interactions.test.tsx::records the residence exception for a listed child still missing at year end"
+  - line: "listed-child-returned-after-kidnapping"
+    description: "Require a separate majority of the post-return period when a listed child returns in 2026"
+    formula: >-
+      Require the same actual identity, kidnapping facts and age limit as for
+      a child still missing. Enter the child's actual return date in 2026,
+      after the kidnapping and before year end. From actual records confirm
+      the child shared the taxpayer's main home for more than half the part
+      of 2026 after the date of return. A contradictory year-end missing
+      answer blocks this branch. Preserve reported residence months within
+      the possible calendar months before kidnapping and after return.
+      Changing either date invalidates the residence confirmations. Omit all
+      kidnapping and return evidence from the calculation request. Keep
+      separate credit rules and filing qualification in force.
+    irsRef: "26 U.S.C. §§2(a), 152(f)(6); IRS Publication 501, Qualifying Surviving Spouse, Kidnapped child; Form 1040 instructions, Kidnapped child"
+    testRef: "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::requires post-return majority residence for a listed child returned after a kidnapping"
+    additionalTestRefs:
+      - "tests/apps/web/personal-facts-interactions.test.tsx::switches to the post-return residence question when a listed child returns"
