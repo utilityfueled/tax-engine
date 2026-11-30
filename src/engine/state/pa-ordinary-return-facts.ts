@@ -130,7 +130,18 @@ export function calculatePAOrdinaryReturnFacts(input:TaxYearInput,raw:unknown,un
  if(facts.sp.allWorldwideSourcesCompleteConfirmed!==true)return fail('actual worldwide SP income sources are incomplete');
  for(const line of PA_SP_OTHER_LINES){const category=facts.sp.categories[line];ref(category.sourceReference);let exact=new Money(line==='2'?(income.oidSources?.worldwideExemptInterest??'0'):'0');
   if(category.status==='known_none'){if(category.entries.length)return fail('known-none SP category contradicts retained original entries');}
-  else if(category.status==='entries'&&category.entries.length){for(const entry of category.entries){ref(entry.sourceReference);currentDay(entry.date,y);if(entry.notElsewhereConfirmed!==true)return fail('actual SP entry needs no-double-count confirmation');const key=normalizedName(entry.sourceReference);if(spEntries.has(key))return fail('duplicate original SP source entry across categories');spEntries.add(key);exact=exact.plus(localMoney(entry.amount));}}
+  else if(category.status==='entries'&&category.entries.length){
+   for(const entry of category.entries){
+    ref(entry.sourceReference);
+    currentDay(entry.date,y);
+    if(y===2026&&entry.date>latestActualDate)return fail('actual Schedule SP entry date cannot exceed the confirmed filing-source observation or current local date');
+    if(entry.notElsewhereConfirmed!==true)return fail('actual SP entry needs no-double-count confirmation');
+    const key=normalizedName(entry.sourceReference);
+    if(spEntries.has(key))return fail('duplicate original SP source entry across categories');
+    spEntries.add(key);
+    exact=exact.plus(localMoney(entry.amount));
+   }
+  }
   else return fail('each actual SP category requires known-none or complete original entries');other[line]=roundDollar(exact);nontax=nontax.plus(other[line]);
  }
  const childIndices=new Set<number>(),childIdentities=new Set<string>();const relationships:Record<string,string[]>={natural_child:['CHILD','SON','DAUGHTER','NATURAL CHILD','SON OR DAUGHTER'],adopted_child:['CHILD','SON','DAUGHTER','ADOPTED CHILD','ADOPTED SON','ADOPTED DAUGHTER'],stepchild:['CHILD','STEPCHILD','STEP CHILD','STEPSON','STEPDAUGHTER'],grandchild:['GRANDCHILD','GRAND CHILD','GRANDSON','GRANDDAUGHTER'],foster_child:['FOSTER CHILD','ELIGIBLE FOSTER CHILD']};for(const child of f.dependentChildren){ref(child.sourceReference);const index=child.originalIndex;if(child.factsConfirmed!==true||child.federalReturnClaimConfirmed!==true||child.noOtherClaimByAgreementOrDecreeConfirmed!==true||child.relationship===''||index===null||index<0||index>=input.taxpayer.dependents.length||childIndices.has(index)||!child.originalFederalDependent||stable(child.originalFederalDependent)!==stable(input.taxpayer.dependents[index]))return fail('actual dependent child qualification and original source identity are required');const original=input.taxpayer.dependents[index],childSsn=ssn(original.ssn);if(!(relationships[child.relationship]??[]).includes(normalizedName(original.relationship.replace(/[_-]/g,' '))))return fail('PA child relationship contradicts the retained federal original');if(day(original.dateOfBirth)>`${y}-12-31`)return fail('actual child birth date is after the tax year');if(!/^\d{9}$/.test(childSsn)||childSsn===ssn(actual.ssn)||childIdentities.has(childSsn))return fail('duplicate or invalid actual child identity');childIdentities.add(childSsn);childIndices.add(index);}

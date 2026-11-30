@@ -448,6 +448,59 @@ function setDraftObservation(draft: ReturnType<typeof pa2026OrdinaryDraftFixture
  for (const account of draft.sources.otherStateTaxes.jurisdictions) account.completeThroughDate = date;
 }
 
+function setSPGift(facts: ReturnType<typeof paOrdinaryReturnFixture>['facts'], date: string) {
+ facts.sp.categories['5'] = {status: 'entries', sourceReference: 'Fictional private gift', entries: [
+  {sourceReference: 'Fictional gift receipt', date, amount: '250.25', notElsewhereConfirmed: true},
+ ]};
+}
+
+const spReceiptResidencies = ['resident', 'part_year', 'nonresident'] as const;
+
+it.each(spReceiptResidencies.flatMap(status => [
+ ['confirmed observation', status, '2026-11-30', new Date(2026, 11, 1, 12)],
+ ['current local date', status, '2026-12-01', new Date(2026, 10, 30, 12)],
+] as const))('holds a Schedule SP receipt beyond the %s for %s', (_bound, status, asOf, now) => {
+ vi.setSystemTime(now);
+ const draft = pa2026OrdinaryDraftFixture(status);
+ settleDraftPayroll(draft, '2026-11-30');
+ setDraftObservation(draft, asOf);
+ const {input, facts, sources} = draft;
+ setSPGift(facts, '2026-12-01');
+ const observation = /actual Schedule SP entry date.*confirmed filing-source observation or current local date/i;
+
+ expect.soft(() => confirmGuidedPAOrdinaryReturnFacts(input, {...facts, sourceFactsConfirmed: null})).toThrow(observation);
+ expect.soft(() => buildGuidedPAOrdinaryReturnFacts(input, JSON.parse(JSON.stringify(facts)))).toThrow(observation);
+ expect(() => calculatePA2026OrdinaryDraft(input, facts, sources)).toThrow(observation);
+});
+
+it.each(spReceiptResidencies)('accepts a Schedule SP receipt on the observation date for %s', status => {
+ vi.setSystemTime(new Date(2026, 11, 1, 12));
+ const draft = pa2026OrdinaryDraftFixture(status);
+ settleDraftPayroll(draft, '2026-11-30');
+ setDraftObservation(draft, '2026-12-01');
+ const {input, facts, sources} = draft;
+ setSPGift(facts, '2026-12-01');
+ const confirmed = confirmGuidedPAOrdinaryReturnFacts(input, {...facts, sourceFactsConfirmed: null});
+ const saved = JSON.parse(JSON.stringify(confirmed));
+
+ expect(calculatePAOrdinaryReturnFacts(input, buildGuidedPAOrdinaryReturnFacts(input, saved)).spOtherIncomeByLine['5'].toFixed()).toBe('250');
+ expect(confirmed.timing).toMatchObject({kind: 'expected', date: '2027-04-15'});
+ expect(() => calculatePA2026OrdinaryDraft(input, confirmed, sources)).toThrow(/other worldwide SP income requires its actual successor/i);
+
+ vi.setSystemTime(new Date(2027, 0, 2, 12));
+ expect(calculatePAOrdinaryReturnFacts(input, buildGuidedPAOrdinaryReturnFacts(input, saved)).spOtherIncomeByLine['5'].toFixed()).toBe('250');
+});
+
+it('retains historical Schedule SP entry admission for 2025', () => {
+ vi.setSystemTime(new Date(2025, 10, 30, 12));
+ const {input, facts} = paOrdinaryReturnFixture('resident', 2025);
+ facts.timing.asOfDate = '2025-11-30';
+ setSPGift(facts, '2025-12-01');
+ const confirmed = confirmGuidedPAOrdinaryReturnFacts(input, {...facts, sourceFactsConfirmed: null});
+ const reopened = buildGuidedPAOrdinaryReturnFacts(input, JSON.parse(JSON.stringify(confirmed)));
+ expect(calculatePAOrdinaryReturnFacts(input, reopened).spOtherIncomeByLine['5'].toFixed()).toBe('250');
+});
+
 function withPriorAnnualReturn(draft: ReturnType<typeof pa2026OrdinaryDraftFixture>, filedOn: string) {
  const person = draft.input.taxpayer.primary;
  return {...draft.facts, payments: {...draft.facts.payments, priorReturn: {

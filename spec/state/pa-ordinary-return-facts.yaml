@@ -20,6 +20,21 @@ lines:
     description: "All-source Schedule SP additions"
     formula: "Replay actual PA ordinary residency source. III6 sums excluded outside-PA compensation, reciprocal compensation, and outside-PA bank interest once. Require explicit known-none or actual entries for III2/3/4/5/7/8/9/10; do not infer missing gifts/benefits/etc from federal forms. Single living full-calendar first household; dependent needs actual completed claiming-household SP."
     testRef: "tests/engine/state/pa-ordinary-return-facts.test.ts::PA ordinary facts derive worldwide SP without losing nonresident income"
+  - line: "2026-sp-actual-entry-observation"
+    description: "Actual supplemental Schedule SP entries must already have been observed"
+    formula: >-
+      For all three ordinary 2026 residencies, a dated actual Schedule SP
+      addition must be in the selected tax year and on or before both the
+      confirmed filing-source observation and the current local civil date.
+      Accept the observation date itself and later replay of observed entries.
+      Retain 2025 admission, existing expected filing dates and the restricted
+      2026 draft's hold on supplemental Schedule SP entries.
+    sources:
+      - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40sp.pdf"
+    testRef: "tests/engine/state/pa-2026-ordinary-draft.test.ts::holds a Schedule SP receipt beyond the %s for %s"
+    testRefs:
+      - "tests/engine/state/pa-2026-ordinary-draft.test.ts::accepts a Schedule SP receipt on the observation date for %s"
+      - "tests/engine/state/pa-2026-ordinary-draft.test.ts::retains historical Schedule SP entry admission for 2025"
   - line: "filing"
     description: "Actual S or Final Return facts and independent timing"
     formula: "Actual PA F means Final Return, not marital status. Permit residentF with actual no-next-year PA income reason. Actual filed versus expected filing date is independent of actual/expected balance payment; no payment date inferred. Unknown 2027 interest and arbitrary dated penalty methods remain guarded."
