@@ -63,6 +63,44 @@ describe("2026 federal itemized limitation integration", () => {
     expect(result.deductionUsed).toBe("standard");
     expect(result.deductionAmount.toString()).toBe("16100");
   });
+  it("requires observed current-year 2026 mortgage points payments on public replay", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 29, 12));
+    try {
+      const replay = (paidDate: string, use: "purchase" | "build" | "improve", year = 2026, paid = "100.10", serviceFees = "0") => {
+        const source = actualMortgage("23000"), origination = `${year}-02-03`;
+        return parseInput(JSON.parse(JSON.stringify({ ...base,
+          taxpayer: { ...base.taxpayer, taxYear: year },
+          form1098: source.form1098.map(form => ({ ...form, taxYear: year, pointsPaid: paid, mortgageOriginationDate: origination })),
+          mortgageInterestWorksheet: { ...source.mortgageInterestWorksheet, sourceTaxYear: year,
+            loans: source.mortgageInterestWorksheet.loans.map(loan => ({ ...loan, originationDate: origination, pointsPaid: paid, pointsNotInterest: serviceFees, points: {
+              method: "current_year", buyBuildOrImproveMainHome: use, paidDate,
+              cashMethod: true, establishedPractice: true, withinUsualAmount: true, notServiceFees: true,
+              ownFundsSufficient: true, percentageOfPrincipal: use !== "improve", onSettlementStatement: use !== "improve", fullDeductionElected: true,
+            } })) },
+        })));
+      };
+      const calculate = (input: ReturnType<typeof replay>, asOfDate?: string) =>
+        calculatePublicFederalTax(input, { asOfDate }).scheduleA.mortgageWorksheet;
+      const today = "2026-11-29", futureDate = "2026-12-15";
+      for (const use of ["purchase", "build", "improve"] as const) {
+        const observed = replay(today, use), pending = replay(futureDate, use);
+        const sameDay = calculate(observed, today);
+        expect(sameDay.sourceDeductions[0]?.pointsBeforeLimit.toFixed(2), use).toBe("100.10");
+        expect(sameDay.line8a.toFixed(), use).toBe("23100");
+        expect(calculate(pending).line8a.toFixed(), use).toBe("23100");
+        expect(calculate(replay("2025-12-15", use, 2025), "2025-11-29").line8a.toFixed(), use).toBe("23100");
+        expect(calculate(replay(futureDate, use, 2026, "100.10", "100.10"), today).line8a.toFixed(), use).toBe("23000");
+
+        expect.soft(() => calculate(pending, today), use).toThrow(/points payment date.*observation date/i);
+        expect.soft(() => calculate(replay(futureDate, use, 2026, "0.01"), today), use).toThrow(/points payment date.*observation date/i);
+        expect.soft(() => calculate(observed, "2026-11-28"), use).toThrow(/points payment date.*observation date/i);
+        expect.soft(() => calculate(observed, "2026-11-30"), use).toThrow(/valid observation date/i);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it("requires observed payoff evidence for completed 2026 mortgage points on public replay", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 10, 29, 12));

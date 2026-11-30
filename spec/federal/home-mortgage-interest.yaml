@@ -87,6 +87,20 @@ lines:
     formula: "Current-year full points require actual applicable FigureB tests and election; ratable points require cash method, secured home, term<=30years, comparable terms when>10years, principal<=250000 or points<=4/6 by15year boundary, and actual payments/term. Actual completed amortization sources retain prior balances and current allowed amount; no service fees. Apply Table1 ratio to allowed current points. Reported points enter8a; unreported/amortized prior points enter8c."
     irsRef: "Pub936 Points, FigureB, Deduction Allowed Ratably and Table1line13 instructions"
     testRef: "tests/engine/forms/home-mortgage-interest.test.ts::implements the published ratable points example and actual current purchase qualification"
+  - line: "2026-current-year-points-observation"
+    description: "Observe payment before taking the current-year mortgage points deduction"
+    formula: >-
+      For an explicit actual 2026 federal calculation of current-year points
+      on a main-home purchase, construction, or qualified improvement, apply
+      the observation cutoff when the taxpayer's paid share exceeds its service
+      fees. The actual payment date must be in 2026 and on or before the
+      calculation observation date, which cannot be later than today. Keep
+      equal-date payments, zero net eligible points, historical calculations,
+      and projections without an actual observation date on their existing paths.
+      Apply actual qualification and exact-dollar amounts before Schedule A
+      rounding. Ratable and completed methods keep their own source rules.
+    irsRef: "IRS Publication 936, Deduction Allowed in Year Paid and Figure B; https://www.irs.gov/publications/p936"
+    testRef: "tests/engine/federal-itemized-2026.test.ts::requires observed current-year 2026 mortgage points payments on public replay"
   - line: "2026-completed-points-observation"
     description: "Observe the payoff or refinance supporting completed mortgage points"
     formula: >-

@@ -139,7 +139,10 @@ export type HomeMortgageInterestInput = Pick<TaxYearInput, "form1098" | "mortgag
 export function assertObservedMortgagePointsSources(input: HomeMortgageInterestInput, asOfDate?: string): void {
   if (input.taxpayer.taxYear !== 2026 || asOfDate === undefined) return;
   const today = currentLocalCivilDate();
-  for (const { points } of input.mortgageInterestWorksheet?.loans ?? []) {
+  for (const { points, pointsPaid, pointsNotInterest } of input.mortgageInterestWorksheet?.loans ?? []) {
+    if (points.method === "current_year" && d(pointsPaid).gt(pointsNotInterest)) {
+      assertObserved2026MortgagePointsEventDate(points.paidDate, "points payment", today, asOfDate);
+    }
     if (points.method !== "completed_amortization") continue;
     const deduction = d(points.deductibleAmountBeforeLimit);
     if (!deduction.gt(0)) continue;
