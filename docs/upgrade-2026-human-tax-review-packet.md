@@ -420,6 +420,30 @@ charitable deduction when a receipt could describe the same transfer. The full
 return keeps current-year IRA deduction coordination, separate Form 8606 methods
 and specialized recipient or asset cases outside this ordinary path. [IRC §408(d)(8)](https://uscode.house.gov/us/usc/t26/s408/), [IRS Publication 590-B](https://www.irs.gov/publications/p590b), [IRS Notice 2025-67](https://www.irs.gov/pub/irs-drop/n-25-67.pdf), [2026 Form 1099-R instructions](https://www.irs.gov/instructions/i1099r)
 
+Review the inherited traditional IRA cases in `9d91efce6` using the same
+$6,500 gross distribution and $4,000 prior deduction adjustment. The fictional
+custodian record confirms the same beneficiary and account and zero decedent
+basis. Check the beneficiary’s age at transfer, the death-to-transfer chronology,
+and the result on Form 5329. For Code Y4 with a $6,500 transfer, the proposed
+taxable amount is $4,000. With Code 4 and a $5,500.37 documented transfer, it is
+$4,999.63. With Code 4 and no QCD claim, it is $6,500. Verify the annual limit
+and prior deductions across the beneficiary’s own and inherited IRAs. [IRS Notice 2007-7, Q&A-37](https://www.irs.gov/irb/2007-05_IRB), [2026 Form 1099-R instructions](https://www.irs.gov/instructions/i1099r), [2026 Form 5329](https://www.irs.gov/pub/irs-prior/f5329--2026.pdf)
+
+## November 29 dates for gifts, Ohio payroll and filed returns
+
+Review the cash, delivered property and completed digital asset transfer cases
+in `0bdf6265f`. Each gift has an April 15, 2026 receipt or transfer date. The
+calculator holds the gift with an April 14 observation and accepts it on April
+15. Confirm which date controls each gift type and any exceptions that would
+require other evidence. [Treasury regulation](https://www.ecfr.gov/current/title-26/section-1.170A-1), [IRS Publication 526](https://www.irs.gov/publications/p526)
+
+Review the three Ohio residence cases in `4c701e1f`. Each has $50,000 of federal
+AGI and $1,000 of Ohio withholding. The full-year, part-year and nonresident
+examples have $50,000, $30,000 and $10,000 in Ohio wages, respectively. The
+proposed Ohio taxes and refunds are $932/$68, $559/$441 and $186/$814. Verify the
+December 31 payroll date, the resident credits and sourcing, and the distinction
+between a planned March 2 filing and observed filing on that date. [Ohio withholding law](https://codes.ohio.gov/ohio-revised-code/section-5747.06), [Ohio sourcing law](https://codes.ohio.gov/ohio-revised-code/section-5747.20)
+
 ## November 22 first-home IRA and Ohio early-withdrawal material
 
 Review the single primary taxpayer examples in `8b8a7d84` and `00cd051c`.

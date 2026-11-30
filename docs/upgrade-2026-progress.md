@@ -23,6 +23,62 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | The standalone bundle built from `b81f8aa2f` passed local encrypted recovery. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. The latest completed AMD64 run `46299705888` passed recovery and image checks, with eight strict Ohio browser failures. Exact `43afbbbd5` was queued for both architectures. |
 
+## November 29 observed Ohio payroll and federal charitable transfers
+
+`4c701e1f7` checks that ordinary 2026 Ohio payroll can have been observed by
+the earlier of the confirmed source date and current local day. The same
+check applies to an actual filed-return date. Same-day records and expected
+filing dates retain their prior behavior. The four failing regressions covered
+each residency status and an actual unobserved filing. All 8,157 state and
+guided tests, 990 Ohio spec references, scoped lint and types passed.
+[Ohio withholding law](https://codes.ohio.gov/ohio-revised-code/section-5747.06) ·
+[Ohio sourcing law](https://codes.ohio.gov/ohio-revised-code/section-5747.20).
+
+`0bdf6265f` requires actual 2026 cash gifts, property deliveries and digital
+asset transfers on or before the observation date supplied to the federal
+calculator. Guided digital asset entries use the current civil day, including
+on saved replay. Year-only projections and historical 2025 behavior retain
+their prior contract. Four tests failed first. All 161 focused tests and 13
+spec references passed, along with scoped lint and the staged source checks.
+[Treasury regulation](https://www.ecfr.gov/current/title-26/section-1.170A-1) ·
+[IRS timing guidance](https://www.irs.gov/publications/p526).
+
+Exact `0bdf6265f` passed 31,782 unit tests with 83 skips and 88.92% branch
+coverage against the 85% gate. The engine build and six managed Chromium cases
+passed. The cases covered Ohio earned-school original intake, the nonitemized
+charity election and saved digital asset gifts at desktop and mobile widths.
+Evidence is in `.local/upgrade-evidence/nov29-oh-charity-combined`.
+
+## November 29 inherited IRA charitable distributions and AI journal chronology
+
+`9d91efce6` handles an actual inherited traditional IRA QCD with custodian
+evidence of the beneficiary, the same account, prior death and zero decedent
+basis. It covers Code Y4 and original Code 4 when the issuer omits optional
+Code Y. A verified transfer applies the beneficiary’s annual limit and prior
+deduction adjustment alongside their own IRAs. The beneficiary must be at
+least 70½ on the transfer date. Missing and conflicting evidence still blocks
+the calculation. All 926 focused tests across 12 suites and 92 scoped spec
+references passed, along with checked types and the staged verification. The
+proposed outputs await independent human tax review.
+[IRS inherited IRA guidance](https://www.irs.gov/irb/2007-05_IRB) ·
+[IRS Form 1099-R instructions](https://www.irs.gov/instructions/i1099r) ·
+[2026 Form 5329](https://www.irs.gov/pub/irs-prior/f5329--2026.pdf).
+
+`0dd8a94e3` stops an AI evaluation before appending a preflight or dispatch
+earlier than its latest dated journal event, including after a restart or a
+reconciliation correction. It compares fractional seconds and allows equal
+instants expressed in different time zones. Five tests failed first. All 145
+focused tests and 31 scoped spec references passed. Existing receipts, reported
+costs and reserved amounts still reconcile. The new cases used synthetic
+transport responses and no paid calls. Evidence is in
+`.local/upgrade-evidence/nov29-ai-repeat-clock`.
+
+Combined application source `0dd8a94e3` passed 31,792 unit tests in 2,264 files,
+with 83 skips and 88.93% branch coverage against the 85% gate. The engine build
+and nine managed Chromium cases passed, including retirement intake, saved IRA
+basis, charitable gifts and Ohio earned-school originals. Evidence is in
+`.local/upgrade-evidence/nov29-oh-charity-qcd-ai-final`.
+
 ## November 29 standard mileage and documented loan interest
 
 `567bbf12e` permits the supported mixed-use loan allocation alongside a
