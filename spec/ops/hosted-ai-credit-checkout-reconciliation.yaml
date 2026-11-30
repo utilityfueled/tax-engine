@@ -19,3 +19,12 @@ lines:
       cents available. The second account retains its original billing rows
       and budget.
     testRef: "tests/apps/web/hosted-ai-credit-checkout-reconciliation.test.ts::reconciles a synthetic Checkout, signed paid replay and exact purchased debit"
+  - line: "missing-subscription-period"
+    description: "Require a known subscription period for included AI usage"
+    formula: |
+      Grant the configured included allowance only when a supported
+      subscription plan has a recorded billing period end. Use the same
+      allowance and cycle key for admission, settlement and the budget
+      display. If the period is unknown, the included allowance is zero.
+      Purchased credit remains owner-scoped across billing periods.
+    testRef: "tests/apps/web/provider-route-boundaries.test.ts::does not create an included allowance when the subscription period is unknown"

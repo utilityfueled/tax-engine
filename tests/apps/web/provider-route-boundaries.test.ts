@@ -22,6 +22,30 @@ beforeEach(() => {
 });
 
 describe("workspace-provider request lifetime and private responses", () => {
+  it("does not create an included allowance when the subscription period is unknown", async () => {
+    const currentPeriodEnd = "2026-12-25T00:00:00.000Z";
+    const entitlement = { workspaceAccess: true };
+    const activePlan = { planId: "starter", status: "active" };
+    const route = handlers();
+    mocks.respond.mockResolvedValue({ usage: {}, summary: "Synthetic workflow summary" });
+    mocks.budget.mockResolvedValue({ totalRemainingCents: 125, purchasedRemainingCents: 125 });
+
+    for (const period of [currentPeriodEnd, null, currentPeriodEnd]) {
+      mocks.entitlement.mockResolvedValue({ subscription: { ...activePlan, currentPeriodEnd: period }, entitlement });
+      const response = await route.POST(request());
+      expect(response.status).toBe(200);
+      expect((await response.json()).budget.purchasedRemainingCents).toBe(125);
+
+      const expectedBudget = {
+        ownerId: "synthetic-owner",
+        cycleKey: period ? `starter:${period}` : "self-host",
+        includedBudgetCents: period ? 1000 : 0
+      };
+      expect(mocks.accounting).toHaveBeenLastCalledWith(expect.objectContaining(expectedBudget), expect.any(Object));
+      expect(mocks.budget).toHaveBeenLastCalledWith(expect.any(Object), expectedBudget);
+    }
+  });
+
   it.each(["limiter", "authentication"])("contains %s outages before provider work", async boundary => {
     (boundary === "limiter" ? mocks.rate : mocks.actor).mockRejectedValue(privateError);
     const response = await handlers().POST(request());

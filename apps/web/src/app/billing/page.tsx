@@ -4,8 +4,7 @@ import { headers } from "next/headers";
 import { BillingPagePanel } from "@/components/billing-page-panel";
 import { getHostedAiBudgetSnapshot } from "@/lib/hosted-ai-usage-db";
 import {
-  resolveHostedAiBudgetCycleKey,
-  resolveHostedAiIncludedBudgetCents,
+  resolveHostedAiBudgetCycle,
   resolveHostedAiTopUpCreditCents,
   resolveHostedAiTopUpPriceCents
 } from "@/lib/hosted-ai-helper-billing";
@@ -74,12 +73,7 @@ export default async function BillingPage() {
   const aiBudget = subscription?.planId
     ? await getHostedAiBudgetSnapshot(process.env, {
         ownerId: actor.id,
-        cycleKey: resolveHostedAiBudgetCycleKey({
-          planId: subscription.planId,
-          status: subscription.status,
-          currentPeriodEnd: subscription.currentPeriodEnd
-        }),
-        includedBudgetCents: resolveHostedAiIncludedBudgetCents(subscription.planId, process.env)
+        ...resolveHostedAiBudgetCycle(subscription, process.env)
       }).catch(error => {
         if (!(error instanceof HostedAiStorageModeError)) throw error;
         aiHelperAvailable = false;

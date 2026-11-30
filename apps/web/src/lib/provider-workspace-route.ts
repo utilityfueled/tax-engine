@@ -5,10 +5,7 @@ import { hostedAiTaskAccounting } from "./hosted-ai-task-accounting";
 import type { AiTaskExecution, VerifiedAiTaxContext } from "./ai-task-adapter";
 import { resolveHostedWorkspaceActor } from "./hosted-auth";
 import { getHostedAiBudgetSnapshot } from "./hosted-ai-usage-db";
-import {
-  resolveHostedAiBudgetCycleKey,
-  resolveHostedAiIncludedBudgetCents
-} from "./hosted-ai-helper-billing";
+import { resolveHostedAiBudgetCycle } from "./hosted-ai-helper-billing";
 import { getHostedEntitlementByOwnerId } from "./hosted-billing-db";
 import {
   isHostedProductionEnvironment,
@@ -230,9 +227,7 @@ export function createProviderWorkspaceRouteHandlers(
             return buildPaidPlanRequiredResponse();
           }
 
-          budgetInput = { ownerId: actor.id, cycleKey: resolveHostedAiBudgetCycleKey({
-            planId: subscription?.planId ?? null, currentPeriodEnd: subscription?.currentPeriodEnd ?? null,
-          }), includedBudgetCents: resolveHostedAiIncludedBudgetCents(subscription?.planId, env) };
+          budgetInput = { ownerId: actor.id, ...resolveHostedAiBudgetCycle(subscription, env) };
         }
 
         if (options.privateTaxCalculation && workspaceRequest.optedOut) {

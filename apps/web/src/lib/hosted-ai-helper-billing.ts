@@ -87,18 +87,21 @@ export function resolveHostedAiTopUpPriceCents(
     : DEFAULT_AI_TOP_UP_PRICE_CENTS;
 }
 
-export function resolveHostedAiBudgetCycleKey(
+export function resolveHostedAiBudgetCycle(
   subscription: {
     currentPeriodEnd?: string | null;
     planId?: HostedPlanId | null;
-    status?: string | null;
-  }
+  } | null | undefined,
+  env: HostedAiBillingEnvironment = process.env
 ) {
-  if (!subscription.planId || !subscription.currentPeriodEnd) {
-    return "self-host";
+  if (!subscription?.planId || !subscription.currentPeriodEnd) {
+    return { cycleKey: "self-host", includedBudgetCents: 0 };
   }
 
-  return `${subscription.planId}:${subscription.currentPeriodEnd}`;
+  return {
+    cycleKey: `${subscription.planId}:${subscription.currentPeriodEnd}`,
+    includedBudgetCents: resolveHostedAiIncludedBudgetCents(subscription.planId, env)
+  };
 }
 
 export function estimateHostedAiUsageCost(
