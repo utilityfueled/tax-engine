@@ -330,9 +330,10 @@
       "redEvidence": ".local/upgrade-evidence/nov30-surviving-spouse-returned-child-red.3Zfw1e5j",
       "focusedEvidence": ".local/upgrade-evidence/nov30-surviving-spouse-returned-child-focused.PaETJe2p",
       "guidedEvidence": ".local/upgrade-evidence/nov30-surviving-spouse-returned-child-guided.xC27uIrp",
-      "exactChecks": "Pending. Latest exact source replaces unused earlier queued runs. Four unit/coverage workers retain existing thresholds. Managed Chromium runs against the exact source after the gross-income suite closed cleanly.",
+      "exactChecks": "Complete for this exact local source. Unit and coverage each passed 32075 tests with 92 skips and 88.99% branch coverage against the 85% gate. Typechecks, all 10511 exact spec references, coverage inventory, lint, browser harness checks and both builds passed. The nine managed Chromium batches passed 655 of 660 cases, five skips and zero failures, with clean teardown. Both overall exits and detaches were zero. The four-worker run retained the test deadlines.",
       "exactLocalEvidence": ".local/upgrade-evidence/nov30-surviving-spouse-returned-child-exact-cee0.JyNbKWRF",
       "managedChromiumEvidence": ".local/upgrade-evidence/nov30-managed-chromium-returned-child-cee0.V0Gsgmry",
+      "remoteAtReadback": {"observedAt": "2026-11-30 19:30 UTC", "baselineCi": "46476583912 queued", "standaloneAmd64Web": "46422337119 queued", "matchedLinux": "46417534104 running both browser legs on 63bd52d44; web build passed"},
       "remaining": "Complete exact and Linux evidence and independent tax review. Calculate the death-determination, combined exceptions, placement followed by death and born-and-deceased cases only after their specific evidence and qualification. Filing and hosted qualification remain gated."
     },
     "nov30PublicProviderCatalog": {

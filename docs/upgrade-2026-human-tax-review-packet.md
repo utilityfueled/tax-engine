@@ -1628,6 +1628,16 @@ cutoff date, and the scope of the separate child credit tests.
 [IRS Revenue Procedure 2025-32](https://www.irs.gov/pub/irs-drop/rp-25-32.pdf) ·
 [IRS Publication 501](https://www.irs.gov/publications/p501).
 
+For a child born alive and deceased in 2026 who was never issued an SSN,
+review the dependent name and identification entry separately from filing
+status. The current 1040 instructions show the `Died` entry and require a
+supporting record showing live birth. The draft 2026 Schedule 8812
+instructions retain a separate evidence provision for the qualifying child.
+Confirm the final revisions and state the result separately for the CTC,
+ODC and EIC. Include a control with a child who has an issued SSN.
+[IRS Form 1040 instructions](https://www.irs.gov/instructions/i1040gi) ·
+[Draft 2026 Schedule 8812 instructions](https://www.irs.gov/pub/irs-dft/i1040s8--dft.pdf).
+
 For the unlisted-child case, start with an adult stepchild who lived in the
 taxpayer's home throughout 2026. The taxpayer provided more than half the
 stepchild's total support. The stepchild is a U.S. citizen and is nobody's

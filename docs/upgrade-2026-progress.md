@@ -16,12 +16,12 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact `abdbe0a56` passed 32,069 cases in both full runs and reached 88.98% branch coverage against the 85% gate. The latest combined exact tests are in progress. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact `cee0ddd42` passed 32,075 tests in each full run and reached 88.99% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, and individual unlisted-child exceptions for a joint return, qualifying-relative gross income and a dependent surviving spouse. Adoption or placement followed by death, combined exceptions, a death determination after kidnapping and the born-and-deceased exception without an identifier still need qualification. Obtain qualified independent review, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Full local managed Chromium on `abdbe0a56` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. AMD64 Web `46422337119` and matched Linux comparison `46417534104` remained queued at the 18:55 UTC readback. |
+| Self-host release | Full local managed Chromium on `cee0ddd42` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. Matched Linux comparison `46417534104` reached its two browser legs on earlier source at 19:30 UTC. Standalone AMD64 Web `46422337119` remained queued. |
 
 ## November 30 listed child returned during the tax year
 
@@ -32,15 +32,18 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
   residence months and excludes the case details. Both intended red tests
   preceded 21 focused passes and 2,424 guided passes. Spec references, inventory,
   web typecheck, lint with zero errors and 2,149 browser source pins passed.
-  Vercel skipped the build. Full checks against the latest combined revision
-  are running.
+  Vercel skipped the build. On the clean source archive, the unit and
+  coverage suites each passed 32,075 tests with 92 skips and 88.99% branch
+  coverage. Typechecks, 10,511 spec references, coverage inventory, lint,
+  browser harness checks and both builds passed. All nine managed Chromium
+  batches passed with 655 tests, five skips, zero failures and clean teardown.
   [IRS Publication 501](https://www.irs.gov/publications/p501) · [26 U.S.C. §152(f)(6)](https://uscode.house.gov/us/usc/t26/s152/).
 
 - Exact `38a7aa54e` passed the coverage run with 32,071 tests, 92 skips and
   88.98% branch coverage. Its separate unit run hit the existing five-second
   timeout in one Ohio PDF test. All five tests in that file passed when run by
   themselves. The current exact run uses four workers and the existing time
-  limits.
+  limits and passed.
   [Ohio PDF test](../tests/pdf/oh-official-physical-candidates.test.ts).
 
 ## November 30 listed child still missing at year end
