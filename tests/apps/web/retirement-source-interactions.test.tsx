@@ -433,6 +433,8 @@ it("collects and reconfirms the original blank Box 2a and the actual pension wor
 
 // Spec: spec/federal/guided-input.yaml, retirement-2026-simplified-method
 it("requires new annual pension worksheet amounts after correcting the statement year", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 31, 12));
   const initial = {
     ...completeRetirementSource, grossDistribution: "6000", taxableAmount: "", taxableAmountNotDetermined: true,
     taxableAmountConfirmed: null,
@@ -468,6 +470,8 @@ it("requires new annual pension worksheet amounts after correcting the statement
 
 // Spec: spec/federal/guided-input.yaml, retirement-source-identity
 it("requires fresh pension coverage after the original identity changes and the draft reopens", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 31, 12));
   const worksheet = {
     planReference: "Plan 42", qualifiedPlanConfirmed: true, singleLifeAnnuitantConfirmed: true,
     statementCoversContractConfirmed: true, startingDate: "2025-01-15", ageAtStart: "65",

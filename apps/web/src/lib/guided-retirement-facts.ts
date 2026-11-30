@@ -3,6 +3,7 @@ import {ordinarySourcePrecision}from '@/engine/state/pa-ordinary-source-precisio
 import {statePaymentFactErrors}from './guided-state-facts';
 import type { CreditsData, FilingStatus, RetirementEntryData, StateReturnData } from "./guided-interview-flow";
 import { parseGuidedCurrency } from "./guided-currency";
+import { actual2026SimplifiedMethodObservationError } from "@/models/pension-simplified-method-observation-2026.js";
 import { isInheritedQcdIraCode, requireInheritedQcdIraEvidence } from "@/models/qcd-inherited-ira-2026.js";
 import { isQcdAgeEligible, requireObserved2026QcdTransferDate } from "@/models/qcd-transfer-date-2026.js";
 import { isBeforeAge59AndHalfDate } from "@/utils/retirement-age";
@@ -246,6 +247,10 @@ function simplifiedMethodFactError(entry: RetirementEntryData, dateOfBirth?: str
   const months = simplifiedMethodWholeNumber(worksheet.monthsPaid);
   const availableMonths = startsThisYear ? 13 - Number(start.slice(5, 7)) : 12;
   if (months === undefined || months < 1 || months > availableMonths) return `Enter the actual months covered by ${year} annuity payments from the start of cost recovery onward.`;
+  if (year === 2026) {
+    const problem = actual2026SimplifiedMethodObservationError(start, months, currentLocalCivilDate());
+    if (problem) return problem;
+  }
   const costError = amountError(worksheet.costInPlan, "net cost in the plan at the annuity starting date");
   if (costError) return costError;
   const recoveryError = amountError(worksheet.priorRecovered, `amount recovered or eligible for tax-free recovery through ${year - 1}, including zero`);

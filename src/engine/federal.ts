@@ -158,6 +158,7 @@ import { reconcileQualifiedPtpLossSource } from "./qbi-ptp-loss-source.js";
 import { assertUniqueDirectReitDividend, resolveQualifiedReitBox5 } from "./qbi-reit-dividend-source.js";
 import {
   assert2026QcdTransferDates,
+  assert2026SimplifiedMethodPensionObservation,
   calculateForm1099R,
   isIraForm1099RDistribution,
   resolveQualifiedRothDistributionAmount,
@@ -362,6 +363,7 @@ function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: s
   }
   assertCode3DisabilityPensionSources(input, context?.asOfDate);
   assert2026QcdTransferDates(input, context?.asOfDate);
+  assert2026SimplifiedMethodPensionObservation(input.form1099R ?? [], input.taxpayer.taxYear, context?.asOfDate);
   const domesticAdoptionAttempt = input.form8839?.singleDomesticAttempt2026;
   if (domesticAdoptionAttempt && context?.asOfDate !== undefined) {
     const { asOfDate } = context;

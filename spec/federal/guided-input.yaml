@@ -180,6 +180,17 @@ lines:
     testRef: "tests/guided-interview/guided-retirement-source-facts.test.ts::reopens confirmed 2026 single-life pension facts without enabling the annual return or PDF"
     testRefs:
       - "tests/guided-interview/guided-retirement-source-facts.test.ts::clears copied annual pension amounts when year and identity are corrected together"
+  - line: "retirement-2026-simplified-method-observation"
+    description: "Confirm 2026 pension payments through the local observation date"
+    formula: >-
+      Verify the actual 2026 ordinary single-life Simplified Method pension
+      with the shared Form 1099-R observation window and current local civil
+      date. Accept an observed first day and the reported covered months that
+      fit the elapsed calendar window. Hold Income and canonical conversion
+      when the start or paid month count extends beyond that window. Preserve
+      the entered source facts when reopening a saved interview.
+    irsRef: "26 USC 72(c)(4); 26 CFR 1.72-4(b)(1); IRS Publication 575 Worksheet A line 5; https://www.irs.gov/publications/p575"
+    testRef: "tests/guided-interview/guided-retirement-source-facts.test.ts::holds unobserved 2026 single-life pension starts and months after reopening"
   - line: "mortgage-source-qualification"
     description: "Keep mortgage source boxes separate from actual debt and payment eligibility"
     formula: "Collect actual source year, owner, property, loan identity/type/use, source Boxes 1-6 and qualified taxes paid. Box 2 is a point-in-time source balance, never an average or all-year debt-limit fact. The ordinary guided path requires confirmed secured acquisition debt on an owned qualified home, reconciled actual payment shares and exclusions, complete annual home-debt records and an actual highest-balance or lender-average method. The canonical Pub936 worksheet applies debt limits. Unverified/refinanced/HELOC/reverse/mixed-use, prior-year recovery and unresolved amortization sources remain saved but blocked. Positive purchase points require actual payment date/use and every full-deduction criterion and election, including qualifying seller-paid buyer points. For 2026 insurance, preserve actual contract/provider/acquisition/residence and annual allocation facts; do not equate Box 5 to the annual deduction. Unknown stays unknown, explicit zero survives, and substantive source/household edits revoke confirmation."

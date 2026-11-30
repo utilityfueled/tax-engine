@@ -273,6 +273,34 @@ describe("2026 original pension source facts", () => {
       .toThrow(/Box 2a or a complete/);
   });
 
+  it("binds actual Code 7 Simplified Method pension months to the explicit observation date", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 6, 1, 12));
+    try {
+      const source = (start: string, months: number, year = 2026, prior = "0") => TaxYearInputSchema.parse(pensionInput({
+        taxableAmountNotDetermined: true, simplifiedMethodAnnuityStartingDate: start,
+        simplifiedMethodCostInPlan: "26000", simplifiedMethodPrimaryAnnuitantAgeAtStartingDate: 65,
+        simplifiedMethodPaymentsReceivedThisYear: months, simplifiedMethodPriorYearRecovered: prior,
+      }, year));
+      const actual = (input: ReturnType<typeof source>, asOfDate: string) =>
+        calculateFederalTax(input, { asOfDate }).pensionDistributionsTaxable.toFixed(2);
+      const firstMonth = source("2026-06-30", 1), secondMonth = source("2026-06-30", 2);
+      expect(actual(firstMonth, "2026-06-30")).toBe("11900.12");
+      expect(actual(secondMonth, "2026-07-01")).toBe("11800.12");
+      expect(actual(source("2025-12-01", 6, 2026, "100"), "2026-06-30")).toBe("11400.12");
+      expect(actual(source("2025-06-30", 2, 2025), "2025-06-29")).toBe("11800.12");
+      expect(calculateFederalTax(source("2026-12-01", 1)).pensionDistributionsTaxable.toFixed(2)).toBe("11900.12");
+
+      expect(() => actual(firstMonth, "2026-06-29")).toThrow(/annuity starting date.*as-of date/i);
+      expect(() => actual(secondMonth, "2026-06-30")).toThrow(/paid months.*as-of date/i);
+      expect(() => actual(source("2025-12-01", 7, 2026, "100"), "2026-06-30")).toThrow(/paid months.*as-of date/i);
+      expect(() => actual(firstMonth, "2026-07-02")).toThrow(/valid calculation as-of date/i);
+      expect(() => actual(firstMonth, "2026-06-31")).toThrow(/valid calculation as-of date/i);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("retains the historical calculation for a blank Box 2a with Box 5", () => {
     expect(calculate({ employeeContributions: "2000.11" }, 2025).pensionDistributionsTaxable.eq("10000.01")).toBe(true);
   });

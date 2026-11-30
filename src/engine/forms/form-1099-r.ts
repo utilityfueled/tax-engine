@@ -11,6 +11,7 @@ import Decimal from "decimal.js";
 import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed.js";
 import type { Form1099R, TaxYearInput } from "@/models/inputs.js";
 import type { CalculatedLine } from "@/models/outputs.js";
+import { actual2026SimplifiedMethodObservationError } from "@/models/pension-simplified-method-observation-2026.js";
 import { isInheritedQcdIraCode, requireInheritedQcdIraEvidence } from "@/models/qcd-inherited-ira-2026.js";
 import { isQcdAgeEligible, requireObserved2026QcdTransferDate } from "@/models/qcd-transfer-date-2026.js";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
@@ -113,6 +114,20 @@ interface RetirementAggregationOptions {
 function hasQcdClaim(form: Form1099R): boolean {
   return form.qcdSource !== undefined || hasQualifiedCharitableDistributionCode(form)
     || !d(form.qualifiedCharitableDistribution).isZero();
+}
+
+export function assert2026SimplifiedMethodPensionObservation(forms: readonly Form1099R[], year: number | undefined, asOfDate?: string): void {
+  if (year !== 2026 || asOfDate === undefined) return;
+  const today = currentLocalCivilDate();
+  for (const form of forms) {
+    const monthsPaid = form.simplifiedMethodPaymentsReceivedThisYear;
+    if ((form.taxYear !== undefined && form.taxYear !== year) || getUpperDistributionCode(form).trim() !== "7"
+      || form.iraSepSimple !== false || form.taxableAmountNotDetermined !== true || form.taxableAmount !== undefined
+      || form.qualifiedJointSurvivorAnnuity === true || form.simplifiedMethodSecondaryAnnuitantAgeAtStartingDate !== undefined
+      || !d(form.grossDistribution).gt(0) || monthsPaid === undefined || !usesSimplifiedMethodForTaxableAmount(form)) continue;
+    const problem = actual2026SimplifiedMethodObservationError(form.simplifiedMethodAnnuityStartingDate, monthsPaid, today, asOfDate);
+    if (problem) throw new Error(problem);
+  }
 }
 
 export function assert2026QcdTransferDates(input: Pick<TaxYearInput, "taxpayer" | "form1099R">, asOfDate?: string): void {
@@ -370,6 +385,7 @@ export function calculateForm1099R(
   forms: Form1099R[] = [],
   options: RetirementAggregationOptions = {},
 ): Form1099RResult {
+  assert2026SimplifiedMethodPensionObservation(forms, options.taxYear, options.asOfDate);
   const hasJointSpouse = options.hasJointSpouse === true;
   const isJointReturn = options.isJointReturn ?? hasJointSpouse;
   for (const form of forms) {

@@ -416,6 +416,24 @@ lines:
       - "tests/engine/federal-pension-sources-2026.test.ts::2026 original pension source facts"
       - "tests/engine/federal-pension-sources-2026.test.ts::keeps confirmed ordinary pension amounts and historical omitted checkboxes"
 
+  - line: "2026-single-life-pension-observation"
+    description: "Bind an actual Code 7 Simplified Method pension to the observed period"
+    formula: >-
+      For an explicit actual observation on a 2026 single-life non-IRA Code 7
+      Simplified Method source with blank Box 2a and checked Box 2b, require a
+      valid actual annuity starting date at or before the observation date,
+      and require the observation date to be valid and no later than today.
+      The exact number of covered months paid, as confirmed by the taxpayer,
+      must fit within the inclusive calendar months from the later of the
+      starting month or January through the observation month, ending in
+      December for observations after the return year. Permit the starting day
+      and current month when observed. The limit checks the original reported
+      count without filling missing months, assigning payment dates, or
+      changing the worksheet formula. Preserve historical returns, projections
+      without an actual observation, and other distribution methods.
+    irsRef: "26 USC 72(c)(4) and 72(d)(1); 26 CFR 1.72-4(b)(1); Publication 575 Worksheet A lines 2 and 5; https://www.irs.gov/publications/p575"
+    testRef: "tests/engine/federal-pension-sources-2026.test.ts::binds actual Code 7 Simplified Method pension months to the explicit observation date"
+
   - line: "2026-box-7a-code-3-pairing"
     description: "Validate the companion code on a 2026 Form 1099-R disability distribution"
     formula: >-

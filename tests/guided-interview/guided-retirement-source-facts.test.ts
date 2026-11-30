@@ -1,6 +1,6 @@
 import { assertPAGuidedPaymentBoundary } from "../fixtures/assert-pa-guided-payment-boundary";
 // Spec: spec/federal/guided-input.yaml, retirement-ira-checkbox
-import { expect, it, vi } from "vitest";
+import { expect, it, onTestFinished, vi } from "vitest";
 import { buildGuidedFactAnswers, buildGuidedSyntheticDocuments, buildRetirementInputs, buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
 import { Form1099RSchema, TaxYearInputSchema } from "@/models/inputs";
 import { calculateFederalTax } from "@/engine/federal";
@@ -11,6 +11,12 @@ import { buildGuidedPennsylvaniaOverrides } from "@/lib/guided-state-engine-inpu
 import { completePersonalInfo, completeRetirementSource, startCompleteInterview } from "./complete-facts";
 import { computeGuidedPreview } from "@/lib/guided-preview-compute";
 import { loadGuidedFlowState, parseGuidedFlowState, saveGuidedFlowState, setInterviewTaxYear, updateSectionData, validateSection, type GuidedFlowState, type RetirementEntryData } from "@/lib/guided-interview-flow";
+
+function observeFull2026PensionYear() {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 31, 12));
+  onTestFinished(() => vi.useRealTimers());
+}
 
 // Spec: spec/federal/guided-input.yaml, retirement-2025-simplified-method
 it("calculates 2025 single-life pensions from actual Simplified Method facts while preserving original Box 2a", () => {
@@ -136,6 +142,7 @@ it("holds a Code 1 pension at the owner's 2025 age threshold", () => {
 
 // Spec: spec/federal/guided-input.yaml, retirement-2026-simplified-method
 it("reopens confirmed 2026 single-life pension facts without enabling the annual return or PDF", () => {
+  observeFull2026PensionYear();
   const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null });
   state.taxYear = 2026;
   const personal = state.sectionData["personal-info"];
@@ -244,8 +251,42 @@ function reviewedPensionDraft() {
   return { draft: editPensionEntries(start, [pension, spousePension]), personal, pension, spousePension, worksheet };
 }
 
+it("holds unobserved 2026 single-life pension starts and months after reopening", () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 5, 30, 12));
+  try {
+    const { draft, pension, worksheet } = reviewedPensionDraft();
+    const reopen = (startingDate: string, monthsPaid: string) => {
+      const entry = { ...pension, simplifiedMethod: { ...worksheet, startingDate, monthsPaid, ageAtStart: "66", priorRecovered: "0" } };
+      draft.sectionData["income-retirement"] = { entries: [entry] };
+      return reopenPensionDraft(draft);
+    };
+    const sameDay = reopen("2026-06-30", "1");
+    expect(validateSection(sameDay.state, "income-retirement").status).toBe("complete");
+    expect(buildTaxInputFromGuidedData(sameDay.state)?.form1099R?.[0]?.simplifiedMethodPaymentsReceivedThisYear).toBe(1);
+
+    const nextMonth = reopen("2026-06-30", "2");
+    const futureStart = reopen("2026-07-01", "1");
+    expect(nextMonth.entries[0]?.simplifiedMethod?.monthsPaid).toBe("2");
+    expect(futureStart.entries[0]?.simplifiedMethod?.startingDate).toBe("2026-07-01");
+    expect(validateSection(nextMonth.state, "income-retirement").fieldErrors["retirement-0-taxable-worksheet"]).toMatch(/paid months.*as-of date/i);
+    expect(validateSection(futureStart.state, "income-retirement").fieldErrors["retirement-0-taxable-worksheet"]).toMatch(/annuity starting date.*as-of date/i);
+    expect(buildTaxInputFromGuidedData(nextMonth.state)).toBeNull();
+    expect(buildTaxInputFromGuidedData(futureStart.state)).toBeNull();
+
+    vi.setSystemTime(new Date(2026, 6, 1, 12));
+    const observed = buildTaxInputFromGuidedData(nextMonth.state);
+    expect(observed?.form1099R?.[0]?.simplifiedMethodPaymentsReceivedThisYear).toBe(2);
+    expect(observed?.form1099R?.[0]?.distributionDate).toBeUndefined();
+    expect(buildTaxInputFromGuidedData(futureStart.state)?.form1099R?.[0]?.simplifiedMethodAnnuityStartingDate).toBe("2026-07-01");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 // Spec: spec/federal/guided-input.yaml, retirement-source-identity
 it("holds carried pension coverage after a direct original or contract edit and reopen", () => {
+  observeFull2026PensionYear();
   const { draft, pension, spousePension, worksheet } = reviewedPensionDraft();
   const newPension = { ...pension, accountReference: "additional original", simplifiedMethod: { ...worksheet, planReference: "Additional plan" } };
   const formattedPension = {
@@ -298,6 +339,7 @@ it("holds carried pension coverage after a direct original or contract edit and 
 
 // Spec: spec/federal/guided-input.yaml, retirement-source-identity
 it("requires fresh coverage for simultaneous original removal and worksheet replacement", () => {
+  observeFull2026PensionYear();
   const { draft, pension, worksheet } = reviewedPensionDraft();
   const otherOriginal = {
     ...pension, payerTin: "12-3456788",
@@ -323,6 +365,7 @@ it("requires fresh coverage for simultaneous original removal and worksheet repl
 
 // Spec: spec/federal/guided-input.yaml, retirement-2026-simplified-method
 it("clears copied annual pension amounts when year and identity are corrected together", () => {
+  observeFull2026PensionYear();
   const { draft, pension, worksheet } = reviewedPensionDraft();
   const formerWorksheet = { ...worksheet, startingDate: "2024-01-15", ageAtStart: "64" };
   const original = { ...pension, simplifiedMethod: formerWorksheet };
@@ -355,6 +398,7 @@ it("clears copied annual pension amounts when year and identity are corrected to
 
 // Spec: spec/federal/guided-input.yaml, retirement-source-identity
 it("requires pension coverage again for a different taxpayer in the same recipient role", () => {
+  observeFull2026PensionYear();
   const { draft, personal, spousePension } = reviewedPensionDraft();
   const equivalent = { ...personal, addressLine1: "15 Different Street", spouse: { ...personal.spouse, firstName: "  TAYLOR  ", ssn: "222334444" } };
   const formatted = reopenPensionDraft(updateSectionData(draft, "personal-info", equivalent));
