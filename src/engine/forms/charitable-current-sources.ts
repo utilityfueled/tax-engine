@@ -1,7 +1,28 @@
 /** Current receipt eligibility; spec/federal/charitable-current-sources.yaml. */
 import type { TaxYearInput } from "@/models/inputs.js";
+import { currentLocalCivilDate, isActualDate } from "@/utils/civil-date.js";
 import { d } from "@/utils/decimal.js";
 import { resolveCharitableRecipient } from "@/utils/charitable-recipient.js";
+
+/** Check completed cash payments and property deliveries against an actual observation. */
+export function assertObservedCharitableDates(dates: readonly string[], asOfDate: string): void {
+  if (!dates.length) return;
+  if (!isActualDate(asOfDate) || asOfDate.startsWith("0000-") || asOfDate > currentLocalCivilDate()) {
+    throw new Error("Charitable contributions require a valid observation date on or before today.");
+  }
+  if (dates.some(date => isActualDate(date) && date > asOfDate)) {
+    throw new Error("The actual charitable gift payment or transfer date must be on or before the observation date.");
+  }
+}
+
+export function assertObservedCharitableSources(input: TaxYearInput, asOfDate?: string): void {
+  if (input.taxpayer.taxYear !== 2026 || asOfDate === undefined) return;
+  const payments = input.donations.filter(gift => d(gift.amount).gt(0)).map(gift => gift.dateOfDonation);
+  const transfers = (input.cryptoIncome?.donations ?? [])
+    .filter(gift => d(gift.quantity).gt(0) || d(gift.fairMarketValueAtDonation).gt(0))
+    .map(gift => gift.dateDonated);
+  assertObservedCharitableDates([...payments, ...transfers], asOfDate);
+}
 
 export function eligibleCurrentCharitableDonations(input: TaxYearInput): TaxYearInput["donations"] {
   return input.donations.filter(source => {

@@ -1,5 +1,7 @@
 import { CryptoDonationSchema, type CryptoDonation } from '@/models/inputs';
 import { calculateCryptoDonations } from '@/engine/forms/crypto-lot-matching';
+import { assertObservedCharitableDates } from '@/engine/forms/charitable-current-sources';
+import { currentLocalCivilDate } from '@/utils/civil-date';
 import { parseGuidedCurrency } from './guided-currency';
 import { guidedSourceValuesChanged } from './guided-source-confirmation';
 
@@ -19,6 +21,7 @@ function amount(value: string | undefined, label: string): string {
 export function buildGuidedCryptoDonations(data: CryptoDonationData[] | undefined, taxYear?: number | null): CryptoDonation[] | undefined {
   if (data === undefined) return undefined;
   if (taxYear !== 2025 && taxYear !== 2026) throw new Error('Confirm the actual return year before entering digital-asset gifts.');
+  const observationDate = taxYear === 2026 ? currentLocalCivilDate() : undefined;
   const originals = data.map((row, index) => {
     try {
       if (!row.asset?.trim() || !row.charityName?.trim()) throw new Error('Enter the actual asset and recipient name.');
@@ -34,6 +37,9 @@ export function buildGuidedCryptoDonations(data: CryptoDonationData[] | undefine
       });
       // This facts-only validation has no AGI or editable deduction override.
       calculateCryptoDonations([original], taxYear);
+      if (observationDate && (parseGuidedCurrency(original.quantity).gt(0) || parseGuidedCurrency(original.fairMarketValueAtDonation).gt(0))) {
+        assertObservedCharitableDates([original.dateDonated], observationDate);
+      }
       return original;
     } catch (error) {
       throw new Error(`Digital-asset gift ${index + 1}: ${error instanceof Error ? error.message : 'Reconcile the original records.'}`, { cause: error });

@@ -1,7 +1,7 @@
 // Spec: spec/federal/guided-crypto-donations.yaml.
-import { expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { buildTaxInputFromGuidedData } from '@/lib/guided-interview-bridge';
-import { validateSection, updateSectionData } from '@/lib/guided-interview-flow';
+import { loadGuidedFlowState, saveGuidedFlowState, validateSection, updateSectionData } from '@/lib/guided-interview-flow';
 import { computeGuidedPreview } from '@/lib/guided-preview-compute';
 import { calculateFederalTax } from '@/engine/federal.js';
 import { TaxYearInputSchema } from '@/models/inputs.js';
@@ -9,6 +9,35 @@ import { actualCryptoDonationInterview } from '../fixtures/guided-crypto-donatio
 import { buildGuidedCryptoDonations, updateCryptoDonation } from '@/lib/guided-crypto-donations';
 import { buildGuidedNetOperatingLoss } from '@/lib/guided-net-operating-loss';
 import { actualGuidedNolSources } from '../fixtures/guided-net-operating-loss';
+
+afterEach(() => vi.useRealTimers());
+
+it('holds a future 2026 digital-asset gift after reopening and admits an observed transfer', () => {
+  vi.setSystemTime(new Date(2026, 10, 26, 12));
+  const state = actualCryptoDonationInterview();
+  state.taxYear = 2026;
+  const deductions = state.sectionData.deductions;
+  const gift = deductions?.cryptoDonations?.[0];
+  if (!gift || !deductions) throw new Error('Missing fictional gift');
+  gift.dateDonated = '2026-11-27';
+  const entries = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => entries.get(key) ?? null,
+    setItem: (key: string, value: string) => entries.set(key, value),
+    removeItem: (key: string) => entries.delete(key),
+  } as Storage;
+  expect(saveGuidedFlowState(storage, 'observed-crypto-gift', state)).toBe(true);
+  const reopened = loadGuidedFlowState(storage, 'observed-crypto-gift');
+  if (!reopened) throw new Error('Missing reopened workspace');
+  expect(reopened.sectionData.deductions?.cryptoDonations).toEqual([gift]);
+  expect(validateSection(reopened, 'deductions')).toMatchObject({ status: 'partial', fieldErrors: {
+    cryptoDonations: expect.stringMatching(/gift.*on or before.*observation/i),
+  } });
+  expect(buildTaxInputFromGuidedData(reopened)).toBeNull();
+  vi.setSystemTime(new Date(2026, 10, 27, 12));
+  expect(validateSection(reopened, 'deductions').status).toBe('complete');
+  expect(buildTaxInputFromGuidedData(reopened)?.cryptoIncome?.donations[0].dateDonated).toBe('2026-11-27');
+});
 
 it('requires independent charitable histories for original gifts with NOL sources', () => {
   const state = actualCryptoDonationInterview();

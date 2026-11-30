@@ -16,6 +16,7 @@ import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed.js";
 import { d } from "@/utils/decimal.js";
 import { simpleW2Fixture } from "../../fixtures/simple-w2.js";
 import { charitableCarryoverFixture } from "../../fixtures/charitable-carryover.js";
+import { actualGuidedCryptoDonation } from "../../fixtures/guided-crypto-donations.js";
 function fixture(year: number, type: "cash" | "property", qualifiedOrganization: boolean | undefined, organization = "Synthetic recipient") {
   return TaxYearInputSchema.parse({ ...simpleW2Fixture, taxpayer: { ...simpleW2Fixture.taxpayer, taxYear: year },
     donations: [{ organization, type, amount: "20000.49", costBasis: "20000.49", dateOfDonation: `${year}-04-15`,
@@ -26,6 +27,24 @@ const recipientReturns = [
   { year: 2026, election: "itemized", itemizedGift: "19575", standardGift: "0" },
   { year: 2026, election: "standard", itemizedGift: "19575", standardGift: "1000" },
 ] as const;
+
+it.each([{ type: "cash" }, { type: "property" }, { type: "digital-asset" }] as const)(
+  "holds an unobserved $type gift in an explicit 2026 actual calculation",
+  ({ type }) => {
+    const base = fixture(2026, type === "property" ? "property" : "cash", true);
+    const input = type === "digital-asset" ? TaxYearInputSchema.parse({
+      ...base,
+      donations: [],
+      cryptoIncome: { donations: [{ ...actualGuidedCryptoDonation(), dateDonated: "2026-04-15" }] },
+    }) : base;
+    const original = structuredClone(input);
+    expect(calculateFederalTax(input).scheduleA?.charitableTotal.gt(0)).toBe(true);
+    expect(() => calculateFederalTax(input, { asOfDate: "2026-04-14" })).toThrow(/gift.*on or before.*observation/i);
+    expect(() => calculateFederalTax(input, { asOfDate: "2026-04-31" })).toThrow(/valid.*observation/i);
+    expect(calculateFederalTax(input, { asOfDate: "2026-04-15" }).scheduleA?.charitableTotal.gt(0)).toBe(true);
+    expect(input).toEqual(original);
+  },
+);
 it.each(recipientReturns.flatMap(result => [
   { ...result, missingName: "blank", organization: "" },
   { ...result, missingName: "whitespace-only", organization: " \t\n " },

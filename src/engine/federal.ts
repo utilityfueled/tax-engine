@@ -52,6 +52,7 @@ import { readForm8880AnnualSources } from "@/models/form-8880-sources.js";
 import type { TaxReturnResult } from "@/models/outputs.js";
 import { getConstants, type FilingStatus } from "@/models/constants.js";
 import { assertFederalPaymentSources } from "./forms/federal-payment-date-sources.js";
+import { assertObservedCharitableSources } from "./forms/charitable-current-sources.js";
 import { assertCode3DisabilityPensionSources } from "./forms/form-1099-r-disability-source.js";
 import { d, sum, zeroFloor, min, roundDollar } from "@/utils/decimal.js";
 import { sumSourceMoney, sumSourceMoneyValues } from "@/utils/sum-source-money.js";
@@ -412,6 +413,7 @@ function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: s
     }
   }
   assertFederalPaymentSources(input, context?.asOfDate);
+  assertObservedCharitableSources(input, context?.asOfDate);
   // Validate retained actual row packets even when Schedule A is not selected.
   input.w2s.forEach((w2, index) => {
     const packet = (w2 as typeof w2 & { stateLocalSources?: unknown }).stateLocalSources;
