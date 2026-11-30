@@ -3,10 +3,12 @@ import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { z } from "zod";
 import { executeAiTask, type AiTaskExecution } from "../../../apps/web/src/lib/ai-task-adapter";
+import { resolveHostedAiBudgetCycle } from "../../../apps/web/src/lib/hosted-ai-helper-billing";
 import { createHostedAiLedger } from "../../../apps/web/src/lib/hosted-ai-ledger";
 import { ensureHostedAiLedgerSchema } from "../../../apps/web/src/lib/hosted-ai-ledger-schema";
 import { ensureHostedAiStorageModeSchema } from "../../../apps/web/src/lib/hosted-ai-storage-mode";
 import { hostedAiTaskAccounting } from "../../../apps/web/src/lib/hosted-ai-task-accounting";
+import { getHostedAiBudgetSnapshot } from "../../../apps/web/src/lib/hosted-ai-usage-db";
 
 const { getHostedServerDatabase } = vi.hoisted(() => ({ getHostedServerDatabase: vi.fn() }));
 vi.mock("../../../apps/web/src/lib/hosted-server-db", () => ({ getHostedServerDatabase, ensureHostedAppSchema: async () => {} }));
@@ -207,6 +209,61 @@ describe.skipIf(!databaseUrl)("AI credits against isolated PostgreSQL", () => {
     await pool.query("INSERT INTO hosted_ai_usage_ledger VALUES ('legacy','synthetic-owner','old',0,1)");
     const results = await Promise.all(["cycle-1", "cycle-2"].map(cycleKey => ledger.reserve({ ...base, cycleKey, requestId: cycleKey, includedBudgetCents: 0, maximumChargeCents: 2 })));
     expect(results.filter(value => value.accepted)).toHaveLength(1);
+  });
+  // Spec: ops/hosted-ai-credit-checkout-reconciliation.yaml, same-period-plan-switch.
+  it("shares one exact included allowance across plan switches and historical keys", async () => {
+    const currentPeriodEnd = "2026-12-25T00:00:00.000Z";
+    const otherPeriod = "2027-01-25T00:00:00.000Z";
+    const env = { TAX_ENGINE_AI_HELPER_INCLUDED_BUDGET_CENTS: "10" };
+    const budget = (planId: "starter" | "plus", period: string | null = currentPeriodEnd) => ({
+      ownerId: base.ownerId, ...resolveHostedAiBudgetCycle({ planId, currentPeriodEnd: period }, env)
+    });
+    const snapshot = (planId: "starter" | "plus", period?: string | null) =>
+      getHostedAiBudgetSnapshot(env, budget(planId, period));
+    getHostedServerDatabase.mockResolvedValue({ pool });
+
+    const legacyStarter = `starter:${currentPeriodEnd}`;
+    const legacyPlus = `plus:${currentPeriodEnd}`;
+    await pool.query("INSERT INTO hosted_ai_credit_purchases VALUES ('purchase', $1, 4)", [base.ownerId]);
+    await pool.query(`INSERT INTO hosted_ai_usage_ledger VALUES
+      ('legacy-starter-charge', $1, $2, 2, 0),
+      ('legacy-plus-charge', $1, $3, 1, 0),
+      ('separate-period-charge', $1, 'old', 8, 1)`, [base.ownerId, legacyStarter, legacyPlus]);
+    const starterHold = { ...base, requestId: "legacy-starter-hold", cycleKey: legacyStarter,
+      includedBudgetCents: 10, maximumChargeCents: 3 };
+    await ledger.reserve(starterHold);
+    const plusCharge = { ...base, requestId: "legacy-plus-settlement", cycleKey: legacyPlus, includedBudgetCents: 10 };
+    await ledger.reserve(plusCharge);
+    await start(plusCharge);
+    const prior = await ledger.settle({ ...first, requestId: plusCharge.requestId, usage, accepted: true, final: true });
+    expect(prior).toMatchObject({ chargedCents: 1, reservedCents: 0 });
+
+    for (const plan of ["plus", "starter"] as const) {
+      expect(await snapshot(plan)).toMatchObject({ includedUsedCents: 7, includedRemainingCents: 3,
+        purchasedUsedCents: 1, purchasedRemainingCents: 3, totalRemainingCents: 6 });
+    }
+    const switched = { ...base, ...budget("plus"), requestId: "switched-plan" };
+    await expect(ledger.reserve({ ...switched, maximumChargeCents: 7 })).resolves.toMatchObject({ accepted: false });
+    await expect(ledger.reserve({ ...switched, maximumChargeCents: 6 })).resolves.toMatchObject({ accepted: true, created: true });
+    await expect(ledger.reserve({ ...switched, ...budget("starter"), maximumChargeCents: 6 }))
+      .resolves.toMatchObject({ accepted: true, created: false, reservation: { reservedCents: 6 } });
+    expect(await snapshot("starter")).toMatchObject({ includedRemainingCents: 0, purchasedRemainingCents: 0 });
+    expect(await snapshot("plus", null)).toMatchObject({ includedBudgetCents: 0, includedRemainingCents: 0,
+      purchasedRemainingCents: 0 });
+    expect(await snapshot("plus", otherPeriod)).toMatchObject({ includedUsedCents: 0, includedRemainingCents: 10,
+      purchasedRemainingCents: 0 });
+
+    await start(switched);
+    expect(await ledger.settle({ ...first, requestId: switched.requestId, usage, accepted: true, final: true }))
+      .toMatchObject({ chargedCents: 1, reservedCents: 0 });
+    expect(await snapshot("starter")).toMatchObject({ includedUsedCents: 8, includedRemainingCents: 2,
+      purchasedUsedCents: 1, purchasedRemainingCents: 3 });
+    expect(await ledger.settle({ ...first, requestId: plusCharge.requestId, usage, accepted: true, final: true })).toEqual(prior);
+    expect((await pool.query("SELECT cycle_key FROM hosted_ai_reservations WHERE request_id=$1", [plusCharge.requestId])).rows)
+      .toEqual([{ cycle_key: legacyPlus }]);
+    await ledger.cancel(starterHold);
+    expect(await snapshot("plus")).toMatchObject({ includedUsedCents: 5, includedRemainingCents: 5 });
+    expect(await snapshot("plus", null)).toMatchObject({ includedRemainingCents: 0, purchasedRemainingCents: 3 });
   });
   it("can finalize a known rejection without taking the reserved optional escalation", async () => {
     await ledger.reserve(base); await start();

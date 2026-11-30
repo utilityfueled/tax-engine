@@ -1,6 +1,7 @@
 import { ensureHostedAppSchema, getHostedServerDatabase } from "./hosted-server-db";
 import Decimal from "decimal.js";
 import { bindLockedHostedAiCreditIssuance, lockAndValidateHostedAiCreditIssuance, type HostedAiCreditCheckoutProof } from "./hosted-ai-credit-issuance";
+import { hostedAiIncludedCycleKeys } from "./hosted-ai-helper-billing";
 import { configuredStripeBillingMode, withHostedAiStorageMode } from "./hosted-ai-storage-mode";
 
 type HostedAiEnvironment = Record<string, string | undefined>;
@@ -55,12 +56,12 @@ export async function getHostedAiBudgetSnapshot(
       `
         SELECT
           (SELECT COALESCE(SUM(credited_budget_cents), 0) FROM hosted_ai_credit_purchases WHERE owner_id=$1) AS purchased_budget_cents,
-          (SELECT COALESCE(SUM(included_charge_cents), 0) FROM hosted_ai_usage_ledger WHERE owner_id=$1 AND cycle_key=$2)
-            + (SELECT COALESCE(SUM(included_charge_cents - included_refund_cents + included_reserved_cents),0) FROM hosted_ai_reservations WHERE owner_id=$1 AND cycle_key=$2) AS included_used_cents,
+          (SELECT COALESCE(SUM(included_charge_cents), 0) FROM hosted_ai_usage_ledger WHERE owner_id=$1 AND cycle_key=ANY($2::text[]))
+            + (SELECT COALESCE(SUM(included_charge_cents - included_refund_cents + included_reserved_cents),0) FROM hosted_ai_reservations WHERE owner_id=$1 AND cycle_key=ANY($2::text[])) AS included_used_cents,
           (SELECT COALESCE(SUM(purchased_charge_cents), 0) FROM hosted_ai_usage_ledger WHERE owner_id=$1)
             + (SELECT COALESCE(SUM(purchased_charge_cents - purchased_refund_cents + purchased_reserved_cents),0) FROM hosted_ai_reservations WHERE owner_id=$1) AS purchased_used_cents;
       `,
-      [ownerId, cycleKey]
+      [ownerId, hostedAiIncludedCycleKeys(cycleKey)]
     ));
 
   const purchasedBudgetCents = coerceCount(balance.purchased_budget_cents);

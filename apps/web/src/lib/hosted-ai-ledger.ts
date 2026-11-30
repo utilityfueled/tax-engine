@@ -2,6 +2,7 @@ import Decimal from "decimal.js";
 import type { Pool, PoolClient } from "pg";
 import { calculateAiCost, maximumAiRequestCost, type AiTokenUsage } from "@tax-engine/engine/src/ai-pricing";
 import { AI_PROFILES, AI_TASKS, type AiProfileId, type AiTask } from "@tax-engine/engine/src/ai-task-registry";
+import { hostedAiIncludedCycleKeys } from "./hosted-ai-helper-billing";
 import { normalizedReconciliationReferenceSql } from "./hosted-ai-ledger-schema";
 import { withHostedAiStorageMode, type StripeBillingMode } from "./hosted-ai-storage-mode";
 
@@ -89,11 +90,11 @@ export function createHostedAiLedger(pool: Pick<Pool, "connect">, mode: StripeBi
     const result = await client.query<{ purchased: string; included_used: string; purchased_used: string }>(`
       SELECT
         (SELECT COALESCE(SUM(credited_budget_cents),0) FROM hosted_ai_credit_purchases WHERE owner_id=$1) AS purchased,
-        (SELECT COALESCE(SUM(included_charge_cents),0) FROM hosted_ai_usage_ledger WHERE owner_id=$1 AND cycle_key=$2)
-          + (SELECT COALESCE(SUM(included_charge_cents - included_refund_cents + included_reserved_cents),0) FROM hosted_ai_reservations WHERE owner_id=$1 AND cycle_key=$2) AS included_used,
+        (SELECT COALESCE(SUM(included_charge_cents),0) FROM hosted_ai_usage_ledger WHERE owner_id=$1 AND cycle_key=ANY($2::text[]))
+          + (SELECT COALESCE(SUM(included_charge_cents - included_refund_cents + included_reserved_cents),0) FROM hosted_ai_reservations WHERE owner_id=$1 AND cycle_key=ANY($2::text[])) AS included_used,
         (SELECT COALESCE(SUM(purchased_charge_cents),0) FROM hosted_ai_usage_ledger WHERE owner_id=$1)
           + (SELECT COALESCE(SUM(purchased_charge_cents - purchased_refund_cents + purchased_reserved_cents),0) FROM hosted_ai_reservations WHERE owner_id=$1) AS purchased_used
-    `, [ownerId, cycleKey]);
+    `, [ownerId, hostedAiIncludedCycleKeys(cycleKey)]);
     const values = result.rows[0];
     return {
       included: Money.max(0, new Money(includedBudgetCents).minus(values.included_used)),

@@ -1,6 +1,6 @@
 form: "Hosted-AI-Credit-Checkout-Reconciliation"
 taxYear: 2025
-reference: "https://docs.stripe.com/checkout/fulfillment"
+reference: "https://docs.stripe.com/checkout/fulfillment; https://docs.stripe.com/billing/subscriptions/billing-cycle#change-the-billing-period-on-existing-subscriptions"
 notes: |
   This test uses the ordinary checkout and webhook handlers with disposable
   loopback PostgreSQL, synthetic Stripe responses and in-process qualification.
@@ -28,3 +28,14 @@ lines:
       display. If the period is unknown, the included allowance is zero.
       Purchased credit remains owner-scoped across billing periods.
     testRef: "tests/apps/web/provider-route-boundaries.test.ts::does not create an included allowance when the subscription period is unknown"
+  - line: "same-period-plan-switch"
+    description: "Share one included AI allowance when a plan change keeps the same billing period"
+    formula: |
+      Key included AI credits by owner and recorded subscription period end
+      across Starter and Plus. Sum included usage and net charges and holds on
+      both historical plan keys and the current period key in the same period.
+      Preserve each existing reservation and its settlement and replay
+      identity. A different recorded period has its own included allowance.
+      An unknown period grants no included allowance. Purchased credits and
+      their charges and holds continue to follow the owner across periods.
+    testRef: "tests/apps/web/hosted-ai-ledger.test.ts::shares one exact included allowance across plan switches and historical keys"

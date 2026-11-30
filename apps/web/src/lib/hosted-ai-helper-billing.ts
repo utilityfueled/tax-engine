@@ -18,6 +18,7 @@ const DEFAULT_INCLUDED_AI_BUDGET_CENTS = 1_000;
 const DEFAULT_AI_TOP_UP_CREDIT_CENTS = 1_000;
 const DEFAULT_AI_TOP_UP_PRICE_CENTS = 1_500;
 const DEFAULT_MAX_OUTPUT_TOKENS = AI_TASKS["workspace-summary"].maxOutputTokens;
+const HOSTED_AI_PERIOD_PREFIX = "period:";
 
 export function isPositiveHostedCreditCents(value: unknown): value is number {
   // Both paid and granted cents are stored in PostgreSQL INTEGER columns.
@@ -99,9 +100,16 @@ export function resolveHostedAiBudgetCycle(
   }
 
   return {
-    cycleKey: `${subscription.planId}:${subscription.currentPeriodEnd}`,
+    cycleKey: `${HOSTED_AI_PERIOD_PREFIX}${subscription.currentPeriodEnd}`,
     includedBudgetCents: resolveHostedAiIncludedBudgetCents(subscription.planId, env)
   };
+}
+
+export function hostedAiIncludedCycleKeys(cycleKey: string): string[] {
+  if (!cycleKey.startsWith(HOSTED_AI_PERIOD_PREFIX)) return [cycleKey];
+  const periodEnd = cycleKey.slice(HOSTED_AI_PERIOD_PREFIX.length);
+  // Count historical plan-prefixed rows without changing their reservation identity.
+  return [cycleKey, `starter:${periodEnd}`, `plus:${periodEnd}`];
 }
 
 export function estimateHostedAiUsageCost(
