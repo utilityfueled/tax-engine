@@ -73,6 +73,15 @@ export function createHostedAiLedger(pool: Pick<Pool, "connect">, mode: StripeBi
         AND ${normalizedReconciliationReferenceSql} COLLATE "C" = $1 LIMIT 1`, [reference]);
     if (used.rowCount) throw new Error("Authoritative reconciliation reference already verifies another AI attempt.");
   }
+  async function claimProviderUsageIdentifier(client: PoolClient, identifier: string) {
+    // Use a separate advisory lock namespace so equal receipts serialize across owners.
+    await client.query("SELECT pg_advisory_xact_lock(2027, hashtext($1))", [identifier]);
+    const used = await client.query(`SELECT 1 FROM hosted_ai_attempts
+      WHERE provider_request_id IS NOT NULL AND provider_cost_usd IS NOT NULL
+        AND md5(provider_request_id) = md5($1::text)
+        AND provider_request_id COLLATE "C" = $1 LIMIT 1`, [identifier]);
+    if (used.rowCount) throw new Error("This provider usage identifier already settles another AI attempt.");
+  }
   async function finalize(client: PoolClient, reservation: ReservationRow, totalCost: Decimal) {
     const retail = Money.max(1, totalCost.times(100).ceil());
     const reserved = reservedCreditCents(reservation);
@@ -212,11 +221,13 @@ export function createHostedAiLedger(pool: Pick<Pool, "connect">, mode: StripeBi
         }
         if (!input.final && (input.accepted || input.attempt === 2)) throw new Error("Only a rejected first attempt may escalate.");
         if (attempt.provider_cost_usd === null) {
+          const providerId = attempt.provider_request_id ?? input.providerRequestId ?? null;
+          if (providerId) await claimProviderUsageIdentifier(client, providerId);
           if (reference) await claimReconciliationReference(client, reference);
           await client.query(`UPDATE hosted_ai_attempts SET state=$4,usage=$5::jsonb,provider_cost_usd=$6,pricing_effective_from=$7,
             provider_request_id=$8,reconciliation_reference=$9,completed_at=NOW() WHERE owner_id=$1 AND request_id=$2 AND attempt=$3`,
           [input.ownerId, input.requestId, input.attempt, input.accepted ? "accepted" : "rejected", JSON.stringify(input.usage), cost.providerCostUsd,
-            cost.pricingEffectiveFrom, attempt.provider_request_id ?? input.providerRequestId ?? null, reference ?? null]);
+            cost.pricingEffectiveFrom, providerId, reference ?? null]);
         }
         if (!input.final) {
           await client.query("UPDATE hosted_ai_reservations SET state='reserved',updated_at=NOW() WHERE owner_id=$1 AND request_id=$2", [input.ownerId, input.requestId]);

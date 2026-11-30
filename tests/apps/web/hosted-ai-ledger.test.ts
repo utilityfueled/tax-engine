@@ -52,6 +52,65 @@ describe.skipIf(!databaseUrl)("AI credits against isolated PostgreSQL", () => {
   });
   beforeEach(async () => { await pool.query("TRUNCATE hosted_ai_attempts, hosted_ai_reservations, hosted_ai_credit_purchases, hosted_ai_usage_ledger"); });
   afterAll(async () => { await pool.end(); });
+  it.each(["req_ReceiptOnce", "resp_ReceiptOnce"])("prices a provider receipt once across concurrent owners (%s)", async providerRequestId => {
+    const owners = [base.ownerId, "other-synthetic-owner"];
+    const outcomes = await Promise.all(owners.map(async ownerId => {
+      await ledger.reserve({ ...base, ownerId });
+      await start({ ownerId });
+      return { ...first, ownerId, usage, accepted: true, final: true, providerRequestId };
+    }));
+    const settlements = await Promise.allSettled(outcomes.map(outcome => ledger.settle(outcome)));
+    expect(settlements.map(result => result.status).sort()).toEqual(["fulfilled", "rejected"]);
+    const winner = settlements.findIndex(result => result.status === "fulfilled");
+    const loser = settlements.findIndex(result => result.status === "rejected");
+    await expect(ledger.settle(outcomes[winner])).resolves.toMatchObject({ state: "settled", chargedCents: 1, reservedCents: 0 });
+    await expect(ledger.settle(outcomes[loser])).rejects.toThrow(/provider usage identifier already settles/i);
+    const losingReservation = await ledger.reserve({ ...base, ownerId: owners[loser] });
+    expect(losingReservation.reservation).toMatchObject({ state: "running", chargedCents: 0, reservedCents: 2 });
+    await expect(ledger.settle({ ...outcomes[loser], providerRequestId: "req_DistinctReceipt" }))
+      .resolves.toMatchObject({ state: "settled", chargedCents: 1, reservedCents: 0 });
+  });
+
+  it("holds duplicate unknown usage despite distinct reconciliation references", async () => {
+    const providerRequestId = "req_UnknownReceipt";
+    const other = { ...first, requestId: "second-request" };
+    for (const identity of [first, other]) {
+      await ledger.reserve({ ...base, includedBudgetCents: 4, requestId: identity.requestId });
+      await start({ requestId: identity.requestId });
+      await ledger.unknown({ ...identity, providerRequestId });
+    }
+    const outcome = { usage, accepted: false, final: true, reconciledModelId: "gpt-6-luna" };
+    await ledger.settle({ ...first, ...outcome, reconciliationReference: "synthetic-provider:confirmed" });
+    await expect(ledger.settle({ ...other, ...outcome, reconciliationReference: "synthetic-provider:second-evidence" }))
+      .rejects.toThrow(/provider usage identifier already settles/i);
+    const { rows } = await pool.query(`SELECT a.state, a.provider_cost_usd::text, r.included_reserved_cents, r.included_charge_cents
+      FROM hosted_ai_attempts a JOIN hosted_ai_reservations r USING (owner_id, request_id) WHERE a.request_id=$1`, [other.requestId]);
+    expect(rows).toEqual([{ state: "unknown", provider_cost_usd: null, included_reserved_cents: "2", included_charge_cents: "0" }]);
+  });
+
+  it("keeps historical duplicate provider receipts through the additive index migration", async () => {
+    const owners = [base.ownerId, "other-synthetic-owner"];
+    for (const [index, ownerId] of owners.entries()) {
+      await ledger.reserve({ ...base, ownerId });
+      await start({ ownerId });
+      await ledger.settle({ ...first, ownerId, usage, accepted: true, final: true, providerRequestId: `req_Legacy${index}` });
+    }
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query("DROP INDEX hosted_ai_attempt_priced_provider_request_idx");
+      await client.query("UPDATE hosted_ai_attempts SET provider_request_id='req_LegacyDuplicate'");
+      await ensureHostedAiLedgerSchema(client);
+      const { rows } = await client.query(`SELECT a.provider_request_id, a.provider_cost_usd::text, r.included_charge_cents
+        FROM hosted_ai_attempts a JOIN hosted_ai_reservations r USING (owner_id, request_id) ORDER BY owner_id`);
+      expect(rows).toEqual(Array.from({ length: 2 }, () => ({
+        provider_request_id: "req_LegacyDuplicate", provider_cost_usd: "0.000582", included_charge_cents: "1"
+      })));
+    } finally {
+      try { await client.query("ROLLBACK"); } finally { client.release(); }
+    }
+  });
+
   it("settles an authoritative usage reference only once across concurrent owners", async () => {
     const firstOwner = base.ownerId;
     const secondOwner = "different-synthetic-owner";

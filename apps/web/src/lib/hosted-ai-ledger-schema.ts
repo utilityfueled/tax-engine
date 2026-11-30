@@ -54,5 +54,8 @@ export async function ensureHostedAiLedgerSchema(pool: Pick<Pool, "query">) {
     CREATE INDEX IF NOT EXISTS hosted_ai_attempt_reconciliation_reference_idx
       ON hosted_ai_attempts (md5(${normalizedReconciliationReferenceSql}))
       WHERE reconciliation_reference IS NOT NULL;
+    CREATE INDEX IF NOT EXISTS hosted_ai_attempt_priced_provider_request_idx
+      ON hosted_ai_attempts (md5(provider_request_id))
+      WHERE provider_request_id IS NOT NULL AND provider_cost_usd IS NOT NULL;
   `);
 }

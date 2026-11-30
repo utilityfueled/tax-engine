@@ -70,6 +70,23 @@ lines:
     description: "Keep reconciliation metadata free of arbitrary upstream strings"
     formula: "On OpenAI HTTP errors retain a bounded request identifier from the documented response header. Leave the identifier absent if the value is unsafe. Continue holding unknown usage."
     testRef: "tests/apps/web/ai-task-adapter.test.ts::holds unknown usage without retaining arbitrary error response headers"
+  - line: "provider-usage-receipt-once"
+    description: Bind one provider usage receipt to one billable attempt
+    formula: >-
+      A known-cost attempt may claim a supplied provider request or response
+      identifier only once across reservations. Serialize equal identifiers in
+      the settlement transaction. A second attempt using that identifier keeps
+      its existing hold for reconciliation and adds no usage or retail
+      charge. This includes identifiers retained on an earlier unknown
+      result, even when a different reconciliation reference is supplied.
+      Preserve same-attempt settlement replay, independent identifiers and
+      settlements where the provider supplied no identifier. Keep historical
+      entries for audit.
+    source: "https://developers.openai.com/api/reference/overview#debugging-requests"
+    testRef: "tests/apps/web/hosted-ai-ledger.test.ts::prices a provider receipt once across concurrent owners (%s)"
+    testRefs:
+      - "tests/apps/web/hosted-ai-ledger.test.ts::holds duplicate unknown usage despite distinct reconciliation references"
+      - "tests/apps/web/hosted-ai-ledger.test.ts::keeps historical duplicate provider receipts through the additive index migration"
   - line: "openai-usage-total"
     description: "Reconcile reported OpenAI token totals and service tier"
     formula: >-
