@@ -264,6 +264,40 @@ it("reopens 2026 receipts with separate 2024 and 2025 deduction histories", () =
         .toEqual({ collection: "estimatedTaxPayments", index: 0 });
 });
 
+// Spec: spec/federal/guided-tax-refund-payment-years.yaml#2025-single-owner-filing-status.
+it("reopens separately confirmed 2025 filing status after a same-owner 2026 transition", () => {
+    for (const [current, historical, standard, expected] of [
+        ["single", "head_of_household", "23625", "25.50"],
+        ["hoh", "single", "15750", "300.00"],
+    ] as const) {
+        const { state, collection, years } = fixture2026();
+        state.segmentation.filingStatus = current;
+        required(required(state.sectionData["income-unemployment"]).entries).shift();
+        years.shift();
+        Object.assign(years[0], {
+            priorYearFilingStatus: historical, priorYearStandardDeduction: standard,
+            priorYearItemizedTotal: "23650.50", priorYearOtherItemizedDeductions: "20650.50",
+            priorYearTaxableIncome: "36349.50",
+        });
+        Object.assign(collection, captureGuidedRefundRecoverySources(state), { sourceFactsConfirmed: true });
+        const values = new Map<string, string>();
+        const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } } as Storage;
+        expect(saveGuidedFlowState(storage, "2026-filing-transition", state)).toBe(true);
+        const restored = required(loadGuidedFlowState(storage, "2026-filing-transition"));
+        const input = TaxYearInputSchema.parse(required(buildTaxInputFromGuidedData(restored)));
+        expect(input.taxableStateRefundRecoveries?.years?.[0]?.priorYearFilingStatus).toBe(historical);
+        const result = calculateTaxableStateRefundRecoveries(input);
+        expect(result.taxableRefund.toFixed(2)).toBe(expected);
+        expect(result.currentYearRefund.toFixed()).toBe("100");
+
+        const draft = required(restored.sectionData["income-unemployment"]);
+        const history = required(draft.refundRecoveries?.years?.[0]);
+        history.priorYearFilingStatus = historical === "single" ? "head_of_household" : "single";
+        expect(buildTaxInputFromGuidedData(restored)).toBeNull();
+        expect(draft.refundRecoveries?.originalDraft?.facts?.years?.[0]?.priorYearFilingStatus).toBe(historical);
+    }
+});
+
 it("holds missing stale and conflicting 2026 source facts", () => {
     const { state, collection, years } = fixture2026();
     Object.assign(collection, captureGuidedRefundRecoverySources(state), { sourceFactsConfirmed: true });

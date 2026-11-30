@@ -35,7 +35,7 @@ export function TaxRefundRecoveryDetails({data,state,onChange}:{data:Unemploymen
     }catch(cause){setError(cause instanceof Error?cause.message:"Complete actual original sources before capture.");}
   };
   return <details className="guided-expand"><summary className="guided-expand-trigger">Refund payments made in different years</summary><div className="guided-expand-body">
-    <p className="guided-hint">For a single taxpayer under 65, enter the original 2024 deduction history for a 2025 receipt. For a 2026 receipt, enter the original 2024 or 2025 deduction histories that apply. Record any linked current-year state estimated payments in State Return. Use one refund worksheet route.</p>
+    <p className="guided-hint">Use the original deduction history for the same taxpayer under 65. For a 2026 receipt, a 2025 original and the current return can each be Single or Head of Household. Both returns must be Single for a 2024 history. Record linked current-year state estimated payments in State Return. Use one refund worksheet route.</p>
     {!collection?<button type="button" className="utility-button" onClick={()=>onChange({...data,refundRecoveries:{}})}>Add mixed-payment-year refund collection</button>:<>
       <TextFact label="Recovery collection receipt year" value={collection.sourceTaxYear??""} onChange={sourceTaxYear=>change({sourceTaxYear})}/>
       <TextFact label="Recovery collection original reference" value={collection.sourceReference??""} onChange={sourceReference=>change({sourceReference})}/>
@@ -59,7 +59,12 @@ export function TaxRefundRecoveryDetails({data,state,onChange}:{data:Unemploymen
       {(collection.years??[]).map((year,index)=><fieldset key={index}><legend>Historical return {index+1}</legend>
         <TextFact label="Actual historical deduction year" value={year.priorTaxYear??""} onChange={priorTaxYear=>yearChange(index,{priorTaxYear})}/>
         <TextFact label="Historical return original reference" value={year.sourceReference??""} onChange={sourceReference=>yearChange(index,{sourceReference})}/>
-        <label className="guided-field"><span>Historical return filing status</span><select value={year.priorYearFilingStatus??""} onChange={event=>yearChange(index,{priorYearFilingStatus:event.target.value==="single"?"single":undefined})}><option value="">Choose from original return</option><option value="single">Single</option></select></label>
+        <label className="guided-field"><span>Historical return filing status</span><select value={year.priorYearFilingStatus??""} onChange={event=>{
+          const status=event.target.value;
+          yearChange(index,{priorYearFilingStatus:status==="single"||status==="head_of_household"?status:undefined});
+        }}><option value="">Choose from original return</option><option value="single">Single</option>
+          {((state?.taxYear===2026&&year.priorTaxYear==="2025")||year.priorYearFilingStatus==="head_of_household")&&<option value="head_of_household">Head of Household</option>}
+        </select></label>
         <TextFact label="Historical primary taxpayer SSN" value={year.priorYearPrimarySsn??""} onChange={priorYearPrimarySsn=>yearChange(index,{priorYearPrimarySsn})}/>
         <BooleanFact label="Historical return itemized deductions" value={year.priorYearItemized} onChange={value=>yearChange(index,{priorYearItemized:value??undefined})}/>
         <label className="guided-field"><span>Historical state tax election</span><select value={year.priorYearStateLocalTaxElection??""} onChange={event=>yearChange(index,{priorYearStateLocalTaxElection:event.target.value==="income"?"income":event.target.value==="sales"?"sales":undefined})}><option value="">Choose from actual Schedule A</option><option value="income">Income tax</option><option value="sales">Sales tax</option></select></label>

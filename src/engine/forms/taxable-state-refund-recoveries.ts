@@ -1,6 +1,7 @@
 /** Finite original-sourced Pub525 recoveries; spec/federal/taxable-state-refund-recoveries.yaml. */
 import Decimal from "decimal.js";
-import {TaxableRefundWorksheetSchema, type TaxYearInput, type TaxableStateRefundYearInput} from "@/models/inputs.js";
+import {TaxableRefundWorksheetSchema, type FilingStatus, type TaxYearInput, type TaxableStateRefundYearInput} from "@/models/inputs.js";
+import {getConstants} from "@/models/constants.js";
 import type {CalculatedLine} from "@/models/outputs.js";
 import {AuditTrail} from "@/utils/audit.js";
 import {roundDollar} from "@/utils/decimal.js";
@@ -26,21 +27,32 @@ function original(value:unknown):string {
   if(value !== null && typeof value === "object") return `object{${Object.entries(value).sort(([a],[b])=>a.localeCompare(b)).map(([key,item])=>`${JSON.stringify(key)}:${original(item)}`).join(",")}}`;
   return `${typeof value}:${JSON.stringify(value)}`;
 }
+export function supportsRefundRecoveryFilingStatus(
+  receiptYear: number, priorYear: number, current: FilingStatus, historical: FilingStatus | undefined,
+): historical is "single" | "married_filing_jointly" | "head_of_household" {
+  if (current === historical && (current === "single" || current === "married_filing_jointly")) return true;
+  return receiptYear === 2026 && priorYear === 2025
+    && (current === "single" || current === "head_of_household")
+    && (historical === "single" || historical === "head_of_household");
+}
+
 function historicalFacts(input:TaxYearInput, facts:TaxableStateRefundYearInput):void {
-  const year=facts.priorTaxYear, status=input.taxpayer.filingStatus;
-  if ((year!==2024 && year!==2025) || year>=input.taxpayer.taxYear || !["single","married_filing_jointly"].includes(status)) throw new Error("Refund collection only supports actual 2024/2025 single or joint historical returns before receipt.");
+  const year=facts.priorTaxYear, status=facts.priorYearFilingStatus;
+  if ((year!==2024 && year!==2025) || year>=input.taxpayer.taxYear) throw new Error("Refund collection requires an actual 2024 or 2025 historical return before receipt.");
+  if (!supportsRefundRecoveryFilingStatus(input.taxpayer.taxYear, year, input.taxpayer.filingStatus, status)) throw new Error("Refund collection requires a supported actual historical filing status for this return.");
   source(facts.sourceReference);
-  if(facts.sourceFactsConfirmed!==true || facts.priorYearFilingStatus!==status || facts.priorYearPrimarySsn!==input.taxpayer.primary.ssn || facts.priorYearSpouseSsn!==input.taxpayer.spouse?.ssn) throw new Error("Refund historical return ownership and filing status must match actual current owners.");
+  if(facts.sourceFactsConfirmed!==true || facts.priorYearPrimarySsn!==input.taxpayer.primary.ssn || facts.priorYearSpouseSsn!==input.taxpayer.spouse?.ssn) throw new Error("Refund historical return ownership must match actual current owners.");
   for(const key of exclusions) if(facts[key]!==false) throw new Error("Refund special tax, carryover, owner, age or other-recovery treatment is unknown or outside this method.");
   for(const person of [input.taxpayer.primary,...(input.taxpayer.spouse?[input.taxpayer.spouse]:[])]) {
     const dob=person.dateOfBirth;
     if(!dob || !/^\d{4}-\d{2}-\d{2}$/.test(dob) || !Number.isFinite(Date.parse(dob+"T00:00:00Z")) || new Date(dob+"T00:00:00Z").toISOString().slice(0,10)!==dob || dob<=`${year-64}-01-01` || dob>`${year}-12-31`) throw new Error("Refund historical standard deduction requires actual under-65 birth dates.");
   }
-  if((status==="married_filing_jointly")!==Boolean(input.taxpayer.spouse)) throw new Error("Refund history requires actual consistent single or joint owners.");
-  if(year===2025 && money(facts.priorYearSaltMagi).lt(money(facts.priorYearAdjustedGrossIncome))) throw new Error("Refund historical SALT MAGI contradicts actual AGI.");
   const joint=status==="married_filing_jointly";
+  if(joint!==Boolean(input.taxpayer.spouse)) throw new Error("Refund history requires consistent actual return owners.");
+  if(year===2025 && money(facts.priorYearSaltMagi).lt(money(facts.priorYearAdjustedGrossIncome))) throw new Error("Refund historical SALT MAGI contradicts actual AGI.");
+  const expectedStandard=year===2025?getConstants(year).standardDeduction[status]:(joint?"29200":"14600");
   const standard=money(facts.priorYearStandardDeduction);
-  if(!standard.eq(year===2024?(joint?"29200":"14600"):(joint?"31500":"15750"))) throw new Error("Refund historical standard deduction does not match independently sourced ordinary year/status amount.");
+  if(!standard.eq(expectedStandard)) throw new Error("Refund historical standard deduction does not match independently sourced ordinary year/status amount.");
   if(typeof facts.priorYearItemized!=="boolean" || (facts.priorYearItemized && !["income","sales"].includes(facts.priorYearStateLocalTaxElection??""))) throw new Error("Refund requires actual historical deduction and income/sales election.");
   const income=money(facts.priorYearStateLocalTaxesPaid), property=money(facts.priorYearPropertyTaxesPaid), sales=money(facts.priorYearAlternativeGeneralSalesTaxDeduction);
   const itemized=money(facts.priorYearItemizedTotal), claimedSalt=money(facts.priorYearSaltDeduction), other=money(facts.priorYearOtherItemizedDeductions);

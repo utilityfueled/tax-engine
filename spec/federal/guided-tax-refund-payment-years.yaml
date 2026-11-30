@@ -5,9 +5,10 @@ reference: "https://www.irs.gov/publications/p525#en_US_2025_publink1000229426"
 notes: |
   Intake only for the existing canonical recovery method. Publication525 (2025)
   Example28 allocates400 into300 historical and100 current, reducing1000 to900.
-  Native scope is a 2025 or 2026 single owner under 65 in the receipt year,
-  with actual 2024 or 2025 ordinary history preceding receipt. The same actual
-  year and household bind the statements, worksheet and current-year payment
+  Native scope is a same-owner taxpayer under 65 in the receipt year, with
+  actual 2024 or 2025 ordinary history preceding receipt and the allowed
+  historical filing statuses below. The same actual receipt year and household
+  bind the statements, worksheet and current-year payment
   links. The legacy worksheet stays
   separate and mutually exclusive. No original date/year/owner/amount/history
   or negative answer is inferred; capture is explicit and immutable.
@@ -16,6 +17,15 @@ lines:
     description: "Collect actual complete dated payment basis and historical return"
     formula: "Preserve every original1099G/payment/reference/history field and bind actual existing current-year state estimated payment uniquely by state/date/exactamount. Hand off taxableStateRefundRecoveries and refundPaymentBasis, never a fabricated taxable total or legacy scalar expense year."
     testRef: "tests/guided-interview/guided-tax-refund-payment-years.test.ts::hands actual mixed-payment originals to the canonical recovery API"
+  - line: "2025-single-owner-filing-status"
+    description: "Collect the actual 2025 filing status independently of the 2026 return"
+    formula: "For supported 2026 Single or Head of Household receipts, require the actual 2025 Single or Head of Household filing status from the same owner's original return. Save and reopen the original answer and amounts, and require fresh original capture after an edit before accepting them again. Preserve the existing 2025 receipt route and other historical restrictions."
+    irsRef: "https://www.irs.gov/publications/p525, Standard deduction for earlier years"
+    testRef: "tests/guided-interview/guided-tax-refund-payment-years.test.ts::reopens separately confirmed 2025 filing status after a same-owner 2026 transition"
+  - line: "2025-historical-status-collector"
+    description: "Offer the 2025 historical filing status in the recovery collector"
+    formula: "Offer Head of Household for an original 2025 return on a 2026 recovery. Selecting a different historical status invalidates the historical and collection confirmations and retains the other source facts. Keep the earlier selection scope for a new 2024 history."
+    testRef: "tests/apps/web/tax-refund-payment-years-interactions.test.tsx::collects Head of Household from a 2025 original and revokes old confirmation"
   - line: "payment-amount-match"
     description: "Match current state estimated payments by exact Decimal amount"
     formula: "For the same payment state and date, equivalent decimal spellings match the same amount, including zero. Count all equivalent candidate rows, then require a unique match and validate both the original payment and the matching row as bounded nonnegative cents before capture. When a confirmed applied return year and the actual Box 3 state-return year are both supplied, they must agree. Keep original amount spellings and actual payment dates intact. An unequal cent or fraction never counts as a match."

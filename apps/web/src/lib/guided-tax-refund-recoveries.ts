@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import { TaxYearInputSchema, TaxableStateRefundYearSchema, TaxableStateRefundRecoveriesSchema, type Form1099G, type TaxYearInput, type TaxableStateRefundYearInput } from "@/models/inputs";
-import { calculateTaxableStateRefundRecoveries } from "@/engine/forms/taxable-state-refund-recoveries";
+import { calculateTaxableStateRefundRecoveries, supportsRefundRecoveryFilingStatus } from "@/engine/forms/taxable-state-refund-recoveries";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { isActualDate } from "./guided-required-facts";
 import { guidedSourceValuesChanged } from "./guided-source-confirmation";
@@ -76,23 +76,25 @@ const stable=(value:unknown):unknown=>Array.isArray(value)?value.map(stable):val
   ?Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b)).map(([key,item])=>[key,stable(item)])):value;
 const same=(a:unknown,b:unknown)=>JSON.stringify(stable(a))===JSON.stringify(stable(b));
 const actualAmount=(value:unknown)=>typeof value==="string"&&/^\d{1,12}(?:\.\d{1,2})?$/.test(value);
-function cohort(state:GuidedFlowState):2025|2026 {
+function cohort(state:GuidedFlowState) {
   const { taxYear } = state;
   const data=state.sectionData["income-unemployment"];
-  if((taxYear!==2025&&taxYear!==2026)||state.segmentation.filingStatus!=="single")
-    throw new Error("Payment-year recovery requires an actual 2025 or 2026 single-owner return.");
+  const status=state.segmentation.filingStatus;
+  if((taxYear!==2025&&taxYear!==2026)||(status!=="single"&&(taxYear!==2026||status!=="hoh")))
+    throw new Error("Payment-year recovery requires an actual 2025 Single return or a 2026 Single or Head of Household return.");
   const dob=state.sectionData["personal-info"]?.dateOfBirth;
   if(!dob||!isActualDate(dob)||dob<=`${taxYear-64}-01-01`||dob>`${taxYear}-12-31`)
     throw new Error("Payment-year recovery requires an actual under-65 birth date.");
   if(!data?.refundRecoveries||data.taxRefund)throw new Error("Payment-year collection and the legacy single-year refund worksheet are mutually exclusive.");
-  return taxYear;
+  return {taxYear,filingStatus:status==="hoh"?"head_of_household":"single"} as const;
 }
 function prepare(raw:unknown,state:GuidedFlowState):TaxYearInput {
-  const taxYear=cohort(state);
+  const {taxYear,filingStatus}=cohort(state);
   // Canonical wire input omits undefined object keys, exactly as local save/recovery does.
   // Raw draft blanks, null answers and original lexemes remain in originalDraft.
   const input=TaxYearInputSchema.parse(JSON.parse(JSON.stringify(raw))),entries=(state.sectionData["income-unemployment"]?.entries??[]).filter(entry=>Object.values(entry).some(value=>typeof value==="string"?value.trim()!=="":typeof value==="boolean"));
   if(input.taxpayer.taxYear!==taxYear)throw new Error("The current return year does not match the recovery collection.");
+  if(input.taxpayer.filingStatus!==filingStatus)throw new Error("Reconcile the current filing status with the recovery collection.");
   if(input.taxpayer.stateResidency===undefined)throw new Error("Confirm actual current residency before capturing refund originals.");
   const forms=input.form1099G?.map((form,index)=>{
     const draft=entries[index]?.refundPaymentBasis;
@@ -133,7 +135,7 @@ export function guidedRefundRecoveryDraftErrors(state:GuidedFlowState):Record<st
   const data=state.sectionData["income-unemployment"]?.refundRecoveries;
   if(!data)return {};
   try {
-    const taxYear=cohort(state);
+    const {taxYear,filingStatus}=cohort(state);
     if(data.sourceTaxYear!==String(taxYear)||!data.sourceReference?.trim()||data.sourceFactsConfirmed!==true||data.allRefundSourcesIncludedConfirmed!==true)
       throw new Error("Confirm the actual recovery collection year, original reference and complete inventory after the last edit.");
     const years=data.years;
@@ -143,7 +145,7 @@ export function guidedRefundRecoveryDraftErrors(state:GuidedFlowState):Record<st
     for(const year of years) {
       const allowedYear=year.priorTaxYear==="2024"||(taxYear===2026&&year.priorTaxYear==="2025");
       if(!allowedYear||year.sourceFactsConfirmed!==true||!year.sourceReference?.trim()
-        ||year.priorYearFilingStatus!=="single"||year.priorYearPrimarySsn!==primarySsn
+        ||!supportsRefundRecoveryFilingStatus(taxYear,Number(year.priorTaxYear),filingStatus,year.priorYearFilingStatus)||year.priorYearPrimarySsn!==primarySsn
         ||typeof year.priorYearItemized!=="boolean"
         ||(year.priorYearItemized&&!["income","sales"].includes(year.priorYearStateLocalTaxElection??"")))
         throw new Error("Confirm the actual same-owner historical return year and tax election.");

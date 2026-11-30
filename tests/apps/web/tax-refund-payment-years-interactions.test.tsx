@@ -6,6 +6,7 @@ import sourceFixture from "../../fixtures/guided-tax-refund-payment-years.json";
 import { createRoot } from "react-dom/client";
 import { expect, it } from "vitest";
 import { SectionUnemployment } from "@/components/guided-interview/section-unemployment";
+import { TaxRefundRecoveryDetails } from "@/components/guided-interview/tax-refund-recovery-details";
 import { type GuidedFlowState, updateSectionData } from "@/lib/guided-interview-flow";
 import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
 import { refundHistoryAmounts, refundHistoryExclusions } from "@/lib/guided-tax-refund-recoveries";
@@ -66,4 +67,32 @@ it("collects payment-year originals explicitly and revokes provenance edits", as
       priorTaxYear:"2025",priorYearSaltMagi:"60000",sourceFactsConfirmed:null,
     });
   } finally { await act(async()=>root.unmount());element.remove(); }
+});
+
+it("collects Head of Household from a 2025 original and revokes old confirmation", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const element = document.createElement("div");
+  const root = createRoot(element);
+  const state: GuidedFlowState = structuredClone(sourceFixture) as GuidedFlowState;
+  state.taxYear = 2026;
+  const data = required(state.sectionData["income-unemployment"]);
+  const collection = required(data.refundRecoveries);
+  const year = required(collection.years?.[0]);
+  collection.sourceFactsConfirmed = true;
+  let edited: typeof data | undefined;
+  const render = () => act(async () => root.render(<TaxRefundRecoveryDetails data={data} state={state} onChange={next => { edited = next; }} />));
+  const select = () => required([...element.querySelectorAll("label")].find(label => label.querySelector("span")?.textContent === "Historical return filing status")?.querySelector("select"));
+  try {
+    await render();
+    expect(select().querySelector('option[value="head_of_household"]')).toBeNull();
+    year.priorTaxYear = "2025";
+    await render();
+    expect(select().querySelector('option[value="head_of_household"]')?.textContent).toBe("Head of Household");
+    await act(async () => {
+      select().value = "head_of_household";
+      select().dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(edited?.refundRecoveries?.years?.[0]).toEqual({ ...year, priorYearFilingStatus: "head_of_household", sourceFactsConfirmed: null });
+    expect(edited?.refundRecoveries?.sourceFactsConfirmed).toBeNull();
+  } finally { await act(async () => root.unmount()); }
 });
