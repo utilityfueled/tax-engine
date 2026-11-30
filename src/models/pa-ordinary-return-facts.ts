@@ -13,10 +13,17 @@ const paymentOriginal=identity.extend({taxYear:year,returnType:z.string(),kind:z
 const completedSP=z.object({sourceReference:z.string(),factsConfirmed:answer,original:identity.extend({taxYear:year,filingCategory:z.enum(['','unmarried','married']),dependents:z.number().int().nullable(),paTaxableIncome:z.string(),nontaxableIncome:z.string(),taxLiability:z.string(),residentCredit:z.string(),reportedForgivenessPercentage:z.string(),reportedCredit:z.string(),allWorldwideSourcesCompleteConfirmed:answer,claimedDependentSsns:z.array(z.string())}).strict()}).strict();
 const category=z.object({status:z.enum(['','known_none','entries']),sourceReference:z.string(),entries:z.array(z.object({sourceReference:z.string(),date:z.string(),amount:z.string(),notElsewhereConfirmed:answer}).strict())}).strict();
 const useTaxLocality = z.enum(['', 'remainder_of_pa', 'allegheny_county', 'philadelphia']);
+const useTaxReceiptTaxComponent = z.strictObject({
+ kind: z.enum(['', 'pa_sales_or_use', 'reciprocal_state_sales_or_use', 'reciprocal_state_collected_local', 'noncreditable']),
+ jurisdiction: z.string(), amount: z.string(), sourceFactsConfirmed: answer,
+});
 const useTaxPurchase = z.strictObject({
  sourceReference: z.string(), date: z.string(), kind: z.enum(['', 'goods', 'services']),
  taxableAmount: z.string(), allowableTaxPaid: z.string(), locality: useTaxLocality.optional(),
- original: z.strictObject({ date: z.string(), amount: z.string(), taxPaid: z.string(), receiptNumber: z.string(), locality: useTaxLocality.optional() }),
+ original: z.strictObject({
+  date: z.string(), amount: z.string(), taxPaid: z.string(), receiptNumber: z.string(),
+  locality: useTaxLocality.optional(), taxComponents: z.array(useTaxReceiptTaxComponent).optional(),
+ }),
 });
 export const PAOrdinaryReturnFactsSchema=z.object({
  sourceTaxYear:year,sourceReference:z.string(),sourceFactsConfirmed:answer,originalFederalSources:z.record(z.string(),z.unknown()).optional(),

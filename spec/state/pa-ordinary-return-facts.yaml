@@ -63,8 +63,9 @@ lines:
       with purchase-level evidence. Multiply each taxable amount by
       its locality's 6%, 7%, or 8% rate and subtract allowable tax paid on that
       purchase up to its own liability. Sum exact balances and round the annual
-      amount once. Reopen retained single-locality records through the existing
-      worksheet. Editing their 2026 purchases requires original per-purchase
+      amount once. Reopen 2025 single-locality records and retained 2026
+      single-locality records with zero original tax through the existing
+      worksheet. Editing 2026 purchases requires original per-purchase
       locality. Never infer locality from the taxpayer address or a different
       purchase and never accept a precomputed tax override.
     sources:
@@ -80,6 +81,29 @@ lines:
       - "tests/apps/web/pa-ordinary-facts-native.test.tsx::confirms mixed 2026 use-tax localities from each purchase original"
       - "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 draft applies both use-tax receipt observation limits for %s"
       - "tests/apps/web/pa-ordinary-facts-native.test.tsx::holds future 2026 use-tax receipts on confirmation and reopen against %s"
+  - line: "2026-use-tax-receipt-credit"
+    description: "Reconcile the total receipt tax with the amount Pennsylvania allows"
+    formula: |
+      For a positive original 2026 receipt tax amount, require per-purchase
+      locality and a complete verified itemization of the receipt's tax.
+      Each positive component identifies its actual jurisdiction and whether
+      the original establishes legally due and paid PA sales or use tax,
+      similar tax from a state with reciprocity in REV-227, reciprocal local
+      tax that the state collected under its law, or a noncreditable tax.
+      Reconcile exact component amounts to the original receipt total and
+      reconcile the allowable amount to only the eligible components.
+      Subtract allowable tax up to the individual purchase liability. The
+      original continues to show any noncreditable tax paid. Do not infer
+      eligibility from a matching total, locality, or receipt reference.
+      On confirmation and reopen hold saved 2026 positive tax until the
+      original breakdown is established. Continue to accept original zero tax
+      without a breakdown, and preserve the 2025 worksheet.
+    sources:
+      - "https://www.legis.state.pa.us/WU01/LI/LI/US/HTM/1971/0/0002.002.000..HTM#19710002u206s"
+      - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforbusinesses/sut/documents/rev-227.pdf"
+    testRef: "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 %s preserves paid municipal tax outside the allowable use-tax credit"
+    testRefs:
+      - "tests/apps/web/pa-ordinary-facts-native.test.tsx::reconciles a saved 2026 positive use-tax receipt at native confirmation and reopen"
   - line: "disposition"
     description: "Actual refund/credit/donation allocation"
     formula: "Require actual requested whole-dollar refund, credit and up to5 unique published donation codes; H needs ScheduleP successor. Sum must equal fresh reported29. No automatic refund election."

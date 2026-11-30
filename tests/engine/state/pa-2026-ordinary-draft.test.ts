@@ -234,6 +234,61 @@ it('PA2026 draft carries verified mixed-locality use tax into the balance due', 
   remainingTaxPayment: { ...facts.timing.remainingTaxPayment, amountAppliedToTax: '1400' } } }, f.sources)).toThrow(/principal.*fresh/i);
 });
 
+function juneauUseTaxFixture(status: 'resident' | 'part_year' | 'nonresident') {
+ const draft = pa2026OrdinaryDraftFixture(status);
+ const date = '2026-05-01', locality = 'philadelphia' as const;
+ const taxComponent = { kind: 'noncreditable', jurisdiction: 'City and Borough of Juneau',
+  amount: '50', sourceFactsConfirmed: true };
+ const receipt = { receiptNumber: 'Synthetic Juneau original invoice', date,
+  amount: '1000', taxPaid: '50', locality, taxComponents: [taxComponent] };
+ const purchase = { sourceReference: 'Synthetic Juneau purchase and actual Philadelphia use',
+  date, kind: 'goods', locality, taxableAmount: '1000', allowableTaxPaid: '0', original: receipt };
+ const facts = { ...draft.facts, useTax: {
+  status: 'itemized', sourceReference: 'Synthetic original receipt and use record', classificationConfirmed: true, purchases: [purchase],
+ }, timing: { ...draft.facts.timing, remainingTaxPayment: { status: 'expected_payment', date: '2027-04-15',
+  amountAppliedToTax: '80', sourceReference: 'Synthetic planned balance payment' } } };
+ return { ...draft, facts, purchase, receipt, taxComponent };
+}
+
+it.each(['resident', 'part_year', 'nonresident'] as const)('PA2026 %s preserves paid municipal tax outside the allowable use-tax credit', status => {
+ const {input, facts, sources, receipt} = juneauUseTaxFixture(status);
+ const confirmed = confirmGuidedPAOrdinaryReturnFacts(input, facts);
+ const saved = buildGuidedPAOrdinaryReturnFacts(input, JSON.parse(JSON.stringify(confirmed)));
+ const result = calculatePA2026OrdinaryDraft(input, saved, sources);
+ expect(confirmed.useTax.purchases?.[0].original).toEqual(receipt);
+ expect(saved.useTax.purchases?.[0].allowableTaxPaid).toBe('0');
+ expect(result.pa.pa40.useTax.toFixed()).toBe('80');
+ expect(result.pa.pa40.totalAmountDue.toFixed()).toBe('80');
+ expect(result.readiness.filingEligible).toBe(false);
+});
+
+it.each(['missing receipt evidence', 'legacy locality', 'nonreciprocal jurisdiction', 'incomplete component total', 'inflated allowable credit'] as const)(
+ 'PA2026 holds unsupported use-tax credit from %s across source stages', scenario => {
+  const {input, facts, sources, purchase, receipt, taxComponent} = juneauUseTaxFixture('resident');
+  purchase.allowableTaxPaid = '50';
+  facts.timing.remainingTaxPayment.amountAppliedToTax = '30';
+  let error = /allowable use tax.*eligible components/i;
+  if (scenario === 'missing receipt evidence') {
+   Reflect.deleteProperty(receipt, 'taxComponents');
+   error = /receipt tax breakdown/i;
+  } else if (scenario === 'legacy locality') {
+   Reflect.deleteProperty(receipt, 'taxComponents');
+   Reflect.deleteProperty(receipt, 'locality');
+   Reflect.deleteProperty(purchase, 'locality');
+   Object.assign(facts.useTax, {locality: 'philadelphia'});
+   error = /positive.*receipt tax.*per-purchase locality/i;
+  } else if (scenario === 'nonreciprocal jurisdiction') {
+   Object.assign(taxComponent, {kind: 'reciprocal_state_sales_or_use', jurisdiction: 'AK'});
+   error = /reciprocal state/i;
+  } else if (scenario === 'incomplete component total') {
+   taxComponent.amount = '49';
+   error = /receipt tax breakdown.*original total/i;
+  }
+  expect.soft(() => confirmGuidedPAOrdinaryReturnFacts(input, facts)).toThrow(error);
+  expect.soft(() => buildGuidedPAOrdinaryReturnFacts(input, JSON.parse(JSON.stringify(facts)))).toThrow(error);
+  expect.soft(() => calculatePA2026OrdinaryDraft(input, facts, sources)).toThrow(error);
+ });
+
 it.each(['resident', 'part_year', 'nonresident'] as const)('PA2026 draft applies both use-tax receipt observation limits for %s', status => {
  const f = pa2026OrdinaryDraftFixture(status);
  const date = '2026-12-31';

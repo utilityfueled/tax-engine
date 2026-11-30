@@ -17,6 +17,12 @@ function stable(x:unknown):string{if(Array.isArray(x))return '['+x.map(stable).j
 function day(s:unknown):string{if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return fail('actual calendar date is required');const n=Date.parse(s+'T00:00:00Z');if(!Number.isFinite(n)||new Date(n).toISOString().slice(0,10)!==s)return fail('actual calendar date is impossible');return s;}
 function currentDay(s:string,y:number):void{if(!day(s).startsWith(y+'-'))fail('original source date must be in its actual tax year');}
 const normalizedName=(s:string)=>s.trim().replace(/\s+/g,' ').toUpperCase();const ssn=(s:string)=>s.replace(/\D/g,'');
+// PA DOR REV-227 (08-26), ordinary property other than vehicles.
+const reciprocalUseTaxStates = new Set([
+ 'AL', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DC', 'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS',
+ 'KY', 'LA', 'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'NE', 'NV', 'NJ', 'NM', 'NY', 'NC',
+ 'ND', 'OH', 'OK', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY',
+]);
 function owner(o:{accountName:string;accountSsn:string},input:TaxYearInput):void{const t=input.taxpayer.primary;if(normalizedName(o.accountName)!==normalizedName(t.firstName+' '+t.lastName)||!/^\d{9}$/.test(ssn(o.accountSsn))||ssn(o.accountSsn)!==ssn(t.ssn))fail('original account owner identity differs from current taxpayer');}
 /** Exclude the PA collector roots and federal Schedule B disclosures, which do not affect PA. */
 export function snapshotPAOrdinaryReturnOriginals(input:TaxYearInput):Record<string,unknown>{return structuredClone(Object.fromEntries(Object.entries(input).filter(([key])=>!['paResidencySources','paReciprocitySources','paOrdinaryReturnFacts','paOrdinaryReturnCompletionSources','scheduleBPartThree'].includes(key))));}
@@ -148,17 +154,43 @@ export function calculatePAOrdinaryReturnFacts(input:TaxYearInput,raw:unknown,un
    ref(purchase.original.receiptNumber);
    currentDay(purchase.date, y);
    const base = localMoney(purchase.taxableAmount), tax = localMoney(purchase.allowableTaxPaid);
-   if (purchase.kind === '' || purchase.date !== purchase.original.date || !base.eq(localMoney(purchase.original.amount))
-    || !tax.eq(localMoney(purchase.original.taxPaid))) return fail('actual classified purchase and original date/amount/tax differ');
+   const originalTax = localMoney(purchase.original.taxPaid);
+   if (purchase.kind === '' || purchase.date !== purchase.original.date || !base.eq(localMoney(purchase.original.amount))) {
+    return fail('actual classified purchase and original date/amount differ');
+   }
    const key = normalizedName(purchase.original.receiptNumber);
    if (seen.has(key)) return fail('duplicate original purchase receipt');
    seen.add(key);
    if (perPurchaseLocality) {
     if (!purchase.locality || purchase.locality !== purchase.original.locality) return fail('each purchase requires matching original delivery or use locality');
     if (purchase.date > latestActualDate) return fail('actual use-tax purchase date cannot be later than the confirmed filing-source as-of date or the current local date');
+    const components = purchase.original.taxComponents ?? [];
+    if (!originalTax.isZero() && !components.length) return fail('positive original tax requires its verified receipt tax breakdown');
+    let receiptTotal = new Money(0), eligibleTax = new Money(0);
+    for (const component of components) {
+     const jurisdiction = normalizedName(component.jurisdiction);
+     const amount = localMoney(component.amount);
+     if (!jurisdiction || !amount.gt(0) || component.kind === '' || component.sourceFactsConfirmed !== true) {
+      return fail('verify each original receipt tax component, its jurisdiction, amount and treatment');
+     }
+     receiptTotal = receiptTotal.plus(amount);
+     if (component.kind === 'noncreditable') continue;
+     if (component.kind === 'pa_sales_or_use' ? jurisdiction !== 'PA' : !reciprocalUseTaxStates.has(jurisdiction)) {
+      return fail('eligible receipt tax requires its matching Pennsylvania or reciprocal state jurisdiction');
+     }
+     eligibleTax = eligibleTax.plus(amount);
+    }
+    if (!receiptTotal.eq(originalTax)) return fail('receipt tax breakdown does not match the original total');
+    if (!tax.eq(eligibleTax)) return fail('allowable use tax paid does not match the eligible components');
     const liability = base.times(getPAUseTaxRate(y, purchase.locality));
     exactUseTax = exactUseTax.plus(Money.max(0, liability.minus(tax)));
    } else {
+    if (y === 2026 && (!originalTax.isZero() || purchase.original.taxComponents !== undefined)) {
+     return fail('positive original receipt tax requires its breakdown and actual 2026 per-purchase locality');
+    }
+    if (purchase.original.taxComponents !== undefined || !tax.eq(originalTax)) {
+     return fail('actual classified purchase and original date/amount/tax differ');
+    }
     if (purchase.kind === 'goods') goods = goods.plus(base);
     else services = services.plus(base);
     paid = paid.plus(tax);

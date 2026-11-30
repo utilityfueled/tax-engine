@@ -348,6 +348,45 @@ it('Native purchase and worldwide receipts produce the documented PA liability',
   } finally { await h.panel.dispose(); }
 });
 
+it('reconciles a saved 2026 positive use-tax receipt at native confirmation and reopen', async () => {
+  vi.setSystemTime(new Date(2027, 0, 2, 12));
+  const { input, facts, sources } = pa2026OrdinaryDraftFixture();
+  const date = '2026-05-01';
+  facts.timing.remainingTaxPayment = { status: 'expected_payment', date: '2027-04-15',
+    amountAppliedToTax: '80', sourceReference: 'Synthetic tax balance source' };
+  facts.useTax = { status: 'itemized', sourceReference: 'Synthetic Juneau and Philadelphia records', classificationConfirmed: true,
+    purchases: [{ sourceReference: 'Synthetic invoice and use evidence', date, kind: 'goods', locality: 'philadelphia',
+      taxableAmount: '1000', allowableTaxPaid: '50',
+      original: { date, amount: '1000', taxPaid: '50', locality: 'philadelphia', receiptNumber: 'SYNTHETIC-JUNEAU' } }] };
+  const h = await mount(input, JSON.parse(JSON.stringify(facts)));
+  let stored: PAOrdinaryReturnFacts;
+  try {
+    const status = () => h.panel.container.querySelector('[role="status"]')?.textContent;
+    expect.soft(status()).toMatch(/receipt tax breakdown.*reconfirm/i);
+    expect.soft(() => h.canonical()).toThrow(/receipt tax breakdown/i);
+    expect(h.panel.control('Purchase 1 original receipt tax paid').value).toBe('50');
+    await h.panel.click(confirm);
+    expect.soft(status()).toMatch(/receipt tax breakdown/i);
+    await h.panel.click('Add tax component for Purchase 1');
+    await enter(h.panel, {
+      'Purchase 1 actual allowable tax paid': '0',
+      'Purchase 1 tax component 1 type': 'noncreditable',
+      'Purchase 1 tax component 1 taxing jurisdiction': 'City and Borough of Juneau',
+      'Purchase 1 tax component 1 original amount': '50',
+      'Purchase 1 tax component 1 original amount and treatment verified': 'true',
+    });
+    expect(h.draft().sourceFactsConfirmed).toBeNull();
+    await h.panel.click(confirm);
+    stored = JSON.parse(JSON.stringify(h.canonical()));
+    expect(stored.sourceFactsConfirmed).toBe(true);
+    expect(stored.useTax.purchases?.[0].original.taxPaid).toBe('50');
+  } finally { await h.panel.dispose(); }
+  const reopened = await mount(input, stored);
+  try {
+    expect(calculatePA2026OrdinaryDraft(input, reopened.canonical(), sources).pa.pa40.useTax.toFixed()).toBe('80');
+  } finally { await reopened.panel.dispose(); }
+});
+
 it('confirms mixed 2026 use-tax localities from each purchase original', async () => {
   vi.setSystemTime(new Date(2027, 0, 2, 12));
   const { input, facts, sources } = pa2026OrdinaryDraftFixture();

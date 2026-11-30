@@ -18,10 +18,19 @@ function purchase(receiptNumber: string, locality: string, amount: string, taxPa
 it('PA ordinary facts calculate 2026 use tax at each verified purchase locality', () => {
  vi.setSystemTime(new Date(2027, 0, 2, 12));
  const { input, facts } = paOrdinaryReturnFactsFixture('resident', 2026);
+ const partiallyCreditable = purchase('E', 'remainder_of_pa', '100', '1.75');
+ const excessTax = purchase('F', 'remainder_of_pa', '100', '8.88');
  const raw = { ...facts, useTax: { status: 'itemized', sourceReference: 'Synthetic 2026 delivery receipts', classificationConfirmed: true,
   purchases: [purchase('A', 'philadelphia', '10000', '0'), purchase('B', 'allegheny_county', '10000', '0'),
    purchase('C', 'philadelphia', '5', '0'), purchase('D', 'allegheny_county', '5', '0'),
-   purchase('E', 'remainder_of_pa', '100', '1.75'), purchase('F', 'remainder_of_pa', '100', '10')] } };
+   { ...partiallyCreditable, original: { ...partiallyCreditable.original, taxPaid: '4.75', taxComponents: [
+    { kind: 'pa_sales_or_use', jurisdiction: 'PA', amount: '1.75', sourceFactsConfirmed: true },
+    { kind: 'noncreditable', jurisdiction: 'U.S. Customs', amount: '3', sourceFactsConfirmed: true },
+   ] } },
+   { ...excessTax, original: { ...excessTax.original, taxComponents: [
+    { kind: 'reciprocal_state_sales_or_use', jurisdiction: 'NY', amount: '4', sourceFactsConfirmed: true },
+    { kind: 'reciprocal_state_collected_local', jurisdiction: 'NY', amount: '4.88', sourceFactsConfirmed: true },
+   ] } }] } };
  const result = calculatePAOrdinaryReturnFacts(input, raw);
  // 800 + 700 + 0.40 + 0.35 + 4.25, with the last purchase's excess tax applied only to itself.
  expect(result.useTax.toFixed()).toBe('1505');
