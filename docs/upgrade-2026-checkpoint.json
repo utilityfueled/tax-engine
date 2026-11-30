@@ -5,7 +5,8 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "779016f9d97ad7da123fbf06a5a3e637371ad128",
+    "latestScopedApplicationCommit": "fc707fa797e2c7176e9a10b99b0e72925055593e",
+    "paAnnualFiledDateAndForm5329ReviewNoticeEvidenceKey": "activeContinuation.nov30PaAnnualFiledDateAndForm5329ReviewNotice",
     "paWithholdingRmdAndAiReceiptEvidenceKey": "activeContinuation.nov30PaWithholdingRmdAndAiReceipts",
     "latestForm5329PartIXCandidateEvidenceKey": "activeContinuation.nov30Form5329PartIXPhysicalCandidate",
     "form2441OhioJobsAndTraceEvidenceKey": "activeContinuation.nov30Form2441OhioJobsAndTrace",
@@ -292,7 +293,7 @@
     "rrtaTimingEvidenceKey": "activeContinuation.nov24RRTALinuxComparison",
     "unitCoverageEvidenceKey": "activeContinuation.nov30FinalMainUnitCoverage",
     "remaining": [
-      "Strict Linux browser passes and final runtime image evidence remain open. Prior ARM64 46344302578 passed archive, image and Compose recovery and reported 11 strict browser timeouts. Prior AMD64 46320612985 passed archive and Compose recovery, had 11 strict failures, and had two managed RRTA inspection failures. ARM64 46353155587 and AMD64 Web 46385353923 were queued at readback. No verified cause for the Linux timeouts has been established.",
+      "Strict Linux browser passes and final runtime image evidence remain open. Prior ARM64 46344302578 passed archive, image and Compose recovery and reported 11 strict browser timeouts. Prior AMD64 46320612985 passed archive and Compose recovery, had 11 strict failures, and had two managed RRTA inspection failures. ARM64 46353155587 and AMD64 Web 46389514468 were queued at readback. No verified cause for the Linux timeouts has been established.",
       "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
       "Assign independent human AI-case reviewers, preserve the held-out labeled corpus, obtain selected Google project access and collect comparable provider runs before any promotion.",
       "Resolve or assign each applicable final-image advisory with an owner and expiry before release. November 29 public npm audits of the unchanged lockfile returned zero findings across 550 total and 457 production packages.",
@@ -300,6 +301,27 @@
     ]
   },
   "activeContinuation": {
+    "nov30PaAnnualFiledDateAndForm5329ReviewNotice": {
+      "application": "fc707fa797e2c7176e9a10b99b0e72925055593e",
+      "pennsylvaniaAnnualFiledDate": {
+        "commit": "1d2a7ed4993044d1bc73fc28aa41d3dc7d377296",
+        "failedBeforeFix": 3,
+        "focusedPasses": 430,
+        "independentFocusedPasses": 364,
+        "scope": "Original actual 2026 annual filing in all three ordinary residency paths, including the January 1 boundary and both observation dates.",
+        "localReceipt": ".local/upgrade-evidence/nov30-pa-annual-filed-date/CONTINUATION.md"
+      },
+      "form5329ReviewNotice": {
+        "commit": "fc707fa797e2c7176e9a10b99b0e72925055593e",
+        "failedBeforeFix": 3,
+        "pdfTestsPassed": 2646,
+        "matchedPageBodies": 6,
+        "matchedOfficialFooters": 2,
+        "scope": "Top margin on the pinned 2026 review-only form in Parts I and IX. General review notice default and filing gates are unchanged.",
+        "localReceipt": ".local/upgrade-evidence/nov30-form-5329-review-notice/final/raster-comparison.json"
+      },
+      "gitHub": { "ci": 46389514489, "web": 46389514468, "docker": 46389514492, "arm64": 46353155587, "status": "Queued at readback", "vercelProductionBuild": "Ignored" }
+    },
     "nov30FinalMainUnitCoverage": {
       "source": "fe9c7778a7e808a1f6f74f29e61046936a066ee9",
       "application": "779016f9d97ad7da123fbf06a5a3e637371ad128",
@@ -320,6 +342,7 @@
       "savedFieldAndWidgetAppearanceCheck": "Passed with independent pypdf readback and Poppler crops for both rates.",
       "gitHub": { "ci": 46383619974, "web": 46383619872, "docker": 46383619865, "status": "Queued at readback", "vercelProductionBuild": "Ignored" },
       "visualLimitation": "The existing shared page-one review notice clips a portion of the printed non-data footer.",
+      "visualLimitationResolvedBy": "activeContinuation.nov30PaAnnualFiledDateAndForm5329ReviewNotice.form5329ReviewNotice",
       "remaining": "Prior-first cross-year placement, cents rounding, human review, final instructions and public/filing qualification.",
       "localReceipt": ".local/upgrade-evidence/form-5329-2026-part-ix.vJmfWN/visual-review.txt"
     },

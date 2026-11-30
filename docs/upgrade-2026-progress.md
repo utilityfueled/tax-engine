@@ -21,7 +21,27 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | `84a20e3de` passed 655 macOS managed Chromium cases and six standalone recovery cases. Prior ARM64 `46344302578` and AMD64 `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. Standard ARM64 `46353155587` and current AMD64 Web `46385353923` were queued at readback. |
+| Self-host release | `84a20e3de` passed 655 macOS managed Chromium cases and six standalone recovery cases. Prior ARM64 `46344302578` and AMD64 `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. Standard ARM64 `46353155587` and current AMD64 Web `46389514468` were queued at readback. |
+
+## November 30 Pennsylvania filing dates and Form 5329 print layout
+
+- `1d2a7ed49` applies the 2026 original PA-40 annual filing-date floor at
+  guided confirmation, saved reopen and ordinary draft calculation. A
+  return marked filed before January 1, 2027 is held in all three
+  residency paths. The boundary test requires both the source as-of date
+  and the local observation to reach January 1. Three residency cases
+  failed before the fix. Afterward, 430 related tests passed and an
+  independent rerun passed 364. [PA filing requirements](https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/brief-overview-and-filing-requirements) ·
+  [61 Pa. Code § 117.1](https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter117/s117.1.html)
+- `fc707fa79` moves the visible review notice into the confirmed empty
+  top margin of the pinned Form 5329 candidate. Three saved-PDF regressions
+  reproduced the overlapping footer across Parts I and IX. All 2,646 PDF
+  tests passed. Independent Poppler comparisons confirmed identical form
+  content across six pages and page-one footers that match the IRS blank
+  pixel for pixel in both rate cases. Independent pypdf readback checked
+  all saved form and widget values covered by the candidate and verified
+  one visible notice per page. Public review and filing remain disabled.
+  Typecheck, scoped lint and 10,471 spec references passed. [Final IRS form](https://www.irs.gov/pub/irs-prior/f5329--2026.pdf)
 
 ## November 30 Pennsylvania withholding, AI settlement and required distributions
 
@@ -72,8 +92,9 @@ The final form's 10% and 25% rows receive only timely payments. Its line 55
 supplies a separate Schedule 2 line 18 transfer. Three candidate tests
 failed before implementation, and 202 related cases passed after it.
 Independent pypdf readback and Poppler image review verified the stored
-values, appearances, review notices and placement. The existing page-one
-review banner clips part of the printed non-data footer. Prior-first PDF
+values, appearances, review notices and placement. At this revision, the
+page-one review banner clipped part of the printed footer. The later
+`fc707fa79` revision resolved the overlap. Prior-first PDF
 placement, cases with cents that need annual rounding review, public
 export, and filing remain held. [Final Form 5329](https://www.irs.gov/pub/irs-prior/f5329--2026.pdf) ·
 [Draft 2026 instructions](https://www.irs.gov/pub/irs-dft/i5329--dft.pdf)
