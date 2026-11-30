@@ -11,9 +11,15 @@ import { Form4137SourceFactsSchema, type Form4137Input } from "@/models/inputs.j
 import type { CalculatedLine } from "@/models/outputs.js";
 import type { YearConstants } from "@/models/constants.js";
 import { AuditTrail } from "@/utils/audit.js";
+import { isActualDate } from "@/utils/civil-date.js";
 import { d, min, roundDollar, sum, zeroFloor } from "@/utils/decimal.js";
 
 type Owner = "primary" | "spouse";
+export interface Form4137Observation {
+  asOfDate: string;
+  today: string;
+}
+
 /** Same-owner records from the canonical return, never a user wage-base override. */
 export interface Form4137PayrollContext {
   accountHolder: Owner;
@@ -88,7 +94,12 @@ function normalizedEin(value: string | undefined): string {
   return supplied.replace(/-/g, "");
 }
 
-function calculateActualSources(input: Form4137Input, constants: YearConstants, context: Form4137PayrollContext | undefined): Form4137Result {
+function calculateActualSources(
+  input: Form4137Input,
+  constants: YearConstants,
+  context: Form4137PayrollContext | undefined,
+  observation: Form4137Observation | undefined,
+): Form4137Result {
   const facts = Form4137SourceFactsSchema.parse(input.sourceFacts);
   if (![2025, 2026].includes(constants.taxYear) || facts.sourceTaxYear !== constants.taxYear) throw new Error("Form4137 source year must match the supported return year.");
   text(facts.sourceReference, "source reference");
@@ -156,6 +167,16 @@ function calculateActualSources(input: Form4137Input, constants: YearConstants, 
       const reportedForMonth = amount(month.tipsReportedToEmployer, "reported tips for the employer month");
       if (receivedForMonth.gte(20)) throw new Error("Form4137 small-tip exception requires total employer-month tips less than 20.");
       if (reportedForMonth.gt(receivedForMonth)) throw new Error("Form4137 monthly reported tips exceed monthly received tips.");
+      if (constants.taxYear === 2026 && observation && receivedForMonth.gt(reportedForMonth)) {
+        const { asOfDate, today } = observation;
+        if (!isActualDate(asOfDate) || asOfDate > today) {
+          throw new Error("Form 4137 requires a valid calculation as-of date on or before today for actual employer-month tips.");
+        }
+        const employerMonth = `${constants.taxYear}-${String(month.month).padStart(2, "0")}`;
+        if (employerMonth > asOfDate.slice(0, 7)) {
+          throw new Error("Form 4137 requires a small-tip employer month on or before the observation month. Review the month against the original tip record.");
+        }
+      }
       monthlyReceived = monthlyReceived.plus(receivedForMonth); monthlyReported = monthlyReported.plus(reportedForMonth);
     }
     const small = monthlyReceived.minus(monthlyReported);
@@ -222,9 +243,10 @@ export function calculateForm4137(
     socialSecurityWagesAndTipsAlreadyReported?: Decimal;
     socialSecurityTipsAlreadyReported?: Decimal;
     sourcePayroll?: Form4137PayrollContext;
+    observation?: Form4137Observation;
   } = {}
 ): Form4137Result {
-  if (input.sourceFacts !== undefined) return calculateActualSources(input, constants, defaults.sourcePayroll);
+  if (input.sourceFacts !== undefined) return calculateActualSources(input, constants, defaults.sourcePayroll, defaults.observation);
   const audit = new AuditTrail();
   const unreportedTipIncome = Decimal.max(new Decimal(0), d(input.unreportedTipIncome));
   const line6 = unreportedTipIncome;

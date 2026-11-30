@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { calculateUnreportedTipPayroll } from "@/engine/forms/unreported-tip-payroll.js";
 import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed.js";
 import { TaxYearInputSchema, type TaxYearInput } from "@/models/inputs.js";
+import { currentLocalCivilDate } from "@/utils/civil-date.js";
 import { d, min, roundDollar, sum, zeroFloor } from "@/utils/decimal.js";
 import { markReviewPdf } from "../../export-policy.js";
 import { loadPdfDocumentQuietly } from "../../pdf-utils.js";
@@ -79,7 +80,8 @@ export async function fillForm4137_2026OrdinaryCandidate(rawInput: TaxYearInput,
   }
 
   const constants = FEDERAL_2026_CONSTANTS;
-  const { singular: result } = calculateUnreportedTipPayroll(input, constants);
+  const today = currentLocalCivilDate();
+  const { singular: result } = calculateUnreportedTipPayroll(input, constants, { asOfDate: today, today });
   if (!result?.sourceFactsVerified || !result.employers || result.line2 === undefined || result.line3 === undefined
     || result.line4 === undefined || result.line5 === undefined || !result.line7?.eq(candidate.wageBase)
     || !result.line6.gt(0)) {

@@ -44,6 +44,17 @@ lines:
     formula: "Line4=line2-line3. Line5 sums only unreported cash tips from an actual employer/month with total cash tips strictly less than20. Monthly records conserve received and reported annual sources and are unique per employer/month. Exactly20 is not exempt. Separate noncash income adds to wages but never enters the cash Form4137 payroll base."
     irsRef: "Form4137 lines4-5; Pub531 Blue Ocean Restaurant example and noncash tips"
     testRef: "tests/engine/forms/form-4137-sources.test.ts::separates the published eighteen dollar income example from payroll tips"
+  - line: "5-observation-2026"
+    description: "Require actual employer months for positive payroll exclusions"
+    formula: >-
+      For an explicit actual 2026 federal replay, hold a positive line 5
+      employer-month exclusion if its calendar month is later than the valid
+      observation date's month. The observation date cannot be after today.
+      Confirmed past and current-month records keep their existing treatment.
+      The guard does not infer receipt dates within a month and does not change
+      zero exclusions, historical returns, or context-free projections.
+    irsRef: "Final 2026 Form 4137 lines 5–6 and instructions; IRS Publication 531"
+    testRef: "tests/engine/federal-form4137-sources.test.ts::holds a future actual 2026 line 5 month on public serialized replay"
   - line: "actual-6"
     description: "Actual unreported tips subject to Medicare"
     formula: "Line6=line4-line5. Medicare-only government tips remain in line6. Noncash tips are excluded. Report line6 to Form8959 and line4 plus actual noncash unreported income to Form1040line1c, each once."

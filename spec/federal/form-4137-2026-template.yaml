@@ -89,6 +89,15 @@ lines:
       line 4. Preserve zero. Hold independently rounded displayed rows or
       line values that fail these arithmetic checks.
     testRef: "tests/pdf/form-4137-2026-candidate.test.ts::renders source amounts and the ordinary wage-cap case without private identifiers"
+  - line: "5-observed-employer-month"
+    description: "Hold a positive small-tip exclusion in an unobserved month"
+    formula: >-
+      Apply the same Form 4137 line 5 source check through the local
+      review date. A later employer month cannot establish a positive
+      exclusion on this candidate. The present month retains its
+      existing treatment for confirmed actual source facts.
+    irsRef: "Final 2026 Form 4137 line 5; IRS Publication 531"
+    testRef: "tests/pdf/form-4137-2026-candidate.test.ts::holds a future employer month before rendering the isolated review PDF"
   - line: "7-through-13"
     description: "Use the final 2026 wage base and existing exact payroll result"
     formula: >-

@@ -4,6 +4,7 @@ import { Form4137Schema, type Form4137Input } from "@/models/inputs";
 import { getConstants } from "@/models/constants";
 import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed";
 import { calculateForm4137, type Form4137PayrollContext } from "@/engine/forms/form-4137";
+import { currentLocalCivilDate } from "@/utils/civil-date";
 import type { FilingStatus, GuidedFlowState, W2EntryData } from "./guided-interview-flow";
 import { amountError, hasEnteredAmount } from "./guided-required-facts";
 import { parseGuidedCurrency } from "./guided-currency";
@@ -48,6 +49,7 @@ function buildTipOriginals(accounts: TipIncomeAccountData[] | undefined, filingS
   const result: Partial<Record<Owner, Form4137Input>> = {};
   if (accounts.length && w2Entries.some(entry => Object.values(entry.aiSuggestedFields ?? {}).some(field => field?.status === "pending-confirmation"))) throw new Error("Confirm original W2 source suggestions before reconciling tip sources.");
   const payroll = accounts.length ? tipIncomeW2Sources(w2Entries) : [];
+  const today = currentLocalCivilDate();
   for (const account of accounts) {
     const owner = account.accountHolder;
     if (owner !== "primary" && owner !== "spouse") throw new Error("Enter the actual owner for each tip-income worksheet.");
@@ -68,7 +70,10 @@ function buildTipOriginals(accounts: TipIncomeAccountData[] | undefined, filingS
           totalCashAndChargeTips: money(month.totalCashAndChargeTips, "actual employer-month tips").toFixed(), tipsReportedToEmployer: money(month.tipsReportedToEmployer, "actual employer-month reported tips").toFixed() })),
       })),
     } });
-    calculateForm4137(facts, taxYear === 2026 ? FEDERAL_2026_CONSTANTS : getConstants(2025), { sourcePayroll: { accountHolder: owner, w2s: payroll.filter(row => row.accountHolder === owner) } });
+    calculateForm4137(facts, taxYear === 2026 ? FEDERAL_2026_CONSTANTS : getConstants(2025), {
+      sourcePayroll: { accountHolder: owner, w2s: payroll.filter(row => row.accountHolder === owner) },
+      observation: taxYear === 2026 ? { asOfDate: today, today } : undefined,
+    });
     result[owner] = facts;
   }
   return result;

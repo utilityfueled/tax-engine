@@ -1,10 +1,31 @@
 // Spec: spec/federal/guided-tip-income.yaml.
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { buildTipIncomeInputs, tipIncomeW2Sources } from "@/lib/guided-tip-income-facts";
 import { calculateForm4137 } from "@/engine/forms/form-4137";
 import { getConstants } from "@/models/constants";
 import { emptyW2Entry } from "@/lib/guided-interview-flow";
 import { actualTipIncome, actualTipW2 } from "./guided-tip-income-fixtures";
+it("holds future actual 2026 tip months before building guided input", () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 10, 30, 12));
+  try {
+    function build(month: string, taxYear: 2025 | 2026 = 2026) {
+      const source = actualTipIncome();
+      source.sourceTaxYear = String(taxYear);
+      const monthly = source.employers[0]?.smallTipMonths[0];
+      if (!monthly) throw new Error("Missing synthetic employer-month original");
+      monthly.month = month;
+      return buildTipIncomeInputs([source], "single", taxYear, [actualTipW2]);
+    }
+    expect(build("6")?.primary?.sourceFacts?.employers[0]?.smallTipMonths[0]?.month).toBe(6);
+    expect(build("11")?.primary?.sourceFacts?.employers[0]?.smallTipMonths[0]?.month).toBe(11);
+    expect(build("12", 2025)?.primary?.sourceFacts?.employers[0]?.smallTipMonths[0]?.month).toBe(12);
+    expect(() => build("12")).toThrow(/employer month.*observation/i);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("preserves actual monthly tip sources and separate noncash income", () => {
   const input = buildTipIncomeInputs([actualTipIncome()], "single", 2025, [actualTipW2]);
   expect(input?.primary?.sourceFacts?.noncashTipsNotIncludedInWages).toBe("25.5");

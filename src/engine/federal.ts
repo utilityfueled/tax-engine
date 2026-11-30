@@ -304,6 +304,8 @@ const medicalMileageAsOfDate = Symbol("medicalMileageAsOfDate");
 type FederalInputWithMedicalMileageDate = TaxYearInput & { [medicalMileageAsOfDate]?: string };
 const observedRmdExciseYear = Symbol("observedRmdExciseYear");
 type FederalInputWithObservedRmd = TaxYearInput & { [observedRmdExciseYear]?: 2026 };
+const form4137AsOfDate = Symbol("form4137AsOfDate");
+type FederalInputWithForm4137Date = TaxYearInput & { [form4137AsOfDate]?: string };
 
 /** Spec: claim-of-right.yaml. Pub525 compares each method's tax for the year of repayment. */
 function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: string }): TaxReturnResult {
@@ -406,6 +408,10 @@ function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: s
     && validateObserved2026RmdShortfall(input.form5329, context.asOfDate, currentLocalCivilDate())) {
     const observedInput: FederalInputWithObservedRmd = { ...input, [observedRmdExciseYear]: 2026 };
     input = observedInput;
+  }
+  if (input.taxpayer.taxYear === 2026 && context?.asOfDate !== undefined && (input.form4137 || input.form4137ByOwner)) {
+    const datedInput: FederalInputWithForm4137Date = { ...input, [form4137AsOfDate]: context.asOfDate };
+    input = datedInput;
   }
   const firstHomeSource = input.form5329FirstHomeSource;
   if (input.taxpayer.taxYear === 2026 && firstHomeSource && context?.asOfDate !== undefined) {
@@ -1027,7 +1033,8 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
     && ((input.form4137 && !input.form4137.accountHolder) || (input.form8919 && !input.form8919.accountHolder))) {
     throw new Error("2026 unreported payroll forms require actual taxpayer ownership");
   }
-  const tipPayroll = calculateUnreportedTipPayroll(input, constants);
+  const tipAsOfDate = (sourceInput as FederalInputWithForm4137Date)[form4137AsOfDate];
+  const tipPayroll = calculateUnreportedTipPayroll(input, constants, tipAsOfDate === undefined ? undefined : { asOfDate: tipAsOfDate, today });
   const form4137 = tipPayroll.singular;
   audit.merge(tipPayroll.lines);
   const unreportedPayroll = payrollForOwner(input.form8919?.accountHolder);

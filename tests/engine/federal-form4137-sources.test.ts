@@ -1,8 +1,9 @@
 // Spec: spec/federal/form-4137-return.yaml. Official4137/SE/8959 source lines.
 import Decimal from "decimal.js";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { calculateFederalTax } from "@/engine/federal.js";
 import { calculateScheduleSE } from "@/engine/schedules/schedule-se.js";
+import { calculateFederalTax as calculatePublicFederalTax, parseInput } from "@/index.js";
 import { calculateForm8959 } from "@/engine/forms/form-8959.js";
 import { calculateUnreportedTipPayroll } from "@/engine/forms/unreported-tip-payroll.js";
 import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed.js";
@@ -10,6 +11,11 @@ import { getConstants } from "@/models/constants.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { simpleW2Fixture } from "../fixtures/simple-w2.js";
 import { tipFacts } from "../fixtures/form4137.js";
+vi.mock("@/models/constants.js", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/models/constants.js")>();
+  const { FEDERAL_2026_CONSTANTS } = await import("@/models/federal-2026-indexed.js");
+  return { ...original, getConstants: (year: number) => year === 2026 ? FEDERAL_2026_CONSTANTS : original.getConstants(year) };
+});
 const d=(value:string|number)=>new Decimal(value);
 function required<T>(value:T|undefined):T {if(value===undefined)throw new Error("Missing actual synthetic source");return value;}
 function input() {
@@ -73,4 +79,32 @@ it("retains small cash and noncash income without payroll tax",()=>{
   expect(result.form4137?.line6.toString()).toBe("0");
   expect(result.totalWages.toString()).toBe("43.5");
   expect(result.allLines.find(row=>row.form==="1040"&&row.line==="1c")?.value.toString()).toBe("43.5");
+});
+
+it("holds a future actual 2026 line 5 month on public serialized replay", () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 10, 30, 12));
+  try {
+    function replay(month: number, asOfDate?: string, taxYear = 2026, excluded = "18") {
+      const form4137 = tipFacts("primary", "100", "18");
+      form4137.sourceFacts.sourceTaxYear = taxYear;
+      Object.assign(required(form4137.sourceFacts.employers[0]?.smallTipMonths[0]), { month, totalCashAndChargeTips: excluded });
+      const input = parseInput(JSON.parse(JSON.stringify({
+        ...simpleW2Fixture,
+        taxpayer: { ...simpleW2Fixture.taxpayer, taxYear, primary: { ...simpleW2Fixture.taxpayer.primary, dateOfBirth: "1952-01-15" } },
+        w2s: [], form4137,
+      })));
+      return calculatePublicFederalTax(input, asOfDate === undefined ? undefined : { asOfDate }).form4137;
+    }
+    for (const [month, cutoff, year] of [[6, "2026-11-30", 2026], [11, "2026-11-01", 2026], [12, undefined, 2026], [12, "2025-11-30", 2025]] as const) {
+      const result = required(replay(month, cutoff, year));
+      expect([result.line5, result.line6, result.line13].map((amount) => amount.toFixed())).toEqual(["18", "82", "6"]);
+    }
+    expect(replay(12, "2026-11-30", 2026, "0")?.line5.toFixed()).toBe("0");
+    expect.soft(() => replay(12, "2026-11-30")).toThrow(/employer month.*observation/i);
+    expect.soft(() => replay(11, "2026-11-31")).toThrow(/valid calculation as-of date/i);
+    expect.soft(() => replay(12, "2026-12-01")).toThrow(/valid calculation as-of date/i);
+  } finally {
+    vi.useRealTimers();
+  }
 });

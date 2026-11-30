@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { PDFName, PDFTextField } from "pdf-lib";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { calculateUnreportedTipPayroll } from "@/engine/forms/unreported-tip-payroll.js";
 import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed.js";
 import { assertPdfExportAllowed, PDF_MAPPING_PACKS, REVIEW_PDF_NOTICE } from "@/pdf/export-policy.js";
@@ -131,6 +131,27 @@ it("keeps confirmed noncash tips in income without changing Form 4137", async ()
   const noncashOnly = withNoncashTips(payrollCase(["1000", "200"]));
   noncashOnly.form4137.sourceFacts.employers[0].smallTipMonths = [];
   await expect(fill(noncashOnly, true, template)).rejects.toThrow(/positive Medicare-taxable/);
+});
+
+it("holds a future employer month before rendering the isolated review PDF", async () => {
+  const { fillForm4137_2026OrdinaryCandidate: fill, FORM_4137_2026_CANDIDATE: candidate } = await mapper();
+  const bytes = await readFile(blank);
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 10, 30, 12));
+  try {
+    const input = payrollCase();
+    const monthly = input.form4137.sourceFacts.employers[0]?.smallTipMonths[0];
+    if (!monthly) throw new Error("Missing synthetic employer-month original");
+    for (const month of [6, 11]) {
+      monthly.month = month;
+      const pdf = await fill(input, true, bytes);
+      expect(pdf.getForm().getTextField(candidate.nativeTextFields[25]).getText()).toBe("18");
+    }
+    monthly.month = 12;
+    await expect(fill(input, true, bytes)).rejects.toThrow(/employer month.*observation/i);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("holds unknown and incompatible source or payroll facts", async () => {

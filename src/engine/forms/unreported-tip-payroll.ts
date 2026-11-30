@@ -2,11 +2,11 @@
 import type { TaxYearInput, Form4137Input } from "@/models/inputs.js";
 import type { YearConstants } from "@/models/constants.js";
 import { d, sum } from "@/utils/decimal.js";
-import { calculateForm4137, type Form4137Result } from "./form-4137.js";
+import { calculateForm4137, type Form4137Observation, type Form4137Result } from "./form-4137.js";
 import { calculateRRTAPayrollSources } from "./rrta-payroll-sources.js";
 
 type Owner = "primary" | "spouse";
-export function calculateUnreportedTipPayroll(input: TaxYearInput, constants: YearConstants) {
+export function calculateUnreportedTipPayroll(input: TaxYearInput, constants: YearConstants, observation?: Form4137Observation) {
   if (constants.taxYear !== input.taxpayer.taxYear) throw new Error("Tip payroll constants must match the actual return year.");
   const rrtaSources = calculateRRTAPayrollSources(input, constants);
   if (input.form4137 && input.form4137ByOwner) throw new Error("Use one actual Form4137 source representation; duplicate summaries are unsupported.");
@@ -36,6 +36,7 @@ export function calculateUnreportedTipPayroll(input: TaxYearInput, constants: Ye
     // compensation. Do not silently create Form8959's distinct RRTA base.
     if (actual && d(record.sourceFacts?.railroadRetirementCompensation).gt(0) && !rrtaSources) throw new Error("Actual RRTA tips payroll requires the separate Medicare compensation source worksheet before return integration.");
     const result = calculateForm4137(record,constants,{
+      observation,
       socialSecurityWagesAndTipsAlreadyReported:sum(...w2s.map(({w2})=>d(w2.socialSecurityWages))),
       socialSecurityTipsAlreadyReported:sum(...w2s.map(({w2})=>d(w2.socialSecurityTips))),
       sourcePayroll:actual && record.accountHolder ? { accountHolder:record.accountHolder,w2s:w2s.map(({w2,index})=>({
