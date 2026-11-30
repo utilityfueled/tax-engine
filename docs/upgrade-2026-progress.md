@@ -16,7 +16,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact `63bd52d44` passed 32,017 unit cases in its coverage run and reached 88.96% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact `a32910c8e` passed 32,020 unit cases in both full runs and reached 88.96% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
@@ -55,9 +55,13 @@ Pennsylvania Chromium journeys passed, with the server closed. Two 5-second
 unit checks timed out in the initial run alongside the coverage and web
 jobs. The failed receipt is retained.
 
-The next full run reached the historical self-host test, which requires
-Git commit objects and failed in the archive-only RAM volume. The rerun
-uses an isolated detached Git checkout and the original test gates.
+The archive-only RAM run lacked the Git objects required by the historical
+self-host fixture. The isolated detached Git rerun on `a32910c8e`
+passed all 13 historical fixture checks and 32,020 tests with 92 existing
+skips in both the unit and coverage runs. It reached 88.96% branch
+coverage, resolved all 10,485 spec references and passed all three
+typechecks, inventory, engine build, lint, 2,149 browser source fingerprints
+and 60 browser harness checks. The temporary volume detached.
 
 ## November 30 carryforward, dependent care, Pennsylvania jurisdiction and Coverdell checks
 
