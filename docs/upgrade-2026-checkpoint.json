@@ -5,7 +5,10 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "9084909a071106d51183afe548c2a952f3bbd666",
+    "latestScopedApplicationCommit": "567bbf12ea42a56c3c34b71ecb5db74871882e7a",
+    "latestFederalMileageLoanEvidenceKey": "activeContinuation.nov29StandardMileageAndLoanInterest",
+    "latestOhioPaidCreditObservationEvidenceKey": "activeContinuation.nov29OhioPaidCreditObservation",
+    "latestAiReviewedCorpusBindingEvidenceKey": "activeContinuation.nov29AiReviewedCorpusBinding",
     "latestPaObservedInvestmentCreditsEvidenceKey": "activeContinuation.nov29PaObservedInvestmentCredits",
     "latestSelfHostBaselinePreflightEvidenceKey": "activeContinuation.nov29SelfHostBaselinePreflight",
     "latestOhioSchoolFinderObservationEvidenceKey": "activeContinuation.nov29OhioSchoolFinderObservation",
@@ -34,7 +37,7 @@
     "latestLinuxReceiptComparisonEvidenceKey": "activeContinuation.nov29LinuxReceiptComparison",
     "latestOrdinaryVehicleLoanObservationEvidenceKey": "activeContinuation.nov29OrdinaryVehicleLoanObservation",
     "latestVehicleRefinancingObservationEvidenceKey": "activeContinuation.nov29VehicleRefinancingObservation",
-    "latestCombinedLocalEvidenceKey": "activeContinuation.nov29PaActualPayrollAndPayments",
+    "latestCombinedLocalEvidenceKey": "activeContinuation.nov29StandardMileageAndLoanInterest",
     "latestVehicleLoanObservationEvidenceKey": "activeContinuation.nov29VehicleLoanObservation",
     "latestOhioNativeActionContractEvidenceKey": "activeContinuation.nov29OhioNativeActionContract",
     "latestDecedentObservationEvidenceKey": "activeContinuation.nov29DecedentObservation",
@@ -254,9 +257,9 @@
     "pensionTaxableAmountEvidenceKey": "activeContinuation.nov24ReportedPensionTaxableAmount",
     "completeLocalBaselineEvidenceKey": "activeContinuation.nov28ExactStudentLoanCombined",
     "rrtaTimingEvidenceKey": "activeContinuation.nov24RRTALinuxComparison",
-    "unitCoverageEvidenceKey": "activeContinuation.nov29PaActualPayrollAndPayments",
+    "unitCoverageEvidenceKey": "activeContinuation.nov29StandardMileageAndLoanInterest",
     "remaining": [
-      "Both strict Linux browser gates and final runtime image evidence remain open. Standard ARM64 46320635503 and AMD64 Web 46320612985 remain queued on exact 43afbbbd5. Earlier ARM64 46136373270 passed archive and Compose recovery with 11 strict Ohio failures; AMD64 46299705888 passed image and recovery checks with eight strict Ohio failures. Exact 8523ff1cc passed the local coverage gate at 88.92%. See activeContinuation.nov29SelfHostBaselinePreflight for the tracked remote runs and activeContinuation.nov29PaActualPayrollAndPayments for current local checks.",
+      "Both strict Linux browser gates and final runtime image evidence remain open. Standard ARM64 46320635503 and AMD64 Web 46320612985 remain queued on exact 43afbbbd5; current 567bbf12e Web run 46325744644 is also queued. Earlier ARM64 46136373270 passed archive and Compose recovery with 11 strict Ohio failures; AMD64 46299705888 passed image and recovery checks with eight strict Ohio failures. Exact 567bbf12e passed the local coverage gate at 88.92%. See activeContinuation.nov29SelfHostBaselinePreflight for earlier results and activeContinuation.nov29StandardMileageAndLoanInterest for current local checks.",
       "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
       "Assign independent human AI-case reviewers, preserve the held-out labeled corpus, obtain selected Google project access and collect comparable provider runs before any promotion.",
       "Resolve or assign each applicable final-image advisory with an owner and expiry before release. November 29 public npm audits of the unchanged lockfile returned zero findings across 550 total and 457 production packages.",
@@ -264,6 +267,30 @@
     ]
   },
   "activeContinuation": {
+    "nov29StandardMileageAndLoanInterest": {
+      "source": "567bbf12ea42a56c3c34b71ecb5db74871882e7a",
+      "result": "One documented mixed-use 2026 loan can coexist with a first-business-use-year standard-mileage election when the original log reference, all use totals, chronology and same-loan interest sources agree. The Treasury $12,000 example passes both elected allocations without double-counting interest or displacing the distinct mileage deduction.",
+      "checks": { "expectedRed": 2, "focusedTestsPassed": 129, "specReferencesPassed": 20, "rootAndWebTypes": "passed", "scopeLintAndInventory": "passed", "exactStaged": "passed" },
+      "exactCombined": { "testsPassed": 31774, "testsSkipped": 83, "branchPercent": 88.92, "requiredBranchPercent": 85, "fullSpecReferencesPassed": 10422, "engineBuild": "passed", "evidencePath": ".local/upgrade-evidence/nov29-oh-ai-mileage-combined" },
+      "initialManagedBrowser": { "passed": 7, "failed": 2, "failure": "Both mileage viewports waited for the previous confirmation label.", "fixtureFollowUp": "b81f8aa2fd6002ad9abff63ccc8c57d81d65d29c" },
+      "exactBrowserAndStandalone": { "source": "b81f8aa2fd6002ad9abff63ccc8c57d81d65d29c", "managedChromiumPassed": 9, "standaloneChromiumRecoveryPassed": 1, "originalSkips": 0, "listenerClosed": true, "evidencePath": ".local/upgrade-evidence/nov29-oh-ai-mileage-browser-fix" },
+      "publicRuns": { "ci": 46325744694, "web": 46325744644, "docker": 46325744779, "statusAtReadback": "queued" },
+      "sources": ["https://www.irs.gov/irb/2026-39_irb", "https://www.irs.gov/publications/p463"],
+      "evidencePath": ".local/upgrade-evidence/nov29-standard-mileage-vehicle-interest"
+    },
+    "nov29OhioPaidCreditObservation": {
+      "source": "87a5cbb34dbf4b8332ba9af899cc9a3a7a1caac5",
+      "result": "One full-year Ohio resident's Virginia wage credit holds an unobserved employer original or completed Virginia account. Associated filed, paid and refund evidence remains bound to the completed account. The exact $1,000 credit remains available for observed evidence within the existing draft scope.",
+      "checks": { "expectedRed": 3, "ohioFocusedTestsPassed": 87, "stateAndGuidedTestsPassed": 8128, "ohioSpecReferencesPassed": 989, "scopeLint": "passed", "exactStaged": "passed" },
+      "sources": ["https://codes.ohio.gov/ohio-revised-code/section-5747.05", "https://codes.ohio.gov/ohio-administrative-code/rule-5703-7-03"],
+      "evidencePath": ".local/upgrade-evidence/nov29-ohio-observed-resident-credit"
+    },
+    "nov29AiReviewedCorpusBinding": {
+      "source": "aafc8210861483ed79313ff5330f6e4675464bbc",
+      "result": "Measured outputs and deterministic preflights bind to the same approved review-pack digest at the relevant cutoff. Changed or missing review-pack bindings hold promotion review and comparability. Legacy scoring and recorded usage remain available as evidence.",
+      "checks": { "expectedRed": 2, "offlineTestsPassed": 157, "specReferencesPassed": 21, "artifactFreshness": "passed", "scopeTypesAndLint": "passed", "exactStaged": "passed" },
+      "evidencePath": ".local/upgrade-evidence/nov29-ai-reviewed-corpus-lineage"
+    },
     "nov29AnnualEndpointReceipt": {
       "observedOn": "2026-11-29",
       "result": "All 25 available current federal control PDFs retained their 2025 bytes; no checked 2026 year-specific federal or PA annual path supplied a final blank. Separate draft materials are still labeled. The Ohio published rate highlights agree with enacted thresholds; the booklet remains draft.",

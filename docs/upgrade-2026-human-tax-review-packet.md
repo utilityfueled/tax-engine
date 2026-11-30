@@ -852,9 +852,11 @@ Schedule C line 16b and $600 to Schedule 1-A line 28a column (iii) and line 29,
 assuming no other qualified loan. Check the corresponding treatment when the
 taxpayer elects to deduct all $1,000 on Schedule 1-A. For the second regulatory
 example, derive both permitted results for $12,000 and 30% business use,
-including how the $10,000 Schedule 1-A limit applies. Identify which records
-support the allocation and prevent duplicate deductions. Record the authority
-and final form revisions used. [Treasury Decision 10054, §1.163-16(f)–(h)](https://www.irs.gov/irb/2026-39_irb) ·
+including how the $10,000 Schedule 1-A limit applies. Check that the same
+confirmed log may support a separate standard-mileage deduction on
+Schedule C line 9, and that line 16b retains only elected interest. Identify
+which records support the allocation and prevent duplicate deductions. Record
+the authority and final form revisions used. [Treasury Decision 10054, §1.163-16(f)–(h)](https://www.irs.gov/irb/2026-39_irb) ·
 [Draft Schedule C](https://www.irs.gov/pub/irs-dft/f1040sc--dft.pdf) ·
 [Draft Schedule 1-A](https://www.irs.gov/pub/irs-dft/f1040s1a--dft.pdf).
 

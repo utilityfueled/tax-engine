@@ -16,12 +16,55 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | `8523ff1cc` passed 88.92% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | `567bbf12e` passed 88.92% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact `b24eadd01` passed local standalone encrypted recovery. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. The latest completed AMD64 run `46299705888` passed recovery and image checks, with eight strict Ohio browser failures. Exact `43afbbbd5` was queued for both architectures. |
+| Self-host release | The standalone bundle built from `b81f8aa2f` passed local encrypted recovery. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. The latest completed AMD64 run `46299705888` passed recovery and image checks, with eight strict Ohio browser failures. Exact `43afbbbd5` was queued for both architectures. |
+
+## November 29 standard mileage and documented loan interest
+
+`567bbf12e` permits the supported mixed-use loan allocation alongside a
+standard-mileage election for one original vehicle. The guided interview and
+engine require the same mileage log, business and personal use totals, and
+vehicle acquisition chronology. The $12,000 and 30% Treasury example passes
+both lawful elections, with $2,000 or $3,600 on Schedule C line 16b and
+$10,000 or $8,400 on Schedule 1-A. The mileage deduction stays $2,262.25
+in the regression. Public calculation and guided replay failed before the
+fix. Verification passed 129 focused tests, both type checks, 20 spec
+references, inventory and scoped lint. [Treasury Decision 10054](https://www.irs.gov/irb/2026-39_irb) · [IRS Publication 463](https://www.irs.gov/publications/p463).
+
+Exact `567bbf12e` passed 31,774 tests with 83 existing skips and 88.92%
+branch coverage. All 10,422 spec references validated. The older exact
+Linux runs and the standard [current Web run](https://github.com/utilityfueled/tax-engine/actions/runs/46325744644)
+were still queued at readback.
+
+The first managed Chromium run passed seven cases. Two mileage cases stopped
+at the old confirmation label. The fixture-only `b81f8aa2f` updates the exact
+locator and preserves the actions, assertions and browser deadlines. The rerun
+passed all nine cases, including desktop and mobile mileage, refinancing and
+Virginia wage credit. The same compiled standalone bundle independently passed
+encrypted backup recovery after deletion and reload. Its loopback listener closed.
+
+## November 29 Ohio paid credit and AI review evidence
+
+`87a5cbb34` holds the 2026 Ohio paid-VA resident credit until the employer
+original and completed Virginia tax account can have been observed. The filed
+return and applied payments or refunds must reconcile to that statement.
+The $1,000 synthetic credit still passes when the records are observed. Both
+as-of cutoffs and later replay are tested. Three tests failed before the fix.
+The Ohio and guided sweep passed 8,128 tests, all 989 Ohio spec references,
+the type check and scoped lint. [Ohio Revised Code §5747.05](https://codes.ohio.gov/ohio-revised-code/section-5747.05) · [Ohio filing evidence rule](https://codes.ohio.gov/ohio-administrative-code/rule-5703-7-03).
+
+`aafc82108` associates each measured or deterministic qualification record
+with the exact independently reviewed case pack used to plan the run. A
+substituted or unbound pack blocks candidate approval and baseline comparison.
+Historical metrics and verified charges remain readable. Two red regressions
+reproduced missing lineage and approval of a substituted pack. Mocked and
+offline verification passed 157 tests, 21 spec references, artifact freshness,
+scoped types and lint. A real independent review pack and comparable live
+provider evidence are still required.
 
 ## November 29 final form endpoints and standalone recovery
 
