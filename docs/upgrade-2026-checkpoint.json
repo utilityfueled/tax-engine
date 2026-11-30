@@ -5,7 +5,9 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "e43b82e428b6555c81ed27de565ccd24fe6b9e69",
+    "latestScopedApplicationCommit": "63bd52d44e91c92cf3d27f2931c4cc592f9d3ccf",
+    "latestCareEnergyAndJurisdictionEvidenceKey": "activeContinuation.nov30CareEnergyAndJurisdiction",
+    "latestCoverageAndStandaloneRecoveryEvidenceKey": "activeContinuation.nov30CareEnergyAndJurisdiction.coverdellExactCoverageAndRecovery",
     "latestPaChildAndVehicleAssignmentEvidenceKey": "activeContinuation.nov30PaChildAndVehicleAssignment",
     "latestSpAndAdoptionChronologyEvidenceKey": "activeContinuation.nov30ObservedSpAndAdoptionChronology",
     "latestCompletedArm64EvidenceKey": "activeContinuation.nov30StandardArm64SecondTimingComparison",
@@ -299,7 +301,7 @@
     "rrtaTimingEvidenceKey": "activeContinuation.nov24RRTALinuxComparison",
     "unitCoverageEvidenceKey": "activeContinuation.nov30FinalMainUnitCoverage",
     "remaining": [
-      "Strict Linux browser passes and final runtime image evidence remain open. ARM64 46400649730 passed native image import, isolated Compose recovery and image evidence binding, and reproduced the same 11 strict cases at the 30-second deadline as ARM64 46353155587. Prior AMD64 46320612985 passed archive and Compose recovery, had 11 strict failures, and had two managed RRTA inspection failures. AMD64 Web 46405283333 was queued on e43b82e42 at readback. The cause of the Linux timeouts remains open.",
+      "Strict Linux browser passes and final runtime image evidence remain open. ARM64 46400649730 passed native image import, isolated Compose recovery and image evidence binding, and reproduced the same 11 strict cases at the 30-second deadline as ARM64 46353155587. Prior AMD64 46320612985 passed archive and Compose recovery, had 11 strict failures, and had two managed RRTA inspection failures. Current AMD64 Web 46417108150 and matched 30-second Linux comparison 46417534104 were queued at readback.",
       "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
       "Assign independent human AI-case reviewers, preserve the held-out labeled corpus, obtain selected Google project access and collect comparable provider runs before any promotion.",
       "Resolve or assign each applicable final-image advisory with an owner and expiry before release. November 29 public npm audits of the unchanged lockfile returned zero findings across 550 total and 457 production packages.",
@@ -307,6 +309,152 @@
     ]
   },
   "activeContinuation": {
+    "nov30CareEnergyAndJurisdiction": {
+      "carryforward": {
+        "application": "311405ce0fba1b1b781908dad2db6a8df3d442b9",
+        "specReferenceFix": "894e0e0fc3f735784085338b9a33da234fcb41d7",
+        "failedBeforeFix": 2,
+        "focusedTestsPassed": 144,
+        "sources": [
+          "https://www.irs.gov/instructions/i5695",
+          "https://www.irs.gov/pub/irs-dft/i5695--dft.pdf"
+        ]
+      },
+      "paOtherStateHistory": {
+        "application": "291e755debbcbd00c88c5e3988450b23f4404ee1",
+        "failedBeforeFinalFix": 4,
+        "focusedTestsPassed": 444,
+        "focusedSpecReferencesPassed": 1311,
+        "open": "A paid 2026 credit requires the final relevant annual form, an observed eligible filed original and confirmed settlement. The Delaware nonresident annual PIT-NON currently published is for 2025.",
+        "sources": [
+          "https://www.legis.state.pa.us/WU01/LI/LI/US/HTM/1971/0/0002.003.000.014.000..HTM",
+          "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/pa-40_pa-41g-l.pdf",
+          "https://revenue.delaware.gov/personal-income-tax-forms/"
+        ]
+      },
+      "dependentCare": {
+        "application": "0375ac23c34a9ca10405a1a64ddfe823113d9105",
+        "focusedTestsPassed": 136,
+        "red": ["Aggregate and Part III reconciliation", "Negative allocation offsets", "Pre-cap precision"],
+        "independentHumanReview": "Pending",
+        "sources": [
+          "https://www.irs.gov/instructions/i2441",
+          "https://www.irs.gov/pub/irs-pdf/f2441.pdf",
+          "https://uscode.house.gov/us/usc/119-118/t26/s21/"
+        ]
+      },
+      "coverdell": {
+        "application": "63bd52d44e91c92cf3d27f2931c4cc592f9d3ccf",
+        "failedBeforeFix": 1,
+        "focusedTestsPassed": 113,
+        "finalFocusedTestsPassed": 21,
+        "focusedSpecReferencesPassed": 12,
+        "scopedLintErrors": 0,
+        "scopedNewLintWarnings": 0,
+        "sources": [
+          "https://www.irs.gov/publications/p970",
+          "https://www.irs.gov/instructions/i1099q",
+          "https://uscode.house.gov/us/usc/t26/s530/"
+        ]
+      },
+      "exactApplicationChecks": {
+        "revision": "0375ac23c34a9ca10405a1a64ddfe823113d9105",
+        "trackedBlobsVerified": 6850,
+        "unitTestsPassed": 32016,
+        "unitTestsSkipped": 92,
+        "typechecksPassed": 3,
+        "engineBuildPassed": true,
+        "lintErrors": 0,
+        "browserSourceHashesVerified": 2149,
+        "browserHarnessTestsPassed": 60,
+        "initialSpecValidation": "Failed on one misnamed Form 5695 test reference. The spec-only follow-up restored full coverage."
+      },
+      "specValidation": {
+        "revision": "894e0e0fc3f735784085338b9a33da234fcb41d7",
+        "specReferencesPassed": 10482,
+        "inventoryPassed": true
+      },
+      "coverageBeforeCoverdell": {
+        "revision": "894e0e0fc3f735784085338b9a33da234fcb41d7",
+        "statementsPercent": 91.95,
+        "branchesPercent": 88.95,
+        "functionsPercent": 90.44,
+        "linesPercent": 94.84,
+        "requiredBranchPercent": 85,
+        "ramVolumeDetached": true,
+        "localReceipt": ".local/upgrade-evidence/nov30-current-cov.oF5Mhr3T/"
+      },
+      "managedBrowserBeforeCoverdell": {
+        "revision": "894e0e0fc3f735784085338b9a33da234fcb41d7",
+        "webBuildPassed": true,
+        "trackedBlobsVerified": 6850,
+        "publicIrsSamplesVerified": 15,
+        "lastStatus": "Running",
+        "localReceipt": ".local/upgrade-evidence/nov30-current-web.aFiOjm1y/"
+      },
+      "coverdellExactStaticChecks": {
+        "revision": "63bd52d44e91c92cf3d27f2931c4cc592f9d3ccf",
+        "trackedBlobsVerified": 6850,
+        "typechecksPassed": 3,
+        "specReferencesPassed": 10483,
+        "inventoryPassed": true,
+        "engineBuildPassed": true,
+        "lintErrors": 0
+      },
+      "coverdellExactCoverageAndRecovery": {
+        "revision": "63bd52d44e91c92cf3d27f2931c4cc592f9d3ccf",
+        "nodeVersion": "26.13.1",
+        "pythonVersion": "3.14.6",
+        "pypdfVersion": "6.10.0",
+        "coverage": {
+          "testsPassed": 32017,
+          "testsSkipped": 92,
+          "statementsPercent": 91.95,
+          "branchesPercent": 88.96,
+          "functionsPercent": 90.44,
+          "linesPercent": 94.84,
+          "requiredBranchPercent": 85,
+          "ramVolumeDetached": true,
+          "localReceipt": ".local/upgrade-evidence/nov30-coverdell-cov.zwPXQXNz/"
+        },
+        "standalone": {
+          "webBuildPassed": true,
+          "publicIrsSamplesVerified": 15,
+          "recoveryCasesPassed": 6,
+          "coverdellCasesPassed": 4,
+          "deadlineMs": 30000,
+          "retries": 0,
+          "loopbackHealthPassed": true,
+          "serverClosed": true,
+          "ramVolumeDetached": true,
+          "localReceipt": ".local/upgrade-evidence/nov30-coverdell-recovery.dwqiGWow/"
+        }
+      },
+      "publicCiOnApplicationRevision": {
+        "CI": 46414955576,
+        "Docker": 46414955716,
+        "Web": 46414955523,
+        "initialStatus": "Queued",
+        "productionBuildsForApplicationCommits": "Canceled by Ignored Build Step"
+      },
+      "publicCiOnCoverdell": {
+        "CI": 46417108219,
+        "Docker": 46417108185,
+        "Web": 46417108150,
+        "initialStatus": "Queued",
+        "productionBuild": "Canceled by Ignored Build Step"
+      },
+      "linuxBrowserComparison": {
+        "revision": "63bd52d44e91c92cf3d27f2931c4cc592f9d3ccf",
+        "run": 46417534104,
+        "sharedStrictTimeoutMs": 30000,
+        "retries": 0,
+        "priorRun": 45982119919,
+        "priorFullManagedTimeoutMs": 90000,
+        "lastStatus": "Queued",
+        "verification": "Read both observed full-lane outcomes before attributing a runtime-specific cause."
+      }
+    },
     "nov30StandardArm64SecondTimingComparison": {
       "run": 46400649730,
       "revision": "c80b733cb50323d4ef78faf2913b3d5d582ce30c",

@@ -327,6 +327,18 @@ treatment of prior-year expenses in Worksheet A. The fixtures are in
 `ad1fa1442`. [26 U.S.C. § 21](https://uscode.house.gov/us/usc/119-118/t26/s21/) ·
 [Draft 2026 Form 2441 instructions](https://www.irs.gov/pub/irs-dft/i2441--dft.pdf)
 
+### 2026 Form 2441 expenses by qualifying person
+
+In `0375ac23c`, two confirmed person amounts of $3,000.11 and $0.19
+reconcile to $3,000.30 in current expenses. Review the hold when the reported
+total is $3,000.31. In the benefits example, confirm the $875 result
+when net expenses are $2,500 and the $1,400 result when complete Part III
+facts establish $4,000 on line 30, with a matching allocation in each
+case. Confirm that prior-year Worksheet A and a known zero per-person
+expense retain their existing separate treatment.
+[Form 2441 Part III](https://www.irs.gov/pub/irs-pdf/f2441.pdf) ·
+[Draft 2026 instructions](https://www.irs.gov/pub/irs-dft/i2441--dft.pdf)
+
 ### 2026 Ohio annual jobs-credit certificate
 
 Review the individual creation, both former retention authorities, and the

@@ -16,12 +16,72 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact `e43b82e42` passed 31,995 unit cases and 88.95% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact `63bd52d44` passed 32,017 unit cases in its coverage run and reached 88.96% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact `e43b82e42` passed all local checks in the brief, including 655 macOS managed Chromium cases and six standalone recovery cases. ARM64 `46400649730` on `c80b733cb` passed archive and Compose recovery and reproduced the same 11 strict Chromium timeouts as `46353155587`. AMD64 Web `46405283333` was queued on `e43b82e42` at readback. |
+| Self-host release | Exact `63bd52d44` passed the standalone build and all ten selected Chromium recovery and Coverdell cases. ARM64 `46400649730` on `c80b733cb` passed archive and Compose recovery and reproduced the same 11 strict Chromium timeouts as `46353155587`. Current AMD64 Web `46417108150` and matched Linux comparison `46417534104` were queued at readback. |
+
+## November 30 carryforward, dependent care, Pennsylvania jurisdiction and Coverdell checks
+
+- `311405ce0` clears a 2026 Form 5695 carryforward confirmation when the
+  amount or source year changes, including an edit to explicit zero.
+  The two regressions failed before the fix. All 144 focused tests passed
+  with the pinned pypdf interpreter. The spec validator later caught a
+  misnamed reference field. `894e0e0fc` corrected that field, and all
+  10,482 spec references and the coverage inventory passed.
+  [2025 Form 5695 instructions](https://www.irs.gov/instructions/i5695) ·
+  [Draft 2026 Form 5695 instructions](https://www.irs.gov/pub/irs-dft/i5695--dft.pdf)
+- `291e755de` makes the ordinary Pennsylvania draft and the guided workflow
+  agree on real state and territory codes in confirmed zero-payment history
+  for all three residency statuses. The final jurisdiction regression had
+  four failures before the fix. All 444 focused tests and 1,311 Pennsylvania
+  spec references passed. A positive other-state payment still requires
+  eligible filed-return and settlement evidence. Delaware publishes its
+  2025 annual PIT-NON and 2026 estimated payment materials, so the candidate
+  2026 Delaware wage-credit slice is held.
+  [PA Tax Reform Code § 314](https://www.legis.state.pa.us/WU01/LI/LI/US/HTM/1971/0/0002.003.000.014.000..HTM) ·
+  [Pennsylvania Schedule G-L](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/pa-40_pa-41g-l.pdf) ·
+  [Delaware individual forms](https://revenue.delaware.gov/personal-income-tax-forms/)
+- `0375ac23c` requires exact reconciliation of the confirmed Form 2441
+  person roster to actual net current expenses before caps. It holds a
+  negative person expense or a one-cent mismatch and preserves the separate
+  prior-year worksheet. All 136 focused tests passed. The reviewer packet
+  includes the employee-benefit and per-person examples.
+  [Form 2441 instructions](https://www.irs.gov/instructions/i2441) ·
+  [Form 2441 Part III](https://www.irs.gov/pub/irs-pdf/f2441.pdf) ·
+  [26 U.S.C. § 21](https://uscode.house.gov/us/usc/119-118/t26/s21/)
+- `63bd52d44` holds a known future-dated ordinary cash Coverdell ESA
+  distribution on 2026 replay. Same-day receipts, undated originals,
+  2025 returns and 2026 receipts observed in 2027 passed. The new
+  regression failed before the fix, then passed in the 113-test education
+  run. The final focused rerun passed 21 tests, all 12 scoped spec
+  references and lint with no errors or new warnings.
+  [IRS Publication 970, chapter 6](https://www.irs.gov/publications/p970) ·
+  [26 U.S.C. § 530](https://uscode.house.gov/us/usc/t26/s530/)
+
+The tracked-only `0375ac23c` run passed 32,016 unit tests with 92 existing
+skips, all three typechecks, the engine build, lint with zero errors, 2,149
+browser source fingerprints and all 60 browser harness tests. Its initial
+spec-validation failure is recorded above. The separate `894e0e0fc` revision
+changes only the spec reference and passed 88.95% branch coverage against
+the 85% gate. The Coverdell revision `63bd52d44` passed all three typechecks,
+the engine build, lint with zero errors, all 10,483 spec references and the
+inventory check. Its coverage run passed 32,017 tests with 92 existing
+skips and reached 88.96% branch coverage. The standalone build passed all
+six recovery and four education browser cases with 30-second deadlines
+and no retries. The loopback server closed and both temporary test volumes
+were detached. The checks used Node 26.13.1, Python 3.14.6 with pypdf 6.10.0,
+and 15 hash-verified public IRS sample documents for the web verification.
+
+The earlier Linux comparison `45982119919` used a 90-second full managed
+timeout and a 30-second full container timeout, so the full pass/fail
+difference cannot identify a container-specific cause. The focused school
+legs both passed all four cases at 30 seconds. The new comparison uses
+the current source and 30 seconds for both full lanes, with zero retries.
+The release gate still requires an observed pass.
+[Matched Linux comparison](https://github.com/utilityfueled/tax-engine/actions/runs/46417534104)
 
 ## November 30 second ARM64 timing comparison
 
