@@ -409,6 +409,8 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
   let withholding = unemploymentAmounts?.ohioWithholding ?? new Decimal(0);
   const indexes = new Set<number>(), documentIds = new Set<string>();
   const originalW2References = new Set<string>();
+  const allowEmploymentBoundaryGaps = schema === Ohio2026OrdinarySourcesSchema && payments.remainingTaxPayment.status === 'no_remaining_tax';
+  const yearStart = day('2026-01-01'), nextYearStart = day('2027-01-01');
   for (const employment of source.employmentOriginals) {
     const index = employment.w2Index, w2 = input.w2s[index];
     if (indexes.has(index) || !w2 || !W2Schema.strict().safeParse(w2).success || w2.taxYear !== 2026 || w2.accountHolder !== employment.accountHolder || !holders.includes(employment.accountHolder)) fail('each current original W2 owner year and index required once');
@@ -431,13 +433,16 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
     for (const key of ['federalWithheld', 'socialSecurityWages', 'socialSecurityWithheld', 'medicareWages', 'medicareWithheld'] as const) cash(w2[key]);
     if (w2.box12CodeQ !== undefined && cash(w2.box12CodeQ).gt(0)) fail('reported combat pay requires its separate military compensation method');
     if (w2.militaryService || (w2.box12CodeP !== undefined && !cash(w2.box12CodeP).isZero()) || w2.box12CodeTP !== undefined || w2.box12CodeTT !== undefined || w2.treasuryTippedOccupationCodes !== undefined) fail('special compensation requires its separate source method');
-    let wages = new Decimal(0), next = day('2026-01-01');
+    let wages = new Decimal(0);
+    let next = allowEmploymentBoundaryGaps ? undefined : yearStart;
     for (const row of [...employment.serviceRows].sort((a, b) => a.from.localeCompare(b.from))) {
       const id = identity(row.sourceId), document = identity(row.sourceReference);
       if (documentIds.has(`id:${id}`) || documentIds.has(`ref:${document}`)) fail('duplicate actual payroll originals');
       documentIds.add(`id:${id}`); documentIds.add(`ref:${document}`);
       const from = day(row.from), to = day(row.to), paid = day(row.paymentDate);
-      if (from !== next || to < from || row.to > '2026-12-31' || row.paymentDate > '2026-12-31' || paid < to) fail('complete unique current-year service and payment periods required');
+      if (from < yearStart || (next !== undefined && from !== next) || to < from || to >= nextYearStart || paid >= nextYearStart || paid < to) {
+        fail('complete unique current-year service and payment periods required');
+      }
       const period = owner.periods.find(p => row.from >= p.from && row.to <= p.to && row.paymentDate >= p.from && row.paymentDate <= p.to);
       if (!period) fail('actual compensation crossing domicile periods needs its separate timing method');
       if (!reciprocal && row.serviceState === 'OH' && ['IN', 'KY', 'MI', 'PA', 'WV'].includes(period.domicileState)) {
@@ -449,7 +454,9 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
       else if (row.serviceState === 'OH' && !partYearReciprocal) nonresidentWages[employment.accountHolder] = nonresidentWages[employment.accountHolder].plus(value);
       next = to + 86400000;
     }
-    if (next !== day('2027-01-01') || !wages.eq(cash(w2.wages))) fail('complete actual service wages differ from original W2');
+    if ((!allowEmploymentBoundaryGaps && next !== nextYearStart) || !wages.eq(cash(w2.wages))) {
+      fail('complete actual service wages differ from original W2');
+    }
     wageTotals[employment.accountHolder] = wageTotals[employment.accountHolder].plus(wages);
   }
   for (const owner of facts.owners) {

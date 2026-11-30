@@ -79,6 +79,18 @@ function unemploymentWithholdingFixture(status: NonNullable<Parameters<typeof un
 }
 
 describe('Ohio 2026 private ordinary Box 1 unemployment draft', () => {
+  it('preserves the existing full-year service rules for the unemployment draft', () => {
+    const packet = unemploymentFixture('full_year_resident');
+    const draft = () => calculateOhio2026ReturnDraftFromSources({ taxInput: packet.input, sources: packet.sources });
+    expect(draft().federalAgi.toFixed()).toBe('51000');
+    const service = current(current(packet.sources.employmentOriginals[0]).serviceRows[0]);
+    service.from = '2026-02-01';
+    expect(draft).toThrow(/current-year service and payment periods/);
+    service.from = '2026-01-01';
+    service.to = '2026-11-30';
+    expect(draft).toThrow(/service wages differ from original W2/);
+  });
+
   it('holds unobserved payroll and actual Ohio filing in the unemployment method', () => {
     const { input, sources } = unemploymentFixture();
     const draft = () => calculateOhio2026ReturnDraftFromSources({ taxInput: input, sources });

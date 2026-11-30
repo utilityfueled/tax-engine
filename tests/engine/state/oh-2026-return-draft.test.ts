@@ -375,6 +375,45 @@ describe('Ohio2026 current ordinary source-to-return draft', () => {
     expect(r.incomeTax.toFixed()).toBe('311');
   });
 
+  it.each([
+    ['full_year_resident', '50000', '0', '932', '68'],
+    ['part_year_resident', '30000', '373', '559', '441'],
+    ['nonresident', '10000', '746', '186', '814'],
+  ] as const)('allocates wages for a documented employment start and departure for %s', (status, ohioWages, nrc, tax, refund) => {
+    const packet = ohio2026OrdinaryFixture(status, '50000', ohioWages);
+    const original = w2(packet);
+    original.stateWages = ohioWages;
+    current(current(original.stateLocalSources).stateRows[0]).wages = ohioWages;
+    rebindW2Reporting(original);
+    rebindOhio2026Ordinary(packet);
+    const rows = employment(packet).serviceRows;
+    service(packet).from = '2026-02-01';
+    const finalService = current(rows.at(-1));
+    finalService.to = '2026-11-30';
+    finalService.paymentDate = '2026-12-07';
+
+    const result = run(packet);
+    expect(result.federalAgi.toFixed()).toBe('50000');
+    expect(result.withholding.toFixed()).toBe('1000');
+    expect(result.nonresidentCredit.toFixed()).toBe(nrc);
+    expect(result.incomeTax.toFixed()).toBe(tax);
+    expect(result.refund.toFixed()).toBe(refund);
+    expect(result).toMatchObject({ calculationStatus: 'incomplete', filingQualified: false });
+  });
+
+  it.each<[string, (p: Packet) => void, RegExp]>([
+    ['an interior service gap', p => { current(employment(p).serviceRows[1]).from = '2026-07-02'; }, /current-year service and payment periods/],
+    ['overlapping service rows', p => { current(employment(p).serviceRows[1]).from = '2026-06-30'; }, /current-year service and payment periods/],
+    ['unconfirmed completeness', p => { Reflect.deleteProperty(employment(p), 'allServiceAndPaymentPeriodsIncludedConfirmed'); }, /complete confirmed current source packets/],
+    ['unreconciled W-2 wages', p => { service(p).wages = '19999.99'; }, /service wages differ from original W2/],
+    ['a prior-year service start', p => { service(p).from = '2025-12-31'; }, /current-year service and payment periods/],
+  ])('continues to hold %s after a documented employment start', (_label, edit, expectedError) => {
+    const packet = ohio2026OrdinaryFixture('part_year_resident', '50000', '30000');
+    service(packet).from = '2026-02-01';
+    edit(packet);
+    expect(() => run(packet)).toThrow(expectedError);
+  });
+
   it.each(['IN', 'KY', 'MI', 'PA', 'WV'])('allocates documented non-Ohio work during %s domicile through IT NRC', state => {
     const result = run(partYearOutsideOhioWork(state));
     const ohioWages = result.lines.find(line => line.form === 'OH-IT-NRC' && line.line === '1');
@@ -524,7 +563,7 @@ describe('Ohio2026 current ordinary source-to-return draft', () => {
     ['unreconciled actual Ohio wages', p => { amounts(p).wages.residentAmount = '49999'; }],
     ['different employer source', p => { employment(p).employerTin = '90-7000999'; }],
     ['duplicate payroll original', p => { const rows = employment(p).serviceRows; rows.push(structuredClone(current(rows[0]))); }],
-    ['missing all service periods', p => { service(p).to = '2026-12-30'; }],
+    ['missing all service periods', p => { employment(p).serviceRows.length = 0; }],
     ['unknown valid payroll date', p => { service(p).paymentDate = '2026-02-30'; }],
     ['school liability requires separate method', p => { residency(p).schoolDistrictStatus = 'actual_district_sources_required'; }],
     ['unknown other-state resident credit', p => { Reflect.deleteProperty(p.sources, 'noOtherStateTaxOnOhioResidentIncomeConfirmed'); }],
