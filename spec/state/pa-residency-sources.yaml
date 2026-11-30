@@ -31,6 +31,25 @@ lines:
       full outside-abode and <=30 PA days facts; statutory residency requires
       actual PA permanent abode and >183 PA days, not presence alone.
     testRef: "tests/engine/state/pa-residency-sources.test.ts::PA actual residency sources - derives all three ordinary residency classes"
+  - line: "outside-permanent-abode-location-2026"
+    description: "Reconcile a Pennsylvania location with the category of the permanent home"
+    irsRef: "61 Pa. Code §101.1: https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter101/s101.1.html; PA Department of Revenue: https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/brief-overview-and-filing-requirements"
+    formula: |
+      In 2026, hold an otherwise confirmed ordinary residency packet when an
+      outside-Pennsylvania permanent abode explicitly identifies Pennsylvania
+      as its state using PA or the full name. Ignore capitalization and
+      surrounding whitespace. This record conflicts with the claimed outside
+      location and cannot establish the statutory nonresident exception. Hold
+      at guided confirmation, saved replay, and direct draft calculation. A
+      permanent home listed in the
+      Pennsylvania-only list retains its strict source shape. Preserve the
+      existing confirmed outside-home records where the optional state field is
+      absent and preserve any more specific evidence required by separate methods.
+      Preserve historical replay.
+    testRef: "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 holds a PA-tagged outside home at confirmation, reopen, and direct draft (%s)"
+    testRefs:
+      - "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 accepts a confirmed outside home with %s"
+      - "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 preserves the strict Pennsylvania home list and historical replay"
   - line: "one-move-annual-presence"
     description: "Hold one-move originals when annual presence and a PA abode require separate residency review"
     formula: |

@@ -11,6 +11,7 @@ import {paOrdinaryReturnFixture} from '../../fixtures/pa-ordinary-return.js';
 import {paOrdinaryLocalW2Fixture} from '../../fixtures/pa-ordinary-local-w2.js';
 import {confirmGuidedPAOrdinaryReturnFacts,buildGuidedPAOrdinaryReturnFacts,updateGuidedPAOrdinaryReturnFacts} from '../../../apps/web/src/lib/guided-pa-ordinary-return-facts.js';
 import {confirmGuidedPAOrdinaryReturnCompletionSources,buildGuidedPAOrdinaryReturnCompletionSources,updateGuidedPAOrdinaryReturnCompletionSources} from '../../../apps/web/src/lib/guided-pa-ordinary-return-completion.js';
+import {buildGuidedPAResidencySources,confirmGuidedPAResidencySources} from '../../../apps/web/src/lib/guided-pa-residency-facts.js';
 // Spec: spec/state/pa-2026-ordinary-draft.yaml; all literal oracles fixed before implementation.
 // The annual originals include year-end payroll and some April 2027 tax receipts.
 beforeEach(() => {
@@ -24,6 +25,64 @@ it('PA2026 draft composes all actual residency sources without full federal admi
   const f=pa2026OrdinaryDraftFixture(status),before=JSON.stringify(f),r=calculatePA2026OrdinaryDraft(f.input,f.facts,f.sources);
   expect(r.kind).toBe('pa-2026-ordinary-source-draft');expect(r.taxYear).toBe(2026);expect(r.pa.residencyStatus).toBe(status);expect(r.pa.pa40.totalPATaxableIncome.toFixed()).toBe(taxable);expect(r.pa.pa40.taxLiability.toFixed()).toBe(tax);expect(new Decimal(taxable).times('0.0307').toDecimalPlaces(0,Decimal.ROUND_HALF_UP).toFixed()).toBe(tax);expect(r.pa.pa40.netOverpayment.toFixed()).toBe('0');expect(r.pa.pa40.totalAmountDue.toFixed()).toBe('0');expect(r.pa.scheduleSP.eligibilityIncome.toFixed()).toBe('75000');expect(r.pa.scheduleSP.taxForgivenessCredit.toFixed()).toBe('0');expect(r.pa.rev1630.totalInterest.toFixed()).toBe('0');expect(r.pa.workingCredit.credit.toFixed()).toBe('0');expect(r.dependencyProof.federalEarnedIncomeCredit.toFixed()).toBe('0');expect(r.dependencyProof.maximumCompletedEitcPhaseout.toFixed()).toBe('70244');expect(r).not.toHaveProperty('federal');expect(JSON.stringify(f)).toBe(before);
  }
+});
+
+function paDomiciliaryOutsideHomeFixture() {
+ const draft = pa2026OrdinaryDraftFixture('nonresident');
+ const residency = draft.input.paResidencySources.residency;
+ residency.domicilePeriods[0].state = 'PA';
+ const abode = residency.outsidePAPermanentAbodePeriods[0];
+ abode.state = 'NY';
+ abode.sourceReference = 'Synthetic original whole-year permanent home';
+ return {draft, abode};
+}
+
+it.each(['PA', ' pa ', ' pEnNsYlVaNiA '])('PA2026 holds a PA-tagged outside home at confirmation, reopen, and direct draft (%s)', state => {
+ const {draft, abode} = paDomiciliaryOutsideHomeFixture();
+ const {input, facts, sources} = draft;
+ const residency = input.paResidencySources;
+ const saved = JSON.parse(JSON.stringify(confirmGuidedPAResidencySources(input, residency))) as typeof residency;
+ saved.residency.outsidePAPermanentAbodePeriods[0].state = state;
+ abode.state = state;
+ rebindPA2026Draft(draft);
+
+ const contradiction = /outside-Pennsylvania permanent abode.*Pennsylvania location/i;
+ expect.soft(() => confirmGuidedPAResidencySources(input, residency)).toThrow(contradiction);
+ expect.soft(() => buildGuidedPAResidencySources(input, saved)).toThrow(contradiction);
+ expect.soft(() => calculatePA2026OrdinaryDraft(input, facts, sources)).toThrow(contradiction);
+ expect(residency.residency.outsidePAPermanentAbodePeriods[0].state).toBe(state);
+});
+
+it.each([
+ ['a New York state tag', 'NY'],
+ ['the optional state tag omitted', undefined],
+] as const)('PA2026 accepts a confirmed outside home with %s', (_label, state) => {
+ const {draft, abode} = paDomiciliaryOutsideHomeFixture();
+ const {input, facts, sources} = draft;
+ if (state === undefined) delete abode.state;
+ else abode.state = state;
+ const confirmed = confirmGuidedPAResidencySources(input, input.paResidencySources);
+ input.paResidencySources = buildGuidedPAResidencySources(input, JSON.parse(JSON.stringify(confirmed)));
+ rebindPA2026Draft(draft);
+ const result = calculatePA2026OrdinaryDraft(input, facts, sources);
+ expect(result.pa.residencyStatus).toBe('nonresident');
+ expect(result.pa.pa40.totalPATaxableIncome.toFixed()).toBe('9000');
+ expect(result.pa.pa40.taxLiability.toFixed()).toBe('276');
+ expect(result.readiness.filingEligible).toBe(false);
+});
+
+it('PA2026 preserves the strict Pennsylvania home list and historical replay', () => {
+ const current = pa2026OrdinaryDraftFixture('resident');
+ Object.assign(current.input.paResidencySources.residency.paPermanentAbodePeriods[0], {state: 'NY'});
+ expect(() => confirmGuidedPAResidencySources(current.input, current.input.paResidencySources)).toThrow(/unrecognized key.*state/i);
+ expect(() => buildGuidedPAResidencySources(current.input, current.input.paResidencySources)).toThrow(/unrecognized key.*state/i);
+ expect(() => calculatePA2026OrdinaryDraft(current.input, current.facts, current.sources)).toThrow(/packet shape.*unsupported facts/i);
+
+ const historical = paOrdinaryReturnFixture('nonresident', 2025);
+ const residency = historical.input.paResidencySources;
+ residency.residency.domicilePeriods[0].state = 'PA';
+ residency.residency.outsidePAPermanentAbodePeriods[0].state = 'PA';
+ expect(calculatePAResidencySources(historical.input, residency).residencyStatus).toBe('nonresident');
 });
 
 it('PA2026 draft carries verified mixed-locality use tax into the balance due', () => {

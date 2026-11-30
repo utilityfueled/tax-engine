@@ -93,6 +93,12 @@ function deriveResidency(source: PAResidencySources, year: number) {
   if (!periods.length || periods[0].from !== first || periods.at(-1)?.through !== last || periods.some((p, i) => i > 0 && p.from !== periods[i - 1].through + 1)) return error("actual domicile timeline must cover the whole selected year without gaps");
   if (periods.length > 2) return error("multiple domicile moves require their separate actual residency method");
   const paAbodes = checkedPeriods(r.paPermanentAbodePeriods, year), outsideAbodes = checkedPeriods(r.outsidePAPermanentAbodePeriods, year);
+  if (year === 2026 && r.outsidePAPermanentAbodePeriods.some(({ state }) => {
+    const location = state?.trim().toUpperCase();
+    return location === "PA" || location === "PENNSYLVANIA";
+  })) {
+    return error("an outside-Pennsylvania permanent abode has a Pennsylvania location. Reconcile the permanent home records");
+  }
   let totalDays = 0;
   r.domicilePeriods.forEach((p, i) => { reference(p.state); if (!/^[A-Z]{2}$/.test(p.state) || !Number.isInteger(p.daysInPA) || p.daysInPA === null || p.daysInPA < 0 || p.daysInPA > periods[i].through - periods[i].from + 1) error("actual state and physical-presence day worksheet required for every domicile period"); totalDays += p.daysInPA as number; });
   const statutoryNonresident = paAbodes.length === 0 && covers(outsideAbodes, first, last) && totalDays <= 30;
