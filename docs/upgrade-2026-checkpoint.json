@@ -313,9 +313,9 @@
     "annualScheduleBSourceEvidenceKey": "activeContinuation.nov24ScheduleBFinalSource",
     "annualScheduleBReviewEvidenceKey": "activeContinuation.nov24ScheduleBOrdinaryReview",
     "pensionTaxableAmountEvidenceKey": "activeContinuation.nov24ReportedPensionTaxableAmount",
-    "completeLocalBaselineEvidenceKey": "activeContinuation.nov30SurvivingSpouseDependentOverlap",
+    "completeLocalBaselineEvidenceKey": "activeContinuation.nov30ConsolidatedTaxAndAiVerification",
     "rrtaTimingEvidenceKey": "activeContinuation.nov24RRTALinuxComparison",
-    "unitCoverageEvidenceKey": "activeContinuation.nov30FinalMainUnitCoverage",
+    "unitCoverageEvidenceKey": "activeContinuation.nov30ConsolidatedTaxAndAiVerification",
     "remaining": [
       "Strict Linux browser passes and final runtime image evidence remain open. In matched run 46417534104, managed Linux failed 9 and the AMD64 runtime failed 16. Both focused legs reproduced the same 6 Ohio cases. The AMD64 runtime also reproduced all 11 prior ARM64 failures. Local diagnostics identify buildOhioResidentReturnInput inside the pending school adapter as the largest measured header-entry cost. See latestLinuxQualificationEvidenceKey for results and retained logs.",
       "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
@@ -325,6 +325,17 @@
     ]
   },
   "activeContinuation": {
+    "nov30ConsolidatedTaxAndAiVerification": {
+      "source": "852964d3c93ef1903edae94d074c6f20d1cf8448",
+      "evidence": ".local/upgrade-evidence/nov30-tax-billing-exact-8529.HnUQmWze",
+      "unit": {"passed": 32105, "skipped": 93},
+      "coverage": {"passed": 32105, "skipped": 93, "branchPercent": 89.00, "minimumBranchPercent": 85},
+      "otherChecks": "Root/web/contract typechecks, lint, inventory, 10520 spec references, both builds, browser harness, server cleanup and volume detach passed. The additional PostgreSQL-only skip passed in the separate PostgreSQL 16.16 run.",
+      "chromium": {"platform": "macOS ARM64", "passed": 655, "failed": 0, "skipped": 5, "groups": 9, "timeoutMs": 30000, "retries": 0},
+      "queuedRuns": {"ci": 46521066577, "docker": 46521066621, "web": 46521066568},
+      "productionBuild": "Canceled by Ignored Build Step",
+      "remaining": "Managed and container Linux qualification, final images and SBOM, hosted qualification, final filing forms, qualified independent tax review and independently reviewed live AI qualification remain open."
+    },
     "nov30ExactAiCostRollups": {
       "source": "852964d3c93ef1903edae94d074c6f20d1cf8448",
       "scope": "Preserve supported exact fractional provider costs through ledger settlement, evaluation totals and execution journal budget admission. Apply ceiling after summing attempts. Keep display ratio precision and exact decision thresholds.",

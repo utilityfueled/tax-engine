@@ -16,12 +16,30 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact `aec5f65a2` passed 32,081 tests in each full run and reached 88.99% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact `852964d3c` passed 32,105 tests in each full run and reached 89.00% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Obtain qualified independent review and final form qualification, including the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | `90ee82fbc` removes a repeated Ohio IT NRC validation. Its exact-source local checks passed, including all 655 runnable Chromium cases with five existing skips. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Native archive and image evidence steps passed. Strict Linux browser passes remain required. |
+| Self-host release | Exact `852964d3c` passed all 655 runnable local Chromium cases with five existing skips. Its managed and container Linux jobs are queued. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Strict Linux browser passes and final image evidence remain required. |
+
+## November 30 consolidated tax and AI verification
+
+- The tracked `852964d3c` archive passed both full test runs, with
+  32,105 passing and 93 skips in each. Branch coverage reached 89.00%
+  against the 85% gate. The new PostgreSQL-only regression passed
+  in the separate disposable PostgreSQL 16.16 run.
+- Root, web and contract typechecks, lint, inventory, 10,520 spec lines
+  with test references, both builds and the browser harness passed.
+  All 655 runnable Chromium cases passed across nine groups, with five
+  existing skips at the existing 30-second deadline and zero retries.
+  The local server stopped and the archive volume detached cleanly.
+- The application push skipped production. CI, Docker and managed and
+  container Linux browser qualification remain queued.
+  [Application commit](https://github.com/utilityfueled/tax-engine/commit/852964d3c93ef1903edae94d074c6f20d1cf8448) ·
+  [CI](https://github.com/utilityfueled/tax-engine/actions/runs/46521066577) ·
+  [Docker](https://github.com/utilityfueled/tax-engine/actions/runs/46521066621) ·
+  [Linux browser jobs](https://github.com/utilityfueled/tax-engine/actions/runs/46521066568).
 
 ## November 30 exact AI storage pricing
 
