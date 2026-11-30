@@ -5,8 +5,8 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "59d05017f6fdc8fa1d13c06178536d5132d44fd5",
-    "latestSurvivingSpouseEligibilityEvidenceKey": "activeContinuation.nov30SurvivingSpouseAdoption",
+    "latestScopedApplicationCommit": "4859bddb1f4dd9d808529bbf5050f32e498eeb54",
+    "latestSurvivingSpouseEligibilityEvidenceKey": "activeContinuation.nov30SurvivingSpouseLifetime",
     "generatedSurvivingSpouseInventoryCommit": "a6e92a0b4b57510353733a05ac116e4464953c4b",
     "latestSoleBorrowerMortgageEvidenceKey": "activeContinuation.nov30SoleBorrowerMortgage",
     "latestJointUnreportedMortgageEvidenceKey": "activeContinuation.nov30JointUnreportedMortgage",
@@ -320,6 +320,32 @@
     ]
   },
   "activeContinuation": {
+    "nov30SurvivingSpouseLifetime": {
+      "applicationCommit": "4859bddb1f4dd9d808529bbf5050f32e498eeb54",
+      "push": "Published to main. Vercel reported Canceled by Ignored Build Step.",
+      "change": "For 2026 guided qualifying surviving spouse, a listed child with a taxpayer ID may use actual lifetime residence if born or deceased in 2026. Check chronology and reported months, invalidate edited source facts, and strip the private death and residence answers from the federal request.",
+      "sources": [
+        "https://www.irs.gov/instructions/i1040gi",
+        "https://www.irs.gov/publications/p501",
+        "https://www.ecfr.gov/current/title-26/section-1.2-2"
+      ],
+      "checks": "Two intended failures before implementation. 211 focused cases, web typecheck, 10509 working-checkout spec references, and generated inventory passed.",
+      "exactChecks": {
+        "localEvidence": ".local/upgrade-evidence/nov30-spouse-lifetime-exact-4859.5MsnLg5E",
+        "managedChromiumEvidence": ".local/upgrade-evidence/nov30-managed-chromium-lifetime-4859.3NbWseaE",
+        "targetedChromiumEvidence": ".local/upgrade-evidence/nov30-spouse-lifetime-live-4859.MMpApnV2",
+        "targetedChromium": "Passed at 1280 and 390. Confirmed save, reopen, edit invalidation, reconfirmation and normal advance with fictional facts. The server and source volume closed.",
+        "local": "Passed 32063 cases in each full unit and coverage run with 92 existing skips, 88.98% branch coverage against 85%, typechecks, 10506 spec references, generated inventory, lint with warnings and zero errors, 60 browser harness tests, 2149 source pins, and standalone web build. Overall and detach exit 0.",
+        "managedChromium": "PASS. 660 collected, 655 passed, five existing skips, zero failures. Managed cleanup true, overall and detach exit 0.",
+        "status": "Exact local checks and managed Chromium passed. Linux qualification remains open."
+      },
+      "remaining": "The unlisted-child and kidnapping rules, cases where adoption or placement overlaps the lifetime rule, and the Form 1040 Died entry with live-birth documentation require separate source qualification. Qualified independent tax review remains pending.",
+      "remoteAtReadback": {
+        "ci": "46466127146 queued",
+        "web": "46466127021 queued",
+        "docker": "46466127085 queued"
+      }
+    },
     "nov30SurvivingSpouseAdoption": {
       "applicationCommit": "59d05017f6fdc8fa1d13c06178536d5132d44fd5",
       "push": "Published to main. Vercel reported Canceled by Ignored Build Step.",

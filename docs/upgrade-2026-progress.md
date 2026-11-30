@@ -16,12 +16,58 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact `59d05017f` passed 32,060 cases in both full runs and reached 88.97% branch coverage against the 85% gate. The inventory-only successor passed static and build checks. Qualify each final runtime image with its SBOM and advisory dispositions. |
-| Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path requires eligibility facts for a listed child, including a dated adoption or lawful placement when applicable. The unlisted-child, birth, death, and kidnapping cases still need separate handling. Obtain qualified independent review, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
+| Baseline and advisories | Exact `4859bddb1` passed 32,063 cases in both full runs and reached 88.98% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates ordinary residence, adoption or lawful placement, and lifetime residence for listed children with an identifier. The unlisted-child and kidnapping rules and the born-and-deceased exception without an identifier still need source and form handling. Obtain qualified independent review, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Full local managed Chromium on `59d05017f` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. AMD64 Web `46422337119` and matched Linux comparison `46417534104` were queued at readback. |
+| Self-host release | Full local managed Chromium on `4859bddb1` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. AMD64 Web `46422337119` and matched Linux comparison `46417534104` were queued at readback. |
+
+## November 30 residence for a listed child born or deceased during the year
+
+- `4859bddb1` accepts observed dates and confirms that the taxpayer's home
+  was the listed child or stepchild's main home during the entire portion
+  of 2026 they were alive. The reported residence count must fit the actual
+  full or partial calendar months. Source edits require a fresh
+  confirmation. The reported count is kept and the private death and
+  residence answers are excluded from the federal adapter request.
+  [Form 1040 instructions](https://www.irs.gov/instructions/i1040gi) ·
+  [IRS Publication 501](https://www.irs.gov/publications/p501) ·
+  [26 CFR §1.2-2](https://www.ecfr.gov/current/title-26/section-1.2-2).
+- The birth and death regressions failed before implementation. The 211
+  focused cases, web typecheck and inventory passed. Vercel skipped the
+  production build. The GitHub runs for this revision were queued at
+  readback. [CI](https://github.com/utilityfueled/tax-engine/actions/runs/46466127146) ·
+  [Web](https://github.com/utilityfueled/tax-engine/actions/runs/46466127021) ·
+  [Docker](https://github.com/utilityfueled/tax-engine/actions/runs/46466127085).
+- Exact-source plain and coverage runs each passed 32,063 cases with 92
+  existing skips. Branch coverage was 88.98% against the 85% threshold.
+  Typechecks, 10,506 spec references, the inventory, lint with warnings
+  and zero errors, 60 browser harness tests, 2,149 source pins and the
+  standalone web build passed. The source volume detached cleanly.
+- An isolated local Chromium run at 1,280 px and 390 px confirmed the
+  new child date and residence controls, including save, reopen,
+  invalidation after a date edit and advancement after reconfirmation.
+  Full local managed Chromium passed 655 cases with five existing skips
+  and zero failures. Both runs closed their servers and detached their
+  source volumes.
+- The listed-child case without an identifier remains held. Form 1040
+  requires the `Died` entry and a copy of an accepted record showing live
+  birth for a child born and deceased in the year without an SSN. The
+  overlap between the lifetime and adoption or placement rules also
+  needs separate review. The draft form sources and qualified human
+  review remain open.
+  [Form 1040 dependent instructions](https://www.irs.gov/instructions/i1040gi).
+- On November 30 the IRS's final Form 1040 URL still served 2025 and
+  its 2026 draft displayed the separate qualifying child's name field.
+  Pennsylvania's personal income tax page still linked the 2025 PA-40.
+  Ohio's indexed annual forms still surfaced the 2025 IT 1040, and its
+  live forms index returned 404 during this check. No final 2026 annual
+  return revision was verified in this check.
+  [IRS final Form 1040](https://www.irs.gov/pub/irs-pdf/f1040.pdf) ·
+  [IRS draft 2026 Form 1040](https://www.irs.gov/pub/irs-dft/f1040--dft.pdf) ·
+  [Pennsylvania](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax) ·
+  [Ohio](https://tax.ohio.gov/individual/get-a-form).
 
 ## November 30 qualifying surviving spouse eligibility
 

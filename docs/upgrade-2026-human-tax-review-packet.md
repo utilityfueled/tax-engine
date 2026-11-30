@@ -1620,3 +1620,49 @@ Record the separate rule and evidence for a child presumed kidnapped.
 [26 U.S.C. §2(a)](https://uscode.house.gov/us/usc/119-120/t26/s2/) ·
 [IRS Revenue Procedure 2025-32](https://www.irs.gov/pub/irs-drop/rp-25-32.pdf) ·
 [IRS Publication 501](https://www.irs.gov/publications/p501).
+
+For the unlisted-child case, start with an adult stepchild who lived in the
+taxpayer's home throughout 2026. The taxpayer provided more than half the
+stepchild's total support. The stepchild is a U.S. citizen and is nobody's
+qualifying child. Compare gross income of $5,299 and $5,300 and explain
+how the amount affects the dependent section and filing status separately.
+In separate examples, assume an otherwise claimable child filed jointly
+with their own spouse, or that another taxpayer is entitled to claim the
+surviving spouse. Identify the facts that distinguish each §152 exception
+from a joint return filed only for a refund. Specify the exact name entry
+for an eligible child who is absent from the dependent section, and any
+separate tests that still apply to dependent-based credits.
+[26 U.S.C. §2(a)](https://uscode.house.gov/us/usc/t26/s2/) ·
+[26 U.S.C. §152](https://uscode.house.gov/us/usc/t26/s152/) ·
+[Revenue Procedure 2025-32, §4.23](https://www.irs.gov/pub/irs-drop/rp-25-32.pdf) ·
+[Draft 2026 Form 1040](https://www.irs.gov/pub/irs-dft/f1040--dft.pdf).
+
+For the listed-child lifetime case, use a child born alive on June 20,
+2026 whose main home is the taxpayer's home through year end. Repeat
+with a child born before the return year who died February 28, 2026 and
+whose main home was the taxpayer's home through that date. Report how
+each child's actual months and eligibility should appear on Form 1040.
+Repeat for a live birth and death in the same year before an SSN was
+issued. Identify the acceptable live-birth record and the notation in
+the identifier field, including any separate credit requirements.
+Also compare a child born in June, lawfully placed with the surviving
+spouse in August and living with that taxpayer from placement through
+year end, with a child lawfully placed in August who died in October.
+Identify which residence and household-upkeep periods apply when the
+placement and lifetime exceptions overlap.
+[Form 1040 instructions](https://www.irs.gov/instructions/i1040gi) ·
+[Schedule 8812 instructions](https://www.irs.gov/instructions/i1040s8) ·
+[26 CFR §1.2-2](https://www.ecfr.gov/current/title-26/section-1.2-2).
+
+For the kidnapping case, assume the spouse died in 2025 and the ordinary
+spouse and household facts are met. The otherwise qualifying child lived
+with the taxpayer for all of the portion of 2025 before the kidnapping,
+and law enforcement presumes the perpetrator was outside both families.
+Determine the 2026 treatment when the child remains missing at year end,
+turns 18 during the year, is determined to be dead during the year, or
+returns on October 1 and resides with the taxpayer for more than half
+of the remaining year. Reconcile the statute's year-end and termination
+language with Publication 501's return-year instructions. Identify
+which source dates and certifications control each result.
+[26 U.S.C. §152(f)(6)](https://uscode.house.gov/us/usc/t26/s152/) ·
+[IRS Publication 501](https://www.irs.gov/publications/p501).
