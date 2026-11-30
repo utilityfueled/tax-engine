@@ -21,7 +21,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact `10b13388c` passed 655 macOS managed Chromium cases and six standalone recovery cases. ARM64 `46353155587` passed archive and Compose recovery and reproduced all 11 prior failing Chromium cases. ARM64 `46400649730` was running on `c80b733cb`, and AMD64 Web `46405283333` was queued on `e43b82e42` at readback. |
+| Self-host release | Exact `e43b82e42` passed all local checks in the brief, including 655 macOS managed Chromium cases and six standalone recovery cases. ARM64 `46353155587` passed archive and Compose recovery and reproduced all 11 prior failing Chromium cases. ARM64 `46400649730` was running on `c80b733cb`, and AMD64 Web `46405283333` was queued on `e43b82e42` at readback. |
 
 ## November 30 Pennsylvania Schedule SP children and assigned vehicle loans
 
@@ -43,6 +43,8 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
   controls passed. Two runs of the 126 focused tests passed, with root and Web
   typechecks, all 10,479 tracked spec references, 2,149 browser source fingerprints
   and 60 browser contract tests.
+  An independent technical source review found no reproducible issue in the
+  canonical, observation-date, guided-edit or saved-replay checks.
   [IRS Form 1098-VLI instructions](https://www.irs.gov/instructions/i1098vli) ·
   [Treasury Decision 10054](https://www.irs.gov/irb/2026-39_irb)
 - Both application pushes skipped the Vercel production build. CI
@@ -58,6 +60,17 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
   statements, 88.95% branches, 90.44% functions and 94.84% lines. The first
   coverage attempt stopped at the host free-space floor. The rerun changed only
   the report location to a disposable RAM volume, which detached normally.
+- The Web build and managed Chromium passed with all 6,850 tracked blobs
+  verified in a second archive and 15 public IRS samples copied from the prior
+  verified set. Chromium passed 655 cases across nine batches with five
+  existing skips, zero failures and a closed server. Moving only the Web
+  output directory to RAM caused Node to lose its `pg` resolution path. The
+  passing run staged the complete source archive on the disposable volume,
+  which detached normally.
+- The standalone bundle passed six recovery cases using the verified official
+  W-2 sample, including encrypted restore, scoped deletion and failure
+  recovery. The loopback health check succeeded, the server closed normally,
+  the port was released and the temporary volume detached.
 
 ## November 30 Pennsylvania Schedule SP and federal adoption chronology
 

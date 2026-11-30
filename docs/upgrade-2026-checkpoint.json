@@ -76,7 +76,7 @@
     "latestLinuxReceiptComparisonEvidenceKey": "activeContinuation.nov29LinuxReceiptComparison",
     "latestOrdinaryVehicleLoanObservationEvidenceKey": "activeContinuation.nov29OrdinaryVehicleLoanObservation",
     "latestVehicleRefinancingObservationEvidenceKey": "activeContinuation.nov29VehicleRefinancingObservation",
-    "latestCombinedLocalEvidenceKey": "activeContinuation.nov30PaInterestAndFederalTipMonth",
+    "latestCombinedLocalEvidenceKey": "activeContinuation.nov30PaChildAndVehicleAssignment",
     "latestFullManagedBrowserEvidenceKey": "activeContinuation.nov30PaInterestAndFederalTipMonth",
     "latestVehicleLoanObservationEvidenceKey": "activeContinuation.nov29VehicleLoanObservation",
     "latestOhioNativeActionContractEvidenceKey": "activeContinuation.nov29OhioNativeActionContract",
@@ -323,6 +323,7 @@
         "focusedTestsPassedEachRun": 126,
         "rootAndWebTypeChecks": "Passed",
         "scopedLintErrors": 0,
+        "independentTechnicalReview": "No reproducible issue in canonical matching, date checks, guided edit confirmation or saved replay.",
         "sources": ["https://www.irs.gov/instructions/i1098vli", "https://www.irs.gov/irb/2026-39_irb"],
         "scope": "Guided and canonical use of an unchanged first-lien note with linked direct-successor assignment and complete observed 2026 borrower payments matching Box 1 in exact cents. Holds overlapping or corrected statements, refinancing, refunds, other payers and business allocations for separate review."
       },
@@ -344,6 +345,17 @@
         "disposablePostgresInProfile": false,
         "staticChecks": "Root, contracts and Web typechecks, spec validation, spec inventory, engine build and lint passed.",
         "fixtureTestsPassedWithGnuToolsAndShortScratch": 45,
+        "webBuildPassed": true,
+        "managedChromium": {
+          "trackedBlobsVerified": 6850, "publicIrsSamplesVerified": 15,
+          "selected": 660, "passed": 655, "failed": 0, "skipped": 5,
+          "batches": 9, "serverClosed": true, "ramVolumeDetached": true,
+          "initialBuildAttempt": "The separated output directory lost the pg resolution path. The complete mounted source archive resolved it."
+        },
+        "standaloneRecovery": {
+          "passed": 6, "verifiedPublicW2Sample": true, "loopbackHealthPassed": true,
+          "serverClosed": true, "portReleased": true, "ramVolumeDetached": true
+        },
         "firstAttemptEnvironmentLimitations": "BSD tool selection for archive and prior-schema fixtures and a denied synthetic loopback listener.",
         "localReceipt": ".local/upgrade-evidence/nov30-vli-exact.aTfpPm1j/"
       },
