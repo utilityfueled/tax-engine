@@ -6,6 +6,7 @@ import { calculateFederalTax as calculatePublicFederalTax, parseInput } from "@/
 import { tipFacts } from "../fixtures/form4137.js";
 import { scheduleCSourceFixture } from "../fixtures/schedule-c-source-facts.js";
 import { simpleW2Fixture } from "../fixtures/simple-w2.js";
+import { assignedVehicleLoanEvidence } from "../fixtures/schedule-1-a-vli-assignment.js";
 
 // Draft constants are injected only for current-law integration tests. The
 // production2026 rule pack remains incomplete and unavailable.
@@ -348,6 +349,83 @@ it("holds wrong mixed-use vehicle identity, mileage and business allocations", (
     assert(expenses);
     expenses.carAndTruck = "5";
   });
+});
+
+it("replays one fully documented 2026 assigned-loan Copy B", () => {
+  const input = originalVehicleLoanInput("2025-01-01", "2025-01-01", "2025-01-01", "900.51");
+  const facts = input.schedule1A;
+  const loan = facts?.vehicleLoans[0];
+  const statement = loan?.form1098Vli;
+  assert(facts && loan && statement);
+  const proof = assignedVehicleLoanEvidence();
+  const box3b = "2026-02-01";
+  function replay(
+    evidence: typeof proof | undefined = assignedVehicleLoanEvidence(),
+    overrides: Record<string, unknown> = {},
+    asOfDate = "2026-11-29",
+    loanOverrides: Partial<typeof loan> = {},
+  ) {
+    const recorded = { ...loan, ...loanOverrides, form1098Vli: { ...statement, lenderAcquisitionDate: box3b, assignmentProof: evidence, ...overrides } };
+    const parsed = parseInput(JSON.parse(JSON.stringify({ ...input, schedule1A: { ...facts, vehicleLoans: [recorded] } })));
+    return { parsed, result: calculatePublicFederalTax(parsed, { asOfDate }) };
+  }
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 10, 29, 12));
+  try {
+    const { parsed, result } = replay();
+    expect(parsed.schedule1A?.vehicleLoans[0]?.interestPaid).toBe("900.51");
+    expect(result.schedule1A?.vehicleInterestDeduction.toFixed()).toBe("901");
+    expect(JSON.stringify(result.schedule1A?.lines)).not.toMatch(/Synthetic payment|Synthetic executed|prior-123|loan-1/i);
+    expect(calculatePublicFederalTax(input).schedule1A?.vehicleInterestDeduction.toFixed()).toBe("901");
+    expect(calculatePublicFederalTax(parsed).schedule1A?.vehicleInterestDeduction.toFixed()).toBe("901");
+    const earlierTransfer = assignedVehicleLoanEvidence();
+    earlierTransfer.assignment.assignedOn = statement.originationDate;
+    expect(replay(earlierTransfer, { lenderAcquisitionDate: statement.originationDate }).result.schedule1A?.vehicleInterestDeduction.toFixed()).toBe("901");
+    const aboveDefaultPrecision = assignedVehicleLoanEvidence();
+    const largePayment = aboveDefaultPrecision.paymentLedger.payments[0];
+    assert(largePayment);
+    largePayment.interestPaid = "100000000000000000000.23";
+    const exact = "100000000000000000500.51";
+    expect(replay(aboveDefaultPrecision, { reportedInterest: exact }, "2026-11-29", { interestPaid: exact })
+      .result.schedule1A?.vehicleInterestDeduction.toFixed()).toBe("10000");
+
+    const originalAccountDuplicate = { ...loan, lenderName: " PRIOR lender ", loanAccountReference: "PRIOR- 123",
+      vin: "1HGCM82653A004353", form1098Vli: undefined };
+    expect(() => parseInput({ ...parsed, schedule1A: { ...parsed.schedule1A,
+      vehicleLoans: [...(parsed.schedule1A?.vehicleLoans ?? []), originalAccountDuplicate],
+    } })).toThrow(/same lender and loan account/i);
+
+    const reject = (mutate: (evidence: typeof proof) => void, message: RegExp) => {
+      const changed = assignedVehicleLoanEvidence();
+      mutate(changed);
+      expect.soft(() => replay(changed)).toThrow(message);
+    };
+    const editFirstPayment = (patch: Partial<(typeof proof.paymentLedger.payments)[number]>) => (evidence: typeof proof) => {
+      const [payment] = evidence.paymentLedger.payments;
+      assert(payment);
+      Object.assign(payment, patch);
+    };
+    reject(value => { value.originalNote.vin = "1HGCM82653A004353"; }, /original note.*assignment/i);
+    reject(value => { value.assignment.successorAccountReference = "other account"; }, /assignment.*successor/i);
+    reject(value => { value.paymentLedger.accountReference = "other account"; }, /payment ledger/i);
+    reject(value => { value.paymentLedger.noPriorHolderPaymentsOrDuplicateStatementsConfirmed = false; }, /noPriorHolderPaymentsOrDuplicateStatementsConfirmed/i);
+    reject(editFirstPayment({ paidOn: "2026-01-31" }), /on or after.*assignment/i);
+    reject(editFirstPayment({ paidOn: "2025-12-31" }), /only 2026 interest payments/i);
+    reject(editFirstPayment({ interestPaid: "400.22" }), /reconcile.*Box 1/i);
+    reject(editFirstPayment({ reference: "synthetic  payment B" }), /duplicate.*payment/i);
+    expect.soft(() => replay(proof, {}, "2026-11-28")).toThrow(/payment date.*as-of/i);
+    expect.soft(() => replay(proof, {}, "2026-01-31")).toThrow(/Box 3b.*as-of/i);
+    expect.soft(() => replay(proof, { lenderAcquisitionDate: "2024-12-31" })).toThrow(/Box 3a.*on or before.*Box 3b/i);
+    expect.soft(() => replay(proof, { assignmentProof: undefined })).toThrow(/Box 3b.*original note/i);
+    expect.soft(() => replay(proof, { lenderAcquisitionDate: null })).toThrow(/Box 3b.*original note/i);
+    expect.soft(() => replay(proof, { priorYearInterestRefund: "0.01" })).toThrow(/assigned.*Box 5/i);
+    expect.soft(() => replay(proof, { directThirdPartyInterest: "0.01" })).toThrow(/assigned.*payments by others/i);
+    expect.soft(() => replay(proof, {}, "2026-11-29", { refinanced: true })).toThrow(/refinanced loan/i);
+    expect.soft(() => replay(proof, {}, "2026-11-29", { businessInterestDeducted: "0.01" })).toThrow(/business allocations/i);
+    expect.soft(() => replay(proof, { corrected: true })).toThrow(/corrected/i);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("requires observed 2026 vehicle acquisition and loan origination in the public federal return", () => {

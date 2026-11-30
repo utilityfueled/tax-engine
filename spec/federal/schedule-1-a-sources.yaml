@@ -58,11 +58,35 @@ lines:
       accepts that day or a valid earlier calculation as-of date. The standalone
       worksheet also honors an explicitly supplied observation date. Same-day
       events and documented earlier financing are allowed. Box 3b is the lender's
-      acquisition of the loan and remains subject to the existing separate hold.
+      acquisition of the loan and requires the separate assignment evidence below.
       Preserve the actual entered dates for correction and leave the source-free
       and historical calculations and separate refinance method unchanged.
     irsRef: "https://uscode.house.gov/us/usc/t26/s163/ (§163(h)(4)(B)(i)); https://www.irs.gov/irb/2026-39_irb (T.D. 10054, §1.163-16); https://www.irs.gov/instructions/i1098vli (Boxes 3a and 3b)"
     testRef: "tests/engine/federal-schedule-1-a-sources.test.ts::requires observed 2026 vehicle acquisition and loan origination in the public federal return"
+  - line: "form-1098-vli-2026-assignment"
+    description: "Reconcile one successor lender's 2026 statement to an unchanged original loan"
+    formula: |
+      Accept a current uncorrected 2026 Copy B with nonblank Box 3b only when
+      the original note, executed assignment and complete 2026 borrower
+      payment ledger are documented and confirmed. Match the original note's
+      borrower, original lender/account, VIN and origination to the assignment
+      and the current loan. Match the assigned lender/account and recipient
+      to Copy B and the payment ledger. The successor is the actual recipient
+      of every documented 2026 payment and no prior holder, other recipient
+      or duplicate statement reports the loan for 2026. The borrower, vehicle,
+      original obligation and first lien continue without refinance or payoff.
+      Box 3a is the original loan date, Box 3b is the assignment date, and
+      Box 3a must be on or before Box 3b. Both dates and every counted payment
+      must be observed by the civil cutoff. Count only distinct positive
+      borrower interest receipts dated in 2026 on or after the assignment;
+      sum exact cents to Box 1 and the recorded borrower-paid interest.
+      Hold corrected copies, competing same-loan accounts or statements,
+      changed loan terms, third-party or reimbursed payments, Box 5 recovery
+      amounts or proof, and business allocation in this slice. Apply the
+      existing loan qualification, cap and phaseout after reconciliation.
+      Keep document references and identities private.
+    irsRef: "https://www.irs.gov/instructions/i1098vli (Who Must File and Boxes 1, 3a and 3b); https://www.irs.gov/irb/2026-39_irb (T.D. 10054, §§1.163-16 and 1.6050AA-1)"
+    testRef: "tests/engine/federal-schedule-1-a-sources.test.ts::replays one fully documented 2026 assigned-loan Copy B"
   - line: "ordinary-vehicle-loan-2026-observation"
     description: "Require observed acquisition and original loan dates for a documented ordinary 2026 vehicle loan"
     formula: |
@@ -99,8 +123,8 @@ lines:
       Do not net box 5 against box 1. Box 1 already excludes interest on
       non-SPVL indebtedness.
       Hold any separate positive nonqualifying interest on this statement
-      path until its basis is reconciled. Hold corrected, assigned or
-      refinanced loans and conflicting, incomplete or mismatched records.
+      path until its basis is reconciled. Hold corrected, unsupported assigned
+      or refinanced loans and conflicting, incomplete or mismatched records.
       Continue the independently confirmed payment-record path without this
       optional form. The lender reporting threshold does not gate deduction
       eligibility. Do not log the form's private identifiers in the tax audit.

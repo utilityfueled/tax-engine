@@ -1,7 +1,7 @@
 import { buildVehicleRefinancingSources, type VehicleRefinancingData } from "./guided-vehicle-refinancing";
 import { calculateVehicleRefinancing } from "@/engine/forms/vehicle-refinancing";
-import { assertObservedVehicleLoanDates } from "@/engine/schedules/schedule-1-a";
-import { Schedule1ASchema, type Schedule1AInput } from "@/models/inputs";
+import { assertObservedVehicleLoanDates, verifyForm1098VliAssignment } from "@/engine/schedules/schedule-1-a";
+import { Form1098VliAssignmentProofSchema, Schedule1ASchema, type Schedule1AInput } from "@/models/inputs";
 import { currentLocalCivilDate } from "@/utils/civil-date";
 import { sumSourceMoney } from "@/utils/sum-source-money";
 import { hasOnlyNonqualifyingTippedOccupationCode, isQualifiedTippedOccupationCode } from "@/utils/tipped-occupation-code.js";
@@ -61,6 +61,7 @@ export interface VehicleInterestStatementData {
   sourceFactsConfirmed: boolean | null;
   lenderAcquisitionDateBlank: boolean | null;
   lenderAcquisitionDate: string;
+  assignmentProof?: VehicleInterestAssignmentData;
   reportedInterest: string;
   directThirdPartyInterest: string;
   reimbursedBorrowerInterest: string;
@@ -68,6 +69,20 @@ export interface VehicleInterestStatementData {
   priorYearRefundProof?: VehicleInterestRefundData;
   originalUseChecked: boolean | null;
   usAssemblyChecked: boolean | null;
+}
+type VehicleInterestAssignmentInput = NonNullable<Form1098VliInput["assignmentProof"]>;
+export interface VehicleInterestAssignmentData {
+  originalNote: Omit<VehicleInterestAssignmentInput["originalNote"], "borrower"> & { borrower: "" | Owner };
+  assignment: Omit<VehicleInterestAssignmentInput["assignment"], "unchangedBorrowerVehicleDebtAndFirstLienConfirmed"> & {
+    unchangedBorrowerVehicleDebtAndFirstLienConfirmed: boolean | null;
+  };
+  paymentLedger: Omit<VehicleInterestAssignmentInput["paymentLedger"], "borrower" | "taxYear" | "completeAndDirectPaymentsConfirmed" | "noPriorHolderPaymentsOrDuplicateStatementsConfirmed"> & {
+    borrower: "" | Owner;
+    taxYear: string;
+    completeAndDirectPaymentsConfirmed: boolean | null;
+    noPriorHolderPaymentsOrDuplicateStatementsConfirmed: boolean | null;
+  };
+  sourceFactsConfirmed: boolean | null;
 }
 export interface VehicleInterestData {
   owner: "" | Owner; lenderName: string; loanAccountReference: string; sourceTaxYear: string; sourceReference: string; borrowerQualificationConfirmed: boolean | null;
@@ -119,6 +134,14 @@ export const emptyVehicleInterestStatement: VehicleInterestStatementData = {
   sourceTaxYear: "", sourceReference: "", payer: "", currentUncorrected: null, sourceFactsConfirmed: null,
   lenderAcquisitionDateBlank: null, lenderAcquisitionDate: "", reportedInterest: "", directThirdPartyInterest: "",
   reimbursedBorrowerInterest: "", priorYearInterestRefund: "", originalUseChecked: null, usAssemblyChecked: null,
+};
+export const emptyVehicleInterestAssignment: VehicleInterestAssignmentData = {
+  originalNote: { sourceReference: "", borrower: "", lenderName: "", accountReference: "", vin: "", originatedOn: "" },
+  assignment: { sourceReference: "", assignedOn: "", originalLenderName: "", originalAccountReference: "",
+    successorLenderName: "", successorAccountReference: "", unchangedBorrowerVehicleDebtAndFirstLienConfirmed: null },
+  paymentLedger: { sourceReference: "", borrower: "", lenderName: "", accountReference: "", taxYear: "",
+    completeAndDirectPaymentsConfirmed: null, noPriorHolderPaymentsOrDuplicateStatementsConfirmed: null, payments: [] },
+  sourceFactsConfirmed: null,
 };
 export const emptyVehicleInterest: VehicleInterestData = { owner: "", lenderName: "", loanAccountReference: "", sourceTaxYear: "", sourceReference: "", borrowerQualificationConfirmed: null, vin: "", acquiredDate: "", loanOriginationDate: "", interestPaid: "", businessInterestDeducted: "", nonqualifyingInterest: "", firstLien: null, originalUse: null, finalAssemblyUnitedStates: null, personalUse: null, vehicleType: "", grossVehicleWeightRating: "", relatedParty: null, lease: null, fleet: null, salvageOrScrap: null, refinanced: null };
 function money(value: string | undefined, label: string) { const error = amountError(value, label); if (error) throw new Error(error); return parseGuidedCurrency(value); }
@@ -182,6 +205,15 @@ export function invalidateVehicleInterestAllocation(loan: VehicleInterestData): 
 
 export function invalidateEditedVehicleInterestAllocation(previous: VehicleInterestData, next: VehicleInterestData): VehicleInterestData {
   return guidedSourceValuesChanged(previous, next) ? invalidateVehicleInterestAllocation(next) : next;
+}
+
+export function invalidateEditedVehicleInterestAssignment(previous: VehicleInterestData, next: VehicleInterestData): VehicleInterestData {
+  const statement = next.form1098Vli;
+  const proof = statement?.assignmentProof;
+  if (!statement || (!proof && !previous.form1098Vli?.assignmentProof) || !guidedSourceValuesChanged(previous, next)) return next;
+  return { ...next, form1098Vli: { ...statement, sourceFactsConfirmed: null,
+    ...(proof ? { assignmentProof: { ...proof, sourceFactsConfirmed: null } } : {}),
+  } };
 }
 
 type Form1098VliInput = NonNullable<Schedule1AInput["vehicleLoans"][number]["form1098Vli"]>;
@@ -253,14 +285,38 @@ function buildForm1098Vli(
     throw new Error("Check the current uncorrected Form 1098-VLI Copy B and confirm its facts after the last edit.");
   }
   if (statement.payer !== owner) throw new Error("The Form 1098-VLI payer of record must match the borrower on the payment records.");
-  if (statement.lenderAcquisitionDateBlank !== true || statement.lenderAcquisitionDate?.trim()) {
-    throw new Error("Confirm that Form 1098-VLI Box 3b is blank. A lender acquisition date requires separate reconciliation.");
+  const lenderAcquisitionDate = statement.lenderAcquisitionDate?.trim() || null;
+  if (statement.lenderAcquisitionDateBlank !== (lenderAcquisitionDate === null)) {
+    throw new Error("Confirm whether Form 1098-VLI Box 3b is blank, or enter its actual lender acquisition date.");
+  }
+  const assignmentDraft = statement.assignmentProof;
+  if (lenderAcquisitionDate === null && assignmentDraft) {
+    throw new Error("Review the saved Form 1098-VLI assignment records when Box 3b is blank.");
+  }
+  let assignmentProof: Form1098VliInput["assignmentProof"];
+  if (lenderAcquisitionDate !== null) {
+    if (!assignmentDraft?.originalNote || !assignmentDraft.assignment || !Array.isArray(assignmentDraft.paymentLedger?.payments)) {
+      throw new Error("Provide the original note, executed assignment and complete 2026 borrower payment ledger for Form 1098-VLI Box 3b.");
+    }
+    const { originalNote, assignment, paymentLedger, sourceFactsConfirmed } = assignmentDraft;
+    const parsed = Form1098VliAssignmentProofSchema.safeParse({ originalNote, assignment, factsConfirmed: sourceFactsConfirmed,
+      paymentLedger: { ...paymentLedger, taxYear: paymentLedger.taxYear === "2026" ? 2026 : undefined,
+        payments: paymentLedger.payments.map(payment => ({ ...payment,
+          interestPaid: statementMoney(payment.interestPaid, "assigned loan borrower interest").toFixed(),
+        })),
+      },
+    });
+    if (!parsed.success) throw new Error("Review and confirm the linked Form 1098-VLI note, assignment and complete 2026 borrower payment ledger.");
+    assignmentProof = parsed.data;
   }
   if (loan.refinanced !== false || loan.refinancingSources !== undefined) throw new Error("A refinanced loan requires separate Form 1098-VLI reconciliation.");
   if (statement.originalUseChecked !== true || statement.usAssemblyChecked !== true || loan.originalUse !== true || loan.finalAssemblyUnitedStates !== true) {
     throw new Error("Confirm that Form 1098-VLI Boxes 6 and 7 are checked and match the original-use and U.S. assembly facts in the loan records.");
   }
   const priorYearInterestRefund = statementMoney(statement.priorYearInterestRefund, "Box 5 refund or credit");
+  if (assignmentProof && (!priorYearInterestRefund.isZero() || statement.priorYearRefundProof)) {
+    throw new Error("An assigned Form 1098-VLI with a Box 5 recovery requires separate reconciliation.");
+  }
   if (!nonqualifyingInterest.isZero()) throw new Error("Interest on nonqualifying indebtedness requires separate reconciliation outside Form 1098-VLI Box 1.");
   const reportedInterest = statementMoney(statement.reportedInterest, "Box 1 interest");
   const directThirdPartyInterest = statementMoney(statement.directThirdPartyInterest, "direct interest payments by others");
@@ -281,7 +337,8 @@ function buildForm1098Vli(
     loanAccountReference: loan.loanAccountReference.trim(),
     vin: loan.vin,
     originationDate: loan.loanOriginationDate,
-    lenderAcquisitionDate: null,
+    lenderAcquisitionDate,
+    ...(assignmentProof ? { assignmentProof } : {}),
     reportedInterest: reportedInterest.toFixed(),
     directThirdPartyInterest: directThirdPartyInterest.toFixed(),
     reimbursedBorrowerInterest: reimbursedBorrowerInterest.toFixed(),
@@ -451,7 +508,10 @@ export function buildSchedule1AInput(data: Schedule1AData | undefined, state: Gu
   for (const [actual, other] of [[excludedPuertoRicoIncome, household?.childTaxCredit?.puertoRicoExcludedIncome], [form4563Exclusion, household?.childTaxCredit?.form4563ExcludedIncome], [excludedPuertoRicoIncome, state.sectionData["income-social-security"]?.puertoRicoIncomeExclusion], [form4563Exclusion, state.sectionData["income-social-security"]?.americanSamoaIncomeExclusion]] as const) if (hasEnteredAmount(other) && !actual.eq(money(other, "other supplied exclusion source"))) throw new Error("Reconcile the conflicting actual income exclusions across household worksheets.");
   const needsSpouse = [...employeeTips, ...businessTips, ...overtime, ...vehicleLoans].some(entry => entry.owner === "spouse") || seniorOwners.includes("spouse");
   const result = Schedule1ASchema.parse({ sourceTaxYear: year, sourceReference: data.sourceReference, sourceFactsConfirmed: true, allSourcesIncluded: true, primarySsnEligible, spouseSsnEligible: needsSpouse ? flag(household?.spouse?.employmentValidSsnIssuedByDueDate, "spouse SSN eligibility in About You") : undefined, excludedPuertoRicoIncome: excludedPuertoRicoIncome.toFixed(), form4563Exclusion: form4563Exclusion.toFixed(), employeeTips, businessTips, overtime, vehicleLoans, seniorOwners });
-  for (const loan of result.vehicleLoans) if (loan.refinanced) calculateVehicleRefinancing(loan, year);
+  for (const loan of result.vehicleLoans) {
+    verifyForm1098VliAssignment(loan);
+    if (loan.refinanced) calculateVehicleRefinancing(loan, year);
+  }
   return result;
 }
 export function schedule1AFactErrors(state: GuidedFlowState): Record<string, string> {

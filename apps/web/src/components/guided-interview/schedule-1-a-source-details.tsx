@@ -4,8 +4,8 @@ import { useId } from "react";
 import {
   emptySchedule1AData, emptyEmployeeTipDeduction, emptyBusinessTipDeduction,
   emptyOvertimeDeduction, emptyVehicleInterest, emptyVehicleInterestStatement, emptyVehicleInterestRefund, emptyVehicleInterestAllocation, invalidateVehicleRefundPaymentEvidence,
-  invalidateEditedVehicleInterestAllocation, invalidateEditedVehicleRefundProof, vehicleRefundLoanIdentityChanged,
-  type Schedule1AData, type EmployeeTipDeductionData, type VehicleInterestStatementData, type VehicleInterestRefundData, type VehicleInterestAllocationData, type GuidedCardTipProof,
+  emptyVehicleInterestAssignment, invalidateEditedVehicleInterestAllocation, invalidateEditedVehicleInterestAssignment, invalidateEditedVehicleRefundProof, vehicleRefundLoanIdentityChanged,
+  type Schedule1AData, type EmployeeTipDeductionData, type VehicleInterestStatementData, type VehicleInterestRefundData, type VehicleInterestAssignmentData, type VehicleInterestAllocationData, type GuidedCardTipProof,
 } from "@/lib/guided-schedule-1-a-facts";
 import { cardTipStatementId, type GuidedCardTipSource } from "@/lib/guided-card-tip-source";
 import { parseGuidedDisplayAmount } from "@/lib/guided-currency";
@@ -105,6 +105,58 @@ function VehicleInterestRefundDetails({ prefix, data, onChange }: {
   </fieldset>;
 }
 
+function VehicleInterestAssignmentDetails({ prefix, data, onChange }: {
+  prefix: string;
+  data: VehicleInterestAssignmentData;
+  onChange: (data: VehicleInterestAssignmentData, confirmationOnly?: boolean) => void;
+}) {
+  const { originalNote, assignment, paymentLedger } = data;
+  const updateNote = (patch: Partial<typeof originalNote>) => onChange({ ...data, originalNote: { ...originalNote, ...patch } });
+  const updateAssignment = (patch: Partial<typeof assignment>) => onChange({ ...data, assignment: { ...assignment, ...patch } });
+  const updateLedger = (patch: Partial<typeof paymentLedger>) => onChange({ ...data, paymentLedger: { ...paymentLedger, ...patch } });
+  return <fieldset>
+    <legend>Assigned vehicle loan records</legend>
+    <p className="guided-hint">Use the original note and executed transfer of the same loan. Enter only masked account references or private nicknames. This method requires all 2026 interest to be paid directly to the successor by the borrower, with no prior-holder payments, other statements, refunds, reimbursement or business allocation.</p>
+    <div className="guided-form-grid">
+      <TextFact label={`${prefix} original note reference`} value={originalNote.sourceReference} onChange={sourceReference => updateNote({ sourceReference })} />
+      <Choice label={`${prefix} original borrower`} value={originalNote.borrower} choices={owners} onChange={borrower => updateNote({ borrower: borrower as typeof originalNote.borrower })} />
+      {([ ["lenderName", "original lender on note"], ["accountReference", "original masked account on note"], ["vin", "VIN on original note"], ["originatedOn", "originated on"] ] as const).map(([field, name]) =>
+        <TextFact key={field} label={`${prefix} ${name}`} type={field === "originatedOn" ? "date" : undefined} value={originalNote[field]} onChange={value => updateNote({ [field]: value })} />)}
+    </div>
+    <div className="guided-form-grid">
+      {([ ["sourceReference", "executed assignment reference"], ["assignedOn", "assigned on"], ["originalLenderName", "transferor lender"],
+        ["originalAccountReference", "transferor masked account"], ["successorLenderName", "successor lender"], ["successorAccountReference", "successor masked account"] ] as const).map(([field, name]) =>
+        <TextFact key={field} label={`${prefix} ${name}`} type={field === "assignedOn" ? "date" : undefined} value={assignment[field]} onChange={value => updateAssignment({ [field]: value })} />)}
+      <BooleanFact label={`${prefix} same borrower, vehicle, debt terms and first lien`} value={assignment.unchangedBorrowerVehicleDebtAndFirstLienConfirmed}
+        onChange={unchangedBorrowerVehicleDebtAndFirstLienConfirmed => updateAssignment({ unchangedBorrowerVehicleDebtAndFirstLienConfirmed })} />
+    </div>
+    <div className="guided-form-grid">
+      {([ ["sourceReference", "payment ledger reference"], ["taxYear", "payment ledger tax year"], ["lenderName", "payment ledger lender"], ["accountReference", "payment ledger masked account"] ] as const).map(([field, name]) =>
+        <TextFact key={field} label={`${prefix} ${name}`} value={paymentLedger[field]} onChange={value => updateLedger({ [field]: value })} />)}
+      <Choice label={`${prefix} payment ledger borrower`} value={paymentLedger.borrower} choices={owners} onChange={borrower => updateLedger({ borrower: borrower as typeof paymentLedger.borrower })} />
+      <BooleanFact label={`${prefix} all 2026 payments included and received directly by the successor`} value={paymentLedger.completeAndDirectPaymentsConfirmed}
+        onChange={completeAndDirectPaymentsConfirmed => updateLedger({ completeAndDirectPaymentsConfirmed })} />
+      <BooleanFact label={`${prefix} no prior-holder payments or duplicate statements`} value={paymentLedger.noPriorHolderPaymentsOrDuplicateStatementsConfirmed}
+        onChange={noPriorHolderPaymentsOrDuplicateStatementsConfirmed => updateLedger({ noPriorHolderPaymentsOrDuplicateStatementsConfirmed })} />
+    </div>
+    {paymentLedger.payments.map((payment, index) => {
+      const label = `${prefix} payment ${index + 1}`;
+      const updatePayment = (patch: Partial<typeof payment>) => updateLedger({
+        payments: paymentLedger.payments.map((row, position) => position === index ? { ...row, ...patch } : row),
+      });
+      return <div className="guided-form-grid" key={index}>
+        <TextFact label={`${label} reference`} value={payment.reference} onChange={reference => updatePayment({ reference })} />
+        <TextFact label={`${label} date`} type="date" value={payment.paidOn} onChange={paidOn => updatePayment({ paidOn })} />
+        <CurrencyField label={`${label} interest`} value={payment.interestPaid} onChange={interestPaid => updatePayment({ interestPaid })} />
+        <button type="button" onClick={() => updateLedger({ payments: paymentLedger.payments.filter((_, position) => position !== index) })}>{label}: Remove</button>
+      </div>;
+    })}
+    <button type="button" onClick={() => updateLedger({ payments: [...paymentLedger.payments, { reference: "", paidOn: "", interestPaid: "" }] })}>{prefix}: Add payment</button>
+    <BooleanFact label={`${prefix} checked after the last edit`} value={data.sourceFactsConfirmed}
+      onChange={sourceFactsConfirmed => onChange({ ...data, sourceFactsConfirmed }, true)} />
+  </fieldset>;
+}
+
 function VehicleInterestStatementDetails({ label, data, onChange, onRemove }: {
   label: string;
   data: VehicleInterestStatementData;
@@ -116,7 +168,7 @@ function VehicleInterestStatementDetails({ label, data, onChange, onRemove }: {
   const positiveBox5 = parseGuidedDisplayAmount(data.priorYearInterestRefund).gt(0);
   return <fieldset>
     <legend>Form 1098-VLI Copy B</legend>
-    <p className="guided-hint">Use Copy B from the original lender when there is no lender acquisition date or refinancing. Use a masked account reference or a nickname you can verify against both records. Leave full account and taxpayer ID numbers out of this worksheet.</p>
+    <p className="guided-hint">Use Copy B and the matching loan records. If Box 3b has a date, enter the assignment and payment records below. Refinancing requires separate review. Leave full account and taxpayer ID numbers out of this worksheet.</p>
     <div className="guided-form-grid">
       <TextFact label={`${prefix} calendar year`} value={data.sourceTaxYear} onChange={sourceTaxYear => onChange({ sourceTaxYear })} />
       <TextFact label={`${prefix} source reference`} value={data.sourceReference} onChange={sourceReference => onChange({ sourceReference })} />
@@ -131,6 +183,9 @@ function VehicleInterestStatementDetails({ label, data, onChange, onRemove }: {
       <BooleanFact label={`${prefix} Box 6 original use is checked`} value={data.originalUseChecked} onChange={originalUseChecked => onChange({ originalUseChecked })} />
       <BooleanFact label={`${prefix} Box 7 U.S. final assembly is checked`} value={data.usAssemblyChecked} onChange={usAssemblyChecked => onChange({ usAssemblyChecked })} />
     </div>
+    {(data.lenderAcquisitionDateBlank === false || data.assignmentProof) && <VehicleInterestAssignmentDetails prefix={`${prefix} assignment`}
+      data={data.assignmentProof ?? emptyVehicleInterestAssignment} onChange={(assignmentProof, confirmationOnly) => onChange({ assignmentProof }, confirmationOnly)} />}
+    {data.lenderAcquisitionDateBlank !== false && data.assignmentProof && <button type="button" onClick={() => onChange({ assignmentProof: undefined })}>{label}: Remove saved assignment records</button>}
     {positiveBox5 && <VehicleInterestRefundDetails prefix={`${prefix} Box 5`} data={data.priorYearRefundProof ?? emptyVehicleInterestRefund} onChange={(priorYearRefundProof, confirmationOnly) => onChange({ priorYearRefundProof }, confirmationOnly)} />}
     {!positiveBox5 && data.priorYearRefundProof && <p className="guided-hint">Saved refund details are available when Box 5 is positive. <button type="button" onClick={() => onChange({ priorYearRefundProof: undefined })}>{label}: Remove saved Box 5 details</button></p>}
     <p className="guided-hint" id={confirmationHint}>Confirm that the payer, lender, masked account reference, Box 2d VIN and Box 3a origination date match your loan and payment records. Enter the interest the borrower actually paid this year after reimbursements in Interest paid. Only include the business share of that same Box 1 interest in Interest already deducted elsewhere. Box 1 excludes interest on nonqualifying debt.</p>
@@ -236,13 +291,14 @@ export function Schedule1ASourceDetails({ data, compensationSources = [], busine
           }
         }
         set({
-          vehicleLoans: data.vehicleLoans.map((row, position) => position === index ? invalidateEditedVehicleInterestAllocation(entry, next) : row),
+          vehicleLoans: data.vehicleLoans.map((row, position) => position === index
+            ? invalidateEditedVehicleInterestAllocation(entry, invalidateEditedVehicleInterestAssignment(entry, next)) : row),
           ...(confirmationOnly ? { sourceFactsConfirmed: data.sourceFactsConfirmed } : {}),
         });
       };
-      const updateStatement = (patch: Partial<VehicleInterestStatementData>, refundConfirmationOnly = false) => {
+      const updateStatement = (patch: Partial<VehicleInterestStatementData>, evidenceConfirmationOnly = false) => {
         if (!statement) return;
-        const confirmationOnly = refundConfirmationOnly || "sourceFactsConfirmed" in patch;
+        const confirmationOnly = evidenceConfirmationOnly || "sourceFactsConfirmed" in patch;
         const updated = { ...statement, ...(confirmationOnly ? {} : { sourceFactsConfirmed: null }), ...patch };
         if (!confirmationOnly && !("priorYearRefundProof" in patch) && statement.priorYearRefundProof) {
           updated.priorYearRefundProof = invalidateVehicleRefundPaymentEvidence(statement.priorYearRefundProof, statement.payer !== updated.payer);
@@ -263,7 +319,7 @@ export function Schedule1ASourceDetails({ data, compensationSources = [], busine
         {allocation && <VehicleInterestAllocationDetails label={label} data={allocation}
           onChange={(scheduleCVehicleInterestAllocation, confirmationOnly) => update({ scheduleCVehicleInterestAllocation }, confirmationOnly)}
           onRemove={() => update({ scheduleCVehicleInterestAllocation: undefined })} />}
-        {!allocation && statement && data.sourceTaxYear === "2026"
+        {!allocation && statement && !statement.assignmentProof && statement.lenderAcquisitionDateBlank !== false && data.sourceTaxYear === "2026"
           && <button type="button" onClick={() => update({ scheduleCVehicleInterestAllocation: { ...emptyVehicleInterestAllocation } })}>{label}: Add Schedule C allocation records</button>}
         <button type="button" onClick={() => set({ vehicleLoans: data.vehicleLoans.filter((_, position) => position !== index) })}>{label}: Remove vehicle loan</button>
       </fieldset>;

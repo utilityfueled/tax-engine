@@ -74,6 +74,35 @@ function vehicleRefundHarness() {
     dispose: async () => { await act(async () => root.unmount()); container.remove(); } };
 }
 
+it("keeps saved assignment records and revokes proof confirmation after an edit", async () => {
+  const { initial, root, field, change, Harness, saved, dispose } = vehicleRefundHarness();
+  const statement = initial.vehicleLoans[0]?.form1098Vli;
+  if (!statement) throw new Error("Missing original synthetic Copy B");
+  statement.lenderAcquisitionDateBlank = false;
+  statement.lenderAcquisitionDate = "2026-02-01";
+  const prefix = "Vehicle loan 1: Form 1098-VLI assignment";
+  try {
+    await act(async () => root.render(<Harness draft={initial} />));
+    expect(field(`${prefix} original note reference`)?.value).toBe("");
+    await change(`${prefix} original note reference`, "Synthetic note");
+    const add = [...document.querySelectorAll("button")].find(button => button.textContent === `${prefix}: Add payment`);
+    if (!add) throw new Error("Missing assigned interest payment control");
+    await act(async () => add.click());
+    await change(`${prefix} payment 1 reference`, "Synthetic payment");
+    await change(`${prefix} payment 1 date`, "2026-02-02");
+    await change(`${prefix} payment 1 interest`, "500.28");
+    await change(`${prefix} checked after the last edit`, "true");
+    await change(`${prefix} assigned on`, "2026-02-02");
+    await act(async () => root.render(<Harness key="replay" draft={saved()} />));
+    expect(field(`${prefix} original note reference`)?.value).toBe("Synthetic note");
+    expect(field(`${prefix} assigned on`)?.value).toBe("2026-02-02");
+    expect(field(`${prefix} payment 1 reference`)?.value).toBe("Synthetic payment");
+    expect(field(`${prefix} payment 1 date`)?.value).toBe("2026-02-02");
+    expect(field(`${prefix} payment 1 interest`)?.value).toBe("500.28");
+    expect(field(`${prefix} checked after the last edit`)?.value).toBe("");
+  } finally { await dispose(); }
+});
+
 it("collects mixed-use records without changing the original Copy B proof", async () => {
   const { initial, root, field, change, Harness, saved, dispose } = vehicleRefundHarness();
   const original = initial.vehicleLoans[0]?.form1098Vli;

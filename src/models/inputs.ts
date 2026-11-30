@@ -7020,6 +7020,40 @@ const form1098VliRefundProof = z.discriminatedUnion("method", [
     currentYearInterestCreditIncludedInBox1Confirmed: z.literal(true),
   }).strict(),
 ]);
+export const Form1098VliAssignmentProofSchema = z.strictObject({
+  originalNote: z.strictObject({
+    sourceReference: z.string().trim().min(1),
+    borrower: schedule1AOwner,
+    lenderName: z.string().trim().min(1),
+    accountReference: z.string().trim().min(1),
+    vin: z.string().trim().toUpperCase().regex(/^[A-HJ-NPR-Z0-9]{17}$/),
+    originatedOn: schedule1ADate,
+  }),
+  assignment: z.strictObject({
+    sourceReference: z.string().trim().min(1),
+    assignedOn: schedule1ADate,
+    originalLenderName: z.string().trim().min(1),
+    originalAccountReference: z.string().trim().min(1),
+    successorLenderName: z.string().trim().min(1),
+    successorAccountReference: z.string().trim().min(1),
+    unchangedBorrowerVehicleDebtAndFirstLienConfirmed: z.literal(true),
+  }),
+  paymentLedger: z.strictObject({
+    sourceReference: z.string().trim().min(1),
+    taxYear: z.literal(2026),
+    borrower: schedule1AOwner,
+    lenderName: z.string().trim().min(1),
+    accountReference: z.string().trim().min(1),
+    completeAndDirectPaymentsConfirmed: z.literal(true),
+    noPriorHolderPaymentsOrDuplicateStatementsConfirmed: z.literal(true),
+    payments: z.array(z.strictObject({
+      reference: z.string().trim().min(1),
+      paidOn: schedule1ADate,
+      interestPaid: form1098VliMoney.refine(value => d(value).gt(0), "Enter positive interest actually paid"),
+    })).min(1),
+  }),
+  factsConfirmed: z.literal(true),
+});
 const form1098VliSchema = z.object({
   taxYear: z.literal(2026),
   sourceReference: z.string().trim().min(1),
@@ -7031,6 +7065,7 @@ const form1098VliSchema = z.object({
   vin: z.string().regex(/^[A-HJ-NPR-Z0-9]{17}$/),
   originationDate: schedule1ADate,
   lenderAcquisitionDate: schedule1ADate.nullable(),
+  assignmentProof: Form1098VliAssignmentProofSchema.optional(),
   reportedInterest: form1098VliMoney,
   directThirdPartyInterest: form1098VliMoney,
   reimbursedBorrowerInterest: form1098VliMoney,
@@ -7150,19 +7185,26 @@ export const Schedule1ASchema = z.object({
   const loanAccounts = new Set<string>();
   for (const [index, loan] of facts.vehicleLoans.entries()) {
     if ((facts.sourceTaxYear ?? loan.sourceTaxYear) !== 2026 || !loan.lenderName || !loan.loanAccountReference) continue;
-    const lender = loan.lenderName.toLowerCase().replace(/\s+/gu, " ");
-    const account = loan.loanAccountReference.toLowerCase().replace(/\s+/gu, "");
-    const identity = JSON.stringify([lender, account]);
-    if (loanAccounts.has(identity)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["vehicleLoans", index, "loanAccountReference"],
-        message: "Review vehicle loan entries that use the same lender and loan account",
-      });
+    const identities = [vehicleLoanAccountIdentity(loan.lenderName, loan.loanAccountReference)];
+    const priorNote = loan.form1098Vli?.assignmentProof?.originalNote;
+    if (priorNote) identities.push(vehicleLoanAccountIdentity(priorNote.lenderName, priorNote.accountReference));
+    for (const identity of identities) {
+      if (loanAccounts.has(identity)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["vehicleLoans", index, "loanAccountReference"],
+          message: "Review vehicle loan entries that use the same lender and loan account",
+        });
+      }
+      loanAccounts.add(identity);
     }
-    loanAccounts.add(identity);
   }
 });
+export function vehicleLoanAccountIdentity(lenderName: string, accountReference: string): string {
+  const lender = lenderName.trim().toLowerCase().replace(/\s+/gu, " ");
+  const account = accountReference.toLowerCase().replace(/\s+/gu, "");
+  return JSON.stringify([lender, account]);
+}
 export type Schedule1AInput = z.infer<typeof Schedule1ASchema>;
 
 /** Complete input for a tax year */

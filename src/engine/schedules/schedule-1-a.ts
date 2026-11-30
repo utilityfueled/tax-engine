@@ -1,11 +1,11 @@
 /** Schedule 1-A — Additional Deductions. Spec: spec/federal/schedule-1-a.yaml */
 import Decimal from "decimal.js";
 import { assertObservedVehicleRefinancingDates, calculateVehicleRefinancing } from "@/engine/forms/vehicle-refinancing.js";
-import { Schedule1ASchema, type Schedule1AInput, type Taxpayer } from "@/models/inputs.js";
+import { Schedule1ASchema, vehicleLoanAccountIdentity, type Schedule1AInput, type Taxpayer } from "@/models/inputs.js";
 import type { CalculatedLine } from "@/models/outputs.js";
 import { d, min, sum, zeroFloor, roundDollar } from "@/utils/decimal.js";
 import { AuditTrail } from "@/utils/audit.js";
-import { isActualDate } from "@/utils/civil-date.js";
+import { currentLocalCivilDate, isActualDate } from "@/utils/civil-date.js";
 import { sumSourceMoney } from "@/utils/sum-source-money.js";
 import { assertObservedTaxpayerDeathDates } from "../forms/standard-deduction.js";
 
@@ -34,9 +34,10 @@ export interface Schedule1AResult {
   lines: CalculatedLine[];
 }
 
-type VehicleLoanDates = Pick<Schedule1AInput["vehicleLoans"][number],
+type VehicleLoan = Schedule1AInput["vehicleLoans"][number];
+type VehicleLoanDates = Pick<VehicleLoan,
   "acquiredDate" | "loanOriginationDate" | "refinancingSources" | "sourceTaxYear">
-  & { form1098Vli?: { originationDate: string } };
+  & { form1098Vli?: Pick<NonNullable<VehicleLoan["form1098Vli"]>, "originationDate" | "lenderAcquisitionDate" | "assignmentProof"> };
 
 export function assertObservedVehicleLoanDates(loans: readonly VehicleLoanDates[], asOfDate: string, today = asOfDate): void {
   const documented = loans.filter(loan => loan.sourceTaxYear === 2026 || loan.form1098Vli || loan.refinancingSources);
@@ -59,10 +60,69 @@ export function assertObservedVehicleLoanDates(loans: readonly VehicleLoanDates[
       const box = statement ? " (Box 3a)" : "";
       throw new Error(`Enter the actual original loan origination date${box} on or before the calculation as-of date for ${source}.`);
     }
+    if (statement?.assignmentProof && statement.lenderAcquisitionDate !== null) {
+      const acquired = statement.lenderAcquisitionDate;
+      const { assignment, paymentLedger } = statement.assignmentProof;
+      if (!isActualDate(acquired) || acquired > asOfDate || !isActualDate(assignment.assignedOn) || assignment.assignedOn > asOfDate) {
+        throw new Error("Enter the actual Form 1098-VLI Box 3b and assignment dates on or before the calculation as-of date.");
+      }
+      if (statement.originationDate > acquired) throw new Error("Form 1098-VLI Box 3a must be on or before Box 3b.");
+      if (paymentLedger.payments.some(({ paidOn }) => !isActualDate(paidOn) || paidOn > asOfDate)) {
+        throw new Error("Enter each assigned Form 1098-VLI payment date on or before the calculation as-of date.");
+      }
+    }
   }
 }
 
-function verifyForm1098Vli(loan: Schedule1AInput["vehicleLoans"][number], taxYear: number) {
+export function verifyForm1098VliAssignment(loan: VehicleLoan): void {
+  const statement = loan.form1098Vli;
+  if (!statement) return;
+  const proof = statement.assignmentProof;
+  if (statement.lenderAcquisitionDate === null && !proof) return;
+  if (statement.lenderAcquisitionDate === null || !proof) {
+    throw new Error("Form 1098-VLI Box 3b for an assigned loan requires the original note, assignment and complete borrower payment records.");
+  }
+  if (loan.refinanced || loan.refinancingSources || !loan.firstLien) {
+    throw new Error("The assigned Form 1098-VLI method requires the unchanged original first-lien loan.");
+  }
+  if (!d(statement.priorYearInterestRefund).isZero() || statement.priorYearRefundProof) {
+    throw new Error("An assigned Form 1098-VLI with a Box 5 recovery requires separate reconciliation.");
+  }
+  if ([statement.directThirdPartyInterest, statement.reimbursedBorrowerInterest, loan.businessInterestDeducted].some(value => !d(value).isZero())
+    || loan.scheduleCVehicleInterestAllocation) {
+    throw new Error("Assigned Form 1098-VLI payments by others, reimbursements or business allocations require separate reconciliation.");
+  }
+  const { originalNote, assignment, paymentLedger } = proof;
+  const originalAccount = vehicleLoanAccountIdentity(originalNote.lenderName, originalNote.accountReference);
+  const currentAccount = vehicleLoanAccountIdentity(statement.lenderName, statement.loanAccountReference);
+  const normal = (value: string) => value.trim().toLowerCase().replace(/\s+/gu, " ");
+  if (originalNote.borrower !== loan.owner || originalNote.vin !== loan.vin || originalNote.originatedOn !== statement.originationDate
+    || originalAccount !== vehicleLoanAccountIdentity(assignment.originalLenderName, assignment.originalAccountReference)) {
+    throw new Error("Match the Form 1098-VLI original note to the borrower, vehicle and original account in the assignment.");
+  }
+  if (assignment.assignedOn !== statement.lenderAcquisitionDate || normal(originalNote.lenderName) === normal(statement.lenderName)
+    || currentAccount !== vehicleLoanAccountIdentity(assignment.successorLenderName, assignment.successorAccountReference)) {
+    throw new Error("Match the executed Form 1098-VLI assignment to Box 3b and the successor lender and account.");
+  }
+  if (paymentLedger.borrower !== loan.owner || currentAccount !== vehicleLoanAccountIdentity(paymentLedger.lenderName, paymentLedger.accountReference)) {
+    throw new Error("Match the Form 1098-VLI payment ledger to the borrower and successor lender and account.");
+  }
+  const paymentReferences = new Set<string>();
+  for (const payment of paymentLedger.payments) {
+    if (!payment.paidOn.startsWith("2026-") || payment.paidOn < assignment.assignedOn) {
+      throw new Error("Only 2026 interest payments on or after the Form 1098-VLI assignment can be counted.");
+    }
+    const reference = normal(payment.reference);
+    if (paymentReferences.has(reference)) throw new Error("Review duplicate payment records for the assigned Form 1098-VLI.");
+    paymentReferences.add(reference);
+  }
+  const paid = sumSourceMoney(...paymentLedger.payments.map(payment => d(payment.interestPaid)));
+  if (!paid.eq(statement.reportedInterest) || !paid.eq(loan.interestPaid)) {
+    throw new Error("Reconcile the assigned loan payment ledger to Form 1098-VLI Box 1 and borrower-paid interest in exact cents.");
+  }
+}
+
+function verifyForm1098Vli(loan: VehicleLoan, taxYear: number) {
   const statement = loan.form1098Vli;
   if (!statement) return;
   if (statement.taxYear !== taxYear || statement.payer !== loan.owner
@@ -70,9 +130,10 @@ function verifyForm1098Vli(loan: Schedule1AInput["vehicleLoans"][number], taxYea
     || statement.vin !== loan.vin || statement.originationDate !== loan.loanOriginationDate) {
     throw new Error("Form 1098-VLI does not match the actual borrower, loan and return year.");
   }
-  if (statement.lenderAcquisitionDate !== null || loan.refinanced || loan.refinancingSources) {
-    throw new Error("Form 1098-VLI for an assigned or refinanced loan requires separate statement reconciliation.");
+  if (loan.refinanced || loan.refinancingSources) {
+    throw new Error("Form 1098-VLI for a refinanced loan requires separate statement reconciliation.");
   }
+  verifyForm1098VliAssignment(loan);
   if (!statement.originalUseChecked || !statement.usAssemblyChecked || !loan.originalUse || !loan.finalAssemblyUnitedStates) {
     throw new Error("Form 1098-VLI requires confirmed original use and United States assembly for this statement path.");
   }
@@ -127,7 +188,11 @@ export function calculateSchedule1A(input: Schedule1AParams): Schedule1AResult {
   if (!input.agi.isFinite() || !input.foreignExcludedIncome.isFinite() || input.foreignExcludedIncome.lt(0)) throw new Error("Invalid Schedule 1-A MAGI inputs");
   const facts = Schedule1ASchema.parse(input.facts);
   if (taxpayer.taxYear === 2026 && input.asOfDate !== undefined) {
-    assertObservedVehicleLoanDates(facts.vehicleLoans, input.asOfDate);
+    const today = facts.vehicleLoans.some(loan => loan.form1098Vli?.assignmentProof) ? currentLocalCivilDate() : input.asOfDate;
+    assertObservedVehicleLoanDates(facts.vehicleLoans, input.asOfDate, today);
+  } else if (taxpayer.taxYear === 2026) {
+    const assignedLoans = facts.vehicleLoans.filter(loan => loan.form1098Vli?.assignmentProof);
+    if (assignedLoans.length) assertObservedVehicleLoanDates(assignedLoans, currentLocalCivilDate());
   }
   const actualSources = facts.sourceTaxYear !== undefined || facts.sourceReference !== undefined || facts.sourceFactsConfirmed !== undefined || facts.allSourcesIncluded !== undefined
     || facts.employeeTips.some(entry => entry.w2SourceIds !== undefined || entry.form4137EmployerSourceId !== undefined || entry.reportingMethod !== undefined || entry.reportingSourceReference !== undefined)

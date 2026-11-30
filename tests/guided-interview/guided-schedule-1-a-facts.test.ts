@@ -2,10 +2,11 @@
 import { assert, expect, it, vi } from "vitest";
 import { buildSchedule1AInput, emptySchedule1AData, emptyVehicleInterest, type Schedule1AData, type VehicleInterestData } from "@/lib/guided-schedule-1-a-facts";
 import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
-import { parseGuidedFlowState, validateSection } from "@/lib/guided-interview-flow";
+import { parseGuidedFlowState, updateSectionData, validateSection } from "@/lib/guided-interview-flow";
 import { completeBusinessSection, completeW2Entry, startCompleteInterview } from "./complete-facts";
 import { actualTipIncome, actualTipW2 } from "./guided-tip-income-fixtures";
 import { scheduleCSourceFixture } from "../fixtures/schedule-c-source-facts";
+import { guidedAssignedVehicleLoanEvidence } from "../fixtures/schedule-1-a-vli-assignment";
 function stateWithSources(year = 2025) {
   const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages", "self-employment"], lifeEvents: ["additional-deductions"], stateCode: null }); state.taxYear = year;
   state.sectionData["income-w2"] = { entries: [{ ...actualTipW2, wages: "50000", sourceTaxYear: String(year), box12CodeTP: "7000", box12CodeTT: "1000", treasuryTippedOccupationCodes: ["102"] }] };
@@ -364,6 +365,59 @@ it("holds repeated actual vehicle loan accounts through the guided source bridge
   configure([first, second]);
   expect(() => buildSchedule1AInput({ ...facts, vehicleLoans: [first, second] }, state)).toThrow(/same lender and loan account/u);
   expect(buildTaxInputFromGuidedData(state)).toBeNull();
+});
+
+it("routes documented successor interest and holds incomplete assignment facts", () => {
+  const { facts, loan, form1098Vli } = vehicleStatementFacts();
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["additional-deductions"], stateCode: null });
+  state.taxYear = 2026;
+  function reopen(proof = guidedAssignedVehicleLoanEvidence()) {
+    const assignmentLoan = { ...loan, interestPaid: "900.51", businessInterestDeducted: "0", form1098Vli: {
+      ...form1098Vli, lenderAcquisitionDateBlank: false, lenderAcquisitionDate: "2026-02-01", assignmentProof: proof,
+      reportedInterest: "900.51", directThirdPartyInterest: "0", reimbursedBorrowerInterest: "0",
+    } };
+    state.sectionData["additional-deductions"] = { schedule1A: { ...facts, vehicleLoans: [assignmentLoan] } };
+    const restored = parseGuidedFlowState(JSON.stringify(state));
+    assert(restored);
+    return restored;
+  }
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 10, 29, 12));
+  try {
+    const healthy = reopen();
+    expect(validateSection(healthy, "additional-deductions").status).toBe("complete");
+    expect(buildTaxInputFromGuidedData(healthy)?.schedule1A?.vehicleLoans[0]).toMatchObject({
+      interestPaid: "900.51", form1098Vli: { lenderAcquisitionDate: "2026-02-01", assignmentProof: {
+        paymentLedger: { taxYear: 2026, payments: [{ interestPaid: "400.23" }, { interestPaid: "500.28" }] },
+      } },
+    });
+    const changed = structuredClone(healthy.sectionData["additional-deductions"]);
+    const savedLoan = changed?.schedule1A?.vehicleLoans[0];
+    assert(changed && savedLoan);
+    savedLoan.sourceReference = "Updated payment records";
+    const sourceEdited = updateSectionData(healthy, "additional-deductions", changed);
+    expect(sourceEdited.sectionData["additional-deductions"]?.schedule1A?.vehicleLoans[0]?.form1098Vli).toMatchObject({
+      sourceFactsConfirmed: null, assignmentProof: { sourceFactsConfirmed: null },
+    });
+    const personal = healthy.sectionData["personal-info"];
+    assert(personal);
+    const householdEdited = updateSectionData(healthy, "personal-info", { ...personal, lastName: "Changed borrower" });
+    expect(householdEdited.sectionData["additional-deductions"]?.schedule1A?.vehicleLoans[0]?.form1098Vli).toMatchObject({
+      sourceFactsConfirmed: null, assignmentProof: { sourceFactsConfirmed: null },
+    });
+    const edited = guidedAssignedVehicleLoanEvidence();
+    const payment = edited.paymentLedger.payments[1];
+    assert(payment);
+    payment.paidOn = "2026-11-30";
+    const future = reopen(edited);
+    expect(validateSection(future, "additional-deductions").fieldErrors.additionalDeductionSources).toMatch(/payment date.*as-of/i);
+    expect(buildTaxInputFromGuidedData(future)).toBeNull();
+    payment.paidOn = "2026-11-29";
+    edited.sourceFactsConfirmed = false;
+    expect(buildTaxInputFromGuidedData(reopen(edited))).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("routes actual 2026 Copy B and reconciles exact borrower payments", async () => {

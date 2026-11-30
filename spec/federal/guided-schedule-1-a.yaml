@@ -28,9 +28,25 @@ lines:
     testRef: "tests/guided-interview/guided-schedule-1-a-facts.test.ts::preserves actual loan and senior facts and rejects unknown or conflicting sources"
   - line: "2026-vehicle-interest-statement"
     description: "Reconcile optional 2026 Form 1098-VLI Copy B with actual borrower payments"
-    formula: "Preserve the actual statement calendar year, payer of record, verified lender and masked account reference, Box 2d VIN, Box 3a origination, confirmed blank Box 3b, exact Box 1 and Box 5 amounts, and actual Boxes 6 and 7. The independent payment records must show that Box 1 less direct payments by others and reimbursements of the borrower's payments equals the recorded unreimbursed borrower interest, in exact cents. Use the business-interest deduction only for the share of that same borrower-paid Box 1 interest already deducted. The guided statement path requires the current uncorrected 2026 Copy B, original lender and loan, both qualification boxes checked and corroborated, and zero outside nonqualifying interest. Positive Box 5 requires independently reviewed cash or same-loan interest credit evidence. Independently documented manual interest remains available without a statement, including below the issuer reporting threshold."
+    formula: "Preserve the actual statement calendar year, payer of record, verified lender and masked account reference, Box 2d VIN, Box 3a origination, confirmed blank or entered Box 3b, exact Box 1 and Box 5 amounts, and actual Boxes 6 and 7. The independent payment records must show that Box 1 less direct payments by others and reimbursements of the borrower's payments equals the recorded unreimbursed borrower interest, in exact cents. Use the business-interest deduction only for the share of that same borrower-paid Box 1 interest already deducted. Require current uncorrected 2026 Copy B, both qualification boxes checked and corroborated, and zero outside nonqualifying interest. The original lender method requires blank Box 3b; positive Box 5 on that method requires independently reviewed cash or same-loan interest credit evidence. A nonblank Box 3b requires the assignment records below. Independently documented manual interest remains available without a statement, including below the issuer reporting threshold."
     irsRef: "https://www.irs.gov/pub/irs-pdf/f1098vli.pdf; https://www.irs.gov/instructions/i1098vli"
     testRef: "tests/guided-interview/guided-schedule-1-a-facts.test.ts::routes actual 2026 Copy B and reconciles exact borrower payments"
+  - line: "2026-vehicle-interest-assignment"
+    description: "Collect and recheck the original note, assignment, and successor payment ledger"
+    formula: |
+      Record the original note and original borrower, vehicle, origination
+      and masked account independently from the dated assignment. Record
+      the actual transferor and successor identities and masked accounts,
+      and the complete 2026 borrower interest payment record for that successor.
+      Each payment requires a distinct private reference, date and exact cents.
+      Hold incomplete facts or a date after the current local observation day.
+      Keep partial and edited records on reopen and revoke confirmation when
+      the loan, statement or records change. Do not collect any full account
+      numbers or TINs. Use the same canonical assignment reconciler.
+    irsRef: "https://www.irs.gov/instructions/i1098vli (Who Must File and Boxes 1, 3a and 3b); https://www.irs.gov/irb/2026-39_irb (T.D. 10054, §§1.163-16 and 1.6050AA-1)"
+    testRef: "tests/guided-interview/guided-schedule-1-a-facts.test.ts::routes documented successor interest and holds incomplete assignment facts"
+    testRefs:
+      - "tests/apps/web/schedule-1-a-source-interactions.test.tsx::keeps saved assignment records and revokes proof confirmation after an edit"
   - line: "vehicle-interest-statement-controls"
     description: "Collect and reconfirm the original statement independently of the manual record"
     formula: "Adding Copy B is explicit. Payer attribution and payment amounts start unknown, including zero and the absence of a Box 3b date. The taxpayer compares the shared lender, masked account reference, VIN and origination date against both the loan records and Copy B, and explicitly confirms the current statement and allocation. Material changes require reconfirmation. Saved partial and exceptional facts survive replay. Collect no TIN or full loan account number in this source panel."
