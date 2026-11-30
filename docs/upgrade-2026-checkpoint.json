@@ -5,7 +5,10 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "0e458e371453f1c2493e3d0f3dd65b7012a8efb4",
+    "latestScopedApplicationCommit": "9069fec39ca77f437c91ee66f370c0e6c41ef439",
+    "latestMortgagePointsEventEvidenceKey": "activeContinuation.nov29MortgagePointsEventObservation",
+    "latestPAOutsideAbodeEvidenceKey": "activeContinuation.nov29PAOutsideAbodeLocation",
+    "latestAiProductionCorpusEvidenceKey": "activeContinuation.nov29AiProductionCorpusBinding",
     "latestOhioEmployeeSuccessorObservationEvidenceKey": "activeContinuation.nov29OhioEmployeeSuccessorObservation",
     "latestPensionSimplifiedMethodObservationEvidenceKey": "activeContinuation.nov29PensionSimplifiedMethodObservation",
     "latestProviderReceiptNamespaceEvidenceKey": "activeContinuation.nov29ProviderReceiptNamespace",
@@ -279,6 +282,26 @@
     ]
   },
   "activeContinuation": {
+    "nov29MortgagePointsEventObservation": {
+      "source": "9069fec39ca77f437c91ee66f370c0e6c41ef439",
+      "result": "Positive completed 2026 points retain the actual payoff or same-lender refinance date. Guided reopen and explicit federal replay hold each amount until the event. Same-day line 8c is $800 on $800.25 in payoff acceleration and $27 on $27.25 in continued spreading. Legacy positive actual claims without a completed method require review. Historical and context-free calculations retain their prior behavior.",
+      "checks": { "expectedRed": 4, "focusedTestsPassed": 239, "focusedFilesPassed": 21, "scopedSpecReferencesPassed": 18, "rootAndWebTypes": "passed", "scopedLintErrors": 0, "exactStaged": "passed" },
+      "sources": ["https://www.irs.gov/publications/p936"],
+      "evidencePath": ".local/upgrade-evidence/nov29-mortgage-points-payoff-observation"
+    },
+    "nov29PAOutsideAbodeLocation": {
+      "source": "5bc2c13989fb980dcf782f1b8f0f45b352badae5",
+      "result": "Ordinary 2026 Pennsylvania sources hold an outside permanent-home record tagged PA or Pennsylvania at guided confirmation, saved replay and direct draft calculation. The available historical and omitted-state controls pass. The fictional New York control remains nonresident with $9,000 Pennsylvania taxable income and $276 tax.",
+      "checks": { "expectedRed": 3, "boundaryRejectionsPerRed": 3, "focusedTestsPassed": 281, "broaderTestsPassedBeforeFullNameExtension": 3348, "scopedSpecReferencesPassed": 1298, "scopedLint": "passed", "exactStaged": "passed" },
+      "sources": ["https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter101/s101.1.html", "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/brief-overview-and-filing-requirements"],
+      "evidencePath": ".local/upgrade-evidence/nov29-pa-permanent-home-location"
+    },
+    "nov29AiProductionCorpusBinding": {
+      "source": "79be1fc8348f1277dc473656f29d42dc89cc0d8c",
+      "result": "Production route qualification compares the claimed digest with the current evaluator corpus before advancing, dispatching, rolling back or offering extra credits. A compatible prior route remains eligible. The in-flight regression releases its reservation without transport when the evidence changes.",
+      "checks": { "expectedRed": 3, "focusedTestsPassed": 176, "focusedFilesPassed": 6, "scopedSpecReferencesPassed": 3, "webTypecheck": "passed", "scopedLintErrors": 0, "liveProviderCalls": 0, "exactStaged": "passed" },
+      "evidencePath": ".local/upgrade-evidence/nov29-ai-rollout-corpus"
+    },
     "nov29OhioPensionAiCombined": {
       "source": "0e458e371453f1c2493e3d0f3dd65b7012a8efb4",
       "checks": { "unitTestsPassed": 31817, "coverageTestsPassed": 31817, "unitTestsSkipped": 83, "unitFilesPassed": 2264, "unitFilesSkipped": 8, "branchCoveragePercent": 88.93, "branchGatePercent": 85, "typecheck": "passed", "contractTypecheck": "passed", "webTypecheck": "passed", "specValidation": "passed", "specReferences": 10431, "inventory": "passed", "lintErrors": 0, "lintWarnings": 12273, "engineBuild": "passed", "webBuild": "passed", "focusedManagedChromiumPassed": 9, "focusedManagedChromiumFailed": 0 },

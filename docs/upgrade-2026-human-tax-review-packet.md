@@ -466,6 +466,23 @@ full refund raises them to $800 and $80. An earlier replay holds either
 reported refund until its documented receipt date. Verify the proration, the
 additional tax and when recontribution requires a separate treatment. [IRS Publication 970](https://www.irs.gov/publications/p970), [IRC §529](https://uscode.house.gov/us/usc/119-142/t26/s529/)
 
+## November 29 mortgage points and Pennsylvania permanent home
+
+Review an actual 2026 return with a fictional $100,000 mortgage and $800.25
+of undeducted points. In the payoff example, the proposed unreported Schedule A
+line 8c amount is $800 once the mortgage actually ends. A replay before the
+documented date holds the deduction. In the separate same-lender refinance
+control, $27.25 of amortized points produces a $27 line 8c amount once the
+refinance occurs. Confirm both methods and the supporting original records.
+[IRS Publication 936, Mortgage ending early](https://www.irs.gov/publications/p936)
+
+Review the ordinary 2026 draft for a Pennsylvania domiciliary with 20 days in
+Pennsylvania, an original whole-year permanent home in New York and $75,000 of
+wages. The control proposes nonresident status, $9,000 of Pennsylvania taxable
+wages and $276 of tax. The draft holds if that same home record instead
+identifies a Pennsylvania location. Verify the statutory test and the original
+records needed to establish an outside home. [61 Pa. Code § 101.1](https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter101/s101.1.html), [Pennsylvania Department of Revenue](https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/brief-overview-and-filing-requirements)
+
 ## November 22 first-home IRA and Ohio early-withdrawal material
 
 Review the single primary taxpayer examples in `8b8a7d84` and `00cd051c`.

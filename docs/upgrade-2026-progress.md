@@ -23,6 +23,41 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | The standalone bundle built from `0e458e371` passed all six local Chromium recovery and reset cases. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. The latest completed AMD64 run `46299705888` passed recovery and image checks, with eight strict Ohio browser failures. Exact `43afbbbd5` remains queued for both architectures. |
 
+## November 29 mortgage events, Pennsylvania permanent homes and AI rollout
+
+`9069fec39` requires a documented payoff or same-lender refinance to have
+occurred by the actual observation date before deducting positive completed
+points. The saved guide and explicit federal replay retain the date. On the
+event date, the fictional payoff fixture deducts $800 on Schedule A line 8c,
+and the spreading fixture deducts $27. Four regressions failed before the
+fixes. Then 239 focused tests and 18 spec references passed. Historical and
+context-free calculation controls passed. [IRS Publication 936](https://www.irs.gov/publications/p936)
+
+`5bc2c1398` holds a 2026 outside permanent-home record whose state field
+identifies Pennsylvania. The check applies at guided confirmation, saved
+replay and direct draft calculation. Three regressions failed before the
+change. Then 281 focused tests and 1,298 spec references passed. The New York
+control remains a nonresident draft with $9,000 of Pennsylvania taxable
+income and $276 of tax. [61 Pa. Code § 101.1](https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter101/s101.1.html), [Department of Revenue guide](https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/brief-overview-and-filing-requirements)
+
+`79be1fc83` requires the current frozen corpus digest before qualification
+can advance, dispatch, provide rollback or offer extra credits. A prior route
+with matching evidence can still serve as fallback. If the evidence changes
+after credit reservation, the reservation is released before transport.
+Three regressions failed before the fix. Then 176 focused tests passed.
+The checks used synthetic data and made zero live provider calls.
+
+The current IRS Form 1040 link still serves the 2025 revision. Pennsylvania
+still links the 2025 PA-40. Ohio's 2026 IT 1040 and SD 100 instructions still
+carry the draft notice, and the linked IT NRC prints 2025. Filing export
+qualification still needs each final revision. [Current IRS Form 1040](https://www.irs.gov/pub/irs-pdf/f1040.pdf), [Pennsylvania Department of Revenue](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax), [Ohio draft instructions](https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf)
+
+The frozen AI case pack has 240 pending human labels, including all 80
+held-out cases. OpenAI development smoke remains recorded separately.
+Promotion still requires comparable repeated held-out runs and independent
+output review. See the [evaluator requirements](ai-evaluation-executor.md)
+and the [external evidence ledger](upgrade-2026-external-actions.md).
+
 ## November 29 Ohio and pension observation, AI receipt accounting
 
 `fb06b30bb` applies the existing actual payroll and filed IT 1040 date checks
