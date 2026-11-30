@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import type Decimal from "decimal.js";
 import type { PDFDocument } from "pdf-lib";
 import { calculateFederalTax } from "@/engine/federal.js";
+import { assertSupportedWholeReturnAccountingPeriod } from "@/engine/federal-return-admission.js";
 import { TaxYearInputSchema, type TaxYearInput } from "@/models/inputs.js";
 import type { Form5329Result, TaxReturnResult } from "@/models/outputs.js";
 import { d } from "@/utils/decimal.js";
@@ -242,4 +243,78 @@ export async function fillForm53292026EducationCandidate(
     throw new Error("Form 5329 education candidate requires a sole code 08 exception and no other Form 5329 parts or transfers.");
   }
   return renderPartI(blank, part, "education");
+}
+
+interface RmdReviewFacts {
+  asOfDate: string;
+  sourceReference: string;
+  singlePlanConfirmed: boolean;
+  fullyCorrectedWithinWindow: boolean;
+}
+
+/** Render an isolated Part IX review and provide its printed transfer amount. */
+export async function fillForm53292026RmdCandidate(
+  rawInput: TaxYearInput,
+  blank: Uint8Array,
+  review: RmdReviewFacts,
+): Promise<{ document: PDFDocument; schedule2Line18Transfer: Decimal }> {
+  if (rawInput.taxpayer.taxYear !== FORM_5329_2026_CANDIDATE.taxYear) {
+    throw new Error("Form 5329 candidate requires a 2026 return for an ordinary RMD shortfall.");
+  }
+  if (rawInput.taxpayer.filingStatus !== "single" || rawInput.taxpayer.spouse) {
+    throw new Error("Form 5329 RMD candidate requires a single primary filer.");
+  }
+  if (!review?.asOfDate) {
+    throw new Error("Form 5329 RMD candidate requires an explicit observation date.");
+  }
+
+  const input = TaxYearInputSchema.parse(rawInput);
+  assertSupportedWholeReturnAccountingPeriod(input.standardDeductionFacts);
+  const source = input.form5329?.rmdDeadlineSource;
+  if (!source) {
+    throw new Error("Form 5329 RMD candidate requires a documented ordinary RMD source.");
+  }
+  if (source.kind === "first_distribution_prior_year") {
+    throw new Error("Form 5329 prior-year first RMD requires review of the printed annual distribution lines.");
+  }
+  if (review.sourceReference?.trim() !== source.sourceReference) {
+    throw new Error("Form 5329 RMD candidate requires a review linked to the documented source.");
+  }
+  if (review.singlePlanConfirmed !== true) {
+    throw new Error("Form 5329 RMD candidate requires one confirmed plan.");
+  }
+  if (review.fullyCorrectedWithinWindow !== input.form5329?.rmdShortfallCorrectedWithinWindow
+    || (!review.fullyCorrectedWithinWindow && source.correctionReceivedDate !== undefined)) {
+    throw new Error("Form 5329 RMD candidate requires agreement on the documented correction status.");
+  }
+
+  assertCandidateTemplate(blank);
+  const result = calculateFederalTax(input, { asOfDate: review.asOfDate });
+  const part = result.form5329;
+  if (!part || !part.line56.gt(0) || !part.line57.gt(0)) {
+    throw new Error("Form 5329 RMD candidate requires a positive ordinary shortfall and tax.");
+  }
+  const retirementTax = result.schedule2?.lines.find(row => row.line === "8")?.value;
+  if (!part.totalAdditionalTax.eq(part.line57) || !retirementTax?.eq(part.line57)
+    || result.form5329HsaByOwner !== undefined
+    || part.lines.some(row => !["54", "55", "56", "57"].includes(row.line) && !row.value.isZero())
+    || input.form1099R?.some(original => !d(original.excessContributionEarnings).isZero())) {
+    throw new Error("Form 5329 RMD candidate requires an isolated Part IX and no other Form 5329 parts or transfers.");
+  }
+  if ([part.line54, part.line55, part.line57].some(amount => !amount.isInteger())) {
+    throw new Error("Form 5329 RMD candidate requires exact whole dollar Part IX amounts.");
+  }
+
+  const document = await loadPdfDocumentQuietly(blank);
+  removeTrustedTemplateLegacyFormData(document);
+  const form = document.getForm();
+  const { fields } = FORM_5329_2026_CANDIDATE;
+  const corrected = review.fullyCorrectedWithinWindow;
+  form.getTextField(corrected ? fields.line52a : fields.line52b).setText(part.line54.toFixed(0));
+  form.getTextField(corrected ? fields.line53a : fields.line53b).setText(part.line55.toFixed(0));
+  form.getTextField(corrected ? fields.line54a : fields.line54b).setText(part.line57.toFixed(0));
+  form.getTextField(fields.line55).setText(part.line57.toFixed(0));
+  form.updateFieldAppearances();
+  await markReviewPdf(document);
+  return { document, schedule2Line18Transfer: part.line57 };
 }

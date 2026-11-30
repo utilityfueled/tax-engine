@@ -5,9 +5,10 @@ reference: "https://www.irs.gov/pub/irs-prior/f5329--2026.pdf"
 revision: "Created 11/12/26, IRS final index posted 11/17/2026"
 retrievedAt: "2026-11-19T05:11:10Z"
 notes: |
-  This disabled physical map describes the final blank form and a bounded
-  internal Part I projection. The IRS current instructions were still for
-  2025 at retrieval. Final annual instructions and parent forms, annual
+  This disabled physical map describes the final blank form and bounded
+  internal Part I and Part IX review candidates. The IRS current instructions
+  still cover 2025. The 2026 instructions used for the Part IX candidate are
+  a draft. Final annual instructions and parent forms, annual
   calculation support, and independent qualification remain required
   before activating public output.
 lines:
@@ -104,6 +105,44 @@ lines:
     testRef: "tests/pdf/form-5329-2026-candidate.test.ts::holds unsupported Code 08 sources and precision before rendering"
     testRefs:
       - "tests/pdf/form-5329-2026-candidate.test.ts::holds the Code 08 candidate under the unqualified annual constants"
+  - line: "ordinary-rmd-part-ix"
+    description: "Record an observed ordinary 2026 RMD shortfall in the internal review PDF"
+    formula: >-
+      Recalculate a single primary filer's positive ordinary 2026 shortfall
+      with an explicit observation date after December 31 and a review
+      confirmation linked to the canonical RMD source. The review confirms one
+      plan and its correction status. For a fully corrected shortfall in the
+      statutory window, place the required amount and timely distributions on
+      52a and 53a and the exact 10% tax on 54a. Otherwise use 52b, 53b and 54b
+      at 25%. Leave the other rate row empty. Never add corrective payments to
+      53a or 53b. Line 55 carries the isolated exact tax to the destination
+      printed on the final form, Schedule 2 line 18. Reconcile it to the
+      canonical retirement tax and retain only positive, exact whole-dollar
+      cases. Write amounts only, omit all identities and source references,
+      visibly mark every page for review, and preserve canonical AcroForm
+      values and widget appearances on save.
+    sources:
+      - "https://www.irs.gov/pub/irs-prior/f5329--2026.pdf#page=3"
+      - "https://www.irs.gov/pub/irs-dft/i5329--dft.pdf"
+      - "https://www.irs.gov/irb/2024-33_IRB"
+    testRef: "tests/pdf/form-5329-2026-candidate.test.ts::renders the two observed ordinary Part IX rate cases and line 55 transfer"
+  - line: "ordinary-rmd-holds"
+    description: "Require matching single-plan proof and hold ambiguous physical placement"
+    formula: >-
+      Hold unsupported filers, absent or unlinked proof, invalid or unobserved dates,
+      correction-status conflicts, unverified or mixed plans, any nonzero
+      other Form 5329 part or combined retirement-tax transfer, amounts
+      requiring rounding, zero shortfalls, and unreviewed template bytes.
+      Hold the deferred first 2025 obligation due April 1, 2026 in this PDF.
+      The excise year follows the April 1 deadline, but the aggregate does
+      not distinguish any timely 2025 payments from timely 2026 payments
+      for the final template's printed 2026 distribution lines. Canonical
+      cents and prior-first calculation remain available. The physical
+      candidate remains dependent on 2026 calculation readiness and has
+      no public export or filing registration.
+    testRef: "tests/pdf/form-5329-2026-candidate.test.ts::holds unsupported ordinary Part IX sources and precision before rendering"
+    testRefs:
+      - "tests/pdf/form-5329-2026-candidate.test.ts::holds the ordinary Part IX candidate under the unqualified annual constants"
   - line: "closed-exports"
     description: "Keep public review and filing disabled"
     formula: "No export registration. The 2026 source fails 2025 and 2026 review authorization and cannot be used for filing."

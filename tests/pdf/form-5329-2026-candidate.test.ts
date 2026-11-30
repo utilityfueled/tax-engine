@@ -1,7 +1,8 @@
 /** Spec: spec/federal/form-5329-2026-template.yaml. */
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { PDFCheckBox, PDFDict, PDFDocument, PDFName, PDFRawStream, PDFTextField, decodePDFRawStream } from "pdf-lib";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { calculateFederalTax } from "@/engine/federal.js";
@@ -93,7 +94,33 @@ function documentedTuition(distributionAmount = "3000", tuitionAmount = "2000") 
   });
 }
 
-const readSavedPartI = `
+function documentedRmd(fullyCorrectedWithinWindow = false, required = "10000", timely = "5000") {
+  return TaxYearInputSchema.parse({
+    ...simpleW2Fixture,
+    taxpayer: { ...simpleW2Fixture.taxpayer, taxYear: 2026, primary: { ...simpleW2Fixture.taxpayer.primary, dateOfBirth: "1952-01-15" } },
+    form5329: {
+      requiredMinimumDistribution: required, actualDistributionsForRMD: timely,
+      rmdShortfallCorrectedWithinWindow: fullyCorrectedWithinWindow,
+      rmdDeadlineSource: {
+        kind: "regular_current_year", distributionYear: 2026, requiredByDate: "2026-12-31",
+        sourceReference: "SYNTHETIC RMD ACCOUNT AND PAYMENT REGISTER",
+        sourceFactsConfirmed: true, singleOrdinaryDeadlineConfirmed: true,
+        ...(fullyCorrectedWithinWindow ? { correctionReceivedDate: "2027-01-08" } : {}),
+      },
+    },
+  });
+}
+
+function rmdReview(input: ReturnType<typeof documentedRmd>, asOfDate = "2027-01-08") {
+  const part = input.form5329;
+  if (!part?.rmdDeadlineSource) throw new Error("Missing synthetic RMD source.");
+  return {
+    asOfDate, sourceReference: part.rmdDeadlineSource.sourceReference,
+    singlePlanConfirmed: true, fullyCorrectedWithinWindow: part.rmdShortfallCorrectedWithinWindow,
+  };
+}
+
+const readSavedReview = `
 import io, json, sys
 from pypdf import PdfReader
 reader = PdfReader(io.BytesIO(sys.stdin.buffer.read()))
@@ -103,6 +130,25 @@ for name, value in expected.items():
     assert fields[name].get("/V") == value, name
 for name in hidden:
     assert not fields[name].get("/V"), name
+widgets = {}
+for page in reader.pages:
+    for reference in page.get("/Annots", []):
+        widget = reference.get_object()
+        if widget.get("/Subtype") != "/Widget":
+            continue
+        field, segments, value = widget, [], None
+        while field is not None:
+            if field.get("/T") is not None:
+                segments.append(str(field["/T"]))
+            if value is None:
+                value = field.get("/V")
+            parent = field.get("/Parent")
+            field = parent.get_object() if parent is not None else None
+        widgets[".".join(reversed(segments))] = (value, widget)
+for name, value in expected.items():
+    effective_value, widget = widgets[name]
+    assert effective_value == value, name
+    assert widget["/AP"]["/N"].get_object().get_data(), name
 page_text = [page.extract_text() for page in reader.pages]
 assert len(page_text) == 3 and all(notice in text for text in page_text)
 all_values = " ".join(str(field.get("/V", "")) for field in fields.values())
@@ -228,7 +274,7 @@ describe("Final 2026 Form 5329 physical candidate", () => {
     const hidden = [fields.ssn, fields.streetAddress, fields.line5, fields.line8, fields.line17, fields.line63, fields.preparerName];
     const protectedValues = [input.taxpayer.primary.ssn, input.taxpayer.primary.ssn.replaceAll("-", ""),
       input.form1099R![0]!.payer!, input.form1099R![0]!.payerTin!, input.form5329FirstHomeSource!.accountReference];
-    execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? "python3", ["-c", readSavedPartI,
+    execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? "python3", ["-c", readSavedReview,
       JSON.stringify(expected), JSON.stringify(hidden), JSON.stringify(REVIEW_PDF_NOTICE), JSON.stringify(protectedValues),
     ], { input: saved });
 
@@ -265,7 +311,7 @@ describe("Final 2026 Form 5329 physical candidate", () => {
       input.taxpayer.primary.ssn, input.taxpayer.primary.ssn.replaceAll("-", ""), ownerFingerprint,
       distribution.payerName, distribution.payerTin, "98-7654321", distribution.accountReference,
       tuition.institutionName, tuition.receiptAccountReference];
-    execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? "python3", ["-c", readSavedPartI,
+    execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? "python3", ["-c", readSavedReview,
       JSON.stringify(expected), JSON.stringify(hidden), JSON.stringify(REVIEW_PDF_NOTICE), JSON.stringify(protectedValues),
     ], { input: saved });
   });
@@ -340,6 +386,95 @@ describe("Final 2026 Form 5329 physical candidate", () => {
     await expect(fillForm53292026FirstHomeCandidate(input, new Uint8Array(1))).rejects.toThrow(/revision/i);
     vi.setSystemTime(new Date(2026, 9, 12, 23, 59, 59));
     await expect(fillForm53292026FirstHomeCandidate(input, bytes)).rejects.toThrow(/occurred/);
+  });
+
+  it("renders the two observed ordinary Part IX rate cases and line 55 transfer", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2027, 0, 8, 12));
+    const { FORM_5329_2026_CANDIDATE: { fields }, fillForm53292026RmdCandidate } =
+      await import("@/pdf/mappings/2026/form-5329-candidate.js");
+    const bytes = await readFile(blank);
+    for (const corrected of [false, true]) {
+      const input = documentedRmd(corrected);
+      const review = rmdReview(input, corrected ? "2027-01-08" : "2027-01-01");
+      const amount = corrected ? "500" : "1250";
+      const { document, schedule2Line18Transfer } = await fillForm53292026RmdCandidate(input, bytes, review);
+      expect(schedule2Line18Transfer.toFixed()).toBe(amount);
+      const expected: Record<string, string> = {
+        [corrected ? fields.line52a : fields.line52b]: "10000",
+        [corrected ? fields.line53a : fields.line53b]: "5000",
+        [corrected ? fields.line54a : fields.line54b]: amount,
+        [fields.line55]: amount,
+      };
+      const saved = await document.save();
+      const form = (await PDFDocument.load(saved)).getForm();
+      const hidden = form.getFields().filter(field => field instanceof PDFTextField && !Object.hasOwn(expected, field.getName()))
+        .map(field => field.getName());
+      const primary = input.taxpayer.primary;
+      const protectedValues = [`${primary.firstName} ${primary.lastName}`, primary.ssn, primary.ssn.replaceAll("-", ""),
+        primary.dateOfBirth, input.taxpayer.address.street, review.sourceReference];
+      execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? "python3", ["-c", readSavedReview,
+        JSON.stringify(expected), JSON.stringify(hidden), JSON.stringify(REVIEW_PDF_NOTICE), JSON.stringify(protectedValues),
+      ], { input: saved });
+
+      const evidence = process.env.TAX_CANDIDATE_ARTIFACT_DIR;
+      if (evidence) await writeFile(join(evidence, `form-5329-ordinary-rmd-${corrected ? "corrected" : "uncorrected"}.pdf`), saved, { mode: 0o600 });
+    }
+    const noTimelyPayments = documentedRmd(false, "10000", "0");
+    const observedZero = await fillForm53292026RmdCandidate(noTimelyPayments, bytes, rmdReview(noTimelyPayments));
+    expect(observedZero.document.getForm().getTextField(fields.line53b).getText()).toBe("0");
+    expect(observedZero.schedule2Line18Transfer.toFixed()).toBe("2500");
+  });
+
+  it("holds unsupported ordinary Part IX sources and precision before rendering", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2027, 0, 8, 12));
+    const { fillForm53292026RmdCandidate } = await import("@/pdf/mappings/2026/form-5329-candidate.js");
+    const [input, bytes] = [documentedRmd(), await readFile(blank)];
+    const proof = rmdReview(input);
+    const part = input.form5329;
+    const deadline = part?.rmdDeadlineSource;
+    if (!part || !deadline) throw new Error("Missing synthetic RMD source.");
+    const education = annualCashQtpFixture(2026).input;
+    const priorFirst = { ...input, form5329: { ...part, rmdDeadlineSource: {
+      ...deadline, kind: "first_distribution_prior_year" as const, distributionYear: 2025, requiredByDate: "2026-04-01",
+    } } };
+    expect(calculateFederalTax(priorFirst, { asOfDate: "2026-04-02" }).form5329?.line57.toFixed()).toBe("1250");
+
+    for (const [changed, review, reason] of [
+      [{ ...input, taxpayer: { ...input.taxpayer, taxYear: 2025 } }, proof, /2026.*ordinary RMD/],
+      [{ ...input, taxpayer: { ...input.taxpayer, filingStatus: "married_filing_jointly" as const } }, proof, /single primary/],
+      [{ ...input, form5329: { ...part, rmdDeadlineSource: undefined } }, proof, /documented.*source/],
+      [input, { ...proof, sourceReference: "unrelated plan" }, /link.*source/],
+      [input, { ...proof, singlePlanConfirmed: false }, /one.*plan/],
+      [input, { ...proof, fullyCorrectedWithinWindow: true }, /correction status/],
+      [input, { ...proof, asOfDate: "" }, /explicit.*date/],
+      [input, { ...proof, asOfDate: "2026-12-31" }, /after the documented RMD deadline/],
+      [input, { ...proof, asOfDate: "2027-01-09" }, /valid calculation as-of date/],
+      [documentedRmd(true), { ...proof, fullyCorrectedWithinWindow: true, asOfDate: "2027-01-07" }, /corrective distribution date/],
+      [priorFirst, { ...proof, asOfDate: "2026-04-02" }, /prior-year first RMD.*review/],
+      [{ ...input, form5329: { ...part, actualDistributionsForRMD: undefined } }, proof, /actual required and timely/],
+      [documentedRmd(false, "10000", "10000"), proof, /positive.*shortfall/],
+      [documentedRmd(false, "10000.40", "5000.20"), proof, /whole dollar/],
+      [documentedRmd(false, "10001", "5000"), proof, /whole dollar/],
+      [{ ...input, form5329: { ...part, ableCurrentYearExcessContributions: "1000", ableValueDec31: "10000" } }, proof, /other Form 5329 parts/],
+      [{ ...input, form1099Q: education.form1099Q, qualifiedEducationExpenses: education.qualifiedEducationExpenses }, proof, /other Form 5329 parts or transfers/],
+    ] as const) {
+      await expect(fillForm53292026RmdCandidate(changed, bytes, review)).rejects.toThrow(reason);
+    }
+    const cents = documentedRmd(false, "10000.40", "5000.20");
+    expect(calculateFederalTax(cents, { asOfDate: proof.asOfDate }).form5329?.line57.toFixed()).toBe("1250.05");
+    await expect(fillForm53292026RmdCandidate(input, new Uint8Array(1), proof)).rejects.toThrow(/revision/);
+  });
+
+  it("holds the ordinary Part IX candidate under the unqualified annual constants", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2027, 0, 8, 12));
+    testConstants.useIndexed2026 = false;
+    const { fillForm53292026RmdCandidate } = await import("@/pdf/mappings/2026/form-5329-candidate.js");
+    const input = documentedRmd();
+    await expect(fillForm53292026RmdCandidate(input, await readFile(blank), rmdReview(input)))
+      .rejects.toThrow(/2026 rule pack.*incomplete/);
   });
 
   it("keeps every export gate closed", async () => {
