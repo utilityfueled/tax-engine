@@ -1,5 +1,5 @@
 // Spec: state/oh-2026-return-draft.yaml#direct-treasury-coupon.
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { calculateOhio2026OrdinarySource, calculateOhio2026TreasuryCouponEmployeeSource } from '@/engine/state/oh-2026-ordinary-source.js';
 import { calculateOhio2026ReturnDraft, calculateOhio2026TreasuryCouponReturnDraft } from '@/engine/state/oh-2026-return-draft.js';
 import { calculateOhio2026ReturnDraftFromSources } from '@/engine/state/oh-engine.js';
@@ -10,6 +10,11 @@ const optionalTreasuryZeroBoxes = [
   'earlyWithdrawalPenalty', 'federalWithheld', 'foreignTaxPaid',
   'taxExemptInterest', 'privateActivityBondInterest', 'stateWithheld',
 ] as const;
+
+
+// Completed annual payroll in these fixtures is observed during the 2027 filing season.
+beforeEach(() => vi.setSystemTime(new Date(2027, 2, 1, 12)));
+afterEach(() => vi.useRealTimers());
 
 function required<T>(value: T | undefined): T {
   if (value === undefined) throw new Error('Complete fictional current sources required');
@@ -78,18 +83,33 @@ function withAccountReference(accountReference: string): Packet {
 
 it('holds the Treasury coupon until its payment date occurs', () => {
   const packet = treasuryFixture();
-  vi.useFakeTimers({toFake: ['Date']});
-  try {
-    vi.setSystemTime(new Date(2026, 5, 14, 12));
-    expect(() => run(packet)).toThrow(/Treasury coupon payment.*future/i);
-    vi.setSystemTime(new Date(2026, 5, 15, 12));
-    expect(run(packet).ohioAgi.toFixed()).toBe('50000');
-  } finally {
-    vi.useRealTimers();
-  }
+  packet.sources.treasuryCouponOriginal.receipt.paidOn = '2026-12-31';
+  vi.setSystemTime(new Date(2026, 11, 30, 12));
+  expect(() => run(packet)).toThrow(/Treasury coupon payment.*future/i);
+  vi.setSystemTime(new Date(2026, 11, 31, 12));
+  expect(run(packet).ohioAgi.toFixed()).toBe('50000');
 });
 
 describe('Ohio 2026 private direct Treasury coupon draft', () => {
+  it('holds unobserved payroll and actual Ohio filing in the Treasury method', () => {
+    const p = treasuryFixture();
+    const payments = p.input.ohioPayments;
+    if (!payments) throw new Error('Complete Ohio payment originals required');
+    try {
+      vi.setSystemTime(new Date(2026, 11, 30, 12));
+      expect.soft(() => run(p)).toThrow(/actual payroll payment date.*observation/i);
+      vi.setSystemTime(new Date(2026, 11, 31, 12));
+      expect(run(p).ohioAgi.toFixed()).toBe('50000');
+      payments.currentTiming = { kind: 'filed', filedDate: '2027-03-01', asOfDate: '2027-03-01' };
+      vi.setSystemTime(new Date(2027, 1, 28, 12));
+      expect.soft(() => run(p)).toThrow(/actual filed return date.*observation/i);
+      vi.setSystemTime(new Date(2027, 2, 1, 12));
+      expect(run(p)).toMatchObject({ calculationStatus: 'incomplete', filingQualified: false });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('holds normalized zeros without recorded Treasury original amounts', () => {
     const packet = treasuryFixture();
     for (const field of optionalTreasuryZeroBoxes) {

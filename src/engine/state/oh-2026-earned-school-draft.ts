@@ -3,6 +3,7 @@ import Decimal from 'decimal.js';
 import {sha256} from '@noble/hashes/sha2.js';
 import {bytesToHex} from '@noble/hashes/utils.js';
 import {AuditTrail} from '@/utils/audit.js';
+import {currentLocalCivilDate} from '@/utils/civil-date.js';
 import type {CalculatedLine} from '@/models/outputs.js';
 import type {TaxYearInput} from '@/models/inputs.js';
 import {Ohio2026EarnedSchoolDraftSourcesSchema} from '@/models/ohio-2026-earned-school-draft.js';
@@ -37,6 +38,7 @@ export function calculateOhio2026EarnedSchoolDraft(input:TaxYearInput,raw:unknow
  if(p.account.taxYear!==2026||p.account.returnType!=='sd100'||name(p.account.accountName)!==name(person.firstName+' '+person.lastName)||tin(p.account.accountSsn)!==tin(person.ssn))fail('actual school account owner year type differs');
  day(valuation);
  if(timing.asOfDate<'2027-01-01'||timing.asOfDate>'2027-04-15'||valuation<'2027-01-01'||valuation>'2027-04-15'||timing.kind==='filed'&&valuation>timing.asOfDate||timing.kind==='expected'&&valuation<timing.asOfDate)fail('actual timely complete school filing and account chronology required');
+ if(timing.kind==='filed'&&valuation>currentLocalCivilDate())fail('actual filed school return date is later than the current local observation');
  const state=calculateOhio2026ReturnDraft(input,raw,context);
  if(state.actualBalancePayment)fail('separate state and school withholding coverage only; actual balance method not composed');
  const rawCompensation=cash(actual.residentCompensation),rate=cash(actual.rate),rawTaxLevy=rawCompensation.times(rate),rawWithholding=cash(actual.schoolWithholding);

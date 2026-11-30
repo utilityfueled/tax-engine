@@ -1,12 +1,17 @@
 // Spec: spec/state/oh-2026-return-draft.yaml, pa-reciprocal-* and pa-part-year-reciprocal-*.
 import Decimal from 'decimal.js';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { calculateOhio2026ReturnDraftFromSources } from '@/engine/state/oh-engine.js';
 import { calculateOhio2026ReturnDraft } from '@/engine/state/oh-2026-return-draft.js';
 import { calculateOhio2026OrdinarySource, calculateOhio2026PaReciprocalEmployeeSource } from '@/engine/state/oh-2026-ordinary-source.js';
 import { OHIO_TAX_CONSTANTS, TAX_CONSTANTS } from '@/models/constants.js';
 import { ohio2026OrdinaryFixture, rebindOhio2026Ordinary } from '../../fixtures/oh-2026-ordinary-return.js';
 import { ohio2026PaReciprocalFixture } from '../../fixtures/oh-2026-pa-reciprocal-return.js';
+
+
+// Completed annual payroll in these fixtures is observed during the 2027 filing season.
+beforeEach(() => vi.setSystemTime(new Date(2027, 2, 1, 12)));
+afterEach(() => vi.useRealTimers());
 
 type Packet = ReturnType<typeof ohio2026PaReciprocalFixture>;
 const run = (p: Packet) => calculateOhio2026ReturnDraftFromSources({ taxInput: p.input, sources: p.sources });
@@ -197,6 +202,28 @@ function rebindPartYearBox16(p: PartYearPacket, state: 'OH' | 'PA', wageAmount: 
   partYearProof(p).originalW2 = structuredClone(w2);
   rebindOhio2026Ordinary(p);
 }
+
+it.each([
+  ['full-year PA', ohio2026PaReciprocalFixture, '0'],
+  ['part-year PA to OH', () => partYearFixture('PA to OH'), '40000'],
+  ['part-year OH to PA', () => partYearFixture('OH to PA'), '40000'],
+] as const)('holds unobserved payroll and actual Ohio filing in the %s reciprocity method', (_label, fixture, ohioAgi) => {
+  const { input, sources } = fixture();
+  const draft = () => calculateOhio2026ReturnDraftFromSources({ taxInput: input, sources });
+  try {
+    vi.setSystemTime(new Date(2026, 11, 30, 12));
+    expect.soft(draft).toThrow(/actual payroll payment date.*observation/i);
+    vi.setSystemTime(new Date(2026, 11, 31, 12));
+    expect(draft().ohioAgi.toFixed()).toBe(ohioAgi);
+    current(input.ohioPayments).currentTiming = { kind: 'filed', filedDate: '2027-03-01', asOfDate: '2027-03-01' };
+    vi.setSystemTime(new Date(2027, 1, 28, 12));
+    expect.soft(draft).toThrow(/actual filed return date.*observation/i);
+    vi.setSystemTime(new Date(2027, 2, 1, 12));
+    expect(draft()).toMatchObject({ calculationStatus: 'incomplete', filingQualified: false });
+  } finally {
+    vi.useRealTimers();
+  }
+});
 
 describe('Ohio private 2026 part-year PA reciprocal wage draft', () => {
   it.each<Move>(['PA to OH', 'OH to PA'])('reconciles documented Ohio reciprocal wages in both move directions (%s)', move => {

@@ -34,12 +34,16 @@ lines:
   - line: "actual-ordinary-payroll-and-filing-observation"
     description: "Observe ordinary employee compensation, withholding, and filing"
     formula: >-
-      For the plain 2026 Ohio ordinary wage-ledger draft, each original
+      For the 2026 Ohio ordinary wage-ledger draft and every employee source
+      method that uses that ledger, each original
       compensation payment date must be on or before both the Ohio filing-source
       as-of date and the current local civil date before the ledger can establish
       actual annual wages and W-2 withholding. Apply this rule to the full-year
-      resident, part-year resident, and nonresident paths. An actual filed return
-      also must have occurred by both dates. Accept an original on the same day
+      resident, part-year resident, and nonresident paths, including unemployment,
+      Treasury coupon, bank interest, cash dividend, combined bank and dividend,
+      PA reciprocity, VA resident credit, and the earned-school state companion.
+      An actual filed Ohio IT 1040 also must have occurred by both dates. Each
+      method retains its separate receipt and original document checks. Accept an original on the same day
       and preserve later replay, expected filing dates, the existing actual
       balance-payment method, and all original completeness, domicile, service
       allocation, and filing qualification gates.
@@ -51,6 +55,13 @@ lines:
     testRef: "tests/engine/state/oh-2026-return-draft.test.ts::observes actual wage and withholding dates for %s"
     testRefs:
       - "tests/engine/state/oh-2026-return-draft.test.ts::holds future actual filing while preserving a planned filing date"
+      - "tests/engine/state/oh-2026-bank-interest-draft.test.ts::holds unobserved payroll and actual Ohio filing in the bank-interest method for %s"
+      - "tests/engine/state/oh-2026-cash-dividend-draft.test.ts::holds unobserved payroll and actual Ohio filing in the %s method"
+      - "tests/engine/state/oh-2026-treasury-coupon-draft.test.ts::holds unobserved payroll and actual Ohio filing in the Treasury method"
+      - "tests/engine/state/oh-2026-unemployment-draft.test.ts::holds unobserved payroll and actual Ohio filing in the unemployment method"
+      - "tests/engine/state/oh-2026-reciprocal-return-draft.test.ts::holds unobserved payroll and actual Ohio filing in the %s reciprocity method"
+      - "tests/engine/state/oh-2026-resident-credit-draft.test.ts::holds an unobserved filed Ohio return after observing the Virginia credit originals"
+      - "tests/engine/state/oh-2026-earned-school-draft.test.ts::holds unobserved payroll and actual Ohio filing in the earned-school state companion"
   - line: "actual-investment-receipt-observation"
     description: "Use only investment receipts that have occurred"
     formula: "For the existing ordinary cash methods, every dated bank interest credit, cash dividend credit, and Treasury coupon payment claimed as actual must be on or before the current local civil date. Continue to require actual availability or payment inside calendar 2026, matching original amounts, and the existing domicile allocations. Reject a mixed bank-and-dividend packet if either source contains a future actual credit. An actual credit or payment on the current date remains admissible."

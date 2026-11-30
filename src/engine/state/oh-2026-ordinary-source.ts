@@ -485,15 +485,13 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
   if (payments.paymentRows.length || payments.priorReturn.status !== 'no_return' || payments.priorCreditCarryforward.status !== 'none' || payments.remainingTaxPayment.status !== 'no_remaining_tax'
     || !cash(payments.balanceFacts.useTax).isZero() || !cash(payments.balanceFacts.outgoingCarryforward).isZero() || !cash(payments.balanceFacts.donations).isZero()) fail('actual ordinary withholding-only coverage and zero balance elections required');
   }
-  if (schema === Ohio2026OrdinarySourcesSchema) {
-    const today = currentLocalCivilDate();
-    const observedThrough = timing.asOfDate < today ? timing.asOfDate : today;
-    if (source.employmentOriginals.some(employment => employment.serviceRows.some(row => row.paymentDate > observedThrough))) {
-      fail('actual payroll payment date is later than the confirmed or current local observation');
-    }
-    if (timing.kind === 'filed' && valuationDate > observedThrough) {
-      fail('actual filed return date is later than the current local observation');
-    }
+  const today = currentLocalCivilDate();
+  const observedThrough = timing.asOfDate < today ? timing.asOfDate : today;
+  if (source.employmentOriginals.some(employment => employment.serviceRows.some(row => row.paymentDate > observedThrough))) {
+    fail('actual payroll payment date is later than the confirmed or current local observation');
+  }
+  if (timing.kind === 'filed' && valuationDate > observedThrough) {
+    fail('actual filed return date is later than the current local observation');
   }
   const currentDigest = digest({ input, sources: raw });
   const methodId = 'methodId' in source ? source.methodId : 'oh-2026-ordinary-employee-draft-v1';

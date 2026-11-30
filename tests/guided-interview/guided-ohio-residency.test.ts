@@ -1,5 +1,5 @@
 /** Spec: spec/state/guided-ohio-residency.yaml */
-import { it, expect, vi } from 'vitest';
+import { afterEach, it, expect, vi } from 'vitest';
 import { ohioResidencyFactErrors, confirmGuidedOhioResidencyFacts, buildGuidedOhioResidencyFacts, guidedOhioUnemploymentStatement, readGuidedOhio2026UnemploymentReceipt, snapshotGuidedOhioOriginals, type OhioResidencyDraft } from '../../apps/web/src/lib/guided-ohio-residency-facts.js';
 import { buildTaxInputFromGuidedData } from '@/lib/guided-interview-bridge';
 import { confirmGuidedOhioPaymentFacts } from '@/lib/guided-ohio-payment-facts';
@@ -16,6 +16,8 @@ import { calculateOhio2026UnemploymentReturnDraft } from '@/engine/state/oh-2026
 import { simpleW2Fixture } from '../fixtures/simple-w2.js';
 import { unemploymentSource } from '../fixtures/guided-government-uc-original.js';
 import { completePersonalInfo, completeW2Entry, startCompleteInterview } from './complete-facts.js';
+
+afterEach(() => vi.useRealTimers());
 
 function required<T>(value: T | null | undefined, description: string): T {
     if (value === null || value === undefined) throw new Error(`Synthetic Ohio fixture requires ${description}`);
@@ -224,6 +226,7 @@ it.each([
     required(residency.owners[0]?.amounts, 'private actual category').unemployment = proof.amounts;
     rebindOhio2026Ordinary(packet);
     const { firstName, lastName, ssn } = packet.input.taxpayer.primary;
+    vi.setSystemTime(new Date(2027, 2, 1, 12));
     const result = calculateOhio2026UnemploymentReturnDraft(packet.input, { ...packet.sources,
         methodId: 'oh-2026-unemployment-employee-draft-v1', unemploymentOriginal: {
             sourceId: source.sourceId, sourceReference: source.reference, recipient: { firstName, lastName, ssn },

@@ -1,9 +1,14 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { calculateOhio2026ReturnDraftFromSources } from '@/engine/state/oh-engine.js';
 import { Form1099DivSchema, Form1099IntSchema } from '@/models/inputs.js';
 import { ohio2026OrdinaryFixture, rebindOhio2026Ordinary } from '../../fixtures/oh-2026-ordinary-return.js';
 
 // Spec: state/oh-2026-return-draft.yaml#full-year-and-nonresident-ordinary-interest-and-dividends
+
+
+// Completed annual payroll in these fixtures is observed during the 2027 filing season.
+beforeEach(() => vi.setSystemTime(new Date(2027, 2, 1, 12)));
+afterEach(() => vi.useRealTimers());
 
 const scenarios = {
   full_year_resident: { method: 'full-year', declaration: 'full-year', ohioWages: '50000', allocation: '4000', ratio: '0.0000', credit: '0', tax: '1042', refund: '208' },
@@ -105,26 +110,45 @@ function matchAccountReferences(packet: Packet, accountReference: string) {
 
 it('holds future cash dividend and combined investment packets', () => {
   const dividend = dividendFixture();
-  const mixed = combinedInvestmentFixture();
-  vi.useFakeTimers({toFake: ['Date']});
-  try {
-    vi.setSystemTime(new Date(2026, 5, 30, 12));
-    expect(() => run(dividend)).toThrow(/cash dividend credit.*future/i);
-    expect(() => run(mixed)).toThrow(/bank credit.*future/i);
-    vi.setSystemTime(new Date(2026, 6, 1, 12));
-    expect(run(dividend).federalAgi.toFixed()).toBe('54000');
-    expect(run(mixed).federalAgi.toFixed()).toBe('58000');
+  const mixedFutureBank = combinedInvestmentFixture();
+  const mixedFutureDividend = combinedInvestmentFixture();
+  dividend.original.credits[1].creditedOn = '2026-12-31';
+  mixedFutureBank.sources.bankInterestOriginal.credits[1].creditedOn = '2026-12-31';
+  mixedFutureDividend.original.credits[1].creditedOn = '2026-12-31';
 
-    mixed.original.credits[1].creditedOn = '2026-07-02';
-    expect(() => run(mixed)).toThrow(/cash dividend credit.*future/i);
-    vi.setSystemTime(new Date(2026, 6, 2, 12));
-    expect(run(mixed).federalAgi.toFixed()).toBe('58000');
-  } finally {
-    vi.useRealTimers();
-  }
+  vi.setSystemTime(new Date(2026, 11, 30, 12));
+  expect(() => run(dividend)).toThrow(/cash dividend credit.*future/i);
+  expect(() => run(mixedFutureBank)).toThrow(/bank credit.*future/i);
+  expect(() => run(mixedFutureDividend)).toThrow(/cash dividend credit.*future/i);
+  vi.setSystemTime(new Date(2026, 11, 31, 12));
+  expect(run(dividend).federalAgi.toFixed()).toBe('54000');
+  expect(run(mixedFutureBank).federalAgi.toFixed()).toBe('58000');
+  expect(run(mixedFutureDividend).federalAgi.toFixed()).toBe('58000');
 });
 
 describe('Ohio 2026 private ordinary cash dividend draft', () => {
+  it.each([
+    ['cash dividend', dividendFixture, '54000'],
+    ['combined bank interest and dividend', combinedInvestmentFixture, '58000'],
+  ] as const)('holds unobserved payroll and actual Ohio filing in the %s method', (_label, fixture, agi) => {
+    const p = fixture();
+    const payments = p.input.ohioPayments;
+    if (!payments) throw new Error('Complete Ohio payment originals required');
+    try {
+      vi.setSystemTime(new Date(2026, 11, 30, 12));
+      expect.soft(() => run(p)).toThrow(/actual payroll payment date.*observation/i);
+      vi.setSystemTime(new Date(2026, 11, 31, 12));
+      expect(run(p).federalAgi.toFixed()).toBe(agi);
+      payments.currentTiming = { kind: 'filed', filedDate: '2027-03-01', asOfDate: '2027-03-01' };
+      vi.setSystemTime(new Date(2027, 1, 28, 12));
+      expect.soft(() => run(p)).toThrow(/actual filed return date.*observation/i);
+      vi.setSystemTime(new Date(2027, 2, 1, 12));
+      expect(run(p)).toMatchObject({ calculationStatus: 'incomplete', filingQualified: false });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   const fullYearCombinedScenarios = [
     ['full_year_resident', '0.0000', '0', '1152', '98'],
     // IT NRC truncates $48,001 outside Ohio / $58,001 to four decimal places.

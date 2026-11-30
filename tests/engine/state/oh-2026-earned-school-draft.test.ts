@@ -1,6 +1,6 @@
 // Spec: spec/state/oh-2026-earned-school-draft.yaml
 import Decimal from 'decimal.js';
-import {it,expect,vi} from 'vitest';
+import {afterEach,beforeEach,it,expect,vi} from 'vitest';
 import {calculateFederalTax} from '@/engine/federal.js';
 import {TaxYearInputSchema} from '@/models/inputs.js';
 import {calculateOhio2026OrdinarySource,calculateOhio2026EarnedSchoolEmployeeSource,readOhio2026OrdinarySource} from '@/engine/state/oh-2026-ordinary-source.js';
@@ -8,9 +8,59 @@ import {calculateOhio2026SchoolSource,readOhio2026SchoolSource} from '@/engine/s
 import {ohio2026OrdinaryFixture} from '../../fixtures/oh-2026-ordinary-return.js';
 import {calculateOhio2026ReturnDraftFromSources} from '@/engine/state/oh-engine.js';
 import {ohio2026EarnedSchoolDraftFixture,rebindOhio2026EarnedSchoolDraft} from '../../fixtures/ohio-2026-earned-school-draft.js';
+
+// Completed annual payroll in these fixtures is observed during the 2027 filing season.
+beforeEach(() => vi.setSystemTime(new Date(2027, 2, 1, 12)));
+afterEach(() => vi.useRealTimers());
+
 it('composes independent literal school and state drafts',()=>{const p=ohio2026EarnedSchoolDraftFixture();const before=JSON.stringify(p);const r=calculateOhio2026ReturnDraftFromSources({taxInput:p.input,sources:p.sources}) as unknown as {state:{incomeTax:{toString():string};withholding:{toString():string};refund:{toString():string}};school:{incomeTax:{toString():string};withholding:{toString():string};refund:{toString():string}}};expect(r.state.incomeTax.toString()).toBe('932');expect(r.state.withholding.toString()).toBe('1000');expect(r.state.refund.toString()).toBe('68');expect(r.school.incomeTax.toString()).toBe('625');expect(r.school.withholding.toString()).toBe('625');expect(r.school.refund.toString()).toBe('0');expect(JSON.stringify(p)).toBe(before);});
 
 const run=(p:ReturnType<typeof ohio2026EarnedSchoolDraftFixture>)=>calculateOhio2026ReturnDraftFromSources({taxInput:p.input,sources:p.sources});
+
+it('holds unobserved payroll and actual Ohio filing in the earned-school state companion', () => {
+  const p = ohio2026EarnedSchoolDraftFixture();
+  const payments = p.input.ohioPayments;
+  if (!payments) throw new Error('Complete Ohio payment originals required');
+  try {
+    vi.setSystemTime(new Date(2026, 11, 30, 12));
+    expect.soft(() => run(p)).toThrow(/actual payroll payment date.*observation/i);
+    vi.setSystemTime(new Date(2026, 11, 31, 12));
+    expect(run(p).state.withholding.toFixed()).toBe('1000');
+    payments.currentTiming = { kind: 'filed', filedDate: '2027-03-01', asOfDate: '2027-03-01' };
+    rebindOhio2026EarnedSchoolDraft(p);
+    vi.setSystemTime(new Date(2027, 1, 28, 12));
+    expect.soft(() => run(p)).toThrow(/actual filed return date.*observation/i);
+    vi.setSystemTime(new Date(2027, 2, 1, 12));
+    expect(run(p)).toMatchObject({ calculationStatus: 'incomplete', filingQualified: false });
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('holds unobserved filed SD100 while retaining a planned school filing date', () => {
+  const p = ohio2026EarnedSchoolDraftFixture();
+  const proof = p.sources.schoolPaymentSources;
+  const sources = {
+    ...p.sources,
+    schoolPaymentSources: {
+      ...proof,
+      payments: {
+        ...proof.payments,
+        currentTiming: { kind: 'filed' as const, filedDate: '2027-03-01', asOfDate: '2027-03-01' },
+      },
+    },
+  };
+  const draft = () => calculateOhio2026ReturnDraftFromSources({ taxInput: p.input, sources });
+  try {
+    vi.setSystemTime(new Date(2027, 1, 28, 12));
+    expect(run(p).school.incomeTax.toFixed()).toBe('625');
+    expect(() => draft()).toThrow(/actual filed school return date.*observation/i);
+    vi.setSystemTime(new Date(2027, 2, 1, 12));
+    expect(draft().school.incomeTax.toFixed()).toBe('625');
+  } finally {
+    vi.useRealTimers();
+  }
+});
 
 it('checks the Finder lookup against the supplied school observation date', () => {
   const p = ohio2026EarnedSchoolDraftFixture();

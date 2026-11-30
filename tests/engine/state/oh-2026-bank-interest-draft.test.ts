@@ -1,9 +1,14 @@
 // Spec: state/oh-2026-return-draft.yaml#part-year-bank-interest.
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { calculateOhio2026BankInterestReturnDraft } from '@/engine/state/oh-2026-return-draft.js';
 import { calculateOhio2026ReturnDraftFromSources } from '@/engine/state/oh-engine.js';
 import { Form1099IntSchema } from '@/models/inputs.js';
 import { ohio2026OrdinaryFixture, rebindOhio2026Ordinary } from '../../fixtures/oh-2026-ordinary-return.js';
+
+
+// Completed annual payroll in these fixtures is observed during the 2027 filing season.
+beforeEach(() => vi.setSystemTime(new Date(2027, 2, 1, 12)));
+afterEach(() => vi.useRealTimers());
 
 const bankMethods = {
   full_year_resident: 'oh-2026-full-year-bank-interest-employee-draft-v1',
@@ -85,18 +90,34 @@ function run({ input, sources }: Packet) {
 
 it('holds a bank credit until the credited date occurs', () => {
   const packet = bankFixture();
-  vi.useFakeTimers({toFake: ['Date']});
-  try {
-    vi.setSystemTime(new Date(2026, 5, 30, 12));
-    expect(() => run(packet)).toThrow(/bank credit.*future/i);
-    vi.setSystemTime(new Date(2026, 6, 1, 12));
-    expect(run(packet).federalAgi.toFixed()).toBe('54000');
-  } finally {
-    vi.useRealTimers();
-  }
+  packet.credits[1].creditedOn = '2026-12-31';
+  vi.setSystemTime(new Date(2026, 11, 30, 12));
+  expect(() => run(packet)).toThrow(/bank credit.*future/i);
+  vi.setSystemTime(new Date(2026, 11, 31, 12));
+  expect(run(packet).federalAgi.toFixed()).toBe('54000');
 });
 
 describe('Ohio 2026 private bank interest draft', () => {
+  it.each(Object.keys(bankMethods) as Array<keyof typeof bankMethods>)(
+    'holds unobserved payroll and actual Ohio filing in the bank-interest method for %s', status => {
+      const { input, sources } = bankFixture(status);
+      const draft = () => calculateOhio2026ReturnDraftFromSources({ taxInput: input, sources });
+      try {
+        vi.setSystemTime(new Date(2026, 11, 30, 12));
+        expect.soft(draft).toThrow(/actual payroll payment date.*observation/i);
+        vi.setSystemTime(new Date(2026, 11, 31, 12));
+        expect(draft()).toMatchObject({ calculationStatus: 'incomplete', filingQualified: false });
+        required(input.ohioPayments).currentTiming = { kind: 'filed', filedDate: '2027-03-01', asOfDate: '2027-03-01' };
+        vi.setSystemTime(new Date(2027, 1, 28, 12));
+        expect.soft(draft).toThrow(/actual filed return date.*observation/i);
+        vi.setSystemTime(new Date(2027, 2, 1, 12));
+        expect(draft().federalAgi.toFixed()).toBe('54000');
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
   it('allocates actual bank credits on both sides of the Ohio move', () => {
     const saved: Packet = JSON.parse(JSON.stringify(bankFixture()));
     const before = JSON.stringify(saved);

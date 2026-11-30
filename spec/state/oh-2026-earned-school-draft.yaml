@@ -35,8 +35,10 @@ lines:
     testRef: "tests/engine/state/oh-2026-earned-school-draft.test.ts::uses literal independent base and rounding boundaries %s"
   - line: "separate-payments"
     description: "Actual independent school account and chronology without state cash mixing"
-    formula: "Complete separate owner/SSN/year/SD100/district account and input/school snapshots, all payments known, no estimates/prior return/carry, credited amounts0, outgoing0, original regular calendar return, no extension. Account asOf=current asOf, actual timely Jan1-Apr15,2027 expected/filed chronology; no inferred absent amount/date zero. State IT1040 sources remain complete and separately cover state tax."
+    formula: "Complete separate owner/SSN/year/SD100/district account and input/school snapshots, all payments known, no estimates/prior return/carry, credited amounts0, outgoing0, original regular calendar return, no extension. Account asOf=current asOf, timely Jan1-Apr15,2027 expected/filed chronology. A filed SD100 date must be on or before both the confirmed school account observation and the current local civil date. A planned school filing may be future. State IT1040 sources remain complete and separately cover state tax; no inferred absent amount/date zero."
     testRef: "tests/engine/state/oh-2026-earned-school-draft.test.ts::rejects incomplete contradictory school payment originals %s"
+    testRefs:
+      - "tests/engine/state/oh-2026-earned-school-draft.test.ts::holds unobserved filed SD100 while retaining a planned school filing date"
   - line: "finder-observation"
     description: "Prove the 2026 Finder lookup was observed by the school account review date"
     formula: >-

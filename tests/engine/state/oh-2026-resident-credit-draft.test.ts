@@ -54,6 +54,16 @@ it('holds the future employer original even after the paid account is observed',
   expect(run(p).residentCredit?.toFixed()).toBe('1000');
 });
 
+it('holds an unobserved filed Ohio return after observing the Virginia credit originals', () => {
+  const p = ohio2026VaResidentCreditFixture();
+  const payments = current(p.input.ohioPayments);
+  expect(run(p).residentCredit?.toFixed()).toBe('1000');
+  payments.currentTiming = { kind: 'filed', filedDate: '2027-03-02', asOfDate: '2027-03-02' };
+  expect(() => run(p)).toThrow(/actual filed return date.*observation/i);
+  vi.setSystemTime(new Date(2027, 2, 2, 12));
+  expect(run(p)).toMatchObject({ calculationStatus: 'incomplete', filingQualified: false });
+});
+
 it.each(['part-year', 'nonresident'] as const)('rejects a conflicting Ohio declaration on the Virginia resident-credit draft: %s', declaration => {
   const p = ohio2026VaResidentCreditFixture();
   p.input.taxpayer.stateResidency = declaration;

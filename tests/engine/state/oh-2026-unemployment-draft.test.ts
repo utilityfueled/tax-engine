@@ -1,5 +1,5 @@
 // Spec: state/oh-2026-return-draft.yaml#ordinary-unemployment-source.
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { calculateOhio2026OrdinarySource, calculateOhio2026UnemploymentEmployeeSource } from '@/engine/state/oh-2026-ordinary-source.js';
 import { calculateOhio2026ReturnDraftFromSources } from '@/engine/state/oh-engine.js';
 import { calculateOhio2026ReturnDraft, calculateOhio2026UnemploymentReturnDraft } from '@/engine/state/oh-2026-return-draft.js';
@@ -7,6 +7,11 @@ import { Form1099GSchema } from '@/models/inputs.js';
 import { buildGovernmentPaymentSourceRecords } from '@/lib/guided-government-payment-inputs';
 import { unemploymentSource } from '../../fixtures/guided-government-uc-original.js';
 import { ohio2026OrdinaryFixture, rebindOhio2026Ordinary } from '../../fixtures/oh-2026-ordinary-return.js';
+
+
+// Completed annual payroll in these fixtures is observed during the 2027 filing season.
+beforeEach(() => vi.setSystemTime(new Date(2027, 2, 1, 12)));
+afterEach(() => vi.useRealTimers());
 
 function current<T>(value: T | undefined): T {
   if (value === undefined) throw new Error('Complete fictional current sources required');
@@ -74,6 +79,24 @@ function unemploymentWithholdingFixture(status: NonNullable<Parameters<typeof un
 }
 
 describe('Ohio 2026 private ordinary Box 1 unemployment draft', () => {
+  it('holds unobserved payroll and actual Ohio filing in the unemployment method', () => {
+    const { input, sources } = unemploymentFixture();
+    const draft = () => calculateOhio2026ReturnDraftFromSources({ taxInput: input, sources });
+    try {
+      vi.setSystemTime(new Date(2026, 11, 30, 12));
+      expect.soft(draft).toThrow(/actual payroll payment date.*observation/i);
+      vi.setSystemTime(new Date(2026, 11, 31, 12));
+      expect(draft().federalAgi.toFixed()).toBe('51000');
+      current(input.ohioPayments).currentTiming = { kind: 'filed', filedDate: '2027-03-01', asOfDate: '2027-03-01' };
+      vi.setSystemTime(new Date(2027, 1, 28, 12));
+      expect.soft(draft).toThrow(/actual filed return date.*observation/i);
+      vi.setSystemTime(new Date(2027, 2, 1, 12));
+      expect(draft()).toMatchObject({ calculationStatus: 'incomplete', filingQualified: false });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it.each([
     ['full_year_resident', '959'],
     ['part_year_resident', '572'],
