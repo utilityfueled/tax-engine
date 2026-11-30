@@ -163,6 +163,16 @@ test('retains fixed school phases in a bound native recovery receipt', async t =
         { text: `ignored ${privateText}\n` },
         { text: 'OH_SCHOOL_PY_PHASE school-entry end 3480\n' },
         { text: 'OH_SCHOOL_PY_PHASE school-first-confirmation begin 0\n' },
+        { text: 'OH_SCHOOL_PY_PHASE school-first-confirmation end 90\n' },
+        { text: 'OH_SCHOOL_PY_PHASE header-entry begin 0\n' },
+        { text: 'OH_SCHOOL_PY_PHASE header-entry end 460\n' },
+        { text: 'OH_SCHOOL_PY_PHASE header-first-confirmation begin 0\n' },
+        { text: 'OH_SCHOOL_PY_PHASE header-first-confirmation end 90\n' },
+        { text: 'OH_SCHOOL_PY_PHASE saved-reopen begin 0\n' },
+        { text: 'OH_SCHOOL_PY_PHASE saved-reopen end 1600\n' },
+        { text: 'OH_SCHOOL_PY_PHASE review-download begin 0\n' },
+        { text: 'OH_SCHOOL_PY_PHASE review-download end 1900\n' },
+        { text: 'OH_SCHOOL_PY_PHASE pdf-inspection begin 0\n' },
       ],
     }],
   };
@@ -172,11 +182,15 @@ test('retains fixed school phases in a bound native recovery receipt', async t =
   assert.equal('schoolPhases' in report.batches[0].cases[0], false);
   assert.deepEqual(report.batches[0].cases[1].schoolPhases, {
     'school-entry': { status: 'completed', durationMs: 3480 },
-    'school-first-confirmation': { status: 'started' },
-    'header-entry': { status: 'unavailable' },
-    'header-first-confirmation': { status: 'unavailable' },
-    'review-download': { status: 'unavailable' },
+    'school-first-confirmation': { status: 'completed', durationMs: 90 },
+    'header-entry': { status: 'completed', durationMs: 460 },
+    'header-first-confirmation': { status: 'completed', durationMs: 90 },
+    'saved-reopen': { status: 'completed', durationMs: 1600 },
+    'review-download': { status: 'completed', durationMs: 1900 },
+    'pdf-inspection': { status: 'started' },
+    'filing-rejection': { status: 'unavailable' },
   });
+  assert.doesNotMatch(JSON.stringify(report), /OH_SCHOOL_PY_PHASE/u);
   assert.equal(JSON.stringify(report).includes(privateText), false);
 });
 

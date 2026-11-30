@@ -2,9 +2,21 @@ import { Buffer } from 'node:buffer';
 import { LIMITS } from './profile.mjs';
 
 const SCHOOL_CASE_FILE = 'oh-school-district-part-year-native.spec.ts';
-const PHASES = ['school-entry', 'school-first-confirmation', 'header-entry', 'header-first-confirmation', 'review-download'];
-const MARKER_PREFIX = /^OH_SCHOOL_PY_PHASE (school-entry|school-first-confirmation|header-entry|header-first-confirmation|review-download)(?=\s|$)/mu;
-const MARKER = /^OH_SCHOOL_PY_PHASE (school-entry|school-first-confirmation|header-entry|header-first-confirmation|review-download) (begin|end) (0|[1-9][0-9]{0,4})(?:\r?\n)?$/u;
+const SCHOOL_ENTRY_PHASES = ['school-entry', 'school-first-confirmation'];
+const REVIEW_PHASES = ['saved-reopen', 'review-download', 'pdf-inspection', 'filing-rejection'];
+const PHASES = [...SCHOOL_ENTRY_PHASES, 'header-entry', 'header-first-confirmation', ...REVIEW_PHASES];
+const PHASE_ORDERS = [
+  PHASES,
+  // Older instrumented runs did not time the first header confirmation.
+  [...SCHOOL_ENTRY_PHASES, 'header-entry', ...REVIEW_PHASES],
+  // The native test always emits header entry and later phases, including without the timing flag.
+  ['header-entry', ...REVIEW_PHASES],
+  // Older diagnostic observations retained only the original five phases.
+  [...SCHOOL_ENTRY_PHASES, 'header-entry', 'header-first-confirmation', 'review-download'],
+];
+const MARKER_NAME = `OH_SCHOOL_PY_PHASE (${PHASES.join('|')})`;
+const MARKER_PREFIX = new RegExp(`^${MARKER_NAME}(?=\\s|$)`, 'mu');
+const MARKER = new RegExp(`^${MARKER_NAME} (begin|end) (0|[1-9][0-9]{0,4})(?:\\r?\\n)?$`, 'u');
 const MAX_STDOUT_ENTRIES = 64;
 const MAX_STDOUT_BYTES = 8192;
 const ACTIONS = ['label', 'fill', 'select', 'tab'];
@@ -43,6 +55,7 @@ function projectSchoolPhases(stdout) {
   if (!Array.isArray(stdout) || count > MAX_STDOUT_ENTRIES) return unavailable();
   let bytes = 0;
   let next = 0;
+  let orders = PHASE_ORDERS;
   let actionMarker;
   for (let index = 0; index < count; index++) {
     const entry = own(stdout, index);
@@ -58,7 +71,7 @@ function projectSchoolPhases(stdout) {
     bytes += Buffer.byteLength(text);
     if (bytes > MAX_STDOUT_BYTES) return unavailable();
     if (ACTION_PREFIX.test(text)) {
-      actionMarker = actionMarker === undefined && next === 2 ? text : null;
+      actionMarker = actionMarker === undefined && next === 2 && phases['school-entry'].status === 'completed' ? text : null;
       continue;
     }
     if (!MARKER_PREFIX.test(text)) continue;
@@ -67,9 +80,11 @@ function projectSchoolPhases(stdout) {
     const [, phase, step, milliseconds] = match;
     const durationMs = Number(milliseconds);
     const starting = next % 2 === 0;
-    if (phase !== PHASES[Math.floor(next / 2)] || step !== (starting ? 'begin' : 'end') || durationMs > LIMITS.periodMs || (starting && durationMs !== 0)) {
+    if (step !== (starting ? 'begin' : 'end') || durationMs > LIMITS.periodMs || (starting && durationMs !== 0)) {
       return unavailable();
     }
+    orders = orders.filter(order => order[Math.floor(next / 2)] === phase);
+    if (orders.length === 0) return unavailable();
     phases[phase] = starting ? { status: 'started' } : { status: 'completed', durationMs };
     next++;
   }

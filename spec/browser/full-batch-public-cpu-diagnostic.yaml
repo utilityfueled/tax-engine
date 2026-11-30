@@ -45,14 +45,16 @@ lines:
       and qualification gates.
     testRef: "tests/scripts/full-batch-public-cpu-diagnostic.test.mjs::binds pinned PDF test Python before optional browser children with no host fallback"
   - line: "school-pre-export-phases"
-    description: Compare Ohio part-year school and header entry and first confirmations before review download
+    description: Compare Ohio part-year entry, reopen, review and filing-refusal phases
     formula: >-
       In both admitted trace-pair legs only, add fixed begin and end marks around
       the original school entry, first school confirmation and first header
-      confirmation. Use the existing header entry and review download marks
-      from the same reconciled school case. Accept only whole marker strings in
-      that phase order and record the observed prefix. Each phase is completed
-      with bounded milliseconds, started without a duration, or unavailable.
+      confirmation. Use the existing header entry, saved reopen, review download,
+      PDF inspection and filing rejection marks from the same reconciled case.
+      Accept only whole marker strings in a recognized execution order and
+      record the observed prefix. Each phase is completed with bounded
+      milliseconds, started without a duration, or unavailable. Older reports
+      can omit phases that their instrumentation did not retain.
       Ambiguous or over-limit marker input makes the phases unavailable without
       changing the case outcome. Never retain raw stdout, test payloads or added
       source paths. Preserve original actions, assertions, case identities,
@@ -64,7 +66,7 @@ lines:
       The existing strict AMD64 and native ARM64 workflow steps set a fixed
       flag for their executing Playwright children. Forward the flag only to
       GitHub Actions container browser execution. Record the
-      same five phase markers for the four existing cases in their original
+      same eight phase markers for the four existing cases in their original
       batch reports. Preserve the existing test collection, request bounds,
       workers, retries, deadlines, tracing, and qualification outcome. Start no
       additional browser run.

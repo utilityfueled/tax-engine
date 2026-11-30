@@ -297,7 +297,13 @@ test('projects only fixed school phase markers from reconciled paired cases', as
    marker('header-entry','begin',0),marker('header-entry','end',4),
    marker('header-first-confirmation','begin',0),
   ];
-  if(!retained)first.stdout.push(marker('header-first-confirmation','end',5),marker('saved-reopen','end',1),marker('review-download','begin',0),marker('review-download','end',3));
+  if(!retained)first.stdout.push(
+   marker('header-first-confirmation','end',5),
+   marker('saved-reopen','begin',0),marker('saved-reopen','end',1),
+   marker('review-download','begin',0),marker('review-download','end',3),
+   marker('pdf-inspection','begin',0),marker('pdf-inspection','end',7),
+   marker('filing-rejection','begin',0),marker('filing-rejection','end',9),
+  );
   second.stdout=[marker('school-entry','begin',0),marker('school-entry','begin',0),marker('school-entry','end',10)];
   return{exit:retained?1:0,report,executionMs:28};
  };
@@ -310,24 +316,33 @@ test('projects only fixed school phase markers from reconciled paired cases', as
   'school-first-confirmation':{status:'completed',durationMs:2},
   'header-entry':{status:'completed',durationMs:4},
   'header-first-confirmation':{status:'started'},
+  'saved-reopen':{status:'unavailable'},
   'review-download':{status:'unavailable'},
+  'pdf-inspection':{status:'unavailable'},
+  'filing-rejection':{status:'unavailable'},
  });
  assert.deepEqual(legs[1].cases[0].schoolPhases,{
   'school-entry':{status:'completed',durationMs:10},
   'school-first-confirmation':{status:'completed',durationMs:2},
   'header-entry':{status:'completed',durationMs:4},
   'header-first-confirmation':{status:'completed',durationMs:5},
+  'saved-reopen':{status:'completed',durationMs:1},
   'review-download':{status:'completed',durationMs:3},
+  'pdf-inspection':{status:'completed',durationMs:7},
+  'filing-rejection':{status:'completed',durationMs:9},
  });
  for(const leg of legs)assert.deepEqual(leg.cases[1].schoolPhases,{
   'school-entry':{status:'unavailable'},
   'school-first-confirmation':{status:'unavailable'},
   'header-entry':{status:'unavailable'},
   'header-first-confirmation':{status:'unavailable'},
+  'saved-reopen':{status:'unavailable'},
   'review-download':{status:'unavailable'},
+  'pdf-inspection':{status:'unavailable'},
+  'filing-rejection':{status:'unavailable'},
  });
  assert.deepEqual(f.saved.get('trace-off.json').cases[0].schoolPhases,legs[1].cases[0].schoolPhases);
- assert.doesNotMatch(JSON.stringify([...f.saved]),/synthetic private stdout|OH_SCHOOL_PY_PHASE|saved-reopen|oh-school-district-part-year-native\.spec\.ts/);
+ assert.doesNotMatch(JSON.stringify([...f.saved]),/synthetic private stdout|OH_SCHOOL_PY_PHASE|oh-school-district-part-year-native\.spec\.ts/);
 });
 
 test('school phase evidence is unavailable for impossible ordering or over-limit stdout', async () => {
@@ -342,15 +357,49 @@ test('school phase evidence is unavailable for impossible ordering or over-limit
  ];
  const headerStarted=[...throughSchool,marker('header-entry','begin',0)];
  const headerEntered=[...headerStarted,marker('header-entry','end',4)];
+ const headerConfirmed=[...headerEntered,marker('header-first-confirmation','begin',0),marker('header-first-confirmation','end',5)];
+ const reopenStarted=[...headerConfirmed,marker('saved-reopen','begin',0)];
+ const reopened=[...reopenStarted,marker('saved-reopen','end',1)];
+ const downloaded=[...reopened,marker('review-download','begin',0),marker('review-download','end',3)];
+ const inspected=[...downloaded,marker('pdf-inspection','begin',0),marker('pdf-inspection','end',7)];
  const blank=project(undefined);
- assert.deepEqual(Object.values(blank).map(phase=>phase.status),Array(5).fill('unavailable'));
+ assert.deepEqual(project([]),blank);
+ assert.deepEqual(Object.values(blank).map(phase=>phase.status),Array(8).fill('unavailable'));
  assert.deepEqual(project(headerStarted),{
   'school-entry':{status:'completed',durationMs:10},
   'school-first-confirmation':{status:'completed',durationMs:2},
   'header-entry':{status:'started'},
   'header-first-confirmation':{status:'unavailable'},
+  'saved-reopen':{status:'unavailable'},
   'review-download':{status:'unavailable'},
+  'pdf-inspection':{status:'unavailable'},
+  'filing-rejection':{status:'unavailable'},
  });
+ assert.deepEqual(project(reopenStarted)['saved-reopen'],{status:'started'});
+ assert.deepEqual(project([...downloaded,marker('pdf-inspection','begin',0)])['pdf-inspection'],{status:'started'});
+ assert.deepEqual(project([...inspected,marker('filing-rejection','begin',0)])['filing-rejection'],{status:'started'});
+ const old=project([...headerConfirmed,marker('review-download','begin',0),marker('review-download','end',3)]);
+ assert.deepEqual(old,{
+  ...blank,
+  'school-entry':{status:'completed',durationMs:10},
+  'school-first-confirmation':{status:'completed',durationMs:2},
+  'header-entry':{status:'completed',durationMs:4},
+  'header-first-confirmation':{status:'completed',durationMs:5},
+  'review-download':{status:'completed',durationMs:3},
+ });
+ const laterPhases=[...inspected.slice(headerConfirmed.length),marker('filing-rejection','begin',0),marker('filing-rejection','end',9)];
+ const headerOnly=headerEntered.slice(throughSchool.length);
+ assert.deepEqual(project([...headerEntered,...laterPhases]),{
+  ...project([...headerConfirmed,...laterPhases]),'header-first-confirmation':{status:'unavailable'},
+ });
+ assert.deepEqual(project([...headerOnly,...laterPhases]),{
+  ...project([...headerConfirmed,...laterPhases]),
+  'school-entry':{status:'unavailable'},
+  'school-first-confirmation':{status:'unavailable'},
+  'header-first-confirmation':{status:'unavailable'},
+ });
+ const markerFromUnrelatedPhase={text:'OH_SCHOOL_PY_ACTIONS 1 0 1 0 0 0 1 0\n'};
+ assert.equal(projectSchoolCasePhases({file,results:[{stdout:[...headerOnly,markerFromUnrelatedPhase,...laterPhases]}]}).schoolEntryActions,undefined);
  const invalid=[
   [start,{text:'OH_SCHOOL_PY_PHASE school-entry end 30001\n'}],
   [start,{text:'OH_SCHOOL_PY_PHASE school-entry end -2\n'}],
@@ -363,6 +412,14 @@ test('school phase evidence is unavailable for impossible ordering or over-limit
   [...headerStarted,marker('header-first-confirmation','begin',0)],
   [...headerEntered,marker('review-download','begin',0)],
   [...headerEntered,{text:'unrelated multiline output\nOH_SCHOOL_PY_PHASE header-first-confirmation begin 0\n'}],
+  [...headerConfirmed,marker('saved-reopen','end',1)],
+  [...reopenStarted,marker('review-download','begin',0)],
+  [...reopened,marker('saved-reopen','begin',0)],
+  [...headerConfirmed,marker('review-download','begin',0),marker('review-download','end',3),marker('pdf-inspection','begin',0)],
+  [...downloaded,marker('filing-rejection','begin',0)],
+  [...downloaded,marker('pdf-inspection','begin',1)],
+  [...downloaded,{text:'OH_SCHOOL_PY_PHASE pdf-inspection begin 0 synthetic private detail\n'}],
+  [...inspected,marker('filing-rejection','begin',0),marker('filing-rejection','end',30001)],
   Array.from({length:65},()=>start),
   [start,{text:'á'.repeat(4096)}],
  ];
