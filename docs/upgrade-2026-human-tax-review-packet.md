@@ -124,7 +124,7 @@ Full line trace and source history:
 Official starting points: [Form 172](https://www.irs.gov/pub/irs-pdf/f172.pdf),
 [instructions](https://www.irs.gov/instructions/i172),
 [recorded section 172 snapshot](https://uscode.house.gov/us/usc/119-136/t26/s172/)
-and [Regulation 1.172-3](https://www.ecfr.gov/current/title-26/section-1.172-3).
+and [Regulation 1.172-3](https://www.govinfo.gov/content/pkg/CFR-2025-title26-vol4/xhtml/CFR-2025-title26-vol4-sec1-172-3.html).
 Refresh the applicable revision and controlling authority before deciding. The
 negative-net branch remains explicitly rejected; the separate implemented
 nonnegative-net method does not resolve this question.

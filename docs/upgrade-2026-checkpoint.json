@@ -5,8 +5,8 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "5378989db4e76329282d1e5ecf0c4f063ae1e797",
-    "latestSurvivingSpouseEligibilityEvidenceKey": "activeContinuation.nov30SurvivingSpouseMissingChild",
+    "latestScopedApplicationCommit": "cee0ddd42b32899da75d9ae8aa70331e66217b79",
+    "latestSurvivingSpouseEligibilityEvidenceKey": "activeContinuation.nov30SurvivingSpouseReturnedChild",
     "latestSurvivingSpouseRequestEvidenceKey": "activeContinuation.nov30SurvivingSpouseRequest",
     "generatedSurvivingSpouseInventoryCommit": "a6e92a0b4b57510353733a05ac116e4464953c4b",
     "latestSoleBorrowerMortgageEvidenceKey": "activeContinuation.nov30SoleBorrowerMortgage",
@@ -290,7 +290,7 @@
     "aiBilledModelEvidenceKey": "activeContinuation.nov24ProviderEvalModelBoundAccounting",
     "aiBilledModelExactLocalEvidenceKey": "activeContinuation.nov24ExactBilledModelLocalChecks",
     "aiLatencyEvidenceKey": "activeContinuation.nov24EvalEscalationLatencyEvidence",
-    "publicProviderEvidenceKey": "activeContinuation.nov24ExactPublicProviderCatalog",
+    "publicProviderEvidenceKey": "activeContinuation.nov30PublicProviderCatalog",
     "runtimeEvidenceKey": "activeContinuation.nov24NodeImageRefresh",
     "strictTimingEvidenceKey": "activeContinuation.nov24OhioStrictTraceComparison",
     "pairedPaControlTimingEvidenceKey": "activeContinuation.nov24PairedPaNativeControls",
@@ -321,6 +321,27 @@
     ]
   },
   "activeContinuation": {
+    "nov30SurvivingSpouseReturnedChild": {
+      "applicationCommit": "cee0ddd42b32899da75d9ae8aa70331e66217b79",
+      "push": "Published to main. Vercel reported Canceled by Ignored Build Step.",
+      "sources": ["https://uscode.house.gov/us/usc/t26/s152/", "https://www.irs.gov/publications/p501", "https://www.irs.gov/instructions/i1040gi"],
+      "change": "Require the dated return, separate majority residence after the return and consistent actual residence months for a listed child returning in 2026. Clear confirmations on edits. Keep the event dates and eligibility evidence out of the tax request.",
+      "checks": "Two intended reds, then 21 focused tests, 2424 guided tests, web typecheck, 10514 working spec references, inventory, lint with zero errors and 2149 browser source pins passed.",
+      "redEvidence": ".local/upgrade-evidence/nov30-surviving-spouse-returned-child-red.3Zfw1e5j",
+      "focusedEvidence": ".local/upgrade-evidence/nov30-surviving-spouse-returned-child-focused.PaETJe2p",
+      "guidedEvidence": ".local/upgrade-evidence/nov30-surviving-spouse-returned-child-guided.xC27uIrp",
+      "exactChecks": "Pending. Latest exact source replaces unused earlier queued runs. Four unit/coverage workers retain existing thresholds. Managed Chromium runs against the exact source after the gross-income suite closed cleanly.",
+      "exactLocalEvidence": ".local/upgrade-evidence/nov30-surviving-spouse-returned-child-exact-cee0.JyNbKWRF",
+      "managedChromiumEvidence": ".local/upgrade-evidence/nov30-managed-chromium-returned-child-cee0.V0Gsgmry",
+      "remaining": "Complete exact and Linux evidence and independent tax review. Calculate the death-determination, combined exceptions, placement followed by death and born-and-deceased cases only after their specific evidence and qualification. Filing and hosted qualification remain gated."
+    },
+    "nov30PublicProviderCatalog": {
+      "documentationCommit": "e807bacf7",
+      "publicDocumentation": "Exact configured OpenAI Luna and Sol rates and long-context terms checked. GPT-5 Mini still lists December 11 shutdown. Gemini 3.8 Flash year-end transition and the separate Flash Preview lifecycle confirmed.",
+      "tests": "85 task registry and evaluation runner tests passed. Public sources only, with no account or generation requests.",
+      "evidence": "docs/upgrade-2026-provider-catalog-20261117.md#november-30-public-catalog-recheck",
+      "remaining": "Live comparable evaluation and independent human case reviews remain open; public catalog checks do not qualify a route."
+    },
     "nov30SurvivingSpouseMissingChild": {
       "applicationCommit": "5378989db4e76329282d1e5ecf0c4f063ae1e797",
       "push": "Published to main. Vercel reported Canceled by Ignored Build Step.",
@@ -331,9 +352,9 @@
       "privateFieldRedEvidence": ".local/upgrade-evidence/nov30-surviving-spouse-missing-child-focused.Jbi4pl34",
       "guidedEvidence": ".local/upgrade-evidence/nov30-surviving-spouse-missing-child-guided.OhkFF20g",
       "finalFocusedEvidence": ".local/upgrade-evidence/nov30-surviving-spouse-missing-child-final-focus.8ghm9HaN",
-      "exactChecks": "Pending. Exact local run follows the preceding coverage run. Managed Chromium follows the prior managed suite closing port 3099.",
+      "exactChecks": "The exact local and managed Chromium runs were queued, then closed before startup in favor of exact combined revision cee0ddd42, which adds the returned-child case.",
       "remoteAtReadback": {"observedAt": "2026-11-30 18:55 UTC", "ci": "46476583912 queued", "linuxAmd64Web": "46422337119 queued", "linuxMatchedComparison": "46417534104 queued"},
-      "forms": "Current official IRS Form 1040 and Pennsylvania PA-40 show 2025, with IRS and Ohio 2026 drafts available. Final forms and independent human qualification remain open.",
+      "forms": "Current official IRS Form 1040 and Pennsylvania PA-40 show 2025, with IRS and Ohio 2026 drafts available. The 2026 IRS draft retains the unlisted qualifying-child name field beside the filing status. Final forms and independent human qualification remain open.",
       "remaining": "Returned-child or death-determination cases, combined exceptions, adoption followed by death and the born-and-deceased no-identifier exception. Verify final filing and Linux separately. Hosted security rehearsals are deferred."
     },
     "nov30SurvivingSpouseAdditionalUnlistedReasons": {
@@ -343,7 +364,7 @@
       "sources": ["https://uscode.house.gov/us/usc/t26/s2/", "https://uscode.house.gov/us/usc/t26/s152/", "https://uscode.house.gov/us/usc/t26/s63/", "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf", "https://www.irs.gov/publications/p501", "https://www.irs.gov/instructions/i1040gi"],
       "grossIncome": "Compare actual qualifying-relative gross income to $5,300 before return rounding. Confirm other tests, home and identity. Hold duplicate listed records. Exact unit passed 32069 with 92 skips.",
       "dependentTaxpayer": "Accept an unlisted child only with the surviving spouse's affirmative dependency fact and otherwise claimable child evidence. Hold claimed-dependent rows. Calculate the dependent standard deduction from the actual worksheet amount; $4,900 gives $5,350 before additional deductions. Keep the child's name and exception evidence out of the engine request.",
-      "checks": "Four intended red cases, then 2418 and 2420 guided cases passed respectively, with web typecheck, inventory and 2149 browser source pins. Working 10512 spec references all valid. Exact gross-income local unit, coverage, lint, static checks, browser harness, builds and detach passed. Unit and coverage each passed 32069 cases with 92 skips and 88.98% branch coverage. Dependent-taxpayer exact local checks pending. Managed Chromium for the combined revision follows the gross-income browser run.",
+      "checks": "Four intended red cases, then 2418 and 2420 guided cases passed respectively, with web typecheck, inventory and 2149 browser source pins. Working 10512 spec references all valid. Exact gross-income local unit, coverage, lint, static checks, browser harness, builds and detach passed. Unit and coverage each passed 32069 cases with 92 skips and 88.98% branch coverage. Exact gross-income managed Chromium passed 655 of 660 with five existing skips, clean teardown and exit/detach zero. Dependent-taxpayer coverage passed 32071 tests with 92 skips and 88.98% branch coverage. Its separate unit run hit the existing five-second timeout in one Ohio PDF test. A scoped single-worker recheck passed all five tests in that file. Combined exact checks moved to cee0ddd42.",
       "grossRedEvidence": ".local/upgrade-evidence/nov30-surviving-spouse-gross-red.QTLsss1S",
       "grossGuidedEvidence": ".local/upgrade-evidence/nov30-surviving-spouse-gross-guided.cZW6fuBr",
       "grossExactEvidence": ".local/upgrade-evidence/nov30-surviving-spouse-gross-exact-abdbe0a.C3UTClo8",
@@ -351,6 +372,7 @@
       "dependentRedEvidence": ".local/upgrade-evidence/nov30-surviving-spouse-dependent-taxpayer-red.QFoL6Ssj",
       "dependentGuidedEvidence": ".local/upgrade-evidence/nov30-surviving-spouse-dependent-taxpayer-guided.XUWszM2V",
       "dependentExactEvidence": ".local/upgrade-evidence/nov30-surviving-spouse-dependent-exact-38a7.ejB0VKlM",
+      "ohioPdfIsolationEvidence": ".local/upgrade-evidence/nov30-ohio-pdf-unchanged-timeout-isolation.wzHsQK4y",
       "remaining": "Complete exact runs and confirm Linux. Obtain independent human and final-form qualification. Cases combining exceptions, death after adoption/placement, kidnapping and the born-and-deceased no-identifier exception remain open."
     },
     "nov30SurvivingSpouseUnlistedJointChild": {
