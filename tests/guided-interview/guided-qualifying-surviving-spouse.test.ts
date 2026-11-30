@@ -1,5 +1,5 @@
 // Spec: spec/federal/guided-qualifying-surviving-spouse.yaml
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
 import { setInterviewTaxYear, updateSectionData, validateSection, type PersonalInfoData } from "@/lib/guided-interview-flow";
 import { completePersonalInfo, startCompleteInterview, survivingSpouseChild, survivingSpouseFacts } from "./complete-facts";
@@ -15,6 +15,8 @@ function interview(personal: PersonalInfoData, taxYear = 2026) {
 }
 
 describe("guided 2026 qualifying surviving spouse", () => {
+  afterEach(() => vi.useRealTimers());
+
   it("requires the death-year, marriage, qualifying child, and exact upkeep facts", () => {
     for (const [patch, field] of [
       [{ qualifyingSurvivingSpouse: undefined }, "survivingSpouseYear"],
@@ -68,5 +70,38 @@ describe("guided 2026 qualifying surviving spouse", () => {
     expect(validateSection(restoredYear, "personal-info").fieldErrors?.survivingSpouseYear).toBeTruthy();
     expect(buildTaxInputFromGuidedData(restoredYear)).toBeNull();
     expect(buildTaxInputFromGuidedData(interview(completePersonalInfo, 2025))?.taxpayer.filingStatus).toBe("qualifying_surviving_spouse");
+  });
+
+  it("uses dated legal adoption or placement evidence for a listed child", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 30, 12));
+    const placement = { eventDate: "2026-02-28", confirmed: true };
+    const dependent = {
+      ...survivingSpouseChild, monthsLivedWithYou: "10", confirmedSurvivingSpouseChild: undefined,
+      survivingSpouseAdoption: placement,
+    };
+    const personal: PersonalInfoData = { ...eligiblePersonal, dependents: [dependent] };
+    const eligible = interview(personal);
+    expect(buildTaxInputFromGuidedData(eligible)?.taxpayer.filingStatus).toBe("qualifying_surviving_spouse");
+    const inconsistentResidence = interview({ ...personal, dependents: [{ ...dependent, monthsLivedWithYou: "9" }] });
+    expect(buildTaxInputFromGuidedData(inconsistentResidence)).toBeNull();
+    for (const changes of [
+      { eventDate: "2026-02-29" }, { eventDate: "2025-12-31" }, { eventDate: "2026-12-31" }, { eventDate: "2027-01-01" }, { confirmed: false },
+    ]) {
+      const state = interview({
+        ...personal, dependents: [{ ...dependent, survivingSpouseAdoption: { ...placement, ...changes } }],
+      });
+      expect(validateSection(state, "personal-info").fieldErrors?.survivingSpouseChild).toBeTruthy();
+      expect(buildTaxInputFromGuidedData(state)).toBeNull();
+    }
+    const edit = updateSectionData(eligible, "personal-info", {
+      ...personal, dependents: [{ ...dependent, survivingSpouseAdoption: { ...placement, eventDate: "2026-04-01" } }],
+    });
+    expect(edit.sectionData["personal-info"]?.dependents?.[0]?.survivingSpouseAdoption?.confirmed).toBeNull();
+    expect(buildTaxInputFromGuidedData(edit)).toBeNull();
+    const changedIdentity = updateSectionData(eligible, "personal-info", {
+      ...personal, dependents: [{ ...dependent, lastName: "Other" }],
+    });
+    expect(changedIdentity.sectionData["personal-info"]?.dependents?.[0]?.survivingSpouseAdoption?.confirmed).toBeNull();
   });
 });

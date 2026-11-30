@@ -5,8 +5,8 @@ irsReference: "https://www.irs.gov/publications/p501"
 notes: |
   Sources retrieved 2026-11-30. Independent review pending. This guided
   path covers a child or stepchild the taxpayer can list as their dependent.
-  It holds the statutory exceptions for an unlisted child and special
-  residence cases that require additional facts.
+  It holds the statutory exceptions for an unlisted child and residence
+  exceptions other than the supported adoption and placement rule.
 lines:
   - line: "qualifying-surviving-spouse-eligibility"
     description: "Require annual evidence before using qualifying surviving spouse rates"
@@ -35,3 +35,19 @@ lines:
       their existing validation paths.
     irsRef: "26 U.S.C. §2(a)(1)–(2); Publication 501, Eligibility rules"
     testRef: "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::revalidates annual evidence and edited child sources while preserving legacy behavior"
+  - line: "adopted-or-lawfully-placed-child"
+    description: "Require actual adoption or placement and residence since that event"
+    formula: >-
+      An otherwise claimable listed child born before 2026 can satisfy the
+      residence condition with an actual 2026 legal adoption by the taxpayer
+      or lawful placement with the taxpayer for adoption. Require the
+      documented event date on or before observation and confirmation that
+      the taxpayer's main home was the child's main home throughout the
+      period since that event. Require the reported residence to include the
+      full calendar months after placement or adoption in the return year.
+      Retain the ordinary annual upkeep test. An edited date or child
+      source requires confirmation again.
+    irsRef: "26 U.S.C. §§2(a), 152(f)(1)(B); Publication 501, Qualifying Surviving Spouse, Adopted child"
+    testRef: "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::uses dated legal adoption or placement evidence for a listed child"
+    additionalTestRefs:
+      - "tests/apps/web/personal-facts-interactions.test.tsx::records qualifying surviving spouse eligibility from the personal interview"

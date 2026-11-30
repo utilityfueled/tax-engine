@@ -36,6 +36,7 @@ function DependentCard({
   onChange: (updated: DependentEntryData) => void;
   onRemove: () => void;
 }) {
+  const adoption = entry.survivingSpouseAdoption;
   return (
     <div className="guided-card">
       <div className="guided-card-header">
@@ -132,9 +133,19 @@ function DependentCard({
         />
       </label>
 
-      {askSurvivingSpouseEligibility && (entry.relationship === "child" || entry.relationship === "stepchild") &&
+      {askSurvivingSpouseEligibility && (entry.relationship === "child" || entry.relationship === "stepchild") && <>
         <BooleanFact label="Can you claim this child as a dependent, and was your home their main home all year, including qualifying temporary absences?"
-          value={entry.confirmedSurvivingSpouseChild} onChange={(value) => onChange({ ...entry, confirmedSurvivingSpouseChild: value })} />}
+          value={entry.confirmedSurvivingSpouseChild} onChange={(value) => onChange({ ...entry, confirmedSurvivingSpouseChild: value })} />
+        {entry.relationship === "child" && <details className="guided-expand">
+          <summary className="guided-expand-trigger">Adoption or lawful placement during 2026</summary>
+          <div className="guided-expand-body">
+            <TextFact type="date" label="Date you legally adopted this child or they were lawfully placed with you for adoption"
+              value={adoption?.eventDate ?? ""} onChange={(eventDate) => onChange({ ...entry, survivingSpouseAdoption: { ...adoption, eventDate } })} />
+            {adoption?.eventDate && <BooleanFact label="Can you claim this child as a dependent, and was your main home their main home the entire time since that adoption or placement?"
+              value={adoption.confirmed} onChange={(confirmed) => onChange({ ...entry, survivingSpouseAdoption: { ...adoption, confirmed } })} />}
+          </div>
+        </details>}
+      </>}
 
       <fieldset className="guided-fieldset">
         <legend className="guided-fieldset-legend">Credit eligibility</legend>

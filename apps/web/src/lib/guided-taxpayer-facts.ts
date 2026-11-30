@@ -1,7 +1,7 @@
 import { isQualifyingRelativeCategory } from "@/utils/child-credit-relationship";
 import Decimal from "decimal.js";
 import { duplicateHouseholdTaxIdentifierIndexes, HOUSEHOLD_TAX_IDENTIFIER_CONFLICT } from "@/utils/household-tax-identifiers";
-import { isActualDate } from "@/utils/civil-date";
+import { currentLocalCivilDate, isActualDate } from "@/utils/civil-date";
 import { standardDeductionFactErrors } from "./guided-standard-deduction-facts";
 import { eicClaimantFactErrors } from "./guided-eic-eligibility";
 import { allowsBlankEicChildIdentifier } from "./guided-eic-separated-spouse";
@@ -20,6 +20,7 @@ function clearDependentCreditEligibility(entry: DependentEntryData): DependentEn
   return {
     ...entry, qualifiesForCTC: null, qualifiesForODC: null, qualifiesForEIC: null,
     ...(entry.confirmedSurvivingSpouseChild !== undefined ? { confirmedSurvivingSpouseChild: null } : {}),
+    ...(entry.survivingSpouseAdoption ? { survivingSpouseAdoption: { ...entry.survivingSpouseAdoption, confirmed: null } } : {}),
   };
 }
 
@@ -64,7 +65,12 @@ export function invalidateEditedDependentOriginals(previous: PersonalInfoData | 
       const original = match.entry;
       const relationshipChanged = !!original.relationship && original.relationship !== entry.relationship;
       const residenceChanged = isResidencyMonths(original.monthsLivedWithYou) && original.monthsLivedWithYou !== entry.monthsLivedWithYou;
-      return relationshipChanged || residenceChanged ? clearDependentCreditEligibility(entry) : entry;
+      if (relationshipChanged || residenceChanged) return clearDependentCreditEligibility(entry);
+      const adoption = entry.survivingSpouseAdoption;
+      if (adoption?.confirmed === true && original.survivingSpouseAdoption?.confirmed === true && adoption.eventDate !== original.survivingSpouseAdoption.eventDate) {
+        return { ...entry, survivingSpouseAdoption: { ...adoption, confirmed: null } };
+      }
+      return entry;
     }
     const sameTin = identity.tin ? originals.find(original => original.tin === identity.tin) : undefined;
     if (!sameTin && (!displaced.length || !identity.entered || initialKeys.has(identity.key))) return entry;
@@ -117,6 +123,16 @@ export function dependentFactErrors(entry: DependentEntryData, index: number, ta
   return errors;
 }
 
+function hasSurvivingSpouseChild(child: DependentEntryData, taxYear: number, today: string): boolean {
+  if ((child.relationship !== "child" && child.relationship !== "stepchild") || child.dateOfBirth >= `${taxYear}-01-01`) return false;
+  if (child.monthsLivedWithYou === "12" && child.confirmedSurvivingSpouseChild === true) return true;
+
+  const adoption = child.survivingSpouseAdoption;
+  return child.relationship === "child" && adoption?.confirmed === true
+    && isActualDate(adoption.eventDate) && adoption.eventDate.startsWith(`${taxYear}-`) && adoption.eventDate <= today
+    && Number(child.monthsLivedWithYou) >= 12 - Number(adoption.eventDate.slice(5, 7));
+}
+
 function qualifyingSurvivingSpouseErrors(data: PersonalInfoData | undefined, taxYear: number): Record<string, string> {
   const facts = data?.qualifyingSurvivingSpouse;
   if (!facts || facts.taxYear !== taxYear) return { survivingSpouseYear: "Enter qualifying surviving spouse facts for this tax year" };
@@ -132,12 +148,8 @@ function qualifyingSurvivingSpouseErrors(data: PersonalInfoData | undefined, tax
   if (facts.remarriedByYearEnd !== false) {
     errors.survivingSpouseRemarriage = "Qualifying surviving spouse requires that you did not remarry by year end";
   }
-  const childConfirmed = data?.dependents?.some((child) =>
-    (child.relationship === "child" || child.relationship === "stepchild")
-    && child.dateOfBirth < `${taxYear}-01-01`
-    && child.monthsLivedWithYou === "12"
-    && child.confirmedSurvivingSpouseChild === true,
-  );
+  const today = currentLocalCivilDate();
+  const childConfirmed = data?.dependents?.some((child) => hasSurvivingSpouseChild(child, taxYear, today));
   if (!childConfirmed || data?.standardDeductionFacts?.primaryCanBeClaimedAsDependent === true) {
     errors.survivingSpouseChild = "Confirm a listed qualifying child or stepchild for this status. Exceptions for unlisted children or special residence cases need a separate review.";
   }

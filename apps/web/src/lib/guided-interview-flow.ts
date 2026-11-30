@@ -636,6 +636,7 @@ export interface DependentEntryData {
   relationship: DependentRelationship | "";
   monthsLivedWithYou: string;
   confirmedSurvivingSpouseChild?: boolean | null;
+  survivingSpouseAdoption?: { eventDate: string; confirmed?: boolean | null };
   qualifiesForCTC: boolean | null;
   qualifiesForODC: boolean | null;
   qualifiesForEIC: boolean | null;
