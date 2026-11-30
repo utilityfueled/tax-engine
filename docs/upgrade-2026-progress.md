@@ -16,12 +16,71 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact `a32910c8e` passed 32,020 unit cases in both full runs and reached 88.96% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact `2645c1713` passed 32,033 unit cases in both full runs and reached 88.95% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact `63bd52d44` passed the standalone build and ten selected Chromium recovery and Coverdell cases. Full managed Chromium on `894e0e0fc` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. Current AMD64 Web `46417108150` and matched Linux comparison `46417534104` were queued at readback. |
+| Self-host release | Exact `63bd52d44` passed the standalone build and ten selected Chromium recovery and Coverdell cases. Full managed Chromium on `894e0e0fc` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. AMD64 Web `46422337119` and matched Linux comparison `46417534104` were queued at readback. |
+
+## November 30 Ohio employment and federal mortgage observation
+
+- `e80afd4fb` admits documented midyear starts and departures in the
+  2026 withholding-only Ohio draft for full-year residents, part-year
+  residents and nonresidents. Each employer's actual service and payment
+  ledger must reconcile to the original W-2. Interior gaps, unresolved
+  domicile overlaps, and the specialist paths retain their existing
+  requirements. All three regressions failed before the fix. The 296
+  focused cases and 994 Ohio spec references passed.
+  [Ohio Revised Code §5747.20](https://codes.ohio.gov/ohio-revised-code/section-5747.20).
+- `9ab84e2bd` holds 2026 replay with positive paid mortgage interest when
+  the loan had not yet originated on the explicit observation date.
+  Same-day actual originations, historical years and calculations with
+  no observation date keep their scope. The new regression failed before
+  the fix. The 91 focused cases, typecheck and 21 mortgage spec references
+  passed. Scoped lint had zero errors and nine existing warnings in
+  the federal entry point. Browser action-budget source checks passed.
+  [Form 1098 instructions](https://www.irs.gov/instructions/i1098) ·
+  [Publication 936](https://www.irs.gov/publications/p936).
+- Both commits are on `main`. Vercel canceled both production builds at
+  the ignored-build step.
+
+## November 30 Pennsylvania receipt identity and settled next-year HSA corrections
+
+- Published `47ea4a8f1`. Pennsylvania 2026 guided confirmation, saved
+  replay, and direct drafts now use the same per-statement receipt identity
+  for part-year bank interest and cash dividends. Six new tests reproduced the
+  gap before the fix. All 510 focused cases and 1,312 Pennsylvania spec
+  references passed. Vercel canceled the build at the ignored-build step.
+  [61 Pa. Code §101.7](https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter101/s101.7.html).
+- `2645c1713` handles a posted 2026 personal HSA contribution correction
+  and a separate matching settled owner receipt dated January 1 through
+  April 15, 2027, before the unfiled original return. In the $5,000 fixture,
+  $600 of returned principal leaves $4,400 of 2026 contributions and
+  zero current excess. The $625 gross and its $25 of attributable earnings
+  stay out of 2026. The earnings belong to the receipt year. The guided
+  workbook preserves both originals through replay, admits properly grouped
+  currency without rounding, and requires reconfirmation after changes.
+  [26 U.S.C. §223](https://uscode.house.gov/us/usc/119-118/t26/s223/),
+  [§4973](https://uscode.house.gov/us/usc/119-118/t26/s4973/),
+  [§6072](https://uscode.house.gov/us/usc/119-118/t26/s6072/),
+  [Form 8889 instructions](https://www.irs.gov/instructions/i8889).
+- Canonical tests covered both owners, partial principal, prior carry,
+  the date boundary, conflicting proof and mixed-year reporting. Passed
+  179 canonical HSA cases, 51 focused guided and federal cases, 24 final
+  replay and engine cases, 10,495 spec references, the browser source
+  closure and 31 browser-harness checks. Typechecks and scoped lint passed.
+  An independent code review reproduced a guided comma-formatting error.
+  The new saved replay regression failed before the fix and then passed.
+  Qualified human tax review, special-deadline cases, and filing
+  qualification remain open.
+- The exact published `2645c1713` checkout passed both full unit runs
+  with 32,033 passing tests and 92 existing skips. Branch coverage was
+  88.95%. Three typechecks, engine build, exact inventory, 10,492 exact
+  spec references and browser source checks passed. Lint had zero errors.
+  Vercel canceled the production build at the ignored-build step.
+- Matched managed/container Linux run `46417534104` and AMD64 Web run
+  `46422337119` remained queued at readback.
 
 ## November 30 Pennsylvania and HSA receipt observation
 

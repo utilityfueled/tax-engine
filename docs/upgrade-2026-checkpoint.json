@@ -5,7 +5,10 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "a32910c8eb3fec1d6829c0278fe4747cd4b30994",
+    "latestScopedApplicationCommit": "9ab84e2bd296c069b2a41585360ffd2a947305d6",
+    "latestExactFollowingYearHsaEvidenceKey": "activeContinuation.nov30PaReceiptIdentityAndFollowingYearHsa.exactChecks",
+    "latestOhioEmploymentAndMortgageObservationEvidenceKey": "activeContinuation.nov30OhioEmploymentAndMortgageObservation",
+    "latestPaReceiptIdentityAndFollowingYearHsaEvidenceKey": "activeContinuation.nov30PaReceiptIdentityAndFollowingYearHsa",
     "latestPaAndHsaReceiptEvidenceKey": "activeContinuation.nov30PaAndHsaReceiptObservation",
     "latestPaHsaFullUnitAndCoverageEvidenceKey": "activeContinuation.nov30PaAndHsaReceiptObservation.latestExactRerun",
     "latestCareEnergyAndJurisdictionEvidenceKey": "activeContinuation.nov30CareEnergyAndJurisdiction",
@@ -311,6 +314,51 @@
     ]
   },
   "activeContinuation": {
+    "nov30OhioEmploymentAndMortgageObservation": {
+      "ohioApplicationCommit": "e80afd4fb453efe49842b269918d6ec795433cc5",
+      "mortgageApplicationCommit": "9ab84e2bd296c069b2a41585360ffd2a947305d6",
+      "push": "Both published to main. Vercel reported Canceled by Ignored Build Step for both.",
+      "ohio": "Fully reconciled ordinary withholding-only employment with documented in-year starts/departures now qualifies for full-year, part-year and nonresident drafts. Three RED then 296 focused passes; 994 spec references, scoped lint clean. Interior gaps, actual balance and specialist policies remain separate.",
+      "mortgage": "Explicit 2026 replay holds positive current-year mortgage interest before actual origination. One RED then 91 focused passes, 21 spec references, engine typecheck and intact browser source closure. Scoped lint zero errors, nine existing warnings. Context-free projections and historical behavior are preserved.",
+      "sources": [
+        "https://codes.ohio.gov/ohio-revised-code/section-5747.20",
+        "https://www.irs.gov/instructions/i1098",
+        "https://www.irs.gov/publications/p936"
+      ]
+    },
+    "nov30PaReceiptIdentityAndFollowingYearHsa": {
+      "paApplicationCommit": "47ea4a8f1e22cb96a5df265b310b553da820119c",
+      "hsaApplicationCommit": "2645c171396ff979c77b630fa1250e3f0b79cbec",
+      "push": "Both application commits published to main. Vercel reported Canceled by Ignored Build Step for both.",
+      "sources": [
+        "https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter101/s101.7.html",
+        "https://uscode.house.gov/us/usc/119-118/t26/s223/",
+        "https://uscode.house.gov/us/usc/119-118/t26/s4973/",
+        "https://uscode.house.gov/us/usc/119-118/t26/s6072/",
+        "https://www.irs.gov/instructions/i8889",
+        "https://www.irs.gov/publications/p969"
+      ],
+      "pa": "Six failing regressions before the shared fix, 510/510 focused cases and 1312/1312 state spec references after it. Scoped lint passed. Holds duplicate normalized receipt references within each 2026 part-year original ledger.",
+      "hsa": "Settled January 1 through April 15 2027 correction for actual 2026 personal contributions on the initial original return. Current-year principal deduction and Part VII adjusted, all receipt-year gross and earnings excluded from 2026. Dedicated guided entry and saved replay with exact grouped currency and confirmation invalidation. Human tax review, extensions, previously filed returns, losses and special relief remain open.",
+      "hsaChecks": "Three canonical RED, two initial guided RED, and one independently reproduced CurrencyField group-format RED. Passed 179 canonical, 51 focused guided/engine, 24 final replay/engine, 10495 spec refs, scoped lint and typechecks; exact browser hash closure and 31 harness checks. Independent engineering review identified the currency-format defect; human interpretation review remains open.",
+      "exactChecks": {
+        "testExit": 0,
+        "coverageExit": 0,
+        "passed": 32033,
+        "existingSkipped": 92,
+        "branchCoveragePercent": "88.95",
+        "branchGatePercent": "85",
+        "exactSpecReferences": 10492,
+        "typecheckEngineAndInventoryExit": 0,
+        "lintAndBrowserHarnessExit": 0,
+        "temporaryVolumeDetachExit": 0,
+        "localEvidence": ".local/upgrade-evidence/nov30-hsa-following-year-exact.DP5adzWp"
+      },
+      "linuxAtReadback": {
+        "46417534104": "matched managed/container queued",
+        "46422337119": "AMD64 Web queued"
+      }
+    },
     "nov30PaAndHsaReceiptObservation": {
       "pennsylvania": {
         "application": "d862621b5e312c04ac1a474beeb2d3daaaccc5b8",

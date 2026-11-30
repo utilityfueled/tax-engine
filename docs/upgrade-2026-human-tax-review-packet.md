@@ -348,8 +348,12 @@ and all $25 of attributable earnings on February 10, 2027, before the
 is $4,400, the timely corrected excess contributes zero to the 2026
 Form 5329 excise, and the $25 is 2027 other income. Identify the source
 required to prove receipt, earnings, owner and any extension used when
-the 2027 annual Code 2 statement has yet to issue. The existing same-year
-original path is `a32910c8e`. This distinct case remains held.
+the 2027 annual Code 2 statement has yet to issue. In `2645c1713` the
+ordinary-deadline implementation requires a posted custodian correction
+plus a separate settled owner receipt for the same disbursement. The
+implemented cohort still requires qualified human review. Extended
+deadlines, losses, earlier-filed returns and special relief need separately
+reviewed treatment.
 [26 U.S.C. § 223(f)(3)](https://uscode.house.gov/us/usc/t26/s223/) ·
 [Rev. Proc. 2025-19](https://www.irs.gov/pub/irs-drop/rp-25-19.pdf) ·
 [IRS Publication 969](https://www.irs.gov/publications/p969) ·
