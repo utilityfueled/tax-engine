@@ -4542,12 +4542,24 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
     || hasForm2441MfsException(input.dependentCare, input.dependentCareBenefits)
     || (year === 2026 && input.dependentCare.mfsPriorYearExpenseEligibilityConfirmed === true))) {
     const currentCareExpenses = d(input.dependentCare.expenses);
-    const { qualifyingIndividuals, qualifyingPersons } = input.dependentCare;
+    const { excludedDependentCareBenefits, qualifyingIndividuals, qualifyingPersons } = input.dependentCare;
+    const excludedCareBenefits = excludedDependentCareBenefits === undefined ? undefined : d(excludedDependentCareBenefits);
     if (year === 2026 && input.dependentCare.eligibilityConfirmed === true && currentCareExpenses.gt(0)
       && qualifyingPersons !== undefined) {
       assertCareQualifyingPersonCount(qualifyingIndividuals, qualifyingPersons);
       if (qualifyingPersons.some(person => hasCarePersonBirthDateConflict(person, input.taxpayer.dependents, year))) {
         throw new Error("Reconcile current qualifying care with the dependent's birth date and incapacity answer.");
+      }
+      const personExpenses = qualifyingPersons.map(person => d(person.qualifiedExpenses));
+      if (personExpenses.some(expenses => expenses.lt(0))) {
+        throw new Error("Form 2441 per-person qualified expenses must be nonnegative. Reconcile the confirmed records.");
+      }
+      const partIIIPaidExpenses = input.dependentCareBenefits?.qualifiedExpensesPaidForCredit;
+      const netPaidExpenses = partIIIPaidExpenses !== undefined ? d(partIIIPaidExpenses)
+        : excludedCareBenefits?.isFinite() && !excludedCareBenefits.isNegative()
+          ? zeroFloor(sumSourceMoney(currentCareExpenses, excludedCareBenefits.negated())) : undefined;
+      if (netPaidExpenses !== undefined && !sumSourceMoneyValues(personExpenses).eq(netPaidExpenses)) {
+        throw new Error("Reconcile Form 2441 per-person qualified expenses with the actual current net paid expenses after excluded benefits.");
       }
     }
     // Per IRS Form 2441 Instructions (Lines 4-5), SE earned income =
@@ -4571,7 +4583,7 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
       earnedIncomeFactsVerified: input.dependentCare.primaryEarnedIncome !== undefined
         && (filingStatus !== "married_filing_jointly" || input.dependentCare.spouseEarnedIncome !== undefined),
       spouseEarnedIncome: input.dependentCare.spouseEarnedIncome === undefined ? undefined : d(input.dependentCare.spouseEarnedIncome),
-      excludedDependentCareBenefits: input.dependentCare.excludedDependentCareBenefits === undefined ? undefined : d(input.dependentCare.excludedDependentCareBenefits),
+      excludedDependentCareBenefits: excludedCareBenefits,
       taxLiabilityLimit: zeroFloor(taxBeforeCredits.minus(foreignTaxCredit)),
       careExpenses: currentCareExpenses,
       qualifyingIndividuals,

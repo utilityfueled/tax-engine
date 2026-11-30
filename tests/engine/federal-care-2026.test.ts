@@ -8,7 +8,7 @@ vi.mock("@/models/constants.js", async (importOriginal) => {
 });
 import { calculateFederalTax } from "@/engine/federal.js";
 import { calculateFederalTax as calculatePublicFederalTax, parseInput } from "@/index.js";
-import { TaxYearInputSchema } from "@/models/inputs.js";
+import { TaxYearInputSchema, type DependentCareBenefits } from "@/models/inputs.js";
 import { simpleW2Fixture } from "../fixtures/simple-w2.js";
 const make = (care:Record<string,unknown>, taxYear=2026) => TaxYearInputSchema.parse({...simpleW2Fixture,taxpayer:{...simpleW2Fixture.taxpayer,taxYear,filingStatus:"married_filing_jointly",spouse:{firstName:"Synthetic",lastName:"Spouse",ssn:"999-88-7777",dateOfBirth:"1990-01-01"}},w2s:[{...simpleW2Fixture.w2s[0],accountHolder:"primary",wages:"50000"}],dependentCare:{expenses:"6000",qualifyingIndividuals:2,...care}});
 const known = {primaryEarnedIncome:"49000",spouseEarnedIncome:"1000",excludedDependentCareBenefits:"0",priorYearExpenseCredit:"0",eligibilityConfirmed:true};
@@ -17,12 +17,16 @@ const currentCarePerson = { firstName: "Casey", lastName: "Example", identifierT
   over12Disabled: false, qualifyingPersonConfirmed: true, qualifiedExpenses: "6000" };
 const secondCarePerson = { ...currentCarePerson, firstName: "Jordan", taxId: "999-88-7002", qualifiedExpenses: "0" };
 
-function replayCare(care: Record<string, unknown>, year: 2025 | 2026 = 2026) {
+function replayCare(care: Record<string, unknown>, year: 2025 | 2026 = 2026, benefits?: DependentCareBenefits) {
   const input = make({ ...known, spouseEarnedIncome: undefined, sourceFactsConfirmed: true, receivedBenefits: false,
     usesDeemedIncome: false, providers: [{ name: "Fictional Child Care", address: "123 Main St", identifierType: "tin",
       taxId: "129998888", householdEmployee: false, amountPaid: "6000" }], ...care }, year);
   input.taxpayer.filingStatus = "single";
   delete input.taxpayer.spouse;
+  if (benefits) {
+    input.w2s[0].box10DependentCareBenefits = "2000";
+    input.dependentCareBenefits = benefits;
+  }
   return calculatePublicFederalTax(parseInput(JSON.parse(JSON.stringify(input))), { asOfDate: `${year}-11-28` });
 }
 
@@ -74,6 +78,53 @@ describe("2026 dependent-care facts integration",()=>{
     const qualifyingPersons = [currentCarePerson, { ...secondCarePerson, taxId: "999-88-7001" }];
     expect(replayCare({ qualifyingPersons, eligibilityConfirmed: false }).form2441?.credit.toFixed()).toBe("0");
     expect(() => replayCare({ qualifyingPersons })).toThrow(/duplicate.*qualifying person/i);
+  });
+  it("holds a 2026 public current care expense total that disagrees with the confirmed roster", () => {
+    const qualifyingPersons = [{ ...currentCarePerson, qualifiedExpenses: "3000.11" },
+      { ...secondCarePerson, qualifiedExpenses: "0.19" }];
+    const roster = { qualifyingPersons };
+    expect(replayCare({ ...roster, expenses: "3000.30" }).form2441?.qualifyingExpenses.toFixed(2)).toBe("3000.30");
+    expect(replayCare({ ...roster, expenses: "3000.31" }, 2025).form2441?.credit.toFixed()).toBe("600");
+    expect(replayCare({ ...roster, expenses: "0", priorYearExpenseCredit: "200" }).form2441?.credit.toFixed()).toBe("200");
+    expect(() => replayCare({ ...roster, expenses: "3000.31" })).toThrow(/per-person qualified expenses.*net/i);
+    expect(() => replayCare({ qualifyingPersons: [{ ...currentCarePerson, qualifiedExpenses: "0" }, secondCarePerson] }))
+      .toThrow(/per-person qualified expenses.*net/i);
+  });
+  it("reconciles the roster to actual net Part III expenses before the credit caps", () => {
+    const benefits: DependentCareBenefits = {
+      sourceFactsConfirmed: true, exclusionEligibilityConfirmed: true,
+      employeeBenefits: [{ sourceId: "w2:0", owner: "primary", benefitsReported: "2000", alreadyIncludedInWages: "0",
+        priorYearCarryoverUsed: "0", forfeited: "0", carriedForward: "0" }],
+      selfEmployedBenefits: [], deductionAllocations: [], planExclusionLimit: "5000", qualifiedExpensesIncurred: "6000",
+      primaryEarnedIncome: "49000", earnedIncomeWorksheetConfirmed: true, qualifyingIndividuals: 2,
+      qualifiedExpensesPaidForCredit: "2500", creditExpenseCoordinationConfirmed: true,
+    };
+    const care = { receivedBenefits: true, excludedDependentCareBenefits: undefined };
+    const withAllocation = (qualifiedExpenses: string) => ({ ...care,
+      qualifyingPersons: [{ ...currentCarePerson, qualifiedExpenses }, secondCarePerson] });
+    expect(replayCare(withAllocation("2500"), 2026, benefits).form2441?.credit.toFixed()).toBe("875");
+    expect(replayCare(withAllocation("4000"), 2026, { ...benefits, qualifiedExpensesPaidForCredit: "4000" })
+      .form2441?.credit.toFixed()).toBe("1400");
+    expect(() => replayCare(withAllocation("4000"), 2026, benefits)).toThrow(/per-person qualified expenses.*net/i);
+  });
+  it("holds a negative current care person amount even when the 2026 roster total reconciles", () => {
+    const expenses = "7000";
+    const fullAmount = { ...currentCarePerson, qualifiedExpenses: expenses };
+    const offset = { ...secondCarePerson, qualifiedExpenses: "-1000" };
+    expect(replayCare({ expenses, qualifyingPersons: [fullAmount, secondCarePerson] }).form2441?.credit.toFixed()).toBe("2100");
+    expect(replayCare({ qualifyingPersons: [fullAmount, offset] }, 2025).form2441?.credit.toFixed()).toBe("1200");
+    expect(() => replayCare({ qualifyingPersons: [fullAmount, offset] })).toThrow(/per-person qualified expenses.*nonnegative/i);
+  });
+  it("checks pre-cap care expenses beyond shared Decimal precision", () => {
+    const expenses = "12345678901234567890.02";
+    const providers = [{ name: "Fictional Child Care", address: "123 Main St", identifierType: "tin",
+      taxId: "129998888", householdEmployee: false, amountPaid: expenses }];
+    const replay = (cents: string) => replayCare({ expenses, providers, qualifyingPersons: [
+      { ...currentCarePerson, qualifiedExpenses: "12345678901234567890" },
+      { ...secondCarePerson, qualifiedExpenses: cents },
+    ] });
+    expect(replay("0.02").form2441?.credit.toFixed()).toBe("2100");
+    expect(() => replay("0.01")).toThrow(/per-person qualified expenses.*net/i);
   });
   it("holds an over-age non-incapacitated dependent counted for current care", () => {
     expect(() => calculateFederalTax(currentCareWithDependent("2013-01-01", false))).toThrow(/qualifying care.*birth date/i);

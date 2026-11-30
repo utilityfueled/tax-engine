@@ -169,6 +169,27 @@ lines:
     testRef: "tests/engine/federal-care-2026.test.ts::holds a 2026 public current care count that exceeds the confirmed roster"
     testRefs:
       - "tests/engine/federal-care-2026.test.ts::holds a repeated care person TIN in the 2026 public return"
+  - line: "current-care-qualifying-person-expenses"
+    description: "Reconcile the supplied qualifying-person expenses to current paid care before the credit limits"
+    formula: >-
+      For a confirmed eligible 2026 current-year claim with positive gross
+      expenses and a supplied qualifying-person list, each person's expenses
+      must be nonnegative and their exact Decimal sum must equal the actual
+      current net qualified expenses at full source precision. A qualifying
+      person's actual expenses may be zero, and the credit's expense cap
+      applies to the combined amount.
+      Use the supplied Part III line 30 paid-expense facts when Part III is
+      present. Otherwise, use max(0, gross current expenses less excluded
+      benefits). Reconcile before the credit's expense and earned income caps,
+      without including any prior-year Worksheet A amount. Preserve count-only
+      worksheets when the person list is omitted, earlier-year returns and
+      zero-current-expense Worksheet A claims.
+    irsRef: "26 USC 21(a)(1), https://uscode.house.gov/us/usc/119-118/t26/s21/; IRS Instructions for Form 2441, Part II line 2 column (d) and Part III line 30, https://www.irs.gov/instructions/i2441; draft 2026 instructions, https://www.irs.gov/pub/irs-dft/i2441--dft.pdf"
+    testRef: "tests/engine/federal-care-2026.test.ts::holds a 2026 public current care expense total that disagrees with the confirmed roster"
+    testRefs:
+      - "tests/engine/federal-care-2026.test.ts::reconciles the roster to actual net Part III expenses before the credit caps"
+      - "tests/engine/federal-care-2026.test.ts::holds a negative current care person amount even when the 2026 roster total reconciles"
+      - "tests/engine/federal-care-2026.test.ts::checks pre-cap care expenses beyond shared Decimal precision"
   - line: "6"
     description: "Earned-income-limited qualifying expenses"
     formula: "max(0,min(line 3,line 4,line 5))"
