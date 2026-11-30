@@ -260,6 +260,40 @@ exceptions affect the earnings and additional tax. The same timing rule is
 tested with annual pooled cash distributions and room-and-board receipts.
 [IRS Publication 970, chapter 7](https://www.irs.gov/publications/p970).
 
+For a separate November 29 check, keep the $4,000 distribution and $800 of
+earnings but remove the tuition and all other expenses. Compare a distribution
+dated November 29, one entered with a December 15 date, and an annual
+Form 1099-Q original with the date left blank. The engineering fixtures
+calculate $800 of taxable earnings and $80 of additional tax for the
+November 29 and undated originals. They hold the December 15 entry for
+correction. Verify these outcomes and the evidence needed to treat an undated
+annual original as an actual distribution.
+[IRS Form 1099-Q instructions](https://www.irs.gov/instructions/i1099q).
+
+### 2026 Pennsylvania Schedule DC payment timing
+
+Use the existing fictional Schedule DC draft with $1,800 in documented care
+payments. The same-day receipts in the engineering fixture produce a $360
+credit and a $588 refund. Review that result and compare payment, service, or
+receipt dates entered after the current date or confirmed filing-source as-of
+date. The fixture holds those later records until the taxpayer can confirm the
+actual dates. Pennsylvania's final 2026 form and instructions are still needed
+for export qualification.
+[Pennsylvania child and dependent care credit](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/child-and-dependent-care-credit).
+
+### 2026 Ohio repeated Form W-2 originals
+
+For each Ohio residency type, use a fictional Form W-2 with $50,000 in wages
+and $2,000 in Ohio withholding. A second data entry has the same taxpayer,
+employer EIN, and documented original reference, with federal Box 2 changed
+by $1 and fresh payroll references. The fixture holds both entries for
+reconciliation. Compare two genuinely separate W-2 originals from that
+employer with wages of $50,000 and $30,000 and combined Ohio withholding of
+$3,000. Check the engineering totals and advise what evidence distinguishes
+a correction, a duplicate, and two distinct originals.
+[IRS W-2 instructions](https://www.irs.gov/instructions/iw2w3) ·
+[Ohio Revised Code §5747.06](https://codes.ohio.gov/ohio-revised-code/section-5747.06).
+
 ### Capital loss carryover from 2025 into 2026
 
 Independently complete the IRS Capital Loss Carryover Worksheet for a single

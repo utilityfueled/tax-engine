@@ -16,12 +16,70 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | `c73084f05` passed 31,864 unit cases and 88.95% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | `7b401818c` passed 31,879 unit cases and 88.95% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | `c73084f05` passed 655 managed Chromium cases and six standalone recovery and reset cases. Prior ARM64 run `46344302578` and prior AMD64 run `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. Standard ARM64 run `46353155587` and current AMD64 Web run `46356784994` were queued at readback. |
+| Self-host release | `c74fd8a5d` passed 655 managed Chromium cases and six standalone recovery and reset cases. `7b401818c` passed 12 standalone recovery and Ohio cases. Prior ARM64 `46344302578` and AMD64 `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. Standard ARM64 `46353155587` and current AMD64 Web `46367603807` were queued at readback. |
+
+## November 30 ordinary cash 529, Pennsylvania care and included AI credits
+
+- `590c1f08c` holds future-dated, positive ordinary cash 529 distributions in
+  guided intake and calculation replay. Both regressions failed before the fix.
+  Afterward 284 tests passed, including same-day receipts, annual originals
+  without a supplied date and 2025 controls.
+  [IRS Publication 970](https://www.irs.gov/publications/p970) ·
+  [Form 1099-Q instructions](https://www.irs.gov/instructions/i1099q)
+- `1075d24f9` preserves one included AI allowance across Starter and Plus
+  changes within the same recorded Stripe period. It counts historical plan
+  keys without rewriting ledger rows. Both regressions failed before the fix.
+  Afterward 64 tests passed on disposable PostgreSQL 16.16, including purchased
+  credit settlement and replay. Web typecheck, scoped lint and three spec
+  references passed.
+  [Stripe billing cycles](https://docs.stripe.com/billing/subscriptions/billing-cycle#change-the-billing-period-on-existing-subscriptions)
+- `067aad8de` applies the current local and confirmed filing-source dates to
+  2026 Pennsylvania Schedule DC payment, service and receipt confirmation,
+  saved reopen and calculation. Twelve rejection expectations reproduced the
+  gap. Afterward 534 tests, 33 spec references and engine and web typechecks
+  passed. Same-day tests retained the $360 credit and $588 refund.
+  [PA Department of Revenue](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/child-and-dependent-care-credit)
+
+Full local gates for `067aad8de` were started. Its CI `46366314139`,
+Web `46366314112` and Docker `46366314120` runs were queued at readback.
+Vercel reported the canceled production build. Both the unit and coverage
+suites on that revision passed 31,871 cases and reported 84 skips. The new
+database-dependent regression passed in the PostgreSQL run. Branch coverage
+was 88.95% against the 85% limit. `c74fd8a5d` regenerated the one inventory
+citation that the first exact check flagged. The correction passed all 24
+direct inventory tests, the inventory check, both builds, three typechecks,
+10,452 spec references and 59 browser source-binding tests. Lint reported
+zero errors. A web typecheck overlapped Next's build and failed until rerun
+by itself. All nine managed Chromium windows passed with 655 passing cases,
+five existing skips and zero failures. Six standalone recovery cases also
+passed. The tax review packet records both tax fact checks for independent
+human review.
+
+`7b401818c` holds a repeated documented Form W-2 original for the same
+taxpayer and employer in the Ohio 2026 employee draft. Before the change, the
+second entry could double Ohio withholding for all three residency types.
+Five regressions reproduced the gap, including both joint owners. Then 854
+tests passed across 24 files. The exact archived commit passed 107 Ohio and
+inventory tests, the generated inventory check and 59 browser source-binding
+tests. Its full unit and coverage suites each passed 31,879 cases with 84
+skips and 88.95% branch coverage. All three typechecks, both builds and
+10,453 spec references passed. Lint reported zero errors. Twelve standalone
+browser cases passed, including six workspace recovery cases and Ohio school
+and reciprocal controls at both widths. The first full archive run lacked
+installed web dependencies. The first standalone run lacked the stock W-2
+sample and pypdf interpreter. Both passed with their required prerequisites.
+Distinct originals, separate joint owners and separate employers remain
+supported in the draft. Its CI
+`46367603781`, Web `46367603807` and
+Docker `46367603803` runs were queued at readback. Vercel reported the canceled
+production build.
+[IRS W-2 instructions](https://www.irs.gov/instructions/iw2w3) ·
+[Ohio Revised Code §5747.06](https://codes.ohio.gov/ohio-revised-code/section-5747.06)
 
 ## November 30 duplicate Pennsylvania receipt totals
 
