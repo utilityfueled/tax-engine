@@ -23,6 +23,27 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | `84a20e3de` passed 655 macOS managed Chromium cases and six standalone recovery cases. Prior ARM64 `46344302578` and AMD64 `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. Standard ARM64 `46353155587` and current AMD64 Web `46391466736` were queued at readback. |
 
+## November 30 Pennsylvania interest withholding and federal tip months
+
+- `10a2d2e15` requires the original Form 1099-INT Box 15 jurisdiction
+  whenever Box 17 reports positive withholding in a 2026 Pennsylvania
+  ordinary residency packet. Guided confirmation, saved reopen and direct
+  draft validation share the check across all three residency categories.
+  Fifteen cases failed before the fix and 409 focused tests passed afterward.
+  Known zero, identified other-state withholding and historical 2025 records
+  retain their existing treatment. [IRS Form 1099-INT instructions](https://www.irs.gov/instructions/i1099int#en_US_2024_publink1000294815)
+- `10b13388c` checks a positive actual 2026 small-tip exclusion against the
+  observed employer month. Federal replay honors the supplied as-of date.
+  Guided entry and the private review PDF use the current local date. Three
+  regressions failed before the fix and 150 focused tests passed afterward.
+  A separate engineering review passed 22 cases across the three entry points.
+  [Final Form 4137](https://www.irs.gov/pub/irs-prior/f4137--2026.pdf) ·
+  [IRS Publication 531](https://www.irs.gov/publications/p531)
+- All 10,477 spec references, all 2,148 browser source hashes and 60 browser
+  contract checks verified. Vercel skipped both production builds. GitHub CI
+  `46394066171`, Web `46394066126` and Docker `46394065919` were queued for the
+  combined application revision at readback.
+
 ## November 30 guided Ohio ordinary payments
 
 - `43ee8e7d5` confirms and reopens 2026 withholding-only coverage and

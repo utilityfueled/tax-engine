@@ -5,7 +5,8 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "43ee8e7d54b64c3981776427d113a81c1c9bcc9e",
+    "latestScopedApplicationCommit": "10b13388ce8dc0a8e3d36a99aa4aed71e86fb39c",
+    "latestPaInterestAndFederalTipEvidenceKey": "activeContinuation.nov30PaInterestAndFederalTipMonth",
     "guidedOhioOrdinaryPaymentEvidenceKey": "activeContinuation.nov30GuidedOhioOrdinaryPayment",
     "pairedProviderReceiptsEvidenceKey": "activeContinuation.nov30PairedProviderReceipts",
     "paAnnualFiledDateAndForm5329ReviewNoticeEvidenceKey": "activeContinuation.nov30PaAnnualFiledDateAndForm5329ReviewNotice",
@@ -303,6 +304,14 @@
     ]
   },
   "activeContinuation": {
+    "nov30PaInterestAndFederalTipMonth": {
+      "pennsylvania": { "application": "10a2d2e154de4b89c452a8252abb2ee17da7fd48", "failedBeforeFix": 15, "focusedTestsPassed": 409, "scope": "2026 positive Form 1099-INT Box 17 requires a valid Box 15 jurisdiction on the bound original across all three PA residency types. Historical, known-zero and explicitly other-state treatment are preserved." },
+      "federalForm4137": { "application": "10b13388ce8dc0a8e3d36a99aa4aed71e86fb39c", "failedBeforeFix": 3, "focusedTestsPassed": 150, "independentTestsPassed": 22, "scope": "Explicit 2026 federal replay, guided intake and the disabled review PDF hold positive small-tip exclusions from employer months later than the observed month." },
+      "specReferencesPassed": 10477,
+      "verifiedSourceHashes": 2148,
+      "browserContractTestsPassed": 60,
+      "gitHub": { "ci": 46394066171, "web": 46394066126, "docker": 46394065919, "status": "Queued at readback", "vercelProductionBuild": "Ignored for both packages" }
+    },
     "nov30GuidedOhioOrdinaryPayment": {
       "application": "43ee8e7d54b64c3981776427d113a81c1c9bcc9e",
       "failedBeforeFix": 7,
