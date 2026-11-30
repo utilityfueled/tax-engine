@@ -1700,3 +1700,30 @@ language with Publication 501's return-year instructions. Identify
 which source dates and certifications control each result.
 [26 U.S.C. §152(f)(6)](https://uscode.house.gov/us/usc/t26/s152/) ·
 [IRS Publication 501](https://www.irs.gov/publications/p501).
+
+### Combined exceptions for the same unlisted child
+
+Assume the surviving spouse is claimable as someone else's dependent and
+meets the prior joint-return eligibility, remarriage and home-upkeep
+requirements. Their adult child lived in their home throughout 2026,
+was nobody's qualifying child, met the citizenship test and received
+more than half of their support from the surviving spouse. The adult
+child had $5,300 of gross income under section 152(d) and filed a joint
+return that reported their spouse's income and tax.
+
+Determine whether section 2(a)(1)(B) disregards all three restrictions
+for the same person. Repeat with $5,299.99 of gross income, then with a
+joint return filed solely to recover withheld income tax. For each
+variant, give the facts needed to show that every other requirement
+remains met. Finally, change the child's principal home for the last
+two months of 2026, with no temporary absence, and determine the filing
+status again.
+
+For an eligible variant, identify the Form 1040 filing-status entry,
+whether any dependent row is permitted, and the dependent standard
+deduction using $4,900 of worksheet earned income and no additional
+deduction for age or blindness. Review the final form and transfer
+mapping when published.
+[26 U.S.C. §2(a)(1)(B)](https://uscode.house.gov/us/usc/119-120/t26/s2/) ·
+[26 U.S.C. §152](https://uscode.house.gov/us/usc/119-120/t26/s152/) ·
+[Draft 2026 Form 1040 instructions, page 18](https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=19).
