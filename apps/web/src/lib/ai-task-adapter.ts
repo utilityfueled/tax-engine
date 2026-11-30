@@ -47,8 +47,13 @@ export interface AiTaskExecution {
   /** Trusted server hooks. Reserve before dispatch; return fallback after settling a blocked escalation. */
   beforeAttempt?: (attempt: AiAttemptMetadata) => Promise<void | "use-fallback">;
   recordUndispatchedAttempt?: (attempt: AiAttemptMetadata) => Promise<void>;
-  recordAttempt?: (attempt: AiAttemptMetadata, outcome: { accepted: boolean; usage: AiTokenUsage; providerRequestId?: string }) => Promise<void>;
-  recordUnknownAttempt?: (attempt: AiAttemptMetadata, outcome: { providerRequestId?: string }) => Promise<void>;
+  recordAttempt?: (attempt: AiAttemptMetadata, outcome: AiProviderUsageIdentifiers & { accepted: boolean; usage: AiTokenUsage }) => Promise<void>;
+  recordUnknownAttempt?: (attempt: AiAttemptMetadata, outcome: AiProviderUsageIdentifiers) => Promise<void>;
+}
+
+export interface AiProviderUsageIdentifiers {
+  providerRequestId?: string;
+  providerResponseId?: string;
 }
 
 export interface AiAttemptMetadata {
@@ -180,7 +185,7 @@ export async function executeAiTask<T>(request: AiTaskRequest<T>, execution: AiT
   let outputText: string;
   let usage: AiTokenUsage;
   let completed: boolean;
-  let providerRequestId: string | undefined;
+  const identifiers: AiProviderUsageIdentifiers = { providerRequestId: undefined };
   try {
   const providerResponse = await (execution.fetchFn ?? fetch)(url, {
     method: "POST", redirect: "error", signal,
@@ -188,10 +193,12 @@ export async function executeAiTask<T>(request: AiTaskRequest<T>, execution: AiT
       : { "Content-Type": "application/json", "x-goog-api-key": apiKey },
     body: serializedBody,
   });
-  if (openai) providerRequestId = readProviderIdentifier(providerResponse.headers.get("x-request-id"), openAiRequestId);
+  if (openai) identifiers.providerRequestId = readProviderIdentifier(providerResponse.headers.get("x-request-id"), openAiRequestId);
   const payload = await readBoundedResponse(providerResponse);
   if (openai) {
-    providerRequestId ??= readProviderIdentifier(openAiBodyReference.safeParse(payload).data?.id, openAiResponseId);
+    const responseId = readProviderIdentifier(openAiBodyReference.safeParse(payload).data?.id, openAiResponseId);
+    if (identifiers.providerRequestId && responseId) identifiers.providerResponseId = responseId;
+    else identifiers.providerRequestId ??= responseId;
     const envelope = openAiEnvelope.parse(payload);
     if (envelope.model !== profile.model) throw new Error("Reported OpenAI model does not establish the authorized route.");
     if (envelope.service_tier !== undefined && envelope.service_tier !== "default") throw new Error("Unpriced provider service tier.");
@@ -219,7 +226,7 @@ export async function executeAiTask<T>(request: AiTaskRequest<T>, execution: AiT
     ({ completed, outputText, usage } = readGeminiTextResponse(envelope));
   }
   } catch {
-    await execution.recordUnknownAttempt?.(attempt, { providerRequestId });
+    await execution.recordUnknownAttempt?.(attempt, identifiers);
     // Provider bodies, keys and transport details must never reach a taxpayer or telemetry.
     throw new Error("AI provider request failed; usage requires reconciliation.");
   }
@@ -227,7 +234,7 @@ export async function executeAiTask<T>(request: AiTaskRequest<T>, execution: AiT
   let cost;
   try { cost = calculateAiCost(profile.model, startedAt, usage); }
   catch {
-    await execution.recordUnknownAttempt?.(attempt, { providerRequestId });
+    await execution.recordUnknownAttempt?.(attempt, identifiers);
     throw new Error("AI usage could not be priced; reconciliation is required.");
   }
   const accounting = { ...cost, usage, profileId: profile.id, latencyMs: performance.now() - started };
@@ -239,10 +246,10 @@ export async function executeAiTask<T>(request: AiTaskRequest<T>, execution: AiT
     value = request.schema.parse(JSON.parse(outputText));
     request.validateGrounding(value);
   } catch {
-    await execution.recordAttempt?.(attempt, { accepted: false, usage, providerRequestId });
+    await execution.recordAttempt?.(attempt, { accepted: false, usage, ...identifiers });
     return { accepted: false as const, value: null, accounting, requiresUserConfirmation: true };
   }
   // Accounting failures fail closed: never return a successful answer after a failed debit.
-  await execution.recordAttempt?.(attempt, { accepted: true, usage, providerRequestId });
+  await execution.recordAttempt?.(attempt, { accepted: true, usage, ...identifiers });
   return { accepted: true as const, value, accounting, requiresUserConfirmation: policy.requiresUserConfirmation };
 }

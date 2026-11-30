@@ -2,6 +2,7 @@ import Decimal from "decimal.js";
 import type { Pool, PoolClient } from "pg";
 import { calculateAiCost, maximumAiRequestCost, type AiTokenUsage } from "@tax-engine/engine/src/ai-pricing";
 import { AI_PROFILES, AI_TASKS, type AiProfileId, type AiTask } from "@tax-engine/engine/src/ai-task-registry";
+import type { AiProviderUsageIdentifiers } from "./ai-task-adapter";
 import { hostedAiIncludedCycleKeys } from "./hosted-ai-helper-billing";
 import { normalizedReconciliationReferenceSql } from "./hosted-ai-ledger-schema";
 import { withHostedAiStorageMode, type StripeBillingMode } from "./hosted-ai-storage-mode";
@@ -18,7 +19,7 @@ interface ReservationRow {
 interface AttemptRow {
   attempt: number; state: "running" | "unknown" | "accepted" | "rejected";
   model_id: string; started_at: Date; usage: AiTokenUsage | null; provider_cost_usd: string | null;
-  provider_request_id: string | null; reconciliation_reference: string | null;
+  provider_request_id: string | null; provider_response_id: string | null; reconciliation_reference: string | null;
   undispatched_at: Date | null;
 }
 export interface AiReservationIdentity { ownerId: string; requestId: string }
@@ -43,6 +44,28 @@ function view(row: ReservationRow) {
   return { ownerId: row.owner_id, requestId: row.request_id, state: row.state,
     reservedCents: cents(reservedCreditCents(row)),
     chargedCents: cents(new Money(row.included_charge_cents).plus(row.purchased_charge_cents)) };
+}
+
+function mergeProviderUsageIdentifiers(
+  attempt: Pick<AttemptRow, "provider_request_id" | "provider_response_id">, observed: AiProviderUsageIdentifiers,
+) {
+  const normalize = (requestId?: string | null, responseId?: string | null) => {
+    // Older callers and rows used the request field as a fallback for OpenAI Response ids.
+    const responseAlias = requestId?.startsWith("resp_") ? requestId : null;
+    if (responseAlias && responseId && responseAlias !== responseId) throw new Error("Conflicting AI provider response identifier.");
+    return { requestId: responseAlias ? null : requestId ?? null, responseId: responseAlias ?? responseId ?? null };
+  };
+  const known = normalize(attempt.provider_request_id, attempt.provider_response_id);
+  const next = normalize(observed.providerRequestId, observed.providerResponseId);
+  if (known.requestId && next.requestId && known.requestId !== next.requestId) throw new Error("Conflicting AI provider request identifier.");
+  if (known.responseId && next.responseId && known.responseId !== next.responseId) throw new Error("Conflicting AI provider response identifier.");
+  const matchesKnown = (known.requestId !== null && known.requestId === next.requestId)
+    || (known.responseId !== null && known.responseId === next.responseId);
+  const replayAdditions = matchesKnown ? {
+    requestId: known.requestId === null ? next.requestId : null,
+    responseId: known.responseId === null ? next.responseId : null,
+  } : undefined;
+  return { requestId: known.requestId ?? next.requestId, responseId: known.responseId ?? next.responseId, replayAdditions };
 }
 
 /** All balance-changing operations serialize on the owner, across billing cycles and requests. */
@@ -73,14 +96,20 @@ export function createHostedAiLedger(pool: Pick<Pool, "connect">, mode: StripeBi
         AND ${normalizedReconciliationReferenceSql} COLLATE "C" = $1 LIMIT 1`, [reference]);
     if (used.rowCount) throw new Error("Authoritative reconciliation reference already verifies another AI attempt.");
   }
-  async function claimProviderUsageIdentifier(client: PoolClient, identifier: string) {
-    // Use a separate advisory lock namespace so equal receipts serialize across owners.
-    await client.query("SELECT pg_advisory_xact_lock(2027, hashtext($1))", [identifier]);
-    const used = await client.query(`SELECT 1 FROM hosted_ai_attempts
-      WHERE provider_request_id IS NOT NULL AND provider_cost_usd IS NOT NULL
-        AND md5(provider_request_id) = md5($1::text)
-        AND provider_request_id COLLATE "C" = $1 LIMIT 1`, [identifier]);
-    if (used.rowCount) throw new Error("This provider usage identifier already settles another AI attempt.");
+  async function claimProviderUsageIdentifiers(client: PoolClient, identifiers: { requestId: string | null; responseId: string | null }) {
+    const ids = [...new Set([identifiers.requestId, identifiers.responseId].filter((id): id is string => id !== null))];
+    if (!ids.length) return;
+    // Order by the actual lock keys, including when different ids hash to one key.
+    const locks = await client.query<{ key: number }>(`SELECT DISTINCT hashtext(identifier) AS key
+      FROM unnest($1::text[]) AS ids(identifier) ORDER BY key`, [ids]);
+    for (const { key } of locks.rows) await client.query("SELECT pg_advisory_xact_lock(2027, $1::int)", [key]);
+    for (const id of ids) {
+      const used = await client.query(`SELECT 1 FROM hosted_ai_attempts WHERE provider_cost_usd IS NOT NULL AND (
+        (provider_request_id IS NOT NULL AND md5(provider_request_id) = md5($1::text) AND provider_request_id COLLATE "C" = $1) OR
+        (provider_response_id IS NOT NULL AND md5(provider_response_id) = md5($1::text) AND provider_response_id COLLATE "C" = $1)
+      ) LIMIT 1`, [id]);
+      if (used.rowCount) throw new Error("This provider usage identifier already settles another AI attempt.");
+    }
   }
   async function finalize(client: PoolClient, reservation: ReservationRow, totalCost: Decimal) {
     const retail = Money.max(1, totalCost.times(100).ceil());
@@ -166,27 +195,25 @@ export function createHostedAiLedger(pool: Pick<Pool, "connect">, mode: StripeBi
       });
     },
     /** Unknown transport/provider failures retain the hold until authoritative usage is reconciled. */
-    async unknown(input: AiReservationIdentity & { attempt: 1 | 2; providerRequestId?: string }) {
+    async unknown(input: AiReservationIdentity & AiProviderUsageIdentifiers & { attempt: 1 | 2 }) {
       identity(input);
       return transaction(input.ownerId, async client => {
         await row(client, input);
         const values = [input.ownerId, input.requestId, input.attempt];
-        const result = await client.query<Pick<AttemptRow, "state" | "provider_request_id">>(
-          "SELECT state,provider_request_id FROM hosted_ai_attempts WHERE owner_id=$1 AND request_id=$2 AND attempt=$3", values);
+        const result = await client.query<Pick<AttemptRow, "state" | "provider_request_id" | "provider_response_id">>(
+          "SELECT state,provider_request_id,provider_response_id FROM hosted_ai_attempts WHERE owner_id=$1 AND request_id=$2 AND attempt=$3", values);
         const attempt = result.rows[0];
         if (!attempt || (attempt.state !== "running" && attempt.state !== "unknown")) return;
-        if (input.providerRequestId && attempt.provider_request_id && input.providerRequestId !== attempt.provider_request_id) {
-          throw new Error("Conflicting AI provider request identifier.");
-        }
-        if (attempt.state === "unknown" && (!input.providerRequestId || attempt.provider_request_id)) return;
-        await client.query("UPDATE hosted_ai_attempts SET state='unknown',provider_request_id=$4 WHERE owner_id=$1 AND request_id=$2 AND attempt=$3",
-          [...values, attempt.provider_request_id ?? input.providerRequestId ?? null]);
+        const identifiers = mergeProviderUsageIdentifiers(attempt, input);
+        if (attempt.state === "unknown" && identifiers.requestId === attempt.provider_request_id && identifiers.responseId === attempt.provider_response_id) return;
+        await client.query("UPDATE hosted_ai_attempts SET state='unknown',provider_request_id=$4,provider_response_id=$5 WHERE owner_id=$1 AND request_id=$2 AND attempt=$3",
+          [...values, identifiers.requestId, identifiers.responseId]);
         if (attempt.state === "running") {
           await client.query("UPDATE hosted_ai_reservations SET state='reconciliation-required',updated_at=NOW() WHERE owner_id=$1 AND request_id=$2", [input.ownerId, input.requestId]);
         }
       });
     },
-    async settle(input: AiReservationIdentity & { attempt: 1 | 2; usage: AiTokenUsage; accepted: boolean; final: boolean; reconciliationReference?: string; reconciledModelId?: string; providerRequestId?: string }) {
+    async settle(input: AiReservationIdentity & AiProviderUsageIdentifiers & { attempt: 1 | 2; usage: AiTokenUsage; accepted: boolean; final: boolean; reconciliationReference?: string; reconciledModelId?: string }) {
       identity(input);
       return transaction(input.ownerId, async client => {
         const reservation = await row(client, input);
@@ -194,9 +221,7 @@ export function createHostedAiLedger(pool: Pick<Pool, "connect">, mode: StripeBi
         const attempt = attempts.find(entry => entry.attempt === input.attempt);
         if (!attempt) throw new Error("AI attempt was not started.");
         if (attempt.undispatched_at) throw new Error("AI attempt was never dispatched.");
-        if (input.providerRequestId && attempt.provider_request_id && input.providerRequestId !== attempt.provider_request_id) {
-          throw new Error("Conflicting AI provider request identifier.");
-        }
+        const identifiers = mergeProviderUsageIdentifiers(attempt, input);
         const isReconciliation = attempt.state === "unknown" || (attempt.provider_cost_usd === null
           && (input.reconciliationReference !== undefined || input.reconciledModelId !== undefined));
         const reference = input.reconciliationReference?.trim();
@@ -217,17 +242,23 @@ export function createHostedAiLedger(pool: Pick<Pool, "connect">, mode: StripeBi
             const canonical = (usage: AiTokenUsage | null) => JSON.stringify(Object.entries(usage ?? {}).sort(([a], [b]) => a.localeCompare(b)));
             if (!new Money(attempt.provider_cost_usd).eq(cost.providerCostUsd) || canonical(attempt.usage) !== canonical(input.usage)) throw new Error("Conflicting AI settlement replay.");
           }
+          const additions = identifiers.replayAdditions;
+          if (additions && (additions.requestId || additions.responseId)) {
+            await claimProviderUsageIdentifiers(client, additions);
+            await client.query(`UPDATE hosted_ai_attempts SET provider_request_id=$4,provider_response_id=$5
+              WHERE owner_id=$1 AND request_id=$2 AND attempt=$3`,
+            [input.ownerId, input.requestId, input.attempt, identifiers.requestId, identifiers.responseId]);
+          }
           if (!input.final || reservation.state !== "reserved") return view(reservation);
         }
         if (!input.final && (input.accepted || input.attempt === 2)) throw new Error("Only a rejected first attempt may escalate.");
         if (attempt.provider_cost_usd === null) {
-          const providerId = attempt.provider_request_id ?? input.providerRequestId ?? null;
-          if (providerId) await claimProviderUsageIdentifier(client, providerId);
+          await claimProviderUsageIdentifiers(client, identifiers);
           if (reference) await claimReconciliationReference(client, reference);
           await client.query(`UPDATE hosted_ai_attempts SET state=$4,usage=$5::jsonb,provider_cost_usd=$6,pricing_effective_from=$7,
-            provider_request_id=$8,reconciliation_reference=$9,completed_at=NOW() WHERE owner_id=$1 AND request_id=$2 AND attempt=$3`,
+            provider_request_id=$8,provider_response_id=$9,reconciliation_reference=$10,completed_at=NOW() WHERE owner_id=$1 AND request_id=$2 AND attempt=$3`,
           [input.ownerId, input.requestId, input.attempt, input.accepted ? "accepted" : "rejected", JSON.stringify(input.usage), cost.providerCostUsd,
-            cost.pricingEffectiveFrom, providerId, reference ?? null]);
+            cost.pricingEffectiveFrom, identifiers.requestId, identifiers.responseId, reference ?? null]);
         }
         if (!input.final) {
           await client.query("UPDATE hosted_ai_reservations SET state='reserved',updated_at=NOW() WHERE owner_id=$1 AND request_id=$2", [input.ownerId, input.requestId]);
@@ -245,7 +276,7 @@ export function createHostedAiLedger(pool: Pick<Pool, "connect">, mode: StripeBi
         const attempts = await attemptsFor(client, input);
         const attempt = attempts.find(entry => entry.attempt === input.attempt);
         if (attempt?.undispatched_at) return view(reservation);
-        if (reservation.state !== "running" || attempt?.state !== "running" || attempt.provider_request_id
+        if (reservation.state !== "running" || attempt?.state !== "running" || attempt.provider_request_id || attempt.provider_response_id
           || attempt.provider_cost_usd !== null || attempts.length !== input.attempt) {
           throw new Error("Potential provider usage must be settled or reconciled before release.");
         }

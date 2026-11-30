@@ -71,6 +71,66 @@ describe.skipIf(!databaseUrl)("AI credits against isolated PostgreSQL", () => {
       .resolves.toMatchObject({ state: "settled", chargedCents: 1, reservedCents: 0 });
   });
 
+  it("prices one response once even with distinct request headers across owners", async () => {
+    const outcomes = await Promise.all([base.ownerId, "other-synthetic-owner"].map(async (ownerId, index) => {
+      await ledger.reserve({ ...base, ownerId });
+      await start({ ownerId });
+      return { ...first, ownerId, usage, accepted: true, final: true, providerRequestId: `req_Header${index}`, providerResponseId: "resp_SameUsage" };
+    }));
+    const settlements = await Promise.allSettled(outcomes.map(outcome => ledger.settle(outcome)));
+    expect(settlements.map(result => result.status).sort()).toEqual(["fulfilled", "rejected"]);
+    const winner = settlements.findIndex(result => result.status === "fulfilled");
+    const loser = 1 - winner;
+    await expect(ledger.settle(outcomes[winner])).resolves.toMatchObject({ state: "settled", chargedCents: 1, reservedCents: 0 });
+    await expect(ledger.settle(outcomes[loser])).rejects.toThrow(/provider usage identifier already settles/i);
+    await expect(ledger.reserve({ ...base, ownerId: outcomes[loser].ownerId })).resolves.toMatchObject({
+      reservation: { state: "running", chargedCents: 0, reservedCents: 2 },
+    });
+  });
+
+  it("holds a response alias already priced under the legacy request field", async () => {
+    const response = "resp_LegacyRecorded";
+    await ledger.reserve(base);
+    await start();
+    await ledger.settle({ ...first, usage, accepted: true, final: true });
+    await pool.query("UPDATE hosted_ai_attempts SET provider_request_id=$1 WHERE owner_id=$2 AND request_id=$3",
+      [response, first.ownerId, first.requestId]);
+    const other = { ...first, ownerId: "other-synthetic-owner" };
+    await ledger.reserve({ ...base, ownerId: other.ownerId });
+    await start({ ownerId: other.ownerId });
+    await ledger.unknown({ ...other, providerRequestId: "req_ObservedLater", providerResponseId: response });
+    await expect(ledger.settle({ ...other, usage, accepted: false, final: true,
+      reconciliationReference: "synthetic-provider-report:legacy-response", reconciledModelId: "gpt-6-luna" }))
+      .rejects.toThrow(/provider usage identifier already settles/i);
+    await expect(ledger.reserve({ ...base, ownerId: other.ownerId })).resolves.toMatchObject({
+      reservation: { state: "reconciliation-required", chargedCents: 0, reservedCents: 2 },
+    });
+  });
+
+  it.each(["header-first", "legacy-body-first"])("retains a missing receipt alias on an anchored priced replay (%s)", async order => {
+    const pair = { providerRequestId: "req_ReplayPair", providerResponseId: "resp_ReplayPair" };
+    const bodyFirst = order === "legacy-body-first";
+    await ledger.reserve(base);
+    await start();
+    const priced = { ...first, usage, accepted: true, final: true };
+    const settled = await ledger.settle({ ...priced, providerRequestId: bodyFirst ? pair.providerResponseId : pair.providerRequestId });
+    if (bodyFirst) {
+      await pool.query(`UPDATE hosted_ai_attempts SET provider_request_id=$1, provider_response_id=NULL
+        WHERE owner_id=$2 AND request_id=$3`, [pair.providerResponseId, first.ownerId, first.requestId]);
+    }
+    await expect(ledger.settle({ ...priced, ...pair })).resolves.toEqual(settled);
+    const other = { ...priced, ownerId: "other-synthetic-owner" };
+    await ledger.reserve({ ...base, ownerId: other.ownerId });
+    await start({ ownerId: other.ownerId });
+    const shared = bodyFirst
+      ? { providerRequestId: pair.providerRequestId, providerResponseId: "resp_Unrelated" }
+      : { providerRequestId: "req_Unrelated", providerResponseId: pair.providerResponseId };
+    await expect(ledger.settle({ ...other, ...shared })).rejects.toThrow(/provider usage identifier already settles/i);
+    const { rows } = await pool.query(`SELECT provider_request_id, provider_response_id, provider_cost_usd::text
+      FROM hosted_ai_attempts WHERE owner_id=$1`, [first.ownerId]);
+    expect(rows).toEqual([{ provider_request_id: pair.providerRequestId, provider_response_id: pair.providerResponseId, provider_cost_usd: "0.000582" }]);
+  });
+
   it("holds duplicate unknown usage despite distinct reconciliation references", async () => {
     const providerRequestId = "req_UnknownReceipt";
     const other = { ...first, requestId: "second-request" };
@@ -99,12 +159,13 @@ describe.skipIf(!databaseUrl)("AI credits against isolated PostgreSQL", () => {
     try {
       await client.query("BEGIN");
       await client.query("DROP INDEX hosted_ai_attempt_priced_provider_request_idx");
+      await client.query("ALTER TABLE hosted_ai_attempts DROP COLUMN provider_response_id");
       await client.query("UPDATE hosted_ai_attempts SET provider_request_id='req_LegacyDuplicate'");
       await ensureHostedAiLedgerSchema(client);
-      const { rows } = await client.query(`SELECT a.provider_request_id, a.provider_cost_usd::text, r.included_charge_cents
+      const { rows } = await client.query(`SELECT a.provider_request_id, a.provider_response_id, a.provider_cost_usd::text, r.included_charge_cents
         FROM hosted_ai_attempts a JOIN hosted_ai_reservations r USING (owner_id, request_id) ORDER BY owner_id`);
       expect(rows).toEqual(Array.from({ length: 2 }, () => ({
-        provider_request_id: "req_LegacyDuplicate", provider_cost_usd: "0.000582", included_charge_cents: "1"
+        provider_request_id: "req_LegacyDuplicate", provider_response_id: null, provider_cost_usd: "0.000582", included_charge_cents: "1"
       })));
     } finally {
       try { await client.query("ROLLBACK"); } finally { client.release(); }

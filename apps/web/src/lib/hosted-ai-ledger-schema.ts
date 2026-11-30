@@ -51,11 +51,16 @@ export async function ensureHostedAiLedgerSchema(pool: Pick<Pool, "query">) {
       CHECK (undispatched_at IS NULL OR (state = 'rejected' AND completed_at IS NOT NULL
         AND provider_cost_usd IS NOT DISTINCT FROM 0::numeric AND usage IS NULL
         AND pricing_effective_from IS NULL AND provider_request_id IS NULL AND reconciliation_reference IS NULL));
+    ALTER TABLE hosted_ai_attempts ADD COLUMN IF NOT EXISTS provider_response_id TEXT
+      CHECK (provider_response_id IS NULL OR undispatched_at IS NULL);
     CREATE INDEX IF NOT EXISTS hosted_ai_attempt_reconciliation_reference_idx
       ON hosted_ai_attempts (md5(${normalizedReconciliationReferenceSql}))
       WHERE reconciliation_reference IS NOT NULL;
     CREATE INDEX IF NOT EXISTS hosted_ai_attempt_priced_provider_request_idx
       ON hosted_ai_attempts (md5(provider_request_id))
       WHERE provider_request_id IS NOT NULL AND provider_cost_usd IS NOT NULL;
+    CREATE INDEX IF NOT EXISTS hosted_ai_attempt_priced_provider_response_idx
+      ON hosted_ai_attempts (md5(provider_response_id))
+      WHERE provider_response_id IS NOT NULL AND provider_cost_usd IS NOT NULL;
   `);
 }

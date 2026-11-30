@@ -462,23 +462,35 @@ describe("task-based candidate AI adapter", () => {
     await expect(executeAiTask(request(), { ...deps, recordUnknownAttempt })).rejects.toThrow("AI provider request failed; usage requires reconciliation.");
     expect(recordUnknownAttempt).toHaveBeenCalledOnce();
   });
-  it("uses only a safe provider identifier without losing known usage", async () => {
+  it("uses only safe provider identifiers without losing known usage", async () => {
     const deps = execution();
     const recordAttempt = vi.fn();
     const runs = [
-      { header: "req_ab123cd", id: "resp_e456fg", expected: "req_ab123cd" },
+      { header: "req_ab123cd", id: "resp_e456fg", expected: "req_ab123cd", response: "resp_e456fg" },
       { header: "synthetic-person@example.com", id: "resp_e456fg", expected: "resp_e456fg" },
       { header: `req_${"a".repeat(200)}`, id: "resp_123-45-6789", expected: undefined },
       { header: "req_x123456789z", id: { raw: "synthetic-person@example.com" }, expected: undefined },
     ];
-    for (const { header, id, expected } of runs) {
+    for (const { header, id, expected, response } of runs) {
       deps.fetchFn.mockResolvedValueOnce(Response.json(envelope(undefined, { id }), { headers: { "x-request-id": header } }));
       const result = await executeAiTask(request(), { ...deps, recordAttempt });
       expect(result?.accounting.providerCostUsd).toBe("0.0010064");
       expect(recordAttempt).toHaveBeenLastCalledWith(expect.anything(), {
         accepted: true, usage: { inputTokens: 100, outputTokens: 2000, cachedInputTokens: 40 }, providerRequestId: expected,
+        ...(response ? { providerResponseId: response } : {}),
       });
     }
+  });
+  it("retains both provider identifiers when the reported usage needs reconciliation", async () => {
+    const deps = execution();
+    const recordUnknownAttempt = vi.fn();
+    deps.fetchFn.mockResolvedValueOnce(Response.json(envelope(undefined, {
+      model: "gpt-6.1-sol", id: "resp_safeUnknown",
+    }), { headers: { "x-request-id": "req_safeUnknown" } }));
+    await expect(executeAiTask(request(), { ...deps, recordUnknownAttempt })).rejects.toThrow(/usage requires reconciliation/);
+    expect(recordUnknownAttempt).toHaveBeenCalledWith(expect.anything(), {
+      providerRequestId: "req_safeUnknown", providerResponseId: "resp_safeUnknown",
+    });
   });
   it("holds unknown usage without retaining arbitrary error response headers", async () => {
     const deps = execution();

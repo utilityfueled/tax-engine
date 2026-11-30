@@ -65,7 +65,7 @@ lines:
   - line: "provider-attempt-reference"
     description: "Keep arbitrary provider metadata outside hosted accounting"
     formula: "For OpenAI prefer its request header to the body response identifier. Retain only bounded opaque values in the documented example formats, with a direct identifier check. Ignore malformed optional metadata without losing known usage or rejecting the response. Do not trust an OpenAI-specific header on other providers."
-    testRef: "tests/apps/web/ai-task-adapter.test.ts::uses only a safe provider identifier without losing known usage"
+    testRef: "tests/apps/web/ai-task-adapter.test.ts::uses only safe provider identifiers without losing known usage"
   - line: "provider-failure-reference"
     description: "Keep reconciliation metadata free of arbitrary upstream strings"
     formula: "On OpenAI HTTP errors retain a bounded request identifier from the documented response header. Leave the identifier absent if the value is unsafe. Continue holding unknown usage."
@@ -87,6 +87,26 @@ lines:
     testRefs:
       - "tests/apps/web/hosted-ai-ledger.test.ts::holds duplicate unknown usage despite distinct reconciliation references"
       - "tests/apps/web/hosted-ai-ledger.test.ts::keeps historical duplicate provider receipts through the additive index migration"
+  - line: "openai-request-and-response-receipts"
+    description: Retain both observed identifiers for one OpenAI result
+    formula: >-
+      When OpenAI supplies both a valid x-request-id and a valid Response id,
+      preserve both through known and unknown outcomes. Price the attempt only
+      when neither exact identifier has already been priced by another
+      attempt. Lock the identifiers in a consistent order across owners.
+      Accept a legacy response id in the request-id field as a response id
+      during matching. A priced replay with matching usage and an existing
+      identifier can attach its missing paired identifier after the same
+      cross-owner check. Preserve the existing provider cost and credit
+      charge. Keep existing behavior without a matching identifier.
+    sources:
+      - "https://developers.openai.com/api/reference/overview#debugging-requests"
+      - "https://developers.openai.com/api/reference/resources/responses/methods/create"
+    testRef: "tests/apps/web/ai-task-adapter.test.ts::uses only safe provider identifiers without losing known usage"
+    testRefs:
+      - "tests/apps/web/hosted-ai-ledger.test.ts::prices one response once even with distinct request headers across owners"
+      - "tests/apps/web/hosted-ai-ledger.test.ts::holds a response alias already priced under the legacy request field"
+      - "tests/apps/web/hosted-ai-ledger.test.ts::retains a missing receipt alias on an anchored priced replay (%s)"
   - line: "openai-usage-total"
     description: "Reconcile reported OpenAI token totals and service tier"
     formula: >-
