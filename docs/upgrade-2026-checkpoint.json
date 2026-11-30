@@ -17,7 +17,8 @@
     "latestAiReviewedCorpusBindingEvidenceKey": "activeContinuation.nov29AiReviewedCorpusBinding",
     "latestPaObservedInvestmentCreditsEvidenceKey": "activeContinuation.nov29PaObservedInvestmentCredits",
     "latestSelfHostBaselinePreflightEvidenceKey": "activeContinuation.nov29SelfHostBaselinePreflight",
-    "latestStandaloneWorkspaceRecoveryEvidenceKey": "activeContinuation.nov29StandaloneWorkspaceRecovery",
+    "latestLinuxSchoolFollowupPhasesEvidenceKey": "activeContinuation.nov29LinuxSchoolFollowupPhases",
+    "latestStandaloneWorkspaceRecoveryEvidenceKey": "activeContinuation.nov29PennsylvaniaAndCash529Checks",
     "latestOhioSchoolFinderObservationEvidenceKey": "activeContinuation.nov29OhioSchoolFinderObservation",
     "latestOrdinaryOhioNonOhioPayrollEvidenceKey": "activeContinuation.nov29OrdinaryOhioNonOhioPayroll",
     "latestSchedule1AVehicleDeductionOverlapEvidenceKey": "activeContinuation.nov29Schedule1AVehicleDeductionOverlap",
@@ -274,10 +275,18 @@
     ]
   },
   "activeContinuation": {
+    "nov29LinuxSchoolFollowupPhases": {
+      "source": "7580d9b8b1a408f0fc80995acfdc248489560394",
+      "result": "Strict Linux timing receipts retain existing Ohio saved-reopen, PDF-inspection and filing-refusal phase marks in addition to the original five. Older or interrupted receipts show missing phases as unavailable. Receipts contain fixed names, statuses and bounded durations.",
+      "checks": { "expectedRed": 2, "focusedDiagnosticTestsPassed": 6, "nativeReceiptTestsPassed": 8, "retainedPlaywrightPhasesCompleted": 8, "exactSpecAndInventory": "passed", "fullOptionalNodeDiagnostic": "19 passed, 1 pre-existing frozen Pennsylvania fixture digest mismatch" },
+      "frozenReplayHold": "The current managed plan selects 660 cases in nine batches. The older optional whole-batch replay pins 655 cases in eight batches. All nine file digests match its latest manifest revision 5fb8c72a6. The current Pennsylvania fixture differs and the guard rejects it.",
+      "evidencePath": ".local/upgrade-evidence/nov29-linux-school-followup-phases"
+    },
     "nov29PennsylvaniaAndCash529Checks": {
       "source": "5d990aa639d841237cee24e7f061f0f050b519dc",
-      "checks": { "unitTestsPassed": 31798, "unitTestsSkipped": 83, "unitFilesPassed": 2264, "unitFilesSkipped": 8, "coverageTestsPassed": 31798, "branchCoveragePercent": 88.93, "branchGatePercent": 85, "typecheck": "passed", "contractTypecheck": "passed", "webTypecheck": "passed", "specValidation": "passed", "inventory": "passed", "lintErrors": 0, "lintWarnings": 12273, "engineBuild": "passed", "webBuild": "passed" },
+      "checks": { "unitTestsPassed": 31798, "unitTestsSkipped": 83, "unitFilesPassed": 2264, "unitFilesSkipped": 8, "coverageTestsPassed": 31798, "branchCoveragePercent": 88.93, "branchGatePercent": 85, "typecheck": "passed", "contractTypecheck": "passed", "webTypecheck": "passed", "specValidation": "passed", "inventory": "passed", "lintErrors": 0, "lintWarnings": 12273, "engineBuild": "passed", "webBuild": "passed", "managedChromiumPassed": 655, "managedChromiumSkipped": 5, "managedChromiumFailed": 0, "managedChromiumBatches": 9, "managedListenerClosed": true },
       "githubRunsAtReadback": { "ci": 46331075375, "docker": 46331075373, "web": 46331075334, "status": "queued" },
+      "standaloneWorkspaceRecovery": { "chromiumCasesPassed": 6, "chromiumCasesFailed": 0, "chromiumCasesSkipped": 0, "loopbackListenerClosed": true },
       "evidencePath": ".local/upgrade-evidence/nov29-pa-use-tax-and-529-refunds"
     },
     "nov29Cash529RefundObservation": {

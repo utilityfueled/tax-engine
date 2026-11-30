@@ -21,7 +21,25 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | The standalone bundle built from `0dd8a94e3` passed all six local Chromium recovery and reset cases. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. The latest completed AMD64 run `46299705888` passed recovery and image checks, with eight strict Ohio browser failures. Exact `43afbbbd5` remains queued for both architectures. |
+| Self-host release | The standalone bundle built from `5d990aa63` passed all six local Chromium recovery and reset cases. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. The latest completed AMD64 run `46299705888` passed recovery and image checks, with eight strict Ohio browser failures. Exact `43afbbbd5` remains queued for both architectures. |
+
+## November 29 Linux Ohio reopen and export timing
+
+`7580d9b8b` now records the existing saved-reopen, PDF-inspection and filing
+refusal timings in strict Linux receipts. Earlier runs stalled at different
+points after entry, including PDF work and filing refusal. Two tests failed
+before the fix. Six focused diagnostic tests,
+eight native receipt tests and all ten spec references passed. A retained
+Playwright report produced all eight timings in order. Receipts still report
+only fixed phase names, statuses and bounded durations.
+
+The optional whole-batch diagnostic suite passed 19 of 20 tests. The same
+Pennsylvania fixture digest failed on `5d990aa63`, before the timing change.
+All nine pinned file digests match the latest version of that frozen manifest,
+`5fb8c72a6`. It describes 655 cases in eight batches. Today's managed plan
+contains 660 cases in nine batches, so the frozen replay remains held on the
+current checkout. Evidence is in
+`.local/upgrade-evidence/nov29-linux-school-followup-phases`.
 
 ## November 29 current standalone workspace recovery
 
@@ -61,8 +79,11 @@ scoped spec references, types, lint and staged checks passed.
 Both combined `5d990aa63` unit and coverage runs passed 31,798 tests in 2,264
 files, with 83 skips. Branch coverage reached 88.93% against the 85% gate.
 Root, contracts and web types, spec validation, inventory and full lint
-passed, along with both production builds. Lint reported 12,273 warnings and
-zero errors. The revision's GitHub
+passed, along with both production builds. The full managed Chromium suite
+passed 655 cases with five configured skips and zero failures across nine
+batches. The exact standalone build passed all six workspace recovery cases.
+Both local listeners closed. Lint reported 12,273 warnings and zero errors.
+The revision's GitHub
 checks were queued at readback. [CI](https://github.com/utilityfueled/tax-engine/actions/runs/46331075375) ·
 [Docker](https://github.com/utilityfueled/tax-engine/actions/runs/46331075373) ·
 [Web](https://github.com/utilityfueled/tax-engine/actions/runs/46331075334).
