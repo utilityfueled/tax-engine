@@ -156,3 +156,25 @@ $0.75/$0.075/$3.75 through December 31 and $1.50/$0.15/$7.50 from January 1,
 checks. Account access, candidate output and promotion thresholds remain
 independent requirements. [Google pricing](https://aistudio.google.com/docs/pricing) ·
 [Google deprecations](https://aistudio.google.com/docs/deprecations).
+
+## November 30 public catalog recheck
+
+OpenAI lists the configured `gpt-6-luna` standard rates at $0.10 input,
+$0.01 cached input and $0.50 output per million tokens. The corresponding
+`gpt-6.1-sol` rates are $2, $0.10 and $10. Both pages list the higher rate
+for requests over 272,000 input tokens. The GPT-5 Mini alias and dated
+snapshot remain scheduled to shut down December 11, 2026.
+[OpenAI Luna model](https://developers.openai.com/api/docs/models/gpt-6-luna) ·
+[OpenAI Sol model](https://developers.openai.com/api/docs/models/gpt-6.1-sol) ·
+[OpenAI lifecycle](https://developers.openai.com/api/docs/deprecations).
+
+Google lists `gemini-3.8-flash` at $0.75 input, $0.075 cached input and
+$3.75 output per million tokens through December 31, 2026. On January 1,
+2027 the corresponding rates become $1.50, $0.15 and $7.50. The separate
+`gemini-3-flash-preview` listing has no announced shutdown date. This
+review used the public catalogs. Live account and evaluation qualification
+remain open.
+[Google pricing](https://aistudio.google.com/docs/pricing#gemini-3.8-flash) ·
+[Google lifecycle](https://aistudio.google.com/docs/deprecations).
+
+The local task registry and evaluation runner passed 85 tests.
