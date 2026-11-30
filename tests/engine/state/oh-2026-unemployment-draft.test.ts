@@ -217,6 +217,20 @@ describe('Ohio 2026 private ordinary Box 1 unemployment draft', () => {
     expect(JSON.stringify(packet)).toBe(before);
   });
 
+  it('reconciles reused 2026 Ohio unemployment receipt references in the private draft', () => {
+    const { input, sources, schedule } = unemploymentFixture();
+    const draft = () => calculateOhio2026ReturnDraftFromSources({ taxInput: input, sources });
+    const [first, second] = schedule.payments;
+    first.sourceReference = 'Agency Payment 42';
+    second.sourceReference = ' ＡＧＥＮＣＹ   PAYMENT ４３ ';
+    const accepted = draft();
+    expect(accepted.incomeTax.toFixed()).toBe('572');
+    expect(accepted.filingQualified).toBe(false);
+
+    second.sourceReference = ' ＡＧＥＮＣＹ   PAYMENT ４２ ';
+    expect(draft).toThrow(/distinct original receipt references/i);
+  });
+
   it('includes all verified Box 1 unemployment for a full-year Ohio resident', () => {
     const packet = unemploymentFixture('full_year_resident');
     packet.input.taxpayer.stateResidency = 'full-year';

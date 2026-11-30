@@ -97,7 +97,9 @@ export function allocateOhioUnemploymentReceipts(
     let resident = new Decimal(0);
     const references = new Set<string>();
     for (const receipt of receipts) {
-        const reference = receipt.sourceReference.trim();
+        const reference = taxYear === 2026
+            ? receipt.sourceReference.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase()
+            : receipt.sourceReference.trim();
         const date = receipt.paidOrAccruedOn;
         const stamp = Date.parse(`${date}T00:00:00Z`);
         const period = periods.find(row => row.from <= date && row.to >= date);

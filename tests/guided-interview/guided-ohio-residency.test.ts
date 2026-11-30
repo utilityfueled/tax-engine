@@ -228,6 +228,24 @@ it('holds incomplete or contradictory 2026 Ohio part-year unemployment schedules
     }
 });
 
+it('reconciles reused 2026 Ohio unemployment receipt references in guided confirmation and replay', () => {
+    vi.setSystemTime(new Date(2027, 2, 1, 12));
+    const { packet, draft, schedule } = ohio2026UnemploymentSchedule();
+    schedule.payments[0].sourceReference = 'Agency Payment 42';
+    schedule.payments[1].sourceReference = ' ＡＧＥＮＣＹ   PAYMENT ４３ ';
+    const confirmed = confirmGuidedOhioResidencyFacts(packet.input, draft);
+    const reopened: OhioResidencyDraft = JSON.parse(JSON.stringify(confirmed));
+    const evidence = required(readGuidedOhio2026UnemploymentEvidence(reopened, packet.input), 'confirmed schedule');
+    expect(evidence.amounts.residentAmount).toBe('400');
+    expect(evidence.paymentSchedule?.payments[1].sourceReference).toBe(schedule.payments[1].sourceReference);
+
+    const duplicate = ' ＡＧＥＮＣＹ   PAYMENT ４２ ';
+    schedule.payments[1].sourceReference = duplicate;
+    required(reopened.unemploymentPaymentSchedule, 'saved schedule').payments[1].sourceReference = duplicate;
+    expect.soft(() => confirmGuidedOhioResidencyFacts(packet.input, draft)).toThrow(/distinct original receipt references/i);
+    expect.soft(() => readGuidedOhio2026UnemploymentEvidence(reopened, packet.input)).toThrow(/distinct original receipt references/i);
+});
+
 it('binds a 2026 Ohio receipt to the original and actual domicile date', () => {
     const { original, base, statement } = ohio2026UnemploymentFacts();
     const document = required(guidedOhioUnemploymentStatement(original), 'the current December 2026 Form 1099-G');
@@ -371,6 +389,22 @@ it('replays a complete split unemployment payment schedule through the guided Oh
     const replacement = structuredClone(original);
     required(replacement.form1099G?.[0], 'replacement unemployment statement').accountReference = 'Synthetic updated statement with the same Box 1';
     expect(() => confirmGuidedOhioResidencyFacts(replacement, saved)).toThrow(/1099-G was replaced or changed/i);
+});
+
+it('preserves historical unemployment receipt reference comparison', () => {
+    const { original, residency } = unemploymentFlow('part_year_resident', '945');
+    const statement = required(guidedOhioUnemploymentStatement(original), 'the current unemployment statement');
+    const schedule = {
+        originalStatementFingerprint: statement.fingerprint,
+        allPaymentsIncludedConfirmed: true,
+        payments: [
+            { sourceReference: 'Agency Payment 42', paidOrAccruedOn: '2025-06-30', amount: '400' },
+            { sourceReference: ' ＡＧＥＮＣＹ   PAYMENT ４２ ', paidOrAccruedOn: '2025-07-01', amount: '600' },
+        ],
+    };
+    const confirmed = confirmGuidedOhioResidencyFacts(original, { ...residency, unemploymentPaymentSchedule: schedule });
+    const reopened = buildGuidedOhioResidencyFacts(JSON.parse(JSON.stringify(confirmed)), original);
+    expect(reopened.owners[0]?.amounts?.unemployment.residentAmount).toBe('600');
 });
 
 it('requires actual unemployment evidence before Ohio wizard progression and replays saved originals', () => {

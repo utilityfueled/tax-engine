@@ -73,7 +73,11 @@ lines:
       amounts that sum to the same current Form 1099-G Box 1. Bind the schedule
       to the verified statement and owner fingerprint and reject a future
       receipt, incomplete or stale originals, or concurrent single-payment
-      evidence. Editing the schedule requires renewed completeness and source
+      evidence. Match 2026 receipt references after Unicode compatibility
+      normalization (NFKC), trimming, collapsing whitespace and ignoring case.
+      Reconcile reused evidence even if the rows list different dates or amounts.
+      Retain the original reference text and the 2025 comparison behavior.
+      Editing the schedule requires renewed completeness and source
       confirmation. Allocate each payment by actual receipt date against the
       confirmed domicile timeline. Replay the canonical schedule and exact
       Ohio amount for the private 2026 draft. Keep the canonical schedule out
@@ -85,6 +89,9 @@ lines:
     testRef: "tests/guided-interview/guided-ohio-residency.test.ts::replays the 2026 Ohio part-year unemployment schedule into the private draft"
     testRefs:
       - "tests/guided-interview/guided-ohio-residency.test.ts::holds incomplete or contradictory 2026 Ohio part-year unemployment schedules"
+      - "tests/guided-interview/guided-ohio-residency.test.ts::reconciles reused 2026 Ohio unemployment receipt references in guided confirmation and replay"
+      - "tests/guided-interview/guided-ohio-residency.test.ts::preserves historical unemployment receipt reference comparison"
+      - "tests/engine/state/oh-2026-unemployment-draft.test.ts::reconciles reused 2026 Ohio unemployment receipt references in the private draft"
       - "tests/apps/web/ohio-residency-interactions.test.tsx::captures and reopens one 2026 Ohio unemployment receipt for review as %s"
 businessRuleValidation:
   - rule: "actual-collector-confirmation-recovery"
