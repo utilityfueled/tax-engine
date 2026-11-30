@@ -1727,3 +1727,27 @@ mapping when published.
 [26 U.S.C. §2(a)(1)(B)](https://uscode.house.gov/us/usc/119-120/t26/s2/) ·
 [26 U.S.C. §152](https://uscode.house.gov/us/usc/119-120/t26/s152/) ·
 [Draft 2026 Form 1040 instructions, page 18](https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=19).
+
+## November 30 dividend and unemployment source examples
+
+**Federal ordinary and qualified dividends.** Start with a 2026 single
+taxpayer, under 65, with no dependents, $50,000 of wages, the $16,100
+standard deduction and no other income, deductions or credits. A single
+1099-DIV with $1,000 in both Box 1a and Box 1b should report $1,000
+on each of Form 1040 lines 3a and 3b. That leaves $33,900 taxed at
+ordinary rates and $1,000 at the qualified-dividend zero rate. The
+provisional federal tax is $3,823. Confirm the table and worksheet
+treatment against the final 2026 instructions. With Box 1b at $1,000.01,
+reconcile that statement before calculating even if a second statement
+reports enough ordinary dividends to cover the discrepancy in aggregate.
+[IRS Form 1099-DIV instructions](https://www.irs.gov/instructions/i1099div) ·
+[Rev. Proc. 2025-32](https://www.irs.gov/pub/irs-drop/rp-25-32.pdf)
+
+**Ohio part-year unemployment.** Start with a 2026 taxpayer whose confirmed
+Ohio domicile begins July 1, a Form 1099-G Box 1 of $1,000, and two
+distinct receipts for $600 on June 30 and $400 on July 1. The
+provisional Ohio source amount is $400. Ask the taxpayer to reconcile
+if both rows carry the same receipt reference, including differences in
+letter case, spacing or Unicode width. Confirm sourcing for this domicile
+timeline and the treatment of corrected or replaced agency records.
+[Ohio Revised Code §5747.20](https://codes.ohio.gov/ohio-revised-code/section-5747.20)
