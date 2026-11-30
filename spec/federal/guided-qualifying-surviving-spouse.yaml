@@ -19,11 +19,15 @@ lines:
       temporary absences. Compare actual eligible year costs in Decimal and
       require the taxpayer to have paid strictly more than half of the total.
       Hold missing, contradictory, and unsupported source facts before the
-      guided adapter builds a federal calculation.
+      guided adapter builds a federal calculation. Use confirmations for
+      the interview's eligibility decision. The federal request carries
+      the selected status and the dependent's reported tax facts without
+      the interview's residence confirmations or placement and death dates.
     irsRef: "26 U.S.C. §2(a), https://uscode.house.gov/us/usc/119-120/t26/s2/; Publication 501, Qualifying Surviving Spouse and Keeping Up a Home"
     testRef: "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::requires the death-year, marriage, qualifying child, and exact upkeep facts"
     additionalTestRefs:
       - "tests/apps/web/personal-facts-interactions.test.tsx::records qualifying surviving spouse eligibility from the personal interview"
+      - "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::keeps qualifying surviving spouse evidence out of the federal request"
   - line: "qualifying-surviving-spouse-source-changes"
     description: "Invalidate annual eligibility when the reporting year or dependent facts change"
     formula: >-

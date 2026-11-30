@@ -333,7 +333,7 @@
     "apps/web/src/lib/guided-hsa-excess-correction-facts.ts": "665cd62e8d32e15c8d0d875cf83a8d7efe6091bc483cb12c55abd6c5ac14da40",
     "apps/web/src/lib/guided-hsa-facts.ts": "eeb4324bc1f36617f4f1549d1e8c32f0484002ef7395d5c49ae1c24464e0405f",
     "apps/web/src/lib/guided-interest-originals.ts": "105f06ec3c31e2405ea430e9e1e614aee8b3ef443ce3e88ebf92471d9108420b",
-    "apps/web/src/lib/guided-interview-bridge.ts": "945b31844575d22d8159636b3eaeff17c01233216146ccdabda1cfa3b305d1bb",
+    "apps/web/src/lib/guided-interview-bridge.ts": "08a3edf5621673f5d8e88af76518f2e7990e4597d8c9fd89666575f980fea327",
     "apps/web/src/lib/guided-interview-flow.ts": "341311e9452ecb0288a2797916629a7bce43944e4903f02ced68414e0d04d576",
     "apps/web/src/lib/guided-investment-facts.ts": "d4b59ecb9db51b01bf9979905898613dbee72d37fc1916e953d933588bc207fa",
     "apps/web/src/lib/guided-investment-interest.ts": "3f55441684455777dac810e9122e14345944f6f5e4262e1f2e4447eff1b1118b",

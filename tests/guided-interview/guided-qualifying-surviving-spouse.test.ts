@@ -78,6 +78,22 @@ describe("guided 2026 qualifying surviving spouse", () => {
     expect(buildTaxInputFromGuidedData(interview(completePersonalInfo, 2025))?.taxpayer.filingStatus).toBe("qualifying_surviving_spouse");
   });
 
+  it("keeps qualifying surviving spouse evidence out of the federal request", () => {
+    const dependent = {
+      ...survivingSpouseChild,
+      survivingSpouseAdoption: { eventDate: "2026-02-28", confirmed: true },
+      survivingSpouseLifetime: { confirmed: false },
+    };
+    const state = interview({ ...eligiblePersonal, dependents: [dependent] });
+    const input = buildTaxInputFromGuidedData(state);
+    expect(input?.taxpayer.filingStatus).toBe("qualifying_surviving_spouse");
+    const dependentInput = input?.taxpayer.dependents[0];
+    expect(dependentInput).toMatchObject({ relationship: "child", monthsLivedWithYou: 12 });
+    expect(dependentInput).not.toHaveProperty("confirmedSurvivingSpouseChild");
+    expect(dependentInput).not.toHaveProperty("survivingSpouseAdoption");
+    expect(dependentInput).not.toHaveProperty("survivingSpouseLifetime");
+  });
+
   it("uses dated legal adoption or placement evidence for a listed child", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 11, 30, 12));
