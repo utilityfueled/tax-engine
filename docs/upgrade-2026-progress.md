@@ -23,6 +23,20 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact `63bd52d44` passed the standalone build and ten selected Chromium recovery and Coverdell cases. Full managed Chromium on `894e0e0fc` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. AMD64 Web `46422337119` and matched Linux comparison `46417534104` were queued at readback. |
 
+## November 30 dependent education and ODC identification
+
+- `12bc603f0` reconciles conflicting timely identification facts before
+  a positive 2026 AOTC or LLC claim. The hold matches the same dependent,
+  an employment-valid timely SSN for education, and an explicit negative
+  timely TIN answer on an active Credit for Other Dependents claim.
+  Two regressions reproduced the guided and federal gaps. All 81 focused
+  cases, both targeted specs, engine and web typechecks and browser
+  source checks passed. Lint had zero errors.
+  [26 U.S.C. §25A](https://uscode.house.gov/us/usc/119-118/t26/s25A/) ·
+  [26 U.S.C. §24](https://uscode.house.gov/us/usc/119-134/t26/s24/).
+- The fix was published to `main`. Vercel reported an ignored production
+  build. The full exact-source checks started separately.
+
 ## November 30 Ohio unemployment receipts and donated stock facts
 
 - `96406b74e` lets a 2026 Ohio part-year resident enter multiple

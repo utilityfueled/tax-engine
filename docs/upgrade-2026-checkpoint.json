@@ -5,7 +5,8 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "96406b74e53ea21dcbb759d1de7a1bea334579d3",
+    "latestScopedApplicationCommit": "12bc603f0b48a95a1beacf0ae80352326112ead0",
+    "latestEducationOdcEvidenceKey": "activeContinuation.nov30EducationOdcTimelyId",
     "latestOhioUnemploymentAndDonatedStockEvidenceKey": "activeContinuation.nov30OhioUnemploymentAndDonatedStock",
     "latestExactFollowingYearHsaEvidenceKey": "activeContinuation.nov30PaReceiptIdentityAndFollowingYearHsa.exactChecks",
     "latestOhioEmploymentAndMortgageObservationEvidenceKey": "activeContinuation.nov30OhioEmploymentAndMortgageObservation",
@@ -315,6 +316,22 @@
     ]
   },
   "activeContinuation": {
+    "nov30EducationOdcTimelyId": {
+      "applicationCommit": "12bc603f0b48a95a1beacf0ae80352326112ead0",
+      "push": "Published to main. Vercel reported Canceled by Ignored Build Step.",
+      "change": "A positive 2026 AOTC or LLC amount for a matched dependent holds when affirmative timely employment-valid SSN evidence contradicts the explicit negative timely TIN answer on an active ODC claim. Omitted facts and the converse valid distinction remain supported.",
+      "checks": "Two RED then 81 focused passes, 38 and 98 spec references, engine and web typechecks, scoped lint zero errors and browser source closure.",
+      "sources": [
+        "https://uscode.house.gov/us/usc/119-118/t26/s25A/",
+        "https://uscode.house.gov/us/usc/119-134/t26/s24/",
+        "https://www.irs.gov/pub/irs-dft/i1040s8--dft.pdf"
+      ],
+      "localExactInProgress": ".local/upgrade-evidence/nov30-education-exact-12bc.vxHFAstv",
+      "remoteAtReadback": {
+        "web": "46434262983 queued",
+        "docker": "46434262879 queued"
+      }
+    },
     "nov30OhioUnemploymentAndDonatedStock": {
       "ohioApplicationCommit": "96406b74e53ea21dcbb759d1de7a1bea334579d3",
       "stockApplicationCommit": "c7f5183e3baf5d91b719fccefab497e5d1090340",
@@ -335,7 +352,8 @@
         "boundedUnitRetry": "pnpm test --maxWorkers=8 passed 32047 tests, with 92 existing skips and the original timeouts.",
         "boundedUnitRetryEvidence": ".local/upgrade-evidence/nov30-combined-96406-low-workers.sg3vwhzY",
         "browserFocused": "Two desktop/mobile HSA entry, currency formatting, confirmation, saved replay and conflicting receipt holds passed on the exact local standalone build. Source verified before and after; owned browser/server closed normally.",
-        "browserEvidence": ".local/upgrade-evidence/nov30-hsa-96406-web.FZDhCkXt/tax-hsa-96406b74-smoke-01nadpnd"
+        "browserEvidence": ".local/upgrade-evidence/nov30-hsa-96406-web.FZDhCkXt/tax-hsa-96406b74-smoke-01nadpnd",
+        "fullManagedBrowserInProgress": ".local/upgrade-evidence/nov30-managed-chromium-exact-96406.k1R1JsYE"
       },
       "sources": [
         "https://codes.ohio.gov/ohio-revised-code/section-5747.20",
