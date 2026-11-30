@@ -16,12 +16,49 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | `5d990aa63` passed 88.93% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | `0e458e371` passed 88.93% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | The standalone bundle built from `5d990aa63` passed all six local Chromium recovery and reset cases. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. The latest completed AMD64 run `46299705888` passed recovery and image checks, with eight strict Ohio browser failures. Exact `43afbbbd5` remains queued for both architectures. |
+| Self-host release | The standalone bundle built from `0e458e371` passed all six local Chromium recovery and reset cases. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. The latest completed AMD64 run `46299705888` passed recovery and image checks, with eight strict Ohio browser failures. Exact `43afbbbd5` remains queued for both architectures. |
+
+## November 29 Ohio and pension observation, AI receipt accounting
+
+`fb06b30bb` applies the existing actual payroll and filed IT 1040 date checks
+across Ohio’s 2026 employee methods. Bank-interest controls pass for full-year,
+part-year and nonresident returns. The earned-school draft also checks the
+filed SD 100 date. Same-day records and planned filing passed. All 13 regressions
+failed first. The Ohio engine and guide passed 2,964 tests and 990 spec links.
+[Ohio withholding law](https://codes.ohio.gov/ohio-revised-code/section-5747.06) ·
+[Ohio sourcing law](https://codes.ohio.gov/ohio-revised-code/section-5747.20).
+
+`af754df35` checks that a 2026 single-life Code 7 pension’s annuity start and
+actually reported paid months fit the observation date in the saved guide and
+explicit federal replay. The June 30 and July 1 cases cover an additional paid
+month without inferring individual payment dates. Two tests failed first, then
+837 retirement tests, 24 spec references and both typechecks passed. A plan
+with several originals requires separate evidence of paid periods.
+[IRS Publication 575](https://www.irs.gov/publications/p575) ·
+[Treasury annuity regulation](https://www.ecfr.gov/current/title-26/section-1.72-4).
+
+`0e458e371` scopes AI evaluation receipt references to the provider for dispatch,
+settlement and replay. Synthetic OpenAI and Google receipts with identical
+references now settle independently at a combined $0.00051. A same-provider
+collision retains the reserve. For a legacy correction based on the old global
+collision rule, the report preserves both separate claims and holds the full
+reserve. Four regressions failed first, then 163 offline tests and 31 spec
+references passed. The tests used no paid calls.
+
+Combined source `0e458e371` passed 31,817 tests in both normal unit and
+coverage runs, with 83 skips. Branch coverage reached 88.93% against the 85%
+gate. All three typechecks, 10,431 spec references, inventory, lint and both
+builds passed. Nine focused managed Chromium cases and six standalone recovery
+cases passed. Lint reported 12,273 warnings and zero errors. GitHub checks
+were queued. The full managed Chromium result is recorded under `5d990aa63`.
+[CI](https://github.com/utilityfueled/tax-engine/actions/runs/46335143816) ·
+[Docker](https://github.com/utilityfueled/tax-engine/actions/runs/46335143926) ·
+[Web](https://github.com/utilityfueled/tax-engine/actions/runs/46335143837).
 
 ## November 29 Linux Ohio reopen and export timing
 

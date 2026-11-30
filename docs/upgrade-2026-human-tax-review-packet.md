@@ -429,6 +429,14 @@ taxable amount is $4,000. With Code 4 and a $5,500.37 documented transfer, it is
 $4,999.63. With Code 4 and no QCD claim, it is $6,500. Verify the annual limit
 and prior deductions across the beneficiary’s own and inherited IRAs. [IRS Notice 2007-7, Q&A-37](https://www.irs.gov/irb/2007-05_IRB), [2026 Form 1099-R instructions](https://www.irs.gov/instructions/i1099r), [2026 Form 5329](https://www.irs.gov/pub/irs-prior/f5329--2026.pdf)
 
+Review the fictional 2026 Code 7 single-life pension in `af754df35`. With
+$26,000 of plan cost and an annuitant aged 65 at the June 30 starting date,
+verify the $100 of cost recovery per reported paid month. The proposed taxable
+amount is $11,900.12 for one month observed June 30 and $11,800.12 for two
+months observed July 1. Check which date defines the first covered period and
+what plan records would support separate originals with disjoint payment
+periods. [IRS Publication 575](https://www.irs.gov/publications/p575), [Treasury annuity regulation](https://www.ecfr.gov/current/title-26/section-1.72-4)
+
 ## November 29 dates for gifts, Ohio payroll and filed returns
 
 Review the cash, delivered property and completed digital asset transfer cases
