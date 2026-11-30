@@ -1,4 +1,28 @@
 {
+  "latestForm5329PartIXReadback": {
+    "observedAt": "2026-11-30T08:33:00Z",
+    "finalBlank": {
+      "urls": [
+        "https://www.irs.gov/pub/irs-pdf/f5329.pdf",
+        "https://www.irs.gov/pub/irs-prior/f5329--2026.pdf"
+      ],
+      "sha256": "ebc438f7a940285815d43980a59c6cd5fed3ac76c4aab0e85ce0895df53fca2e",
+      "matchesTrackedBlank": true,
+      "taxYear": 2026
+    },
+    "currentInstructions": {
+      "url": "https://www.irs.gov/pub/irs-pdf/i5329.pdf",
+      "sha256": "aec3d325edb26a0d20d3b81030feb97cf62ecc97fa90c9abd91d83dd22749146",
+      "taxYear": 2025
+    },
+    "draftInstructions": {
+      "url": "https://www.irs.gov/pub/irs-dft/i5329--dft.pdf",
+      "sha256": "ab42258bd93b9be6ef504e0c33db8c3d919830d9a0fe9262f5ac0aa1c1244c9c",
+      "taxYear": 2026,
+      "partIXSource": "Lines 53a and 53b exclude payments after the RMD deadline and correction-window payments."
+    },
+    "filingQualified": false
+  },
   "refreshedAt": "2026-10-25",
   "scope": "37 existing federal blank-form endpoints from the historical template manifest. This records the current official endpoint response, not an exhaustive proof that another final or draft revision is unavailable. No export registry changed.",
   "inspection": "Year and creation date checked against each printed first-page footer. Generic draft/Do not file matches in ScheduleF describe draft livestock and form applicability, not a draft watermark.",

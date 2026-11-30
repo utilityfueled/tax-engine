@@ -16,12 +16,77 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | `ad1fa1442` passed 31,901 unit cases and 88.95% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | `84a20e3de` passed 31,916 unit cases and 88.95% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | `ad1fa1442` passed 655 managed Chromium cases and six standalone recovery cases. Prior ARM64 `46344302578` and AMD64 `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. Standard ARM64 `46353155587` and current AMD64 Web `46376355552` were queued at readback. |
+| Self-host release | `84a20e3de` passed 655 macOS managed Chromium cases and six standalone recovery cases. Prior ARM64 `46344302578` and AMD64 `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. Standard ARM64 `46353155587` and current AMD64 Web `46385353923` were queued at readback. |
+
+## November 30 Pennsylvania withholding, AI settlement and required distributions
+
+- `1ef62c4a8` holds a positive W-2 Box 17 payment when the original Box 15
+  state is missing or blank. Confirmation, saved reopen and direct
+  calculation enforce this in all three Pennsylvania residency paths. Six
+  regressions reproduced the problem. All 509 related tests then passed.
+  The confirmed Pennsylvania example retains $500.25 in exact withholding
+  and reports a $500 overpayment. [IRS W-2 instructions](https://www.irs.gov/instructions/iw2w3) ·
+  [Pennsylvania PA-40 instructions](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf)
+- `3e9aaf84f` also holds unknown, lowercase and padded Box 15 codes when
+  withholding is positive. These values could previously bypass the
+  jurisdiction check and drop a payment. Nine regressions failed before
+  the change across confirmation, saved reopen and direct calculation.
+  All 340 related tests passed on Node 26.13.1, with clean type, spec
+  reference and scoped lint checks.
+- `6c42e3a7c` serializes settlement by exact provider identifier across
+  reservations. A second claim holds its existing credits for reconciliation.
+  Three regressions reproduced double settlement in PostgreSQL. All 129
+  tests across seven files passed with disposable PostgreSQL 16.16,
+  including migration over two historical duplicate receipts. Request
+  and response aliases remain distinct, and receipts without an ID retain
+  their existing treatment. [OpenAI request identifiers](https://developers.openai.com/api/reference/overview#debugging-requests)
+- `84a20e3de` requires actual Part IX amounts and a documented elapsed
+  deadline before assessing a positive RMD shortfall in explicit 2026
+  public calculation replay. The ordinary slice covers the regular December
+  31 deadline and the April 1 deadline for the deferred first 2025 RMD.
+  The 10% rate requires an observed correction. The latest targeted
+  four-suite test passed 221 cases and an independent engine review passed
+  202. Plan evidence for the reduced rate still relies on attestation.
+  [Treasury regulation](https://www.ecfr.gov/current/title-26/chapter-I/subchapter-D/part-54/section-54.4974-1)
+- `779016f9d` labels observed Part IX amounts in both calculation audit
+  views by the 2026 due year. This covers the ordinary December deadline
+  and the first 2025 distribution deferred to April 2026. The fix preserves
+  logical line IDs, exact amounts, projections and PDF mappings. One
+  regression reproduced four stale labels. All 175 focused tests passed
+  with the pinned Node and Python PDF test tools.
+
+The IRS current and year-specific Form 5329 endpoints both match the
+tracked final blank. The current instructions still cover 2025 and the
+separate 2026 instructions are a draft. The draft excludes late payments
+from lines 53a and 53b, including correction-period payments. Independent
+human tax review is pending. [Form source register](upgrade-2026-form-source-refresh.json)
+
+`57169b961` verifies a disabled Part IX review candidate for a single
+primary filer, one documented plan and the ordinary December 31 deadline.
+The final form's 10% and 25% rows receive only timely payments. Its line 55
+supplies a separate Schedule 2 line 18 transfer. Three candidate tests
+failed before implementation, and 202 related cases passed after it.
+Independent pypdf readback and Poppler image review verified the stored
+values, appearances, review notices and placement. The existing page-one
+review banner clips part of the printed non-data footer. Prior-first PDF
+placement, cases with cents that need annual rounding review, public
+export, and filing remain held. [Final Form 5329](https://www.irs.gov/pub/irs-prior/f5329--2026.pdf) ·
+[Draft 2026 instructions](https://www.irs.gov/pub/irs-dft/i5329--dft.pdf)
+
+Exact-source combined macOS verification at `84a20e3de` matched all 6,848
+tracked blobs. Unit and coverage runs each passed 31,916 cases with 88
+existing skips. Branch coverage was 88.95% against the 85% threshold.
+Builds, three typechecks, lint, spec references, inventory, 60 diagnostic
+source tests and the offline evaluation check passed. Nine managed
+Chromium windows passed 655 cases with five existing skips and verified
+cleanup. The standalone encrypted-backup and deletion suite passed all
+six cases. The later three source commits have separate targeted results
+above. The current Linux workflow evidence is still queued.
 
 ## November 30 Form 2441, Ohio jobs certificates and Chromium diagnostics
 

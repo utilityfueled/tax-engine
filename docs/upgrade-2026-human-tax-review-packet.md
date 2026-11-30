@@ -339,6 +339,32 @@ agreement, and allocation evidence is required for each path.
 [Ohio R.C. § 122.17](https://codes.ohio.gov/ohio-revised-code/section-122.17) ·
 [Ohio R.C. § 5747.058](https://codes.ohio.gov/ohio-revised-code/section-5747.058)
 
+### 2026 Form 5329 minimum distribution shortfall
+
+The fixture in `84a20e3de` reports a required minimum distribution of
+$10,000.40 and timely distributions of $5,000.20. Review the $1,250.05
+ordinary excise tax and the $500.02 reduced tax after full timely correction.
+Verify eligibility for the reduced rate, including the earlier of notice or
+assessment, the applicable distribution source, and the return requirement.
+Confirm the excise year when a first distribution for 2025 was due April 1,
+2026. Review the amount received by the applicable deadline separately from
+later payments, and reconcile the Form 5329 Part IX transfer to Schedule 2
+line 18. Mixed deadlines and waivers require separate review.
+[Treasury regulation](https://www.ecfr.gov/current/title-26/chapter-I/subchapter-D/part-54/section-54.4974-1) ·
+[Final 2026 Form 5329](https://www.irs.gov/pub/irs-prior/f5329--2026.pdf) ·
+[Draft 2026 instructions](https://www.irs.gov/pub/irs-dft/i5329--dft.pdf)
+
+### 2026 Pennsylvania withholding with a missing W-2 state
+
+Review whether the $500.25 of W-2 Box 17 withholding in `1ef62c4a8` can be
+attributed before the taxpayer confirms the printed Box 15 state. After
+confirmation of Pennsylvania, verify the $500 reported overpayment in each
+of the full-year, part-year, and nonresident fixtures. Confirm that an
+otherwise complete return with verified zero withholding needs no state to
+attribute that zero. Review the tax calculation and the final form transfer
+separately. [IRS W-2 instructions](https://www.irs.gov/instructions/iw2w3) ·
+[Pennsylvania PA-40 instructions](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf)
+
 ### Capital loss carryover from 2025 into 2026
 
 Independently complete the IRS Capital Loss Carryover Worksheet for a single

@@ -5,14 +5,16 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "ad1fa1442d9d1c773a36575619e28db3673ab6bd",
+    "latestScopedApplicationCommit": "779016f9d97ad7da123fbf06a5a3e637371ad128",
+    "paWithholdingRmdAndAiReceiptEvidenceKey": "activeContinuation.nov30PaWithholdingRmdAndAiReceipts",
+    "latestForm5329PartIXCandidateEvidenceKey": "activeContinuation.nov30Form5329PartIXPhysicalCandidate",
     "form2441OhioJobsAndTraceEvidenceKey": "activeContinuation.nov30Form2441OhioJobsAndTrace",
     "tipSourceAndPriorPaReturnEvidenceKey": "activeContinuation.nov30TipSourceAndPriorPaReturn",
     "actualDatesAndAiPeriodEvidenceKey": "activeContinuation.nov30ActualDatesAndAiPeriod",
     "ohioW2OriginalEvidenceKey": "activeContinuation.nov30OhioW2Original",
     "paReceiptDuplicateEvidenceKey": "activeContinuation.nov30PAReceiptDuplicate",
     "ordinaryIraBillingAndPAReceiptEvidenceKey": "activeContinuation.nov29OrdinaryIraBillingAndPAReceipt",
-    "latestCandidateCombinedEvidenceKey": "activeContinuation.nov30Form2441OhioJobsAndTrace",
+    "latestCandidateCombinedEvidenceKey": "activeContinuation.nov30PaWithholdingRmdAndAiReceipts",
     "latestAmd64BrowserEvidenceKey": "activeContinuation.nov29Amd64PriorBrowserResult",
     "latestMatchedBrowserContractEvidenceKey": "activeContinuation.nov29MatchedLinuxBrowserContract",
     "latestPASchoolDistrictReconciliationEvidenceKey": "activeContinuation.nov29PASchoolDistrictReconciliation",
@@ -68,7 +70,7 @@
     "latestOrdinaryVehicleLoanObservationEvidenceKey": "activeContinuation.nov29OrdinaryVehicleLoanObservation",
     "latestVehicleRefinancingObservationEvidenceKey": "activeContinuation.nov29VehicleRefinancingObservation",
     "latestCombinedLocalEvidenceKey": "activeContinuation.nov29FirstHomePASchoolFinal",
-    "latestFullManagedBrowserEvidenceKey": "activeContinuation.nov30Form2441OhioJobsAndTrace",
+    "latestFullManagedBrowserEvidenceKey": "activeContinuation.nov30PaWithholdingRmdAndAiReceipts",
     "latestVehicleLoanObservationEvidenceKey": "activeContinuation.nov29VehicleLoanObservation",
     "latestOhioNativeActionContractEvidenceKey": "activeContinuation.nov29OhioNativeActionContract",
     "latestDecedentObservationEvidenceKey": "activeContinuation.nov29DecedentObservation",
@@ -288,9 +290,9 @@
     "pensionTaxableAmountEvidenceKey": "activeContinuation.nov24ReportedPensionTaxableAmount",
     "completeLocalBaselineEvidenceKey": "activeContinuation.nov28ExactStudentLoanCombined",
     "rrtaTimingEvidenceKey": "activeContinuation.nov24RRTALinuxComparison",
-    "unitCoverageEvidenceKey": "activeContinuation.nov30Form2441OhioJobsAndTrace",
+    "unitCoverageEvidenceKey": "activeContinuation.nov30PaWithholdingRmdAndAiReceipts",
     "remaining": [
-      "Strict Linux browser passes and final runtime image evidence remain open. Prior ARM64 46344302578 passed archive, image and Compose recovery and reported 11 strict browser timeouts. Prior AMD64 46320612985 passed archive and Compose recovery, had 11 strict failures, and had two managed RRTA inspection failures. ARM64 46353155587 and current AMD64 Web 46376355552 were queued at readback. No verified cause for the Linux timeouts has been established.",
+      "Strict Linux browser passes and final runtime image evidence remain open. Prior ARM64 46344302578 passed archive, image and Compose recovery and reported 11 strict browser timeouts. Prior AMD64 46320612985 passed archive and Compose recovery, had 11 strict failures, and had two managed RRTA inspection failures. ARM64 46353155587 and AMD64 Web 46385353923 were queued at readback. No verified cause for the Linux timeouts has been established.",
       "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
       "Assign independent human AI-case reviewers, preserve the held-out labeled corpus, obtain selected Google project access and collect comparable provider runs before any promotion.",
       "Resolve or assign each applicable final-image advisory with an owner and expiry before release. November 29 public npm audits of the unchanged lockfile returned zero findings across 550 total and 457 production packages.",
@@ -298,6 +300,76 @@
     ]
   },
   "activeContinuation": {
+    "nov30Form5329PartIXPhysicalCandidate": {
+      "commit": "57169b96197b1314b6e3dfd809f70099604c2c21",
+      "scope": "One ordinary December 31 RMD shortfall for a single primary filer with one plan, separate corrected and uncorrected rows, review-only and disabled for public use.",
+      "regressionsFailedBeforeFix": 3,
+      "targetedTestsPassed": 202,
+      "savedFieldAndWidgetAppearanceCheck": "Passed with independent pypdf readback and Poppler crops for both rates.",
+      "gitHub": { "ci": 46383619974, "web": 46383619872, "docker": 46383619865, "status": "Queued at readback", "vercelProductionBuild": "Ignored" },
+      "visualLimitation": "The existing shared page-one review notice clips a portion of the printed non-data footer.",
+      "remaining": "Prior-first cross-year placement, cents rounding, human review, final instructions and public/filing qualification.",
+      "localReceipt": ".local/upgrade-evidence/form-5329-2026-part-ix.vJmfWN/visual-review.txt"
+    },
+    "nov30PaWithholdingRmdAndAiReceipts": {
+      "application": "84a20e3de0566eef4318bc555c88f0ed8d105537",
+      "pennsylvaniaWithholding": {
+        "commit": "1ef62c4a8",
+        "regressionsFailedBeforeFix": 6,
+        "focusedTestsPassed": 509,
+        "residencies": ["full-year", "part-year", "nonresident"]
+      },
+      "pennsylvaniaWithholdingCodeFollowup": {
+        "commit": "3e9aaf84f5704234d39873846b4fc85f3ca93cca",
+        "regressionsFailedBeforeFix": 9,
+        "focusedTestsPassed": 340,
+        "runtime": "Node 26.13.1",
+        "gitHub": { "ci": 46384541693, "web": 46384541488, "docker": 46384541476, "status": "Queued at readback", "vercelProductionBuild": "Ignored" },
+        "scope": "Hold unknown, lowercase and padded Box 15 codes when a legacy scalar has positive Box 17 withholding. Reuse existing canonical state, district and territory identities without changing Schedule A normalization.",
+        "localReceipt": ".local/upgrade-evidence/nov30-pa-w2-box15-code/"
+      },
+      "aiProviderReceipt": {
+        "commit": "6c42e3a7c",
+        "regressionsFailedBeforeFix": 3,
+        "postgresVersion": "16.16",
+        "postgresTestsPassed": 129,
+        "historicalDuplicateRowsPreserved": 2,
+        "scope": "Exact stored provider identifier, current writers. Alternate aliases and missing identifiers remain distinct."
+      },
+      "form5329Rmd": {
+        "commit": "84a20e3de",
+        "targetedTestsPassed": 221,
+        "independentFocusedTestsPassed": 202,
+        "scope": "Positive ordinary shortfall in explicit-as-of 2026 public engine replay, including the prior first April 1 deadline. Mixed obligations, waivers, attested earlier correction limits, and guided intake remain open.",
+        "sourceReadback": "docs/upgrade-2026-form-source-refresh.json#latestForm5329PartIXReadback"
+      },
+      "form5329RmdAudit": {
+        "commit": "779016f9d97ad7da123fbf06a5a3e637371ad128",
+        "regressionsFailedBeforeFix": 1,
+        "staleAuditAssertions": 4,
+        "focusedTestsPassed": 175,
+        "runtime": "Node 26.13.1 and the pinned Python PDF test environment",
+        "gitHub": { "ci": 46385353939, "web": 46385353923, "docker": 46385354007, "status": "Queued at readback", "vercelProductionBuild": "Ignored" },
+        "scope": "Both public calculation audit views label verified positive RMD shortfalls by the 2026 due year. Historical and projection descriptions, arithmetic, logical line IDs, and physical PDF mappings are unchanged.",
+        "localReceipt": ".local/upgrade-evidence/nov30-form-5329-audit-due-year/"
+      },
+      "localCombined": {
+        "status": "Passed on local macOS ARM64. The three later application follow-ups have separate targeted evidence.",
+        "source": "84a20e3de0566eef4318bc555c88f0ed8d105537",
+        "trackedBlobsVerified": 6848,
+        "unitPassed": 31916,
+        "unitSkips": 88,
+        "branchCoveragePercent": 88.95,
+        "branchCoverageMinimumPercent": 85,
+        "buildTypeLintSpecAndOfflineEval": "Passed",
+        "diagnosticSourceTestsPassed": 60,
+        "managedChromium": { "cases": 660, "passed": 655, "failed": 0, "skipped": 5, "batchesCompleted": 9, "cleanup": true },
+        "standaloneRecoveryTestsPassed": 6,
+        "evidence": ".local/upgrade-evidence/nov30-pa-withholding-rmd-ai-receipts/managed-summary.json"
+      },
+      "gitHub": { "ci": 46382402010, "web": 46382401850, "docker": 46382401932, "status": "Queued at readback", "vercelProductionBuild": "Ignored" },
+      "localReceipt": ".local/upgrade-evidence/nov30-pa-withholding-rmd-ai-receipts/CONTINUATION.md"
+    },
     "nov30Form2441OhioJobsAndTrace": {
       "application": "ad1fa1442d9d1c773a36575619e28db3673ab6bd",
       "federalCare": {
