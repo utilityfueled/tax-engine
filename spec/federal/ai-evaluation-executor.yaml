@@ -331,3 +331,21 @@ lines:
       - "tests/engine/provider-model-eval.test.ts::keeps unobserved responses and later receipts out of earlier reports"
       - "tests/engine/provider-eval-runner.test.ts::excludes a bare case dispatch from observed quality even after a dated receipt"
       - "tests/engine/provider-eval-runner.test.ts::keeps a bare capability dispatch held without reporting failed capability"
+  - line: "sequential-journal-clock"
+    description: "Keep new dispatches and preflights at or after prior dated journal events"
+    formula: >-
+      Before writing a new dispatch or deterministic preflight, require its
+      sampled instant to be at or after every dated event already durably
+      recorded in that journal. Include dispatches, observations, preflights,
+      reconciliations and corrections. Compare full timestamps including
+      receipt offsets both within the session and on resume. Equal instants
+      are valid. Stop on clock regression without a new journal event,
+      reservation or provider call. Preserve charges, historical parsing and
+      report cutoffs. An undated result establishes no observation bound.
+      An unsettled dispatch still retains its hold and stops resume before
+      the clock check for any new request.
+    testRef: "tests/engine/provider-eval-runner.test.ts::blocks a repeat before its durable prior observation (%s)"
+    testRefs:
+      - "tests/engine/provider-eval-runner.test.ts::retains an unresolved repeat hold when resuming with a regressed clock"
+      - "tests/engine/provider-eval-runner.test.ts::corrects a selected collision after an older unverified receipt"
+      - "tests/engine/provider-eval-runner.test.ts::stops a new deterministic preflight dated before its predecessor"

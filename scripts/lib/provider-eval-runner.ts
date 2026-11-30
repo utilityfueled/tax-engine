@@ -355,6 +355,16 @@ export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: re
     dispatchedRequests, notSentRequests: notSent.size,
     bindingBlockers: [...bindingBlockers], overrun, productionPromotion: false as const };
 }
+function journalEventAt(record: EvalJournalRecord) {
+  switch (record.type) {
+    case "dispatch": return record.startedAt;
+    case "result": return record.observedAt;
+    case "preflight":
+    case "reconcile":
+    case "reconcile-correction": return record.at;
+    default: return null;
+  }
+}
 export async function executeProviderEval(input: { plan: unknown; approval: unknown; records: EvalJournalRecord[];
   append: (record: EvalJournalRecord) => Promise<void>; transport: ProviderEvalTransport;
   now?: () => string; signal?: AbortSignal; reviewedFixtures?: ProviderEvalFixture[] }) {
@@ -365,6 +375,15 @@ export async function executeProviderEval(input: { plan: unknown; approval: unkn
   const version = requestVersion(plan);
   let approval = approved(plan, input.approval, now());
   validateProviderEvalJournal(plan, input.records);
+  let latestJournalAt: string | null = null;
+  const trackEventTime = (record: EvalJournalRecord) => {
+    const at = journalEventAt(record);
+    if (at && (latestJournalAt === null || timestampAtOrBefore(latestJournalAt, at))) {
+      latestJournalAt = at;
+    }
+  };
+  input.records.forEach(trackEventTime);
+  const clockRegressed = (at: string) => latestJournalAt !== null && !timestampAtOrBefore(latestJournalAt, at);
   if (plan.purpose === "qualification") {
     if (!input.reviewedFixtures || plan.reviewedCorpusDigest !== providerEvalDigest(input.reviewedFixtures)) throw new Error("Approved reviewed corpus is missing or changed.");
     assertReviewed(input.reviewedFixtures, plan.createdAt);
@@ -378,6 +397,7 @@ export async function executeProviderEval(input: { plan: unknown; approval: unkn
     if (input.records.length !== length + 1 || providerEvalDigest(input.records[length]) !== providerEvalDigest(record)) {
       throw new Error("Durable journal append did not preserve the expected record.");
     }
+    trackEventTime(record);
   };
   if (!start.length) await persist({ type: "start", planDigest: providerEvalDigest(plan), approvalDigest: providerEvalDigest(approval) });
   const finish = (stoppedReason: string) => ({ ...summarizeProviderEvalJournal(plan, input.records), stoppedReason });
@@ -398,6 +418,7 @@ export async function executeProviderEval(input: { plan: unknown; approval: unkn
         if (input.signal?.aborted) return finish("cancelled");
         const at = now(); approval = approved(plan, input.approval, at);
         if (!input.records.some(record => record.type === "preflight" && record.profileId === profileId && record.fixtureId === id && record.repeat === repeat)) {
+          if (clockRegressed(at)) return finish("clock-regressed");
           await persist({ type: "preflight", profileId, fixtureId: id, repeat, reason: prepared.reason, at });
         }
       }
@@ -417,6 +438,7 @@ export async function executeProviderEval(input: { plan: unknown; approval: unkn
       if (input.signal?.aborted) return finish("cancelled");
       const startedAt = now();
       approval = approved(plan, input.approval, startedAt);
+      if (clockRegressed(startedAt)) return finish("clock-regressed");
       if (publicModelLifecycle(item.model, startedAt).status === "shutdown") return finish("model-shutdown");
       const capability = fixture ? state.template.availability?.find(evidence => evidence.profileId === profileId && evidence.status === "available") : undefined;
       if (fixture && !capability) break;

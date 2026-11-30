@@ -397,6 +397,90 @@ describe("guarded repeated provider executor", () => {
     expect(state.records.at(-1)).toMatchObject({ type: "not-sent", reason: "clock-regressed-before-send" });
     expect(transport).not.toHaveBeenCalled();
   });
+  it.each(["same execution", "reopened journal"])("blocks a repeat before its durable prior observation (%s)", async scope => {
+    const state = setup();
+    const firstCase = "luna-high:case-income-w2-zero-withholding:1";
+    const earlier = "2026-10-25T12:00:00.000001Z";
+    const observedAt = "2026-10-25T12:00:00.000002Z";
+    let clock = at;
+    const transport = vi.fn(async (request: ProviderEvalRequest) => {
+      if (request.attemptId === firstCase) clock = observedAt;
+      return { ...good, responseReference: `test:${request.attemptId}`,
+        payload: request.kind === "capability" ? good.payload : validCasePayload };
+    });
+    const options = { ...state, now: () => clock, transport };
+    const append = async (record: EvalJournalRecord) => {
+      await state.append(record);
+      if (record.type !== "result" || record.attemptId !== firstCase) return;
+      clock = earlier;
+      if (scope === "reopened journal") throw new Error("Synthetic stop after the first dated case.");
+    };
+    if (scope === "reopened journal") {
+      await expect(executeProviderEval({ ...options, append })).rejects.toThrow("Synthetic stop after the first dated case.");
+    }
+    const stopped = await executeProviderEval(scope === "reopened journal" ? options : { ...options, append });
+    const group = (cutoff: string) => summarizeProviderModelLiveEvalTemplate(stopped.template, undefined, cutoff).groups
+      .find(item => item.profileId === "luna-high" && item.task === "income-extraction");
+    expect.soft(group(earlier)).toMatchObject({ knownProviderCostUsd: "0", providerCostUsd: null, p95LatencyMs: null });
+    expect.soft(group(observedAt)).toMatchObject({ knownProviderCostUsd: "0.00006", providerCostUsd: "0.00006" });
+    expect(group("2026-10-25T08:00:00.0000020-04:00")).toEqual(group(observedAt));
+    expect(stopped).toMatchObject({ stoppedReason: "clock-regressed", knownProviderCostUsd: "0.00012",
+      unknownMaximumUsd: "0", dispatchedRequests: 2, notSentRequests: 0 });
+    expect(transport).toHaveBeenCalledTimes(2);
+    expect(state.records.at(-1)).toMatchObject({ type: "result", attemptId: firstCase, observedAt });
+
+    clock = "2026-10-25T12:00:00.0000020Z";
+    const resumed = await executeProviderEval(options);
+    expect(resumed).toMatchObject({ stoppedReason: "completed", knownProviderCostUsd: "0.00024", dispatchedRequests: 4 });
+    expect(transport.mock.calls.map(([request]) => request.attemptId)).toEqual([
+      "luna-high:capability:0", firstCase, "luna-high:case-income-w2-zero-withholding:2", "luna-high:case-income-w2-zero-withholding:3",
+    ]);
+  });
+  it("retains an unresolved repeat hold when resuming with a regressed clock", async () => {
+    const state = setup();
+    const firstCase = "luna-high:case-income-w2-zero-withholding:1";
+    const unknownCase = "luna-high:case-income-w2-zero-withholding:2";
+    const observedAt = "2026-10-25T12:00:00.000002Z";
+    let clock = at;
+    const transport = vi.fn(async (request: ProviderEvalRequest) => {
+      if (request.attemptId === firstCase) clock = observedAt;
+      return { ...good, responseReference: `test:${request.attemptId}`,
+        payload: request.kind === "capability" ? good.payload : validCasePayload };
+    });
+    const options = { ...state, now: () => clock, transport };
+    await expect(executeProviderEval({ ...options, append: async record => {
+      await state.append(record);
+      if (record.type === "dispatch" && record.attemptId === unknownCase) throw new Error("Synthetic stop after the second dispatch entry.");
+    } })).rejects.toThrow("Synthetic stop after the second dispatch entry.");
+    expect(transport).toHaveBeenCalledTimes(2);
+
+    clock = "2026-10-25T12:00:00.000001Z";
+    const beforeResume = structuredClone(state.records);
+    expect(await executeProviderEval(options)).toMatchObject({ stoppedReason: "unknown-usage",
+      knownProviderCostUsd: "0.00012", unknownMaximumUsd: "0.0111056", dispatchedRequests: 3 });
+    expect(state.records).toEqual(beforeResume);
+    expect(transport).toHaveBeenCalledTimes(2);
+
+    await state.append(reconcileProviderEvalAttempt(state.plan, state.records, { attemptId: unknownCase,
+      evidenceReference: "test-only-offset-settlement", billedModel: good.reportedModel, usage: good.usage,
+      at: "2026-10-25T08:00:00.000004-04:00" }));
+    clock = "2026-10-25T12:00:00.000003Z";
+    const stopped = await executeProviderEval(options);
+    expect(stopped).toMatchObject({ stoppedReason: "clock-regressed",
+      knownProviderCostUsd: "0.00018", unknownMaximumUsd: "0", dispatchedRequests: 3 });
+    expect(transport).toHaveBeenCalledTimes(2);
+    expect(state.records).toHaveLength(beforeResume.length + 1);
+    const group = (cutoff: string) => summarizeProviderModelLiveEvalTemplate(stopped.template, undefined, cutoff).groups
+      .find(item => item.profileId === "luna-high" && item.task === "income-extraction");
+    expect(group(clock)).toMatchObject({ knownProviderCostUsd: "0.00006", providerCostUsd: null });
+
+    clock = "2026-10-25T12:00:00.000004Z";
+    expect(group(clock)).toMatchObject({ knownProviderCostUsd: "0.00012", providerCostUsd: "0.00012" });
+    expect(await executeProviderEval(options)).toMatchObject({ stoppedReason: "completed",
+      knownProviderCostUsd: "0.00024", unknownMaximumUsd: "0", dispatchedRequests: 4 });
+    expect(transport.mock.calls.map(([request]) => request.attemptId)).not.toContain(unknownCase);
+    expect(state.records.slice(0, beforeResume.length)).toEqual(beforeResume);
+  });
   it("preserves known charges without dating a result when the clock regresses", async () => {
     const state = setup();
     const probeAt = "2026-10-25T12:00:00.002Z";
@@ -613,7 +697,7 @@ describe("guarded repeated provider executor", () => {
     const evidence = { attemptId, evidenceReference: "verified-invoice-row", billedModel: "gpt-6-luna", usage: good.usage,
       at: "2026-10-25T12:00:00.000001Z" };
     await state.append(reconcileProviderEvalAttempt(state.plan, state.records, evidence));
-    const resumed = await executeProviderEval({ ...state, transport });
+    const resumed = await executeProviderEval({ ...state, transport, now: () => evidence.at });
     expect(resumed).toMatchObject({ stoppedReason: "completed", unknownMaximumUsd: "0", knownProviderCostUsd: "0.00024" });
     expect(resumed.template.entries[0]).toMatchObject({ output: null, attempts: [{ usage: good.usage,
       billingEvidence: { billedModel: evidence.billedModel, evidenceReference: providerEvalDigest(evidence.evidenceReference),
@@ -731,7 +815,7 @@ describe("guarded repeated provider executor", () => {
     await state.append({ type: "reconcile", attemptId: evidence(references.case).attemptId, evidenceReference: "legacy-unverified-invoice", usage: good.usage, at });
     await state.append({ type: "reconcile", ...evidence(references.case), at: priorAt });
     const original = structuredClone(state.records);
-    const input = { ...evidence("  corrected-invoice-row  "), at: "2026-10-25T08:00:01.000001-04:00", usage: { inputTokens: 200, outputTokens: 100 } };
+    const input = { ...evidence("  corrected-invoice-row  "), at: "2026-10-25T08:00:01.000003-04:00", usage: { inputTokens: 200, outputTokens: 100 } };
     const reconcile = (supersedesEvidenceReference?: string) => reconcileProviderEvalAttempt(state.plan, state.records, { ...input, supersedesEvidenceReference });
     expect(() => reconcile()).toThrow(/once/i);
     expect(() => reconcile("legacy-unverified-invoice")).toThrow(/prior model-bound receipt/i);
@@ -752,7 +836,14 @@ describe("guarded repeated provider executor", () => {
       attempts: [{ usage: input.usage, billingEvidence: { evidenceReference: providerEvalDigest("corrected-invoice-row"), recordedAt: input.at } }] });
     expect(() => reconcile(references.case)).toThrow(/only one correction/i);
     expect(transport).toHaveBeenCalledTimes(3);
-    expect(await executeProviderEval({ ...state, transport })).toMatchObject({ stoppedReason: "completed", knownProviderCostUsd: "0.00025", unknownMaximumUsd: "0" });
+    const prematurelyResumedAt = "2026-10-25T12:00:01.000002Z";
+    expect(await executeProviderEval({ ...state, transport, now: () => prematurelyResumedAt })).toMatchObject({
+      stoppedReason: "clock-regressed", knownProviderCostUsd: "0.00019", unknownMaximumUsd: "0", dispatchedRequests: 3,
+    });
+    expect(transport).toHaveBeenCalledTimes(3);
+    expect(state.records.at(-1)).toEqual(correction);
+    expect(await executeProviderEval({ ...state, transport, now: () => "2026-10-25T12:00:01.000003Z" }))
+      .toMatchObject({ stoppedReason: "completed", knownProviderCostUsd: "0.00025", unknownMaximumUsd: "0" });
     expect(transport).toHaveBeenCalledTimes(4);
     expect(transport.mock.calls[3]?.[0]).toMatchObject({ attemptId: "luna-high:case-income-w2-zero-withholding:3" });
   });
@@ -1192,6 +1283,30 @@ describe("guarded repeated provider executor", () => {
     expect.soft(run.template.entries[0]?.measurement).toMatchObject(lineage);
     expect.soft(run.template.preflightEntries?.[0]).toMatchObject(lineage);
     expect(summarizeProviderEvalJournal(plan, state.records).template).toEqual(run.template);
+  });
+  it("stops a new deterministic preflight dated before its predecessor", async () => {
+    const reviewedFixtures = taxProviderModelEvalFixtures.map(fixture => ({ ...fixture, review: { ...fixture.review,
+      status: "reviewed" as const, reviewer: "test-only-fixture-reviewer", reviewedAt: at } }));
+    const state = setup();
+    const plan = createProviderEvalPlan({ ...state.plan, purpose: "qualification", fixtureIds: undefined }, reviewedFixtures);
+    const preflightAt = "2026-10-25T12:00:00.000002Z";
+    let clock = preflightAt;
+    const transport = vi.fn(async () => good);
+    const options = { ...state, plan, reviewedFixtures, transport, now: () => clock,
+      approval: { ...state.approval, planDigest: providerEvalDigest(plan), maximumRequests: 2 } };
+    const stopped = await executeProviderEval({ ...options, append: async record => {
+      await state.append(record);
+      if (record.type === "preflight") clock = "2026-10-25T12:00:00.000001Z";
+    } });
+    expect(stopped).toMatchObject({ stoppedReason: "clock-regressed", dispatchedRequests: 0, knownProviderCostUsd: "0", unknownMaximumUsd: "0" });
+    expect(stopped.template.preflightEntries).toHaveLength(1);
+    expect(stopped.template.preflightEntries?.[0]?.at).toBe(preflightAt);
+    expect(transport).not.toHaveBeenCalled();
+
+    clock = preflightAt;
+    const resumed = await executeProviderEval(options);
+    expect(resumed).toMatchObject({ stoppedReason: "request-limit", dispatchedRequests: 2 });
+    expect(resumed.template.preflightEntries?.[1]?.at).toBe(preflightAt);
   });
   it("rejects qualification review after plan creation even with a matching approval digest", async () => {
     const reviewed = taxProviderModelEvalFixtures.map(fixture => ({ ...fixture, review: { ...fixture.review,
