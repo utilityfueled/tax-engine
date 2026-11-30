@@ -322,6 +322,11 @@ lines:
     formula: "For positive expenses for the primary taxpayer or joint spouse, compare their entered student timely TIN answer with the Personal Info answer when both are known and the student TIN matches the household member. Hold contradictory answers after reopening and during guided calculation. An unknown household answer stays unknown, the existing student answer remains required, and matching explicit negative answers yield no credit. LLC requires the student's timely TIN without adding a separate claimant TIN requirement."
     irsRef: "Form 8863 instructions, Table 1 and Who Cannot Claim a Credit; https://www.irs.gov/instructions/i8863"
     testRef: "tests/guided-interview/guided-education-source-facts.test.ts::holds conflicting 2025 spouse student TIN answers after save and reopen"
+  - line: "education-2026-dependent-ssn-reconciliation"
+    description: "Review conflicting 2026 ID answers for a dependent student"
+    formula: "An affirmative timely employment-valid SSN answer for a matched dependent with positive AOTC or LLC expenses cannot agree with that person's explicit negative timely TIN answer on an active ODC claim. Retain both answers on save and reopen, identify the conflicting student field and hold guided calculation until reconciled. Never fill an omitted answer from the other credit."
+    irsRef: "26 USC 25A(g)(1)(A)(ii) and (C), https://uscode.house.gov/us/usc/119-118/t26/s25A/; 26 USC 24(h)(7), https://uscode.house.gov/us/usc/119-134/t26/s24/; draft 2026 Schedule 8812 instructions, Dependent required to have a TIN, https://www.irs.gov/pub/irs-dft/i1040s8--dft.pdf"
+    testRef: "tests/guided-interview/guided-education-source-facts.test.ts::holds conflicting 2026 dependent student SSN and ODC TIN answers after save and reopen"
   - line: "llc-return-year"
     description: "Confirm Lifetime Learning Credit sources for the selected tax year"
     formula: >-

@@ -1,6 +1,7 @@
 // Spec: spec/federal/form-8863.yaml, eligibility-household-ssn and eligibility-adult-student-tin.
 import { expect, it, vi } from "vitest";
 import { calculateFederalTax } from "@/engine/federal.js";
+import { parseInput } from "@/ingest/loader.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { simpleW2Fixture } from "../fixtures/simple-w2.js";
 
@@ -247,9 +248,48 @@ it("holds affirmative 2025 dependent AOTC issuance contradicted by the same acti
   const llc = calculateFederalTax({ ...actual, educationExpenses: { ...education, aocStudents: [], llcExpenses: "4000",
     llcStudents: [{ ...student, courseEligibilityConfirmed: true }] } });
   expect(llc.form8863?.totalNonrefundable.toFixed()).toBe("800");
-  const current = TaxYearInputSchema.parse({ ...actual, taxpayer: { ...actual.taxpayer, taxYear: 2026 },
-    educationExpenses: { ...education, aocStudents: [{ ...student, studentTaxId: dependent.ssn }] } });
-  expect(calculateFederalTax(current).form8863?.aocAfterPhaseOut.toFixed()).toBe("2500");
+});
+
+it("reconciles conflicting 2026 dependent student SSN and household ODC TIN answers on federal replay", () => {
+  const input = claim(true, true);
+  const education = input.educationExpenses;
+  if (!education?.aocStudents[0]) throw new Error("Expected a synthetic education claim");
+  const dependent = { firstName: "Morgan", lastName: "Example", ssn: "333-44-5555", relationship: "child",
+    dateOfBirth: "2006-06-01", monthsLivedWithYou: 12, qualifiesForCTC: false, qualifiesForODC: true, odcTinEligible: false };
+  const student = { ...education.aocStudents[0], name: "Morgan Example", studentRole: "dependent" as const,
+    studentTaxId: "333445555", studentSsnEligible: true, studentTinEligible: undefined };
+  function makeInput(kind: "aotc" | "llc", household: typeof input.taxpayer.dependents[number] = dependent, source = student) {
+    return TaxYearInputSchema.parse({
+      ...input,
+      taxpayer: { ...input.taxpayer, dependents: [household] },
+      childTaxCredit: { possessionIncomeExclusion: "0" },
+      educationExpenses: {
+        ...education,
+        aocStudents: kind === "aotc" ? [source] : [],
+        llcStudents: kind === "llc" ? [{ ...source, courseEligibilityConfirmed: true }] : [],
+        llcExpenses: kind === "llc" ? source.qualifiedExpenses : "0",
+      },
+    });
+  }
+  const message = /reconcile the dependent student's timely SSN answer with the Credit for Other Dependents TIN answer/i;
+  for (const kind of ["aotc", "llc"] as const) {
+    const conflict = makeInput(kind);
+    expect.soft(() => calculateFederalTax(conflict)).toThrow(message);
+    expect.soft(() => calculateFederalTax(parseInput(JSON.parse(JSON.stringify(conflict))))).toThrow(message);
+    const recalculate = (household: typeof input.taxpayer.dependents[number], source = student) =>
+      calculateFederalTax(parseInput(JSON.parse(JSON.stringify(makeInput(kind, household, source)))));
+    const educationCredit = (result: ReturnType<typeof calculateFederalTax>) => kind === "aotc"
+      ? result.form8863?.aocAfterPhaseOut.toFixed() : result.form8863?.llcAfterPhaseOut.toFixed();
+    const correctCredit = kind === "aotc" ? "2500" : "800";
+    expect(educationCredit(recalculate({ ...dependent, odcTinEligible: true }))).toBe(correctCredit);
+    expect(() => recalculate({ ...dependent, odcTinEligible: undefined })).toThrow(/Other dependent TIN eligibility is unknown/i);
+    expect(educationCredit(recalculate({ ...dependent, qualifiesForODC: false, odcTinEligible: undefined }))).toBe(correctCredit);
+    expect(educationCredit(recalculate({ ...dependent, qualifiesForODC: false }))).toBe(correctCredit);
+    const odcOnly = recalculate({ ...dependent, odcTinEligible: true }, { ...student, studentSsnEligible: false });
+    expect(educationCredit(odcOnly)).toBe("0");
+    expect(odcOnly.childTaxCredit.toFixed()).toBe("500");
+    expect(educationCredit(recalculate(dependent, { ...student, qualifiedExpenses: "0.00" }))).toBe("0");
+  }
 });
 
 it("keeps the 2026 explicit student TIN requirement when the household has an answer", () => {

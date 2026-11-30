@@ -74,6 +74,10 @@ export function educationFactErrors(data: CreditsData | undefined, taxYear?: num
       if (taxYear === 2026 && hasPositiveExpenses && actual && !educationStudentReturnName(student.name, actual)) {
         errors[`${key}-name`] = "Enter the student's name as shown on the return.";
       }
+      if (taxYear === 2026 && hasPositiveExpenses && student.studentRole === "dependent" && student.studentSsnEligible === true
+        && /^\d{9}$/.test(id) && actual && "qualifiesForODC" in actual && actual.qualifiesForODC === true && actual.odcTinEligible === false) {
+        errors[`${key}-ssn`] = "Reconcile the dependent student's timely SSN answer with the Credit for Other Dependents TIN answer.";
+      }
     }
     if (taxYear === 2026 && hasPositiveExpenses && student.studentSsnEligible === true && student.studentTinEligible === false) {
       errors[`${key}-tin`] = "Reconcile the student's employment-valid SSN and timely TIN answers.";

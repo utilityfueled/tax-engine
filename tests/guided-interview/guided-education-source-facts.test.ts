@@ -11,6 +11,51 @@ import { completeAocEligibility, completeDependent, completeEducationClaimant, c
 const institution = { name: "Actual College", address: "100 College Rd, Columbus OH 43215", ein: "12-3456789", receivedCurrentYear1098T: true, receivedPriorYear1098TWithBox7: false };
 const student = { name: "Jordan Example", studentTaxId: "111-22-3333", studentRole: "primary" as const, qualifiedExpenses: "0.10", studentSsnEligible: true, studentTinEligible: true, institutionEligible: true, expensesEligibilityConfirmed: true, form1098TRequirementMet: true, institutions: [institution] };
 const base: EducationCreditData = { aocStudents: [], llcExpenses: "", primarySsnEligible: true, primaryTinEligible: true, canBeClaimedAsDependent: false, claimedAsDependent: false, nonresidentAlien: false, aocBanInEffect: false, form8862Required: false, possessionIncomeExclusion: "0" };
+
+it("holds conflicting 2026 dependent student SSN and ODC TIN answers after save and reopen", () => {
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null });
+  state.taxYear = 2026;
+  state.sectionData["income-w2"] = { entries: [{ ...completeW2Entry, wages: "50000", federalWithheld: "5000" }] };
+  const personal = state.sectionData["personal-info"];
+  if (!personal) throw new Error("Expected the return household fixture");
+  const dependent = { ...completeDependent, dateOfBirth: "2006-06-01", qualifiesForCTC: false,
+    ctcSsnEligible: undefined, qualifiesForODC: true, odcTinEligible: false };
+  personal.dependentCount = "1";
+  personal.dependents = [dependent];
+  const source = { ...completeAocEligibility, name: "Alex Example", studentRole: "dependent" as const,
+    studentTaxId: dependent.ssn.replaceAll("-", ""), studentTinEligible: undefined, qualifiedExpenses: "4000", courseEligibilityConfirmed: true };
+  const entered = updateSectionData(state, "credits", { ...emptyCreditsData, education: {
+    ...completeEducationClaimant, aocStudents: [], llcExpenses: "", llcStudents: [source],
+  } });
+  expect(saveGuidedFlowState(localStorage, "fictional-2026-dependent-education-id", entered)).toBe(true);
+  const reopened = loadGuidedFlowState(localStorage, "fictional-2026-dependent-education-id");
+  if (!reopened) throw new Error("Expected saved education to reopen");
+  expect(reopened.sectionData["personal-info"]?.dependents?.[0].odcTinEligible).toBe(false);
+  expect(reopened.sectionData.credits?.education?.llcStudents?.[0].studentSsnEligible).toBe(true);
+  expect.soft(validateSection(entered, "credits").status).toBe("partial");
+  expect.soft(validateSection(reopened, "credits")).toMatchObject({
+    status: "partial", fieldErrors: { "llc-0-ssn": expect.stringMatching(/reconcile.*SSN.*Other Dependents TIN/i) },
+  });
+  expect.soft(buildTaxInputFromGuidedData(reopened) === null).toBe(true);
+
+  const member = reopened.sectionData["personal-info"]?.dependents?.[0];
+  const studentSource = reopened.sectionData.credits?.education?.llcStudents?.[0];
+  if (!member || !studentSource) throw new Error("Expected actual student and household sources");
+  member.odcTinEligible = true;
+  expect(validateSection(reopened, "credits").status).toBe("complete");
+  expect(buildTaxInputFromGuidedData(reopened)?.educationExpenses?.llcStudents?.[0].studentSsnEligible).toBe(true);
+  studentSource.studentSsnEligible = false;
+  expect(validateSection(reopened, "credits").status).toBe("complete");
+  expect(buildTaxInputFromGuidedData(reopened)?.taxpayer.dependents[0].odcTinEligible).toBe(true);
+  member.qualifiesForODC = false;
+  member.odcTinEligible = undefined;
+  studentSource.studentSsnEligible = true;
+  expect(validateSection(reopened, "credits").status).toBe("complete");
+  const withoutOdc = buildTaxInputFromGuidedData(reopened);
+  expect(withoutOdc?.educationExpenses?.llcStudents?.[0].studentSsnEligible).toBe(true);
+  expect(withoutOdc?.taxpayer.dependents[0].odcTinEligible).toBeUndefined();
+});
+
 describe("guided actual education source facts", () => {
   it.each(["primary", "spouse", "dependent"] as const)("binds the reopened 2026 %s student name to the return household", role => {
     function reopen(name: string) {

@@ -4680,6 +4680,10 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
           const returnName = educationStudentReturnName(student.name, actual);
           if (returnName === undefined) throw new Error("Form 8863 student name must match the name on the return");
           name = returnName;
+          if (student.studentRole === "dependent" && student.studentSsnEligible === true && /^\d{9}$/.test(id)
+            && "qualifiesForODC" in actual && actual.qualifiesForODC === true && actual.odcTinEligible === false) {
+            throw new Error("Form 8863: reconcile the dependent student's timely SSN answer with the Credit for Other Dependents TIN answer.");
+          }
         }
         const claimantSsnEligible = student.studentRole === "primary" ? primarySsnEligible
           : isJointSpouseStudent ? spouseSsnEligible : undefined;
