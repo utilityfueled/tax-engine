@@ -21,7 +21,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact `10b13388c` passed 655 macOS managed Chromium cases and six standalone recovery cases. Prior ARM64 `46344302578` and AMD64 `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. Standard ARM64 `46353155587` was running and current AMD64 Web `46394066126` was queued at readback. |
+| Self-host release | Exact `10b13388c` passed 655 macOS managed Chromium cases and six standalone recovery cases. Prior ARM64 `46344302578` and AMD64 `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. Current ARM64 `46400649730` was pending behind `46353155587`, and current AMD64 Web `46394066126` was queued at readback. |
 
 ## November 30 Pennsylvania interest withholding and federal tip months
 
@@ -57,6 +57,10 @@ registered public IRS samples and passed 655 cases with five skips and zero
 failures over nine scheduled batches. The managed server closed after the run.
 Standard ARM64 `46353155587` had started on `f76ecbac5`, while this revision's
 AMD64 Web and Docker jobs were still queued.
+
+The standard ARM64 workflow was also dispatched on `c80b733cb`. Its application
+and build inputs match `10b13388c`. It was pending behind the earlier run in the
+workflow's existing concurrency group. [ARM64 rehearsal](https://github.com/utilityfueled/tax-engine/actions/runs/46400649730)
 
 ## November 30 guided Ohio ordinary payments
 
