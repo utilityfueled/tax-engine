@@ -178,16 +178,18 @@ export async function main({env=process.env,root=fileURLToPath(new URL('../../',
   await save('job-budget.json',budget);
   if(!budget.allowed){await save('result.json',{qualification:'NONQUALIFYING_DIAGNOSTIC',status:'HOLD',reason:'insufficient-original-job-budget',originalFailureSuperseded: false,paSampled: false});return 0;}
   await noEnvFiles(root);
-  const manifest=await readJson(path.join(root,'scripts/browser-cpu-diagnostics/cases.json')),frozen=await readJson(path.join(root,'scripts/browser-cpu-diagnostics/full-batches.json'));
+  const manifest=await readJson(path.join(root,'scripts/browser-cpu-diagnostics/cases.json'));
   const auditBytes=await readFile(path.join(root,'scripts/browser-request-budgets.json')),audit=JSON.parse(auditBytes);need(sha(auditBytes)===manifest.auditSha256);await verifyAudit(root,audit);
-  await verifyFrozenReplaySources(root, frozen.sourceSha256);
+  const frozen=tracePair?undefined:await readJson(path.join(root,'scripts/browser-cpu-diagnostics/full-batches.json'));
+  if(frozen)await verifyFrozenReplaySources(root,frozen.sourceSha256);
   const inspect=async()=>{const r=await exec('docker',['inspect','--format','{{.Id}} {{.Image}} {{.State.Running}} {{index .Config.Labels "org.opencontainers.image.revision"}}','tax-engine-browser-ci'],{timeout:10000});need(r.exit===0);return containerProof(r.stdout,env.CANDIDATE_IMAGE_ID,env.GITHUB_SHA);};
   const proof=await inspect(),original=await originalQualification(root,env.TAX_BROWSER_CPU_QUALIFICATION_DIRECTORY,manifest,audit,env.CANDIDATE_IMAGE_ID);
-  need(equal(original.source.externalProof,proof)&&collectionHash(original.full)===frozen.fullCollectionSha256);
+  need(equal(original.source.externalProof,proof));
+  if(frozen)need(collectionHash(original.full)===frozen.fullCollectionSha256);
   const originalCases=tracePair?projectDiagnosticCases(original.actual,projectCaseResults):[];
   const selected=tracePair?selectTraceWindow(original.batches,originalCases,new Set(manifest.targets.map(row=>row.id))):undefined;
   if(tracePair&&selected===undefined){
-   await save('result.json',{qualification:'NONQUALIFYING_DIAGNOSTIC',status:'HOLD',reason:'no-original-ohio-timeout',originalQualification:original.summary,originalFailureSuperseded: false});
+   await save('result.json',{qualification:'NONQUALIFYING_DIAGNOSTIC',status:'HOLD',reason:'no-bounded-original-ohio-timeout-window',originalQualification:original.summary,originalFailureSuperseded: false});
    return 0;
   }
   const browserEnv=await preparePdfBrowserEnvironment(root,childEnv,abort.signal);
@@ -199,7 +201,7 @@ export async function main({env=process.env,root=fileURLToPath(new URL('../../',
   temporary=await mkdtemp(path.join(tmpdir(),'tax-full-batch-cpu-'));
   const app=path.join(root,'apps/web'),cli=path.join(app,'node_modules/@playwright/test/cli.js');
   if(selected!==undefined){
-   const batch=selectOriginalBatch(original.batches,frozen,selected);
+   const batch=original.batches[selected-1];
    batch.list=path.join(temporary,'original-batch.txt');
    await writeFile(batch.list,testList(batch.rows),{flag:'wx',mode:0o600});
    const binding={sourceSha:proof[3],imageId:proof[1],originalBatch:selected,originalQualification:original.summary,

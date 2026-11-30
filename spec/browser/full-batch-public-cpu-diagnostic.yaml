@@ -64,6 +64,18 @@ lines:
       source paths. Preserve original actions, assertions, case identities,
       request budgets, workers, retries, deadlines and image.
     testRef: "tests/scripts/full-batch-public-cpu-diagnostic.test.mjs::projects only fixed school phase markers from reconciled paired cases"
+  - line: "current-ohio-trace-window"
+    description: Compare trace settings for one complete current Ohio timeout window
+    formula: >-
+      Reconstruct the complete current original failing strict collection from
+      its report, audited request plan and exact container and source proofs.
+      Select the last original window with a timed-out catalogued Ohio case
+      and at most 15 qualifying Chromium cases with 30-second deadlines.
+      Preserve all ordered neighbors, the 18-minute controller limit, and
+      the original strict result. Hold if no such window fits. The frozen
+      CPU profile replay continues to require its historical source and
+      collection digests.
+    testRef: "tests/scripts/full-batch-public-cpu-diagnostic.test.mjs::trace pairing admits only a bounded complete current original Ohio window"
   - line: "strict-linux-school-phases"
     description: Retain Ohio part-year school phase timing in the original strict Linux browser runs
     formula: >-

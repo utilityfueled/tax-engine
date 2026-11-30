@@ -213,6 +213,27 @@ test('trace pairing chooses a complete original Ohio window with an observed tim
  assert.equal(selectTraceWindow(original,[{id:ids[1],failureCategory:'assertion'}],new Set(ids)),undefined);
 });
 
+test('trace pairing admits only a bounded complete current original Ohio window', async () => {
+ const {selectTraceWindow}=await import(traceUrl);
+ const eligible={project:'chromium',timeout:30000,expectedStatus:'passed'};
+ const window=(prefix,count)=>({rows:Array.from({length:count},(_,index)=>({...eligible,id:`${prefix}-${index}`}))});
+ const current=[55,78,53,150,95,18,11,131,69].map((length,index)=>window(`batch-${index+1}`,length));
+ const timedOut=[6,7,8].map(number=>({id:`batch-${number}-0`,failureCategory:'timeout'}));
+ const ids=new Set(timedOut.map(row=>row.id));
+ assert.equal(selectTraceWindow(current,timedOut,ids),7);
+ assert.equal(selectTraceWindow(current,[timedOut[0],timedOut[2]],ids),undefined);
+
+ const later=window('later',15);
+ current[8]=later;
+ timedOut.push({id:'later-0',failureCategory:'timeout'});
+ ids.add('later-0');
+ assert.equal(selectTraceWindow(current,timedOut,ids),9);
+ for(const change of [{expectedStatus:'skipped'},{project:'webkit'},{timeout:30001}]){
+  current[8]={rows:[...later.rows.slice(0,-1),{...later.rows.at(-1),...change}]};
+  assert.equal(selectTraceWindow(current,timedOut,ids),7);
+ }
+});
+
 test('captures school phase markers only in original strict Linux browser execution', async () => {
  const browserRunner=new URL('../../scripts/run-browser-tests.mjs',import.meta.url);
  const {environment,schoolPhaseEnvironment}=await import(browserRunner);

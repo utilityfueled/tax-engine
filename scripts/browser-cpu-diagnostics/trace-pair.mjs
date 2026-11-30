@@ -4,12 +4,17 @@ import { projectCaseResults } from './runner.mjs';
 import { projectSchoolCasePhases } from './school-phases.mjs';
 
 export const TRACE_PAIR_MS = 18 * 60 * 1000;
+const maxTracePairRows = 15;
 const modes = ['retain-on-failure', 'off'];
 const diagnostic = { qualification: 'NONQUALIFYING_DIAGNOSTIC', originalFailureSuperseded: false };
 
 export function selectTraceWindow(batches, originalCases, sampledIds) {
   const timeouts = new Set(originalCases.filter(row => sampledIds.has(row.id) && row.failureCategory === 'timeout').map(row => row.id));
-  return [7, 6].find(number => batches[number - 1].rows.some(row => timeouts.has(row.id)));
+  const index = batches.findLastIndex(({ rows }) =>
+    rows.length <= maxTracePairRows
+    && rows.some(row => timeouts.has(row.id))
+    && rows.every(row => row.project === 'chromium' && row.timeout === 30000 && row.expectedStatus === 'passed'));
+  return index < 0 ? undefined : index + 1;
 }
 
 export async function runTracePair({ batch, audit, io, save, binding }) {
