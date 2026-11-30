@@ -687,3 +687,8 @@ lines:
     formula: "A confirmed failure needs its actual date, rule type, source contribution year or funding date, exception and actual amounts. Last-month redetermined limits remain unknown until supplied. Saved testing history cannot be silently excluded by changing its applicability answer. Different spouse coverage patterns and separate-return spouse worksheets stay incomplete until their actual coordinated allocation is represented. Unrepresented special funding, distributions and corrections remain saved and explicitly incomplete."
     irsRef: "Form 8889 instructions Part III lines 18-21"
     testRef: "tests/guided-interview/guided-hsa-source-facts.test.ts::preserves actual testing-period history and requires its dates and worksheet amounts"
+  - line: "hsa-testing-history-observation-2026"
+    description: "Require an observed HSA testing-period failure in 2026"
+    formula: "For guided actual 2026 HSA sources, a reported testing-period failure date must be in the return year and on or before the local observation date. Preserve a future date on reopen and hold the guided calculation until the actual history is reconciled. Earlier guided years and the existing standalone worksheet inputs retain their validation."
+    irsRef: "https://www.irs.gov/instructions/i8889, testing period and Part III; 26 USC 223(b)(8)(B) and 408(d)(9)(D)"
+    testRef: "tests/guided-interview/guided-hsa-source-facts.test.ts::holds a saved 2026 HSA testing-period failure until its actual date"

@@ -331,7 +331,7 @@
     "apps/web/src/lib/guided-health-insurance-facts.ts": "08c785a3a31d07d96932840afba8cb23c914c22a4213abafc2ac6531b811ae4b",
     "apps/web/src/lib/guided-hsa-distribution-facts.ts": "e283a690edd4175ad33d9bf4c230b7a4c49bbf071cbb2e751aa7afd94ce2b134",
     "apps/web/src/lib/guided-hsa-excess-correction-facts.ts": "665cd62e8d32e15c8d0d875cf83a8d7efe6091bc483cb12c55abd6c5ac14da40",
-    "apps/web/src/lib/guided-hsa-facts.ts": "eeb4324bc1f36617f4f1549d1e8c32f0484002ef7395d5c49ae1c24464e0405f",
+    "apps/web/src/lib/guided-hsa-facts.ts": "f635e8d3c591b3a16ef848d5d2b651922c5318cc3db400caab2f8ed67212287b",
     "apps/web/src/lib/guided-interest-originals.ts": "105f06ec3c31e2405ea430e9e1e614aee8b3ef443ce3e88ebf92471d9108420b",
     "apps/web/src/lib/guided-interview-bridge.ts": "bcfdcc91ae9c0a59d3612f84e464fbbbddfc47f60aee4cd0a684a53bcc60fde7",
     "apps/web/src/lib/guided-interview-flow.ts": "ad53d391523682c8b2e40e4cf85a1017025dc90b77b7095d12cd1f974c0df01b",

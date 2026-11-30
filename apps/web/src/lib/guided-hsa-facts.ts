@@ -4,7 +4,7 @@ import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed";
 import type { Form8889Input, TaxYearInput } from "@/models/inputs";
 import type { FilingStatus, PersonalInfoData, W2EntryData } from "./guided-interview-flow";
 import { parseGuidedCurrency } from "./guided-currency";
-import { amountError, guidedAmountChanged, hasEnteredAmount, isActualDate } from "./guided-required-facts";
+import { amountError, currentLocalCivilDate, guidedAmountChanged, hasEnteredAmount, isActualDate } from "./guided-required-facts";
 import { guidedSourceValuesChanged } from "./guided-source-confirmation";
 import { isStartedW2 } from "./guided-w2-facts";
 import { buildHsaDistributionInputs, hsaDistributionFactErrors, type HsaDistributionSource } from "./guided-hsa-distribution-facts";
@@ -224,6 +224,7 @@ export function hsaFactErrors(accounts: HsaAccountData[] | undefined, filingStat
     if (account.testingPeriodFailure === true) {
       const history = account.testingPeriod;
       if (!history || !isActualDate(history.failureDate) || !history.failureDate.startsWith(`${year}-`)) add("failureDate", "Enter the actual testing-period failure date in this tax year.");
+      else if (year === 2026 && history.failureDate > currentLocalCivilDate()) add("failureDate", "Enter the actual testing-period failure date on or before today's local date.");
       if (!history || !["last_month_rule", "qualified_funding", "both"].includes(history.rule)) add("failureRule", "Identify the actual prior last-month rule and/or qualified-funding testing period.");
       if (typeof history?.deathOrDisabilityException !== "boolean") add("failureException", "Confirm whether death or disability caused the testing-period failure.");
       if (history?.rule === "last_month_rule" || history?.rule === "both") {

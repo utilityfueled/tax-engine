@@ -1,5 +1,5 @@
 // Spec: spec/federal/guided-input.yaml#hsa-actual-contribution-sources
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
 import { emptyAdjustmentData, loadGuidedFlowState, saveGuidedFlowState, setInterviewTaxYear, updateSectionData, validateSection, type GuidedFlowState } from "@/lib/guided-interview-flow";
 import { calculateFederalTax } from "@/engine/federal";
@@ -177,6 +177,43 @@ it("preserves actual testing-period history and requires its dates and worksheet
   state.sectionData.adjustments!.hsaAccounts[0]!.testingPeriod!.deathOrDisabilityException = true;
   expect(buildTaxInputFromGuidedData(state)?.form8889ByOwner?.primary?.testingPeriodFailureDueToDeathOrDisability).toBe(true);
   state.sectionData.adjustments!.hsaAccounts[0]!.testingPeriod!.failureDate = "2026-06-01"; expect(buildTaxInputFromGuidedData(state)).toBeNull();
+});
+
+// Spec: spec/federal/guided-input.yaml#hsa-testing-history-observation-2026
+it("holds a saved 2026 HSA testing-period failure until its actual date", () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date(2026, 10, 30, 12));
+    const state = stateWith([{
+      ...hsaSources,
+      contributionTaxYear: "2026",
+      priorYearSourceTaxYear: "2025",
+      coverageByMonth: [...hsaSources.coverageByMonth.slice(0, 11), "none"],
+      testingPeriodFailure: true,
+      testingPeriod: {
+        failureDate: "2026-12-01",
+        rule: "last_month_rule",
+        deathOrDisabilityException: false,
+        contributionTaxYear: "2025",
+        lastMonthRuleContributions: "4300",
+        redeterminedLimit: "358.33",
+      },
+    }]);
+    state.taxYear = 2026;
+    const { draft, accounts } = reopenHsaDraft(state);
+    expect(accounts[0]?.testingPeriod?.failureDate).toBe("2026-12-01");
+    expect(validateSection(draft, "adjustments").fieldErrors["hsa-0-failureDate"]).toMatch(/on or before.*local date/i);
+    expect(buildTaxInputFromGuidedData(draft)).toBeNull();
+
+    vi.setSystemTime(new Date(2026, 11, 1, 12));
+    expect(validateSection(draft, "adjustments").status).toBe("complete");
+    expect(buildTaxInputFromGuidedData(draft)?.form8889ByOwner?.primary).toMatchObject({
+      lastMonthRuleContributions: "4300",
+      lastMonthRuleRedeterminedLimit: "358.33",
+    });
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 
