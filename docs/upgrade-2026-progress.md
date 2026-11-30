@@ -17,7 +17,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Package | Remaining release evidence |
 | --- | --- |
 | Baseline and advisories | Exact `7c0addb05` passed 32,076 tests in each full run and reached 88.99% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
-| Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, and unlisted-child exceptions alone or together. Adoption followed by death, a death determination after kidnapping and the born-and-deceased exception without an identifier still need qualification. Obtain qualified independent review, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
+| Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Obtain qualified independent review and final form qualification, including the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
@@ -82,6 +82,24 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
   [Statute](https://uscode.house.gov/us/usc/119-120/t26/s2/) ·
   [Draft 2026 Form 1040 instructions](https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=19) ·
   [Application commit](https://github.com/utilityfueled/tax-engine/commit/aec5f65a2e126e2faeef748bc38dde33226e4bf9).
+
+## November 30 documented listed child without an SSN
+
+- `9e71e96ab` verifies that a listed child or stepchild was born alive and
+  died in 2026, shared the taxpayer's main home for their lifetime, and
+  had an accepted record available for a return attachment. Confirm that
+  no SSN was assigned. The tax request carries the blank identifier and
+  the usual separately confirmed credit inputs. It omits the document
+  facts. The return-year and original-source edits clear the confirmations.
+- Both expected failures preceded 38 focused guided, interface and EIC
+  regression passes. Typechecks, 10,518 working-checkout spec references,
+  inventory, 2,149 browser source pins and 60 browser-harness tests
+  passed. Scoped lint found zero errors and five preexisting warnings.
+  Vercel canceled the production build. The final `Died` field, attachment
+  transfer and human review still gate filing.
+  [Draft 2026 Form 1040 instructions](https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=26) ·
+  [Draft 2026 Schedule 8812 instructions](https://www.irs.gov/pub/irs-dft/i1040s8--dft.pdf#page=2) ·
+  [Application commit](https://github.com/utilityfueled/tax-engine/commit/9e71e96abdc947e222aedf7b4d27c39c16983acf).
 
 ## November 30 actual residence months after a kidnapping
 

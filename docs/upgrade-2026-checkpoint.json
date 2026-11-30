@@ -5,9 +5,9 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "aec5f65a2e126e2faeef748bc38dde33226e4bf9",
+    "latestScopedApplicationCommit": "9e71e96abdc947e222aedf7b4d27c39c16983acf",
     "latestOhioNrcSingleReplayEvidenceKey": "activeContinuation.nov30OhioNrcSingleReplay",
-    "latestSurvivingSpouseEligibilityEvidenceKey": "activeContinuation.nov30SurvivingSpouseDependentOverlap",
+    "latestSurvivingSpouseEligibilityEvidenceKey": "activeContinuation.nov30SurvivingSpouseDocumentedNoSSN",
     "latestLinuxQualificationEvidenceKey": "activeContinuation.nov30MatchedLinuxBrowserRun",
     "latestSurvivingSpouseRequestEvidenceKey": "activeContinuation.nov30SurvivingSpouseRequest",
     "generatedSurvivingSpouseInventoryCommit": "a6e92a0b4b57510353733a05ac116e4464953c4b",
@@ -324,6 +324,16 @@
     ]
   },
   "activeContinuation": {
+    "nov30SurvivingSpouseDocumentedNoSSN": {
+      "source": "9e71e96abdc947e222aedf7b4d27c39c16983acf",
+      "scope": "Collect actual 2026 birth/death dates and a live-birth document for a listed child without an assigned Social Security number. Verify lifetime residence, the accepted record, its copy and the missing identifier. Carry the actual blank identifier to the tax request with independently confirmed credit facts. Strip the documentation and preserve existing EIC and ODC proof requirements.",
+      "authority": ["https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=26","https://www.irs.gov/pub/irs-dft/i1040s8--dft.pdf#page=2","https://www.irs.gov/publications/p501"],
+      "evidence": [".local/upgrade-evidence/nov30-qss-document-no-ssn-red.WP0RrxdE/red.log",".local/upgrade-evidence/nov30-qss-document-no-ssn-focused.K9QKfbXj/final.log"],
+      "checks": "Two expected reds, 38 focused passes, root and web typechecks, 10518 working-checkout spec references, inventory, 2149 browser source pins, 60 browser-harness tests and scoped lint with zero errors and five preexisting warnings.",
+      "queuedRuns": { "ci": 46513988368, "docker": 46513988234, "web": 46513988275 },
+      "productionBuild": "Canceled by Ignored Build Step",
+      "remaining": "Qualified human review, final 1040 Died field and birth-record attachment qualification, overlap of adoption/placement and death, and determination of death during a kidnapping."
+    },
     "nov30SurvivingSpouseDependentOverlap": {
       "source": "aec5f65a2e126e2faeef748bc38dde33226e4bf9",
       "scope": "A dependent surviving spouse can confirm the actual joint-return exception or gross-income exception separately. Require freshness specific to the dependent taxpayer. Source or claimability edits clear the confirmation. Continue to require zero listed dependents and the standard deduction worksheet inputs.",
