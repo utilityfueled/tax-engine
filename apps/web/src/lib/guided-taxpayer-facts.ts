@@ -61,26 +61,59 @@ function dependentIdentity(entry: DependentEntryData) {
   };
 }
 
+function hasBlankLifetimeEvidence(entry: DependentEntryData): boolean {
+  const lifetime = entry.survivingSpouseLifetime;
+  return entry.ssn === "" && (lifetime?.confirmed === true || lifetime?.liveBirthRecord !== undefined);
+}
+
+function sameLifetimeEvidence(previous: DependentEntryData, candidate: DependentEntryData): boolean {
+  const left = previous.survivingSpouseLifetime;
+  const right = candidate.survivingSpouseLifetime;
+  return left?.deathDate === right?.deathDate && left?.confirmed === right?.confirmed
+    && left?.liveBirthRecord?.recordType === right?.liveBirthRecord?.recordType
+    && left?.liveBirthRecord?.showsLiveBirth === right?.liveBirthRecord?.showsLiveBirth
+    && left?.liveBirthRecord?.copyAvailableForReturnAttachment === right?.liveBirthRecord?.copyAvailableForReturnAttachment
+    && left?.liveBirthRecord?.noSsnAssignedConfirmed === right?.liveBirthRecord?.noSsnAssignedConfirmed;
+}
+
 export function invalidateEditedDependentOriginals(previous: PersonalInfoData | undefined, next: PersonalInfoData): PersonalInfoData {
   const entries = next.dependents;
   if (!previous?.dependents?.length || !entries?.length) return next;
   const before = previous.dependents.map((entry, index) => {
     const identity = dependentIdentity(entry);
-    const established = identity.complete && (identity.tin !== undefined || hasOriginalBlankDependentIdentifier(previous, entry, index)
-      || hasSurvivingSpouseLiveBirthRecord(entry, 2026));
+    const established = hasBlankLifetimeEvidence(entry)
+      || (identity.complete && (identity.tin !== undefined || hasOriginalBlankDependentIdentifier(previous, entry, index)));
     return { ...identity, entry, established };
   });
   const originals = before.filter(identity => identity.established);
   const initialKeys = new Set(before.filter(identity => !identity.established).map(identity => identity.key));
   const updated = entries.map(dependentIdentity);
-  const retainedKeys = new Set(updated.filter(identity => identity.complete).map(identity => identity.key));
+  const retainedKeys = new Set(updated.filter((identity, index) => identity.complete || hasBlankLifetimeEvidence(entries[index]))
+    .map(identity => identity.key));
   const displaced = originals.filter(original => !retainedKeys.has(original.key));
+  const matchedLifetimeRows = new Set<number>();
+  const displacedLifetimeEvidence = before.filter((original, index) => {
+    if (!hasBlankLifetimeEvidence(original.entry)) return false;
+    const retainsEvidence = (entry: DependentEntryData, candidateIndex: number) => !matchedLifetimeRows.has(candidateIndex)
+      && updated[candidateIndex].key === original.key && sameLifetimeEvidence(original.entry, entry);
+    const matchedIndex = entries[index] && retainsEvidence(entries[index], index)
+      ? index : entries.findIndex(retainsEvidence);
+    if (matchedIndex === -1) return true;
+    matchedLifetimeRows.add(matchedIndex);
+    return false;
+  });
 
   const reviewed = entries.map((candidate, index): DependentEntryData => {
     const identity = updated[index];
     const lifetime = candidate.survivingSpouseLifetime;
     const record = lifetime?.liveBirthRecord;
-    const oldRecord = record && before.find(original => original.key === identity.key)?.entry.survivingSpouseLifetime?.liveBirthRecord;
+    if (hasBlankLifetimeEvidence(candidate) && !matchedLifetimeRows.has(index)
+        && displacedLifetimeEvidence.some(original => original.key !== identity.key)) {
+      // An unchanged name on a different row does not retain the edited dependent's evidence.
+      return { ...clearGuidedDependentAnnualFacts(candidate), relationship: "" };
+    }
+    const previousIdentity = record && before.find(original => original.key === identity.key);
+    const oldRecord = record && previousIdentity?.entry.survivingSpouseLifetime?.liveBirthRecord;
     const entry = oldRecord && lifetime && record && oldRecord.recordType !== record.recordType
       ? { ...candidate, survivingSpouseLifetime: {
         ...lifetime, liveBirthRecord: { ...record, showsLiveBirth: null, copyAvailableForReturnAttachment: null },

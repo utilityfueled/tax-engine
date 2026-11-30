@@ -462,6 +462,87 @@ describe("guided 2026 qualifying surviving spouse", () => {
     expect(buildTaxInputFromGuidedData(setInterviewTaxYear(setInterviewTaxYear(state, 2025), 2026))).toBeNull();
   });
 
+  it("invalidates partially answered live-birth evidence after identity and death-date edits", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 30, 12));
+    const record = { recordType: "hospital_record" as const, showsLiveBirth: true, noSsnAssignedConfirmed: true };
+    const lifetime = { deathDate: "2026-10-06", confirmed: true, liveBirthRecord: record };
+    const child = { ...survivingSpouseChild, ssn: "", dateOfBirth: "2026-10-01", monthsLivedWithYou: "1",
+      qualifiesForCTC: false, qualifiesForODC: false, qualifiesForEIC: false, survivingSpouseLifetime: lifetime };
+    const personal = { ...eligiblePersonal, dependents: [child] };
+
+    const original = interview(personal);
+    expect(buildTaxInputFromGuidedData(original)).toBeNull();
+    for (const editedChild of [
+      { ...child, survivingSpouseLifetime: { ...lifetime, deathDate: "2026-10-07" } },
+      { ...child, firstName: "Revised" },
+    ]) {
+      const edited = updateSectionData(original, "personal-info", { ...personal, dependents: [editedChild] });
+      expect(edited.sectionData["personal-info"]?.dependents?.[0]?.survivingSpouseLifetime).toMatchObject({
+        confirmed: null, liveBirthRecord: undefined,
+      });
+    }
+    const noRecordYet = { ...personal, dependents: [{ ...child, survivingSpouseLifetime: {
+      ...lifetime, liveBirthRecord: undefined,
+    } }] };
+    const edited = updateSectionData(interview(noRecordYet), "personal-info", { ...noRecordYet, dependents: [{
+      ...child, survivingSpouseLifetime: { deathDate: "2026-10-11", confirmed: true },
+    }] });
+    expect(edited.sectionData["personal-info"]?.dependents?.[0]?.survivingSpouseLifetime?.confirmed).toBeNull();
+  });
+
+  it("holds live-birth evidence when a row changes to another dependent's identity", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 30, 12));
+    const first = { ...survivingSpouseChild, firstName: "First", ssn: "", dateOfBirth: "2026-10-01", monthsLivedWithYou: "1",
+      qualifiesForCTC: false, qualifiesForODC: false, qualifiesForEIC: false,
+      survivingSpouseLifetime: { deathDate: "2026-10-06", confirmed: true, liveBirthRecord: {
+        recordType: "hospital_record" as const, showsLiveBirth: true,
+        noSsnAssignedConfirmed: true, copyAvailableForReturnAttachment: true,
+      } },
+    };
+    const second = { ...first, firstName: "Second", survivingSpouseLifetime: undefined };
+    const personal = { ...eligiblePersonal, dependentCount: "2", dependents: [first, second] };
+    const state = interview(personal);
+    const renamed = updateSectionData(state, "personal-info", { ...personal, dependents: [
+      { ...first, firstName: "Second" }, second,
+    ] });
+    const edited = renamed.sectionData["personal-info"];
+    expect(edited?.dependents?.[0]?.survivingSpouseLifetime).toMatchObject({ confirmed: null, liveBirthRecord: undefined });
+    expect(buildTaxInputFromGuidedData(updateSectionData(renamed, "personal-info", {
+      ...edited, dependentCount: "1", dependents: edited?.dependents?.slice(0, 1),
+    }))).toBeNull();
+
+    const moved = updateSectionData(state, "personal-info", { ...personal, dependents: [second, { ...first }] });
+    expect(moved.sectionData["personal-info"]?.dependents?.[1]?.survivingSpouseLifetime?.confirmed).toBe(true);
+    const retained = updateSectionData(moved, "personal-info", { ...personal, dependentCount: "1", dependents: [{ ...first }] });
+    expect(buildTaxInputFromGuidedData(retained)?.taxpayer.dependents[0]?.firstName).toBe("First");
+
+    const duplicate = { ...first, survivingSpouseLifetime: undefined };
+    const three = { ...personal, dependentCount: "3", dependents: [first, second, duplicate] };
+    const renamedWithDuplicate = updateSectionData(interview(three), "personal-info", { ...three, dependents: [
+      { ...first, firstName: "Second" }, second, duplicate,
+    ] });
+    const withRepeatedEvidence = { ...three, dependents: [first, second, { ...first }] };
+    const renamedWithRepeatedEvidence = updateSectionData(interview(withRepeatedEvidence), "personal-info", {
+      ...withRepeatedEvidence, dependents: [{ ...first, firstName: "Second" }, second, { ...first }],
+    });
+    expect(renamedWithRepeatedEvidence.sectionData["personal-info"]?.dependents?.[0]?.survivingSpouseLifetime)
+      .toMatchObject({ confirmed: null, liveBirthRecord: undefined });
+    const confirmedSecond = { ...first, firstName: "Second" };
+    const twoConfirmed = { ...personal, dependents: [first, confirmedSecond] };
+    const renamedOntoConfirmed = updateSectionData(interview(twoConfirmed), "personal-info", {
+      ...twoConfirmed, dependents: [{ ...confirmedSecond }, confirmedSecond],
+    }).sectionData["personal-info"]?.dependents;
+    expect(renamedOntoConfirmed?.[0]?.survivingSpouseLifetime).toMatchObject({ confirmed: null, liveBirthRecord: undefined });
+    expect(renamedOntoConfirmed?.[1]?.survivingSpouseLifetime?.confirmed).toBe(true);
+    const withDuplicate = renamedWithDuplicate.sectionData["personal-info"];
+    const onlyRenamed = updateSectionData(renamedWithDuplicate, "personal-info", {
+      ...withDuplicate, dependentCount: "1", dependents: withDuplicate?.dependents?.slice(0, 1),
+    });
+    expect(buildTaxInputFromGuidedData(onlyRenamed)).toBeNull();
+  });
+
   it("clears lifetime confirmation when its source or return year changes", () => {
     const dependent = { ...survivingSpouseChild, dateOfBirth: "2026-01-04", monthsLivedWithYou: "1",
       survivingSpouseLifetime: { deathDate: "2026-01-10", confirmed: true } };

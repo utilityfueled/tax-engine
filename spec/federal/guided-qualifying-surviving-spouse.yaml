@@ -205,13 +205,22 @@ lines:
       private document facts to the tax request. Apply the documented Schedule
       8812 child identifier exception only when claimed and separately
       confirmed. Keep the other credit requirements separate. Clear source
-      confirmations on edits to the child, source and return year.
+      confirmations on edits to the child, source and return year. A
+      partially answered record still binds prior answers to the child
+      and death date that were present when they were entered.
+      Changing a row to another dependent's existing identity cannot
+      transfer its blank-identifier evidence to that dependent. A
+      duplicate row without evidence cannot preserve the original proof.
+      Each remaining row can preserve only one previous occurrence of the
+      same evidence, even if duplicate rows had identical confirmations.
       The final form, its Died notation and the evidence attachment require
       independent qualification before filing.
     irsRef: "Draft 2026 Form 1040 instructions pages 18 and 25; draft 2026 Schedule 8812 instructions page 1; IRS Publication 501"
     testRef: "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::requires a live-birth record for the listed child without an assigned SSN"
     additionalTestRefs:
       - "tests/apps/web/personal-facts-interactions.test.tsx::records the documented live birth of a child without an assigned SSN"
+      - "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::invalidates partially answered live-birth evidence after identity and death-date edits"
+      - "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::holds live-birth evidence when a row changes to another dependent's identity"
   - line: "listed-child-still-missing-after-kidnapping"
     description: "Record the statutory residency exception for an otherwise eligible listed child still missing at year end"
     formula: >-
