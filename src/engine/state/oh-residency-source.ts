@@ -318,8 +318,9 @@ export function buildOhioResidencySource(
         const probe = calculateOhioITNRC({ taxYear: ohio.taxYear, filingStatus: ohio.filingStatus, federalAgi: ohio.federalAgi, ohioAgi: business?.ohioAgi ?? ohio.federalAgi, taxRemainingBeforeResidencyCredits: '0', residencyFacts: facts, businessSource, expectedFederalCategories: expected });
         if (!probe.line7.isZero() || !probe.line8.isZero())
             fail('actual Ohio adjustment allocation needs complete current adjustment source reconciliation');
+    } else {
+        // Full-resident-only packets still need their timelines validated.
+        calculateOhioITNRC({ taxYear: ohio.taxYear, filingStatus: ohio.filingStatus, federalAgi: ohio.federalAgi, ohioAgi: business?.ohioAgi ?? ohio.federalAgi, taxRemainingBeforeResidencyCredits: '0', residencyFacts: facts, businessSource });
     }
-    // Also validate every full-resident timeline, without fabricating NRC amounts.
-    calculateOhioITNRC({ taxYear: ohio.taxYear, filingStatus: ohio.filingStatus, federalAgi: ohio.federalAgi, ohioAgi: business?.ohioAgi ?? ohio.federalAgi, taxRemainingBeforeResidencyCredits: '0', residencyFacts: facts, businessSource });
     return { facts, sourceDigest: digest({ input: withoutFacts(input), facts }), ...(schoolDistrictSource ? {schoolDistrictSource} : {}), ...(businessSource && business ? {businessSource,canonicalQualifyingBusinessIncome:business.worksheet.businessIncomeBeforeDeductionCap} : {}) };
 }

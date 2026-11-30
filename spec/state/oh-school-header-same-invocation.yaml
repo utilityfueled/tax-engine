@@ -76,6 +76,16 @@ lines:
       school display, and the ordinary header schema path for confirmed,
       legacy, changed, and standalone inputs.
     testRef: "tests/guided-interview/oh-school-header-same-invocation.test.ts::skips only pending header parsing after verifying the current school"
+  - line: "ordinary-residency-nrc-replay"
+    description: Validate the ordinary part-year or nonresident IT NRC once per source replay
+    formula: >-
+      Use the worksheet replay with independently calculated federal categories to
+      validate the owner timetable, allocation, and lines 7 and 8 for a
+      part-year or nonresident packet. That replay includes the timeline checks
+      used on the full-resident-only path. A full-resident-only packet still runs
+      the worksheet to verify its timeline. Keep all current source checks and
+      preserve the canonical residency digest.
+    testRef: "tests/guided-interview/oh-school-header-same-invocation.test.ts::validates the part-year NRC once for a pending school header"
   - line: "unsupported-material"
     description: A source proof cannot omit unsupported defined values or normalize distinct material into an existing proof
     formula: after the original full adapter, only finite primitives, explicit finite Decimal values with original data descriptors and dense finite integer digit arrays, exact plain objects with defined data properties and exact dense ordered arrays can capture or consume authority; unsupported types, symbol keys, accessors (never invoked by proof admission), extended Decimal metadata and nonfinite numbers fall back to original full validation without an earlier error; undefined object data properties remain omitted

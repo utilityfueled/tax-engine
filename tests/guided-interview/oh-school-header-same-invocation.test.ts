@@ -5,6 +5,7 @@ import *as federal from '@/engine/federal';
 import *as school from '@/engine/state/oh-sd-100-sources';
 import * as reviewIdentifiers from '@/pdf/redact-review-identifiers';
 import * as ohioAdapter from '@/engine/state/oh-input-adapter';
+import * as ohioNrc from '@/engine/state/oh-it-nrc';
 import * as ohioHeader from '@/engine/state/oh-return-header-source';
 import {consumeOhioStandaloneSchoolPreviewAdapter,readOhioSchoolAdapterMethod,verifyOhioSchoolScheduleAPayments,withOhioSchoolAdapterInvocation,withOhioStandaloneSchoolPreviewAdapter,withPendingOhioSchoolAdapterInvocation,type OhioSourceAdapterInvocation} from '@/engine/state/oh-source-adapter-invocation';
 import {evaluateGuidedRender}from '@/lib/guided-render-evaluation';
@@ -136,6 +137,25 @@ test.each([0, 1] as const)('replays each current parent once during incomplete e
  } finally {
   residency.mockRestore();
   payments.mockRestore();
+ }
+});
+
+test('validates the part-year NRC once for a pending school header', () => {
+ const state = ohio(0);
+ const data = required(state.sectionData['state-return']);
+ data.ohioReturnHeaderSources = emptyOhioReturnHeaderDraft();
+ const worksheet = vi.spyOn(ohioNrc, 'calculateOhioITNRC');
+ try {
+  const render = evaluateGuidedRender(state);
+  expect(render.preview.metrics).toMatchObject({ agi: '60000', state: null });
+  expect(render.schoolDisplayObservation).toBeDefined();
+  const validationCalls = worksheet.mock.calls.filter(([input]) =>
+   input.taxRemainingBeforeResidencyCredits === '0' && Object.hasOwn(input, 'businessSource'));
+  expect(validationCalls).toEqual([[expect.objectContaining({
+   expectedFederalCategories: expect.objectContaining({ wages: new Decimal(60000) }),
+  })]]);
+ } finally {
+  worksheet.mockRestore();
  }
 });
 
