@@ -5,8 +5,8 @@ irsReference: "https://www.irs.gov/publications/p501"
 notes: |
   Sources retrieved 2026-11-30. Independent review pending. This guided
   path covers a child or stepchild the taxpayer can list as their dependent.
-  It holds the statutory exceptions for an unlisted child and residence
-  exceptions other than the supported adoption and placement rule.
+  It holds the statutory exceptions for an unlisted child, kidnapping,
+  and a child born and deceased in the year without a taxpayer ID.
 lines:
   - line: "qualifying-surviving-spouse-eligibility"
     description: "Require annual evidence before using qualifying surviving spouse rates"
@@ -61,3 +61,21 @@ lines:
       return remains gated until the annual federal rule pack is qualified.
     irsRef: "Rev. Proc. 2025-32 §§2.01(1), 2.14(1), https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
     testRef: "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::uses the confirmed status in the indexed wage worksheet and preserves the public hold"
+  - line: "listed-child-born-or-deceased-during-year"
+    description: "Use the listed child's actual lifetime residence for qualifying surviving spouse status"
+    formula: >-
+      For a listed child or stepchild with a taxpayer ID who was born or
+      died in 2026, require actual dates and confirm the taxpayer's home was
+      the child's main home for the entire portion of 2026 the child was
+      alive. A death date must fall in 2026, on or after birth and on or
+      before observation. Preserve actual reported residence months and
+      reject counts outside the calendar months fully or partly covered by
+      that interval. Keep the same annual upkeep test. Require a fresh
+      residence confirmation after changes to source dates, identity,
+      relationship, residence months or return year. The private death and
+      residence confirmations do not enter the structured federal request.
+    irsRef: "26 U.S.C. §2(a); 26 CFR §1.2-2(a)(2), (c)(1), (d); IRS Instructions for Form 1040, Qualifying Surviving Spouse; Publication 501, Death or birth"
+    testRef: "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::accepts observed lifetime residence for a listed child born or deceased during the return year"
+    additionalTestRefs:
+      - "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::clears lifetime confirmation when its source or return year changes"
+      - "tests/apps/web/personal-facts-interactions.test.tsx::records qualifying surviving spouse eligibility from the personal interview"

@@ -37,6 +37,8 @@ function DependentCard({
   onRemove: () => void;
 }) {
   const adoption = entry.survivingSpouseAdoption;
+  const lifetime = entry.survivingSpouseLifetime;
+  const needsLifetimeResidence = entry.dateOfBirth?.startsWith("2026-") || Boolean(lifetime?.deathDate);
   return (
     <div className="guided-card">
       <div className="guided-card-header">
@@ -134,9 +136,9 @@ function DependentCard({
       </label>
 
       {askSurvivingSpouseEligibility && (entry.relationship === "child" || entry.relationship === "stepchild") && <>
-        <BooleanFact label="Can you claim this child as a dependent, and was your home their main home all year, including qualifying temporary absences?"
-          value={entry.confirmedSurvivingSpouseChild} onChange={(value) => onChange({ ...entry, confirmedSurvivingSpouseChild: value })} />
-        {entry.relationship === "child" && <details className="guided-expand">
+        {!needsLifetimeResidence && <BooleanFact label="Can you claim this child as a dependent, and was your home their main home all year, including qualifying temporary absences?"
+          value={entry.confirmedSurvivingSpouseChild} onChange={(value) => onChange({ ...entry, confirmedSurvivingSpouseChild: value })} />}
+        {!needsLifetimeResidence && entry.relationship === "child" && <details className="guided-expand">
           <summary className="guided-expand-trigger">Adoption or lawful placement during 2026</summary>
           <div className="guided-expand-body">
             <TextFact type="date" label="Date you legally adopted this child or they were lawfully placed with you for adoption"
@@ -145,6 +147,15 @@ function DependentCard({
               value={adoption.confirmed} onChange={(confirmed) => onChange({ ...entry, survivingSpouseAdoption: { ...adoption, confirmed } })} />}
           </div>
         </details>}
+        <details className="guided-expand" open={needsLifetimeResidence || undefined}>
+          <summary className="guided-expand-trigger">Child born or deceased during 2026</summary>
+          <div className="guided-expand-body">
+            <TextFact type="date" label="Date this child died in 2026, if applicable" value={lifetime?.deathDate ?? ""}
+              onChange={(deathDate) => onChange({ ...entry, survivingSpouseLifetime: { ...lifetime, deathDate } })} />
+            {needsLifetimeResidence && <BooleanFact label="Can you claim this child as a dependent, and was your home their main home for the entire time they were alive in 2026?"
+              value={lifetime?.confirmed} onChange={(confirmed) => onChange({ ...entry, survivingSpouseLifetime: { ...lifetime, confirmed } })} />}
+          </div>
+        </details>
       </>}
 
       <fieldset className="guided-fieldset">

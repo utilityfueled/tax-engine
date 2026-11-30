@@ -112,6 +112,16 @@ it("records qualifying surviving spouse eligibility from the personal interview"
   await answer(adoptionDate, "2026-03-01");
   expect(control(adoptionConfirmation)?.value).toBe("");
   expect(validateSection(latest, "personal-info").fieldErrors?.survivingSpouseChild).toBeTruthy();
+  const childDeathDate = "Date this child died in 2026, if applicable";
+  const lifetimeConfirmation = "Can you claim this child as a dependent, and was your home their main home for the entire time they were alive in 2026?";
+  expect(control(lifetimeConfirmation)).toBeUndefined();
+  await answer(childDeathDate, "2026-10-31");
+  expect(control(adoptionDate)).toBeUndefined();
+  await answer(lifetimeConfirmation, "true");
+  expect(validateSection(latest, "personal-info").status).toBe("complete");
+  await answer(childDeathDate, "2026-10-30");
+  expect(control(lifetimeConfirmation)?.value).toBe("");
+  expect(validateSection(latest, "personal-info").fieldErrors?.survivingSpouseChild).toBeTruthy();
   await answer("Date your spouse died", "2025-02-28");
   expect(control("Were you eligible to file a joint return for the year your spouse died?")?.value).toBe("");
 });

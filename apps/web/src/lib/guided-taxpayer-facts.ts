@@ -16,12 +16,17 @@ export function isResidencyMonths(value: string | undefined): boolean {
   return typeof value === "string" && /^(?:[0-9]|1[0-2])$/.test(value);
 }
 
-function clearDependentCreditEligibility(entry: DependentEntryData): DependentEntryData {
+function clearSurvivingSpouseEligibility(entry: DependentEntryData): DependentEntryData {
   return {
-    ...entry, qualifiesForCTC: null, qualifiesForODC: null, qualifiesForEIC: null,
+    ...entry,
     ...(entry.confirmedSurvivingSpouseChild !== undefined ? { confirmedSurvivingSpouseChild: null } : {}),
     ...(entry.survivingSpouseAdoption ? { survivingSpouseAdoption: { ...entry.survivingSpouseAdoption, confirmed: null } } : {}),
+    ...(entry.survivingSpouseLifetime ? { survivingSpouseLifetime: { ...entry.survivingSpouseLifetime, confirmed: null } } : {}),
   };
+}
+
+function clearDependentCreditEligibility(entry: DependentEntryData): DependentEntryData {
+  return { ...clearSurvivingSpouseEligibility(entry), qualifiesForCTC: null, qualifiesForODC: null, qualifiesForEIC: null };
 }
 
 export function clearGuidedDependentAnnualFacts(entry: DependentEntryData): DependentEntryData {
@@ -66,6 +71,9 @@ export function invalidateEditedDependentOriginals(previous: PersonalInfoData | 
       const relationshipChanged = !!original.relationship && original.relationship !== entry.relationship;
       const residenceChanged = isResidencyMonths(original.monthsLivedWithYou) && original.monthsLivedWithYou !== entry.monthsLivedWithYou;
       if (relationshipChanged || residenceChanged) return clearDependentCreditEligibility(entry);
+      if ((original.survivingSpouseLifetime?.deathDate ?? "") !== (entry.survivingSpouseLifetime?.deathDate ?? "")) {
+        return clearSurvivingSpouseEligibility(entry);
+      }
       const adoption = entry.survivingSpouseAdoption;
       if (adoption?.confirmed === true && original.survivingSpouseAdoption?.confirmed === true && adoption.eventDate !== original.survivingSpouseAdoption.eventDate) {
         return { ...entry, survivingSpouseAdoption: { ...adoption, confirmed: null } };
@@ -123,8 +131,32 @@ export function dependentFactErrors(entry: DependentEntryData, index: number, ta
   return errors;
 }
 
+function hasSurvivingSpouseLifetimeResidence(child: DependentEntryData, taxYear: number, today: string): boolean {
+  const source = child.survivingSpouseLifetime;
+  if (source?.confirmed !== true || !hasTaxId(child.ssn) || !isActualBirthDate(child.dateOfBirth, taxYear)
+      || child.dateOfBirth > today || !isResidencyMonths(child.monthsLivedWithYou)) return false;
+  const death = source.deathDate;
+  if (death && (!isActualDate(death) || !death.startsWith(`${taxYear}-`) || death < child.dateOfBirth || death > today)) return false;
+
+  const yearStart = `${taxYear}-01-01`;
+  const start = child.dateOfBirth > yearStart ? child.dateOfBirth : yearStart;
+  const end = death || `${taxYear}-12-31`;
+  const startMonth = Number(start.slice(5, 7));
+  const endMonth = Number(end.slice(5, 7));
+  const overlappingMonths = endMonth - startMonth + 1;
+  const daysInEndMonth = new Date(Date.UTC(taxYear, endMonth, 0)).getUTCDate();
+  const startsMidMonth = !start.endsWith("-01");
+  const endsMidMonth = Number(end.slice(8)) < daysInEndMonth;
+  const fullMonths = Math.max(0, overlappingMonths - Number(startsMidMonth) - Number(endsMidMonth));
+  const reportedMonths = Number(child.monthsLivedWithYou);
+  return reportedMonths >= fullMonths && reportedMonths <= overlappingMonths;
+}
+
 function hasSurvivingSpouseChild(child: DependentEntryData, taxYear: number, today: string): boolean {
-  if ((child.relationship !== "child" && child.relationship !== "stepchild") || child.dateOfBirth >= `${taxYear}-01-01`) return false;
+  if (child.relationship !== "child" && child.relationship !== "stepchild") return false;
+  if (child.dateOfBirth >= `${taxYear}-01-01` || child.survivingSpouseLifetime?.deathDate) {
+    return hasSurvivingSpouseLifetimeResidence(child, taxYear, today);
+  }
   if (child.monthsLivedWithYou === "12" && child.confirmedSurvivingSpouseChild === true) return true;
 
   const adoption = child.survivingSpouseAdoption;

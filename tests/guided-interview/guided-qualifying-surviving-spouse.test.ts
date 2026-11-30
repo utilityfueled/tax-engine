@@ -111,6 +111,58 @@ describe("guided 2026 qualifying surviving spouse", () => {
     expect(changedIdentity.sectionData["personal-info"]?.dependents?.[0]?.survivingSpouseAdoption?.confirmed).toBeNull();
   });
 
+  it("accepts observed lifetime residence for a listed child born or deceased during the return year", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 30, 12));
+    const newborn = { ...survivingSpouseChild, dateOfBirth: "2026-06-20", monthsLivedWithYou: "6",
+      survivingSpouseLifetime: { confirmed: true } };
+    const deceased = { ...survivingSpouseChild, relationship: "stepchild" as const, monthsLivedWithYou: "2",
+      survivingSpouseLifetime: { deathDate: "2026-02-28", confirmed: true } };
+    const newbornDeceased = { ...newborn, monthsLivedWithYou: "0",
+      survivingSpouseLifetime: { deathDate: "2026-06-26", confirmed: true } };
+    for (const dependent of [newborn, deceased, newbornDeceased]) {
+      const state = interview({ ...eligiblePersonal, dependents: [dependent] });
+      expect(validateSection(state, "personal-info").status).toBe("complete");
+      const input = buildTaxInputFromGuidedData(state);
+      expect(input?.taxpayer.filingStatus).toBe("qualifying_surviving_spouse");
+      expect(input?.taxpayer.dependents[0]).toMatchObject({ monthsLivedWithYou: Number(dependent.monthsLivedWithYou) });
+      expect(input?.taxpayer.dependents[0]).not.toHaveProperty("survivingSpouseLifetime");
+    }
+    for (const dependent of [
+      { ...newborn, survivingSpouseLifetime: { confirmed: false } },
+      { ...newborn, dateOfBirth: "2026-12-01" },
+      { ...newbornDeceased, survivingSpouseLifetime: { deathDate: "2026-06-19", confirmed: true } },
+      { ...deceased, survivingSpouseLifetime: { deathDate: "2026-02-29", confirmed: true } },
+      { ...deceased, survivingSpouseLifetime: { deathDate: "2026-12-01", confirmed: true } },
+      { ...deceased, survivingSpouseLifetime: { deathDate: "2025-12-31", confirmed: true } },
+      { ...deceased, monthsLivedWithYou: "1" },
+      { ...deceased, monthsLivedWithYou: "12" },
+      { ...newborn, monthsLivedWithYou: "8" },
+      { ...newbornDeceased, ssn: "" },
+    ]) {
+      const state = interview({ ...eligiblePersonal, dependents: [dependent] });
+      expect(validateSection(state, "personal-info").fieldErrors?.survivingSpouseChild).toBeTruthy();
+      expect(buildTaxInputFromGuidedData(state)).toBeNull();
+    }
+  });
+
+  it("clears lifetime confirmation when its source or return year changes", () => {
+    const dependent = { ...survivingSpouseChild, dateOfBirth: "2026-01-04", monthsLivedWithYou: "1",
+      survivingSpouseLifetime: { deathDate: "2026-01-10", confirmed: true } };
+    const personal = { ...eligiblePersonal, dependents: [dependent] };
+    const state = interview(personal);
+    for (const patch of [
+      { survivingSpouseLifetime: { deathDate: "2026-01-20", confirmed: true } },
+      { dateOfBirth: "2026-01-03" }, { relationship: "stepchild" as const }, { monthsLivedWithYou: "0" },
+    ]) {
+      const edited = updateSectionData(state, "personal-info", { ...personal, dependents: [{ ...dependent, ...patch }] });
+      expect(edited.sectionData["personal-info"]?.dependents?.[0]?.survivingSpouseLifetime?.confirmed).toBeNull();
+      expect(buildTaxInputFromGuidedData(edited)).toBeNull();
+    }
+    const nextYear = setInterviewTaxYear(state, 2025);
+    expect(nextYear.sectionData["personal-info"]?.dependents?.[0]?.survivingSpouseLifetime?.confirmed).toBeNull();
+  });
+
   it("uses the confirmed status in the indexed wage worksheet and preserves the public hold", () => {
     const state = startCompleteInterview({ filingStatus: "qss", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null });
     const personal = updateSectionData({ ...state, taxYear: 2026 }, "personal-info", {

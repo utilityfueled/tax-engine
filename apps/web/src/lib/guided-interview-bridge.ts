@@ -375,8 +375,9 @@ export function buildDependents(
     const errors = dependentFactErrors(entry, index, undefined, allowsBlankEicChildIdentifier(separatedSpouseSources, entry, index)
       || allowsBlankForm8862ChildIdentifier(recertificationSources, entry, index));
     if (Object.keys(errors).length) throw new Error(Object.values(errors)[0]);
+    const { survivingSpouseLifetime: _lifetime, ...dependent } = entry;
     return {
-      ...entry,
+      ...dependent,
       monthsLivedWithYou: Number(entry.monthsLivedWithYou),
       qualifiesForCTC: entry.qualifiesForCTC as boolean,
       qualifiesForODC: entry.qualifiesForODC as boolean,
