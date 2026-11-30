@@ -37,7 +37,7 @@ notes: |
   tax on excess accumulations in qualified retirement plans (the RMD penalty). The Part IX slice applies
   the SECURE 2.0 Act rate of 25% on the RMD shortfall, reduced to 10% when
   validated input confirms the shortfall was corrected within the correction
-  window defined in IRC section 4974(d). It
+  window defined in IRC section 4974(e). It
   supports the standard 10% rate, the 25% SIMPLE IRA rate for first-two-year
   distributions, and a validated exception amount reported on Line 2. In the
   supported output and audit trail, Line 2 also carries the entered exception
@@ -836,6 +836,32 @@ lines:
     testRef: "tests/engine/forms/form-5329.test.ts::Form 5329 Part VIII Line 53 - 6% tax on ABLE excess contributions"
 
   # ── Part IX: Additional Tax on Excess Accumulations in Qualified Retirement Plans ──
+  - line: "Part IX actual deadline (2026)"
+    description: "Observed deadline and correction facts for a positive 2026 RMD shortfall"
+    formula: "For an explicit actual as-of calculation with max(0, RMD) > max(0, timely distributions), require a documented single ordinary deadline in the 2026 excise year. The regular 2026 distribution is due December 31, 2026. A first distribution for 2025 properly deferred to April 1, 2026 belongs to the 2026 excise year. The observation date must be after the applicable deadline and on or before today. If the taxpayer confirms full correction within the correction window, require the documented date the correction was completed, after the deadline and by the observation date, subject to the statutory outer limit."
+    irsRef: "IRC section 4974(a), (e); 26 CFR section 54.4974-1(a)(2), (f); IRS Publication 590-B, Required Minimum Distributions"
+    inputs:
+      - "Explicit actual calculation as-of date"
+      - "Confirmed distribution year, type of deadline, exact due date and plan or custodian source reference"
+      - "Confirmation that the aggregate RMD and timely distributions cover one deadline and the ordinary excise calculation"
+      - "Documented date of full corrective distribution when claiming the reduced rate"
+    notes: "The reported aggregate covers only amounts that can lawfully be combined. The timely distribution amount excludes late corrective distributions. The correction confirmation covers the applicable plan, earlier notice or assessment, and return requirements of section 4974(e). Mixed deadlines, waivers and special due dates require review. The timing requirement applies only to positive shortfalls in explicit actual 2026 replay."
+    testRef: "tests/engine/federal-rmd-observation-2026.test.ts::holds a regular 2026 RMD shortfall until after December 31"
+    testRefs:
+      - "tests/engine/federal-rmd-observation-2026.test.ts::distinguishes omitted Part IX amounts from a reported zero in actual 2026 replay"
+  - line: "Part IX actual amounts (2026)"
+    description: "Preserve unknown required amounts and unknown timely distributions"
+    formula: >-
+      In explicit actual 2026 replay, fully absent Part IX facts do not imply an RMD.
+      When a Part IX amount or deadline/correction decision is supplied, require the
+      actual nonnegative required amount. A positive required amount also needs the
+      nonnegative amount distributed by the deadline, even if the verified amount
+      is zero. A verified zero required amount establishes no shortfall without a
+      separate distribution amount. An omitted amount never establishes zero.
+      Historical and context-free calculations retain their existing defaults.
+    irsRef: "IRC section 4974(a); Form 5329 Instructions, Part IX, Lines 54 and 55"
+    testRef: "tests/engine/federal-rmd-observation-2026.test.ts::distinguishes omitted Part IX amounts from a reported zero in actual 2026 replay"
+
   - line: "54"
     description: "Minimum required distribution for 2025"
     formula: "The required minimum distribution for the tax year from qualified retirement plans (including IRAs), computed using the Uniform Lifetime Table, Joint Life and Last Survivor Table, or Single Life Table from IRS Publication 590-B, or using the plan administrator's calculated amount for employer-sponsored plans"
@@ -869,7 +895,7 @@ lines:
 
   - line: "57"
     description: "Additional tax on excess accumulations"
-    formula: "Line 56 × 25% if the shortfall was not corrected within the correction window, or Line 56 × 10% if the shortfall was corrected within the correction window as defined in IRC section 4974(d)"
+    formula: "Line 56 × 25% if the shortfall was not corrected within the correction window, or Line 56 × 10% if the shortfall was corrected within the correction window as defined in IRC section 4974(e)"
     irsRef: "Form 5329 Instructions, Part IX, Line 57; IRC section 4974; SECURE 2.0 Act section 302"
     inputs:
       - "Form 5329 Line 56"

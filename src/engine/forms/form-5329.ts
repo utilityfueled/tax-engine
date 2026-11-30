@@ -18,7 +18,47 @@ import Decimal from "decimal.js";
 import type { Form5329Input } from "@/models/inputs.js";
 import type { CalculatedLine } from "@/models/outputs.js";
 import { AuditTrail } from "@/utils/audit.js";
+import { isActualDate } from "@/utils/civil-date.js";
 import { d } from "@/utils/decimal.js";
+
+/** Scope: explicit actual 2026 replay of one ordinary RMD deadline. */
+export function assertObserved2026RmdShortfall(input: Form5329Input, asOfDate: string, today: string): void {
+  const { requiredMinimumDistribution, actualDistributionsForRMD, rmdDeadlineSource: source } = input;
+  if (requiredMinimumDistribution === undefined && actualDistributionsForRMD === undefined
+    && !source && !input.rmdShortfallCorrectedWithinWindow) return;
+
+  const required = d(requiredMinimumDistribution);
+  const timely = d(actualDistributionsForRMD);
+  if (requiredMinimumDistribution === undefined || required.lt(0) || timely.lt(0)
+    || (required.gt(0) && actualDistributionsForRMD === undefined)) {
+    throw new Error("Form 5329 requires the actual required and timely distribution amounts for the 2026 excise year.");
+  }
+  if (required.lte(timely)) return;
+
+  if (!isActualDate(asOfDate) || asOfDate > today) {
+    throw new Error("Form 5329 requires a valid calculation as-of date on or before today for an actual RMD shortfall.");
+  }
+  if (!source?.sourceFactsConfirmed || !source.singleOrdinaryDeadlineConfirmed || !source.sourceReference.trim()) {
+    throw new Error("Form 5329 requires one confirmed ordinary RMD deadline with source records for the timely distributions. Review any mixed deadlines or waiver facts.");
+  }
+
+  // A first RMD due April 1 belongs to the excise year of that deadline under 26 CFR 54.4974-1(f).
+  const priorFirst = source.kind === "first_distribution_prior_year";
+  const distributionYear = priorFirst ? 2025 : 2026;
+  const requiredByDate = priorFirst ? "2026-04-01" : "2026-12-31";
+  if (source.distributionYear !== distributionYear || source.requiredByDate !== requiredByDate) {
+    throw new Error("Form 5329 requires a documented RMD deadline and distribution year that belong to the 2026 excise year.");
+  }
+  if (asOfDate <= requiredByDate) {
+    throw new Error("Form 5329 requires an as-of date after the documented RMD deadline to assess a shortfall.");
+  }
+
+  const correction = source.correctionReceivedDate;
+  if (input.rmdShortfallCorrectedWithinWindow
+    && (!correction || !isActualDate(correction) || correction <= requiredByDate || correction > asOfDate || correction > "2028-12-31")) {
+    throw new Error("Form 5329 requires an actual corrective distribution date after the RMD deadline, within the correction window, and on or before the as-of date.");
+  }
+}
 
 export interface Form5329Result {
   // Part I

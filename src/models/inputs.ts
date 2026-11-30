@@ -2135,9 +2135,18 @@ export const Form5329Schema = z.object({
   ableValueDec31: optionalDecimal, // Part VIII Line 53 - value of all ABLE accounts on December 31, 2025
 
   // Part IX: Additional Tax on Excess Accumulations in Qualified Retirement Plans (Lines 54-57)
-  requiredMinimumDistribution: optionalDecimal, // Part IX Line 54 - aggregate RMD for the tax year
-  actualDistributionsForRMD: optionalDecimal, // Part IX Line 55 - actual distributions taken to satisfy RMD
-  rmdShortfallCorrectedWithinWindow: z.boolean().default(false), // Part IX Line 57 - whether the shortfall was corrected within the IRC 4974(d) correction window (reduces rate from 25% to 10%)
+  requiredMinimumDistribution: optionalDecimalInput, // Part IX Line 54 - aggregate RMD or unknown
+  actualDistributionsForRMD: optionalDecimalInput, // Part IX Line 55 - actual timely distributions or unknown
+  rmdShortfallCorrectedWithinWindow: z.boolean().default(false), // Part IX Line 57 - whether the shortfall was corrected within the IRC 4974(e) correction window (reduces rate from 25% to 10%)
+  rmdDeadlineSource: z.object({
+    kind: z.enum(["first_distribution_prior_year", "regular_current_year"]),
+    distributionYear: z.number().int(),
+    requiredByDate: z.string(),
+    sourceReference: z.string().trim().min(1),
+    sourceFactsConfirmed: z.boolean(),
+    singleOrdinaryDeadlineConfirmed: z.boolean(),
+    correctionReceivedDate: z.string().optional(),
+  }).optional(),
 });
 
 export const Form8801Schema = z.preprocess(value => {

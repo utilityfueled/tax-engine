@@ -166,7 +166,7 @@ import {
 } from "./forms/form-1099-r.js";
 import { calculateForm1099SA } from "./forms/form-1099-sa.js";
 import type { Form8889Result } from "./forms/form-8889.js";
-import { calculateForm5329, type Form5329Result } from "./forms/form-5329.js";
+import { assertObserved2026RmdShortfall, calculateForm5329, type Form5329Result } from "./forms/form-5329.js";
 import { calculateForm4797 } from "./forms/form-4797.js";
 import {
   calculateForm8880,
@@ -399,6 +399,9 @@ function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: s
     if (priorYear && (!isActualDate(priorYear.filedReturnDate) || priorYear.filedReturnDate <= "2025-12-31" || priorYear.filedReturnDate > asOfDate)) {
       throw new Error("Section 45W carryback requires a prior return filing date after 2025 and on or before the calculation as-of date.");
     }
+  }
+  if (input.taxpayer.taxYear === 2026 && input.form5329 && context?.asOfDate !== undefined) {
+    assertObserved2026RmdShortfall(input.form5329, context.asOfDate, currentLocalCivilDate());
   }
   const firstHomeSource = input.form5329FirstHomeSource;
   if (input.taxpayer.taxYear === 2026 && firstHomeSource && context?.asOfDate !== undefined) {
