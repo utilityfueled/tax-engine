@@ -16,7 +16,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | `84a20e3de` passed 31,916 unit cases and 88.95% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | `fe9c7778a` passed 31,930 unit cases and 88.95% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
@@ -87,6 +87,14 @@ Chromium windows passed 655 cases with five existing skips and verified
 cleanup. The standalone encrypted-backup and deletion suite passed all
 six cases. The later three source commits have separate targeted results
 above. The current Linux workflow evidence is still queued.
+
+The exact `fe9c7778a` source includes all three follow-ups. All 6,848
+tracked blobs matched. Its full unit suite with coverage passed 31,930
+cases with 88 existing skips and 88.95% branch coverage. The first sandboxed
+launch could not open the suite's synthetic local TLS listener. The
+unchanged coverage suite passed with local listener permission. Three
+typechecks, lint, spec references and inventory also passed. The browser
+and standalone counts above apply to `84a20e3de`.
 
 ## November 30 Form 2441, Ohio jobs certificates and Chromium diagnostics
 
