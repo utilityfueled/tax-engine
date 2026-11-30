@@ -1592,3 +1592,11 @@ must be reconciled before using either alternative for a filed return.
 [Schedule A instructions](https://www.irs.gov/instructions/i1040sca) ·
 [Draft 2026 Schedule A](https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf) ·
 [IRS Publication 936](https://www.irs.gov/publications/p936).
+
+Repeat the original loan example with one taxpayer who owns the home and is
+the only borrower and payer. Compute line 8b independently for head of
+household, qualifying surviving spouse and married filing separately.
+For the separate return, the title establishes separate ownership, the
+ledger shows payment from separate funds, and no community-property
+allocation applies. Describe the evidence and allocation needed if some
+payments instead came from community funds. [IRS Publication 555](https://www.irs.gov/publications/p555).

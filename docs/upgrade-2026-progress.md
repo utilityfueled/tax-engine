@@ -16,12 +16,43 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact `c9bb6f489` passed 32,052 unit cases in both full runs and reached 88.97% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact `68e3583da` passed 32,055 unit cases in both full runs and reached 88.97% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Full local managed Chromium on `c9bb6f489` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. AMD64 Web `46422337119` and matched Linux comparison `46417534104` were queued at readback. |
+| Self-host release | Full local managed Chromium on `68e3583da` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. AMD64 Web `46422337119` and matched Linux comparison `46417534104` were queued at readback. |
+
+## November 30 sole-borrower filing statuses for mortgage interest
+
+- `68e3583da` accepts the documented 2026 sole-borrower source without
+  Form 1098 for head of household, qualifying surviving spouse and
+  married filing separately. The separate return also requires confirmation
+  of separate ownership, payment from separate funds and no community-property
+  allocation. The existing Decimal mortgage worksheet uses the selected
+  filing status. The synthetic $1,000,000 balance and $48,000 paid-interest
+  source produces $18,000 on line 8b for a separate married return and
+  $36,000 for the other two statuses.
+  [26 U.S.C. §163(h)(3)](https://uscode.house.gov/us/usc/119-124/t26/s163/) ·
+  [IRS Publication 936](https://www.irs.gov/publications/p936) ·
+  [IRS Publication 555](https://www.irs.gov/publications/p555).
+- Three regressions failed before implementation. The 261 focused
+  cases, 11 spec references, web typecheck and 2,149 browser source
+  pins passed. Scoped lint had zero errors. Vercel skipped the
+  production build. The exact archive passed 32,055 tests in both full
+  runs, with 92 existing skips and 88.97% branch coverage. All three
+  typechecks, 10,501 spec references, the spec inventory, engine and
+  standalone web builds, lint and 60 browser harness cases passed.
+- The exact application passed 655 managed local Chromium cases across
+  nine windows, with five existing skips and zero failures. The owned
+  server closed and the source volume detached. The separate-funds
+  interpretation is in the [independent review packet](upgrade-2026-human-tax-review-packet.md).
+- The public final Form 1040 and Pennsylvania PA-40 links still
+  listed 2025. The 2026 Ohio IT 1040 and SD 100 booklet remains in the
+  official draft directory. Filing qualification remains open.
+  [IRS Form 1040](https://www.irs.gov/pub/irs-pdf/f1040.pdf) ·
+  [Pennsylvania PIT forms](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax) ·
+  [Ohio draft booklet](https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf).
 
 ## November 30 joint mortgage interest without Form 1098
 

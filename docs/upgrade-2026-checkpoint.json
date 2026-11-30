@@ -5,7 +5,8 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "c9bb6f489fee20232fd46834c9a2ab4d33dd90c7",
+    "latestScopedApplicationCommit": "68e3583da8fff47736df893be1d341c3c6563316",
+    "latestSoleBorrowerMortgageEvidenceKey": "activeContinuation.nov30SoleBorrowerMortgage",
     "latestJointUnreportedMortgageEvidenceKey": "activeContinuation.nov30JointUnreportedMortgage",
     "latestEducationOdcEvidenceKey": "activeContinuation.nov30EducationOdcTimelyId",
     "latestOhioUnemploymentAndDonatedStockEvidenceKey": "activeContinuation.nov30OhioUnemploymentAndDonatedStock",
@@ -317,6 +318,31 @@
     ]
   },
   "activeContinuation": {
+    "nov30SoleBorrowerMortgage": {
+      "applicationCommit": "68e3583da8fff47736df893be1d341c3c6563316",
+      "push": "Published to main. Vercel reported Canceled by Ignored Build Step.",
+      "change": "A supported sole borrower can use the 2026 private unreported mortgage draft under head-of-household, qualifying surviving spouse or married-filing-separately status. A separate return requires affirmative separate ownership and funds with no community-property allocation. The existing Decimal worksheet and comparison use the actual status, including the separate-return debt cap.",
+      "checks": "Three RED then 261 focused passes, 11 spec references, web typecheck, scoped lint with zero errors and 2149 browser source pins.",
+      "sources": [
+        "https://uscode.house.gov/us/usc/119-124/t26/s163/",
+        "https://www.irs.gov/instructions/i1040sca",
+        "https://www.irs.gov/publications/p936",
+        "https://www.irs.gov/publications/p555"
+      ],
+      "exactChecks": {
+        "localExactEvidence": ".local/upgrade-evidence/nov30-sole-mortgage-exact-68e3.ZfOp7F1t",
+        "unit": "Both pnpm test and pnpm test:coverage passed 32055 tests with 92 existing skips and eight workers.",
+        "coverage": "88.97 percent branches against the 85 percent gate.",
+        "static": "Three typechecks, 10501 spec references, checked inventory, engine and standalone web builds, lint with zero errors, 60 browser harness cases and 2149 browser source pins passed. The source volume detached.",
+        "browserEvidence": ".local/upgrade-evidence/nov30-managed-chromium-sole-68e3.TIRmdIBN",
+        "browser": "PASS: exact application archive, 660 collected, 655 passed, five existing skips, zero failures across nine windows. The owned server closed and the source volume detached."
+      },
+      "remoteAtReadback": {
+        "ci": "46449754154 queued",
+        "web": "46449753832 queued",
+        "docker": "46449753943 queued"
+      }
+    },
     "nov30JointUnreportedMortgage": {
       "applicationCommit": "c9bb6f489fee20232fd46834c9a2ab4d33dd90c7",
       "push": "Published to main. Vercel reported Canceled by Ignored Build Step.",
