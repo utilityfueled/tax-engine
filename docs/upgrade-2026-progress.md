@@ -23,6 +23,42 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact `63bd52d44` passed the standalone build and ten selected Chromium recovery and Coverdell cases. Full managed Chromium on `894e0e0fc` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. Current AMD64 Web `46417108150` and matched Linux comparison `46417534104` were queued at readback. |
 
+## November 30 Pennsylvania and HSA receipt observation
+
+- `d862621b5` applies the Pennsylvania bank-interest and dividend
+  observation checks in the shared facts validator. Guided confirmation,
+  saved replay and direct drafts now enforce the same confirmed observation
+  date and current local date, across all three residency statuses.
+  Thirteen regressions failed before the fix. All 491 focused tests and
+  1,311 PA spec references passed. The June estimate fixture now supplies
+  an observed June 14 credit and retains its prior amount and assertions.
+  [61 Pa. Code § 101.7](https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter101/s101.7.html)
+- `24ac6cec5` validates the receipt date for the opted same-year 2026 HSA
+  personal excess correction when direct calculation or serialized replay
+  supplies an observation date. The regression failed before the fix.
+  All 173 focused tests passed, including same-day, both owners and a
+  December 2026 receipt observed in January 2027.
+  [26 U.S.C. § 223](https://uscode.house.gov/us/usc/t26/s223/) ·
+  [IRS Form 8889 instructions](https://www.irs.gov/instructions/i8889)
+- `a32910c8e` also uses today's local civil date for a full return when
+  the observation date is omitted. The new regression failed before the
+  fix and all 174 focused tests passed. Standalone worksheets and legacy
+  returns without a correction packet retain their date handling.
+
+An actual correction received in 2027 for a 2026 contribution still requires
+an owner-bound cross-year proof and a receipt-year earnings handoff. Review
+the separate example and required evidence in the tax review packet.
+
+The exact `24ac6cec5` coverage run passed 32,019 tests with 92 existing
+skips and 88.96% branch coverage. Its web build and four selected
+Pennsylvania Chromium journeys passed, with the server closed. Two 5-second
+unit checks timed out in the initial run alongside the coverage and web
+jobs. The failed receipt is retained.
+
+The next full run reached the historical self-host test, which requires
+Git commit objects and failed in the archive-only RAM volume. The rerun
+uses an isolated detached Git checkout and the original test gates.
+
 ## November 30 carryforward, dependent care, Pennsylvania jurisdiction and Coverdell checks
 
 - `311405ce0` clears a 2026 Form 5695 carryforward confirmation when the

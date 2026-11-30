@@ -5,7 +5,8 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "63bd52d44e91c92cf3d27f2931c4cc592f9d3ccf",
+    "latestScopedApplicationCommit": "a32910c8eb3fec1d6829c0278fe4747cd4b30994",
+    "latestPaAndHsaReceiptEvidenceKey": "activeContinuation.nov30PaAndHsaReceiptObservation",
     "latestCareEnergyAndJurisdictionEvidenceKey": "activeContinuation.nov30CareEnergyAndJurisdiction",
     "latestCoverageAndStandaloneRecoveryEvidenceKey": "activeContinuation.nov30CareEnergyAndJurisdiction.coverdellExactCoverageAndRecovery",
     "latestPaChildAndVehicleAssignmentEvidenceKey": "activeContinuation.nov30PaChildAndVehicleAssignment",
@@ -309,6 +310,75 @@
     ]
   },
   "activeContinuation": {
+    "nov30PaAndHsaReceiptObservation": {
+      "pennsylvania": {
+        "application": "d862621b5e312c04ac1a474beeb2d3daaaccc5b8",
+        "failedBeforeFix": 13,
+        "focusedTestsPassed": 491,
+        "paSpecReferencesPassed": 1311,
+        "source": "https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter101/s101.7.html"
+      },
+      "hsa": {
+        "application": "24ac6cec5ab7114f77a566ca90000a4eaf1390b2",
+        "failedBeforeFix": 1,
+        "focusedTestsPassed": 173,
+        "explicitReplaySpecReferencesPassed": 9,
+        "defaultObservationApplication": "a32910c8eb3fec1d6829c0278fe4747cd4b30994",
+        "defaultObservationFailedBeforeFix": 1,
+        "defaultObservationFocusedTestsPassed": 174,
+        "defaultObservationSpecReferencesPassed": 10,
+        "openCrossYear": "A receipt in 2027 for a timely correction of personal excess contributed for 2026 requires the owner-bound custodian receipt and year of earnings handoff, with source and extension proof reviewed independently.",
+        "sources": [
+          "https://uscode.house.gov/us/usc/t26/s223/",
+          "https://www.irs.gov/instructions/i8889",
+          "https://www.irs.gov/publications/p969"
+        ]
+      },
+      "publicCiOnHsa": {
+        "Web": 46421212431,
+        "CI": 46421212473,
+        "Docker": 46421213937,
+        "initialStatus": "Queued",
+        "productionBuildForBothFixes": "Canceled by Ignored Build Step"
+      },
+      "publicCiOnDefaultObservation": {
+        "Web": 46422337119,
+        "CI": 46422337144,
+        "Docker": 46422337059,
+        "initialStatus": "Queued",
+        "productionBuild": "Canceled by Ignored Build Step"
+      },
+      "intermediateExactChecks": {
+        "revision": "24ac6cec5ab7114f77a566ca90000a4eaf1390b2",
+        "trackedBlobsVerified": 6850,
+        "specReferencesPassed": 10484,
+        "coverageTestsPassed": 32019,
+        "coverageTestsSkipped": 92,
+        "branchCoveragePercent": 88.96,
+        "browserSourcePinsVerified": 2149,
+        "browserHarnessTestsPassed": 60,
+        "webBuildPassed": true,
+        "selectedPaBrowserCasesPassed": 4,
+        "browserServerClosed": true,
+        "ramVolumesDetached": true,
+        "parallelUnitAttempt": "Two five-second test timeouts and one teardown error while full coverage and web jobs also ran. Failure retained.",
+        "coverageReceipt": ".local/upgrade-evidence/nov30-pa-hsa-cov.PfQTT5Eo/",
+        "browserReceipt": ".local/upgrade-evidence/nov30-pa-hsa-web.j1ITftNR/"
+      },
+      "latestExactRerun": {
+        "revision": "a32910c8eb3fec1d6829c0278fe4747cd4b30994",
+        "status": "Running",
+        "priorArchiveFailure": "The isolated RAM archive omitted Git metadata required by the historical self-host fixture; serial rerun supplies an isolated detached Git checkout.",
+        "priorArchiveReceipt": ".local/upgrade-evidence/nov30-hsa-final-local.PBc8bLkD/",
+        "localReceipt": ".local/upgrade-evidence/nov30-hsa-final-bound.fIhc0km2/"
+      },
+      "matchedLinuxComparison": {
+        "run": 46417534104,
+        "status": "Queued",
+        "jobsWithAssignedRunner": 0,
+        "jobs": 3
+      }
+    },
     "nov30CareEnergyAndJurisdiction": {
       "carryforward": {
         "application": "311405ce0fba1b1b781908dad2db6a8df3d442b9",

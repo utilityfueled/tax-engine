@@ -339,6 +339,22 @@ expense retain their existing separate treatment.
 [Form 2441 Part III](https://www.irs.gov/pub/irs-pdf/f2441.pdf) ·
 [Draft 2026 instructions](https://www.irs.gov/pub/irs-dft/i2441--dft.pdf)
 
+### HSA excess corrected in the following calendar year
+
+Review an individual with a $4,400 confirmed 2026 limit and $5,000 in
+personal contributions for 2026. The custodian returns $600 of principal
+and all $25 of attributable earnings on February 10, 2027, before the
+2026 return deadline. Confirm that the 2026 Form 8889 contribution amount
+is $4,400, the timely corrected excess contributes zero to the 2026
+Form 5329 excise, and the $25 is 2027 other income. Identify the source
+required to prove receipt, earnings, owner and any extension used when
+the 2027 annual Code 2 statement has yet to issue. The existing same-year
+original path is `a32910c8e`. This distinct case remains held.
+[26 U.S.C. § 223(f)(3)](https://uscode.house.gov/us/usc/t26/s223/) ·
+[Rev. Proc. 2025-19](https://www.irs.gov/pub/irs-drop/rp-25-19.pdf) ·
+[IRS Publication 969](https://www.irs.gov/publications/p969) ·
+[Form 8889 instructions](https://www.irs.gov/instructions/i8889)
+
 ### 2026 Ohio annual jobs-credit certificate
 
 Review the individual creation, both former retention authorities, and the
