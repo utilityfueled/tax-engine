@@ -23,6 +23,42 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact `852964d3c` passed all 655 runnable local Chromium cases with five existing skips. Its managed and container Linux jobs are queued. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Strict Linux browser passes and final image evidence remain required. |
 
+## November 30 exact direct REIT source reconciliation
+
+- `51947c910` preserves every Decimal digit when comparing the sum of
+  Boxes 1b and 5 with Box 1a on the same 2026 statement. The federal and
+  guided paths share the check. A one-cent excess holds the source and
+  an exact match preserves the original reported amounts.
+- Both regressions failed before implementation. The tracked-source candidate
+  passed 679 focused tests, 10,524 spec references, inventory, root and web
+  typechecks, scoped lint, 2,150 browser source pins and 60 harness tests.
+  Independent engineering review covered both paths and the equality boundary.
+  GitHub queued Web `46531788503`, CI `46531788485` and Docker `46531788657`.
+  Vercel reported the ignored-build cancellation.
+  [IRS Form 1099-DIV instructions](https://www.irs.gov/instructions/i1099div) ·
+  [26 CFR § 1.199A-3](https://www.ecfr.gov/current/title-26/section-1.199A-3) ·
+  [Application commit](https://github.com/utilityfueled/tax-engine/commit/51947c910c7898b81e0282fb553d74a283cc4ceb).
+
+## November 30 qualified-dividend statement validation
+
+- `96ea437f3` rejects a negative Box 1b on an individual Form 1099-DIV
+  before federal aggregation. Two fictional statements reproduce an invalid
+  negative offset against a valid distribution. The 2026 regression uses the
+  existing indexed-constants test fixture while the 2026 rule-pack gate remains
+  in force. The existing direct REIT source validation still applies.
+- The regression failed before the calculation change. The final focused run
+  passed 585 tests, including both tax-year fixtures. Root and web typechecks,
+  lint, tracked-source inventory, spec validation, 2,150 browser source pins and
+  60 harness tests passed. Independent engineering review covered both fixtures
+  and existing REIT validation. GitHub queued Web `46530869656`, CI `46530869679`
+  and Docker `46530869497` after the push.
+  The broader working-checkout run reported 32,107 passes and 96 skips. Its
+  only failed suite was the hosted loopback TLS handshake, which the sandbox
+  prevented from binding to `127.0.0.1`. Hosted cybersecurity rehearsals
+  remain deferred.
+  [IRS Form 1099-DIV instructions](https://www.irs.gov/instructions/i1099div) ·
+  [Application commit](https://github.com/utilityfueled/tax-engine/commit/96ea437f3a13b24d7b45ea1676cb6f1c19d30690).
+
 ## November 30 capital-gain distribution reconciliation
 
 - `e7138f219` compares the sum of positive Form 1099-DIV Boxes 2b,

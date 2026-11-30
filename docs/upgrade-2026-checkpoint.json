@@ -5,7 +5,9 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "e7138f219472487e187f9e25a859a6cbabcaeab0",
+    "latestScopedApplicationCommit": "51947c910c7898b81e0282fb553d74a283cc4ceb",
+    "latestExactDirectReitEvidenceKey": "activeContinuation.nov30ExactDirectReitReconciliation",
+    "latestQualifiedDividendStatementEvidenceKey": "activeContinuation.nov30QualifiedDividendStatementValidation",
     "latestAiCostEvidenceKey": "activeContinuation.nov30ExactAiCostRollups",
     "latestOhioNrcSingleReplayEvidenceKey": "activeContinuation.nov30OhioNrcSingleReplay",
     "latestSurvivingSpouseEligibilityEvidenceKey": "activeContinuation.nov30SurvivingSpouseBoundDocumentEvidence",
@@ -325,6 +327,23 @@
     ]
   },
   "activeContinuation": {
+    "nov30ExactDirectReitReconciliation": {
+      "source": "51947c910c7898b81e0282fb553d74a283cc4ceb",
+      "scope": "Compare the exact sum of original Boxes 1b and 5 to Box 1a in the shared guided and federal direct REIT resolver.",
+      "authority": ["https://www.irs.gov/instructions/i1099div", "https://www.ecfr.gov/current/title-26/section-1.199A-3"],
+      "evidence": ".local/upgrade-evidence/nov30-reit-exact.l4iWuFPJ",
+      "verification": "Both regressions failed before implementation. Tracked-source candidate: 679 focused passes, 10524 resolved spec test references, inventory, root and web typechecks, scoped lint, 2150 browser source pins and 60 harness checks. Independent engineering review covered both paths and exact guided equality.",
+      "remoteWorkflowRuns": {"web": 46531788503, "ci": 46531788485, "docker": 46531788657, "observedStatus": "queued", "vercel": "Canceled by Ignored Build Step"}
+    },
+    "nov30QualifiedDividendStatementValidation": {
+      "source": "96ea437f3a13b24d7b45ea1676cb6f1c19d30690",
+      "scope": "Reject negative Form 1099-DIV Box 1b separately on each original statement before federal aggregation. The 2026 fixture exercises indexed constants without changing rule-pack readiness.",
+      "authority": "https://www.irs.gov/instructions/i1099div",
+      "evidence": ".local/upgrade-evidence/nov30-qualified-dividend-box1b.U0pRLkbe",
+      "verification": "Regression failed before implementation. Final focused run: 585 passes. Root and web typechecks, lint, tracked-source inventory, spec validation, 2150 browser source pins and 60 harness checks passed. Independent engineering review covered both fixtures and direct REIT error precedence.",
+      "workingCheckoutUnitRun": {"passedTests": 32107, "skippedTests": 96, "failedSuites": 1, "failure": "Sandbox denied the hosted TLS suite's loopback listen at 127.0.0.1. Hosted cybersecurity rehearsal is deferred."},
+      "remoteWorkflowRuns": {"web": 46530869656, "ci": 46530869679, "docker": 46530869497, "observedStatus": "queued"}
+    },
     "nov30CapitalGainOriginalReconciliation": {
       "source": "e7138f219472487e187f9e25a859a6cbabcaeab0",
       "scope": "Compare positive Box 2b, 2c and 2d amounts with Box 2a on each original Form 1099-DIV using the exact Decimal source sum. Apply to guided intake and direct and serialized federal calculation. Keep separate Section 1202 original-source requirements.",
