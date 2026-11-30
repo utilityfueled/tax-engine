@@ -47,8 +47,8 @@ lines:
     description: "Carry qualified actual use tax into the private ordinary return"
     formula: >-
       Accept positive use tax from individually matched original 2026 purchase
-      localities and matching receipt dates on or before the confirmed
-      filing-source as-of date. Apply the ordinary withholding, payment-principal and
+      localities and matching receipt dates on or before both the confirmed
+      filing-source as-of date and the current local civil date. Apply the ordinary withholding, payment-principal and
       disposition checks to the existing return calculation. A legacy global
       locality does not qualify positive use tax for this limited state-only
       return. Keep special estimated-payment methods with their existing limits
@@ -56,7 +56,7 @@ lines:
     irsRef: "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/sales-use-and-hotel-occupancy-tax/use-tax/use-tax-for-individuals"
     testRef: "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 draft carries verified mixed-locality use tax into the balance due"
     testRefs:
-      - "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 draft holds future use-tax receipts and reports same-day purchases"
+      - "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 draft applies both use-tax receipt observation limits for %s"
   - line: "actual-investment-credit-observation"
     description: "Require each personal bank or cash dividend credit to have occurred by observation"
     formula: >-

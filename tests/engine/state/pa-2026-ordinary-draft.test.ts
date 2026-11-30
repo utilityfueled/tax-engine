@@ -49,12 +49,11 @@ it('PA2026 draft carries verified mixed-locality use tax into the balance due', 
   remainingTaxPayment: { ...facts.timing.remainingTaxPayment, amountAppliedToTax: '1400' } } }, f.sources)).toThrow(/principal.*fresh/i);
 });
 
-it('PA2026 draft holds future use-tax receipts and reports same-day purchases', () => {
- const f = pa2026OrdinaryDraftFixture();
- const asOfDate = '2026-12-30';
+it.each(['resident', 'part_year', 'nonresident'] as const)('PA2026 draft applies both use-tax receipt observation limits for %s', status => {
+ const f = pa2026OrdinaryDraftFixture(status);
  const date = '2026-12-31';
  settleDraftPayroll(f, '2026-12-29');
- setDraftObservation(f, asOfDate);
+ setDraftObservation(f, '2026-12-30');
  f.facts.timing.remainingTaxPayment = { status: 'expected_payment', date: '2027-04-15', amountAppliedToTax: '800',
   sourceReference: 'Synthetic planned balance payment' };
  const purchase = { sourceReference: 'Synthetic Philadelphia invoice', date, kind: 'goods' as const,
@@ -62,13 +61,20 @@ it('PA2026 draft holds future use-tax receipts and reports same-day purchases', 
   original: { receiptNumber: 'INVOICE-PHL', date, amount: '10000', taxPaid: '0', locality: 'philadelphia' as const } };
  f.facts.useTax = { status: 'itemized', sourceReference: 'Synthetic delivery invoice', classificationConfirmed: true, purchases: [purchase] };
 
- expect(() => calculatePA2026OrdinaryDraft(f.input, f.facts, f.sources)).toThrow(/actual use-tax purchase date.*as-of/i);
-
- purchase.date = asOfDate;
- purchase.original.date = asOfDate;
- const result = calculatePA2026OrdinaryDraft(f.input, f.facts, f.sources);
+ const run = () => calculatePA2026OrdinaryDraft(f.input, f.facts, f.sources);
+ expect(run).toThrow(/actual use-tax purchase date.*as-of/i);
+ setDraftObservation(f, date);
+ vi.setSystemTime(new Date(2026, 11, 30, 23, 30));
+ expect(run).toThrow(/actual use-tax purchase date.*current local date/i);
+ vi.setSystemTime(new Date(2026, 11, 31, 0, 30));
+ const result = run();
+ expect(result.pa.residencyStatus).toBe(status);
  expect(result.pa.pa40.useTax.toFixed()).toBe('800');
  expect(result.pa.pa40.totalAmountDue.toFixed()).toBe('800');
+ expect(result.readiness.filingEligible).toBe(false);
+ vi.setSystemTime(new Date(2027, 0, 2, 12));
+ setDraftObservation(f, '2027-01-02');
+ expect(run().pa.pa40.totalAmountDue.toFixed()).toBe('800');
 });
 
 const datedInvestmentCases = [

@@ -155,7 +155,7 @@ export function calculatePAOrdinaryReturnFacts(input:TaxYearInput,raw:unknown,un
    seen.add(key);
    if (perPurchaseLocality) {
     if (!purchase.locality || purchase.locality !== purchase.original.locality) return fail('each purchase requires matching original delivery or use locality');
-    if (purchase.date > asOf) return fail('actual use-tax purchase date cannot be later than the confirmed filing-source as-of date');
+    if (purchase.date > latestActualDate) return fail('actual use-tax purchase date cannot be later than the confirmed filing-source as-of date or the current local date');
     const liability = base.times(getPAUseTaxRate(y, purchase.locality));
     exactUseTax = exactUseTax.plus(Money.max(0, liability.minus(tax)));
    } else {

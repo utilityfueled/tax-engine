@@ -399,10 +399,12 @@ it('confirms mixed 2026 use-tax localities from each purchase original', async (
   } finally { await reopened.panel.dispose(); }
 });
 
-it('holds future 2026 use-tax receipts on confirmation and reopen', async () => {
-  vi.setSystemTime(new Date(2027, 0, 2, 12));
+it.each([
+  ['the confirmed as-of date', '2026-12-30', new Date(2027, 0, 2, 12), /actual use-tax purchase date.*as-of/i],
+  ['the local civil date', '2026-12-31', new Date(2026, 11, 30, 23, 30), /actual use-tax purchase date.*current local date/i],
+] as const)('holds future 2026 use-tax receipts on confirmation and reopen against %s', async (_bound, asOfDate, now, message) => {
+  vi.setSystemTime(now);
   const { input, facts } = pa2026OrdinaryDraftFixture();
-  const asOfDate = '2026-12-30';
   const date = '2026-12-31';
   Object.assign(input.paResidencySources.wages[0].payroll[0], { paidOn: '2026-12-29', serviceThrough: '2026-12-29' });
   facts.timing.asOfDate = asOfDate;
@@ -412,10 +414,11 @@ it('holds future 2026 use-tax receipts on confirmation and reopen', async () => 
       original: { date, amount: '10000', taxPaid: '0', locality: 'philadelphia', receiptNumber: 'INVOICE-PHL' } }] };
   const h = await mount(input, JSON.parse(JSON.stringify(facts)));
   try {
-    expect(() => h.canonical()).toThrow(/actual use-tax purchase date.*as-of/i);
+    expect.soft(() => h.canonical()).toThrow(message);
     await h.panel.click(confirm);
-    expect(h.panel.container.querySelector('[role="status"]')?.textContent).toMatch(/actual use-tax purchase date.*as-of/i);
-    await enter(h.panel, { 'Purchase 1 actual date': asOfDate, 'Purchase 1 original receipt date': asOfDate });
+    expect(h.panel.container.querySelector('[role="status"]')?.textContent).toMatch(message);
+    const observedDate = '2026-12-30';
+    await enter(h.panel, { 'Purchase 1 actual date': observedDate, 'Purchase 1 original receipt date': observedDate });
     await h.panel.click(confirm);
     expect(calculatePAOrdinaryReturnFacts(input, h.canonical()).useTax.toFixed()).toBe('800');
   } finally { await h.panel.dispose(); }
