@@ -617,6 +617,22 @@ describe("workspace storage", () => {
     ]);
   });
 
+  it("matches a Publication 915 filename only when it names the registered historical edition", () => {
+    const storage = createMemoryStorage();
+    const workspace = ingestFiles(storage, "historical-publication-915", [
+      { name: "p915.pdf", size: 16 },
+      { name: "p915--2025.pdf", size: 16 },
+      { name: "p915--2026.pdf", size: 16 },
+    ]);
+    const matched = Object.fromEntries(workspace.documents.map(document => [document.name, document.matchedFixtureId]));
+
+    expect(matched).toEqual({
+      "p915.pdf": null,
+      "p915--2025.pdf": "irs-ssa-1099-2025",
+      "p915--2026.pdf": null,
+    });
+  });
+
   it("seeds capital gains interview prompts from supported 1099-B uploads", () => {
     const storage = createMemoryStorage();
 

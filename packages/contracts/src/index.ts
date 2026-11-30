@@ -302,7 +302,7 @@ export const officialSampleDocumentFixtures: OfficialSampleDocumentFixture[] = [
     id: "irs-ssa-1099-2025",
     kind: "ssa-1099",
     title: "Form SSA-1099 benefit statement reference (2025)",
-    aliases: ["irs-ssa-1099-2025", "ssa1099", "ssa-1099", "p915"],
+    aliases: ["irs-ssa-1099-2025", "ssa1099", "ssa-1099", "p915--2025"],
     taxYearHint: 2025
   },
   {

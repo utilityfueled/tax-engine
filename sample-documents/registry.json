@@ -94,9 +94,9 @@
     "kind": "ssa-1099",
     "title": "Form SSA-1099 benefit statement reference (2025)",
     "taxYearHint": 2025,
-    "sourcePage": "https://www.irs.gov/publications/p915",
-    "downloadUrl": "https://www.irs.gov/pub/irs-pdf/p915.pdf",
-    "notes": "Publication 915 is the official IRS reference used for the seeded SSA-1099 fixture because the IRS does not publish a standalone SSA-1099 info-copy PDF in the same forms catalog."
+    "sourcePage": "https://www.irs.gov/pub/irs-prior/p915--2025.pdf#page=1",
+    "downloadUrl": "https://www.irs.gov/pub/irs-prior/p915--2025.pdf",
+    "notes": "The archived 2025 edition of Publication 915 provides the official SSA-1099 reference."
   },
   {
     "id": "irs-1099-sa-2025",

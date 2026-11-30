@@ -20,6 +20,17 @@ describe("sample tax document registry", () => {
     expect(fixture?.aliases).toEqual([id, "f1095a--2025"]);
   });
 
+  // Spec: spec/federal/workspace-guided-year.yaml#social-security-publication-sample-year.
+  it("pins the Social Security reference to the 2025 Publication 915 archive", () => {
+    const id = "irs-ssa-1099-2025";
+    const sample = registry.find((entry) => entry.id === id);
+    const fixture = officialSampleDocumentFixtures.find((entry) => entry.id === id);
+
+    expect(sample?.downloadUrl).toBe("https://www.irs.gov/pub/irs-prior/p915--2025.pdf");
+    expect(fixture?.aliases).toContain("p915--2025");
+    expect(fixture?.aliases).not.toContain("p915");
+  });
+
   it("contains unique ids and supported document kinds", () => {
     const ids = new Set<string>();
     const supportedKinds = new Set([
