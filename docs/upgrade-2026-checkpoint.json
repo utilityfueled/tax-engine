@@ -15,6 +15,7 @@
     "latestAiReviewedCorpusBindingEvidenceKey": "activeContinuation.nov29AiReviewedCorpusBinding",
     "latestPaObservedInvestmentCreditsEvidenceKey": "activeContinuation.nov29PaObservedInvestmentCredits",
     "latestSelfHostBaselinePreflightEvidenceKey": "activeContinuation.nov29SelfHostBaselinePreflight",
+    "latestStandaloneWorkspaceRecoveryEvidenceKey": "activeContinuation.nov29StandaloneWorkspaceRecovery",
     "latestOhioSchoolFinderObservationEvidenceKey": "activeContinuation.nov29OhioSchoolFinderObservation",
     "latestOrdinaryOhioNonOhioPayrollEvidenceKey": "activeContinuation.nov29OrdinaryOhioNonOhioPayroll",
     "latestSchedule1AVehicleDeductionOverlapEvidenceKey": "activeContinuation.nov29Schedule1AVehicleDeductionOverlap",
@@ -271,6 +272,13 @@
     ]
   },
   "activeContinuation": {
+    "nov29StandaloneWorkspaceRecovery": {
+      "source": "0dd8a94e3df62d2efb37767c54d70cf7134d9339",
+      "result": "Exact standalone self-host bundle passed the complete local synthetic workspace recovery browser suite, covering encrypted original-byte recovery, reset, failed reset and deletion rollback, and cross-tab deletion. The test listener closed. The strict Linux image gates remain open.",
+      "checks": { "chromiumCasesPassed": 6, "chromiumCasesFailed": 0, "chromiumCasesSkipped": 0, "loopbackListenerClosed": true },
+      "queuedLinuxRuns": [46320635503, 46320612985, 46325744644],
+      "evidencePath": ".local/upgrade-evidence/nov29-oh-charity-qcd-ai-final"
+    },
     "nov29OhioCharityQcdAiCombined": {
       "source": "0dd8a94e3df62d2efb37767c54d70cf7134d9339",
       "checks": { "unitTestsPassed": 31792, "unitTestsSkipped": 83, "unitFilesPassed": 2264, "unitFilesSkipped": 8, "branchCoveragePercent": 88.93, "branchGatePercent": 85, "engineBuild": "passed", "managedChromiumCasesPassed": 9 },
