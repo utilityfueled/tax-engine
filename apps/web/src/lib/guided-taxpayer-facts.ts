@@ -2,11 +2,12 @@ import { isQualifyingRelativeCategory } from "@/utils/child-credit-relationship"
 import Decimal from "decimal.js";
 import { duplicateHouseholdTaxIdentifierIndexes, HOUSEHOLD_TAX_IDENTIFIER_CONFLICT } from "@/utils/household-tax-identifiers";
 import { currentLocalCivilDate, isActualDate } from "@/utils/civil-date";
+import { FEDERAL_2026_QUALIFYING_RELATIVE_GROSS_INCOME_LIMIT } from "@/models/federal-2026-indexed";
 import { standardDeductionFactErrors } from "./guided-standard-deduction-facts";
 import { eicClaimantFactErrors } from "./guided-eic-eligibility";
 import { allowsBlankEicChildIdentifier } from "./guided-eic-separated-spouse";
 import { allowsBlankForm8862ChildIdentifier } from "./guided-form-8862";
-import type { DependentEntryData, FilingStatus, PersonalInfoData, UnlistedSurvivingSpouseChild } from "./guided-interview-flow";
+import type { DependentEntryData, FilingStatus, PersonalInfoData, UnlistedSurvivingSpouseChildIdentity, UnlistedSurvivingSpouseGrossIncomeChild } from "./guided-interview-flow";
 import { parseGuidedCurrency } from "./guided-currency";
 import { hasTaxId, isActualBirthDate } from "./guided-taxpayer-identity";
 
@@ -178,11 +179,19 @@ function hasSurvivingSpouseChild(child: DependentEntryData, taxYear: number, tod
   return reportedMonths >= fullMonthsAfterPlacement && reportedMonths <= monthsAlive;
 }
 
-function hasUnlistedSurvivingSpouseChild(child: UnlistedSurvivingSpouseChild | undefined): child is UnlistedSurvivingSpouseChild {
-  if (!child || (child.relationship !== "child" && child.relationship !== "stepchild")
-      || child.principalHomeAllYear !== true || child.otherwiseClaimable !== true
-      || child.filedJointly !== true || child.refundOnly !== false) return false;
-  return !!normalizedDependentName(child.firstName) && !!normalizedDependentName(child.lastName);
+function hasUnlistedSurvivingSpouseIdentity(child: UnlistedSurvivingSpouseChildIdentity): boolean {
+  return (child.relationship === "child" || child.relationship === "stepchild")
+    && child.principalHomeAllYear === true
+    && !!normalizedDependentName(child.firstName) && !!normalizedDependentName(child.lastName);
+}
+
+function meetsUnlistedGrossIncomeException(child: UnlistedSurvivingSpouseGrossIncomeChild): boolean {
+  if (child.meetsOtherQualifyingRelativeTests !== true) return false;
+  try {
+    return parseGuidedCurrency(child.grossIncome).gte(FEDERAL_2026_QUALIFYING_RELATIVE_GROSS_INCOME_LIMIT);
+  } catch {
+    return false;
+  }
 }
 
 function qualifyingSurvivingSpouseErrors(data: PersonalInfoData | undefined, taxYear: number): Record<string, string> {
@@ -202,19 +211,27 @@ function qualifyingSurvivingSpouseErrors(data: PersonalInfoData | undefined, tax
   }
   const today = currentLocalCivilDate();
   const dependents = data?.dependents ?? [];
-  const unlisted = facts.unlistedJointReturnChild;
-  const unlistedConfirmed = hasUnlistedSurvivingSpouseChild(unlisted);
-  const childConfirmed = unlistedConfirmed || dependents.some(child => hasSurvivingSpouseChild(child, taxYear, today));
-  const unlistedChildAlsoListed = unlistedConfirmed && dependents.some(child =>
+  const joint = facts.unlistedJointReturnChild;
+  const grossIncome = facts.unlistedGrossIncomeChild;
+  const confirmedUnlisted: UnlistedSurvivingSpouseChildIdentity[] = [];
+  if (joint && hasUnlistedSurvivingSpouseIdentity(joint)
+      && joint.otherwiseClaimable === true && joint.filedJointly === true && joint.refundOnly === false) {
+    confirmedUnlisted.push(joint);
+  }
+  if (grossIncome && hasUnlistedSurvivingSpouseIdentity(grossIncome) && meetsUnlistedGrossIncomeException(grossIncome)) {
+    confirmedUnlisted.push(grossIncome);
+  }
+  const childConfirmed = confirmedUnlisted.length > 0 || dependents.some(child => hasSurvivingSpouseChild(child, taxYear, today));
+  const unlistedChildAlsoListed = confirmedUnlisted.some(unlisted => dependents.some(child =>
     normalizedDependentName(child.firstName) === normalizedDependentName(unlisted.firstName)
     && normalizedDependentName(child.lastName) === normalizedDependentName(unlisted.lastName),
-  );
+  ));
   if (unlistedChildAlsoListed) {
     errors.survivingSpouseChild = "The unlisted child also appears in Dependents. Reconcile the two entries before continuing.";
   } else if (data?.standardDeductionFacts?.primaryCanBeClaimedAsDependent === true) {
     errors.survivingSpouseChild = "Qualifying surviving spouse needs a separate review when another taxpayer can claim you as a dependent.";
   } else if (!childConfirmed) {
-    errors.survivingSpouseChild = "Confirm a qualifying listed child or stepchild, or enter the source facts for an unlisted child who filed jointly.";
+    errors.survivingSpouseChild = "Confirm a qualifying listed child or stepchild, or enter the eligibility facts for an unlisted child.";
   }
   try {
     const total = parseGuidedCurrency(facts.totalHomeCosts);

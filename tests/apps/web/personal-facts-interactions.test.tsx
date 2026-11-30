@@ -164,3 +164,36 @@ it("records the unlisted child separately for a qualifying surviving spouse", as
   expect(control(refund)).toBeUndefined();
   expect(validateSection(latest, "personal-info").fieldErrors?.survivingSpouseChild).toBeTruthy();
 });
+
+it("records gross income separately for an unlisted child", async () => {
+  let latest = { ...startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }), taxYear: 2026 };
+  function Harness() {
+    const [state, setState] = useState(latest);
+    return <SectionPersonalInfo data={state.sectionData["personal-info"]} filingStatus="qss" taxYear={state.taxYear} onDataChange={next => {
+      latest = updateSectionData(state, "personal-info", next);
+      setState(latest);
+    }} />;
+  }
+  await act(async () => root.render(<Harness />));
+  await answer("Date your spouse died", "2024-02-29");
+  await answer("Were you eligible to file a joint return for the year your spouse died?", "true");
+  await answer("Did you remarry by the end of 2026?", "false");
+  await answer("Total eligible costs of keeping up your home in 2026", "200.02");
+  await answer("Eligible home costs you paid in 2026", "100.02");
+  await answer("First name of child with gross income", "Lee");
+  await answer("Last name of child with gross income", "Example");
+  await answer("Relationship of child with gross income", "stepchild");
+  const home = "Was this child's main home your home throughout 2026, including qualifying temporary absences?";
+  const otherwise = "Apart from gross income, did this child meet all the qualifying relative tests?";
+  const gross = "Child's 2026 gross income for the qualifying relative test";
+  await answer(gross, "5299.99");
+  await answer(home, "true");
+  await answer(otherwise, "true");
+  expect(validateSection(latest, "personal-info").fieldErrors?.survivingSpouseChild).toBeTruthy();
+  await answer(gross, "5300.00");
+  expect(control(otherwise)?.value).toBe("");
+  await answer(home, "true");
+  await answer(otherwise, "true");
+  expect(validateSection(latest, "personal-info").status).toBe("complete");
+  expect(latest.sectionData["personal-info"]?.dependents).toHaveLength(0);
+});

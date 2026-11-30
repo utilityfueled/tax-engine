@@ -8,6 +8,8 @@ import type { FilingStatus, TaxBracket, YearConstants } from "./constants.js";
 import { freezeRuleData } from "./rule-pack-metadata.js";
 
 const d = (value: string) => new Decimal(value);
+/** Rev. Proc. 2025-32 §4.23 (I.R.C. §152(d)(1)(B)). */
+export const FEDERAL_2026_QUALIFYING_RELATIVE_GROSS_INCOME_LIMIT = freezeRuleData(d("5300"));
 /** Final 2026 Schedule A (Form 940), page 2, retrieved 2026-11-25. */
 export const FEDERAL_2026_CALIFORNIA_FUTA_CREDIT_REDUCTION_RATE = freezeRuleData(d("0.015"));
 

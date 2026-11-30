@@ -4,9 +4,10 @@ taxYear: 2026
 irsReference: "https://www.irs.gov/publications/p501"
 notes: |
   Sources retrieved 2026-11-30. Independent review pending. This guided
-  path covers a listed child or stepchild and the joint-return exception
-  for an unlisted child. Other unlisted-child and kidnapping rules, and a
-  child born and deceased without a taxpayer ID, remain held.
+  path covers a listed child or stepchild and the joint-return and
+  qualifying-relative gross-income exceptions for an unlisted child.
+  Other unlisted-child and kidnapping rules, and a child born and deceased
+  without a taxpayer ID, remain held.
 lines:
   - line: "qualifying-surviving-spouse-eligibility"
     description: "Require annual evidence before using qualifying surviving spouse rates"
@@ -111,3 +112,23 @@ lines:
     testRef: "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::accepts separately confirmed joint-return evidence for an unlisted child"
     additionalTestRefs:
       - "tests/apps/web/personal-facts-interactions.test.tsx::records the unlisted child separately for a qualifying surviving spouse"
+  - line: "unlisted-child-qualifying-relative-gross-income"
+    description: "Compare actual qualifying-relative gross income with the 2026 statutory threshold"
+    formula: >-
+      Use an unlisted child or stepchild whose main home was the taxpayer's
+      home all year, including qualifying temporary absences. Confirm that
+      every other qualifying-relative requirement was met, including the
+      support test and that the child was nobody's qualifying child. Accept
+      the gross-income exception only when actual 2026 gross income under
+      section 152(d), after applying its eligible sheltered workshop
+      exclusion, is at least $5,300. Compare the exact reported Decimal
+      amount before return rounding. Require the child's actual name for the
+      separate filing-status space. Hold a confirmed duplicate in the
+      dependent list and clear eligibility confirmations after changes to
+      identity, relationship, gross income or tax year. Send the filing
+      status without the child's name, income or a claimed-dependent row.
+      Final form and independent scenario approval still gate filing.
+    irsRef: "26 U.S.C. §§2(a)(1)(B), 152(d); Rev. Proc. 2025-32 §4.23; Publication 501, Qualifying Surviving Spouse and Qualifying Relative"
+    testRef: "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::uses the exact qualifying-relative gross-income threshold for an unlisted child"
+    additionalTestRefs:
+      - "tests/apps/web/personal-facts-interactions.test.tsx::records gross income separately for an unlisted child"

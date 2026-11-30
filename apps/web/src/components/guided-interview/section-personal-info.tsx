@@ -8,6 +8,7 @@ import {
   type PersonalInfoData,
   type QualifyingSurvivingSpouseData,
   type UnlistedSurvivingSpouseChild,
+  type UnlistedSurvivingSpouseGrossIncomeChild,
   type FilingStatus,
   dependentRelationshipOptions,
   emptyDependentEntry,
@@ -206,6 +207,7 @@ export function SectionPersonalInfo({
   const askSurvivingSpouseEligibility = filingStatus === "qss" && taxYear === 2026;
   const survivingSpouseFacts = current.qualifyingSurvivingSpouse?.taxYear === taxYear ? current.qualifyingSurvivingSpouse : undefined;
   const unlistedJointChild = survivingSpouseFacts?.unlistedJointReturnChild;
+  const unlistedGrossIncomeChild = survivingSpouseFacts?.unlistedGrossIncomeChild;
 
   function update(field: keyof PersonalInfoData, value: string) {
     onDataChange({ ...current, [field]: value });
@@ -218,6 +220,10 @@ export function SectionPersonalInfo({
 
   function updateUnlistedJointChild(facts: Partial<UnlistedSurvivingSpouseChild>) {
     updateSurvivingSpouse({ unlistedJointReturnChild: { ...unlistedJointChild, ...facts } });
+  }
+
+  function updateUnlistedGrossIncomeChild(facts: Partial<UnlistedSurvivingSpouseGrossIncomeChild>) {
+    updateSurvivingSpouse({ unlistedGrossIncomeChild: { ...unlistedGrossIncomeChild, ...facts } });
   }
 
   // Sync dependents array length when dependentCount changes
@@ -500,6 +506,36 @@ export function SectionPersonalInfo({
                 value={unlistedJointChild?.filedJointly} onChange={filedJointly => updateUnlistedJointChild({ filedJointly })} />
               {unlistedJointChild?.filedJointly === true && <BooleanFact label="Was that joint return filed only to recover withheld income tax or estimated payments?"
                 value={unlistedJointChild.refundOnly} onChange={refundOnly => updateUnlistedJointChild({ refundOnly })} />}
+            </div>
+          </details>
+          <details className="guided-expand">
+            <summary className="guided-expand-trigger">Unlisted child whose gross income was too high</summary>
+            <div className="guided-expand-body">
+              <TextFact label="First name of child with gross income" value={unlistedGrossIncomeChild?.firstName ?? ""}
+                onChange={firstName => updateUnlistedGrossIncomeChild({ firstName })} />
+              <TextFact label="Last name of child with gross income" value={unlistedGrossIncomeChild?.lastName ?? ""}
+                onChange={lastName => updateUnlistedGrossIncomeChild({ lastName })} />
+              <label className="guided-field">
+                <span className="guided-field-label">Relationship of child with gross income</span>
+                <select className="guided-input" value={unlistedGrossIncomeChild?.relationship ?? ""}
+                  onChange={event => updateUnlistedGrossIncomeChild({ relationship: event.target.value as UnlistedSurvivingSpouseGrossIncomeChild["relationship"] })}>
+                  <option value="">Choose relationship</option>
+                  <option value="child">Child, including an adopted child</option>
+                  <option value="stepchild">Stepchild</option>
+                </select>
+              </label>
+              <CurrencyField label="Child's 2026 gross income for the qualifying relative test"
+                hint="Use the gross income rules in IRS Publication 501. Apply its sheltered workshop exception if eligible. Enter the amount before rounding to whole dollars."
+                value={unlistedGrossIncomeChild?.grossIncome ?? ""}
+                onChange={grossIncome => updateUnlistedGrossIncomeChild({ grossIncome })} />
+              <BooleanFact label="Was this child's main home your home throughout 2026, including qualifying temporary absences?"
+                value={unlistedGrossIncomeChild?.principalHomeAllYear}
+                onChange={principalHomeAllYear => updateUnlistedGrossIncomeChild({ principalHomeAllYear })} />
+              <BooleanFact label="Apart from gross income, did this child meet all the qualifying relative tests?"
+                describedBy="qss-gross-income-relative-tests"
+                value={unlistedGrossIncomeChild?.meetsOtherQualifyingRelativeTests}
+                onChange={meetsOtherQualifyingRelativeTests => updateUnlistedGrossIncomeChild({ meetsOtherQualifyingRelativeTests })} />
+              <p className="guided-hint" id="qss-gross-income-relative-tests">Check the support, joint return, and citizenship or residency rules in IRS Publication 501. Also check whether the child counts as your qualifying child or anyone else’s.</p>
             </div>
           </details>
           <CurrencyField required label="Total eligible costs of keeping up your home in 2026" value={survivingSpouseFacts?.totalHomeCosts ?? ""}

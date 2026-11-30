@@ -669,14 +669,29 @@ export interface SpouseInfoData {
 
 export const emptySpouseInfo: SpouseInfoData = { firstName: "", lastName: "", ssn: "", dateOfBirth: "", usResidencyMonths: "" };
 
-export interface UnlistedSurvivingSpouseChild {
+export interface UnlistedSurvivingSpouseChildIdentity {
   firstName?: string;
   lastName?: string;
   relationship?: "child" | "stepchild" | "";
   principalHomeAllYear?: boolean | null;
+}
+
+export interface UnlistedSurvivingSpouseChild extends UnlistedSurvivingSpouseChildIdentity {
   otherwiseClaimable?: boolean | null;
   filedJointly?: boolean | null;
   refundOnly?: boolean | null;
+}
+
+export interface UnlistedSurvivingSpouseGrossIncomeChild extends UnlistedSurvivingSpouseChildIdentity {
+  grossIncome?: string;
+  meetsOtherQualifyingRelativeTests?: boolean | null;
+}
+
+function unlistedSurvivingSpouseIdentityChanged(
+  previous: UnlistedSurvivingSpouseChildIdentity,
+  next: UnlistedSurvivingSpouseChildIdentity,
+): boolean {
+  return previous.firstName !== next.firstName || previous.lastName !== next.lastName || previous.relationship !== next.relationship;
 }
 
 export interface QualifyingSurvivingSpouseData {
@@ -687,6 +702,7 @@ export interface QualifyingSurvivingSpouseData {
   totalHomeCosts?: string;
   homeCostsPaidByTaxpayer?: string;
   unlistedJointReturnChild?: UnlistedSurvivingSpouseChild;
+  unlistedGrossIncomeChild?: UnlistedSurvivingSpouseGrossIncomeChild;
 }
 
 export interface PersonalInfoData {
@@ -2637,21 +2653,29 @@ export function updateSectionData(
         next = { ...next, qualifyingSurvivingSpouse: { ...after, jointReturnEligibleInDeathYear: null } };
       }
       const priorChild = before?.unlistedJointReturnChild;
-      const spouseFacts = next.qualifyingSurvivingSpouse;
+      let spouseFacts = next.qualifyingSurvivingSpouse;
       const unlisted = spouseFacts?.unlistedJointReturnChild;
       if (priorChild && spouseFacts && unlisted) {
-        const identityChanged = (["firstName", "lastName", "relationship"] as const).some(
-          field => priorChild[field] !== unlisted[field],
-        );
+        const identityChanged = unlistedSurvivingSpouseIdentityChanged(priorChild, unlisted);
         if (identityChanged || priorChild.filedJointly !== unlisted.filedJointly) {
           const unlistedJointReturnChild = {
             ...unlisted,
             ...(identityChanged ? { principalHomeAllYear: null, otherwiseClaimable: null, filedJointly: null } : {}),
             refundOnly: null,
           };
-          next = { ...next, qualifyingSurvivingSpouse: { ...spouseFacts, unlistedJointReturnChild } };
+          spouseFacts = { ...spouseFacts, unlistedJointReturnChild };
         }
       }
+      const priorGrossIncomeChild = before?.unlistedGrossIncomeChild;
+      const grossIncomeChild = spouseFacts?.unlistedGrossIncomeChild;
+      if (priorGrossIncomeChild && spouseFacts && grossIncomeChild
+          && (unlistedSurvivingSpouseIdentityChanged(priorGrossIncomeChild, grossIncomeChild)
+              || priorGrossIncomeChild.grossIncome !== grossIncomeChild.grossIncome)) {
+        spouseFacts = { ...spouseFacts, unlistedGrossIncomeChild: {
+          ...grossIncomeChild, principalHomeAllYear: null, meetsOtherQualifyingRelativeTests: null,
+        } };
+      }
+      if (spouseFacts !== next.qualifyingSurvivingSpouse) next = { ...next, qualifyingSurvivingSpouse: spouseFacts };
       data = invalidateEditedDependentOriginals(previous, next);
     } else {
       data = next;

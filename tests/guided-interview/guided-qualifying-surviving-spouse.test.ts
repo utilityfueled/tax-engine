@@ -144,6 +144,54 @@ describe("guided 2026 qualifying surviving spouse", () => {
     expect(buildTaxInputFromGuidedData(setInterviewTaxYear(setInterviewTaxYear(state, 2025), 2026))).toBeNull();
   });
 
+  it("uses the exact qualifying-relative gross-income threshold for an unlisted child", () => {
+    const child = {
+      firstName: "Lee", lastName: "Example", relationship: "stepchild" as const,
+      principalHomeAllYear: true, meetsOtherQualifyingRelativeTests: true, grossIncome: "5,300.00",
+    };
+    const personal: PersonalInfoData = {
+      ...eligiblePersonal, dependentCount: "0", dependents: [],
+      qualifyingSurvivingSpouse: { ...survivingSpouseFacts, unlistedGrossIncomeChild: child },
+    };
+    const state = interview(personal);
+    expect(validateSection(state, "personal-info").status).toBe("complete");
+    const input = buildTaxInputFromGuidedData(state);
+    expect(input?.taxpayer).toMatchObject({ filingStatus: "qualifying_surviving_spouse", dependents: [] });
+    expect(JSON.stringify(input)).not.toContain("Lee");
+    expect(JSON.stringify(input)).not.toContain("unlistedGrossIncomeChild");
+    expect(JSON.stringify(input)).not.toContain("5,300.00");
+
+    const above = interview({ ...personal, qualifyingSurvivingSpouse: {
+      ...survivingSpouseFacts, unlistedGrossIncomeChild: { ...child, grossIncome: "5300.01" },
+    } });
+    expect(buildTaxInputFromGuidedData(above)?.taxpayer.filingStatus).toBe("qualifying_surviving_spouse");
+
+    for (const change of [
+      { grossIncome: "5299.99" }, { grossIncome: "5299.999" }, { grossIncome: "" }, { grossIncome: "5,30" },
+      { relationship: "" as const }, { lastName: " " }, { principalHomeAllYear: false }, { meetsOtherQualifyingRelativeTests: null },
+    ]) {
+      const incomplete = interview({ ...personal, qualifyingSurvivingSpouse: {
+        ...survivingSpouseFacts, unlistedGrossIncomeChild: { ...child, ...change },
+      } });
+      expect(validateSection(incomplete, "personal-info").fieldErrors?.survivingSpouseChild).toBeTruthy();
+      expect(buildTaxInputFromGuidedData(incomplete)).toBeNull();
+    }
+    const duplicate = interview({ ...personal, dependentCount: "1", dependents: [{
+      ...survivingSpouseChild, firstName: " LEE ", lastName: "example",
+    }] });
+    expect(validateSection(duplicate, "personal-info").fieldErrors?.survivingSpouseChild).toContain("appears in Dependents");
+    for (const change of [{ firstName: "Ash" }, { relationship: "child" as const }, { grossIncome: "5300.01" }]) {
+      const edited = updateSectionData(state, "personal-info", { ...personal, qualifyingSurvivingSpouse: {
+        ...survivingSpouseFacts, unlistedGrossIncomeChild: { ...child, ...change },
+      } });
+      expect(edited.sectionData["personal-info"]?.qualifyingSurvivingSpouse?.unlistedGrossIncomeChild).toMatchObject({
+        ...change, principalHomeAllYear: null, meetsOtherQualifyingRelativeTests: null,
+      });
+      expect(buildTaxInputFromGuidedData(edited)).toBeNull();
+    }
+    expect(buildTaxInputFromGuidedData(setInterviewTaxYear(setInterviewTaxYear(state, 2025), 2026))).toBeNull();
+  });
+
   it("uses dated legal adoption or placement evidence for a listed child", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 11, 30, 12));
