@@ -155,6 +155,27 @@ lines:
     testRef: "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::allows an otherwise claimable unlisted child when the surviving spouse is a dependent"
     additionalTestRefs:
       - "tests/apps/web/personal-facts-interactions.test.tsx::records an unlisted child after confirming the surviving spouse can be claimed"
+  - line: "combined-unlisted-child-gross-income-and-joint-return"
+    description: "Recognize both child-specific dependency exceptions for the same unlisted child"
+    formula: >-
+      Require one named child or stepchild whose principal home was the
+      taxpayer's home throughout 2026. Require actual qualifying-relative
+      gross income of at least $5,300 before rounding and confirmation of a
+      joint return with the child's spouse for a purpose beyond reclaiming
+      withholding and estimated payments. Confirm that all other
+      qualifying-relative requirements were met, including support,
+      citizenship or residency and that the child was nobody's qualifying
+      child. Section 2(a)(1)(B) also disregards the surviving spouse being
+      claimable as a dependent. In that case require the separate dependent
+      standard deduction facts and zero listed dependents. Reject a duplicate
+      of the confirmed child's name in Dependents. Keep the exception and
+      child facts out of the calculation request. Clear confirmations on
+      source edits and clear the combined record on return-year changes.
+      Require independent scenario review and the final transfer map to file.
+    irsRef: "26 U.S.C. §§2(a)(1)(B), 152(b)(1) and (2), 152(d)(1)(B); draft 2026 Form 1040 instructions page 18; Rev. Proc. 2025-32 §4.23"
+    testRef: "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::requires complete facts when one child meets both child-specific exceptions"
+    additionalTestRefs:
+      - "tests/apps/web/personal-facts-interactions.test.tsx::records both child-specific exceptions for the same unlisted child"
   - line: "listed-child-still-missing-after-kidnapping"
     description: "Record the statutory residency exception for an otherwise eligible listed child still missing at year end"
     formula: >-

@@ -243,6 +243,56 @@ describe("guided 2026 qualifying surviving spouse", () => {
     expect(buildTaxInputFromGuidedData(setInterviewTaxYear(setInterviewTaxYear(state, 2025), 2026))).toBeNull();
   });
 
+  it("requires complete facts when one child meets both child-specific exceptions", () => {
+    const child = { firstName: "Bea", lastName: "Example", relationship: "child" as const,
+      principalHomeAllYear: true, filedJointly: true, refundOnly: false,
+      grossIncome: "5300.00", meetsOtherQualifyingRelativeTests: true };
+    const personal = { ...eligiblePersonal, dependents: [], dependentCount: "0",
+      qualifyingSurvivingSpouse: { ...survivingSpouseFacts, unlistedCombinedExceptionChild: child } };
+    const state = interview(personal);
+    const input = buildTaxInputFromGuidedData(state);
+    expect(input?.taxpayer.filingStatus).toBe("qualifying_surviving_spouse");
+    expect(input?.taxpayer.dependents).toEqual([]);
+    expect(JSON.stringify(input)).not.toContain("5300.00");
+    expect(JSON.stringify(input)).not.toContain("unlistedCombinedExceptionChild");
+    expect(JSON.stringify(input)).not.toContain("Bea");
+
+    const dependentSpouse = interview({ ...personal, standardDeductionFacts: {
+      primaryBlind: false, primaryDeceased: false, dualStatusAlien: false, nonresidentAlien: false, shortTaxYear: false,
+      primaryCanBeClaimedAsDependent: true, dependentEarnedIncome: "4900",
+    } });
+    const dependentInput = buildTaxInputFromGuidedData(dependentSpouse);
+    expect(dependentInput?.taxpayer.filingStatus).toBe("qualifying_surviving_spouse");
+    expect(dependentInput?.taxpayer.dependents).toEqual([]);
+    const parsedDependentInput = TaxYearInputSchema.parse(dependentInput);
+    const deduction = calculateStandardDeduction({
+      taxpayer: parsedDependentInput.taxpayer, facts: parsedDependentInput.standardDeductionFacts, constants: FEDERAL_2026_CONSTANTS,
+    });
+    expect(deduction.dependentLimited).toBe(true);
+    expect(deduction.standardDeduction.toFixed()).toBe("5350");
+
+    for (const change of [
+      { grossIncome: "5299.99" }, { grossIncome: "1,00" }, { firstName: " " },
+      { principalHomeAllYear: false }, { filedJointly: false }, { refundOnly: null },
+      { refundOnly: true }, { meetsOtherQualifyingRelativeTests: false },
+    ]) {
+      const incomplete = interview({ ...personal, qualifyingSurvivingSpouse: {
+        ...survivingSpouseFacts, unlistedCombinedExceptionChild: { ...child, ...change },
+      } });
+      expect(validateSection(incomplete, "personal-info").fieldErrors?.survivingSpouseChild).toBeTruthy();
+      expect(buildTaxInputFromGuidedData(incomplete)).toBeNull();
+    }
+    const duplicated = interview({ ...personal, dependentCount: "1",
+      dependents: [{ ...survivingSpouseChild, firstName: " Bea ", lastName: "example" }],
+    });
+    expect(buildTaxInputFromGuidedData(duplicated)).toBeNull();
+    const edited = updateSectionData(state, "personal-info", { ...personal, qualifyingSurvivingSpouse: {
+      ...survivingSpouseFacts, unlistedCombinedExceptionChild: { ...child, grossIncome: "5400" },
+    } });
+    expect(buildTaxInputFromGuidedData(edited)).toBeNull();
+    expect(buildTaxInputFromGuidedData(setInterviewTaxYear(setInterviewTaxYear(state, 2025), 2026))).toBeNull();
+  });
+
   it("uses dated legal adoption or placement evidence for a listed child", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 11, 30, 12));

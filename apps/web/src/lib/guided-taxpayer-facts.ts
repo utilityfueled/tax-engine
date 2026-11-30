@@ -254,6 +254,9 @@ function qualifyingSurvivingSpouseErrors(data: PersonalInfoData | undefined, tax
   const dependents = data?.dependents ?? [];
   const joint = facts.unlistedJointReturnChild;
   const grossIncome = facts.unlistedGrossIncomeChild;
+  const combined = facts.unlistedCombinedExceptionChild;
+  const confirmedCombinedChild = combined && combined.filedJointly === true && combined.refundOnly === false
+    && hasUnlistedSurvivingSpouseIdentity(combined) && meetsUnlistedGrossIncomeException(combined);
   const confirmedUnlisted: UnlistedSurvivingSpouseChildIdentity[] = [];
   if (joint && hasUnlistedSurvivingSpouseIdentity(joint)
       && joint.otherwiseClaimable === true && joint.filedJointly === true && joint.refundOnly === false) {
@@ -262,6 +265,7 @@ function qualifyingSurvivingSpouseErrors(data: PersonalInfoData | undefined, tax
   if (grossIncome && hasUnlistedSurvivingSpouseIdentity(grossIncome) && meetsUnlistedGrossIncomeException(grossIncome)) {
     confirmedUnlisted.push(grossIncome);
   }
+  if (confirmedCombinedChild) confirmedUnlisted.push(combined);
   const childConfirmed = confirmedUnlisted.length > 0 || dependents.some(child => hasSurvivingSpouseChild(child, taxYear, today));
   const unlistedChildAlsoListed = confirmedUnlisted.some(unlisted => dependents.some(child =>
     normalizedDependentName(child.firstName) === normalizedDependentName(unlisted.firstName)
@@ -271,8 +275,8 @@ function qualifyingSurvivingSpouseErrors(data: PersonalInfoData | undefined, tax
     const child = facts.unlistedTaxpayerDependentChild;
     if (dependents.length > 0) {
       errors.survivingSpouseChild = "Remove claimed dependents if another taxpayer can claim you. Enter the qualifying child in the unlisted child section.";
-    } else if (!child || child.otherwiseClaimable !== true || !hasUnlistedSurvivingSpouseIdentity(child)) {
-      errors.survivingSpouseChild = "Confirm the child or stepchild you could claim if nobody could claim you as a dependent.";
+    } else if (!confirmedCombinedChild && (!child || child.otherwiseClaimable !== true || !hasUnlistedSurvivingSpouseIdentity(child))) {
+      errors.survivingSpouseChild = "Confirm an unlisted qualifying child or stepchild and the dependency exceptions that apply.";
     }
   } else if (unlistedChildAlsoListed) {
     errors.survivingSpouseChild = "The unlisted child also appears in Dependents. Reconcile the two entries before continuing.";

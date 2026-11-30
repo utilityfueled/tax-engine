@@ -699,6 +699,11 @@ export interface UnlistedSurvivingSpouseGrossIncomeChild extends UnlistedSurvivi
   meetsOtherQualifyingRelativeTests?: boolean | null;
 }
 
+export interface UnlistedSurvivingSpouseCombinedExceptionChild extends UnlistedSurvivingSpouseGrossIncomeChild {
+  filedJointly?: boolean | null;
+  refundOnly?: boolean | null;
+}
+
 function unlistedSurvivingSpouseIdentityChanged(
   previous: UnlistedSurvivingSpouseChildIdentity,
   next: UnlistedSurvivingSpouseChildIdentity,
@@ -716,6 +721,7 @@ export interface QualifyingSurvivingSpouseData {
   unlistedJointReturnChild?: UnlistedSurvivingSpouseChild;
   unlistedGrossIncomeChild?: UnlistedSurvivingSpouseGrossIncomeChild;
   unlistedTaxpayerDependentChild?: UnlistedSurvivingSpouseOtherwiseClaimableChild;
+  unlistedCombinedExceptionChild?: UnlistedSurvivingSpouseCombinedExceptionChild;
 }
 
 export interface PersonalInfoData {
@@ -2687,6 +2693,22 @@ export function updateSectionData(
         spouseFacts = { ...spouseFacts, unlistedGrossIncomeChild: {
           ...grossIncomeChild, principalHomeAllYear: null, meetsOtherQualifyingRelativeTests: null,
         } };
+      }
+      const priorCombinedChild = before?.unlistedCombinedExceptionChild;
+      const combinedChild = spouseFacts?.unlistedCombinedExceptionChild;
+      if (priorCombinedChild && spouseFacts && combinedChild) {
+        const identityChanged = unlistedSurvivingSpouseIdentityChanged(priorCombinedChild, combinedChild);
+        const jointFilingChanged = priorCombinedChild.filedJointly !== combinedChild.filedJointly;
+        if (identityChanged || jointFilingChanged || priorCombinedChild.refundOnly !== combinedChild.refundOnly
+            || priorCombinedChild.grossIncome !== combinedChild.grossIncome
+            || previous?.standardDeductionFacts?.primaryCanBeClaimedAsDependent !== next.standardDeductionFacts?.primaryCanBeClaimedAsDependent) {
+          spouseFacts = { ...spouseFacts, unlistedCombinedExceptionChild: {
+            ...combinedChild,
+            ...(identityChanged ? { principalHomeAllYear: null, filedJointly: null } : {}),
+            ...(identityChanged || jointFilingChanged ? { refundOnly: null } : {}),
+            meetsOtherQualifyingRelativeTests: null,
+          } };
+        }
       }
       const priorTaxpayerDependentChild = before?.unlistedTaxpayerDependentChild;
       const taxpayerDependentChild = spouseFacts?.unlistedTaxpayerDependentChild;

@@ -9,6 +9,7 @@ import {
   type QualifyingSurvivingSpouseData,
   type UnlistedSurvivingSpouseChild,
   type UnlistedSurvivingSpouseChildIdentity,
+  type UnlistedSurvivingSpouseCombinedExceptionChild,
   type UnlistedSurvivingSpouseGrossIncomeChild,
   type UnlistedSurvivingSpouseOtherwiseClaimableChild,
   type FilingStatus,
@@ -257,6 +258,7 @@ export function SectionPersonalInfo({
   const survivingSpouseFacts = current.qualifyingSurvivingSpouse?.taxYear === taxYear ? current.qualifyingSurvivingSpouse : undefined;
   const unlistedJointChild = survivingSpouseFacts?.unlistedJointReturnChild;
   const unlistedGrossIncomeChild = survivingSpouseFacts?.unlistedGrossIncomeChild;
+  const combinedExceptionChild = survivingSpouseFacts?.unlistedCombinedExceptionChild;
   const unlistedTaxpayerDependentChild = survivingSpouseFacts?.unlistedTaxpayerDependentChild;
   const survivingSpouseIsClaimable = current.standardDeductionFacts?.primaryCanBeClaimedAsDependent === true;
 
@@ -275,6 +277,10 @@ export function SectionPersonalInfo({
 
   function updateUnlistedGrossIncomeChild(facts: Partial<UnlistedSurvivingSpouseGrossIncomeChild>) {
     updateSurvivingSpouse({ unlistedGrossIncomeChild: { ...unlistedGrossIncomeChild, ...facts } });
+  }
+
+  function updateCombinedExceptionChild(facts: Partial<UnlistedSurvivingSpouseCombinedExceptionChild>) {
+    updateSurvivingSpouse({ unlistedCombinedExceptionChild: { ...combinedExceptionChild, ...facts } });
   }
 
   function updateUnlistedTaxpayerDependentChild(facts: Partial<UnlistedSurvivingSpouseOtherwiseClaimableChild>) {
@@ -587,6 +593,31 @@ export function SectionPersonalInfo({
                 onChange={otherwiseClaimable => updateUnlistedTaxpayerDependentChild({ otherwiseClaimable })} />
             </div>
           </details>}
+          <details className="guided-expand">
+            <summary className="guided-expand-trigger">Unlisted child who filed jointly and had at least $5,300 in gross income</summary>
+            <div className="guided-expand-body">
+              <UnlistedSurvivingSpouseIdentityFields child={combinedExceptionChild} onChange={updateCombinedExceptionChild} labels={{
+                firstName: "First name of child with both exceptions", lastName: "Last name of child with both exceptions", relationship: "Relationship of child with both exceptions",
+              }} />
+              <CurrencyField label="2026 gross income of the child with both exceptions"
+                hint="Use the gross income rules in IRS Publication 501. Apply its sheltered workshop exception if eligible."
+                value={combinedExceptionChild?.grossIncome ?? ""} onChange={grossIncome => updateCombinedExceptionChild({ grossIncome })} />
+              <BooleanFact label="Did the child with both exceptions file jointly with their spouse for 2026?"
+                value={combinedExceptionChild?.filedJointly} onChange={filedJointly => updateCombinedExceptionChild({ filedJointly })} />
+              {combinedExceptionChild?.filedJointly === true && <BooleanFact
+                label="Was this child's joint return filed only to recover withholding or estimated payments?"
+                value={combinedExceptionChild.refundOnly} onChange={refundOnly => updateCombinedExceptionChild({ refundOnly })} />}
+              <BooleanFact label="Was your home the main home of the child with both exceptions throughout 2026?"
+                describedBy="qss-combined-residence" value={combinedExceptionChild?.principalHomeAllYear}
+                onChange={principalHomeAllYear => updateCombinedExceptionChild({ principalHomeAllYear })} />
+              <p className="guided-hint" id="qss-combined-residence">Include qualifying temporary absences.</p>
+              <BooleanFact
+                label="Apart from the exceptions above, did this child meet all the dependent tests for a qualifying relative?"
+                describedBy="qss-combined-relative" value={combinedExceptionChild?.meetsOtherQualifyingRelativeTests}
+                onChange={meetsOtherQualifyingRelativeTests => updateCombinedExceptionChild({ meetsOtherQualifyingRelativeTests })} />
+              <p className="guided-hint" id="qss-combined-relative">Check support and citizenship or residency. The child cannot be anyone's qualifying child.</p>
+            </div>
+          </details>
           <CurrencyField required label="Total eligible costs of keeping up your home in 2026" value={survivingSpouseFacts?.totalHomeCosts ?? ""}
             onChange={(totalHomeCosts) => updateSurvivingSpouse({ totalHomeCosts })} />
           <CurrencyField required label="Eligible home costs you paid in 2026" value={survivingSpouseFacts?.homeCostsPaidByTaxpayer ?? ""}
