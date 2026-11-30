@@ -23,6 +23,49 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | `adfd9aee4` passed 655 managed Chromium cases and six standalone recovery and reset cases. Prior ARM64 run `46344302578` and prior AMD64 run `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. Current ARM64 run `46353155587` and AMD64 Web run `46349282271` were queued at readback. |
 
+## November 29 ordinary IRA replay, subscription allowance, and PA use tax
+
+`e8aafac8a` requires a dated, positive ordinary 2026 Code 1 IRA receipt to
+have occurred by the requested federal as-of date. The serialized public-input
+regression reproduced six missing rejections before the fix. The supported
+same-day age boundary, undated and historical cases, projections, and specialized
+first-home and education paths passed in a 467-case run across 17 files. All
+three scoped spec references and the engine typecheck passed.
+[IRS Publication 590-B](https://www.irs.gov/publications/p590b)
+
+`a96f7aa9b` gives the billing page and provider request the same allowance
+and cycle key. A saved subscription without a billing period previously
+created 1,000 included cents outside its known cycle. The route regression
+covers a known period, a missing period, and restoration of the original
+period. Four scoped files passed 87 tests. Both scoped spec references and
+the web typecheck passed. A separate source review traced purchased balances
+and holds to their existing owner-wide ledger sums.
+[Stripe subscription-item period reference](https://docs.stripe.com/changelog/basil/2025-03-31/deprecate-subscription-current-period-start-and-end)
+
+The seven-file AI accounting suite passed all 124 cases against disposable
+loopback PostgreSQL 16.16, including checkout reconciliation, exact provider
+cost, purchased-credit debit, and signed test event replay. The first two
+local attempts stopped on the installed 16.14 version and the scratch
+database encoding. The passing run used an official checksum-verified
+16.16 source build, a UTF-8 database, and synthetic provider transport. The
+listener closed. [PostgreSQL 16.16 source archives](https://ftp.postgresql.org/pub/source/v16.16/)
+
+`f1c02743b` keeps the PA receipt total and allowable use-tax credit separate
+for full-year, part-year, and nonresident returns. The synthetic Juneau
+municipal receipt retains $50 paid and results in $80 due in Philadelphia.
+Previously saved positive 2026 receipt records remain editable and require
+reconfirmation with the breakdown. Nine regressions failed before the fix,
+then 453 tests passed across seven files. All 16 scoped spec references,
+both scoped TypeScript checks, and ESLint passed.
+[PA DOR REV-227](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforbusinesses/sut/documents/rev-227.pdf)
+
+All three commits were pushed to `main`. Vercel reported its ignored
+production build for the Pennsylvania and AI billing revisions. The previous standard ARM64 run
+`46353155587` and the prior exact CI, Web and Docker runs `46349282259`,
+`46349282271` and `46349282292` were still queued at readback.
+Current Web, CI and Docker runs `46355886698`, `46355886731` and
+`46355886704` were queued. A combined local run started on `f1c02743b`.
+
 ## November 29 matched browser timing and combined local checks
 
 `ad4562429` separates the historical replay preflight from current managed

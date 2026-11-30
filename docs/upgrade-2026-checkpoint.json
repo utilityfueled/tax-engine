@@ -5,7 +5,8 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "ce5b71878b40f7cfe0ba4406925a81d3d46e29cb",
+    "latestScopedApplicationCommit": "f1c02743b5602600eb63547153f914ecae35710e",
+    "ordinaryIraBillingAndPAReceiptEvidenceKey": "activeContinuation.nov29OrdinaryIraBillingAndPAReceipt",
     "latestCandidateCombinedEvidenceKey": "activeContinuation.nov29FirstHomePASchoolFinal",
     "latestAmd64BrowserEvidenceKey": "activeContinuation.nov29Amd64PriorBrowserResult",
     "latestMatchedBrowserContractEvidenceKey": "activeContinuation.nov29MatchedLinuxBrowserContract",
@@ -292,6 +293,44 @@
     ]
   },
   "activeContinuation": {
+    "nov29OrdinaryIraBillingAndPAReceipt": {
+      "applicationSource": "f1c02743b5602600eb63547153f914ecae35710e",
+      "federal": {
+        "commit": "e8aafac8a919047c08a0386959a180887a7f7e53",
+        "source": "https://www.irs.gov/publications/p590b",
+        "scopedTestsPassed": 467,
+        "scopedSpecLines": 3,
+        "publicReplayRed": "Six missing date rejections"
+      },
+      "aiBilling": {
+        "commit": "a96f7aa9beab65433c5738b00b859a2c51dc8a80",
+        "source": "https://docs.stripe.com/changelog/basil/2025-03-31/deprecate-subscription-current-period-start-and-end",
+        "scopedTestsPassed": 87,
+        "scopedSpecLines": 2,
+        "independentSourceReview": "Passed",
+        "loopbackAccounting": {
+          "postgresql": "16.16",
+          "filesPassed": 7,
+          "testsPassed": 124,
+          "skipped": 0,
+          "earlierHarnessFailures": ["Installed PostgreSQL 16.14 version", "Scratch database initialized as SQL_ASCII"],
+          "scope": "Synthetic transport and isolated UTF-8 PostgreSQL. No hosted evidence."
+        }
+      },
+      "paUseTax": {
+        "commit": "f1c02743b5602600eb63547153f914ecae35710e",
+        "source": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforbusinesses/sut/documents/rev-227.pdf",
+        "scopedTestsPassed": 453,
+        "scopedSpecLines": 16,
+        "redBeforeFix": 9,
+        "allThreeResidencies": true,
+        "legacyRecordHandling": "Saved positive 2026 receipts require itemization and reconfirmation. Prior-year worksheet and 2026 zero-tax receipts retain their existing handling."
+      },
+      "currentGitHubRuns": { "ci": 46355886731, "web": 46355886698, "docker": 46355886704, "status": "queued", "vercelProductionBuild": "ignored" },
+      "localCombined": "Running",
+      "qualification": "Open",
+      "evidencePath": ".local/upgrade-evidence/nov29-ordinary-ira-billing-pa"
+    },
     "nov29Arm64PriorBrowserReadback": {
       "source": "d0ffdd5a3087378195070855cd19740495423ef1",
       "applicationSource": "ca0e3d0d3085a4e2ac487ef82356ba98e3423675",
