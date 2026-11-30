@@ -435,7 +435,7 @@
     "apps/web/src/lib/guided-student-loan-facts.ts": "3045d1c0684791d780cb36116160a93a8650a1d6b6344c1113b7a862cd2ebb56",
     "apps/web/src/lib/guided-tax-refund-recoveries.ts": "559c5cc46fbf3f38064bd9ce94048b4f678678c169d0b05c98e7b0dc423212c7",
     "apps/web/src/lib/guided-tax-refund.ts": "4bc7f69ee12187bf4dc4d6b313c5b6d49d7e64355a960f6346951fd07dc9c68a",
-    "apps/web/src/lib/guided-taxpayer-facts.ts": "d534f3f607cead3b5f9f6ff1d20572fbc223ad6b4b41f5d55ceb788e264a4e8a",
+    "apps/web/src/lib/guided-taxpayer-facts.ts": "650637a6808620c26dfd43b192b0bff3d6839acf900b9ed055042de32a5aaea8",
     "apps/web/src/lib/guided-taxpayer-identity.ts": "4045e96a0620b41b62efd7c30f51d88cf1e44e922e5c4ac14256ea291c9b6f35",
     "apps/web/src/lib/guided-tip-income-facts.ts": "f3027490c1fbce68ac58ce6f7acf051f6e3544ae5b1c908ab499f301269300a2",
     "apps/web/src/lib/guided-unemployment-facts.ts": "b8caa2e5279a01f0214cd37387759ef0467a95d70e2a980e629839b3dfa3a4cb",

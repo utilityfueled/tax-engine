@@ -175,22 +175,26 @@ function hasSurvivingSpouseKidnappingResidence(child: DependentEntryData, taxYea
       || !isActualDate(source.kidnappedOn) || source.kidnappedOn > yearEnd
       || source.kidnappedOn <= child.dateOfBirth || source.kidnappedOn.endsWith("-01-01")) return false;
 
-  const possibleMonthsBeforeKidnapping = source.kidnappedOn.startsWith(`${taxYear}-`)
+  const yearPrefix = `${taxYear}-`;
+  const firstMonthAlive = child.dateOfBirth.startsWith(yearPrefix) ? Number(child.dateOfBirth.slice(5, 7)) : 1;
+  const lastMonthBeforeKidnapping = source.kidnappedOn.startsWith(yearPrefix)
     ? Number(source.kidnappedOn.slice(5, 7)) - Number(source.kidnappedOn.endsWith("-01"))
     : 0;
+  const possibleMonthsBeforeKidnapping = Math.max(0, lastMonthBeforeKidnapping - firstMonthAlive + 1);
   const reportedMonths = Number(child.monthsLivedWithYou);
   const returnedOn = source.returnedOn;
   if (!returnedOn) return source.missingAtYearEndConfirmed === true && reportedMonths <= possibleMonthsBeforeKidnapping;
   if (source.missingAtYearEndConfirmed === true || source.postReturnMajorityResidenceConfirmed !== true
-      || !isActualDate(returnedOn) || !returnedOn.startsWith(`${taxYear}-`)
+      || !isActualDate(returnedOn) || !returnedOn.startsWith(yearPrefix)
       || returnedOn <= source.kidnappedOn || returnedOn >= yearEnd) return false;
 
   const returnMonth = Number(returnedOn.slice(5, 7));
   const returnDay = Number(returnedOn.slice(8));
   const daysInReturnMonth = new Date(Date.UTC(taxYear, returnMonth, 0)).getUTCDate();
-  const possibleMonthsAfterReturn = 12 - returnMonth + Number(returnDay < daysInReturnMonth);
-  const possibleResidenceMonths = Math.min(12, possibleMonthsBeforeKidnapping + possibleMonthsAfterReturn);
-  return reportedMonths <= possibleResidenceMonths;
+  const firstMonthAfterReturn = returnMonth + Number(returnDay === daysInReturnMonth);
+  const firstAdditionalMonth = Math.max(firstMonthAfterReturn, lastMonthBeforeKidnapping + 1);
+  const additionalMonthsAfterReturn = 13 - firstAdditionalMonth;
+  return reportedMonths <= possibleMonthsBeforeKidnapping + additionalMonthsAfterReturn;
 }
 
 function hasSurvivingSpouseChild(child: DependentEntryData, taxYear: number, today: string): boolean {

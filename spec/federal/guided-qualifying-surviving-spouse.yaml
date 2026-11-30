@@ -170,7 +170,8 @@ lines:
       dates must leave a nonempty period before the event in the kidnapping
       year. A child missing throughout the return year has zero actual
       residence months. For an event in 2026 the count cannot exceed the
-      months at least partly before the kidnapping. Preserve the reported
+      calendar months at least partly between birth or the start of 2026,
+      whichever is later, and the day before the kidnapping. Preserve the reported
       residence months and separate credit facts.
       Require fresh confirmations after a source, identity or return-year
       change. Keep the kidnapping facts out of the federal request. A death
@@ -180,6 +181,7 @@ lines:
     testRef: "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::validates a listed child still missing at year end after a kidnapping"
     additionalTestRefs:
       - "tests/apps/web/personal-facts-interactions.test.tsx::records the residence exception for a listed child still missing at year end"
+      - "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::bounds actual kidnapping residence months by the child's birth and counts each month once"
   - line: "listed-child-returned-after-kidnapping"
     description: "Require a separate majority of the post-return period when a listed child returns in 2026"
     formula: >-
@@ -190,6 +192,8 @@ lines:
       of 2026 after the date of return. A contradictory year-end missing
       answer blocks this branch. Preserve reported residence months within
       the possible calendar months before kidnapping and after return.
+      Exclude months entirely before the child's birth. Count each calendar
+      month once when the kidnapping and return occur in the same month.
       Changing either date invalidates the residence confirmations. Omit all
       kidnapping and return evidence from the calculation request. Keep
       separate credit rules and filing qualification in force.
@@ -197,3 +201,4 @@ lines:
     testRef: "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::requires post-return majority residence for a listed child returned after a kidnapping"
     additionalTestRefs:
       - "tests/apps/web/personal-facts-interactions.test.tsx::switches to the post-return residence question when a listed child returns"
+      - "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::bounds actual kidnapping residence months by the child's birth and counts each month once"
