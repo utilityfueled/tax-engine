@@ -1,11 +1,12 @@
 {
   "resume": {
     "aiSourceFirstCaseReviewEvidenceKey": "activeContinuation.nov27AiSourceFirstCaseReview",
-    "asOf": "2026-11-29",
+    "asOf": "2026-11-30",
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "f1c02743b5602600eb63547153f914ecae35710e",
+    "latestScopedApplicationCommit": "c73084f058886e9b46bac1666d9f591057fd08bf",
+    "paReceiptDuplicateEvidenceKey": "activeContinuation.nov30PAReceiptDuplicate",
     "ordinaryIraBillingAndPAReceiptEvidenceKey": "activeContinuation.nov29OrdinaryIraBillingAndPAReceipt",
     "latestCandidateCombinedEvidenceKey": "activeContinuation.nov29FirstHomePASchoolFinal",
     "latestAmd64BrowserEvidenceKey": "activeContinuation.nov29Amd64PriorBrowserResult",
@@ -293,6 +294,20 @@
     ]
   },
   "activeContinuation": {
+    "nov30PAReceiptDuplicate": {
+      "applicationSource": "c73084f058886e9b46bac1666d9f591057fd08bf",
+      "predecessor": "f1c02743b5602600eb63547153f914ecae35710e",
+      "scope": "One exact total per normalized tax jurisdiction and treatment on each 2026 PA receipt. Held at confirmation, reopen, and direct calculation.",
+      "scopedTestsPassed": 338,
+      "scopedSpecLines": 17,
+      "redAssertionsBeforeFix": 9,
+      "source": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforbusinesses/sut/documents/rev-227.pdf",
+      "predecessorLocal": { "unitPassed": 31863, "coveragePassed": 31863, "existingSkips": 83, "branchCoveragePercent": 88.95, "branchGatePercent": 85 },
+      "currentGitHubRuns": { "ci": 46356785168, "web": 46356784994, "docker": 46356785015, "status": "queued", "vercelProductionBuild": "ignored" },
+      "localCombined": "Waiting for preceding exact-source browser and recovery checks to release the shared scratch checkout",
+      "qualification": "Open",
+      "evidencePath": ".local/upgrade-evidence/nov30-pa-receipt-final"
+    },
     "nov29OrdinaryIraBillingAndPAReceipt": {
       "applicationSource": "f1c02743b5602600eb63547153f914ecae35710e",
       "federal": {

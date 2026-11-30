@@ -23,6 +23,26 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | `adfd9aee4` passed 655 managed Chromium cases and six standalone recovery and reset cases. Prior ARM64 run `46344302578` and prior AMD64 run `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. Current ARM64 run `46353155587` and AMD64 Web run `46349282271` were queued at readback. |
 
+## November 30 duplicate Pennsylvania receipt totals
+
+Independent review of `f1c02743b` found a matching-receipt-total case in
+which a duplicated eligible Colorado state component could replace a
+noncreditable municipal component and reduce reported use tax from $51 to
+$22. `c73084f05` requires one total per normalized jurisdiction and tax
+treatment on each receipt. The guide explains how to combine matching lines.
+The regression covers confirmation, saved reopen, and direct calculation.
+Nine expectations failed before the change. All 338 targeted tests and all
+17 scoped spec references passed afterward, along with typecheck and scoped lint.
+[PA DOR REV-227](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforbusinesses/sut/documents/rev-227.pdf)
+
+The preceding revision `f1c02743b` passed 31,863 unit and coverage tests
+with 83 skips, 88.95% branch coverage, three typechecks, spec validation,
+inventory, lint, and the engine build. The full repeat for `c73084f05` will
+use the same clean scratch checkout after the predecessor's browser and
+recovery listeners close. Vercel ignored the production build for
+`c73084f05`. Its Web, CI and Docker runs `46356784994`, `46356785168`
+and `46356785015` were queued at readback.
+
 ## November 29 ordinary IRA replay, subscription allowance, and PA use tax
 
 `e8aafac8a` requires a dated, positive ordinary 2026 Code 1 IRA receipt to
