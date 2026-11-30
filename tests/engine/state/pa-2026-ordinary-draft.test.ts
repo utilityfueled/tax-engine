@@ -289,6 +289,43 @@ it.each(['missing receipt evidence', 'legacy locality', 'nonreciprocal jurisdict
   expect.soft(() => calculatePA2026OrdinaryDraft(input, facts, sources)).toThrow(error);
  });
 
+it('PA2026 reconciles each receipt tax jurisdiction and treatment once', () => {
+ const draft = pa2026OrdinaryDraftFixture('resident');
+ const date = '2026-05-01', locality = 'philadelphia' as const;
+ const stateTax = { kind: 'reciprocal_state_sales_or_use', jurisdiction: 'CO', amount: '29', sourceFactsConfirmed: true };
+ const localTax = { ...stateTax, kind: 'reciprocal_state_collected_local', amount: '7' };
+ const municipalTax = { ...stateTax, kind: 'noncreditable', jurisdiction: 'Synthetic Municipality', amount: '29' };
+ const factsFor = (taxComponents: typeof stateTax[], allowableTaxPaid: string, amountAppliedToTax: string) => ({
+  ...draft.facts, useTax: { status: 'itemized', sourceReference: 'Synthetic receipt and Pennsylvania use record',
+   classificationConfirmed: true, purchases: [{
+    sourceReference: 'Synthetic Colorado goods purchase used in Philadelphia', date, kind: 'goods', locality,
+    taxableAmount: '1000', allowableTaxPaid,
+    original: { receiptNumber: 'Synthetic Colorado original receipt', date, amount: '1000', taxPaid: '58', locality, taxComponents },
+   }],
+  }, timing: { ...draft.facts.timing, remainingTaxPayment: { status: 'expected_payment', date: '2027-04-15',
+   amountAppliedToTax, sourceReference: 'Synthetic planned balance payment' } },
+ });
+ const { input, sources } = draft;
+ const lawful = factsFor([stateTax, municipalTax], '29', '51');
+ const confirmed = confirmGuidedPAOrdinaryReturnFacts(input, lawful);
+ const reopened = buildGuidedPAOrdinaryReturnFacts(input, JSON.parse(JSON.stringify(confirmed)));
+ expect(calculatePA2026OrdinaryDraft(input, reopened, sources).pa.pa40.useTax.toFixed()).toBe('51');
+ const combined = factsFor([stateTax, localTax, { ...municipalTax, amount: '12' },
+  { ...municipalTax, jurisdiction: 'Synthetic District', amount: '10' }], '36', '44');
+ expect(calculatePA2026OrdinaryDraft(input, confirmGuidedPAOrdinaryReturnFacts(input, combined), sources).pa.pa40.useTax.toFixed()).toBe('44');
+
+ for (const duplicate of [
+  factsFor([stateTax, { ...stateTax, jurisdiction: ' co ' }], '58', '22'),
+  factsFor([stateTax, { ...stateTax, jurisdiction: 'co', amount: '27' }, { ...municipalTax, amount: '2' }], '56', '24'),
+  factsFor([stateTax, { ...municipalTax, amount: '17' }, { ...municipalTax, jurisdiction: ' synthetic   municipality ', amount: '12' }], '29', '51'),
+ ]) {
+  const duplicateComponent = /combine.*same jurisdiction and tax treatment/i;
+  expect.soft(() => confirmGuidedPAOrdinaryReturnFacts(input, duplicate)).toThrow(duplicateComponent);
+  expect.soft(() => buildGuidedPAOrdinaryReturnFacts(input, JSON.parse(JSON.stringify(duplicate)))).toThrow(duplicateComponent);
+  expect.soft(() => calculatePA2026OrdinaryDraft(input, duplicate, sources)).toThrow(duplicateComponent);
+ }
+});
+
 it.each(['resident', 'part_year', 'nonresident'] as const)('PA2026 draft applies both use-tax receipt observation limits for %s', status => {
  const f = pa2026OrdinaryDraftFixture(status);
  const date = '2026-12-31';

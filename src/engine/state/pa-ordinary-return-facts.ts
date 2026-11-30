@@ -166,6 +166,7 @@ export function calculatePAOrdinaryReturnFacts(input:TaxYearInput,raw:unknown,un
     if (purchase.date > latestActualDate) return fail('actual use-tax purchase date cannot be later than the confirmed filing-source as-of date or the current local date');
     const components = purchase.original.taxComponents ?? [];
     if (!originalTax.isZero() && !components.length) return fail('positive original tax requires its verified receipt tax breakdown');
+    const seenComponents = new Set<string>();
     let receiptTotal = new Money(0), eligibleTax = new Money(0);
     for (const component of components) {
      const jurisdiction = normalizedName(component.jurisdiction);
@@ -173,6 +174,11 @@ export function calculatePAOrdinaryReturnFacts(input:TaxYearInput,raw:unknown,un
      if (!jurisdiction || !amount.gt(0) || component.kind === '' || component.sourceFactsConfirmed !== true) {
       return fail('verify each original receipt tax component, its jurisdiction, amount and treatment');
      }
+     const componentKey = `${component.kind}:${jurisdiction}`;
+     if (seenComponents.has(componentKey)) {
+      return fail('combine original receipt lines with the same jurisdiction and tax treatment into one total');
+     }
+     seenComponents.add(componentKey);
      receiptTotal = receiptTotal.plus(amount);
      if (component.kind === 'noncreditable') continue;
      if (component.kind === 'pa_sales_or_use' ? jurisdiction !== 'PA' : !reciprocalUseTaxStates.has(jurisdiction)) {

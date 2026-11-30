@@ -104,6 +104,19 @@ lines:
     testRef: "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 %s preserves paid municipal tax outside the allowable use-tax credit"
     testRefs:
       - "tests/apps/web/pa-ordinary-facts-native.test.tsx::reconciles a saved 2026 positive use-tax receipt at native confirmation and reopen"
+  - line: "2026-use-tax-receipt-unique-components"
+    description: "Reconcile each jurisdiction and tax treatment once per original receipt"
+    formula: |
+      Combine actual receipt lines with the same jurisdiction and treatment
+      into one exact total. Normalize whitespace and case in jurisdiction
+      names before matching. Reject repeated jurisdiction and treatment pairs
+      at confirmation, reopen and calculation even if their amounts differ
+      or their sum matches the receipt. Distinct treatments in the same
+      jurisdiction and distinct jurisdictions with the same treatment remain
+      separate.
+    sources:
+      - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforbusinesses/sut/documents/rev-227.pdf"
+    testRef: "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 reconciles each receipt tax jurisdiction and treatment once"
   - line: "disposition"
     description: "Actual refund/credit/donation allocation"
     formula: "Require actual requested whole-dollar refund, credit and up to5 unique published donation codes; H needs ScheduleP successor. Sum must equal fresh reported29. No automatic refund election."

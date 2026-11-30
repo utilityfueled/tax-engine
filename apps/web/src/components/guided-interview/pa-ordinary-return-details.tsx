@@ -58,7 +58,7 @@ function UseTaxPurchases({ data, usePurchaseLocalities, collectReceiptTaxBreakdo
      <CurrencyField label={`${label} original receipt tax paid`} value={purchase.original.taxPaid} onChange={taxPaid => editOriginal({ taxPaid })}/>
      {usePurchaseLocalities && <SelectFact label={`${label} original delivery or use locality`} value={purchase.original.locality ?? ''} options={useTaxLocalities} onChange={locality => editOriginal({ locality })}/>}
      {collectReceiptTaxBreakdown && (hasPositiveReceiptTax(purchase) || taxComponents.length > 0) && <>
-      <p className="guided-hint">Use the original receipt to list each tax. Enter a two-letter state code for eligible state tax or the actual jurisdiction name for noncreditable tax. Enter eligible amounts before the Pennsylvania per-purchase cap.</p>
+      <p className="guided-hint">Combine original receipt lines with the same jurisdiction and tax treatment into one total. Use the two-letter state code for eligible taxes and the actual jurisdiction name for noncreditable taxes. Enter eligible amounts before the Pennsylvania per-purchase cap.</p>
       {taxComponents.map((component, componentIndex) => {
        const prefix = `${label} tax component ${componentIndex + 1}`;
        const change = (patch: Partial<UseTaxComponent>) => updateTaxComponents(taxComponents.map((row, rowIndex) =>
