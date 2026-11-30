@@ -16,12 +16,12 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | `fe9c7778a` passed 31,930 unit cases and 88.95% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact `10b13388c` passed 31,966 unit cases and 88.94% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | `84a20e3de` passed 655 macOS managed Chromium cases and six standalone recovery cases. Prior ARM64 `46344302578` and AMD64 `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. Standard ARM64 `46353155587` and current AMD64 Web `46391466736` were queued at readback. |
+| Self-host release | Exact `10b13388c` passed 655 macOS managed Chromium cases and six standalone recovery cases. Prior ARM64 `46344302578` and AMD64 `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. Standard ARM64 `46353155587` was running and current AMD64 Web `46394066126` was queued at readback. |
 
 ## November 30 Pennsylvania interest withholding and federal tip months
 
@@ -43,6 +43,20 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
   contract checks verified. Vercel skipped both production builds. GitHub CI
   `46394066171`, Web `46394066126` and Docker `46394065919` were queued for the
   combined application revision at readback.
+
+The exact `10b13388c` source archive matched all 6,849 tracked files. Unit and
+coverage suites each passed 31,966 tests with 92 skips in the local profile,
+which omitted the optional disposable PostgreSQL connection. Branch coverage
+was 88.94% against the 85% gate. All three typechecks, inventory validation,
+both builds and lint passed. All six standalone Chromium workspace recovery
+tests passed and the temporary standalone server closed. The parallel tests
+first exhausted free disk space. The completed rerun used isolated coverage
+scratch storage with the same source and thresholds, and that temporary
+volume was detached after the run. The managed Chromium suite used all 15
+registered public IRS samples and passed 655 cases with five skips and zero
+failures over nine scheduled batches. The managed server closed after the run.
+Standard ARM64 `46353155587` had started on `f76ecbac5`, while this revision's
+AMD64 Web and Docker jobs were still queued.
 
 ## November 30 guided Ohio ordinary payments
 
