@@ -1,7 +1,7 @@
 // Spec: spec/federal/guided-input.yaml, energy-source-facts
 import { describe, expect, it } from "vitest";
 import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
-import { emptyCreditsData, emptyEnergyCreditData, validateSection, type EnergyCreditData } from "@/lib/guided-interview-flow";
+import { emptyCreditsData, emptyEnergyCreditData, updateSectionData, validateSection, type EnergyCreditData } from "@/lib/guided-interview-flow";
 import { startCompleteInterview } from "./complete-facts";
 import { energySource, sourceImprovement, sourceCleanProperty } from "../fixtures/energy-source";
 
@@ -57,5 +57,31 @@ describe("guided energy source facts", () => {
         qualifiedImprovements: [{ ...door, installationCompletedDate: "2026-03-01", panelLoadAmps: value }] }, 2026);
       expect(buildTaxInputFromGuidedData(invalid)).toBeNull();
     }
+  });
+
+  it.each([
+    ["amount", { priorYearCarryforward: "0" }],
+    ["source year", { carryforwardSourceTaxYear: "2024" }],
+  ])("holds an edited 2026 carryforward %s until its actual source is reconfirmed", (_fact, edit) => {
+    const energy = { ...emptyEnergyCreditData, priorYearCarryforward: "1500.09", carryforwardSourceTaxYear: "2025", carryforwardConfirmed: true };
+    const state = withEnergy(energy, 2026);
+    const changed = updateSectionData(state, "credits", { ...emptyCreditsData, energy: { ...energy, ...edit } });
+    expect(changed.sectionData.credits?.energy?.carryforwardConfirmed).toBeNull();
+    expect(validateSection(changed, "credits").status).toBe("partial");
+    expect(buildTaxInputFromGuidedData(changed)).toBeNull();
+
+    const corrected = { ...changed.sectionData.credits?.energy, ...edit, carryforwardSourceTaxYear: "2025" };
+    const readyForReview = updateSectionData(changed, "credits", { ...emptyCreditsData, energy: corrected });
+    expect(buildTaxInputFromGuidedData(readyForReview)).toBeNull();
+    const reviewed = updateSectionData(readyForReview, "credits", { ...emptyCreditsData, energy: { ...corrected, carryforwardConfirmed: true } });
+    expect(buildTaxInputFromGuidedData(reviewed)?.energyCredits?.priorYearCarryforward).toBe(corrected.priorYearCarryforward);
+  });
+
+  it("retains the 2026 carryforward confirmation on an unrelated edit", () => {
+    const energy = { ...emptyEnergyCreditData, priorYearCarryforward: "1500.09", carryforwardSourceTaxYear: "2025", carryforwardConfirmed: true };
+    const state = withEnergy(energy, 2026);
+    const changed = updateSectionData(state, "credits", { ...emptyCreditsData, energy: { ...energy, residenceEligibilityConfirmed: false } });
+    expect(changed.sectionData.credits?.energy?.carryforwardConfirmed).toBe(true);
+    expect(buildTaxInputFromGuidedData(changed)?.energyCredits?.priorYearCarryforward).toBe("1500.09");
   });
 });

@@ -580,6 +580,13 @@ lines:
     formula: "Preserve actual category, net qualified cost, completion date, residence eligibility, qualification, applicable manufacturer identifier and fuel-cell capacity. Reconcile saved aggregates to individual records without emitting both representations. General roofing is ineligible; a recorded qualified solar-roof component requires actual solar records and must not be counted twice. Preserve confirmed prior-year carryforward source year and zero; omit no missing fact by assumption."
     irsRef: "Form 5695 instructions Parts I and II; Public Law 119-21 sections 70505 and 70506"
     testRef: "tests/guided-interview/guided-energy-facts.test.ts::preserves individual categories dates qualification and confirmed carryforward"
+  - line: "2026-energy-carryforward-source-edit"
+    description: "Require a fresh review of an edited 2025 Form 5695 carryforward"
+    formula: "The 2026 confirmation applies to the reviewed line 16 amount and immediate-prior-year source. Revoke an existing confirmation when a guided section edit changes either fact, including an edit to explicit zero. After the edit, require a separate confirmation of the current amount and source year. Keep the existing confirmation when both facts are unchanged."
+    irsRef: "https://www.irs.gov/instructions/i5695 (2025 line 16); https://www.irs.gov/pub/irs-dft/i5695--dft.pdf (2026 draft, line 1)"
+    testRefs:
+      - "tests/guided-interview/guided-energy-facts.test.ts::holds an edited 2026 carryforward %s until its actual source is reconfirmed"
+      - "tests/guided-interview/guided-energy-facts.test.ts::retains the 2026 carryforward confirmation on an unrelated edit"
   - line: "sparse-document-facts"
     description: "Keep missing uploaded boxes and classifications unknown"
     formula: "Only extract a box amount from its own labeled field and section. Missing payer identity, monetary boxes, acquisition/sale dates, adjustments, basis reporting, holding period and wash-sale treatment stay unknown. Explicit source zero remains zero. Reject incomplete or legacy parser-inferred facts before schema defaults can create a calculation."

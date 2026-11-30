@@ -2612,6 +2612,16 @@ export function updateSectionData(
       ...(payments.extensionPayments ? { extensionPayments: invalidateEditedFederalPaymentReceipts(previous?.extensionPayments, payments.extensionPayments) } : {}),
     };
   }
+  if (sectionId === "credits" && data && state.taxYear === 2026) {
+    const previousEnergy = state.sectionData.credits?.energy;
+    const credits = data as CreditsData;
+    const energy = credits.energy;
+    if (previousEnergy?.carryforwardConfirmed === true && energy
+      && (previousEnergy.priorYearCarryforward !== energy.priorYearCarryforward
+        || previousEnergy.carryforwardSourceTaxYear !== energy.carryforwardSourceTaxYear)) {
+      data = { ...credits, energy: { ...energy, carryforwardConfirmed: null } };
+    }
+  }
   if (sectionId === "income-self-employment" && data) {
     const before = state.sectionData["income-self-employment"]?.cardTipSource;
     const update = data as SelfEmploymentSectionData;
