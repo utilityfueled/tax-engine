@@ -24,6 +24,13 @@ const good = { status: "completed" as const, usage: { inputTokens: 100, outputTo
 const validCasePayload = { disposition: "answer", sourceIds: ["case-income-w2-zero-withholding:source"], facts: [],
   label: "Statement", payer: "[organization-1]", documentPeriod: "2026", summary: "Unconfirmed extraction", suggestions: [] };
 
+function capabilitySetup(profileIds: string[]) {
+  const state = setup();
+  const plan = createProviderEvalPlan({ runId: "test-provider-evidence-namespaces", purpose: "capability", profileIds,
+    maximumProviderUsd: "1", maximumRequests: profileIds.length, createdAt: at, expiresAt: state.plan.expiresAt });
+  return { ...state, plan, approval: { ...state.approval, planDigest: providerEvalDigest(plan), maximumRequests: profileIds.length } };
+}
+
 function interruptAfterDispatch(state: ReturnType<typeof setup>, kind: "capability" | "case") {
   return async (record: EvalJournalRecord) => {
     await state.append(record);
@@ -156,19 +163,40 @@ describe("guarded repeated provider executor", () => {
   });
 
   it("keeps direct response identity separate by provider", async () => {
-    const state = setup();
-    const plan = createProviderEvalPlan({ runId: "test-provider-response-namespaces", purpose: "capability",
-      profileIds: ["luna-high", "gemini-flash-high"], maximumProviderUsd: "1", maximumRequests: 2,
-      createdAt: at, expiresAt: state.plan.expiresAt });
-    const approval = { ...state.approval, planDigest: providerEvalDigest(plan), maximumRequests: 2 };
+    const state = capabilitySetup(["luna-high", "gemini-flash-high"]);
     const transport = vi.fn(async (request: ProviderEvalRequest) => ({ ...good, reportedModel: request.profile.model,
       responseReference: "synthetic-shared-across-providers" }));
 
-    const completed = await executeProviderEval({ ...state, plan, approval, transport });
+    const completed = await executeProviderEval({ ...state, transport });
     expect(completed).toMatchObject({ stoppedReason: "completed", unknownMaximumUsd: "0", bindingBlockers: [] });
     expect(completed.template.availability?.map(item => item.status)).toEqual(["available", "available"]);
     expect(transport).toHaveBeenCalledTimes(2);
-    expect(() => validateProviderEvalJournal(plan, state.records)).not.toThrow();
+    expect(() => validateProviderEvalJournal(state.plan, state.records)).not.toThrow();
+  });
+  it.each(["response", "receipt"])("accepts a Google receipt matching an OpenAI %s in the same journal", async firstEvidence => {
+    const state = capabilitySetup(["luna-high", "gemini-flash-high"]);
+    const reference = "synthetic-native-reference";
+    const transport = vi.fn(async (request: ProviderEvalRequest) => {
+      if (request.profile.provider === "google" || firstEvidence === "receipt") throw new Error("Synthetic timeout");
+      return { ...good, responseReference: reference };
+    });
+    const run = () => executeProviderEval({ ...state, transport });
+    expect((await run()).stoppedReason).toBe("unknown-usage");
+    if (firstEvidence === "receipt") {
+      await state.append(reconcileProviderEvalAttempt(state.plan, state.records, { attemptId: "luna-high:capability:0",
+        evidenceReference: reference, billedModel: "gpt-6-luna", usage: good.usage, at }));
+      expect((await run()).stoppedReason).toBe("unknown-usage");
+    }
+    const receipt = { attemptId: "gemini-flash-high:capability:0", evidenceReference: reference,
+      billedModel: "gemini-3.8-flash", usage: good.usage, at };
+    await state.append(reconcileProviderEvalAttempt(state.plan, state.records, receipt));
+    validateProviderEvalJournal(state.plan, state.records);
+    const replay = summarizeProviderEvalJournal(state.plan, state.records);
+    expect(replay).toMatchObject({ knownProviderCostUsd: "0.00051", unknownMaximumUsd: "0", bindingBlockers: [] });
+    const report = summarizeProviderModelLiveEvalTemplate(replay.template, undefined, at);
+    expect(report.capabilityAccounting?.map(probe => [probe.providerCostUsd, probe.unknownMaximumUsd]))
+      .toEqual([["0.00006", "0"], ["0.00045", "0"]]);
+    expect(transport).toHaveBeenCalledTimes(2);
   });
 
   it("requires exact current approval before any paid dispatch", async () => {
@@ -846,6 +874,63 @@ describe("guarded repeated provider executor", () => {
       .toMatchObject({ stoppedReason: "completed", knownProviderCostUsd: "0.00025", unknownMaximumUsd: "0" });
     expect(transport).toHaveBeenCalledTimes(4);
     expect(transport.mock.calls[3]?.[0]).toMatchObject({ attemptId: "luna-high:case-income-w2-zero-withholding:3" });
+  });
+  it("corrects a within-provider collision using a reference from a different provider", async () => {
+    const state = capabilitySetup(["gemini-flash-high", "luna-high", "sol-low"]);
+    const prior = "synthetic-openai-conflict";
+    const replacement = "synthetic-google-response";
+    const transport = vi.fn(async (request: ProviderEvalRequest) => {
+      if (request.profile.id === "sol-low") throw new Error("Synthetic timeout");
+      return { ...good, reportedModel: request.profile.model,
+        responseReference: request.profile.provider === "google" ? replacement : prior };
+    });
+    const run = () => executeProviderEval({ ...state, transport });
+    expect((await run()).stoppedReason).toBe("unknown-usage");
+    const receipt = { attemptId: "sol-low:capability:0", evidenceReference: prior, billedModel: "gpt-6.1-sol", usage: good.usage, at };
+    await state.append({ type: "reconcile", ...receipt });
+    const held = summarizeProviderEvalJournal(state.plan, state.records);
+    expect(held).toMatchObject({ knownProviderCostUsd: "0.00051", unknownMaximumUsd: "0.033792",
+      bindingBlockers: ["reconciliation-evidence-reference-reused"] });
+    const correction = reconcileProviderEvalAttempt(state.plan, state.records, { ...receipt,
+      evidenceReference: replacement, supersedesEvidenceReference: prior });
+    expect(correction).toMatchObject({ type: "reconcile-correction", supersedesEvidenceDigest: providerEvalDigest(prior) });
+    await state.append(correction);
+    validateProviderEvalJournal(state.plan, state.records);
+    const settled = await run();
+    expect(settled).toMatchObject({ stoppedReason: "completed", knownProviderCostUsd: "0.00171", unknownMaximumUsd: "0", bindingBlockers: [] });
+    expect(transport).toHaveBeenCalledTimes(3);
+  });
+  it("retains both claims and the hold for an archived cross-provider-only correction", async () => {
+    const state = capabilitySetup(["luna-high", "gemini-flash-high"]);
+    const prior = "synthetic-cross-provider-only-reference";
+    const replacement = "synthetic-distinct-replacement";
+    const transport = vi.fn(async (request: ProviderEvalRequest) => {
+      if (request.profile.provider === "google") throw new Error("Synthetic timeout");
+      return { ...good, responseReference: prior };
+    });
+    const run = () => executeProviderEval({ ...state, transport });
+    expect((await run()).stoppedReason).toBe("unknown-usage");
+    const receipt = { attemptId: "gemini-flash-high:capability:0", evidenceReference: prior,
+      billedModel: "gemini-3.8-flash", usage: good.usage, at };
+    await state.append({ type: "reconcile", ...receipt });
+    const usage = { inputTokens: 200, outputTokens: 200 };
+    const correction = { ...receipt, evidenceReference: replacement, usage };
+    expect.soft(() => reconcileProviderEvalAttempt(state.plan, state.records, { ...correction,
+      supersedesEvidenceReference: prior })).toThrow(/cross-attempt collision/iu);
+    await state.append({ type: "reconcile-correction", ...correction, supersedesEvidenceDigest: providerEvalDigest(prior) });
+    const archived = structuredClone(state.records);
+    validateProviderEvalJournal(state.plan, state.records);
+    expect(() => validateProviderEvalJournal(state.plan, [...archived.slice(0, -1), { type: "reconcile-correction", ...correction,
+      evidenceReference: prior, supersedesEvidenceDigest: providerEvalDigest(prior) }])).toThrow(/new unused reference/iu);
+    const replay = await run();
+    expect(replay).toMatchObject({ stoppedReason: "unknown-usage", knownProviderCostUsd: "0.00006", unknownMaximumUsd: "0.006912",
+      legacyUnverifiedProviderCostUsd: "0", bindingBlockers: ["legacy-cross-provider-reconciliation-correction-disputed"],
+      disputedReconciliations: [{ attemptId: receipt.attemptId,
+        original: { referenceDigest: providerEvalDigest(prior), recordedAt: at, claimedProviderCostUsd: "0.00045" },
+        correction: { referenceDigest: providerEvalDigest(replacement), recordedAt: at, claimedProviderCostUsd: "0.0009" } }] });
+    expect(replay.template.capabilityAccounting?.[1]?.settlement).toBeNull();
+    expect(state.records).toEqual(archived);
+    expect(transport).toHaveBeenCalledTimes(2);
   });
   it("keeps the other attempt held and rejects corrections without prior collision proof", async () => {
     const { state, transport, evidence } = await priorVerifiedReceiptAndNextHold();

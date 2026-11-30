@@ -179,11 +179,21 @@ function verifiedReconciliationDigest(record: Reconciliation) {
   const reference = normalizeProviderEvalReference(record.evidenceReference);
   return record.billedModel === undefined || reference === null ? undefined : providerEvalDigest(reference);
 }
-function indexEvidenceAttempts(records: readonly EvalJournalRecord[]) {
+function indexEvidenceAttempts(records: readonly EvalJournalRecord[], scope: EvalProfile["provider"] | "legacy-global",
+  includeUnverified = false) {
+  const scopedAttempts = new Set<string>();
   const attemptsByDigest = new Map<string, Set<string>>();
   for (const record of records) {
-    if (record.type !== "result" && record.type !== "reconcile" && record.type !== "reconcile-correction") continue;
-    const digest = record.type === "result" ? record.responseReference : verifiedReconciliationDigest(record);
+    if (record.type === "dispatch" && (scope === "legacy-global" || profile(record.profileId).provider === scope)) {
+      scopedAttempts.add(record.attemptId);
+    }
+    if ((record.type !== "result" && record.type !== "reconcile" && record.type !== "reconcile-correction")
+      || !scopedAttempts.has(record.attemptId)) continue;
+    let digest = record.type === "result" ? record.responseReference : verifiedReconciliationDigest(record);
+    if (includeUnverified && record.type === "reconcile" && record.billedModel === undefined) {
+      const reference = normalizeProviderEvalReference(record.evidenceReference);
+      if (reference !== null) digest = providerEvalDigest(reference);
+    }
     if (!digest) continue;
     const attempts = attemptsByDigest.get(digest) ?? new Set<string>();
     attempts.add(record.attemptId);
@@ -207,30 +217,37 @@ function reusedDirectResponseAttempts(records: readonly EvalJournalRecord[]) {
   }
   return reused;
 }
-function validateReconciliationCorrection(records: readonly EvalJournalRecord[], dispatch: Dispatch, correction: ReconciliationCorrection) {
+function validateReconciliationCorrection(records: readonly EvalJournalRecord[], dispatch: Dispatch, correction: ReconciliationCorrection,
+  mode: "append" | "replay") {
   if (records.some(record => record.type === "reconcile-correction" && record.attemptId === dispatch.attemptId)) {
     throw new Error("Only one correction may be appended for a reconciled attempt.");
   }
   const prior = records.find((record): record is Extract<Reconciliation, { type: "reconcile" }> => record.type === "reconcile"
     && record.attemptId === dispatch.attemptId && verifiedReconciliationDigest(record) === correction.supersedesEvidenceDigest);
   if (!prior) throw new Error("Correction must identify the prior model-bound receipt for this attempt.");
-  const requestedModel = profile(dispatch.profileId).model;
-  requireMatchingBilledModel(requestedModel, prior.billedModel);
-  requireMatchingBilledModel(requestedModel, correction.billedModel);
-  const attemptsByDigest = indexEvidenceAttempts(records);
-  if (!timestampAtOrBefore(dispatch.startedAt, prior.at) || (attemptsByDigest.get(correction.supersedesEvidenceDigest)?.size ?? 0) < 2) {
+  const requestedProfile = profile(dispatch.profileId);
+  requireMatchingBilledModel(requestedProfile.model, prior.billedModel);
+  requireMatchingBilledModel(requestedProfile.model, correction.billedModel);
+  const hasCollision = (scope: EvalProfile["provider"] | "legacy-global") =>
+    (indexEvidenceAttempts(records, scope).get(correction.supersedesEvidenceDigest)?.size ?? 0) > 1;
+  const collidedWithinProvider = hasCollision(requestedProfile.provider);
+  const legacyCrossProvider = !collidedWithinProvider && mode === "replay" && hasCollision("legacy-global");
+  if (!timestampAtOrBefore(dispatch.startedAt, prior.at) || (!collidedWithinProvider && !legacyCrossProvider)) {
     throw new Error("Correction requires a prior receipt blocked by a cross-attempt collision.");
   }
   if (!reconciliationInstant.safeParse(correction.at).success || !timestampAtOrBefore(prior.at, correction.at)) {
     throw new Error("Correction cannot be recorded before the prior receipt.");
   }
   const reference = normalizeProviderEvalReference(correction.evidenceReference);
-  if (reference === null || attemptsByDigest.has(providerEvalDigest(reference)) || records.some(record => record.type === "reconcile"
-    && record.billedModel === undefined && normalizeProviderEvalReference(record.evidenceReference) === reference)) {
+  if (reference === null || indexEvidenceAttempts(records, legacyCrossProvider ? "legacy-global" : requestedProfile.provider, true)
+    .has(providerEvalDigest(reference))) {
     throw new Error("Correction requires a new unused reference.");
   }
-  calculateAiCost(requestedModel, dispatch.startedAt, evalUsageSchema.parse(prior.usage));
-  calculateAiCost(requestedModel, dispatch.startedAt, evalUsageSchema.parse(correction.usage));
+  const claim = (receipt: Reconciliation, referenceDigest: string) => ({ referenceDigest, recordedAt: receipt.at,
+    claimedProviderCostUsd: calculateAiCost(requestedProfile.model, dispatch.startedAt, evalUsageSchema.parse(receipt.usage)).providerCostUsd });
+  const originalClaim = claim(prior, correction.supersedesEvidenceDigest);
+  const correctionClaim = claim(correction, providerEvalDigest(reference));
+  return legacyCrossProvider ? { attemptId: dispatch.attemptId, original: originalClaim, correction: correctionClaim } : null;
 }
 export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: readonly EvalJournalRecord[]) {
   validatePlan(plan);
@@ -250,16 +267,19 @@ export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: re
   const dispatches = records.filter((item): item is Dispatch => item.type === "dispatch");
   if (new Set(dispatches.map(item => item.attemptId)).size !== dispatches.length) throw new Error("Duplicate durable dispatch identity.");
   const notSent = new Set(records.flatMap(item => item.type === "not-sent" ? [item.attemptId] : []));
-  const attemptsByDigest = indexEvidenceAttempts(records);
+  const providers = new Set(dispatches.map(dispatch => profile(dispatch.profileId).provider));
+  const evidenceByProvider = new Map([...providers].map(provider => [provider, indexEvidenceAttempts(records, provider)]));
   const reusedResponses = reusedDirectResponseAttempts(records);
   const corrections = new Map<string, ReconciliationCorrection>();
+  const disputedReconciliations = new Map<string, NonNullable<ReturnType<typeof validateReconciliationCorrection>>>();
   for (const [index, record] of records.entries()) {
     if (record.type !== "reconcile-correction") continue;
     const prefix = records.slice(0, index);
     const dispatch = prefix.find((item): item is Dispatch => item.type === "dispatch" && item.attemptId === record.attemptId);
     if (!dispatch) throw new Error("Journal correction has no prior dispatch.");
-    validateReconciliationCorrection(prefix, dispatch, record);
-    corrections.set(dispatch.attemptId, record);
+    const dispute = validateReconciliationCorrection(prefix, dispatch, record, "replay");
+    if (dispute) disputedReconciliations.set(dispatch.attemptId, dispute);
+    else corrections.set(dispatch.attemptId, record);
   }
   let dispatchedRequests = 0;
   let known = new Money(0); let held = new Money(0); let legacyUnverified = new Money(0); let overrun = false;
@@ -275,7 +295,8 @@ export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: re
     if (observedAt && !timestampAtOrBefore(dispatch.startedAt, observedAt)) {
       throw new Error("Journal result observation cannot precede dispatch.");
     }
-    const requestedModel = profile(dispatch.profileId).model;
+    const requestedProfile = profile(dispatch.profileId);
+    const requestedModel = requestedProfile.model;
     const modelMatches = matchesProviderEvalModel(requestedModel, result?.reportedModel);
     const reusedResponse = reusedResponses.has(dispatch.attemptId);
     const resultUsage = modelMatches && !reusedResponse ? result?.usage ?? null : null;
@@ -291,14 +312,16 @@ export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: re
     }
     dispatchedRequests++;
     if (reusedResponse) bindingBlockers.add("provider-response-reference-reused");
-    const reconciliation = correction ?? subsequentReconciliation ?? firstReconciliation;
+    const disputed = disputedReconciliations.has(dispatch.attemptId);
+    if (disputed) bindingBlockers.add("legacy-cross-provider-reconciliation-correction-disputed");
+    const reconciliation = disputed ? undefined : correction ?? subsequentReconciliation ?? firstReconciliation;
     const evidenceDigest = reconciliation && verifiedReconciliationDigest(reconciliation);
     let usage = resultUsage;
     if (reconciliation && evidenceDigest !== undefined) {
       requireMatchingBilledModel(requestedModel, reconciliation.billedModel);
       if (!timestampAtOrBefore(dispatch.startedAt, reconciliation.at)) {
         bindingBlockers.add("reconciliation-recorded-before-dispatch");
-      } else if ((attemptsByDigest.get(evidenceDigest)?.size ?? 0) > 1) {
+      } else if ((evidenceByProvider.get(requestedProfile.provider)?.get(evidenceDigest)?.size ?? 0) > 1) {
         bindingBlockers.add("reconciliation-evidence-reference-reused");
       } else {
         usage = reconciliation.usage;
@@ -309,7 +332,7 @@ export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: re
       known = known.plus(cost); overrun ||= new Money(cost).gt(dispatch.maximumUsd);
     } else {
       held = held.plus(dispatch.maximumUsd);
-      const assumedUsage = reconciliation?.usage ?? result?.usage;
+      const assumedUsage = disputed ? null : reconciliation?.usage ?? result?.usage;
       if (assumedUsage) legacyUnverified = legacyUnverified.plus(calculateAiCost(requestedModel, dispatch.startedAt, evalUsageSchema.parse(assumedUsage)).providerCostUsd);
     }
     if (dispatch.kind === "capability") {
@@ -319,7 +342,7 @@ export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: re
         profileId: dispatch.profileId, startedAt: dispatch.startedAt, maximumUsd: dispatch.maximumUsd,
         ...(responseDigest && /^[a-f0-9]{64}$/u.test(responseDigest) ? { responseDigest } : {}),
         settlement: usage ? {
-          usage, recordedAt: resultUsage ? observedAt ?? null : reconciliation.at,
+          usage, recordedAt: resultUsage ? observedAt ?? null : reconciliation?.at ?? null,
           ...(!resultUsage && evidenceDigest && reconciliation.billedModel ? {
             receiptEvidence: { digest: evidenceDigest, billedModel: reconciliation.billedModel },
           } : {}),
@@ -353,7 +376,8 @@ export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: re
   }
   return { template, knownProviderCostUsd: known.toFixed(), unknownMaximumUsd: held.toFixed(), legacyUnverifiedProviderCostUsd: legacyUnverified.toFixed(),
     dispatchedRequests, notSentRequests: notSent.size,
-    bindingBlockers: [...bindingBlockers], overrun, productionPromotion: false as const };
+    bindingBlockers: [...bindingBlockers], overrun, productionPromotion: false as const,
+    ...(disputedReconciliations.size ? { disputedReconciliations: [...disputedReconciliations.values()] } : {}) };
 }
 function journalEventAt(record: EvalJournalRecord) {
   switch (record.type) {
@@ -501,7 +525,8 @@ export function reconcileProviderEvalAttempt(plan: ProviderEvalPlan, records: re
   const { attemptId, billedModel, at, supersedesEvidenceReference } = input;
   const dispatch = records.find((item): item is Dispatch => item.type === "dispatch" && item.attemptId === attemptId);
   if (!dispatch) throw new Error("Only an unresolved dispatched attempt may be reconciled once.");
-  const requestedModel = profile(dispatch.profileId).model;
+  const requestedProfile = profile(dispatch.profileId);
+  const requestedModel = requestedProfile.model;
   const reusedResponse = reusedDirectResponseAttempts(records).has(attemptId);
   if (records.some(item => "attemptId" in item && item.attemptId === attemptId
     && ((item.type === "result" && !reusedResponse && item.usage !== null && matchesProviderEvalModel(requestedModel, item.reportedModel))
@@ -517,10 +542,10 @@ export function reconcileProviderEvalAttempt(plan: ProviderEvalPlan, records: re
     const priorReference = normalizeProviderEvalReference(supersedesEvidenceReference);
     if (!priorReference || supersedesEvidenceReference.length > 500) throw new Error("Correction must identify the prior model-bound receipt for this attempt.");
     const correction: ReconciliationCorrection = { type: "reconcile-correction", ...receipt, supersedesEvidenceDigest: providerEvalDigest(priorReference) };
-    validateReconciliationCorrection(records, dispatch, correction);
+    validateReconciliationCorrection(records, dispatch, correction, "append");
     return correction;
   }
-  const referencedAttempts = indexEvidenceAttempts(records).get(providerEvalDigest(evidenceReference));
+  const referencedAttempts = indexEvidenceAttempts(records, requestedProfile.provider).get(providerEvalDigest(evidenceReference));
   if (referencedAttempts && (referencedAttempts.size > 1 || !referencedAttempts.has(attemptId))) {
     throw new Error("Authoritative reconciliation reference already identifies another attempt.");
   }

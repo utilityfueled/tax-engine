@@ -111,15 +111,17 @@ lines:
       - "tests/engine/provider-eval-runner.test.ts::keeps older result usage without matching identity held until verified reconciliation (%s)"
       - "tests/engine/provider-eval-cli.test.ts::requires the evidenced billed model for offline reconciliation"
   - line: "reconciliation-reference-uniqueness"
-    description: "Bind each authoritative reconciliation reference to one dispatched attempt"
+    description: "Bind each authoritative reconciliation reference within its provider"
     formula: >-
       Trim surrounding whitespace from new opaque receipt and provider
       references before hashing and compare their digests case-sensitively.
       Treat blank provider references as absent when selecting a header or body
-      fallback. Keep recorded journal digests as written. Reject a new
-      verified receipt whose reference matches a verified receipt or provider
-      response on a different attempt, including a capability probe. A response
-      and receipt may identify the same attempt. Keep older journals with
+      fallback. Keep recorded journal digests as written. Use the provider
+      of the authorized dispatch as the ownership namespace on append and
+      replay. Reject a new verified receipt whose reference matches a verified
+      receipt or response on a different attempt within that provider,
+      including a capability probe. A response and receipt may identify the
+      same attempt. Permit equal reference bytes across providers. Keep older journals with
       conflicting references readable. Preserve verified response usage and
       retain each conflicting reconciliation's full unresolved hold. Report
       implicated reconciliation costs separately as unverified and stop further
@@ -129,6 +131,7 @@ lines:
       - "tests/engine/provider-eval-runner.test.ts::retains every affected hold when a durable historical journal reuses a verified receipt"
       - "tests/engine/provider-eval-runner.test.ts::rejects receipts that reuse another response and accepts the same attempt's reference"
       - "tests/engine/provider-eval-runner.test.ts::preserves charges and holds when a historical receipt reuses a %s response"
+      - "tests/engine/provider-eval-runner.test.ts::accepts a Google receipt matching an OpenAI %s in the same journal"
       - "tests/engine/provider-eval-runner.test.ts::treats a blank provider reference as missing"
       - "tests/engine/provider-eval-transport.test.ts::normalizes provider references before choosing a fallback"
   - line: "direct-response-reference-uniqueness"
@@ -157,15 +160,22 @@ lines:
       same attempt. Append one correction linked to its normalized digest.
       Replay must prove that the prior receipt was dated on or after dispatch,
       matched the approved model, and collided with another attempt's evidence
-      before the correction. The correction must use an unused normalized
-      reference, a matching billed model, exact reported usage, and a timestamp
+      within that provider before the correction. The correction must use a
+      normalized reference unused within that provider, a matching billed
+      model, exact reported usage, and a timestamp
       at or after the targeted receipt. Allow an earlier legacy unverified
       receipt. Preserve all records and retain the prior reference in the
       collision index. Settle only the corrected attempt using the new usage,
       retain other unresolved holds and never treat cost as response evidence.
+      If an archived correction is valid only under the former global
+      namespace, keep the journal readable, report both claimed charges
+      separately, and keep the full hold. The old collision does not establish
+      either disputed charge. New writes never use the former namespace.
     testRef: "tests/engine/provider-eval-runner.test.ts::corrects a selected collision after an older unverified receipt"
     testRefs:
       - "tests/engine/provider-eval-runner.test.ts::keeps the other attempt held and rejects corrections without prior collision proof"
+      - "tests/engine/provider-eval-runner.test.ts::corrects a within-provider collision using a reference from a different provider"
+      - "tests/engine/provider-eval-runner.test.ts::retains both claims and the hold for an archived cross-provider-only correction"
       - "tests/engine/provider-eval-cli.test.ts::appends one explicit receipt correction offline"
   - line: "reconciliation-time-order"
     description: "Release a usage reservation only with evidence recorded at or after dispatch"
