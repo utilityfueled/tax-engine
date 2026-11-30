@@ -42,6 +42,7 @@ retained locally under `.local/upgrade-evidence/nov02-human-tax-review-packet/`.
 That directory is ignored evidence, not a public repository attachment or a
 completed review record. The engineer must supply the exact reviewed source and
 relevant evidence to the reviewer and record hashes of what was actually supplied.
+The November 30 case additions identify their own engineering revisions below.
 
 At this source revision:
 
@@ -241,6 +242,16 @@ same-day original records explicitly report zero qualifying interest.
 [2026 Form 1098-E](https://www.irs.gov/pub/irs-pdf/f1098e.pdf) ·
 [Engineering evidence](upgrade-2026-progress.md#november-28-student-loan-original-facts).
 
+For a separate source reconciliation, use a $1,000 529 payment dated September 1,
+2026 with $300 of tax-free earnings used for interest. The lender's worksheet
+links that payment to a specific loan for the same borrower. Compare August 1,
+September 1 and October 1 originations. The engineering fixture records a $700
+Schedule 1 deduction for the first two and holds the October loan link. Then
+attach the receipt to a separately documented predecessor loan originated in
+2025 and confirm the evidence needed to support that link and deduction.
+[IRC §221](https://uscode.house.gov/us/usc/119-120/t26/s221/) ·
+[Engineering case at `5a4c7808a`](https://github.com/utilityfueled/tax-engine/commit/5a4c7808a5c22d592d13b8175a28e78af67f6232).
+
 ### 2026 cash 529 payment timing
 
 A fictional 2026 taxpayer receives a $4,000 ordinary cash 529 distribution in
@@ -303,6 +314,18 @@ for a carried credit, including a late return that has actually been filed.
 [Pennsylvania PA-40 instructions](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf) ·
 [Pennsylvania payment and penalty guide](https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/income-subject-withholding-estimated-payments-penalties-interest-other-additions).
 
+### 2026 Pennsylvania observed use-tax purchase
+
+For each selected residency type, use a fictional Philadelphia invoice for a
+$1 taxable purchase with zero tax paid and a December 31, 2026 receipt date.
+Compare observation on December 30 with observation on the receipt date, in
+the legacy single-locality and per-purchase workflows. The engineering case
+holds the future receipt even when the draft amount would round to zero.
+Verify what the taxpayer must document as an actual purchase and how the
+rounded amount belongs on the return once the receipt exists.
+[Pennsylvania use-tax guidance](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/sales-use-and-hotel-occupancy-tax/use-tax/use-tax-for-individuals) ·
+[Engineering case at `f2fbafd30`](https://github.com/utilityfueled/tax-engine/commit/f2fbafd30f9ab3dae34a9339d3873245452db68c).
+
 ### 2026 Ohio repeated Form W-2 originals
 
 For each Ohio residency type, use a fictional Form W-2 with $50,000 in wages
@@ -313,8 +336,11 @@ reconciliation. Compare two genuinely separate W-2 originals from that
 employer with wages of $50,000 and $30,000 and combined Ohio withholding of
 $3,000. Check the engineering totals and advise what evidence distinguishes
 a correction, a duplicate, and two distinct originals.
+Repeat the duplicate case when the copied reference uses fullwidth letters and
+digits. The engineering case holds it and retains the original spelling for review.
 [IRS W-2 instructions](https://www.irs.gov/instructions/iw2w3) ·
-[Ohio Revised Code §5747.06](https://codes.ohio.gov/ohio-revised-code/section-5747.06).
+[Ohio Revised Code §5747.06](https://codes.ohio.gov/ohio-revised-code/section-5747.06) ·
+[Engineering case at `301148971`](https://github.com/utilityfueled/tax-engine/commit/301148971ba679f53f15844afe862a6f571d6688).
 
 ### 2026 Form 2441 qualifying-person count
 
@@ -338,6 +364,19 @@ case. Confirm that prior-year Worksheet A and a known zero per-person
 expense retain their existing separate treatment.
 [Form 2441 Part III](https://www.irs.gov/pub/irs-pdf/f2441.pdf) ·
 [Draft 2026 instructions](https://www.irs.gov/pub/irs-dft/i2441--dft.pdf)
+
+### Observed 2026 HSA testing-period failure
+
+Use a 2025 last-month-rule contribution of $4,300 and a documented
+redetermined limit of $358.33. The draft records a December 1, 2026
+testing-period failure without a death or disability exception. Compare the
+draft reopened November 30 with an actual failure on December 1. The
+engineering case holds the future date and accepts the same-day event when
+the rest of the evidence is complete. Derive the proper Form 8889 Part III
+income and additional tax for the actual event and verify the records needed
+to establish the failure date.
+[IRS Form 8889 instructions](https://www.irs.gov/instructions/i8889) ·
+[Engineering case at `03b040566`](https://github.com/utilityfueled/tax-engine/commit/03b040566245619cbb08d5644906bddf9d824b2f).
 
 ### HSA excess corrected in the following calendar year
 

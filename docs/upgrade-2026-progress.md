@@ -23,6 +23,53 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact `852964d3c` passed all 655 runnable local Chromium cases with five existing skips. Its managed and container Linux jobs are queued. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Strict Linux browser passes and final image evidence remain required. |
 
+## November 30 529 student-loan payment chronology
+
+- `5a4c7808a` compares an actual 2026 529 payment date with the origination
+  of the exact loan identified on the lender worksheet. A pre-origination
+  payment holds guided intake and serialized federal replay. An actual
+  same-day or later payment can qualify, and a separately documented
+  predecessor loan can support its own payment. The existing Form 1099-Q
+  output supplies the validated payment identity to the reconciliation.
+- Both boundary regressions failed before implementation. All 122 scoped
+  tests, root and web types, scoped lint, 10,527 tracked-source spec
+  references, inventory, 2,150 browser source pins and 60 harness tests
+  passed. Independent engineering review covered chronology, loan identity
+  and older return compatibility. GitHub queued Web `46535070529`, CI
+  `46535070428` and Docker `46535070612`. Vercel skipped the production build.
+  [IRC §221](https://uscode.house.gov/us/usc/119-120/t26/s221/) ·
+  [Application commit](https://github.com/utilityfueled/tax-engine/commit/5a4c7808a5c22d592d13b8175a28e78af67f6232).
+- The human review packet now includes the loan-payment case, the PA use-tax
+  observation case, the Ohio W-2 reference variant and the HSA failure date.
+  Independent reviewer assignment and case dispositions remain open.
+  [Human tax review packet](upgrade-2026-human-tax-review-packet.md).
+
+## November 30 Pennsylvania use-tax receipt dates
+
+- `f2fbafd30` applies the earlier of the confirmed observation date and
+  today's local date to 2026 use-tax receipts in both locality modes. In
+  full-year, part-year and nonresident drafts, a future-dated legacy receipt
+  now holds confirmation, reopen and calculation even when the tax rounds
+  to zero. Same-day and later replay pass when the source facts reconcile.
+- All three residency regressions failed before implementation. The final
+  479 scoped tests and all 1,312 Pennsylvania spec references passed. The
+  tracked-source candidate also passed root and web types, scoped lint,
+  inventory and browser source pins. Independent engineering review covered
+  both clocks and locality modes. GitHub queued Web `46534128774`, CI
+  `46534128765` and Docker `46534128667`. Vercel skipped the production build.
+  [Pennsylvania use-tax guidance](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/sales-use-and-hotel-occupancy-tax/use-tax/use-tax-for-individuals) ·
+  [Application commit](https://github.com/utilityfueled/tax-engine/commit/f2fbafd30f9ab3dae34a9339d3873245452db68c).
+
+## November 30 tracked-source engine and recovery checks
+
+- Exact `358cb9d35` passed `pnpm typecheck:contracts` and `pnpm build`.
+  The first recovery test attempt exposed a missing Git prerequisite in
+  the tracked archive. With the snapshot pinned to the same commit and
+  access to its object store, all 163 focused tests passed across browser
+  backup/restore, previous-schema preflight and runtime test evidence.
+  This is local synthetic evidence. The container rehearsal remains open.
+  [Checked revision](https://github.com/utilityfueled/tax-engine/commit/358cb9d353ad7525cce996a1d3ba3a935146608c).
+
 ## November 30 observed HSA testing-period failures
 
 - `03b040566` compares the entered 2026 testing-period failure date with

@@ -5,7 +5,10 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "03b040566245619cbb08d5644906bddf9d824b2f",
+    "latestScopedApplicationCommit": "5a4c7808a5c22d592d13b8175a28e78af67f6232",
+    "latestLinkedStudentLoanDateEvidenceKey": "activeContinuation.nov30LinkedStudentLoanPaymentDate",
+    "latestPaUseTaxDateEvidenceKey": "activeContinuation.nov30PaLegacyUseTaxObservationDate",
+    "latestTrackedRecoveryCoreEvidenceKey": "activeContinuation.nov30TrackedRecoveryBuild",
     "latestGuidedHsaFailureDateEvidenceKey": "activeContinuation.nov30GuidedHsaObservedFailureDate",
     "latestOhioW2OriginalEvidenceKey": "activeContinuation.nov30OhioW2OriginalCompatibility",
     "latestExactDirectReitEvidenceKey": "activeContinuation.nov30ExactDirectReitReconciliation",
@@ -329,6 +332,29 @@
     ]
   },
   "activeContinuation": {
+    "nov30LinkedStudentLoanPaymentDate": {
+      "source": "5a4c7808a5c22d592d13b8175a28e78af67f6232",
+      "scope": "Validate a 2026 qualified tuition program payment date against the origination of the loan linked by the actual lender worksheet. Exact identity, same-day and later payment, predecessor and historical behavior are exercised.",
+      "authority": "https://uscode.house.gov/us/usc/119-120/t26/s221/",
+      "evidence": ".local/upgrade-evidence/nov30-qtp-loan-chronology",
+      "reviewPacket": "docs/upgrade-2026-human-tax-review-packet.md",
+      "verification": "Two regressions failed before implementation. Final: 122 scoped tests, root and web types, scoped lint, 10527 candidate spec references, inventory, 2150 browser source pins and 60 harness tests passed. Independent engineering review verified the two entry points and legacy calculator output.",
+      "remoteWorkflowRuns": {"web": 46535070529, "ci": 46535070428, "docker": 46535070612, "observedStatus": "queued", "vercel": "Canceled by Ignored Build Step"}
+    },
+    "nov30PaLegacyUseTaxObservationDate": {
+      "source": "f2fbafd30f9ab3dae34a9339d3873245452db68c",
+      "scope": "Apply both 2026 observation-date limits to Pennsylvania use-tax receipts in both locality modes across all three residency cohorts.",
+      "authority": "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/sales-use-and-hotel-occupancy-tax/use-tax/use-tax-for-individuals",
+      "evidence": ".local/upgrade-evidence/dec01-pa-legacy-use-tax-date-358cb9d35",
+      "verification": "Three residency regressions failed before implementation. Final: 479 focused tests and 1312 Pennsylvania spec references, root and web types, scoped lint, inventory and browser source pins passed. Independent engineering review verified both clocks and locality modes.",
+      "remoteWorkflowRuns": {"web": 46534128774, "ci": 46534128765, "docker": 46534128667, "observedStatus": "queued", "vercel": "Canceled by Ignored Build Step"}
+    },
+    "nov30TrackedRecoveryBuild": {
+      "source": "358cb9d353ad7525cce996a1d3ba3a935146608c",
+      "scope": "Local synthetic browser-workspace recovery, previous-schema preflight, runtime evidence and engine build.",
+      "evidence": ".local/upgrade-evidence/nov30-exact-recovery-build.F5LrauPg",
+      "verification": "Contracts typecheck and engine build passed. First test run failed to collect the previous-schema suite because the tracked archive lacked Git metadata. With detached metadata pointing to the exact source commit and its object store, all 163 tests passed across four files. Actual Linux/container rehearsal remains open."
+    },
     "nov30GuidedHsaObservedFailureDate": {
       "source": "03b040566245619cbb08d5644906bddf9d824b2f",
       "scope": "Hold a future 2026 HSA testing-period failure during guided calculation validation. Reopen keeps the entered date, and observed same-day failures pass the date check.",
