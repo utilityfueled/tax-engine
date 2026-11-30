@@ -21,7 +21,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | `adfd9aee4` passed 655 managed Chromium cases and six standalone recovery and reset cases. Prior ARM64 run `46320635503` and prior AMD64 run `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. ARM64 `46344302578` remains in progress and the corrected AMD64 Web run `46349282271` was queued at readback. |
+| Self-host release | `adfd9aee4` passed 655 managed Chromium cases and six standalone recovery and reset cases. Prior ARM64 run `46344302578` and prior AMD64 run `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. Current ARM64 run `46353155587` and AMD64 Web run `46349282271` were queued at readback. |
 
 ## November 29 matched browser timing and combined local checks
 
@@ -59,6 +59,13 @@ recovery tests passed. A separate standalone Chromium exercise held the
 unlisted and mismatched Pennsylvania district entries, selected the published
 Pittsburgh name, confirmed the corrected answer and reopened it. All local
 listeners closed. [Corrected Web workflow](https://github.com/utilityfueled/tax-engine/actions/runs/46349282271)
+
+Standard ARM64 run `46353155587` uses `f76ecbac5`, whose changes from the
+locally tested revision are documentation only. It is queued and uses the
+default strict qualification settings. Prior ARM64 run `46344302578`
+completed archive verification, Compose recovery and immutable image checks.
+Its strict browser suite passed 644 cases, skipped five and failed 11. Every
+failed case had a timeout clue at the 30-second deadline. [Current ARM64 workflow](https://github.com/utilityfueled/tax-engine/actions/runs/46353155587), [Prior ARM64 timing receipt](https://github.com/utilityfueled/tax-engine/actions/runs/46344302578/artifacts/15348260272)
 
 Prior AMD64 run `46320612985` passed the independent Docker archive and
 Compose recovery and rollback. Its managed suite passed 653 cases, skipped
