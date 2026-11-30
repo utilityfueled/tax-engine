@@ -213,7 +213,7 @@ import { calculateScheduleJ } from "./forms/schedule-j.js";
 import { calculateForm8915F, type Form8915FResult } from "./forms/form-8915-f.js";
 import { calculateTaxableRefundWorksheet, type TaxableRefundWorksheetResult } from "./forms/taxable-refund-worksheet.js";
 import {calculateTaxableStateRefundRecoveries, type TaxableStateRefundRecoveriesResult} from "./forms/taxable-state-refund-recoveries.js";
-import { assertObservedStudentLoanOriginations, calculateStudentLoanInterestDeduction } from "./forms/student-loan-interest.js";
+import { assertObservedStudentLoanOriginations, calculateStudentLoanInterestDeduction, linkStudentLoanPaymentDates } from "./forms/student-loan-interest.js";
 import { calculateNetOperatingLossReturn, type NetOperatingLossReturnResult, type NolIncomeContext, type NolAlternativeIncomeContext } from "./forms/net-operating-loss-return.js";
 import { calculateQbiEblNol } from "./forms/qbi-ebl-nol.js";
 import { calculateForm1098E, type Form1098EResult } from "./forms/form-1098-e.js";
@@ -2471,7 +2471,7 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
   const form1099QTaxableEarnings = form1099Q?.taxableEarnings ?? new Decimal(0);
   const studentLoanSourceOptions = input.studentLoanInterestFacts ? {
     taxYear: year, filingStatus, facts: input.studentLoanInterestFacts,
-    forms: input.form1098E, educationLoanInterest: form1099Q?.loanInterestSourceAdjustments,
+    forms: input.form1098E, educationLoanInterest: linkStudentLoanPaymentDates(form1099Q, input.qualifiedEducationExpenses),
     legacyAdditionalInterest: input.adjustments?.studentLoanInterest,
   } : undefined;
   const studentLoanSourceResult = studentLoanSourceOptions

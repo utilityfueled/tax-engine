@@ -6,7 +6,9 @@ vi.mock("@/models/constants.js", async importOriginal => {
   return { ...original, getConstants: (year: number) => year === 2026 ? FEDERAL_2026_CONSTANTS : original.getConstants(year) };
 });
 import { calculateFederalTax } from "@/engine/federal.js";
+import { calculateFederalTax as calculatePublicFederalTax, parseInput } from "@/index.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
+import { annualLoanInterestFixture } from "../fixtures/education-annual-loan-interest.js";
 import { simpleW2Fixture } from "../fixtures/simple-w2.js";
 const loan = (patch: Record<string, unknown> = {}) => ({
   sourceId: "loan1", borrowerId: "borrower1", accountHolder: "primary", lender: "Synthetic lender", sourceKind: "lender_statement",
@@ -30,6 +32,33 @@ const calculate = (input: unknown) => calculateFederalTax(TaxYearInputSchema.par
 const deduction = (input: unknown) => calculate(input).schedule1?.studentLoanInterest.toString();
 
 describe("Canonical actual student loan return worksheet", () => {
+  // Spec: student-loan-interest-sources.yaml#21-linked-education-payment-chronology-2026.
+  it("reconciles 2026 QTP payment dates to the exact loan in serialized returns", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(2026, 10, 30, 12));
+      const fixture = annualLoanInterestFixture("1000", 2026);
+      const replay = () => calculatePublicFederalTax(parseInput(JSON.parse(JSON.stringify(fixture.input))), { asOfDate: "2026-11-30" });
+      for (const origination of ["2026-08-01", "2026-09-01"]) {
+        fixture.loan.loanOriginationDate = origination;
+        const result = replay();
+        expect(result.form1099Q?.taxFreeEarnings.toFixed()).toBe("300");
+        expect(result.schedule1?.studentLoanInterest.toFixed()).toBe("700");
+      }
+
+      const predecessor = { ...fixture.loan, sourceId: "proved-predecessor", loanOriginationDate: "2025-08-01" };
+      fixture.loan.loanOriginationDate = "2026-10-01";
+      expect(replay).toThrow(/payment.*before.*origination/i);
+
+      // The borrower has a later successor loan, but the actual receipt is linked only to the predecessor.
+      Object.assign(fixture.loan, { interestPaid: "200", educationExpenseIds: [], qtpTaxFreeEarningsUsedForInterest: "0" });
+      fixture.lender.loans?.push(predecessor);
+      expect(replay().schedule1?.studentLoanInterest.toFixed()).toBe("900");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("routes actual loan sources once and preserves eligibility and unknown distinctions", () => {
     const result = calculate(raw());
     expect(result.schedule1?.studentLoanInterest.toString()).toBe("1200");

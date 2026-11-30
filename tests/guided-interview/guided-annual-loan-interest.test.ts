@@ -1,12 +1,45 @@
 // @vitest-environment jsdom
 // Spec: spec/federal/education-annual-loan-interest.yaml guided-sources.
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { calculateFederalTax } from '@/engine/federal';
 import { TaxYearInputSchema } from '@/models/inputs';
 import { buildTaxInputFromGuidedData } from '@/lib/guided-interview-bridge';
-import { loadGuidedFlowState, saveGuidedFlowState, updateSectionData } from '@/lib/guided-interview-flow';
+import { loadGuidedFlowState, saveGuidedFlowState, updateSectionData, validateSection } from '@/lib/guided-interview-flow';
 import { actualGuidedAnnualLoanInterest } from '../fixtures/guided-annual-loan-interest';
 import { requiredPeriodSource as required } from '../fixtures/guided-room-board-periods';
+
+// Spec: spec/federal/education-annual-loan-interest.yaml#guided-loan-payment-chronology-2026.
+it('holds a saved 2026 QTP payment dated before its linked loan', () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  const id = 'annual-interest-payment-chronology';
+  try {
+    vi.setSystemTime(new Date(2026, 10, 30, 12));
+    const { state, data } = actualGuidedAnnualLoanInterest();
+    state.taxYear = 2026;
+    data.taxYear = '2026';
+    for (const { fields } of data.forms ?? []) {
+      fields.taxYear = '2026';
+      fields.distributionDate = String(fields.distributionDate).replace(/^2025-/, '2026-');
+    }
+    required(data.expenses?.[0]).paidDate = '2026-09-01';
+    const loanFacts = required(state.sectionData.adjustments?.studentLoanFacts);
+    loanFacts.sourceTaxYear = '2026';
+    const loan = required(loanFacts.loans?.[0]);
+    loan.loanOriginationDate = '2026-09-01';
+    expect(buildTaxInputFromGuidedData(state)?.studentLoanInterestFacts?.loans?.[0]?.loanOriginationDate).toBe('2026-09-01');
+
+    loan.loanOriginationDate = '2026-10-01';
+    expect(saveGuidedFlowState(localStorage, id, state)).toBe(true);
+    const loaded = required(loadGuidedFlowState(localStorage, id));
+    expect(loaded.sectionData.credits?.educationDistributions?.expenses?.[0]?.paidDate).toBe('2026-09-01');
+    expect(loaded.sectionData.adjustments?.studentLoanFacts?.loans?.[0]?.loanOriginationDate).toBe('2026-10-01');
+    expect(buildTaxInputFromGuidedData(loaded)).toBeNull();
+    expect(validateSection(loaded, 'adjustments').fieldErrors).toHaveProperty('studentLoanSources', expect.stringMatching(/payment.*before.*origination/i));
+  } finally {
+    vi.useRealTimers();
+    localStorage.clear();
+  }
+});
 
 it('preserves actual lender links without entering an annual computed reduction', () => {
   const { state } = actualGuidedAnnualLoanInterest(), id = 'annual-interest-actual-source';

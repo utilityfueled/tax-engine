@@ -1,7 +1,7 @@
 import Decimal from "decimal.js";
 import { Form1098ESchema, StudentLoanInterestFactsSchema, type Form1098E } from "@/models/inputs";
-import { assertObservedStudentLoanOriginations, calculateStudentLoanInterestDeduction } from "@/engine/forms/student-loan-interest";
-import { calculateForm1099Q, type Form1099QResult } from "@/engine/forms/form-1099-q";
+import { assertObservedStudentLoanOriginations, calculateStudentLoanInterestDeduction, linkStudentLoanPaymentDates } from "@/engine/forms/student-loan-interest";
+import { calculateForm1099Q } from "@/engine/forms/form-1099-q";
 import { currentLocalCivilDate } from "@/utils/civil-date";
 import type { AdjustmentData, CreditsData, FilingStatus, PersonalInfoData } from "./guided-interview-flow";
 import { buildActualEducationInput } from "./guided-education-facts";
@@ -27,7 +27,7 @@ export interface StudentLoanData {
   puertoRicoIncomeExclusion: string; americanSamoaIncomeExclusion: string;
   loans?: StudentLoanSourceData[];
 }
-export type StudentLoanEducationSources = Form1099QResult["loanInterestSourceAdjustments"];
+export type StudentLoanEducationSources = ReturnType<typeof linkStudentLoanPaymentDates>;
 export const emptyStudentLoanSource: StudentLoanSourceData = {
   sourceId: "", borrowerId: "", accountHolder: "", lender: "", sourceKind: "", loanOriginationDate: "", additionalInterestSourceReference: "", studentRelationshipAtOrigination: "",
   form1098ESourceId: "", form1098ETaxYear: "", form1098EBox1: "", box2ExcludesOriginationFeesOrCapitalizedInterest: null, educationExpenseIds: [],
@@ -91,7 +91,8 @@ export function studentLoanEducationSources(credits: CreditsData | undefined, fi
   if (!credits?.educationDistributions) return [];
   const education = buildActualEducationInput(credits, taxYear, filingStatus, personal);
   const inputs = buildEducationDistributionInputs(credits.educationDistributions, taxYear, filingStatus, education, originalContext);
-  return calculateForm1099Q(inputs.form1099Q ?? [], inputs.qualifiedEducationExpenses, { taxYear: taxYear ?? undefined, educationExpenses: education, ...(credits.educationDistributions.forms?.some(row => row.bankInterestConversion) ? educationOriginalOptions(originalContext, taxYear, filingStatus) : {}) }).loanInterestSourceAdjustments;
+  const result = calculateForm1099Q(inputs.form1099Q ?? [], inputs.qualifiedEducationExpenses, { taxYear: taxYear ?? undefined, educationExpenses: education, ...(credits.educationDistributions.forms?.some(row => row.bankInterestConversion) ? educationOriginalOptions(originalContext, taxYear, filingStatus) : {}) });
+  return linkStudentLoanPaymentDates(result, inputs.qualifiedEducationExpenses);
 }
 
 export function studentLoanFactErrors(data: AdjustmentData | undefined, filingStatus?: FilingStatus | null, taxYear?: number | null, education: StudentLoanEducationSources = [], required = false): Record<string, string> {

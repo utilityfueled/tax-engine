@@ -1,12 +1,14 @@
 /** Pub970 chapter4 and Schedule1 line21. Spec: student-loan-interest-sources.yaml. */
 import Decimal from "decimal.js";
-import type { Form1098E, StudentLoanInterestFacts, TaxYearInput } from "@/models/inputs.js";
+import type { Form1098E, QualifiedEducationExpenseSummary, StudentLoanInterestFacts, TaxYearInput } from "@/models/inputs.js";
 import type { Form1099QResult } from "./form-1099-q.js";
 import { getConstants } from "@/models/constants.js";
 import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed.js";
 import { AuditTrail } from "@/utils/audit.js";
 import { roundEducationSourceAmounts } from "@/utils/annual-cash-qtp.js";
 import { isActualDate } from "@/utils/civil-date.js";
+
+type EducationLoanInterestSource = Form1099QResult["loanInterestSourceAdjustments"][number] & { paidDate?: string };
 
 export interface StudentLoanInterestOptions {
   taxYear: number;
@@ -15,9 +17,20 @@ export interface StudentLoanInterestOptions {
   modifiedAgi?: Decimal;
   facts: StudentLoanInterestFacts;
   forms?: Form1098E[];
-  educationLoanInterest?: Form1099QResult["loanInterestSourceAdjustments"];
+  educationLoanInterest?: EducationLoanInterestSource[];
   /** Historical additional interest not on a Form1098E; positive values must reconcile. */
   legacyAdditionalInterest?: string;
+}
+
+/** Join already validated payment dates for the worksheet without changing Form 1099-Q output. */
+export function linkStudentLoanPaymentDates(
+  result: Form1099QResult | undefined,
+  summary: QualifiedEducationExpenseSummary | undefined,
+): EducationLoanInterestSource[] {
+  const sources = result?.loanInterestSourceAdjustments ?? [];
+  if (result?.taxYear !== 2026 || !sources.length) return sources;
+  const paidDates = new Map(summary?.sourceFacts?.expenses?.map(expense => [expense.id, expense.paidDate] as const));
+  return sources.map(source => ({ ...source, paidDate: paidDates.get(source.expenseId) }));
 }
 
 function actualBoolean(value: boolean | undefined, name: string): boolean {
@@ -94,7 +107,7 @@ export function calculateStudentLoanInterestDeduction(options: StudentLoanIntere
     amount(form.studentLoanInterestReceived, "Form1098E Box1");
     forms.set(id, form);
   }
-  const education = new Map<string, Form1099QResult["loanInterestSourceAdjustments"][number]>();
+  const education = new Map<string, EducationLoanInterestSource>();
   for (const entry of options.educationLoanInterest ?? []) {
     if (education.has(entry.expenseId)) throw new Error("Duplicate education interest expense source.");
     for (const value of [entry.interestPaid, entry.taxFreeEarningsUsedForInterest, entry.interestClaimedElsewhere]) if (!value.isFinite() || value.lt(0)) throw new Error("Invalid calculated education interest source amount.");
@@ -156,6 +169,9 @@ export function calculateStudentLoanInterestDeduction(options: StudentLoanIntere
       const entry = education.get(id);
       if (!entry) throw new Error("Student loan has an unlinked calculated education expense source.");
       if (entry.owner !== owner || entry.borrowerId !== borrowerId) throw new Error("Student loan education source borrower and owner must agree.");
+      if (taxYear === 2026 && entry.paidDate !== undefined && entry.paidDate < originated) {
+        throw new Error("Reconcile the actual education payment and its loan link. A payment cannot be dated before the linked loan's origination.");
+      }
       linkedPaid = linkedPaid.plus(entry.interestPaid);
       linkedExcluded = addRatio(linkedExcluded, educationRatio(entry));
       allLinkedAnnual &&= entry.annualInterestOnlyReporting !== undefined;
