@@ -5,7 +5,9 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "68e3583da8fff47736df893be1d341c3c6563316",
+    "latestScopedApplicationCommit": "59d05017f6fdc8fa1d13c06178536d5132d44fd5",
+    "latestSurvivingSpouseEligibilityEvidenceKey": "activeContinuation.nov30SurvivingSpouseAdoption",
+    "generatedSurvivingSpouseInventoryCommit": "a6e92a0b4b57510353733a05ac116e4464953c4b",
     "latestSoleBorrowerMortgageEvidenceKey": "activeContinuation.nov30SoleBorrowerMortgage",
     "latestJointUnreportedMortgageEvidenceKey": "activeContinuation.nov30JointUnreportedMortgage",
     "latestEducationOdcEvidenceKey": "activeContinuation.nov30EducationOdcTimelyId",
@@ -318,6 +320,65 @@
     ]
   },
   "activeContinuation": {
+    "nov30SurvivingSpouseAdoption": {
+      "applicationCommit": "59d05017f6fdc8fa1d13c06178536d5132d44fd5",
+      "push": "Published to main. Vercel reported Canceled by Ignored Build Step.",
+      "change": "Adds the residence rule for a listed child born before 2026 who was adopted or lawfully placed with the taxpayer for adoption during 2026. The event date, dependent and main-home evidence and annual costs must agree.",
+      "limits": "Unlisted children and birth, death and kidnapping residence exceptions remain held in the guided flow. Qualified independent review is pending.",
+      "sources": [
+        "https://uscode.house.gov/us/usc/t26/s152/",
+        "https://www.irs.gov/publications/p501"
+      ],
+      "checks": "Regression failed before implementation. Twenty-two focused cases, web typecheck, and 10507 spec references passed.",
+      "annualFormReadback": ".local/upgrade-evidence/nov30-annual-anchor-recheck-5rt_mdrb/summary.json. All six official responses matched the same-day baseline. The federal draft includes a separate name field for the unlisted qualifying child.",
+      "exactChecks": {
+        "localExactEvidence": ".local/upgrade-evidence/nov30-surviving-adoption-exact-59d0.906kmd5u",
+        "inventoryAndStaticEvidence": ".local/upgrade-evidence/nov30-surviving-spouse-static-a6e9.QaOUCVl1",
+        "static": "The exact a6e92a0b4 archive passed the inventory, 10504 spec references, three typechecks, lint, 60 Node browser harness cases, 2149 browser source pins and both builds; the source volume detached.",
+        "unit": "Unit and coverage each passed 32060 with 92 existing skips. Coverage reached 88.97 percent branches. This revision predates the inventory-only correction.",
+        "browserEvidence": ".local/upgrade-evidence/nov30-managed-chromium-adoption-59d0.7xmtlchh",
+        "targetedBrowser": ".local/upgrade-evidence/nov30-surviving-adoption-live-final-a6e9.xMeGvnhe. Exact a6e92a0b4 local Chromium at 1280 and 390 widths confirmed exact-half hold, saved/reopened evidence, changed-date revalidation, and advancement after reconfirmation. The temporary server and volume closed.",
+        "browser": "Exact local managed Chromium passed 655 with five existing skips and no failures across nine windows. The server closed and the RAM source volume detached."
+      },
+      "inventory": "a6e92a0b4b57510353733a05ac116e4464953c4b changes only the generated inventory entry, excluding the unrelated working uncommitted SQLite entry. Vercel skipped the build. GitHub CI 46458888359, Web 46458888304, and Docker 46458888644 were queued.",
+      "indexedWageWorksheet": {
+        "revision": "0469b319ddd0e80d5cd9908f5949a6edc8f67fc6",
+        "evidence": ".local/upgrade-evidence/nov30-surviving-spouse-source-0469.9Zdhxjqs",
+        "result": "Four focused tests, 10505 spec references and inventory passed. The indexed worksheet returned 32200 standard deduction, 127800 taxable income and 17540 ordinary tax before credits; the public whole-return annual rule pack held. Only the spec and tests changed. Vercel skipped the build.",
+        "ci": "46464320293 queued",
+        "web": "46464320245 queued",
+        "docker": "46464320055 queued",
+        "source": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
+      },
+      "remoteAtReadback": {
+        "ci": "46457792744 queued",
+        "web": "46457792519 queued",
+        "docker": "46457792490 queued"
+      }
+    },
+    "nov30SurvivingSpouseEligibility": {
+      "applicationCommit": "ad34d16195ddec3ae3c166414f5baf48d639f7e3",
+      "push": "Published to main. Vercel reported Canceled by Ignored Build Step.",
+      "change": "The guided 2026 return requires qualifying surviving spouse evidence for a listed child or stepchild and compares upkeep payments in Decimal. Edited household and death-year facts require renewed confirmations.",
+      "limits": "Unlisted-child and special residence cases remain held in the guided flow. The structured federal contract still accepts a caller-validated status. Qualified independent review is pending.",
+      "sources": [
+        "https://uscode.house.gov/us/usc/119-120/t26/s2/",
+        "https://www.irs.gov/publications/p501"
+      ],
+      "checks": "Both intended regressions failed before implementation. Twenty-one focused cases, web typecheck, and 10506 spec references passed.",
+      "exactChecks": {
+        "localExactEvidence": ".local/upgrade-evidence/nov30-surviving-spouse-exact-ad34.K2Zd1y7l",
+        "browserEvidence": ".local/upgrade-evidence/nov30-managed-chromium-surviving-ad34.YlEpBL4h",
+        "unit": "Unit and coverage each passed 32059 with 92 existing skips. Branch coverage 88.97 percent.",
+        "static": "Three typechecks, 10503 spec references, and lint/browser-harness checks passed. The clean archive exposed the missing generated inventory entry and skipped the downstream engine/web builds. That entry was added by a6e92a0b4.",
+        "browser": "Managed Chromium passed 655 with five existing skips and no failures; cleanup confirmed."
+      },
+      "remoteAtReadback": {
+        "ci": "46456898380 queued",
+        "web": "46456898254 queued",
+        "docker": "46456898253 queued"
+      }
+    },
     "nov30SoleBorrowerMortgage": {
       "applicationCommit": "68e3583da8fff47736df893be1d341c3c6563316",
       "push": "Published to main. Vercel reported Canceled by Ignored Build Step.",

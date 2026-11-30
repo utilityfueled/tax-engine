@@ -16,12 +16,78 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact `68e3583da` passed 32,055 unit cases in both full runs and reached 88.97% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
-| Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
+| Baseline and advisories | Exact `59d05017f` passed 32,060 cases in both full runs and reached 88.97% branch coverage against the 85% gate. The inventory-only successor passed static and build checks. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path requires eligibility facts for a listed child, including a dated adoption or lawful placement when applicable. The unlisted-child, birth, death, and kidnapping cases still need separate handling. Obtain qualified independent review, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Full local managed Chromium on `68e3583da` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. AMD64 Web `46422337119` and matched Linux comparison `46417534104` were queued at readback. |
+| Self-host release | Full local managed Chromium on `59d05017f` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. AMD64 Web `46422337119` and matched Linux comparison `46417534104` were queued at readback. |
+
+## November 30 qualifying surviving spouse eligibility
+
+- `ad34d1619` requires the recorded death date in 2024 or 2025, entitlement
+  to a joint return for that year, no remarriage by year end, and
+  confirmation of a listed child or stepchild whose principal home was
+  the taxpayer's home throughout 2026. The taxpayer must enter eligible
+  home costs and their own payment. Both are compared using Decimal, and
+  exactly half fails. The interview and its federal adapter use the same
+  validation. A change to the recorded death year, reporting year, or the
+  child's original facts prompts the corresponding confirmation again.
+  [26 U.S.C. §2(a)](https://uscode.house.gov/us/usc/119-120/t26/s2/) ·
+  [IRS Publication 501](https://www.irs.gov/publications/p501).
+- The public guided path holds the statutory exceptions that require
+  an unlisted child's name or a separate residence review. The structured
+  federal input continues to take the caller's validated filing status.
+  Qualified independent review of the interpretation and outputs is open.
+- Both initial regression tests failed before implementation. The 21
+  focused cases and web typecheck passed. The tracked-only application
+  passed 10,503 spec references and 32,059 tests in both runs, with 92
+  existing skips and 88.97% branch coverage. The generated inventory
+  check exposed the missing traceability entry for the new spec.
+  Managed Chromium passed 655 cases with five existing skips, no
+  failures and recorded cleanup.
+- Vercel skipped the production build. At readback, GitHub CI
+  `46456898380`, Web `46456898254` and Docker `46456898253` were queued.
+- `59d05017f` adds the rule for a listed child born before 2026 and
+  legally adopted by the taxpayer or lawfully placed with them for adoption
+  in 2026. The guided path requires an actual event date, residence from
+  that event, and the same annual upkeep test. A changed date or child
+  source requires a fresh confirmation. The new regression failed before
+  implementation. The 22 focused cases, web typecheck, and 10,507 spec
+  references passed. Vercel skipped the production build. GitHub CI
+  `46457792744`, Web `46457792519` and Docker `46457792490` were queued.
+  The clean application archive passed 32,060 cases in both full test
+  runs, with 92 existing skips and 88.97% branch coverage. Managed
+  Chromium passed 655 with five existing skips and no failures across
+  nine windows. The managed server closed and its source volume detached.
+  [26 U.S.C. §152(f)(1)(B)](https://uscode.house.gov/us/usc/t26/s152/) ·
+  [IRS Publication 501](https://www.irs.gov/publications/p501).
+- `a6e92a0b4` contains only the generated inventory entry. The separate
+  uncommitted SQLite inventory entry is still present in the working
+  checkout. The tracked-only successor passed the inventory check,
+  10,504 spec references, three typechecks, the engine and self-host web builds,
+  lint, 60 browser harness checks and 2,149 source pins. Its temporary
+  source volume detached. Vercel skipped the build. The GitHub workflow
+  IDs were CI `46458888359`, Web `46458888304`, Docker `46458888644`.
+  An isolated Chromium run at 1,280 px and 390 px confirmed the new
+  controls held at exactly half, restored approved facts on reload,
+  cleared the confirmations after both date edits, and advanced after
+  the taxpayer reconfirmed. The temporary server and volume closed.
+- `0469b319d` adds a regression through the guided adapter and indexed
+  worksheet. For fictional wages of $160,000, it verified the $32,200
+  deduction, $127,800 taxable income, and $17,540 ordinary tax before
+  credits. The public whole-return calculation refused the incomplete
+  annual rule pack. The tracked-only successor passed four focused tests,
+  the inventory and 10,505 spec references. It changes only the spec and
+  tests. Vercel skipped its build.
+  [IRS Revenue Procedure 2025-32](https://www.irs.gov/pub/irs-drop/rp-25-32.pdf).
+- A second official readback found the same responses on six annual
+  endpoints. The current federal blank and the federal and Ohio drafts
+  retained the earlier hashes. The checked 2026 final federal form,
+  Pennsylvania return and Pennsylvania instructions returned 404.
+  The federal draft provides a separate filing-status line for the
+  qualifying child when that child is absent from the dependents section.
+  [Draft 2026 Form 1040](https://www.irs.gov/pub/irs-dft/f1040--dft.pdf).
 
 ## November 30 sole-borrower filing statuses for mortgage interest
 

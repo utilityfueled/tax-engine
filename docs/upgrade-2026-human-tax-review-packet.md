@@ -1600,3 +1600,23 @@ For the separate return, the title establishes separate ownership, the
 ledger shows payment from separate funds, and no community-property
 allocation applies. Describe the evidence and allocation needed if some
 payments instead came from community funds. [IRS Publication 555](https://www.irs.gov/publications/p555).
+
+## November 30 qualifying surviving spouse with a listed dependent
+
+A taxpayer's spouse died on February 29, 2024. The couple was entitled to
+file jointly for 2024. The taxpayer did not remarry by the end of 2026.
+Their 11-year-old child is claimable as their dependent and had the
+taxpayer's home as their principal residence throughout 2026, including
+a temporary absence for school.
+The home cost $20,000.02 to maintain under the IRS worksheet. The taxpayer
+paid $10,000.02. Determine the 2026 filing status and Form 1040 entries.
+Repeat with a December 31, 2025 death, with payments of exactly $10,000.01,
+and with a child who cannot be claimed because of one of the exceptions
+listed in §2(a)(1)(B).
+Identify the evidence and distinct Form 1040 entry required for an unlisted
+child. For a child born, deceased, adopted, or lawfully placed for adoption
+during 2026, identify the applicable residence and home-cost periods.
+Record the separate rule and evidence for a child presumed kidnapped.
+[26 U.S.C. §2(a)](https://uscode.house.gov/us/usc/119-120/t26/s2/) ·
+[IRS Revenue Procedure 2025-32](https://www.irs.gov/pub/irs-drop/rp-25-32.pdf) ·
+[IRS Publication 501](https://www.irs.gov/publications/p501).
