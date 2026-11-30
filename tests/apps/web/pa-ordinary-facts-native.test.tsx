@@ -3,11 +3,16 @@
 import React, { useState } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { PAOrdinaryReturnDetails } from '@/components/guided-interview/pa-ordinary-return-details';
-import { buildGuidedPAOrdinaryReturnFacts } from '@/lib/guided-pa-ordinary-return-facts';
+import { buildGuidedPAOrdinaryReturnFacts, confirmGuidedPAOrdinaryReturnFacts } from '@/lib/guided-pa-ordinary-return-facts';
+import { confirmGuidedPAOrdinaryReturnCompletionSources } from '@/lib/guided-pa-ordinary-return-completion';
+import { confirmGuidedPAResidencySources } from '@/lib/guided-pa-residency-facts';
+import { buildTaxInputFromGuidedData } from '@/lib/guided-interview-bridge';
+import { computeGuidedPreviewOutcome } from '@/lib/guided-preview-compute';
 import { calculatePA2026OrdinaryDraft, calculatePAOrdinaryReturn } from '@/engine/state/pa-ordinary-return.js';
 import { calculatePAOrdinaryReturnFacts } from '@/engine/state/pa-ordinary-return-facts.js';
 import { PAOrdinaryReturnFactsSchema, PA_SP_OTHER_LINES, type PAOrdinaryReturnFacts } from '@/models/pa-ordinary-return-facts.js';
-import type { TaxYearInput } from '@/models/inputs.js';
+import { TaxYearInputSchema, type TaxYearInput } from '@/models/inputs.js';
+import { guidedPAOrdinaryPanelFixture, required } from '../../fixtures/guided-pa-ordinary-panels';
 import { paOrdinaryReturnFixture, paOrdinaryReturnRefundFixture } from '../../fixtures/pa-ordinary-return';
 import { paNonchildHouseholdFixture } from '../../fixtures/pa-nonchild-dependent-household';
 import { paOrdinaryInvestmentFixture } from '../../fixtures/pa-ordinary-investment-sources';
@@ -122,6 +127,43 @@ it('Native ordinary entry reconciles refund elections on the complete return', a
     await reopened.panel.click(confirm);
     expect(() => calculatePAOrdinaryReturn(input, reopened.canonical(), sources)).toThrow(/allocation|overpayment/i);
   } finally { await reopened.panel.dispose(); }
+});
+
+it('Guided ordinary review reports the reconciled cash refund after elections', () => {
+  const noOverpayment = computeGuidedPreviewOutcome(guidedPAOrdinaryPanelFixture().state);
+  expect(noOverpayment.blockedBy).toBeNull();
+  expect(noOverpayment.metrics?.state).toMatchObject({ stateRefund: '0' });
+
+  const { state, data } = guidedPAOrdinaryPanelFixture();
+  const template = paOrdinaryReturnRefundFixture();
+  const w2 = required(required(state.sectionData['income-w2']).entries[0]);
+  w2.stateWithheld = required(template.input.w2s[0]).stateTaxWithheld;
+  const federal = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(state));
+  data.paResidencySources = confirmGuidedPAResidencySources(federal, template.input.paResidencySources);
+  const input = { ...federal, paResidencySources: data.paResidencySources };
+  const sources = confirmGuidedPAOrdinaryReturnCompletionSources(input, template.sources);
+  data.paOrdinaryReturnCompletionSources = sources;
+
+  const reviewedRefunds = [];
+  for (const [refundRequested, nextYearCreditRequested] of [['700', '200'], ['0', '900']] as const) {
+    const facts = confirmGuidedPAOrdinaryReturnFacts(input, {
+      ...template.facts, disposition: { ...template.facts.disposition, refundRequested, nextYearCreditRequested },
+    });
+    data.paOrdinaryReturnFacts = facts;
+    const result = calculatePAOrdinaryReturn(input, facts, sources);
+    expect(result.pa40.netOverpayment.toFixed()).toBe('1000');
+    expect(result.refundDisposition.refund.toFixed()).toBe(refundRequested);
+    const outcome = computeGuidedPreviewOutcome(JSON.parse(JSON.stringify(state)));
+    expect(outcome.blockedBy).toBeNull();
+    expect(outcome.metrics?.state).toMatchObject({ stateCode: 'PA', stateTax: '1539', stateAmountOwed: '0', stateWithholding: '2539' });
+    const preview = required(outcome.metrics?.state);
+    reviewedRefunds.push('stateRefund' in preview ? preview.stateRefund : null);
+  }
+
+  data.paOrdinaryReturnFacts = { ...required(data.paOrdinaryReturnFacts), sourceFactsConfirmed: null };
+  const unconfirmed = computeGuidedPreviewOutcome(state);
+  expect(unconfirmed.metrics?.state ?? null).toBeNull();
+  expect(reviewedRefunds).toEqual(['700', '0']);
 });
 
 it('Native payment originals keep installments separate from a prior election', async () => {

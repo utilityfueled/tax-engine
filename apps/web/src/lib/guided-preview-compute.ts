@@ -356,8 +356,13 @@ function runGuidedPreview(state: GuidedFlowState | null | undefined, onBlocked: 
             }
           } else {
             const currentOriginals = buildGuidedStateOriginals(taxInput, state);
-            const pa=calculatePAOrdinaryReturn(currentOriginals,currentOriginals.paOrdinaryReturnFacts,currentOriginals.paOrdinaryReturnCompletionSources).pa40;
-            stateResult={stateCode,stateName:'Pennsylvania',stateTax:pa.netTaxLiability,refund:pa.netOverpayment,balanceDue:pa.totalAmountDue,totalPayments:pa.totalPayments};
+            const { pa40, refundDisposition } = calculatePAOrdinaryReturn(
+              currentOriginals, currentOriginals.paOrdinaryReturnFacts, currentOriginals.paOrdinaryReturnCompletionSources,
+            );
+            stateResult = {
+              stateCode, stateName: 'Pennsylvania', stateTax: pa40.netTaxLiability, refund: refundDisposition.refund,
+              balanceDue: pa40.totalAmountDue, totalPayments: pa40.totalPayments,
+            };
           }
         } else if (stateCode === "OH" && renderEvaluation && (
           pendingOhioBusinessHeaderWithoutSchool(taxInput, state.sectionData["state-return"])

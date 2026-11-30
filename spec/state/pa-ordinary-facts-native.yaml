@@ -9,6 +9,18 @@ lines:
   - line: "refund"
     formula: "The resident originals contain wages 50,000 and interest 120. The rounded 3.07% tax is 1,539. Withholding 2,539 leaves 1,000, distributed as refund 700, next-year credit 200 and donation 100. Reopening must preserve the source and an amended election must reconcile again."
     testRef: "tests/apps/web/pa-ordinary-facts-native.test.tsx::Native ordinary entry reconciles refund elections on the complete return"
+  - line: "guided-requested-refund"
+    formula: >-
+      Show the reconciled requested cash refund (PA-40 line 30) in guided
+      ordinary review. Total overpayment (line 29) also includes any elected
+      next-year credit (line 31) and donations (lines 32–36). A complete election
+      allocating the entire overpayment to credit and donations leaves zero
+      requested refund. A missing or unconfirmed election does not produce an
+      ordinary Pennsylvania result. Tax, payments, and amount due remain the
+      reconciled return amounts.
+    sources:
+      - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf#page=24"
+    testRef: "tests/apps/web/pa-ordinary-facts-native.test.tsx::Guided ordinary review reports the reconciled cash refund after elections"
   - line: "payments"
     formula: "Two distinct Q1 receipts 125.39 and 70.62 total 196.01. A separate 37 elected credit requires a filed 2024 return, its original election and a matching 2025 account credit. A no-return history, mismatched account, erased amount or duplicate confirmation number cannot confirm."
     testRef: "tests/apps/web/pa-ordinary-facts-native.test.tsx::Native payment originals keep installments separate from a prior election"

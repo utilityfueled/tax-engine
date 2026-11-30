@@ -397,7 +397,7 @@
     "apps/web/src/lib/guided-passenger-sources.ts": "5b98cd4b9d0e8ee12359f819838af6017c3c81c0c11f3c5a837e7ce0de5048c1",
     "apps/web/src/lib/guided-personal-ev-charger.ts": "44c7c3275296e523f3ec7357b7979712d2bb4c929e3b7513cfb2a99d36f58bf5",
     "apps/web/src/lib/guided-premium-tax-credit-facts.ts": "61fe55469f1160b1d37d1294689ca5bc2dfc32826a115db261d4ccd927645920",
-    "apps/web/src/lib/guided-preview-compute.ts": "5660c815a8036e6228ed5a55e07b14c974911a4ab4bca9c4f6930e60522bae38",
+    "apps/web/src/lib/guided-preview-compute.ts": "e86b55a540baf71dcee766136c86df5237ccee7dbcd1c0cec37ee963f2362b3c",
     "apps/web/src/lib/guided-private-activity-facts.ts": "640327f963d0b9daae2427cc845017bde6809d062b471eb2af864b8fb0bae41f",
     "apps/web/src/lib/guided-professional-wagering.ts": "a110c469f467cbbd64744e632663716e3b2c90a0b44478194c2342aac35c6248",
     "apps/web/src/lib/guided-qbi-loss-data.ts": "480a8ee1f63d92b524eeb1c2c2db38a39ea004a1d9fed94c9f8950c6e4f160fb",
