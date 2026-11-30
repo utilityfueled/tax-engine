@@ -444,6 +444,20 @@ proposed Ohio taxes and refunds are $932/$68, $559/$441 and $186/$814. Verify th
 December 31 payroll date, the resident credits and sourcing, and the distinction
 between a planned March 2 filing and observed filing on that date. [Ohio withholding law](https://codes.ohio.gov/ohio-revised-code/section-5747.06), [Ohio sourcing law](https://codes.ohio.gov/ohio-revised-code/section-5747.20)
 
+Review Pennsylvania's fictional $10,000 Philadelphia purchase in `21f4984b1`.
+The proposed PA-40 use tax is $800 once the matched receipt date has arrived,
+with the same result after replay for a full-year, part-year or nonresident
+return. Confirm when use tax attaches, which original delivery or use record
+proves the locality and which cases require separate reporting. [Pennsylvania use-tax rule](https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter31/s31.7.html), [Purchase records](https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter34/s34.2.html), [Department of Revenue guide](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/sales-use-and-hotel-occupancy-tax/use-tax/use-tax-for-individuals)
+
+Review the fictional 2026 cash 529 expense refunds in `5d990aa63`. A $4,000
+gross distribution contains $800 of earnings. A documented $1,000 retained
+refund from a $4,000 tuition receipt leaves $3,000 of adjusted expenses. The
+proposed taxable earnings and additional tax are $200 and $20 on receipt. A
+full refund raises them to $800 and $80. An earlier replay holds either
+reported refund until its documented receipt date. Verify the proration, the
+additional tax and when recontribution requires a separate treatment. [IRS Publication 970](https://www.irs.gov/publications/p970), [IRC §529](https://uscode.house.gov/us/usc/119-142/t26/s529/)
+
 ## November 22 first-home IRA and Ohio early-withdrawal material
 
 Review the single primary taxpayer examples in `8b8a7d84` and `00cd051c`.

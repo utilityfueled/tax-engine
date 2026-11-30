@@ -5,7 +5,9 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "0dd8a94e3df62d2efb37767c54d70cf7134d9339",
+    "latestScopedApplicationCommit": "5d990aa639d841237cee24e7f061f0f050b519dc",
+    "latestCash529RefundObservationEvidenceKey": "activeContinuation.nov29Cash529RefundObservation",
+    "latestPennsylvaniaUseTaxObservationEvidenceKey": "activeContinuation.nov29PennsylvaniaUseTaxObservation",
     "latestInheritedIraQcdEvidenceKey": "activeContinuation.nov29InheritedIraQcd",
     "latestAiJournalClockEvidenceKey": "activeContinuation.nov29AiJournalClock",
     "latestOhioPayrollObservationEvidenceKey": "activeContinuation.nov29OhioPayrollObservation",
@@ -42,7 +44,7 @@
     "latestLinuxReceiptComparisonEvidenceKey": "activeContinuation.nov29LinuxReceiptComparison",
     "latestOrdinaryVehicleLoanObservationEvidenceKey": "activeContinuation.nov29OrdinaryVehicleLoanObservation",
     "latestVehicleRefinancingObservationEvidenceKey": "activeContinuation.nov29VehicleRefinancingObservation",
-    "latestCombinedLocalEvidenceKey": "activeContinuation.nov29OhioCharityQcdAiCombined",
+    "latestCombinedLocalEvidenceKey": "activeContinuation.nov29PennsylvaniaAndCash529Checks",
     "latestVehicleLoanObservationEvidenceKey": "activeContinuation.nov29VehicleLoanObservation",
     "latestOhioNativeActionContractEvidenceKey": "activeContinuation.nov29OhioNativeActionContract",
     "latestDecedentObservationEvidenceKey": "activeContinuation.nov29DecedentObservation",
@@ -262,9 +264,9 @@
     "pensionTaxableAmountEvidenceKey": "activeContinuation.nov24ReportedPensionTaxableAmount",
     "completeLocalBaselineEvidenceKey": "activeContinuation.nov28ExactStudentLoanCombined",
     "rrtaTimingEvidenceKey": "activeContinuation.nov24RRTALinuxComparison",
-    "unitCoverageEvidenceKey": "activeContinuation.nov29OhioCharityQcdAiCombined",
+    "unitCoverageEvidenceKey": "activeContinuation.nov29PennsylvaniaAndCash529Checks",
     "remaining": [
-      "Both strict Linux browser gates and final runtime image evidence remain open. Standard ARM64 46320635503 and AMD64 Web 46320612985 remain queued on exact 43afbbbd5; 567bbf12e Web run 46325744644 is also queued. Earlier ARM64 46136373270 passed archive and Compose recovery with 11 strict Ohio failures; AMD64 46299705888 passed image and recovery checks with eight strict Ohio failures. Exact application source 0dd8a94e3 passed the local coverage gate at 88.93%. See activeContinuation.nov29SelfHostBaselinePreflight for earlier results and activeContinuation.nov29OhioCharityQcdAiCombined for current local checks.",
+      "Both strict Linux browser gates and final runtime image evidence remain open. Standard ARM64 46320635503 and AMD64 Web 46320612985 remain queued on exact 43afbbbd5. Current CI/Docker/Web jobs on 5d990aa63 are also queued. Earlier ARM64 46136373270 passed archive and Compose recovery with 11 strict Ohio failures; AMD64 46299705888 passed image and recovery checks with eight strict Ohio failures. Exact application source 5d990aa63 passed the local coverage gate at 88.93%. See activeContinuation.nov29SelfHostBaselinePreflight for earlier results and activeContinuation.nov29PennsylvaniaAndCash529Checks for current local checks.",
       "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
       "Assign independent human AI-case reviewers, preserve the held-out labeled corpus, obtain selected Google project access and collect comparable provider runs before any promotion.",
       "Resolve or assign each applicable final-image advisory with an owner and expiry before release. November 29 public npm audits of the unchanged lockfile returned zero findings across 550 total and 457 production packages.",
@@ -272,6 +274,26 @@
     ]
   },
   "activeContinuation": {
+    "nov29PennsylvaniaAndCash529Checks": {
+      "source": "5d990aa639d841237cee24e7f061f0f050b519dc",
+      "checks": { "unitTestsPassed": 31798, "unitTestsSkipped": 83, "unitFilesPassed": 2264, "unitFilesSkipped": 8, "coverageTestsPassed": 31798, "branchCoveragePercent": 88.93, "branchGatePercent": 85, "typecheck": "passed", "contractTypecheck": "passed", "webTypecheck": "passed", "specValidation": "passed", "inventory": "passed", "lintErrors": 0, "lintWarnings": 12273, "engineBuild": "passed", "webBuild": "passed" },
+      "githubRunsAtReadback": { "ci": 46331075375, "docker": 46331075373, "web": 46331075334, "status": "queued" },
+      "evidencePath": ".local/upgrade-evidence/nov29-pa-use-tax-and-529-refunds"
+    },
+    "nov29Cash529RefundObservation": {
+      "source": "5d990aa639d841237cee24e7f061f0f050b519dc",
+      "result": "On actual 2026 ordinary cash 529 calculations, a beneficiary's linked retained refund must be received by the explicit calculation date or local civil date. This also holds full refunds with no expense allocation and guide reopen. Same-day, prepaid-only, projection and historical controls retain their behavior.",
+      "checks": { "expectedRed": 3, "focusedTestsPassed": 297, "focusedFilesPassed": 55, "scopedSpecReferencesPassed": 10, "typecheckAndScopedLint": "passed", "exactStaged": "passed" },
+      "sources": ["https://www.irs.gov/publications/p970", "https://uscode.house.gov/us/usc/119-142/t26/s529/"],
+      "evidencePath": ".local/upgrade-evidence/nov29-cash-529-refund-observation"
+    },
+    "nov29PennsylvaniaUseTaxObservation": {
+      "source": "21f4984b1a6a63f4b6104a647bdf789b49e2ea23",
+      "result": "The 2026 Pennsylvania per-purchase use-tax return requires original purchase and receipt dates no later than both the confirmed observation date and local civil day on confirmation and reopen. Verified same-day and later replay debit $800 for the synthetic Philadelphia purchase across all three residencies. Filing remains held.",
+      "checks": { "expectedRed": 4, "stateAndGuidedTestsPassed": 8156, "stateAndGuidedFilesPassed": 306, "paSpecReferencesPassed": 1297, "staticTypesAndLint": "passed", "exactStaged": "passed" },
+      "sources": ["https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter31/s31.7.html", "https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter34/s34.2.html", "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/sales-use-and-hotel-occupancy-tax/use-tax/use-tax-for-individuals"],
+      "evidencePath": ".local/upgrade-evidence/nov29-pa-use-tax-observation"
+    },
     "nov29StandaloneWorkspaceRecovery": {
       "source": "0dd8a94e3df62d2efb37767c54d70cf7134d9339",
       "result": "Exact standalone self-host bundle passed the complete local synthetic workspace recovery browser suite, covering encrypted original-byte recovery, reset, failed reset and deletion rollback, and cross-tab deletion. The test listener closed. The strict Linux image gates remain open.",
@@ -282,6 +304,7 @@
     "nov29OhioCharityQcdAiCombined": {
       "source": "0dd8a94e3df62d2efb37767c54d70cf7134d9339",
       "checks": { "unitTestsPassed": 31792, "unitTestsSkipped": 83, "unitFilesPassed": 2264, "unitFilesSkipped": 8, "branchCoveragePercent": 88.93, "branchGatePercent": 85, "engineBuild": "passed", "managedChromiumCasesPassed": 9 },
+      "laterStaticChecks": { "typecheck": "passed", "contractTypecheck": "passed", "webTypecheck": "passed", "specValidation": "passed", "inventory": "passed", "lintErrors": 0, "lintWarnings": 12273 },
       "evidencePath": ".local/upgrade-evidence/nov29-oh-charity-qcd-ai-final"
     },
     "nov29InheritedIraQcd": {

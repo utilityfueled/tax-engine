@@ -16,7 +16,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | `0dd8a94e3` passed 88.93% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | `5d990aa63` passed 88.93% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
@@ -32,6 +32,40 @@ reset and reopen, rollback when reset or deletion failed, and cross-tab
 deletion behavior. The local listener closed after the run. The receipts are
 in `.local/upgrade-evidence/nov29-oh-charity-qcd-ai-final`. Both strict Linux
 release runs remain queued.
+
+## November 29 observed Pennsylvania purchases
+
+`21f4984b1` requires each actual 2026 purchase and use-tax receipt to be dated
+on or before both the confirmed observation date and local civil date. The
+guided interview rejects the future receipt on confirmation and on saved
+reopen. Full-year, part-year and nonresident drafts all calculate $800 in use
+tax for the same fictional $10,000 Philadelphia purchase once its date is
+reached. Four tests failed before the fix. Afterward, 8,156 state and guide
+tests, 1,297 Pennsylvania spec references, scoped lint, types and exact staged
+checks passed. [Pennsylvania use-tax rules](https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter31/s31.7.html) ·
+[Pennsylvania record rule](https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter34/s34.2.html).
+
+## November 29 observed cash 529 expense refunds
+
+`5d990aa63` requires a documented retained refund to have been received by the
+observation date before it changes an actual 2026 cash 529 calculation. The
+same rule applies in saved interviews and when a full refund leaves no expense
+allocation. In the $4,000 distribution example, an observed $1,000 refund
+leaves $3,000 of adjusted qualified expenses, $200 of taxable earnings and a
+$20 additional tax. Same-day, historical, prepaid-only and projection controls
+passed. Three tests failed first. All 297 focused tests in 55 files, all 10
+scoped spec references, types, lint and staged checks passed.
+[IRS Publication 970](https://www.irs.gov/publications/p970) ·
+[IRC §529](https://uscode.house.gov/us/usc/119-142/t26/s529/).
+
+Both combined `5d990aa63` unit and coverage runs passed 31,798 tests in 2,264
+files, with 83 skips. Branch coverage reached 88.93% against the 85% gate.
+Root, contracts and web types, spec validation, inventory and full lint
+passed, along with both production builds. Lint reported 12,273 warnings and
+zero errors. The revision's GitHub
+checks were queued at readback. [CI](https://github.com/utilityfueled/tax-engine/actions/runs/46331075375) ·
+[Docker](https://github.com/utilityfueled/tax-engine/actions/runs/46331075373) ·
+[Web](https://github.com/utilityfueled/tax-engine/actions/runs/46331075334).
 
 ## November 29 observed Ohio payroll and federal charitable transfers
 
@@ -86,7 +120,9 @@ transport responses and no paid calls. Evidence is in
 Combined application source `0dd8a94e3` passed 31,792 unit tests in 2,264 files,
 with 83 skips and 88.93% branch coverage against the 85% gate. The engine build
 and nine managed Chromium cases passed, including retirement intake, saved IRA
-basis, charitable gifts and Ohio earned-school originals. Evidence is in
+basis, charitable gifts and Ohio earned-school originals. Root, contract and
+web types, spec validation, inventory and full lint also passed. Lint had zero
+errors and 12,273 warnings. Evidence is in
 `.local/upgrade-evidence/nov29-oh-charity-qcd-ai-final`.
 
 ## November 29 standard mileage and documented loan interest
