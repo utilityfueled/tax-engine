@@ -9,6 +9,18 @@ lines:
     description: "Return-year source handoff"
     formula: "Pass actual return taxYear to1099Q;2026 requires actual ledger and statement source facts, never the historical2025 fallback."
     testRef: "tests/engine/federal-education-distribution.test.ts::uses actual return year for the2026 K12 cap and preserves unknown sources"
+  - line: "cash-distribution-observation"
+    description: "Use only received dated ordinary cash 529 distributions"
+    formula: >-
+      For confirmed positive 2026 ordinary cash 529 distributions with an
+      entered distribution date and blank or ordinary Box 7 code, verify the
+      date is on or before the caller's actual civil observation date or the
+      current local date when none is supplied. Apply this to the statement
+      even when there are no linked qualified expenses. Preserve same-day
+      receipts, undated annual statements, earlier years, context-free form
+      calculations and separate transfer, in-kind and Coverdell treatment.
+    irsRef: "IRS Instructions for Form 1099-Q, Who Must File; https://www.irs.gov/instructions/i1099q; IRS Publication 970 chapter 7"
+    testRef: "tests/engine/federal-education-distribution.test.ts::binds dated actual 2026 ordinary cash 529 distributions on public replay"
   - line: "cash-expense-observation"
     description: "Use only observed actual expense payments for ordinary cash 529 distributions"
     formula: >-

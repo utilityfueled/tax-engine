@@ -9,6 +9,7 @@ vi.mock("@/models/constants.js",async(importOriginal)=>{
 import { calculateFederalTax } from "@/engine/federal.js";
 import { calculateForm1099Q } from "@/engine/forms/form-1099-q.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
+import { calculateFederalTax as calculatePublicFederalTax, parseInput } from "@/index.js";
 import { simpleW2Fixture } from "../fixtures/simple-w2.js";
 import { disqualifiedEducationSource, disqualifiedEducationSummary } from "../fixtures/education-disqualification-source.js";
 import { roomBoardPeriodFixture } from "../fixtures/education-room-board-periods.js";
@@ -21,6 +22,36 @@ const education={primarySsnEligible:true,primaryTinEligible:true,claimedAsDepend
 const raw=(year=2026)=>({...simpleW2Fixture,taxpayer:{...simpleW2Fixture.taxpayer,taxYear:year},w2s:[{...simpleW2Fixture.w2s[0],wages:"50000",socialSecurityWages:"50000",socialSecurityWithheld:"3100",socialSecurityTips:"0",medicareWages:"50000",medicareWithheld:"725",box12:[]}],form1099Q:[statement(year)],qualifiedEducationExpenses:{sourceFacts:facts(year)},educationExpenses:education});
 const calculate=(value:unknown)=>calculateFederalTax(TaxYearInputSchema.parse(value));
 describe("Federal education distribution source integration",()=>{
+  it("binds dated actual 2026 ordinary cash 529 distributions on public replay", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 28, 12));
+    try {
+      const original = (year: 2025 | 2026, distributionDate?: string, overrides: Record<string, unknown> = {}) =>
+        parseInput(JSON.parse(JSON.stringify({
+          ...raw(year), educationExpenses: undefined,
+          form1099Q: [statement(year, { distributionMedium: "cash", distributionDate, grossDistribution: "4000", earnings: "800", basis: "3200", ...overrides })],
+          qualifiedEducationExpenses: { sourceFacts: facts(year, { expenses: [], allocations: [] }) },
+        })));
+      const amounts = (source: ReturnType<typeof original>, asOfDate?: string) => {
+        const result = calculatePublicFederalTax(source, { asOfDate });
+        return [result.form1099Q?.taxableEarnings.toFixed(), result.form1099Q?.netPenalty.toFixed()];
+      };
+      const sameDay = original(2026, "2026-11-28", { distributionCode: "1" });
+      expect(amounts(sameDay, "2026-11-28")).toEqual(["800", "80"]);
+      expect(amounts(original(2026), "2026-11-28")).toEqual(["800", "80"]);
+      expect(amounts(original(2025, "2025-12-15"), "2025-11-28")).toEqual(["800", "80"]);
+      expect(amounts(original(2026, "2026-12-15", { grossDistribution: "0", earnings: "0", basis: "0" }))).toEqual(["0", "0"]);
+
+      const future = original(2026, "2026-12-15");
+      const contextFree = calculateForm1099Q(future.form1099Q ?? [], future.qualifiedEducationExpenses, { taxYear: 2026 });
+      expect([contextFree.taxableEarnings.toFixed(), contextFree.netPenalty.toFixed()]).toEqual(["800", "80"]);
+      expect(() => amounts(sameDay, "2026-11-27")).toThrow(/actual cash 529 distribution date.*as-of date/i);
+      expect(() => amounts(future)).toThrow(/actual cash 529 distribution date.*as-of date/i);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("binds actual 2026 cash 529 expense payments to the federal observation date", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 10, 28, 12));

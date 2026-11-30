@@ -16,6 +16,16 @@ lines:
     description: "Carry actual statements and expense allocations to federal calculation"
     formula: "Forward actual year, statement identities, recipient ownership, complete expense ledger and selected credit allocations without creating zeros or replacing existing education credits"
     testRef: "tests/guided-interview/guided-education-distributions.test.ts::forwards actual education distributions and validates the linked source ledger"
+  - line: "cash-distribution-observation"
+    description: "Confirm dated ordinary cash 529 distributions have been received"
+    formula: >-
+      Use shared actual source validation against the current local civil date.
+      A positive ordinary cash 529 distribution dated after today holds 2026
+      Credits and canonical conversion. Retain the saved date for review.
+      Same-day actual receipts, undated annual originals and historical
+      statements retain their existing treatment.
+    irsRef: "IRS Instructions for Form 1099-Q, Who Must File; https://www.irs.gov/instructions/i1099q"
+    testRef: "tests/guided-interview/guided-education-distributions.test.ts::holds a future dated 2026 ordinary cash 529 distribution after reopening a saved interview"
   - line: "cash-expense-observation"
     description: "Confirm actual cash 529 expenses have been paid before using them"
     formula: >-

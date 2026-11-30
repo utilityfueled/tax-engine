@@ -130,6 +130,41 @@ describe("actual guided education distributions", () => {
     expect(Object.keys(educationDistributionFactErrors(actualEducationDistribution(), 2026, "single")).length).toBeGreaterThan(0);
   });
 
+  it("holds a future dated 2026 ordinary cash 529 distribution after reopening a saved interview", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 28, 12));
+    try {
+      const reopen = (year: 2025 | 2026, distributionDate?: string) => {
+        const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null });
+        state.taxYear = year;
+        const distribution = actualEducationDistribution();
+        const [form] = distribution.forms ?? [];
+        if (!form) throw new Error("Missing synthetic cash distribution facts");
+        const educationDistributions: EducationDistributionData = {
+          ...distribution, taxYear: String(year), expenses: [], allocations: [],
+          forms: [{ ...form, fields: { ...form.fields, taxYear: String(year), distributionMedium: "cash", distributionDate } }],
+        };
+        const credits = { ...emptyCreditsData, ...state.sectionData.credits, educationDistributions };
+        const entered = updateSectionData(state, "credits", credits);
+        const saved = parseGuidedFlowState(JSON.stringify(updateSectionData(entered, "credits", credits)));
+        if (!saved) throw new Error("Missing saved synthetic interview");
+        return saved;
+      };
+      for (const saved of [reopen(2026, "2026-11-28"), reopen(2026), reopen(2025, "2025-12-15")]) {
+        expect(validateSection(saved, "credits").status).toBe("complete");
+        expect(buildTaxInputFromGuidedData(saved)?.form1099Q?.[0]?.grossDistribution).toBe("4000");
+      }
+      const future = reopen(2026, "2026-12-15");
+      const savedBytes = JSON.stringify(future);
+      expect(future.sectionData.credits?.educationDistributions?.forms?.[0]?.fields.distributionDate).toBe("2026-12-15");
+      expect(validateSection(future, "credits").fieldErrors?.educationDistributions).toEqual(expect.stringMatching(/actual cash 529 distribution date.*as-of date/i));
+      expect(buildTaxInputFromGuidedData(future)).toBeNull();
+      expect(JSON.stringify(future)).toBe(savedBytes);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("holds future actual 2026 cash 529 expense payments after reopening a saved interview", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 10, 28, 12));

@@ -116,7 +116,7 @@ export interface EducationRecipientResult {
 }
 export interface Form1099QOptions {
   taxYear?: number;
-  /** Trusted caller civil date for expense payments and refunds in the ordinary cash QTP calculation. */
+  /** Trusted caller civil date for distributions, expense payments and refunds in the ordinary cash QTP calculation. */
   cashExpenseObservation?: { today: string; asOfDate?: string };
   /** Actual originals already reported by ScheduleB; never synthesized here. */
   originalInterestStatements?: Form1099Int[];
@@ -582,16 +582,16 @@ function calculateSourceDistributions(forms: Form1099Q[], summary: QualifiedEduc
   if (!facts || facts.sourceFactsConfirmed !== true || facts.allDistributionsReconciled !== true) throw new Error("Form1099Q actual reconciled education distribution source facts are required");
   if (facts.taxYear !== options.taxYear) throw new Error("Form1099Q source year does not match return year");
   const observation = options.taxYear === 2026 ? options.cashExpenseObservation : undefined;
-  const observeCashExpenseDate = observation && ((date: string | undefined, event: "payment" | "refund") => {
+  const observeCashDate = observation && ((date: string | undefined, event: "distribution" | "expense payment" | "expense refund") => {
     const { today, asOfDate = today } = observation;
     if (!isActualDate(asOfDate) || asOfDate > today) {
-      throw new Error("Form 1099-Q cash 529 expenses require a valid calculation as-of date on or before today.");
+      throw new Error("Form 1099-Q cash 529 sources require a valid calculation as-of date on or before today.");
     }
     if (date && date > asOfDate) {
-      throw new Error(`Form 1099-Q requires the actual cash 529 expense ${event} date on or before the calculation as-of date.`);
+      throw new Error(`Form 1099-Q requires the actual cash 529 ${event} date on or before the calculation as-of date.`);
     }
   });
-  const observeCashExpense = observeCashExpenseDate && ((paidDate: string | undefined) => observeCashExpenseDate(paidDate, "payment"));
+  const observeCashExpense = observeCashDate && ((paidDate: string | undefined) => observeCashDate(paidDate, "expense payment"));
   const audit = new AuditTrail();
   if (summary && Object.entries(summary).some(([key, value]) => key !== "sourceFacts" && value !== undefined)) throw new Error("Form1099Q legacy aggregate fields require explicit source reconciliation and removal before using the source ledger");
   const beneficiaries = uniqueBy(requireList(facts.beneficiaries, "beneficiaries"), item => item.id, "beneficiary");
@@ -878,15 +878,21 @@ function calculateSourceDistributions(forms: Form1099Q[], summary: QualifiedEduc
   const derived = new Map<string, { earnings: Decimal; basis: Decimal; taxFree: Decimal; transferTaxFree: Decimal; creditException: Decimal; creditGross: Decimal; allocated: Decimal }>();
   const accountResults: Form1099QResult["coverdellAccounts"] = [];
   const ordinaryForms = verifiedForms.filter(item => !isReturnedContribution(item) && !disqualifiedBySource.has(item.sourceId));
-  if (observeCashExpenseDate && facts.expenseRefunds?.length) {
-    const cashBeneficiaries = new Set(ordinaryForms.filter(form => form.accountType === "529"
+  if (observeCashDate) {
+    const cashForms = ordinaryForms.filter(form => form.accountType === "529"
       && form.distributionMedium !== "in_kind_prepaid_tuition" && form.transfer?.kind === "none"
-      && d(form.grossDistribution).gt(0)).map(form => form.beneficiaryId));
-    for (const refund of facts.expenseRefunds) {
+      && d(form.grossDistribution).gt(0));
+    for (const form of cashForms) {
+      if (form.distributionDate !== undefined && (form.distributionCode === undefined || form.distributionCode === "1")) {
+        observeCashDate(form.distributionDate, "distribution");
+      }
+    }
+    const cashBeneficiaries = new Set(cashForms.map(form => form.beneficiaryId));
+    for (const refund of facts.expenseRefunds ?? []) {
       const receipt = expenses.get(refund.expenseId);
       // Test the refund itself since a full refund can remove the expense allocation.
       if (receipt && cashBeneficiaries.has(receipt.beneficiaryId) && d(refund.amount).gt(0)) {
-        observeCashExpenseDate(refund.receivedDate, "refund");
+        observeCashDate(refund.receivedDate, "expense refund");
       }
     }
   }
