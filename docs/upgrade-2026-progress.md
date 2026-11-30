@@ -17,11 +17,35 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Package | Remaining release evidence |
 | --- | --- |
 | Baseline and advisories | Exact `137a67805` passed 32,064 cases in both full runs and reached 88.98% branch coverage against the 85% gate. Exact checks on the request handling follow-up are underway. Qualify each final runtime image with its SBOM and advisory dispositions. |
-| Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates ordinary residence, adoption or lawful placement (including after birth in 2026), and lifetime residence for listed children with an identifier. Adoption or placement followed by death, the unlisted-child and kidnapping rules and the born-and-deceased exception without an identifier still need qualification. Obtain qualified independent review, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
+| Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence and the unlisted-child joint-return exception. Adoption or placement followed by death, other unlisted-child reasons, kidnapping and the born-and-deceased exception without an identifier still need qualification. Obtain qualified independent review, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Full local managed Chromium on `4859bddb1` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. AMD64 Web `46422337119` and matched Linux comparison `46417534104` were queued at readback. |
+| Self-host release | Full local managed Chromium on `137a67805` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. AMD64 Web `46422337119` and matched Linux comparison `46417534104` were queued at readback. |
+
+## November 30 joint return filed by an unlisted child
+
+- `2c2d2815b` captures the otherwise claimable child's name, relationship,
+  all-year home and the joint-return facts separately from Dependents. It
+  holds refund-only returns, duplicate entries and unconfirmed facts.
+  Editing the identity, relationship or year invalidates the confirmation.
+  The federal calculation receives the status without the child's name or
+  a claimed dependent record. Filing stays gated.
+  [26 U.S.C. §2(a)](https://uscode.house.gov/us/usc/t26/s2/) ·
+  [Form 1040 instructions](https://www.irs.gov/instructions/i1040gi) ·
+  [IRS Publication 501](https://www.irs.gov/publications/p501).
+- The two regressions failed before implementation. The 215 focused cases
+  passed on the final code, including revalidation when the child appears
+  in both sections. The 2,416-case guided run passed before that final
+  duplicate-entry refinement. Web typecheck, inventory and all 2,149
+  browser source pins passed. Vercel skipped the production build.
+  [CI](https://github.com/utilityfueled/tax-engine/actions/runs/46476583912) ·
+  [Web](https://github.com/utilityfueled/tax-engine/actions/runs/46476583603) ·
+  [Docker](https://github.com/utilityfueled/tax-engine/actions/runs/46476583736).
+- The exact standalone build passed. Chromium at 1,280 px and 390 px
+  held a refund-only case, restored the saved facts, required new answers
+  after the name changed and advanced with zero claimed dependents after
+  reconfirmation. The loopback server closed cleanly.
 
 ## November 30 surviving spouse evidence in guided returns
 
@@ -66,7 +90,8 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
   local test server shut down cleanly. Each full unit and coverage run
   passed 32,064 tests with 92 existing skips. Branch coverage was 88.98%.
   Typechecks, spec validation, inventory, lint with zero errors, browser
-  harness checks, source pins and both builds passed.
+  harness checks, source pins and both builds passed. Full local managed
+  Chromium passed 655 cases with five existing skips and clean teardown.
 - A PDF field check for the unlisted-child case located
   the dedicated name field `topmostSubform[0].Page1[0].f1_29[0]` on the
   first tax page of the 2026 draft. A temporary PDF accepted a fictional

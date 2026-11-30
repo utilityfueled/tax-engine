@@ -5,8 +5,8 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "57fbe3ec72031669eac9e0beb5af2e71d269dd1c",
-    "latestSurvivingSpouseEligibilityEvidenceKey": "activeContinuation.nov30SurvivingSpouseNewbornPlacement",
+    "latestScopedApplicationCommit": "2c2d2815b7af13173769d57f22526bcd2ad6d94f",
+    "latestSurvivingSpouseEligibilityEvidenceKey": "activeContinuation.nov30SurvivingSpouseUnlistedJointChild",
     "latestSurvivingSpouseRequestEvidenceKey": "activeContinuation.nov30SurvivingSpouseRequest",
     "generatedSurvivingSpouseInventoryCommit": "a6e92a0b4b57510353733a05ac116e4464953c4b",
     "latestSoleBorrowerMortgageEvidenceKey": "activeContinuation.nov30SoleBorrowerMortgage",
@@ -321,13 +321,25 @@
     ]
   },
   "activeContinuation": {
+    "nov30SurvivingSpouseUnlistedJointChild": {
+      "applicationCommit": "2c2d2815b7af13173769d57f22526bcd2ad6d94f",
+      "push": "Published to main. Vercel reported Canceled by Ignored Build Step.",
+      "sources": ["https://uscode.house.gov/us/usc/t26/s2/", "https://www.irs.gov/instructions/i1040gi", "https://www.irs.gov/publications/p501"],
+      "change": "Collect an otherwise claimable unlisted child or stepchild's name, relationship, all-year residence and joint return facts without adding a claimed dependent. Hold refund-only cases, duplicate entries and changed facts. Federal input uses the filing status without sending the child's private interview facts.",
+      "checks": "Two intended red tests. Final 215 focused cases, typecheck, 10510 working-checkout spec references, inventory and all 2149 browser source pins passed. The 2416-case guided run passed before the last duplicate-entry assertion and refinement.",
+      "redEvidence": ".local/upgrade-evidence/nov30-surviving-spouse-unlisted-red.n49q5JXR",
+      "guidedEvidence": ".local/upgrade-evidence/nov30-surviving-spouse-unlisted-green.Hra7J960",
+      "exactChecks": {"status": "Exact standalone build and targeted Chromium pass. Local unit and coverage continue. Full managed Chromium starts after the prior unit volume detaches.", "localEvidence": ".local/upgrade-evidence/nov30-surviving-spouse-unlisted-exact-2c2d.QN6KfDNK", "targetedChromium": "Passed at 1280 and 390. Rejected refund-only, restored saved facts, cleared edited confirmation and advanced with zero claimed dependents. Local server cleanup passed.", "localSession": 25240, "managedChromiumSession": 75823},
+      "remaining": "Other unlisted-child reasons and special residence cases, final form and packet qualification, and qualified independent review remain open.",
+      "remoteAtReadback": {"ci": "46476583912 queued", "web": "46476583603 queued", "docker": "46476583736 queued"}
+    },
     "nov30SurvivingSpouseRequest": {
       "applicationCommit": "57fbe3ec72031669eac9e0beb5af2e71d269dd1c",
       "push": "Published to main. Vercel reported Canceled by Ignored Build Step.",
       "change": "Keep guided residence confirmations, placement and lifetime evidence out of the federal request, preserving the selected filing status and supported dependent facts.",
       "checks": "Regression failed before implementation. Then 213 focused cases, 2414 guided cases with the documented PDF Python, web typecheck, 10509 working-checkout spec references, inventory and 2149 source pins passed. First broad run without the configured PDF Python had one failure.",
       "guidedEvidence": ".local/upgrade-evidence/nov30-spouse-federal-request-check.Z05jGCDx",
-      "exactChecks": {"status": "Local checks running. Managed Chromium starts after the placement browser volume detaches.", "localEvidence": ".local/upgrade-evidence/nov30-spouse-request-exact-57fb.OrRVQym3", "unitSession": 99413, "managedChromiumSession": 17362},
+      "exactChecks": {"status": "Plain unit passed 32065 cases with 92 skips; other checks running.", "localEvidence": ".local/upgrade-evidence/nov30-spouse-request-exact-57fb.OrRVQym3", "managedChromiumEvidence": ".local/upgrade-evidence/nov30-managed-chromium-request-57fb.sQSuuEn6", "unitSession": 99413, "managedChromiumSession": 17362},
       "availableFinalSourcesEvidence": ".local/upgrade-evidence/nov30-final-candidate-check.W4TAuqve/report.json",
       "availableFinalSourcesResult": "Official final 2026 IRS Schedule 8812, B, C, R and SE PDFs match all five repository-pinned SHA-256 values. This verifies source revisions only.",
       "remoteAtReadback": {"ci": "46474452860 queued", "web": "46474452747 queued", "docker": "46474452845 queued"}
@@ -344,7 +356,8 @@
         "targetedChromiumEvidence": ".local/upgrade-evidence/nov30-spouse-placement-live-137a.qiApjetk",
         "targetedChromium": "Passed at 1280 and 390. Restored saved source data, required reconfirmation after a date change and advanced the fictional return. Loopback server cleanup passed.",
         "local": "Passed 32064 cases in each unit and coverage run with 92 skips, 88.98% branch coverage, all static checks, lint with warnings and zero errors, browser harness checks and builds. All exit codes and detach were 0.",
-        "status": "Exact local checks passed. Managed Chromium continues."
+        "managedChromium": "PASS. 660 collected, 655 passed, five existing skips, zero failures. Cleanup true, overall and detach exit 0.",
+        "status": "Exact local and managed Chromium checks passed. Linux qualification remains open."
       },
       "unlistedChildDraftProbe": {
         "evidence": ".local/upgrade-evidence/nov30-1040-unlisted-draft.sxKDMNbJ",

@@ -1637,6 +1637,17 @@ separate tests that still apply to dependent-based credits.
 [Revenue Procedure 2025-32, §4.23](https://www.irs.gov/pub/irs-drop/rp-25-32.pdf) ·
 [Draft 2026 Form 1040](https://www.irs.gov/pub/irs-dft/f1040--dft.pdf).
 
+For the joint-return example, use an 18-year-old child who lived in the
+surviving spouse's home throughout 2026, meets the citizenship and support
+tests, and could otherwise be claimed. Compare a joint return reporting the
+child's spouse's wages and tax, a joint return filed solely to recover
+withholding, and a joint return filed to claim a refundable education credit.
+Derive the filing status and whether the child belongs in Dependents or in
+the separate filing-status name space for each case. Check the treatment of
+the child's name and identifier in the final form and transfer packet.
+[IRS Publication 501](https://www.irs.gov/publications/p501) ·
+[Form 1040 instructions](https://www.irs.gov/instructions/i1040gi).
+
 For the listed-child lifetime case, use a child born alive on June 20,
 2026 whose main home is the taxpayer's home through year end. Repeat
 with a child born before the return year who died February 28, 2026 and
