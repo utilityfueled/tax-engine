@@ -905,9 +905,12 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
       if (reportedQualified.gt(0) && reportedQualified.gt(d(f.ordinaryDividends))) {
         throw new Error(`Form 1099-DIV statement ${index + 1}: Box 1b cannot exceed Box 1a.`);
       }
+      const qualifiedReit = resolveQualifiedReitBox5(f, year, calculationDate);
+      if (reportedQualified.lt(0)) {
+        throw new Error(`Form 1099-DIV statement ${index + 1}: Box 1b cannot be negative.`);
+      }
       exemptInterestDividends = exemptInterestDividends.plus(d(f.exemptInterestDividends));
       qualifiedDividends = qualifiedDividends.plus(reportedQualified);
-      const qualifiedReit = resolveQualifiedReitBox5(f, year, calculationDate);
       if (year === 2026 && f.directReitDividendFacts) {
         assertUniqueDirectReitDividend(f, filingStatus === "married_filing_jointly", reitOriginals);
         audit.record("Section 199A REIT", `dividend-${index + 1}`, "Qualified direct REIT dividend", qualifiedReit,

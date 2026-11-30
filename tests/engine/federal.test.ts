@@ -2653,6 +2653,17 @@ describe("Complex MFJ filer", () => {
     expect(result.qualifiedDividends.toNumber()).toBe(6000);
   });
 
+  it("Form 1040 Line 3a rejects negative qualified dividends on the original statement", () => {
+    const input = TaxYearInputSchema.parse({
+      ...simpleW2Fixture,
+      form1099Div: [
+        { payer: "First broker", ordinaryDividends: "100", qualifiedDividends: "100" },
+        { payer: "Second broker", ordinaryDividends: "20", qualifiedDividends: "-10" },
+      ],
+    });
+    expect(() => calculateFederalTax(input)).toThrow(/1099-DIV statement 2: Box 1b cannot be negative/);
+  });
+
   it("Form 1040 Line 3b - ordinary dividends", () => {
     expect(result.totalDividends.toNumber()).toBe(8000);
   });

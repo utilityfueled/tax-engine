@@ -76,6 +76,13 @@ function calculate2026(overrides: Record<string, unknown>) {
 }
 
 describe("Federal separate REIT and PTP loss carryforward", () => {
+  it("rejects negative 2026 Box 1b even when no REIT dividends were reported", () => {
+    expect(() => calculate2026({ form1099Div: [
+      { payer: "First broker", ordinaryDividends: "100", qualifiedDividends: "100" },
+      { payer: "Second broker", ordinaryDividends: "20", qualifiedDividends: "-10" },
+    ] })).toThrow(/1099-DIV statement 2: Box 1b cannot be negative/);
+  });
+
   it("requires actual qualification facts before using a 2026 Box 5 amount", () => {
     expect(() => calculate2026({ form1099Div: [directReitForm] })).toThrow(/actual.*REIT.*Box 5/i);
   });
