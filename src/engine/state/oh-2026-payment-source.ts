@@ -32,6 +32,37 @@ export function validateOhio2026ActualBalancePaymentSources(input:TaxYearInput):
   if (pay.original.taxYear!==2026||!new Decimal(pay.original.amount).eq(pay.amountAppliedToTax)||!new Decimal(pay.amountAppliedToTax).gt(0)) fail('actual original payment and positive applied amount must match exactly');
   return facts;
 }
+
+/** Reconcile parsed ordinary payment facts and return the cutoff for observing actual payroll. */
+export function validateOhio2026OrdinaryPaymentSources(input: TaxYearInput, facts: OhioPaymentFacts): string {
+  if (input.taxpayer.taxYear !== 2026 || facts.taxYear !== 2026) {
+    throw new Error('Ohio 2026 ordinary payment sources require confirmed originals for 2026');
+  }
+  const timing = facts.currentTiming;
+  const asOf = date(timing.asOfDate);
+  const valuationDate = date(timing.kind === 'filed' ? timing.filedDate : timing.expectedDate);
+  // A timely filed return can be observed after the filing deadline.
+  if (asOf < '2027-01-01' || valuationDate < '2027-01-01' || valuationDate > '2027-04-15'
+    || (timing.kind === 'filed' ? valuationDate > asOf : valuationDate < asOf)) {
+    throw new Error('Ohio 2026 ordinary payment sources require actual timely current filing chronology');
+  }
+
+  if (facts.remainingTaxPayment.status === 'actual_payment') {
+    validateOhio2026ActualBalancePaymentSources({ ...input, ohioPayments: facts });
+  } else if (facts.paymentRows.length || facts.priorReturn.status !== 'no_return' || facts.priorCreditCarryforward.status !== 'none'
+    || facts.remainingTaxPayment.status !== 'no_remaining_tax' || !new Decimal(facts.balanceFacts.useTax).isZero()
+    || !new Decimal(facts.balanceFacts.outgoingCarryforward).isZero() || !new Decimal(facts.balanceFacts.donations).isZero()) {
+    throw new Error('Ohio 2026 ordinary payment sources require actual ordinary withholding-only coverage and zero balance elections');
+  }
+
+  const today = currentLocalCivilDate();
+  const observedThrough = asOf < today ? asOf : today;
+  if (timing.kind === 'filed' && valuationDate > observedThrough) {
+    throw new Error('Ohio 2026 ordinary payment sources record an actual filed return date later than the current local observation');
+  }
+  return observedThrough;
+}
+
 /** Called only after opaque current employee replay and independently computed tax/withholding. */
 export function calculateOhio2026ActualBalancePayment(input:TaxYearInput,incomeTax:Decimal,withholding:Decimal,originalWithholding:string):Ohio2026ActualBalancePaymentProjection {
   const facts=validateOhio2026ActualBalancePaymentSources(input),pay=facts.remainingTaxPayment;

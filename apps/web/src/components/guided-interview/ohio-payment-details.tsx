@@ -82,7 +82,8 @@ export function OhioPaymentDetails({ data, onChange, taxYear, originalInput }: {
     return <section className="space-y-5" aria-label="Ohio actual payment sources">
     <h3 className="font-semibold">Ohio payments and prior return</h3>
     <p>Use the account records, original payment receipts and prior return. Leave an answer blank when it is not known. Filing a return does not establish when its tax was paid.</p>
-    {taxYear !== 2025 && <p role="status">This ordinary payment source calculation currently supports 2025. Other years require their own current sources.</p>}
+    {taxYear === 2026 && <p role="status">For 2026 ordinary drafts, confirm withholding-only coverage or enter an original IT 1040 balance payment receipt. Estimated payments, extensions and prior credits require separate payment methods.</p>}
+    {taxYear !== 2025 && taxYear !== 2026 && <p role="status">Choose the matching tax year for these Ohio payment records. This review supports tax years 2025 and 2026.</p>}
     <div className="grid gap-3 md:grid-cols-2">
       {text('Ohio payment source year', ['taxYear'])}
       {text('Ohio payment records source reference', ['sourceReference'])}

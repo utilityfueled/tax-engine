@@ -44,3 +44,25 @@ lines:
     description: "Historical and withholding-only path semantics stay unchanged"
     formula: "Absent the ordinary actual small balance branch uses the existing withholding coverage result. Reciprocal and Virginia resident-credit methods still require their own evidence. A separately qualified business draft uses the same receipt and observation checks after its own source gates. Current2026 draft stays incomplete/independent-review-pending/filingQualifiedfalse, with historical and output qualification preserved."
     testRef: "tests/engine/state/oh-2026-actual-balance-payment.test.ts::preserves withholding-only fields and unsupported year gates"
+  - line: "guided-ordinary-payment-admission"
+    description: "Confirm and reopen actual 2026 payment originals for ordinary Ohio drafts"
+    formula: >-
+      For a 2026 original calendar-year Ohio return, guided confirmation and
+      saved replay apply the ordinary source validator to the confirmed
+      current taxpayer and original account records. Admit documented
+      withholding-only coverage or an observed original IT 1040 balance
+      receipt with matching date, owner, year and applied amount. Keep
+      filing and payment dates independent, apply source and local
+      observation bounds to actual events, and hold estimates, extension
+      receipts, prior credits, and unsupported balance elections in this
+      method. A fresh ordinary draft proves the actual balance and $500
+      limit. Historical use and public 2026 calculation and filing gates
+      retain their existing rules.
+    sources:
+      - "https://tax.ohio.gov/individual/who-must-file/filing-season-tip"
+      - "https://tax.ohio.gov/home/news-and-events/all-news/05-06-2026-pay-your-ohio-income-taxes"
+      - "https://codes.ohio.gov/ohio-revised-code/section-5747.08"
+    testRef: "tests/apps/web/guided-oh-2026-ordinary-payments.test.ts::confirms and reopens an actual Ohio payment for %s"
+    testRefs:
+      - "tests/apps/web/guided-oh-2026-ordinary-payments.test.ts::confirms and reopens withholding-only Ohio coverage for %s"
+      - "tests/apps/web/guided-oh-2026-ordinary-payments.test.ts::holds unobserved or mismatched Ohio receipts and unsupported payment methods"

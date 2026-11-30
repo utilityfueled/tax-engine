@@ -2,6 +2,7 @@ import Decimal from 'decimal.js';
 import type { TaxYearInput } from '@/models/inputs';
 import { OhioPaymentFactsSchema, type OhioPaymentFacts } from '@/models/ohio-payments';
 import { buildOhioPaymentSource } from '@/engine/state/oh-payment-source';
+import { validateOhio2026OrdinaryPaymentSources } from '@/engine/state/oh-2026-payment-source';
 import { assertGuidedOhioOriginals, snapshotGuidedOhioOriginals } from './guided-ohio-residency-facts';
 type RawFields = Record<string, unknown>;
 export interface OhioPaymentDraft {
@@ -136,6 +137,10 @@ function reviewOhioPaymentFacts(
     if (!input)
         return { errors };
     try {
+        if (input.taxpayer.taxYear === 2026) {
+            validateOhio2026OrdinaryPaymentSources(input, parsed.data);
+            return { errors, facts: parsed.data };
+        }
         return { errors, facts: buildOhioPaymentSource(input, parsed.data).facts };
     }
     catch (error) {

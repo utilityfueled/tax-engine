@@ -2,7 +2,7 @@ import {Ohio2026EarnedSchoolDraftSourcesSchema} from '@/models/ohio-2026-earned-
 import {calculateOhio2026SchoolDraftSource,readOhio2026SchoolSource,type Ohio2026SchoolSourceContext} from './oh-2026-school-source.js';
 /** Spec: state/oh-2026-return-draft.yaml. Finite current employee originals only. */
 import Decimal from 'decimal.js';
-import {validateOhio2026ActualBalancePaymentSources} from './oh-2026-payment-source.js';
+import {validateOhio2026OrdinaryPaymentSources} from './oh-2026-payment-source.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { Form1099DivSchema, Form1099IntSchema, TaxpayerSchema, W2Schema, StandardDeductionFactsSchema, type TaxYearInput } from '@/models/inputs.js';
@@ -479,27 +479,13 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
   if (schema === Ohio2026OrdinarySourcesSchema || reciprocal || residentCredit || unemployment || treasuryCoupon || bankInterest || cashDividend) {
     assertOhio2026PrimaryResidencyDeclaration(input.taxpayer, facts);
   }
-  const timing = payments.currentTiming;
-  const valuationDate = timing.kind === 'filed' ? timing.filedDate : timing.expectedDate;
-  day(valuationDate); day(timing.asOfDate);
-  // A timely filed return can be observed after the filing deadline.
-  if (timing.asOfDate < '2027-01-01' || valuationDate < '2027-01-01' || valuationDate > '2027-04-15'
-    || timing.kind === 'filed' && valuationDate > timing.asOfDate || timing.kind === 'expected' && valuationDate < timing.asOfDate) fail('actual timely current filing chronology required');
   const actualBalancePayment = payments.remainingTaxPayment.status === 'actual_payment';
-  if (actualBalancePayment) {
-    if (reciprocal || residentCredit || unemployment || treasuryCoupon || bankInterest || cashDividend) fail('actual small balance payment needs the ordinary employee method');
-    validateOhio2026ActualBalancePaymentSources(input);
-  } else {
-  if (payments.paymentRows.length || payments.priorReturn.status !== 'no_return' || payments.priorCreditCarryforward.status !== 'none' || payments.remainingTaxPayment.status !== 'no_remaining_tax'
-    || !cash(payments.balanceFacts.useTax).isZero() || !cash(payments.balanceFacts.outgoingCarryforward).isZero() || !cash(payments.balanceFacts.donations).isZero()) fail('actual ordinary withholding-only coverage and zero balance elections required');
+  if (actualBalancePayment && (reciprocal || residentCredit || unemployment || treasuryCoupon || bankInterest || cashDividend)) {
+    fail('actual small balance payment needs the ordinary employee method');
   }
-  const today = currentLocalCivilDate();
-  const observedThrough = timing.asOfDate < today ? timing.asOfDate : today;
+  const observedThrough = validateOhio2026OrdinaryPaymentSources(input, payments);
   if (source.employmentOriginals.some(employment => employment.serviceRows.some(row => row.paymentDate > observedThrough))) {
     fail('actual payroll payment date is later than the confirmed or current local observation');
-  }
-  if (timing.kind === 'filed' && valuationDate > observedThrough) {
-    fail('actual filed return date is later than the current local observation');
   }
   const currentDigest = digest({ input, sources: raw });
   const methodId = 'methodId' in source ? source.methodId : 'oh-2026-ordinary-employee-draft-v1';
