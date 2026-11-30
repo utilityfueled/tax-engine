@@ -476,6 +476,12 @@ control, $27.25 of amortized points produces a $27 line 8c amount once the
 refinance occurs. Confirm both methods and the supporting original records.
 [IRS Publication 936, Mortgage ending early](https://www.irs.gov/publications/p936)
 
+Review the separate positive current-year points matrix for a purchase,
+construction and a qualified improvement. The same-day purchase control
+keeps $100.10 before rounding. Check the rules for when points can be deducted
+in full and why explicit replay before payment must hold the claim.
+[IRS Publication 936, Deduction Allowed in Year Paid](https://www.irs.gov/publications/p936)
+
 Review the ordinary 2026 draft for a Pennsylvania domiciliary with 20 days in
 Pennsylvania, an original whole-year permanent home in New York and $75,000 of
 wages. The control proposes nonresident status, $9,000 of Pennsylvania taxable

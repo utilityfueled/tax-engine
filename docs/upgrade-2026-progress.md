@@ -16,12 +16,12 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | `0e458e371` passed 88.93% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | `ca0e3d0d3` passed 88.94% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | The standalone bundle built from `0e458e371` passed all six local Chromium recovery and reset cases. ARM64 run `46136373270` passed archive verification and Compose recovery, then failed 11 Ohio browser cases. The latest completed AMD64 run `46299705888` passed recovery and image checks, with eight strict Ohio browser failures. Exact `43afbbbd5` remains queued for both architectures. |
+| Self-host release | The standalone bundle built from `ca0e3d0d3` passed all six local Chromium recovery and reset cases. ARM64 run `46320635503` reached its strict browser step on `43afbbbd5`. AMD64 run `46320612985` is queued for the same revision. The latest completed AMD64 run `46299705888` passed recovery and image checks and reported eight strict Ohio browser failures. |
 
 ## November 29 mortgage events, Pennsylvania permanent homes and AI rollout
 
@@ -32,6 +32,12 @@ event date, the fictional payoff fixture deducts $800 on Schedule A line 8c,
 and the spreading fixture deducts $27. Four regressions failed before the
 fixes. Then 239 focused tests and 18 spec references passed. Historical and
 context-free calculation controls passed. [IRS Publication 936](https://www.irs.gov/publications/p936)
+
+`ca0e3d0d3` brings explicit federal replay in line with the guided purchase
+date check. Positive net current-year points for purchases, construction and
+qualified improvements require an observed payment date. All three methods
+reproduced the gap. The final 240 tests and 19 scope references passed. The
+same-day purchase control keeps $100.10 before rounding. [IRS Publication 936](https://www.irs.gov/publications/p936)
 
 `5bc2c1398` holds a 2026 outside permanent-home record whose state field
 identifies Pennsylvania. The check applies at guided confirmation, saved
@@ -46,6 +52,23 @@ with matching evidence can still serve as fallback. If the evidence changes
 after credit reservation, the reservation is released before transport.
 Three regressions failed before the fix. Then 176 focused tests passed.
 The checks used synthetic data and made zero live provider calls.
+
+The exact `9069fec39` unit and coverage runs each passed 31,829 tests with
+83 skips. Branch coverage was 88.94% against the 85% gate. All three
+typechecks, 10,435 spec references, the inventory check, lint and both
+builds passed. Full managed Chromium passed 655 cases with five configured
+skips and zero failures across nine batches. The exact standalone build
+passed all six recovery scenarios and closed its local listener. The first
+sandboxed unit attempt received EPERM for its loopback listener. The normal
+suite passed when run with loopback available. Vercel recorded the production
+target as canceled. [CI](https://github.com/utilityfueled/tax-engine/actions/runs/46337434688), [Web](https://github.com/utilityfueled/tax-engine/actions/runs/46337434631), [Docker](https://github.com/utilityfueled/tax-engine/actions/runs/46337434654)
+
+On the current application revision `ca0e3d0d3`, the unit and coverage runs
+each passed 31,830 tests with 83 skips and 88.94% branch coverage. All types,
+10,436 spec references, inventory, lint and both builds passed. The three
+targeted mortgage Chromium cases and all six standalone recovery cases
+passed. Vercel recorded the production target as canceled. GitHub CI, Web
+and Docker remained queued. [CI](https://github.com/utilityfueled/tax-engine/actions/runs/46339220144), [Web](https://github.com/utilityfueled/tax-engine/actions/runs/46339220104), [Docker](https://github.com/utilityfueled/tax-engine/actions/runs/46339220083)
 
 The current IRS Form 1040 link still serves the 2025 revision. Pennsylvania
 still links the 2025 PA-40. Ohio's 2026 IT 1040 and SD 100 instructions still
