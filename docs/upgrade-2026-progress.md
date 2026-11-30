@@ -21,7 +21,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Full local managed Chromium on `7c0addb05` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. Both strict legs in the earlier-source Linux comparison `46417534104` failed. All nine managed failures match cases in the prior ARM64 run. The matched container case receipts are pending. |
+| Self-host release | Full local managed Chromium on `7c0addb05` passed 655 cases with five existing skips. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Native archive and image evidence steps passed; require strict Linux browser passes for release. |
 
 ## November 30 actual residence months after a kidnapping
 
@@ -621,8 +621,12 @@ All nine also timed out on the prior ARM64 runtime image. Four full managed
 school-header measurements recorded 3.84–4.21 seconds of renderer CPU and
 0.47–1.17 seconds of runnable wait. The measurements narrow the next
 investigation to the shared path without identifying a specific function.
-The same-source runtime image leg also failed. The follow-on comparison and
-case receipts are pending.
+The same-source AMD64 runtime image leg passed 639 cases, skipped five
+and failed 16. It reproduced all nine managed failures and all eleven
+prior ARM64 failures. Five appeared only in that AMD64 leg across the
+three full runs. On the same runner, both focused legs passed four cases
+and reproduced the same six Ohio failures. Native archive import,
+evidence binding and the web build passed.
 
 A private local diagnostic on `7c0addb05` ran the same four school cases with
 their assertions, 30-second deadlines and zero retries. The four runs passed.
@@ -630,6 +634,12 @@ Each header-entry phase made 47 guided render evaluations taking a total
 of 759–766 ms out of 1,248–1,309 ms. Its 47 draft writes took 2.1–2.8 ms.
 The instrumented timings identify guided render evaluation for deeper
 profiling. The local server closed and the test volume detached.
+
+The nested diagnostic passed the four cases again. Its 47 current-source
+replays took 652–661 ms of the 758–768 ms spent evaluating each header's
+renders. Federal calculation took 45–47 ms. Keep the current source
+validation and the release deadline in force while investigating the
+replay path.
 
 ## November 30 second ARM64 timing comparison
 
