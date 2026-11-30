@@ -113,6 +113,26 @@ lines:
       Reject unknown PA/federal wage differences, nonordinary source facts,
       corrected/void/duplicate originals and unsupported reciprocal exceptions.
     testRef: "tests/engine/state/pa-residency-sources.test.ts::PA actual residency sources - derives actual compensation without day allocation"
+  - line: "original-payroll-identity-2026"
+    description: "Original payroll belongs once to the taxpayer and employer that paid it"
+    formula: |
+      In 2026 an original payroll reference for the confirmed taxpayer and
+      same employer EIN may appear on only one wage source. Match valid EINs
+      with or without the standard hyphen, and preserve employer-local receipt
+      references when employers differ. Distinct actual payroll originals may
+      belong to the same employer.
+    irsRef: "PA Department of Revenue Gross Compensation: https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation"
+    testRef: "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 holds repeated original payroll from the same employer across wage sources (%s)"
+  - line: "unresolved-payroll-employer-2026"
+    description: "Reconcile employer identity when separate wage sources use the same original payroll reference"
+    formula: |
+      In 2026 a repeated payroll reference across separate wage sources can
+      belong to different employers only when both originals establish distinct
+      valid EINs. A blank or nonstandard EIN on either original requires
+      reconciliation of the repeated reference from actual records. Employer
+      names cannot supply the missing identity. Unique payroll references
+      remain eligible when the EIN alone is unresolved.
+    testRef: "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 holds a repeated payroll reference with %s at all source stages"
   - line: "interest"
     description: "Actual personal bank interest credits classified by actual resident period"
     formula: |

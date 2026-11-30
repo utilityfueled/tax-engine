@@ -37,6 +37,87 @@ function paDomiciliaryOutsideHomeFixture() {
  return {draft, abode};
 }
 
+function paTwoStatementPayrollFixture(
+ status: 'resident' | 'part_year' | 'nonresident',
+ secondWithholding: string,
+) {
+ const draft = pa2026OrdinaryDraftFixture(status);
+ const {input} = draft;
+ const secondW2 = structuredClone(input.w2s[0]);
+ secondW2.employer.ein = input.w2s[0].employer.ein.replace('-', '');
+ secondW2.federalWithheld = '1';
+ secondW2.stateTaxWithheld = secondWithholding;
+ const secondWage = structuredClone(input.paResidencySources.wages[0]);
+ secondWage.sourceReference = 'Synthetic second W-2 original';
+ secondWage.originalIndex = 1;
+ for (const payroll of secondWage.payroll) payroll.sourceReference = ` ${payroll.sourceReference} `;
+ input.w2s.push(secondW2);
+ input.paResidencySources.wages.push(secondWage);
+ rebindPA2026Draft(draft);
+ return {draft, secondW2, secondWage};
+}
+
+it.each([
+ ['resident', '2302'],
+ ['part_year', '1198'],
+ ['nonresident', '277'],
+] as const)('PA2026 holds repeated original payroll from the same employer across wage sources (%s)', (status, secondWithholding) => {
+ const {draft} = paTwoStatementPayrollFixture(status, secondWithholding);
+ const {input, facts, sources} = draft;
+ const residency = input.paResidencySources;
+ const saved = JSON.parse(JSON.stringify(residency)) as typeof residency;
+ const duplicate = /duplicate payroll-source reference/i;
+
+ expect.soft(() => confirmGuidedPAResidencySources(input, residency)).toThrow(duplicate);
+ expect.soft(() => buildGuidedPAResidencySources(input, saved)).toThrow(duplicate);
+ expect.soft(() => calculatePA2026OrdinaryDraft(input, facts, sources)).toThrow(duplicate);
+});
+
+it.each([
+ ['a blank first EIN', '', '12-3456789'],
+ ['a blank second EIN', '12-3456789', ''],
+ ['a nonstandard second EIN', '12-3456789', 'unavailable'],
+ ['two unresolved EINs', '', 'unavailable'],
+] as const)('PA2026 holds a repeated payroll reference with %s at all source stages', (_scenario, firstEin, secondEin) => {
+ const {draft, secondW2} = paTwoStatementPayrollFixture('resident', '2302');
+ const {input, facts, sources} = draft;
+ input.w2s[0].employer.ein = firstEin;
+ secondW2.employer.ein = secondEin;
+ secondW2.employer.name = 'Synthetic different name recorded on the second statement';
+ rebindPA2026Draft(draft);
+ const residency = input.paResidencySources;
+ const saved = JSON.parse(JSON.stringify(residency)) as typeof residency;
+ const unresolved = /reconcile.*employer EIN.*repeated payroll-source reference/i;
+
+ expect.soft(() => confirmGuidedPAResidencySources(input, residency)).toThrow(unresolved);
+ expect.soft(() => buildGuidedPAResidencySources(input, saved)).toThrow(unresolved);
+ expect.soft(() => calculatePA2026OrdinaryDraft(input, facts, sources)).toThrow(unresolved);
+});
+
+it.each([
+ 'different payroll originals',
+ 'different employers',
+ 'unresolved EINs and different payroll originals',
+] as const)('PA2026 accepts two wage sources with %s', scenario => {
+ const {draft, secondW2, secondWage} = paTwoStatementPayrollFixture('resident', '2302');
+ const {input, facts, sources} = draft;
+ if (scenario === 'different employers') secondW2.employer.ein = '98-7654321';
+ else secondWage.payroll[0].sourceReference = 'Synthetic different original employer payroll';
+ if (scenario === 'unresolved EINs and different payroll originals') {
+  input.w2s[0].employer.ein = '';
+  secondW2.employer.ein = 'unavailable';
+ }
+ rebindPA2026Draft(draft);
+
+ const confirmed = confirmGuidedPAResidencySources(input, input.paResidencySources);
+ input.paResidencySources = buildGuidedPAResidencySources(input, JSON.parse(JSON.stringify(confirmed)));
+ const result = calculatePA2026OrdinaryDraft(input, facts, sources);
+ expect(result.pa.pa40.totalPATaxableIncome.toFixed()).toBe('150000');
+ expect(result.pa.pa40.taxLiability.toFixed()).toBe('4605');
+ expect(result.pa.pa40.stateWithholding.toFixed()).toBe('4605');
+ expect(result.readiness.filingEligible).toBe(false);
+});
+
 it.each(['PA', ' pa ', ' pEnNsYlVaNiA '])('PA2026 holds a PA-tagged outside home at confirmation, reopen, and direct draft (%s)', state => {
  const {draft, abode} = paDomiciliaryOutsideHomeFixture();
  const {input, facts, sources} = draft;

@@ -373,6 +373,8 @@ function amount(value: unknown): Decimal {
   const reciprocalPacket = (input as TaxYearInput & { paReciprocitySources?: unknown }).paReciprocitySources;
   const reciprocal = reciprocalPacket === undefined ? undefined : calculatePAReciprocalCompensation(input, source, reciprocalPacket);
   let excludedReciprocalCompensation = new Money(0);
+  // All wage rows have already been bound to the same confirmed taxpayer.
+  const employersByPayrollReference = new Map<string, Set<string | undefined>>();
   for (const row of source.wages) {
     if (row.ordinaryCashCompensationOnlyConfirmed !== true || !row.payroll.length) return error("actual ordinary cash payroll and PA/federal compensation facts required");
     const w2 = input.w2s[row.originalIndex as number];
@@ -396,9 +398,24 @@ function amount(value: unknown): Decimal {
     }
     let gross = new Money(0), included = new Money(0), excluded = new Money(0), reciprocalExcluded = new Money(0);
     const references = new Set<string>();
+    const employerEin = w2.employer.ein.trim();
+    const employerKey = /^\d{2}-?\d{7}$/u.test(employerEin) ? employerEin.replace("-", "") : undefined;
     const paidDomicilePeriods = new Set<number>();
     for (const [payrollIndex, payroll] of row.payroll.entries()) {
-      reference(payroll.sourceReference); if (references.has(payroll.sourceReference.trim())) return error("duplicate payroll-source reference"); references.add(payroll.sourceReference.trim());
+      reference(payroll.sourceReference);
+      const payrollReference = payroll.sourceReference.trim();
+      if (references.has(payrollReference)) return error("duplicate payroll-source reference");
+      references.add(payrollReference);
+      if (year === 2026) {
+        const priorEmployers = employersByPayrollReference.get(payrollReference);
+        if (priorEmployers === undefined) {
+          employersByPayrollReference.set(payrollReference, new Set([employerKey]));
+        } else {
+          if (employerKey === undefined || priorEmployers.has(undefined)) return error("reconcile the original employer EIN for a repeated payroll-source reference");
+          if (priorEmployers.has(employerKey)) return error("duplicate payroll-source reference");
+          priorEmployers.add(employerKey);
+        }
+      }
       const paid = day(payroll.paidOn, year), from = day(payroll.serviceFrom, year), through = day(payroll.serviceThrough, year);
       if (from > through || domicilePeriodAt(from) !== domicilePeriodAt(through) || domicilePeriodAt(paid) !== domicilePeriodAt(from)) return error("cross-period or deferred compensation requires its actual source method");
       const total = amount(payroll.grossCompensation), pa = amount(payroll.paServicesCompensation), outside = amount(payroll.outsidePAServicesCompensation);

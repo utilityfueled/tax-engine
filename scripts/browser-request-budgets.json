@@ -1224,7 +1224,7 @@
     "src/engine/state/pa-rental-classification.ts": "a58002ecf91314cb3e627dc441a53b44735aa503f324f985f15b382b16af29cc",
     "src/engine/state/pa-rental-income-expenses.ts": "59db8253906238507acf82959aca7855dc581c7187a051a5b3e18ba020443b5c",
     "src/engine/state/pa-rental-ownership.ts": "75956815d0461f968c797b3052cd6ff0e5acf49eb6e33fe50b162560656af5c0",
-    "src/engine/state/pa-residency-sources.ts": "437524c0dc43b7df7270a2f0bc8a0f9cec440f59c507943e8a5f9d7df538f4b4",
+    "src/engine/state/pa-residency-sources.ts": "d905e4cab84c823252c3c89babf6a6802fc6007d912e3e62fef528e68f6d19b4",
     "src/engine/state/pa-resident-credit-sources.ts": "645c59edafe82bba0b0fbb9f3331430326bfebc9cfa615ab697174151679770a",
     "src/engine/state/pa-retirement-sources.ts": "6d08481f221b28515a675526bdb9b36dd515209d75a65902f418b81349fea80f",
     "src/engine/state/pa-return-result.ts": "34c2db19d10941e7dd156fcc1e3fae2940a07d66659e0de57417607c014f364c",
