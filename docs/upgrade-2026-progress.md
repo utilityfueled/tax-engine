@@ -16,12 +16,34 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact `cee0ddd42` passed 32,075 tests in each full run and reached 88.99% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact `7c0addb05` passed 32,076 tests in each full run and reached 88.99% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, and individual unlisted-child exceptions for a joint return, qualifying-relative gross income and a dependent surviving spouse. Adoption or placement followed by death, combined exceptions, a death determination after kidnapping and the born-and-deceased exception without an identifier still need qualification. Obtain qualified independent review, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Full local managed Chromium on `cee0ddd42` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. Matched Linux comparison `46417534104` reached its two browser legs on earlier source at 19:30 UTC. Standalone AMD64 Web `46422337119` remained queued. |
+| Self-host release | Full local managed Chromium on `7c0addb05` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. Both strict legs in the earlier-source Linux comparison `46417534104` failed. All nine managed failures match cases in the prior ARM64 run. The matched container case receipts are pending. |
+
+## November 30 actual residence months after a kidnapping
+
+- `7c0addb05` holds reported calendar months entirely before the child's
+  birth and counts a month intersecting both residence periods only once.
+  The regression covers a child still missing, a child returned in a later
+  month and a child returned in the same month. Its intended red test
+  preceded 22 focused passes on Node 26.13.1. Web typecheck, lint with
+  zero errors, spec references, 2,149 browser source pins and all 60 browser
+  harness checks passed. Two broader attempts on unsupported Node 22 did
+  not exit cleanly. The full tracked-source check uses Node 26 and pinned
+  Python prerequisites. Unit and coverage on that archive each passed
+  32,076 tests with 92 skips and 88.99% branch coverage. All typechecks,
+  10,511 spec references, inventory, both builds and 60 browser
+  harness checks passed. Lint reported zero errors. A separate source
+  review confirmed the date bounds and regression. Vercel canceled the
+  production build. [IRS Publication 501](https://www.irs.gov/publications/p501).
+
+- Full exact-source managed Chromium then passed 655 tests with five
+  existing skips and zero failures across nine batches. The cases used a
+  30-second deadline and zero retries. The browser server closed and the
+  verified test volume detached.
 
 ## November 30 listed child returned during the tax year
 
@@ -592,6 +614,22 @@ legs both passed all four cases at 30 seconds. The new comparison uses
 the current source and 30 seconds for both full lanes, with zero retries.
 The release gate still requires an observed pass.
 [Matched Linux comparison](https://github.com/utilityfueled/tax-engine/actions/runs/46417534104)
+
+The managed leg of `46417534104` on `63bd52d44` passed 646 cases, skipped
+five and timed out on nine at the 30-second deadline with zero retries.
+All nine also timed out on the prior ARM64 runtime image. Four full managed
+school-header measurements recorded 3.84–4.21 seconds of renderer CPU and
+0.47–1.17 seconds of runnable wait. The measurements narrow the next
+investigation to the shared path without identifying a specific function.
+The same-source runtime image leg also failed. The follow-on comparison and
+case receipts are pending.
+
+A private local diagnostic on `7c0addb05` ran the same four school cases with
+their assertions, 30-second deadlines and zero retries. The four runs passed.
+Each header-entry phase made 47 guided render evaluations taking a total
+of 759–766 ms out of 1,248–1,309 ms. Its 47 draft writes took 2.1–2.8 ms.
+The instrumented timings identify guided render evaluation for deeper
+profiling. The local server closed and the test volume detached.
 
 ## November 30 second ARM64 timing comparison
 

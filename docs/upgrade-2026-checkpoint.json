@@ -5,8 +5,8 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "cee0ddd42b32899da75d9ae8aa70331e66217b79",
-    "latestSurvivingSpouseEligibilityEvidenceKey": "activeContinuation.nov30SurvivingSpouseReturnedChild",
+    "latestScopedApplicationCommit": "7c0addb05f9bb52db2ab25e1bc31b2f6c7ed74ff",
+    "latestSurvivingSpouseEligibilityEvidenceKey": "activeContinuation.nov30SurvivingSpouseActualKidnappingMonths",
     "latestSurvivingSpouseRequestEvidenceKey": "activeContinuation.nov30SurvivingSpouseRequest",
     "generatedSurvivingSpouseInventoryCommit": "a6e92a0b4b57510353733a05ac116e4464953c4b",
     "latestSoleBorrowerMortgageEvidenceKey": "activeContinuation.nov30SoleBorrowerMortgage",
@@ -322,6 +322,34 @@
     ]
   },
   "activeContinuation": {
+    "nov30MatchedLinuxBrowserRun": {
+      "run": 46417534104,
+      "source": "63bd52d44",
+      "managed": {"passed":646,"skipped":5,"failed":9,"deadlineMs":30000,"matchedPriorArmFailures":9},
+      "container": "The matched strict browser step failed. Follow-on comparison and case receipts are pending.",
+      "comparison": "The nine managed failures also occurred in ARM64 container run 46400649730. These Ohio failures can occur in managed Linux. The same-source container comparison remains pending. Four managed Ohio school header samples recorded renderer CPU of 3.84 to 4.21 seconds and runnable wait of 0.47 to 1.17 seconds. The counters quantify the work without attributing it to a particular function.",
+      "evidence": ".local/upgrade-evidence/nov30-matched-linux-46417534104/managed-observation.json",
+      "localHeaderDiagnostic": {
+        "source": "7c0addb05 with a private timing overlay",
+        "result": "All four unchanged local school cases passed with the same 30-second deadline, zero retries and clean teardown. Across each phase, 47 guided render evaluations took 759.2 to 766.1 ms total, compared with 2.1 to 2.8 ms total for 47 draft writes. Actual header entry took 1248 to 1309 ms. The observed evaluation is the next local profiling target. These timings are diagnostic and leave Linux qualification open.",
+        "evidence": ".local/upgrade-evidence/nov30-oh-header-profile-diagnostic-7c0a.TOJ3GHJI/summary.json"
+      }
+    },
+    "nov30SurvivingSpouseActualKidnappingMonths": {
+      "applicationCommit": "7c0addb05f9bb52db2ab25e1bc31b2f6c7ed74ff",
+      "change": "Exclude calendar months before birth and count a calendar month only once when it straddles the kidnapping and return periods. Preserve the actual entered count and enforce its upper bound before guided validation or federal replay.",
+      "source": "https://www.irs.gov/publications/p501",
+      "redEvidence": ".local/upgrade-evidence/nov30-qss-birth-date-bound-red.UsgXcCgr",
+      "focusedEvidence": ".local/upgrade-evidence/nov30-qss-birth-date-bound-supported-node.vG7CwS5X",
+      "guidedAttemptEvidence": [".local/upgrade-evidence/nov30-qss-birth-date-bound-guided.kE0d8HKL", ".local/upgrade-evidence/nov30-qss-birth-date-bound-guided-configured.ojpiUcCi"],
+      "checks": "The intended test failed before the implementation. All 22 focused tests passed on Node 26.13.1. Web typecheck, targeted lint with zero errors, spec references, the browser harness tests and 2149 browser source pins passed. Two wider direct Vitest attempts used unsupported Node 22 and did not exit cleanly. The first also lacked pypdf on PATH.",
+      "exactChecks": "On the tracked-only Node 26.13.1 archive, unit and coverage each passed 32076 tests with 92 skips. Branch coverage was 88.99% against 85%. All three typechecks, 10511 spec references, inventory, both builds, 60 browser harness checks and lint with zero errors passed. Full managed Chromium passed 655 tests with five existing skips, no failures, no retries and clean teardown across nine batches at the unchanged 30-second deadline.",
+      "exactLocalEvidence": ".local/upgrade-evidence/nov30-qss-actual-months-exact-7c0a.JdOaB6PN",
+      "priorExactEvidenceKey": "activeContinuation.nov30SurvivingSpouseReturnedChild",
+      "technicalReview": "Separate source review confirmed the calendar-month union and test ceilings after the fix. The earlier exact runtime receipt remains linked for the focused desktop and mobile cases.",
+      "remote": {"productionBuild":"Canceled","ci":46500215898,"web":46500215704,"docker":46500215764,"checkStatusAtReadback":"Queued"},
+      "remaining": "Qualified human tax review, final forms and platform qualification."
+    },
     "nov30FollowingYearHsaBrowser": {
       "applicationCommit": "cee0ddd42b32899da75d9ae8aa70331e66217b79",
       "build": "Exact offline-built self-host standalone archive, loopback port 3237 after the full suites closed.",
