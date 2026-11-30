@@ -23,6 +23,38 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact `852964d3c` passed all 655 runnable local Chromium cases with five existing skips. Its managed and container Linux jobs are queued. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Strict Linux browser passes and final image evidence remain required. |
 
+## November 30 observed HSA testing-period failures
+
+- `03b040566` compares the entered 2026 testing-period failure date with
+  the local civil date during guided validation. A saved future date stays
+  visible on reopen and holds the calculation input. The same date passes
+  when it is today and the remaining source facts are complete.
+- The saved-draft regression failed before implementation. All 96 focused
+  tests passed, as did scoped lint, root and web types, 10,525 tracked-source
+  spec references, inventory and 2,150 browser source pins. Independent
+  engineering review covered reopen, same-day acceptance and the guided bridge.
+  GitHub queued Web `46533072190`, CI `46533072420` and Docker `46533072135`.
+  Vercel reported the ignored-build cancellation.
+  [IRS Form 8889 instructions](https://www.irs.gov/instructions/i8889) ·
+  [Application commit](https://github.com/utilityfueled/tax-engine/commit/03b040566245619cbb08d5644906bddf9d824b2f).
+
+## November 30 Ohio original W-2 references
+
+- `301148971` compares compatibility-equivalent W-2 labels under the same
+  owner and employer key. Payroll references and the original recorded
+  labels remain available for review. For full-year, part-year and
+  nonresident drafts, the test cases catch a copied statement with a
+  fullwidth rendering before wages or withholding can be counted twice.
+- All three regressions failed before implementation. All 841 focused Ohio
+  tests and 996 Ohio spec references passed. The tracked-source candidate also
+  passed root and web types, scoped lint, inventory and browser source pins.
+  Independent engineering review covered distinct statement, owner and employer
+  controls. GitHub queued Web `46532877396`, CI `46532877570` and Docker
+  `46532877435`. Vercel reported the ignored-build cancellation.
+  [IRS W-2 instructions](https://www.irs.gov/instructions/iw2w3) ·
+  [Ohio withholding statute](https://codes.ohio.gov/ohio-revised-code/section-5747.06) ·
+  [Application commit](https://github.com/utilityfueled/tax-engine/commit/301148971ba679f53f15844afe862a6f571d6688).
+
 ## November 30 exact direct REIT source reconciliation
 
 - `51947c910` preserves every Decimal digit when comparing the sum of

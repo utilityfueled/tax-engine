@@ -5,7 +5,9 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "51947c910c7898b81e0282fb553d74a283cc4ceb",
+    "latestScopedApplicationCommit": "03b040566245619cbb08d5644906bddf9d824b2f",
+    "latestGuidedHsaFailureDateEvidenceKey": "activeContinuation.nov30GuidedHsaObservedFailureDate",
+    "latestOhioW2OriginalEvidenceKey": "activeContinuation.nov30OhioW2OriginalCompatibility",
     "latestExactDirectReitEvidenceKey": "activeContinuation.nov30ExactDirectReitReconciliation",
     "latestQualifiedDividendStatementEvidenceKey": "activeContinuation.nov30QualifiedDividendStatementValidation",
     "latestAiCostEvidenceKey": "activeContinuation.nov30ExactAiCostRollups",
@@ -327,6 +329,22 @@
     ]
   },
   "activeContinuation": {
+    "nov30GuidedHsaObservedFailureDate": {
+      "source": "03b040566245619cbb08d5644906bddf9d824b2f",
+      "scope": "Hold a future 2026 HSA testing-period failure during guided calculation validation. Reopen keeps the entered date, and observed same-day failures pass the date check.",
+      "authority": ["https://www.irs.gov/instructions/i8889", "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partVII-sec223.htm"],
+      "evidence": [".local/upgrade-evidence/nov30-guided-hsa-failure-observation/verification.txt", ".local/upgrade-evidence/nov30-hsa-date-root.2ruCBKyW"],
+      "verification": "Saved-draft regression failed before implementation. Final focused run: 96 passes. Scoped lint, root and web types, 10525 exact candidate spec references, inventory and 2150 browser source pins passed. Independent engineering review verified shared guided validation.",
+      "remoteWorkflowRuns": {"web": 46533072190, "ci": 46533072420, "docker": 46533072135, "observedStatus": "queued", "vercel": "Canceled by Ignored Build Step"}
+    },
+    "nov30OhioW2OriginalCompatibility": {
+      "source": "301148971ba679f53f15844afe862a6f571d6688",
+      "scope": "Detect compatibility-equivalent references for the same Ohio draft W-2 employer and owner across all three residency cohorts. Compare the normalized reference and retain the original evidence label.",
+      "authority": ["https://www.irs.gov/instructions/iw2w3", "https://codes.ohio.gov/ohio-revised-code/section-5747.06"],
+      "evidence": ".local/upgrade-evidence/dec01-ohio-w2-compatibility-985110d12",
+      "verification": "Three residency regressions failed before implementation. Final focused run: 841 passes. All 996 Ohio spec references, root and web types, scoped lint, inventory and browser source pins passed. Independent engineering review verified distinct originals and owner/employer boundaries.",
+      "remoteWorkflowRuns": {"web": 46532877396, "ci": 46532877570, "docker": 46532877435, "observedStatus": "queued", "vercel": "Canceled by Ignored Build Step"}
+    },
     "nov30ExactDirectReitReconciliation": {
       "source": "51947c910c7898b81e0282fb553d74a283cc4ceb",
       "scope": "Compare the exact sum of original Boxes 1b and 5 to Box 1a in the shared guided and federal direct REIT resolver.",
