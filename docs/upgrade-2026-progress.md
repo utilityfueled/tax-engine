@@ -16,7 +16,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact `137a67805` passed 32,064 cases in both full runs and reached 88.98% branch coverage against the 85% gate. Exact checks on the request handling follow-up are underway. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact `57fbe3ec7` passed 32,065 cases in both full runs and reached 88.98% branch coverage against the 85% gate. Exact `2c2d2815b` passed 32,067 plain unit cases. Its coverage run is underway. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence and the unlisted-child joint-return exception. Adoption or placement followed by death, other unlisted-child reasons, kidnapping and the born-and-deceased exception without an identifier still need qualification. Obtain qualified independent review, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
@@ -45,7 +45,10 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 - The exact standalone build passed. Chromium at 1,280 px and 390 px
   held a refund-only case, restored the saved facts, required new answers
   after the name changed and advanced with zero claimed dependents after
-  reconfirmation. The loopback server closed cleanly.
+  reconfirmation. The loopback server closed cleanly. The full plain unit
+  run passed 32,067 cases with 92 existing skips. The first full Chromium
+  attempt stopped before tests because the previous suite held port 3099.
+  The retry waits for the previous suite and confirms the port is free.
 
 ## November 30 surviving spouse evidence in guided returns
 
@@ -62,6 +65,9 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
   [CI](https://github.com/utilityfueled/tax-engine/actions/runs/46474452860) ·
   [Web](https://github.com/utilityfueled/tax-engine/actions/runs/46474452747) ·
   [Docker](https://github.com/utilityfueled/tax-engine/actions/runs/46474452845).
+- Both full local runs passed 32,065 cases with 92 existing skips and
+  88.98% branch coverage. Static checks, browser harness tests and both
+  builds passed. The exact source volume detached cleanly.
 - Fresh IRS downloads for Schedules 8812, B, C, R and SE match all five
   repository-pinned final 2026 PDF hashes. This verifies their source
   revisions. Filing qualification still needs the final Form 1040 and
