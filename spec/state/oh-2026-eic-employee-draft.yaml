@@ -1,0 +1,70 @@
+form: "Ohio 2026 ordinary earned income credit draft"
+fullName: "Ohio 2026 Schedule of Credits earned income credit for one qualifying child"
+taxYear: 2026
+reference: "https://codes.ohio.gov/ohio-revised-code/section-5747.71"
+notes: |
+  Private calendar-year review draft for a single under-65 W-2 filer with one
+  direct child in the ordinary full-year, part-year, or nonresident Ohio
+  residency lane. Ohio R.C. 5747.71 relies on federal section 32 eligibility,
+  which is distinct from Ohio domicile. Use the published 2026 IRS draft
+  table and Ohio draft Schedule of Credits line 12 as draft evidence. Public
+  year dispatch, filing, and final form qualification stay held.
+lines:
+  - line: "actual-federal-entitlement"
+    description: "Derive the federal EIC from one actual child and ordinary wage originals"
+    formula: >-
+      Reuse the ordinary confirmed W-2, employment, allocation, and withholding
+      originals. Require a single, unmarried filer and one original direct child born before
+      2026, under age 19 at year end and alive throughout 2026. Require actual
+      shared U.S. home days without a special allocation, timely valid claimant
+      and child SSNs, and complete claimant and child claim records with no
+      competing eligible claimant. Separately confirm eligibility to claim the
+      child as a section 152(a)(1) dependent after the section 152 exclusions.
+      Require original dependency evidence explicitly confirming no effective
+      section 152(e) release for 2026. Section 32 disregards section 152(e), so
+      a valid EIC child and no other EIC claimant do not prove the Ohio dependent
+      exemption. Hold a missing or negative no-release answer and any conflicting
+      child dependency classification. Derive the child count using the federal
+      source validator. Require complete owner-bound federal denial and allowance
+      history with no such events, reviewed after 2026 through the earlier of
+      the Ohio source observation date and the current local date. Use actual
+      Form W-2 Box 1 as federal earned income and AGI and actual
+      zero investment income from the complete wage-only method. Use the 2026
+      federal Worksheet A table for the allowed credit, including its nonjoint
+      one-child phaseout at $51,593. Admit only a positive established federal
+      credit. Missing, unknown, conflicting, or unsupported facts stay held,
+      including when the Ohio tax would be zero.
+    sources:
+      - "https://uscode.house.gov/us/usc/t26/s32/"
+      - "https://uscode.house.gov/us/usc/t26/s152/"
+      - "https://www.irs.gov/publications/p501"
+      - "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf#page=15"
+      - "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=61"
+      - "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=62"
+    testRef: "tests/engine/state/oh-2026-eic-employee-draft.test.ts::holds incomplete child dependency claimant or federal history evidence even with zero Ohio tax"
+    testRefs:
+      - "tests/engine/state/oh-2026-eic-employee-draft.test.ts::requires actually observed same-year-return history and positive federal entitlement"
+      - "tests/engine/state/oh-2026-eic-employee-draft.test.ts::holds a married-child dependency status outside the unmarried Ohio child cohort"
+      - "tests/engine/state/oh-2026-eic-employee-draft.test.ts::holds an unmarried EIC child with unknown dependency release status"
+      - "tests/engine/state/oh-2026-eic-employee-draft.test.ts::holds an unmarried EIC child who has a dependency release for 2026"
+  - line: "12"
+    description: "Apply Ohio EIC after preceding nonrefundable credits and before the nonresident credit"
+    formula: >-
+      Apply Ohio personal exemptions for the filer and separately verified
+      section 152 dependent and apply the preceding available personal
+      exemption credit. Multiply the recomputed federal 1040 line 27a by
+      exact Decimal 0.30, round the Ohio entry to the nearest whole dollar
+      with halves rounded up, and cap it by the remaining Ohio income tax.
+      Deduct the allowed nonrefundable credit before applying the existing
+      Ohio IT NRC ratio to remaining tax for the part-year and nonresident
+      cohorts. At zero Ohio tax the state credit is zero, and the payment
+      result reflects actual withholding with no refundable EIC amount.
+    sources:
+      - "https://codes.ohio.gov/ohio-revised-code/section-5747.02"
+      - "https://codes.ohio.gov/ohio-revised-code/section-5747.98"
+      - "https://codes.ohio.gov/ohio-revised-code/section-5703.055"
+      - "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf#page=35"
+    testRef: "tests/engine/state/oh-2026-eic-employee-draft.test.ts::applies the federal table amount before the Ohio residency credit in all three cohorts"
+    testRefs:
+      - "tests/engine/state/oh-2026-eic-employee-draft.test.ts::limits the credit to remaining tax after the personal exemption credit and preserves withholding"
+      - "tests/engine/state/oh-2026-eic-employee-draft.test.ts::keeps the other ordinary and public return entry points held for the child cohort"

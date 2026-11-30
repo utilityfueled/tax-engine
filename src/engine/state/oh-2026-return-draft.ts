@@ -98,20 +98,21 @@ export function calculateOhio2026ReturnDraft(input: TaxYearInput, sources: unkno
   const personalExemptionCredit = magiLessExemptions.lt('30000')
     ? Decimal.min(beforeCredits.totalTax.minus(seniorCitizenCredit), new Decimal('20').times(actual.eligibleExemptions)) : new Decimal(0);
   const baseline = calculateOhio2026Baseline({ ...baselineInput, precedingCredits: seniorCitizenCredit.plus(personalExemptionCredit) });
-  // Source admission establishes zero EITC using actual no-child facts and the
-  // indexed2026 cutoff, rather than defaulting an unavailable federal result.
-  const earnedIncomeCredit = new Decimal(0);
+  const federalEic = actual.federalEarnedIncomeCredit === undefined ? undefined : new Decimal(actual.federalEarnedIncomeCredit);
+  const earnedIncomeCredit = federalEic === undefined ? new Decimal(0)
+    : Decimal.min(baseline.taxAfterJointCredit, roundDollar(federalEic.times('0.30')));
+  const taxAfterEarnedIncomeCredit = baseline.taxAfterJointCredit.minus(earnedIncomeCredit);
   // The full-year investment methods already reconciled domicile and income.
   const nrc = (reciprocal && !partYearReciprocal) || actual.treasuryCoupon || fullYearBankInterest || fullYearCashDividend
     ? { line19: new Decimal(0), line20: new Decimal(0), lines: [] } : calculateOhioITNRC({ taxYear: 2026, filingStatus: actual.filingStatus,
-    federalAgi, ohioAgi, taxRemainingBeforeResidencyCredits: baseline.taxAfterJointCredit,
+    federalAgi, ohioAgi, taxRemainingBeforeResidencyCredits: taxAfterEarnedIncomeCredit,
     residencyFacts: actual.residency });
   // The draft worksheet requires a nonresident period, and Part B requires a part-year owner.
   const { owners } = actual.residency;
   const nrcLines = owners.every(owner => owner.status === 'full_year_resident') ? []
     : owners.some(owner => owner.status === 'part_year_resident') ? nrc.lines
       : nrc.lines.filter(({ form, line }) => form !== 'OH-IT-NRC' || !/^1[0-5]$/.test(line));
-  const taxAfterNrc = baseline.taxAfterJointCredit.minus(nrc.line20);
+  const taxAfterNrc = taxAfterEarnedIncomeCredit.minus(nrc.line20);
   const resident = actual.residentCreditIncome === undefined ? undefined : calculateOhio2026ResidentCredit({
     ohioAgi, taxAvailable: taxAfterNrc, virginiaIncome: actual.residentCreditIncome, virginiaTaxPaid: actual.residentCreditTaxPaid ?? '',
   });
@@ -160,7 +161,9 @@ export function calculateOhio2026ReturnDraft(input: TaxYearInput, sources: unkno
     ['AGI', agiDescription, federalAgi, agiFormula],
     ['personal-credit', 'Personal exemption credit', personalExemptionCredit, 'min(tax remaining after senior credit,20*actual eligible count) only if statutory MAGI less exemptions<30000; RC5747.022'],
     ['joint-credit', 'Joint filing credit after preceding credits', baseline.jointFilingCredit, 'Actual each-owner qualifying wages, corrected MAGI and remaining-tax tier/cap; RC5747.05(E)'],
-    ['earned-income-credit', 'Actual zero earned income credit', earnedIncomeCredit, 'Complete no-qualifying-child sources and AGI at or above indexed2026 phaseout; no unavailable credit default'],
+    ['earned-income-credit', federalEic === undefined ? 'Actual zero earned income credit' : 'Nonrefundable Ohio earned income credit', earnedIncomeCredit,
+      federalEic === undefined ? 'Complete no-qualifying-child sources and AGI at or above indexed2026 phaseout; no unavailable credit default'
+        : `30% of the ${federalEic.toFixed()} federal draft table amount, rounded and limited to tax after preceding credits before residency credits under RC5747.71 and RC5747.98`],
     ['income-tax', resident ? 'Income tax after actual NRC and resident credit' : 'Income tax after actual NRC', incomeTax, resident ? 'Tax after preceding statutory credits minus actual source NRC and resident credit; RC5747.98' : 'Tax after preceding statutory credits minus actual source NRC; RC5747.98'],
     ['withholding', unemploymentWithholding === undefined ? 'Actual Ohio compensation withholding' : 'Actual Ohio wage and unemployment withholding', withholding,
       unemploymentWithholding === undefined ? 'Sum only admitted original OH state rows once, then round whole-dollar total; RC5747.08(H)'
@@ -181,7 +184,8 @@ export function calculateOhio2026ReturnDraft(input: TaxYearInput, sources: unkno
     taxBeforeCredits: baseline.totalTax, ...(actual.seniorCreditEligibleByAge ? { seniorCitizenCredit } : {}), personalExemptionCredit, jointFilingCredit: baseline.jointFilingCredit, earnedIncomeCredit,
     nonresidentRatio: nrc.line19, nonresidentCredit: nrc.line20, incomeTax, withholding, underpaymentPenalty, latePaymentInterest, amountDue, refund,
     limitations: [
-      unemployment ? 'Single ordinary employee under 65 with one actual state unemployment original and a complete domicile timeline. No dependents, EITC-qualifying children, state adjustments, or other credit sources.'
+      federalEic !== undefined ? 'Single ordinary employee under 65 with one actual qualifying EIC child who is also an eligible dependent. Federal entitlement uses the 2026 draft table.'
+        : unemployment ? 'Single ordinary employee under 65 with one actual state unemployment original and a complete domicile timeline. No dependents, EITC-qualifying children, state adjustments, or other credit sources.'
         : treasuryCouponDeduction ? 'Single full-year Ohio resident and ordinary employee under 65 with one actual direct Treasury note or bond coupon and its Ohio deduction. No dependents, EITC-qualifying children, other adjustments, or other credit sources.'
         : context.methodId === ohio2026BankInterestAndDividendsMethodByResidency.part_year_resident ? 'Single part-year Ohio resident and ordinary employee under 65 with one verified bank deposit account and one verified domestic corporate cash dividend original. No dependents, EITC-qualifying children, state adjustments, or other credit sources.'
         : combinedInvestment ? 'Single ordinary employee under 65 with documented full-year residence or nonresidence, one verified bank deposit account and one verified domestic corporate cash dividend original. No dependents, EITC-qualifying children, state adjustments, or other credit sources.'
