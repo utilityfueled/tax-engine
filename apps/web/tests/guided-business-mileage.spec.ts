@@ -8,7 +8,7 @@ const confirmations = [
   'I own the vehicle and chose standard mileage in its first business year',
   'I kept a complete written mileage log',
   'Parking and tolls are eligible business costs',
-  'No reimbursements, other vehicle deductions or other business use',
+  'No reimbursements, other business use, or vehicle deductions beyond separately documented loan interest',
   'I did not dispose of this vehicle in 2026',
 ];
 
