@@ -5,7 +5,7 @@ import {
   repeatedFederalAppliedCreditIndices,
   supportsFederalPaymentReceiptReferences,
 } from "@/engine/forms/federal-payment-date-sources";
-import { valueOrdinaryTangibleProperty } from "@/utils/charitable-current-receipts";
+import { currentStockGainBasisError, valueOrdinaryTangibleProperty } from "@/utils/charitable-current-receipts";
 import { currentLocalCivilDate, isActualDate } from "@/utils/civil-date";
 import { sumSourceMoney, sumSourceMoneyValues } from "@/utils/sum-source-money";
 import Decimal from "decimal.js";
@@ -248,6 +248,11 @@ export function deductionFactErrors(data: DeductionData | undefined, taxYear?: n
       const basisError = amountError(entry.costBasis, "donated property's cost basis");
       if (basisError) errors[`donation-${index}-basis`] = basisError;
       if (typeof entry.isLongTermCapitalGain !== "boolean") errors[`donation-${index}-capital-gain`] = "Confirm whether the donated property is long-term capital gain property.";
+      if (taxYear === 2026 && entry.type === "appreciated_stock" && entry.isLongTermCapitalGain === true
+        && contribution?.gt(0) && !basisError) {
+        const gainError = currentStockGainBasisError(contribution, parseGuidedCurrency(entry.costBasis));
+        if (gainError) errors[`donation-${index}-capital-gain`] = gainError;
+      }
       if (privateNonoperating && entry.isLongTermCapitalGain && entry.type === "appreciated_stock"
         && typeof entry.qualifiedAppreciatedStock !== "boolean") errors[`donation-${index}-qualified-stock`] = "Confirm whether this private-foundation gift is qualified appreciated stock.";
     }

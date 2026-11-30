@@ -5,6 +5,43 @@ import {calculateFederalTax} from '@/engine/federal.js';
 import {currentCategoryFixture} from '../fixtures/current-charitable-categories.js';
 import {extractMetricsFromResult} from '@/lib/guided-preview-compute';
 import {buildOhioResidentReturnInput} from '@/engine/state/oh-input-adapter.js';
+import {parseInput} from '@/ingest/loader.js';
+import {simpleW2Fixture} from '../fixtures/simple-w2.js';
+
+it('reconciles known stock values with the reported 2026 long-term gain on federal replay', () => {
+  const makeInput = (year: number, costBasis: string | undefined, isLongTermCapitalGain = true) => ({
+    ...simpleW2Fixture,
+    taxpayer: { ...simpleW2Fixture.taxpayer, taxYear: year },
+    deductionElection: 'itemized' as const,
+    donations: [{
+      organization: 'Synthetic qualified public charity',
+      type: 'appreciated_stock' as const,
+      amount: '35000',
+      costBasis,
+      dateOfDonation: `${year}-05-15`,
+      qualifiedOrganization: true,
+      recipientCategory: 'fifty-percent' as const,
+      isLongTermCapitalGain,
+    }],
+  });
+  const context = { asOfDate: '2026-05-15' };
+  const replay = (input: ReturnType<typeof makeInput>) => parseInput(JSON.parse(JSON.stringify(input)));
+  for (const basis of ['35000', '40000']) {
+    const input = makeInput(2026, basis);
+    expect.soft(() => calculateFederalTax(input, context)).toThrow(/fair market value.*adjusted basis/i);
+    expect.soft(() => calculateFederalTax(replay(input), context)).toThrow(/fair market value.*adjusted basis/i);
+  }
+  for (const [input, deduction] of [
+    [makeInput(2026, '34999.99'), '25075'],
+    [makeInput(2026, undefined), '25075'],
+    [makeInput(2026, '40000', false), '34575'],
+    [makeInput(2025, '40000'), '25500'],
+  ] as const) {
+    const result = calculateFederalTax(replay(input), context);
+    expect(result.scheduleA?.charitableTotal.toFixed()).toBe(deduction);
+  }
+});
+
 it('selects the complete ordinary current category carry without changing source facts',()=>{
  for(const [election,used,carry] of [['automatic','standard','550'],['itemized','itemized','550'],['nonitemized','nonitemized','550']] as const){
   const input=currentCategoryFixture('1000','500','1000','2000','1500');input.deductionElection=election;

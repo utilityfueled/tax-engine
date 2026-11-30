@@ -1,7 +1,7 @@
 // Spec: spec/federal/current-charitable-receipt-categories.yaml.
 import {expect,it} from 'vitest';
 import {buildTaxInputFromGuidedData} from '@/lib/guided-interview-bridge';
-import {emptyDeductionData,emptyDonationEntry,validateSection} from '@/lib/guided-interview-flow';
+import {emptyDeductionData,emptyDonationEntry,parseGuidedFlowState,validateSection} from '@/lib/guided-interview-flow';
 import {calculateScheduleA} from '@/engine/schedules/schedule-a.js';
 import {calculateFederalTax} from '@/engine/federal.js';
 import {computeGuidedPreview} from '@/lib/guided-preview-compute';
@@ -13,6 +13,45 @@ import {currentCategoryFixture} from '../fixtures/current-charitable-categories.
 import {simpleW2Fixture} from '../fixtures/simple-w2.js';
 import {actualGuidedCharitableCarryover} from '../fixtures/guided-charitable-carryover';
 import {completeW2Entry,startCompleteInterview} from './complete-facts';
+
+it('reopens contradictory 2026 stock facts for guided reconciliation', () => {
+  const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: ['w2-wages'], lifeEvents: [], stateCode: null });
+  state.taxYear = 2026;
+  state.sectionData['income-w2'] = { entries: [{ ...completeW2Entry, wages: '85000', federalWithheld: '10000' }] };
+  state.sectionData.deductions = {
+    ...emptyDeductionData,
+    method: 'itemized',
+    charitableContributions: '35000',
+    donationEntries: [{
+      ...emptyDonationEntry,
+      organization: 'Synthetic qualified public charity',
+      type: 'appreciated_stock',
+      amount: '35000',
+      costBasis: '40000',
+      date: '2026-05-15',
+      qualifiedOrganization: true,
+      recipientCategory: 'fifty-percent',
+      isLongTermCapitalGain: true,
+    }],
+  };
+
+  expect.soft(validateSection(state, 'deductions').status).toBe('partial');
+  const reopened = parseGuidedFlowState(JSON.stringify(state));
+  if (!reopened) throw new Error('Missing reopened guided return');
+  const saved = reopened.sectionData.deductions?.donationEntries?.[0];
+  if (!saved) throw new Error('Missing saved donation');
+  expect(saved).toMatchObject({ amount: '35000', costBasis: '40000', isLongTermCapitalGain: true });
+  expect.soft(validateSection(reopened, 'deductions').fieldErrors['donation-0-capital-gain']).toEqual(expect.stringMatching(/fair market value.*adjusted basis/i));
+  expect.soft(buildTaxInputFromGuidedData(reopened) === null).toBe(true);
+
+  saved.isLongTermCapitalGain = false;
+  expect(validateSection(reopened, 'deductions').status).toBe('complete');
+  expect(buildTaxInputFromGuidedData(reopened)?.donations[0].isLongTermCapitalGain).toBe(false);
+  saved.isLongTermCapitalGain = true;
+  saved.costBasis = '34999.99';
+  expect(validateSection(reopened, 'deductions').status).toBe('complete');
+  expect(buildTaxInputFromGuidedData(reopened)?.donations[0].isLongTermCapitalGain).toBe(true);
+});
 
 it('keeps nonitemizer recipient answers unknown for explicitly itemized cash gifts', () => {
   const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: ['w2-wages'], lifeEvents: [], stateCode: null });

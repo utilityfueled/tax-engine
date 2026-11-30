@@ -11,6 +11,12 @@ export function valueOrdinaryTangibleProperty(fairMarketValue: Decimal, adjusted
   return doneeUse === 'unrelated' ? min(fairMarketValue, adjustedBasis) : fairMarketValue;
 }
 
+export function currentStockGainBasisError(fairMarketValue: Decimal, adjustedBasis: Decimal): string | undefined {
+  if (adjustedBasis.isFinite() && fairMarketValue.lte(adjustedBasis)) {
+    return "Reconcile the donated stock's fair market value, adjusted basis and long-term capital gain answer. The value must exceed the basis for a gain.";
+  }
+}
+
 export function readCurrentCharitableReceiptAmounts(input: TaxYearInput, options?: {
   /** The current-only carry method has no tangible-property related-use election. */
   capitalStockOnly?: boolean;
@@ -25,6 +31,11 @@ export function readCurrentCharitableReceiptAmounts(input: TaxYearInput, options
     let capitalGainCategory = donation.isLongTermCapitalGain === true;
     if (donation.type !== 'cash') {
       if (donation.isLongTermCapitalGain === undefined) throw new Error('Charitable property long-term holding status is unknown');
+      if (input.taxpayer.taxYear === 2026 && donation.type === 'appreciated_stock' && donation.isLongTermCapitalGain
+        && donation.costBasis !== undefined) {
+        const error = currentStockGainBasisError(contributionValue, d(donation.costBasis));
+        if (error) throw new Error(error);
+      }
       if (options?.capitalStockOnly && donation.isLongTermCapitalGain && donation.type !== 'appreciated_stock') {
         throw new Error('Current charitable capital property requires the separate tangible-property or special valuation source method');
       }

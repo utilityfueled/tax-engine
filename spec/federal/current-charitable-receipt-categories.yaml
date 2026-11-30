@@ -4,6 +4,7 @@ taxYear: 2026
 irsReference: "https://uscode.house.gov/us/usc/119-120/t26/s170/"
 references:
   - "https://www.irs.gov/publications/p526"
+  - "https://uscode.house.gov/us/usc/119-134/t26/s170/"
   - "https://www.ecfr.gov/current/title-26/section-1.170A-10"
 notes: |
   Corrected2026 carry premise: nonitemized-allowable-charitable-carry.yaml
@@ -37,6 +38,14 @@ lines:
     description: "Reconcile original per-receipt property values and source character"
     formula: "Private nonoperating capital stock FMV50000 basis10000: actual qualified stock uses D50000 before limits; actualfalse uses D10000. Other30percent stock retains50000. Ordinary B FMV50000 basis30000 remains B30000, with noncash medium. Missing source category/basis/stock qualification, unknown holding status, wrong amounts, unimplemented tangible LTCG, prior or NOL facts reject."
     testRef: "tests/engine/forms/current-charitable-receipt-categories.test.ts::binds exact original stock and ordinary property valuation without invented categories"
+  - line: "stock-gain-original-values"
+    description: "Reconcile supplied stock values and long-term capital gain character on 2026 replay"
+    formula: "Under IRC 170(b)(1)(C)(iv), positive stock reported as long-term capital gain property must have donation-date fair market value above adjusted basis when both values are known. Equal or lower value requires reconciliation before assigning a deduction limit. Preserve the reported character, existing omitted-basis behavior and earlier years. Compare original amounts exactly before worksheet limits and rounding."
+    testRef: "tests/engine/federal-current-charitable-receipt-categories.test.ts::reconciles known stock values with the reported 2026 long-term gain on federal replay"
+  - line: "stock-gain-guided-review"
+    description: "Reopen 2026 guided stock donations for source reconciliation"
+    formula: "A positive guided stock gift with known fair market value at or below entered adjusted basis and an affirmative long-term capital gain answer is incomplete. Reopening the saved gift retains its source amounts and asks the taxpayer to reconcile the values and gain answer before building the return."
+    testRef: "tests/guided-interview/guided-current-charitable-receipt-categories.test.ts::reopens contradictory 2026 stock facts for guided reconciliation"
   - line: "media-and-cents"
     description: "Retain source media and exact floor boundaries"
     formula: "Known zero or full B allowance preserves original cash/noncash rows. Partial mixed B rejects until its allocation method is established. Exact source cents and per-item min(FMV,basis) precede percentage/floor limits; source order and current category presentation cannot alter either candidate."
