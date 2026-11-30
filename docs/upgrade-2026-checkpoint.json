@@ -6,6 +6,7 @@
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
     "latestScopedApplicationCommit": "ca0e3d0d3085a4e2ac487ef82356ba98e3423675",
+    "latestPublicQualificationPathAuditEvidenceKey": "activeContinuation.nov29PublicQualificationPathAudit",
     "latestMortgagePointsPaymentEvidenceKey": "activeContinuation.nov29MortgagePointsPaymentObservation",
     "latestMortgagePointsEventEvidenceKey": "activeContinuation.nov29MortgagePointsEventObservation",
     "latestPAOutsideAbodeEvidenceKey": "activeContinuation.nov29PAOutsideAbodeLocation",
@@ -275,7 +276,7 @@
     "rrtaTimingEvidenceKey": "activeContinuation.nov24RRTALinuxComparison",
     "unitCoverageEvidenceKey": "activeContinuation.nov29CurrentMortgagePointsChecks",
     "remaining": [
-      "Both strict Linux browser gates and final runtime image evidence remain open. Standard ARM64 46320635503 passed archive and Compose recovery on 43afbbbd5, with 11 strict Ohio browser failures. ARM64 46344302578 is queued on d0ffdd5a3, whose application files match ca0e3d0d3. Current source ca0e3d0d3 CI 46339220144, AMD64 Web 46339220104 and Docker 46339220083 are queued. AMD64 Web 46320612985 for the older revision is also queued. Earlier ARM64 46136373270 passed archive and Compose recovery with 11 strict Ohio failures; AMD64 46299705888 passed image and recovery checks with eight strict Ohio failures. Current exact source passed the local coverage gate at 88.93%. See activeContinuation.nov29OhioPensionAiCombined for current local checks and activeContinuation.nov29PennsylvaniaAndCash529Checks for the preceding full managed browser run.",
+      "Both strict Linux browser gates and final runtime image evidence remain open. Standard ARM64 46320635503 passed archive and Compose recovery on 43afbbbd5, with 11 strict Ohio browser failures. ARM64 46344302578 is queued on d0ffdd5a3, whose application files match ca0e3d0d3. Current source ca0e3d0d3 CI 46339220144, AMD64 Web 46339220104 and Docker 46339220083 are queued. AMD64 Web 46320612985 for the older revision is also queued. Earlier ARM64 46136373270 passed archive and Compose recovery with 11 strict Ohio failures; AMD64 46299705888 passed image and recovery checks with eight strict Ohio failures. Current exact application passed the local 85% branch gate at 88.94% and all 655 runnable managed Chromium cases. See activeContinuation.nov29CurrentMortgagePointsChecks for the current local checks.",
       "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
       "Assign independent human AI-case reviewers, preserve the held-out labeled corpus, obtain selected Google project access and collect comparable provider runs before any promotion.",
       "Resolve or assign each applicable final-image advisory with an owner and expiry before release. November 29 public npm audits of the unchanged lockfile returned zero findings across 550 total and 457 production packages.",
@@ -283,6 +284,13 @@
     ]
   },
   "activeContinuation": {
+    "nov29PublicQualificationPathAudit": {
+      "source": "ca0e3d0d3085a4e2ac487ef82356ba98e3423675",
+      "result": "Public support, Help, saved-year entry, workspace review downloads and complete filing output agree on the current software gates. 2026 fact capture and local recovery are available. Full 2026 calculations, filled PDFs and filing remain unavailable. The production filing registry is empty.",
+      "checks": { "focusedTestsPassed": 84, "focusedFilesPassed": 8, "matchedFullChromiumCasesPassed": 33, "standaloneRecoveryCasesPassed": 6 },
+      "auditDocument": "docs/upgrade-2026-enabled-scenario-audit.md",
+      "evidencePath": ".local/upgrade-evidence/nov29-public-qualification-path-audit"
+    },
     "nov29Arm64StrictBrowserResult": {
       "source": "43afbbbd5f73972649ca3e8f0c2fc62953256dee",
       "workflow": 46320635503,
