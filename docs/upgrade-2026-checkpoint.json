@@ -5,7 +5,8 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "7c0addb05f9bb52db2ab25e1bc31b2f6c7ed74ff",
+    "latestScopedApplicationCommit": "90ee82fbc497fdfff0fe61a869815e03e0f41187",
+    "latestOhioNrcSingleReplayEvidenceKey": "activeContinuation.nov30OhioNrcSingleReplay",
     "latestSurvivingSpouseEligibilityEvidenceKey": "activeContinuation.nov30SurvivingSpouseActualKidnappingMonths",
     "latestLinuxQualificationEvidenceKey": "activeContinuation.nov30MatchedLinuxBrowserRun",
     "latestSurvivingSpouseRequestEvidenceKey": "activeContinuation.nov30SurvivingSpouseRequest",
@@ -323,6 +324,16 @@
     ]
   },
   "activeContinuation": {
+    "nov30OhioNrcSingleReplay": {
+      "source": "90ee82fbc497fdfff0fe61a869815e03e0f41187",
+      "scope": "Remove the duplicate zero-credit IT NRC validation for ordinary part-year and nonresident packets. The retained replay checks the owner timeline, independently derived federal categories and adjustment source requirements. Full-resident-only packets still receive their original timeline validation. No calculated credit, residency commitment or deadline change.",
+      "redEvidence": ".local/upgrade-evidence/nov30-oh-nrc-replay.tVAeGxrp/red-final.log",
+      "focusedChecks": "293 tests across nine files, root and web typechecks, scoped lint, 2149 browser source pins and 60 browser harness tests passed. Working-checkout spec validation passed with 10515 references, including separately present SQLite work.",
+      "exactLocalEvidence": ".local/upgrade-evidence/nov30-oh-nrc-exact-90ee.b0cedQTV",
+      "exactLocalStatus": "In progress at checkpoint",
+      "queuedRuns": { "ci": 46509984302, "docker": 46509984293, "web": 46509984281 },
+      "productionBuild": "Canceled by Ignored Build Step"
+    },
     "nov30MatchedLinuxBrowserRun": {
       "run": 46417534104,
       "source": "63bd52d44",

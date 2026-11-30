@@ -21,7 +21,24 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Full local managed Chromium on `7c0addb05` passed 655 cases with five existing skips. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Native archive and image evidence steps passed; require strict Linux browser passes for release. |
+| Self-host release | `90ee82fbc` removes a repeated Ohio IT NRC validation. Its extended local run is in progress. Full local managed Chromium on `7c0addb05` passed 655 cases with five existing skips. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Native archive and image evidence steps passed. Strict Linux browser passes remain required. |
+
+## November 30 single Ohio NRC source validation
+
+- `90ee82fbc` uses the existing IT NRC worksheet replay with independently
+  derived federal totals for ordinary part-year and nonresident source
+  validation. The full-resident-only path still validates every timeline.
+  The canonical residency commitment, state worksheet calculations and
+  review deadlines are unchanged.
+- A pending Ohio school-header regression first observed two canonical replays
+  instead of one. The corrected source passed 293 focused tests across nine
+  files, 60 browser-harness checks, all 2,149 source pins, root and web
+  typechecks, and scoped lint. Validation found 10,515 working test references
+  in the working checkout, including the separately present SQLite work.
+  The tracked-source full run and Linux workflows are pending. Vercel
+  canceled the production build.
+  [Application commit](https://github.com/utilityfueled/tax-engine/commit/90ee82fbc497fdfff0fe61a869815e03e0f41187) ·
+  [Linux browser run](https://github.com/utilityfueled/tax-engine/actions/runs/46509984281).
 
 ## November 30 actual residence months after a kidnapping
 
