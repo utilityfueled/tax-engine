@@ -23,6 +23,11 @@ function clearSurvivingSpouseEligibility(entry: DependentEntryData): DependentEn
     ...(entry.confirmedSurvivingSpouseChild !== undefined ? { confirmedSurvivingSpouseChild: null } : {}),
     ...(entry.survivingSpouseAdoption ? { survivingSpouseAdoption: { ...entry.survivingSpouseAdoption, confirmed: null } } : {}),
     ...(entry.survivingSpouseLifetime ? { survivingSpouseLifetime: { ...entry.survivingSpouseLifetime, confirmed: null } } : {}),
+    ...(entry.survivingSpouseKidnapping ? { survivingSpouseKidnapping: {
+      kidnappedOn: entry.survivingSpouseKidnapping.kidnappedOn,
+      nonfamilyPresumptionConfirmed: null, priorMajorityResidenceConfirmed: null,
+      missingAtYearEndConfirmed: null, otherwiseEligibleConfirmed: null,
+    } } : {}),
   };
 }
 
@@ -76,7 +81,8 @@ export function invalidateEditedDependentOriginals(previous: PersonalInfoData | 
       const relationshipChanged = !!original.relationship && original.relationship !== entry.relationship;
       const residenceChanged = isResidencyMonths(original.monthsLivedWithYou) && original.monthsLivedWithYou !== entry.monthsLivedWithYou;
       if (relationshipChanged || residenceChanged) return clearDependentCreditEligibility(entry);
-      if ((original.survivingSpouseLifetime?.deathDate ?? "") !== (entry.survivingSpouseLifetime?.deathDate ?? "")) {
+      if ((original.survivingSpouseLifetime?.deathDate ?? "") !== (entry.survivingSpouseLifetime?.deathDate ?? "")
+          || (original.survivingSpouseKidnapping?.kidnappedOn ?? "") !== (entry.survivingSpouseKidnapping?.kidnappedOn ?? "")) {
         return clearSurvivingSpouseEligibility(entry);
       }
       const adoption = entry.survivingSpouseAdoption;
@@ -157,10 +163,28 @@ function hasSurvivingSpouseLifetimeResidence(child: DependentEntryData, taxYear:
   return reportedMonths >= fullMonths && reportedMonths <= overlappingMonths;
 }
 
+function hasSurvivingSpouseKidnappingResidence(child: DependentEntryData, taxYear: number, today: string): boolean {
+  const source = child.survivingSpouseKidnapping;
+  const yearEnd = `${taxYear}-12-31`;
+  if (!source || today <= yearEnd
+      || source.nonfamilyPresumptionConfirmed !== true || source.priorMajorityResidenceConfirmed !== true
+      || source.missingAtYearEndConfirmed !== true || source.otherwiseEligibleConfirmed !== true
+      || !hasTaxId(child.ssn) || !isActualBirthDate(child.dateOfBirth, taxYear) || !isResidencyMonths(child.monthsLivedWithYou)
+      || child.dateOfBirth < `${taxYear - 18}-01-01`
+      || !isActualDate(source.kidnappedOn) || source.kidnappedOn > yearEnd
+      || source.kidnappedOn <= child.dateOfBirth || source.kidnappedOn.endsWith("-01-01")) return false;
+
+  const possibleMonthsBeforeKidnapping = source.kidnappedOn.startsWith(`${taxYear}-`)
+    ? Number(source.kidnappedOn.slice(5, 7)) - Number(source.kidnappedOn.endsWith("-01"))
+    : 0;
+  return Number(child.monthsLivedWithYou) <= possibleMonthsBeforeKidnapping;
+}
+
 function hasSurvivingSpouseChild(child: DependentEntryData, taxYear: number, today: string): boolean {
   if (child.relationship !== "child" && child.relationship !== "stepchild") return false;
   const bornThisYear = child.dateOfBirth?.startsWith(`${taxYear}-`) === true;
   const deathReported = Boolean(child.survivingSpouseLifetime?.deathDate);
+  if (!deathReported && child.survivingSpouseKidnapping?.kidnappedOn) return hasSurvivingSpouseKidnappingResidence(child, taxYear, today);
   if (bornThisYear || deathReported) {
     if (hasSurvivingSpouseLifetimeResidence(child, taxYear, today)) return true;
   } else if (child.monthsLivedWithYou === "12" && child.confirmedSurvivingSpouseChild === true) {

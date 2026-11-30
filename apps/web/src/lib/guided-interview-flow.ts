@@ -638,6 +638,13 @@ export interface DependentEntryData {
   confirmedSurvivingSpouseChild?: boolean | null;
   survivingSpouseAdoption?: { eventDate: string; confirmed?: boolean | null };
   survivingSpouseLifetime?: { deathDate?: string; confirmed?: boolean | null };
+  survivingSpouseKidnapping?: {
+    kidnappedOn: string;
+    nonfamilyPresumptionConfirmed?: boolean | null;
+    priorMajorityResidenceConfirmed?: boolean | null;
+    missingAtYearEndConfirmed?: boolean | null;
+    otherwiseEligibleConfirmed?: boolean | null;
+  };
   qualifiesForCTC: boolean | null;
   qualifiesForODC: boolean | null;
   qualifiesForEIC: boolean | null;

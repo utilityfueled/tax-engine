@@ -42,6 +42,7 @@ function DependentCard({
 }) {
   const adoption = entry.survivingSpouseAdoption;
   const lifetime = entry.survivingSpouseLifetime;
+  const kidnapping = entry.survivingSpouseKidnapping;
   const needsLifetimeResidence = entry.dateOfBirth?.startsWith("2026-") || Boolean(lifetime?.deathDate);
   return (
     <div className="guided-card">
@@ -160,6 +161,27 @@ function DependentCard({
               value={lifetime?.confirmed} onChange={(confirmed) => onChange({ ...entry, survivingSpouseLifetime: { ...lifetime, confirmed } })} />}
           </div>
         </details>
+        {!lifetime?.deathDate && <details className="guided-expand">
+          <summary className="guided-expand-trigger">Child still missing at year end</summary>
+          <div className="guided-expand-body">
+            <TextFact type="date" label="Date this child was kidnapped" value={kidnapping?.kidnappedOn ?? ""}
+              onChange={(kidnappedOn) => onChange({ ...entry, survivingSpouseKidnapping: { ...kidnapping, kidnappedOn } })} />
+            {kidnapping?.kidnappedOn && <>
+              <BooleanFact label="Do law enforcement authorities presume someone outside your family and the child's family kidnapped the child?"
+                value={kidnapping.nonfamilyPresumptionConfirmed}
+                onChange={nonfamilyPresumptionConfirmed => onChange({ ...entry, survivingSpouseKidnapping: { ...kidnapping, nonfamilyPresumptionConfirmed } })} />
+              <BooleanFact label="In the year of the kidnapping, did the child share your main home for more than half the time before the kidnapping?"
+                value={kidnapping.priorMajorityResidenceConfirmed}
+                onChange={priorMajorityResidenceConfirmed => onChange({ ...entry, survivingSpouseKidnapping: { ...kidnapping, priorMajorityResidenceConfirmed } })} />
+              <BooleanFact label="Was this child still missing at the end of 2026, with no determination of death?"
+                value={kidnapping.missingAtYearEndConfirmed}
+                onChange={missingAtYearEndConfirmed => onChange({ ...entry, survivingSpouseKidnapping: { ...kidnapping, missingAtYearEndConfirmed } })} />
+              <BooleanFact label="Could you have claimed this child and filed as a surviving spouse if they had not been kidnapped?"
+                value={kidnapping.otherwiseEligibleConfirmed}
+                onChange={otherwiseEligibleConfirmed => onChange({ ...entry, survivingSpouseKidnapping: { ...kidnapping, otherwiseEligibleConfirmed } })} />
+            </>}
+          </div>
+        </details>}
       </>}
 
       <fieldset className="guided-fieldset">

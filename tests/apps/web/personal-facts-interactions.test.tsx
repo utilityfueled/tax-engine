@@ -2,10 +2,10 @@
 // Spec: spec/federal/guided-input.yaml, standard-deduction-source-facts
 import React, { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SectionPersonalInfo } from "@/components/guided-interview/section-personal-info";
 import { emptyPersonalInfo, updateSectionData, validateSection, type PersonalInfoData } from "@/lib/guided-interview-flow";
-import { completeDependent, startCompleteInterview } from "../../guided-interview/complete-facts";
+import { completeDependent, startCompleteInterview, survivingSpouseChild, survivingSpouseFacts } from "../../guided-interview/complete-facts";
 
 let root: Root;
 let container: HTMLDivElement;
@@ -230,4 +230,38 @@ it("records an unlisted child after confirming the surviving spouse can be claim
   await answer(claimable, "true");
   expect(control(name)?.value).toBe("");
   expect(validateSection(latest, "personal-info").fieldErrors?.survivingSpouseChild).toBeTruthy();
+});
+
+it("records the residence exception for a listed child still missing at year end", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date(2027, 0, 15, 12));
+    const starting = { ...startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }), taxYear: 2026 };
+    let latest = updateSectionData(starting, "personal-info", {
+      ...starting.sectionData["personal-info"], dependentCount: "1", qualifyingSurvivingSpouse: survivingSpouseFacts,
+      dependents: [{ ...survivingSpouseChild, confirmedSurvivingSpouseChild: undefined, monthsLivedWithYou: "0" }],
+    });
+    function Harness() {
+      const [state, setState] = useState(latest);
+      return <SectionPersonalInfo data={state.sectionData["personal-info"]} filingStatus="qss" taxYear={state.taxYear} onDataChange={next => {
+        latest = updateSectionData(state, "personal-info", next);
+        setState(latest);
+      }} />;
+    }
+    await act(async () => root.render(<Harness />));
+    const date = "Date this child was kidnapped";
+    const missing = "Was this child still missing at the end of 2026, with no determination of death?";
+    expect(validateSection(latest, "personal-info").fieldErrors?.survivingSpouseChild).toBeTruthy();
+    await answer(date, "2019-06-21");
+    await answer("Do law enforcement authorities presume someone outside your family and the child's family kidnapped the child?", "true");
+    await answer("In the year of the kidnapping, did the child share your main home for more than half the time before the kidnapping?", "true");
+    await answer(missing, "true");
+    await answer("Could you have claimed this child and filed as a surviving spouse if they had not been kidnapped?", "true");
+    expect(validateSection(latest, "personal-info").status).toBe("complete");
+    await answer(date, "2019-07-02");
+    expect(control(missing)?.value).toBe("");
+    expect(validateSection(latest, "personal-info").fieldErrors?.survivingSpouseChild).toBeTruthy();
+  } finally {
+    vi.useRealTimers();
+  }
 });

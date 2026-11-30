@@ -379,6 +379,7 @@ export function buildDependents(
       confirmedSurvivingSpouseChild: _residenceConfirmation,
       survivingSpouseAdoption: _adoption,
       survivingSpouseLifetime: _lifetime,
+      survivingSpouseKidnapping: _kidnapping,
       ...dependent
     } = entry;
     return {

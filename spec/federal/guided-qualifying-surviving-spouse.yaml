@@ -6,8 +6,10 @@ notes: |
   Sources retrieved 2026-11-30. Independent review pending. This guided
   path covers a listed child or stepchild and the joint-return,
   qualifying-relative gross-income and dependent-taxpayer exceptions for
-  an unlisted child. Cases combining multiple exceptions, kidnapping rules
-  and a child born and deceased without a taxpayer ID remain held.
+  an unlisted child. The listed-child kidnapping path covers a child still
+  missing at the end of the return year. Cases combining multiple exceptions,
+  return or death during the kidnapping, and a child born and deceased
+  without a taxpayer ID remain held.
 lines:
   - line: "qualifying-surviving-spouse-eligibility"
     description: "Require annual evidence before using qualifying surviving spouse rates"
@@ -153,3 +155,29 @@ lines:
     testRef: "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::allows an otherwise claimable unlisted child when the surviving spouse is a dependent"
     additionalTestRefs:
       - "tests/apps/web/personal-facts-interactions.test.tsx::records an unlisted child after confirming the surviving spouse can be claimed"
+  - line: "listed-child-still-missing-after-kidnapping"
+    description: "Record the statutory residency exception for an otherwise eligible listed child still missing at year end"
+    formula: >-
+      For a listed child or stepchild with actual birth date and taxpayer
+      ID, require an actual kidnapping date during or before 2026. Confirm
+      that law enforcement presumes a person outside both families kidnapped
+      the child, that the child shared the taxpayer's principal home for
+      more than half the part of that year before the kidnapping, and that
+      the child would otherwise qualify. Require an observation after the
+      close of 2026 confirming the child was still missing without a death
+      determination at year end. The exception cannot be used after the
+      year the child would have turned 18. Birth, kidnapping and return-year
+      dates must leave a nonempty period before the event in the kidnapping
+      year. A child missing throughout the return year has zero actual
+      residence months. For an event in 2026 the count cannot exceed the
+      months at least partly before the kidnapping. Preserve the reported
+      residence months and separate credit facts.
+      Require fresh confirmations after a source, identity or return-year
+      change. Keep the kidnapping facts out of the federal request. Cases
+      with a return or death determination during the year stay held for
+      separate qualification. Independent scenario review and final filing
+      qualification still apply.
+    irsRef: "26 U.S.C. §§2(a), 152(f)(6)(A), (B)(iii), (D); Publication 501, Qualifying Surviving Spouse, Kidnapped child; Form 1040 instructions, Kidnapped child"
+    testRef: "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::validates a listed child still missing at year end after a kidnapping"
+    additionalTestRefs:
+      - "tests/apps/web/personal-facts-interactions.test.tsx::records the residence exception for a listed child still missing at year end"
