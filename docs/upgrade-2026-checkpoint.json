@@ -5,7 +5,8 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "a187f203cbe4ed68586d21447f48820547be163a",
+    "latestScopedApplicationCommit": "9c4b1c2d3fb6db85c7840d457a1af65bc8be9f39",
+    "latestOhioEarnedIncomeCreditEvidenceKey": "activeContinuation.nov30OhioEarnedIncomeCreditDraft",
     "latestHistoricalRefundStatusEvidenceKey": "activeContinuation.nov30HistoricalRefundStatus",
     "latestSocialSecuritySampleEditionEvidenceKey": "activeContinuation.nov30SocialSecuritySampleEdition",
     "latestExactLocalCoreEvidenceKey": "activeContinuation.nov30QtpExactCoreBuildCoverage",
@@ -105,7 +106,7 @@
     "latestOrdinaryVehicleLoanObservationEvidenceKey": "activeContinuation.nov29OrdinaryVehicleLoanObservation",
     "latestVehicleRefinancingObservationEvidenceKey": "activeContinuation.nov29VehicleRefinancingObservation",
     "latestCombinedLocalEvidenceKey": "activeContinuation.nov30PaChildAndVehicleAssignment",
-    "latestFullManagedBrowserEvidenceKey": "activeContinuation.nov30CareEnergyAndJurisdiction.managedBrowserBeforeCoverdell",
+    "latestFullManagedBrowserEvidenceKey": "activeContinuation.nov30LoanDateFullManagedBrowser",
     "latestVehicleLoanObservationEvidenceKey": "activeContinuation.nov29VehicleLoanObservation",
     "latestOhioNativeActionContractEvidenceKey": "activeContinuation.nov29OhioNativeActionContract",
     "latestDecedentObservationEvidenceKey": "activeContinuation.nov29DecedentObservation",
@@ -335,6 +336,21 @@
     ]
   },
   "activeContinuation": {
+    "nov30LoanDateFullManagedBrowser": {
+      "source": "5a4c7808a5c22d592d13b8175a28e78af67f6232",
+      "evidence": ".local/upgrade-evidence/nov30-full-browser-ram.ErmGrxrk",
+      "chromium": {"platform": "macOS ARM64", "passed": 655, "skipped": 5, "failed": 0, "workers": 2, "groups": 9, "timeoutMs": 30000, "retries": 0, "exit": 0},
+      "fixtureObservation": "The runtime downloaded the current 2026 edition of Publication 915 from the rolling IRS endpoint. The later historical fixture fix 395bcc464 pins the 2025 edition separately.",
+      "remaining": "This pass covers the frozen local Chromium revision. Strict Linux and final image qualification are open."
+    },
+    "nov30OhioEarnedIncomeCreditDraft": {
+      "source": "9c4b1c2d3fb6db85c7840d457a1af65bc8be9f39",
+      "scope": "Private ordinary Ohio 2026 draft for a single employee with one qualifying dependent child and actual federal EIC. Calculate the 30% state credit before the residency allocation. Apply the scoped method to all three residency types and require confirmation of no dependency release.",
+      "authority": ["https://codes.ohio.gov/ohio-revised-code/section-5747.71", "https://codes.ohio.gov/ohio-revised-code/section-5747.98", "https://uscode.house.gov/us/usc/t26/s152/", "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf#page=15", "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf#page=35"],
+      "evidence": ".local/upgrade-evidence/dec01-oh-2026-eic-employee-5bf4f92e8",
+      "verification": "855 scoped tests, 24 exact overlay Node cases, 82 exact overlay Vitest cases, three typechecks, lint, tracked inventory, 10533 spec references and 2150 browser source pins passed. Independent engineering reviewers confirmed ordering and dependency eligibility. Qualified human tax review and the final 2026 Ohio forms are open.",
+      "remoteWorkflowRuns": {"web": 46539958772, "ci": 46539958619, "docker": 46539958587, "observedStatus": "queued", "vercel": "Canceled by Ignored Build Step"}
+    },
     "nov30HistoricalRefundStatus": {
       "source": "a187f203cbe4ed68586d21447f48820547be163a",
       "scope": "Use actual prior 2025 Single or Head of Household status for an admitted 2026 state-tax recovery from the same primary owner. Require reconfirmation after status edits and use the historical applicable standard deduction.",

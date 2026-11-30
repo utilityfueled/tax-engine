@@ -21,7 +21,41 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact `852964d3c` passed all 655 runnable local Chromium cases with five existing skips. Its managed and container Linux jobs are queued. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Strict Linux browser passes and final image evidence remain required. |
+| Self-host release | Exact `5a4c7808a` passed all 655 runnable local Chromium cases with five existing skips. Newer managed and container Linux jobs are queued. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Strict Linux browser passes and final image evidence remain required. |
+
+## November 30 full local Chromium run
+
+The tracked archive of `5a4c7808a` passed 655 Chromium cases with five existing
+skips across all nine request windows on macOS ARM64. The managed run used two
+workers, strict 30-second test deadlines and zero retries. It exited zero and
+its disposable volume detached. The rolling IRS Publication 915 endpoint
+served the 2026 edition during this run. Commit `395bcc464` subsequently
+pinned the historical 2025 sample to the correct archive. That change and the
+later state-tax recovery and Ohio credit changes have separate scoped results.
+Evidence is in `.local/upgrade-evidence/nov30-full-browser-ram.ErmGrxrk`.
+
+## November 30 Ohio earned income credit draft
+
+Commit `9c4b1c2d3` adds a private Ohio draft method for a single W-2 employee
+with one qualifying dependent child, across full-year, part-year and
+nonresident Ohio cases. It recomputes federal entitlement from original facts,
+requires affirmative confirmation of the Ohio dependency and absence of a
+§152(e) release, and applies 30% of the federal amount after the Ohio personal
+exemption credit and before the resident/nonresident allocation credit. The
+ordinary public paths and filing gates continue to hold this cohort.
+[Ohio Revised Code §5747.71](https://codes.ohio.gov/ohio-revised-code/section-5747.71) ·
+[Credit ordering in §5747.98](https://codes.ohio.gov/ohio-revised-code/section-5747.98) ·
+[Draft 2026 Ohio instructions](https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf#page=35) ·
+[Federal 2026 indexing](https://www.irs.gov/pub/irs-drop/rp-25-32.pdf#page=15).
+
+Recorded failing tests before implementation, including the unknown or
+released dependency case. Then 855 scoped tests passed. The final candidate
+passed all three typechecks, scoped lint, 10,533 spec references, tracked
+inventory validation, and all 2,150 browser source pins. The exact overlay
+passed 24 Node harness cases and 82 Vitest cases after making the historical
+Git object store available to the test that checks frozen source revisions.
+Independent engineering reviews checked the statutory ordering and dependency
+admission. Human tax review and final Ohio forms are required for qualification.
 
 ## November 30 historical filing status for state-tax recoveries
 

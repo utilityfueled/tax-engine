@@ -356,6 +356,23 @@ digits. The engineering case holds it and retains the original spelling for revi
 [Ohio Revised Code §5747.06](https://codes.ohio.gov/ohio-revised-code/section-5747.06) ·
 [Engineering case at `301148971`](https://github.com/utilityfueled/tax-engine/commit/301148971ba679f53f15844afe862a6f571d6688).
 
+### 2026 Ohio earned income credit and dependency release
+
+An unmarried employee earns $48,050 in W-2 wages and has one otherwise
+qualifying child. Verify the federal EIC table result and the expected $169
+Ohio earned income credit. For the part-year and nonresident fixtures, half the
+wages are sourced to Ohio. Verify the subsequent $325 residency credit, the
+unchanged withholding, and the limit on the nonrefundable credit when little or
+no Ohio tax remains. In a separate case where a dependency release is in
+effect, confirm whether the same parent can still claim federal EIC and how
+the 2026 Ohio personal exemption should be handled. The private draft holds
+any release or unknown release status.
+[Ohio EIC statute](https://codes.ohio.gov/ohio-revised-code/section-5747.71) ·
+[Ohio credit ordering](https://codes.ohio.gov/ohio-revised-code/section-5747.98) ·
+[26 U.S.C. §32](https://uscode.house.gov/us/usc/t26/s32/) ·
+[26 U.S.C. §152](https://uscode.house.gov/us/usc/t26/s152/) ·
+[Engineering fixture](https://github.com/utilityfueled/tax-engine/commit/9c4b1c2d3fb6db85c7840d457a1af65bc8be9f39).
+
 ### 2026 Form 2441 qualifying-person count
 
 At $50,000 of AGI, the fixture has $6,000 of work-related care expenses and
