@@ -21,7 +21,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | The standalone bundle built from `ca0e3d0d3` passed all six local Chromium recovery and reset cases. ARM64 run `46320635503` reached its strict browser step on `43afbbbd5`. AMD64 run `46320612985` is queued for the same revision. The latest completed AMD64 run `46299705888` passed recovery and image checks and reported eight strict Ohio browser failures. |
+| Self-host release | The standalone bundle built from `ca0e3d0d3` passed all six local Chromium recovery and reset cases. ARM64 run `46320635503` passed archive and Compose recovery, then reported 11 strict Ohio browser failures. Current ARM64 run `46344302578` and AMD64 Web run `46339220104` are queued. The latest completed AMD64 run `46299705888` passed recovery and image checks with eight strict Ohio browser failures. |
 
 ## November 29 mortgage events, Pennsylvania permanent homes and AI rollout
 
@@ -69,6 +69,19 @@ each passed 31,830 tests with 83 skips and 88.94% branch coverage. All types,
 targeted mortgage Chromium cases and all six standalone recovery cases
 passed. Vercel recorded the production target as canceled. GitHub CI, Web
 and Docker remained queued. [CI](https://github.com/utilityfueled/tax-engine/actions/runs/46339220144), [Web](https://github.com/utilityfueled/tax-engine/actions/runs/46339220104), [Docker](https://github.com/utilityfueled/tax-engine/actions/runs/46339220083)
+
+Full managed Chromium on `ca0e3d0d3` passed 655 cases with five configured
+skips and zero failures across nine batches. The local listener closed.
+Standard native ARM64 run `46344302578` was queued on `d0ffdd5a3`, which
+contains the same application files as `ca0e3d0d3`. [Current ARM64 run](https://github.com/utilityfueled/tax-engine/actions/runs/46344302578)
+
+ARM64 run `46320635503` on `43afbbbd5` passed archive verification,
+Compose recovery and immutable image evidence. The strict native browser
+suite passed 644 cases, skipped five and failed 11 across Ohio part-year
+business, reciprocal employment, resident credit and part-year school
+flows. Eight failures were timeouts. Two school cases timed out during
+header entry, and two finished first header confirmation before timing
+out. The strict Linux release gate remains open. [ARM64 job](https://github.com/utilityfueled/tax-engine/actions/runs/46320635503/job/141527699727), [Sanitized timing receipt](https://github.com/utilityfueled/tax-engine/actions/runs/46320635503/artifacts/15343795623)
 
 The current IRS Form 1040 link still serves the 2025 revision. Pennsylvania
 still links the 2025 PA-40. Ohio's 2026 IT 1040 and SD 100 instructions still
