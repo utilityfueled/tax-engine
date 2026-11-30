@@ -176,6 +176,44 @@ describe("actual guided education distributions", () => {
       vi.useRealTimers();
     }
   });
+
+  it("holds future actual 2026 cash 529 expense refunds after reopening a saved interview", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 28, 12));
+    try {
+      const reopen = (receivedDate: string) => {
+        const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null });
+        state.taxYear = 2026;
+        const distribution = actualEducationDistribution();
+        const form = distribution.forms?.[0], receipt = distribution.expenses?.[0];
+        if (!form || !receipt) throw new Error("Missing synthetic cash distribution facts");
+        const educationDistributions: EducationDistributionData = {
+          ...distribution, taxYear: "2026",
+          forms: [{ ...form, fields: { ...form.fields, taxYear: "2026", distributionDate: "2026-08-15" } }],
+          expenses: [{ ...receipt, paidDate: "2026-08-15", refundedAmount: "4000", refundHistoryCompleteConfirmed: true }],
+          allocations: [], expenseRefunds: [{ id: "refund", expenseId: "e1", amount: "4000", receivedDate,
+            receivedByBeneficiary: true, disposition: "cash_retained", sourceReference: "Fictional institution refund", sourceFactsConfirmed: true }],
+        };
+        const credits = { ...emptyCreditsData, ...state.sectionData.credits, educationDistributions };
+        const entered = updateSectionData(state, "credits", credits);
+        const saved = parseGuidedFlowState(JSON.stringify(updateSectionData(entered, "credits", credits)));
+        if (!saved) throw new Error("Missing saved synthetic interview");
+        return saved;
+      };
+      const observed = reopen("2026-11-28");
+      expect(validateSection(observed, "credits").status).toBe("complete");
+      expect(buildTaxInputFromGuidedData(observed)?.qualifiedEducationExpenses?.sourceFacts?.expenseRefunds?.[0]?.receivedDate).toBe("2026-11-28");
+
+      const future = reopen("2026-12-31"), savedBytes = JSON.stringify(future);
+      expect(future.sectionData.credits?.educationDistributions?.expenseRefunds?.[0]?.receivedDate).toBe("2026-12-31");
+      expect(validateSection(future, "credits").fieldErrors?.educationDistributions).toMatch(/actual cash 529 expense refund.*as-of date/i);
+      expect(buildTaxInputFromGuidedData(future)).toBeNull();
+      expect(JSON.stringify(future)).toBe(savedBytes);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("rejects unlinked or excessive education credits during section validation", () => {
     const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null });
     const distribution = actualEducationDistribution();

@@ -7,10 +7,12 @@ vi.mock("@/models/constants.js",async(importOriginal)=>{
   return {...original,getConstants:(year:number)=>year===2026?FEDERAL_2026_CONSTANTS:original.getConstants(year)};
 });
 import { calculateFederalTax } from "@/engine/federal.js";
+import { calculateForm1099Q } from "@/engine/forms/form-1099-q.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { simpleW2Fixture } from "../fixtures/simple-w2.js";
 import { disqualifiedEducationSource, disqualifiedEducationSummary } from "../fixtures/education-disqualification-source.js";
 import { roomBoardPeriodFixture } from "../fixtures/education-room-board-periods.js";
+import { ordinaryEducationRefundFixture, required } from "../fixtures/education-ordinary-expense-composition.js";
 const statement=(year=2026,overrides:Record<string,unknown>={})=>({sourceId:"q1",accountId:"account1",beneficiaryId:"student1",recipientOwner:"primary",taxYear:year,payerName:"Synthetic plan",accountType:"529",grossDistribution:"5300",earnings:"950",basis:"4350",isTrusteeToTrustee:false,isQtpToRoth:false,recipientNotBeneficiary:false,sourceFactsConfirmed:true,transfer:{kind:"none"},...overrides});
 const expense=(year=2026,overrides:Record<string,unknown>={})=>({id:"e1",beneficiaryId:"student1",category:"postsecondary_tuition",paidDate:`${year}-08-15`,amount:"8300",refundedAmount:"0",taxFreeAssistance:"3100",educationCreditAmount:"4000",otherTaxBenefitAmount:"0",qualificationConfirmed:true,...overrides});
 const facts=(year=2026,overrides:Record<string,unknown>={})=>({taxYear:year,sourceFactsConfirmed:true,allDistributionsReconciled:true,beneficiaries:[{id:"student1",name:"Jane Doe",studentTaxId:"123456789",outsideK12QualifiedDistributions:"0"}],expenses:[expense(year)],allocations:[{expenseId:"e1",sourceId:"q1",amount:"1200",creditAmount:"4000"}],loanBorrowers:[],coverdellAccounts:[],penaltyExceptions:[],...overrides});
@@ -90,12 +92,75 @@ describe("Federal education distribution source integration",()=>{
       expect(mixed.form1099Q?.netPenalty.toFixed()).toBe("80");
 
       const refunded = calculate({ ...original, form1099Q: [cash], qualifiedEducationExpenses: { sourceFacts: facts(2026, {
-        expenses: [{ ...receipt, refundedAmount: "4000", refundHistoryCompleteConfirmed: true }], allocations: [],
-        expenseRefunds: [{ id: "refund1", expenseId: "e1", amount: "4000", receivedDate: "2026-12-31", receivedByBeneficiary: true,
+        expenses: [{ ...receipt, paidDate: "2026-11-27", refundedAmount: "4000", refundHistoryCompleteConfirmed: true }], allocations: [],
+        expenseRefunds: [{ id: "refund1", expenseId: "e1", amount: "4000", receivedDate: "2026-11-28", receivedByBeneficiary: true,
           disposition: "cash_retained", sourceReference: "original refund", sourceFactsConfirmed: true }],
       }) } });
       expect(refunded.form1099Q?.taxableEarnings.toFixed()).toBe("800");
       expect(refunded.form1099Q?.netPenalty.toFixed()).toBe("80");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("binds actual 2026 cash 529 expense refunds to the federal observation date", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 28, 12));
+    try {
+      const withRefund = (year: 2025 | 2026, refund: "0" | "1000" | "4000", qualified = true) => {
+        const amount = refund === "0" ? "4000" : refund === "1000" ? "3000" : "0";
+        return TaxYearInputSchema.parse({ ...raw(year), educationExpenses: undefined,
+          form1099Q: [statement(year, { distributionDate: `${year}-08-15`, grossDistribution: "4000", earnings: "800", basis: "3200" })],
+          qualifiedEducationExpenses: { sourceFacts: facts(year, {
+            expenses: [expense(year, { amount: "4000", refundedAmount: refund, taxFreeAssistance: "0", educationCreditAmount: "0",
+              qualificationConfirmed: qualified, ...(refund === "0" ? {} : { refundHistoryCompleteConfirmed: true }) })],
+            allocations: amount === "0" ? [] : [{ expenseId: "e1", sourceId: "q1", amount, creditAmount: "0" }],
+            expenseRefunds: refund === "0" ? [] : [{ id: "refund", expenseId: "e1", amount: refund, receivedDate: `${year}-11-28`,
+              receivedByBeneficiary: true, disposition: "cash_retained", sourceReference: "Fictional institution refund", sourceFactsConfirmed: true }],
+          }) },
+        });
+      };
+      const amounts = (source: ReturnType<typeof withRefund>, asOfDate: string) => {
+        const result = calculateFederalTax(source, { asOfDate }).form1099Q;
+        return [result?.adjustedQEE.toFixed(), result?.taxableEarnings.toFixed(), result?.netPenalty.toFixed()];
+      };
+      const partial = withRefund(2026, "1000");
+      expect(amounts(withRefund(2026, "0"), "2026-11-27")).toEqual(["4000", "0", "0"]);
+      expect(amounts(partial, "2026-11-28")).toEqual(["3000", "200", "20"]);
+      expect(amounts(withRefund(2025, "1000"), "2025-11-27")).toEqual(["3000", "200", "20"]);
+      const projected = calculateForm1099Q(required(partial.form1099Q), partial.qualifiedEducationExpenses, { taxYear: 2026 });
+      expect(projected.taxableEarnings.toFixed()).toBe("200");
+      const prepaid = ordinaryEducationRefundFixture(2026);
+      required(prepaid.qualifiedEducationExpenses?.sourceFacts?.expenseRefunds?.[0]).receivedDate = "2026-12-31";
+      expect(calculateFederalTax(TaxYearInputSchema.parse(prepaid), { asOfDate: "2026-11-27" }).form1099Q?.taxableEarnings.toFixed()).toBe("300");
+
+      expect(() => amounts(partial, "2026-11-27")).toThrow(/actual cash 529 expense refund.*as-of date/i);
+      for (const qualified of [true, false]) {
+        const full = withRefund(2026, "4000", qualified);
+        expect(amounts(full, "2026-11-28")).toEqual(["0", "800", "80"]);
+        expect(() => amounts(full, "2026-11-27")).toThrow(/actual cash 529 expense refund.*as-of date/i);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("binds annual cash 529 expense refunds without a source allocation", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 28, 12));
+    try {
+      const distribution = statement(2026, { distributionMedium: "cash", distributionDate: "2026-08-15", grossDistribution: "2000", earnings: "400", basis: "1600" });
+      const input = TaxYearInputSchema.parse({ ...raw(), educationExpenses: undefined,
+        form1099Q: [distribution, { ...distribution, sourceId: "q2", accountId: "account2" }],
+        qualifiedEducationExpenses: { sourceFacts: facts(2026, {
+          expenses: [expense(2026, { category: "k12_tuition", amount: "4000", refundedAmount: "1000", taxFreeAssistance: "0",
+            educationCreditAmount: "0", refundHistoryCompleteConfirmed: true })], allocations: [],
+          expenseRefunds: [{ id: "refund", expenseId: "e1", amount: "1000", receivedDate: "2026-11-28", receivedByBeneficiary: true,
+            disposition: "cash_retained", sourceReference: "Fictional institution refund", sourceFactsConfirmed: true }],
+        }) },
+      });
+      expect(calculateFederalTax(input).form1099Q?.taxableEarnings.toFixed()).toBe("200");
+      expect(() => calculateFederalTax(input, { asOfDate: "2026-11-27" })).toThrow(/actual cash 529 expense refund.*as-of date/i);
     } finally {
       vi.useRealTimers();
     }

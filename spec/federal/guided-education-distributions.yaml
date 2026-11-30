@@ -27,6 +27,16 @@ lines:
       confirmed empty ledgers and historical returns retain their treatment.
     irsRef: "IRS Publication 970 chapter 7, Figuring the Taxable Portion of a Distribution; https://www.irs.gov/publications/p970"
     testRef: "tests/guided-interview/guided-education-distributions.test.ts::holds future actual 2026 cash 529 expense payments after reopening a saved interview"
+  - line: "cash-refund-observation"
+    description: "Confirm actual cash 529 refunds have been received before using them"
+    formula: >-
+      Use the shared 2026 actual cash 529 source validation against the current
+      local civil date. A positive refund dated after today holds Credits and
+      canonical conversion for a beneficiary with an ordinary positive cash
+      distribution, even when the refund eliminated the expense allocation.
+      Retain the recorded refund for review when reopening an interview.
+    irsRef: "IRS Publication 970 chapter 7, Recontribution of Refunded Amounts; IRC 529(c)(3)(D)"
+    testRef: "tests/guided-interview/guided-education-distributions.test.ts::holds future actual 2026 cash 529 expense refunds after reopening a saved interview"
   - line: "credit-link-validation"
     description: "Section completion and engine bridge share actual credit coordination"
     formula: "When source records claim credit expenses, require actual matching eligible-credit student inputs and enforce per-student and return limits before marking the section complete; missing student facts remain errors"

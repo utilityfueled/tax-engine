@@ -28,6 +28,22 @@ lines:
       - "tests/engine/federal-education-distribution.test.ts::holds a future annual cash 529 receipt without an elected source allocation"
       - "tests/engine/federal-education-distribution.test.ts::keeps prepaid-only and fully refunded receipts outside the cash 529 observation rule"
       - "tests/engine/federal-education-distribution.test.ts::checks actual room and board payments when the cash calculation uses period capacity"
+  - line: "cash-refund-observation"
+    description: "Use only received refunds in the actual cash 529 expense ledger"
+    formula: >-
+      For a beneficiary with a positive ordinary 2026 cash 529 distribution,
+      each positive, linked cash-retained refund in the actual expense ledger
+      must have been received on or before the calculation's as-of date or the
+      current local civil date when none is supplied. Check the original refund
+      even when it leaves zero adjusted cost, no expense allocation, or no
+      current qualification. Preserve actual same-day refunds, other-year and
+      prepaid-only beneficiary ledgers, projection inputs without an actual
+      observation context, and the existing separate treatment for refund
+      recontributions.
+    irsRef: "IRS Publication 970 chapter 7, Figuring the Taxable Portion of a Distribution and Recontribution of Refunded Amounts; IRC 529(c)(3)(B)(ii) and (D)"
+    testRef: "tests/engine/federal-education-distribution.test.ts::binds actual 2026 cash 529 expense refunds to the federal observation date"
+    testRefs:
+      - "tests/engine/federal-education-distribution.test.ts::binds annual cash 529 expense refunds without a source allocation"
   - line: "recipient"
     description: "Only actual return recipients affect income and additional tax"
     formula: "Own primary/spouse earnings enter Schedule1line8z once and own recipient additionalTax enters Schedule2; other recipients stay in source result only. A spouse source requires an actual joint-return spouse."
