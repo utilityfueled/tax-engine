@@ -8,7 +8,7 @@
     "latestScopedApplicationCommit": "e43b82e428b6555c81ed27de565ccd24fe6b9e69",
     "latestPaChildAndVehicleAssignmentEvidenceKey": "activeContinuation.nov30PaChildAndVehicleAssignment",
     "latestSpAndAdoptionChronologyEvidenceKey": "activeContinuation.nov30ObservedSpAndAdoptionChronology",
-    "latestCompletedArm64EvidenceKey": "activeContinuation.nov30StandardArm64RepeatedTimeouts",
+    "latestCompletedArm64EvidenceKey": "activeContinuation.nov30StandardArm64SecondTimingComparison",
     "latestPaInterestAndFederalTipEvidenceKey": "activeContinuation.nov30PaInterestAndFederalTipMonth",
     "guidedOhioOrdinaryPaymentEvidenceKey": "activeContinuation.nov30GuidedOhioOrdinaryPayment",
     "pairedProviderReceiptsEvidenceKey": "activeContinuation.nov30PairedProviderReceipts",
@@ -299,7 +299,7 @@
     "rrtaTimingEvidenceKey": "activeContinuation.nov24RRTALinuxComparison",
     "unitCoverageEvidenceKey": "activeContinuation.nov30FinalMainUnitCoverage",
     "remaining": [
-      "Strict Linux browser passes and final runtime image evidence remain open. ARM64 46353155587 passed native image import, isolated Compose recovery and the bound image scan, and reproduced the same 11 strict cases at the 30-second deadline. Prior AMD64 46320612985 passed archive and Compose recovery, had 11 strict failures, and had two managed RRTA inspection failures. ARM64 46400649730 on c80b733cb was running, and AMD64 Web 46405283333 was queued on e43b82e42 at readback. The cause of the Linux timeouts remains open.",
+      "Strict Linux browser passes and final runtime image evidence remain open. ARM64 46400649730 passed native image import, isolated Compose recovery and image evidence binding, and reproduced the same 11 strict cases at the 30-second deadline as ARM64 46353155587. Prior AMD64 46320612985 passed archive and Compose recovery, had 11 strict failures, and had two managed RRTA inspection failures. AMD64 Web 46405283333 was queued on e43b82e42 at readback. The cause of the Linux timeouts remains open.",
       "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
       "Assign independent human AI-case reviewers, preserve the held-out labeled corpus, obtain selected Google project access and collect comparable provider runs before any promotion.",
       "Resolve or assign each applicable final-image advisory with an owner and expiry before release. November 29 public npm audits of the unchanged lockfile returned zero findings across 550 total and 457 production packages.",
@@ -307,6 +307,23 @@
     ]
   },
   "activeContinuation": {
+    "nov30StandardArm64SecondTimingComparison": {
+      "run": 46400649730,
+      "revision": "c80b733cb50323d4ef78faf2913b3d5d582ce30c",
+      "application": "10b13388ce8dc0a8e3d36a99aa4aed71e86fb39c",
+      "independentArchiveImport": "Passed",
+      "isolatedComposeRecovery": "Passed",
+      "imageEvidenceBindingStep": "Passed",
+      "strictChromium": {
+        "passed": 644, "skipped": 5, "failed": 11, "batches": 9, "cleanup": true,
+        "comparisonRun": 46353155587, "sameFailingCaseIds": 11,
+        "addedFailingCaseIds": 0, "removedFailingCaseIds": 0,
+        "deadlineMs": 30000, "receiptTimeouts": 10, "receiptOther": 1, "explicitDeadlineFailuresByCase": 11
+      },
+      "observationSha256": "8f2d02012474a1ff01ccfdb6d802df828a2a20bc95d2bbb33e7d7f8626f726a7",
+      "failedStepLogSha256": "a70ddb3d5118927e969a996386bb828b139cb839c95ab4f62a8ddaf3b9c328eb",
+      "localReceipt": ".local/upgrade-evidence/nov30-standard-arm64-46400649730/"
+    },
     "nov30PaChildAndVehicleAssignment": {
       "paScheduleSpChild": {
         "application": "32f5fe8ff4529426b9c53712198e0e48b8f37837",

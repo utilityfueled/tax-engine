@@ -21,7 +21,18 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact `e43b82e42` passed all local checks in the brief, including 655 macOS managed Chromium cases and six standalone recovery cases. ARM64 `46353155587` passed archive and Compose recovery and reproduced all 11 prior failing Chromium cases. ARM64 `46400649730` was running on `c80b733cb`, and AMD64 Web `46405283333` was queued on `e43b82e42` at readback. |
+| Self-host release | Exact `e43b82e42` passed all local checks in the brief, including 655 macOS managed Chromium cases and six standalone recovery cases. ARM64 `46400649730` on `c80b733cb` passed archive and Compose recovery and reproduced the same 11 strict Chromium timeouts as `46353155587`. AMD64 Web `46405283333` was queued on `e43b82e42` at readback. |
+
+## November 30 second ARM64 timing comparison
+
+The completed ARM64 run `46400649730` on `c80b733cb` passed independent image
+archive import, isolated Compose upgrade and recovery, and the image evidence
+binding step. Strict Chromium passed 644 cases, had five existing skips and
+failed 11 across nine batches. Comparison with `46353155587` found the same
+11 failing IDs. The timing receipt classified ten as timeouts and one as
+other. The failed-step log explicitly reports the 30-second deadline for each
+of the 11 case headings. The browser server closed. Strict Linux browser
+qualification remains open. [ARM64 workflow](https://github.com/utilityfueled/tax-engine/actions/runs/46400649730)
 
 ## November 30 Pennsylvania Schedule SP children and assigned vehicle loans
 
