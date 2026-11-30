@@ -64,6 +64,9 @@ jobs:
       TAX_ENGINE_DEPLOYMENT_MODE: self-host
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The timing contract reads the reviewed frozen source from Git.
+          fetch-depth: 0
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -78,7 +81,7 @@ jobs:
       - run: pnpm test:setup
       - run: pnpm --filter @tax-engine/web exec playwright install --with-deps chromium
       - run: pnpm sample-docs:fetch
-      - run: pnpm test:web
+      - run: ${{ github.event_name == 'workflow_dispatch' && inputs.compare_ohio_runtimes && 'pnpm test:web --retries=0 --timeout=30000 --trace=retain-on-failure' || 'pnpm test:web' }}
         env:
           TAX_BROWSER_OHIO_SCHEDULER_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.compare_ohio_runtimes && 'managed' || '' }}
           TAX_BROWSER_OHIO_SCHEDULER_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.compare_ohio_runtimes && 'full' || '' }}
@@ -89,6 +92,7 @@ jobs:
           path: |
             apps/web/playwright-report/
             apps/web/test-results/
+            ${{ github.event_name == 'workflow_dispatch' && inputs.compare_ohio_runtimes && '!apps/web/test-results/**/trace.zip' || '' }}
 
   container:
     name: Container Recovery, Browser Flows and SBOM

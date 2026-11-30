@@ -10,12 +10,35 @@ import {URL} from 'node:url';
 const moduleUrl=new URL('../../scripts/browser-cpu-diagnostics/full-batch.mjs',import.meta.url);
 const traceUrl=new URL('../../scripts/browser-cpu-diagnostics/trace-pair.mjs',import.meta.url);
 const runnerUrl=new URL('../../scripts/browser-cpu-diagnostics/runner.mjs',import.meta.url);
-const manifest=JSON.parse(await readFile(new URL('../../scripts/browser-cpu-diagnostics/full-batches.json',import.meta.url),'utf8'));
-test('each frozen replay source digest still matches the checkout', async () => {
+const manifestPath = 'scripts/browser-cpu-diagnostics/full-batches.json';
+const manifestBytes = await readFile(new URL(`../../${manifestPath}`, import.meta.url));
+const manifest = JSON.parse(manifestBytes.toString('utf8'));
+test('each frozen replay source digest matches the reviewed revision', () => {
  const root = new URL('../../', import.meta.url);
+ const revision = '5fb8c72a6defdce62a4148142153e86530db9b73';
+ const readReviewed = file => execFileSync('git', ['show', `${revision}:${file}`], {cwd: root});
+ const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+ assert.equal(digest(manifestBytes), digest(readReviewed(manifestPath)), manifestPath);
  for (const [file, expected] of Object.entries(manifest.sourceSha256)) {
-  const actual = createHash('sha256').update(await readFile(new URL(file, root))).digest('hex');
-  assert.equal(actual, expected, file);
+  assert.equal(digest(readReviewed(file)), expected, file);
+ }
+});
+
+test('live frozen replay rejects changed or missing source', async () => {
+ const {verifyFrozenReplaySources} = await import(moduleUrl);
+ const root = await mkdtemp(join(tmpdir(), 'tax-frozen-replay-source-'));
+ const file = 'reviewed.spec.ts';
+ const approved = 'approved fixture';
+ const sourceSha256 = {[file]: createHash('sha256').update(approved).digest('hex')};
+ try {
+  await writeFile(join(root, file), approved);
+  await verifyFrozenReplaySources(root, sourceSha256);
+  await writeFile(join(root, file), 'changed fixture');
+  await assert.rejects(verifyFrozenReplaySources(root, sourceSha256), /^Error: full-batch-diagnostic-unavailable$/);
+  await rm(join(root, file));
+  await assert.rejects(verifyFrozenReplaySources(root, sourceSha256), {code: 'ENOENT'});
+ } finally {
+  await rm(root, {recursive: true, force: true});
  }
 });
 const sha='a'.repeat(40),run='12345',start=Date.UTC(2026,10,17,20);

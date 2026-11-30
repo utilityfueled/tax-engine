@@ -22,6 +22,12 @@ const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const canonical=r=>({key:r.key,id:r.id,file:r.file,titles:r.titles,project:r.project,timeout:r.timeout,expectedStatus:r.expectedStatus});
 
+export async function verifyFrozenReplaySources(root, sourceSha256) {
+ for (const [file, expected] of Object.entries(sourceSha256)) {
+  need(sha(await readFile(path.join(root, file))) === expected);
+ }
+}
+
 export function admitBatch(env,event,head,platform=process.platform,arch=process.arch){
  if(env.TAX_BROWSER_CPU_BATCH_DIAGNOSTICS!=='1')return false;
  need(platform==='linux'&&arch==='x64'&&env.GITHUB_ACTIONS==='true'&&env.GITHUB_EVENT_NAME==='workflow_dispatch'&&env.GITHUB_RUN_ATTEMPT==='1');
@@ -174,7 +180,7 @@ export async function main({env=process.env,root=fileURLToPath(new URL('../../',
   await noEnvFiles(root);
   const manifest=await readJson(path.join(root,'scripts/browser-cpu-diagnostics/cases.json')),frozen=await readJson(path.join(root,'scripts/browser-cpu-diagnostics/full-batches.json'));
   const auditBytes=await readFile(path.join(root,'scripts/browser-request-budgets.json')),audit=JSON.parse(auditBytes);need(sha(auditBytes)===manifest.auditSha256);await verifyAudit(root,audit);
-  for(const[file,hash]of Object.entries(frozen.sourceSha256))need(sha(await readFile(path.join(root,file)))===hash);
+  await verifyFrozenReplaySources(root, frozen.sourceSha256);
   const inspect=async()=>{const r=await exec('docker',['inspect','--format','{{.Id}} {{.Image}} {{.State.Running}} {{index .Config.Labels "org.opencontainers.image.revision"}}','tax-engine-browser-ci'],{timeout:10000});need(r.exit===0);return containerProof(r.stdout,env.CANDIDATE_IMAGE_ID,env.GITHUB_SHA);};
   const proof=await inspect(),original=await originalQualification(root,env.TAX_BROWSER_CPU_QUALIFICATION_DIRECTORY,manifest,audit,env.CANDIDATE_IMAGE_ID);
   need(equal(original.source.externalProof,proof)&&collectionHash(original.full)===frozen.fullCollectionSha256);

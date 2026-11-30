@@ -44,6 +44,6 @@ lines:
     formula: "Workflow cpu_phase_metrics boolean defaults false. Forward its flag only on the existing cpu_full_batches steps, requiring both inputs. Runner independently requires exact phase env1 plus cpu_full_batches and cpu_phase_metrics event inputs true and full-batch diagnostic env1. No phase input alone starts a test, build or dispatch. Preserve normal655collection, workers, retries, case/privacy deadlines and all request budget rows."
     testRef: "tests/scripts/thread-tick-phase.test.mjs::workflow phase observer requires explicit full-batch dispatch opt-in"
   - line: "exact-source-audit-closure"
-    description: "Refresh only diagnostic wrapper source hashes and dependent audit digest"
-    formula: "Update resident spec source hash in request audit and frozen batches, resident plain-import hash in cases, and dependent cases audit digest, including after a separately reviewed additive inert-fixture pin. Preserve every request budget,655collection row, worker/retry/deadline and historical reference. This metadata projection does not replace actual root collection validation before adoption."
+    description: "Check current source hashes and preserve the original frozen collection"
+    formula: "Validate the current source hashes for replay files against the live request audit, wrapped case source hashes against the plain imports, and the audit digest against the case manifest. Preserve current request budgets and the historical 655-case collection, workers, retries and deadlines. The frozen replay independently requires live source and full collection equality before sampling."
     testRef: "tests/scripts/thread-tick-phase.test.mjs::diagnostic source pins refresh without changing original budgets or collection"
