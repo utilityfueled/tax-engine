@@ -11,6 +11,23 @@ import { emptyStateReturnData, validateSection } from "@/lib/guided-interview-fl
 function interview() { return startCompleteInterview({ filingStatus: "single", incomeTypes: ["investments"], lifeEvents: [], stateCode: null }); }
 
 describe("guided investment source records", () => {
+  // Spec: spec/federal/schedule-d.yaml#13-distribution-originals.
+  it("holds combined special gains above the original dividend distribution", () => {
+    const state = interview();
+    const entry = { ...completeDividendSource, capitalGainDistributions: "1000",
+      section1250Gain: "400", collectiblesGain: "600" };
+    state.sectionData["income-investments"] = { interestEntries: [], brokerageEntries: [], dividendEntries: [entry] };
+    expect(investmentFactErrors(state.sectionData["income-investments"], "single", 2025)["dividend-0-capitalGainDistributions"])
+      .toBeUndefined();
+    entry.collectiblesGain = "600.01";
+    expect(investmentFactErrors(state.sectionData["income-investments"], "single", 2025)["dividend-0-capitalGainDistributions"])
+      .toMatch(/Boxes 2b, 2c and 2d/);
+    expect(buildTaxInputFromGuidedData(state)).toBeNull();
+    entry.capitalGainDistributions = entry.section1250Gain = "10000000000000000000";
+    entry.collectiblesGain = "0.01";
+    expect(investmentFactErrors(state.sectionData["income-investments"], "single", 2025)["dividend-0-capitalGainDistributions"])
+      .toMatch(/Boxes 2b, 2c and 2d/);
+  });
   // Spec: spec/federal/guided-input.yaml, investment-statement-reconciliation
   it("holds repeated interest and dividend statements before calculating", () => {
     const state = interview();

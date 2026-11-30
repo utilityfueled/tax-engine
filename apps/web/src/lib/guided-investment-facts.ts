@@ -9,6 +9,7 @@ import { isStartedOid, oidFactErrors, type OidEntryData } from "./guided-oid-fac
 import { buildGuidedPrivateActivityFacts, type PrivateActivitySourceData } from "./guided-private-activity-facts";
 import { calculateForm6251BondSources } from "@/engine/forms/form-6251-bond-sources.js";
 import { Form1099IntSchema, Form1099DivSchema } from "@/models/inputs.js";
+import { sumSourceMoney } from "@/utils/sum-source-money.js";
 import { childElectionFactErrors, type ChildElectionData } from "./guided-child-election-facts";
 import { qsbsSourceFactErrors, type QsbsSourceData } from "./guided-qsbs-sources";
 import { digitalAssetFactErrors, isStartedDigitalAsset, type DigitalAssetEntryData } from "./guided-digital-asset-facts";
@@ -122,6 +123,18 @@ export function investmentFactErrors(data: InvestmentData | undefined, filingSta
       }
       if (kind === "dividend") {
         for (const [part, whole] of [["qualifiedDividends", "ordinaryDividends"], ["section1250Gain", "capitalGainDistributions"], ["collectiblesGain", "capitalGainDistributions"]] as const) if (!errors[`${prefix}-${part}`] && !errors[`${prefix}-${whole}`] && parseGuidedCurrency(values[part]).gt(parseGuidedCurrency(values[whole]))) errors[`${prefix}-${part}`] = "This included distribution cannot exceed its actual source total.";
+        const gainFields = ["capitalGainDistributions", "section1250Gain", "section1202Gain", "collectiblesGain"] as const;
+        if (gainFields.every(field => !errors[`${prefix}-${field}`])) {
+          const includedGains = [
+            parseGuidedCurrency(values.section1250Gain),
+            parseGuidedCurrency(values.section1202Gain),
+            parseGuidedCurrency(values.collectiblesGain),
+          ];
+          if (includedGains.some(gain => gain.gt(0))
+            && sumSourceMoney(...includedGains).gt(parseGuidedCurrency(values.capitalGainDistributions))) {
+            errors[`${prefix}-capitalGainDistributions`] = "Boxes 2b, 2c and 2d cannot total more than Box 2a on this statement.";
+          }
+        }
         if (!errors[`${prefix}-section199ADividends`] && !errors[`${prefix}-ordinaryDividends`]) {
           try { buildGuidedDirectReitDividend(entry as DividendEntryData, taxYear, filingStatus === "mfj", directReitDistributions); }
           catch (error) { errors[`${prefix}-directReitDividendFacts`] = error instanceof Error ? error.message : "Review the original 2026 Box 5 distribution."; }

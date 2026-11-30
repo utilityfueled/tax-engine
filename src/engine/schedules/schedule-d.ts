@@ -12,6 +12,7 @@ import type { TaxYearInput } from "@/models/inputs.js";
 import type { CalculatedLine } from "@/models/outputs.js";
 import type { FilingStatus, YearConstants } from "@/models/constants.js";
 import { d, sum, zeroFloor, max, min, roundDollar } from "@/utils/decimal.js";
+import { sumSourceMoney } from "@/utils/sum-source-money.js";
 import { AuditTrail } from "@/utils/audit.js";
 import { assertCapitalLossCarryoverSources } from "../assert-capital-loss-carryover-sources.js";
 import { calculateForm8949 } from "../forms/form-8949.js";
@@ -69,6 +70,20 @@ export function calculateScheduleD(
   const form8824CapitalGainLoss = extra?.form8824CapitalGainLoss ?? new Decimal(0);
   const childCapitalGainDistributions = extra?.childCapitalGainDistributions ?? new Decimal(0);
   if (!childCapitalGainDistributions.isFinite() || childCapitalGainDistributions.lt(0)) throw new Error("ScheduleD child distributions must be finite and nonnegative");
+
+  // Spec: federal/schedule-d.yaml#13-distribution-originals.
+  const capGainDistributions = input.form1099Div.reduce((total, statement, index) => {
+    const distribution = d(statement.totalCapitalGainDistributions);
+    const includedGains = [
+      zeroFloor(d(statement.section1250Gain)),
+      zeroFloor(d(statement.section1202Gain)),
+      zeroFloor(d(statement.collectiblesGain)),
+    ];
+    if (includedGains.some(gain => gain.gt(0)) && sumSourceMoney(...includedGains).gt(distribution)) {
+      throw new Error(`Form 1099-DIV statement ${index + 1}: Boxes 2b, 2c and 2d cannot total more than Box 2a.`);
+    }
+    return total.plus(distribution);
+  }, new Decimal(0));
 
   // ── Form 8949: Transaction detail ─────────────────────
   const form8949 = calculateForm8949(input);
@@ -174,10 +189,6 @@ export function calculateScheduleD(
     new Decimal(0)
   );
   const form4797LongTermGain = form4797.line9;
-  const capGainDistributions = input.form1099Div.reduce(
-    (acc, f) => acc.plus(d(f.totalCapitalGainDistributions)),
-    new Decimal(0)
-  );
   audit.record("Sched D", "13", "Capital gain distributions", capGainDistributions.plus(childCapitalGainDistributions),
     "Parent1099DIVBox2a + childForm8814Line10; exclusions are separate adjustments", {
       "1099-DIV Box 2a": capGainDistributions,

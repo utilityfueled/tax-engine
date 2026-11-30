@@ -22,6 +22,14 @@ lines:
     notes: "Audit trail should expose each contributing subtotal so carryforward-driven netting remains traceable."
     testRef: "tests/engine/schedules/schedule-d.test.ts::Schedule D Line 7 - net short-term gain"
 
+  - line: "13-distribution-originals"
+    description: "Reconcile special gain amounts with the original capital-gain distribution"
+    formula: "For each Form 1099-DIV, reconcile the positive amounts reported in Boxes 2b, 2c, and 2d to the same statement's Box 2a before aggregating or rounding. Reject a sum above the reported total in guided confirmation and calculation. Other statements cannot supply the difference. Add Box 2a once to Schedule D line 13, leaving the separate special gain and exclusion rules in force."
+    irsRef: "Instructions for Form 1099-DIV, Boxes 2a through 2d; https://www.irs.gov/instructions/i1099div"
+    testRef: "tests/engine/schedules/schedule-d.test.ts::holds special gain amounts above the same original capital-gain distribution"
+    testRefs:
+      - "tests/guided-interview/guided-investment-source-facts.test.ts::holds combined special gains above the original dividend distribution"
+
   - line: "15"
     description: "Net long-term capital gain or loss"
     formula: "Sum of Form 8949 Part II totals already including verified Q exclusions + K-1 Box 9a + Form 4797 Line 9 section 1231 long-term capital gain + full1099-DIV Box 2a + prior year LT carryforward + home sale taxable gain (IRC §121) + Form 6781 long-term (60% section 1256 + straddle long-term) + Form 6252 long-term installment sale capital gain"

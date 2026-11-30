@@ -8,6 +8,8 @@ import Decimal from "decimal.js";
 import { calculateFederalTax } from "@/engine/federal.js";
 import { calculateScheduleD } from "@/engine/schedules/schedule-d.js";
 import { getConstants } from "@/models/constants.js";
+import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed.js";
+import { parseInput } from "@/ingest/loader.js";
 import { assertCapitalLossCarryoverSources } from "@/engine/assert-capital-loss-carryover-sources.js";
 import { simpleW2Fixture, complexMFJFixture } from "../../fixtures/simple-w2.js";
 import { qsbsFullExclusionFundInput } from "../../fixtures/section-1202.js";
@@ -15,6 +17,37 @@ import type { TaxYearInput } from "@/models/inputs.js";
 
 const d = (n: number | string) => new Decimal(n);
 const c = getConstants(2025);
+
+it("holds special gain amounts above the same original capital-gain distribution", () => {
+  const first = { payer: "Synthetic fund", ordinaryDividends: "0", exemptInterestDividends: "0",
+    totalCapitalGainDistributions: "1000", section1250Gain: "400", collectiblesGain: "600" };
+  const second = { payer: "Another synthetic fund", ordinaryDividends: "0", exemptInterestDividends: "0",
+    totalCapitalGainDistributions: "500" };
+  const input = { ...simpleW2Fixture, form1099Div: [first, second] };
+  const next = { ...input, taxpayer: { ...input.taxpayer, taxYear: 2026 } };
+  for (const [source, rates] of [[input, c], [next, FEDERAL_2026_CONSTANTS]] as const) {
+    const accepted = calculateScheduleD(source, "single", rates);
+    expect(accepted.lines.find(line => line.form === "Sched D" && line.line === "13")?.value.toFixed()).toBe("1500");
+    expect(accepted.netLongTerm.toFixed()).toBe("1500");
+    const variants = [
+      { ...first, collectiblesGain: "600.01" },
+      { ...first, section1250Gain: "1000.01", collectiblesGain: undefined },
+      { ...first, section1202Gain: "0.01" },
+      { ...first, totalCapitalGainDistributions: undefined },
+      { ...first, totalCapitalGainDistributions: "10000000000000000000",
+        section1250Gain: "10000000000000000000", collectiblesGain: "0.01" },
+    ];
+    for (const statement of variants) {
+      const conflicting = { ...source, form1099Div: [statement, second] };
+      expect.soft(() => calculateScheduleD(conflicting, "single", rates))
+        .toThrow(/Form 1099-DIV statement 1.*Boxes 2b, 2c and 2d.*Box 2a/i);
+    }
+  }
+  const replay = parseInput(JSON.parse(JSON.stringify({
+    ...input, form1099Div: [second, { ...first, collectiblesGain: "600.01" }],
+  })));
+  expect.soft(() => calculateFederalTax(replay)).toThrow(/Form 1099-DIV statement 2.*Boxes 2b, 2c and 2d.*Box 2a/i);
+});
 
 function makeFixtureWithTransactions(
   transactions: Array<{
