@@ -185,6 +185,14 @@ it.each([
     }
     const control = (label: string) => [...container.querySelectorAll('label')]
         .find(row => row.querySelector('.guided-field-label')?.textContent === label)?.querySelector<HTMLInputElement | HTMLSelectElement>('input,select');
+    const button = (label: string) => [...container.querySelectorAll('button')].find(candidate => candidate.textContent === label);
+    const change = async (label: string, value: string) => {
+        const field = control(label);
+        if (!field) throw new Error(`Missing Ohio receipt control ${label}`);
+        const select = field instanceof HTMLSelectElement;
+        const setter = Object.getOwnPropertyDescriptor(select ? HTMLSelectElement.prototype : HTMLInputElement.prototype, 'value')?.set;
+        await act(async () => { setter?.call(field, value); field.dispatchEvent(new Event(select ? 'change' : 'input', { bubbles: true })); });
+    };
     const fields = [
         ['Unemployment payment record reference', 'Synthetic receipt'],
         ['Unemployment payment or accrual date', '2026-07-01'],
@@ -199,14 +207,8 @@ it.each([
         expect(remove).toBeDefined();
         await act(async () => remove?.click());
         expect(saved.unemploymentPaymentSchedule).toBeUndefined();
-        expect(container.textContent).not.toContain('Enter multiple unemployment payments');
-        for (const [label, value] of fields) {
-            const field = control(label);
-            if (!field) throw new Error(`Missing Ohio receipt control ${label}`);
-            const select = field instanceof HTMLSelectElement;
-            const setter = Object.getOwnPropertyDescriptor(select ? HTMLSelectElement.prototype : HTMLInputElement.prototype, 'value')?.set;
-            await act(async () => { setter?.call(field, value); field.dispatchEvent(new Event(select ? 'change' : 'input', { bubbles: true })); });
-        }
+        expect(Boolean(button('Enter multiple unemployment payments'))).toBe(status === 'part_year_resident');
+        for (const [label, value] of fields) await change(label, value);
         const confirm = [...container.querySelectorAll('button')].find(button => button.textContent === 'Confirm actual Ohio residency sources');
         await act(async () => confirm?.click());
         expect(saved.sourceFactsConfirmed).toBe(true);
@@ -214,6 +216,24 @@ it.each([
         await act(async () => root.render(<Harness key="reopened" draft={JSON.parse(JSON.stringify(saved)) as OhioResidencyDraft} />));
         expect(container.querySelector('[role="status"]')?.textContent).toContain('unemployment receipt are confirmed for review');
         for (const [label, value] of fields) expect(control(label)?.value.replaceAll(',', '')).toBe(value);
+        if (status === 'part_year_resident') {
+            await act(async () => button('Enter multiple unemployment payments')?.click());
+            expect(saved.sourceFactsConfirmed).toBeNull();
+            expect(saved.unemploymentPaymentSource).toBeUndefined();
+            expect(control('Unemployment payment 1 original reference')?.value).toBe('Synthetic receipt');
+            await change('Unemployment payment 1 date paid or accrued', '2026-06-30');
+            await change('Unemployment payment 1 amount', '600');
+            await change('Unemployment payment 2 original reference', 'Synthetic second receipt');
+            await change('Unemployment payment 2 date paid or accrued', '2026-07-01');
+            await change('Unemployment payment 2 amount', '400');
+            await change('Do these payments account for all of Form 1099-G Box 1?', 'true');
+            await act(async () => button('Confirm actual Ohio residency sources')?.click());
+            expect(saved.sourceFactsConfirmed).toBe(true);
+            await act(async () => root.render(<Harness key="reopened-schedule" draft={JSON.parse(JSON.stringify(saved)) as OhioResidencyDraft} />));
+            expect(container.querySelector('[role="status"]')?.textContent).toContain('unemployment payments are confirmed for review');
+            expect(control('Unemployment payment 1 amount')?.value).toBe('600');
+            expect(control('Unemployment payment 2 amount')?.value).toBe('400');
+        }
         const unsupported = TaxYearInputSchema.parse({ ...original, form1099G: buildGovernmentPaymentSourceRecords([{ ...form, state: 'PA' }]) });
         await act(async () => root.render(<Harness key="unsupported" draft={initial} input={unsupported} />));
         expect(container.textContent).toMatch(/requires a supported current 2026 Form 1099-G/i);

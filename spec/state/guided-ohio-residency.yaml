@@ -52,9 +52,9 @@ lines:
       Accept no state reporting or one Ohio row with actual payer ID and
       positive state withholding. Hold contradictory or unsupported current
       originals with positive Box 1 even with completed manual category
-      answers. Hold future receipts. When a saved schedule is present in the
-      2026 single-receipt cohort, offer explicit removal before showing the
-      current single-receipt inputs. Replay the confirmed source, receipt, and
+      answers. Hold future receipts. Offer explicit removal of a saved schedule
+      with stale original linkage or outside the qualified part-year schedule
+      cohort before showing the current single-receipt inputs. Replay the confirmed source, receipt, and
       exact Ohio resident amount for the private 2026 method. Keep new
       full-year and nonresident payment proof out of the shared legacy NRC
       input. Preserve 2025 replay, state preview, and filing gates.
@@ -64,6 +64,28 @@ lines:
       - "tests/guided-interview/guided-ohio-residency.test.ts::binds a 2026 Ohio receipt to the original and actual domicile date"
       - "tests/guided-interview/guided-ohio-residency.test.ts::holds unsupported positive Box 1 in the 2026 Ohio single receipt cohort"
       - "tests/guided-interview/guided-ohio-residency.test.ts::replays source-bound 2026 Ohio review receipt amounts and private draft for %s"
+  - line: "ordinary-2026-part-year-unemployment-schedule"
+    description: "Confirm and replay split Box 1 payments for private 2026 Ohio part-year review"
+    formula: |
+      Accept a complete schedule of at least two actual 2026 payments in the
+      existing single-filer primary part-year ordinary unemployment cohort.
+      Require distinct receipt references and exact positive whole-dollar
+      amounts that sum to the same current Form 1099-G Box 1. Bind the schedule
+      to the verified statement and owner fingerprint and reject a future
+      receipt, incomplete or stale originals, or concurrent single-payment
+      evidence. Editing the schedule requires renewed completeness and source
+      confirmation. Allocate each payment by actual receipt date against the
+      confirmed domicile timeline. Replay the canonical schedule and exact
+      Ohio amount for the private 2026 draft. Keep the canonical schedule out
+      of the shared legacy NRC input and preserve the 2025, single-receipt,
+      public calculation and filing rules.
+    sources:
+      - "https://codes.ohio.gov/ohio-revised-code/section-5747.20"
+      - "https://www.irs.gov/instructions/i1099g"
+    testRef: "tests/guided-interview/guided-ohio-residency.test.ts::replays the 2026 Ohio part-year unemployment schedule into the private draft"
+    testRefs:
+      - "tests/guided-interview/guided-ohio-residency.test.ts::holds incomplete or contradictory 2026 Ohio part-year unemployment schedules"
+      - "tests/apps/web/ohio-residency-interactions.test.tsx::captures and reopens one 2026 Ohio unemployment receipt for review as %s"
 businessRuleValidation:
   - rule: "actual-collector-confirmation-recovery"
     description: "Visible actual data edits invalidate confirmation; explicit removal preserves missing state instead of inventing full-year residency. No hidden zero defaults."

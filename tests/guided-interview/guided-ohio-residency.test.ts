@@ -1,12 +1,13 @@
 /** Spec: spec/state/guided-ohio-residency.yaml */
 import { afterEach, it, expect, vi } from 'vitest';
-import { ohioResidencyFactErrors, confirmGuidedOhioResidencyFacts, buildGuidedOhioResidencyFacts, guidedOhioUnemploymentStatement, readGuidedOhio2026UnemploymentReceipt, snapshotGuidedOhioOriginals, type OhioResidencyDraft } from '../../apps/web/src/lib/guided-ohio-residency-facts.js';
+import { ohioResidencyFactErrors, confirmGuidedOhioResidencyFacts, buildGuidedOhioResidencyFacts, guidedOhioUnemploymentStatement, readGuidedOhio2026UnemploymentReceipt, readGuidedOhio2026UnemploymentEvidence, snapshotGuidedOhioOriginals, type OhioResidencyDraft } from '../../apps/web/src/lib/guided-ohio-residency-facts.js';
 import { buildTaxInputFromGuidedData } from '@/lib/guided-interview-bridge';
 import { confirmGuidedOhioPaymentFacts } from '@/lib/guided-ohio-payment-facts';
 import { computeGuidedPreview } from '@/lib/guided-preview-compute';
 import { emptyStateReturnData, goToNextSection, jumpToSection, loadGuidedFlowState, saveGuidedFlowState, shouldPromptBeforeAdvance, startInterview, updateSectionData, type GuidedFlowState } from '@/lib/guided-interview-flow';
 import { buildGuidedStateOriginals } from '@/lib/guided-state-engine-inputs';
 import { calculateFederalTax } from '@/engine/federal';
+import { calculateOhio2026ReturnDraftFromSources } from '@/engine/state/oh-engine';
 import { buildOhioResidentReturnInput } from '@/engine/state/oh-input-adapter';
 import { calculateOhioResidentReturn } from '@/engine/state/oh-return';
 import { TaxYearInputSchema } from '@/models/inputs';
@@ -157,6 +158,75 @@ function ohio2026UnemploymentFacts() {
     const base = { ...priorResidency, taxYear: '2026', sourceFactsConfirmed: null };
     return { original, base, statement };
 }
+
+function ohio2026UnemploymentSchedule() {
+    const { statement } = ohio2026UnemploymentFacts();
+    const packet = ohio2026OrdinaryFixture('part_year_resident', '50000', '30000');
+    const form = required(TaxYearInputSchema.parse({ ...packet.input, form1099G: [statement] }).form1099G?.[0], 'actual Box 1 statement');
+    packet.input.form1099G = [form];
+    const residency = required(packet.input.ohioResidency, 'actual domicile sources');
+    const original = required(guidedOhioUnemploymentStatement(packet.input), 'current statement fingerprint');
+    const schedule = { originalStatementFingerprint: original.fingerprint, allPaymentsIncludedConfirmed: true, payments: [
+        { sourceReference: 'Synthetic pre-move payment', paidOrAccruedOn: '2026-06-30', amount: '600.00' },
+        { sourceReference: 'Synthetic Ohio payment', paidOrAccruedOn: '2026-07-01', amount: '400' },
+    ] };
+    const draft: OhioResidencyDraft = { ...residency, taxYear: '2026', sourceFactsConfirmed: null,
+        allFederalSourcesIncludedConfirmed: true, noBusinessIncomeConfirmed: true, unemploymentPaymentSchedule: schedule };
+    return { packet, residency, original, draft, schedule, form };
+}
+
+it('replays the 2026 Ohio part-year unemployment schedule into the private draft', () => {
+    vi.setSystemTime(new Date(2027, 2, 1, 12));
+    const { packet, draft, schedule, residency, original, form } = ohio2026UnemploymentSchedule();
+    const confirmed = confirmGuidedOhioResidencyFacts(packet.input, draft);
+    const reopened = JSON.parse(JSON.stringify(confirmed)) as OhioResidencyDraft;
+    expect(reopened.unemploymentPaymentSchedule).toEqual(schedule);
+    const actual = buildGuidedOhioResidencyFacts(reopened, packet.input);
+    expect(actual.unemploymentPaymentSchedule).toBeUndefined();
+    expect(actual.owners[0]?.amounts?.unemployment).toMatchObject({ federalAmount: '1000', residentAmount: '400', nonresidentOhioAmount: '0' });
+
+    const evidence = required(readGuidedOhio2026UnemploymentEvidence(reopened, packet.input), 'private 2026 schedule');
+    expect(evidence.paymentSchedule).toEqual({ originalSourceId: original.sourceId, allPaymentsIncludedConfirmed: true, payments: schedule.payments });
+    residency.unemploymentPaymentSchedule = evidence.paymentSchedule;
+    required(residency.owners[0]?.amounts, 'private actual categories').unemployment = evidence.amounts;
+    rebindOhio2026Ordinary(packet);
+    const { firstName, lastName, ssn } = packet.input.taxpayer.primary;
+    const result = calculateOhio2026ReturnDraftFromSources({ taxInput: packet.input, sources: { ...packet.sources,
+        methodId: 'oh-2026-unemployment-employee-draft-v1', unemploymentOriginal: {
+            sourceId: original.sourceId, sourceReference: original.reference, recipient: { firstName, lastName, ssn },
+            currentUncorrectedNonvoidOriginalConfirmed: true, allOriginalBoxesKnownConfirmed: true,
+            ordinaryNoncontributoryStateUnemploymentConfirmed: true, ohioWithholding: {
+                statePayerId: form.statePayerId, amount: '25.25', sourceFactsConfirmed: true,
+            },
+        },
+    } });
+    expect(result.federalAgi.toFixed()).toBe('51000');
+    expect(result.incomeTax.toFixed()).toBe('572');
+    expect(result).toMatchObject({ filingQualified: false, reviewStatus: 'independent-review-pending' });
+});
+
+it('holds incomplete or contradictory 2026 Ohio part-year unemployment schedules', () => {
+    vi.setSystemTime(new Date(2026, 6, 1, 12));
+    const { packet, draft, schedule, form } = ohio2026UnemploymentSchedule();
+    const confirm = (changes: Partial<OhioResidencyDraft> = {}) => confirmGuidedOhioResidencyFacts(packet.input, { ...draft, ...changes });
+    const reopened = JSON.parse(JSON.stringify(confirm())) as OhioResidencyDraft;
+    expect(() => buildGuidedOhioResidencyFacts(reopened, { ...packet.input, form1099G: [{ ...form, accountReference: 'Replacement' }] })).toThrow(/stale/i);
+    expect(() => readGuidedOhio2026UnemploymentEvidence({ ...reopened, sourceFactsConfirmed: null }, packet.input)).toThrow(/confirm/i);
+    const single = { ...schedule.payments[0], originalStatementFingerprint: schedule.originalStatementFingerprint,
+        allPaymentsIncludedConfirmed: true, amount: '1000' };
+    expect(() => confirm({ unemploymentPaymentSource: single })).toThrow(/one way/i);
+    expect(() => confirm({ unemploymentPaymentSchedule: { ...schedule, allPaymentsIncludedConfirmed: false } })).toThrow(/complete dated unemployment/i);
+    expect(() => confirm({ unemploymentPaymentSchedule: { ...schedule, payments: [schedule.payments[0]] } })).toThrow(/complete dated unemployment/i);
+
+    const [first, second] = schedule.payments;
+    for (const [payment, expected] of [
+        [{ ...second, amount: '399' }, /reconcile.*Box 1/i],
+        [{ ...second, sourceReference: first.sourceReference }, /distinct original/i],
+        [{ ...second, paidOrAccruedOn: '2026-07-02' }, /already have occurred/i],
+    ] as const) {
+        expect(() => confirm({ unemploymentPaymentSchedule: { ...schedule, payments: [first, payment] } })).toThrow(expected);
+    }
+});
 
 it('binds a 2026 Ohio receipt to the original and actual domicile date', () => {
     const { original, base, statement } = ohio2026UnemploymentFacts();

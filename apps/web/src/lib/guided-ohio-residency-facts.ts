@@ -129,7 +129,7 @@ function projectUnemployment(data: OhioResidencyDraft, input?: TaxYearInput) {
     const current2026 = year === 2026;
     const proof = data.unemploymentPaymentSource;
     const schedule = data.unemploymentPaymentSchedule;
-    if (!current2026 && proof && schedule) throw new Error('Choose one way to enter actual unemployment payments.');
+    if (proof && schedule) throw new Error('Choose one way to enter actual unemployment payments.');
     const evidence = proof ?? schedule;
     const owner = data.owners[0];
     const allFull = data.owners.every(row => row.status === 'full_year_resident');
@@ -138,8 +138,10 @@ function projectUnemployment(data: OhioResidencyDraft, input?: TaxYearInput) {
     if (current2026) {
         const reviewScope = hasGuidedOhio2026UnemploymentReceiptScope(data, input);
         if (!evidence && !reviewScope) return undefined;
-        if (!reviewScope || !original) throw new Error('Ohio review requires a supported current 2026 Form 1099-G and one complete receipt for the single taxpayer.');
-        if (schedule) throw new Error('Remove the saved unemployment payment schedule before entering one Ohio review receipt.');
+        if (!reviewScope || !original) throw new Error('Ohio review requires a supported current 2026 Form 1099-G and complete payment evidence for the single taxpayer.');
+        if (schedule && owner?.status !== 'part_year_resident') {
+            throw new Error('Remove the saved unemployment payment schedule to use the single-receipt method for this 2026 Ohio residency.');
+        }
     }
     if (!original || !owner || (!current2026 && (data.owners.length !== 1 || owner.accountHolder !== 'primary'
         || (owner.status !== 'part_year_resident' && owner.status !== 'nonresident')
@@ -189,7 +191,7 @@ function raw(data: OhioResidencyDraft, input: TaxYearInput | undefined, unemploy
     return {
         ...parent, taxYear: Number(data.taxYear),
         ...(includeUnemploymentReceipt && unemployment?.payment ? { unemploymentPaymentSource: unemployment.payment } : {}),
-        ...(unemployment?.paymentSchedule ? { unemploymentPaymentSchedule: unemployment.paymentSchedule } : {}),
+        ...(data.taxYear !== '2026' && unemployment?.paymentSchedule ? { unemploymentPaymentSchedule: unemployment.paymentSchedule } : {}),
         ...(data.businessSources&&input?{businessSources:buildGuidedOhioBusinessFacts(data.businessSources,input)}:{}),
         allFederalSourcesIncludedConfirmed: data.allFederalSourcesIncludedConfirmed ?? undefined,
         noBusinessIncomeConfirmed: data.noBusinessIncomeConfirmed ?? undefined,
@@ -297,12 +299,17 @@ export function buildGuidedOhioResidencyFacts(data: OhioResidencyDraft | undefin
     return OhioResidencyFactsSchema.parse(raw(data,input,projectUnemployment(data,input)));
 }
 
-/** Replay confirmed receipt evidence independently of the legacy NRC input. */
-export function readGuidedOhio2026UnemploymentReceipt(data: OhioResidencyDraft | undefined, input: TaxYearInput) {
+/** Replay confirmed current evidence independently of the shared legacy NRC input. */
+export function readGuidedOhio2026UnemploymentEvidence(data: OhioResidencyDraft | undefined, input: TaxYearInput) {
     if (!data || !hasGuidedOhio2026UnemploymentReceiptScope(data, input)) return undefined;
-    if (data.sourceFactsConfirmed !== true) throw new Error('Confirm the current Ohio residency and unemployment receipt for review.');
+    if (data.sourceFactsConfirmed !== true) throw new Error('Confirm the current Ohio residency and unemployment payment evidence for review.');
     buildGuidedOhioResidencyFacts(data, input);
-    const projected = projectUnemployment(data, input);
-    if (!projected?.payment) throw new Error('Confirm one complete current Ohio unemployment receipt for review.');
+    return projectUnemployment(data, input);
+}
+
+export function readGuidedOhio2026UnemploymentReceipt(data: OhioResidencyDraft | undefined, input: TaxYearInput) {
+    const projected = readGuidedOhio2026UnemploymentEvidence(data, input);
+    if (!projected) return undefined;
+    if (!projected.payment) throw new Error('Confirm one complete current Ohio unemployment receipt for review.');
     return { receipt: projected.payment, amounts: projected.amounts };
 }

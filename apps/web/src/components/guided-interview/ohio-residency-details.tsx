@@ -62,14 +62,15 @@ export function OhioResidencyDetails({ data, onChange, filingStatus, taxYear, or
     const owners = filingStatus === 'married_filing_jointly' ? ['primary', 'spouse'] as const : ['primary'] as const;
     const needsAmounts = Boolean(data?.owners.some(owner => owner.status !== 'full_year_resident'));
     const reviewReceiptScope = taxYear === 2026 && hasGuidedOhio2026UnemploymentReceiptScope(data, originalInput);
-    const staleReviewSchedule = reviewReceiptScope && Boolean(data?.unemploymentPaymentSchedule);
+    const reviewScheduleScope = reviewReceiptScope && data?.owners[0]?.status === 'part_year_resident';
     const legacyReceiptScope = taxYear === 2025 && originalInput?.taxpayer.taxYear === 2025
         && data?.schoolDistrictStatus === 'no_ohio_taxing_district_residency' && !data.businessSources && !data.residentCreditSources;
     const unemployment = reviewReceiptScope || legacyReceiptScope ? guidedOhioUnemploymentStatement(originalInput) : undefined;
     const payment = unemployment && data?.unemploymentPaymentSource?.originalStatementFingerprint === unemployment.fingerprint
         ? data.unemploymentPaymentSource : undefined;
-    const schedule = legacyReceiptScope && unemployment && data?.unemploymentPaymentSchedule?.originalStatementFingerprint === unemployment.fingerprint
+    const schedule = (legacyReceiptScope || reviewScheduleScope) && unemployment && data?.unemploymentPaymentSchedule?.originalStatementFingerprint === unemployment.fingerprint
         ? data.unemploymentPaymentSchedule : undefined;
+    const staleReviewSchedule = reviewReceiptScope && Boolean(data?.unemploymentPaymentSchedule) && !schedule;
     const reviewError = guidedOhio2026ResidencyReviewError(data, taxYear, originalInput);
     const confirmed = data?.sourceFactsConfirmed === true && !reviewError && hasCurrentGuidedOhioUnemploymentEvidence(data, originalInput);
     const displayedError = reviewError ?? confirmationError;
@@ -108,6 +109,20 @@ export function OhioResidencyDetails({ data, onChange, filingStatus, taxYear, or
         <TextFact label="Unemployment payment or accrual date" type="date" value={payment?.paidOrAccruedOn ?? ''} onChange={paidOrAccruedOn => editUnemployment({ paidOrAccruedOn })} />
         <CurrencyField label="Actual unemployment payment amount" value={payment?.amount ?? ''} onChange={amount => editUnemployment({ amount })} />
         <BooleanFact label="Does this one payment account for all of Form 1099-G Box 1?" value={payment?.allPaymentsIncludedConfirmed} onChange={allPaymentsIncludedConfirmed => editUnemployment({ allPaymentsIncludedConfirmed })} />
+    </>;
+    const paymentSelectionFields = data?.unemploymentPaymentSchedule ? <>
+        {(schedule?.payments ?? [emptyUnemploymentReceipt(), emptyUnemploymentReceipt()]).map((receipt, index) => <div key={index}>
+            <TextFact label={`Unemployment payment ${index + 1} original reference`} value={receipt.sourceReference} onChange={value => editReceipt(index, 'sourceReference', value)} />
+            <TextFact label={`Unemployment payment ${index + 1} date paid or accrued`} type="date" value={receipt.paidOrAccruedOn} onChange={value => editReceipt(index, 'paidOrAccruedOn', value)} />
+            <CurrencyField label={`Unemployment payment ${index + 1} amount`} value={receipt.amount} onChange={value => editReceipt(index, 'amount', value)} />
+            {(schedule?.payments.length ?? 2) > 2 && <button type="button" className="utility-button" onClick={() => editUnemploymentSchedule(next => { next.payments.splice(index, 1); })}>Remove unemployment payment {index + 1}</button>}
+        </div>)}
+        <button type="button" className="utility-button" onClick={() => editUnemploymentSchedule(next => { next.payments.push(emptyUnemploymentReceipt()); })}>Add unemployment payment</button>
+        <BooleanFact label="Do these payments account for all of Form 1099-G Box 1?" value={schedule?.allPaymentsIncludedConfirmed} onChange={value => editUnemploymentSchedule(next => { next.allPaymentsIncludedConfirmed = value; })} />
+        <button type="button" className="utility-button" onClick={() => edit(clearUnemploymentEvidence)}>Remove schedule and enter one unemployment payment</button>
+    </> : <>
+        {singleReceiptFields}
+        <button type="button" className="utility-button" onClick={() => editUnemploymentSchedule()}>Enter multiple unemployment payments</button>
     </>;
     return <div className="guided-card">
         <h3 className="guided-card-title">Ohio domicile and income sources</h3>
@@ -154,30 +169,17 @@ export function OhioResidencyDetails({ data, onChange, filingStatus, taxYear, or
                         <legend>{key}: Unemployment</legend>
                         {unemployment ? <>
                             <p className="guided-hint">Verified Form 1099-G Box 1: ${unemployment.amount}</p>
-                            <p className="guided-hint">Record the one payment covering Box 1 for Ohio review.</p>
+                            <p className="guided-hint">{reviewScheduleScope ? 'Record the actual payments covering Box 1 for Ohio review.' : 'Record the one payment covering Box 1 for Ohio review.'}</p>
                             {staleReviewSchedule ? <button type="button" className="utility-button" onClick={() => edit(copy => { delete copy.unemploymentPaymentSchedule; })}>
                                 Remove saved unemployment payment schedule
-                            </button> : singleReceiptFields}
-                        </> : <p className="guided-hint">Ohio review requires a supported current 2026 Form 1099-G and one complete receipt.</p>}
+                            </button> : reviewScheduleScope ? paymentSelectionFields : singleReceiptFields}
+                        </> : <p className="guided-hint">Ohio review requires a supported current 2026 Form 1099-G and complete payment evidence.</p>}
                     </fieldset>}
                     {needsAmounts && amounts && ohioNrcCategories.filter(category => category !== 'unemployment' || key !== 'primary' || !reviewReceiptScope).map(category => <fieldset key={category}>
                         <legend>{key}: {categoryLabels[category]}</legend>
                         {category === 'unemployment' && key === 'primary' && unemployment && (owner.status === 'part_year_resident' || owner.status === 'nonresident') ? <>
                             <p className="guided-hint">Verified Form 1099-G Box 1: ${unemployment.amount}</p>
-                            {owner.status === 'part_year_resident' && (data.unemploymentPaymentSchedule ? <>
-                                {(schedule?.payments ?? [emptyUnemploymentReceipt(), emptyUnemploymentReceipt()]).map((receipt, index) => <div key={index}>
-                                    <TextFact label={`Unemployment payment ${index + 1} original reference`} value={receipt.sourceReference} onChange={value => editReceipt(index, 'sourceReference', value)} />
-                                    <TextFact label={`Unemployment payment ${index + 1} date paid or accrued`} type="date" value={receipt.paidOrAccruedOn} onChange={value => editReceipt(index, 'paidOrAccruedOn', value)} />
-                                    <CurrencyField label={`Unemployment payment ${index + 1} amount`} value={receipt.amount} onChange={value => editReceipt(index, 'amount', value)} />
-                                    {(schedule?.payments.length ?? 2) > 2 && <button type="button" className="utility-button" onClick={() => editUnemploymentSchedule(next => { next.payments.splice(index, 1); })}>Remove unemployment payment {index + 1}</button>}
-                                </div>)}
-                                <button type="button" className="utility-button" onClick={() => editUnemploymentSchedule(next => { next.payments.push(emptyUnemploymentReceipt()); })}>Add unemployment payment</button>
-                                <BooleanFact label="Do these payments account for all of Form 1099-G Box 1?" value={schedule?.allPaymentsIncludedConfirmed} onChange={value => editUnemploymentSchedule(next => { next.allPaymentsIncludedConfirmed = value; })} />
-                                <button type="button" className="utility-button" onClick={() => edit(clearUnemploymentEvidence)}>Remove schedule and enter one unemployment payment</button>
-                            </> : <>
-                                {singleReceiptFields}
-                                <button type="button" className="utility-button" onClick={() => editUnemploymentSchedule()}>Enter multiple unemployment payments</button>
-                            </>)}
+                            {owner.status === 'part_year_resident' && paymentSelectionFields}
                         </> : <>
                             <TextFact label={`${key} ${categoryLabels[category]} original source reference`} value={amounts[category].sourceReference} onChange={value => editOwner(key, row => { currentAmounts(row)[category].sourceReference = value; })} />
                             {amountFields.map(([field, label]) => <CurrencyField key={field} allowNegative={['capitalGains','rentsRoyalties','otherIncome'].includes(category)} label={`${key} ${categoryLabels[category]}: ${label}`} value={amounts[category][field]} onChange={value => editOwner(key, row => { currentAmounts(row)[category][field] = value; })} />)}
@@ -195,7 +197,7 @@ export function OhioResidencyDetails({ data, onChange, filingStatus, taxYear, or
                 <BooleanFact label="Actual sources contain no business income requiring Ohio apportionment" value={data.noBusinessIncomeConfirmed} onChange={value => edit(copy => { copy.noBusinessIncomeConfirmed = value; })} />
             </>}
             <p role="status">{confirmed ? reviewReceiptScope && unemployment
-                ? 'Ohio residency and the unemployment receipt are confirmed for review.' : 'Ohio residency sources explicitly confirmed.'
+                ? `Ohio residency and the unemployment ${schedule ? 'payments' : 'receipt'} are confirmed for review.` : 'Ohio residency sources explicitly confirmed.'
                 : 'Ohio residency sources need explicit confirmation.'}</p>
             <button type="button" className="utility-button" disabled={!originalInput || (taxYear === 2026 && originalInput.taxpayer.taxYear !== 2026)} onClick={() => {
                 if (!originalInput) return;
