@@ -16,12 +16,12 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | `adfd9aee4` passed 31,852 unit cases and 88.94% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | `c73084f05` passed 31,864 unit cases and 88.95% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | `adfd9aee4` passed 655 managed Chromium cases and six standalone recovery and reset cases. Prior ARM64 run `46344302578` and prior AMD64 run `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. Current ARM64 run `46353155587` and AMD64 Web run `46349282271` were queued at readback. |
+| Self-host release | `c73084f05` passed 655 managed Chromium cases and six standalone recovery and reset cases. Prior ARM64 run `46344302578` and prior AMD64 run `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. Standard ARM64 run `46353155587` and current AMD64 Web run `46356784994` were queued at readback. |
 
 ## November 30 duplicate Pennsylvania receipt totals
 
@@ -35,13 +35,26 @@ Nine expectations failed before the change. All 338 targeted tests and all
 17 scoped spec references passed afterward, along with typecheck and scoped lint.
 [PA DOR REV-227](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforbusinesses/sut/documents/rev-227.pdf)
 
-The preceding revision `f1c02743b` passed 31,863 unit and coverage tests
-with 83 skips, 88.95% branch coverage, three typechecks, spec validation,
-inventory, lint, and the engine build. The full repeat for `c73084f05` will
-use the same clean scratch checkout after the predecessor's browser and
-recovery listeners close. Vercel ignored the production build for
-`c73084f05`. Its Web, CI and Docker runs `46356784994`, `46356785168`
-and `46356785015` were queued at readback.
+The exact `c73084f05` tracked-source checkout passed 31,864 unit and
+coverage cases with 83 existing skips, 88.95% branch coverage, all three
+typechecks, 10,448 spec lines without broken references, inventory, both
+production builds, and ESLint with zero errors and 12,273 warnings.
+All 59 browser source-binding tests passed.
+
+The first managed Chromium attempt stopped in the eighth batch when
+local disk space ran out. The retry used the same source, collection,
+and gate settings after generated compiler caches were reclaimed. It
+passed all 655 runnable cases with five existing skips. All six standalone
+recovery cases passed. At widths 1280 and 390, a separate Chromium proof
+held the old receipt and the normalized duplicate, invalidated confirmation
+after edits, confirmed the corrected receipt, and reopened it. The
+successful proof used a simplified browser test helper after two earlier
+storage-assertion failures. All four test listener ports were closed.
+
+Vercel ignored the production build for `c73084f05`. Its Web, CI and
+Docker runs `46356784994`, `46356785168` and `46356785015` and the
+earlier standard ARM64 run `46353155587` were queued at final local readback.
+Local checks leave strict Linux and staging qualification open.
 
 ## November 29 ordinary IRA replay, subscription allowance, and PA use tax
 
@@ -83,8 +96,12 @@ All three commits were pushed to `main`. Vercel reported its ignored
 production build for the Pennsylvania and AI billing revisions. The previous standard ARM64 run
 `46353155587` and the prior exact CI, Web and Docker runs `46349282259`,
 `46349282271` and `46349282292` were still queued at readback.
-Current Web, CI and Docker runs `46355886698`, `46355886731` and
-`46355886704` were queued. A combined local run started on `f1c02743b`.
+Web, CI and Docker runs `46355886698`, `46355886731` and
+`46355886704` were queued. The combined local run on `f1c02743b` subsequently
+passed 31,863 unit and coverage cases with 83 existing skips, 88.95% branch
+coverage, all static checks and both builds, 655 managed Chromium cases
+with five existing skips, six standalone recovery cases, and the desktop
+and mobile Pennsylvania receipt exercise.
 
 ## November 29 matched browser timing and combined local checks
 
