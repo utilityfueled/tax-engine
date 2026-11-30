@@ -23,6 +23,36 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | The standalone bundle built from `ca0e3d0d3` passed all six local Chromium recovery and reset cases. ARM64 run `46320635503` passed archive and Compose recovery, then reported 11 strict Ohio browser failures. Current ARM64 run `46344302578` and AMD64 Web run `46339220104` are queued. The latest completed AMD64 run `46299705888` passed recovery and image checks with eight strict Ohio browser failures. |
 
+## November 29 public qualification, payroll originals and credit offers
+
+The public entry-path audit on `ca0e3d0d3` passed 84 tests across support,
+saved-year entry, review policy, complete filing output and recovery. A
+readback of the full local browser receipt matched 33 passing cases for
+those paths. The production filing registry is empty. See the
+[public qualification audit](upgrade-2026-enabled-scenario-audit.md).
+
+`d95000773` checks each repeated 2026 Pennsylvania payroll reference
+across the confirmed taxpayer's W-2s. The draft rejects the same employer's
+repeated original and requests reconciliation when a repeated reference
+has an unresolved EIN. The rule applies at confirmation, reopen and direct
+calculation across all three residency classes. Seven cases reproduced the
+two gaps before 430 scoped tests passed. [Pennsylvania gross compensation guide](https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation)
+
+`42dce923b` applies checkout's workspace entitlement to the credit offer.
+Pending and canceled subscriptions can view recorded balances and manage
+billing. Active and past-due accounts can purchase when the sales gates
+allow it. The pending-account interaction failed before the change, then
+1,062 scoped tests passed.
+
+`daa4f95af` requires one documented loan payment date for each payment
+claimed in a positive 2026 ratable points deduction. The guide retains the
+dates, and replay checks the 2026 period, original loan inception, points
+payment and observation date. Edited dates clear confirmations. Four
+regressions failed before the changes. Then 367 tests and 30 spec references
+passed, including rendered controls and saved-draft replay. A fictional
+$4,800 over 240 months yields $20 for one observed monthly payment.
+[IRS Publication 936](https://www.irs.gov/publications/p936)
+
 ## November 29 mortgage events, Pennsylvania permanent homes and AI rollout
 
 `9069fec39` requires a documented payoff or same-lender refinance to have

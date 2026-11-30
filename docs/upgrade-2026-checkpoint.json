@@ -5,8 +5,11 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "ca0e3d0d3085a4e2ac487ef82356ba98e3423675",
+    "latestScopedApplicationCommit": "daa4f95af86d51cf439cf05956532a81c524a830",
     "latestPublicQualificationPathAuditEvidenceKey": "activeContinuation.nov29PublicQualificationPathAudit",
+    "latestPAOriginalPayrollEvidenceKey": "activeContinuation.nov29PAOriginalPayrollReconciliation",
+    "latestAiCreditOfferEntitlementEvidenceKey": "activeContinuation.nov29AiCreditOfferEntitlement",
+    "latestRatableMortgagePaymentEvidenceKey": "activeContinuation.nov29RatableMortgagePaymentObservation",
     "latestMortgagePointsPaymentEvidenceKey": "activeContinuation.nov29MortgagePointsPaymentObservation",
     "latestMortgagePointsEventEvidenceKey": "activeContinuation.nov29MortgagePointsEventObservation",
     "latestPAOutsideAbodeEvidenceKey": "activeContinuation.nov29PAOutsideAbodeLocation",
@@ -284,6 +287,26 @@
     ]
   },
   "activeContinuation": {
+    "nov29RatableMortgagePaymentObservation": {
+      "source": "daa4f95af86d51cf439cf05956532a81c524a830",
+      "result": "An actual positive 2026 ratable allowance requires dated payments that match the actual count, points payment, original loan inception and observation date. A refinanced source can carry the points loan date separately. Guided edits clear source confirmations. Zero allowances, prior years and context-free projections retain their existing controls.",
+      "checks": { "expectedRed": 4, "focusedTestsPassed": 367, "focusedFilesPassed": 23, "scopedSpecReferencesPassed": 30, "rootAndWebTypes": "passed", "scopedLintErrors": 0, "exactStaged": "passed" },
+      "sources": ["https://www.irs.gov/publications/p936"],
+      "evidencePath": ".local/upgrade-evidence/nov29-ratable-mortgage-payment-observation"
+    },
+    "nov29PAOriginalPayrollReconciliation": {
+      "source": "d950007738ef50e99b0d7a289a302c69c71f846e",
+      "result": "An ordinary 2026 PA draft rejects reuse of the same actual payroll original for the same taxpayer and employer, and requires EIN reconciliation for a repeated reference when either employer identity is unresolved. Guided confirmation, saved-source reopen and direct draft share the check across all three residency classes. Distinct employers with valid EINs can reuse an employer-local reference. Historical married methods keep their separate owner checks.",
+      "checks": { "initialRed": 3, "unresolvedEinRed": 4, "focusedTestsPassed": 430, "focusedFilesPassed": 6, "scopedLintErrors": 0, "exactStaged": "passed" },
+      "sources": ["https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation"],
+      "evidencePath": ".local/upgrade-evidence/nov29-pa-payroll-original-reconciliation"
+    },
+    "nov29AiCreditOfferEntitlement": {
+      "source": "42dce923b64d4d0780c1918c19cd8c801c56d67c",
+      "result": "The hosted AI credit offer uses the same workspace entitlement as checkout. Pending and canceled subscription balances can be displayed without an active allowance or enabled purchase. Active and past-due accounts continue to qualify for the offer after the AI sales gates, and billing management remains separately available.",
+      "checks": { "expectedRed": 1, "focusedTestsPassed": 1062, "focusedFilesPassed": 3, "webTypecheck": "passed", "scopedLintErrors": 0, "liveProviderCalls": 0, "exactStaged": "passed" },
+      "evidencePath": ".local/upgrade-evidence/nov29-ai-credit-offer-entitlement"
+    },
     "nov29PublicQualificationPathAudit": {
       "source": "ca0e3d0d3085a4e2ac487ef82356ba98e3423675",
       "result": "Public support, Help, saved-year entry, workspace review downloads and complete filing output agree on the current software gates. 2026 fact capture and local recovery are available. Full 2026 calculations, filled PDFs and filing remain unavailable. The production filing registry is empty.",

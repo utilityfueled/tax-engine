@@ -482,12 +482,27 @@ keeps $100.10 before rounding. Check the rules for when points can be deducted
 in full and why explicit replay before payment must hold the claim.
 [IRS Publication 936, Deduction Allowed in Year Paid](https://www.irs.gov/publications/p936)
 
+Review the ratable-points example with $4,800 spread over 240 months. One
+documented monthly payment supports a $20 deduction. Three documented
+payments support $60. Confirm the loan origination, points payment and
+installment chronology, and when a refinancing worksheet requires the
+original points loan's inception date. [IRS Publication 936, Deduction Allowed Ratably](https://www.irs.gov/publications/p936)
+
 Review the ordinary 2026 draft for a Pennsylvania domiciliary with 20 days in
 Pennsylvania, an original whole-year permanent home in New York and $75,000 of
 wages. The control proposes nonresident status, $9,000 of Pennsylvania taxable
 wages and $276 of tax. The draft holds if that same home record instead
 identifies a Pennsylvania location. Verify the statutory test and the original
 records needed to establish an outside home. [61 Pa. Code § 101.1](https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter101/s101.1.html), [Pennsylvania Department of Revenue](https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/brief-overview-and-filing-requirements)
+
+Review the 2026 Pennsylvania payroll controls for the same taxpayer across
+multiple W-2s. Distinct original payroll records from one employer still
+count. A shared local reference can refer to different payroll records when
+the employer EINs are both documented and different. Reusing one original
+record under an equivalent EIN must hold the draft. A repeated reference
+with an unresolved EIN requires source reconciliation. Verify both the
+duplicate-record treatment and the resident, part-year and nonresident
+expected amounts. [Pennsylvania Department of Revenue gross compensation guide](https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation)
 
 ## November 22 first-home IRA and Ohio early-withdrawal material
 
