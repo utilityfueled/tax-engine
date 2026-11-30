@@ -16,12 +16,12 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact `96406b74e` passed 32,047 unit cases in both full runs and reached 88.96% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact `12bc603f0` passed 32,049 unit cases in both full runs and reached 88.96% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact `63bd52d44` passed the standalone build and ten selected Chromium recovery and Coverdell cases. Full managed Chromium on `894e0e0fc` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. AMD64 Web `46422337119` and matched Linux comparison `46417534104` were queued at readback. |
+| Self-host release | Full managed Chromium on `96406b74e` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. AMD64 Web `46422337119` and matched Linux comparison `46417534104` were queued at readback. |
 
 ## November 30 dependent education and ODC identification
 
@@ -35,7 +35,10 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
   [26 U.S.C. §25A](https://uscode.house.gov/us/usc/119-118/t26/s25A/) ·
   [26 U.S.C. §24](https://uscode.house.gov/us/usc/119-134/t26/s24/).
 - The fix was published to `main`. Vercel reported an ignored production
-  build. The full exact-source checks started separately.
+  build. The exact archive passed both full unit runs with eight workers,
+  with 32,049 passes, 92 existing skips and 88.96% branch coverage. All
+  three typechecks, 10,499 spec references, inventory, engine and standalone
+  web builds, lint and browser source checks passed.
 
 ## November 30 Ohio unemployment receipts and donated stock facts
 
@@ -67,7 +70,9 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
   facts, checked currency-field formatting and reconfirmation, and reopened
   the saved originals. A mismatched gross receipt held calculation until
   corrected. The local process closed normally and the verified source
-  was unchanged. The full managed Chromium suite started separately.
+  was unchanged. Full managed Chromium on the same revision passed 655
+  cases across nine windows with five existing skips, zero failures and
+  normal cleanup.
 
 ## November 30 Ohio employment and federal mortgage observation
 

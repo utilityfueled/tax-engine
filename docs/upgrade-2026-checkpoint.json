@@ -326,7 +326,14 @@
         "https://uscode.house.gov/us/usc/119-134/t26/s24/",
         "https://www.irs.gov/pub/irs-dft/i1040s8--dft.pdf"
       ],
-      "localExactInProgress": ".local/upgrade-evidence/nov30-education-exact-12bc.vxHFAstv",
+      "exactChecks": {
+        "localExactEvidence": ".local/upgrade-evidence/nov30-education-exact-12bc.vxHFAstv",
+        "unit": "Both pnpm test and pnpm test:coverage passed 32049 tests with 92 existing skips and eight workers, using the original test timeouts.",
+        "coverage": "88.96 percent branches against the 85 percent gate.",
+        "static": "Three typechecks, 10499 spec references, checked inventory, engine and standalone web builds, lint with zero errors and 2149 browser source pins passed. The source volume detached successfully.",
+        "browserInProgress": ".local/upgrade-evidence/nov30-managed-chromium-current-12bc.6MR7cM1P",
+        "browserInitialAttempt": "The first two attempts collided with the preceding revision's managed loopback port and exited before any browser case ran. The corrected run starts only after the earlier controller closes its server and detaches."
+      },
       "remoteAtReadback": {
         "web": "46434262983 queued",
         "docker": "46434262879 queued"
@@ -353,7 +360,8 @@
         "boundedUnitRetryEvidence": ".local/upgrade-evidence/nov30-combined-96406-low-workers.sg3vwhzY",
         "browserFocused": "Two desktop/mobile HSA entry, currency formatting, confirmation, saved replay and conflicting receipt holds passed on the exact local standalone build. Source verified before and after; owned browser/server closed normally.",
         "browserEvidence": ".local/upgrade-evidence/nov30-hsa-96406-web.FZDhCkXt/tax-hsa-96406b74-smoke-01nadpnd",
-        "fullManagedBrowserInProgress": ".local/upgrade-evidence/nov30-managed-chromium-exact-96406.k1R1JsYE"
+        "fullManagedBrowserEvidence": ".local/upgrade-evidence/nov30-managed-chromium-exact-96406.k1R1JsYE",
+        "fullManagedBrowser": "PASS: 660 collected, 655 passed, five existing skips, zero failures, nine windows and verified cleanup of the owned server and source volume."
       },
       "sources": [
         "https://codes.ohio.gov/ohio-revised-code/section-5747.20",
