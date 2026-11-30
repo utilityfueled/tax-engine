@@ -1,6 +1,6 @@
 // Spec: spec/state/oh-2026-earned-school-draft.yaml
 import Decimal from 'decimal.js';
-import {it,expect} from 'vitest';
+import {it,expect,vi} from 'vitest';
 import {calculateFederalTax} from '@/engine/federal.js';
 import {TaxYearInputSchema} from '@/models/inputs.js';
 import {calculateOhio2026OrdinarySource,calculateOhio2026EarnedSchoolEmployeeSource,readOhio2026OrdinarySource} from '@/engine/state/oh-2026-ordinary-source.js';
@@ -122,7 +122,22 @@ const paymentMutations:Array<[string,(p:Packet)=>void]>=[
 it.each(paymentMutations)('rejects incomplete contradictory school payment originals %s',(_n,edit)=>{const p=ohio2026EarnedSchoolDraftFixture();edit(p);expect(()=>run(p)).toThrow();});
 it('keeps school withholding separate from state tax and rejects cross netting',()=>{const stateLow=ohio2026EarnedSchoolDraftFixture('50000','5000','0');expect(()=>run(stateLow)).toThrow();const schoolLow=ohio2026EarnedSchoolDraftFixture('50000','0','5000');expect(()=>run(schoolLow)).toThrow(/school withholding/);const roundedOnly=ohio2026EarnedSchoolDraftFixture('50000.01','625','1000');expect(()=>run(roundedOnly)).toThrow(/raw and reported/);const p=ohio2026EarnedSchoolDraftFixture('50000','1000','1000'),r=run(p);expect(r.school.refund.toString()).toBe('375');expect(r.state.refund.toString()).toBe('68');});
 it('rejects same cash stale originals and protects private source identities',()=>{const p=ohio2026EarnedSchoolDraftFixture(),before=JSON.stringify(p),r=run(p);const out=JSON.stringify(r);for(const secret of ['900-70-0901','907000901','PRIVATE-','101 Fictional','Fictional Corporation'])expect(out).not.toContain(secret);expect(JSON.stringify(p)).toBe(before);const c=calculateOhio2026EarnedSchoolEmployeeSource(p.input,p.sources);present(present(p.sources.employmentOriginals[0]).serviceRows[0]).wages='50000.00';expect(()=>readOhio2026OrdinarySource(c,p.input,p.sources)).toThrow(/current/);expect(()=>run(p)).toThrow(/employment/);const q=ohio2026EarnedSchoolDraftFixture();q.sources.schoolSources.sourceReference+='-CHANGED';expect(()=>run(q)).toThrow(/original/);});
-it('preserves original ordinary and school source-only gates',()=>{const p=ohio2026EarnedSchoolDraftFixture();expect(()=>calculateOhio2026ReturnDraftFromSources({taxInput:p.input,sources:p.sources.schoolSources})).toThrow();expect(()=>calculateOhio2026OrdinarySource(p.input,p.sources)).toThrow();const schoolContext=calculateOhio2026SchoolSource(p.input,p.sources.schoolSources);expect(readOhio2026SchoolSource(schoolContext,p.input,p.sources.schoolSources).taxLiability).toBeNull();const ordinary=ohio2026OrdinaryFixture();const r=calculateOhio2026ReturnDraftFromSources({taxInput:ordinary.input,sources:ordinary.sources});expect(r.incomeTax.toString()).toBe('932');expect(r.refund.toString()).toBe('68');expect(()=>calculateFederalTax(p.input)).toThrow();p.input.taxpayer.taxYear=2025;expect(()=>run(p)).toThrow();});
+it('preserves original ordinary and school source-only gates', ({onTestFinished}) => {
+ onTestFinished(() => vi.useRealTimers());
+ vi.setSystemTime(new Date(2027, 0, 2, 12));
+ const p = ohio2026EarnedSchoolDraftFixture();
+ expect(() => calculateOhio2026ReturnDraftFromSources({taxInput:p.input,sources:p.sources.schoolSources})).toThrow();
+ expect(() => calculateOhio2026OrdinarySource(p.input,p.sources)).toThrow();
+ const schoolContext = calculateOhio2026SchoolSource(p.input,p.sources.schoolSources);
+ expect(readOhio2026SchoolSource(schoolContext,p.input,p.sources.schoolSources).taxLiability).toBeNull();
+ const ordinary = ohio2026OrdinaryFixture();
+ const r = calculateOhio2026ReturnDraftFromSources({taxInput:ordinary.input,sources:ordinary.sources});
+ expect(r.incomeTax.toString()).toBe('932');
+ expect(r.refund.toString()).toBe('68');
+ expect(() => calculateFederalTax(p.input)).toThrow();
+ p.input.taxpayer.taxYear = 2025;
+ expect(() => run(p)).toThrow();
+});
 it('denies changed original owner year Finder payroll and unsupported full input',()=>{const changes:Array<(p:Packet)=>void>=[p=>{p.sources.schoolSources.owner.originalTaxpayer.ssn='900-70-9999';},p=>{p.sources.schoolSources.residence.finder.lookupDate='2025-12-31';},p=>{p.sources.schoolSources.residence.finder.rate='0.0100';},p=>{present(present(p.sources.employmentOriginals[0]).serviceRows[0]).sourceReference+='-OTHER';},p=>{unsafe(p.input).interestIncome=[{amount:'0'}];},p=>{p.sources.noOtherOhioCreditSourcesConfirmed=false as true;},p=>{p.sources.schoolPaymentSources.owner.originalTaxpayer.dateOfBirth='1961-01-01';}];for(const edit of changes){const p=ohio2026EarnedSchoolDraftFixture();edit(p);expect(()=>run(p)).toThrow();}});
 it('requires fresh complete lexical payment and source snapshots after actual recapture',()=>{const p=ohio2026EarnedSchoolDraftFixture();present(p.input.w2s[0]).localTaxWithheld='625.250';expect(()=>run(p)).toThrow();const q=ohio2026EarnedSchoolDraftFixture();present(q.input.w2s[0]).stateTaxWithheld='1000.00';expect(()=>run(q)).toThrow();if(!q.input.w2s[0]?.stateLocalSources?.stateRows[0])throw Error('fixture');q.input.w2s[0].stateLocalSources.stateRows[0].withheld='1000.00';rebindOhio2026EarnedSchoolDraft(q);expect(run(q).state.withholding.toString()).toBe('1000');});
 

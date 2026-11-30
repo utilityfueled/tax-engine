@@ -347,7 +347,9 @@ describe('Ohio 2026 private bank interest draft', () => {
     expect(() => calculateOhio2026ReturnDraftFromSources({ taxInput: p.input, sources: p.sources })).toThrow(/one current original Form 1099-INT/i);
   });
 
-  it('keeps bank originals out of the wage-only method', () => {
+  it('keeps bank originals out of the wage-only method', ({ onTestFinished }) => {
+    onTestFinished(() => vi.useRealTimers());
+    vi.setSystemTime(new Date(2027, 0, 2, 12));
     const ordinary = ohio2026OrdinaryFixture('part_year_resident', '50000', '30000');
     expect(calculateOhio2026ReturnDraftFromSources({ taxInput: ordinary.input, sources: ordinary.sources }).refund.toFixed()).toBe('441');
     const p = bankFixture();

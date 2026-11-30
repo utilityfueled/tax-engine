@@ -1,5 +1,5 @@
 // Spec: spec/state/oh-2026-return-draft.yaml. Independent literal statutory oracles.
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { calculateOhio2026ReturnDraftFromSources } from '@/engine/state/oh-engine.js';
 import { calculateFederalTax } from '@/engine/federal.js';
 import { OHIO_TAX_CONSTANTS, TAX_CONSTANTS } from '@/models/constants.js';
@@ -23,6 +23,10 @@ const amounts = (p: Packet) => current(owner(p).amounts);
 const employment = (p: Packet) => current(p.sources.employmentOriginals[0]);
 const service = (p: Packet) => current(employment(p).serviceRows[0]);
 const payments = (p: Packet) => current(p.input.ohioPayments);
+
+// The annual payroll and timely filed originals are already observed in these fixtures.
+beforeEach(() => vi.setSystemTime(new Date(2027, 3, 16, 12)));
+afterEach(() => vi.useRealTimers());
 
 function partYearOutsideOhioWork(state: string) {
   const packet = ohio2026OrdinaryFixture('part_year_resident', '50000', '30000');
@@ -56,6 +60,39 @@ function withSeniorHistory(p: Packet, joint = false) {
 }
 
 describe('Ohio2026 current ordinary source-to-return draft', () => {
+  it.each([
+    ['full_year_resident', '50000', '932', '68'],
+    ['part_year_resident', '30000', '559', '441'],
+    ['nonresident', '10000', '186', '814'],
+  ] as const)('observes actual wage and withholding dates for %s', (status, ohioWages, tax, refund) => {
+    const p = ohio2026OrdinaryFixture(status, '50000', ohioWages);
+    const before = JSON.stringify(p);
+    vi.setSystemTime(new Date(2026, 11, 30, 23, 30));
+    expect(() => run(p)).toThrow(/actual payroll payment date.*observation/i);
+    vi.setSystemTime(new Date(2026, 11, 31, 0, 30));
+    const result = run(p);
+    expect(result.federalAgi.toFixed()).toBe('50000');
+    expect(result.incomeTax.toFixed()).toBe(tax);
+    expect(result.withholding.toFixed()).toBe('1000');
+    expect(result.refund.toFixed()).toBe(refund);
+    expect(result).toMatchObject({ calculationStatus: 'incomplete', filingQualified: false });
+    vi.setSystemTime(new Date(2027, 2, 1, 12));
+    expect(run(p).sourceCommitment).toBe(result.sourceCommitment);
+    expect(JSON.stringify(p)).toBe(before);
+  });
+
+  it('holds future actual filing while preserving a planned filing date', () => {
+    const p = ohio2026OrdinaryFixture();
+    vi.setSystemTime(new Date(2027, 2, 1, 12));
+    expect(run(p).refund.toFixed()).toBe('68');
+    payments(p).currentTiming = { kind: 'filed', filedDate: '2027-03-02', asOfDate: '2027-03-02' };
+    expect(() => run(p)).toThrow(/actual filed return date.*observation/i);
+    vi.setSystemTime(new Date(2027, 2, 2, 12));
+    expect(run(p).refund.toFixed()).toBe('68');
+    payments(p).currentTiming.asOfDate = '2027-03-01';
+    expect(() => run(p)).toThrow(/actual timely current filing chronology/i);
+  });
+
   it.each([
     ['full_year_resident', 'full-year', 'nonresident', '50000', '932'],
     ['part_year_resident', 'part-year', 'full-year', '30000', '559'],

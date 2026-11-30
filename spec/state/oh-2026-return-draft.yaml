@@ -31,6 +31,26 @@ notes: |
   Calculation status remains incomplete, filingQualified=false, review pending;
   final2026 form identities/numbering and professional review are separate gates.
 lines:
+  - line: "actual-ordinary-payroll-and-filing-observation"
+    description: "Observe ordinary employee compensation, withholding, and filing"
+    formula: >-
+      For the plain 2026 Ohio ordinary wage-ledger draft, each original
+      compensation payment date must be on or before both the Ohio filing-source
+      as-of date and the current local civil date before the ledger can establish
+      actual annual wages and W-2 withholding. Apply this rule to the full-year
+      resident, part-year resident, and nonresident paths. An actual filed return
+      also must have occurred by both dates. Accept an original on the same day
+      and preserve later replay, expected filing dates, the existing actual
+      balance-payment method, and all original completeness, domicile, service
+      allocation, and filing qualification gates.
+    sources:
+      - "https://codes.ohio.gov/ohio-revised-code/section-5747.06"
+      - "https://codes.ohio.gov/ohio-revised-code/section-5747.20"
+      - "https://codes.ohio.gov/ohio-revised-code/section-5747.08"
+      - "https://www.ecfr.gov/current/title-26/section-1.451-1"
+    testRef: "tests/engine/state/oh-2026-return-draft.test.ts::observes actual wage and withholding dates for %s"
+    testRefs:
+      - "tests/engine/state/oh-2026-return-draft.test.ts::holds future actual filing while preserving a planned filing date"
   - line: "actual-investment-receipt-observation"
     description: "Use only investment receipts that have occurred"
     formula: "For the existing ordinary cash methods, every dated bank interest credit, cash dividend credit, and Treasury coupon payment claimed as actual must be on or before the current local civil date. Continue to require actual availability or payment inside calendar 2026, matching original amounts, and the existing domicile allocations. Reject a mixed bank-and-dividend packet if either source contains a future actual credit. An actual credit or payment on the current date remains admissible."

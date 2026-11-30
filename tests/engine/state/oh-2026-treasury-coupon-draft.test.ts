@@ -235,7 +235,9 @@ describe('Ohio 2026 private direct Treasury coupon draft', () => {
     expect(() => run(packet)).toThrow(/retained unemployment receipts require their separate method/);
   });
 
-  it('requires separate documentary evidence and leaves ordinary and historical routes unchanged', () => {
+  it('requires separate documentary evidence and leaves ordinary and historical routes unchanged', ({ onTestFinished }) => {
+    onTestFinished(() => vi.useRealTimers());
+    vi.setSystemTime(new Date(2027, 0, 2, 12));
     const packet = treasuryFixture();
     const { methodId: _method, treasuryCouponOriginal: _proof, ...ordinarySources } = packet.sources;
     expect(() => calculateOhio2026TreasuryCouponReturnDraft(packet.input, { ...ordinarySources, methodId: _method })).toThrow(/complete confirmed current source packets/);
