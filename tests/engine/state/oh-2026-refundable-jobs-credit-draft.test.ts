@@ -1,5 +1,5 @@
 /** Spec: spec/state/oh-2026-refundable-jobs-credit-draft.yaml. */
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { calculateOhio2026RefundableJobsCreditDraft as calculate } from "@/engine/state/oh-engine.js";
 import { simpleW2Fixture } from "../../fixtures/simple-w2.js";
 
@@ -40,7 +40,45 @@ const allocatedFacts = {
   ...facts, certificate: entityCertificate, allocation: { annualElection, ownerShare },
 };
 
+function legacy(authority: string, agreementChange: Record<string, unknown> = {}) {
+  const agreement = {
+    reference: "private agreement", holder, originalVerified: true, grantDate: "2013-12-31",
+    firstTaxYear: 2013, lastTaxYear: 2027,
+  };
+  return {
+    ...facts, certificate: {
+      ...certificate, authority, agreementReference: agreement.reference,
+      agreement: { ...agreement, ...agreementChange },
+    },
+  };
+}
+
 describe("Ohio 2026 certified refundable jobs credit draft", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2027, 2, 4, 12));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it.each([
+    ["direct creation", facts, "7250.49"],
+    ["former retention (B)(2)", legacy("former 122.171(B)(2)", { recommendationDate: "2011-06-30" }), "7250.49"],
+    ["former retention (B)(3)", legacy("former 122.171(B)(3)"), "7250.49"],
+    ["elected owner share", allocatedFacts, "1450.49"],
+  ] as const)("holds the %s credit until the annual certificate has actually issued", (_method, packet, credit) => {
+    vi.setSystemTime(new Date(2027, 1, 14, 23, 59));
+    expect(() => calculate(input, packet)).toThrow(/certificate issue date.*current local observation/i);
+
+    vi.setSystemTime(new Date(2027, 1, 15, 0, 0));
+    expect(() => calculate(input, { ...packet, asOfDate: "2027-02-14" })).toThrow(/certificate issue date.*as-of date/i);
+    const issued = calculate(input, packet);
+    expect(issued.refundableCredit.toFixed(2)).toBe(credit);
+    expect(issued).toMatchObject({ status: "incomplete_draft", filingQualified: false, deemedPaymentDate: "2026-01-01" });
+
+    vi.setSystemTime(new Date(2027, 1, 16, 12));
+    expect(calculate(input, packet).refundableCredit.toFixed(2)).toBe(credit);
+  });
+
   it("reports only the certified exact creation amount and its deemed payment date", () => {
     const result = calculate(input, {
       ...facts, certificate: { ...certificate, holder: { ...holder, firstName: ` ${holder.firstName.toUpperCase()} ` } },
@@ -176,16 +214,6 @@ describe("Ohio 2026 certified refundable jobs credit draft", () => {
   });
 
   it("uses operative former retention agreements and holds conflicting legacy dates", () => {
-    const agreement = {
-      reference: "private agreement", holder, originalVerified: true, grantDate: "2013-12-31",
-      firstTaxYear: 2013, lastTaxYear: 2027,
-    };
-    const legacy = (authority: string, agreementChange: Record<string, unknown> = {}) => ({
-      ...facts, certificate: {
-        ...certificate, authority, agreementReference: agreement.reference,
-        agreement: { ...agreement, ...agreementChange },
-      },
-    });
     const b2 = "former 122.171(B)(2)", b3 = "former 122.171(B)(3)";
     expect(calculate(input, legacy(b3)).refundableCredit.toFixed(2)).toBe("7250.49");
     expect(calculate(input, legacy(b2, { recommendationDate: "2011-06-30" })).deemedPaymentDate).toBe("2026-01-01");

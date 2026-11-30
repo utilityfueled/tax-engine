@@ -1148,7 +1148,7 @@
     "src/engine/state/oh-2026-payment-source.ts": "a0f96ad0a8dba4ca9d8d83b5d343f093e959a246361751224811995909a57596",
     "src/engine/state/oh-2026-qualifying-capital-gain-draft.ts": "2875f7a37623900e2ecbef2f70441236227f8ae9f9361820a05be4be7f534274",
     "src/engine/state/oh-2026-reciprocal-source.ts": "a840059f227a5385b2fc6c9491d650b52ab89d98beea6c8976fa9a4d28268ff0",
-    "src/engine/state/oh-2026-refundable-jobs-credit-draft.ts": "80b75b2125673c836782dabb94f3c2ba5e1eca57aaa71cfed6d3f95b273d945e",
+    "src/engine/state/oh-2026-refundable-jobs-credit-draft.ts": "dace3aab38b073de2b24bf3ada29ac83be620697038991ad05f9c3c0699ad69b",
     "src/engine/state/oh-2026-resident-capital-gain-draft.ts": "f2b5454d2d482a28062c189634eb0c6fccefafc7fab9dbb8a7af1d9cf95dc6ec",
     "src/engine/state/oh-2026-resident-credit-source.ts": "859cf2e73a189722adbb3d39e30ea54a2cac6924d9715c6521b5584e2afb3fb9",
     "src/engine/state/oh-2026-resident-credit.ts": "ab422bb04c227625a8887a029b3e07dafb795329d12bbbc59e8a8c412817e514",

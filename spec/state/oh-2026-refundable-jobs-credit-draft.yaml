@@ -20,7 +20,8 @@ lines:
       (allow only letter-case and surrounding whitespace differences) and
       taxpayer-ID suffix, one annual Ohio Department of Development individual
       IT1040 certificate, an actual certificate reference, and a valid issue date
-      after the 2026 calendar reporting period and no later than the as-of date. Require explicit current
+      after the 2026 calendar reporting period and no later than both the
+      source as-of date and the current local civil date. Require explicit current
       validity, direct ownership and absence of a relocation that disqualifies
       the 2026 claim, pass-through or megaproject treatment. Accept only an original, verified,
       nonnegative exact-dollar-and-cent certificate amount including actual zero.
@@ -31,6 +32,20 @@ lines:
     testRef: "tests/engine/state/oh-2026-refundable-jobs-credit-draft.test.ts::reports only the certified exact creation amount and its deemed payment date"
     testRefs:
       - "tests/engine/state/oh-2026-refundable-jobs-credit-draft.test.ts::holds incomplete contradictory and unsupported direct certificate facts"
+  - line: "actual-certificate-observation"
+    description: "Observe the issued annual certificate before attributing a refundable tax payment"
+    formula: >-
+      Apply both certificate observation limits to an individual creation
+      certificate, both former retention authorities, and an elected owner
+      share. A future as-of date alone cannot establish an issued annual
+      certificate. Admit the issue day itself and later replay of an observed
+      certificate. For an elected share the annual report must still have
+      been submitted on or before certificate issue. Keep the actual certified
+      or reconciled Decimal amount and the statutory deemed payment date.
+    sources:
+      - "https://codes.ohio.gov/ohio-revised-code/section-122.17"
+      - "https://codes.ohio.gov/ohio-revised-code/section-5747.058"
+    testRef: "tests/engine/state/oh-2026-refundable-jobs-credit-draft.test.ts::holds the %s credit until the annual certificate has actually issued"
   - line: "elected-owner-share"
     description: "Reconcile one direct owner's share of a single elected job creation credit"
     formula: >-

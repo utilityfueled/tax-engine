@@ -3,6 +3,7 @@ import Decimal from "decimal.js";
 import { z } from "zod";
 import type { TaxYearInput } from "@/models/inputs.js";
 import { AuditTrail } from "@/utils/audit.js";
+import { currentLocalCivilDate } from "@/utils/civil-date.js";
 import { d } from "@/utils/decimal.js";
 
 const originalText = z.string().trim().min(1).max(160);
@@ -131,8 +132,8 @@ export function calculateOhio2026RefundableJobsCreditDraft(
       ? "Reconcile the allocated share with the actual taxpayer holder."
       : "Reconcile the certificate with the actual taxpayer holder.");
   }
-  if (certificate.issueDate < "2027-01-01" || certificate.issueDate > asOfDate) {
-    throw new Error("Reconcile the annual certificate issue date with the draft as-of date.");
+  if (certificate.issueDate < "2027-01-01" || certificate.issueDate > asOfDate || certificate.issueDate > currentLocalCivilDate()) {
+    throw new Error("Reconcile the actual annual certificate issue date with the draft as-of date and current local observation.");
   }
   if (allocated) {
     const { annualElection, ownerShare } = packet.allocation;
