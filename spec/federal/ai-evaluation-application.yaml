@@ -53,6 +53,16 @@ lines:
       qualification. Report configured-model estimates for unverified non-null
       usage as separate assumed subtotals and exclude them from known spend.
     testRef: "tests/engine/provider-model-eval.test.ts::reports exact known spend across a partially priced escalation and other repeats"
+  - line: "exact-cost-rollups"
+    description: "Preserve fractional charges in evaluation totals and spend gates"
+    formula: >-
+      Retain all accepted fractional digits when adding billed or assumed costs
+      across attempts and runs. Compare exact totals against the accepted-run
+      spend budget and baseline benefit threshold before dividing for display.
+      Keep both displayed per-accepted averages at the existing report precision.
+    testRef: "tests/engine/provider-model-eval.test.ts::keeps tiny billed and assumed charges in evaluation cost rollups"
+    testRefs:
+      - "tests/engine/provider-model-eval.test.ts::checks the exact spend limit before rounding a displayed cost"
   - line: "draft-contract"
     description: "Every frozen draft has an explicit compatible request boundary"
     formula: "All eight task shapes and declared source values validate against actual contracts; missing-context cases remain deterministic, all human reviews remain pending. This is a software cross-check, not independent oracle review."

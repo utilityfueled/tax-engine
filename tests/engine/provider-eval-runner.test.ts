@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import Decimal from "decimal.js";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,6 +8,7 @@ import { openProviderEvalJournal } from "../../scripts/lib/provider-eval-journal
 import { taxProviderModelEvalFixtures } from "../../packages/engine/src/provider-eval-fixtures";
 import { buildProviderModelEvalFixturePack, providerModelCandidates, scoreProviderEvalEntry, summarizeProviderModelLiveEvalTemplate } from "../../packages/engine/src/provider-model-eval";
 import { AI_TASKS } from "../../packages/engine/src/ai-task-registry";
+import { maximumAiRequestCost } from "../../packages/engine/src/ai-pricing";
 import { PROVIDER_EVAL_CONTRACT } from "../../scripts/lib/provider-eval-contract";
 const at = "2026-10-25T12:00:00.000Z";
 function setup(maximumProviderUsd = "1", start = at, expiresAt = "2026-10-25T13:00:00.000Z") {
@@ -24,11 +26,18 @@ const good = { status: "completed" as const, usage: { inputTokens: 100, outputTo
 const validCasePayload = { disposition: "answer", sourceIds: ["case-income-w2-zero-withholding:source"], facts: [],
   label: "Statement", payer: "[organization-1]", documentPeriod: "2026", summary: "Unconfirmed extraction", suggestions: [] };
 
-function capabilitySetup(profileIds: string[]) {
-  const state = setup();
+function capabilitySetup(profileIds: string[], maximumProviderUsd = "1") {
+  const state = setup(maximumProviderUsd);
   const plan = createProviderEvalPlan({ runId: "test-provider-evidence-namespaces", purpose: "capability", profileIds,
-    maximumProviderUsd: "1", maximumRequests: profileIds.length, createdAt: at, expiresAt: state.plan.expiresAt });
+    maximumProviderUsd, maximumRequests: profileIds.length, createdAt: at, expiresAt: state.plan.expiresAt });
   return { ...state, plan, approval: { ...state.approval, planDigest: providerEvalDigest(plan), maximumRequests: profileIds.length } };
+}
+
+function tinyChargeCapabilityTransport() {
+  return vi.fn(async (request: ProviderEvalRequest) => ({ ...good, reportedModel: request.profile.model,
+    usage: request.profile.provider === "google"
+      ? { inputTokens: 0, outputTokens: 0, cachedTokenHours: "1e-100" }
+      : good.usage }));
 }
 
 function interruptAfterDispatch(state: ReturnType<typeof setup>, kind: "capability" | "case") {
@@ -207,6 +216,26 @@ describe("guarded repeated provider executor", () => {
     await expect(executeProviderEval({ ...state, approval: { ...state.approval, expiresAt: "2026-10-24T00:00:00Z" }, transport })).rejects.toThrow(/approval/i);
     expect(calls).toBe(0); expect(state.records).toEqual([]);
   });
+  it("retains tiny verified charges in the journal total", async () => {
+    const state = capabilitySetup(["luna-high", "gemini-flash-high"]);
+    const transport = tinyChargeCapabilityTransport();
+    expect(await executeProviderEval({ ...state, transport })).toMatchObject({ stoppedReason: "completed",
+      knownProviderCostUsd: `0.00006${"0".repeat(101)}5`, unknownMaximumUsd: "0" });
+    expect(transport).toHaveBeenCalledTimes(2);
+  });
+
+  it("stops dispatch when a tiny known charge exceeds the approved remainder", async () => {
+    const { maxInputTokens, maxOutputTokens } = PROVIDER_EVAL_CONTRACT.capability;
+    const solMaximum = maximumAiRequestCost("gpt-6.1-sol", at, maxInputTokens, maxOutputTokens).providerCostUsd;
+    const approval = new Decimal(solMaximum).plus("0.00006").toFixed();
+    const state = capabilitySetup(["luna-high", "gemini-flash-high", "sol-low"], approval);
+    const transport = tinyChargeCapabilityTransport();
+    expect(await executeProviderEval({ ...state, transport })).toMatchObject({ stoppedReason: "budget",
+      dispatchedRequests: 2, knownProviderCostUsd: `0.00006${"0".repeat(101)}5` });
+    expect(transport).toHaveBeenCalledTimes(2);
+    expect(state.records).not.toContainEqual(expect.objectContaining({ type: "dispatch", profileId: "sol-low" }));
+  });
+
   it("bounds failed and repeated attempts with exact Decimal costs", async () => {
     const state = setup("0.0044"); let calls = 0;
     const result = await executeProviderEval({ ...state, transport: async () => { calls++; return { ...good, payload: calls === 1 ? { probe: "ok" } : { invalid: true } }; } });

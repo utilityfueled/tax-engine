@@ -1,13 +1,12 @@
-import Decimal from "decimal.js";
+import type Decimal from "decimal.js";
 import type { Pool, PoolClient } from "pg";
+import { ExactAiCost as Money } from "@tax-engine/engine/src/ai-cost-arithmetic";
 import { calculateAiCost, maximumAiRequestCost, type AiTokenUsage } from "@tax-engine/engine/src/ai-pricing";
 import { AI_PROFILES, AI_TASKS, type AiProfileId, type AiTask } from "@tax-engine/engine/src/ai-task-registry";
 import type { AiProviderUsageIdentifiers } from "./ai-task-adapter";
 import { hostedAiIncludedCycleKeys } from "./hosted-ai-helper-billing";
 import { normalizedReconciliationReferenceSql } from "./hosted-ai-ledger-schema";
 import { withHostedAiStorageMode, type StripeBillingMode } from "./hosted-ai-storage-mode";
-
-const Money = Decimal.clone({ precision: 80 });
 
 type State = "reserved" | "running" | "reconciliation-required" | "settled" | "cancelled" | "refunded";
 interface ReservationRow {

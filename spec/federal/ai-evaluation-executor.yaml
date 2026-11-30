@@ -20,8 +20,16 @@ lines:
     testRef: "tests/engine/provider-eval-runner.test.ts::requires exact current approval before any paid dispatch"
   - line: "exact-budget"
     description: "All paid attempts count toward one run budget"
-    formula: "Known exact cost plus unknown maximum holds plus next maximum must not exceed approved USD; capability probes and failed schema results count."
+    formula: >-
+      Known exact cost plus unknown maximum holds plus next maximum must not
+      exceed approved USD. Capability probes and failed schema results count.
+      Retain the full fractional precision of every accepted charge in the
+      journal summary and dispatch budget check, even when adding a tiny
+      charge to a larger amount.
     testRef: "tests/engine/provider-eval-runner.test.ts::bounds failed and repeated attempts with exact Decimal costs"
+    testRefs:
+      - "tests/engine/provider-eval-runner.test.ts::retains tiny verified charges in the journal total"
+      - "tests/engine/provider-eval-runner.test.ts::stops dispatch when a tiny known charge exceeds the approved remainder"
   - line: "uncertain-dispatch"
     description: "Transport ambiguity survives restart without duplicate spend"
     formula: "Persist dispatch before network; missing usage retains maximum, stops and requires referenced reconciliation; never replay the same attempt ID."

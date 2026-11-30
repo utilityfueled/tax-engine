@@ -1,5 +1,6 @@
 import Decimal from "decimal.js";
 import { z } from "zod";
+import { ExactAiCost as Money } from "./ai-cost-arithmetic";
 import { AI_PROFILES, AI_TASKS, type AiTask } from "./ai-task-registry";
 import { PROVIDER_EVAL_BINDING_VERSION, prepareProviderEvalCase, validateProviderEvalOutput } from "./provider-eval-application";
 import { AI_PRICES, calculateAiCost } from "./ai-pricing";
@@ -7,7 +8,7 @@ import { AI_PROVIDER_DOCUMENTATION, publicModelLifecycle } from "./ai-provider-d
 import { taxProviderModelEvalFixtures, type ProviderEvalFixture } from "./provider-eval-fixtures";
 import { hasCurrentProviderEvalProvenance, matchesProviderEvalModel, providerEvalCorpusDigest, providerEvalDigest } from "./provider-eval-provenance";
 export { taxProviderModelEvalFixtures } from "./provider-eval-fixtures";
-const Money = Decimal.clone({ precision: 80 });
+const ReportDecimal = Decimal.clone({ precision: 80 });
 
 /** Configuration is not a quality score or evidence of provider availability. */
 export const providerModelCandidates = [
@@ -118,7 +119,7 @@ export function timestampAtOrBefore(instant: string, cutoff: string, cutoffOffse
 function compareTimestampSpanToLatency(start: string, end: string, elapsedMs: number) {
   const startFraction = submillisecondDigits(start);
   const endFraction = submillisecondDigits(end);
-  const [elapsedWhole, elapsedFraction = ""] = new Money(elapsedMs).toFixed().split(".");
+  const [elapsedWhole, elapsedFraction = ""] = new Decimal(elapsedMs).toFixed().split(".");
   const precision = Math.max(startFraction.length, endFraction.length, elapsedFraction.length);
   // Compare integers at a shared precision so fractional timestamps never round away.
   const scaledMilliseconds = (whole: number | string, fraction: string) => BigInt(`${whole}${fraction.padEnd(precision, "0")}`);
@@ -577,7 +578,7 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
     const exactRate = fields ? exact / fields : null;
     const p95 = percentile(latencies, 0.95);
     const p50 = percentile(latencies, 0.5);
-    const costPerAccepted = costKnown && accepted ? knownFilingSeasonCost.div(accepted).toFixed() : null;
+    const costPerAccepted = costKnown && accepted ? new ReportDecimal(knownFilingSeasonCost).div(accepted).toFixed() : null;
     const blockers: string[] = [];
     if (scored.some(item => !item.result.modelLifecycleValid)) blockers.push("model-shutdown-at-attempt");
     if (scored.some(item => !item.result.attemptTimingConsistent)) blockers.push("attempt-timing-inconsistent");
@@ -617,7 +618,11 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
     if (accepted !== expectedRuns) blockers.push(acceptanceBlocker);
     if (p50 === null || p50 > (task === "complex-reconciliation" ? evaluationGates.p50EscalationLatencyMs : evaluationGates.p50RoutineLatencyMs)
       || p95 === null || p95 > (task === "complex-reconciliation" ? evaluationGates.p95EscalationLatencyMs : evaluationGates.p95RoutineLatencyMs)) blockers.push("latency-budget");
-    if (costPerAccepted === null || new Money(costPerAccepted).gt(task === "complex-reconciliation" ? evaluationGates.maximumEscalationCostPerAcceptedUsd : evaluationGates.maximumRoutineCostPerAcceptedUsd)) blockers.push("spend-budget-or-unknown-usage");
+    const spendLimit = task === "complex-reconciliation"
+      ? evaluationGates.maximumEscalationCostPerAcceptedUsd : evaluationGates.maximumRoutineCostPerAcceptedUsd;
+    if (!costKnown || !accepted || knownFilingSeasonCost.gt(new Money(spendLimit).times(accepted))) {
+      blockers.push("spend-budget-or-unknown-usage");
+    }
     if (profile.role === "baseline" && blockers.every(blocker => blocker === acceptanceBlocker)
       && scored.every(({ result }) => result.accepted || result.qualityOnlyRejection)) {
       comparableBaselines.add(groupKey);
@@ -630,7 +635,7 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
       knownProviderCostUsd, knownFilingSeasonCostUsd, assumedProviderCostUsd, assumedFilingSeasonCostUsd,
       providerCostUsd: costKnown ? knownProviderCostUsd : null, filingSeasonCostUsd: costKnown ? knownFilingSeasonCostUsd : null,
       filingSeasonLifecycle, filingSeasonCostKind: filingSeasonLifecycle.status === "shutdown" ? "historical-price-projection-retired-model" : "published-price-projection",
-      providerCostPerAcceptedUsd: costKnown && accepted ? knownProviderCost.div(accepted).toFixed() : null,
+      providerCostPerAcceptedUsd: costKnown && accepted ? new ReportDecimal(knownProviderCost).div(accepted).toFixed() : null,
       filingSeasonCostPerAcceptedUsd: costPerAccepted, blockers, eligibleForPromotionReview: false };
   }));
   for (const group of groups.filter(item => candidate(item.profileId).role === "candidate")) {

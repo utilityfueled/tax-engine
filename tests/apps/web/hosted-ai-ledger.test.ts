@@ -311,6 +311,22 @@ describe.skipIf(!databaseUrl)("AI credits against isolated PostgreSQL", () => {
     const cost = await pool.query("SELECT provider_cost_usd::text FROM hosted_ai_attempts");
     expect(cost.rows[0].provider_cost_usd).toBe("0.0501");
   });
+  // Spec: ops/hosted-ai-credit-checkout-reconciliation.yaml, exact-cumulative-cost.
+  it("applies the retail ceiling after summing provider cost at maximum stored scale", async () => {
+    const hold = { ...base, includedBudgetCents: 33, maximumChargeCents: 33 };
+    await ledger.reserve(hold);
+    await start({ profileId: "gemini-flash-high" });
+    const tinyUsage = { inputTokens: 0, outputTokens: 0, cachedTokenHours: "1e-16376" };
+    await ledger.settle({ ...first, usage: tinyUsage, accepted: false, final: false });
+    await expect(start({ attempt: 2, task: "complex-reconciliation", profileId: "sol-high" })).resolves.toBe(true);
+    const outcome = { ...first, attempt: 2 as const,
+      usage: { inputTokens: 1000, outputTokens: 800 }, accepted: true, final: true };
+    const settled = await ledger.settle(outcome);
+    expect(settled).toMatchObject({ state: "settled", chargedCents: 2, reservedCents: 0 });
+    expect(await ledger.settle(outcome)).toEqual(settled);
+    const total = await pool.query("SELECT SUM(provider_cost_usd)::TEXT AS cost FROM hosted_ai_attempts");
+    expect(total.rows[0].cost).toBe(`0.01${"0".repeat(16380)}5`);
+  });
   it("releases only unstarted requests, and preserves original charges on idempotent refund", async () => {
     await ledger.reserve(base);
     expect((await ledger.cancel(base)).state).toBe("cancelled");

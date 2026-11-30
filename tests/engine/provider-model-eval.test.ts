@@ -261,6 +261,48 @@ describe("measured task model evaluation", () => {
       blockers: expect.arrayContaining(["spend-budget-or-unknown-usage"]),
     });
   });
+  it("keeps tiny billed and assumed charges in evaluation cost rollups", () => {
+    const escalated = run(extraction, "gemini-flash-high");
+    const ordinary = run(extraction, "gemini-flash-high", 2);
+    if (!escalated.measurement || !ordinary.measurement) throw new Error("Missing synthetic measurements.");
+    escalated.attempts[0].usage = { inputTokens: 0, outputTokens: 0, cachedTokenHours: "1e-100" };
+    recordInitialBillingEvidence(escalated);
+    escalated.measurement.reportedModel = "gpt-6.1-sol";
+    escalated.attempts.push({ profileId: "sol-high", startedAt: "2026-10-24T12:00:00.500Z",
+      usage: { inputTokens: 1000, outputTokens: 1000 } });
+    const actualTail = `${"0".repeat(102)}5`;
+    const januaryTail = `${"0".repeat(102)}1`;
+    const group = () => summarizeProviderModelLiveEvalTemplate({ version: 2, entries: [escalated, ordinary], availability },
+      reviewedFixtures("2026-10-24"), reportAt).groups
+      .find(item => item.profileId === "gemini-flash-high" && item.task === "income-extraction");
+    expect(scoreProviderEvalEntry(escalated, extraction)).toMatchObject({
+      knownActualCostUsd: `0.0120${actualTail}`, knownFilingSeasonCostUsd: `0.012${januaryTail}`,
+    });
+    expect(group()).toMatchObject({ knownProviderCostUsd: `0.0165${actualTail}`, knownFilingSeasonCostUsd: `0.021${januaryTail}` });
+
+    delete escalated.attempts[0].billingEvidence;
+    ordinary.measurement.reportedModel = null;
+    expect(group()).toMatchObject({ providerCostUsd: null, knownProviderCostUsd: "0.012", knownFilingSeasonCostUsd: "0.012",
+      assumedProviderCostUsd: `0.0045${actualTail}`, assumedFilingSeasonCostUsd: `0.009${januaryTail}` });
+  });
+  it("checks the exact spend limit before rounding a displayed cost", () => {
+    const fullBudget = run(extraction, "gemini-flash-high");
+    const additional = run(extraction, "gemini-flash-high", 2);
+    fullBudget.attempts[0].usage = { inputTokens: 0, outputTokens: 0, cachedTokenHours: "1000000" };
+    additional.attempts[0].usage = { inputTokens: 0, outputTokens: 0 };
+    const group = () => {
+      const result = summarizeProviderModelLiveEvalTemplate({ version: 2, entries: [fullBudget, additional], availability },
+        reviewedFixtures("2026-10-24"), reportAt).groups
+        .find(item => item.profileId === "gemini-flash-high" && item.task === "income-extraction");
+      if (!result) throw new Error("Missing synthetic spend group.");
+      return result;
+    };
+    expect(group()).toMatchObject({ acceptedRuns: 2, filingSeasonCostUsd: "1", filingSeasonCostPerAcceptedUsd: "0.5" });
+    expect(group().blockers).not.toContain("spend-budget-or-unknown-usage");
+    additional.attempts[0].usage.cachedTokenHours = "1e-100";
+    expect(group()).toMatchObject({ acceptedRuns: 2, providerCostPerAcceptedUsd: "0.25", filingSeasonCostPerAcceptedUsd: "0.5",
+      blockers: expect.arrayContaining(["spend-budget-or-unknown-usage"]) });
+  });
   it("rejects duplicate runs, unknown profiles, invalid token counts and extra escalations", () => {
     const entry = run(extraction);
     expect(() => parseProviderModelLiveEvalTemplate({ version: 2, entries: [entry, entry] })).toThrow(/duplicate run/);

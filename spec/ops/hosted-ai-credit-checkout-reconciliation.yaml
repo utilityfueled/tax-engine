@@ -19,6 +19,14 @@ lines:
       cents available. The second account retains its original billing rows
       and budget.
     testRef: "tests/apps/web/hosted-ai-credit-checkout-reconciliation.test.ts::reconciles a synthetic Checkout, signed paid replay and exact purchased debit"
+  - line: "exact-cumulative-cost"
+    description: "Apply the whole-cent ceiling to the full provider cost"
+    formula: >-
+      Preserve every accepted fractional digit when combining known provider
+      charges, including the first attempt plus a bounded escalation.
+      Compare with the authorized hold and round up to a whole retail cent
+      only after combining the exact values. Preserve stored costs on replay.
+    testRef: "tests/apps/web/hosted-ai-ledger.test.ts::applies the retail ceiling after summing provider cost at maximum stored scale"
   - line: "missing-subscription-period"
     description: "Require a known subscription period for included AI usage"
     formula: |

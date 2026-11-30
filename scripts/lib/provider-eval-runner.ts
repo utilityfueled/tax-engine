@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import Decimal from "decimal.js";
 import { z } from "zod";
+import { ExactAiCost as Money } from "../../packages/engine/src/ai-cost-arithmetic";
 import { AI_PRICES, calculateAiCost, getAiPrice, maximumAiRequestCost, type AiTokenUsage } from "../../packages/engine/src/ai-pricing";
 import { AI_TASKS, type AiTask } from "../../packages/engine/src/ai-task-registry";
 import { AI_PROVIDER_DOCUMENTATION, publicModelLifecycle } from "../../packages/engine/src/ai-provider-documentation";
@@ -11,7 +11,6 @@ import { evaluationRequestContent, providerEvalBindingManifest, validateProvider
 import { AI_APPLICATION_INSTRUCTIONS, applicationSchemaForTask } from "../../packages/engine/src/ai-application-bindings";
 import { LEGACY_PROVIDER_EVAL_CONTRACT, PROVIDER_EVAL_CONTRACT, providerEvalClientTrace } from "./provider-eval-contract";
 import { matchesProviderEvalModel, PROVIDER_EVAL_MODEL_IDENTITIES, providerEvalDigest, providerEvalCorpusDigest, providerEvalFixtureDigest } from "../../packages/engine/src/provider-eval-provenance";
-const Money = Decimal.clone({ precision: 80 });
 export { providerEvalDigest } from "../../packages/engine/src/provider-eval-provenance";
 const instant = z.iso.datetime();
 const reconciliationInstant = z.iso.datetime({ offset: true });
