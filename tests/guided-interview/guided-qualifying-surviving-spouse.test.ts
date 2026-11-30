@@ -94,6 +94,56 @@ describe("guided 2026 qualifying surviving spouse", () => {
     expect(dependentInput).not.toHaveProperty("survivingSpouseLifetime");
   });
 
+  it("accepts separately confirmed joint-return evidence for an unlisted child", () => {
+    const child = {
+      firstName: "Shay", lastName: "Example", relationship: "stepchild" as const,
+      principalHomeAllYear: true, otherwiseClaimable: true, filedJointly: true, refundOnly: false,
+    };
+    const personal: PersonalInfoData = {
+      ...eligiblePersonal, dependentCount: "0", dependents: [],
+      qualifyingSurvivingSpouse: { ...eligiblePersonal.qualifyingSurvivingSpouse!, unlistedJointReturnChild: child },
+    };
+    const state = interview(personal);
+    expect(validateSection(state, "personal-info").status).toBe("complete");
+    const input = buildTaxInputFromGuidedData(state);
+    expect(input?.taxpayer).toMatchObject({ filingStatus: "qualifying_surviving_spouse", dependents: [] });
+    expect(JSON.stringify(input)).not.toContain("Shay");
+    expect(JSON.stringify(input)).not.toContain("unlistedJointReturnChild");
+
+    for (const change of [
+      { firstName: " " }, { lastName: " " }, { relationship: undefined },
+      { principalHomeAllYear: false }, { otherwiseClaimable: false },
+      { filedJointly: false }, { refundOnly: true }, { refundOnly: null },
+    ]) {
+      const incomplete = interview({ ...personal, qualifyingSurvivingSpouse: {
+        ...personal.qualifyingSurvivingSpouse!, unlistedJointReturnChild: { ...child, ...change },
+      } });
+      expect(validateSection(incomplete, "personal-info").fieldErrors?.survivingSpouseChild).toBeTruthy();
+      expect(buildTaxInputFromGuidedData(incomplete)).toBeNull();
+    }
+    const duplicate = interview({ ...personal, dependentCount: "1", dependents: [{
+      ...survivingSpouseChild, firstName: "  SHAY", lastName: "example ",
+    }] });
+    expect(validateSection(duplicate, "personal-info").fieldErrors?.survivingSpouseChild).toContain("appears in Dependents");
+    expect(buildTaxInputFromGuidedData(duplicate)).toBeNull();
+
+    for (const change of [{ firstName: "Sage" }, { relationship: "child" as const }]) {
+      const edited = updateSectionData(state, "personal-info", { ...personal, qualifyingSurvivingSpouse: {
+        ...personal.qualifyingSurvivingSpouse!, unlistedJointReturnChild: { ...child, ...change },
+      } });
+      expect(edited.sectionData["personal-info"]?.qualifyingSurvivingSpouse?.unlistedJointReturnChild).toMatchObject({
+        ...change, principalHomeAllYear: null, otherwiseClaimable: null, filedJointly: null, refundOnly: null,
+      });
+      expect(buildTaxInputFromGuidedData(edited)).toBeNull();
+    }
+    const correctedFiling = updateSectionData(state, "personal-info", { ...personal, qualifyingSurvivingSpouse: {
+      ...personal.qualifyingSurvivingSpouse!, unlistedJointReturnChild: { ...child, filedJointly: false },
+    } });
+    expect(correctedFiling.sectionData["personal-info"]?.qualifyingSurvivingSpouse?.unlistedJointReturnChild?.refundOnly).toBeNull();
+    expect(buildTaxInputFromGuidedData(correctedFiling)).toBeNull();
+    expect(buildTaxInputFromGuidedData(setInterviewTaxYear(setInterviewTaxYear(state, 2025), 2026))).toBeNull();
+  });
+
   it("uses dated legal adoption or placement evidence for a listed child", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 11, 30, 12));

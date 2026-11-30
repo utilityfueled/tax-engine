@@ -7,6 +7,7 @@ import {
   type DependentRelationship,
   type PersonalInfoData,
   type QualifyingSurvivingSpouseData,
+  type UnlistedSurvivingSpouseChild,
   type FilingStatus,
   dependentRelationshipOptions,
   emptyDependentEntry,
@@ -204,6 +205,7 @@ export function SectionPersonalInfo({
   const claimsDependentCredit = dependents.some((entry) => entry.qualifiesForCTC || entry.qualifiesForODC);
   const askSurvivingSpouseEligibility = filingStatus === "qss" && taxYear === 2026;
   const survivingSpouseFacts = current.qualifyingSurvivingSpouse?.taxYear === taxYear ? current.qualifyingSurvivingSpouse : undefined;
+  const unlistedJointChild = survivingSpouseFacts?.unlistedJointReturnChild;
 
   function update(field: keyof PersonalInfoData, value: string) {
     onDataChange({ ...current, [field]: value });
@@ -212,6 +214,10 @@ export function SectionPersonalInfo({
   function updateSurvivingSpouse(facts: Partial<QualifyingSurvivingSpouseData>) {
     if (!askSurvivingSpouseEligibility) return;
     onDataChange({ ...current, qualifyingSurvivingSpouse: { ...survivingSpouseFacts, ...facts, taxYear } });
+  }
+
+  function updateUnlistedJointChild(facts: Partial<UnlistedSurvivingSpouseChild>) {
+    updateSurvivingSpouse({ unlistedJointReturnChild: { ...unlistedJointChild, ...facts } });
   }
 
   // Sync dependents array length when dependentCount changes
@@ -470,6 +476,32 @@ export function SectionPersonalInfo({
             value={survivingSpouseFacts?.jointReturnEligibleInDeathYear} onChange={(jointReturnEligibleInDeathYear) => updateSurvivingSpouse({ jointReturnEligibleInDeathYear })} />
           <BooleanFact label="Did you remarry by the end of 2026?"
             value={survivingSpouseFacts?.remarriedByYearEnd} onChange={(remarriedByYearEnd) => updateSurvivingSpouse({ remarriedByYearEnd })} />
+          <details className="guided-expand">
+            <summary className="guided-expand-trigger">Unlisted child who filed jointly</summary>
+            <div className="guided-expand-body">
+              <TextFact label="Unlisted child's first name" value={unlistedJointChild?.firstName ?? ""}
+                onChange={firstName => updateUnlistedJointChild({ firstName })} />
+              <TextFact label="Unlisted child's last name" value={unlistedJointChild?.lastName ?? ""}
+                onChange={lastName => updateUnlistedJointChild({ lastName })} />
+              <label className="guided-field">
+                <span className="guided-field-label">Unlisted child's relationship to you</span>
+                <select className="guided-input" value={unlistedJointChild?.relationship ?? ""}
+                  onChange={event => updateUnlistedJointChild({ relationship: event.target.value as UnlistedSurvivingSpouseChild["relationship"] })}>
+                  <option value="">Choose relationship</option>
+                  <option value="child">Child, including an adopted child</option>
+                  <option value="stepchild">Stepchild</option>
+                </select>
+              </label>
+              <BooleanFact label="Was your home this child's main home all year, including qualifying temporary absences?"
+                value={unlistedJointChild?.principalHomeAllYear} onChange={principalHomeAllYear => updateUnlistedJointChild({ principalHomeAllYear })} />
+              <BooleanFact label="Could you claim this child as a dependent if they had filed separately?"
+                value={unlistedJointChild?.otherwiseClaimable} onChange={otherwiseClaimable => updateUnlistedJointChild({ otherwiseClaimable })} />
+              <BooleanFact label="Did this child file a joint return with their spouse for 2026?"
+                value={unlistedJointChild?.filedJointly} onChange={filedJointly => updateUnlistedJointChild({ filedJointly })} />
+              {unlistedJointChild?.filedJointly === true && <BooleanFact label="Was that joint return filed only to recover withheld income tax or estimated payments?"
+                value={unlistedJointChild.refundOnly} onChange={refundOnly => updateUnlistedJointChild({ refundOnly })} />}
+            </div>
+          </details>
           <CurrencyField required label="Total eligible costs of keeping up your home in 2026" value={survivingSpouseFacts?.totalHomeCosts ?? ""}
             onChange={(totalHomeCosts) => updateSurvivingSpouse({ totalHomeCosts })} />
           <CurrencyField required label="Eligible home costs you paid in 2026" value={survivingSpouseFacts?.homeCostsPaidByTaxpayer ?? ""}

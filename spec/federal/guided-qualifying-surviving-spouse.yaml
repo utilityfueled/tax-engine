@@ -1,12 +1,12 @@
 form: "Guided Form 1040 filing status"
-fullName: "Qualifying surviving spouse with a listed dependent"
+fullName: "Qualifying surviving spouse guided facts"
 taxYear: 2026
 irsReference: "https://www.irs.gov/publications/p501"
 notes: |
   Sources retrieved 2026-11-30. Independent review pending. This guided
-  path covers a child or stepchild the taxpayer can list as their dependent.
-  It holds the statutory exceptions for an unlisted child, kidnapping,
-  and a child born and deceased in the year without a taxpayer ID.
+  path covers a listed child or stepchild and the joint-return exception
+  for an unlisted child. Other unlisted-child and kidnapping rules, and a
+  child born and deceased without a taxpayer ID, remain held.
 lines:
   - line: "qualifying-surviving-spouse-eligibility"
     description: "Require annual evidence before using qualifying surviving spouse rates"
@@ -14,9 +14,8 @@ lines:
       For a guided 2026 return, require the spouse's actual date of death in
       2024 or 2025, entitlement to file jointly in that year, and confirmation
       that the taxpayer did not remarry before the close of 2026. Require a
-      listed child or stepchild confirmed claimable as a dependent whose
-      principal home was the taxpayer's home all year, including permitted
-      temporary absences. Compare actual eligible year costs in Decimal and
+      child or stepchild meeting a listed or separately supported unlisted
+      rule. Compare actual eligible year costs in Decimal and
       require the taxpayer to have paid strictly more than half of the total.
       Hold missing, contradictory, and unsupported source facts before the
       guided adapter builds a federal calculation. Use confirmations for
@@ -91,3 +90,24 @@ lines:
     additionalTestRefs:
       - "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::clears lifetime confirmation when its source or return year changes"
       - "tests/apps/web/personal-facts-interactions.test.tsx::records qualifying surviving spouse eligibility from the personal interview"
+  - line: "unlisted-child-joint-return"
+    description: "Check whether a child who filed jointly qualifies the surviving spouse"
+    formula: >-
+      An actual child or stepchild omitted from the dependent list can
+      support the guided filing status if the taxpayer's home was their
+      principal home all year, including qualifying temporary absences,
+      and the sole barrier to claiming them was the child's joint return
+      with their spouse. Confirm separately that the joint return was not
+      solely to recover withheld income tax or estimated payments. Require
+      the child's actual first and last names for the distinct Form 1040
+      filing-status name space, with no taxpayer ID collected for this
+      source. Hold the calculation if the confirmed unlisted child also
+      appears in the dependent list.
+      Require new confirmation after identity, relationship or year edits.
+      The federal request carries the status without making this child a
+      claimed dependent or sending the interview evidence. The 2026
+      filing packet remains gated pending final form and scenario approval.
+    irsRef: "26 U.S.C. §§2(a)(1)(B), 152(b)(2); IRS Instructions for Form 1040, Qualifying Surviving Spouse; Publication 501, Joint Return Test"
+    testRef: "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::accepts separately confirmed joint-return evidence for an unlisted child"
+    additionalTestRefs:
+      - "tests/apps/web/personal-facts-interactions.test.tsx::records the unlisted child separately for a qualifying surviving spouse"

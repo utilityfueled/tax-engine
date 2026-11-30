@@ -132,3 +132,35 @@ it("records qualifying surviving spouse eligibility from the personal interview"
   await answer("Date your spouse died", "2025-02-28");
   expect(control("Were you eligible to file a joint return for the year your spouse died?")?.value).toBe("");
 });
+
+it("records the unlisted child separately for a qualifying surviving spouse", async () => {
+  let latest = { ...startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }), taxYear: 2026 };
+  function Harness() {
+    const [state, setState] = useState(latest);
+    return <SectionPersonalInfo data={state.sectionData["personal-info"]} filingStatus="qss" taxYear={state.taxYear} onDataChange={next => {
+      latest = updateSectionData(state, "personal-info", next);
+      setState(latest);
+    }} />;
+  }
+  await act(async () => root.render(<Harness />));
+  await answer("Date your spouse died", "2024-02-29");
+  await answer("Were you eligible to file a joint return for the year your spouse died?", "true");
+  await answer("Did you remarry by the end of 2026?", "false");
+  await answer("Total eligible costs of keeping up your home in 2026", "200.02");
+  await answer("Eligible home costs you paid in 2026", "100.02");
+  await answer("Unlisted child's first name", "Shay");
+  await answer("Unlisted child's last name", "Example");
+  await answer("Unlisted child's relationship to you", "stepchild");
+  await answer("Was your home this child's main home all year, including qualifying temporary absences?", "true");
+  await answer("Could you claim this child as a dependent if they had filed separately?", "true");
+  await answer("Did this child file a joint return with their spouse for 2026?", "true");
+  const refund = "Was that joint return filed only to recover withheld income tax or estimated payments?";
+  await answer(refund, "true");
+  expect(validateSection(latest, "personal-info").fieldErrors?.survivingSpouseChild).toBeTruthy();
+  await answer(refund, "false");
+  expect(validateSection(latest, "personal-info").status).toBe("complete");
+  expect(latest.sectionData["personal-info"]?.dependents).toHaveLength(0);
+  await answer("Unlisted child's last name", "Edited");
+  expect(control(refund)).toBeUndefined();
+  expect(validateSection(latest, "personal-info").fieldErrors?.survivingSpouseChild).toBeTruthy();
+});

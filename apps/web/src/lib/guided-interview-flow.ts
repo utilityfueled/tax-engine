@@ -669,6 +669,16 @@ export interface SpouseInfoData {
 
 export const emptySpouseInfo: SpouseInfoData = { firstName: "", lastName: "", ssn: "", dateOfBirth: "", usResidencyMonths: "" };
 
+export interface UnlistedSurvivingSpouseChild {
+  firstName?: string;
+  lastName?: string;
+  relationship?: "child" | "stepchild" | "";
+  principalHomeAllYear?: boolean | null;
+  otherwiseClaimable?: boolean | null;
+  filedJointly?: boolean | null;
+  refundOnly?: boolean | null;
+}
+
 export interface QualifyingSurvivingSpouseData {
   taxYear: number;
   spouseDeathDate?: string;
@@ -676,6 +686,7 @@ export interface QualifyingSurvivingSpouseData {
   remarriedByYearEnd?: boolean | null;
   totalHomeCosts?: string;
   homeCostsPaidByTaxpayer?: string;
+  unlistedJointReturnChild?: UnlistedSurvivingSpouseChild;
 }
 
 export interface PersonalInfoData {
@@ -2624,6 +2635,22 @@ export function updateSectionData(
       const after = next.qualifyingSurvivingSpouse;
       if (before?.jointReturnEligibleInDeathYear === true && after && before.spouseDeathDate?.slice(0, 4) !== after.spouseDeathDate?.slice(0, 4)) {
         next = { ...next, qualifyingSurvivingSpouse: { ...after, jointReturnEligibleInDeathYear: null } };
+      }
+      const priorChild = before?.unlistedJointReturnChild;
+      const spouseFacts = next.qualifyingSurvivingSpouse;
+      const unlisted = spouseFacts?.unlistedJointReturnChild;
+      if (priorChild && spouseFacts && unlisted) {
+        const identityChanged = (["firstName", "lastName", "relationship"] as const).some(
+          field => priorChild[field] !== unlisted[field],
+        );
+        if (identityChanged || priorChild.filedJointly !== unlisted.filedJointly) {
+          const unlistedJointReturnChild = {
+            ...unlisted,
+            ...(identityChanged ? { principalHomeAllYear: null, otherwiseClaimable: null, filedJointly: null } : {}),
+            refundOnly: null,
+          };
+          next = { ...next, qualifyingSurvivingSpouse: { ...spouseFacts, unlistedJointReturnChild } };
+        }
       }
       data = invalidateEditedDependentOriginals(previous, next);
     } else {

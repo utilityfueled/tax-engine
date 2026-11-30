@@ -6,7 +6,7 @@ import { standardDeductionFactErrors } from "./guided-standard-deduction-facts";
 import { eicClaimantFactErrors } from "./guided-eic-eligibility";
 import { allowsBlankEicChildIdentifier } from "./guided-eic-separated-spouse";
 import { allowsBlankForm8862ChildIdentifier } from "./guided-form-8862";
-import type { DependentEntryData, FilingStatus, PersonalInfoData } from "./guided-interview-flow";
+import type { DependentEntryData, FilingStatus, PersonalInfoData, UnlistedSurvivingSpouseChild } from "./guided-interview-flow";
 import { parseGuidedCurrency } from "./guided-currency";
 import { hasTaxId, isActualBirthDate } from "./guided-taxpayer-identity";
 
@@ -38,9 +38,13 @@ function hasOriginalBlankDependentIdentifier(personal: PersonalInfoData, entry: 
     || allowsBlankForm8862ChildIdentifier(personal.eicRecertificationSources, entry, index);
 }
 
+function normalizedDependentName(name: string | undefined): string | undefined {
+  return typeof name === "string" ? name.trim().replace(/\s+/g, " ").toLowerCase() : undefined;
+}
+
 function dependentIdentity(entry: DependentEntryData) {
-  const firstName = entry.firstName?.trim().replace(/\s+/g, " ").toLowerCase();
-  const lastName = entry.lastName?.trim().replace(/\s+/g, " ").toLowerCase();
+  const firstName = normalizedDependentName(entry.firstName);
+  const lastName = normalizedDependentName(entry.lastName);
   const tin = hasTaxId(entry.ssn) ? entry.ssn.replaceAll("-", "") : undefined;
   return {
     tin, key: JSON.stringify([tin ?? entry.ssn, firstName, lastName, entry.dateOfBirth]),
@@ -174,6 +178,13 @@ function hasSurvivingSpouseChild(child: DependentEntryData, taxYear: number, tod
   return reportedMonths >= fullMonthsAfterPlacement && reportedMonths <= monthsAlive;
 }
 
+function hasUnlistedSurvivingSpouseChild(child: UnlistedSurvivingSpouseChild | undefined): child is UnlistedSurvivingSpouseChild {
+  if (!child || (child.relationship !== "child" && child.relationship !== "stepchild")
+      || child.principalHomeAllYear !== true || child.otherwiseClaimable !== true
+      || child.filedJointly !== true || child.refundOnly !== false) return false;
+  return !!normalizedDependentName(child.firstName) && !!normalizedDependentName(child.lastName);
+}
+
 function qualifyingSurvivingSpouseErrors(data: PersonalInfoData | undefined, taxYear: number): Record<string, string> {
   const facts = data?.qualifyingSurvivingSpouse;
   if (!facts || facts.taxYear !== taxYear) return { survivingSpouseYear: "Enter qualifying surviving spouse facts for this tax year" };
@@ -190,9 +201,20 @@ function qualifyingSurvivingSpouseErrors(data: PersonalInfoData | undefined, tax
     errors.survivingSpouseRemarriage = "Qualifying surviving spouse requires that you did not remarry by year end";
   }
   const today = currentLocalCivilDate();
-  const childConfirmed = data?.dependents?.some((child) => hasSurvivingSpouseChild(child, taxYear, today));
-  if (!childConfirmed || data?.standardDeductionFacts?.primaryCanBeClaimedAsDependent === true) {
-    errors.survivingSpouseChild = "Confirm a listed qualifying child or stepchild for this status. Exceptions for unlisted children or special residence cases need a separate review.";
+  const dependents = data?.dependents ?? [];
+  const unlisted = facts.unlistedJointReturnChild;
+  const unlistedConfirmed = hasUnlistedSurvivingSpouseChild(unlisted);
+  const childConfirmed = unlistedConfirmed || dependents.some(child => hasSurvivingSpouseChild(child, taxYear, today));
+  const unlistedChildAlsoListed = unlistedConfirmed && dependents.some(child =>
+    normalizedDependentName(child.firstName) === normalizedDependentName(unlisted.firstName)
+    && normalizedDependentName(child.lastName) === normalizedDependentName(unlisted.lastName),
+  );
+  if (unlistedChildAlsoListed) {
+    errors.survivingSpouseChild = "The unlisted child also appears in Dependents. Reconcile the two entries before continuing.";
+  } else if (data?.standardDeductionFacts?.primaryCanBeClaimedAsDependent === true) {
+    errors.survivingSpouseChild = "Qualifying surviving spouse needs a separate review when another taxpayer can claim you as a dependent.";
+  } else if (!childConfirmed) {
+    errors.survivingSpouseChild = "Confirm a qualifying listed child or stepchild, or enter the source facts for an unlisted child who filed jointly.";
   }
   try {
     const total = parseGuidedCurrency(facts.totalHomeCosts);
