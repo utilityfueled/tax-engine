@@ -1928,6 +1928,15 @@ export const HsaTimelyPersonalContributionReturnSchema = z.object({
   ordinaryCalendarYearTaxpayer: z.literal(true),
   noSpecialRelief: z.literal(true),
   sourceFactsConfirmed: z.literal(true),
+  /** Settled 2027 payment for a 2026 contribution, separate from the annual Form 1099-SA. */
+  followingYearTrusteeReceipt: z.strictObject({
+    receivedTaxYear: z.literal(2027),
+    originalFilingPendingConfirmed: z.literal(true),
+    settledReceiptReference: z.string().trim().min(1),
+    settledReceiptDate: z.iso.date(),
+    settledGross: decimal,
+    sameOwnerAndTrusteeDisbursementConfirmed: z.literal(true),
+  }).optional(),
 });
 
 export const Form5329HsaSourceSchema = z.object({

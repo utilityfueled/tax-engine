@@ -4,6 +4,7 @@ import type { TaxYearInput } from "@/models/inputs.js";
 import type { CalculatedLine } from "@/models/outputs.js";
 import type { Form8889Result } from "./form-8889.js";
 import { AuditTrail } from "@/utils/audit.js";
+import { isActualDate } from "@/utils/civil-date.js";
 import { d, roundDollar, sum, zeroFloor } from "@/utils/decimal.js";
 
 export interface Form5329HsaResult {
@@ -75,60 +76,84 @@ export function calculateForm5329Hsa(params: {
   // An explicit origin packet proves which personal principal was already excluded
   // from physical Form8889 line2. Legacy gross-input callers retain their contract.
   let originalPersonalContributions = contributions;
+  let timelyCorrection = form8889.supportedReturnedExcessContributionPrincipal;
   const original = facts.timelyPersonalContributionReturn;
   if (original !== undefined) {
-    const reject = (): never => { throw new Error("Form5329 HSA timely personal original allocation is missing, inconsistent or outside its qualified same-year owner scope"); };
+    const reject = (): never => { throw new Error("Form5329 HSA timely personal original allocation is missing, inconsistent or outside its supported owner scope"); };
     const currentOwner = owner === "primary" ? params.taxpayer?.primary : params.taxpayer?.spouse;
     const digits = (value?: string) => (value ?? "").replace(/-/g, "");
     const name = (value?: string) => (value ?? "").trim().toUpperCase();
-    const actualDate = (value: string): boolean => /^2026-\d{2}-\d{2}$/.test(value)
-      && Number.isFinite(Date.parse(`${value}T00:00:00Z`))
-      && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
-    const allOwnerSources = (params.distributionSources ?? []).filter(source => source.accountType === "hsa" && source.accountHolder === owner);
-    const sameOwnerSources = (params.distributionSources ?? []).filter(source => source.accountType === "hsa" && source.accountHolder === owner && source.distributionCode === "2");
-    const linkedSources = (params.distributionSources ?? []).filter(source => source.sourceReference?.trim() === original.distributionSourceReference.trim());
-    const source = linkedSources[0] ?? reject();
+    const contributionReference = original.contributionSourceReference.trim();
+    const distributionReference = original.distributionSourceReference.trim();
+    const trusteeTin = digits(original.payerTin);
+    const accountReference = original.accountReference.trim();
+    const followingYear = original.followingYearTrusteeReceipt;
     if (taxYear !== 2026 || params.taxpayer?.taxYear !== taxYear || original.contributionTaxYear !== taxYear || original.accountOwner !== owner
       || (owner === "spouse" && params.taxpayer?.filingStatus !== "married_filing_jointly")
       || !currentOwner || !/^\d{9}$/.test(digits(original.recipientSsn)) || digits(original.recipientSsn) !== digits(currentOwner.ssn)
       || !name(original.recipientFirstName) || !name(original.recipientLastName) || name(original.recipientFirstName) !== name(currentOwner.firstName) || name(original.recipientLastName) !== name(currentOwner.lastName)
       || params.standardDeductionFacts?.shortTaxYear !== false || params.standardDeductionFacts?.primaryDeathDate !== null || (owner === "spouse" && params.standardDeductionFacts?.spouseDeathDate !== null)
-      || !actualDate(original.contributionDate) || !actualDate(original.receivedDate) || original.receivedDate < original.contributionDate
+      || !isActualDate(original.contributionDate) || !original.contributionDate.startsWith("2026-")
+      || !isActualDate(original.receivedDate) || original.receivedDate < original.contributionDate
       || original.contributionDate < currentOwner.dateOfBirth
-      || !original.contributionSourceReference.trim() || !original.distributionSourceReference.trim() || original.contributionSourceReference.trim() === original.distributionSourceReference.trim()
+      || !contributionReference || !distributionReference || contributionReference === distributionReference
+      || !/^\d{9}$/.test(trusteeTin) || !accountReference
       || [original.hsaAccountConfirmed, original.personalContributionConfirmed, original.completePersonalContributionInventoryConfirmed, original.onlyCorrectionForOwner, original.postedAndNotReversed, original.allAttributableIncomeReturned, original.ordinaryCalendarYearTaxpayer, original.noSpecialRelief, original.sourceFactsConfirmed].some(value => value !== true)
-      || allOwnerSources.length !== 1 || linkedSources.length !== 1 || sameOwnerSources.length !== 1 || source !== sameOwnerSources[0] || source.taxYear !== taxYear || source.trusteeToTrusteeTransfer !== false
-      || digits(source.recipientSsn) !== digits(original.recipientSsn) || !/^\d{9}$/.test(digits(original.payerTin)) || digits(source.payerTin) !== digits(original.payerTin)
-      || !original.accountReference.trim() || source.accountReference?.trim() !== original.accountReference.trim()
       || !reliefPrincipal.isZero() || !reliefEarnings.isZero()) reject();
     // At most12 integer digits plus2 cents keeps the accepted reconciliation
     // well inside the configured20-digit Decimal precision. Legacy money is unchanged.
     const exactMoney = (value: unknown): value is string => typeof value === "string" && /^\d{1,12}(?:\.\d{1,2})?$/.test(value);
     const sourceForm = params.sourceForm8889 ?? reject();
-    const amounts = [original.originalPersonalContributions, original.returnedPrincipal, original.postedGross, original.postedEarnings, source.grossDistribution, source.earningsOnExcessContributions, sourceForm.contributionsMade, contributions.toString()];
+    const amounts = [original.originalPersonalContributions, original.returnedPrincipal, original.postedGross, original.postedEarnings, sourceForm.contributionsMade, contributions.toString()];
     if (amounts.some(value => !exactMoney(value))) reject();
     if (sourceForm.accountOwner !== owner || !d(sourceForm.contributionsMade).eq(contributions)) reject();
+    const postedGross = d(original.postedGross);
+    const postedEarnings = d(original.postedEarnings);
+    const currentDistributionGross = followingYear === undefined ? postedGross : d(0);
     for (const field of ["distributionsReceived", "excludedDistributions"] as const) {
       const value = sourceForm[field];
-      if (value !== undefined && (!exactMoney(value) || !d(value).eq(d(original.postedGross)))) reject();
+      if (value !== undefined && (!exactMoney(value) || !d(value).eq(currentDistributionGross))) reject();
     }
     for (const field of ["rolloverDistributions", "qualifiedMedicalExpenses", "prohibitedTransactionDistributions", "decedentQualifiedMedicalExpensesPaidWithinOneYearAfterDeath", "distributionsNotSubjectToAdditionalTax", "distributionsAfterAge65", "disabilityExceptionTaxableDistributions"] as const) {
       const value = sourceForm[field];
       if (value !== undefined && (!exactMoney(value) || !d(value).isZero())) reject();
     }
-    if (!form8889.line14a.eq(d(original.postedGross)) || !form8889.line14b.eq(d(original.postedGross)) || !form8889.line16.isZero()) reject();
+    if (!form8889.line14a.eq(currentDistributionGross) || !form8889.line14b.eq(currentDistributionGross) || !form8889.line16.isZero()) reject();
     originalPersonalContributions = d(original.originalPersonalContributions);
     const principal = d(original.returnedPrincipal);
     if (!principal.gt(0) || !originalPersonalContributions.minus(principal).eq(contributions)
       || principal.gt(zeroFloor(originalPersonalContributions.minus(limit)))
-      || !principal.plus(d(original.postedEarnings)).eq(d(original.postedGross))
-      || !d(original.postedGross).eq(d(source.grossDistribution)) || !d(original.postedEarnings).eq(d(source.earningsOnExcessContributions))
-      || !principal.eq(form8889.supportedReturnedExcessContributionPrincipal)) reject();
+      || !principal.plus(postedEarnings).eq(postedGross)) reject();
+    const distributionSources = params.distributionSources ?? [];
+    const ownerSources = distributionSources.filter(source => source.accountType === "hsa" && source.accountHolder === owner);
+    if (followingYear !== undefined) {
+      if (original.receivedDate < "2027-01-01" || original.receivedDate > "2027-04-15") {
+        throw new Error("Form 5329 HSA following-year correction must have been received from January 1 through April 15, 2027.");
+      }
+      const settledReference = followingYear.settledReceiptReference.trim();
+      const recordReferences = [contributionReference, distributionReference, settledReference];
+      if (followingYear.receivedTaxYear !== 2027 || followingYear.originalFilingPendingConfirmed !== true
+        || followingYear.sameOwnerAndTrusteeDisbursementConfirmed !== true || !settledReference
+        || new Set(recordReferences).size !== recordReferences.length || followingYear.settledReceiptDate !== original.receivedDate
+        || !exactMoney(followingYear.settledGross) || !d(followingYear.settledGross).eq(postedGross)
+        || ownerSources.length !== 0 || !timelyCorrection.isZero()
+        || distributionSources.some(source => recordReferences.includes(source.sourceReference?.trim() ?? "")
+          || (source.accountType === "hsa" && digits(source.payerTin) === trusteeTin && source.accountReference?.trim() === accountReference))) reject();
+      timelyCorrection = principal;
+    } else {
+      const linkedSources = distributionSources.filter(source => source.sourceReference?.trim() === distributionReference);
+      const source = linkedSources[0] ?? reject();
+      if (!original.receivedDate.startsWith("2026-") || ownerSources.length !== 1 || linkedSources.length !== 1
+        || source !== ownerSources[0] || source.distributionCode !== "2" || source.taxYear !== taxYear || source.trusteeToTrusteeTransfer !== false
+        || digits(source.recipientSsn) !== digits(original.recipientSsn) || digits(source.payerTin) !== trusteeTin
+        || source.accountReference?.trim() !== accountReference || !exactMoney(source.grossDistribution) || !exactMoney(source.earningsOnExcessContributions)
+        || !postedGross.eq(d(source.grossDistribution)) || !postedEarnings.eq(d(source.earningsOnExcessContributions))
+        || !principal.eq(form8889.supportedReturnedExcessContributionPrincipal)) reject();
+    }
   }
   const rawCurrentExcess = zeroFloor(originalPersonalContributions.minus(limit))
     .plus(zeroFloor(form8889.line11.minus(form8889.line8)));
-  if (form8889.supportedReturnedExcessContributionPrincipal.gt(rawCurrentExcess)) throw new Error("Form5329 HSA timely correction exceeds this owner's current excess; actual origin-year allocation is required");
-  const timelyCorrection = form8889.supportedReturnedExcessContributionPrincipal;
+  if (timelyCorrection.gt(rawCurrentExcess)) throw new Error("Form5329 HSA timely correction exceeds this owner's current excess; actual origin-year allocation is required");
   if (reliefPrincipal.gt(rawCurrentExcess.minus(timelyCorrection))) throw new Error("Form5329 HSA relief exceeds this owner's remaining current excess");
   const line47 = zeroFloor(rawCurrentExcess.minus(timelyCorrection).minus(reliefPrincipal));
   const line48 = sum(line46, line47);

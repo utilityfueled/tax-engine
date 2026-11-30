@@ -35,6 +35,93 @@ function fixture() {
   state.sectionData.adjustments = { ...emptyAdjustmentData, hsaAccounts: [account] };
   return { state, account, source, correction, event: required(source.events[0]), personal: required(state.sectionData["personal-info"]) };
 }
+function followingYearFixture() {
+  vi.setSystemTime(new Date(2027, 3, 17, 12));
+  const existing = fixture();
+  const receipt = {
+    ...existing.correction,
+    returnReceivedDate: "2027-04-15",
+    settledReceiptReference: "Synthetic settled owner receipt A",
+    settledReceiptDate: "2027-04-15",
+    settledGross: "625.00",
+    originalFilingPendingConfirmed: true,
+    sameOwnerAndTrusteeDisbursementConfirmed: true,
+  };
+  Object.assign(existing.account, { hasDistributions: false, distributions: [], followingYearCorrection: receipt });
+  return { ...existing, receipt };
+}
+
+it("uses the settled 2027 correction on the original 2026 return", () => {
+  const { state } = followingYearFixture();
+  const store = storage();
+  saveGuidedFlowState(store, "hsa", state);
+  const reopened = required(loadGuidedFlowState(store, "hsa"));
+  expect(validateSection(reopened, "adjustments").status).toBe("complete");
+  const input = required(buildTaxInputFromGuidedData(reopened));
+  expect(input.form1099SA).toBeUndefined();
+  expect(input.form5329HsaByOwner?.primary?.timelyPersonalContributionReturn).toMatchObject({
+    receivedDate: "2027-04-15",
+    followingYearTrusteeReceipt: { receivedTaxYear: 2027, settledReceiptDate: "2027-04-15", settledGross: "625.00" },
+  });
+  const result = calculateFederalTax(TaxYearInputSchema.parse(input));
+  const owner = result.form8889ByOwner?.primary;
+  expect([owner?.line2.toString(), owner?.line13.toString(), owner?.line14a.toString(), owner?.line14b.toString()]).toEqual(["4400", "4400", "0", "0"]);
+  expect(result.form5329HsaByOwner?.primary?.line47.toString()).toBe("0");
+  expect(result.totalIncome.toString()).toBe("85000");
+  const adjustments = required(reopened.sectionData.adjustments);
+  const account = required(adjustments.hsaAccounts?.[0]);
+  const correction = required(account.followingYearCorrection);
+  const edited = updateSectionData(reopened, "adjustments", {
+    ...adjustments,
+    hsaAccounts: [{ ...account, followingYearCorrection: { ...correction, settledReceiptReference: "Different actual receipt" } }],
+  });
+  expect(edited.sectionData.adjustments?.hsaAccounts?.[0]?.sourceFactsConfirmed).toBeNull();
+  expect(buildTaxInputFromGuidedData(edited)).toBeNull();
+});
+
+it("holds incomplete, contradictory and late settled correction originals", () => {
+  const edits: Array<(data: ReturnType<typeof followingYearFixture>) => void> = [
+    ({ receipt }) => { receipt.originalFilingPendingConfirmed = false; },
+    ({ receipt }) => { receipt.sameOwnerAndTrusteeDisbursementConfirmed = false; },
+    ({ receipt }) => { receipt.settledGross = "625.01"; },
+    ({ receipt }) => { receipt.settledReceiptReference = receipt.returnReference; },
+    ({ receipt }) => { receipt.returnReceivedDate = receipt.settledReceiptDate = "2027-04-16"; },
+    () => { vi.setSystemTime(new Date(2027, 3, 14, 12)); },
+    ({ account }) => { account.correctionsRequired = false; },
+    ({ account, source }) => { account.hasDistributions = true; account.distributions = [source]; },
+  ];
+  for (const edit of edits) {
+    const data = followingYearFixture();
+    edit(data);
+    expect(buildTaxInputFromGuidedData(data.state)).toBeNull();
+  }
+});
+
+it("uses the formatted currency fields for both receipt years", () => {
+  const sameYear = fixture();
+  sameYear.correction.contributionAmount = "5,000";
+  sameYear.account.contributionsMade = "4,400";
+  expect(required(buildTaxInputFromGuidedData(sameYear.state)).form5329HsaByOwner?.primary?.timelyPersonalContributionReturn?.originalPersonalContributions).toBe("5000");
+
+  const followingYear = followingYearFixture();
+  followingYear.account.contributionsMade = "4,400";
+  followingYear.receipt.contributionAmount = "5,500.01";
+  followingYear.receipt.returnedPrincipal = "1,100.01";
+  followingYear.receipt.postedGross = followingYear.receipt.settledGross = "1,125.01";
+  const store = storage();
+  saveGuidedFlowState(store, "hsa", followingYear.state);
+  const reopened = required(loadGuidedFlowState(store, "hsa"));
+  const input = required(buildTaxInputFromGuidedData(reopened));
+  expect(input.form5329HsaByOwner?.primary?.timelyPersonalContributionReturn).toMatchObject({
+    originalPersonalContributions: "5500.01",
+    returnedPrincipal: "1100.01",
+    postedGross: "1125.01",
+    followingYearTrusteeReceipt: { settledGross: "1125.01" },
+  });
+  followingYear.receipt.contributionAmount = "55,00.01";
+  expect(buildTaxInputFromGuidedData(followingYear.state)).toBeNull();
+});
+
 it("hands a complete2026 personal correction to the canonical owner calculation", () => {
   const { state, account, source, correction } = fixture();
   const input = required(buildTaxInputFromGuidedData(state));

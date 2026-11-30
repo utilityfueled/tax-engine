@@ -1,19 +1,20 @@
 form: "Form5329 timely personal HSA original allocation"
-fullName: "Explicit original-to-net personal correction for a same-year2026 owner"
+fullName: "Explicit original-to-net personal correction of a 2026 contribution"
 taxYear: 2026
 reference: "https://www.irs.gov/instructions/i8889"
 notes: |
   IRC223(f)(3) requires timely actual receipt and all attributable net income;
   excess principal is treated as not contributed and is not deducted. The final
   2026 Form8889 lines2/13 retain net personal contributions, and14a/14b report
-  gross returned principal plus earnings. The IRS current i1099sa revision12/2026
+  gross returned principal plus earnings in the receipt year. The IRS current i1099sa revision12/2026
   explicitly applies to2026 originals furnished early2027; current i8889 remains
   revision2025. No final2026 i8889 or annual filing eligibility is asserted.
-  This additive original packet is only for actual2026 personal contributions
-  received back in2026 by the living ordinary calendar-year original owner.
-  Next-year receipts, losses, employer returns, other origin years and relief
-  remain outside the packet. Legacy callers without the packet retain their
-  existing gross-input reconciliation and holds.
+  This additive packet covers actual 2026 personal contributions returned to
+  the living ordinary calendar-year original owner in 2026 or by the standard
+  2027 due date with the separate settled proof. Extensions, special relief,
+  amended filings, losses, employer returns and other contribution years
+  remain outside this scope. Legacy callers without the packet retain their
+  gross-input reconciliation and holds.
 lines:
   - line: "original-to-net"
     description: "Use verified personal origin rather than treating net contributions as gross"
@@ -23,6 +24,43 @@ lines:
     description: "Require actual origination, current recipient, posted distribution and timely receipt"
     formula: "Bind one uniquely referenced original contribution and one uniquely referenced code2 HSA statement to actual current recipient full name/SSN, owner,2026 header/origin, trusteeTIN/account, original contribution date and actual received2026 return date. Require posted/nonreversed, all attributable income returned, personal funding and ordinary calendar-year/no-relief confirmation; reject short/final-year household facts. Exact posted Box1/2 amounts must match the linked distribution; blanks are not zero."
     testRef: "tests/engine/federal-hsa-timely-personal-original.test.ts::rejects missing mismatched or unqualified original allocation"
+  - line: "following-year-principal-and-income"
+    description: "Apply timely 2027 proof only to the 2026 contribution and excise calculation"
+    formula: >-
+      Use the actual original 2026 personal contribution less exactly the
+      verified returned principal on 2026 Form 8889 line 2 and calculate its
+      deduction on line 13. Remove the same principal once from the owner's
+      2026 Form 5329 line 47 current personal excess, preserving employer
+      excess, prior carry and actual December 31 value. The 2027 gross payment
+      is absent from 2026 Form 8889 lines 14a and 14b and its earnings are
+      2027 income. Never manufacture a current Form 1099-SA from the packet.
+      This rule does not create or file a 2027 return.
+    irsRef: "26 USC 223(f)(3) and 4973(g); https://uscode.house.gov/us/usc/119-118/t26/s223/; https://uscode.house.gov/us/usc/119-118/t26/s4973/; IRS Instructions for Form 8889, lines 13 and 14, https://www.irs.gov/instructions/i8889"
+    testRef: "tests/engine/federal-hsa-timely-personal-original.test.ts::routes a following-year HSA receipt to 2026 personal principal only"
+  - line: "following-year-timing"
+    description: "Require actual receipt by the ordinary April 15 deadline"
+    formula: >-
+      Require an observed settlement dated from January 1 through April 15,
+      2027, inclusive, with confirmed original 2026 filing still pending.
+      The contribution must actually have been made in 2026. Apply the same
+      federal observation rule as the ordinary same-year receipt. No extension,
+      amended filing or other deadline treatment can qualify in this mode.
+    irsRef: "26 USC 223(f)(3)(A)(i), 6072(a); https://uscode.house.gov/us/usc/119-118/t26/s223/; https://uscode.house.gov/us/usc/119-118/t26/s6072/"
+    testRef: "tests/engine/federal-hsa-timely-personal-original.test.ts::limits the following-year HSA receipt to the observed ordinary due date"
+  - line: "following-year-evidence"
+    description: "Bind independently settled owner evidence to one original correction"
+    formula: >-
+      Keep distinct contribution, posted custodian correction and settled
+      receipt references. Bind the same actual owner and trustee disbursement
+      explicitly, reconcile the settlement date and exact gross to the
+      custodian correction record, and require positive principal plus known
+      earnings to equal gross. Retain the existing owner, account, proceeds,
+      inventory and non-reversal checks. Hold another current-year HSA
+      distribution for this owner and duplicate proof or account identity
+      across household correction packets. Blank or pending evidence cannot
+      establish actual receipt.
+    irsRef: "26 USC 223(f)(3); https://uscode.house.gov/us/usc/119-118/t26/s223/"
+    testRef: "tests/engine/federal-hsa-timely-personal-original.test.ts::reconciles following-year HSA evidence and holds duplicate proof"
   - line: "receipt-observation"
     description: "Bind the actual receipt in each owner's packet to the supplied observation date"
     formula: >-
@@ -39,13 +77,12 @@ lines:
       When an explicit observation date is omitted from a 2026 federal return,
       either owner's timely personal correction packet must have been received
       on or before today's local civil date. Preserve date-independent
-      standalone worksheets, legacy sources without the packet, and the
-      packet's existing same-year source scope.
+      standalone worksheets and legacy sources without the packet.
     irsRef: "26 USC 223(f)(3), https://uscode.house.gov/us/usc/119-118/t26/s223/; IRS Instructions for Form 8889, Excess Contributions, https://www.irs.gov/instructions/i8889"
     testRef: "tests/engine/federal-hsa-timely-personal-original.test.ts::uses local today when a full return omits the HSA observation date"
   - line: "results"
     description: "Keep correct physical lines and other owner's liability"
-    formula: "Original5000, returned600, net4400 and earnings25: Form8889 lines2/13=4400;14a/14b=625;16/17b=0; Form5329 primary47=0. Uncorrected spouse5000 remains600 excess and36 tax. Earnings25 are separate current other income. Explicit zero earnings stays supported."
+    formula: "Same-year receipt: Original5000, returned600, net4400 and earnings25: Form8889 lines2/13=4400;14a/14b=625;16/17b=0; Form5329 primary47=0. Uncorrected spouse5000 remains600 excess and36 tax. Earnings25 are separate current other income. Explicit zero earnings stays supported."
     testRef: "tests/engine/federal-hsa-timely-personal-original.test.ts::preserves other owner employer excess and known zero earnings"
   - line: "legacy"
     description: "Preserve all absent-packet source behavior"

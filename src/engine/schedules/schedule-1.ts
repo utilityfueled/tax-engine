@@ -464,14 +464,20 @@ export function calculateSchedule1(
     // Original personal packets identify separate actual accounts and source records.
     // Do not let two household owners reuse a single original under different tags.
     const personalOriginalIdentities = new Set<string>();
-    for (const facts of Object.values(input.form5329HsaByOwner)) {
-      const original = facts?.timelyPersonalContributionReturn;
-      if (!original) continue;
+    const originals = Object.values(input.form5329HsaByOwner)
+      .map(facts => facts?.timelyPersonalContributionReturn).filter(original => original !== undefined);
+    const originalReferences = originals.map(original => [original.contributionSourceReference, original.distributionSourceReference,
+      original.followingYearTrusteeReceipt?.settledReceiptReference].filter(reference => reference !== undefined).map(reference => reference.trim()));
+    originals.forEach((original, index) => {
       for (const identity of [`contribution:${original.contributionSourceReference.trim()}`, `distribution:${original.distributionSourceReference.trim()}`, `account:${original.payerTin.replace(/-/g, "")}|${original.accountReference.trim()}`]) {
         if (personalOriginalIdentities.has(identity)) throw new Error("Form5329 HSA original identity cannot be reused across owners");
         personalOriginalIdentities.add(identity);
       }
-    }
+      if (original.followingYearTrusteeReceipt !== undefined && originalReferences.some((references, otherIndex) =>
+        otherIndex !== index && references.some(reference => originalReferences[index].includes(reference)))) {
+        throw new Error("Form5329 HSA original identity cannot be reused across owners");
+      }
+    });
     for (const source of input.form1099SA ?? []) {
       if (source.accountType !== "hsa") continue;
       if (source.accountHolder === undefined) throw new Error("Form5329 HSA requires an actual owner for each Form1099-SA source");

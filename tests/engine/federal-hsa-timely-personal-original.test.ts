@@ -48,6 +48,123 @@ function moveCorrectionToSpouse({ raw, source, original }: ReturnType<typeof fix
   raw.form8889ByOwner.primary.contributionsMade = "5000";
   raw.form8889ByOwner.spouse.contributionsMade = "4400";
 }
+function followingYearFixture(owner: "primary" | "spouse" = "primary", receivedDate = "2027-01-15") {
+  const f = fixture();
+  if (owner === "spouse") moveCorrectionToSpouse(f);
+  f.raw.form1099SA = [];
+  const receipt = {
+    receivedTaxYear: 2027, originalFilingPendingConfirmed: true,
+    settledReceiptReference: "Synthetic bank settlement A", settledReceiptDate: receivedDate,
+    settledGross: "625", sameOwnerAndTrusteeDisbursementConfirmed: true,
+  };
+  const packet = Object.assign(f.original, { receivedDate, followingYearTrusteeReceipt: receipt });
+  return { ...f, packet, receipt };
+}
+
+function replayFollowingYear(f: ReturnType<typeof followingYearFixture>, asOfDate?: string) {
+  return calculatePublicFederalTax(parseInput(JSON.parse(JSON.stringify(f.raw))), { asOfDate });
+}
+
+it("routes a following-year HSA receipt to 2026 personal principal only", () => {
+  for (const owner of ["primary", "spouse"] as const) {
+    const f = followingYearFixture(owner);
+    const results = [calculateFederalTax(TaxYearInputSchema.parse(f.raw)), replayFollowingYear(f, "2027-01-15")];
+    const other = owner === "primary" ? "spouse" : "primary";
+    for (const result of results) {
+      const form = required(result.form8889ByOwner?.[owner]);
+      const excise = required(result.form5329HsaByOwner?.[owner]);
+      expect([form.line2, form.line13, form.line14a, form.line14b, form.line16, form.line17b].map(value => value.toFixed()))
+        .toEqual(["4400", "4400", "0", "0", "0", "0"]);
+      expect([excise.line47.toFixed(), excise.line49.toFixed(), excise.requiresForm5329]).toEqual(["0", "0", false]);
+      expect(result.form5329HsaByOwner?.[other]?.line49.toFixed()).toBe("36");
+      expect(result.form1099SA.hsaReturnedExcessContributionEarnings.toFixed()).toBe("0");
+      expect(result.totalIncome.toFixed()).toBe("85000");
+      const audit = JSON.stringify(result.allLines);
+      for (const reference of [f.packet.contributionSourceReference, f.packet.distributionSourceReference, f.receipt.settledReceiptReference, f.packet.recipientSsn]) {
+        expect(audit).not.toContain(reference);
+      }
+    }
+  }
+
+  const partial = followingYearFixture();
+  partial.packet.returnedPrincipal = "300.25";
+  partial.packet.postedGross = partial.receipt.settledGross = "325.25";
+  partial.raw.form8889ByOwner.primary.contributionsMade = "4699.75";
+  const result = replayFollowingYear(partial);
+  expect(result.form5329HsaByOwner?.primary?.line47.toFixed(2)).toBe("299.75");
+  expect(result.form5329HsaByOwner?.primary?.line49.toFixed()).toBe("18");
+  expect(result.form8889ByOwner?.primary?.line13.toFixed()).toBe("4400");
+  partial.raw.form5329HsaByOwner.primary.valueDec31 = "100";
+  partial.raw.form5329HsaByOwner.primary.priorYearExcessContributions = "200";
+  partial.raw.form5329HsaByOwner.primary.priorYearAdditionalTax = "12";
+  const carry = replayFollowingYear(partial).form5329HsaByOwner?.primary;
+  expect([carry?.line46.toFixed(), carry?.line48.toFixed(2), carry?.line49.toFixed()]).toEqual(["200", "499.75", "6"]);
+});
+
+it("limits the following-year HSA receipt to the observed ordinary due date", () => {
+  vi.setSystemTime(new Date(2027, 3, 17, 12));
+  const deadline = followingYearFixture("primary", "2027-04-15");
+  expect(replayFollowingYear(deadline, "2027-04-15").form5329HsaByOwner?.primary?.line47.toFixed()).toBe("0");
+  expect(() => replayFollowingYear(deadline, "2027-04-14")).toThrow(/HSA correction.*receipt.*observation/i);
+  expect(() => replayFollowingYear(followingYearFixture("primary", "2027-04-16"))).toThrow(/HSA.*April 15/i);
+  expect(() => replayFollowingYear(followingYearFixture("primary", "2026-12-31"))).toThrow(/HSA.*April 15/i);
+  vi.setSystemTime(new Date(2027, 3, 14, 12));
+  expect(() => replayFollowingYear(deadline)).toThrow(/HSA correction.*receipt.*observation/i);
+});
+
+it("reconciles following-year HSA evidence and holds duplicate proof", () => {
+  const invalid: Array<(f: ReturnType<typeof followingYearFixture>) => void> = [
+    f => { f.receipt.receivedTaxYear = 2026; },
+    f => { f.receipt.originalFilingPendingConfirmed = false; },
+    f => { f.receipt.sameOwnerAndTrusteeDisbursementConfirmed = false; },
+    f => { f.receipt.settledReceiptReference = "  "; },
+    f => { f.receipt.settledGross = "624.99"; },
+    f => { f.receipt.settledReceiptDate = "2027-01-14"; },
+    f => { f.receipt.settledReceiptReference = f.packet.distributionSourceReference; },
+    f => { f.packet.postedAndNotReversed = false; },
+    f => { f.packet.allAttributableIncomeReturned = false; },
+    f => { f.packet.returnedPrincipal = "600.01"; },
+    f => { f.raw.form1099SA = [f.source]; },
+    f => { f.raw.form1099SA = [{ ...f.source, taxYear: 2027 }]; },
+    f => { f.raw.form8889ByOwner.primary.distributionsReceived = "625"; },
+    f => { f.raw.form8889ByOwner.primary.excludedDistributions = "625"; },
+  ];
+  for (const change of invalid) {
+    const f = followingYearFixture();
+    change(f);
+    expect(() => replayFollowingYear(f)).toThrow();
+  }
+  const a = followingYearFixture();
+  const b = followingYearFixture("spouse");
+  b.packet.accountReference = "HSA-B";
+  b.packet.contributionSourceReference = "Synthetic trustee contribution B";
+  b.packet.distributionSourceReference = "Synthetic trustee distribution B";
+  b.receipt.settledReceiptReference = "Synthetic bank settlement B";
+  a.raw.form5329HsaByOwner.spouse = b.raw.form5329HsaByOwner.spouse;
+  a.raw.form8889ByOwner.spouse.contributionsMade = "4400";
+  expect(replayFollowingYear(a).form5329HsaByOwner?.spouse?.line47.toFixed()).toBe("0");
+  b.receipt.settledReceiptReference = a.packet.contributionSourceReference;
+  expect(() => replayFollowingYear(a)).toThrow(/original identity cannot be reused/i);
+  b.receipt.settledReceiptReference = a.receipt.settledReceiptReference;
+  expect(() => replayFollowingYear(a)).toThrow(/original identity cannot be reused/i);
+
+  const mixed = followingYearFixture();
+  const current = fixture();
+  moveCorrectionToSpouse(current);
+  current.original.accountReference = current.source.accountReference = "HSA-B";
+  current.original.contributionSourceReference = "Synthetic trustee contribution B";
+  current.original.distributionSourceReference = current.source.sourceReference = "Synthetic trustee distribution B";
+  mixed.raw.form5329HsaByOwner.spouse = current.raw.form5329HsaByOwner.spouse;
+  mixed.raw.form8889ByOwner.spouse.contributionsMade = "4400";
+  mixed.raw.form1099SA = [current.source];
+  const separate = replayFollowingYear(mixed);
+  expect(separate.form8889ByOwner?.primary?.line14a.toFixed()).toBe("0");
+  expect(separate.form8889ByOwner?.spouse?.line14a.toFixed()).toBe("625");
+  expect(separate.totalIncome.toFixed()).toBe("85025");
+  current.original.contributionSourceReference = mixed.receipt.settledReceiptReference;
+  expect(() => replayFollowingYear(mixed)).toThrow(/original identity cannot be reused/i);
+});
+
 it("reconciles actual original principal with net line2 before computing owner excess", () => {
   const { raw } = fixture();
   const result = calculateFederalTax(TaxYearInputSchema.parse(raw));

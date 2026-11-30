@@ -9,7 +9,7 @@ import { guidedSourceValuesChanged } from "./guided-source-confirmation";
 import { isStartedW2 } from "./guided-w2-facts";
 import { buildHsaDistributionInputs, hsaDistributionFactErrors, type HsaDistributionSource } from "./guided-hsa-distribution-facts";
 
-import { buildHsaTimelyCorrectionOriginal, hsaCorrectionRecipient, hsaTimelyCorrectionAccountErrors } from "./guided-hsa-excess-correction-facts";
+import { buildHsaTimelyCorrectionOriginal, hsaCorrectionRecipient, hsaTimelyCorrectionAccountErrors, type HsaFollowingYearCorrection } from "./guided-hsa-excess-correction-facts";
 
 export type HsaCoverageFact = "" | "none" | "self_only" | "family";
 export interface HsaAccountData {
@@ -43,6 +43,7 @@ export interface HsaAccountData {
   annualExcessSourcesConfirmed?: boolean | null;
   hasDistributions: boolean | null;
   distributions?: HsaDistributionSource[];
+  followingYearCorrection?: HsaFollowingYearCorrection;
   correctionsRequired: boolean | null;
   testingPeriodFailure: boolean | null;
   sourceFactsConfirmed: boolean | null;
@@ -84,7 +85,8 @@ export function invalidateEditedHsaAccount(previous: HsaAccountData, next: HsaAc
     || hsaAnnualExcessAmounts.some(field => (annualReviewTracked || hasEnteredAmount(previous[field])) && guidedAmountChanged(previous[field], next[field]));
   const annualExcessSourcesConfirmed = annualSourcesChanged ? null
     : next.annualExcessSourcesConfirmed === undefined ? previous.annualExcessSourcesConfirmed : next.annualExcessSourcesConfirmed;
-  const requiresReview = eligibilityChanged || timingChanged || employerSourcesChanged || allocationChanged || lastMonthRuleChanged || annualSourcesChanged;
+  const correctionChanged = guidedSourceValuesChanged(previous.followingYearCorrection, next.followingYearCorrection);
+  const requiresReview = eligibilityChanged || timingChanged || employerSourcesChanged || allocationChanged || lastMonthRuleChanged || annualSourcesChanged || correctionChanged;
   if (!requiresReview && annualExcessSourcesConfirmed === next.annualExcessSourcesConfirmed) return next;
   return {
     ...next,
@@ -128,6 +130,7 @@ export function hsaFactErrors(accounts: HsaAccountData[] | undefined, filingStat
   const ids = new Set<string>();
   const distributionSourceIds = new Set<string>();
   const correctionOriginalReferences = new Set<string>();
+  const crossYearOriginals = new Map<string, boolean>();
   const distributionAccountOwners = new Map<string, string>();
   for (const [index, account] of accounts.entries()) {
     const key = `hsa-${index}`;
@@ -170,7 +173,17 @@ export function hsaFactErrors(accounts: HsaAccountData[] | undefined, filingStat
       for (const [field, message] of Object.entries(hsaDistributionFactErrors(account.distributions, account.accountOwner, year, birthDate, hsaCorrectionRecipient(personal, account.accountOwner)))) add(field, message);
     }
     if (account.hasDistributions !== true && account.distributions?.length) add("savedDistributions", "Saved distribution sources remain. Reconcile the applicability answer or explicitly remove the records after checking the actual sources.");
+    const checkCrossYearIdentity = (reference: string | undefined, crossYear: boolean, kind = "original") => {
+      if (!reference?.trim()) return;
+      const identity = `${kind}:${reference.trim()}`;
+      const earlierCrossYear = crossYearOriginals.get(identity);
+      if (earlierCrossYear === true || (earlierCrossYear === false && crossYear)) add("correctionOriginalCopy", "Keep each actual account and contribution, correction or settled receipt record assigned to one owner only.");
+      crossYearOriginals.set(identity, crossYear || earlierCrossYear === true);
+    };
     for (const source of account.distributions ?? []) {
+      checkCrossYearIdentity(source.sourceReference, false);
+      checkCrossYearIdentity(source.excessCorrection?.contributionReference, false);
+      if (source.payerTin && source.accountReference) checkCrossYearIdentity(`${source.payerTin.replace(/-/g, "")}|${source.accountReference.trim()}`, false, "account");
       if (source.distributionCode === "2" && source.excessCorrection) for (const identity of [`contribution:${source.excessCorrection.contributionReference?.trim()}`, `distribution:${source.excessCorrection.returnReference?.trim()}`]) {
         if (correctionOriginalReferences.has(identity)) add("correctionOriginalCopy", "Keep each actual contribution and return original assigned to one owner only.");
         correctionOriginalReferences.add(identity);
@@ -181,6 +194,13 @@ export function hsaFactErrors(accounts: HsaAccountData[] | undefined, filingStat
       const existingOwner = distributionAccountOwners.get(identity);
       if (existingOwner && existingOwner !== account.accountOwner) add("distributionAccountCopy", "The same HSA account is assigned to different owners. Reconcile actual source ownership and use account references that distinguish separate accounts.");
       distributionAccountOwners.set(identity, account.accountOwner);
+    }
+    const followingYear = account.followingYearCorrection;
+    if (followingYear) {
+      checkCrossYearIdentity(followingYear.contributionReference, true);
+      checkCrossYearIdentity(followingYear.returnReference, true);
+      checkCrossYearIdentity(followingYear.settledReceiptReference, true);
+      if (followingYear.payerTin && followingYear.accountReference) checkCrossYearIdentity(`${followingYear.payerTin.replace(/-/g, "")}|${followingYear.accountReference.trim()}`, true, "account");
     }
     for (const [field, message] of Object.entries(hsaTimelyCorrectionAccountErrors(account, personal))) add(field, message);
     if (!errors[`${key}-employerPriorYearContributions`] && !errors[`${key}-employerW2Contributions`] && parseGuidedCurrency(account.employerPriorYearContributions).gt(parseGuidedCurrency(account.employerW2Contributions))) add("priorEmployer", "Prior-year amounts cannot exceed the current W-2 code W total that includes them.");
@@ -249,6 +269,7 @@ export function buildHsaInputs(accounts: HsaAccountData[] | undefined, personal?
     const money = (value?: string) => hasEnteredAmount(value) ? parseGuidedCurrency(value).toString() : undefined;
     const distributionInput = account.hasDistributions === true ? buildHsaDistributionInputs(account.distributions ?? [], account.accountOwner, Number(account.contributionTaxYear), (account.accountOwner === "spouse" ? personal?.spouse?.dateOfBirth : personal?.dateOfBirth) ?? "", hsaCorrectionRecipient(personal, account.accountOwner)) : undefined;
     if (distributionInput) distributions.push(...distributionInput.form1099SA);
+    const timelyPersonalContributionReturn = buildHsaTimelyCorrectionOriginal(account, account.accountOwner);
     excessSources[account.accountOwner] = {
       sourceTaxYear: Number(account.contributionTaxYear),
       sourceFactsConfirmed: account.sourceFactsConfirmed ?? undefined,
@@ -258,7 +279,7 @@ export function buildHsaInputs(accounts: HsaAccountData[] | undefined, personal?
       valueDec31: money(account.yearEndFairMarketValue),
       excessEmployerContributionsAlreadyInWages: money(account.excessEmployerContributionsAlreadyInWages),
       // The actual no-corrections answer, or qualified original no-special-relief facts, excludes amended-return relief.
-      ...(account.distributions?.[0]?.distributionCode === "2" ? { timelyPersonalContributionReturn: buildHsaTimelyCorrectionOriginal(account.distributions[0], account.accountOwner) } : {}),
+      ...(timelyPersonalContributionReturn ? { timelyPersonalContributionReturn } : {}),
       returnedExcessContributionsUnder9100Relief: "0",
       returnedExcessContributionEarningsUnder9100Relief: "0",
     };

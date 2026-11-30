@@ -2,6 +2,7 @@
 
 import type { AdjustmentData, FilingStatus } from "@/lib/guided-interview-flow";
 import { emptyHsaAccount, invalidateEditedHsaAccount, type HsaAccountData, type HsaCoverageFact } from "@/lib/guided-hsa-facts";
+import { correctionBooleanFields, correctionMoneyFields, correctionTextFields, type HsaFollowingYearCorrection } from "@/lib/guided-hsa-excess-correction-facts";
 import { CurrencyField } from "./currency-field";
 import { BooleanFact, TextFact } from "./fact-fields";
 import { HsaDistributionDetails } from "./hsa-distribution-details";
@@ -76,6 +77,15 @@ export function HsaSourceDetails({ data, filingStatus, taxYear, onChange }: { da
           <BooleanFact label={label("Any HSA distributions during this year")} value={account.hasDistributions} onChange={hasDistributions => update(index, { hasDistributions })} />
           {(account.hasDistributions === true || !!account.distributions?.length) && <HsaDistributionDetails records={account.distributions ?? []} labelPrefix={`HSA ${index + 1}`} onChange={distributions => update(index, { distributions })} />}
           <BooleanFact label={label("Any returned contributions or correction relief requiring a worksheet")} value={account.correctionsRequired} onChange={correctionsRequired => update(index, { correctionsRequired })} />
+          {account.contributionTaxYear === "2026" && account.correctionsRequired === true && account.hasDistributions === false && !account.followingYearCorrection && (
+            <button type="button" className="guided-button-secondary" onClick={() => update(index, { followingYearCorrection: { contributionTaxYear: "2026" } })}>Add a settled 2027 correction</button>
+          )}
+          {account.followingYearCorrection && <HsaFollowingYearCorrectionDetails
+            correction={account.followingYearCorrection}
+            label={label}
+            onChange={followingYearCorrection => update(index, { followingYearCorrection })}
+            onRemove={() => update(index, { followingYearCorrection: undefined })}
+          />}
           <BooleanFact label={label("A last-month-rule or IRA-funding testing period failed during this year")} value={account.testingPeriodFailure} onChange={testingPeriodFailure => update(index, { testingPeriodFailure })} />
           {account.testingPeriodFailure === true && <>
             <TextFact label={label("Actual testing-period failure date")} type="date" value={history?.failureDate ?? ""} onChange={failureDate => updateHistory({ failureDate })} />
@@ -100,4 +110,28 @@ export function HsaSourceDetails({ data, filingStatus, taxYear, onChange }: { da
     })}
     <button type="button" className="utility-button" onClick={() => onChange({ ...data, hsaAccounts: [...accounts, emptyHsaAccount(crypto.randomUUID())] })}>Add HSA owner worksheet</button>
   </section>;
+}
+
+function HsaFollowingYearCorrectionDetails({ correction, label, onChange, onRemove }: {
+  correction: HsaFollowingYearCorrection;
+  label: (text: string) => string;
+  onChange: (correction: HsaFollowingYearCorrection) => void;
+  onRemove: () => void;
+}) {
+  const update = (patch: Partial<HsaFollowingYearCorrection>) => onChange({ ...correction, ...patch });
+  return <fieldset className="guided-expand-body">
+    <legend>Settled 2027 correction of a 2026 HSA contribution</legend>
+    <p className="guided-hint">Use the posted custodian correction and a separate record showing when the owner received the money. This worksheet covers one personal correction settled by April 15, 2027, before filing the original 2026 return, for an under-55 owner with full-year eligible self-only coverage. Enter net personal contributions in the owner worksheet. Report any attributable earnings on the 2027 return.</p>
+    <div className="guided-form-grid">
+      {correctionTextFields.map(([field, text]) => <TextFact key={field} label={label(text)} type={field === "contributionDate" || field === "returnReceivedDate" ? "date" : "text"} value={correction[field] ?? ""} onChange={value => update({ [field]: value })} />)}
+      {correctionMoneyFields.map(([field, text]) => <CurrencyField key={field} label={label(text)} value={correction[field] ?? ""} onChange={value => update({ [field]: value })} required />)}
+      <TextFact label={label("Separate settled owner receipt reference")} value={correction.settledReceiptReference ?? ""} onChange={settledReceiptReference => update({ settledReceiptReference })} />
+      <TextFact label={label("Date shown on the settled receipt")} type="date" value={correction.settledReceiptDate ?? ""} onChange={settledReceiptDate => update({ settledReceiptDate })} />
+      <CurrencyField label={label("Gross amount shown on the settled receipt")} value={correction.settledGross ?? ""} onChange={settledGross => update({ settledGross })} required />
+      {correctionBooleanFields.map(([field, text]) => <BooleanFact key={field} label={label(text)} value={correction[field]} onChange={value => update({ [field]: value })} />)}
+      <BooleanFact label={label("The original 2026 return has not been filed")} value={correction.originalFilingPendingConfirmed} onChange={originalFilingPendingConfirmed => update({ originalFilingPendingConfirmed })} />
+      <BooleanFact label={label("The settled receipt matches the same owner and trustee disbursement")} value={correction.sameOwnerAndTrusteeDisbursementConfirmed} onChange={sameOwnerAndTrusteeDisbursementConfirmed => update({ sameOwnerAndTrusteeDisbursementConfirmed })} />
+    </div>
+    <button type="button" className="guided-button-secondary" onClick={onRemove}>Remove settled correction record</button>
+  </fieldset>;
 }

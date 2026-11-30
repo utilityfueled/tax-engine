@@ -1,5 +1,5 @@
 form: "Guided timely HSA excess correction"
-fullName: "2026 same-year personal HSA excess returned to the original owner"
+fullName: "Timely personal HSA excess returned to the original 2026 contributor"
 taxYear: 2026
 reference: "https://www.irs.gov/instructions/i1099sa"
 notes: |
@@ -9,15 +9,29 @@ notes: |
   Form8889 instructions remain2025. IRC223(f)(3) and those instructions require
   receipt by the taxpayer's return due date including extensions, return of all
   attributable income, no deduction for returned principal, and earnings income
-  in the year received. This narrow route requires both contribution and actual
-  receipt in2026 for an ordinary calendar-year taxpayer, hence before that
-  year's ordinary return deadline; it does not assume a trustee filing deadline
-  is the taxpayer deadline or qualify next-year/9100/disaster relief.
+  in the year received. The same-year route uses the actual 2026 Form1099-SA.
+  The following-year route uses a posted custodian correction and a separate
+  settled owner receipt on or before the ordinary calendar-year filing deadline.
+  Extensions, losses, previously filed returns and other relief require their
+  own worksheets.
   https://www.irs.gov/pub/irs-pdf/f8889.pdf lines2,3,14a,14b
   https://www.irs.gov/instructions/i8889 Excess Contributions and line14b
-  https://www.law.cornell.edu/uscode/text/26/223 subsection(f)(3)
+  https://uscode.house.gov/us/usc/119-118/t26/s223/ subsection(f)(3)
+  https://uscode.house.gov/us/usc/119-118/t26/s6072/ subsection(a)
   No annual eligibility, filing, routing or PDF readiness gate is promoted.
 lines:
+  - line: following-calendar-year-receipt
+    description: Confirm an actual next-year HSA correction from two matched originals
+    formula: For an unfiled ordinary 2026 return, match the posted custodian correction to a separate settled owner receipt by 2027-04-15 and by the observed civil date. Reconcile the exact gross, earnings, and returned principal. Reduce 2026 personal contributions and current excess by the returned principal. Exclude the 2027 gross and earnings from 2026 reporting and retain the facts on replay.
+    testRef: "tests/guided-interview/guided-hsa-timely-excess-correction.test.ts::uses the settled 2027 correction on the original 2026 return"
+  - line: following-calendar-year-receipt-held
+    description: Hold an incomplete, stale, conflicting or late next-year original
+    formula: Require separate original references, actual receipt, matching date and gross, verified owner and trustee, and a pending original return. Hold when a current-year distribution is also present for that owner or the worksheet is deselected while the original facts remain.
+    testRef: "tests/guided-interview/guided-hsa-timely-excess-correction.test.ts::holds incomplete, contradictory and late settled correction originals"
+  - line: grouped-exact-amounts
+    description: Preserve exact whole dollars and cents from the guided currency fields
+    formula: Accept properly grouped guided currency amounts within the twelve-integer-digit and two-cent envelope. Remove accepted separators before canonical parsing. Hold malformed grouping and preserve the distinction between unknown and known-zero amounts.
+    testRef: "tests/guided-interview/guided-hsa-timely-excess-correction.test.ts::uses the formatted currency fields for both receipt years"
   - line: "original-and-owner"
     description: "Bind contribution, posted correction and original1099-SA to the actual owner"
     formula: "Require distinct original contribution/return references, actual recipient name and full SSN matching the current household owner, matching payerTIN/account, contribution designation2026, actual2026 contribution and received-return dates in order after the current owner's actual birth date, source confirmation and explicit posted/nonreversed/all-income/no-other-correction/no-special-relief facts. Saved values never supply missing facts."
