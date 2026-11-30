@@ -23,6 +23,19 @@ lines:
     testRef: "tests/engine/federal-first-home-ira.test.ts::uses actual calendar dates and accepts day 120 across tax years"
     testRefs:
       - "tests/engine/federal-first-home-ira.test.ts::rejects unsupported purchase timing and rollover facts"
+  - line: "09-timing-2026-observation"
+    description: "Observe actual first-home receipt, contract and payment before applying exception 09"
+    formula: >-
+      For explicit actual 2026 federal replay, the caller's as-of date must
+      be a valid civil date on or before today. The documented IRA receipt,
+      binding contract and qualified acquisition payment must each be on or
+      before that date. A payment can occur in the following tax year through
+      day 120 after receipt, inclusive, once the payment is observed. Preserve
+      historical 2025 and projections without an explicit observation date.
+    sources:
+      - "https://www.govinfo.gov/content/pkg/USCODE-2024-title26/html/USCODE-2024-title26-subtitleA-chap1-subchapB-partII-sec72.htm"
+      - "https://www.irs.gov/publications/p590b"
+    testRef: "tests/engine/federal-first-home-ira.test.ts::requires observed 2026 first-home IRA originals on public replay"
   - line: "2-4"
     description: "Apply exception 09 to the actual taxable distribution"
     formula: "The Line 2 amount is the supported paid acquisition cost, limited to the verified taxable distribution and the excess of $10,000 over the recipient's known aggregate prior qualified first-home distributions. Line 3 equals Line 1 minus Line 2 and Line 4 uses the existing 10% calculation. Reject any competing Part I worksheet or unrelated exception within this source path. Preserve the IRA income inclusion and the ordinary manual path."

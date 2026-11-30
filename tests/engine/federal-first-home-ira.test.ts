@@ -1,6 +1,7 @@
 // Spec: spec/federal/form-5329-first-home-source.yaml.
 import { expect, it, vi } from "vitest";
 import { calculateFederalTax } from "@/engine/federal.js";
+import { calculateFederalTax as calculatePublicFederalTax, parseInput } from "@/index.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { simpleW2Fixture } from "../fixtures/simple-w2.js";
 
@@ -56,6 +57,37 @@ it("uses actual calendar dates and accepts day 120 across tax years", () => {
     expect(partI.line2ExceptionNumber).toBe("09");
     expect(result.iraDistributionsTaxable.toFixed()).toBe("7000");
     expect(result.allLines.find(row => row.form === "Form 5329 first home" && row.line === "09-source")?.value.toFixed()).toBe("6500");
+  }
+});
+
+it("requires observed 2026 first-home IRA originals on public replay", () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date(2026, 10, 29, 12));
+    const replay = (input: ReturnType<typeof returnInput>, asOfDate?: string) =>
+      calculatePublicFederalTax(parseInput(JSON.parse(JSON.stringify(input))), asOfDate === undefined ? undefined : { asOfDate });
+    const actual = returnInput(2026, { qualifiedPayment: { ...facts(2026).qualifiedPayment, date: "2026-11-29" } });
+    const sameDay = replay(actual, "2026-11-29");
+    expect(sameDay.iraDistributionsTaxable.toFixed()).toBe("7000");
+    expect(sameDay.form5329?.line2ExceptionNumber).toBe("09");
+    expect(sameDay.form5329?.line2.toFixed()).toBe("6000");
+    expect(sameDay.form5329?.line4.toFixed()).toBe("100");
+    for (const asOfDate of ["2026-09-14", "2026-10-19", "2026-11-28"]) {
+      expect.soft(() => replay(actual, asOfDate), asOfDate).toThrow(/first-home.*receipt.*contract.*payment.*on or before.*as-of date/i);
+    }
+    for (const asOfDate of ["2026-11-30", "2026-11-31"]) {
+      expect.soft(() => replay(actual, asOfDate), asOfDate).toThrow(/first-home.*valid.*as-of date.*on or before today/i);
+    }
+    const day120 = returnInput(2026);
+    expect.soft(() => replay(day120, "2026-11-29")).toThrow(/first-home.*payment.*on or before.*as-of date/i);
+    expect(replay(day120).form5329?.line2.toFixed()).toBe("6000");
+    expect(replay(returnInput(2025), "2025-11-29").form5329?.line2.toFixed()).toBe("6000");
+
+    vi.setSystemTime(new Date(2027, 0, 13, 12));
+    expect.soft(() => replay(day120, "2027-01-12")).toThrow(/first-home.*payment.*on or before.*as-of date/i);
+    expect(replay(day120, "2027-01-13").form5329?.line2.toFixed()).toBe("6000");
+  } finally {
+    vi.useRealTimers();
   }
 });
 

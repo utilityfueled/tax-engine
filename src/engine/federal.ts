@@ -400,6 +400,17 @@ function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: s
       throw new Error("Section 45W carryback requires a prior return filing date after 2025 and on or before the calculation as-of date.");
     }
   }
+  const firstHomeSource = input.form5329FirstHomeSource;
+  if (input.taxpayer.taxYear === 2026 && firstHomeSource && context?.asOfDate !== undefined) {
+    const { asOfDate } = context;
+    if (!isActualDate(asOfDate) || asOfDate > currentLocalCivilDate()) {
+      throw new Error("Form 5329 first-home calculation requires a valid as-of date on or before today.");
+    }
+    const { distributionReceivedDate, bindingContractDate, qualifiedPayment } = firstHomeSource;
+    if (distributionReceivedDate > asOfDate || bindingContractDate > asOfDate || qualifiedPayment.date > asOfDate) {
+      throw new Error("Form 5329 first-home receipt, contract, and payment dates must be on or before the calculation as-of date.");
+    }
+  }
   if (input.paMarriedOrdinarySources?.paymentSources !== undefined) {
     return calculatePAMarriedOrdinaryReturnWithFederal(input, input.paMarriedOrdinarySources).federal;
   }
