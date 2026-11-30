@@ -23,6 +23,24 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | `84a20e3de` passed 655 macOS managed Chromium cases and six standalone recovery cases. Prior ARM64 `46344302578` and AMD64 `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. Standard ARM64 `46353155587` and current AMD64 Web `46391466736` were queued at readback. |
 
+## November 30 guided Ohio ordinary payments
+
+- `43ee8e7d5` confirms and reopens 2026 withholding-only coverage and
+  original IT 1040 balance receipts for full-year, part-year and nonresident
+  ordinary drafts. The guide and draft share filing and receipt chronology.
+  The fresh draft validates the computed balance and its $500 cap. Estimated
+  payments, extensions and prior credits still require separate methods.
+  Public calculation and filing qualification remain open. [Ohio filing dates](https://tax.ohio.gov/individual/who-must-file/filing-season-tip) ·
+  [Ohio payment confirmation](https://tax.ohio.gov/individual/payments/pay-online-page) ·
+  [Ohio filing statute](https://codes.ohio.gov/ohio-revised-code/section-5747.08) ·
+  [Ohio estimated-tax statute](https://codes.ohio.gov/ohio-revised-code/section-5747.09)
+- All seven new tests failed at the historical year gate before the change.
+  Independent engineering review passed after 895 focused engine and guide
+  tests. Engine and Web typechecks, scoped lint, all 10,473 spec references
+  and 60 browser contract checks passed. Four browser source hashes changed
+  and all 2,148 pinned files verified. GitHub CI, Web and Docker were queued
+  at readback. Vercel skipped the production build.
+
 ## November 30 paired provider receipts and browser source verification
 
 - `63f7e3722` carries both observed OpenAI identifiers to the ledger. It

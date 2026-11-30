@@ -5,7 +5,8 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "63f7e37227f5347f270f1fb89a186a7fa8935622",
+    "latestScopedApplicationCommit": "43ee8e7d54b64c3981776427d113a81c1c9bcc9e",
+    "guidedOhioOrdinaryPaymentEvidenceKey": "activeContinuation.nov30GuidedOhioOrdinaryPayment",
     "pairedProviderReceiptsEvidenceKey": "activeContinuation.nov30PairedProviderReceipts",
     "paAnnualFiledDateAndForm5329ReviewNoticeEvidenceKey": "activeContinuation.nov30PaAnnualFiledDateAndForm5329ReviewNotice",
     "paWithholdingRmdAndAiReceiptEvidenceKey": "activeContinuation.nov30PaWithholdingRmdAndAiReceipts",
@@ -302,6 +303,17 @@
     ]
   },
   "activeContinuation": {
+    "nov30GuidedOhioOrdinaryPayment": {
+      "application": "43ee8e7d54b64c3981776427d113a81c1c9bcc9e",
+      "failedBeforeFix": 7,
+      "independentlyRunOhioTestsPassed": 895,
+      "browserContractTestsPassed": 60,
+      "verifiedSourceHashes": 2148,
+      "refreshedSourceHashes": 4,
+      "specReferencesPassed": 10473,
+      "scope": "Guided confirmation and reopen for 2026 ordinary Ohio withholding-only facts and actual original IT 1040 balance receipts in all three residency situations. A fresh draft proves the computed balance and $500 statutory limit. Public qualification remains open.",
+      "gitHub": { "ci": 46393003622, "web": 46393003771, "docker": 46393003537, "status": "Queued at readback", "vercelProductionBuild": "Ignored" }
+    },
     "nov30PairedProviderReceipts": {
       "application": "63f7e37227f5347f270f1fb89a186a7fa8935622",
       "browserSourceBindingCommit": "080f674a7249b1f6370a9a2e1be470bb62e2ff2d",
