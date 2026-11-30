@@ -51,3 +51,13 @@ lines:
     testRef: "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::uses dated legal adoption or placement evidence for a listed child"
     additionalTestRefs:
       - "tests/apps/web/personal-facts-interactions.test.tsx::records qualifying surviving spouse eligibility from the personal interview"
+  - line: "2026-guided-wage-return"
+    description: "Verify the indexed wage worksheet and preserve the public calculation gate"
+    formula: >-
+      For the confirmed 2026 surviving spouse with $160,000 of wages and
+      no other income or deductions, use the $32,200 standard deduction.
+      Apply the joint-return rates to the $127,800 taxable income. The
+      indexed ordinary tax before credits is $17,540. The public whole
+      return remains gated until the annual federal rule pack is qualified.
+    irsRef: "Rev. Proc. 2025-32 §§2.01(1), 2.14(1), https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
+    testRef: "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::uses the confirmed status in the indexed wage worksheet and preserves the public hold"

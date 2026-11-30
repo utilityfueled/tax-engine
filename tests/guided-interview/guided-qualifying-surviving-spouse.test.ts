@@ -1,8 +1,14 @@
 // Spec: spec/federal/guided-qualifying-surviving-spouse.yaml
 import { afterEach, describe, expect, it, vi } from "vitest";
+import Decimal from "decimal.js";
+import { calculateFederalTax } from "@/engine/federal";
+import { calculateStandardDeduction } from "@/engine/forms/standard-deduction";
+import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed";
+import { TaxYearInputSchema } from "@/models/inputs";
+import { calculateTaxFromBrackets } from "@/utils/tax-math";
 import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
 import { setInterviewTaxYear, updateSectionData, validateSection, type PersonalInfoData } from "@/lib/guided-interview-flow";
-import { completePersonalInfo, startCompleteInterview, survivingSpouseChild, survivingSpouseFacts } from "./complete-facts";
+import { completePersonalInfo, completeW2Entry, startCompleteInterview, survivingSpouseChild, survivingSpouseFacts } from "./complete-facts";
 
 const eligiblePersonal = {
   ...completePersonalInfo, dependentCount: "1", dependents: [survivingSpouseChild],
@@ -103,5 +109,30 @@ describe("guided 2026 qualifying surviving spouse", () => {
       ...personal, dependents: [{ ...dependent, lastName: "Other" }],
     });
     expect(changedIdentity.sectionData["personal-info"]?.dependents?.[0]?.survivingSpouseAdoption?.confirmed).toBeNull();
+  });
+
+  it("uses the confirmed status in the indexed wage worksheet and preserves the public hold", () => {
+    const state = startCompleteInterview({ filingStatus: "qss", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null });
+    const personal = updateSectionData({ ...state, taxYear: 2026 }, "personal-info", {
+      ...eligiblePersonal,
+      standardDeductionFacts: {
+        primaryBlind: false, primaryCanBeClaimedAsDependent: false, primaryDeceased: false,
+        dualStatusAlien: false, nonresidentAlien: false, shortTaxYear: false,
+      },
+    });
+    const prepared = updateSectionData(personal, "income-w2", { entries: [{
+      ...completeW2Entry, wages: "160000", socialSecurityWages: "160000", socialSecurityWithheld: "9920",
+      medicareWages: "160000", medicareWithheld: "2320", federalWithheld: "15000",
+    }] });
+    const input = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(prepared));
+    expect(input.taxpayer.filingStatus).toBe("qualifying_surviving_spouse");
+    const { standardDeduction } = calculateStandardDeduction({
+      taxpayer: input.taxpayer, facts: input.standardDeductionFacts, constants: FEDERAL_2026_CONSTANTS,
+    });
+    const taxableIncome = new Decimal(input.w2s[0].wages).minus(standardDeduction);
+    expect(standardDeduction.toFixed()).toBe("32200");
+    expect(taxableIncome.toFixed()).toBe("127800");
+    expect(calculateTaxFromBrackets(taxableIncome, FEDERAL_2026_CONSTANTS.taxBrackets[input.taxpayer.filingStatus]).toFixed()).toBe("17540");
+    expect(() => calculateFederalTax(input)).toThrow(/2026 rule pack .* incomplete/);
   });
 });
