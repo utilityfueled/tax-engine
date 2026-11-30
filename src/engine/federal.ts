@@ -901,8 +901,12 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
     const reitOriginals = new Set<string>();
     const calculationDate = year === 2026 ? currentLocalCivilDate() : "";
     for (const [index, f] of input.form1099Div.entries()) {
+      const reportedQualified = d(f.qualifiedDividends);
+      if (reportedQualified.gt(0) && reportedQualified.gt(d(f.ordinaryDividends))) {
+        throw new Error(`Form 1099-DIV statement ${index + 1}: Box 1b cannot exceed Box 1a.`);
+      }
       exemptInterestDividends = exemptInterestDividends.plus(d(f.exemptInterestDividends));
-      qualifiedDividends = qualifiedDividends.plus(d(f.qualifiedDividends));
+      qualifiedDividends = qualifiedDividends.plus(reportedQualified);
       const qualifiedReit = resolveQualifiedReitBox5(f, year, calculationDate);
       if (year === 2026 && f.directReitDividendFacts) {
         assertUniqueDirectReitDividend(f, filingStatus === "married_filing_jointly", reitOriginals);

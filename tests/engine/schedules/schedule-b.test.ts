@@ -3,12 +3,19 @@
  * Spec: spec/federal/schedule-b.yaml
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import Decimal from "decimal.js";
 import { calculateScheduleB } from "@/engine/schedules/schedule-b.js";
 import { calculateFederalTax } from "@/engine/federal.js";
+import { parseInput } from "@/ingest/loader.js";
 import { TaxYearInputSchema, type TaxYearInput } from "@/models/inputs.js";
 import { simpleW2Fixture, complexMFJFixture } from "../../fixtures/simple-w2.js";
+
+vi.mock("@/models/constants.js", async importOriginal => {
+  const original = await importOriginal<typeof import("@/models/constants.js")>();
+  const { FEDERAL_2026_CONSTANTS } = await import("@/models/federal-2026-indexed.js");
+  return { ...original, getConstants: (year: number) => year === 2026 ? FEDERAL_2026_CONSTANTS : original.getConstants(year) };
+});
 
 const d = (n: number | string) => new Decimal(n);
 
@@ -68,6 +75,39 @@ describe("Schedule B statement calendar years", () => {
     expect(result.totalInterest.toString()).toBe("40.67");
     expect(result.totalOrdinaryDividends.toString()).toBe("55");
   });
+});
+
+it("holds qualified dividends above ordinary dividends on the same federal statement", () => {
+  const statement = { taxYear: 2026, payer: "Synthetic broker", accountHolder: "primary" as const,
+    ordinaryDividends: "1000", qualifiedDividends: "1000", exemptInterestDividends: "0" };
+  const input = { ...simpleW2Fixture, taxpayer: { ...simpleW2Fixture.taxpayer, taxYear: 2026 },
+    w2s: [{ ...simpleW2Fixture.w2s[0], wages: "50000" }], form1099Div: [statement] };
+  const replay = (source: TaxYearInput) => parseInput(JSON.parse(JSON.stringify(source)));
+  const mismatch = /Form 1099-DIV.*Box 1b cannot exceed Box 1a/i;
+  for (const conflicting of [
+    { ...input, form1099Div: [{ ...statement, qualifiedDividends: "2000" }] },
+    { ...input, form1099Div: [
+      { ...statement, qualifiedDividends: "1000.01" },
+      { ...statement, payer: "Second synthetic broker", ordinaryDividends: "10", qualifiedDividends: "0" },
+    ] },
+    { ...input, taxpayer: { ...input.taxpayer, taxYear: 2025 },
+      form1099Div: [{ ...statement, taxYear: undefined, qualifiedDividends: "1000.01" }] },
+  ]) {
+    expect.soft(() => calculateFederalTax(conflicting)).toThrow(mismatch);
+    expect.soft(() => calculateFederalTax(replay(conflicting))).toThrow(mismatch);
+  }
+
+  const equal = calculateFederalTax(replay(input));
+  expect(equal.qualifiedDividends.toFixed()).toBe("1000");
+  expect(equal.scheduleB.totalOrdinaryDividends.toFixed()).toBe("1000");
+  expect(equal.totalTax.toFixed()).toBe("3823");
+
+  const prior = calculateFederalTax(replay({
+    ...input, taxpayer: { ...input.taxpayer, taxYear: 2025 },
+    form1099Div: [{ payer: "Undated broker", ordinaryDividends: "1000" }],
+  }));
+  expect(prior.qualifiedDividends.toFixed()).toBe("0");
+  expect(prior.scheduleB.totalOrdinaryDividends.toFixed()).toBe("1000");
 });
 
 // ═══════════════════════════════════════════════════════════

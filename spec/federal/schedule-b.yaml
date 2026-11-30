@@ -25,6 +25,12 @@ lines:
     testRefs:
       - "tests/engine/schedules/schedule-b.test.ts::includes matching and legacy undated statements in standalone Schedule B"
 
+  - line: "1040-3a-dividend-statement-subset"
+    description: "Reconcile qualified dividends to each original ordinary dividend amount"
+    formula: "Before including an original Form 1099-DIV in Form 1040 Lines 3a and 3b, compare positive Box 1b to Box 1a on that same statement using exact Decimal amounts before rounding. Hold Box 1b above Box 1a. Other statements cannot offset a mismatch. Equal amounts and statements with omitted or zero Box 1b remain supported, including valid legacy undated statements."
+    irsRef: "Instructions for Form 1099-DIV, Boxes 1a and 1b; https://www.irs.gov/instructions/i1099div"
+    testRef: "tests/engine/schedules/schedule-b.test.ts::holds qualified dividends above ordinary dividends on the same federal statement"
+
   - line: "prior-interest-source"
     description: "Deduct actual previously reported interest included in current Treasury statements"
     formula: "Subtract confirmed priorYearInterestIncludedInCurrentStatements once on the line1 subtotal; preserve gross original Box3 and reject an adjustment above it. Verified Form8815 then reconciles its source history and remaining current interest."
