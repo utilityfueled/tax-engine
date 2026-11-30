@@ -5,7 +5,7 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "852964d3c93ef1903edae94d074c6f20d1cf8448",
+    "latestScopedApplicationCommit": "e7138f219472487e187f9e25a859a6cbabcaeab0",
     "latestAiCostEvidenceKey": "activeContinuation.nov30ExactAiCostRollups",
     "latestOhioNrcSingleReplayEvidenceKey": "activeContinuation.nov30OhioNrcSingleReplay",
     "latestSurvivingSpouseEligibilityEvidenceKey": "activeContinuation.nov30SurvivingSpouseBoundDocumentEvidence",
@@ -325,6 +325,18 @@
     ]
   },
   "activeContinuation": {
+    "nov30CapitalGainOriginalReconciliation": {
+      "source": "e7138f219472487e187f9e25a859a6cbabcaeab0",
+      "scope": "Compare positive Box 2b, 2c and 2d amounts with Box 2a on each original Form 1099-DIV using the exact Decimal source sum. Apply to guided intake and direct and serialized federal calculation. Keep separate Section 1202 original-source requirements.",
+      "authority": "https://www.irs.gov/instructions/i1099div",
+      "evidence": ".local/upgrade-evidence/capital-gain-original-reconciliation.e7YIHw86",
+      "checks": "Intended red checks including the exact-sum edge, 683 focused tests, root/web typechecks, lint, 10524 working-checkout spec references, tracked-source inventory, 2150 source pins, 60 browser harness checks and independent engineering review.",
+      "chromiumEvidence": ".local/upgrade-evidence/nov30-capital-gain-browser-e713.Ez6NcZd7",
+      "chromium": "Exact tracked source web build and 4 local desktop/mobile investment and Schedule D flows passed. No failures, skips or retries. Server cleanup and volume detach passed.",
+      "queuedRuns": {"ci": 46529295819, "docker": 46529295750, "web": 46529295982},
+      "productionBuild": "Canceled by Ignored Build Step",
+      "remaining": "Final annual forms and qualified independent tax review remain open. IRS and PA agency listing still shows 2025 and Ohio 2026 IT 1040/IT NRC instructions remain draft."
+    },
     "nov30ConsolidatedTaxAndAiVerification": {
       "source": "852964d3c93ef1903edae94d074c6f20d1cf8448",
       "evidence": ".local/upgrade-evidence/nov30-tax-billing-exact-8529.HnUQmWze",

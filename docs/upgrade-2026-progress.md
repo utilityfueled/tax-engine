@@ -23,6 +23,33 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact `852964d3c` passed all 655 runnable local Chromium cases with five existing skips. Its managed and container Linux jobs are queued. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Strict Linux browser passes and final image evidence remain required. |
 
+## November 30 capital-gain distribution reconciliation
+
+- `e7138f219` compares the sum of positive Form 1099-DIV Boxes 2b,
+  2c and 2d with that statement's Box 2a. This applies in the guided
+  interview and the shared Schedule D calculation. A one-cent excess
+  stays visible when the reported total exceeds the default Decimal
+  precision. Schedule D includes Box 2a once, and Section 1202 still
+  requires issuer, acquisition and ownership evidence.
+- Reproduced the mismatch in the guided and calculation paths. All 683
+  focused tests passed, along with root and web typechecks, scoped lint,
+  10,524 working-checkout spec references, tracked-source inventory,
+  2,150 browser source pins and 60 harness checks. Independent engineering
+  review verified the exact-sum correction. Vercel skipped production.
+  [IRS Form 1099-DIV instructions](https://www.irs.gov/instructions/i1099div) ·
+  [Application commit](https://github.com/utilityfueled/tax-engine/commit/e7138f219472487e187f9e25a859a6cbabcaeab0).
+- The exact pushed archive built locally and passed four Chromium
+  investment and Schedule D flows at 1280 and 390 pixels. The 30-second
+  deadline and zero retries were retained. Server cleanup and archive
+  detachment passed. Linux, CI and Docker jobs were queued at readback.
+  [Linux workflow](https://github.com/utilityfueled/tax-engine/actions/runs/46529295982).
+- The agency readback still shows the 2025 Form 1040 and PA-40, and
+  Ohio's 2026 IT 1040 and IT NRC instructions are still in its draft
+  booklet. These annual forms remain unqualified for 2026 filing output.
+  [IRS forms catalog](https://www.irs.gov/forms-instructions-and-publications?find=1040) ·
+  [Pennsylvania Department of Revenue](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax) ·
+  [Ohio draft booklet](https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf).
+
 ## November 30 consolidated tax and AI verification
 
 - The tracked `852964d3c` archive passed both full test runs, with
