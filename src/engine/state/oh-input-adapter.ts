@@ -1,5 +1,5 @@
 import { readOhioResidentCreditSource } from './oh-resident-credit-source.js';
-import type { OhioSchoolDistrictSourceProjection } from './oh-sd-100-sources.js';
+import type { OhioSchoolDistrictSourceProjection, OhioSchoolPaymentHandoff } from './oh-sd-100-sources.js';
 import { readOhioReciprocalWageSource } from './oh-reciprocal-wage-source.js';
 import {roundDollar} from '@/utils/decimal.js';
 import {buildOhioPaymentSource} from './oh-payment-source.js';
@@ -9,7 +9,7 @@ import type {OhioPaymentFacts} from '@/models/ohio-payments.js';
 import type {OhioResidencyFacts} from "@/models/ohio-residency.js";
 import {assertCurrentOhioFederalResult, buildOhioResidencySource, sameOhioFederalAdapterMaterial} from "./oh-residency-source.js";
 import { calculateFederalTaxWithOhioSchoolProof, requiresOhioSchoolScheduleAPaymentProof } from "@/engine/federal.js";
-import type { OhioCurrentFederalCalculation } from './oh-source-adapter-invocation.js';
+import { ownsOhioPendingFederalResult, type OhioCurrentFederalCalculation } from './oh-source-adapter-invocation.js';
 /**
  * Ohio Input Adapter — bridges federal tax documents and results to Ohio engine input.
  * Spec: spec/state/oh-input-adapter.yaml
@@ -1105,10 +1105,11 @@ export function buildOhioResidentReturnInput(
   };
   // Spec: state/oh-school-source-same-invocation.yaml. Only this synchronous invocation owns this value.
   let currentSchoolProjection: OhioSchoolDistrictSourceProjection | undefined;
+  const schoolPaymentHandoff: OhioSchoolPaymentHandoff = {};
   let currentReciprocalPayment: ReturnType<typeof buildOhioResidencySource>['reciprocalPaymentSource'];
   if(residency){
     if(overlay.schoolDistricts===undefined)adapted.schoolDistricts=[];
-    const verified=buildOhioResidencySource(taxInput,federalResult,adapted,residency,currentFederal);
+    const verified=buildOhioResidencySource(taxInput,federalResult,adapted,residency,currentFederal,schoolPaymentHandoff);
     currentSchoolProjection=verified.schoolDistrictSource;
     currentReciprocalPayment=verified.reciprocalPaymentSource;
     adapted.residency=verified.facts;adapted.residencySourceDigest=verified.sourceDigest;
@@ -1129,7 +1130,10 @@ export function buildOhioResidentReturnInput(
     // Spec: state/oh-reciprocal-wage-sources.yaml#current-invocation-payment-projection.
     const source = currentReciprocalPayment && currentReciprocalPayment.original === paymentFacts
       ? currentReciprocalPayment.projection
-      : buildOhioPaymentSource(taxInput, paymentFacts);
+      : schoolPaymentHandoff.current?.original === paymentFacts
+          && ownsOhioPendingFederalResult(taxInput, federalResult, currentFederal)
+        ? schoolPaymentHandoff.current.projection
+        : buildOhioPaymentSource(taxInput, paymentFacts);
     adapted.paymentDatedSource=source.datedPayments ? source : undefined;adapted.paymentTaxCoverage=source.facts.remainingTaxPayment;adapted.paymentSourceDigest=source.sourceDigest;adapted.paymentMethodVersion=source.methodVersion;adapted.paymentTiming={kind:source.timingKind,valuationDate:source.valuationDate,asOfDate:source.asOfDate};
     adapted.ohioWithholding=roundDollar(d(adapted.ohioWithholding));adapted.estimatedPayments=roundDollar(source.estimatedPayments);adapted.estimatedPaymentSchedule=source.estimatedPaymentSchedule;adapted.priorYearTaxLiability=source.priorYearTaxLiability;adapted.priorYearTimelyFiled=source.priorYearTimelyFiled;
     adapted.useTax=roundDollar(source.useTax);adapted.creditCarryforward=roundDollar(source.creditCarryforward);adapted.donations=roundDollar(source.donations);adapted.latePaymentInterest=source.latePaymentInterest;adapted.computeUnderpaymentPenalty=true;

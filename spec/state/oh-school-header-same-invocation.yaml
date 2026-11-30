@@ -86,6 +86,18 @@ lines:
       the worksheet to verify its timeline. Keep all current source checks and
       preserve the canonical residency digest.
     testRef: "tests/guided-interview/oh-school-header-same-invocation.test.ts::validates the part-year NRC once for a pending school header"
+  - line: "owned-school-payment-replay"
+    description: Reuse the current school payment validation only inside its owned pending-header adapter
+    formula: >-
+      Complete the existing school validation, including its independently verified
+      IT1040 payment packet, before handing that payment projection through a fresh
+      adapter-owned local holder. Reuse it only for the identical original payment
+      packet and the private pending-header calculation with deeply immutable current
+      input. Preserve all validation order, returned school/adapter output and durable
+      digests. No global cache or caller-supplied projection is accepted; standalone,
+      unsupported mutable material and non-owned calculations retain their independent
+      payment replay. A changed or invalid packet retains the original first error.
+    testRef: "tests/guided-interview/oh-school-header-same-invocation.test.ts::reuses the owned school payment replay for a pending header"
   - line: "unsupported-material"
     description: A source proof cannot omit unsupported defined values or normalize distinct material into an existing proof
     formula: after the original full adapter, only finite primitives, explicit finite Decimal values with original data descriptors and dense finite integer digit arrays, exact plain objects with defined data properties and exact dense ordered arrays can capture or consume authority; unsupported types, symbol keys, accessors (never invoked by proof admission), extended Decimal metadata and nonfinite numbers fall back to original full validation without an earlier error; undefined object data properties remain omitted

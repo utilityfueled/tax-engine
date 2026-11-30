@@ -59,6 +59,14 @@ export function exactOhioSchoolArithmetic(input: unknown): typeof Decimal {
   visit(input);
   return Decimal.clone({ precision: integerDigits + scale + String(count + 1).length + 32, rounding: Decimal.ROUND_HALF_UP });
 }
+/** Adapter-owned synchronous handoff; never part of the durable school projection. */
+export interface OhioSchoolPaymentHandoff {
+  current?: {
+    original: TaxYearInput['ohioPayments'];
+    projection: ReturnType<typeof buildOhioPaymentSource>;
+  };
+}
+
 export interface OhioSchoolDistrictSourceProjection {
   readonly methodVersion: 'oh-2025-sd100-ordinary-sources-v1' | 'oh-2025-sd100-part-year-payroll-sources-v1' | 'oh-2025-sd100-timely-balance-sources-v1';
   readonly sourceDigest: string;
@@ -84,6 +92,7 @@ export interface OhioSchoolDistrictSourceProjection {
 export function buildOhioSchoolDistrictSource(
   input: TaxYearInput, federal: TaxReturnResult, ohio: OhioResidentReturnInput,
   currentFederal?: OhioCurrentFederalCalculation,
+  paymentHandoff?: OhioSchoolPaymentHandoff,
 ): OhioSchoolDistrictSourceProjection {
   const parsed = OhioSchoolDistrictFactsSchema.safeParse(input.ohioSchoolDistrict);
   if (!parsed.success) fail(`complete confirmed actual source facts required (${parsed.error.issues.map(issue => `${issue.path.join('.')}: ${issue.message}`).join('; ')})`);
@@ -415,6 +424,11 @@ export function buildOhioSchoolDistrictSource(
   const audit = new AuditTrail();
   audit.record('OH-SD-100', 'actual-school-source-commitment', 'Actual independently reconciled school-district sources', new Decimal(0),
     'Current private originals; commitment only, never private source references', { 'Original source commitment': sourceDigest, 'State method version': methodVersion, 'Tax year': '2025' });
+  // Spec: state/oh-school-header-same-invocation.yaml#owned-school-payment-replay.
+  // Publish only after every school check succeeds, under immutable producer ownership.
+  if (paymentHandoff && ownsOhioPendingFederalResult(input, federal, currentFederal)) {
+    paymentHandoff.current = { original: input.ohioPayments, projection: paymentSources };
+  }
   return { methodVersion, sourceDigest, ...(payoff.status !== 'no_remaining_tax' ? { remainingTaxPayment } : {}), district, residentIncome,
     sdWithholding: new Decimal(schoolWithholding.toString()), estimatedPayments: new Decimal(estimates.toString()),
     estimatedPaymentSchedule: schedule,

@@ -6,8 +6,9 @@ import *as school from '@/engine/state/oh-sd-100-sources';
 import * as reviewIdentifiers from '@/pdf/redact-review-identifiers';
 import * as ohioAdapter from '@/engine/state/oh-input-adapter';
 import * as ohioNrc from '@/engine/state/oh-it-nrc';
+import * as ohioPaymentSource from '@/engine/state/oh-payment-source';
 import * as ohioHeader from '@/engine/state/oh-return-header-source';
-import {consumeOhioStandaloneSchoolPreviewAdapter,readOhioSchoolAdapterMethod,verifyOhioSchoolScheduleAPayments,withOhioSchoolAdapterInvocation,withOhioStandaloneSchoolPreviewAdapter,withPendingOhioSchoolAdapterInvocation,type OhioSourceAdapterInvocation} from '@/engine/state/oh-source-adapter-invocation';
+import {consumeOhioStandaloneSchoolPreviewAdapter,readOhioSchoolAdapterMethod,verifyOhioSchoolScheduleAPayments,withOhioSchoolAdapterInvocation,withOhioStandaloneSchoolPreviewAdapter,withPendingOhioSchoolAdapterInvocation,ownsOhioPendingFederalResult,type OhioSourceAdapterInvocation} from '@/engine/state/oh-source-adapter-invocation';
 import {evaluateGuidedRender}from '@/lib/guided-render-evaluation';
 import {computeGuidedPreviewOutcome} from '@/lib/guided-preview-compute';
 import { buildSectionRoute, validateSection } from '@/lib/guided-interview-flow';
@@ -138,6 +139,77 @@ test.each([0, 1] as const)('replays each current parent once during incomplete e
   residency.mockRestore();
   payments.mockRestore();
  }
+});
+
+test('reuses the owned school payment replay for a pending header', () => {
+ for (const which of [0, 1] as const) {
+  const state = ohio(which);
+  required(state.sectionData['state-return']).ohioReturnHeaderSources = emptyOhioReturnHeaderDraft();
+  const payments = vi.spyOn(ohioPaymentSource, 'buildOhioPaymentSource');
+  try {
+   const render = evaluateGuidedRender(state);
+   expect(render.preview.metrics).toMatchObject({ agi: '60000', state: null });
+   expect(render.schoolDisplayObservation).toBeDefined();
+   expect(payments).toHaveBeenCalledTimes(2);
+  } finally { payments.mockRestore(); }
+ }
+});
+
+test.each([0, 1] as const)('preserves complete payment adapter output and standalone validation %s', which => {
+ const { canonical } = schoolPyHeaderPacket(required(schoolPyPaperCases[which]));
+ const before = structuredClone(canonical);
+ const original = ohioAdapter.buildOhioResidentReturnInput;
+ let owned: { args: Parameters<typeof original>; result: ReturnType<typeof original> } | undefined;
+ const adapter = vi.spyOn(ohioAdapter, 'buildOhioResidentReturnInput').mockImplementation((...args) => {
+  const result = original(...args);
+  if (ownsOhioPendingFederalResult(args[0], args[1], args[3])) owned = { args, result };
+  return result;
+ });
+ try {
+  withPendingOhioSchoolAdapterInvocation(canonical, () => undefined);
+ } finally { adapter.mockRestore(); }
+ const captured = required(owned);
+ const payments = vi.spyOn(ohioPaymentSource, 'buildOhioPaymentSource');
+ try {
+  const standalone = original(captured.args[0], captured.args[1], captured.args[2]);
+  expect(payments).toHaveBeenCalledTimes(2);
+  expect(JSON.stringify(captured.result)).toBe(JSON.stringify(standalone));
+  expect(captured.result.paymentSourceDigest).toBe(standalone.paymentSourceDigest);
+  expect(captured.result.residencySourceDigest).toBe(standalone.residencySourceDigest);
+  expect(captured.result.schoolDistrictSource?.sourceDigest).toBe(standalone.schoolDistrictSource?.sourceDigest);
+  payments.mockClear();
+  original(captured.args[0], captured.args[1], captured.args[2], {} as NonNullable<Parameters<typeof original>[3]>);
+  expect(payments).toHaveBeenCalledTimes(2);
+  // Fresh producer calls repeat validation; nothing is retained across invocations.
+  payments.mockClear();
+  withPendingOhioSchoolAdapterInvocation(canonical, () => undefined);
+  expect(payments).toHaveBeenCalledTimes(1);
+  payments.mockClear();
+  const unsupported = Object.defineProperty({ ...canonical }, 'extraMetadata', { value: 'synthetic', enumerable: false });
+  withPendingOhioSchoolAdapterInvocation(unsupported, () => undefined);
+  expect(payments).toHaveBeenCalledTimes(2);
+  expect(canonical).toEqual(before);
+ } finally { payments.mockRestore(); }
+});
+
+test('preserves first source errors without publishing a payment handoff', () => {
+ const errors: string[] = [];
+ for (const key of ['ohioPayments', 'ohioSchoolDistrict', 'ohioResidency'] as const) {
+  const { canonical } = schoolPyHeaderPacket();
+  required(canonical[key]).sourceFactsConfirmed = false;
+  const before = structuredClone(canonical);
+  const failure = (run: () => unknown) => {
+   try { run(); throw Error('Expected the actual source guard to reject'); }
+   catch (error) { return error instanceof Error ? error.message : String(error); }
+  };
+  const standalone = () => ohioAdapter.buildOhioResidentReturnInput(canonical, federal.calculateFederalTax(canonical));
+  const expected = failure(standalone);
+  expect(expected).not.toBe('Expected the actual source guard to reject');
+  expect(failure(() => withPendingOhioSchoolAdapterInvocation(canonical, () => undefined))).toBe(expected);
+  expect(canonical).toEqual(before);
+  errors.push(expected);
+ }
+ expect(new Set(errors).size).toBe(3);
 });
 
 test('validates the part-year NRC once for a pending school header', () => {
