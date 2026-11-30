@@ -5,13 +5,14 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "121ae5efb918233fc3b9a21ce4ec9437a103e856",
+    "latestScopedApplicationCommit": "ad1fa1442d9d1c773a36575619e28db3673ab6bd",
+    "form2441OhioJobsAndTraceEvidenceKey": "activeContinuation.nov30Form2441OhioJobsAndTrace",
     "tipSourceAndPriorPaReturnEvidenceKey": "activeContinuation.nov30TipSourceAndPriorPaReturn",
     "actualDatesAndAiPeriodEvidenceKey": "activeContinuation.nov30ActualDatesAndAiPeriod",
     "ohioW2OriginalEvidenceKey": "activeContinuation.nov30OhioW2Original",
     "paReceiptDuplicateEvidenceKey": "activeContinuation.nov30PAReceiptDuplicate",
     "ordinaryIraBillingAndPAReceiptEvidenceKey": "activeContinuation.nov29OrdinaryIraBillingAndPAReceipt",
-    "latestCandidateCombinedEvidenceKey": "activeContinuation.nov30TipSourceAndPriorPaReturn",
+    "latestCandidateCombinedEvidenceKey": "activeContinuation.nov30Form2441OhioJobsAndTrace",
     "latestAmd64BrowserEvidenceKey": "activeContinuation.nov29Amd64PriorBrowserResult",
     "latestMatchedBrowserContractEvidenceKey": "activeContinuation.nov29MatchedLinuxBrowserContract",
     "latestPASchoolDistrictReconciliationEvidenceKey": "activeContinuation.nov29PASchoolDistrictReconciliation",
@@ -67,7 +68,7 @@
     "latestOrdinaryVehicleLoanObservationEvidenceKey": "activeContinuation.nov29OrdinaryVehicleLoanObservation",
     "latestVehicleRefinancingObservationEvidenceKey": "activeContinuation.nov29VehicleRefinancingObservation",
     "latestCombinedLocalEvidenceKey": "activeContinuation.nov29FirstHomePASchoolFinal",
-    "latestFullManagedBrowserEvidenceKey": "activeContinuation.nov30TipSourceAndPriorPaReturn",
+    "latestFullManagedBrowserEvidenceKey": "activeContinuation.nov30Form2441OhioJobsAndTrace",
     "latestVehicleLoanObservationEvidenceKey": "activeContinuation.nov29VehicleLoanObservation",
     "latestOhioNativeActionContractEvidenceKey": "activeContinuation.nov29OhioNativeActionContract",
     "latestDecedentObservationEvidenceKey": "activeContinuation.nov29DecedentObservation",
@@ -287,9 +288,9 @@
     "pensionTaxableAmountEvidenceKey": "activeContinuation.nov24ReportedPensionTaxableAmount",
     "completeLocalBaselineEvidenceKey": "activeContinuation.nov28ExactStudentLoanCombined",
     "rrtaTimingEvidenceKey": "activeContinuation.nov24RRTALinuxComparison",
-    "unitCoverageEvidenceKey": "activeContinuation.nov30TipSourceAndPriorPaReturn",
+    "unitCoverageEvidenceKey": "activeContinuation.nov30Form2441OhioJobsAndTrace",
     "remaining": [
-      "Strict Linux browser passes and final runtime image evidence remain open. Prior ARM64 46344302578 passed archive, image and Compose recovery and reported 11 strict browser timeouts. Prior AMD64 46320612985 passed archive and Compose recovery, had 11 strict failures, and had two managed RRTA inspection failures. ARM64 46353155587 and AMD64 Web 46371484031 remained queued at readback. No verified cause for the Linux timeouts has been established.",
+      "Strict Linux browser passes and final runtime image evidence remain open. Prior ARM64 46344302578 passed archive, image and Compose recovery and reported 11 strict browser timeouts. Prior AMD64 46320612985 passed archive and Compose recovery, had 11 strict failures, and had two managed RRTA inspection failures. ARM64 46353155587 and current AMD64 Web 46376355552 were queued at readback. No verified cause for the Linux timeouts has been established.",
       "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
       "Assign independent human AI-case reviewers, preserve the held-out labeled corpus, obtain selected Google project access and collect comparable provider runs before any promotion.",
       "Resolve or assign each applicable final-image advisory with an owner and expiry before release. November 29 public npm audits of the unchanged lockfile returned zero findings across 550 total and 457 production packages.",
@@ -297,6 +298,54 @@
     ]
   },
   "activeContinuation": {
+    "nov30Form2441OhioJobsAndTrace": {
+      "application": "ad1fa1442d9d1c773a36575619e28db3673ab6bd",
+      "federalCare": {
+        "commit": "ad1fa1442",
+        "regressionsFailedBeforeFix": 2,
+        "focusedTestsPassed": 238,
+        "sources": ["https://uscode.house.gov/us/usc/119-118/t26/s21/", "https://www.irs.gov/pub/irs-dft/i2441--dft.pdf"]
+      },
+      "ohioRefundableJobsCredit": {
+        "commit": "7b2c9dadf",
+        "regressionsFailedBeforeFix": 4,
+        "focusedTestsPassed": 828,
+        "sources": ["https://codes.ohio.gov/ohio-revised-code/section-122.17", "https://codes.ohio.gov/ohio-revised-code/section-5747.058"]
+      },
+      "currentStrictTraceComparison": {
+        "commit": "d996b64b7",
+        "focusedTestsPassed": 22,
+        "independentOfflineTestsPassed": 60,
+        "currentCollectionCases": 660,
+        "windows": 9,
+        "offlineSelection": { "window": 7, "completeRows": 11, "historicalReportsReconciled": [46320635503, 46344302578] },
+        "currentLinuxTracePair": "Pending a qualifying failed same-job AMD64 strict report and available runner"
+      },
+      "localCombined": {
+        "status": "Passed",
+        "source": "ad1fa1442d9d1c773a36575619e28db3673ab6bd",
+        "trackedBlobsVerified": 6847,
+        "unitPassed": 31901,
+        "coveragePassed": 31901,
+        "unitSkips": 84,
+        "branchCoveragePercent": 88.95,
+        "branchGatePercent": 85,
+        "typechecksPassed": 3,
+        "inventoryPassed": true,
+        "specLines": 10459,
+        "brokenSpecReferences": 0,
+        "buildsPassed": 2,
+        "lintErrors": 0,
+        "lintWarnings": 12273,
+        "browserSourceBindingTestsPassed": 60,
+        "offlineAiArtifactsInSync": true,
+        "managedChromium": { "windows": 9, "passed": 655, "existingSkips": 5, "failed": 0 },
+        "standaloneRecoveryPassed": 6,
+        "firstAttempt": "Sandbox denied localhost TLS listener. An unchanged run with loopback listeners passed."
+      },
+      "gitHub": { "ci": 46376355555, "web": 46376355552, "docker": 46376355597, "status": "Queued at readback", "vercelProductionBuild": "Ignored" },
+      "localReceipt": ".local/upgrade-evidence/nov30-ohio-jobs-form2441-current-trace/CONTINUATION.md"
+    },
     "nov30TipSourceAndPriorPaReturn": {
       "application": "121ae5efb918233fc3b9a21ce4ec9437a103e856",
       "federalTips": {

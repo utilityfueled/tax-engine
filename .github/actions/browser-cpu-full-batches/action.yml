@@ -13,7 +13,7 @@ inputs:
     required: false
     default: ''
   batch:
-    description: One original whole batch, 6 or 7. Trace pairing prefers batch 7 and may select batch 6.
+    description: Frozen profiling batch 6 or 7. Trace pairing chooses a bounded whole window from the current strict report.
     required: true
   trace-pair:
     description: Compare trace modes without CPU sampling, after the independent strict qualification

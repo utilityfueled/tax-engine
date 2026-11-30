@@ -316,6 +316,29 @@ a correction, a duplicate, and two distinct originals.
 [IRS W-2 instructions](https://www.irs.gov/instructions/iw2w3) ·
 [Ohio Revised Code §5747.06](https://codes.ohio.gov/ohio-revised-code/section-5747.06).
 
+### 2026 Form 2441 qualifying-person count
+
+At $50,000 of AGI, the fixture has $6,000 of work-related care expenses and
+enough tax liability and earnings. Confirm a $1,050 credit for one qualifying
+person and a $2,100 credit for two distinct qualifying people when the second
+has zero expenses. Review the filing consequences of a count of two supported
+by only one row or by duplicate rows with the same TIN. Confirm the separate
+treatment of prior-year expenses in Worksheet A. The fixtures are in
+`ad1fa1442`. [26 U.S.C. § 21](https://uscode.house.gov/us/usc/119-118/t26/s21/) ·
+[Draft 2026 Form 2441 instructions](https://www.irs.gov/pub/irs-dft/i2441--dft.pdf)
+
+### 2026 Ohio annual jobs-credit certificate
+
+Review the individual creation, both former retention authorities, and the
+elected owner-share examples in `7b2c9dadf`. The authority issues the
+fictional certificates on February 15, 2027. Confirm whether the claim should
+hold on February 14 and whether the admitted refundable credit on February 15
+is treated as paid January 1, 2026. Reconcile the individual and retention
+examples at $7,250.49 and the owner's share at $1,450.49. Confirm which issue,
+agreement, and allocation evidence is required for each path.
+[Ohio R.C. § 122.17](https://codes.ohio.gov/ohio-revised-code/section-122.17) ·
+[Ohio R.C. § 5747.058](https://codes.ohio.gov/ohio-revised-code/section-5747.058)
+
 ### Capital loss carryover from 2025 into 2026
 
 Independently complete the IRS Capital Loss Carryover Worksheet for a single

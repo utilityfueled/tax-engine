@@ -16,12 +16,47 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | `121ae5efb` passed 31,895 unit cases and 88.95% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | `ad1fa1442` passed 31,901 unit cases and 88.95% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | `121ae5efb` passed 655 managed Chromium cases and six standalone recovery cases. Prior ARM64 `46344302578` and AMD64 `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. Standard ARM64 `46353155587` and current AMD64 Web `46371484031` were queued at readback. |
+| Self-host release | `ad1fa1442` passed 655 managed Chromium cases and six standalone recovery cases. Prior ARM64 `46344302578` and AMD64 `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. Standard ARM64 `46353155587` and current AMD64 Web `46376355552` were queued at readback. |
+
+## November 30 Form 2441, Ohio jobs certificates and Chromium diagnostics
+
+- `ad1fa1442` holds a positive 2026 Form 2441 calculation when the supplied
+  qualifying-person list contradicts the claimed count or repeats a TIN.
+  With $6,000 in care expenses at $50,000 AGI, the fixture retains a $1,050
+  credit for one person and $2,100 for two distinct people, even when one had
+  no expenses. Two regressions reproduced the defect and 238 related tests
+  passed afterward. [26 U.S.C. § 21](https://uscode.house.gov/us/usc/119-118/t26/s21/) ·
+  [Draft 2026 Form 2441 instructions](https://www.irs.gov/pub/irs-dft/i2441--dft.pdf)
+- `7b2c9dadf` holds four Ohio refundable jobs-credit paths until the annual
+  certificate's issue date is observed. An admitted certificate continues to
+  contribute the exact certified credit or elected share as a January 1
+  payment. Four regressions reproduced the defect and 828 Ohio tests passed
+  afterward. [Ohio R.C. § 122.17](https://codes.ohio.gov/ohio-revised-code/section-122.17) ·
+  [Ohio R.C. § 5747.058](https://codes.ohio.gov/ohio-revised-code/section-5747.058)
+- `d996b64b7` lets the manual Chromium trace comparison use one whole
+  bounded window from the current strict browser report. It retains the
+  30-second case deadline, the 18-minute comparison limit and the original
+  strict result. The historical CPU profile still requires its original
+  source and collection hashes. All 22 diagnostic tests passed. Offline
+  checks against the current 660-case collection selected all 11 cases in
+  window seven for each of two earlier ARM64 reports.
+
+Combined local verification passed on `ad1fa1442`. All 6,847 tracked files
+matched the tested revision. Unit and coverage runs each passed 31,901 tests
+with 84 existing skips. Branch coverage was 88.95% against the 85% gate.
+All three type checks, both builds, inventory validation, all 10,459 spec
+lines with zero broken references, the 60 browser source-binding tests, and
+the offline AI artifact check passed. Lint reported zero errors. The managed
+Chromium suite passed 655 cases with five existing skips across nine windows.
+All six standalone recovery cases passed. The first local invocation hit a
+sandbox restriction on the TLS test's loopback listener. The full unchanged
+suite passed with localhost listeners available. CI, Web and Docker were
+queued at readback. Vercel skipped the production build.
 
 ## November 30 Schedule 1-A occupation and Pennsylvania prior-return sources
 
