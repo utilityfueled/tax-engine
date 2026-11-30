@@ -101,7 +101,7 @@ import { calculateK1Form461Classification } from "./forms/k1-form461-classificat
 import { calculateK1PassiveDistributionSources } from "./forms/k1-passive-distribution-sources.js";
 import { calculateK1OrdinarySelfEmployment } from "./forms/k1-ordinary-self-employment.js";
 import { calculateScheduleSE, k1SelfEmploymentAmount } from "./schedules/schedule-se.js";
-import { assertObservedMortgagePointsSources, calculateHomeMortgageInterest } from "./forms/home-mortgage-interest.js";
+import { assertObservedMortgageSources, calculateHomeMortgageInterest } from "./forms/home-mortgage-interest.js";
 import { assertObservedMedicalMileageDates, calculateScheduleA, TERRITORY_DEDUCTION_ALLOCATION_REQUIRED } from "./schedules/schedule-a.js";
 import { calculateSelectedCharitableCarryover } from "./forms/selected-charitable-carryover.js";
 import { calculateFederalDeductionSelection } from "./forms/federal-deduction-selection.js";
@@ -370,7 +370,7 @@ function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: s
   assertCode3DisabilityPensionSources(input, context?.asOfDate);
   assert2026QcdTransferDates(input, context?.asOfDate);
   assert2026SimplifiedMethodPensionObservation(input.form1099R ?? [], input.taxpayer.taxYear, context?.asOfDate);
-  assertObservedMortgagePointsSources(input, context?.asOfDate);
+  assertObservedMortgageSources(input, context?.asOfDate);
   if (input.taxpayer.taxYear === 2026 && input.form5329HsaByOwner !== undefined) {
     const receiptDates = Object.values(input.form5329HsaByOwner)
       .map(facts => facts?.timelyPersonalContributionReturn?.receivedDate)

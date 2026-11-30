@@ -159,10 +159,19 @@ export type HomeMortgageInterestInput = Pick<TaxYearInput, "form1098" | "mortgag
   taxpayer: Pick<TaxYearInput["taxpayer"], "taxYear" | "filingStatus"> & { spouse?: unknown };
 };
 
-export function assertObservedMortgagePointsSources(input: HomeMortgageInterestInput, asOfDate?: string): void {
+export function assertObservedMortgageSources(input: HomeMortgageInterestInput, asOfDate?: string): void {
   if (input.taxpayer.taxYear !== 2026 || asOfDate === undefined) return;
   const today = currentLocalCivilDate();
   for (const loan of input.mortgageInterestWorksheet?.loans ?? []) {
+    const hasPriorPaidCurrentInterest = loan.balance.method === "interest_rate" && d(loan.balance.currentYearInterestPaidInPriorYears).gt(0);
+    if (d(loan.interestPaid).gt(0) || hasPriorPaidCurrentInterest) {
+      if (!isActualDate(asOfDate) || asOfDate > today) {
+        throw new Error("Provide a valid mortgage interest observation date on or before today.");
+      }
+      if (date(loan.originationDate, "origination date") > asOfDate) {
+        throw new Error("The actual mortgage origination date must be on or before the observation date for paid interest.");
+      }
+    }
     const source = loan.points;
     if (source.method === "current_year" && d(loan.pointsPaid).gt(loan.pointsNotInterest)) {
       assertObserved2026MortgagePointsEventDate(source.paidDate, "points payment", today, asOfDate);

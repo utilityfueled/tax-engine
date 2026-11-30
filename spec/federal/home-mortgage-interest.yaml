@@ -9,6 +9,20 @@ lines:
     formula: "Require matching source year/reference, all-home-debt confirmation and unique loan/source links; actual return-paid interest plus other-person-paid interest reconciles to Box1, actual current points plus other-person points to Box6. Box4 is prior-year recovery, not a current-interest reduction. No Box2 balance proxy on verified paths."
     irsRef: "Pub936 PartI; Form1098 boxes1-4/6; ScheduleA instructions8a-8c"
     testRef: "tests/engine/forms/home-mortgage-interest.test.ts::binds actual loan sources and rejects unknown or contradictory source amounts"
+  - line: "2026-interest-origination-observation"
+    description: "Use only originated mortgages for positive actual interest in observed replay"
+    formula: >-
+      When a caller supplies an actual observation date for a 2026 return,
+      a loan reporting positive taxpayer-paid current-year interest or an
+      explicit positive prior payment allocated to current-year interest must
+      have originated on or before that date. Require a valid observation date
+      on or before today's local date. Use the confirmed worksheet origination,
+      which reconciles with the original lender's Form 1098 Box 3 when reported.
+      Keep the separate lender-acquisition scope in Box 11, same-day or earlier
+      originations, zero-interest sources, historical returns and projections
+      without an observation date.
+    irsRef: "IRS Publication 936, Part I and Prepaid interest, https://www.irs.gov/publications/p936; IRS Instructions for Form 1098, Boxes 1, 3 and 11, https://www.irs.gov/instructions/i1098"
+    testRef: "tests/engine/forms/home-mortgage-interest.test.ts::holds positive 2026 actual interest for mortgages originating after public observation"
   - line: "historical-statement-year"
     description: "Reconcile the calendar year of a Form 1098 used by the historical aggregate method"
     formula: "When calculating without a mortgage source worksheet, require an explicit Form 1098 source year to match the return if the statement contributes a nonzero balance, interest or points. A balance can affect the combined limit even when interest is zero. A statement with zero for all three leaves the historical calculation unchanged. An omitted statement year remains unknown and retains the unverified historical treatment. A matching year preserves the historical Decimal amounts and existing worksheet requirements."

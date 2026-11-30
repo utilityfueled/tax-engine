@@ -1,5 +1,10 @@
 // Spec: spec/federal/home-mortgage-interest.yaml
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+vi.mock("@/models/constants.js", async importOriginal => {
+  const original = await importOriginal<typeof import("@/models/constants.js")>();
+  const { FEDERAL_2026_CONSTANTS } = await import("@/models/federal-2026-indexed.js");
+  return { ...original, getConstants: (year: number) => year === 2026 ? FEDERAL_2026_CONSTANTS : original.getConstants(year) };
+});
 import Decimal from "decimal.js";
 import { calculateHomeMortgageInterest } from "@/engine/forms/home-mortgage-interest.js";
 import { calculateDeductibleMortgageInterest } from "@/utils/tax-math.js";
@@ -72,6 +77,39 @@ function unreportedMortgageSchedule(year: 2025 | 2026, lenderName: string, inter
 }
 
 describe("Pub936 actual mortgage sources", () => {
+  it("holds positive 2026 actual interest for mortgages originating after public observation", () => {
+    const replay = (year: 2025 | 2026, originationDate: string, asOfDate?: string,
+      overrides: Record<string, unknown> = {}, line = "8a") => {
+      const input = reportedMortgageInput(year, [mortgageLoan({ originationDate, interestPaid: "20000",
+        balance: { method: "highest_balance", amount: "400000", sourceReference: "Actual loan balance record" }, ...overrides })]);
+      const result = calculateFederalTax(parseInput(JSON.parse(JSON.stringify(input))), { asOfDate });
+      return result.scheduleA?.lines.find(item => item.form === "Sched A" && item.line === line)?.value.toFixed();
+    };
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(2026, 9, 1, 12));
+      const asOf = "2026-10-01";
+      expect(replay(2026, "2026-04-01", asOf)).toBe("20000");
+      expect(replay(2026, asOf, asOf)).toBe("20000");
+      expect(replay(2026, "2026-10-02", undefined)).toBe("20000");
+      expect(replay(2025, "2025-10-02", "2025-10-01")).toBe("20000");
+      expect(replay(2026, "2026-10-02", asOf, { interestPaid: "0" })).toBe("0");
+      expect(() => replay(2026, "2026-10-02", asOf)).toThrow(/mortgage origination date.*observation date/i);
+      expect(() => replay(2026, "2026-04-01", "2026-10-02")).toThrow(/valid mortgage interest observation date/i);
+
+      const unreported = { form1098SourceId: undefined };
+      expect(replay(2026, "2026-04-01", asOf, unreported, "8b")).toBe("20000");
+      expect(() => replay(2026, "2026-10-02", asOf, unreported, "8b")).toThrow(/mortgage origination date.*observation date/i);
+
+      const priorPaid = { interestPaid: "0", balance: { method: "interest_rate", currentYearInterest: "20000",
+        lowestAnnualRate: "0.05", securedAllYear: true, interestPaidAtLeastMonthly: true,
+        currentYearInterestPaidInPriorYears: "20000", currentYearInterestPaidInPriorYearsByOthers: "0", interestRefundedToOthers: "0" } };
+      expect(replay(2026, "2024-01-01", asOf, priorPaid)).toBe("20000");
+      expect(() => replay(2026, "2026-10-02", asOf, priorPaid)).toThrow(/mortgage origination date.*observation date/i);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it.each([2025, 2026] as const)("holds saved %i linked highest balance below actual Box 2 before rounding", year => {
     for (const amount of ["750000", "899999.99"]) {
       expect(() => savedMortgageLine8a(year, "highest_balance", amount, "900000")).toThrow(/highest balance.*Box 2/i);
