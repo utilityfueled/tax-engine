@@ -5,7 +5,9 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "10b13388ce8dc0a8e3d36a99aa4aed71e86fb39c",
+    "latestScopedApplicationCommit": "0c951a3c0baa09430654bd5b870ac30daee87cb7",
+    "latestSpAndAdoptionChronologyEvidenceKey": "activeContinuation.nov30ObservedSpAndAdoptionChronology",
+    "latestCompletedArm64EvidenceKey": "activeContinuation.nov30StandardArm64RepeatedTimeouts",
     "latestPaInterestAndFederalTipEvidenceKey": "activeContinuation.nov30PaInterestAndFederalTipMonth",
     "guidedOhioOrdinaryPaymentEvidenceKey": "activeContinuation.nov30GuidedOhioOrdinaryPayment",
     "pairedProviderReceiptsEvidenceKey": "activeContinuation.nov30PairedProviderReceipts",
@@ -296,7 +298,7 @@
     "rrtaTimingEvidenceKey": "activeContinuation.nov24RRTALinuxComparison",
     "unitCoverageEvidenceKey": "activeContinuation.nov30FinalMainUnitCoverage",
     "remaining": [
-      "Strict Linux browser passes and final runtime image evidence remain open. Prior ARM64 46344302578 passed archive, image and Compose recovery and reported 11 strict browser timeouts. Prior AMD64 46320612985 passed archive and Compose recovery, had 11 strict failures, and had two managed RRTA inspection failures. Current ARM64 46400649730 on c80b733cb was pending behind 46353155587, and AMD64 Web 46394066126 was queued on 10b13388c at readback. No verified cause for the Linux timeouts has been established.",
+      "Strict Linux browser passes and final runtime image evidence remain open. ARM64 46353155587 passed native image import, isolated Compose recovery and the bound image scan, and reproduced the same 11 strict cases at the 30-second deadline. Prior AMD64 46320612985 passed archive and Compose recovery, had 11 strict failures, and had two managed RRTA inspection failures. ARM64 46400649730 on c80b733cb was pending, and AMD64 Web 46402925550 was queued on 0c951a3c0 at readback. The cause of the Linux timeouts remains open.",
       "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
       "Assign independent human AI-case reviewers, preserve the held-out labeled corpus, obtain selected Google project access and collect comparable provider runs before any promotion.",
       "Resolve or assign each applicable final-image advisory with an owner and expiry before release. November 29 public npm audits of the unchanged lockfile returned zero findings across 550 total and 457 production packages.",
@@ -304,6 +306,24 @@
     ]
   },
   "activeContinuation": {
+    "nov30ObservedSpAndAdoptionChronology": {
+      "paScheduleSp": { "application": "74f70893da3a5ddd25df616a2b1c8973c010e48c", "failedBeforeFix": 6, "focusedTestsPassed": 457, "independentPaTestsPassed": 632, "scope": "2026 supplemental Schedule SP entry date cannot exceed either confirmed observation or local date across all three residency categories. Guided confirmation, saved replay and direct validation share the check." },
+      "form8839": { "application": "0c951a3c0baa09430654bd5b870ac30daee87cb7", "failedBeforeFix": 2, "focusedTestsPassed": 176, "rootFocusedTestsPassed": 84, "scope": "2026 identified adoption years agree with supplied birth and return years. Explicit federal replay guards supplied actual years against valid observation. Documented unidentified attempts and legacy omissions retain their behavior." },
+      "specReferencesPassed": 10479,
+      "browserSourceHashesVerified": 2148,
+      "browserContractTestsPassed": 60,
+      "github": { "ci": 46402925649, "web": 46402925550, "docker": 46402925606, "status": "Queued at readback", "vercelProductionBuild": "Ignored for both packages" }
+    },
+    "nov30StandardArm64RepeatedTimeouts": {
+      "run": 46353155587,
+      "application": "f76ecbac5b8031e7a366814e9e215f7af5f63237",
+      "independentArchiveImport": "Passed",
+      "isolatedComposeRecovery": "Passed",
+      "browserImageScanBindingVerified": true,
+      "strictChromium": { "passed": 644, "skipped": 5, "failed": 11, "batches": 9, "cleanup": true, "sameFailureIdsAsPriorRun": 11, "deadlineMs": 30000, "primaryTimeoutClues": 11, "mixedBatchCategories": 2 },
+      "observationSha256": "d5293e2361ff9b8ddb95a625acfd04885e68e5ad8fdcec11a40d13b4cb6938c6",
+      "localReceipt": ".local/upgrade-evidence/nov30-standard-arm64-46353155587/scope-comparison.json"
+    },
     "nov30PaInterestAndFederalTipMonth": {
       "pennsylvania": { "application": "10a2d2e154de4b89c452a8252abb2ee17da7fd48", "failedBeforeFix": 15, "focusedTestsPassed": 409, "scope": "2026 positive Form 1099-INT Box 17 requires a valid Box 15 jurisdiction on the bound original across all three PA residency types. Historical, known-zero and explicitly other-state treatment are preserved." },
       "federalForm4137": { "application": "10b13388ce8dc0a8e3d36a99aa4aed71e86fb39c", "failedBeforeFix": 3, "focusedTestsPassed": 150, "independentTestsPassed": 22, "scope": "Explicit 2026 federal replay, guided intake and the disabled review PDF hold positive small-tip exclusions from employer months later than the observed month." },

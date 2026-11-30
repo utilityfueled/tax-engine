@@ -21,7 +21,37 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact `10b13388c` passed 655 macOS managed Chromium cases and six standalone recovery cases. Prior ARM64 `46344302578` and AMD64 `46320612985` passed archive and Compose recovery, each with 11 strict browser failures. Current ARM64 `46400649730` was pending behind `46353155587`, and current AMD64 Web `46394066126` was queued at readback. |
+| Self-host release | Exact `10b13388c` passed 655 macOS managed Chromium cases and six standalone recovery cases. ARM64 `46353155587` passed archive and Compose recovery and reproduced all 11 prior failing Chromium cases. ARM64 `46400649730` was pending on `c80b733cb`, and AMD64 Web `46402925550` was queued on `0c951a3c0` at readback. |
+
+## November 30 Pennsylvania Schedule SP and federal adoption chronology
+
+- `74f70893d` checks each actual supplemental Pennsylvania Schedule SP entry
+  against both the confirmed filing-source observation date and the current
+  local date. It applies to all three 2026 residency categories at guided
+  confirmation, saved replay and direct calculation. Six regressions failed
+  before the fix. The 457 focused tests and a separate 632-test PA run passed.
+  [Pennsylvania Schedule SP instructions, Part III](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40sp.pdf)
+- `0c951a3c0` rejects supplied 2026 adoption finality before birth and birth
+  after the return year. Explicit federal replay also checks the supplied
+  years against the valid observation year. Documented domestic attempts
+  without an identified child and legacy records retain their existing
+  treatment. Two regressions failed before the fix. The 176 focused tests
+  passed with root and Web typechecks. [IRS adoption credit](https://www.irs.gov/credits-deductions/individuals/adoption-credit)
+- All 10,479 spec references, 2,148 browser source fingerprints and 60 browser
+  contract tests passed. Both pushes skipped the production build. CI
+  `46402925649`, Web `46402925550` and Docker `46402925606` were queued for
+  the combined application revision at readback.
+
+## November 30 repeated ARM64 browser timeouts
+
+Run `46353155587` on `f76ecbac5` passed the independent native image import,
+isolated Compose upgrade and recovery, and the scan bound to the same image.
+Strict Chromium completed nine batches with 644 passes, five skips and 11
+failures. All 11 failing case IDs match the previous standard ARM64 run. The
+batch classifier marked nine as timeout and two as other. The sanitized primary
+clues and failed-step log show the 30-second deadline for each failure. The
+two mixed categories concern reciprocal confirmation and school reconfirmation.
+The Linux browser gate remains open. [Completed ARM64 run](https://github.com/utilityfueled/tax-engine/actions/runs/46353155587)
 
 ## November 30 Pennsylvania interest withholding and federal tip months
 
