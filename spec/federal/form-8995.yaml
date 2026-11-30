@@ -142,6 +142,12 @@ lines:
       days and zero related obligations. This is 2026 draft calculation evidence.
     testRef: "tests/engine/federal-reit-ptp-carryforward.test.ts::Federal separate REIT and PTP loss carryforward"
 
+  - line: "8-reit-box5-ordinary-dividend-reconciliation-2026"
+    description: "Reconcile the distinct dividend portions on the original statement"
+    formula: "The exact sum of Boxes 1b and 5 cannot exceed total ordinary dividends in Box 1a on the same statement. Preserve every reported fractional digit through the comparison before applying any form rounding."
+    irsRef: "https://www.irs.gov/instructions/i1099div, Boxes 1a, 1b and 5; 26 CFR 1.199A-3(c)(2)(i)(B)"
+    testRef: "tests/engine/federal-reit-ptp-carryforward.test.ts::rejects a one-cent excess from distinct dividend portions on the same 2026 statement"
+
   - line: "10"
     description: "Total QBI, REIT, and PTP component"
     formula: "Line 7 + Line 9"

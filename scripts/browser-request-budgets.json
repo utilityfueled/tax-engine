@@ -1027,7 +1027,7 @@
     "src/engine/moving-code-p-sources.ts": "29e10448b3ea4f40534f893ae719ad0ae872b59a944f88d9f48de594637aa2a4",
     "src/engine/public-federal-return.ts": "5bf5389acd1f31f2e3c44c2c3a5dbce2578b6adda6a7abfbd1ca9e3f64b68739",
     "src/engine/qbi-ptp-loss-source.ts": "89f7191ba1e5149bacd3cde008ee5d876cfff7186edbbcf2fd6469bd89bac7f2",
-    "src/engine/qbi-reit-dividend-source.ts": "2ec058c236e5f2d2b589a3535e0dc20aa7830ba06dec6dbef17b3064f343f8fb",
+    "src/engine/qbi-reit-dividend-source.ts": "a2d06e6e041b0cb2ea6a11b60acabea06137f249c913fe8e6add147c647ffb00",
     "src/engine/qbi-reit-ptp.ts": "3fc0d237dc9f05258063c277360fa04e3605dfe829a2222b11cc2d3128f8f8f7",
     "src/engine/schedules/rental-use-allocation-2026.ts": "14d688e8905335508d1009ed1efe6d6e212f88d2abf6e79151bff8b795e8c868",
     "src/engine/schedules/schedule-1-a.ts": "3beb537a569381b567c8ba1afd2bb839bdb6172c7c3ab08afba2146e9c6a267e",

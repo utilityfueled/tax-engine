@@ -76,6 +76,17 @@ function calculate2026(overrides: Record<string, unknown>) {
 }
 
 describe("Federal separate REIT and PTP loss carryforward", () => {
+  it("rejects a one-cent excess from distinct dividend portions on the same 2026 statement", () => {
+    const wholeAmount = "10000000000000000000";
+    expect(() => calculate2026({ form1099Div: [{
+      ...directReitForm,
+      ordinaryDividends: wholeAmount,
+      qualifiedDividends: "0.01",
+      section199ADividends: wholeAmount,
+      directReitDividendFacts: { ...directReitFacts, originalBox5Amount: wholeAmount },
+    }] })).toThrow(/Box 5 record must match the actual ordinary dividend/);
+  });
+
   it("rejects negative 2026 Box 1b even when no REIT dividends were reported", () => {
     expect(() => calculate2026({ form1099Div: [
       { payer: "First broker", ordinaryDividends: "100", qualifiedDividends: "100" },

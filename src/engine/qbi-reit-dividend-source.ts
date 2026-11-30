@@ -1,6 +1,7 @@
 import type { Form1099Div } from "@/models/inputs.js";
 import { isActualDate } from "@/utils/civil-date.js";
 import { d } from "@/utils/decimal.js";
+import { sumSourceMoney } from "@/utils/sum-source-money.js";
 
 const MILLISECONDS_PER_DAY = 86_400_000;
 
@@ -53,7 +54,7 @@ export function resolveQualifiedReitBox5(form: Form1099Div, taxYear: number, cal
   const qualifiedDividends = d(form.qualifiedDividends);
   if (!reported.isFinite() || reported.lte(0) || !reported.eq(original)
     || !qualifiedDividends.isFinite() || qualifiedDividends.isNegative()
-    || reported.plus(qualifiedDividends).gt(d(form.ordinaryDividends))
+    || sumSourceMoney(reported, qualifiedDividends).gt(d(form.ordinaryDividends))
     || !source.relatedPaymentAmount?.trim() || (!related.isZero() && !related.eq(reported))) {
     throw new Error("The direct REIT Box 5 record must match the actual ordinary dividend and the full or zero related-payment obligation.");
   }

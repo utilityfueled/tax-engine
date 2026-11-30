@@ -34,6 +34,24 @@ afterEach(() => {
   localStorage.clear();
 });
 
+it("preserves a one-cent excess when reconciling Box 5 and Box 1b to Box 1a", () => {
+  const wholeAmount = "10000000000000000000";
+  const entry = {
+    ...completed,
+    ordinaryDividends: wholeAmount,
+    qualifiedDividends: "0.01",
+    section199ADividends: wholeAmount,
+    directReitDividendFacts: { ...directSource, originalBox5Amount: wholeAmount },
+  };
+  expect(() => buildDividendInputs([entry], 2026)).toThrow(/Box 5 record must match the actual ordinary dividend/);
+  const reconciled = { ...entry, ordinaryDividends: `${wholeAmount}.01` };
+  expect(buildDividendInputs([reconciled], 2026)[0]).toMatchObject({
+    ordinaryDividends: reconciled.ordinaryDividends,
+    qualifiedDividends: "0.01",
+    section199ADividends: wholeAmount,
+  });
+});
+
 it("requires confirmed originals and reconciles 2026 Box 5 without rewriting reported income", () => {
   const missing = household(sourceStatement).state;
   expect(validateSection(missing, "income-investments").fieldErrors).toHaveProperty("dividend-0-directReitDividendFacts");
