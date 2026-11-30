@@ -6,14 +6,11 @@ import {calculateTaxableStateRefundRecoveries} from "./taxable-state-refund-reco
 import { calculateForm1099OID } from "./form-1099-oid.js";
 import type { TaxYearInput } from "@/models/inputs.js";
 import type { CalculatedLine } from "@/models/outputs.js";
-import { W2StateLocalSourcesSchema } from "@/models/w2-state-local.js";
+import { isUSStateOrTerritoryCode } from "@/models/w2-state-local.js";
 import { AuditTrail } from "@/utils/audit.js";
 import { d, sum } from "@/utils/decimal.js";
 import { calculateStateTaxPaymentsInYear } from "./state-tax-payment-year.js";
 import { readOhioSchoolScheduleAPayments } from "../federal.js";
-
-const stateJurisdiction = W2StateLocalSourcesSchema.shape.stateRows.element.shape.state;
-const US_TERRITORY_CODES = new Set(["AS", "GU", "MP", "PR", "VI"]);
 
 interface StateLocalIncomeTaxDeductionResult {
   w2StateWithholding: Decimal;
@@ -82,7 +79,7 @@ export function calculateStateLocalIncomeTaxDeduction(input: TaxYearInput): Stat
     const { estimatedTaxPayments = [], extensionPayments = [], priorYearAppliedCredits = [] } = input.adjustments ?? {};
     const jurisdiction = (state: string | undefined) => {
       const code = state?.trim().toUpperCase();
-      return code && (stateJurisdiction.safeParse(code).success || US_TERRITORY_CODES.has(code)) ? code : undefined;
+      return code && isUSStateOrTerritoryCode(code) ? code : undefined;
     };
     const inCashYear = (payment: { type: string; date: string; amount: string }) => payment.type === "state"
       && payment.date.startsWith("2025-") && d(payment.amount).gt(0);

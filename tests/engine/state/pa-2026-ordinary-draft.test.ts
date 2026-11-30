@@ -127,6 +127,9 @@ const box15Cases = [
 it.each(box15Cases.flatMap(([status, withholding]) => [
  ['an omitted', status, withholding, undefined],
  ['a blank', status, withholding, ''],
+ ['an unrecognized', status, withholding, 'ZZ'],
+ ['a lowercase', status, withholding, 'pa'],
+ ['a padded', status, withholding, ' PA '],
 ] as const))('PA2026 holds positive W-2 withholding with %s Box 15 for %s', (_missing, status, withholding, state) => {
  const {draft, secondW2} = paUnattributedW2WithholdingFixture(status, withholding, '500.25');
  if (state !== undefined) secondW2.state = state;

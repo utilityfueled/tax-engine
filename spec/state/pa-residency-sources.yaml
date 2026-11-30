@@ -134,8 +134,11 @@ lines:
     formula: >-
       For all three 2026 ordinary residency paths, require the actual Box 15
       state when a legacy single-row W-2 reports positive Box 17 withholding.
-      Hold an omitted or blank state at confirmation, saved replay, and direct
-      calculation. Neither the employer location nor an already covered
+      Hold an omitted, blank, unrecognized, or noncanonical code at
+      confirmation, saved replay, and direct calculation. Use a canonical
+      U.S. state, district, or territory code so downstream comparisons
+      attribute positive withholding to the reported jurisdiction.
+      Neither the employer location nor an already covered
       Pennsylvania balance identifies the jurisdiction. Preserve known zero
       without a state and independently validated complete state/local row
       packets. Once the printed state and amount are confirmed, apply existing

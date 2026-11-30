@@ -16,5 +16,12 @@ export const W2StateLocalSourcesSchema = z.object({
   localRows: z.array(z.object({ printedRow: position, sourceReference: z.string(), localityNameStatus: z.enum(["", "reported", "blank_original"]), localityName: z.string(), wages: z.string(), withheld: z.string() }).strict()),
 }).strict();
 export type W2StateLocalSources = z.infer<typeof W2StateLocalSourcesSchema>;
+
+const stateOrDistrictCode = W2StateLocalSourcesSchema.shape.stateRows.element.shape.state.exclude([""]);
+const usTerritoryCodes = new Set(["AS", "GU", "MP", "PR", "VI"]);
+
+export function isUSStateOrTerritoryCode(code: string): boolean {
+  return stateOrDistrictCode.safeParse(code).success || usTerritoryCodes.has(code);
+}
 /** Source identity only; supported state returns and tax eligibility are separate. */
 export type W2SourceState = Exclude<W2StateLocalSources["stateRows"][number]["state"], "">;

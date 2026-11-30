@@ -16,6 +16,7 @@ import { calculateW2StateLocalSources } from "../forms/w2-state-local.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { Form1099DivSchema, Form1099IntSchema, W2Schema, type TaxYearInput } from "@/models/inputs.js";
+import { isUSStateOrTerritoryCode } from "@/models/w2-state-local.js";
 import { PAResidencySourcesSchema, type PAResidencySources, type PAResidencyStatus } from "@/models/pa-residency.js";
 import { roundDollar } from "@/utils/decimal.js";
 import {readPA2026GovernmentUnemployment,type PA2026GovernmentUnemploymentContext} from './pa-2026-unemployment-source.js';
@@ -441,8 +442,8 @@ function amount(value: unknown): Decimal {
     if (!gross.eq(amount(w2.wages))) return error("actual payroll ledger does not reconcile current original W2 compensation");
     const actualRows = actualW2Rows.get(row.originalIndex as number);
     if (year === 2026 && actualRows === undefined && w2.stateTaxWithheld !== undefined
-      && amount(w2.stateTaxWithheld).gt(0) && !w2.state?.trim()) {
-      return error("reconcile positive W-2 Box 17 withholding with its original Box 15 state");
+      && amount(w2.stateTaxWithheld).gt(0) && !isUSStateOrTerritoryCode(w2.state ?? "")) {
+      return error("reconcile positive W-2 Box 17 withholding with its original Box 15 state using a valid uppercase code");
     }
     if (residency.outboundMoveNonresident && (actualRows
       ? actualRows.stateRows.some(row => reciprocalCompensationStates.has(row.state))
