@@ -9,6 +9,10 @@ notes: |
   rollback or pause checkout and retain/replay affected events. No automatic time
   cutoff rejects URLs minted by a draining legacy instance. No refund policy.
 lines:
+  - line: "offer-entitlement"
+    description: "Apply hosted workspace entitlement to the AI credit purchase offer"
+    formula: "After AI qualification and offer configuration, enable the purchase button only for an account with the hosted workspace entitlement required by the checkout route. Active and past-due subscriptions remain eligible. A checkout-pending or canceled subscription may display recorded balances without claiming an active AI allowance or enabling a purchase. Subscription management remains independently available."
+    testRef: "tests/apps/web/billing-panel-interactions.test.tsx::matches AI credit checkout eligibility for the retained subscription status"
   - line: "outbound-binding"
     description: "Persist actual Session binding before returning its URL"
     formula: "Retain original owner/customer/mode/paid USD cents/credit cents before create. Use a namespaced client_reference_id and stable per-intent idempotency key. Validate actual Session ID, HTTPS without credentials including custom Stripe Checkout domains, customer, reference, mode, USD subtotal/total and expiry. Persist one actual Session before returning URL. A write failure returns redacted retryable503 without URL."

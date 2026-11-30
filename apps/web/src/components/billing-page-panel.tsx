@@ -5,6 +5,7 @@ import Decimal from "decimal.js";
 import { publicHostedPlanCatalog, type HostedPlanId } from "@tax-engine/contracts";
 import type { HostedAiBudgetSnapshot } from "@/lib/hosted-ai-usage-db";
 import type { HostedBillingWebhookStatus } from "@/lib/hosted-billing-state";
+import { resolveHostedEntitlement } from "@/lib/hosted-plan-access";
 
 function extractErrorMessage(payload: unknown, fallback: string) {
   if (typeof payload === "object" && payload !== null && "error" in payload) {
@@ -53,6 +54,12 @@ export function BillingPagePanel({
   const [topUpPending, setTopUpPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const hasExistingManagedSubscription = hasManagedBillingSubscription(currentPlanId, currentStatus);
+  const { workspaceAccess } = resolveHostedEntitlement(currentStatus === null ? null : {
+    planId: currentPlanId,
+    status: currentStatus,
+    cancelAtPeriodEnd,
+    currentPeriodEnd
+  });
   const starterDisabled = pendingPlan !== null || hasExistingManagedSubscription;
   const plusDisabled = pendingPlan !== null || hasExistingManagedSubscription;
   const billingPlanEyebrows: Record<HostedPlanId, string> = {
@@ -206,7 +213,7 @@ export function BillingPagePanel({
               </article>
             </div>
             <p className="panel-text">
-              {aiHelperAvailable
+              {aiHelperAvailable && workspaceAccess
                 ? `Your active plan includes up to ${formatUsd(aiBudget.includedBudgetCents)} of AI helper usage each billing cycle. Extra AI credit packs stay available after purchase until they are consumed.`
                 : "These are recorded credit balances. They do not indicate that paid AI processing is available."}
             </p>
@@ -218,7 +225,7 @@ export function BillingPagePanel({
                   onClick={() => {
                     void startAiTopUpCheckout();
                   }}
-                  disabled={!hasExistingManagedSubscription || topUpPending}
+                  disabled={!workspaceAccess || topUpPending}
                 >
                   {topUpPending
                     ? "Opening Checkout..."

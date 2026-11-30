@@ -65,7 +65,7 @@
     "apps/web/src/app/sitemap.ts": "e90fc98422e7d6f2eb9fa9b7fb1b31721125cc3aa0bb127ea5c73e79946c1088",
     "apps/web/src/app/support/page.tsx": "ba1504428e9905e3f6f3426b67021d49bd27b332b0bca8352b6eb958b1b8210f",
     "apps/web/src/app/terms/page.tsx": "b8a74e29e14de016c73b7b45f91a47ddb6feb18204738ffe1d74c8baab4634f1",
-    "apps/web/src/components/billing-page-panel.tsx": "125560c5f96649d5a83002d8b75122ab7bf5e64618a299929b5a67d4c8f4718e",
+    "apps/web/src/components/billing-page-panel.tsx": "7537feef16ca1e7428a073b36d2dec7faad49e6effffd48d7050af600adde9d2",
     "apps/web/src/components/confidence-tier.tsx": "0901c792c9dc163580e99ad31b5b6afa88af5ba2ecc32be3c52b8f01008ed6c4",
     "apps/web/src/components/deployment-mode-panel.tsx": "efdc7d580912c2738a3b48e92ee25746e3116740e7e21359f8760fb24dd28d27",
     "apps/web/src/components/document-tax-year-field.tsx": "da6bacc261a5bf3baae511912558f25a9ee6edcc0777971eb7634620a6250c10",

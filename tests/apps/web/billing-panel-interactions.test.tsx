@@ -70,7 +70,14 @@ describe("billing actions and exact displayed credit", () => {
     expect(fetchMock.mock.calls[0][0]).toBe("/api/billing/ai-credits/checkout"); expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ successUrl: `${window.location.origin}/billing?checkout=ai-top-up-success`, cancelUrl: `${window.location.origin}/billing?checkout=ai-top-up-cancel` });
     expect(container.textContent).toContain("Service unavailable"); expect(container.textContent).toContain("$10.00"); expect(button("Buy $10.00 AI credit pack for $15.00").disabled).toBe(false);
   });
-  it("requires a managed subscription even when extra-credit sales are qualified", async () => {
-    await render({ currentPlanId: "starter", currentStatus: "canceled", aiBudget: budget, aiHelperAvailable: true }); expect(button("Buy $10.00 AI credit pack for $15.00").disabled).toBe(true);
+  it("matches AI credit checkout eligibility for the retained subscription status", async () => {
+    const cases = [["checkout-pending", false], ["active", true], ["past-due", true], ["canceled", false]] as const;
+    for (const [currentStatus, eligible] of cases) {
+      await render({ currentPlanId: "starter", currentStatus, aiBudget: budget, aiHelperAvailable: true });
+      expect(button("Buy $10.00 AI credit pack for $15.00").disabled, currentStatus).toBe(!eligible);
+      expect(container.textContent?.includes("Your active plan includes"), currentStatus).toBe(eligible);
+      expect(button("Manage Billing").disabled, currentStatus).toBe(false);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
