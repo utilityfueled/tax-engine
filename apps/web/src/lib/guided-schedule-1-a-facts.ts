@@ -4,7 +4,7 @@ import { assertObservedVehicleLoanDates } from "@/engine/schedules/schedule-1-a"
 import { Schedule1ASchema, type Schedule1AInput } from "@/models/inputs";
 import { currentLocalCivilDate } from "@/utils/civil-date";
 import { sumSourceMoney } from "@/utils/sum-source-money";
-import { isQualifiedTippedOccupationCode } from "@/utils/tipped-occupation-code.js";
+import { hasOnlyNonqualifyingTippedOccupationCode, isQualifiedTippedOccupationCode } from "@/utils/tipped-occupation-code.js";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { amountError, hasEnteredAmount } from "./guided-required-facts";
 import { parseGuidedCurrency } from "./guided-currency";
@@ -352,10 +352,17 @@ export function buildSchedule1AInput(data: Schedule1AData | undefined, state: Gu
       reportLimit = new Decimal(0);
     } else if (year === 2026) {
       if (entry.reportingMethod !== "w2") throw new Error("2026 tips require the actual W2 reporting source; the2025 transition method is not a substitute.");
-      reportLimit = linked.reduce((total, source) => { if (!source.entry.treasuryTippedOccupationCodes?.length) throw new Error("Enter the actual2026 reported tipped occupation codes; an independent actual occupation claim may be a third occupation not listed in the two-code report."); return total.plus(money(source.entry.box12CodeTP, "actual2026 reported W2TP tips")); }, new Decimal(0));
+      reportLimit = linked.reduce((total, source) => {
+        const codes = source.entry.treasuryTippedOccupationCodes;
+        if (!codes?.length) throw new Error("Enter the actual2026 reported tipped occupation codes; an independent actual occupation claim may be a third occupation not listed in the two-code report.");
+        const reported = money(source.entry.box12CodeTP, "actual2026 reported W2TP tips");
+        return hasOnlyNonqualifyingTippedOccupationCode(codes) ? total : total.plus(reported);
+      }, new Decimal(0));
     } else if (entry.reportingMethod === "w2") reportLimit = linked.reduce((total, source) => total.plus(money(source.entry.socialSecurityTips, "actual W2Box7 tips")), new Decimal(0));
     else reportLimit = money(entry.reportedEmployerTips, "actual employer-reported tip statement total");
-    if (w2Tips.gt(reportLimit)) throw new Error("Qualified employer-reported tips exceed the actual reported source.");
+    if (w2Tips.gt(reportLimit)) throw new Error(year === 2026
+      ? "Qualified employer-reported tips exceed the actual reported source. Exclude Code TP from any W-2 listing only code 000 in Box 14b."
+      : "Qualified employer-reported tips exceed the actual reported source.");
     const ledger = entry.form4137EmployerSourceId.trim() ? tipInputs?.[qualification.owner]?.sourceFacts?.employers?.find(row => row.sourceId === entry.form4137EmployerSourceId) : undefined;
     if (formTips.gt(0) || entry.form4137EmployerSourceId.trim()) {
       if (!ledger || normal(ledger.employerName ?? "") !== normal(entry.employer)) throw new Error("Actual Form4137 employer source does not match the claimed tips.");
@@ -401,8 +408,17 @@ export function buildSchedule1AInput(data: Schedule1AData | undefined, state: Gu
     const reportedTipSources = entry.reportedTipSources.map(row => {
       const source = findSource(row.sourceId, qualification.owner); if (source.kind !== "nec") throw new Error("This guided business tip must link to the actual business NEC source.");
       const amount = money(row.qualifiedTips, "actual qualified tips in this source"); let limit = money(source.amount, "actual reported business compensation");
-      if (year === 2026) { if (!source.entry.treasuryTippedOccupationCodes?.length) throw new Error("Enter the actual2026 business reported occupation codes."); limit = money(source.entry.cashTips, "actual2026 reported NEC cash tips"); }
-      const total = (usedReportedTips.get(row.sourceId) ?? new Decimal(0)).plus(amount); if (total.gt(limit)) throw new Error("Qualified business tips exceed the actual reported source."); usedReportedTips.set(row.sourceId, total);
+      if (year === 2026) {
+        const codes = source.entry.treasuryTippedOccupationCodes;
+        if (!codes?.length) throw new Error("Enter the actual2026 business reported occupation codes.");
+        const reported = money(source.entry.cashTips, "actual2026 reported NEC cash tips");
+        limit = hasOnlyNonqualifyingTippedOccupationCode(codes) ? new Decimal(0) : reported;
+      }
+      const total = (usedReportedTips.get(row.sourceId) ?? new Decimal(0)).plus(amount);
+      if (total.gt(limit)) throw new Error(year === 2026
+        ? "Qualified business tips exceed the actual reported source. Exclude Box 1b from any Form 1099-NEC listing only code 000 in Box 1c."
+        : "Qualified business tips exceed the actual reported source.");
+      usedReportedTips.set(row.sourceId, total);
       return { sourceId: row.sourceId, qualifiedTips: amount.toFixed() };
     });
     if (!reportedTipSources.length) throw new Error("Add the actual information-return source for business tips.");

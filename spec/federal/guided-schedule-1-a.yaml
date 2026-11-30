@@ -9,6 +9,18 @@ lines:
     formula: "Keep owner, occupation, actual qualification answers and original reported amounts. Employee total qualified Form4137 column1(c) is distinct from unreported line4 income. Each W2 or NEC reference is its actual filtered input index; business profits and allocable deductions are supplied only by canonical calculation."
     irsRef: "Schedule1-A lines4a-5/14; actual2026 W2 TP/TT and NEC1b/1d source reporting"
     testRef: "tests/guided-interview/guided-schedule-1-a-facts.test.ts::binds actual employee business and overtime records without profit overrides"
+  - line: "2026-tips-nonqualifying-original"
+    description: "Hold unsupported 2026 employer and payer tip claims"
+    formula: >-
+      In the guided Schedule 1-A source checks, exclude W-2 Code TP and NEC
+      Box 1b from their respective qualified tip limits when the only reported
+      occupation code on that original is 000. Hold excess positive claims in
+      Additional Deductions and canonical conversion. Keep the saved income
+      originals and an independently qualified Form 4137 claim.
+    irsRef: "2026 Form W-2 Instructions for Employee, Box 14b; 2026 Form 1099-NEC Instructions for Recipient, Box 1c"
+    testRef: "tests/guided-interview/guided-schedule-1-a-facts.test.ts::holds a saved 2026 W-2 qualified tip claim when Box 14b reports only code 000"
+    testRefs:
+      - "tests/guided-interview/guided-schedule-1-a-facts.test.ts::holds a saved 2026 NEC qualified tip claim when Box 1c reports only code 000"
   - line: "vehicle-senior"
     description: "Use actual loan and household eligibility facts"
     formula: "Retain exact original loan interest and amounts deducted elsewhere, borrower/lender/account/date/VIN/vehicle qualification, actual household SSN eligibility, and actual senior death facts. Exclusion amounts reconcile to other supplied household source records; knownfalse is retained and unknown never becomesfalse."

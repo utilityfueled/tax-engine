@@ -1,6 +1,8 @@
 // Specs: spec/federal/guided-schedule-1-a.yaml and spec/federal/schedule-1-a-sources.yaml.
-import { expect, it, vi } from "vitest";
+import { assert, expect, it, vi } from "vitest";
 import { buildSchedule1AInput, emptySchedule1AData, emptyVehicleInterest, type Schedule1AData, type VehicleInterestData } from "@/lib/guided-schedule-1-a-facts";
+import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
+import { parseGuidedFlowState, validateSection } from "@/lib/guided-interview-flow";
 import { completeBusinessSection, completeW2Entry, startCompleteInterview } from "./complete-facts";
 import { actualTipIncome, actualTipW2 } from "./guided-tip-income-fixtures";
 import { scheduleCSourceFixture } from "../fixtures/schedule-c-source-facts";
@@ -23,6 +25,62 @@ export function actualAdditionalDeductions(): Schedule1AData {
     vehicleLoans: [], seniorOwners: [],
   };
 }
+
+function reopenCodedTipClaim(source: "w2" | "nec", codes: string[], claim: string) {
+  const state = stateWithSources(2026);
+  const facts = { ...actualAdditionalDeductions(), sourceTaxYear: "2026", overtime: [] };
+  if (source === "w2") {
+    const [w2] = state.sectionData["income-w2"]?.entries ?? [];
+    const [employeeClaim] = facts.employeeTips;
+    assert(w2 && employeeClaim);
+    w2.treasuryTippedOccupationCodes = codes;
+    facts.businessTips = [];
+    employeeClaim.qualifiedW2Tips = claim;
+    employeeClaim.qualifiedForm4137Tips = "18";
+  } else {
+    const [nec] = state.sectionData["income-self-employment"]?.necEntries ?? [];
+    const [tipSource] = facts.businessTips[0]?.reportedTipSources ?? [];
+    assert(nec && tipSource);
+    nec.treasuryTippedOccupationCodes = codes;
+    facts.employeeTips = [];
+    tipSource.qualifiedTips = claim;
+  }
+  const additionalDeductions = state.sectionData["additional-deductions"];
+  assert(additionalDeductions);
+  additionalDeductions.schedule1A = facts;
+  const reopened = parseGuidedFlowState(JSON.stringify(state));
+  if (!reopened) throw new Error("Missing saved original tip reports");
+  return reopened;
+}
+
+it("holds a saved 2026 W-2 qualified tip claim when Box 14b reports only code 000", () => {
+  const mixed = reopenCodedTipClaim("w2", ["000", "102"], "250");
+  expect(validateSection(mixed, "additional-deductions").status).toBe("complete");
+  expect(buildTaxInputFromGuidedData(mixed)?.schedule1A?.employeeTips[0]?.qualifiedW2Tips).toBe("250");
+  const unclaimed = reopenCodedTipClaim("w2", ["000"], "0");
+  expect(buildTaxInputFromGuidedData(unclaimed)?.schedule1A?.employeeTips[0]).toMatchObject({ qualifiedW2Tips: "0", qualifiedForm4137Tips: "18" });
+  expect(buildTaxInputFromGuidedData(unclaimed)?.w2s[0]?.box12CodeTP).toBe("7000");
+  const claimed = reopenCodedTipClaim("w2", ["000"], "7000");
+  expect(validateSection(claimed, "additional-deductions").fieldErrors?.additionalDeductionSources)
+    .toEqual(expect.stringMatching(/qualified employer-reported tips.*reported source/i));
+  expect(buildTaxInputFromGuidedData(claimed)).toBeNull();
+  expect(claimed.sectionData["income-w2"]?.entries[0]?.treasuryTippedOccupationCodes).toEqual(["000"]);
+});
+
+it("holds a saved 2026 NEC qualified tip claim when Box 1c reports only code 000", () => {
+  const mixed = reopenCodedTipClaim("nec", ["000", "102"], "150");
+  expect(validateSection(mixed, "additional-deductions").status).toBe("complete");
+  expect(buildTaxInputFromGuidedData(mixed)?.schedule1A?.businessTips[0]?.qualifiedReportedTips).toBe("150");
+  const unclaimed = reopenCodedTipClaim("nec", ["000"], "0");
+  expect(buildTaxInputFromGuidedData(unclaimed)?.schedule1A?.businessTips[0]?.qualifiedReportedTips).toBe("0");
+  expect(buildTaxInputFromGuidedData(unclaimed)?.form1099Nec[0]?.cashTips).toBe("200");
+  const claimed = reopenCodedTipClaim("nec", ["000"], "200");
+  expect(validateSection(claimed, "additional-deductions").fieldErrors?.additionalDeductionSources)
+    .toEqual(expect.stringMatching(/qualified business tips.*reported source/i));
+  expect(buildTaxInputFromGuidedData(claimed)).toBeNull();
+  expect(claimed.sectionData["income-self-employment"]?.necEntries[0]?.treasuryTippedOccupationCodes).toEqual(["000"]);
+});
+
 it("binds actual employee business and overtime records without profit overrides", () => {
   const state = stateWithSources(); const result = buildSchedule1AInput(actualAdditionalDeductions(), state)!;
   expect(result.employeeTips[0]?.qualifiedForm4137Tips).toBe("7018"); expect(result.overtime[0]?.reportedCompensation).toBe("50000");

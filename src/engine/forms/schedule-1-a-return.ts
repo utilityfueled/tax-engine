@@ -9,7 +9,7 @@ import { calculateSchedule1A } from "../schedules/schedule-1-a.js";
 import { AuditTrail } from "@/utils/audit.js";
 import { d, min, sum, zeroFloor } from "@/utils/decimal.js";
 import { reconcileScheduleCVehicleInterest } from "@/utils/schedule-c-vehicle-interest-allocation.js";
-import { isQualifiedTippedOccupationCode } from "@/utils/tipped-occupation-code.js";
+import { hasOnlyNonqualifyingTippedOccupationCode, isQualifiedTippedOccupationCode } from "@/utils/tipped-occupation-code.js";
 
 type Owner = "primary" | "spouse";
 type BusinessTip = Schedule1AInput["businessTips"][number];
@@ -140,7 +140,12 @@ export function calculateSchedule1AReturn(params: Params) {
     const claim = d(row.qualifiedW2Tips);
     if (row.reportingMethod === "form4137" && (!employer || !claim.isZero())) throw new Error("Form4137-only reporting requires a verified employer source and zero employer-report claim.");
     const reported = row.reportingMethod === "form4137" ? d(0) : year >= 2026
-      ? sum(...w2s.map(source => { occupationReporting(source.treasuryTippedOccupationCodes); return requiredAmount(source.box12CodeTP, "W2 Box12TP tip report"); }))
+      ? sum(...w2s.map(source => {
+        const codes = source.treasuryTippedOccupationCodes;
+        occupationReporting(codes);
+        const amount = requiredAmount(source.box12CodeTP, "W2 Box12TP tip report");
+        return hasOnlyNonqualifyingTippedOccupationCode(codes) ? d(0) : amount;
+      }))
       : row.reportingMethod === "w2" ? sum(...w2s.map(source => requiredAmount(source.socialSecurityTips, "W2 Box7 tips")))
         : requiredAmount(row.reportedEmployerTips, "employer/4070 reported tips");
     if (claim.gt(reported) || (!w2s.length && !claim.isZero())) throw new Error("Qualified employee tips exceed the actual reported source.");
@@ -227,11 +232,13 @@ export function calculateSchedule1AReturn(params: Params) {
         const gross = requiredAmount(source.nonemployeeCompensation, "NEC compensation");
         if (d(report.qualifiedTips).gt(gross)) throw new Error("Business tips exceed actual reported compensation.");
         if (year >= 2026) {
-          occupationReporting(source.treasuryTippedOccupationCodes);
+          const codes = source.treasuryTippedOccupationCodes;
+          occupationReporting(codes);
           const cashTips = requiredAmount(source.cashTips, "NEC cash tips reporting");
           if (cashTips.gt(gross)) throw new Error("Reported NEC cash tips exceed actual gross compensation.");
           if (source.qualifiedOvertimeCompensation !== undefined && cashTips.plus(requiredAmount(source.qualifiedOvertimeCompensation, "original NEC overtime report")).gt(gross)) throw new Error("Distinct original NEC tip and overtime reports exceed the same gross compensation source.");
-          if (d(report.qualifiedTips).gt(cashTips)) throw new Error("Business tips exceed actual separately reported cash tips.");
+          const limit = hasOnlyNonqualifyingTippedOccupationCode(codes) ? d(0) : cashTips;
+          if (d(report.qualifiedTips).gt(limit)) throw new Error("Business tips exceed actual separately reported cash tips eligible for the claim.");
         }
         qualified = qualified.plus(report.qualifiedTips);
       }

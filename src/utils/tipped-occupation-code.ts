@@ -11,3 +11,7 @@ const qualifiedTippedOccupations = new Set([
 export function isQualifiedTippedOccupationCode(code: string): boolean {
   return qualifiedTippedOccupations.has(code);
 }
+
+export function hasOnlyNonqualifyingTippedOccupationCode(codes: readonly string[] | undefined): boolean {
+  return codes?.length === 1 && codes[0] === "000";
+}
