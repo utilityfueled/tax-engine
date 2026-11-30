@@ -421,7 +421,7 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
     const reporting = w2.stateLocalSources;
     if (!reporting) fail('complete actual W-2 state and local source packet required');
     const actual = calculateW2StateLocalSources(input, index, reporting);
-    const originalReference = reporting.sourceReference.trim().replace(/\s+/g, ' ').toUpperCase();
+    const originalReference = reporting.sourceReference.normalize('NFKC').trim().replace(/\s+/g, ' ').toUpperCase();
     const originalKey = JSON.stringify([employment.accountHolder, employerTin, originalReference]);
     if (originalW2References.has(originalKey)) fail('reconcile a repeated W-2 original reference for the same taxpayer and employer');
     originalW2References.add(originalKey);

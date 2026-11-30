@@ -37,17 +37,19 @@ lines:
       For each 2026 Ohio draft method using the ordinary employee ledger,
       reconcile a repeated W-2 original reference for the same taxpayer and
       normalized employer EIN before counting wages or withholding. Ignore
-      case and incidental whitespace in the original reference. A changed
-      box value, separate index, or new payroll reference does not establish
-      another distinct W-2 original. Continue to admit separately documented
-      W-2s from the same employer when the remaining original checks pass.
-      The same reference from a different documented employer or for a
-      different joint-return owner does not by itself prove a repeated original.
+      Unicode compatibility presentation, case and incidental whitespace
+      when comparing references, retaining the recorded labels. A changed box
+      value, separate index, or new payroll reference does not establish another
+      distinct W-2 original. Continue to admit separately documented W-2s from
+      the same employer when the remaining original checks pass. The same
+      reference from a different documented employer or for a different
+      joint-return owner does not by itself prove a repeated original.
     sources:
       - "https://www.irs.gov/instructions/iw2w3"
       - "https://codes.ohio.gov/ohio-revised-code/section-5747.06"
     testRef: "tests/engine/state/oh-2026-return-draft.test.ts::holds a repeated W-2 original reference for %s"
     testRefs:
+      - "tests/engine/state/oh-2026-return-draft.test.ts::holds a compatibility-equivalent W-2 original reference for %s"
       - "tests/engine/state/oh-2026-return-draft.test.ts::holds a repeated W-2 original reference for the joint %s owner"
       - "tests/engine/state/oh-2026-return-draft.test.ts::counts separate W-2 originals from the same employer and owner"
       - "tests/engine/state/oh-2026-return-draft.test.ts::allows a shared W-2 reference for distinct joint owners at the same employer"

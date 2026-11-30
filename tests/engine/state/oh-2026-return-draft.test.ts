@@ -121,6 +121,20 @@ describe('Ohio2026 current ordinary source-to-return draft', () => {
     expect(JSON.stringify(p)).toBe(original);
   });
 
+  it.each([
+    ['full_year_resident', '50000'],
+    ['part_year_resident', '30000'],
+    ['nonresident', '10000'],
+  ] as const)('holds a compatibility-equivalent W-2 original reference for %s', (status, ohioWages) => {
+    const p = ohio2026OrdinaryFixture(status, '50000', ohioWages);
+    const duplicate = copiedW2WithDifferentFederalWithholding(p, 0);
+    current(duplicate.stateLocalSources).sourceReference = 'Ｆｉｃｔｉｏｎａｌ　ｆｉｎａｌ　Ｗ－２　ｏｒｉｇｉｎａｌ';
+    appendW2Statement(p, duplicate, p, 0);
+    const original = JSON.stringify(p);
+    expect(() => run(p)).toThrow(repeatedOriginal);
+    expect(JSON.stringify(p)).toBe(original);
+  });
+
   it.each([['primary', 0], ['spouse', 1]] as const)('holds a repeated W-2 original reference for the joint %s owner', (_holder, index) => {
     const p = ohio2026OrdinaryFixture('full_year_resident', '50000', '50000', true);
     appendW2Statement(p, copiedW2WithDifferentFederalWithholding(p, index), p, index);
@@ -132,11 +146,13 @@ describe('Ohio2026 current ordinary source-to-return draft', () => {
     setW2Withholding(w2(p), '2000');
     const separate = ohio2026OrdinaryFixture('full_year_resident', '30000');
     const additional = w2(separate);
-    current(additional.stateLocalSources).sourceReference = 'Fictional distinct additional W-2 original';
+    const distinctReference = 'Ｆｉｃｔｉｏｎａｌ distinct additional W-2 original';
+    current(additional.stateLocalSources).sourceReference = distinctReference;
     appendW2Statement(p, additional, separate, 0);
     const result = run(p);
     expect(result.federalAgi.toFixed()).toBe('80000');
     expect(result.withholding.toFixed()).toBe('3000');
+    expect(current(additional.stateLocalSources).sourceReference).toBe(distinctReference);
     expect(result).toMatchObject({ calculationStatus: 'incomplete', filingQualified: false });
   });
 
