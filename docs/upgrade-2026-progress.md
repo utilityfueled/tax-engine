@@ -637,9 +637,11 @@ profiling. The local server closed and the test volume detached.
 
 The nested diagnostic passed the four cases again. Its 47 current-source
 replays took 652–661 ms of the 758–768 ms spent evaluating each header's
-renders. Federal calculation took 45–47 ms. Keep the current source
-validation and the release deadline in force while investigating the
-replay path.
+renders. The replay and adapter diagnostics each passed the same four
+cases. Across those 47 calls, the pending school adapter spent 445–454 ms
+inside `buildOhioResidentReturnInput`, 83–84 ms on its initial federal
+calculation, 62–66 ms on proof materials and 8–9 ms copying its immutable
+input. The local timing runs leave the Linux release gate open.
 
 ## November 30 second ARM64 timing comparison
 

@@ -315,7 +315,7 @@
     "rrtaTimingEvidenceKey": "activeContinuation.nov24RRTALinuxComparison",
     "unitCoverageEvidenceKey": "activeContinuation.nov30FinalMainUnitCoverage",
     "remaining": [
-      "Strict Linux browser passes and final runtime image evidence remain open. In matched run 46417534104, managed Linux failed 9 and the AMD64 runtime failed 16. Both focused legs reproduced the same 6 Ohio cases. The AMD64 runtime also reproduced all 11 prior ARM64 failures. Local diagnostics identify current Ohio source replay within guided render evaluation as the largest measured header-entry cost. See latestLinuxQualificationEvidenceKey for results and retained logs.",
+      "Strict Linux browser passes and final runtime image evidence remain open. In matched run 46417534104, managed Linux failed 9 and the AMD64 runtime failed 16. Both focused legs reproduced the same 6 Ohio cases. The AMD64 runtime also reproduced all 11 prior ARM64 failures. Local diagnostics identify buildOhioResidentReturnInput inside the pending school adapter as the largest measured header-entry cost. See latestLinuxQualificationEvidenceKey for results and retained logs.",
       "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
       "Assign independent human AI-case reviewers, preserve the held-out labeled corpus, obtain selected Google project access and collect comparable provider runs before any promotion.",
       "Resolve or assign each applicable final-image advisory with an owner and expiry before release. November 29 public npm audits of the unchanged lockfile returned zero findings across 550 total and 457 production packages.",
@@ -337,6 +337,10 @@
         "nestedPhases": {
           "result": "Four more unchanged local cases passed with the same deadlines and clean teardown. Within each header phase, 47 current-source replays consumed 651.9 to 660.7 ms of 758.0 to 768.3 ms of guided render evaluation. Federal calculation consumed 44.7 to 47.3 ms. The current-originals replay is the observed cost center; no shortcut or rule change has been qualified.",
           "evidence": ".local/upgrade-evidence/nov30-oh-header-profile-phases-7c0a.8iWJLTHv/summary.json"
+        },
+        "pendingSchoolAdapter": {
+          "result": "The replay and adapter diagnostics each passed all four cases at unchanged deadlines with zero retries and closed their local server and test volume. Across 47 calls per header phase, the pending adapter spent 444.5 to 454.1 ms inside buildOhioResidentReturnInput, 83.2 to 83.7 ms on its initial federal calculation, 61.8 to 65.7 ms on proof material and 8.0 to 9.1 ms on the immutable input copy. Subsequent work needs to preserve all current-source checks and isolate a verified reduction within the return input adapter.",
+          "evidence": [".local/upgrade-evidence/nov30-oh-header-profile-replay-7c0a.mKlzXe6p/summary.json",".local/upgrade-evidence/nov30-oh-header-profile-adapter-7c0a.HBj5hcaf/summary.json"]
         }
       }
     },
