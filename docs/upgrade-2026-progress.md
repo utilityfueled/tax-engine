@@ -16,12 +16,27 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact `7c0addb05` passed 32,076 tests in each full run and reached 88.99% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact `90ee82fbc` passed 32,077 tests in each full run and reached 88.99% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Obtain qualified independent review and final form qualification, including the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | `90ee82fbc` removes a repeated Ohio IT NRC validation. Its extended local run is in progress. Full local managed Chromium on `7c0addb05` passed 655 cases with five existing skips. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Native archive and image evidence steps passed. Strict Linux browser passes remain required. |
+| Self-host release | `90ee82fbc` removes a repeated Ohio IT NRC validation. Its exact-source local checks passed, including all 655 runnable Chromium cases with five existing skips. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Native archive and image evidence steps passed. Strict Linux browser passes remain required. |
+
+## November 30 Ohio unemployment receipt reconciliation
+
+- `61eae096b` catches repeated 2026 unemployment receipt references after
+  normalization for case, spacing and Unicode width. The guided
+  confirmation, saved replay and private calculation all use the same
+  comparison. Users retain the original text on distinct receipts.
+  The 2025 comparison and the 2026 filing gate remain in force.
+- Two expected failures preceded 115 focused passes, including saved
+  replay, private calculation, browser-component and historical checks.
+  A separate run repeated 82 of those checks. Root typecheck, scoped lint,
+  spec validation, 2,149 browser source pins and 60 harness checks passed.
+  Vercel canceled the production build.
+  [Ohio Revised Code §5747.20](https://codes.ohio.gov/ohio-revised-code/section-5747.20) ·
+  [Application commit](https://github.com/utilityfueled/tax-engine/commit/61eae096b961a4d0b9978d8b4cbb6ac487969924).
 
 ## November 30 single Ohio NRC source validation
 
@@ -38,8 +53,10 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
   Tracked-source unit and coverage each passed 32,077 tests with 92
   skips and 88.99% branch coverage. Root, web and contract typechecks,
   10,512 spec references, inventory, lint, both builds and the browser
-  harness passed. The strict Chromium run and Linux workflows are pending. Vercel
-  canceled the production build.
+  harness passed. The strict local Chromium run passed 655 cases across
+  nine groups, with five existing skips at the 30-second deadline and
+  zero retries. The exact archive detached cleanly. The Linux workflows
+  are pending. Vercel canceled the production build.
   [Application commit](https://github.com/utilityfueled/tax-engine/commit/90ee82fbc497fdfff0fe61a869815e03e0f41187) ·
   [Linux browser run](https://github.com/utilityfueled/tax-engine/actions/runs/46509984281).
 
@@ -85,6 +102,23 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 ## November 30 documented listed child without an SSN
 
+- `f9aaa2770` clears unfinished live-birth confirmations when an identity
+  or death date changes. Each retained row can preserve one original
+  confirmation. A duplicate draft or a rename onto another dependent
+  cannot retain the changed row's evidence. Moving an unchanged dependent
+  preserves their confirmation. The confirmed document stays out of the
+  calculation request.
+- Reproduced the stale-proof regressions before the fix. The exact edited
+  paths passed 40 focused tests and the wider guided, personal facts and
+  EIC suite passed 2,804 tests with one existing skip. Root and web
+  typechecks, inventory, spec validation, all 2,149 browser source pins
+  and 60 harness tests passed. Scoped lint had four preexisting warnings
+  and zero errors. Vercel canceled the production build. The standalone
+  build passed four local Chromium checks at 1280 and 390 pixels. Both
+  paths held incomplete facts, reopened saved answers, cleared
+  confirmations on edits and advanced with complete evidence. The
+  loopback server stopped and its disposable volume detached cleanly.
+  [Application commit](https://github.com/utilityfueled/tax-engine/commit/f9aaa277035b100c14782ef824077e9f2b52844f).
 - `9e71e96ab` verifies that a listed child or stepchild was born alive and
   died in 2026, shared the taxpayer's main home for their lifetime, and
   had an accepted record available for a return attachment. Confirm that

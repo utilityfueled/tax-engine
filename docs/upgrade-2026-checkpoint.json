@@ -5,9 +5,9 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "9e71e96abdc947e222aedf7b4d27c39c16983acf",
+    "latestScopedApplicationCommit": "61eae096b961a4d0b9978d8b4cbb6ac487969924",
     "latestOhioNrcSingleReplayEvidenceKey": "activeContinuation.nov30OhioNrcSingleReplay",
-    "latestSurvivingSpouseEligibilityEvidenceKey": "activeContinuation.nov30SurvivingSpouseDocumentedNoSSN",
+    "latestSurvivingSpouseEligibilityEvidenceKey": "activeContinuation.nov30SurvivingSpouseBoundDocumentEvidence",
     "latestLinuxQualificationEvidenceKey": "activeContinuation.nov30MatchedLinuxBrowserRun",
     "latestSurvivingSpouseRequestEvidenceKey": "activeContinuation.nov30SurvivingSpouseRequest",
     "generatedSurvivingSpouseInventoryCommit": "a6e92a0b4b57510353733a05ac116e4464953c4b",
@@ -324,6 +324,25 @@
     ]
   },
   "activeContinuation": {
+    "nov30OhioUnemploymentReceiptReconciliation": {
+      "source": "61eae096b961a4d0b9978d8b4cbb6ac487969924",
+      "scope": "Match distinct 2026 Ohio unemployment receipts consistently in guided confirmation, saved replay and private calculation. Normalize only for comparison and preserve the original reference and 2025 behavior.",
+      "authority": "https://codes.ohio.gov/ohio-revised-code/section-5747.20",
+      "evidence": ".local/upgrade-evidence/nov30-ohio-unemployment-reference.N267aIIl",
+      "checks": "Two red regressions with passing historical control, 115 focused passes, a separate run of 82, root typecheck, lint, 10518 working spec references, 2149 source pins and 60 harness checks.",
+      "productionBuild": "Canceled by Ignored Build Step",
+      "remaining": "2026 state filing remains gated."
+    },
+    "nov30SurvivingSpouseBoundDocumentEvidence": {
+      "source": "f9aaa277035b100c14782ef824077e9f2b52844f",
+      "scope": "Keep partial and completed blank-SSN lifetime and live-birth evidence tied to its original dependent and dates. Match retained evidence once per row, preserve unchanged movement, and clear displaced evidence on rename or death-date change.",
+      "authorityEvidenceKey": "activeContinuation.nov30SurvivingSpouseDocumentedNoSSN",
+      "checks": "Red regressions then 40 focused and 2804 broader guided, personal-facts and EIC tests with one existing skip. Root and web typechecks, inventory, 10518 working spec references, 2149 browser source pins and 60 browser harness tests passed. Scoped lint had four preexisting warnings and zero errors.",
+      "desktopMobile": "Exact tracked standalone build and four Chromium checks passed at 1280 and 390 px. Both branches held incomplete facts, reopened saved answers, cleared confirmations on edits and advanced with complete evidence. The loopback server stopped and the disposable volume detached.",
+      "desktopMobileEvidence": ".local/upgrade-evidence/nov30-qss-current-chromium-bound-recheck.9seRUytN",
+      "productionBuild": "Canceled by Ignored Build Step",
+      "remaining": "Qualified human review, final 2026 form transfer and attachment qualification remain open."
+    },
     "nov30SurvivingSpouseDocumentedNoSSN": {
       "source": "9e71e96abdc947e222aedf7b4d27c39c16983acf",
       "scope": "Collect actual 2026 birth/death dates and a live-birth document for a listed child without an assigned Social Security number. Verify lifetime residence, the accepted record, its copy and the missing identifier. Carry the actual blank identifier to the tax request with independently confirmed credit facts. Strip the documentation and preserve existing EIC and ODC proof requirements.",
@@ -360,7 +379,7 @@
       "redEvidence": ".local/upgrade-evidence/nov30-oh-nrc-replay.tVAeGxrp/red-final.log",
       "focusedChecks": "293 tests across nine files, root and web typechecks, scoped lint, 2149 browser source pins and 60 browser harness tests passed. Working-checkout spec validation passed with 10515 references, including separately present SQLite work.",
       "exactLocalEvidence": ".local/upgrade-evidence/nov30-oh-nrc-exact-90ee.b0cedQTV",
-      "exactLocalStatus": "Exact tracked-source unit and coverage each passed 32077 with 92 skips and 88.99% branch coverage. All typechecks, 10512 spec references, inventory, lint, both builds and the browser harness passed. Chromium in progress at checkpoint.",
+      "exactLocalStatus": "Exact tracked-source unit and coverage each passed 32077 with 92 skips and 88.99% branch coverage. All typechecks, 10512 spec references, inventory, lint, both builds and the browser harness passed. All 655 runnable strict local Chromium cases passed across nine groups with 5 existing skips, 30-second deadlines and zero retries. Archive detached cleanly. Linux workflow remains queued.",
       "queuedRuns": { "ci": 46509984302, "docker": 46509984293, "web": 46509984281 },
       "productionBuild": "Canceled by Ignored Build Step"
     },
