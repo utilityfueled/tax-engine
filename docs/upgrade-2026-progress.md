@@ -16,12 +16,56 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact `2c2d2815b` passed 32,067 cases in both full runs and reached 88.98% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
-| Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence and the unlisted-child joint-return exception. Adoption or placement followed by death, other unlisted-child reasons, kidnapping and the born-and-deceased exception without an identifier still need qualification. Obtain qualified independent review, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
+| Baseline and advisories | Exact `abdbe0a56` passed 32,069 cases in both full runs and reached 88.98% branch coverage against the 85% gate. The latest combined exact tests are in progress. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end, and individual unlisted-child exceptions for a joint return, qualifying-relative gross income and a dependent surviving spouse. Adoption or placement followed by death, combined exceptions, return or death after kidnapping and the born-and-deceased exception without an identifier still need qualification. Obtain qualified independent review, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Full local managed Chromium on `2c2d2815b` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. AMD64 Web `46422337119` and matched Linux comparison `46417534104` remained queued at the 18:30 UTC readback. |
+| Self-host release | Full local managed Chromium on `2c2d2815b` passed 655 cases with five existing skips. ARM64 `46400649730` passed archive and Compose recovery and reproduced 11 strict Chromium timeouts. AMD64 Web `46422337119` and matched Linux comparison `46417534104` remained queued at the 18:55 UTC readback. |
+
+## November 30 listed child still missing at year end
+
+- `5378989db` validates the filing-status residency exception for an otherwise
+  eligible listed child still missing at the end of 2026. It requires the
+  actual date, the law-enforcement presumption, pre-event residence and
+  year-end facts. It stops after the year the child would have turned 18,
+  preserves reported residence months, and keeps the person's private
+  eligibility marker and event date out of the tax request. The initial bridge
+  test exposed a private-field forwarding path and the final regression checks
+  its removal. Then 2,422 guided cases, 19 final focused controls, web
+  typecheck, inventory and 2,149 pinned browser sources passed. Exact combined
+  unit, coverage and managed Chromium are in progress. This path covers the
+  child still missing at year end. Returned-child and death-determination cases
+  are open.
+  [26 U.S.C. §152(f)(6)](https://uscode.house.gov/us/usc/t26/s152/) · [IRS Publication 501](https://www.irs.gov/publications/p501) · [IRS Form 1040 instructions](https://www.irs.gov/instructions/i1040gi).
+
+- The final IRS Form 1040 and the Pennsylvania agency's PA-40 still show 2025.
+  IRS and Ohio publish 2026 drafts. Final form mapping and export qualification
+  remain open. [IRS Form 1040](https://www.irs.gov/pub/irs-pdf/f1040.pdf) · [IRS 2026 draft](https://www.irs.gov/pub/irs-dft/f1040--dft.pdf) · [Pennsylvania Department of Revenue](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax) · [Ohio 2026 draft](https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf).
+
+## November 30 gross income and dependency for an unlisted child
+
+- `abdbe0a56` considers a child or stepchild whose actual qualifying-relative
+  gross income is at least $5,300 when the other qualifying-relative tests and
+  all-year home facts are confirmed. It compares cents before filing rounding
+  and requires the actual name separately from Dependents. The initial two
+  tests failed as expected, then 2,418 guided tests passed. The exact unit and
+  coverage suites each passed 32,069 tests with 92 skips and 88.98% branch
+  coverage. Typechecks, specs, inventory, lint, browser harness and both builds
+  passed.
+  [26 U.S.C. §2](https://uscode.house.gov/us/usc/t26/s2/) · [26 U.S.C. §152](https://uscode.house.gov/us/usc/t26/s152/) · [IRS Rev. Proc. 2025-32 §4.23](https://www.irs.gov/pub/irs-drop/rp-25-32.pdf) · [IRS Publication 501](https://www.irs.gov/publications/p501).
+- `38a7aa54e` records an otherwise claimable child or stepchild separately
+  when someone else can claim the surviving spouse. It holds claimed-dependent
+  entries and requires the dependent earned-income worksheet. The test case
+  produces a $5,350 standard deduction on $4,900 of worksheet income. The
+  initial two tests failed as expected. Then 2,420 guided tests, web typecheck,
+  inventory and browser source pins passed. Both commits reached `main` in
+  one push and Vercel reported its ignored build step. Exact-source coverage and
+  builds are in progress. The next combined revision will run managed Chromium.
+  The engine request carries
+  the filing status and the taxpayer's deduction facts. The child's identity
+  and eligibility evidence stay in the guided interview. Filing stays gated.
+  [26 U.S.C. §63](https://uscode.house.gov/us/usc/t26/s63/) · [IRS Rev. Proc. 2025-32 §4.14](https://www.irs.gov/pub/irs-drop/rp-25-32.pdf) · [IRS Form 1040 instructions](https://www.irs.gov/instructions/i1040gi).
 
 ## November 30 joint return filed by an unlisted child
 

@@ -1616,22 +1616,35 @@ listed in §2(a)(1)(B).
 Identify the evidence and distinct Form 1040 entry required for an unlisted
 child. For a child born, deceased, adopted, or lawfully placed for adoption
 during 2026, identify the applicable residence and home-cost periods.
-Record the separate rule and evidence for a child presumed kidnapped.
+For a child presumed kidnapped in June 2019 by someone outside both
+families, assume the child shared the taxpayer's principal home for more
+than half the part of 2019 before that date and remained missing at the
+end of 2026. Derive the treatment separately for birth in 2008 and 2007.
+Repeat with a return during 2026 and with a death determination during
+2026. Identify the pre-event and post-return residence periods, the
+cutoff date, and the scope of the separate child credit tests.
 [26 U.S.C. §2(a)](https://uscode.house.gov/us/usc/119-120/t26/s2/) ·
+[26 U.S.C. §152(f)(6)](https://uscode.house.gov/us/usc/t26/s152/) ·
 [IRS Revenue Procedure 2025-32](https://www.irs.gov/pub/irs-drop/rp-25-32.pdf) ·
 [IRS Publication 501](https://www.irs.gov/publications/p501).
 
 For the unlisted-child case, start with an adult stepchild who lived in the
 taxpayer's home throughout 2026. The taxpayer provided more than half the
 stepchild's total support. The stepchild is a U.S. citizen and is nobody's
-qualifying child. Compare gross income of $5,299 and $5,300 and explain
-how the amount affects the dependent section and filing status separately.
+qualifying child. Compare gross income of $5,299.99, $5,300 and $5,300.01
+before Form 1040 rounding. Explain how the amount affects the dependent
+section and filing status separately. Repeat with a permanently and totally
+disabled stepchild whose gross income includes eligible sheltered workshop pay.
 In separate examples, assume an otherwise claimable child filed jointly
 with their own spouse, or that another taxpayer is entitled to claim the
-surviving spouse. Identify the facts that distinguish each §152 exception
+surviving spouse. For the dependent surviving spouse, use $4,900 of
+dependent earned income from the standard deduction worksheet and no
+age or blindness additions. Derive the deduction and confirm how to report
+the child. Identify the facts that distinguish the joint-return exception
 from a joint return filed only for a refund. Specify the exact name entry
-for an eligible child who is absent from the dependent section, and any
-separate tests that still apply to dependent-based credits.
+for an eligible child who is absent from the dependent section, any
+separate tests that still apply to dependent-based credits, and how to
+handle an unlisted child when two §152 exceptions apply together.
 [26 U.S.C. §2(a)](https://uscode.house.gov/us/usc/t26/s2/) ·
 [26 U.S.C. §152](https://uscode.house.gov/us/usc/t26/s152/) ·
 [Revenue Procedure 2025-32, §4.23](https://www.irs.gov/pub/irs-drop/rp-25-32.pdf) ·
