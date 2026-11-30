@@ -9603,7 +9603,7 @@
       "key": "federal/hosted-ai-credit-checkout-reconciliation",
       "jurisdiction": "federal",
       "taxYear": 2025,
-      "sourceAuthority": "https://docs.stripe.com/checkout/fulfillment",
+      "sourceAuthority": "https://docs.stripe.com/checkout/fulfillment; https://docs.stripe.com/billing/subscriptions/billing-cycle#change-the-billing-period-on-existing-subscriptions",
       "specPath": "spec/ops/hosted-ai-credit-checkout-reconciliation.yaml",
       "enginePath": null,
       "packetPath": null,
