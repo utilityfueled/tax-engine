@@ -326,9 +326,27 @@
         "sources": ["https://www.irs.gov/instructions/i1098vli", "https://www.irs.gov/irb/2026-39_irb"],
         "scope": "Guided and canonical use of an unchanged first-lien note with linked direct-successor assignment and complete observed 2026 borrower payments matching Box 1 in exact cents. Holds overlapping or corrected statements, refinancing, refunds, other payers and business allocations for separate review."
       },
-      "specReferencesPassed": 10482,
+      "specReferencesPassed": 10479,
       "browserSourceHashesVerified": 2149,
       "browserContractTestsPassed": 60,
+      "exactLocal": {
+        "trackedBlobsVerified": 6850,
+        "unitTestsPassed": 31995,
+        "unitTestsSkipped": 92,
+        "unitTestsFailed": 0,
+        "coverage": {
+          "testsPassed": 31995, "testsSkipped": 92,
+          "statementsPercent": 91.94, "branchesPercent": 88.95,
+          "functionsPercent": 90.44, "linesPercent": 94.84,
+          "requiredBranchesPercent": 85, "reportRamVolumeDetached": true,
+          "initialAttempt": "Stopped at the host free-space floor."
+        },
+        "disposablePostgresInProfile": false,
+        "staticChecks": "Root, contracts and Web typechecks, spec validation, spec inventory, engine build and lint passed.",
+        "fixtureTestsPassedWithGnuToolsAndShortScratch": 45,
+        "firstAttemptEnvironmentLimitations": "BSD tool selection for archive and prior-schema fixtures and a denied synthetic loopback listener.",
+        "localReceipt": ".local/upgrade-evidence/nov30-vli-exact.aTfpPm1j/"
+      },
       "github": { "ci": 46405283695, "web": 46405283333, "docker": 46405283801, "status": "Queued at readback", "vercelProductionBuild": "Ignored for both packages" }
     },
     "nov30ObservedSpAndAdoptionChronology": {

@@ -16,7 +16,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact `10b13388c` passed 31,966 unit cases and 88.94% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact `e43b82e42` passed 31,995 unit cases and 88.95% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
@@ -41,13 +41,23 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
   Box 5 recoveries, third-party payments and business allocations require
   separate reconciliation. Three regressions failed before the change and 44
   controls passed. Two runs of the 126 focused tests passed, with root and Web
-  typechecks, all 10,482 spec references, 2,149 browser source fingerprints
+  typechecks, all 10,479 tracked spec references, 2,149 browser source fingerprints
   and 60 browser contract tests.
   [IRS Form 1098-VLI instructions](https://www.irs.gov/instructions/i1098vli) ·
   [Treasury Decision 10054](https://www.irs.gov/irb/2026-39_irb)
 - Both application pushes skipped the Vercel production build. CI
   `46405283695`, Web `46405283333` and Docker `46405283801` were queued for
   `e43b82e42` at readback.
+- A tracked-only export of `e43b82e42` matched 6,850 blobs. The full unit
+  suite passed 31,995 tests with 92 skips in the local profile. Three typechecks,
+  both spec checks, the engine build and lint passed. The first unit attempt
+  used BSD tools and could not bind its synthetic loopback listener. All 45
+  affected archive and prior-schema fixture tests passed with GNU tools and
+  a short temporary path. The full retry used the standard loopback profile.
+  Coverage on the same export passed the same 31,995 tests and achieved 91.94%
+  statements, 88.95% branches, 90.44% functions and 94.84% lines. The first
+  coverage attempt stopped at the host free-space floor. The rerun changed only
+  the report location to a disposable RAM volume, which detached normally.
 
 ## November 30 Pennsylvania Schedule SP and federal adoption chronology
 
