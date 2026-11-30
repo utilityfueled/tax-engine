@@ -123,6 +123,7 @@ function rmdReview(input: ReturnType<typeof documentedRmd>, asOfDate = "2027-01-
 const readSavedReview = `
 import io, json, sys
 from pypdf import PdfReader
+from pypdf.generic import ContentStream
 reader = PdfReader(io.BytesIO(sys.stdin.buffer.read()))
 fields = reader.get_fields()
 expected, hidden, notice, protected = [json.loads(arg) for arg in sys.argv[1:]]
@@ -151,6 +152,22 @@ for name, value in expected.items():
     assert widget["/AP"]["/N"].get_object().get_data(), name
 page_text = [page.extract_text() for page in reader.pages]
 assert len(page_text) == 3 and all(notice in text for text in page_text)
+for number, page in enumerate(reader.pages, 1):
+    streams = [reference.get_object() for reference in page["/Contents"]]
+    notices = [stream for stream in streams if stream.get("/TaxEngineReviewNotice")]
+    assert len(notices) == 1, f"page {number}: expected one review notice stream"
+    operations = ContentStream(notices[0], reader).operations
+    translations = [operands for operands, operator in operations if operator == b"cm"]
+    assert translations and all(matrix[:4] == [1, 0, 0, 1] for matrix in translations), f"page {number}: unexpected banner transform"
+    path_y = [float(operands[1]) for operands, operator in operations if operator in (b"m", b"l")]
+    offset_y = sum(float(matrix[5]) for matrix in translations)
+    bottom, banner_top = offset_y + min(path_y), offset_y + max(path_y)
+    [text_matrix] = [operands for operands, operator in operations if operator == b"Tm"]
+    top = float(page.mediabox.top)
+    assert top - 33 <= bottom < banner_top <= top, f"page {number}: review banner overlaps the form"
+    text_x, text_y = map(float, text_matrix[4:])
+    assert bottom <= text_y < banner_top, f"page {number}: review text is outside the banner"
+    assert text_x >= 36 and top - text_y >= 26, f"page {number}: review text is too close to the page edge"
 all_values = " ".join(str(field.get("/V", "")) for field in fields.values())
 assert all(value not in all_values and all(value not in text for text in page_text) for value in protected)
 `;

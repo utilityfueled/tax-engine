@@ -147,3 +147,15 @@ lines:
     description: "Keep public review and filing disabled"
     formula: "No export registration. The 2026 source fails 2025 and 2026 review authorization and cannot be used for filing."
     testRef: "tests/pdf/form-5329-2026-candidate.test.ts::keeps every export gate closed"
+  - line: "review-notice-position"
+    description: "Preserve the printed IRS footer on each review page"
+    formula: >-
+      Use the verified top margin of the pinned three-page annual form for the
+      visible review notice. Keep the background and text within the upper
+      33 points and place the text 36 points from the left edge. Leave
+      margin around the notice and keep the IRS footer, header, and mapped
+      widgets visible.
+    testRef: "tests/pdf/form-5329-2026-candidate.test.ts::renders the two observed ordinary Part IX rate cases and line 55 transfer"
+    testRefs:
+      - "tests/pdf/form-5329-2026-candidate.test.ts::renders exact first-home Part I amounts and isolated transfer from the confirmed original"
+      - "tests/pdf/form-5329-2026-candidate.test.ts::renders the whole-dollar Code 08 Part I candidate and isolated transfer"

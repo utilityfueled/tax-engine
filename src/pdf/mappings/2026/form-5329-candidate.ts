@@ -163,7 +163,7 @@ async function renderPartI(
     form.getTextField(fields[key]).setText(amounts[key].toFixed(0));
   }
   form.updateFieldAppearances();
-  await markReviewPdf(document);
+  await markReviewPdf(document, "top");
   return { document, schedule2Line5Transfer: part.line4 };
 }
 
@@ -315,6 +315,6 @@ export async function fillForm53292026RmdCandidate(
   form.getTextField(corrected ? fields.line54a : fields.line54b).setText(part.line57.toFixed(0));
   form.getTextField(fields.line55).setText(part.line57.toFixed(0));
   form.updateFieldAppearances();
-  await markReviewPdf(document);
+  await markReviewPdf(document, "top");
   return { document, schedule2Line18Transfer: part.line57 };
 }
