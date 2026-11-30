@@ -16,7 +16,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact `2645c1713` passed 32,033 unit cases in both full runs and reached 88.95% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact `96406b74e` passed 32,047 unit cases in both full runs and reached 88.96% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | Finish scoped fact and calculation gaps. Obtain qualified independent review of the remaining interpretations and expected outputs, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
@@ -42,6 +42,18 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
   [26 U.S.C. §170](https://uscode.house.gov/us/usc/119-134/t26/s170/).
 - Both commits were published to `main`. Vercel reported that it
   canceled both production builds at the ignored-build step.
+- The exact `96406b74e` archive passed `pnpm test --maxWorkers=8` and
+  `pnpm test:coverage`. Both passed 32,047 tests with 92 existing skips,
+  and branch coverage was 88.96%. The first plain run hit the existing
+  Form 4137 Python subprocess timeout. Its ten cases passed in isolation
+  using the original timeout. All three typechecks, inventory, 10,497
+  exact spec references, both builds, lint and browser source checks passed.
+- The same standalone build passed two loopback Chromium journeys at
+  desktop and mobile widths. The journeys entered the settled 2027 HSA
+  facts, checked currency-field formatting and reconfirmation, and reopened
+  the saved originals. A mismatched gross receipt held calculation until
+  corrected. The local process closed normally and the verified source
+  was unchanged. The full managed Chromium suite started separately.
 
 ## November 30 Ohio employment and federal mortgage observation
 

@@ -326,7 +326,17 @@
         "docker": "46430311571 queued",
         "ci": "46430311976 queued"
       },
-      "localExactInProgress": ".local/upgrade-evidence/nov30-combined-96406b74e.w2HCydEt",
+      "exactChecks": {
+        "firstRunEvidence": ".local/upgrade-evidence/nov30-combined-96406b74e.w2HCydEt",
+        "firstPlainUnit": "32046 passed, 92 existing skips, one Python subprocess timeout inspecting Form 4137.",
+        "coverage": "32047 passed, 92 existing skips, 88.96 percent branches at the 85 percent gate.",
+        "static": "Three typechecks, 10497 spec references, checked inventory, engine build, standalone web build, lint and browser source closure passed.",
+        "serialPdf": "All 10 Form 4137 tests passed in isolation under the original limits.",
+        "boundedUnitRetry": "pnpm test --maxWorkers=8 passed 32047 tests, with 92 existing skips and the original timeouts.",
+        "boundedUnitRetryEvidence": ".local/upgrade-evidence/nov30-combined-96406-low-workers.sg3vwhzY",
+        "browserFocused": "Two desktop/mobile HSA entry, currency formatting, confirmation, saved replay and conflicting receipt holds passed on the exact local standalone build. Source verified before and after; owned browser/server closed normally.",
+        "browserEvidence": ".local/upgrade-evidence/nov30-hsa-96406-web.FZDhCkXt/tax-hsa-96406b74-smoke-01nadpnd"
+      },
       "sources": [
         "https://codes.ohio.gov/ohio-revised-code/section-5747.20",
         "https://www.irs.gov/publications/p526",
