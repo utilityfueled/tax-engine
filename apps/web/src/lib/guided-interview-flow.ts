@@ -628,6 +628,13 @@ export const dependentRelationshipOptions: { value: DependentRelationship; label
   { value: "other", label: "Other qualifying relative" },
 ];
 
+export interface SurvivingSpouseLiveBirthRecord {
+  recordType?: "birth_certificate" | "death_certificate" | "hospital_record" | "";
+  showsLiveBirth?: boolean | null;
+  copyAvailableForReturnAttachment?: boolean | null;
+  noSsnAssignedConfirmed?: boolean | null;
+}
+
 export interface DependentEntryData {
   firstName: string;
   lastName: string;
@@ -637,7 +644,7 @@ export interface DependentEntryData {
   monthsLivedWithYou: string;
   confirmedSurvivingSpouseChild?: boolean | null;
   survivingSpouseAdoption?: { eventDate: string; confirmed?: boolean | null };
-  survivingSpouseLifetime?: { deathDate?: string; confirmed?: boolean | null };
+  survivingSpouseLifetime?: { deathDate?: string; confirmed?: boolean | null; liveBirthRecord?: SurvivingSpouseLiveBirthRecord };
   survivingSpouseKidnapping?: {
     kidnappedOn: string;
     returnedOn?: string;

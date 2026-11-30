@@ -261,6 +261,40 @@ it("confirms one child exception together with the surviving spouse's dependency
   expect(validateSection(latest, "personal-info").fieldErrors?.survivingSpouseChild).toBeTruthy();
 });
 
+it("records the documented live birth of a child without an assigned SSN", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 10, 30, 12));
+  let latest = { ...startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }), taxYear: 2026 };
+  latest = updateSectionData(latest, "personal-info", {
+    ...latest.sectionData["personal-info"],
+    dependentCount: "1", qualifyingSurvivingSpouse: survivingSpouseFacts,
+    dependents: [{ ...survivingSpouseChild, ssn: "", dateOfBirth: "2026-10-01", monthsLivedWithYou: "1",
+      qualifiesForCTC: false, qualifiesForODC: false, qualifiesForEIC: false }],
+  });
+  function Harness() {
+    const [state, setState] = useState(latest);
+    return <SectionPersonalInfo data={state.sectionData["personal-info"]} filingStatus="qss" taxYear={state.taxYear} onDataChange={next => {
+      latest = updateSectionData(state, "personal-info", next);
+      setState(latest);
+    }} />;
+  }
+  await act(async () => root.render(<Harness />));
+  const type = "Live-birth record available for this child";
+  expect(control(type)).toBeUndefined();
+  await answer("Date this child died in 2026, if applicable", "2026-10-06");
+  await answer("Can you claim this child as a dependent, and was your home their main home for the entire time they were alive in 2026?", "true");
+  await answer(type, "hospital_record");
+  await answer("Was this child never assigned a Social Security number?", "true");
+  await answer("Does this record show the child was born alive?", "true");
+  expect(validateSection(latest, "personal-info").fieldErrors?.["dependent-0-ssn"]).toBeTruthy();
+  await answer("Do you have a copy of this record you can attach to the return?", "true");
+  expect(validateSection(latest, "personal-info").status).toBe("complete");
+  expect(latest.sectionData["personal-info"]?.dependents?.[0]?.ssn).toBe("");
+  await answer(type, "birth_certificate");
+  expect(control("Does this record show the child was born alive?")?.value).toBe("");
+  expect(validateSection(latest, "personal-info").fieldErrors?.["dependent-0-ssn"]).toBeTruthy();
+});
+
 it("records an unlisted child after confirming the surviving spouse can be claimed", async () => {
   let latest = { ...startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }), taxYear: 2026 };
   function Harness() {

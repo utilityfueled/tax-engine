@@ -7,9 +7,10 @@ notes: |
   path covers a listed child or stepchild and the joint-return,
   qualifying-relative gross-income and dependent-taxpayer exceptions for
   an unlisted child. The listed-child kidnapping path covers a child still
-  missing at the end of the return year or returned during it. Cases
-  combining multiple exceptions, a death determination without return, and
-  a child born and deceased without a taxpayer ID remain held.
+  missing at the end of the return year or returned during it. A death
+  determination without return and the special interaction between placement
+  and later death remain held. The listed child without an assigned SSN
+  requires documented live birth and death in the return year.
 lines:
   - line: "qualifying-surviving-spouse-eligibility"
     description: "Require annual evidence before using qualifying surviving spouse rates"
@@ -193,6 +194,24 @@ lines:
     testRef: "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::requires fresh combined confirmation when the survivor is claimable and has one child exception"
     additionalTestRefs:
       - "tests/apps/web/personal-facts-interactions.test.tsx::confirms one child exception together with the surviving spouse's dependency"
+  - line: "listed-child-born-and-deceased-without-ssn"
+    description: "Bind a missing identifier to a documented live birth and death in the return year"
+    formula: >-
+      For a listed child or stepchild with no assigned SSN, require an empty
+      identifier, actual birth and death dates in 2026, complete lifetime
+      residence evidence, and a copy of a birth certificate, death certificate
+      or hospital record that shows live birth. Keep the child in Dependents
+      and send an empty identifier without manufacturing an SSN or passing
+      private document facts to the tax request. Apply the documented Schedule
+      8812 child identifier exception only when claimed and separately
+      confirmed. Keep the other credit requirements separate. Clear source
+      confirmations on edits to the child, source and return year.
+      The final form, its Died notation and the evidence attachment require
+      independent qualification before filing.
+    irsRef: "Draft 2026 Form 1040 instructions pages 18 and 25; draft 2026 Schedule 8812 instructions page 1; IRS Publication 501"
+    testRef: "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::requires a live-birth record for the listed child without an assigned SSN"
+    additionalTestRefs:
+      - "tests/apps/web/personal-facts-interactions.test.tsx::records the documented live birth of a child without an assigned SSN"
   - line: "listed-child-still-missing-after-kidnapping"
     description: "Record the statutory residency exception for an otherwise eligible listed child still missing at year end"
     formula: >-

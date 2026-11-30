@@ -77,7 +77,7 @@ import { ordinarySourcePrecision } from "@/engine/state/pa-ordinary-source-preci
 import { sumSourceMoneyValues } from "@/utils/sum-source-money";
 import { buildGuidedNiitSources, guidedNiitFactErrors } from "./guided-niit-facts";
 import { parseGuidedCurrency, hasGuidedCurrency, formatGuidedDollars, sumGuidedDisplayAmounts } from "./guided-currency";
-import { childCreditExclusionValues, dependentFactErrors, personalFactErrors } from "./guided-taxpayer-facts";
+import { childCreditExclusionValues, dependentFactErrors, hasSurvivingSpouseLiveBirthRecord, personalFactErrors } from "./guided-taxpayer-facts";
 import { allowsBlankEicChildIdentifier, type EicSeparatedSpouseData } from "./guided-eic-separated-spouse";
 import { buildGuidedEicClaimantEligibility } from "./guided-eic-eligibility";
 import { allowsBlankForm8862ChildIdentifier, type Form8862Data } from "./guided-form-8862";
@@ -365,6 +365,7 @@ export function buildDependents(
   detailedDependents?: DependentEntryData[],
   separatedSpouseSources?: EicSeparatedSpouseData,
   recertificationSources?: Form8862Data,
+  qualifyingSurvivingSpouseTaxYear?: number | null,
 ) {
   const entries = detailedDependents ?? [];
   const count = countStr ?? String(entries.length);
@@ -372,8 +373,11 @@ export function buildDependents(
     throw new Error("Enter complete details for every dependent.");
   }
   return entries.map((entry, index) => {
-    const errors = dependentFactErrors(entry, index, undefined, allowsBlankEicChildIdentifier(separatedSpouseSources, entry, index)
-      || allowsBlankForm8862ChildIdentifier(recertificationSources, entry, index));
+    const errors = dependentFactErrors(entry, index, undefined, {
+      blankEicIdentifier: allowsBlankEicChildIdentifier(separatedSpouseSources, entry, index)
+        || allowsBlankForm8862ChildIdentifier(recertificationSources, entry, index),
+      survivingSpouseLiveBirthRecord: hasSurvivingSpouseLiveBirthRecord(entry, qualifyingSurvivingSpouseTaxYear),
+    });
     if (Object.keys(errors).length) throw new Error(Object.values(errors)[0]);
     const {
       confirmedSurvivingSpouseChild: _residenceConfirmation,
@@ -1118,7 +1122,8 @@ function buildGuidedSourceInput(state: GuidedFlowState, capturePassenger=false,c
         state: personalInfo.state,
         zip: personalInfo.zip,
       },
-      dependents: buildDependents(personalInfo?.dependentCount, personalInfo?.dependents, personalInfo?.eicSeparatedSpouseSources, personalInfo?.eicRecertificationSources),
+      dependents: buildDependents(personalInfo?.dependentCount, personalInfo?.dependents, personalInfo?.eicSeparatedSpouseSources,
+        personalInfo?.eicRecertificationSources, segmentation.filingStatus === "qss" ? state.taxYear : undefined),
     },
     w2s,
     ...(scheduleBPartThree ? { scheduleBPartThree } : {}),

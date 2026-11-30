@@ -22,7 +22,9 @@ function clearSurvivingSpouseEligibility(entry: DependentEntryData): DependentEn
     ...entry,
     ...(entry.confirmedSurvivingSpouseChild !== undefined ? { confirmedSurvivingSpouseChild: null } : {}),
     ...(entry.survivingSpouseAdoption ? { survivingSpouseAdoption: { ...entry.survivingSpouseAdoption, confirmed: null } } : {}),
-    ...(entry.survivingSpouseLifetime ? { survivingSpouseLifetime: { ...entry.survivingSpouseLifetime, confirmed: null } } : {}),
+    ...(entry.survivingSpouseLifetime ? { survivingSpouseLifetime: {
+      ...entry.survivingSpouseLifetime, confirmed: null, liveBirthRecord: undefined,
+    } } : {}),
     ...(entry.survivingSpouseKidnapping ? { survivingSpouseKidnapping: {
       ...entry.survivingSpouseKidnapping,
       nonfamilyPresumptionConfirmed: null, priorMajorityResidenceConfirmed: null,
@@ -64,7 +66,8 @@ export function invalidateEditedDependentOriginals(previous: PersonalInfoData | 
   if (!previous?.dependents?.length || !entries?.length) return next;
   const before = previous.dependents.map((entry, index) => {
     const identity = dependentIdentity(entry);
-    const established = identity.complete && (identity.tin !== undefined || hasOriginalBlankDependentIdentifier(previous, entry, index));
+    const established = identity.complete && (identity.tin !== undefined || hasOriginalBlankDependentIdentifier(previous, entry, index)
+      || hasSurvivingSpouseLiveBirthRecord(entry, 2026));
     return { ...identity, entry, established };
   });
   const originals = before.filter(identity => identity.established);
@@ -73,8 +76,16 @@ export function invalidateEditedDependentOriginals(previous: PersonalInfoData | 
   const retainedKeys = new Set(updated.filter(identity => identity.complete).map(identity => identity.key));
   const displaced = originals.filter(original => !retainedKeys.has(original.key));
 
-  const reviewed = entries.map((entry, index): DependentEntryData => {
+  const reviewed = entries.map((candidate, index): DependentEntryData => {
     const identity = updated[index];
+    const lifetime = candidate.survivingSpouseLifetime;
+    const record = lifetime?.liveBirthRecord;
+    const oldRecord = record && before.find(original => original.key === identity.key)?.entry.survivingSpouseLifetime?.liveBirthRecord;
+    const entry = oldRecord && lifetime && record && oldRecord.recordType !== record.recordType
+      ? { ...candidate, survivingSpouseLifetime: {
+        ...lifetime, liveBirthRecord: { ...record, showsLiveBirth: null, copyAvailableForReturnAttachment: null },
+      } }
+      : candidate;
     const match = originals.find(original => original.key === identity.key);
     if (match) {
       const original = match.entry;
@@ -120,11 +131,17 @@ export function childCreditExclusionValues(data: PersonalInfoData["childTaxCredi
   throw new Error("Enter the separate Puerto Rico and Form 4563 income exclusions, including zero");
 }
 
-export function dependentFactErrors(entry: DependentEntryData, index: number, taxYear?: number | null, actualBlankEicIdentifier = false): Record<string, string> {
+export function dependentFactErrors(entry: DependentEntryData, index: number, taxYear?: number | null,
+  identifierSources: { blankEicIdentifier?: boolean; survivingSpouseLiveBirthRecord?: boolean } = {},
+): Record<string, string> {
   const errors: Record<string, string> = {};
   const key = `dependent-${index}`;
   if (!entry.firstName?.trim() || !entry.lastName?.trim()) errors[`${key}-name`] = `Dependent ${index + 1} needs a first and last name`;
-  if (!hasTaxId(entry.ssn) && !(actualBlankEicIdentifier && entry.ssn === '' && entry.qualifiesForCTC === false && entry.qualifiesForODC === false)) errors[`${key}-ssn`] = `Dependent ${index + 1} needs their actual taxpayer ID or a confirmed original blank in the EIC self-only source records`;
+  const allowedBlankIdentifier = entry.ssn === "" && entry.qualifiesForODC === false && (
+    (identifierSources.blankEicIdentifier && entry.qualifiesForCTC === false)
+    || (identifierSources.survivingSpouseLiveBirthRecord && (entry.qualifiesForEIC === false || identifierSources.blankEicIdentifier))
+  );
+  if (!hasTaxId(entry.ssn) && !allowedBlankIdentifier) errors[`${key}-ssn`] = `Dependent ${index + 1} needs their actual taxpayer ID or a documented exception`;
   if (!isActualBirthDate(entry.dateOfBirth, taxYear)) errors[`${key}-dateOfBirth`] = `Dependent ${index + 1} needs a valid birth date`;
   if (!entry.relationship) errors[`${key}-relationship`] = `Choose the relationship for dependent ${index + 1}`;
   if (entry.qualifiesForCTC && isQualifyingRelativeCategory(entry.relationship)) {
@@ -143,9 +160,24 @@ export function dependentFactErrors(entry: DependentEntryData, index: number, ta
   return errors;
 }
 
+export function hasSurvivingSpouseLiveBirthRecord(child: DependentEntryData, taxYear: number | null | undefined,
+  today = currentLocalCivilDate(),
+): boolean {
+  const source = child.survivingSpouseLifetime;
+  const record = source?.liveBirthRecord;
+  const deathDate = source?.deathDate;
+  return taxYear === 2026 && child.ssn === "" && (child.relationship === "child" || child.relationship === "stepchild")
+    && isActualBirthDate(child.dateOfBirth, taxYear) && child.dateOfBirth.startsWith("2026-")
+    && !!deathDate && isActualDate(deathDate) && deathDate.startsWith("2026-")
+    && deathDate >= child.dateOfBirth && deathDate <= today
+    && (record?.recordType === "birth_certificate" || record?.recordType === "death_certificate" || record?.recordType === "hospital_record")
+    && record.noSsnAssignedConfirmed === true && record.showsLiveBirth === true && record.copyAvailableForReturnAttachment === true;
+}
+
 function hasSurvivingSpouseLifetimeResidence(child: DependentEntryData, taxYear: number, today: string): boolean {
   const source = child.survivingSpouseLifetime;
-  if (source?.confirmed !== true || !hasTaxId(child.ssn) || !isActualBirthDate(child.dateOfBirth, taxYear)
+  if (source?.confirmed !== true || (!hasTaxId(child.ssn) && !hasSurvivingSpouseLiveBirthRecord(child, taxYear, today))
+      || !isActualBirthDate(child.dateOfBirth, taxYear)
       || child.dateOfBirth > today || !isResidencyMonths(child.monthsLivedWithYou)) return false;
   const death = source.deathDate;
   if (death && (!isActualDate(death) || !death.startsWith(`${taxYear}-`) || death < child.dateOfBirth || death > today)) return false;
@@ -322,7 +354,10 @@ export function personalFactErrors(data: PersonalInfoData | undefined, status: F
     errors.dependentCount = "Enter complete details for every dependent";
   }
   data?.dependents?.forEach((entry, index) => Object.assign(errors,
-    dependentFactErrors(entry, index, taxYear, hasOriginalBlankDependentIdentifier(data, entry, index))));
+    dependentFactErrors(entry, index, taxYear, {
+      blankEicIdentifier: hasOriginalBlankDependentIdentifier(data, entry, index),
+      survivingSpouseLiveBirthRecord: status === "qss" && hasSurvivingSpouseLiveBirthRecord(entry, taxYear),
+    })));
   if (data && taxYear === 2026) {
     const spouseId = status === "mfj" || status === "mfs" ? data.spouse?.ssn : undefined;
     const identifiers = [data.ssn, spouseId, ...(data.dependents ?? []).map(entry => entry.ssn)];

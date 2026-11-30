@@ -418,6 +418,50 @@ describe("guided 2026 qualifying surviving spouse", () => {
     }
   });
 
+  it("requires a live-birth record for the listed child without an assigned SSN", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 30, 12));
+    const record = { recordType: "hospital_record" as const, showsLiveBirth: true, copyAvailableForReturnAttachment: true,
+      noSsnAssignedConfirmed: true };
+    const lifetime = { deathDate: "2026-10-06", confirmed: true, liveBirthRecord: record };
+    const child = { ...survivingSpouseChild, ssn: "", dateOfBirth: "2026-10-01", monthsLivedWithYou: "1",
+      qualifiesForCTC: false, qualifiesForODC: false, qualifiesForEIC: false, ctcSsnEligible: null,
+      survivingSpouseLifetime: lifetime };
+    const personal = { ...eligiblePersonal, dependents: [child] };
+    const state = interview(personal);
+    const raw = buildTaxInputFromGuidedData(state);
+    expect(raw?.taxpayer.filingStatus).toBe("qualifying_surviving_spouse");
+    expect(raw?.taxpayer.dependents[0]).toMatchObject({ ssn: "", monthsLivedWithYou: 1 });
+    expect(JSON.stringify(raw)).not.toContain("liveBirthRecord");
+    expect(JSON.stringify(raw)).not.toContain("deathDate");
+    const childCredit = interview({ ...personal, dependents: [{ ...child, qualifiesForCTC: true, ctcSsnEligible: true }] });
+    expect(buildTaxInputFromGuidedData(childCredit)?.taxpayer.dependents[0]?.ctcSsnEligible).toBe(true);
+    const unconfirmedChildCredit = interview({ ...personal, dependents: [{ ...child, qualifiesForCTC: true }] });
+    expect(buildTaxInputFromGuidedData(unconfirmedChildCredit)).toBeNull();
+
+    for (const edited of [
+      { ...child, ssn: "Died" }, { ...child, dateOfBirth: "2025-12-31" }, { ...child, qualifiesForODC: true },
+      { ...child, qualifiesForEIC: true }, { ...child, survivingSpouseLifetime: { ...lifetime, confirmed: false } },
+      { ...child, survivingSpouseLifetime: { ...lifetime, deathDate: "2026-12-02" } },
+      { ...child, survivingSpouseLifetime: { ...lifetime, deathDate: "2025-12-31" } },
+      { ...child, survivingSpouseLifetime: { ...lifetime, liveBirthRecord: undefined } },
+      { ...child, survivingSpouseLifetime: { ...lifetime, liveBirthRecord: { ...record, showsLiveBirth: false } } },
+      { ...child, survivingSpouseLifetime: { ...lifetime, liveBirthRecord: { ...record, copyAvailableForReturnAttachment: false } } },
+      { ...child, survivingSpouseLifetime: { ...lifetime, liveBirthRecord: { ...record, noSsnAssignedConfirmed: false } } },
+    ]) {
+      expect(buildTaxInputFromGuidedData(interview({ ...personal, dependents: [edited] }))).toBeNull();
+    }
+    const editedRecord = updateSectionData(state, "personal-info", { ...personal, dependents: [{
+      ...child, survivingSpouseLifetime: { ...lifetime, liveBirthRecord: { ...record, recordType: "birth_certificate" } },
+    }] });
+    expect(buildTaxInputFromGuidedData(editedRecord)).toBeNull();
+    const changedBirth = updateSectionData(state, "personal-info", { ...personal, dependents: [{
+      ...child, dateOfBirth: "2026-10-02",
+    }] });
+    expect(buildTaxInputFromGuidedData(changedBirth)).toBeNull();
+    expect(buildTaxInputFromGuidedData(setInterviewTaxYear(setInterviewTaxYear(state, 2025), 2026))).toBeNull();
+  });
+
   it("clears lifetime confirmation when its source or return year changes", () => {
     const dependent = { ...survivingSpouseChild, dateOfBirth: "2026-01-04", monthsLivedWithYou: "1",
       survivingSpouseLifetime: { deathDate: "2026-01-10", confirmed: true } };

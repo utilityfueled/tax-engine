@@ -7,6 +7,7 @@ import {
   type DependentRelationship,
   type PersonalInfoData,
   type QualifyingSurvivingSpouseData,
+  type SurvivingSpouseLiveBirthRecord,
   type UnlistedSurvivingSpouseChild,
   type UnlistedSurvivingSpouseChildIdentity,
   type UnlistedSurvivingSpouseCombinedExceptionChild,
@@ -43,6 +44,11 @@ function DependentCard({
 }) {
   const adoption = entry.survivingSpouseAdoption;
   const lifetime = entry.survivingSpouseLifetime;
+  const liveBirthRecord = lifetime?.liveBirthRecord;
+  const asksForLiveBirthRecord = entry.ssn === "" && entry.dateOfBirth?.startsWith("2026-") && lifetime?.deathDate?.startsWith("2026-");
+  function updateLiveBirthRecord(facts: Partial<SurvivingSpouseLiveBirthRecord>) {
+    onChange({ ...entry, survivingSpouseLifetime: { ...lifetime, liveBirthRecord: { ...liveBirthRecord, ...facts } } });
+  }
   const kidnapping = entry.survivingSpouseKidnapping;
   const needsLifetimeResidence = entry.dateOfBirth?.startsWith("2026-") || Boolean(lifetime?.deathDate);
   return (
@@ -160,6 +166,27 @@ function DependentCard({
               onChange={(deathDate) => onChange({ ...entry, survivingSpouseLifetime: { ...lifetime, deathDate } })} />
             {needsLifetimeResidence && <BooleanFact label="Can you claim this child as a dependent, and was your home their main home for the entire time they were alive in 2026?"
               value={lifetime?.confirmed} onChange={(confirmed) => onChange({ ...entry, survivingSpouseLifetime: { ...lifetime, confirmed } })} />}
+            {asksForLiveBirthRecord && <>
+              <label className="guided-field">
+                <span className="guided-field-label">Live-birth record available for this child</span>
+                <select className="guided-input" value={liveBirthRecord?.recordType ?? ""} onChange={event =>
+                  updateLiveBirthRecord({ recordType: event.target.value as SurvivingSpouseLiveBirthRecord["recordType"] })}>
+                  <option value="">Select a record</option>
+                  <option value="birth_certificate">Birth certificate</option>
+                  <option value="death_certificate">Death certificate</option>
+                  <option value="hospital_record">Hospital record</option>
+                </select>
+              </label>
+              {liveBirthRecord?.recordType && <>
+                <BooleanFact label="Was this child never assigned a Social Security number?"
+                  value={liveBirthRecord.noSsnAssignedConfirmed} onChange={noSsnAssignedConfirmed => updateLiveBirthRecord({ noSsnAssignedConfirmed })} />
+                <BooleanFact label="Does this record show the child was born alive?"
+                  value={liveBirthRecord.showsLiveBirth} onChange={showsLiveBirth => updateLiveBirthRecord({ showsLiveBirth })} />
+                <BooleanFact label="Do you have a copy of this record you can attach to the return?"
+                  value={liveBirthRecord.copyAvailableForReturnAttachment}
+                  onChange={copyAvailableForReturnAttachment => updateLiveBirthRecord({ copyAvailableForReturnAttachment })} />
+              </>}
+            </>}
           </div>
         </details>
         {!lifetime?.deathDate && <details className="guided-expand">
