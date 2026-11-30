@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
+import { providerEvalCorpusDigest } from "../../../packages/engine/src/provider-eval-provenance";
 vi.mock("server-only", () => ({}));
 import { changeAiRollout, qualifiedAiEvidence, selectQualifiedAiRoute, type AiQualificationEvidence, type AiRolloutState } from "../../../apps/web/src/lib/ai-rollout";
 const at = "2026-10-25T00:00:00Z";
 // Synthetic records exercise gates; they are never shipped as route evidence.
 const evidence: AiQualificationEvidence = { task: "workspace-summary", profileId: "luna-high", model: "gpt-6-luna",
-  promptVersion: "workspace-summary/4", schemaVersion: "workspace-summary/3", reportSha256: "a".repeat(64), corpusSha256: "b".repeat(64),
+  promptVersion: "workspace-summary/4", schemaVersion: "workspace-summary/3", reportSha256: "a".repeat(64), corpusSha256: providerEvalCorpusDigest(),
   accountCapabilityReference: "synthetic-access-report", author: "fixture-author", independentReviewer: "fixture-reviewer", approvedBy: "fixture-owner", approvalReference: "synthetic-approval",
   qualifiedAt: "2026-10-24T00:00:00Z", expiresAt: "2026-11-24T00:00:00Z",
   measuredGates: { eligibleForPromotionReview: true, blockers: [], reviewedCases: 220, repeatedHeldOut: true, januaryPricingIncluded: true } };
@@ -29,6 +30,16 @@ describe("reversible qualified AI rollout", () => {
     expect(selectQualifiedAiRoute({ ...context, states: [{ ...initial, stage: 100, current: selfReviewed }] })).toBeNull();
     expect(selectQualifiedAiRoute({ ...context, states: [{ ...initial, previous: selfReviewed }] })).toBeNull();
     expect(() => changeAiRollout({ ...initial, current: selfReviewed }, { stage: 5, expectedRevision: 0, reference: "synthetic", at })).toThrow(/qualification/i);
+  });
+  it("requires the current corpus for stage advancement and route selection", () => {
+    const stale = { ...evidence, corpusSha256: "b".repeat(64) };
+    const advancement = { stage: 5, expectedRevision: 0, reference: "synthetic", at } as const;
+    const previous = { ...evidence, profileId: "sol-low", model: "gpt-6.1-sol" } as const;
+    expect(changeAiRollout(initial, advancement).stage).toBe(5);
+    expect.soft(() => changeAiRollout({ ...initial, current: stale }, advancement)).toThrow(/qualification/iu);
+    expect.soft(selectQualifiedAiRoute({ ...context, states: [{ ...initial, stage: 100, current: stale }] })).toBeNull();
+    expect.soft(selectQualifiedAiRoute({ ...context, states: [{ ...initial, previous: stale }] })).toBeNull();
+    expect(selectQualifiedAiRoute({ ...context, states: [{ ...initial, stage: 100, current: stale, previous }] })?.profile.id).toBe(previous.profileId);
   });
   it("rejects malformed review instants and preserves the valid qualification boundary", () => {
     expect(qualifiedAiEvidence({ ...evidence, qualifiedAt: "2026-09-31T00:00:00Z" }, "workspace-summary", at)).toBe(false);

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { providerEvalCorpusDigest } from "../../../packages/engine/src/provider-eval-provenance";
 import { executeAiTask, type AiTaskExecution, type AiTaskRequest } from "../../../apps/web/src/lib/ai-task-adapter";
 import type { AiQualificationEvidence, AiRolloutState } from "../../../apps/web/src/lib/ai-rollout";
 vi.mock("server-only", () => ({}));
@@ -23,7 +24,7 @@ function qualifiedProductionExecution() {
   const evidence: AiQualificationEvidence = {
     task: "workspace-summary", profileId: "luna-high", model: "gpt-6-luna",
     promptVersion: "workspace-summary/4", schemaVersion: "workspace-summary/3",
-    reportSha256: "a".repeat(64), corpusSha256: "b".repeat(64),
+    reportSha256: "a".repeat(64), corpusSha256: providerEvalCorpusDigest(),
     accountCapabilityReference: "synthetic-capability", author: "fixture-author",
     independentReviewer: "fixture-reviewer", approvedBy: "fixture-owner", approvalReference: "synthetic-approval",
     qualifiedAt: "2027-01-14T12:00:00Z", expiresAt: "2027-01-15T12:00:00.500Z",
@@ -66,6 +67,14 @@ describe("task-based candidate AI adapter", () => {
     const deps = execution();
     expect(await executeAiTask(request(), { ...deps, mode: "production" })).toBeNull();
     expect(await executeAiTask(request({ optedOut: true }), deps)).toBeNull();
+    expect(deps.fetchFn).not.toHaveBeenCalled();
+  });
+  it("uses deterministic help before reservation when rollout evidence binds a different corpus", async () => {
+    const { deps, evidence, state } = qualifiedProductionExecution();
+    state.current = { ...evidence, corpusSha256: "b".repeat(64) };
+    const beforeAttempt = vi.fn();
+    expect.soft(await executeAiTask(request(), { ...deps, beforeAttempt })).toBeNull();
+    expect.soft(beforeAttempt).not.toHaveBeenCalled();
     expect(deps.fetchFn).not.toHaveBeenCalled();
   });
   it("requires an explicitly named synthetic evaluation", async () => {
@@ -335,7 +344,7 @@ describe("task-based candidate AI adapter", () => {
     expect(recordUndispatchedAttempt).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ attempt: 1 }));
     expect(recordUnknownAttempt).not.toHaveBeenCalled();
   });
-  it.each(["expires", "rolls back to a different profile", "selects a different report for the same profile"] as const)(
+  it.each(["expires", "rolls back to a different profile", "selects a different report for the same profile", "binds a different corpus"] as const)(
     "releases the production reservation when qualification %s before dispatch", async change => {
       const { deps, evidence, state, clock } = qualifiedProductionExecution();
       const beforeAttempt = vi.fn<NonNullable<AiTaskExecution["beforeAttempt"]>>(async () => {
@@ -347,6 +356,9 @@ describe("task-based candidate AI adapter", () => {
         }
         if (change === "selects a different report for the same profile") {
           state.current = { ...evidence, reportSha256: "c".repeat(64) };
+        }
+        if (change === "binds a different corpus") {
+          state.current = { ...evidence, corpusSha256: "b".repeat(64) };
         }
       });
       const recordUndispatchedAttempt = vi.fn();

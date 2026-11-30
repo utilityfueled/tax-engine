@@ -28,3 +28,18 @@ lines:
     testRefs:
       - "tests/apps/web/ai-rollout.test.ts::honors inclusive qualification and exclusive expiry within the same millisecond"
       - "tests/apps/web/ai-rollout.test.ts::requires the entire sampled millisecond to lie inside the qualification window"
+  - line: "current-corpus-binding"
+    description: "Match the corpus used to qualify a production route to the frozen evaluator corpus"
+    formula: >-
+      Require the evidence corpus digest to equal the current evaluator's
+      frozen corpus digest. Apply the same check to stage advancement, initial
+      dispatch and rollback, and require it before selling extra credits.
+      A stale current route may fall back to a still-qualified prior route.
+      Without a matching route, use deterministic fallback without reserving
+      credits or invoking transport. The digest establishes corpus identity.
+      Independent human review, measured provider results and owner approval
+      remain separately required.
+    testRef: "tests/apps/web/ai-rollout.test.ts::requires the current corpus for stage advancement and route selection"
+    testRefs:
+      - "tests/apps/web/ai-task-adapter.test.ts::uses deterministic help before reservation when rollout evidence binds a different corpus"
+      - "tests/apps/web/hosted-ai-availability.test.ts::withholds credit sales for a different evaluation corpus"

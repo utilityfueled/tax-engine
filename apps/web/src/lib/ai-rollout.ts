@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac } from "node:crypto";
 import { AI_PROFILES, AI_TASKS, type AiProfileId, type AiTask } from "@tax-engine/engine/src/ai-task-registry";
+import { providerEvalCorpusDigest } from "@tax-engine/engine/src/provider-eval-provenance";
 import { timestampAtOrBefore } from "@tax-engine/engine/src/provider-model-eval";
 import { z } from "zod";
 
@@ -30,6 +31,7 @@ interface AiRolloutObservation {
 // No production route has been approved. Adding evidence requires a separate reviewed change.
 export const PRODUCTION_AI_ROLLOUTS: readonly AiRolloutState[] = Object.freeze([]);
 const qualificationInstant = z.iso.datetime({ offset: true });
+const currentCorpusSha256 = providerEvalCorpusDigest();
 
 export function qualifiedAiEvidence(evidence: AiQualificationEvidence | null, task: AiTask, at: string, sampledMillisecond = false): evidence is AiQualificationEvidence {
   if (!evidence || evidence.task !== task) return false;
@@ -43,7 +45,7 @@ export function qualifiedAiEvidence(evidence: AiQualificationEvidence | null, ta
   if (sampledMillisecond && !timestampAtOrBefore(new Date(time + 1).toISOString(), evidence.expiresAt)) return false;
   return !!profile && !!policy && profile.model === evidence.model
     && evidence.promptVersion === policy.promptVersion && evidence.schemaVersion === policy.schemaVersion
-    && /^[a-f0-9]{64}$/.test(evidence.reportSha256) && /^[a-f0-9]{64}$/.test(evidence.corpusSha256)
+    && /^[a-f0-9]{64}$/.test(evidence.reportSha256) && evidence.corpusSha256 === currentCorpusSha256
     && !!evidence.accountCapabilityReference.trim() && !!evidence.approvalReference.trim() && !!evidence.approvedBy.trim()
     && !!reviewer && !!author && reviewer !== author
     && evidence.measuredGates.eligibleForPromotionReview && evidence.measuredGates.blockers.length === 0

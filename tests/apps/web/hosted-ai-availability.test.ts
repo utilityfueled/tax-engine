@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { providerEvalCorpusDigest } from "../../../packages/engine/src/provider-eval-provenance";
 import type { AiTaskExecution } from "../../../apps/web/src/lib/ai-task-adapter";
 import type { AiQualificationEvidence, AiRolloutState } from "../../../apps/web/src/lib/ai-rollout";
 const fixture = vi.hoisted(() => ({ execution: { mode: "production" } as AiTaskExecution }));
@@ -7,7 +8,7 @@ vi.mock("../../../apps/web/src/lib/production-ai-config", () => ({ get PRODUCTIO
 import { canPurchaseHostedAiCredits } from "../../../apps/web/src/lib/hosted-ai-availability";
 
 const at = "2026-10-25T00:00:00Z";
-const evidence: AiQualificationEvidence = { task: "workspace-summary", profileId: "luna-high", model: "gpt-6-luna", promptVersion: "workspace-summary/4", schemaVersion: "workspace-summary/3", reportSha256: "a".repeat(64), corpusSha256: "b".repeat(64), accountCapabilityReference: "synthetic-access-report", author: "synthetic-author", independentReviewer: "synthetic-reviewer", approvedBy: "synthetic-owner", approvalReference: "synthetic-approval", qualifiedAt: "2026-10-24T00:00:00Z", expiresAt: "2026-11-24T00:00:00Z", measuredGates: { eligibleForPromotionReview: true, blockers: [], reviewedCases: 220, repeatedHeldOut: true, januaryPricingIncluded: true } };
+const evidence: AiQualificationEvidence = { task: "workspace-summary", profileId: "luna-high", model: "gpt-6-luna", promptVersion: "workspace-summary/4", schemaVersion: "workspace-summary/3", reportSha256: "a".repeat(64), corpusSha256: providerEvalCorpusDigest(), accountCapabilityReference: "synthetic-access-report", author: "synthetic-author", independentReviewer: "synthetic-reviewer", approvedBy: "synthetic-owner", approvalReference: "synthetic-approval", qualifiedAt: "2026-10-24T00:00:00Z", expiresAt: "2026-11-24T00:00:00Z", measuredGates: { eligibleForPromotionReview: true, blockers: [], reviewedCases: 220, repeatedHeldOut: true, januaryPricingIncluded: true } };
 const state: AiRolloutState = { task: "workspace-summary", stage: 100, current: evidence, previous: null, revision: 3, changeReference: "synthetic-only" };
 beforeEach(() => { fixture.execution = { mode: "production", apiKeys: { openai: "synthetic-test-key" }, productionRollout: { ownerScope: "synthetic", cohortSecret: "x".repeat(32), states: [structuredClone(state)] } }; });
 
@@ -24,6 +25,10 @@ describe("extra-credit sale qualification (synthetic evidence only)", () => {
     fixture.execution = actual.PRODUCTION_WORKSPACE_AI_EXECUTION; expect(canPurchaseHostedAiCredits(at)).toBe(false);
   });
   it("permits a fully rolled-out approved executable route in the synthetic harness", () => { expect(canPurchaseHostedAiCredits(at)).toBe(true); });
+  it("withholds credit sales for a different evaluation corpus", () => {
+    setQualification({ ...evidence, corpusSha256: "b".repeat(64) });
+    expect(canPurchaseHostedAiCredits(at, {})).toBe(false);
+  });
   it("requires qualification for the entire sampled millisecond before offering credits", () => {
     const sampledAt = "2026-10-25T00:00:00.000Z";
     vi.useFakeTimers();
