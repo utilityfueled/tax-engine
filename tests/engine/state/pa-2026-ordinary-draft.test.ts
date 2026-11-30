@@ -747,6 +747,43 @@ function guidedInvestmentFacts({input, facts}: ReturnType<typeof paOrdinaryRetur
  };
 }
 
+it.each(datedInvestmentCases)('PA2026 %s %s reconciles a reused investment receipt reference across source stages', (status, kind, taxable) => {
+ const {draft, credit} = investmentDateFixture(status, kind);
+ const {input, sources} = draft;
+ const residency = input.paResidencySources;
+ const ledger = kind === 'interest' ? residency.interest[0] : residency.dividends[0];
+ ledger.credits[0].sourceReference = 'Source evidence 1';
+ credit.sourceReference = ' ＳＯＵＲＣＥ   EVIDENCE ２ ';
+ const {confirm, reopen} = guidedInvestmentFacts(draft);
+ const actual = reopen(JSON.stringify(confirm()));
+ const originalSources = confirmGuidedPAResidencySources(input, residency);
+ expect(buildGuidedPAResidencySources(input, JSON.parse(JSON.stringify(originalSources))))
+  .toEqual(originalSources);
+ const result = calculatePA2026OrdinaryDraft(input, actual, sources);
+ expect(result.pa.pa40.totalPATaxableIncome.toFixed()).toBe(taxable);
+ expect(result.readiness.filingEligible).toBe(false);
+
+ credit.sourceReference = ' ＳＯＵＲＣＥ   EVIDENCE １ ';
+ const saved = JSON.parse(JSON.stringify(residency)) as typeof residency;
+ const duplicate = /conflicting dated (?:bank|dividend) credits reuse the same actual credit reference/i;
+ expect.soft(() => confirmGuidedPAResidencySources(input, residency)).toThrow(duplicate);
+ expect.soft(() => buildGuidedPAResidencySources(input, saved)).toThrow(duplicate);
+ expect.soft(confirm).toThrow(duplicate);
+ expect.soft(() => reopen(JSON.stringify(actual))).toThrow(duplicate);
+ expect(() => calculatePA2026OrdinaryDraft(input, actual, sources)).toThrow(duplicate);
+});
+
+it('PA2025 preserves historical investment receipt reference comparison', () => {
+ const draft = paOrdinaryReturnFixture('part_year');
+ const {input, facts} = draft;
+ const expectedTaxable = calculatePAOrdinaryReturnFacts(input, facts).paTaxableIncome;
+ const credits = input.paResidencySources.interest[0].credits;
+ credits[0].sourceReference = 'Source evidence 1';
+ credits[1].sourceReference = ' ＳＯＵＲＣＥ   EVIDENCE １ ';
+ const {confirm, reopen} = guidedInvestmentFacts(draft);
+ expect(calculatePAOrdinaryReturnFacts(input, reopen(JSON.stringify(confirm()))).paTaxableIncome.eq(expectedTaxable)).toBe(true);
+});
+
 it.each(datedInvestmentCases)('PA2026 %s %s draft holds a credit after its confirmed observation date', (status, kind, taxable, tax) => {
  const {draft, credit} = investmentDateFixture(status, kind);
  credit.creditedOn = '2026-10-02';

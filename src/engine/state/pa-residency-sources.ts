@@ -51,6 +51,10 @@ export function validatePAOutboundNonresidentJurisdictions(input: TaxYearInput, 
 }
 
 function reference(value: unknown): void { if (typeof value !== "string" || !value.trim()) error("confirm the actual source reference"); }
+function investmentCreditReference(value: string, year: number): string {
+  reference(value);
+  return year === 2026 ? value.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase() : value.trim();
+}
 function stable(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;
   if (value && typeof value === "object") return `{${Object.entries(value).filter(([, v]) => v !== undefined).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${JSON.stringify(k)}:${stable(v)}`).join(",")}}`;
@@ -491,7 +495,11 @@ function amount(value: unknown): Decimal {
     for (const key of ["earlyWithdrawalPenalty", "usSavingsBondInterest", "taxExemptInterest", "privateActivityBondInterest", "paDirectObligationInterest"] as const) if (original[key] !== undefined && !amount(original[key]).isZero()) return error("nonordinary interest boxes require their actual PA class/basis method");
     let gross = new Money(0); const references = new Set<string>();
     for (const credit of row.credits) {
-      reference(credit.sourceReference); if (references.has(credit.sourceReference.trim())) return error("duplicate dated interest source reference"); references.add(credit.sourceReference.trim());
+      const creditReference = investmentCreditReference(credit.sourceReference, year);
+      if (references.has(creditReference)) return error(year === 2026
+        ? "conflicting dated bank credits reuse the same actual credit reference"
+        : "duplicate dated interest source reference");
+      references.add(creditReference);
       const value = amount(credit.amount), received = day(credit.creditedOn, year); gross = gross.plus(value);
       if (residentAt(received)) interest = interest.plus(value); else excludedInterest = excludedInterest.plus(value);
     }
@@ -524,8 +532,13 @@ function amount(value: unknown): Decimal {
     if(!paExemptAllocation.isZero())return error("actual PA dividend allocation contradicts this qualified zero-Box12 source method");
     if(amount(current.stateWithheld).gt(0)&&current.state!=="PA")return error("actual outside or unknown jurisdiction dividend withholding requires its source successor");
     if(!row.credits.length)return error("actual complete dated dividend distribution ledger is required");
-    let originalOrdinary=new Money(0),originalCapital=new Money(0);const refs=new Set<string>();
-    for(const credit of row.credits){reference(credit.sourceReference);if(refs.has(credit.sourceReference.trim()))return error("duplicate actual dividend distribution source reference");refs.add(credit.sourceReference.trim());
+    let originalOrdinary=new Money(0),originalCapital=new Money(0);const references=new Set<string>();
+    for(const credit of row.credits){
+      const creditReference = investmentCreditReference(credit.sourceReference, year);
+      if (references.has(creditReference)) return error(year === 2026
+        ? "conflicting dated dividend credits reuse the same actual credit reference"
+        : "duplicate actual dividend distribution source reference");
+      references.add(creditReference);
       const received=day(credit.creditedOn,year),ordinary=amount(credit.ordinaryDividends),capital=amount(credit.capitalGainDistributions);
       originalOrdinary=originalOrdinary.plus(ordinary);originalCapital=originalCapital.plus(capital);
       if(residentAt(received))dividends=dividends.plus(ordinary).plus(capital);else excludedNonPADividends=excludedNonPADividends.plus(ordinary).plus(capital);

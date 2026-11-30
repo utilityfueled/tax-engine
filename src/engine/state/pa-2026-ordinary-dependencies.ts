@@ -123,8 +123,6 @@ export function calculatePA2026OrdinaryDependencies(input:TaxYearInput,p:PAOrdin
     || otherAmounts.some(value => value === undefined || !amount(value).isZero())) {
    fail('bank interest requires positive Box 1 and known-zero other amounts without specialized source facts');
   }
-  const creditReferences = interestSource.credits.map(credit => credit.sourceReference.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase());
-  if (new Set(creditReferences).size !== creditReferences.length) fail('conflicting dated bank credits reuse the same actual credit reference');
  }
  if (cashDividend) {
   const periods = r.residency.domicilePeriods;
@@ -159,8 +157,6 @@ export function calculatePA2026OrdinaryDependencies(input:TaxYearInput,p:PAOrdin
   if (dividendSource.credits.some(credit => !amount(credit.ordinaryDividends).gt(0))) {
    fail('positive dated domestic cash dividends are required for each credit');
   }
-  const creditReferences = dividendSource.credits.map(credit => credit.sourceReference.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase());
-  if (new Set(creditReferences).size !== creditReferences.length) fail('conflicting dated dividend credits reuse the same actual credit reference');
  }
  if (input.childTaxCredit !== undefined) {
   const parsed = childCreditContext.safeParse(input.childTaxCredit);

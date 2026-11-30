@@ -179,6 +179,22 @@ lines:
       personal bank credits are excluded. Actual business-source or other-box
       positive interest requires its separate source/class method.
     testRef: "tests/engine/state/pa-residency-sources.test.ts::PA actual residency sources - retains known zero and actual interest timing"
+  - line: "2026-actual-investment-credit-reference"
+    description: "Reconcile duplicate actual credits within each bank-interest or cash-dividend ledger"
+    formula: |
+      In ordinary 2026 residency facts, compare credit references within their
+      own actual ledger after Unicode NFKC normalization, trimming and collapsing
+      whitespace, and lowercasing. Guided confirmation, saved replay and the
+      direct draft require reconciliation when two credit rows reuse a reference,
+      including rows with different dates or amounts whose total matches the
+      original. Distinct references retain their original source text, exact
+      cents and actual residency treatment. Historical facts retain their prior
+      comparison after trimming.
+    sources:
+      - "https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter101/s101.7.html"
+    testRef: "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 %s %s reconciles a reused investment receipt reference across source stages"
+    testRefs:
+      - "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2025 preserves historical investment receipt reference comparison"
   - line: "2026-1099-int-withholding-jurisdiction"
     description: "Resolve the printed state before attributing positive Form 1099-INT withholding"
     formula: >-
