@@ -28,6 +28,25 @@ lines:
     description: "PA completion preserves actual other-state amounts and does not create a credit"
     formula: "Exact original amounts remain Decimal strings; a positive actual tax history requires its credit method, never an override or zero."
     testRef: "tests/apps/web/guided-pa-ordinary-return-completion.test.ts::PA completion preserves actual other-state amounts and does not create a credit"
+  - line: "2026-other-state-jurisdiction-identity"
+    description: "Apply the same jurisdiction codes to guided and direct PA completion"
+    formula: >-
+      Every actual 2026 other-state payment history row identifies a supported
+      jurisdiction by its canonical code. Guided confirmation, saved replay,
+      and direct draft intake admit the other states, the District of Columbia,
+      Puerto Rico and other recognized U.S. territory codes. Reject PA and
+      unrecognized or foreign codes even for known-zero rows. Preserve valid
+      known-zero histories and historical direct replay. Positive tax amounts
+      still require their documented source method and all filing gates.
+    sources:
+      - "https://www.legis.state.pa.us/WU01/LI/LI/US/HTM/1971/0/0002.003.000.014.000..HTM"
+      - "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/deductions-and-credits"
+      - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/pa-40_pa-41g-l.pdf"
+    testRef: "tests/engine/state/pa-2026-ordinary-draft.test.ts::holds the %s other-state completion code for %s"
+    testRefs:
+      - "tests/engine/state/pa-2026-ordinary-draft.test.ts::preserves valid zero other-state completion rows for %s"
+      - "tests/engine/state/pa-2026-ordinary-draft.test.ts::holds positive Puerto Rico tax without a qualified paid-tax source"
+      - "tests/engine/state/pa-2026-ordinary-draft.test.ts::preserves historical 2025 direct jurisdiction replay"
   - line: "metadata"
     description: "PA completion reported originals stay typed metadata requiring a source method"
     formula: "Retain structured private original-document metadata for awards, transfers, carryforwards, care, NRK1 and relief; metadata is not qualified credit evidence."

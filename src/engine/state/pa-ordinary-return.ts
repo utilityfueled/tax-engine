@@ -12,7 +12,7 @@ import {calculatePAInvestmentWithholdingAccount} from './pa-investment-withholdi
 import type { PAOrdinaryEmployeeSourcesResult } from "./pa-ordinary-employee-sources.js";
 import {calculatePAResidentCreditSources,type PAResidentCreditSourcesResult} from './pa-resident-credit-sources.js';
 import {calculatePADigitalTaxRefundSources} from './pa-digital-tax-refund-sources.js';
-import {PAOrdinaryReturnCompletionSourcesSchema,type PAOrdinaryReturnCompletionSources} from '@/models/pa-ordinary-return-completion.js';
+import {isPAOtherStateJurisdiction,PAOrdinaryReturnCompletionSourcesSchema,type PAOrdinaryReturnCompletionSources} from '@/models/pa-ordinary-return-completion.js';
 export type {PAOrdinaryReturnCompletionSources} from '@/models/pa-ordinary-return-completion.js';
 import {sha256} from '@noble/hashes/sha2.js';
 import {bytesToHex} from '@noble/hashes/utils.js';
@@ -79,7 +79,11 @@ function completeCreditSources(input:TaxYearInput,sources:PAOrdinaryReturnComple
  if(other.status==='actual_payments'&&!other.residentCreditSources&&!refundedDigital&&!refundedRoyalty&&!settledInvestmentAccounts.length&&!pendingNY&&!pendingOH)fail('actual paid history requires complete original resident-credit or actual full-refund sources');
  const residentCredit=other.status==='actual_payments'&&other.residentCreditSources!==undefined?calculatePAResidentCreditSources(input,ordinaryRaw,other.residentCreditSources):undefined;
  if(residentCredit&&!residentCredit.perState.length)fail('empty actual credit claims cannot establish positive complete other-state payment history');
- const states=new Set<string>();for(const row of other.jurisdictions){ref(row.sourceReference);if(!/^[A-Z]{2}$/.test(row.state)||row.state==='PA'||states.has(row.state)||row.sourceTaxYear!==y||ssn(row.accountSsn)!==ssn(t.ssn)||name(row.accountName)!==name(t.firstName+' '+t.lastName)||row.completeThroughDate!==asOf)fail('other-state credit original owner/year/history is incomplete');states.add(row.state);const actual=residentCredit?.perState.find(claim=>claim.state===row.state);
+ const states=new Set<string>();
+ for(const row of other.jurisdictions){
+  ref(row.sourceReference);
+  if(y===2026&&!isPAOtherStateJurisdiction(row.state))fail('actual other-state jurisdiction is unknown or unsupported');
+  if(!/^[A-Z]{2}$/.test(row.state)||row.state==='PA'||states.has(row.state)||row.sourceTaxYear!==y||ssn(row.accountSsn)!==ssn(t.ssn)||name(row.accountName)!==name(t.firstName+' '+t.lastName)||row.completeThroughDate!==asOf)fail('other-state credit original owner/year/history is incomplete');states.add(row.state);const actual=residentCredit?.perState.find(claim=>claim.state===row.state);
   if(actual){
    const original=other.residentCreditSources?.claims.find(claim=>claim.state===row.state);if(!original)return fail('actual claimed state originals are missing');
    const withheld=original.payments.filter(payment=>payment.kind==='withholding').reduce((total,payment)=>total.plus(payment.amountAppliedToTax),new CreditMoney(0));

@@ -2,11 +2,16 @@ import {PA2026EicChildInventorySchema} from './pa-2026-eic-child-inventory.js';
 import {PAOrdinaryCareSourcesSchema} from './pa-care-sources.js';
 import {PAOIDPendingOHAccountSchema} from './pa-oid-pending-oh-account.js';
 import {PARoyaltyTaxRefundSourcesSchema} from './pa-royalty-tax-refund-sources.js';
+import {isUSStateOrTerritoryCode} from './w2-state-local.js';
 /** Exact reviewed composer contract; metadata collection does not qualify any credit. */
 import {z} from 'zod';
 import {PAResidentCreditSourcesSchema} from './pa-resident-credit-sources.js';
 import {PADigitalTaxRefundSourcesSchema} from './pa-digital-tax-refund-sources.js';
 const answer=z.boolean().nullable(),reference=z.string(),originals=z.array(z.record(z.string(),z.unknown()));
+export function isPAOtherStateJurisdiction(code: string): boolean {
+ return code !== 'PA' && isUSStateOrTerritoryCode(code);
+}
+
 const estimatePeriod = z.strictObject({
  sourceReference: reference.regex(/\S/u),
  maximumExpectedPATaxableWages: z.string().regex(/^\d+(?:\.\d+)?$/u),

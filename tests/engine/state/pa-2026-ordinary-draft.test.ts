@@ -454,6 +454,60 @@ function setSPGift(facts: ReturnType<typeof paOrdinaryReturnFixture>['facts'], d
  ]};
 }
 
+const completionJurisdictionCases = [
+ ['resident', '2303'], ['part_year', '1197'], ['nonresident', '276'],
+] as const;
+
+it.each(completionJurisdictionCases.flatMap(([status]) => [
+ ['unknown', status, 'ZZ'],
+ ['foreign', status, 'GB'],
+ ['Pennsylvania', status, 'PA'],
+] as const))('holds the %s other-state completion code for %s', (_scenario, status, state) => {
+ const {input, facts, sources} = pa2026OrdinaryDraftFixture(status);
+ const [knownZero] = sources.otherStateTaxes.jurisdictions;
+ sources.otherStateTaxes.jurisdictions.push({...knownZero, state, sourceReference: 'Fictional other-state zero account'});
+ const saved = JSON.parse(JSON.stringify(sources));
+ const unsupported = /other-state (?:jurisdiction is unknown|credit original owner\/year\/history is incomplete)/i;
+
+ expect.soft(() => confirmGuidedPAOrdinaryReturnCompletionSources(input, sources, facts)).toThrow(unsupported);
+ expect.soft(() => buildGuidedPAOrdinaryReturnCompletionSources(input, saved, facts)).toThrow(unsupported);
+ expect(() => calculatePA2026OrdinaryDraft(input, facts, sources)).toThrow(unsupported);
+});
+
+it.each(completionJurisdictionCases)('preserves valid zero other-state completion rows for %s', (status, tax) => {
+ const {input, facts, sources} = pa2026OrdinaryDraftFixture(status);
+ const [knownZero] = sources.otherStateTaxes.jurisdictions;
+ sources.otherStateTaxes.jurisdictions.push({...knownZero, state: 'DC', sourceReference: 'Fictional District of Columbia zero account'});
+ sources.otherStateTaxes.jurisdictions.push({...knownZero, state: 'PR', sourceReference: 'Fictional Puerto Rico zero account'});
+ const confirmed = confirmGuidedPAOrdinaryReturnCompletionSources(input, sources, facts);
+ const reopened = buildGuidedPAOrdinaryReturnCompletionSources(input, JSON.parse(JSON.stringify(confirmed)), facts);
+
+ expect(reopened.otherStateTaxes.jurisdictions.map(row => [row.state, row.taxPaid, row.incomeTaxWithheld])).toEqual([['NY', '0', '0'], ['DC', '0', '0'], ['PR', '0', '0']]);
+ const result = calculatePA2026OrdinaryDraft(input, facts, reopened);
+ expect(result.pa.pa40.taxLiability.toFixed()).toBe(tax);
+ expect(result.readiness.filingEligible).toBe(false);
+});
+
+it('holds positive Puerto Rico tax without a qualified paid-tax source', () => {
+ const {input, facts, sources} = pa2026OrdinaryDraftFixture('resident');
+ const [knownZero] = sources.otherStateTaxes.jurisdictions;
+ const paid = {...sources, otherStateTaxes: {...sources.otherStateTaxes, status: 'actual_payments', jurisdictions: [
+  {...knownZero, state: 'PR', sourceReference: 'Fictional Puerto Rico positive tax account', taxPaid: '25.25'},
+ ]}};
+ const confirmed = confirmGuidedPAOrdinaryReturnCompletionSources(input, paid, facts);
+ const reopened = buildGuidedPAOrdinaryReturnCompletionSources(input, JSON.parse(JSON.stringify(confirmed)), facts);
+ expect(reopened.otherStateTaxes.jurisdictions[0].taxPaid).toBe('25.25');
+ expect(() => calculatePA2026OrdinaryDraft(input, facts, reopened)).toThrow(/actual paid history requires complete original resident-credit/i);
+});
+
+it('preserves historical 2025 direct jurisdiction replay', () => {
+ const {input, facts, sources} = paOrdinaryReturnFixture('resident', 2025);
+ const baseline = calculatePAOrdinaryReturn(input, facts, sources).pa40.taxLiability;
+ const [knownZero] = sources.otherStateTaxes.jurisdictions;
+ sources.otherStateTaxes.jurisdictions.push({...knownZero, state: 'ZZ', sourceReference: 'Historical retained zero account code'});
+ expect(calculatePAOrdinaryReturn(input, facts, sources).pa40.taxLiability.eq(baseline)).toBe(true);
+});
+
 const scheduleSPResidencies = ['resident', 'part_year', 'nonresident'] as const;
 
 it.each(scheduleSPResidencies.flatMap(status => [
