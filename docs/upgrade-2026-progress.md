@@ -17,7 +17,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Package | Remaining release evidence |
 | --- | --- |
 | Baseline and advisories | Exact `7c0addb05` passed 32,076 tests in each full run and reached 88.99% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
-| Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, and individual unlisted-child exceptions for a joint return, qualifying-relative gross income and a dependent surviving spouse. Adoption or placement followed by death, combined exceptions, a death determination after kidnapping and the born-and-deceased exception without an identifier still need qualification. Obtain qualified independent review, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
+| Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, and unlisted-child exceptions alone or together. Adoption followed by death, a death determination after kidnapping and the born-and-deceased exception without an identifier still need qualification. Obtain qualified independent review, including the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
@@ -30,15 +30,58 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
   validation. The full-resident-only path still validates every timeline.
   The canonical residency commitment, state worksheet calculations and
   review deadlines are unchanged.
-- A pending Ohio school-header regression first observed two canonical replays
-  instead of one. The corrected source passed 293 focused tests across nine
+- A pending Ohio school-header regression first observed two canonical replays.
+  The corrected source passed 293 focused tests across nine
   files, 60 browser-harness checks, all 2,149 source pins, root and web
   typechecks, and scoped lint. Validation found 10,515 working test references
   in the working checkout, including the separately present SQLite work.
-  The tracked-source full run and Linux workflows are pending. Vercel
+  Tracked-source unit and coverage each passed 32,077 tests with 92
+  skips and 88.99% branch coverage. Root, web and contract typechecks,
+  10,512 spec references, inventory, lint, both builds and the browser
+  harness passed. The strict Chromium run and Linux workflows are pending. Vercel
   canceled the production build.
   [Application commit](https://github.com/utilityfueled/tax-engine/commit/90ee82fbc497fdfff0fe61a869815e03e0f41187) ·
   [Linux browser run](https://github.com/utilityfueled/tax-engine/actions/runs/46509984281).
+
+## November 30 combined surviving spouse child exceptions
+
+- `fc91c5b7f` collects one unlisted child's principal home, actual
+  qualifying-relative gross income, joint-return purpose and remaining
+  qualification facts. The interview compares $5,299.99 and $5,300.00
+  before rounding. It reevaluates the evidence after edits and holds a
+  conflicting claimed-dependent entry. A qualifying dependent surviving
+  spouse can proceed with the separately reported worksheet facts. The
+  test case with $4,900 of worksheet earned income verifies a $5,350
+  dependent standard deduction separately from the gated federal rule pack.
+- The expected regression failure preceded 24 focused passes and 2,419
+  guided passes. Typechecks, inventory, 10,516 working-checkout spec
+  references including the separate SQLite work, 2,149 browser source
+  pins, and 60 browser-harness checks passed. Scoped lint had zero
+  errors and five preexisting warnings. Vercel canceled the production
+  build. The reviewer packet includes the remaining combinations and
+  final form transfer questions.
+  [Statute](https://uscode.house.gov/us/usc/119-120/t26/s2/) ·
+  [Draft 2026 Form 1040 instructions](https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=19) ·
+  [Application commit](https://github.com/utilityfueled/tax-engine/commit/fc91c5b7f5457dcc56241bc661eb104ef361a04a).
+
+## November 30 dependent survivor with one additional child exception
+
+- `aec5f65a2` keeps the joint-return and gross-income questions available
+  when another taxpayer can claim the surviving spouse. Each route
+  requires fresh confirmation of the remaining dependency tests. Changing
+  the survivor's claimability or the child's relevant facts clears that
+  confirmation. Both routes preserve the claimed-dependent and deduction
+  worksheet gates. Older saved single-exception confirmations cannot authorize
+  the combined case.
+- The two intended red cases preceded 26 focused passes. Root and web
+  typechecks, 10,517 working-checkout spec references, inventory, 2,149
+  browser source pins and 60 browser harness checks passed. Scoped lint
+  found zero errors and five preexisting warnings. The tracked-source
+  full run is queued locally behind the Ohio browser run. Vercel canceled
+  the production build.
+  [Statute](https://uscode.house.gov/us/usc/119-120/t26/s2/) ·
+  [Draft 2026 Form 1040 instructions](https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=19) ·
+  [Application commit](https://github.com/utilityfueled/tax-engine/commit/aec5f65a2e126e2faeef748bc38dde33226e4bf9).
 
 ## November 30 actual residence months after a kidnapping
 

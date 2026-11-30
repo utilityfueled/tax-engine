@@ -5,9 +5,9 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "90ee82fbc497fdfff0fe61a869815e03e0f41187",
+    "latestScopedApplicationCommit": "aec5f65a2e126e2faeef748bc38dde33226e4bf9",
     "latestOhioNrcSingleReplayEvidenceKey": "activeContinuation.nov30OhioNrcSingleReplay",
-    "latestSurvivingSpouseEligibilityEvidenceKey": "activeContinuation.nov30SurvivingSpouseActualKidnappingMonths",
+    "latestSurvivingSpouseEligibilityEvidenceKey": "activeContinuation.nov30SurvivingSpouseDependentOverlap",
     "latestLinuxQualificationEvidenceKey": "activeContinuation.nov30MatchedLinuxBrowserRun",
     "latestSurvivingSpouseRequestEvidenceKey": "activeContinuation.nov30SurvivingSpouseRequest",
     "generatedSurvivingSpouseInventoryCommit": "a6e92a0b4b57510353733a05ac116e4464953c4b",
@@ -324,13 +324,33 @@
     ]
   },
   "activeContinuation": {
+    "nov30SurvivingSpouseDependentOverlap": {
+      "source": "aec5f65a2e126e2faeef748bc38dde33226e4bf9",
+      "scope": "A dependent surviving spouse can confirm the actual joint-return exception or gross-income exception separately. Require freshness specific to the dependent taxpayer. Source or claimability edits clear the confirmation. Continue to require zero listed dependents and the standard deduction worksheet inputs.",
+      "authority": ["https://uscode.house.gov/us/usc/119-120/t26/s2/","https://uscode.house.gov/us/usc/119-120/t26/s152/","https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=19"],
+      "evidence": [".local/upgrade-evidence/nov30-qss-dependent-overlap-red.36Ocdnut/red.log",".local/upgrade-evidence/nov30-qss-dependent-overlap-focused.l4uq8Cjm/test.log"],
+      "checks": "Two expected reds, 26 focused passes, root and web typechecks, 10517 working-checkout spec references, inventory, 2149 browser source pins and 60 browser harness checks. Scoped lint found zero errors and five preexisting warnings.",
+      "exactLocalStatus": "Full tracked-source verification queued after the Ohio NRC browser run. Do not run both CPU-bound browser groups together.",
+      "productionBuild": "Canceled by Ignored Build Step",
+      "remaining": "Overlap of placement and death, death determination after kidnapping, birth and death before assignment of an identifier, and independent tax review and final form transfer for all admitted facts."
+    },
+    "nov30SurvivingSpouseCombinedChildExceptions": {
+      "source": "fc91c5b7f5457dcc56241bc661eb104ef361a04a",
+      "scope": "A single actual unlisted child or stepchild whose joint return and 2026 qualifying-relative gross income each prevent ordinary dependency. Use exact gross income, actual joint filing and refund purpose, all-year main home and other qualifying-relative tests. When the survivor is claimable, keep the dependent deduction worksheet and require zero claimed dependents. Keep unlisted child facts out of the tax request.",
+      "authority": ["https://uscode.house.gov/us/usc/119-120/t26/s2/","https://uscode.house.gov/us/usc/119-120/t26/s152/","https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=19","https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"],
+      "reviewPacketCommit": "564826cd2",
+      "evidence": [".local/upgrade-evidence/nov30-qss-combined-red.Vp0WGSyd/red.log",".local/upgrade-evidence/nov30-qss-combined-focused.ZBTH0IU/final.log",".local/upgrade-evidence/nov30-qss-combined-guided.E8qxfHi8/result.log"],
+      "checks": "Intended red, 24 focused tests, 2419 guided tests, root and web typechecks, inventory, 10516 working-checkout spec references, 2149 browser source pins and 60 browser harness tests. Scoped lint had zero errors and five preexisting warnings. The pre-fix attempt confirmed the full 2026 rule pack stays gated; the final regression uses the separate standard deduction calculation.",
+      "productionBuild": "Canceled by Ignored Build Step",
+      "remaining": "Dependent survivor with one additional child exception, overlap of placement and death, death determination after kidnapping, birth and death before assignment of an identifier, and qualified independent review and final form transfer for all admitted facts."
+    },
     "nov30OhioNrcSingleReplay": {
       "source": "90ee82fbc497fdfff0fe61a869815e03e0f41187",
       "scope": "Remove the duplicate zero-credit IT NRC validation for ordinary part-year and nonresident packets. The retained replay checks the owner timeline, independently derived federal categories and adjustment source requirements. Full-resident-only packets still receive their original timeline validation. No calculated credit, residency commitment or deadline change.",
       "redEvidence": ".local/upgrade-evidence/nov30-oh-nrc-replay.tVAeGxrp/red-final.log",
       "focusedChecks": "293 tests across nine files, root and web typechecks, scoped lint, 2149 browser source pins and 60 browser harness tests passed. Working-checkout spec validation passed with 10515 references, including separately present SQLite work.",
       "exactLocalEvidence": ".local/upgrade-evidence/nov30-oh-nrc-exact-90ee.b0cedQTV",
-      "exactLocalStatus": "In progress at checkpoint",
+      "exactLocalStatus": "Exact tracked-source unit and coverage each passed 32077 with 92 skips and 88.99% branch coverage. All typechecks, 10512 spec references, inventory, lint, both builds and the browser harness passed. Chromium in progress at checkpoint.",
       "queuedRuns": { "ci": 46509984302, "docker": 46509984293, "web": 46509984281 },
       "productionBuild": "Canceled by Ignored Build Step"
     },
