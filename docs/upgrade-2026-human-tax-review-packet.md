@@ -437,6 +437,28 @@ months observed July 1. Check which date defines the first covered period and
 what plan records would support separate originals with disjoint payment
 periods. [IRS Publication 575](https://www.irs.gov/publications/p575), [Treasury annuity regulation](https://www.ecfr.gov/current/title-26/section-1.72-4)
 
+## November 29 traditional IRA receipt and Pennsylvania use-tax credit
+
+For the ordinary 2026 traditional IRA case at `e8aafac8a`, use a single
+taxpayer born February 1, 1967, with one $6,000 fully taxable Code 1
+distribution and zero basis. Derive the Form 5329 result for a July 31
+receipt and an August 1 receipt. Also review the date on which each actual
+receipt may enter a calculation replay. Confirm the age cutoff and exception
+code from the applicable instructions.
+[IRS Publication 590-B](https://www.irs.gov/publications/p590b), [IRS Form 5329 instructions](https://www.irs.gov/instructions/i5329)
+
+For the 2026 Pennsylvania ordinary return at `f1c02743b`, use a $1,000
+purchase with $50 in sales tax that the City and Borough of Juneau collected
+under its municipal rules. The buyer later uses the purchase in Philadelphia.
+Determine the Pennsylvania credit and use tax separately. Then derive the
+result for an otherwise equivalent receipt with $45 of sales tax legally
+owed to and collected by a reciprocal state, plus $5 of municipal tax that
+the state did not collect. Confirm how the credit cap applies to each
+purchase and whether residency affects these results.
+[PA Tax Reform Code §206](https://www.legis.state.pa.us/WU01/LI/LI/US/HTM/1971/0/0002.002.000..HTM#19710002u206s), [PA DOR REV-227](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforbusinesses/sut/documents/rev-227.pdf), [Alaska municipal sales tax](https://www.commerce.alaska.gov/web/dcra/localgovernmentresourcedesk/taxationassessment/salestax.aspx)
+
+Reviewer and expected-output attestations are pending for both cases.
+
 ## November 29 dates for gifts, Ohio payroll and filed returns
 
 Review the cash, delivered property and completed digital asset transfer cases
