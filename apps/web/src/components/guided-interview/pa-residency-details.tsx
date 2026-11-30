@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { TaxYearInput } from "@/models/inputs";
 import type { PAOrdinaryNrk1Source, PAResidencySources } from "@/models/pa-residency";
 import type { PAOrdinaryDividendSource } from "@/models/pa-ordinary-investment-sources";
+import { getPASchoolDistrictName, matchesPASchoolDistrictName, PA_SCHOOL_DISTRICT_LOOKUP_URL } from "@/engine/state/pa-school-district-catalog";
 import { BooleanFact, TextFact } from "./fact-fields";
 import { CurrencyField } from "./currency-field";
 import { PAUnionDuesDetails } from "./pa-union-dues-details";
@@ -77,7 +78,10 @@ export function PAResidencyDetails({ originalInput, data, onChange }: {
   const update = (patch: Partial<PAResidencySources>) => { setMessage(""); onChange(updateGuidedPAResidencySources(current, patch)); };
   const residency = current.residency;
   const updateResidency = (patch: Partial<typeof residency>) => update({ residency: { ...residency, ...patch } });
-  const hasTwo2026DomicilePeriods = (originalInput?.taxpayer.taxYear ?? current.sourceTaxYear) === 2026 && residency.domicilePeriods.length === 2;
+  const is2026 = (originalInput?.taxpayer.taxYear ?? current.sourceTaxYear) === 2026;
+  const hasTwo2026DomicilePeriods = is2026 && residency.domicilePeriods.length === 2;
+  const showSchoolDistrictLookup = is2026 && residency.dec31PrincipalResidenceState === "PA";
+  const publishedDistrictName = showSchoolDistrictLookup ? getPASchoolDistrictName(residency.schoolDistrictCode) : undefined;
   const [firstDomicile, secondDomicile] = residency.domicilePeriods;
   const showOutboundTaxResidence = hasTwo2026DomicilePeriods && residency.status === "nonresident"
     && firstDomicile.state === "PA" && secondDomicile.state === "NY";
@@ -124,6 +128,11 @@ export function PAResidencyDetails({ originalInput, data, onChange }: {
     <TextFact label="Actual December 31 principal-residence state" value={residency.dec31PrincipalResidenceState} onChange={dec31PrincipalResidenceState => updateResidency({ dec31PrincipalResidenceState })} />
     <TextFact label="December 31 school district code (99999 only for actual outside-PA residence)" value={residency.schoolDistrictCode} onChange={schoolDistrictCode => updateResidency({ schoolDistrictCode })} />
     <TextFact label="Actual school district name or non-PA residence" value={residency.schoolDistrictName} onChange={schoolDistrictName => updateResidency({ schoolDistrictName })} />
+    {showSchoolDistrictLookup && <p className="guided-hint">
+      <a href={PA_SCHOOL_DISTRICT_LOOKUP_URL} target="_blank" rel="noreferrer">Look up the December 31 school district</a>
+    </p>}
+    {publishedDistrictName && !matchesPASchoolDistrictName(residency.schoolDistrictName, publishedDistrictName) &&
+      <button type="button" onClick={() => updateResidency({ schoolDistrictName: publishedDistrictName })}>Use published name {publishedDistrictName}</button>}
     <h4>Actual W-2 payroll allocation sources</h4>
     <p className="guided-hint">Entered-source numbers refer to the actual nonblank W-2 records, not unused interview cards. Each original must be covered exactly once. Enter both PA and outside-PA amounts, including actual zero; do not subtract to invent an unrecorded amount.</p>
     {current.wages.map((row, index) => <fieldset className="guided-card" key={index}><legend>Payroll source {index + 1}</legend>

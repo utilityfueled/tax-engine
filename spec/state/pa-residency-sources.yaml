@@ -31,6 +31,22 @@ lines:
       full outside-abode and <=30 PA days facts; statutory residency requires
       actual PA permanent abode and >183 PA days, not presence alone.
     testRef: "tests/engine/state/pa-residency-sources.test.ts::PA actual residency sources - derives all three ordinary residency classes"
+  - line: "december-31-school-district-2026"
+    description: "Match the December 31 Pennsylvania residence district to the published tax code"
+    formula: |
+      For the 2026 ordinary residency method with a confirmed Pennsylvania
+      principal residence on December 31, verify the entered school code and
+      district name against the Department of Revenue county directory.
+      Hold an unlisted code or a mismatched district name at confirmation,
+      saved-source replay, and direct calculation. Normalize case, spacing,
+      typographic punctuation and the generic School District suffix without
+      inferring a district from mailing address or domicile. Allow the owner
+      to select the published name in the guide. Preserve outside-Pennsylvania
+      residence code 99999 and historical matching behavior.
+    sources:
+      - "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/school-district-personal-income-tax/school-district-codes"
+      - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/taxtypes/pit/documents/school_codes.pdf"
+    testRef: "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 %s holds a contradictory December 31 school district (%s)"
   - line: "outside-permanent-abode-location-2026"
     description: "Reconcile a Pennsylvania location with the category of the permanent home"
     irsRef: "61 Pa. Code §101.1: https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter101/s101.1.html; PA Department of Revenue: https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/brief-overview-and-filing-requirements"

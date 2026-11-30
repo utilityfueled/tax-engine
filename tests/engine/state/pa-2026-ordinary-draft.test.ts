@@ -27,6 +27,51 @@ it('PA2026 draft composes all actual residency sources without full federal admi
  }
 });
 
+it.each([
+ ['resident', 'unlisted code', '00000'],
+ ['resident', 'another district’s code', '01375'],
+ ['part_year', 'unlisted code', '00000'],
+ ['part_year', 'another district’s code', '01375'],
+] as const)('PA2026 %s holds a contradictory December 31 school district (%s)', (status, _scenario, schoolDistrictCode) => {
+ const draft = pa2026OrdinaryDraftFixture(status);
+ const {input, facts, sources} = draft;
+ const residency = input.paResidencySources;
+ residency.residency.schoolDistrictCode = schoolDistrictCode;
+ rebindPA2026Draft(draft);
+ const saved = JSON.parse(JSON.stringify(residency)) as typeof residency;
+ const contradiction = /December 31 school district.*published/i;
+
+ expect.soft(() => confirmGuidedPAResidencySources(input, residency)).toThrow(contradiction);
+ expect.soft(() => buildGuidedPAResidencySources(input, saved)).toThrow(contradiction);
+ expect.soft(() => calculatePA2026OrdinaryDraft(input, facts, sources)).toThrow(contradiction);
+});
+
+it.each([
+ ['resident', '02745', '  pittsburgh   SCHOOL District ', '2303'],
+ ['part_year', '15850', 'Unionville – Chadds Ford', '1197'],
+ ['nonresident', '99999', 'Non-Pennsylvania', '276'],
+] as const)('PA2026 %s preserves reconciled school code %s across source stages', (status, schoolDistrictCode, schoolDistrictName, tax) => {
+ const draft = pa2026OrdinaryDraftFixture(status);
+ const {input, facts, sources} = draft;
+ Object.assign(input.paResidencySources.residency, {schoolDistrictCode, schoolDistrictName});
+ const confirmed = confirmGuidedPAResidencySources(input, input.paResidencySources);
+ input.paResidencySources = buildGuidedPAResidencySources(input, JSON.parse(JSON.stringify(confirmed)));
+ rebindPA2026Draft(draft);
+ const result = calculatePA2026OrdinaryDraft(input, facts, sources);
+
+ expect(result.pa.schoolDistrictCode).toBe(schoolDistrictCode);
+ expect(result.pa.pa40.taxLiability.toFixed()).toBe(tax);
+ expect(result.readiness.filingEligible).toBe(false);
+});
+
+it('PA2025 retains the historical December 31 school district source check', () => {
+ const {input} = paOrdinaryReturnFixture('resident', 2025);
+ input.paResidencySources.residency.schoolDistrictCode = '00000';
+ const confirmed = confirmGuidedPAResidencySources(input, input.paResidencySources);
+ const saved = buildGuidedPAResidencySources(input, JSON.parse(JSON.stringify(confirmed)));
+ expect(calculatePAResidencySources(input, saved).schoolDistrictCode).toBe('00000');
+});
+
 function paDomiciliaryOutsideHomeFixture() {
  const draft = pa2026OrdinaryDraftFixture('nonresident');
  const residency = draft.input.paResidencySources.residency;

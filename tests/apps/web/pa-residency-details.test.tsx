@@ -4,9 +4,34 @@ import { createRoot } from "react-dom/client";
 import { expect, it } from "vitest";
 import { PAResidencyDetails } from "@/components/guided-interview/pa-residency-details";
 import { paOrdinaryResidencyFixture } from "../../fixtures/pa-residency-sources.js";
-import { pa2026OutboundNonresidentFixture, pa2026TexasMoveResidentFixture } from "../../fixtures/pa-2026-ordinary-draft.js";
+import { pa2026OrdinaryDraftFixture, pa2026OutboundNonresidentFixture, pa2026TexasMoveResidentFixture } from "../../fixtures/pa-2026-ordinary-draft.js";
 import type { PAResidencySources } from "@/models/pa-residency.js";
+import { mountGuidedPanel } from "./guided-panel-dom";
 // Spec: spec/state/pa-residency-sources.yaml guide-ui.
+
+it("PA2026 residency guide reconciles a saved district name against the published code", async () => {
+  const { input } = pa2026OrdinaryDraftFixture("part_year");
+  const saved = structuredClone(input.paResidencySources);
+  saved.residency.schoolDistrictName = "Gettysburg Area";
+  let latest = saved;
+  function Harness() {
+    const [data, setData] = useState(saved);
+    return <PAResidencyDetails originalInput={input} data={data} onChange={next => {
+      if (next) { latest = next; setData(next); }
+    }} />;
+  }
+  const panel = await mountGuidedPanel(<Harness />);
+  try {
+    const confirm = "Confirm all actual PA source records after the last edit";
+    await panel.click(confirm);
+    expect.soft(panel.container.querySelector("[role=status]")?.textContent).toMatch(/December 31 school district.*published/i);
+    await panel.click("Use published name Pittsburgh");
+    expect(latest.sourceFactsConfirmed).toBeNull();
+    expect(latest.residency.schoolDistrictName).toBe("Pittsburgh");
+    await panel.click(confirm);
+    expect(latest.sourceFactsConfirmed).toBe(true);
+  } finally { await panel.dispose(); }
+});
 
 it("PA residency UI - preserves unknown facts and invalidates edited confirmations", async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
