@@ -226,10 +226,15 @@ function qualifyingSurvivingSpouseErrors(data: PersonalInfoData | undefined, tax
     normalizedDependentName(child.firstName) === normalizedDependentName(unlisted.firstName)
     && normalizedDependentName(child.lastName) === normalizedDependentName(unlisted.lastName),
   ));
-  if (unlistedChildAlsoListed) {
+  if (data?.standardDeductionFacts?.primaryCanBeClaimedAsDependent === true) {
+    const child = facts.unlistedTaxpayerDependentChild;
+    if (dependents.length > 0) {
+      errors.survivingSpouseChild = "Remove claimed dependents if another taxpayer can claim you. Enter the qualifying child in the unlisted child section.";
+    } else if (!child || child.otherwiseClaimable !== true || !hasUnlistedSurvivingSpouseIdentity(child)) {
+      errors.survivingSpouseChild = "Confirm the child or stepchild you could claim if nobody could claim you as a dependent.";
+    }
+  } else if (unlistedChildAlsoListed) {
     errors.survivingSpouseChild = "The unlisted child also appears in Dependents. Reconcile the two entries before continuing.";
-  } else if (data?.standardDeductionFacts?.primaryCanBeClaimedAsDependent === true) {
-    errors.survivingSpouseChild = "Qualifying surviving spouse needs a separate review when another taxpayer can claim you as a dependent.";
   } else if (!childConfirmed) {
     errors.survivingSpouseChild = "Confirm a qualifying listed child or stepchild, or enter the eligibility facts for an unlisted child.";
   }

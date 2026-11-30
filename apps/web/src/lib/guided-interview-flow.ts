@@ -676,8 +676,11 @@ export interface UnlistedSurvivingSpouseChildIdentity {
   principalHomeAllYear?: boolean | null;
 }
 
-export interface UnlistedSurvivingSpouseChild extends UnlistedSurvivingSpouseChildIdentity {
+export interface UnlistedSurvivingSpouseOtherwiseClaimableChild extends UnlistedSurvivingSpouseChildIdentity {
   otherwiseClaimable?: boolean | null;
+}
+
+export interface UnlistedSurvivingSpouseChild extends UnlistedSurvivingSpouseOtherwiseClaimableChild {
   filedJointly?: boolean | null;
   refundOnly?: boolean | null;
 }
@@ -703,6 +706,7 @@ export interface QualifyingSurvivingSpouseData {
   homeCostsPaidByTaxpayer?: string;
   unlistedJointReturnChild?: UnlistedSurvivingSpouseChild;
   unlistedGrossIncomeChild?: UnlistedSurvivingSpouseGrossIncomeChild;
+  unlistedTaxpayerDependentChild?: UnlistedSurvivingSpouseOtherwiseClaimableChild;
 }
 
 export interface PersonalInfoData {
@@ -2674,6 +2678,19 @@ export function updateSectionData(
         spouseFacts = { ...spouseFacts, unlistedGrossIncomeChild: {
           ...grossIncomeChild, principalHomeAllYear: null, meetsOtherQualifyingRelativeTests: null,
         } };
+      }
+      const priorTaxpayerDependentChild = before?.unlistedTaxpayerDependentChild;
+      const taxpayerDependentChild = spouseFacts?.unlistedTaxpayerDependentChild;
+      if (priorTaxpayerDependentChild && spouseFacts && taxpayerDependentChild) {
+        const claimableBefore = previous?.standardDeductionFacts?.primaryCanBeClaimedAsDependent;
+        const claimableAfter = next.standardDeductionFacts?.primaryCanBeClaimedAsDependent;
+        if (claimableBefore !== claimableAfter) {
+          spouseFacts = { ...spouseFacts, unlistedTaxpayerDependentChild: undefined };
+        } else if (unlistedSurvivingSpouseIdentityChanged(priorTaxpayerDependentChild, taxpayerDependentChild)) {
+          spouseFacts = { ...spouseFacts, unlistedTaxpayerDependentChild: {
+            ...taxpayerDependentChild, principalHomeAllYear: null, otherwiseClaimable: null,
+          } };
+        }
       }
       if (spouseFacts !== next.qualifyingSurvivingSpouse) next = { ...next, qualifyingSurvivingSpouse: spouseFacts };
       data = invalidateEditedDependentOriginals(previous, next);

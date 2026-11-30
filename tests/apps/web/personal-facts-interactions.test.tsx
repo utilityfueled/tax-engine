@@ -197,3 +197,37 @@ it("records gross income separately for an unlisted child", async () => {
   expect(validateSection(latest, "personal-info").status).toBe("complete");
   expect(latest.sectionData["personal-info"]?.dependents).toHaveLength(0);
 });
+
+it("records an unlisted child after confirming the surviving spouse can be claimed", async () => {
+  let latest = { ...startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }), taxYear: 2026 };
+  function Harness() {
+    const [state, setState] = useState(latest);
+    return <SectionPersonalInfo data={state.sectionData["personal-info"]} filingStatus="qss" taxYear={state.taxYear} onDataChange={next => {
+      latest = updateSectionData(state, "personal-info", next);
+      setState(latest);
+    }} />;
+  }
+  await act(async () => root.render(<Harness />));
+  await answer("Date your spouse died", "2024-02-29");
+  await answer("Were you eligible to file a joint return for the year your spouse died?", "true");
+  await answer("Did you remarry by the end of 2026?", "false");
+  await answer("Total eligible costs of keeping up your home in 2026", "200.02");
+  await answer("Eligible home costs you paid in 2026", "100.02");
+  const name = "First name of child you could otherwise claim";
+  const claimable = "Could another taxpayer claim you as a dependent for the standard deduction?";
+  expect(control(name)).toBeUndefined();
+  await answer(claimable, "true");
+  await answer("Actual dependent earned-income worksheet amount", "4900");
+  await answer(name, "Bea");
+  await answer("Last name of child you could otherwise claim", "Example");
+  await answer("Relationship of child you could otherwise claim", "child");
+  await answer("Was your home this child's main home throughout 2026, including qualifying temporary absences?", "true");
+  await answer("Could you claim this child if nobody could claim you as a dependent?", "true");
+  expect(validateSection(latest, "personal-info").status).toBe("complete");
+  expect(latest.sectionData["personal-info"]?.dependents).toHaveLength(0);
+  await answer(claimable, "false");
+  expect(control(name)).toBeUndefined();
+  await answer(claimable, "true");
+  expect(control(name)?.value).toBe("");
+  expect(validateSection(latest, "personal-info").fieldErrors?.survivingSpouseChild).toBeTruthy();
+});

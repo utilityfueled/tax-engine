@@ -4,10 +4,10 @@ taxYear: 2026
 irsReference: "https://www.irs.gov/publications/p501"
 notes: |
   Sources retrieved 2026-11-30. Independent review pending. This guided
-  path covers a listed child or stepchild and the joint-return and
-  qualifying-relative gross-income exceptions for an unlisted child.
-  Other unlisted-child and kidnapping rules, and a child born and deceased
-  without a taxpayer ID, remain held.
+  path covers a listed child or stepchild and the joint-return,
+  qualifying-relative gross-income and dependent-taxpayer exceptions for
+  an unlisted child. Cases combining multiple exceptions, kidnapping rules
+  and a child born and deceased without a taxpayer ID remain held.
 lines:
   - line: "qualifying-surviving-spouse-eligibility"
     description: "Require annual evidence before using qualifying surviving spouse rates"
@@ -132,3 +132,24 @@ lines:
     testRef: "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::uses the exact qualifying-relative gross-income threshold for an unlisted child"
     additionalTestRefs:
       - "tests/apps/web/personal-facts-interactions.test.tsx::records gross income separately for an unlisted child"
+  - line: "unlisted-child-dependent-taxpayer"
+    description: "Separate qualifying surviving spouse status from a dependent taxpayer's inability to claim a child"
+    formula: >-
+      Require an affirmative answer that another taxpayer can claim the
+      surviving spouse. Require the actual name of an unlisted child or
+      stepchild, the all-year main-home fact and confirmation that without
+      the dependent-taxpayer restriction the surviving spouse could claim
+      this child. Keep all children out of the claimed-dependent list while
+      the surviving spouse is claimable. Clear the child's confirmations on
+      edits to identity or relationship and clear the exception record when
+      dependency status or tax year changes. Keep the named child's facts
+      out of the tax calculation request. Carry the taxpayer's dependency
+      fact and actual earned-income worksheet amount to the standard
+      deduction calculation. For 2026 the dependent base deduction is the
+      greater of $1,350 or worksheet earned income plus $450, capped at the
+      regular $32,200 qualifying surviving spouse deduction. Final form and
+      independent scenario approval still gate filing.
+    irsRef: "26 U.S.C. §§2(a)(1)(B), 63(c)(5), 152(b)(1); Rev. Proc. 2025-32 §4.14; Instructions for Form 1040, Qualifying Surviving Spouse; Publication 501, Standard Deduction for Dependents"
+    testRef: "tests/guided-interview/guided-qualifying-surviving-spouse.test.ts::allows an otherwise claimable unlisted child when the surviving spouse is a dependent"
+    additionalTestRefs:
+      - "tests/apps/web/personal-facts-interactions.test.tsx::records an unlisted child after confirming the surviving spouse can be claimed"

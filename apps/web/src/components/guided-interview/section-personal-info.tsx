@@ -8,7 +8,9 @@ import {
   type PersonalInfoData,
   type QualifyingSurvivingSpouseData,
   type UnlistedSurvivingSpouseChild,
+  type UnlistedSurvivingSpouseChildIdentity,
   type UnlistedSurvivingSpouseGrossIncomeChild,
+  type UnlistedSurvivingSpouseOtherwiseClaimableChild,
   type FilingStatus,
   dependentRelationshipOptions,
   emptyDependentEntry,
@@ -189,6 +191,26 @@ function DependentCard({
   );
 }
 
+function UnlistedSurvivingSpouseIdentityFields({ child, labels, onChange }: {
+  child?: UnlistedSurvivingSpouseChildIdentity;
+  labels: { firstName: string; lastName: string; relationship: string };
+  onChange: (facts: Partial<UnlistedSurvivingSpouseChildIdentity>) => void;
+}) {
+  return <>
+    <TextFact label={labels.firstName} value={child?.firstName ?? ""} onChange={firstName => onChange({ firstName })} />
+    <TextFact label={labels.lastName} value={child?.lastName ?? ""} onChange={lastName => onChange({ lastName })} />
+    <label className="guided-field">
+      <span className="guided-field-label">{labels.relationship}</span>
+      <select className="guided-input" value={child?.relationship ?? ""}
+        onChange={event => onChange({ relationship: event.target.value as UnlistedSurvivingSpouseChildIdentity["relationship"] })}>
+        <option value="">Choose relationship</option>
+        <option value="child">Child, including an adopted child</option>
+        <option value="stepchild">Stepchild</option>
+      </select>
+    </label>
+  </>;
+}
+
 export function SectionPersonalInfo({
   data,
   filingStatus,
@@ -208,6 +230,8 @@ export function SectionPersonalInfo({
   const survivingSpouseFacts = current.qualifyingSurvivingSpouse?.taxYear === taxYear ? current.qualifyingSurvivingSpouse : undefined;
   const unlistedJointChild = survivingSpouseFacts?.unlistedJointReturnChild;
   const unlistedGrossIncomeChild = survivingSpouseFacts?.unlistedGrossIncomeChild;
+  const unlistedTaxpayerDependentChild = survivingSpouseFacts?.unlistedTaxpayerDependentChild;
+  const survivingSpouseIsClaimable = current.standardDeductionFacts?.primaryCanBeClaimedAsDependent === true;
 
   function update(field: keyof PersonalInfoData, value: string) {
     onDataChange({ ...current, [field]: value });
@@ -224,6 +248,10 @@ export function SectionPersonalInfo({
 
   function updateUnlistedGrossIncomeChild(facts: Partial<UnlistedSurvivingSpouseGrossIncomeChild>) {
     updateSurvivingSpouse({ unlistedGrossIncomeChild: { ...unlistedGrossIncomeChild, ...facts } });
+  }
+
+  function updateUnlistedTaxpayerDependentChild(facts: Partial<UnlistedSurvivingSpouseOtherwiseClaimableChild>) {
+    updateSurvivingSpouse({ unlistedTaxpayerDependentChild: { ...unlistedTaxpayerDependentChild, ...facts } });
   }
 
   // Sync dependents array length when dependentCount changes
@@ -482,22 +510,12 @@ export function SectionPersonalInfo({
             value={survivingSpouseFacts?.jointReturnEligibleInDeathYear} onChange={(jointReturnEligibleInDeathYear) => updateSurvivingSpouse({ jointReturnEligibleInDeathYear })} />
           <BooleanFact label="Did you remarry by the end of 2026?"
             value={survivingSpouseFacts?.remarriedByYearEnd} onChange={(remarriedByYearEnd) => updateSurvivingSpouse({ remarriedByYearEnd })} />
-          <details className="guided-expand">
+          {!survivingSpouseIsClaimable && <details className="guided-expand">
             <summary className="guided-expand-trigger">Unlisted child who filed jointly</summary>
             <div className="guided-expand-body">
-              <TextFact label="Unlisted child's first name" value={unlistedJointChild?.firstName ?? ""}
-                onChange={firstName => updateUnlistedJointChild({ firstName })} />
-              <TextFact label="Unlisted child's last name" value={unlistedJointChild?.lastName ?? ""}
-                onChange={lastName => updateUnlistedJointChild({ lastName })} />
-              <label className="guided-field">
-                <span className="guided-field-label">Unlisted child's relationship to you</span>
-                <select className="guided-input" value={unlistedJointChild?.relationship ?? ""}
-                  onChange={event => updateUnlistedJointChild({ relationship: event.target.value as UnlistedSurvivingSpouseChild["relationship"] })}>
-                  <option value="">Choose relationship</option>
-                  <option value="child">Child, including an adopted child</option>
-                  <option value="stepchild">Stepchild</option>
-                </select>
-              </label>
+              <UnlistedSurvivingSpouseIdentityFields child={unlistedJointChild} onChange={updateUnlistedJointChild} labels={{
+                firstName: "Unlisted child's first name", lastName: "Unlisted child's last name", relationship: "Unlisted child's relationship to you",
+              }} />
               <BooleanFact label="Was your home this child's main home all year, including qualifying temporary absences?"
                 value={unlistedJointChild?.principalHomeAllYear} onChange={principalHomeAllYear => updateUnlistedJointChild({ principalHomeAllYear })} />
               <BooleanFact label="Could you claim this child as a dependent if they had filed separately?"
@@ -507,23 +525,13 @@ export function SectionPersonalInfo({
               {unlistedJointChild?.filedJointly === true && <BooleanFact label="Was that joint return filed only to recover withheld income tax or estimated payments?"
                 value={unlistedJointChild.refundOnly} onChange={refundOnly => updateUnlistedJointChild({ refundOnly })} />}
             </div>
-          </details>
-          <details className="guided-expand">
+          </details>}
+          {!survivingSpouseIsClaimable && <details className="guided-expand">
             <summary className="guided-expand-trigger">Unlisted child whose gross income was too high</summary>
             <div className="guided-expand-body">
-              <TextFact label="First name of child with gross income" value={unlistedGrossIncomeChild?.firstName ?? ""}
-                onChange={firstName => updateUnlistedGrossIncomeChild({ firstName })} />
-              <TextFact label="Last name of child with gross income" value={unlistedGrossIncomeChild?.lastName ?? ""}
-                onChange={lastName => updateUnlistedGrossIncomeChild({ lastName })} />
-              <label className="guided-field">
-                <span className="guided-field-label">Relationship of child with gross income</span>
-                <select className="guided-input" value={unlistedGrossIncomeChild?.relationship ?? ""}
-                  onChange={event => updateUnlistedGrossIncomeChild({ relationship: event.target.value as UnlistedSurvivingSpouseGrossIncomeChild["relationship"] })}>
-                  <option value="">Choose relationship</option>
-                  <option value="child">Child, including an adopted child</option>
-                  <option value="stepchild">Stepchild</option>
-                </select>
-              </label>
+              <UnlistedSurvivingSpouseIdentityFields child={unlistedGrossIncomeChild} onChange={updateUnlistedGrossIncomeChild} labels={{
+                firstName: "First name of child with gross income", lastName: "Last name of child with gross income", relationship: "Relationship of child with gross income",
+              }} />
               <CurrencyField label="Child's 2026 gross income for the qualifying relative test"
                 hint="Use the gross income rules in IRS Publication 501. Apply its sheltered workshop exception if eligible. Enter the amount before rounding to whole dollars."
                 value={unlistedGrossIncomeChild?.grossIncome ?? ""}
@@ -537,7 +545,21 @@ export function SectionPersonalInfo({
                 onChange={meetsOtherQualifyingRelativeTests => updateUnlistedGrossIncomeChild({ meetsOtherQualifyingRelativeTests })} />
               <p className="guided-hint" id="qss-gross-income-relative-tests">Check the support, joint return, and citizenship or residency rules in IRS Publication 501. Also check whether the child counts as your qualifying child or anyone else’s.</p>
             </div>
-          </details>
+          </details>}
+          {survivingSpouseIsClaimable && <details className="guided-expand">
+            <summary className="guided-expand-trigger">Unlisted child if someone can claim you</summary>
+            <div className="guided-expand-body">
+              <UnlistedSurvivingSpouseIdentityFields child={unlistedTaxpayerDependentChild} onChange={updateUnlistedTaxpayerDependentChild} labels={{
+                firstName: "First name of child you could otherwise claim", lastName: "Last name of child you could otherwise claim", relationship: "Relationship of child you could otherwise claim",
+              }} />
+              <BooleanFact label="Was your home this child's main home throughout 2026, including qualifying temporary absences?"
+                value={unlistedTaxpayerDependentChild?.principalHomeAllYear}
+                onChange={principalHomeAllYear => updateUnlistedTaxpayerDependentChild({ principalHomeAllYear })} />
+              <BooleanFact label="Could you claim this child if nobody could claim you as a dependent?"
+                value={unlistedTaxpayerDependentChild?.otherwiseClaimable}
+                onChange={otherwiseClaimable => updateUnlistedTaxpayerDependentChild({ otherwiseClaimable })} />
+            </div>
+          </details>}
           <CurrencyField required label="Total eligible costs of keeping up your home in 2026" value={survivingSpouseFacts?.totalHomeCosts ?? ""}
             onChange={(totalHomeCosts) => updateSurvivingSpouse({ totalHomeCosts })} />
           <CurrencyField required label="Eligible home costs you paid in 2026" value={survivingSpouseFacts?.homeCostsPaidByTaxpayer ?? ""}

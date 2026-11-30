@@ -192,6 +192,57 @@ describe("guided 2026 qualifying surviving spouse", () => {
     expect(buildTaxInputFromGuidedData(setInterviewTaxYear(setInterviewTaxYear(state, 2025), 2026))).toBeNull();
   });
 
+  it("allows an otherwise claimable unlisted child when the surviving spouse is a dependent", () => {
+    const child = {
+      firstName: "Bea", lastName: "Example", relationship: "child" as const,
+      principalHomeAllYear: true, otherwiseClaimable: true,
+    };
+    const facts = {
+      primaryBlind: false, primaryCanBeClaimedAsDependent: true, primaryDeceased: false,
+      dualStatusAlien: false, nonresidentAlien: false, shortTaxYear: false, dependentEarnedIncome: "4900",
+    };
+    const personal: PersonalInfoData = {
+      ...eligiblePersonal, dependentCount: "0", dependents: [], standardDeductionFacts: facts,
+      qualifyingSurvivingSpouse: { ...survivingSpouseFacts, unlistedTaxpayerDependentChild: child },
+    };
+    const state = interview(personal);
+    expect(validateSection(state, "personal-info").status).toBe("complete");
+    const raw = buildTaxInputFromGuidedData(state);
+    const input = TaxYearInputSchema.parse(raw);
+    expect(input.taxpayer).toMatchObject({ filingStatus: "qualifying_surviving_spouse", dependents: [] });
+    expect(input.standardDeductionFacts?.primaryCanBeClaimedAsDependent).toBe(true);
+    expect(JSON.stringify(raw)).not.toContain("Bea");
+    expect(JSON.stringify(raw)).not.toContain("unlistedTaxpayerDependentChild");
+    const deduction = calculateStandardDeduction({ taxpayer: input.taxpayer, facts: input.standardDeductionFacts, constants: FEDERAL_2026_CONSTANTS });
+    expect(deduction.dependentLimited).toBe(true);
+    expect(deduction.standardDeduction.toFixed()).toBe("5350");
+
+    for (const change of [
+      { firstName: " " }, { relationship: "" as const }, { principalHomeAllYear: null }, { otherwiseClaimable: false },
+    ]) {
+      const invalid = interview({ ...personal, qualifyingSurvivingSpouse: {
+        ...survivingSpouseFacts, unlistedTaxpayerDependentChild: { ...child, ...change },
+      } });
+      expect(validateSection(invalid, "personal-info").fieldErrors?.survivingSpouseChild).toBeTruthy();
+      expect(buildTaxInputFromGuidedData(invalid)).toBeNull();
+    }
+    const claimedChild = interview({ ...personal, dependentCount: "1", dependents: [survivingSpouseChild] });
+    expect(validateSection(claimedChild, "personal-info").fieldErrors?.survivingSpouseChild).toBeTruthy();
+    expect(buildTaxInputFromGuidedData(claimedChild)).toBeNull();
+    expect(buildTaxInputFromGuidedData(interview({ ...personal, standardDeductionFacts: { ...facts, dependentEarnedIncome: "" } }))).toBeNull();
+
+    const changedChild = updateSectionData(state, "personal-info", { ...personal, qualifyingSurvivingSpouse: {
+      ...survivingSpouseFacts, unlistedTaxpayerDependentChild: { ...child, relationship: "stepchild" },
+    } });
+    expect(changedChild.sectionData["personal-info"]?.qualifyingSurvivingSpouse?.unlistedTaxpayerDependentChild).toMatchObject({
+      principalHomeAllYear: null, otherwiseClaimable: null,
+    });
+    const notClaimable = updateSectionData(state, "personal-info", { ...personal, standardDeductionFacts: { ...facts, primaryCanBeClaimedAsDependent: false } });
+    expect(notClaimable.sectionData["personal-info"]?.qualifyingSurvivingSpouse?.unlistedTaxpayerDependentChild).toBeUndefined();
+    expect(buildTaxInputFromGuidedData(notClaimable)).toBeNull();
+    expect(buildTaxInputFromGuidedData(setInterviewTaxYear(setInterviewTaxYear(state, 2025), 2026))).toBeNull();
+  });
+
   it("uses dated legal adoption or placement evidence for a listed child", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 11, 30, 12));
