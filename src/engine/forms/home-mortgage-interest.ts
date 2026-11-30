@@ -163,6 +163,26 @@ export function assertObservedMortgageSources(input: HomeMortgageInterestInput, 
   if (input.taxpayer.taxYear !== 2026 || asOfDate === undefined) return;
   const today = currentLocalCivilDate();
   for (const loan of input.mortgageInterestWorksheet?.loans ?? []) {
+    const source = loan.points;
+    if (source.method === "current_year" && d(loan.pointsPaid).gt(loan.pointsNotInterest)) {
+      assertObserved2026MortgagePointsEventDate(source.paidDate, "points payment", today, asOfDate);
+    }
+    if (source.method === "ratable") points(loan, 2026, asOfDate);
+    if (source.method === "completed_amortization") {
+      const deduction = d(source.deductibleAmountBeforeLimit);
+      if (deduction.gt(0)) {
+        const completion = source.completion;
+        if (!completion) throw new Error("Review the actual completed mortgage points method and retain any required ending or refinance date.");
+        if (completion.kind === "early_termination") {
+          if (completion.sameLenderRefinance !== false || !deduction.eq(source.unamortizedPointsAvailable)) {
+            throw new Error("Reconcile the actual early mortgage termination and remaining points. A same-lender refinance requires its separate spreading worksheet.");
+          }
+          assertObserved2026MortgagePointsEventDate(completion.endingDate, "ending", today, asOfDate);
+        } else if (completion.kind === "same_lender_refinancing") {
+          assertObserved2026MortgagePointsEventDate(completion.refinanceDate, "refinance", today, asOfDate);
+        }
+      }
+    }
     const hasPriorPaidCurrentInterest = loan.balance.method === "interest_rate" && d(loan.balance.currentYearInterestPaidInPriorYears).gt(0);
     if (d(loan.interestPaid).gt(0) || hasPriorPaidCurrentInterest) {
       if (!isActualDate(asOfDate) || asOfDate > today) {
@@ -171,24 +191,6 @@ export function assertObservedMortgageSources(input: HomeMortgageInterestInput, 
       if (date(loan.originationDate, "origination date") > asOfDate) {
         throw new Error("The actual mortgage origination date must be on or before the observation date for paid interest.");
       }
-    }
-    const source = loan.points;
-    if (source.method === "current_year" && d(loan.pointsPaid).gt(loan.pointsNotInterest)) {
-      assertObserved2026MortgagePointsEventDate(source.paidDate, "points payment", today, asOfDate);
-    }
-    if (source.method === "ratable") points(loan, 2026, asOfDate);
-    if (source.method !== "completed_amortization") continue;
-    const deduction = d(source.deductibleAmountBeforeLimit);
-    if (!deduction.gt(0)) continue;
-    const completion = source.completion;
-    if (!completion) throw new Error("Review the actual completed mortgage points method and retain any required ending or refinance date.");
-    if (completion.kind === "early_termination") {
-      if (completion.sameLenderRefinance !== false || !deduction.eq(source.unamortizedPointsAvailable)) {
-        throw new Error("Reconcile the actual early mortgage termination and remaining points. A same-lender refinance requires its separate spreading worksheet.");
-      }
-      assertObserved2026MortgagePointsEventDate(completion.endingDate, "ending", today, asOfDate);
-    } else if (completion.kind === "same_lender_refinancing") {
-      assertObserved2026MortgagePointsEventDate(completion.refinanceDate, "refinance", today, asOfDate);
     }
   }
 }
