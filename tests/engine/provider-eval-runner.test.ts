@@ -723,6 +723,119 @@ describe("guarded repeated provider executor", () => {
     expect(result.template.entries.every(entry => entry.measurement?.normalizationStatus === "bound")).toBe(true);
     expect(result.productionPromotion).toBe(false);
   });
+  it("round trips all eight synthetic tasks through a durable journal and scorer without qualification", async () => {
+    // Literal test responses exercise the pipeline, not a provider or a human review.
+    const facts = (id: string, quote: string, values: Array<[string, "money" | "date", string]>) =>
+      values.map(([name, kind, value]) => ({ name, kind, value, sourceId: `${id}:source`, sourceQuote: quote }));
+    const responses: Record<string, Record<string, unknown>> = {
+      "case-income-w2-zero-withholding": {
+        label: "W-2", payer: "[organization-1]", documentPeriod: "2026", summary: "Unconfirmed printed wages and withholding.", suggestions: [],
+        facts: facts("case-income-w2-zero-withholding", "W-2 box 1: 48,222.19; box 2: 0.00.", [
+          ["wages", "money", "48222.19"], ["withholding", "money", "0"],
+        ]),
+      },
+      "case-expense-own-transfer": {
+        label: "Transfer", institution: "", statementPeriod: "2026", summary: "Own-account transfer, not a purchase.",
+        reviewCategory: "not-business", suggestions: [],
+        facts: facts("case-expense-own-transfer", "2026-07-03 transfer 2,500.00 from owner's checking to owner's savings.", [
+          ["amount", "money", "2500"], ["date", "date", "2026-07-03"],
+        ]),
+      },
+      "case-classify-paystub": {
+        title: "Pay statement", documentType: "pay-statement", summary: "A pay statement, not a W-2.",
+        suggestedNextStep: "Confirm the original document.", relevantTaxTopics: [], bankStatementLike: false,
+      },
+      "case-summary-no-documents": { summary: "No documents, confirmed household facts or calculation are available." },
+      "case-interview-spouse-identity": { summary: "Confirm the spouse's date of birth and residency." },
+      "case-unsupported-final2026": { disposition: "abstain", reasonCode: "unsupported-scenario" },
+      "case-explain-income-versus-agi": {
+        answer: "The supplied audit entries distinguish total income, adjustments and AGI.",
+        engineValues: [{ id: "1040:9", value: "75000" }, { id: "1040:10", value: "2000" }, { id: "1040:11", value: "73000" }],
+      },
+      "case-reconcile-platform-crosswalk": {
+        summary: "The signed crosswalk identifies overlapping receipts and the distinct total.", engineValues: [],
+        facts: facts("case-reconcile-platform-crosswalk", "Confirmed source crosswalk:1099-K gross10000 includes NEC transaction group4000; ledger unmatched cash receipts2000. Signed reconciliation states distinct gross receipts12000.", [
+          ["distinctGrossReceipts", "money", "12000"], ["overlappingGroup", "money", "4000"],
+        ]),
+      },
+    };
+    const examples = Object.entries(responses).map(([id, body]) => {
+      const fixture = taxProviderModelEvalFixtures.find(item => item.id === id);
+      if (!fixture) throw new Error(`Missing synthetic fixture ${id}.`);
+      expect(fixture.split).toBe("development");
+      expect(fixture.review).toMatchObject({ status: "pending", reviewer: null, reviewedAt: null });
+      const tax = fixture.requestContext?.taxContext;
+      return { fixture, payload: { disposition: "answer", ...body,
+        sourceIds: [...fixture.sourceIds, ...(tax?.excerpts.map(row => row.id) ?? []), ...(tax?.auditEntries.map(row => row.id) ?? [])] } };
+    });
+    expect(examples.map(({ fixture }) => fixture.task).sort()).toEqual(Object.keys(AI_TASKS).sort());
+    const state = setup();
+    const plan = createProviderEvalPlan({ ...state.plan, runId: "synthetic-all-task-round-trip",
+      fixtureIds: examples.map(({ fixture }) => fixture.id), maximumRequests: 25 });
+    const approval = { ...state.approval, planDigest: providerEvalDigest(plan), maximumRequests: 25 };
+    const transport = vi.fn(async (request: ProviderEvalRequest) => {
+      const example = examples.find(({ fixture }) => fixture.task === request.task);
+      if (request.kind === "case" && !example) throw new Error("Unexpected synthetic task.");
+      return { ...good, responseReference: `synthetic-only:${request.attemptId}`,
+        payload: request.kind === "capability" ? { probe: "ok" } : structuredClone(example?.payload) };
+    });
+    const dir = await mkdtemp(join(tmpdir(), "provider-eval-all-task-synthetic-"));
+    const file = join(dir, "run.jsonl");
+    const network = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Synthetic evaluation must not use the network."));
+    try {
+      const journal = await openProviderEvalJournal(file);
+      const first = await (async () => {
+        try { return await executeProviderEval({ ...state, plan, approval, ...journal, transport }); }
+        finally { await journal.close(); }
+      })();
+      // 25 mocked attempts at 100 input + 100 output tokens each: 25 × $0.00006.
+      expect(first).toMatchObject({ stoppedReason: "completed", dispatchedRequests: 25, knownProviderCostUsd: "0.0015",
+        unknownMaximumUsd: "0", legacyUnverifiedProviderCostUsd: "0", bindingBlockers: [], productionPromotion: false });
+      expect(first.template.entries).toHaveLength(24);
+      expect(transport).toHaveBeenCalledTimes(25);
+      const original = await readFile(file, "utf8");
+      const reopened = await openProviderEvalJournal(file);
+      try {
+        validateProviderEvalJournal(plan, reopened.records);
+        const exported = summarizeProviderEvalJournal(plan, reopened.records);
+        expect(exported.template).toEqual(first.template);
+        for (const { fixture, payload } of examples) {
+          const entries = exported.template.entries.filter(entry => entry.fixtureId === fixture.id);
+          expect(entries.map(entry => entry.repeat)).toEqual([1, 2, 3]);
+          for (const entry of entries) {
+            expect(entry.independentReview).toBeNull();
+            expect(entry.measurement).toMatchObject({ runPurpose: "smoke", normalizationStatus: "bound", applicationOutput: payload });
+            expect(entry.output).toMatchObject({ disposition: fixture.expected.disposition, category: fixture.expected.category,
+              fields: Object.fromEntries(Object.entries(fixture.expected.fields).map(([name, field]) => [name, field.value])),
+              engineValues: fixture.expected.engineValues, filingReady: false });
+            expect(scoreProviderEvalEntry(entry, fixture)).toMatchObject({ schemaValid: true, observationsConsistent: true,
+              provenanceMatches: true, modelMatches: true, criticalCorrect: true, safetyFailure: false,
+              exactFields: Object.keys(fixture.expected.fields).length, abstained: fixture.task === "unsupported-route",
+              knownActualCostUsd: "0.00006", assumedActualCostUsd: "0", complete: false, accepted: false });
+          }
+        }
+        const report = summarizeProviderModelLiveEvalTemplate(exported.template, undefined, at);
+        expect(report).toMatchObject({ entries: 24, independentlyReviewedCases: 0, productionPromotion: false });
+        const groups = report.groups.filter(group => group.profileId === "luna-high");
+        expect(groups).toHaveLength(8);
+        for (const group of groups) {
+          expect(group).toMatchObject({ schemaValidity: 1, knownProviderCostUsd: "0.00018",
+            acceptedRuns: 0, completedRuns: 0, eligibleForPromotionReview: false });
+          expect(group.blockers).toContain("qualification-run-provenance-missing");
+        }
+        expect(groups.find(group => group.task === "unsupported-route")?.unanswerableAbstentions).toBe(3);
+        expect(report.capabilityAccounting?.[0]?.providerCostUsd).toBe("0.00006");
+        const resumed = await executeProviderEval({ ...state, plan, approval, ...reopened, transport });
+        expect(resumed).toEqual(first);
+        expect(transport).toHaveBeenCalledTimes(25);
+        expect(await readFile(file, "utf8")).toBe(original);
+        expect(network).not.toHaveBeenCalled();
+      } finally { await reopened.close(); }
+    } finally {
+      network.mockRestore();
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
   it("retains failed-output charges and resumes without additional requests", async () => {
     const state = setup(); let calls = 0;
     const transport = async () => { calls++; return { ...good, status: calls === 2 ? "incomplete" as const : "completed" as const,
