@@ -30,7 +30,7 @@ export function DeductionSourceDetails({ data, onChange, includeMortgages = true
   // fact is inferred, and merely rendering does not rewrite the saved workspace.
   const savedMortgageEntries = taxYear === 2026 && !data.mortgageEntries?.length ? undefined : data.mortgageEntries;
   const mortgages = savedMortgageEntries ?? (data.mortgageInterest.trim() ? [{ ...newMortgageStatement, mortgageInterest: data.mortgageInterest }] : []);
-  const showUnreportedMortgage = taxYear === 2026 && (filingStatus === "single" || filingStatus === "mfj");
+  const unreportedMortgageStatus = taxYear === 2026 ? filingStatus ?? null : null;
   const hasReportedMortgageRecords = hasSavedReportedMortgageFacts(data);
   const donations = data.donationEntries ?? (data.charitableContributions.trim() ? [{ ...emptyDonationEntry, amount: data.charitableContributions }] : []);
   function setMortgages(entries: MortgageEntryData[]) {
@@ -53,10 +53,10 @@ export function DeductionSourceDetails({ data, onChange, includeMortgages = true
   }
   return <>
     {includeMortgages && <>
-    {data.method === "itemized" && (data.unreportedMortgage ? <MortgageUnreportedFields data={data.unreportedMortgage} active={showUnreportedMortgage} joint={filingStatus === "mfj"}
+    {data.method === "itemized" && (data.unreportedMortgage ? <MortgageUnreportedFields data={data.unreportedMortgage} filingStatus={unreportedMortgageStatus}
       onChange={unreportedMortgage => onChange({ ...data, unreportedMortgage })}
       onRemove={() => onChange({ ...data, unreportedMortgage: undefined })} />
-      : showUnreportedMortgage && !hasReportedMortgageRecords && <button type="button" className="utility-button"
+      : unreportedMortgageStatus && !hasReportedMortgageRecords && <button type="button" className="utility-button"
         onClick={() => onChange({ ...data, unreportedMortgage: { ...emptyUnreportedMortgage } })}>Add mortgage without Form 1098</button>)}
     {(data.method !== "itemized" || !data.unreportedMortgage || hasReportedMortgageRecords) && <>
     <h4>Mortgage interest — Form 1098</h4>

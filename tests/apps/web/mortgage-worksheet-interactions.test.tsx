@@ -112,6 +112,35 @@ it("collects a distinct joint borrower confirmation", async () => {
   }
 });
 
+it("asks for separate funds on a separate married return", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  let latest: DeductionData = { ...emptyDeductionData, method: "itemized" };
+  function Harness() {
+    const [data, setData] = useState(latest);
+    return <DeductionSourceDetails data={data} taxYear={2026} filingStatus="mfs"
+      onChange={next => { latest = next; setData(next); }} />;
+  }
+  try {
+    await act(async () => root.render(<Harness />));
+    const add = [...container.querySelectorAll("button")].find(control => control.textContent === "Add mortgage without Form 1098");
+    expect(add).toBeDefined();
+    await act(async () => add?.click());
+    const field = [...container.querySelectorAll("label")].find(label => /separate funds.*community.property/i.test(label.textContent ?? ""));
+    const control = field?.querySelector("select");
+    if (!control) throw new Error("Missing separate-funds confirmation");
+    expect(latest.unreportedMortgage?.separateFundsConfirmed).not.toBe(true);
+    await act(async () => { control.value = "true"; control.dispatchEvent(new Event("change", { bubbles: true })); });
+    expect(latest.unreportedMortgage?.separateFundsConfirmed).toBe(true);
+    expect(latest.unreportedMortgage?.sourceFactsConfirmed).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+  }
+});
+
 it("collects actual mortgage worksheet facts and invalidates changed sources", async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div"); document.body.appendChild(container); const root = createRoot(container);

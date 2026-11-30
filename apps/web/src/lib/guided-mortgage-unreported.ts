@@ -1,6 +1,7 @@
 import { MortgageInterestWorksheetSchema } from "@/models/inputs";
 import { currentLocalCivilDate, isActualDate } from "@/utils/civil-date";
 import { parseGuidedCurrency } from "./guided-currency";
+import type { FilingStatus } from "./guided-interview-flow";
 
 export interface UnreportedMortgageData {
   lender: string;
@@ -14,6 +15,7 @@ export interface UnreportedMortgageData {
   actualInterestPaid: string;
   noForm1098Confirmed: boolean | null;
   jointBorrowersConfirmed?: boolean | null;
+  separateFundsConfirmed?: boolean | null;
   ordinaryDebtConfirmed: boolean | null;
   ordinaryPaymentsConfirmed: boolean | null;
   sourceFactsConfirmed: boolean | null;
@@ -34,13 +36,16 @@ function actualAmount(value: string, name: string) {
   return amount;
 }
 
-export function buildUnreportedMortgageWorksheet(data: UnreportedMortgageData, filingStatus: "single" | "mfj") {
+export function buildUnreportedMortgageWorksheet(data: UnreportedMortgageData, filingStatus: FilingStatus) {
   const isJoint = filingStatus === "mfj";
   if (isJoint && data.jointBorrowersConfirmed !== true) {
     throw new Error("Confirm both spouses are the only borrowers, jointly own the main home and paid all the reported interest.");
   }
   if (!isJoint && data.jointBorrowersConfirmed === true) {
     throw new Error("Reconcile the saved joint loan records with the sole borrower on this return.");
+  }
+  if (filingStatus === "mfs" && data.separateFundsConfirmed !== true) {
+    throw new Error("Confirm separate ownership, payments from your separate funds, and no community-property allocation on this return.");
   }
   for (const [field, label] of [
     ["lender", "lender name"], ["accountReference", "loan reference"], ["homeAddress", "main home address"],

@@ -133,8 +133,44 @@ describe("actual guided mortgage interest without Form 1098", () => {
     }
     const deductions = { ...emptyDeductionData, method: "itemized" as const, unreportedMortgage: { ...unreportedOriginal, jointBorrowersConfirmed: true } };
     expect(() => buildGuidedMortgageInputs(deductions, 2026, "single")).toThrow(/sole borrower/i);
-    expect(() => buildGuidedMortgageInputs(deductions, 2026, "mfs")).toThrow(/single or joint/i);
+    expect(() => buildGuidedMortgageInputs(deductions, 2026, "mfs")).toThrow(/sole borrower/i);
     expect(() => buildGuidedMortgageInputs(deductions, 2025, "mfj")).toThrow(/2026/i);
+  });
+
+  it("uses each supported sole borrower filing status for unreported interest", () => {
+    for (const [filingStatus, federalStatus, expected, base] of [
+      ["hoh", "head_of_household", "36000", 24150],
+      ["qss", "qualifying_surviving_spouse", "36000", 32200],
+      ["mfs", "married_filing_separately", "18000", 16100],
+    ] as const) {
+      const state = startCompleteInterview({ filingStatus, incomeTypes: [], lifeEvents: ["bought-home"], stateCode: null });
+      const unreportedMortgage = {
+        ...unreportedOriginal, maximumBalance: "1,000,000", actualInterestPaid: "48,000",
+        ...(filingStatus === "mfs" ? { separateFundsConfirmed: true } : {}),
+      };
+      const deductions = { ...emptyDeductionData, method: "itemized" as const, unreportedMortgage };
+      const reopened = reopen(updateSectionData({ ...state, taxYear: 2026 }, "deductions", deductions));
+      expect(validateSection(reopened, "deductions").status).toBe("complete");
+      const input = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(reopened));
+      expect(input.taxpayer.filingStatus).toBe(federalStatus);
+      expect(input.form1098).toEqual([]);
+      expect(input.mortgageInterestWorksheet?.loans).toMatchObject([{ accountHolder: "primary", interestPaid: "48000" }]);
+      const scheduleA = calculateScheduleA(input, new Decimal(100000), federalStatus, FEDERAL_2026_CONSTANTS);
+      expect(scheduleA.lines.find(line => line.form === "Sched A" && line.line === "8b")?.value.toFixed()).toBe(expected);
+      expect(computeDeductionComparison(filingStatus, deductions, 2026)).toMatchObject({
+        standardAmount: base, itemizedTotal: expected, recommendation: "itemized",
+      });
+    }
+  });
+
+  it("requires actual separate funds and no community allocation on a separate return", () => {
+    const state = startCompleteInterview({ filingStatus: "mfs", incomeTypes: [], lifeEvents: ["bought-home"], stateCode: null });
+    for (const separateFundsConfirmed of [undefined, null, false]) {
+      const deductions = { ...emptyDeductionData, method: "itemized" as const, unreportedMortgage: { ...unreportedOriginal, separateFundsConfirmed } };
+      const reopened = reopen(updateSectionData({ ...state, taxYear: 2026 }, "deductions", deductions));
+      expect(validateSection(reopened, "deductions").fieldErrors?.mortgageWorksheet).toMatch(/separate funds.*community-property/i);
+      expect(buildTaxInputFromGuidedData(reopened)).toBeNull();
+    }
   });
   it("checks the actual 2026 mortgage cutoff before and after year-end", () => {
     const from = (recordsThroughDate: string) => buildGuidedMortgageInputs({ ...emptyDeductionData, method: "itemized",

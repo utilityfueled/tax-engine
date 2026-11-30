@@ -88,6 +88,27 @@ lines:
     testRefs:
       - "tests/guided-interview/guided-mortgage-worksheet.test.ts::holds unreported mortgage loan facts for the wrong filing scope"
       - "tests/apps/web/mortgage-worksheet-interactions.test.tsx::collects a distinct joint borrower confirmation"
+  - line: "2026-other-sole-borrower-unreported-interest"
+    description: "Use the actual filing status for a documented sole-borrower loan without Form 1098"
+    formula: >-
+      Admit the existing sole-borrower source on a 2026 head-of-household,
+      qualifying-surviving-spouse, or married-filing-separately return when
+      the taxpayer owns the home and is the only borrower and payer for the supported
+      loan. For a separate married return, require explicit confirmation
+      of separate ownership, separate funds and no community-property allocation. Hold an
+      unknown or contrary answer. The Decimal mortgage worksheet and the
+      deduction comparison use the selected filing status. Use a $375,000
+      debt limit for this post-2017 acquisition loan on the separate
+      married return and $750,000 for the other sole-borrower returns.
+      Retain the existing payment cutoff, reconciliation and draft gates.
+    sources:
+      - "https://www.irs.gov/instructions/i1040sca (line 8b)"
+      - "https://www.irs.gov/publications/p936 (Table 1 debt limits)"
+      - "https://www.irs.gov/publications/p555 (Deductible expenses)"
+    testRef: "tests/guided-interview/guided-mortgage-worksheet.test.ts::uses each supported sole borrower filing status for unreported interest"
+    testRefs:
+      - "tests/guided-interview/guided-mortgage-worksheet.test.ts::requires actual separate funds and no community allocation on a separate return"
+      - "tests/apps/web/mortgage-worksheet-interactions.test.tsx::asks for separate funds on a separate married return"
   - line: "acquired-mortgage-statements"
     description: "Keep the original Box 11 acquisition date distinct from origination and hold unreconciled debt"
     formula: |

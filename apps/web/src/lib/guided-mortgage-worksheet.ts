@@ -108,8 +108,8 @@ function buildMortgageInputs(data: MortgageDeductionData | undefined, taxYear?: 
   const root = data?.mortgageWorksheet;
   const entries = (data?.mortgageEntries ?? []).filter(isEnteredMortgageStatement);
   if (data?.method === "itemized" && data.unreportedMortgage) {
-    if (taxYear !== 2026 || (filingStatus !== "single" && filingStatus !== "mfj")) {
-      throw new Error("Mortgage interest without Form 1098 is supported here for single or joint 2026 returns.");
+    if (taxYear !== 2026 || !filingStatus || !Object.hasOwn(statuses, filingStatus)) {
+      throw new Error("Select the actual 2026 filing status before using mortgage interest without Form 1098.");
     }
     if (hasSavedReportedMortgageFacts(data)) {
       throw new Error("Keep Form 1098 and saved mortgage worksheet records separate. Reconcile the original records before using interest without Form 1098.");

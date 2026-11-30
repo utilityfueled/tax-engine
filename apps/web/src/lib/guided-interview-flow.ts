@@ -321,9 +321,10 @@ export function computeDeductionComparison(
   let mortgageInterest = data.mortgageInterest;
   if (data.method === "itemized" && data.unreportedMortgage) {
     const sources = buildGuidedMortgageInputs(data, taxYear, filingStatus);
-    const mortgageFilingStatus = filingStatus === "mfj" ? "married_filing_jointly" : "single";
+    const mortgageFilingStatus = filingStatus && deductionFilingStatuses[filingStatus];
+    if (!mortgageFilingStatus || taxYear !== 2026) throw new Error("Confirm the actual 2026 filing status before comparison.");
     mortgageInterest = calculateHomeMortgageInterest({
-      ...sources, taxpayer: { taxYear: 2026, filingStatus: mortgageFilingStatus }, form1099Misc: [],
+      ...sources, taxpayer: { taxYear, filingStatus: mortgageFilingStatus }, form1099Misc: [],
     }).line8b.toFixed();
   }
   const originalAllocations = new Map<MortgageEntryData,string>();
