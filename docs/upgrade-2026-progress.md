@@ -46,6 +46,16 @@ The tested final annual URLs returned 404. The final forms and qualified
 human review remain open. [Source register](upgrade-2026-form-source-refresh.json) ·
 [Tax review packet](upgrade-2026-human-tax-review-packet.md).
 
+The guided Credits entry in `31c9ccbfe` takes the same filed values and
+confirmations, reopens exact originals and applies the $2,280 balance once.
+Removing competing generic rows clears the guided hold and preserves the
+old reconciliation answer in the saved draft. Retained exclusion amounts
+stay editable until cleared. The exact checkout passed 54 focused tests,
+web type checks and spec validation. The wider suite passed 199 tests and
+the independent regression rerun passed 25. The production web bundle
+passed both historical adoption Chromium cases on desktop and mobile.
+The public 2026 whole-return estimate and filing gates remain in effect.
+
 ## December 1 Pennsylvania receipts, W-2 validation and offline evaluation
 
 - `2aeae68c4` checks all four actual 2026 cash-business events against the

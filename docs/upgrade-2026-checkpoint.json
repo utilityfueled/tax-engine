@@ -5,7 +5,7 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "82e6803893b0d90816e1a7c2c9b843a9ecd363aa",
+    "latestScopedApplicationCommit": "31c9ccbfe3c86f4b20bf1a1b33285b47d6a469e0",
     "latestForm2441EmployerFurnishedEvidenceKey": "activeContinuation.nov30Form2441EmployerFurnished",
     "latestFinalScheduleHInstructionsEvidenceKey": "activeContinuation.nov30FinalScheduleHInstructions",
     "latestStateAnnualReadbackEvidenceKey": "activeContinuation.dec01StateAnnualReadback",
@@ -396,6 +396,21 @@
       "widerEngineTestsPassed": 164,
       "officialDraftReadback": "docs/upgrade-2026-form-source-refresh.json#latestForm8839CarryforwardDraftReadback",
       "draftCopiesPassed": 4,
+      "guidedSource": "31c9ccbfe3c86f4b20bf1a1b33285b47d6a469e0",
+      "guidedEvidence": ".local/upgrade-evidence/dec01-8839-mfs-guide-root",
+      "guidedExactStaticEvidence": ".local/upgrade-evidence/dec01-31c9-exact-static",
+      "guidedExactStaticChecks": ["spec:inventory:check", "spec:validate", "typecheck:contracts", "typecheck", "typecheck:web", "build", "lint"],
+      "exactGuidedTestsPassed": 54,
+      "widerGuidedTestsPassed": 199,
+      "distinctGuidedReviewTestsPassed": 25,
+      "guidedHistoricalChromium": {
+        "evidence": ".local/upgrade-evidence/dec01-31c9-exact-adoption-browser",
+        "passed": 2,
+        "retries": 0,
+        "failed": 0,
+        "sampleHashesPassed": 15
+      },
+      "guideVerification": "The confirmed original worksheet reopens with exact printed amounts and applies $2,280 once through the canonical engine. The old No remains in saved guidance and competing rows must be removed. Its obsolete metadata is excluded only from the verified guided source. Saved ordinary exclusion inputs stay editable until cleared. Historical desktop and mobile adoption browser cases passed on the production web bundle. The incomplete public 2026 constants pack continues to hold the whole-return estimate and filing.",
       "verification": "The 2025 single-origin domestic adoption proves the 2026 separate return's $2,280 nonrefundable carryforward using filed child lines 3 and 6, filed credit lines and a corrected worksheet. Current MAGI does not reduce prior credit, and $993 remaining tax leaves $1,287 in vintage 2025. No current refundable credit or benefits. Four private official draft copies preserve draft notices and confirm Form 8839 Part II and Schedule 3 line 6c. Final forms and independent human review remain open."
     },
     "dec01PaCashObservation": {
