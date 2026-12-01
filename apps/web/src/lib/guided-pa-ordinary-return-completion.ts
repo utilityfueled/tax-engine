@@ -12,8 +12,14 @@ import {isActualDate} from '@/utils/civil-date';
 import {buildGuidedPADigitalTaxRefundSources,assertGuidedPADigitalTaxRefundPair,type GuidedPADigitalTaxRefundSources} from './guided-pa-digital-tax-refund-sources';
 import {isPAOtherStateJurisdiction,PAOrdinaryReturnCompletionSourcesSchema,PACompletionOriginalRecordSchema,type PAOrdinaryReturnCompletionSources,type PACompletionOriginalRecord} from '@/models/pa-ordinary-return-completion';
 import {assertGuidedPAResidentCreditPair,buildGuidedPAResidentCreditSources,type GuidedPAResidentCreditSources} from './guided-pa-resident-credit-sources';
+import {
+ confirmGuidedPA2026EstimateReview, GuidedPA2026EstimateReviewSchema, type GuidedPA2026EstimateReview,
+} from './guided-pa-2026-estimate-review';
 /** Persist private unknown drafts in web state; canonical builders validate before stripping. */
-export type GuidedPAOrdinaryReturnCompletionSources=PAOrdinaryReturnCompletionSources&{otherStateTaxes:PAOrdinaryReturnCompletionSources['otherStateTaxes']&{residentCreditDraft?:GuidedPAResidentCreditSources;refundedDigitalDraft?:GuidedPADigitalTaxRefundSources;refundedRoyaltySources?:GuidedPARoyaltyTaxRefundSources;refundedRoyaltyDraft?:GuidedPARoyaltyTaxRefundDraft}};
+export type GuidedPAOrdinaryReturnCompletionSources=PAOrdinaryReturnCompletionSources&{
+ estimatedTaxReviewDraft2026?:GuidedPA2026EstimateReview;
+ otherStateTaxes:PAOrdinaryReturnCompletionSources['otherStateTaxes']&{residentCreditDraft?:GuidedPAResidentCreditSources;refundedDigitalDraft?:GuidedPADigitalTaxRefundSources;refundedRoyaltySources?:GuidedPARoyaltyTaxRefundSources;refundedRoyaltyDraft?:GuidedPARoyaltyTaxRefundDraft};
+};
 type Sources=GuidedPAOrdinaryReturnCompletionSources;
 const excludedRoots=['paResidencySources','paReciprocitySources','paOrdinaryReturnFacts','paOrdinaryReturnCompletionSources','scheduleBPartThree'];
 const fail=(message:string):never=>{throw new Error('PA completion sources: '+message);};
@@ -71,16 +77,32 @@ function actualSources(input:TaxYearInput,data:Sources,ordinaryFacts?:unknown):S
  const relief=data.lateFilingRelief;if(relief.allActualReliefSourcesReviewedConfirmed!==true)fail('confirm complete actual agency-relief record review');if(relief.status==='no_actual_relief_records'&&relief.originalAgencyRelief.length)fail('reconcile no-relief status with retained agency original records');if(relief.status==='actual_relief'&&!relief.originalAgencyRelief.length)fail('retain actual agency-relief original document metadata');records(relief.originalAgencyRelief,'agency_relief');
  return careSources;
 }
+export function buildGuidedPA2026EstimateReview(input: TaxYearInput, raw: unknown, savedPacket: unknown): GuidedPA2026EstimateReview {
+ const draft = GuidedPA2026EstimateReviewSchema.safeParse(raw);
+ if (!draft.success || !draft.data.confirmedOriginalDates || savedPacket === undefined) {
+  return fail('confirm the four estimate records after the last edit');
+ }
+ const current = confirmGuidedPA2026EstimateReview(input, draft.data);
+ if (stable(current.draft.confirmedOriginalDates) !== stable(draft.data.confirmedOriginalDates)
+   || stable(current.packet) !== stable(savedPacket)) {
+  return fail('current estimate review sources changed; reconfirm the four estimate records');
+ }
+ return draft.data;
+}
+
 /** Strip exactly the typed web draft only after proving its current confirmed source pair. */
-function canonicalSources(input:TaxYearInput,raw:unknown,ordinaryFacts?:unknown):{data:PAOrdinaryReturnCompletionSources;creditDraft?:GuidedPAResidentCreditSources;refundDraft?:GuidedPADigitalTaxRefundSources;royaltyDraft?:GuidedPARoyaltyTaxRefundSources;royaltyCollectionDraft?:GuidedPARoyaltyTaxRefundDraft}{
+function canonicalSources(input:TaxYearInput,raw:unknown,ordinaryFacts?:unknown):{data:PAOrdinaryReturnCompletionSources;creditDraft?:GuidedPAResidentCreditSources;refundDraft?:GuidedPADigitalTaxRefundSources;royaltyDraft?:GuidedPARoyaltyTaxRefundSources;royaltyCollectionDraft?:GuidedPARoyaltyTaxRefundDraft;estimateDraft?:GuidedPA2026EstimateReview}{
  const object=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw as Record<string,unknown>:undefined;
+ const {estimatedTaxReviewDraft2026,...originalCompletion}=object??{};
+ const estimateDraft=estimatedTaxReviewDraft2026===undefined?undefined
+  :buildGuidedPA2026EstimateReview(input,estimatedTaxReviewDraft2026,object?.estimatedTaxReview2026);
  const other=object?.otherStateTaxes&&typeof object.otherStateTaxes==='object'&&!Array.isArray(object.otherStateTaxes)?object.otherStateTaxes as Record<string,unknown>:undefined;
  const {residentCreditDraft,refundedDigitalDraft,refundedRoyaltyDraft,...originalOther}=other??{};
  const facts=ordinaryFacts===undefined?input.paOrdinaryReturnFacts:ordinaryFacts,royaltyRaw=other?.refundedRoyaltySources;
  const royaltyCollectionDraft=refundedRoyaltyDraft===undefined?undefined:assertGuidedPARoyaltyTaxRefundPair(input,facts,refundedRoyaltyDraft,royaltyRaw);
  const royaltyDraft=royaltyRaw===undefined?undefined:GuidedPARoyaltyTaxRefundSourcesSchema.parse(royaltyRaw);
  const royaltyPacket=royaltyDraft===undefined?undefined:buildGuidedPARoyaltyTaxRefundSources(input,facts,royaltyDraft);
- const data=PAOrdinaryReturnCompletionSourcesSchema.parse(other?{...object,otherStateTaxes:{...originalOther,...(royaltyPacket===undefined?{}:{refundedRoyaltySources:royaltyPacket})}}:raw),packet=data.otherStateTaxes.residentCreditSources,refundPacket=data.otherStateTaxes.refundedDigitalSources;
+ const data=PAOrdinaryReturnCompletionSourcesSchema.parse(other?{...originalCompletion,otherStateTaxes:{...originalOther,...(royaltyPacket===undefined?{}:{refundedRoyaltySources:royaltyPacket})}}:raw),packet=data.otherStateTaxes.residentCreditSources,refundPacket=data.otherStateTaxes.refundedDigitalSources;
  const pendingOH=data.otherStateTaxes.pendingOIDOHSources;
  if(pendingOH!==undefined){
   if(data.otherStateTaxes.status!=='actual_payments'||packet!==undefined||residentCreditDraft!==undefined||refundPacket!==undefined||refundedDigitalDraft!==undefined||royaltyPacket!==undefined)fail('reconcile pending Ohio OID originals with their complete unmixed actual payment history');
@@ -95,11 +117,11 @@ function canonicalSources(input:TaxYearInput,raw:unknown,ordinaryFacts?:unknown)
  if(refundPacket!==undefined&&refundDraft===undefined)buildGuidedPADigitalTaxRefundSources(input,facts,refundPacket);
  const creditDraft=residentCreditDraft===undefined?undefined:assertGuidedPAResidentCreditPair(input,facts,residentCreditDraft,packet);
  if(packet!==undefined&&creditDraft===undefined)buildGuidedPAResidentCreditSources(input,facts,packet);
- return {data,...(creditDraft===undefined?{}:{creditDraft}),...(refundDraft===undefined?{}:{refundDraft}),...(royaltyDraft===undefined?{}:{royaltyDraft}),...(royaltyCollectionDraft===undefined?{}:{royaltyCollectionDraft})};
+ return {data,...(creditDraft===undefined?{}:{creditDraft}),...(refundDraft===undefined?{}:{refundDraft}),...(royaltyDraft===undefined?{}:{royaltyDraft}),...(royaltyCollectionDraft===undefined?{}:{royaltyCollectionDraft}),...(estimateDraft===undefined?{}:{estimateDraft})};
 }
 /** This explicit source action alone replaces the completion identity and federal snapshot.
  * It never confirms or refreshes ordinary facts or the nested resident-credit originals. */
-export function confirmGuidedPAOrdinaryReturnCompletionSources(input:TaxYearInput,draft:unknown,ordinaryFacts?:unknown):Sources{const {data,creditDraft,refundDraft,royaltyDraft,royaltyCollectionDraft}=canonicalSources(input,draft,ordinaryFacts);actualSources(input,data,ordinaryFacts);const t=input.taxpayer.primary;return {...data,sourceFactsConfirmed:true,owner:{firstName:t.firstName,lastName:t.lastName,ssn:t.ssn},originalFederalSources:snapshotPAOrdinaryReturnCompletionOriginals(input),...(creditDraft===undefined&&refundDraft===undefined&&royaltyDraft===undefined&&royaltyCollectionDraft===undefined?{}:{otherStateTaxes:{...data.otherStateTaxes,...(creditDraft===undefined?{}:{residentCreditDraft:creditDraft}),...(refundDraft===undefined?{}:{refundedDigitalDraft:refundDraft}),...(royaltyDraft===undefined?{}:{refundedRoyaltySources:royaltyDraft}),...(royaltyCollectionDraft===undefined?{}:{refundedRoyaltyDraft:royaltyCollectionDraft})}})};}
+export function confirmGuidedPAOrdinaryReturnCompletionSources(input:TaxYearInput,draft:unknown,ordinaryFacts?:unknown):Sources{const {data,creditDraft,refundDraft,royaltyDraft,royaltyCollectionDraft,estimateDraft}=canonicalSources(input,draft,ordinaryFacts);actualSources(input,data,ordinaryFacts);const t=input.taxpayer.primary;return {...data,sourceFactsConfirmed:true,owner:{firstName:t.firstName,lastName:t.lastName,ssn:t.ssn},originalFederalSources:snapshotPAOrdinaryReturnCompletionOriginals(input),...(estimateDraft===undefined?{}:{estimatedTaxReviewDraft2026:estimateDraft}),...(creditDraft===undefined&&refundDraft===undefined&&royaltyDraft===undefined&&royaltyCollectionDraft===undefined?{}:{otherStateTaxes:{...data.otherStateTaxes,...(creditDraft===undefined?{}:{residentCreditDraft:creditDraft}),...(refundDraft===undefined?{}:{refundedDigitalDraft:refundDraft}),...(royaltyDraft===undefined?{}:{refundedRoyaltySources:royaltyDraft}),...(royaltyCollectionDraft===undefined?{}:{refundedRoyaltyDraft:royaltyCollectionDraft})}})};}
 /** Fresh source replay on read; emit strict canonical facts without changing saved web state. */
 export function buildGuidedPAOrdinaryReturnCompletionSources(input:TaxYearInput,draft:unknown,ordinaryFacts?:unknown):PAOrdinaryReturnCompletionSources{const {data}=canonicalSources(input,draft,ordinaryFacts);const careSources=actualSources(input,data,ordinaryFacts);if(data.sourceFactsConfirmed!==true)fail('confirm actual sources after the last edit');const t=input.taxpayer.primary;if(stable(data.owner)!==stable({firstName:t.firstName,lastName:t.lastName,ssn:t.ssn}))fail('current actual owner changed; reconfirm original sources');if(stable(data.originalFederalSources)!==stable(snapshotPAOrdinaryReturnCompletionOriginals(input)))fail('current original sources changed; retained original snapshot is stale');return careSources?.headOfHousehold2026?{...data,care:{...data.care,careSources}}:data;}
 /** Explicit method boundaries only; this is never a calculation-readiness result. */

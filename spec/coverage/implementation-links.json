@@ -1813,6 +1813,15 @@
       "note": "The exported calculatePA2026OrdinaryDraft in this shared composer invokes the source-bound dependency helper and existing PA arithmetic. This finite FY/PY/NR state-only draft does not establish full federal admission, final2026 physical output, filing or human review."
     },
     {
+      "key": "state/pa-2026-small-balance-estimate-intake",
+      "enginePath": "src/engine/state/pa-2026-ordinary-dependencies.ts",
+      "testRefs": [
+        "tests/apps/web/pa-2026-small-balance-estimate-intake.test.tsx::confirms four actual estimate records through saved Pennsylvania completion and reopens the reconciled wage draft (%s)",
+        "tests/apps/web/pa-2026-small-balance-estimate-intake.test.tsx::holds incomplete, late or stale estimate originals through saved Pennsylvania completion"
+      ],
+      "note": "The guided completion panel collects the four estimate records used by the existing Pennsylvania ordinary wage draft. The engine checks each projected amount, withholding, filing and payment evidence for its limited part-year and nonresident cases. Independent review and final forms remain open."
+    },
+    {
       "key": "state/pa-actual-care-official-review",
       "enginePath": "src/engine/state/pa-married-ordinary-return.ts",
       "packetPath": "src/pdf/mappings/2025/fill-pa-care-official-review.ts",

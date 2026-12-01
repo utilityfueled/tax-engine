@@ -20882,6 +20882,30 @@
       ]
     },
     {
+      "key": "state/pa-2026-small-balance-estimate-intake",
+      "jurisdiction": "state",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.legis.state.pa.us/WU01/LI/LI/US/HTM/1971/0/0002..HTM#19710002u325s",
+      "specPath": "spec/state/pa-2026-small-balance-estimate-intake.yaml",
+      "enginePath": "src/engine/state/pa-2026-ordinary-dependencies.ts",
+      "packetPath": null,
+      "implementationTestRefs": [
+        "tests/apps/web/pa-2026-small-balance-estimate-intake.test.tsx::confirms four actual estimate records through saved Pennsylvania completion and reopens the reconciled wage draft (%s)",
+        "tests/apps/web/pa-2026-small-balance-estimate-intake.test.tsx::holds incomplete, late or stale estimate originals through saved Pennsylvania completion"
+      ],
+      "implementationNote": "The guided completion panel collects the four estimate records used by the existing Pennsylvania ordinary wage draft. The engine checks each projected amount, withholding, filing and payment evidence for its limited part-year and nonresident cases. Independent review and final forms remain open.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "state/pa-2026-unemployment-source",
       "jurisdiction": "state",
       "taxYear": 2026,

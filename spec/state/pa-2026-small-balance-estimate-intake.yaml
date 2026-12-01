@@ -1,0 +1,29 @@
+form: "PA-2026-Small-Balance-Estimate-Intake"
+fullName: "Guided source intake for the finite Pennsylvania ordinary wage small-balance draft"
+taxYear: 2026
+reference: "https://www.legis.state.pa.us/WU01/LI/LI/US/HTM/1971/0/0002..HTM#19710002u325s"
+lines:
+  - line: "guided-estimate-determination-periods"
+    description: "Retain and confirm four original 2026 estimate determinations in Pennsylvania completion"
+    formula: |
+      For the guided part-year and nonresident wage lane, retain the reference,
+      actual date, and highest reasonably expected Pennsylvania-taxable wages
+      during each of the four determination periods ending April 1, June 1,
+      September 1 and December 31. Dates identify the original source and
+      must be actual, no later than the respective period end. Keep blank
+      amounts unknown and retain documented zero. Require an explicit
+      attestation that all periods and changes were reviewed. After the year
+      ends, a separate explicit review action confirms the unchanged records
+      with the current taxpayer and confirmed Pennsylvania residency and
+      payroll originals. Edits and stale saved sources require reconfirmation.
+      Submit the strict existing estimate review packet to the ordinary draft
+      only after successful replay. Keep preexisting canonical packets readable.
+      The existing engine owns scope, thresholds, actual filing, and payment
+      settlement. This intake does not infer zero tax or interest from blanks,
+      permit filing, or change the full-return and export gates.
+    sources:
+      - "https://www.legis.state.pa.us/WU01/LI/LI/US/HTM/1971/0/0002..HTM#19710002u325s"
+      - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_rev-413i.pdf"
+    testRef: "tests/apps/web/pa-2026-small-balance-estimate-intake.test.tsx::confirms four actual estimate records through saved Pennsylvania completion and reopens the reconciled wage draft (%s)"
+    testRefs:
+      - "tests/apps/web/pa-2026-small-balance-estimate-intake.test.tsx::holds incomplete, late or stale estimate originals through saved Pennsylvania completion"
