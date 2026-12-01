@@ -1,8 +1,8 @@
 // Spec: spec/federal/guided-mortgage-balance-methods.yaml
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { calculateHomeMortgageInterest } from '@/engine/forms/home-mortgage-interest';
 import { buildGuidedMortgageInputs } from '@/lib/guided-mortgage-worksheet';
-import { emptyDeductionData, type MortgageEntryData } from '@/lib/guided-interview-flow';
+import { emptyDeductionData, parseGuidedFlowState, validateSection, type MortgageEntryData } from '@/lib/guided-interview-flow';
 import { completeMortgageSource, completeW2Entry, startCompleteInterview } from './complete-facts';
 import { buildTaxInputFromGuidedData } from '@/lib/guided-interview-bridge';
 import { TaxYearInputSchema } from '@/models/inputs';
@@ -43,6 +43,57 @@ it('preserves actual monthly coverage and exact cents with canonical debt limits
   expect(zero.input.mortgageInterestWorksheet?.loans[0]?.balance).toMatchObject({ balances: [{ month: 1, amount: '0' }] });
   const huge = calculate({ ...actual, balanceMonthly: { ...actual.balanceMonthly, qualifiedHomeMonths: ['1'], balances: [{ month: '1', amount: '9007199254740993.01' }] } });
   expect(huge.input.mortgageInterestWorksheet?.loans[0]?.balance).toMatchObject({ balances: [{ month: 1, amount: '9007199254740993.01' }] });
+});
+it('reconciles 2026 monthly balance dates after reopening the guided interview', () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 10, 30, 12));
+  try {
+    const observed = ['7', '8', '9', '10'].map(month => ({ month, amount: '900000' }));
+    const draft = (balances: { month: string; amount: string }[]) => {
+      const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: ['w2-wages'], lifeEvents: ['bought-home'], stateCode: null });
+      state.taxYear = 2026;
+      state.sectionData['income-w2'] = { entries: [{ ...completeW2Entry, sourceTaxYear: '2026' }] };
+      const original = data({ sourceTaxYear: '2026', originationDate: '2026-07-15', balanceMethod: 'monthly',
+        balanceMonthly: { statementBasis: 'closing', qualifiedHomeMonths: balances.map(row => row.month), allMonthsIncluded: true, balances } });
+      state.sectionData.deductions = { ...original, mortgageWorksheet: { ...original.mortgageWorksheet, sourceTaxYear: '2026' } };
+      const reopened = parseGuidedFlowState(JSON.stringify(state));
+      if (!reopened) throw new Error('Expected the 2026 mortgage draft to reopen');
+      expect(reopened.sectionData.deductions?.mortgageEntries?.[0]?.balanceMonthly?.balances).toEqual(balances);
+      return reopened;
+    };
+    const baseline = draft(observed);
+    expect(validateSection(baseline, 'deductions').status).toBe('complete');
+    const input = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(baseline));
+    expect(calculateHomeMortgageInterest(input, '2026-11-30').mortgageInterest.toFixed()).toBe('33320');
+    const juneZero = draft([{ month: '6', amount: '0.00' }, ...observed]);
+    expect.soft(validateSection(juneZero, 'deductions').status).toBe('complete');
+    const priorZeroInput = TaxYearInputSchema.safeParse(buildTaxInputFromGuidedData(juneZero));
+    expect.soft(priorZeroInput.success).toBe(true);
+    if (priorZeroInput.success) {
+      expect(priorZeroInput.data.mortgageInterestWorksheet?.loans[0]?.balance).toMatchObject({
+        qualifiedHomeMonths: [6, 7, 8, 9, 10],
+        balances: [{ month: 6, amount: '0' }, ...observed.map(row => ({ month: Number(row.month), amount: row.amount }))],
+      });
+      expect(calculateHomeMortgageInterest(priorZeroInput.data, '2026-11-30').averageQualifiedDebt.toFixed()).toBe('720000');
+    }
+    const novZero = draft([...observed, { month: '11', amount: '0.00' }]);
+    expect(validateSection(novZero, 'deductions').status).toBe('complete');
+    expect(buildTaxInputFromGuidedData(novZero)?.mortgageInterestWorksheet?.loans[0]?.balance).toMatchObject({
+      balances: [...observed.map(row => ({ month: Number(row.month), amount: row.amount })), { month: 11, amount: '0' }],
+    });
+    for (const [row, error] of [
+      [{ month: '12', amount: '100000' }, /month.*observ/i],
+      [{ month: '6', amount: '100000' }, /month.*origination/i],
+      [{ month: '6', amount: '' }, /monthly.*balance/i],
+      [{ month: '11', amount: '' }, /monthly.*balance/i],
+    ] as const) {
+      const invalid = draft([...observed, row]);
+      expect.soft(validateSection(invalid, 'deductions')).toMatchObject({ status: 'partial', fieldErrors: { mortgageWorksheet: expect.stringMatching(error) } });
+      expect.soft(buildTaxInputFromGuidedData(invalid)).toBeNull();
+    }
+  } finally {
+    vi.useRealTimers();
+  }
 });
 it('uses the published interest-rate example and rejects inconsistent original shares', () => {
   const sources = { currentYearInterest: '2500', currentYearInterestPaidInPriorYears: '0', currentYearInterestPaidInPriorYearsByOthers: '0', interestRefundedToOthers: '0', lowestAnnualRate: '0.09', securedAllYear: true, interestPaidAtLeastMonthly: true };

@@ -39,7 +39,29 @@ function date(value: string, label: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) throw new Error(`Mortgage ${label} must be an actual date`);
   return value;
 }
-function balance(loan: Loan): { grandfathered: Decimal; old: Decimal; newer: Decimal } {
+function assertMonthlyBalanceDates(loan: Loan, year: number, asOfDate?: string): void {
+  const source = loan.balance;
+  if (year !== 2026 || source.method !== "monthly") return;
+
+  const origination = date(loan.originationDate, "origination date");
+  const originationMonth = Number(origination.slice(5, 7));
+  if (origination.startsWith(`${year}-`) && source.balances.some(row =>
+    row.month < originationMonth && amount(row.amount, "monthly balance").gt(0))) {
+    throw new Error("A positive monthly mortgage balance cannot precede the actual origination month.");
+  }
+  if (asOfDate === undefined) return;
+  if (!isActualDate(asOfDate) || asOfDate > currentLocalCivilDate()) {
+    throw new Error("Provide a valid monthly mortgage balance observation date on or before today.");
+  }
+  // The source records the calendar month for each closing or average balance.
+  const hasUnobservedMonth = source.qualifiedHomeMonths.some(month =>
+    new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10) > asOfDate);
+  if (hasUnobservedMonth) {
+    throw new Error("Monthly mortgage balance months must end on or before the actual observation date.");
+  }
+}
+
+function balance(loan: Loan, year: number, observationDate?: string): { grandfathered: Decimal; old: Decimal; newer: Decimal } {
   const b = loan.balance;
   if (loan.loanType !== "original" && b.method !== "category_worksheet") throw new Error("Refinanced or mixed mortgage requires its actual completed category worksheet");
   if (b.method === "category_worksheet") {
@@ -57,6 +79,7 @@ function balance(loan: Loan): { grandfathered: Decimal; old: Decimal; newer: Dec
   } else if (b.method === "monthly") {
     const months = new Set(b.qualifiedHomeMonths);
     if (months.size !== b.qualifiedHomeMonths.length || months.size !== b.balances.length || new Set(b.balances.map(row => row.month)).size !== months.size || b.balances.some(row => !months.has(row.month))) throw new Error("Mortgage monthly balances must cover each actual qualified-home month once");
+    assertMonthlyBalanceDates(loan, year, observationDate);
     avg = sum(...b.balances.map(row => amount(row.amount, "monthly balance"))).div(months.size);
   } else {
     const rate = amount(b.lowestAnnualRate, "lowest annual rate");
@@ -163,6 +186,7 @@ export function assertObservedMortgageSources(input: HomeMortgageInterestInput, 
   if (input.taxpayer.taxYear !== 2026 || asOfDate === undefined) return;
   const today = currentLocalCivilDate();
   for (const loan of input.mortgageInterestWorksheet?.loans ?? []) {
+    assertMonthlyBalanceDates(loan, input.taxpayer.taxYear, asOfDate);
     const source = loan.points;
     if (source.method === "current_year" && d(loan.pointsPaid).gt(loan.pointsNotInterest)) {
       assertObserved2026MortgagePointsEventDate(source.paidDate, "points payment", today, asOfDate);
@@ -282,7 +306,7 @@ export function calculateHomeMortgageInterest(input: HomeMortgageInterestInput, 
       let interest = currentYearInterest.minus(excluded);
       let point = points(loan, year, observationDate);
       const eligible = loan.qualifiedResidence && loan.homeUse !== "other" && loan.securedDebt && loan.ownershipInterest && loan.obligationToRepay;
-      const category = balance(loan);
+      const category = balance(loan, year, observationDate);
       const qualifiedBalance = sum(category.grandfathered, category.old, category.newer);
       if (!eligible || qualifiedBalance.isZero()) { excludedSourceInterest = excludedSourceInterest.plus(currentYearInterest); interest = ZERO; point = { reported: ZERO, unreported: ZERO }; }
       else {

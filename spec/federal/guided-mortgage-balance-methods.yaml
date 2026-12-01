@@ -22,6 +22,18 @@ lines:
     formula: "Require actual closing/average statement basis, explicit qualified-home months and exactly one finite nonnegative source balance for every selected month. Do not manufacture twelve months or zero balances. Canonical sum divided by actual month count determines the average."
     irsRef: "Publication 936 Statements provided by your lender"
     testRef: "tests/guided-interview/guided-mortgage-balance-methods.test.ts::preserves actual monthly coverage and exact cents with canonical debt limits"
+  - line: "monthly-observation-2026"
+    description: "Hold unreconciled monthly lender records after reopening the deductions interview"
+    formula: >-
+      Pass the current local civil date from the guided worksheet to the
+      shared monthly balance date check. A 2026 draft retains positive
+      records before the confirmed origination month and records after the
+      last completed month, with calculation held until those facts reconcile.
+      Accept a complete original balance on the last calendar day of its
+      month. Preserve an explicit zero before origination for a confirmed
+      qualified-home month and require the taxpayer to resolve blank amounts.
+    irsRef: "IRS Publication 936, Statements provided by your lender (https://www.irs.gov/publications/p936); 26 CFR §1.163-10T(h)(3)(ii) (https://www.ecfr.gov/current/title-26/section-1.163-10T)"
+    testRef: "tests/guided-interview/guided-mortgage-balance-methods.test.ts::reconciles 2026 monthly balance dates after reopening the guided interview"
   - line: "interest-rate"
     description: "Actual current-year interest and lowest rate source reconciliation"
     formula: "Collect original current-year interest, prior-paid current-year shares, other-return refunds, actual lowest annual decimal rate and both qualifying conditions. Canonical reconciliation compares all paid/refunded shares before computing the average; zero is explicit and no discrepancy becomes a source."

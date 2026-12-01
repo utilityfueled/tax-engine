@@ -66,6 +66,19 @@ lines:
     formula: "Highest balance; lender average; sum actual monthly balances / actual qualified-home months; (first+last)/2 only with no extra borrowing/no more than one month prepayment/level payments; current-year interest / lowest annual rate only when secured all year and paid at least monthly. Mixed/refinanced category sources require an actual completed allocation worksheet."
     irsRef: "Pub936 Table1 instructions Average Mortgage Balance"
     testRef: "tests/engine/forms/home-mortgage-interest.test.ts::uses published average balance methods instead of Form1098 Box2"
+  - line: "2026-monthly-balance-dates"
+    description: "Reconcile monthly balances to origination and actual observation"
+    formula: >-
+      For the 2026 monthly statement method, a positive mortgage balance
+      cannot predate the actual origination month. Include an explicit zero
+      in the average when the taxpayer confirms that a month before origination
+      was a qualified-home month. When calculating from observed sources,
+      require each counted calendar month to end on or before the actual
+      observation date, no later than today's local civil date. The
+      origination-month balance can be used once its month ends. Preserve
+      historical methods and projections that omit an observation date.
+    irsRef: "IRS Publication 936, Statements provided by your lender (https://www.irs.gov/publications/p936); 26 CFR §1.163-10T(h)(3)(ii) (https://www.ecfr.gov/current/title-26/section-1.163-10T)"
+    testRef: "tests/engine/federal-itemized-2026.test.ts::reconciles 2026 monthly mortgage balances with origination and observed month ends"
   - line: "highest-balance-reconciliation"
     description: "Reconcile the actual annual maximum with Form 1098 Box 2"
     formula: >-

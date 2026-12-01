@@ -63,6 +63,49 @@ describe("2026 federal itemized limitation integration", () => {
     expect(result.deductionUsed).toBe("standard");
     expect(result.deductionAmount.toString()).toBe("16100");
   });
+  it("reconciles 2026 monthly mortgage balances with origination and observed month ends", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 30, 12));
+    try {
+      const observed = [7, 8, 9, 10].map(month => ({ month, amount: "900000" }));
+      const replay = (balances: { month: number; amount: string }[], year = 2026) => {
+        const source = actualMortgage("40000.10");
+        const originationDate = `${year}-07-15`;
+        if (!source.mortgageInterestWorksheet) throw new Error("Expected the original mortgage worksheet");
+        return parseInput(JSON.parse(JSON.stringify({ ...base, taxpayer: { ...base.taxpayer, taxYear: year },
+          form1098: source.form1098.map(form => ({ ...form, taxYear: year, mortgageOriginationDate: originationDate })),
+          mortgageInterestWorksheet: { ...source.mortgageInterestWorksheet, sourceTaxYear: year,
+            loans: source.mortgageInterestWorksheet.loans.map(loan => ({ ...loan, originationDate,
+              balance: { method: "monthly", qualifiedHomeMonths: balances.map(row => row.month), balances },
+            })) },
+        })));
+      };
+      const calculate = (input: ReturnType<typeof replay>, asOfDate?: string) =>
+        calculatePublicFederalTax(input, { asOfDate }).scheduleA.mortgageWorksheet;
+      const baseline = replay(observed);
+      expect(calculate(baseline, "2026-10-31").line8a.toFixed()).toBe("33320");
+      expect.soft(() => calculate(baseline, "2026-10-30")).toThrow(/month.*observ/i);
+      expect.soft(() => calculate(baseline, "2026-11-31")).toThrow(/valid.*observation/i);
+      expect.soft(() => calculate(baseline, "2026-12-01")).toThrow(/valid.*observation/i);
+
+      const confirmedZero = replay([...observed, { month: 11, amount: "0" }]);
+      expect(calculate(confirmedZero, "2026-11-30").line8a.toFixed()).toBe("40000");
+      expect.soft(() => calculate(confirmedZero, "2026-11-29")).toThrow(/month.*observ/i);
+      const projection = [...observed, { month: 12, amount: "100000" }];
+      expect.soft(() => calculate(replay(projection), "2026-11-30")).toThrow(/month.*observ/i);
+      expect(calculate(replay(projection)).line8a.toFixed()).toBe("40000");
+      expect(calculate(replay(projection, 2025), "2025-11-30").line8a.toFixed()).toBe("40000");
+      const impossible = replay([{ month: 6, amount: "100000" }, ...observed]);
+      expect.soft(() => calculate(impossible)).toThrow(/month.*origination/i);
+      expect.soft(() => calculate(impossible, "2026-11-30")).toThrow(/month.*origination/i);
+      // June was a confirmed qualified-home month without debt. Average 4 × $900,000 over five months.
+      const priorZero = replay([{ month: 6, amount: "0.00" }, ...observed]);
+      expect(calculate(priorZero, "2026-11-30").line8a.toFixed()).toBe("40000");
+      expect(calculate(priorZero).line8a.toFixed()).toBe("40000");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it("requires observed current-year 2026 mortgage points payments on public replay", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 10, 29, 12));
