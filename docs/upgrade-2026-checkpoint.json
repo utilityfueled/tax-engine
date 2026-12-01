@@ -39,7 +39,7 @@
     "latestQualifiedDividendEvidenceKey": "activeContinuation.dec01QualifiedDividendHoldingRecords",
     "latestExactCoverageEvidenceKey": "activeContinuation.dec01Form8959PhysicalDrafts.finalReleaseRerun.coverage",
     "latestFrozenReleaseAttemptEvidenceKey": "activeContinuation.dec01FrozenReleaseAttempt",
-    "latestCombinedLocalEvidenceKey": "activeContinuation.dec01BoundCapabilityQualification.combinedLocal",
+    "latestCombinedLocalEvidenceKey": "activeContinuation.dec01GuidedRefundReceiptCutoff.combinedLocal",
     "latestForm8911And8995ReviewFindingsEvidenceKey": "activeContinuation.dec01Form8911And8995ReviewFindings",
     "latestForm8995PrivateReviewEvidenceKey": "activeContinuation.dec01Form8995MinimumReview",
     "latestForm8911PrivateReviewEvidenceKey": "activeContinuation.dec01Form8911PersonalReview",
@@ -452,6 +452,34 @@
       "filingQualified": false
     },
     "dec01GuidedRefundReceiptCutoff": {
+      "combinedLocal": {
+        "source": "d38258f236de807ed3181065539c2ccc16859726",
+        "unitAndCoverage": {
+          "passedEach": 32453,
+          "skippedEach": 94,
+          "branchPercent": 89.13,
+          "requiredPercent": 85
+        },
+        "staticChecksPassed": 9,
+        "npmAudits": {
+          "fullDependencies": 552,
+          "productionDependencies": 457,
+          "findingsEach": 0
+        },
+        "managedChromium": {
+          "passed": 656,
+          "skipped": 5,
+          "failed": 0,
+          "batches": 9,
+          "workers": 2,
+          "retries": 0,
+          "deadlineMs": 30000,
+          "ownedRuntimeCleanup": "passed",
+          "summarySha256": "ee608db07391ac7aa01906647127093ae8969bf211a2b57b12d584c5691fec74",
+          "cleanupSha256": "a326d9ac5c530bc9995b9359aa2e30ef71b89b1e834e4aba39b0aa3b9d2e4a3e"
+        },
+        "frozenSourceAndVolumeCleanup": "passed"
+      },
       "source": "d38258f236de807ed3181065539c2ccc16859726",
       "arm64ReleaseRun": {"run": 46671316876, "source": "adde9d12ad0fd28bf53aef7588ef277c2b09e0d3", "applicationDiff": "Only the upgrade checkpoint and progress files differ from d38258f23.", "statusAtDispatch": "pending", "qualified": false},
       "githubRuns": {"ci": 46664870886, "web": 46664870568, "docker": 46664870623},

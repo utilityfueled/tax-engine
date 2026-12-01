@@ -16,7 +16,7 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Both full test runs on `58799fbb4` passed 32,444 tests with 94 existing skips. Branch coverage reached 89.12% against the 85% gate. All nine static checks and both npm audit scopes passed. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Both full test runs on `d38258f23` passed 32,453 tests with 94 existing skips. Branch coverage reached 89.13% against the 85% gate. All nine static checks and both npm audit scopes passed. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Final Schedule H instructions match the draft used to build the private candidate. The paired Form 8815 and Schedule B also have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
@@ -74,8 +74,11 @@ historical cutoff. A confirmed calendar-year 2026 statement on the December
 date must be valid, and contradictory dates block. The synthetic 2026 refund
 preserved $1,000.25 and both the 2025 and mixed-year controls passed. All 67
 focused tests and an independent 47-test selection passed on Node 26.13.1.
-The exact-source combined verification is queued behind the earlier local
-browser run. [IRS Publication 525](https://www.irs.gov/publications/p525) ·
+The frozen combined run passed 32,453 tests in each of the unit and coverage
+runs, with 94 existing skips and 89.13% branch coverage. All nine static
+checks passed. After a desktop interruption, the same frozen checkout passed
+all nine Chromium batches with 656 passes, five existing skips, and zero
+failures. The test server closed and the isolated volume was ejected. [IRS Publication 525](https://www.irs.gov/publications/p525) ·
 [Form 1099-G instructions](https://www.irs.gov/instructions/i1099g) ·
 [Guided spec](../spec/federal/guided-tax-refund.yaml).
 
