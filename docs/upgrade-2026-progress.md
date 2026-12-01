@@ -30,9 +30,11 @@ and clean teardown with two workers, a 30-second deadline and zero retries.
 The same 11 Ohio cases timed out as in `46626620364`, covering one part-year
 business case, four reciprocal cases, two resident-credit cases and four
 school-district cases. Timeouts occurred during several stages, including
-source-field entry, review PDF and filing rejection. The next diagnostic is
-an aggregate CPU readback for the school cases, separating the current
-return adapter from residency and school-source projection. [Native run](https://github.com/utilityfueled/tax-engine/actions/runs/46636589233/job/142619863206) ·
+source-field entry, review PDF and filing rejection. A statically verified
+local overlay separates elapsed time in the return adapter, residency and
+school-source projection in the original synthetic school window. Running the
+paired measurement requires a Linux shell or VM that can accept the overlay.
+[Native run](https://github.com/utilityfueled/tax-engine/actions/runs/46636589233/job/142619863206) ·
 [Timing artifact](https://github.com/utilityfueled/tax-engine/actions/runs/46636589233/artifacts/15493497474) ·
 [Archive receipt](https://github.com/utilityfueled/tax-engine/actions/runs/46636589233/artifacts/15494211048).
 
