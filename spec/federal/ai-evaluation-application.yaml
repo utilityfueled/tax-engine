@@ -170,12 +170,16 @@ lines:
       The second attempt cannot start before the first. Measured elapsed time
       must cover at least the span between attempt starts, including reported
       submillisecond precision. Equal start stamps are allowed at the recorded
-      precision. Exclude incoherent measurements from latency percentiles and
+      precision. Once the escalation has been dispatched, an explicitly dated
+      initial result must have been observed at or before that dispatch.
+      Preserve the existing handling when the initial observation is unknown.
+      Exclude incoherent measurements from latency percentiles and
       promotion eligibility while preserving exact incurred costs for every
       attempt. Keep the predeclared P50 and P95 thresholds.
     testRef: "tests/engine/provider-model-eval.test.ts::blocks a full held-out cohort with understated escalation latency while retaining exact costs"
     testRefs:
       - "tests/engine/provider-model-eval.test.ts::checks escalation chronology at submillisecond precision"
+      - "tests/engine/provider-model-eval.test.ts::holds qualification when escalation precedes the dated initial result"
   - line: "comparison-evidence-coherence"
     description: "Require a coherent qualification comparison with distinct private response references"
     formula: >-

@@ -138,6 +138,7 @@ function hasConsistentAttemptTiming({ attempts, elapsedMs }: ProviderModelLiveEv
   const [initial, escalation] = attempts;
   if (!escalation) return true;
   return timestampAtOrBefore(initial.startedAt, escalation.startedAt)
+    && (!initial.observedAt || timestampAtOrBefore(initial.observedAt, escalation.startedAt))
     && (elapsedMs === null || compareTimestampSpanToLatency(initial.startedAt, escalation.startedAt, elapsedMs) <= 0n);
 }
 

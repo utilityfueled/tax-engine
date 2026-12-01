@@ -1205,6 +1205,30 @@ describe("measured task model evaluation", () => {
       p50LatencyMs: 60001, p95LatencyMs: 60001, providerCostUsd: "0.0648", filingSeasonCostUsd: "0.0648",
       blockers: ["latency-budget"] });
   });
+  it("holds qualification when escalation precedes the dated initial result", () => {
+    const { candidate, candidateEntries } = escalatedIncomeCohort();
+    const escalationAt = "2026-10-24T12:00:00.500001Z";
+    const lateInitialObservation = "2026-10-24T12:00:00.500002Z";
+    for (const entry of candidateEntries) {
+      const [initial, escalation] = entry.attempts;
+      initial.observedAt = lateInitialObservation;
+      recordInitialBillingEvidence(entry, lateInitialObservation);
+      escalation.startedAt = escalationAt;
+      escalation.observedAt = "2026-10-24T12:00:00.900Z";
+    }
+
+    expect(candidate()).toMatchObject({ eligibleForPromotionReview: false, completedRuns: 0, acceptedRuns: 0,
+      p50LatencyMs: null, p95LatencyMs: null, providerCostUsd: "0.0648", filingSeasonCostUsd: "0.0648",
+      blockers: expect.arrayContaining(["attempt-timing-inconsistent"]) });
+    expect(candidate("2026-10-24T12:00:00.500000Z")?.blockers).not.toContain("attempt-timing-inconsistent");
+    expect(candidate(escalationAt)).toMatchObject({ knownProviderCostUsd: "0", providerCostUsd: null,
+      blockers: expect.arrayContaining(["attempt-timing-inconsistent"]) });
+
+    // Equal clocks are valid even when a receipt is documented later.
+    for (const entry of candidateEntries) entry.attempts[0].observedAt = escalationAt;
+    expect(candidate()).toMatchObject({ eligibleForPromotionReview: true, completedRuns: 90, acceptedRuns: 90,
+      p50LatencyMs: 1000, p95LatencyMs: 1000, providerCostUsd: "0.0648", filingSeasonCostUsd: "0.0648", blockers: [] });
+  });
   it("blocks a fully measured cohort without verified initial billed models", () => {
     const { candidate, candidateEntries } = escalatedIncomeCohort();
 
