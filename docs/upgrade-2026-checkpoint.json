@@ -5,7 +5,10 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "e56eb308eb92a3a64e5eb89d93261ea84447f9ca",
+    "latestScopedApplicationCommit": "f581f4cff5c5adbc5eea10dd503720e1381be94f",
+    "latestOhioReciprocalObservationEvidenceKey": "activeContinuation.nov30OhioReciprocalObservation",
+    "latestAiCaseReceiptHistoryEvidenceKey": "activeContinuation.nov30AiCaseReceiptHistory",
+    "latestStandaloneRecoveryEvidenceKey": "activeContinuation.nov30Form8815StandaloneRecovery",
     "latestForm8815PhysicalEvidenceKey": "activeContinuation.nov30FinalForm8815Physical",
     "latestScheduleBForm8815CompanionEvidenceKey": "activeContinuation.nov30ScheduleBForm8815Companion",
     "latestIntegratedScopedEvidenceKey": "activeContinuation.nov30IntegratedStateAiFederal",
@@ -364,6 +367,40 @@
     ]
   },
   "activeContinuation": {
+    "nov30OhioReciprocalObservation": {
+      "source": "f581f4cff5c5adbc5eea10dd503720e1381be94f",
+      "officialSource": "https://codes.ohio.gov/ohio-revised-code/section-5747.05",
+      "evidence": ".local/upgrade-evidence/dec01-oh-reciprocal-document-observation-package",
+      "invalidAcceptancesReproduced": 11,
+      "peerTestsPassed": 272,
+      "exactScopedTestsPassed": 196,
+      "diagnosticHarnessTestsPassed": 60,
+      "verification": "Typecheck, lint and spec/inventory checks passed. The hold applies to documents after the earlier of the submitted as-of and current local date."
+    },
+    "nov30AiCaseReceiptHistory": {
+      "source": "6cb877e127cf984112e1f0844511bfcbe0c31bde",
+      "evidence": ".local/upgrade-evidence/dec01-ai-case-receipt-history-package",
+      "peerTestsPassed": 243,
+      "exactScopedTestsPassed": 155,
+      "diagnosticHarnessTestsPassed": 60,
+      "contestedProbeHoldUsd": "0.033792",
+      "verification": "Typecheck, lint, spec/inventory and model artifact checks passed. Synthetic offline accounting only."
+    },
+    "nov30Form8815StandaloneRecovery": {
+      "source": "e56eb308eb92a3a64e5eb89d93261ea84447f9ca",
+      "evidence": ".local/upgrade-evidence/dec01-form-8815-standalone-recovery-direct",
+      "localStandaloneChromiumCasesPassed": 6,
+      "localStandaloneChromiumCasesFailed": 0,
+      "sampleHashesMatched": 15,
+      "verification": "Build, health, direct local Playwright, server shutdown and temporary-volume cleanup passed. The guarded external-runtime wrapper correctly refused the initial out-of-scope invocation. Strict Linux and final image qualification remain open.",
+      "firstFullCoverageAttempt": {
+        "evidence": ".local/upgrade-evidence/dec01-form-8815-integrated-full-coverage",
+        "suitesWithTemporaryCacheWriteFailures": 43,
+        "error": "ENOSPC",
+        "exit": 1,
+        "cleanupExit": 0
+      }
+    },
     "nov30IntegratedStateAiFederal": {
       "source": "e56eb308eb92a3a64e5eb89d93261ea84447f9ca",
       "evidence": ".local/upgrade-evidence/nov30-integrated-state-ai-federal",

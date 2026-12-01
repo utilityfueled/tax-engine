@@ -23,6 +23,39 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact `c7640bc0c` passed all 655 runnable local Chromium cases with five existing skips. The new managed and container Linux jobs are queued. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Strict Linux browser passes and final image evidence remain required. |
 
+## November 30 Ohio document chronology, offline billing and recovery
+
+- `f581f4cff` applies the earlier of the submitted as-of date and the current
+  local civil date to the actual domicile, employer and employee service
+  evidence for private 2026 Ohio reciprocal returns. The regression reproduced
+  11 future-dated acceptances between full-year Pennsylvania residents and
+  both directions of a part-year move. The purpose-built checks passed 272
+  tests. The tracked-only package passed 196 tests, 60 diagnostic harness
+  tests, typecheck, lint and spec/inventory verification.
+  [Ohio Revised Code §5747.05](https://codes.ohio.gov/ohio-revised-code/section-5747.05).
+- `6cb877e12` preserves superseded provider receipt digests in offline case
+  history as collision evidence. Correcting the case receipts preserves the
+  contested OpenAI probe hold of $0.033792, while corrected usage and the
+  independent Google charge retain their original timing. The peer package
+  passed 243 tests. The tracked-only package passed 155 tests, 60 diagnostic
+  harness tests, typecheck, lint, spec/inventory checks and model artifact
+  synchronization. The tests used synthetic records without provider calls.
+- The exact `e56eb308e` standalone build passed its health check and six
+  local Chromium recovery cases with no retries or failures. All 15 pinned
+  sample hashes matched. The external server guard first rejected a call
+  outside its allowed container environment. The successful run used direct
+  Playwright for a local synthetic diagnostic. Server shutdown and temporary
+  volume cleanup passed. Strict Linux and final image qualification remain
+  open.
+- An initial full coverage run on `e56eb308e` returned `ENOSPC` in 43 suites
+  while writing Vite cache files to the Mac’s temporary directory. The run
+  reported 31,843 passing tests and 94 skips before exiting nonzero. The
+  latest passing coverage remains recorded under the earlier source.
+- The evidence is under `dec01-ai-case-receipt-history-package`,
+  `dec01-oh-reciprocal-document-observation-package`,
+  `dec01-form-8815-standalone-recovery-direct` and
+  `dec01-form-8815-integrated-full-coverage` in `.local/upgrade-evidence/`.
+
 ## November 30 final Form 8815
 
 - The exact application revision `e56eb308e` passed 734 targeted tests,
