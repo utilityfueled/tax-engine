@@ -48,7 +48,192 @@ function tax(sources: unknown, contributions: Record<string, string> = { primary
   return calculateFederalTax(input).form8880;
 }
 
+const currentStatement = {
+  taxYear: 2026,
+  payer: "Synthetic IRA issuer",
+  payerTin: "12-3456789",
+  accountReference: "Traditional IRA 01",
+  accountHolder: "primary",
+  distributionDate: "2026-01-01",
+  distributionCode: "7",
+  iraSepSimple: true,
+  iraBasisConfirmedZero: true,
+  grossDistribution: "500.25",
+  taxableAmount: "500.25",
+  taxableAmountNotDetermined: false,
+  trumpAccount: false,
+  excessContributionEarnings: "0",
+};
+const currentProof = {
+  accountType: "traditional-ira",
+  issuerPayment: {
+    sourceReference: "Current issuer payment 01",
+    payerTin: "123456789",
+    accountReference: "traditional IRA 01",
+    receivedDate: "2026-01-01",
+    amount: "500.250",
+  },
+  statementReportsThisSinglePaymentConfirmed: true,
+  noLine4ExclusionConfirmed: true,
+  onlyIncludiblePaymentForTestingPeriodConfirmed: true,
+};
+const currentSources = {
+  ...confirmed,
+  primary: { ...contributor, testingPeriodDistributionReduction: "500.25" },
+  currentYearOrdinaryIraDistribution: currentProof,
+};
+const currentTaxpayer = { ...raw.taxpayer, primary: { ...raw.taxpayer.primary, dateOfBirth: "1966-07-01" } };
+const currentReturn = {
+  ...raw,
+  taxpayer: currentTaxpayer,
+  form1099R: [currentStatement],
+  form8880: { primaryElectiveDeferrals: "2000", sourceFacts2026: currentSources },
+};
+
 describe("Confirmed annual Form 8880 sources", () => {
+  it("uses one matched current IRA payment on Line 4 and in current income", () => {
+    const input = TaxYearInputSchema.parse(currentReturn);
+    const replay = TaxYearInputSchema.parse(JSON.parse(JSON.stringify(input)));
+    expect(replay.form8880?.sourceFacts2026).toEqual(currentSources);
+
+    const result = calculateFederalTax(replay);
+    expect(result.iraDistributionsTaxable.toFixed()).toBe("500.25");
+    expect(result.agi.toFixed()).toBe("39500.25");
+    expect(result.form8880?.line4a.toFixed()).toBe("500.25");
+    expect(result.form8880?.line5a.toFixed()).toBe("1499.75");
+    expect(result.schedule3?.retirementSavingsCredit.toFixed()).toBe("150");
+
+    const affirmed = TaxYearInputSchema.parse({
+      ...currentReturn,
+      form8880: { ...currentReturn.form8880, sourceFacts2026: { ...confirmed, primary: currentSources.primary } },
+    });
+    expect(calculateFederalTax(affirmed).schedule3?.retirementSavingsCredit.toFixed()).toBe("150");
+
+    const dateFromReceipt = TaxYearInputSchema.parse({
+      ...currentReturn,
+      form1099R: [{ ...currentStatement, distributionDate: undefined }],
+    });
+    expect(calculateFederalTax(dateFromReceipt).form8880?.line4a.toFixed()).toBe("500.25");
+  });
+
+  it("uses the calculation as-of date for the actual current IRA receipt", () => {
+    const receivedDate = "2026-07-01";
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(2026, 5, 30, 12));
+      const input = TaxYearInputSchema.parse({
+        ...currentReturn,
+        form1099R: [{ ...currentStatement, distributionDate: receivedDate }],
+        form8880: {
+          ...currentReturn.form8880,
+          sourceFacts2026: {
+            ...currentSources,
+            currentYearOrdinaryIraDistribution: {
+              ...currentProof,
+              issuerPayment: { ...currentProof.issuerPayment, receivedDate },
+            },
+          },
+        },
+      });
+      expect(() => calculateFederalTax(input, { asOfDate: "2026-06-30" })).toThrow(/Form 8880.*receipt.*as-of date/i);
+      expect(() => calculateFederalTax(input)).toThrow(/Form 8880.*receipt.*as-of date/i);
+      expect(() => calculateFederalTax(input, { asOfDate: receivedDate })).toThrow(/Form 8880.*valid.*as-of date/i);
+
+      vi.setSystemTime(new Date(2026, 6, 2, 12));
+      expect(TaxYearInputSchema.parse(JSON.parse(JSON.stringify(input)))).toEqual(input);
+      for (const asOfDate of [receivedDate, "2026-07-02", undefined]) {
+        const result = calculateFederalTax(input, { asOfDate });
+        expect(result.iraDistributionsTaxable.toFixed()).toBe("500.25");
+        expect(result.form8880?.line4a.toFixed()).toBe("500.25");
+      }
+      expect(() => calculateFederalTax(input, { asOfDate: "2026-06-31" })).toThrow(/Form 8880.*valid.*as-of date/i);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("holds conflicting current IRA proof at input and calculation boundaries", () => {
+    const withStatement = (changed: object) => ({ ...currentReturn, form1099R: [{ ...currentStatement, ...changed }] });
+    const withSources = (changed: object) => ({
+      ...currentReturn,
+      form8880: { ...currentReturn.form8880, sourceFacts2026: { ...currentSources, ...changed } },
+    });
+    const withReceipt = (changed: object) => withSources({
+      currentYearOrdinaryIraDistribution: { ...currentProof, issuerPayment: { ...currentProof.issuerPayment, ...changed } },
+    });
+    for (const incompatible of [
+      { ...currentReturn, form1099R: undefined },
+      { ...currentReturn, form1099R: [currentStatement, currentStatement] },
+      { ...currentReturn, taxpayer: { ...currentTaxpayer, filingStatus: "head_of_household" } },
+      { ...currentReturn, taxpayer: { ...currentTaxpayer, primary: { ...currentTaxpayer.primary, dateOfBirth: "1966-07-02" } } },
+      { ...currentReturn, form8606: {} },
+      withStatement({ taxYear: 2025 }),
+      withStatement({ accountHolder: "spouse" }),
+      withStatement({ distributionCode: "1" }),
+      withStatement({ iraSepSimple: false }),
+      withStatement({ iraBasisConfirmedZero: false }),
+      withStatement({ taxableAmount: "500.24" }),
+      withStatement({ taxableAmountNotDetermined: true }),
+      withStatement({ rothConversionAmount: "500.25" }),
+      withStatement({ qualifiedCharitableDistribution: "500.25" }),
+      withReceipt({ payerTin: "98-7654321" }),
+      withReceipt({ accountReference: "different IRA" }),
+      withReceipt({ receivedDate: "2026-01-02" }),
+      withReceipt({ receivedDate: "2025-12-31" }),
+      withReceipt({ amount: "500.249" }),
+      withSources({ primary: { ...currentSources.primary, testingPeriodDistributionReduction: "0" } }),
+      withSources({ priorYearOrdinaryIraDistribution: priorYearOrdinaryIraDistribution("500.25") }),
+      withSources({ currentYearOrdinaryIraDistribution: { ...currentProof, accountType: "roth-ira" } }),
+      withSources({ currentYearOrdinaryIraDistribution: { ...currentProof, noLine4ExclusionConfirmed: false } }),
+      withSources({ currentYearOrdinaryIraDistribution: { ...currentProof, onlyIncludiblePaymentForTestingPeriodConfirmed: false } }),
+    ]) {
+      expect(TaxYearInputSchema.safeParse(incompatible).success).toBe(false);
+      expect(() => calculateFederalTax(incompatible as unknown as TaxYearInput)).toThrow(/Form 8880/i);
+    }
+  });
+
+  it("holds current-only IRA proof for conflicting Form 8915-F entries", () => {
+    const currentDisaster = {
+      disasterName: "Synthetic major disaster",
+      disasterDate: "2025-12-01",
+      grossDistribution: "500.25",
+      iraDistribution: "500.25",
+      electFullInclusion: false,
+    };
+    const priorDeferral = {
+      disasterName: "Synthetic prior disaster",
+      distributionYear: 2024,
+      spreadYear: 3,
+      annualSpreadAmount: "100",
+      remainingDeferredBalance: "100",
+      iraFraction: "1",
+    };
+    for (const form8915F of [
+      { currentYearDistributions: [currentDisaster] },
+      { currentYearDistributions: [{ ...currentDisaster, electFullInclusion: true }] },
+      { priorYearDeferrals: [priorDeferral] },
+    ]) {
+      const incompatible = { ...currentReturn, form8915F };
+      expect(TaxYearInputSchema.safeParse(incompatible).success).toBe(false);
+      expect(() => calculateFederalTax(incompatible as unknown as TaxYearInput)).toThrow(/Form 8880.*disaster/);
+    }
+
+    const empty = TaxYearInputSchema.parse({ ...currentReturn, form8915F: {} });
+    expect(calculateFederalTax(empty).iraDistributionsTaxable.toFixed()).toBe("500.25");
+
+    const separatelyConfirmed = TaxYearInputSchema.parse({
+      ...currentReturn,
+      form8915F: { priorYearDeferrals: [priorDeferral] },
+      form8880: {
+        ...currentReturn.form8880,
+        sourceFacts2026: { ...confirmed, primary: { ...contributor, testingPeriodDistributionReduction: "800.25" } },
+      },
+    });
+    const result = calculateFederalTax(separatelyConfirmed);
+    expect(result.iraDistributionsTaxable.toFixed()).toBe("600.25");
+    expect(result.form8880?.line4a.toFixed()).toBe("800.25");
+  });
+
   it.each([2024, 2025] as const)("derives line 4 from one matched %i issuer payment without changing return income", taxYear => {
     const prior = priorYearOrdinaryIraDistribution("500.25", taxYear);
     const input = TaxYearInputSchema.parse({

@@ -373,6 +373,17 @@ function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: s
   assertCode3DisabilityPensionSources(input, context?.asOfDate);
   assert2026QcdTransferDates(input, context?.asOfDate);
   assert2026SimplifiedMethodPensionObservation(input.form1099R ?? [], input.taxpayer.taxYear, context?.asOfDate);
+  const form8880Receipt = input.form8880?.sourceFacts2026?.currentYearOrdinaryIraDistribution?.issuerPayment?.receivedDate;
+  if (input.taxpayer.taxYear === 2026 && form8880Receipt !== undefined) {
+    const today = currentLocalCivilDate();
+    const asOfDate = context?.asOfDate ?? today;
+    if (!isActualDate(asOfDate) || asOfDate > today) {
+      throw new Error("Form 8880 current IRA proof requires a valid calculation as-of date on or before today.");
+    }
+    if (!isActualDate(form8880Receipt) || form8880Receipt > asOfDate) {
+      throw new Error("Form 8880 requires an actual IRA receipt on or before the calculation as-of date.");
+    }
+  }
   assertObservedMortgageSources(input, context?.asOfDate);
   if (input.taxpayer.taxYear === 2026 && input.form5329HsaByOwner !== undefined) {
     const receiptDates = Object.values(input.form5329HsaByOwner)
@@ -849,7 +860,12 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
   const saverCreditSources = input.form8880
     ? readForm8880AnnualSources(
       input.form8880, year, filingStatus === "married_filing_jointly", Boolean(input.taxpayer.spouse), input.standardDeductionFacts,
-      { taxpayer: input.taxpayer, hasCurrentRetirementStatements: Boolean(input.form1099R?.length) },
+      {
+        taxpayer: input.taxpayer,
+        form1099R: input.form1099R,
+        hasForm8606: Boolean(input.form8606 || input.form8606ByOwner || input.iraBasisSources),
+        form8915F: input.form8915F,
+      },
     )
     : undefined;
   if (year === 2025 && input.form8880 && !input.form8880.sourceFacts2026

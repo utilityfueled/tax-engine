@@ -7391,7 +7391,12 @@ export const TaxYearInputSchema = z.object({
       readForm8880AnnualSources(
         value.form8880, taxYear, filingStatus === "married_filing_jointly",
         spouse !== undefined, value.standardDeductionFacts,
-        { taxpayer: value.taxpayer, hasCurrentRetirementStatements: Boolean(value.form1099R?.length) },
+        {
+          taxpayer: value.taxpayer,
+          form1099R: value.form1099R,
+          hasForm8606: Boolean(value.form8606 || value.form8606ByOwner || value.iraBasisSources),
+          form8915F: value.form8915F,
+        },
       );
     }
     catch (error) {

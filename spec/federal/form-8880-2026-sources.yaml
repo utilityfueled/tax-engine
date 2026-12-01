@@ -78,6 +78,51 @@ lines:
       proofs and separately affirmed totals. Neither receipt enters 2026 income.
     irsRef: "https://www.irs.gov/pub/irs-prior/f8880--2026.pdf#page=2"
     testRef: "tests/engine/federal-savers-credit-2026-sources.test.ts::sums matched 2024 and 2025 issuer payments without changing return income"
+  - line: "4a current-year ordinary original"
+    description: "Reconcile an actual current IRA payment to the 2026 reduction"
+    formula: >-
+      On a 2026 single return, reconcile one current-year payment from the
+      primary owner's traditional IRA to the sole Form 1099-R on the return.
+      Require an actual Code 7, the IRA classification and known zero IRA
+      basis, no Form 8606 computation, and a determined positive Box 2a
+      equal to Box 1. Match the separate issuer payment's tax ID, account,
+      and exact amount to the return statement. Use the issuer's actual 2026
+      receipt date and reconcile any date already recorded on the return.
+      Confirm ordinary age at receipt, that the statement reports this one
+      payment, that no Line 4 exclusion applies, and that this payment is the
+      only includible distribution in the entire testing period. Reconcile
+      the exact payment to the confirmed Line 4 total, which reduces qualified
+      contributions. Report the taxable IRA payment once in current return
+      income. Accept this packet in place of either historical proof packet.
+      Preserve existing confirmed totals and historical source behavior.
+    irsRef: "26 USC 25B(d)(2), https://uscode.house.gov/us/usc/119-120/t26/s25B/; final 2026 Form 8880, Line 4 instructions, https://www.irs.gov/pub/irs-prior/f8880--2026.pdf#page=2"
+    testRef: "tests/engine/federal-savers-credit-2026-sources.test.ts::uses one matched current IRA payment on Line 4 and in current income"
+    testRefs:
+      - "tests/engine/federal-savers-credit-2026-sources.test.ts::holds conflicting current IRA proof at input and calculation boundaries"
+  - line: "4a current-year observation date"
+    description: "Use only an IRA payment received by the calculation date"
+    formula: >-
+      Validate the issuer's civil receipt date and its 2026 source year when
+      reading the saved facts. At federal calculation, require receipt on or
+      before the caller's valid as-of date or the local calculation date if
+      none was specified. The as-of date cannot be later than the local
+      calculation date. Allow receipt on the boundary date. This observation
+      check applies to the actual current-only proof, separately from the
+      testing-period filing deadline.
+    irsRef: "26 USC 25B(d)(2)(A) and (B), https://uscode.house.gov/us/usc/119-120/t26/s25B/; final 2026 Form 8880, Line 4 instructions, https://www.irs.gov/pub/irs-prior/f8880--2026.pdf#page=2"
+    testRef: "tests/engine/federal-savers-credit-2026-sources.test.ts::uses the calculation as-of date for the actual current IRA receipt"
+  - line: "4a current-year disaster reconciliation"
+    description: "Hold an ordinary current IRA proof when disaster records conflict"
+    formula: >-
+      Hold the current-only proof if a positive current-year Form 8915-F
+      distribution also uses the sole retirement original, regardless of the
+      inclusion election. Hold it when a prior Form 8915-F spread or balance
+      reports a positive distribution from 2024 or later. An in-period prior
+      receipt needs separate Line 4 reconciliation, and a deferred income
+      amount is not the original payment. Preserve the separately confirmed
+      testing-period total route and empty Form 8915-F records.
+    irsRef: "Final 2026 Form 8880, Line 4 instructions, https://www.irs.gov/pub/irs-prior/f8880--2026.pdf#page=2; Instructions for Form 8915-F, How Is a Qualified Disaster Distribution Taxed?, https://www.irs.gov/instructions/i8915f"
+    testRef: "tests/engine/federal-savers-credit-2026-sources.test.ts::holds current-only IRA proof for conflicting Form 8915-F entries"
   - line: "6"
     description: "Apply contributor-specific student and dependency facts"
     formula: >-
