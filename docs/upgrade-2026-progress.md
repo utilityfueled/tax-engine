@@ -23,6 +23,22 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact application `5f39e49a8` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. The current release still needs strict Linux browser passes and final image evidence. Run `46417534104` reproduced nine strict managed Linux failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. |
 
+## December 1 observed educator payments
+
+`ef30531bc` checks the paid date against the 2026 return's as-of date in
+both guided entry and federal calculation. A December 31 payment entered on
+December 1 previously reduced tax by $77 in a synthetic single-teacher
+return. Both entry points now hold the unobserved payment. A payment dated on
+the as-of day still yields the same $350 Schedule 1 deduction and $650
+Schedule A candidate. The 2025 path keeps its existing treatment.
+[2026 draft Publication 529](https://www.irs.gov/pub/irs-dft/p529--dft.pdf#page=4).
+
+The two new regressions failed before the fix. The scoped run passed 77
+Vitest and 62 Node checks. Core and web type checks, spec inventory and
+all 10,640 spec references passed. Vercel canceled the build at the ignored
+build step. The prior exact coverage and browser evidence retain their own
+source revisions.
+
 ## December 1 Ohio confirmed school-header replay
 
 `78640c87b` reuses current verified payment sources for the Ohio part-year

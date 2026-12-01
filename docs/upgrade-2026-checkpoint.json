@@ -5,7 +5,8 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "78640c87b6e71b961dcab2eabf31a3bbc64d4352",
+    "latestScopedApplicationCommit": "ef30531bc4537d9baabb31429588d1717565d3bc",
+    "latestEducatorPaymentEvidenceKey": "activeContinuation.dec01EducatorObservedPayments",
     "latestOhioConfirmedHeaderPaymentEvidenceKey": "activeContinuation.dec01OhioConfirmedHeaderPayment",
     "latestBrowserAuditBindingEvidenceKey": "activeContinuation.dec01BrowserAuditBinding",
     "latestForm8995APrivateReviewEvidenceKey": "activeContinuation.dec01Form8995APrivateReview",
@@ -403,6 +404,16 @@
     ]
   },
   "activeContinuation": {
+    "dec01EducatorObservedPayments": {
+      "source": "ef30531bc4537d9baabb31429588d1717565d3bc",
+      "authority": "https://www.irs.gov/pub/irs-dft/p529--dft.pdf#page=4",
+      "redRegressions": 2,
+      "previousPrematureTaxReduction": "77.00",
+      "observedPaymentControl": {"schedule1": "350.00", "scheduleACandidate": "650.00"},
+      "localChecks": {"vitestPassed": 77, "nodePassed": 62, "specReferences": 10640, "typeChecksPassed": true},
+      "evidence": ".local/upgrade-evidence/dec01-educator-observed-date",
+      "vercelBuild": "Canceled by Ignored Build Step"
+    },
     "dec01BrowserAuditBinding": {
       "source": "3c50e515c4aef195897f08b280373d52e173b54e",
       "sourceHashRefresh": "e5f6203166828df5bfa11d1ea8c63ba67fd0c0a5",
