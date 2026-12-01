@@ -1,4 +1,15 @@
 {
+  "latestEducationCreditRecaptureDraftReadback": {
+    "checkedOn": "2026-12-01 America/New_York",
+    "engineSource": "819f23f0846e04dfd7a65d5474ee4e01ece2634d",
+    "finalCandidate": { "url": "https://www.irs.gov/pub/irs-prior/f1040--2026.pdf", "httpStatus": 404 },
+    "officialDraft": { "url": "https://www.irs.gov/pub/irs-dft/f1040--dft.pdf", "sha256": "e044e765ace334c76bda7910bd3193fc813c7789d06340124359b885c98d58d0" },
+    "officialDraftInstructions": { "url": "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=40", "postedOn": "2026-11-24", "sha256": "d25f70df6575fd1347d9b220a2a8e70d7c49bf20b8428179456d9ecce5219f3f" },
+    "evidence": ".local/upgrade-evidence/dec01-ecr-draft1040",
+    "syntheticReviewSha256": "4d440c568a6771279eebd7d05d90c74d8d4a119bc3103711a6e00d577a7965f8",
+    "widgets": { "c2_11[0]": "/1", "f2_08[0]": "580 ECR", "f2_09[0]": "10,456", "f2_17[0]": "10,456" },
+    "verification": "The synthetic draft contains line 16 box 3, the 580 ECR entry and $10,456 on line 16 and printed total tax line 24a. IRS page streams, all other field values, 239 tree nodes and visible draft marks survived. PDFium physical pages 1 and 2 are pixel-identical to the official blank. Changes on physical page 3 stay within the four widget areas, allowing a one-pixel border. This is draft review evidence."
+  },
   "latestForm8839CarryforwardDraftReadback": {
     "checkedAt": "2026-12-01T00:39:06-05:00",
     "finalCandidates": [

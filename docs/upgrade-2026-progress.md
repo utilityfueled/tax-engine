@@ -23,6 +23,29 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact application `0a2a4b7bd` passed all 655 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. Both production builds passed on the same revision. Run `46417534104` reproduced nine strict managed Linux failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. Strict Linux browser passes and final image evidence remain required. |
 
+## December 1 education recapture and alternative minimum tax
+
+`819f23f08` recomputes one prior Lifetime Learning Credit after a matched
+2026 refund received after filing. The IRS example's $9,300 of expenses and
+$2,900 refund reduce the $1,860 credit to $1,280. The $580 moves current
+Form 1040 line 16 and total tax from $9,876 to $10,456. A combined Form 2210
+worksheet also needs the same filed AGI and a verified zero on 2025 Form
+1040 line 32. Current nonzero Schedule 2 Part I needs a separate combined
+method. Fifty exact tests, 652 broader checks and six separate review checks
+passed. The private draft visibly printed `580 ECR` beside checked box 3 and
+$10,456 on line 16 and printed total tax line 24a. The annual 2026 Form 1040
+address returned 404. [IRS Publication 970](https://www.irs.gov/publications/p970) ·
+[Draft 2026 Form 1040 instructions](https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=40) ·
+[Source register](upgrade-2026-form-source-refresh.json).
+
+`0cbfd6e65` carries computed Schedule 2 line 1z into the final ordinary
+Form 6251 line 10 comparison when there is no foreign tax credit. In the
+two test returns with $3,600 of advanced premium tax credit repayment, line
+10 increases to $10,455 for 2025 and $10,176 for 2026. Total tax corrects
+to $21,294 and $20,774 respectively. Fifty-four exact and 400 broader
+tests passed. [Final 2025 Form 6251](https://www.irs.gov/pub/irs-prior/f6251--2025.pdf) ·
+[Draft 2026 Form 6251](https://www.irs.gov/pub/irs-dft/f6251--dft.pdf).
+
 ## December 1 adoption carryforward on a separate return
 
 `82e680389` covers one actual single-origin 2025 nonrefundable adoption
@@ -57,6 +80,14 @@ passed both historical adoption Chromium cases on desktop and mobile.
 The full unit and coverage suites each passed 32,302 tests with 94 skips
 on the same revision. Branch coverage reached 89.09% against the 85% gate.
 The public 2026 whole-return estimate and filing gates remain in effect.
+
+`e9ec1d807` adds the audited 2026 Chromium case. The real Credits UI
+accepted the filed amounts and confirmations after the old rows and exclusion
+amount were removed. The entered facts reopened exactly. The bundle displayed
+the estimate hold, and the bounded worksheet replay applied $2,280
+nonrefundable and $0 refundable. The new case and both historical cases passed
+under the managed runner with zero retries. The new case attempted zero metered
+requests.
 
 ## December 1 Ohio cash-business dates
 

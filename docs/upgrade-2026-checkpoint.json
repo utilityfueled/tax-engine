@@ -5,7 +5,7 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "d76fd4551fb039a7e54716146cd975c2c16c721d",
+    "latestScopedApplicationCommit": "0cbfd6e6518a3e63d0564e1f510b5e78689bc3f5",
     "latestForm2441EmployerFurnishedEvidenceKey": "activeContinuation.nov30Form2441EmployerFurnished",
     "latestFinalScheduleHInstructionsEvidenceKey": "activeContinuation.nov30FinalScheduleHInstructions",
     "latestStateAnnualReadbackEvidenceKey": "activeContinuation.dec01StateAnnualReadback",
@@ -15,6 +15,8 @@
     "latestPaCashObservationEvidenceKey": "activeContinuation.dec01PaCashObservation",
     "latestSeparateAdoptionCarryforwardEvidenceKey": "activeContinuation.dec01SeparateAdoptionCarryforward",
     "latestOhioCashObservationEvidenceKey": "activeContinuation.dec01OhioCashObservation",
+    "latestEducationRecaptureEvidenceKey": "activeContinuation.dec01EducationRecapture",
+    "latestAltMinimumTaxScheduleTwoEvidenceKey": "activeContinuation.dec01AltMinimumTaxScheduleTwo",
     "latestIraCode7ReceiptEvidenceKey": "activeContinuation.nov30IraCode7Receipt",
     "latestAiProbeAccountingEvidenceKey": "activeContinuation.nov30AiProbeAccounting",
     "latestPennsylvaniaW2ReplayEvidenceKey": "activeContinuation.nov30PaW2DocumentReference",
@@ -389,6 +391,26 @@
     ]
   },
   "activeContinuation": {
+    "dec01EducationRecapture": {
+      "source": "819f23f0846e04dfd7a65d5474ee4e01ece2634d",
+      "evidence": ".local/upgrade-evidence/dec01-education-credit-recapture-root",
+      "regressionEvidence": ".local/upgrade-evidence/dec01-education-credit-recapture",
+      "independentReviewEvidence": ".local/upgrade-evidence/dec1-education-recapture-peer.LGW9octS",
+      "draftReadback": "docs/upgrade-2026-form-source-refresh.json#latestEducationCreditRecaptureDraftReadback",
+      "exactTestsPassed": 50,
+      "widerTestsPassed": 652,
+      "distinctReviewTestsPassed": 6,
+      "verification": "The bounded 2026 single method matches one observable post-filing refund to actual prior 2025 tuition, taxpayer and filed LLC worksheets. It recomputes $1,860 to $1,280, adds $580 once on Form 1040 line 16, and raises tax from $9,876 to $10,456. Prior Form 2210 facts must reconcile actual AGI and show known zero filed line 32. Nonzero Schedule 2 Part I and competing methods remain held. Actual 2026 application export and filing retain their prior gates. The independent private PDF proof used the draft, including printed total tax line 24a."
+    },
+    "dec01AltMinimumTaxScheduleTwo": {
+      "source": "0cbfd6e6518a3e63d0564e1f510b5e78689bc3f5",
+      "evidence": ".local/upgrade-evidence/dec01-amt-schedule2-root",
+      "regressionEvidence": ".local/upgrade-evidence/dec1-amt-schedule2-line10-overlay.eUbrvS81",
+      "independentRedEvidence": ".local/upgrade-evidence/dec1-amt-schedule2-line10-peer.GqdeTS8I",
+      "exactTestsPassed": 54,
+      "widerTestsPassed": 400,
+      "verification": "Ordinary final Form 6251 line 10 includes actual Schedule 2 line 1z when FTC is absent. With $3,600 APTC repayment, corrected line 10 is $10,455 in 2025 and $10,176 in 2026. Total tax is $21,294 and $20,774 respectively. Zero-addition controls, current FTC rules and the bounded education recapture hold retain their behavior. The 2025 source is final; the 2026 source and expected computation are draft review only."
+    },
     "dec01OhioCashObservation": {
       "source": "d76fd4551fb039a7e54716146cd975c2c16c721d",
       "evidence": ".local/upgrade-evidence/dec01-oh-cash-root",
@@ -433,6 +455,16 @@
         "retries": 0,
         "failed": 0,
         "sampleHashesPassed": 15
+      },
+      "guidedCurrentChromium": {
+        "source": "e9ec1d807dc0686fd19d096eb1e7f1cea7540632",
+        "applicationSource": "d76fd4551fb039a7e54716146cd975c2c16c721d",
+        "evidence": ".local/upgrade-evidence/dec01-d76f-mfs-adoption-locators",
+        "passed": 3,
+        "retries": 0,
+        "failed": 0,
+        "sampleHashesPassed": 15,
+        "newCase": "The production web bundle saved and reopened the entered 2026 worksheet. The rule-pack gate held the whole-return estimate. Bounded replay of that exact saved worksheet returned $2,280 nonrefundable and zero refundable credit, with zero metered route attempts."
       },
       "guideVerification": "The confirmed original worksheet reopens with exact printed amounts and applies $2,280 once through the canonical engine. The old No remains in saved guidance and competing rows must be removed. Its obsolete metadata is excluded only from the verified guided source. Saved ordinary exclusion inputs stay editable until cleared. Historical desktop and mobile adoption browser cases passed on the production web bundle. The incomplete public 2026 constants pack continues to hold the whole-return estimate and filing.",
       "verification": "The 2025 single-origin domestic adoption proves the 2026 separate return's $2,280 nonrefundable carryforward using filed child lines 3 and 6, filed credit lines and a corrected worksheet. Current MAGI does not reduce prior credit, and $993 remaining tax leaves $1,287 in vintage 2025. No current refundable credit or benefits. Four private official draft copies preserve draft notices and confirm Form 8839 Part II and Schedule 3 line 6c. Final forms and independent human review remain open."

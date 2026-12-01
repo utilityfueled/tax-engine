@@ -13,6 +13,32 @@ PDF cannot substitute for the required human work.
 
 ## What the reviewer would approve
 
+### December 1 education credit recapture
+
+Prepare an independent worksheet for one prior single filer who paid $9,300 of
+qualified expenses in 2025 and used a $1,860 Lifetime Learning Credit. The
+institution refunded $2,900 on the synthetic March 13, 2026 receipt after the
+filer filed the 2025 return on February 14. Check how the refund reduces the
+original credit to $1,280 and adds $580 to 2026 Form 1040 line 16. Check the dated original
+tuition, student and refund records, the filed phaseout and liability limit,
+the absence of conflicting credits, and the zero-recapture controls. Verify
+the rule for prior refundable credits, actual filed AGI and Form 2210
+before approving cases that combine them. The current draft proof marks box 3
+and prints 580 ECR. [IRS Publication 970](https://www.irs.gov/publications/p970) ·
+[Final 2025 Form 8863 instructions](https://www.irs.gov/pub/irs-prior/i8863--2025.pdf) ·
+[Draft 2026 Form 1040 instructions](https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=40).
+
+Independently check the related ordinary AMT scenario with $70,000 in wages,
+a $100,000 private-activity bond preference, $3,600 of advanced premium tax
+credit repayment and no foreign credit. Current results put $10,455 and
+$10,176 on 2025 and 2026 Form 6251 line 10, respectively, and yield total tax
+of $21,294 and $20,774. Check the control with zero Part I additions and
+verify each addition appears once in the Form 1040 tax total. [Final 2025
+Form 6251](https://www.irs.gov/pub/irs-prior/f6251--2025.pdf) ·
+[Draft 2026 Form 6251](https://www.irs.gov/pub/irs-dft/f6251--dft.pdf).
+
+### Review scope
+
 Review an expressly bounded list of tax years, jurisdictions, residency types,
 scenarios, source facts, calculations and output forms. Confirm the operative law
 and instructions, derive independent expected results, identify defects and
