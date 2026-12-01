@@ -16,12 +16,58 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact application `fff051462` passed 32,404 tests with 94 existing skips in both unit runs. Branch coverage reached 89.11% against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Both full test runs on `265c90670` passed 32,408 tests with 94 existing skips. Branch coverage reached 89.12% against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Final Schedule H instructions match the draft used to build the private candidate. The paired Form 8815 and Schedule B also have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact application `fff051462` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. Native ARM64 recovery run `46626620364` and the exact managed Linux and AMD64 run `46623846320` were queued at readback. Earlier run `46417534104` reproduced nine strict managed Linux failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. Final runtime image evidence remains open. |
+| Self-host release | Exact application `265c90670` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. Its managed Linux and AMD64 run is `46630084463`. Native ARM64 recovery `46626620364` covers earlier application `fff051462`. The earlier matched Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures. Final runtime image evidence remains open. |
+
+## December 1 education rollovers and Ohio capital-gain review
+
+The federal calculation and guided Credits hold an actual 2026 Form 1099-Q
+distribution with transfer facts until the distribution is observed. A
+positive transfer also requires an observed destination receipt. The federal
+fixture preserves the eligible $4,000 rollover received January 5, 2027.
+With an explicit zero transfer it reports $800 taxable earnings and an $80
+additional tax from the day of the distribution. All 220 focused tests and
+24 linked spec references passed.
+[IRS Publication 970](https://www.irs.gov/publications/p970).
+
+Ohio's annual equity-sale draft now holds the deduction and tax until the
+asserted review of the completed IRS-reported gain can have occurred. The
+resident draft inherits that check after the final payroll. The same-day
+fixture still yields $450,000 federal AGI, a $100,000 A34 deduction, and
+$2,438 Ohio tax. All 894 targeted Ohio tests and 1,011 linked spec
+references passed. The result remains a draft.
+[Ohio Revised Code § 5747.79](https://codes.ohio.gov/ohio-revised-code/section-5747.79).
+
+Exact application `265c90670` passed the core build, all type checks, all
+10,651 spec references, inventory, lint and offline model artifact
+validation. The initial browser preflight rejected the stale source
+fingerprints. In `265c90670`, independent verification matched both new
+source hashes, all 2,173 audited paths, and the diagnostic audit digest.
+The browser deadlines and replay cases were preserved. The sandboxed full
+unit and coverage runs failed to bind a loopback fixture. A second full
+unit attempt ran alongside browser and coverage verification and recorded
+19 test timeouts. The coverage run on `265c90670` completed with 32,408
+passes, 94 existing skips and 89.12% branch coverage against the 85% gate.
+The full plain suite reran by itself and passed the same 32,408 tests and
+94 existing skips with the original deadlines. A focused follow-up passed
+all 20 tests in four workspace suites that included earlier timeouts.
+Vercel skipped automatic production builds.
+
+On `265c90670`, the local production-mode webpack build and all 656
+runnable Chromium cases passed in nine batches. The run retained five
+existing skips, the 30-second deadline, and zero retries. The 15 sample
+hashes matched, the owned browser server closed and the RAM disk ejected.
+The standalone web build generated all 32 pages and ejected its own
+temporary volume. Exact GitHub CI, Web and Docker were queued at readback.
+[Exact Web workflow](https://github.com/utilityfueled/tax-engine/actions/runs/46630084463).
+
+The earlier ARM64 recovery rehearsal reached strict browser execution on
+the runner. It covers application `fff051462`.
+[Native ARM64 workflow](https://github.com/utilityfueled/tax-engine/actions/runs/46626620364).
 
 ## December 1 combined receipt and Ohio release checks
 
