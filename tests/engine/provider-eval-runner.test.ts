@@ -917,7 +917,7 @@ describe("guarded repeated provider executor", () => {
     const transport = vi.fn(async (request: ProviderEvalRequest) => {
       const example = examples.find(({ fixture }) => fixture.task === request.task);
       if (request.kind === "case" && !example) throw new Error("Unexpected synthetic task.");
-      return { ...good, responseReference: `synthetic-only:${request.attemptId}`,
+      return { ...good, httpStatus: 200, responseReference: `synthetic-only:${request.attemptId}`,
         payload: request.kind === "capability" ? { probe: "ok" } : structuredClone(example?.payload) };
     });
     const dir = await mkdtemp(join(tmpdir(), "provider-eval-all-task-synthetic-"));
@@ -1388,6 +1388,15 @@ describe("guarded repeated provider executor", () => {
       legacyUnverifiedProviderCostUsd: "0" });
     expect(resumed.template.entries[0]).toMatchObject({ output: null, attempts: [{ usage: evidence.usage }], measurement: { reportedModel: null } });
     expect(transport).toHaveBeenCalledTimes(4);
+  });
+  it("rejects a storage callback that mutates the supplied start record", async () => {
+    const state = setup();
+    const transport = vi.fn(async () => good);
+    await expect(executeProviderEval({ ...state, transport, append: async record => {
+      if (record.type === "start") record.approvalDigest = "0".repeat(64);
+      state.records.push(record);
+    } })).rejects.toThrow(/append did not preserve/);
+    expect(transport).not.toHaveBeenCalled();
   });
   it("requires durable dispatch and current capability evidence before more calls", async () => {
     let calls = 0;

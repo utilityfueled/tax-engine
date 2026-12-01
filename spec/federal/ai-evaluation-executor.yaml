@@ -215,8 +215,17 @@ lines:
       - "tests/engine/provider-eval-runner.test.ts::keeps a historical early receipt readable and holds further dispatch"
   - line: "dispatch-order"
     description: "No paid request precedes durable accounting identity"
-    formula: "A failed or ineffective append prevents dispatch; cancellation and expired capability evidence stop before the next request."
+    formula: >-
+      A failed or ineffective append prevents dispatch. Verify the values of
+      each typed record in the journal's serialization order, including HTTP
+      status, usage, and provider references. Record the expected digest before
+      handing the record to storage. Reopening a settled HTTP result must
+      reuse its charge and leave its request ID consumed. Cancellation and
+      expired capability evidence stop before the next request.
     testRef: "tests/engine/provider-eval-runner.test.ts::requires durable dispatch and current capability evidence before more calls"
+    testRefs:
+      - "tests/engine/provider-eval-runner.test.ts::rejects a storage callback that mutates the supplied start record"
+      - "tests/engine/provider-eval-runner.test.ts::round trips all eight synthetic tasks through a durable journal and scorer without qualification"
   - line: "dispatch-price-window"
     description: "Recheck the effective price after the dispatch write"
     formula: |

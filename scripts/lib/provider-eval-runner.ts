@@ -485,11 +485,13 @@ export async function executeProviderEval(input: { plan: unknown; approval: unkn
   if (!start.length && input.records.length) throw new Error("Journal has no run identity.");
   const persist = async (record: EvalJournalRecord) => {
     const length = input.records.length;
+    const expectedDigest = providerEvalDigest(parseEvalJournalRecord(record));
     await input.append(record);
-    if (input.records.length !== length + 1 || providerEvalDigest(input.records[length]) !== providerEvalDigest(record)) {
+    const saved = input.records[length];
+    if (!saved || input.records.length !== length + 1 || providerEvalDigest(parseEvalJournalRecord(saved)) !== expectedDigest) {
       throw new Error("Durable journal append did not preserve the expected record.");
     }
-    trackEventTime(record);
+    trackEventTime(saved);
   };
   if (!start.length) await persist({ type: "start", planDigest: providerEvalDigest(plan), approvalDigest: providerEvalDigest(approval) });
   const finish = (stoppedReason: string) => ({ ...summarizeProviderEvalJournal(plan, input.records), stoppedReason });
