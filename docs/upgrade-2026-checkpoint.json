@@ -1,6 +1,8 @@
 {
   "resume": {
-    "aiSourceFirstCaseReviewEvidenceKey": "activeContinuation.nov27AiSourceFirstCaseReview",
+    "latestHostedAiBillingEvidenceKey": "activeContinuation.dec01HostedAiReservationReplay",
+    "latestDatedRetirementEvidenceKey": "activeContinuation.dec01DatedRetirementOriginals",
+    "aiSourceFirstCaseReviewEvidenceKey": "activeContinuation.dec01WorkspaceDocumentCount",
     "asOf": "2026-12-01",
     "branch": "main",
     "latestLeadFormPublicationEvidenceKey": "activeContinuation.dec01LeadFormIndependentReadback",
@@ -8,7 +10,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "991a8342ef7687cead03a67b025d9b8ab6944796",
+    "latestScopedApplicationCommit": "40a401cb1965e26957229af80bc46f98a2b7aa28",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -17,21 +19,24 @@
     "latestSpecReferenceEvidenceKey": "activeContinuation.dec01SupplementalSpecReferences",
     "latestOhioTraditionalLevyEvidenceKey": "activeContinuation.dec01TraditionalSchoolGuidedLevy",
     "currentLocalReleaseCheck": {
-      "source": "59e4ed644bbfc90f9b42e3d3eb68ed5d1bea22c6",
-      "status": "running",
+      "source": "40a401cb1965e26957229af80bc46f98a2b7aa28",
+      "status": "scheduled after prior frozen checkout releases its RAM volume",
       "workers": 2,
-      "path": ".local/upgrade-evidence/dec01-release-verification/59e4ed644bbfc90f9b42e3d3eb68ed5d1bea22c6/frozen-parallel-checks",
+      "path": ".local/upgrade-evidence/dec01-release-verification/40a401cb1965e26957229af80bc46f98a2b7aa28/frozen-parallel-checks",
       "previousCompletedRunEvidenceKey": "activeContinuation.dec01CompleteUnitCoverage48b3",
       "latestPassingCombinedEvidenceKey": "activeContinuation.dec01OhioSettlementFullRelease",
       "independentBrowserRun": "030515b61 completed 662 Mac Chromium cases in nine windows, five skipped, zero failures. Public job identifiers below are for their stated source.",
       "publicRuns": {
-        "source": "15320e6c222dc9eaa6b9db8a40c659ccb6819939",
-        "ci": 46731381999,
-        "docker": 46731382163,
-        "web": 46731382095,
-        "nativeArm64Recovery": 46732007588,
-        "statusAtDispatch": "queued",
-        "productionBuild": "Canceled by Ignored Build Step"
+        "source": "40a401cb1965e26957229af80bc46f98a2b7aa28",
+        "ci": 46739003174,
+        "docker": 46739003221,
+        "web": 46739003230,
+        "statusAtObservation": "queued",
+        "precedingNativeArm64Recovery": {
+          "source": "15320e6c222dc9eaa6b9db8a40c659ccb6819939",
+          "run": 46732007588,
+          "statusAtObservation": "queued"
+        }
       }
     },
     "latestExactBillingPostgresEvidenceKey": "activeContinuation.dec01ExactBillingPostgres",
@@ -457,6 +462,51 @@
     ]
   },
   "activeContinuation": {
+    "dec01HostedAiReservationReplay": {
+      "source": "40a401cb1965e26957229af80bc46f98a2b7aa28",
+      "scope": "Loopback PostgreSQL 16.16, synthetic actor/entitlement/provider, real route, reservation and settlement queries.",
+      "before": "Two repeat requests returned a provider error (502) without an upstream call.",
+      "after": "A replay of an existing AI reservation returns 409 with code ai_request_replay, without a second dispatch. A pending request and an unknown-usage reconciliation hold remain held. Repeating a settled request leaves one rejected answer attempt with exact provider NUMERIC 0.000036 and one included cent. Real provider errors still return 502.",
+      "verified": "2 PostgreSQL cases, 102 route/adapter/accounting tests, root/web/contracts typechecks, spec/inventory and eval artifact freshness. Both disposable clusters were removed.",
+      "evidence": ".local/upgrade-evidence/dec01-hosted-ai-replay-postgres.UrzFaf0L"
+    },
+    "dec01DatedRetirementOriginals": {
+      "sources": [
+        "98079ea45c1dd78e57c4761fc90f736fccc7252d",
+        "e31d54c0ff94350ee88bf68e5e4eba6d4255608e"
+      ],
+      "authority": [
+        "https://www.irs.gov/pub/irs-prior/i1099r--2025.pdf",
+        "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf",
+        "https://www.irs.gov/pub/irs-prior/i5329--2025.pdf"
+      ],
+      "behavior": "Positive dated 2025 Forms 1099-R require the actual Box 7 code. For standalone codes 1 and 7, the original IRA/SEP/SIMPLE checkbox determines the Form 1040 line group. Missing 2a and 2b on a confirmed pension requires a supported calculation. Printed zero, verified worksheets and genuinely undated legacy records remain supported.",
+      "before": "Omitting the checkbox moved $6,000 between Form 1040 lines 4b and 5b. Code 1 previously charged $600 of additional tax on an indeterminate gross amount.",
+      "verified": "The supported worksheet yields $4,800 taxable, $125 withholding and $480 in additional tax. 2589 direct consumer tests plus 186 loader/tax tests passed for the classification change; 2777 tests across 70 files passed for the subsequent Box 7 requirement, including both CLI input forms.",
+      "receipts": [
+        ".local/upgrade-evidence/dec01-dated-pension-classification.6rDESLIO",
+        ".local/upgrade-evidence/dec01-dated-retirement-code.eu7tz2hs"
+      ]
+    },
+    "dec01WorkspaceDocumentCount": {
+      "source": "9409584795d280e3ec9b5f6975c95f65561613aa",
+      "binding": "source-proposals/3/evaluation-4",
+      "corpusDigest": "33c46acbdc283ef6c81a5731866d19d3005e83682339591fdebcf1688746f2ca",
+      "reviewPacket": ".local/upgrade-evidence/dec01-workspace-count-review",
+      "packetDigests": {
+        "blank-decision-worksheet.json": "0290bb054bcd932c0aa12644d9ebc7430df7212674b714cb924e4df6e4142012",
+        "source-packet.json": "7a80ce5c11bc059a0c64bb68cb3f9a75a299e5904e704e0c2700ae25c4eab57c"
+      },
+      "sourceFirstReview": {
+        "development": 160,
+        "heldOut": 80,
+        "casesVersion1": 181,
+        "casesVersion2": 59,
+        "humanDecisions": 0
+      },
+      "behavior": "A count of 42 (and a count of 2026 equal to the tax year) was accepted by one or both prior paths for an empty workspace. Both paths now check explicit numeral document counts against the typed workspace inventory. Known zero and genuine year references are preserved.",
+      "checks": "156 focused tests, all three TypeScript checks, spec and artifact freshness passed. An injected rejected answer kept its exact $0.000036 provider cost and one-cent retail charge. Zero new live provider requests."
+    },
     "dec01LockContractAndOhioSourceIntake": {
       "lockContract": "59e4ed644bbfc90f9b42e3d3eb68ed5d1bea22c6",
       "lockSha256": "1dab448530175146b5543e9d36587ad75ceffe8ee62e31ff0b3f0c65f8411aa1",

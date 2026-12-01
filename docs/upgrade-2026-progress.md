@@ -24,6 +24,35 @@ jq '.resume | {application: .latestScopedApplicationCommit, verification: (.curr
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Mac Chromium passed 657 of 662 cases with five existing skips and zero failures on `030515b61`. Four Ohio journeys and three backup/restore journeys passed with Linux ARM64 server and browser using Mac-built bundles. Previous native ARM64 coverage had nine browser deadlines. Both native release architectures still require qualifying results. |
 
+## December 1 AI reservation replay
+
+On `40a401cb1`, repeating a request with an existing reservation returns
+HTTP 409 and `ai_request_replay`. The same retry previously returned 502
+without contacting a provider. Real PostgreSQL 16.16 settlement preserved
+one rejected attempt at $0.000036 provider cost and one included retail cent.
+The pending and unknown-usage cases retained their holds. Both database
+tests and 102 route, adapter and accounting tests passed using a synthetic
+provider. The checkpoint records the exact-source release runs separately.
+
+## December 1 retirement originals and workspace summaries
+
+- `98079ea45` and `e31d54c0f` require the original distribution code on
+  dated positive 2025 Form 1099-R amounts. A missing IRA/SEP/SIMPLE answer
+  previously moved $6,000 between Form 1040 lines 4b and 5b. For the
+  supported Code 1 pension worksheet, $4,800 is taxable, $125 was withheld
+  and $480 is additional tax. The last package passed 2,777 tests across
+  70 files. [IRS Form 1099-R instructions](https://www.irs.gov/pub/irs-prior/i1099r--2025.pdf)
+- `940958479` applies the same document-count check to the workspace
+  responder and synthetic evaluator. An empty workspace previously allowed
+  “2026 uploaded documents” because the tax year matched. All 156 focused
+  tests passed. The new source-first packet retains 160 development and
+  80 held-out cases, all awaiting human decisions. Its files and hashes are
+  recorded under `activeContinuation.dec01WorkspaceDocumentCount` in the
+  checkpoint. The evaluation binding is `source-proposals/3/evaluation-4`.
+- Three unanswered cases covering combined state-tax and mortgage-interest
+  recoveries were added for qualified review in `5ccb75b40`.
+  [Tax review packet](upgrade-2026-human-tax-review-packet.md#december-1-state-tax-and-mortgage-interest-refunded-in-the-same-year)
+
 ## December 1 source intake and recovery
 
 - `2810fe7fa` rejects JSON null in ten optional source-list files. A malformed
