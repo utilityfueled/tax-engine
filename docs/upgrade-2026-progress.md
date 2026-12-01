@@ -16,15 +16,44 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact `8429fec54` passed 32,153 tests in each full run and reached 89.04% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Full unit on `90c25970b` and coverage on `2235b2a78` each passed 32,192 tests. Coverage reached 89.05% branches against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. The final 2026 Schedule H blank now has a review candidate. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact `8429fec54` passed all 655 runnable local Chromium cases with five existing skips. The new managed and container Linux jobs are queued. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Strict Linux browser passes and final image evidence remain required. |
+| Self-host release | Exact `c7640bc0c` passed all 655 runnable local Chromium cases with five existing skips. The new managed and container Linux jobs are queued. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Strict Linux browser passes and final image evidence remain required. |
 
 ## November 30 outbound Pennsylvania investment sources and AI evidence
 
+- Strict local Chromium on `c7640bc0c` passed 655 runnable cases across
+  nine windows, with five existing skips, zero failures, 30-second
+  deadlines and zero retries. All 15 sample document hashes matched.
+  The standalone web build passed and both browser cleanup and volume
+  ejection completed. Newer local web build and coverage results below
+  use their own source revisions. Linux and final image qualification
+  remain open.
+- Full coverage on `2235b2a78` passed 32,192 tests with 93 existing skips.
+  Coverage was 91.98% statements, 89.05% branches, 90.47% functions and
+  94.87% lines. All three typechecks, model artifact verification, core
+  build, spec, inventory, lint and Docker Compose configuration passed for
+  that application revision. The separate full unit run exceeded the
+  5-second deadline in one Ohio PDF fixture. Later concurrent tests on the
+  test correction hit separate timeouts as host load reached 36 on 18
+  logical cores. The controlled four-worker run on `90c25970b` then passed
+  all 32,192 runnable tests with 93 existing skips and the original
+  deadlines. Its volume ejected normally. Full lint, spec, inventory and
+  `pnpm build:web` passed on the same revision. The associated GitHub CI,
+  Docker and Web workflows were still queued at readback and Vercel
+  reported `Canceled by Ignored Build Step`.
+- `90c25970b` reopens the Ohio standalone PDF controls in one strict
+  reader process and checks the merged file separately. The earlier control
+  started one interpreter per companion and exceeded the unit deadline.
+  The 17-test exact overlay passed with the 5-second limit, ordered text
+  comparison, review marks and original privacy checks in place.
+- The IRS rolling Form 1040 still displays 2025 and the 2026 version is
+  marked draft. Final federal packet qualification also needs the annual
+  filing revisions and shared transfers. [Current IRS Form 1040](https://www.irs.gov/pub/irs-pdf/f1040.pdf) ·
+  [Draft 2026 Form 1040](https://www.irs.gov/pub/irs-dft/f1040--dft.pdf).
 - `2235b2a78` uses the evaluator's reviewer comparison when admitting
   current and rollback AI routes and when advancing a rollout. Invisible-only
   identities and spellings that match the author after normalization are

@@ -6,6 +6,8 @@
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
     "latestScopedApplicationCommit": "2235b2a78407134b60373478af65ccdac96ffd87",
+    "latestExactAppCoverageEvidenceKey": "activeContinuation.nov30IntegratedIraAndRolloutGitCheckout.coverage",
+    "latestExactUnitEvidenceKey": "activeContinuation.nov30OhioWorkspacePdfTestBatch.controlledUnit",
     "latestAiRolloutReviewerEvidenceKey": "activeContinuation.nov30AiRolloutReviewerIdentity",
     "latestCurrentIraSaverEvidenceKey": "activeContinuation.nov30CurrentIraSaverCredit",
     "latestOhioFederalResultReviewReuseEvidenceKey": "activeContinuation.nov30OhioFederalResultReviewReuse",
@@ -121,7 +123,7 @@
     "latestOrdinaryVehicleLoanObservationEvidenceKey": "activeContinuation.nov29OrdinaryVehicleLoanObservation",
     "latestVehicleRefinancingObservationEvidenceKey": "activeContinuation.nov29VehicleRefinancingObservation",
     "latestCombinedLocalEvidenceKey": "activeContinuation.nov30PaChildAndVehicleAssignment",
-    "latestFullManagedBrowserEvidenceKey": "activeContinuation.nov30MainExactLocalChecks.chromium",
+    "latestFullManagedBrowserEvidenceKey": "activeContinuation.nov30IntegratedIraLocalCore.chromium",
     "latestVehicleLoanObservationEvidenceKey": "activeContinuation.nov29VehicleLoanObservation",
     "latestOhioNativeActionContractEvidenceKey": "activeContinuation.nov29OhioNativeActionContract",
     "latestDecedentObservationEvidenceKey": "activeContinuation.nov29DecedentObservation",
@@ -351,6 +353,30 @@
     ]
   },
   "activeContinuation": {
+    "nov30OhioWorkspacePdfTestBatch": {
+      "source": "90c25970b6ce1cd878adf175f87a1d798e7b8e28",
+      "evidence": ".local/upgrade-evidence/dec01-oh-workspace-pdf-validation-package",
+      "reproducedIn": ".local/upgrade-evidence/dec01-current-git-unit.HvWHBx1o",
+      "verification": "Batch only independent reader startup in the test fixture, with a separate read of the merged packet. Keep every strict reopen and the existing 5-second test and subprocess limits. All 17 exact focused tests passed. This is a test-and-spec commit.",
+      "concurrentUnitEvidence": ".local/upgrade-evidence/dec01-current-latest-unit.E172tcDI",
+      "concurrentUnitOutcome": "32,189 passed, 93 skipped and 3 different fixture timeouts. Lint, spec, inventory and pnpm build:web passed. The isolated volume ejected normally.",
+      "controlledUnit": {
+        "source": "90c25970b6ce1cd878adf175f87a1d798e7b8e28",
+        "evidence": ".local/upgrade-evidence/dec01-current-controlled-unit.x3K7oKYE",
+        "passed": 32192,
+        "skipped": 93,
+        "failed": 0,
+        "workers": 4,
+        "cleanup": "Isolated volume ejected normally."
+      },
+      "remoteWorkflowRuns": {
+        "web": 46558166889,
+        "ci": 46558167284,
+        "docker": 46558166818,
+        "observedStatus": "queued",
+        "vercel": "Canceled by Ignored Build Step"
+      }
+    },
     "nov30AiRolloutReviewerIdentity": {
       "source": "2235b2a78407134b60373478af65ccdac96ffd87",
       "evidence": [
@@ -362,11 +388,33 @@
     },
     "nov30IntegratedIraAndRolloutGitCheckout": {
       "source": "2235b2a78407134b60373478af65ccdac96ffd87",
+      "remoteWorkflowRuns": {
+        "web": 46557210992,
+        "ci": 46557211286,
+        "docker": 46557211044,
+        "observedStatus": "queued"
+      },
+      "composeConfig": "Docker Compose 5.5.1 config --quiet passed on the same source with the tracked sample env file and no runtime services.",
+      "localNativeCapacity": {
+        "observedAt": "2026-12-01T02:15:39Z",
+        "availableKiB": 1004000,
+        "controllerMinimumHostFreeGiB": 512,
+        "nativeRun": "Requires disk capacity or a qualified runner."
+      },
+      "coverage": {
+        "passed": 32192,
+        "skipped": 93,
+        "statementsPercent": 91.98,
+        "branchesPercent": 89.05,
+        "functionsPercent": 90.47,
+        "linesPercent": 94.87,
+        "branchMinimumPercent": 85
+      },
       "localEvidence": [
         ".local/upgrade-evidence/dec01-current-git-unit.HvWHBx1o",
         ".local/upgrade-evidence/dec01-current-git-coverage.3Lwz6ygI"
       ],
-      "localStatus": "Running in isolated Git checkouts on RAM volumes. The earlier snapshot harness hid Git metadata from a release-fixture child process. All 13 release-fixture tests passed in the focused isolated checkout."
+      "localStatus": "Coverage, three typechecks, model artifacts, full lint, spec, inventory, pnpm build and Compose configuration passed. The full unit run passed 32,191 tests and timed out on the Ohio PDF comparison. Normal Git checkout corrected the earlier release-fixture metadata issue; all 13 probes passed. Both isolated volumes ejected normally."
     },
     "nov30IntegratedIraLocalCore": {
       "source": "c7640bc0c0e8277f1e5f64ebc9d8d420a349ec7b",
@@ -382,7 +430,20 @@
         ".local/upgrade-evidence/dec01-current-ram-coverage.DwOmAjRE",
         ".local/upgrade-evidence/dec01-current-ram-browser.9Xa5Rk6H"
       ],
-      "localStatus": "The initial physical-disk attempt hit ENOSPC. The browser is running from isolated RAM. The RAM unit and coverage snapshot reported two release-fixture failures caused by stripped Git metadata. The normal checkout probe passed all 13 release tests."
+      "chromium": {
+        "platform": "macOS ARM64",
+        "passed": 655,
+        "skipped": 5,
+        "failed": 0,
+        "workers": 2,
+        "windowsWithPassedCases": 9,
+        "timeoutMs": 30000,
+        "retries": 0,
+        "sampleDocumentHashesMatched": 15,
+        "evidence": ".local/upgrade-evidence/dec01-current-ram-browser.9Xa5Rk6H/browser-summary.json",
+        "cleanup": "Browser process cleanup and disposable volume ejection passed."
+      },
+      "localStatus": "Strict local Chromium and standard web build passed in isolated RAM. The initial physical-disk attempt hit ENOSPC. The earlier RAM unit and coverage snapshot reported two release-fixture failures caused by stripped Git metadata; the normal checkout probe passed all 13 release tests."
     },
     "nov30GuidedCurrentIraSaverCredit": {
       "source": "c7640bc0c0e8277f1e5f64ebc9d8d420a349ec7b",
