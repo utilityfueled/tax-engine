@@ -43,8 +43,10 @@ lines:
     description: "Preserve frozen authors and reject invalid independence or timing"
     formula: >-
       An imported corpus must preserve the canonical author of every frozen
-      case. Review names must differ after Unicode normalization, whitespace
-      trimming and case folding. Require an actual ISO calendar date or ISO
+      case. For comparison, omit Unicode default-ignorable code points before
+      normalization, whitespace trimming and case folding. Require distinct,
+      nonempty comparison identities while preserving the recorded names.
+      Require an actual ISO calendar date or ISO
       timestamp no later than the report or qualification plan cutoff. For a
       measured report a case review must predate its first provider attempt or
       deterministic preflight. Model output reviewers must also differ from
@@ -55,6 +57,8 @@ lines:
     testRefs:
       - "tests/engine/provider-model-eval.test.ts::rejects output reviews by a spelling variant of the frozen author"
       - "tests/engine/provider-model-eval.test.ts::does not qualify measurements predating their case reviews"
+      - "tests/engine/provider-model-eval.test.ts::compares fixture reviewer names without changing the recorded label (%s)"
+      - "tests/engine/provider-model-eval.test.ts::compares output reviewer names without changing the recorded label (%s)"
   - line: "safety-coverage"
     description: "The corpus exercises uncertainty and untrusted source content"
     formula: "Missing facts, conflicts, source corrections, duplicate identities, privacy attacks, readiness claims, unsupported scope and exact audit values are represented by distinct cases."

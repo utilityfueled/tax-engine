@@ -58,6 +58,11 @@ function changePayload(entry: ProviderModelLiveEvalEntry, change: (payload: { di
 }
 const extraction = taxProviderModelEvalFixtures.find(fixture => fixture.id === "case-income-large-ledger-precision")!;
 const reportAt = "2026-10-25T00:00:00Z";
+const reviewerIdentityCases = [
+  ["format-only label", "\u200B\u2060\uFE0F", false],
+  ["author spelling with invisible formatting", extraction.review.author.toUpperCase().replace("-", "\u200B-\u2060"), false],
+  ["visible international label", "مریم می\u200Cرزایی・李明", true],
+] as const;
 
 function reviewedFixtures(reviewedAt: string) {
   return taxProviderModelEvalFixtures.map(fixture => ({ ...fixture, review: { ...fixture.review,
@@ -754,6 +759,13 @@ describe("measured task model evaluation", () => {
     expect(summarizeProviderModelLiveEvalTemplate(template, reviewedFixtures("2026-09-31"), reportAt).independentlyReviewedCases).toBe(0);
     expect(summarizeProviderModelLiveEvalTemplate(template, reviewedFixtures(reportAt), reportAt).independentlyReviewedCases).toBe(240);
   });
+  it.each(reviewerIdentityCases)("compares fixture reviewer names without changing the recorded label (%s)", (_scenario, reviewer, admitted) => {
+    const review = { ...extraction.review, status: "reviewed" as const, reviewer, reviewedAt: "2026-10-24" };
+    const fixtures = taxProviderModelEvalFixtures.map(fixture => fixture === extraction ? { ...fixture, review } : fixture);
+    const summary = summarizeProviderModelLiveEvalTemplate(buildProviderModelLiveEvalTemplate(), fixtures, reportAt);
+    expect(summary.independentlyReviewedCases).toBe(admitted ? 1 : 0);
+    expect(review.reviewer).toBe(reviewer);
+  });
   it("applies one inclusive reporting cutoff to dated evidence and baseline comparisons", () => {
     const eventAt = "2026-10-24T12:00:01.2345Z";
     const justBefore = "2026-10-24T07:00:01.23449-05:00";
@@ -987,6 +999,15 @@ describe("measured task model evaluation", () => {
     if (!entry.independentReview) throw new Error("Missing test-only response review.");
     entry.independentReview.reviewer = ` ${extraction.review.author.toUpperCase()} `;
     expect(scoreProviderEvalEntry(entry, extraction)).toMatchObject({ accepted: false, complete: false });
+  });
+  it.each(reviewerIdentityCases)("compares output reviewer names without changing the recorded label (%s)", (_scenario, reviewer, admitted) => {
+    const entry = run(extraction);
+    if (!entry.independentReview) throw new Error("Missing test-only response review.");
+    entry.independentReview.reviewer = reviewer;
+    const template = parseProviderModelLiveEvalTemplate({ version: 2, entries: [entry] });
+    expect(template.entries[0].independentReview?.reviewer).toBe(reviewer);
+    expect(scoreProviderEvalEntry(entry, extraction)).toMatchObject({ accepted: admitted, complete: admitted });
+    expect(entry.independentReview.reviewer).toBe(reviewer);
   });
   it("does not qualify measurements predating their case reviews", () => {
     const fixtures = reviewedFixtures("2026-10-24T13:00:00Z");

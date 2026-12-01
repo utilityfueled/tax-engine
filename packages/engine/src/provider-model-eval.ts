@@ -93,7 +93,8 @@ function candidate(id: string) {
   return result;
 }
 function reviewerIdentity(value: unknown) {
-  return typeof value === "string" ? value.normalize("NFKC").trim().toLowerCase() : "";
+  if (typeof value !== "string") return "";
+  return value.replace(/\p{Default_Ignorable_Code_Point}/gu, "").normalize("NFKC").trim().toLowerCase();
 }
 
 function isIndependentReviewer(reviewer: unknown, author: unknown) {
