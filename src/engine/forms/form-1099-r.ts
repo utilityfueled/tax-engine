@@ -485,13 +485,13 @@ export function calculateForm1099R(
   }
   if (options.taxYear === 2025) {
     const datedDistributions = forms.filter(form => form.taxYear === 2025 && d(form.grossDistribution).gt(0));
+    if (datedDistributions.some(form => !form.distributionCode?.trim())) {
+      throw new Error("2025 Form 1099-R requires the actual Box 7 distribution code");
+    }
     if (datedDistributions.some(form => form.iraSepSimple === undefined && /^[17]$/u.test(form.distributionCode?.trim() ?? ""))) {
       throw new Error("2025 Form 1099-R Code 1 or 7 requires the actual IRA/SEP/SIMPLE checkbox to determine the return lines");
     }
     const datedNonIraDistributions = datedDistributions.filter(form => form.iraSepSimple === false);
-    if (datedNonIraDistributions.some(form => !form.distributionCode?.trim())) {
-      throw new Error("2025 Form 1099-R requires the actual Box 7 distribution code");
-    }
     const unresolvedPension = datedNonIraDistributions.find(form => {
       if (form.taxableAmount !== undefined) return false;
       const code = form.distributionCode?.trim();

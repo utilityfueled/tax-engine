@@ -285,21 +285,26 @@ lines:
     testRef: "tests/engine/forms/form-1099-r.test.ts::Form 1099-R Lines 3 and 4 - validated qualified designated Roth account code B distributions stay gross on 5a and zero on 5b even when Box 2a is blank"
 
   - line: "2025-box7-ordinary"
-    description: "Require the actual Box 7 code for a dated positive 2025 distribution on the ordinary pension path"
+    description: "Require the actual Box 7 code for a dated positive 2025 retirement distribution"
     formula: >-
       After validating the source year for a 2025 return, hold an explicitly
-      dated 2025 original with positive Box 1 and a recorded unchecked
-      IRA/SEP/SIMPLE box if Box 7 is absent, empty, or whitespace only. Some
-      Roth IRA and recharacterization distributions also have an unchecked
-      box. The code determines classification and can affect Form 5329.
-      Preserve the existing methods for known codes and the direct legacy
-      worksheet preview without a return-year context.
+      dated 2025 original with positive Box 1 if its distribution code is
+      absent, empty, or whitespace only, whether the IRA/SEP/SIMPLE checkbox
+      is checked, unchecked, or unknown. The checkbox and a known Box 2a
+      amount cannot establish a missing distribution code. The code determines
+      classification and can affect Form 5329. Apply this guard to both CLI
+      input formats through the public federal calculation. Preserve the
+      existing treatment of supplied codes and the historical calculation for
+      zero-gross and undated sources, including direct legacy worksheet previews
+      without a return-year context.
     irsRef: >-
       2025 Instructions for Forms 1099-R and 5498, Box 7 and Table 1
       (https://www.irs.gov/pub/irs-prior/i1099r--2025.pdf#page=15).
       2025 Form 5329 Part I, line 4
       (https://www.irs.gov/pub/irs-prior/f5329--2025.pdf#page=1).
     testRef: "tests/engine/federal-pension-box7-2025.test.ts::holds a dated 2025 Form 1099-R when Box 7 is $name"
+    testRefs:
+      - "tests/engine/federal-pension-box7-2025.test.ts::holds a missing dated 2025 distribution code loaded from $format"
 
   - line: "2025-box2a-ordinary"
     description: "Require a known taxable amount or supported worksheet for a 2025 pension distribution"

@@ -1,8 +1,11 @@
 // Spec: spec/federal/form-1099-r.yaml, 2025-box7-ordinary.
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, it } from "vitest";
-import { calculateFederalTax } from "@/engine/federal.js";
 import { calculateForm1099R } from "@/engine/forms/form-1099-r.js";
-import { parseInput } from "@/ingest/loader.js";
+import { calculateFederalTax } from "@/engine/public-federal-return.js";
+import { loadCalculationInput, parseInput } from "@/ingest/loader.js";
 import type { TaxYearInput } from "@/models/inputs.js";
 import { simpleW2Fixture } from "../fixtures/simple-w2.js";
 
@@ -39,10 +42,41 @@ it.each([
   { name: "empty", code: "" },
   { name: "whitespace only", code: " \t " },
 ])("holds a dated 2025 Form 1099-R when Box 7 is $name", ({ code }) => {
-  const input = parsed({ distributionCode: code });
-  expect(input.form1099R?.[0]?.distributionCode).toBe(code);
-  expect(() => calculateFederalTax(input)).toThrow("2025 Form 1099-R requires the actual Box 7 distribution code");
+  for (const iraSepSimple of [false, true, undefined]) {
+    const input = parsed({ distributionCode: code, iraSepSimple });
+    expect(input.form1099R?.[0]?.distributionCode).toBe(code);
+    expect(input.form1099R?.[0]?.iraSepSimple).toBe(iraSepSimple);
+    expect(() => calculateFederalTax(input)).toThrow("2025 Form 1099-R requires the actual Box 7 distribution code");
+  }
 });
+
+it.each([{ format: "complete JSON" }, { format: "per-form directory" }])(
+  "holds a missing dated 2025 distribution code loaded from $format", ({ format }) => {
+    const directory = mkdtempSync(join(tmpdir(), "tax-engine-retirement-code-"));
+    const saveJson = (name: string, value: unknown) => {
+      const path = join(directory, name);
+      writeFileSync(path, JSON.stringify(value));
+      return path;
+    };
+    try {
+      const { taxpayer, w2s, standardDeductionFacts } = simpleW2Fixture;
+      saveJson("taxpayer.json", taxpayer);
+      saveJson("w2s.json", w2s);
+      saveJson("standard-deduction-facts.json", standardDeductionFacts);
+      for (const iraSepSimple of [true, undefined]) {
+        const form1099R = [{ ...pension, iraSepSimple, taxableAmount: undefined, taxableAmountNotDetermined: undefined }];
+        saveJson("1099-r.json", form1099R);
+        const complete = saveJson("return.json", { taxpayer, w2s, standardDeductionFacts, form1099R });
+        const input = loadCalculationInput(format === "complete JSON" ? complete : directory);
+        expect(input.form1099R?.[0]?.distributionCode).toBeUndefined();
+        expect(input.form1099R?.[0]?.iraSepSimple).toBe(iraSepSimple);
+        expect(() => calculateFederalTax(input)).toThrow("2025 Form 1099-R requires the actual Box 7 distribution code");
+      }
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  },
+);
 
 it("uses the actual 2025 Box 7 Code 1 before assessing additional tax", () => {
   const result = calculateFederalTax(parsed({ distributionCode: "1" }));
@@ -75,11 +109,14 @@ it("keeps actual Code 7 IRA reporting and pension Simplified Method recovery", (
 
 it("preserves year validation and compatibility for an undated or zero distribution", () => {
   expect(() => calculateFederalTax(parsed({ taxYear: 2024 }))).toThrow("Form 1099-R source year must match the 2025 return");
-  const undated = calculateFederalTax(parsed({ taxYear: undefined }));
-  expect(line(undated, "1040", "5b")).toBe("6000");
-
-  const zero = calculateFederalTax(parsed({ grossDistribution: "0", taxableAmount: "0", federalWithheld: "0" }));
-  expect(line(zero, "1040", "5b")).toBe("0");
+  for (const iraSepSimple of [false, true, undefined]) {
+    const undated = calculateFederalTax(parsed({ taxYear: undefined, iraSepSimple }));
+    expect(line(undated, "1040", iraSepSimple ? "4b" : "5b")).toBe("6000");
+    expect(line(undated, "1040", "25b")).toBe("125");
+    const zero = calculateFederalTax(parsed({ iraSepSimple, grossDistribution: "0", taxableAmount: "0", federalWithheld: "0" }));
+    expect(line(zero, "1040", "4b")).toBe("0");
+    expect(line(zero, "1040", "5b")).toBe("0");
+  }
 });
 
 it("keeps the direct legacy calculation without a federal return year", () => {
