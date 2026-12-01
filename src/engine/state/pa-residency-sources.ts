@@ -426,19 +426,26 @@ function amount(value: unknown): Decimal {
         }
       }
       const paid = day(payroll.paidOn, year), from = day(payroll.serviceFrom, year), through = day(payroll.serviceThrough, year);
-      if (from > through || domicilePeriodAt(from) !== domicilePeriodAt(through) || domicilePeriodAt(paid) !== domicilePeriodAt(from)) return error("cross-period or deferred compensation requires its actual source method");
+      const paidDomicilePeriod = domicilePeriodAt(paid);
+      const serviceDomicilePeriod = domicilePeriodAt(from);
+      if (from > through || serviceDomicilePeriod !== domicilePeriodAt(through) || paidDomicilePeriod !== serviceDomicilePeriod) return error("cross-period or deferred compensation requires its actual source method");
       const total = amount(payroll.grossCompensation), pa = amount(payroll.paServicesCompensation), outside = amount(payroll.outsidePAServicesCompensation);
       if (!pa.plus(outside).eq(total)) return error("actual payroll PA/outside amounts must exactly reconcile gross; no missing residual");
       if (inboundMoveOrigin) {
         if (!outside.isZero()) return error(`the ${inboundMoveOrigin} move requires original compensation entirely from PA services`);
-        if (total.gt(0)) paidDomicilePeriods.add(domicilePeriodAt(paid));
+        if (total.gt(0)) paidDomicilePeriods.add(paidDomicilePeriod);
       }
-      if (!residentAt(paid) && reciprocalCompensationStates.has(source.residency.domicilePeriods[domicilePeriodAt(paid)].state) && pa.gt(0)) {
+      const resident = residentAt(paid);
+      const domicile = source.residency.domicilePeriods[paidDomicilePeriod];
+      if (!resident && reciprocalCompensationStates.has(domicile.state) && pa.gt(0)) {
         const classification = reciprocal?.segments.find(s => s.originalIndex === row.originalIndex && s.payrollIndex === payrollIndex);
         if (!classification || !classification.excludedPACompensation.plus(classification.taxablePAServices).eq(pa)) return error("reciprocal compensation requires actual employee and owner exception sources before admission");
         reciprocalExcluded = reciprocalExcluded.plus(classification.excludedPACompensation);
       }
-      gross = gross.plus(total); included = included.plus(residentAt(paid) ? total : pa); excluded = excluded.plus(residentAt(paid) ? 0 : outside);
+      if (year === 2026 && employee === undefined && !resident && pa.gt(0) && domicile.daysInPA === 0) {
+        return error("actual PA services in the nonresident period require a PA presence day. The retained facts show no PA presence. Deemed remote sourcing requires its separate method");
+      }
+      gross = gross.plus(total); included = included.plus(resident ? total : pa); excluded = excluded.plus(resident ? 0 : outside);
     }
     if (!gross.eq(amount(w2.wages))) return error("actual payroll ledger does not reconcile current original W2 compensation");
     const actualRows = actualW2Rows.get(row.originalIndex as number);

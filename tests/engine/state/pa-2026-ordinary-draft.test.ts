@@ -28,6 +28,47 @@ it('PA2026 draft composes all actual residency sources without full federal admi
  }
 });
 
+// Spec: state/pa-residency-sources.yaml#2026-nonresident-payroll-physical-presence
+it.each(['nonresident', 'part_year'] as const)('PA2026 %s holds ordinary PA-service wages in a nonresident period with zero PA presence', status => {
+ const draft = pa2026OrdinaryDraftFixture(status);
+ const {input} = draft;
+ const residency = input.paResidencySources;
+ residency.residency.domicilePeriods[0].daysInPA = 0;
+ // The ordinary packet has no separate proof of deemed Pennsylvania workdays.
+ expect(residency.wages[0].payroll[0].paServicesCompensation).toBe('9000');
+ rebindPA2026Draft(draft);
+ const saved: typeof draft = JSON.parse(JSON.stringify(draft));
+ const contradiction = /actual PA services.*nonresident period.*no PA presence.*deemed remote sourcing requires its separate method/i;
+
+ expect.soft(() => confirmGuidedPAResidencySources(input, residency)).toThrow(contradiction);
+ expect.soft(() => buildGuidedPAResidencySources(saved.input, saved.input.paResidencySources)).toThrow(contradiction);
+ expect.soft(() => calculatePA2026OrdinaryDraft(saved.input, saved.facts, saved.sources)).toThrow(contradiction);
+});
+
+it.each([
+ ['nonresident', '0', '0'],
+ ['part_year', '30000', '921'],
+ ['resident', '75000', '2303'],
+] as const)('PA2026 %s accepts explicit zero PA presence for ordinary outside work', (status, compensation, tax) => {
+ const draft = pa2026OrdinaryDraftFixture(status);
+ const {input} = draft;
+ const residency = input.paResidencySources;
+ residency.residency.domicilePeriods[0].daysInPA = 0;
+ const payroll = residency.wages[0].payroll[0];
+ payroll.paServicesCompensation = '0';
+ payroll.outsidePAServicesCompensation = payroll.grossCompensation;
+ Object.assign(input.w2s[0], {stateWages: compensation, stateTaxWithheld: tax});
+ rebindPA2026Draft(draft);
+ input.paResidencySources = confirmGuidedPAResidencySources(input, residency);
+ const saved: typeof draft = JSON.parse(JSON.stringify(draft));
+ expect(buildGuidedPAResidencySources(saved.input, saved.input.paResidencySources).residency.domicilePeriods[0].daysInPA).toBe(0);
+ const result = calculatePA2026OrdinaryDraft(saved.input, saved.facts, saved.sources);
+ expect(result.pa.residencyStatus).toBe(status);
+ expect(result.pa.pa40.compensation.toFixed()).toBe(compensation);
+ expect(result.pa.pa40.taxLiability.toFixed()).toBe(tax);
+ expect(result.readiness.filingEligible).toBe(false);
+});
+
 it.each([
  ['resident', 'unlisted code', '00000'],
  ['resident', 'another district’s code', '01375'],

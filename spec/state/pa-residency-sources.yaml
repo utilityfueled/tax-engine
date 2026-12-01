@@ -157,6 +157,24 @@ lines:
       Reject unknown PA/federal wage differences, nonordinary source facts,
       corrected/void/duplicate originals and unsupported reciprocal exceptions.
     testRef: "tests/engine/state/pa-residency-sources.test.ts::PA actual residency sources - derives actual compensation without day allocation"
+  - line: "2026-nonresident-payroll-physical-presence"
+    description: "Reconcile actual Pennsylvania service wages with the recorded presence in the same period"
+    formula: >-
+      In the finite 2026 ordinary cash payroll method, positive actual PA-service
+      compensation paid for work in a nonresident period requires at least one
+      confirmed PA presence day in that same domicile period. A different
+      period's presence does not substantiate the work. Do not use the presence
+      count to apportion wages or infer deemed Pennsylvania services for remote
+      work. The separately qualified employee-source method keeps its actual
+      employment and workday tests. An explicit zero PA-presence count remains
+      valid when there is no actual PA-service compensation in that nonresident
+      period. Resident-period worldwide wages remain taxable by residency.
+    sources:
+      - "https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter109/s109.8.html"
+      - "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation"
+    testRef: "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 %s holds ordinary PA-service wages in a nonresident period with zero PA presence"
+    testRefs:
+      - "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 %s accepts explicit zero PA presence for ordinary outside work"
   - line: "2026-w2-withholding-jurisdiction"
     description: "Resolve the printed state before attributing positive W-2 withholding"
     formula: >-
