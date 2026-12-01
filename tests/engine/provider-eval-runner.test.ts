@@ -26,9 +26,9 @@ const good = { status: "completed" as const, usage: { inputTokens: 100, outputTo
 const validCasePayload = { disposition: "answer", sourceIds: ["case-income-w2-zero-withholding:source"], facts: [],
   label: "Statement", payer: "[organization-1]", documentPeriod: "2026", summary: "Unconfirmed extraction", suggestions: [] };
 
-function capabilitySetup(profileIds: string[], maximumProviderUsd = "1") {
+function capabilitySetup(profileIds: string[], maximumProviderUsd = "1", runId = "test-provider-evidence-namespaces") {
   const state = setup(maximumProviderUsd);
-  const plan = createProviderEvalPlan({ runId: "test-provider-evidence-namespaces", purpose: "capability", profileIds,
+  const plan = createProviderEvalPlan({ runId, purpose: "capability", profileIds,
     maximumProviderUsd, maximumRequests: profileIds.length, createdAt: at, expiresAt: state.plan.expiresAt });
   return { ...state, plan, approval: { ...state.approval, planDigest: providerEvalDigest(plan), maximumRequests: profileIds.length } };
 }
@@ -320,6 +320,69 @@ describe("guarded repeated provider executor", () => {
     expect(report(at).capabilityAccounting?.[0]).toMatchObject({ providerCostUsd: null, unknownMaximumUsd: first.unknownMaximumUsd });
     expect(report(settledAt).capabilityAccounting?.[0]).toMatchObject({ providerCostUsd: "0.00006", unknownMaximumUsd: "0" });
     expect(report(settledAt).productionPromotion).toBe(false);
+  });
+  it("preserves dated held and superseded probe receipts across exported runs", async () => {
+    const historical = capabilitySetup(["luna-high", "sol-high"], "1", "historical-probe-receipts");
+    const independent = capabilitySetup(["gemini-flash-high", "sol-low"], "1", "independent-probe-receipts");
+    const shared = "synthetic-shared-probe-receipt";
+    const replacement = "synthetic-corrected-probe-receipt";
+    const firstReceiptAt = "2026-10-25T12:00:01.000001Z";
+    const secondReceiptAt = "2026-10-25T12:00:01.000002Z";
+    const correctionAt = "2026-10-25T12:00:01.000003Z";
+    const transport = async ({ profile }: ProviderEvalRequest) => ({
+      ...good, reportedModel: profile.model,
+      ...(profile.provider === "google" ? { responseReference: shared } : { usage: null }),
+    });
+    const receipt = (profile: string, billedModel: string, recordedAt: string) => ({
+      attemptId: `${profile}:capability:0`, evidenceReference: shared, billedModel, usage: good.usage, at: recordedAt,
+    });
+    await executeProviderEval({ ...historical, transport });
+    const firstReceipt = receipt("luna-high", "gpt-6-luna", firstReceiptAt);
+    await historical.append(reconcileProviderEvalAttempt(historical.plan, historical.records, firstReceipt));
+    await executeProviderEval({ ...historical, transport, now: () => firstReceiptAt });
+    // Replay an archived duplicate. New reconciliation would reject this reference.
+    await historical.append({ type: "reconcile", ...receipt("sol-high", "gpt-6.1-sol", secondReceiptAt) });
+    validateProviderEvalJournal(historical.plan, historical.records);
+    const disputed = summarizeProviderEvalJournal(historical.plan, historical.records);
+    expect(disputed).toMatchObject({ knownProviderCostUsd: "0", unknownMaximumUsd: "0.0354816",
+      bindingBlockers: ["reconciliation-evidence-reference-reused"] });
+
+    await executeProviderEval({ ...independent, transport });
+    await independent.append(reconcileProviderEvalAttempt(independent.plan, independent.records, receipt("sol-low", "gpt-6.1-sol", at)));
+    const other = summarizeProviderEvalJournal(independent.plan, independent.records).template;
+    const report = (source: typeof other, cutoff: string) => summarizeProviderModelLiveEvalTemplate({
+      version: 2, entries: [], availability: [...source.availability ?? [], ...other.availability ?? []],
+      capabilityAccounting: [...source.capabilityAccounting ?? [], ...other.capabilityAccounting ?? []],
+    }, undefined, cutoff);
+    const accounting = (result: ReturnType<typeof report>, profileId: string) =>
+      result.capabilityAccounting?.find(row => row.profileId === profileId);
+
+    expect(accounting(report(disputed.template, at), "sol-low")).toMatchObject({ providerCostUsd: "0.0012", unknownMaximumUsd: "0" });
+    const duplicate = report(disputed.template, secondReceiptAt);
+    expect(accounting(duplicate, "sol-low")).toMatchObject({ providerCostUsd: null, unknownMaximumUsd: "0.033792" });
+    expect(accounting(duplicate, "gemini-flash-high")).toMatchObject({ providerCostUsd: "0.00045", unknownMaximumUsd: "0" });
+    expect(duplicate.productionPromotion).toBe(false);
+    expect(disputed.template.capabilityAccounting?.[0]).toMatchObject({
+      settlement: null, receiptClaims: [{ digest: providerEvalDigest(shared), billedModel: firstReceipt.billedModel, recordedAt: firstReceiptAt }],
+    });
+    expect(JSON.stringify(disputed.template)).not.toContain(shared);
+
+    await historical.append(reconcileProviderEvalAttempt(historical.plan, historical.records, {
+      ...firstReceipt, evidenceReference: replacement, at: correctionAt, supersedesEvidenceReference: shared,
+    }));
+    validateProviderEvalJournal(historical.plan, historical.records);
+    const corrected = summarizeProviderEvalJournal(historical.plan, historical.records).template;
+    // Isolate the corrected export row to prove it independently retains its original digest.
+    const correctedProbe = { ...corrected,
+      availability: corrected.availability?.filter(row => row.profileId === "luna-high"),
+      capabilityAccounting: corrected.capabilityAccounting?.filter(row => row.profileId === "luna-high"),
+    };
+    expect(accounting(report(correctedProbe, secondReceiptAt), "luna-high")).toMatchObject({ providerCostUsd: null, unknownMaximumUsd: "0.0016896" });
+    const afterCorrection = report(correctedProbe, correctionAt);
+    expect(accounting(afterCorrection, "luna-high")).toMatchObject({ providerCostUsd: "0.00006", unknownMaximumUsd: "0" });
+    expect(accounting(afterCorrection, "sol-low")).toMatchObject({ providerCostUsd: null, unknownMaximumUsd: "0.033792" });
+    expect(correctedProbe.availability?.[0]).toMatchObject({ status: "failed", structuredOutput: false });
+    expect(JSON.stringify(correctedProbe)).not.toContain(replacement);
   });
   it("reports directly measured probe costs only after observing the response", async () => {
     const state = setup();

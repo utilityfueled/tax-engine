@@ -72,14 +72,18 @@ const preflightSchema = z.strictObject({ profileId: z.string(), fixtureId: z.str
   reason: z.enum(["missing-verified-context", "invalid-verified-context", "cancelled"]), at: z.iso.datetime(),
   runPurpose: z.enum(["smoke", "qualification"]), planDigest: z.string().min(1), corpusDigest: z.string().min(1), fixtureDigest: z.string().optional(), bindingVersion: z.string(),
   reviewedCorpusDigest: z.string().regex(evidenceReferencePattern).optional() });
+const capabilityReceiptEvidenceSchema = z.strictObject({
+  digest: z.string().regex(evidenceReferencePattern), billedModel: z.string().trim().min(1).max(128),
+});
 const capabilityAccountingSchema = z.strictObject({
   profileId: z.string(), startedAt: z.iso.datetime(),
   maximumUsd: z.string().regex(/^(?:0|[1-9]\d*)(?:\.\d+)?$/u),
   responseDigest: z.string().regex(evidenceReferencePattern).optional(),
+  receiptClaims: z.array(capabilityReceiptEvidenceSchema.extend({ recordedAt: z.iso.datetime({ offset: true }) })).min(1).max(2).optional(),
   settlement: z.strictObject({
     usage: usageSchema,
     recordedAt: z.iso.datetime({ offset: true }).nullable(),
-    receiptEvidence: z.strictObject({ digest: z.string().regex(evidenceReferencePattern), billedModel: z.string().trim().min(1).max(128) }).optional(),
+    receiptEvidence: capabilityReceiptEvidenceSchema.optional(),
   }).nullable(),
 });
 const templateSchema = z.strictObject({ version: z.literal(2), entries: z.array(entrySchema), availability: z.array(availabilitySchema).optional(),
@@ -242,7 +246,7 @@ function indexAttemptEvidence(entries: readonly ReportEntry[], cutoff?: string, 
     }
   }
   for (const { accounting, observedAt } of probes) {
-    const { responseDigest, settlement } = accounting;
+    const { responseDigest, receiptClaims, settlement } = accounting;
     const responseVisible = wasObservedBy(observedAt, cutoff);
     const receipt = settlement?.receiptEvidence;
     const receiptVisible = receipt && settlement.recordedAt && (cutoff === undefined || timestampAtOrBefore(settlement.recordedAt, cutoff));
@@ -250,7 +254,9 @@ function indexAttemptEvidence(entries: readonly ReportEntry[], cutoff?: string, 
     const directChargeVisible = settlement && !receipt && (responseVisible || settlement.recordedAt === null);
     const responseReference = responseVisible || directChargeVisible ? responseDigest : null;
     if (responseReference) probeResponses.add(attemptEvidenceKey(accounting, responseReference));
-    countReferences(accounting, responseReference, receiptVisible ? receipt.digest : null);
+    const claimDigests = (receiptClaims ?? []).filter(claim => cutoff === undefined || timestampAtOrBefore(claim.recordedAt, cutoff))
+      .map(claim => claim.digest);
+    countReferences(accounting, responseReference, receiptVisible ? receipt.digest : null, ...claimDigests);
     if (responseDigest && directChargeVisible) {
       recordPricedResponse(accounting, responseDigest, settlement.recordedAt);
     }
@@ -403,7 +409,7 @@ export function parseProviderModelLiveEvalTemplate(value: unknown): ProviderMode
   }
   if (parsed.data.capabilityAccounting) {
     const probeProfiles = new Set<string>();
-    for (const { profileId, startedAt, responseDigest, settlement } of parsed.data.capabilityAccounting) {
+    for (const { profileId, startedAt, responseDigest, receiptClaims, settlement } of parsed.data.capabilityAccounting) {
       const probe = parsed.data.availability?.find(evidence => evidence.profileId === profileId);
       if (!probe || probeProfiles.has(profileId) || probe.checkedAt !== startedAt
         || probe.reportedUsage !== (settlement !== null)
@@ -415,6 +421,10 @@ export function parseProviderModelLiveEvalTemplate(value: unknown): ProviderMode
       if (receipt && (!settlement.recordedAt || probe.status === "available"
         || !matchesProviderEvalModel(candidate(profileId).model, receipt.billedModel))) {
         throw new Error("Invalid capability billing evidence.");
+      }
+      if (receiptClaims?.some(claim => probe.status === "available" || !timestampAtOrBefore(startedAt, claim.recordedAt)
+        || !matchesProviderEvalModel(candidate(profileId).model, claim.billedModel))) {
+        throw new Error("Invalid capability receipt claim.");
       }
       if (responseDigest && settlement && !receipt) {
         const recordedAt = settlement.recordedAt;

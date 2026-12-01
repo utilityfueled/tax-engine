@@ -288,7 +288,7 @@ export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: re
     if (!dispatch) throw new Error("Journal correction has no prior dispatch.");
     const dispute = validateReconciliationCorrection(prefix, dispatch, record, "replay");
     if (dispute) disputedReconciliations.set(dispatch.attemptId, dispute);
-    else corrections.set(dispatch.attemptId, record);
+    corrections.set(dispatch.attemptId, record);
   }
   let dispatchedRequests = 0;
   let known = new Money(0); let held = new Money(0); let legacyUnverified = new Money(0); let overrun = false;
@@ -347,14 +347,21 @@ export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: re
     if (dispatch.kind === "capability") {
       const capabilityPassed = !!resultUsage && result?.capabilityPassed === true && observedAt !== null;
       const responseDigest = result?.responseReference;
+      const receiptEvidence = usage && !resultUsage && evidenceDigest && reconciliation?.billedModel
+        ? { digest: evidenceDigest, billedModel: reconciliation.billedModel } : undefined;
+      const receiptClaims = [...reconciliations, ...(correction ? [correction] : [])].flatMap(record => {
+        const digest = verifiedReconciliationDigest(record);
+        if (!digest || digest === receiptEvidence?.digest || !record.billedModel || !timestampAtOrBefore(dispatch.startedAt, record.at)) return [];
+        requireMatchingBilledModel(requestedModel, record.billedModel);
+        return [{ digest, billedModel: record.billedModel, recordedAt: record.at }];
+      });
       capabilityAccounting.push({
         profileId: dispatch.profileId, startedAt: dispatch.startedAt, maximumUsd: dispatch.maximumUsd,
         ...(responseDigest && /^[a-f0-9]{64}$/u.test(responseDigest) ? { responseDigest } : {}),
+        ...(receiptClaims.length ? { receiptClaims } : {}),
         settlement: usage ? {
           usage, recordedAt: resultUsage ? observedAt ?? null : reconciliation?.at ?? null,
-          ...(!resultUsage && evidenceDigest && reconciliation.billedModel ? {
-            receiptEvidence: { digest: evidenceDigest, billedModel: reconciliation.billedModel },
-          } : {}),
+          ...(receiptEvidence ? { receiptEvidence } : {}),
         } : null,
       });
       template.availability?.push({ profileId: dispatch.profileId, status: capabilityPassed ? "available" : result?.status === "unavailable" ? "unavailable" : "failed",
