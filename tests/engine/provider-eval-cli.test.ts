@@ -4,10 +4,24 @@ import { mkdtemp, readFile, rm, stat, symlink, link, writeFile } from "node:fs/p
 import path from "node:path";
 import { tmpdir } from "node:os";
 import { describe, expect, it } from "vitest";
-import { createProviderEvalPlan, executeProviderEval, providerEvalDigest } from "../../scripts/lib/provider-eval-runner";
+import { countPlannedProviderEvalRequests, createProviderEvalPlan, executeProviderEval, providerEvalDigest } from "../../scripts/lib/provider-eval-runner";
 import { openProviderEvalJournal } from "../../scripts/lib/provider-eval-journal";
+import { taxProviderModelEvalFixtures } from "../../packages/engine/src/provider-eval-fixtures";
 const exec = promisify(execFile);
 describe("offline evaluation CLI", () => {
+  const providerCase = "case-income-w2-zero-withholding";
+  const preflightCases = ["case-explain-missing-audit", "case-explain-stale-year", "case-reconcile-cancelled-job"];
+  const profiles = ["luna-high", "sol-low"];
+  it.each([
+    ["capability-only", "capability", [], 2],
+    ["provider-only", "smoke", [providerCase], 8],
+    ["preflight-only", "qualification", preflightCases, 0],
+    ["mixed", "qualification", [providerCase, ...preflightCases], 8],
+    ["full corpus", "qualification", taxProviderModelEvalFixtures.map(fixture => fixture.id), 1370],
+  ] as const)("counts potential live requests in the %s schedule", (_scenario, purpose, fixtureIds, expected) => {
+    expect(countPlannedProviderEvalRequests({ purpose, profileIds: profiles, fixtureIds: [...fixtureIds], repeats: 3 })).toBe(expected);
+  });
+
   it("creates a private unapproved offline plan and rejects incomplete execution", async () => {
     const directory = await mkdtemp(path.join(tmpdir(), "ai-eval-cli-"));
     const plan = path.join(directory, "plan.json"); const approval = path.join(directory, "approval.json");
@@ -17,12 +31,31 @@ describe("offline evaluation CLI", () => {
     try {
       const result = await invoke("plan", "--run-id=offline-test", "--purpose=capability", "--profiles=luna-high", "--max-usd=0.01", "--max-requests=1",
         `--expires-at=${new Date(Date.now() + 3600000).toISOString()}`, `--plan=${plan}`, `--approval-template=${approval}`);
-      expect(JSON.parse(result.stdout)).toMatchObject({ liveRequests: 0, approval: "not-approved", qualification: false });
+      expect(JSON.parse(result.stdout)).toMatchObject({ plannedRequests: 1, liveRequests: 0, approval: "not-approved", qualification: false });
       expect((await stat(plan)).mode & 0o077).toBe(0); expect((await stat(approval)).mode & 0o077).toBe(0);
       expect(JSON.parse(await readFile(approval, "utf8"))).toMatchObject({ authorizedBy: null, authorizationReference: null });
       await expect(invoke("execute", `--plan=${plan}`, `--approval=${approval}`, `--journal=${journal}`, "--live-authorized")).rejects.toMatchObject({ stderr: expect.stringContaining("--output") });
       await expect(stat(journal)).rejects.toMatchObject({ code: "ENOENT" });
       await expect(invoke("execute", `--plan=${plan}`, `--approval=${approval}`, `--journal=${journal}`, `--output=${path.join(directory, "result.json")}`)).rejects.toMatchObject({ stderr: expect.stringContaining("--live-authorized") });
+    } finally { await rm(directory, { recursive: true, force: true }); }
+  });
+  it("reports the full smoke schedule without changing approval limits or fixture admission", async () => {
+    const directory = await mkdtemp(path.join(tmpdir(), "ai-eval-plan-count-"));
+    const plan = path.join(directory, "plan.json");
+    const approval = path.join(directory, "approval.json");
+    const invoke = (fixtureId: string) => exec(process.execPath, ["--import", "tsx", "scripts/run-provider-eval.ts",
+      "plan", "--run-id=smoke-schedule", "--purpose=smoke", `--profiles=${profiles.join(",")}`, `--fixtures=${fixtureId}`,
+      "--max-usd=0.01", "--max-requests=1", `--expires-at=${new Date(Date.now() + 3600000).toISOString()}`,
+      `--plan=${plan}`, `--approval-template=${approval}`], { env: { PATH: process.env.PATH } });
+    try {
+      await expect(invoke("unknown-frozen-case")).rejects.toMatchObject({ stderr: expect.stringContaining("unknown case") });
+      await expect(invoke(preflightCases[0])).rejects.toMatchObject({ stderr: expect.stringContaining("cannot consume held-out cases") });
+      await expect(stat(plan)).rejects.toMatchObject({ code: "ENOENT" });
+      await expect(stat(approval)).rejects.toMatchObject({ code: "ENOENT" });
+      expect(JSON.parse((await invoke(providerCase)).stdout)).toMatchObject({ plannedRequests: 8, liveRequests: 0, approval: "not-approved" });
+      const limits = { maximumProviderUsd: "0.01", maximumRequests: 1 };
+      expect(JSON.parse(await readFile(plan, "utf8"))).toMatchObject(limits);
+      expect(JSON.parse(await readFile(approval, "utf8"))).toMatchObject(limits);
     } finally { await rm(directory, { recursive: true, force: true }); }
   });
   it("requires the evidenced billed model for offline reconciliation", async () => {

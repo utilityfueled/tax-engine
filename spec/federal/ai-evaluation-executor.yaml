@@ -18,6 +18,21 @@ lines:
     description: "Plan and approval must match before every dispatch"
     formula: "Require explicit approval reference, plan digest, unexpired bounds and selected provider credentials; no provider request in planning mode."
     testRef: "tests/engine/provider-eval-runner.test.ts::requires exact current approval before any paid dispatch"
+  - line: "planned-provider-requests"
+    description: "Estimate the potential live provider requests in the offline plan"
+    formula: >-
+      Count one capability probe per selected profile for a capability-only
+      plan. For a case plan, apply the executor's deterministic preflight to
+      the frozen fixture selection. Count each provider-eligible case once per
+      repeat and profile, plus one capability probe per profile if there is
+      any provider-eligible case. A selection containing only deterministic
+      preflights has zero planned provider requests. Report the full potential
+      schedule before capability outcomes and approval ceilings; keep the
+      approved request and cost limits independent of this estimate.
+    testRef: "tests/engine/provider-eval-cli.test.ts::counts potential live requests in the %s schedule"
+    testRefs:
+      - "tests/engine/provider-eval-cli.test.ts::creates a private unapproved offline plan and rejects incomplete execution"
+      - "tests/engine/provider-eval-cli.test.ts::reports the full smoke schedule without changing approval limits or fixture admission"
   - line: "exact-budget"
     description: "All paid attempts count toward one run budget"
     formula: >-

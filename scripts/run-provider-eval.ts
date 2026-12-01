@@ -1,7 +1,7 @@
 import { readFile, writeFile, rename, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { createProviderEvalPlan, executeProviderEval, providerEvalDigest, reconcileProviderEvalAttempt,
+import { countPlannedProviderEvalRequests, createProviderEvalPlan, executeProviderEval, providerEvalDigest, reconcileProviderEvalAttempt,
   summarizeProviderEvalJournal, validatePlan, validateProviderEvalJournal } from "./lib/provider-eval-runner";
 import { createLiveProviderEvalTransport } from "./lib/provider-eval-transport";
 import { openProviderEvalJournal } from "./lib/provider-eval-journal";
@@ -45,12 +45,13 @@ try {
       profileIds: required("profiles").split(","), ...(options.has("fixtures") ? { fixtureIds: required("fixtures").split(",") } : {}),
       maximumProviderUsd: required("max-usd"), maximumRequests: Number(required("max-requests")),
       createdAt: new Date().toISOString(), expiresAt: required("expires-at") }, await reviewed());
+    const plannedRequests = countPlannedProviderEvalRequests(plan);
     await privateWrite(planFile, plan, true);
     await privateWrite(approvalFile, { version: 1, planDigest: providerEvalDigest(plan), authorizedBy: null,
       authorizationReference: null, approvedAt: null, expiresAt: plan.expiresAt, maximumProviderUsd: plan.maximumProviderUsd,
       maximumRequests: plan.maximumRequests, accountReference: null, syntheticOnly: true }, true);
     console.log(JSON.stringify({ planDigest: providerEvalDigest(plan), purpose: plan.purpose,
-      plannedRequests: plan.profileIds.length * (1 + plan.fixtureIds.length * 3), maximumProviderUsd: plan.maximumProviderUsd,
+      plannedRequests, maximumProviderUsd: plan.maximumProviderUsd,
       liveRequests: 0, approval: "not-approved", qualification: false }));
   } else if (command === "execute" || command === "report" || command === "reconcile") {
     // All required local artifacts are named before any provider can be called.

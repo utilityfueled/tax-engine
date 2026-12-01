@@ -110,6 +110,16 @@ export function createProviderEvalPlan(input: {
   validatePlan(plan);
   return plan;
 }
+export function countPlannedProviderEvalRequests(plan: Pick<ProviderEvalPlan, "purpose" | "profileIds" | "fixtureIds" | "repeats">) {
+  if (plan.purpose === "capability") return plan.profileIds.length;
+  const providerCases = plan.fixtureIds.filter(id => {
+    const fixture = taxProviderModelEvalFixtures.find(item => item.id === id);
+    if (!fixture) throw new Error("Plan contains an unknown case.");
+    return prepareProviderEvalCase(fixture).kind === "provider";
+  }).length;
+  const requestsPerProfile = providerCases === 0 ? 0 : 1 + providerCases * plan.repeats;
+  return plan.profileIds.length * requestsPerProfile;
+}
 export function validatePlan(value: unknown): ProviderEvalPlan {
   const plan = planSchema.parse(value);
   if (plan.profileIds.some(id => publicModelLifecycle(profile(id).model, plan.createdAt).status === "shutdown")) throw new Error("Evaluation model shutdown prevents a new plan; no substitute is selected.");
