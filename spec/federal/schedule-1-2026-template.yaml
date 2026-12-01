@@ -1,0 +1,50 @@
+form: "Schedule 1"
+fullName: "Additional Income and Adjustments to Income — final 2026 transfer candidate"
+taxYear: 2026
+irsReference: "https://www.irs.gov/pub/irs-pdf/f1040s1.pdf"
+retrievedAt: "2026-12-01"
+sourceRevision: "Created 4/24/26"
+sourceSha256: "975a0829bf951d2fd8e9120a7e24b795eed4d7651b0fd5969cca2c7188cb62c7"
+notes: |
+  The current and year-specific IRS copies match the pinned final two-page
+  Schedule 1. The official 2026 drafts of Schedule 1 and Form 1040 and the
+  two final blanks retain the same printed transfer instructions and text
+  field paths and rectangles after the draft coversheets. The comparison
+  drafts are https://www.irs.gov/pub/irs-dft/f1040s1--dft.pdf and
+  https://www.irs.gov/pub/irs-dft/f1040--dft.pdf. The final Form 1040 has
+  printed revision Created 11/17/26 and SHA-256
+  b9c7d6f6027374fdd5dc4688bd9c8b1098084fabe719910aa2607c8e897ee2ef.
+  Only the four Schedule 1 summary amounts and two Form 1040 destinations
+  are projected from one completed 2026 federal audit. All other fields,
+  including identity, are blank. Every page carries the existing nonfiling
+  notice. The physical candidate does not establish taxpayer source facts,
+  calculation or annual form qualification, or public review eligibility.
+lines:
+  - line: "9-10"
+    description: "Print other income subtotal and additional income transfer"
+    formula: |
+      Line 9 is the completed subtotal of lines 8a through 8z. Line 10 is
+      the completed total of lines 1 through 7 and line 9. The Schedule 1
+      and return audits must agree with the engine totals. Require exact
+      Decimal equality before rounding line 10 once and printing the same
+      text on Schedule 1 line 10 and Form 1040 line 8. Keep the sign of a
+      loss and exclude the separate capital gain on Form 1040 line 7a.
+    testRef: "tests/pdf/schedule-1-2026-candidate.test.ts::prints the paired canonical totals without taxpayer identifiers"
+  - line: "25-26"
+    description: "Print other adjustments subtotal and adjustments transfer"
+    formula: |
+      Line 25 is the completed subtotal of lines 24a through 24z. Line 26
+      is the completed total of lines 11 through 23 and line 25. The
+      Schedule 1 and return audits must agree with the engine totals before
+      printing identical rounded text on Schedule 1 line 26 and Form 1040
+      line 10. Individual adjustment sources are outside this projection.
+    testRef: "tests/pdf/schedule-1-2026-candidate.test.ts::prints the paired canonical totals without taxpayer identifiers"
+  - line: "evidence"
+    description: "Accept the pinned final blanks and unique finite 2026 audit amounts"
+    formula: |
+      Require each summary line to agree across the Schedule 1 local audit
+      and full return audit. Require each destination to match at full
+      Decimal precision, including when both amounts would round to the
+      same whole dollar. Print an audited zero as zero in this diagnostic.
+      Missing, duplicate and contradictory audit evidence holds the pair.
+    testRef: "tests/pdf/schedule-1-2026-candidate.test.ts::rejects missing, duplicate, nonfinite, or contradictory exact audit amounts"
