@@ -1636,7 +1636,7 @@
     "src/pdf/mappings/2026/schedule-c-source-projection.ts": "c5ccff23fd168bb97bcae08932de45ed098db0d35c91457583785b0c0ec7dea7",
     "src/pdf/mappings/2026/schedule-c-wagering-projection.ts": "27b22eb2a73c691daea60e2b7ddd9dd86c875375c00a48237050f924cd5db818",
     "src/pdf/mappings/2026/schedule-eic-candidate.ts": "fa87ed0142235a77bf8f4b2fb60b661c621c1075a2be72ac8cfcac9343ed2867",
-    "src/pdf/mappings/2026/schedule-h-candidate.ts": "d52479ef76c7e009b060ee55556a421ca1c63f4684b895635bdeebe6d4c5b43a",
+    "src/pdf/mappings/2026/schedule-h-candidate.ts": "3a8837b13d90b01ba972985f79a321027fa4c9ae938c8ccc20c86b105665ca8c",
     "src/pdf/mappings/2026/schedule-r-candidate.ts": "3651d5684fd38a685ed7c02a4266d0afcdd8d068f2f8587681b3be14a580371b",
     "src/pdf/mappings/2026/schedule-se-candidate.ts": "e7fd131b4187deef0f9c322d6e778e9e697f5f322738a0285f3c9cba16d9ca66",
     "src/pdf/nol-filing-unit-review-context.ts": "3db492f5defba69cc1342f476ddfa9e6f619d044b7286b289e50e0cc3634375b",

@@ -1,13 +1,14 @@
 /** Spec: spec/federal/schedule-h-2026-template.yaml. */
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { PDFCheckBox, PDFDocument, PDFTextField } from "pdf-lib";
+import { PDFBool, PDFCheckBox, PDFDocument, PDFName, PDFStream, PDFTextField } from "pdf-lib";
 import { describe, expect, it } from "vitest";
-import { PDF_MAPPING_PACKS } from "@/pdf/export-policy.js";
+import { PDF_MAPPING_PACKS, REVIEW_PDF_NOTICE } from "@/pdf/export-policy.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { simpleW2Fixture } from "../fixtures/simple-w2.js";
 
 const blank = new URL("../../forms/blank/2026/f1040sh.pdf", import.meta.url);
+const schedule2Blank = new URL("../../forms/blank/2026/f1040s2-draft.pdf", import.meta.url);
 const candidate = () => import("@/pdf/mappings/2026/schedule-h-candidate.js");
 const employer = {
   employerEin: "12-3456789", employer: "primary",
@@ -106,6 +107,58 @@ describe("Final 2026 Schedule H physical review candidate", () => {
       [f.line3]: "3360.00", [f.line4]: "97.44", [f.line5]: "0.00", [f.line6]: "0.00",
       [f.line7]: "0.00", [f.line8]: "514.08" });
     expect(result.schedule2Line17a).toBe("514.08");
+  });
+
+  it("renders exact cents on draft Schedule 2 from both final Schedule H branches", async () => {
+    const { SCHEDULE_H_2026_CANDIDATE: { fields }, renderPrivateScheduleH2026Schedule2Review: render } = await candidate();
+    const templates = { scheduleH: await readFile(blank), schedule2: await readFile(schedule2Blank) };
+    const transferField = "form1[0].Page2[0].Line17_ReadOrder[0].f2_11[0]";
+    const cases = [
+      { input: schedule(), originals: employer, amount: "514.08", from: fields.line8, answer: fields.line9No },
+      { input: schedule({ futaApplies: true, futaSectionA: true }, { cashWages: "8442" }),
+        originals: { ...employer, sectionA }, amount: "1333.63", from: fields.line26, answer: fields.line27Yes },
+    ];
+
+    for (const { input, originals, amount, from, answer } of cases) {
+      const result = await render(input, originals, templates);
+      const [household, parent] = await Promise.all([PDFDocument.load(result.scheduleH), PDFDocument.load(result.schedule2)]);
+      const householdForm = household.getForm();
+      const parentForm = parent.getForm();
+      expect(result.schedule2Line17a).toBe(amount);
+      expect(householdForm.getTextField(from).getText()).toBe(amount);
+      expect(householdForm.getCheckBox(answer).isChecked()).toBe(true);
+      for (const field of [fields.employerName, fields.employerSsn, fields.employerEin]) {
+        expect(householdForm.getTextField(field).getText() ?? "").toBe("");
+      }
+      const populated = parentForm.getFields().flatMap(field => {
+        if (field instanceof PDFTextField && field.getText()) return [[field.getName(), field.getText()]];
+        if (field instanceof PDFCheckBox && field.isChecked()) return [[field.getName(), true]];
+        return [];
+      });
+      expect(populated).toEqual([[transferField, amount]]);
+      const [widget] = parentForm.getTextField(transferField).acroField.getWidgets();
+      expect(widget.getRectangle()).toMatchObject({ x: 411.4, y: 528.501 });
+      expect([household.getPageCount(), parent.getPageCount()]).toEqual([2, 3]);
+      for (const pdf of [household, parent]) {
+        expect(pdf.getSubject()).toBe(REVIEW_PDF_NOTICE);
+        for (const page of pdf.getPages()) {
+          const contents = page.node.normalizedEntries().Contents;
+          const streams = contents?.asArray().map(ref => pdf.context.lookup(ref)) ?? [];
+          expect(streams.filter(stream => stream instanceof PDFStream
+            && stream.dict.get(PDFName.of("TaxEngineReviewNotice")) === PDFBool.True)).toHaveLength(1);
+        }
+      }
+    }
+  });
+
+  it("rejects either unreviewed blank before rendering the private pair", async () => {
+    const { renderPrivateScheduleH2026Schedule2Review: render } = await candidate();
+    const templates = { scheduleH: await readFile(blank), schedule2: await readFile(schedule2Blank) };
+    for (const name of ["scheduleH", "schedule2"] as const) {
+      const modified = Uint8Array.from(templates[name]);
+      modified[modified.length - 1] ^= 1;
+      await expect(render(schedule(), employer, { ...templates, [name]: modified })).rejects.toThrow(/unreviewed/i);
+    }
   });
 
   it("maps actual Section A contributions, capped wages and the total attachment transfer", async () => {

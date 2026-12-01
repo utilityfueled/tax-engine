@@ -10,8 +10,9 @@ notes: >-
   Form 1040 filer with confirmed originals for one household employer in the
   fifty states or D.C., reporting the payroll only on Schedule H and requiring
   no state disability adjustment. Section B, standalone signature and preparer
-  projections require separately qualified facts. Keep review, filing, and
-  downloads disabled until annual qualification.
+  projections require separately qualified facts. The paired physical check
+  is private and redacted. Public review and filing stay disabled until
+  annual qualification.
 lines:
   - line: "annual-physical-candidate"
     description: "Version the exact final blank and printed controls"
@@ -50,6 +51,22 @@ lines:
       per eligible worker. Line 16 is 0.6% of Line 15. Hold contradictory or
       negative unemployment facts and leave Section B blank.
     testRef: "tests/pdf/schedule-h-2026-candidate.test.ts::maps actual Section A contributions, capped wages and the total attachment transfer"
+  - line: "private-schedule-2-17a-transfer"
+    description: "Render and reopen a redacted Schedule H and Schedule 2 pair"
+    irsRef: "Final 2026 Schedule H and instructions, https://www.irs.gov/pub/irs-pdf/i1040sh.pdf; draft 2026 Schedule 2 Part II Section B, https://www.irs.gov/pub/irs-dft/f1040s2--dft.pdf"
+    formula: >-
+      Pin the final Schedule H and the 2026-04-27 Schedule 2 draft by
+      SHA-256. Reuse the confirmed Schedule H projection once. Copy its
+      exact cents from line 8 when line 9 is No or line 26 when line 27 is
+      Yes to draft Schedule 2 line 17a. Keep Schedule H's name, SSN and
+      EIN blank and fill no other Schedule 2 fields, including totals
+      requiring the rest of the return. Keep the IRS draft cover and
+      place a visible review notice on each page of both copies.
+    testRef: "tests/pdf/schedule-h-2026-candidate.test.ts::renders exact cents on draft Schedule 2 from both final Schedule H branches"
+  - line: "private-schedule-2-source-revision"
+    description: "Refuse a changed parent or child template"
+    formula: "Finish verifying both pinned source revisions before loading either blank or writing any field."
+    testRef: "tests/pdf/schedule-h-2026-candidate.test.ts::rejects either unreviewed blank before rendering the private pair"
   - line: "17-24"
     description: "Section B physical binding and qualification boundary"
     formula: >-
