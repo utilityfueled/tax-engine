@@ -28,6 +28,17 @@ lines:
     description: "Actual deductible costs preserve personal portions and source classification"
     formula: "Each paid receipt carries invoice/vendor/date/location/category and actual paid=business+personal split; ordinary actual reasonable necessary cost, no capital/startup/ownerbenefit/incometax/personal amount inferred deductible. Linked refunds reduce actual associated business cost once. All canonical expense categories require explicit known-none or complete receipt coverage and exact canonical reconciliation."
     testRef: "tests/engine/state/pa-ordinary-business-sources.test.ts::business actual expense classifications preserve personal costs and refunds"
+  - line: "2026-actual-cash-observation"
+    description: "Current guided cash-business originals must represent observed receipts and payments"
+    formula: >-
+      For the existing 2026 cash-basis source confirmation and replay, admit
+      an actual business receipt, customer refund, expense payment or vendor
+      refund only when its actual cash date is on or before the current local
+      civil date. Keep the same-day control and all year, calendar, original,
+      residency and allocation checks. The 2025 reference method and 2026
+      ordinary private return admission remain governed by their existing scope.
+    irsRef: "https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter101/s101.7.html; https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter103/s103.12.html; https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/net-income-loss-from-the-operation-of-a-business,-profession-or-farm"
+    testRef: "tests/engine/state/pa-ordinary-business-sources.test.ts::2026 part-year confirmation and reopened replay hold future %s"
   - line: "printed-C"
     description: "Replay printed PA Schedule C income and deduction lines"
     formula: "1a=whole gross receipts;1b=whole customer returns;1c=1a-1b;2=knownzeroCOGS;3=1c;4=knownzero otherincome;5=3. Lines6/22/28/31/32/37 receive actual advertising/office/supplies/(travel+meals)/utilities/itemizedother. Round each complete printed line once. All remaining expense lines zero only from complete actual source classification.38=sum6through37;39=5-38. Existing18000less2800=15200;75000wages+15200=90200taxable, tax2769."

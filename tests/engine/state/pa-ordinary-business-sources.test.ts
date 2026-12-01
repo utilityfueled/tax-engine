@@ -1,5 +1,5 @@
 /** Literal source/line oracles precede business product. Spec: state/pa-ordinary-business-sources.yaml. */
-import {describe,it,expect} from 'vitest';
+import {describe,it,expect,vi} from 'vitest';
 import Decimal from 'decimal.js';
 import {calculatePAResidencySources} from '@/engine/state/pa-residency-sources';
 import {calculatePAOrdinaryReturn} from '@/engine/state/pa-ordinary-return';
@@ -12,10 +12,66 @@ import {paOrdinaryReturnFixture} from '../../fixtures/pa-ordinary-return';
 import {paCreditCompositionFixture} from '../../fixtures/pa-resident-credit-composition';
 import {rebindPAResidentCreditFixture} from '../../fixtures/pa-resident-credit-sources';
 import {fictionalBusinessSources} from '../../fixtures/pa-ordinary-business-sources';
+import {pa2026OrdinaryDraftFixture} from '../../fixtures/pa-2026-ordinary-draft';
 import {snapshotPAOrdinaryReturnOriginals} from '@/engine/state/pa-ordinary-return-facts';
 function required<T>(value:T|null|undefined):T{if(value===undefined||value===null)throw Error('Explicit complete fictional source fixture required');return value;}
 const replay=(f:ReturnType<typeof paOrdinaryBusinessFixture>)=>calculatePAResidencySources(f.input,f.input.paResidencySources);
 function syncOriginal(f:ReturnType<typeof paOrdinaryBusinessFixture>){f.business.originalScheduleC=structuredClone(required(f.input.scheduleC));f.business.necOriginals.forEach(row=>{row.original=structuredClone(f.input.form1099Nec[row.originalIndex]);});rebindBusinessFixture(f);}
+
+type CashEvent = 'income receipt' | 'customer refund' | 'expense payment' | 'vendor refund';
+function dated2026PartYearBusiness(event: CashEvent, date: string) {
+ const {input} = pa2026OrdinaryDraftFixture('part_year');
+ const prior = paOrdinaryBusinessFixture('part_year');
+ const schedule = structuredClone(required(prior.input.scheduleC));
+ input.scheduleC = schedule;
+ input.form1099Nec = prior.input.form1099Nec.map(original => ({ ...original, taxYear: 2026 }));
+ const residency = input.paResidencySources;
+ Object.assign(residency.wages[0].payroll[1], { paidOn: '2026-11-30', serviceThrough: '2026-11-30' });
+ if (event === 'customer refund') schedule.returnsAndAllowances = '50';
+ if (event === 'vendor refund') required(schedule.expenses).advertising = '200';
+ const business = fictionalBusinessSources(input);
+ switch (event) {
+  case 'income receipt':
+   business.incomeReceipts[1].receivedOn = date;
+   break;
+  case 'expense payment':
+   business.expenseReceipts[0].paidOn = date;
+   break;
+  case 'customer refund':
+   business.customerRefunds.push({ refundId: 'customer-refund', receiptId: 'client-after', paidOn: date, amount: '50',
+    sourceReference: 'Fictional customer refund original', transactionReference: 'Fictional customer refund bank record' });
+   break;
+  case 'vendor refund':
+   business.expenseRefunds.push({ refundId: 'vendor-refund', receiptId: 'expense-0', paidOn: date, businessAmount: '50', personalAmount: '0',
+    sourceReference: 'Fictional vendor refund original', transactionReference: 'Fictional vendor refund bank record' });
+   break;
+ }
+ Object.assign(residency, { businesses: [business] });
+ return input;
+}
+
+// Spec: state/pa-ordinary-business-sources.yaml#2026-actual-cash-observation.
+it.each([
+ ['income receipt', '6200'], ['customer refund', '6150'], ['expense payment', '6200'], ['vendor refund', '6250'],
+] as const)('2026 part-year confirmation and reopened replay hold future %s', (event, expectedNet) => {
+ vi.useFakeTimers({ toFake: ['Date'] });
+ try {
+  const future = dated2026PartYearBusiness(event, '2026-12-02');
+  vi.setSystemTime(new Date(2026, 11, 2, 12));
+  const confirmed = confirmGuidedPAResidencySources(future, future.paResidencySources);
+  const reopened: { input: typeof future; sources: typeof confirmed } = JSON.parse(JSON.stringify({ input: future, sources: confirmed }));
+  vi.setSystemTime(new Date(2026, 11, 1, 12));
+  const message = /actual business cash date cannot be in the future/i;
+  expect.soft(() => confirmGuidedPAResidencySources(future, future.paResidencySources)).toThrow(message);
+  expect.soft(() => buildGuidedPAResidencySources(reopened.input, reopened.sources)).toThrow(message);
+  const current = dated2026PartYearBusiness(event, '2026-12-01');
+  const observed = confirmGuidedPAResidencySources(current, current.paResidencySources);
+  const result = calculatePAResidencySources(current, buildGuidedPAResidencySources(current, observed));
+  expect(result.residencyStatus).toBe('part_year');
+  expect(result.scheduleC?.line39.toFixed()).toBe(expectedNet);
+ } finally { vi.useRealTimers(); }
+});
+
 describe('Actual ordinary PA business source method',()=>{
  it.each([
   ['resident','15200','0','65320','2005'],['part_year','6200','9000','32240','990'],['nonresident','6200','9000','12200','375'],
