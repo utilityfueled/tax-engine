@@ -23,6 +23,15 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Application `58799fbb4` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. ARM64 run `46636589233` on `ce4a0ded2` passed image import, recovery and source-bound scan steps, then reported 645 browser passes, five skips and the same 11 Ohio timeouts as `46626620364`. Run `46648746819` on `bdb0646a4` reproduced all 661 outcomes and passed independent archive import, Compose recovery and cleanup. The later ARM64 run on `adde9d12a` passed 647 cases, skipped five and repeated nine Ohio timeouts. Final runtime image qualification remains open. |
 
+## December 1 AI document suggestions
+
+At `bda418ccd`, the evaluator checks the amount and date together on each
+suggested transaction. It previously accepted a superseded $150 authorization
+even though the posted transaction was $138.65. The corrected case and 197
+other targeted tests pass. The corpus keeps its 240 case IDs and splits. Four
+expense cases still need a reviewer to decide which transactions belong.
+Independent case approvals and comparable provider runs remain open.
+
 ## December 1 Ohio state and school account settlement
 
 The guided interview at `a76b44965` can now reproduce separate Ohio state

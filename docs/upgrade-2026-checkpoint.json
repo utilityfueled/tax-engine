@@ -8,7 +8,8 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "d7602da8bfaae41aff0a2aaa82bfb611abb1723c",
+    "latestScopedApplicationCommit": "bda418ccd453a1f166a7b1b825a0d2ef78276960",
+    "latestTransactionEvaluationEvidenceKey": "activeContinuation.dec01DisplayedTransactionScoring",
     "latestOhioTraditionalLevyEvidenceKey": "activeContinuation.dec01TraditionalSchoolGuidedLevy",
     "currentLocalReleaseCheck": {
       "source": "d7602da8bfaae41aff0a2aaa82bfb611abb1723c",
@@ -435,7 +436,7 @@
     "rrtaTimingEvidenceKey": "activeContinuation.nov24RRTALinuxComparison",
     "unitCoverageEvidenceKey": "activeContinuation.nov30ConsolidatedTaxAndAiVerification",
     "remaining": [
-      "Strict Linux browser passes and final runtime image evidence remain open. In matched run 46417534104, managed Linux failed 9 and the AMD64 runtime failed 16. Both focused legs reproduced the same 6 Ohio cases. The AMD64 runtime also reproduced all 11 prior ARM64 failures. Local diagnostics identify buildOhioResidentReturnInput inside the pending school adapter as the largest measured header-entry cost. See latestLinuxQualificationEvidenceKey for results and retained logs.",
+      "Native ARM64 run 46671316876 recorded 647 passes, five skips and nine deadlines. Managed ARM64 run 46692829965 repeated all four targeted deadlines in each 131-case leg. Completed header edits took 4.75–5.52 seconds in aggregate per case, including 0.89–0.94 seconds in the adapter. The matched x64 diagnostic is run 46672708455. Strict Linux browser passes and final image qualification remain open.",
       "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
       "Assign independent human AI-case reviewers, preserve the held-out labeled corpus, obtain selected Google project access and collect comparable provider runs before any promotion.",
       "Resolve or assign each applicable final-image advisory with an owner and expiry before release. December 1 npm audits returned zero findings across 552 full and 457 production dependencies in the frozen checkout.",
@@ -443,6 +444,13 @@
     ]
   },
   "activeContinuation": {
+    "dec01DisplayedTransactionScoring": {
+      "source": "bda418ccd453a1f166a7b1b825a0d2ef78276960",
+      "reproduction": "The scorer accepted an obsolete $150 authorization dated October 1 when the posted amount was $138.65 on October 3. The two auxiliary fields had been correct.",
+      "change": "Score the amount and date together on actual application suggestions, including distinct rows sharing a date and amount. Retain all 240 fixture IDs, splits and order. The 56 fixtures with deterministic row expectations use version 2.",
+      "checks": "198 focused tests passed. TypeScript, 67 specification references, generated artifacts and both document adapter normalization checks passed.",
+      "remaining": "Four expense scenarios require a human to determine the complete row set. All independent corpus approvals and comparable current provider measurements remain open. Historical responses and costs remain accessible."
+    },
     "dec01OhioSettlementFullRelease": {
       "source": "d7602da8bfaae41aff0a2aaa82bfb611abb1723c",
       "unitAndCoverage": {
