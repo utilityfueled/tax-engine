@@ -8,7 +8,8 @@ const guidedSourceDescriptions2026 = [
   ],
   [
     "Ohio",
-    "For supported full-year employee cases, confirm earned-income school district sources in the guided return and preview the district rate, resident compensation and school withholding. Eligible single filers can review separate state and school balances after separately confirming actual IT 1040 payment records and an actual SD 100 account observation from January 1 through April 15, 2027. For a single filer in a traditional district, the guided return previews the traditional school district levy before credits.",
+    "Eligible full-year residents, part-year residents and nonresidents can enter and confirm actual employer and payroll records in the guided return. This covers ordinary wage-only single or joint returns for adults under 65 outside Ohio taxing school districts. Save the records in your private draft. Tax estimates and review PDFs are unavailable for this employment intake. " +
+      "For supported full-year employee cases, confirm earned-income school district sources in the guided return and preview the district rate, resident compensation and school withholding. Eligible single filers can review separate state and school balances after separately confirming actual IT 1040 payment records and an actual SD 100 account observation from January 1 through April 15, 2027. For a single filer in a traditional district, the guided return previews the traditional school district levy before credits.",
     "IT 1040 draft methods under review for full-year resident, part-year resident and nonresident returns, including selected ordinary wage, bank-interest and ordinary dividend scenarios. IT NRC draft credit work covers selected part-year and nonresident cases.",
   ],
   ["New York"],

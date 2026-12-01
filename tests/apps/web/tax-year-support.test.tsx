@@ -55,6 +55,17 @@ describe("public scenario and output capability disclosure", () => {
     expect(html).toContain("separately confirming actual IT 1040 payment records and an actual SD 100 account observation from January 1 through April 15, 2027");
   });
 
+  it("lists private Ohio employment intake for all three 2026 residency statuses", () => {
+    const ohio = taxYearSupportRows.find(row => row[0] === "2026" && row[1] === "Ohio");
+    if (!ohio) throw new Error("Missing 2026 support for Ohio");
+    const html = renderToStaticMarkup(<SupportPage />);
+
+    expect(ohio[4]).toContain("Eligible full-year residents, part-year residents and nonresidents can enter and confirm actual employer and payroll records in the guided return.");
+    expect(ohio[4]).toContain("ordinary wage-only single or joint returns for adults under 65 outside Ohio taxing school districts");
+    expect(ohio[4]).toContain("Save the records in your private draft. Tax estimates and review PDFs are unavailable for this employment intake.");
+    expect(html).toContain(`<td>${ohio[4]}</td><td>Unavailable</td>`);
+  });
+
   it("limits Help Center estimates and review downloads to supported 2025 cases", () => {
     const html = renderToStaticMarkup(<HelpPage />);
     expect(html).toContain("In supported 2025 cases, your estimate updates");

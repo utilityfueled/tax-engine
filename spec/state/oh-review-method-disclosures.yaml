@@ -52,10 +52,19 @@ lines:
       output as unavailable. Disclose confirmation of Ohio
       earned-income school district sources and the district rate, resident
       compensation and school withholding preview for supported full-year
-      employee cases, as scoped in state/oh-2026-school-sources.yaml. All 2026
-      rows retain fact saving and encrypted local backup availability and disclose
-      that full return calculations, PDFs and filing are unavailable.
+      employee cases, as scoped in state/oh-2026-school-sources.yaml. Separately
+      disclose guided entry and confirmation of actual Ohio employer and payroll
+      records for eligible full-year residents, part-year residents and
+      nonresidents with ordinary wage-only single or joint returns for adults
+      under 65 outside Ohio taxing school districts, as scoped in
+      state/guided-ohio-2026-ordinary-employment.yaml. Confirmed employment
+      records are saved in the private draft. This intake offers no tax
+      estimate or review PDF. All 2026 rows retain fact saving and encrypted
+      local backup availability and disclose that full return calculations,
+      PDFs and filing are unavailable.
     testRef: "tests/apps/web/oh-review-method-disclosures.test.tsx::public 2026 support discloses Pennsylvania and Ohio source work without promoting returns"
+    testRefs:
+      - "tests/apps/web/tax-year-support.test.tsx::lists private Ohio employment intake for all three 2026 residency statuses"
   - line: "public-support-2026-state-residency"
     description: "State draft methods and public availability appear separately in the 2026 support matrix"
     formula: |
