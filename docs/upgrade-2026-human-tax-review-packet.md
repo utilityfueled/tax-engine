@@ -1866,3 +1866,29 @@ The guided and direct paths currently hold the otherwise countable claim
 when this conflict needs reconciliation.
 [IRC §152](https://uscode.house.gov/us/usc/t26/s152/) ·
 [IRS Publication 501](https://www.irs.gov/publications/p501).
+
+**Form 8880 current IRA payment.** At engineering revision `ea2af9308`,
+assume a 2026 single filer with $39,000 of wages, $2,000 of eligible
+contributions and one $500.25 traditional IRA payment received July 1.
+The matching normal-distribution Form 1099-R reports the entire payment
+taxable. Assume the taxpayer is age 60 at receipt, has zero IRA basis
+and independently confirms that this is the only includible distribution
+in the complete testing period. Derive the income, line 4 reduction and
+credit. Compare the actual July 1 observation with a calculation as of
+June 30. Then replace the ordinary treatment with a matching current
+disaster deferral or a prior spread whose original receipt falls within
+the testing period. Identify the classification and original records
+required before either amount can be used.
+
+For the separate private paper example in `46d14d760`, assume $30,000
+from a single W-2, a timely $2,000 regular Roth contribution and a fully
+taxable $500 current traditional IRA payment. Check 2026 Form 1040 lines
+4a and 4b, Form 8880 lines 4, 8, 9, 11 and 12, the credit-limit worksheet
+and Schedule 3 line 4. Check the taxpayer facts and applicable Tax Table
+entry before signing off on the expected values. The guided example in
+`c7640bc0c` uses an actual-source fixture with $500.25 and preserves cents
+in calculation. Please also verify that the separately entered issuer
+receipt and original statement supply enough facts for that determination.
+[Final Form 8880, line 4](https://www.irs.gov/pub/irs-prior/f8880--2026.pdf#page=2) ·
+[IRC §25B(d)(2)](https://uscode.house.gov/us/usc/t26/s25B/) ·
+[Form 8915-F instructions](https://www.irs.gov/instructions/i8915f).

@@ -5,7 +5,13 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "c45527b866dc217d1c82881bfd15947b758b4af7",
+    "latestScopedApplicationCommit": "2235b2a78407134b60373478af65ccdac96ffd87",
+    "latestAiRolloutReviewerEvidenceKey": "activeContinuation.nov30AiRolloutReviewerIdentity",
+    "latestCurrentIraSaverEvidenceKey": "activeContinuation.nov30CurrentIraSaverCredit",
+    "latestOhioFederalResultReviewReuseEvidenceKey": "activeContinuation.nov30OhioFederalResultReviewReuse",
+    "latestPaOutboundInvestmentEvidenceKey": "activeContinuation.nov30PaOutboundInvestmentSource",
+    "latestAiReviewerLabelEvidenceKey": "activeContinuation.nov30AiInvisibleReviewerLabel",
+    "latestAiPlanRequestCountEvidenceKey": "activeContinuation.nov30AiPlannedProviderRequestCount",
     "latestPaPublishedDistrictPairEvidenceKey": "activeContinuation.nov30PaPublishedDistrictPair",
     "latestSchedule8812FilerDependencyEvidenceKey": "activeContinuation.nov30Schedule8812FilerDependency",
     "latestOhioSchoolW2ReplayEvidenceKey": "activeContinuation.nov30OhioSchoolW2Replay",
@@ -345,6 +351,117 @@
     ]
   },
   "activeContinuation": {
+    "nov30AiRolloutReviewerIdentity": {
+      "source": "2235b2a78407134b60373478af65ccdac96ffd87",
+      "evidence": [
+        ".local/upgrade-evidence/nov30-ai-rollout-reviewer-identity",
+        ".local/upgrade-evidence/dec01-ai-rollout-reviewer-package"
+      ],
+      "verification": "Three before-change failures. The scorer and rollout admission now use one reviewer identity comparison. 175 engineering tests and 101 tracked overlay tests, both types, scoped ESLint, model artifact and 60 audited harness checks passed. Production rollout configuration is empty.",
+      "remaining": "Independent case and grounded output reviews, selected account capability and comparable live runs, hosted retail reconciliation and owner-reviewed rollout evidence."
+    },
+    "nov30IntegratedIraAndRolloutGitCheckout": {
+      "source": "2235b2a78407134b60373478af65ccdac96ffd87",
+      "localEvidence": [
+        ".local/upgrade-evidence/dec01-current-git-unit.HvWHBx1o",
+        ".local/upgrade-evidence/dec01-current-git-coverage.3Lwz6ygI"
+      ],
+      "localStatus": "Running in isolated Git checkouts on RAM volumes. The earlier snapshot harness hid Git metadata from a release-fixture child process. All 13 release-fixture tests passed in the focused isolated checkout."
+    },
+    "nov30IntegratedIraLocalCore": {
+      "source": "c7640bc0c0e8277f1e5f64ebc9d8d420a349ec7b",
+      "remoteWorkflowRuns": {
+        "web": 46555820007,
+        "ci": 46555820030,
+        "docker": 46555820003,
+        "observedStatus": "queued",
+        "vercel": "Canceled by Ignored Build Step"
+      },
+      "localEvidence": [
+        ".local/upgrade-evidence/dec01-current-ram-unit.uygShNAt",
+        ".local/upgrade-evidence/dec01-current-ram-coverage.DwOmAjRE",
+        ".local/upgrade-evidence/dec01-current-ram-browser.9Xa5Rk6H"
+      ],
+      "localStatus": "The initial physical-disk attempt hit ENOSPC. The browser is running from isolated RAM. The RAM unit and coverage snapshot reported two release-fixture failures caused by stripped Git metadata. The normal checkout probe passed all 13 release tests."
+    },
+    "nov30GuidedCurrentIraSaverCredit": {
+      "source": "c7640bc0c0e8277f1e5f64ebc9d8d420a349ec7b",
+      "evidence": ".local/upgrade-evidence/dec01-form8880-guided-current-ira-package",
+      "verification": "3 expected failures before implementation, 97 scoped engineering tests and 57 exact overlay checks, both typechecks, scoped ESLint, spec references, inventory and 60 audited browser harness tests. UI interaction verified in jsdom. The original is included once in federal income, and receipt facts survive reopening with exact cents and explicit zero.",
+      "remaining": "Annual output and qualified independent human review remain open."
+    },
+    "nov30PrivateCurrentIraSaverPdf": {
+      "source": "46d14d7609537362cab3b4802c900d5e34eb29e5",
+      "evidence": ".local/upgrade-evidence/dec01-form8880-private-current-ira-package",
+      "verification": "2 before-change failures and 43 focused tests. Independently inspected both synthetic saved pages for line placement, field values, visual review marks and redaction. Whole-dollar ordinary current payment for one Roth contribution with an explicit attestation.",
+      "remaining": "The candidate holds fractional payments and still requires final annual output approval and qualified tax review."
+    },
+    "nov30PaDistrictPdfFixtureRecovery": {
+      "source": "ad3868074f2956142d7be3eb28a02edd4b596275",
+      "reproducedOn": "ea2af9308d6938491f28cb684b02cd3d849cea7f",
+      "failedExactRuns": [
+        ".local/upgrade-evidence/dec01-second-unit.UEWo5hAA",
+        ".local/upgrade-evidence/dec01-second-coverage.6PbB7jVz"
+      ],
+      "evidence": ".local/upgrade-evidence/dec01-pa-pdf-district-fixtures-package",
+      "authority": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/taxtypes/pit/documents/school_codes.pdf#page=1",
+      "verification": "Three fixture failures in each full run. The corrected fixtures preserve rejection of a private identifier as a district name, actual district 02920, redaction of a synthetic account-reference collision while keeping complete reference text, and unchanged appearance bounds. The tracked overlay passed 441 tests. Production code and thresholds are unchanged."
+    },
+    "nov30CurrentIraSaverCredit": {
+      "source": "ea2af9308d6938491f28cb684b02cd3d849cea7f",
+      "evidence": ".local/upgrade-evidence/dec01-form8880-current-ira-package",
+      "verification": "Three genuine before-change regressions, 271 adjacent tests, 107 exact overlay checks and 16 independent engineering checks. Match the fully taxable original and issuer payment, verify exact line 4 and hold conflicting disaster treatment or a future receipt.",
+      "authority": [
+        "https://www.irs.gov/pub/irs-prior/f8880--2026.pdf#page=2",
+        "https://uscode.house.gov/us/usc/t26/s25B/"
+      ],
+      "remaining": "This engine package supplies canonical proof. Annual filing output and qualified independent human review remain open.",
+      "remoteWorkflowRuns": {
+        "web": 46554260762,
+        "ci": 46554260802,
+        "docker": 46554260769,
+        "observedStatus": "queued",
+        "vercel": "Canceled by Ignored Build Step"
+      }
+    },
+    "nov30OhioFederalResultReviewReuse": {
+      "source": "40b67a8f7af18e9c948b1f1dcf263e6585455811",
+      "evidence": ".local/upgrade-evidence/dec01-oh-federal-review-reuse-package",
+      "verification": "2 before-change failures, 431 overlay checks and 110 separate engineering review cases. The same privately generated input and result receive one redacted canonical traversal per pending render.",
+      "localChromium": {
+        "source": "1269e5f91143690496e17b925f26c66f824c58d8",
+        "passed": 6,
+        "failed": 0,
+        "timeoutMs": 30000,
+        "retries": 0,
+        "evidence": ".local/upgrade-evidence/dec01-oh-review-browser.noMRyKyn"
+      },
+      "remaining": "Strict Linux and final images remain open."
+    },
+    "nov30PaOutboundInvestmentSource": {
+      "source": "1269e5f91143690496e17b925f26c66f824c58d8",
+      "evidence": ".local/upgrade-evidence/dec01-pa-outbound-investments-package",
+      "verification": "3 reproduced failures and 1 control on the prior code. Current tracked overlay passed all 456 focused tests, types, scoped lint and spec validation.",
+      "authority": [
+        "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/determining-residency",
+        "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/dividends"
+      ]
+    },
+    "nov30AiInvisibleReviewerLabel": {
+      "source": "a44b83e94bd823e44ba3e33e18143e7546d94d98",
+      "evidence": ".local/upgrade-evidence/dec01-ai-reviewer-format-package",
+      "verification": "4 reproduced failures with 2 passing visible-label controls. 167 exact overlay cases plus evaluator types, spec validation, source pins and artifact sync passed.",
+      "liveRequests": 0
+    },
+    "nov30AiPlannedProviderRequestCount": {
+      "source": "db93c3094ef6fc1a794ae49126f1251820a0da9a",
+      "evidence": [
+        ".local/upgrade-evidence/dec01-ai-plan-counts-package",
+        ".local/upgrade-evidence/nov30-provider-eval-planned-requests"
+      ],
+      "verification": "3 before-change count failures and 4 controls. 117 tracked overlay tests, artifact sync and evaluator types passed. Count potentially dispatched requests without changing spending or request caps.",
+      "liveRequests": 0
+    },
     "nov30PaPublishedDistrictPair": {
       "source": "c45527b866dc217d1c82881bfd15947b758b4af7",
       "evidence": ".local/upgrade-evidence/dec01-pa-school-district-year-package",

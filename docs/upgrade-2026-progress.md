@@ -23,6 +23,101 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact `8429fec54` passed all 655 runnable local Chromium cases with five existing skips. The new managed and container Linux jobs are queued. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Strict Linux browser passes and final image evidence remain required. |
 
+## November 30 outbound Pennsylvania investment sources and AI evidence
+
+- `2235b2a78` uses the evaluator's reviewer comparison when admitting
+  current and rollback AI routes and when advancing a rollout. Invisible-only
+  identities and spellings that match the author after normalization are
+  held. Three regressions reproduced before implementation. 175 engineering
+  tests and 101 exact overlay tests, types, lint, model artifact and source
+  audit checks passed. Production rollout configuration is empty.
+- Public model documents still list GPT-6 Luna, GPT-6.1 Sol and Gemini 3.8
+  Flash. Google still lists its January 1, 2027 standard text rates of
+  $1.50 input, $0.15 cached input and $7.50 output per million tokens.
+  Selected-account capability and comparative live qualification remain open.
+  [OpenAI Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) ·
+  [OpenAI Sol](https://developers.openai.com/api/docs/models/gpt-6.1-sol) ·
+  [Gemini model](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash) ·
+  [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.8-flash).
+- A November 30 independent check of state publication pages found 2025
+  remains the latest verified final PA-40 and IT 1040 annual material.
+  Pennsylvania's 2026 estimated-payment guidance and Ohio's draft 2026
+  booklet support planning. Final PA-40 and Ohio IT 1040, IT NRC and IT RC
+  qualification remains open. [PA filing page](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax) ·
+  [Ohio publication alerts](https://tax.ohio.gov/individual/resources/individualincome) ·
+  [Ohio draft booklet](https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf).
+- `c7640bc0c` connects guided Credits to one already-entered original
+  Form 1099-R and a separately entered issuer receipt. Reopening retains
+  receipt facts and distinguishes an explicit $0 from a blank. Changes to
+  the receipt, taxpayer, return year or retirement original require renewed
+  confirmation. The $500.25 example produces one taxable distribution of
+  $500.25, the same amount on Form 8880 line 4, and a $150 credit. Three
+  cases failed before implementation. The scoped engineering run passed
+  97 cases, and the tracked overlay passed 57, both typechecks, lint,
+  spec references, inventory and 60 browser source-audit harness checks.
+  The UI interaction tests ran in jsdom.
+- `46d14d760` renders a private 2026 Form 8880 and credit-limit worksheet
+  for a single filer with one W-2, a regular Roth contribution and one
+  fully taxable whole-dollar traditional IRA payment. The reviewed blank
+  shows $500 on line 4, $30,500 on line 8 and $150 on line 12. Form 1040
+  line 4a is blank, line 4b is $500, and Schedule 3 line 4 is $150. Two
+  cases failed before the candidate change. All 43 exact overlay checks
+  passed, and the engineering review inspected both rendered pages for
+  field placement, review notices and identifier redaction. Fractional
+  payments and public filing remain held at this PDF boundary.
+- Full unit and coverage runs on `ea2af9308` each reproduced three
+  Pennsylvania PDF fixture failures. Those fixtures supplied a private
+  identifier as a district name or appended it to a published name, so the
+  new district code/name validation rejected them before PDF generation.
+  `ad3868074` still verifies that rejection and uses district `02920` for
+  the long-name examples. A synthetic account-reference collision checks
+  masking, and the saved PDF still checks complete reference text and
+  unchanged appearance bounds. The corrected exact slice passed 441
+  tests. [Published Pennsylvania district codes](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/taxtypes/pit/documents/school_codes.pdf#page=1).
+- `ea2af9308` reconciles one actual current-year traditional IRA payment
+  on a 2026 single return for Form 8880 line 4. The test includes $500.25
+  in taxable IRA income once and reduces $2,000 of eligible contributions
+  to $1,499.75, for a $150 credit. It verifies issuer and account,
+  completion of the testing period, exact amounts and the receipt date.
+  An observation before receipt or incompatible disaster treatment requires
+  reconciliation. The before-change tests reproduced the missing proof and
+  both conflicts. Afterward, 271 adjacent tests, 107 tracked overlay
+  cases and an independent engineering run of 16 cases passed. Both
+  official endpoints matched the tracked final 2026 blank.
+  This package covers the canonical source path. Guided intake and the
+  annual output gate are separate.
+  [Final Form 8880, line 4](https://www.irs.gov/pub/irs-prior/f8880--2026.pdf#page=2) ·
+  [IRC §25B(d)(2)](https://uscode.house.gov/us/usc/t26/s25B/).
+- `40b67a8f7` runs the redacted federal-result serialization once per
+  owned Ohio school-header render. The second comparison reuses that
+  validation only with the same input and privately generated result.
+  Two regressions failed before the change. The tracked overlay passed
+  431 tests and a separate engineering check passed 110 tests covering
+  stale or forged results and the independent Schedule A preliminary path.
+  Six Ohio desktop and mobile browser cases passed against `1269e5f91`
+  with 30-second deadlines and zero retries. Linux qualification remains open.
+- `1269e5f91` extends the private 2026 Pennsylvania cash-dividend method,
+  including the combined verified bank-interest path, to a confirmed
+  outbound part-year move. In the example, June 30 credits enter
+  Pennsylvania taxable investment income. July 1 credits enter worldwide
+  Schedule SP income only. Three tests failed before implementation, and
+  the tracked overlay passed all 456 focused tests. The existing fact,
+  withholding and annual filing gates still apply.
+  [PA residency guidance](https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/determining-residency) ·
+  [PA dividend guidance](https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/dividends).
+- `a44b83e94` rejects review labels made entirely of Unicode default-ignorable
+  characters or equivalent to the frozen author after ignoring those characters.
+  The original display names remain available. Four before-change failures
+  were reproduced, with two visible-label controls passing. The exact
+  tracked overlay passed 167 cases, evaluator types and artifact sync.
+- `db93c3094` counts potentially billable evaluation requests consistently
+  with execution. Deterministic cases require no provider requests, and a
+  profile with only those cases needs no capability probe. Two profiles
+  across the current corpus report 1,370 potential requests. Approval
+  limits remain separate. Three regressions failed before implementation
+  and the tracked overlay passed 117 tests. Both AI packages used only local
+  tests and left independent human qualification pending.
+
 ## November 30 additional federal and state fact checks
 
 - `9533484cb` reuses the Ohio W-2 row projection inside the same

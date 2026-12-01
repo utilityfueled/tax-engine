@@ -1,4 +1,43 @@
 {
+  "latestStateMainReturnDiscovery": {
+    "checkedOn": "2026-11-30 America/New_York",
+    "pennsylvania": {
+      "latestVerifiedFinalYear": 2025,
+      "missing2026": ["PA-40", "PA-40 annual instructions"],
+      "observation": "The official filing page still links 2025 materials. The 2026 REV-413(I) covers estimated payment deadlines and does not supply the annual return.",
+      "filingPage": "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax"
+    },
+    "ohio": {
+      "latestVerifiedFinalYear": 2025,
+      "missing2026": ["IT 1040", "annual IT 1040 instructions", "IT NRC", "IT RC"],
+      "observation": "The 2026 booklet is marked draft and subject to change until January 2027. Its nonresident and resident credit instructions are draft as well.",
+      "alerts": "https://tax.ohio.gov/individual/resources/individualincome",
+      "draftInstructions": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf",
+      "nonresidentCreditIndex": "https://tax.ohio.gov/individual/file-now/IT-NRC-Forms"
+    },
+    "evidenceBoundary": "An independent search of the official publication surfaces found no final 2026 PDFs above. The search did not refresh direct origin HTTP status or qualify a final blank or map."
+  },
+  "latestForm8880CurrentIraReadback": {
+    "taxYear": 2026,
+    "sha256": "a85be44f0743eb3c4df9cb7523b452553275fc6725e6cf9ad28b63c7354a4802",
+    "bytes": 86366,
+    "trackedPath": "forms/blank/2026/f8880.pdf",
+    "observations": [
+      {
+        "url": "https://www.irs.gov/pub/irs-prior/f8880--2026.pdf",
+        "observedAt": "2026-12-01T01:32:55.014233+00:00"
+      },
+      {
+        "url": "https://www.irs.gov/pub/irs-pdf/f8880.pdf",
+        "observedAt": "2026-12-01T01:32:55.018041+00:00"
+      }
+    ],
+    "evidence": ".local/upgrade-evidence/dec01-form8880-current-ira-package/official-blank-readback.json",
+    "source": "ea2af9308d6938491f28cb684b02cd3d849cea7f",
+    "filingQualified": false,
+    "privateCandidateCommit": "46d14d7609537362cab3b4802c900d5e34eb29e5",
+    "guidedIntakeCommit": "c7640bc0c0e8277f1e5f64ebc9d8d420a349ec7b"
+  },
   "latestScheduleHFinalReadback": {
     "previous": "latestAnnualEndpointReadback",
     "currentObservedAt": "2026-12-01T00:35:49.152624+00:00",
