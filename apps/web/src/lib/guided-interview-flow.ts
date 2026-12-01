@@ -3939,7 +3939,7 @@ function validateSectionUsing(state: GuidedFlowState, sectionId: InterviewSectio
         ...minimumTaxCreditFactErrors(credits?.minimumTaxCredit, state.taxYear, state.segmentation.filingStatus, personal),
         ...(credits?.saversCredit ? guidedSaversCreditFactErrors(credits.saversCredit, guidedSaversCreditContext(state)) : {}),
         ...savingsBondFactErrors(credits?.savingsBondEducation, state.taxYear, state.segmentation.filingStatus, getSectionData(state, "income-investments")?.interestEntries, personal),
-        ...careBenefitsFactErrors(credits?.dependentCareBenefits, state.taxYear, state.segmentation.filingStatus, sources),
+        ...careBenefitsFactErrors(credits?.dependentCareBenefits, state.taxYear, state.segmentation.filingStatus, sources, personal?.dependents),
         ...careFactErrors(credits?.dependentCare, state.segmentation.filingStatus,
           { data: credits?.dependentCareBenefits, year: state.taxYear, sources }, personal?.dependents),
         ...energyFactErrors(credits?.energy, state.taxYear, state.segmentation.filingStatus),

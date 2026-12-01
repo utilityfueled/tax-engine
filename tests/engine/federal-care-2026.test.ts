@@ -17,11 +17,13 @@ const currentCarePerson = { firstName: "Casey", lastName: "Example", identifierT
   over12Disabled: false, qualifyingPersonConfirmed: true, qualifiedExpenses: "6000" };
 const secondCarePerson = { ...currentCarePerson, firstName: "Jordan", taxId: "999-88-7002", qualifiedExpenses: "0" };
 
-function replayCare(care: Record<string, unknown>, year: 2025 | 2026 = 2026, benefits?: DependentCareBenefits) {
+function replayCare(care: Record<string, unknown>, year: 2025 | 2026 = 2026, benefits?: DependentCareBenefits,
+  dependents: typeof simpleW2Fixture.taxpayer.dependents = []) {
   const input = make({ ...known, spouseEarnedIncome: undefined, sourceFactsConfirmed: true, receivedBenefits: false,
     usesDeemedIncome: false, providers: [{ name: "Fictional Child Care", address: "123 Main St", identifierType: "tin",
       taxId: "129998888", householdEmployee: false, amountPaid: "6000" }], ...care }, year);
   input.taxpayer.filingStatus = "single";
+  input.taxpayer.dependents = dependents;
   delete input.taxpayer.spouse;
   if (benefits) {
     input.w2s[0].box10DependentCareBenefits = "2000";
@@ -29,6 +31,14 @@ function replayCare(care: Record<string, unknown>, year: 2025 | 2026 = 2026, ben
   }
   return calculatePublicFederalTax(parseInput(JSON.parse(JSON.stringify(input))), { asOfDate: `${year}-11-28` });
 }
+
+const careProviderDependent = { firstName: "Morgan", lastName: "Example", ssn: "999-88-7020",
+  relationship: "child", dateOfBirth: "2004-04-01", monthsLivedWithYou: 12,
+  qualifiesForCTC: false, qualifiesForEIC: false, qualifiesForODC: false };
+const paidDependentProvider = { name: "Morgan Example", address: "20 Main St", identifierType: "tin" as const,
+  taxId: "999887020", householdEmployee: true, amountPaid: "3000" };
+const unrelatedCareProvider = { ...paidDependentProvider, name: "Fictional Child Care",
+  taxId: "12-9998888", householdEmployee: false };
 
 function currentCareWithDependent(dateOfBirth: string, over12Disabled: boolean, expenses = "6000", priorYearExpenseCredit = "0") {
   const input = make({ ...known, expenses, priorYearExpenseCredit, qualifyingPersons: [
@@ -61,6 +71,56 @@ describe("2026 dependent-care facts integration",()=>{
   });
   it("preserves legacy 2025 calculation when new fields are absent",()=>{
     expect(calculateFederalTax(make({},2025)).form2441?.credit.toString()).toBe("1200");
+  });
+  it("holds current care paid to a dependent on the same return", () => {
+    const claim = { expenses: "3000", qualifyingIndividuals: 1,
+      qualifyingPersons: [{ ...currentCarePerson, qualifiedExpenses: "3000" }] };
+    const dependents = [careProviderDependent];
+    const replay = (providers: unknown, year: 2025 | 2026 = 2026, care = {}) =>
+      replayCare({ ...claim, ...care, providers }, year, undefined, dependents);
+
+    expect(replay([unrelatedCareProvider]).schedule3?.childDependentCareCredit.toFixed()).toBe("1050");
+    expect(replay([unrelatedCareProvider, { ...paidDependentProvider, amountPaid: "0" }]).form2441?.credit.toFixed()).toBe("1050");
+    expect(replay([{ ...paidDependentProvider, taxId: "99-9887020" }]).form2441?.credit.toFixed()).toBe("1050");
+    expect(replay(undefined, 2025).form2441?.credit.toFixed()).toBe("600");
+    expect(replay([paidDependentProvider], 2026, { expenses: "0", priorYearExpenseCredit: "200" }).form2441?.credit.toFixed()).toBe("200");
+    expect(replay([paidDependentProvider], 2026, { eligibilityConfirmed: false }).form2441?.credit.toFixed()).toBe("0");
+
+    for (const year of [2025, 2026] as const) {
+      for (const taxId of ["999887020", "999-88-7020", "99988-7020", "999-887020"]) {
+        expect.soft(() => replay([{ ...paidDependentProvider, taxId }], year)).toThrow(/care provider.*dependent/i);
+      }
+    }
+    expect.soft(() => replay([unrelatedCareProvider, { ...paidDependentProvider, amountPaid: "0.01" }]))
+      .toThrow(/care provider.*dependent/i);
+  });
+  it("holds a benefit exclusion supported by positive care paid to a dependent", () => {
+    const benefits: DependentCareBenefits = {
+      sourceFactsConfirmed: true, exclusionEligibilityConfirmed: true, providers: [unrelatedCareProvider],
+      employeeBenefits: [{ sourceId: "w2:0", owner: "primary", benefitsReported: "2000", alreadyIncludedInWages: "0",
+        priorYearCarryoverUsed: "0", forfeited: "0", carriedForward: "0" }],
+      selfEmployedBenefits: [], deductionAllocations: [], planExclusionLimit: "7500", qualifiedExpensesIncurred: "3000",
+      primaryEarnedIncome: "49000", earnedIncomeWorksheetConfirmed: true, qualifyingIndividuals: 1,
+      qualifiedExpensesPaidForCredit: "0", creditExpenseCoordinationConfirmed: true,
+    };
+    const replay = (source: DependentCareBenefits, careProviders?: DependentCareBenefits["providers"]) => {
+      const input = make({ expenses: "0", priorYearExpenseCredit: "0", providers: careProviders }, 2026);
+      input.taxpayer.filingStatus = "single";
+      delete input.taxpayer.spouse;
+      input.taxpayer.dependents = [careProviderDependent];
+      input.w2s[0].box10DependentCareBenefits = "2000";
+      delete input.dependentCare;
+      if (careProviders) input.dependentCare = { expenses: "0", qualifyingIndividuals: 1, eligibilityConfirmed: false,
+        receivedBenefits: true, primaryEarnedIncome: "49000", priorYearExpenseCredit: "0", providers: careProviders };
+      input.dependentCareBenefits = source;
+      return calculatePublicFederalTax(parseInput(JSON.parse(JSON.stringify(input))));
+    };
+    expect(replay(benefits).form2441Benefits?.excludedBenefits.toFixed()).toBe("2000");
+    expect(replay({ ...benefits, exclusionEligibilityConfirmed: false, providers: [paidDependentProvider] })
+      .form2441Benefits?.taxableBenefits.toFixed()).toBe("2000");
+    expect.soft(() => replay({ ...benefits, providers: [{ ...paidDependentProvider, taxId: "99988-7020" }] }))
+      .toThrow(/care provider.*dependent/i);
+    expect.soft(() => replay({ ...benefits, providers: undefined }, [paidDependentProvider])).toThrow(/care provider.*dependent/i);
   });
   it("holds a 2026 public current care count that exceeds the confirmed roster", () => {
     const qualifyingPersons = [currentCarePerson];

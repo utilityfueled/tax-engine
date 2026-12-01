@@ -155,6 +155,26 @@ lines:
     formula: "Use the same 2026 birth date and TIN conflict rule before guided completion and current-year source mapping. Preserve the recorded care and dependent facts on reopening."
     irsRef: "IRS Publication 503, Qualifying Person Test (https://www.irs.gov/publications/p503)"
     testRef: "tests/guided-interview/guided-care-source-facts.test.ts::holds known over-age care claims after reopening without changing saved answers"
+  - line: "current-care-dependent-provider"
+    description: "Reconcile current credit and benefit expenses with the dependent roster"
+    formula: >-
+      For a positive current eligible care expense or a positive Part III exclusion
+      or deduction, hold the claim when a positive payment in the Form 2441
+      provider records uses the same valid individual TIN as a dependent on the
+      return. Normalize the identifier with zero, one or both hyphens in the
+      standard individual TIN positions. A name, an explicitly formatted EIN,
+      or a missing or placeholder TIN does not prove this conflict.
+      The available provider records do not allocate eligible and ineligible
+      amounts to the current claim. Require reconciliation even when an eligible
+      provider is also listed. Retain original facts, confirmed zero payments,
+      prior-year-only claims, known ineligibility, and historical calculations
+      without provider records.
+    irsRef: "26 USC 21(e)(6)(A) (https://uscode.house.gov/us/usc/t26/s21/); 26 USC 129(c)(1) (https://uscode.house.gov/us/usc/t26/s129/); 2026 draft Form 2441 instructions, Who Can Take the Credit or Exclude Dependent Care Benefits and Part I (https://www.irs.gov/pub/irs-dft/i2441--dft.pdf)"
+    testRef: "tests/engine/federal-care-2026.test.ts::holds current care paid to a dependent on the same return"
+    testRefs:
+      - "tests/engine/federal-care-2026.test.ts::holds a benefit exclusion supported by positive care paid to a dependent"
+      - "tests/guided-interview/guided-care-source-facts.test.ts::holds a paid dependent provider after reopening the credits section"
+      - "tests/guided-interview/guided-care-benefits.test.ts::holds a benefits-only claim with a paid dependent provider"
   - line: "current-care-qualifying-person-count"
     description: "Reconcile the current credit limit to the supplied qualifying-person records"
     formula: >-

@@ -2,6 +2,7 @@ import type { DependentCareBenefits } from "@/models/inputs.js";
 import type { CareProviderData, FilingStatus, ScheduleCExpenseData, W2EntryData } from "./guided-interview-flow";
 import type { BusinessSourceData } from "./guided-business-facts";
 import { calculateForm2441Benefits } from "@/engine/forms/form-2441-benefits.js";
+import { CARE_DEPENDENT_PROVIDER_CONFLICT, hasCareProviderDependentConflict } from "@/engine/forms/form-2441-qualifying-person.js";
 import { parseGuidedCurrency } from "./guided-currency";
 import { hasEnteredAmount } from "./guided-required-facts";
 
@@ -83,7 +84,8 @@ function sourceFacts(data: CareBenefitsData): DependentCareBenefits {
   };
 }
 
-export function careBenefitsFactErrors(data: CareBenefitsData | undefined, year?: number | null, status?: FilingStatus | null, sources: CareBenefitSource[] = []): Record<string, string> {
+export function careBenefitsFactErrors(data: CareBenefitsData | undefined, year?: number | null, status?: FilingStatus | null,
+  sources: CareBenefitSource[] = [], dependents: readonly { ssn: string }[] = []): Record<string, string> {
   const errors: Record<string, string> = {};
   for (const source of sources.filter(source => source.kind === "employee")) {
     try {
@@ -139,19 +141,27 @@ export function careBenefitsFactErrors(data: CareBenefitsData | undefined, year?
     try {
       const facts = sourceFacts(data);
       if (!facts.providers?.length && facts.qualifiedExpensesIncurred !== undefined && parseGuidedCurrency(facts.qualifiedExpensesIncurred).gt(0)) throw new Error("Record the actual providers for the care expenses incurred.");
-      calculateForm2441Benefits({ taxYear: year as number, filingStatus: statusMap[status as FilingStatus], facts });
+      const benefits = calculateForm2441Benefits({ taxYear: year as number, filingStatus: statusMap[status as FilingStatus], facts });
+      if (benefits.totalBenefitsApplied.gt(0)) {
+        facts.providers?.forEach((provider, index) => {
+          if (hasCareProviderDependentConflict(provider, dependents, parseGuidedCurrency(provider.amountPaid))) {
+            errors[`care-benefit-provider-${index}`] = CARE_DEPENDENT_PROVIDER_CONFLICT;
+          }
+        });
+      }
     } catch (error) { errors.careBenefitsFacts = error instanceof Error ? error.message : "Complete the actual dependent-care benefit facts."; }
   }
   return errors;
 }
 
-export function buildCareBenefitsInput(data: CareBenefitsData | undefined, year?: number | null, status?: FilingStatus | null, sources: CareBenefitSource[] = []): DependentCareBenefits | undefined {
-  const errors = careBenefitsFactErrors(data, year, status, sources);
+export function buildCareBenefitsInput(data: CareBenefitsData | undefined, year?: number | null, status?: FilingStatus | null,
+  sources: CareBenefitSource[] = [], dependents: readonly { ssn: string }[] = []): DependentCareBenefits | undefined {
+  const errors = careBenefitsFactErrors(data, year, status, sources, dependents);
   if (Object.keys(errors).length) throw new Error(Object.values(errors)[0]);
   return data === undefined ? undefined : sourceFacts(data);
 }
 
-export function calculateGuidedCareBenefits(context: CareBenefitsContext, status?: FilingStatus | null) {
-  const facts = buildCareBenefitsInput(context.data, context.year, status, context.sources);
+export function calculateGuidedCareBenefits(context: CareBenefitsContext, status?: FilingStatus | null, dependents?: readonly { ssn: string }[]) {
+  const facts = buildCareBenefitsInput(context.data, context.year, status, context.sources, dependents);
   return facts ? calculateForm2441Benefits({ taxYear: context.year as number, filingStatus: statusMap[status as FilingStatus], facts }) : undefined;
 }

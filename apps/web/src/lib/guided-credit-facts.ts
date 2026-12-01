@@ -3,7 +3,10 @@ import type { DependentCareData, FilingStatus } from "./guided-interview-flow";
 import { parseGuidedCurrency } from "./guided-currency";
 import { calculateGuidedCareBenefits, careBenefitsFactErrors, type CareBenefitsContext } from "./guided-dependent-care-benefits";
 import { amountError, hasEnteredAmount } from "./guided-required-facts";
-import { hasCarePersonBirthDateConflict, type DependentBirthDate } from "@/engine/forms/form-2441-qualifying-person";
+import {
+  CARE_DEPENDENT_PROVIDER_CONFLICT, hasCarePersonBirthDateConflict, hasCareProviderDependentConflict,
+  type DependentBirthDate,
+} from "@/engine/forms/form-2441-qualifying-person";
 import { hasForm2441MfsLivingApartDisqualification, hasForm2441MfsWorksheetACredit } from "@/engine/forms/form-2441";
 import { isActualDate } from "@/utils/civil-date";
 
@@ -43,7 +46,7 @@ export function careFactErrors(data: DependentCareData | undefined, filingStatus
   const errors: Record<string, string> = {};
   let benefits: ReturnType<typeof calculateGuidedCareBenefits>;
   if (partIII) {
-    try { benefits = calculateGuidedCareBenefits(benefitsContext, filingStatus); }
+    try { benefits = calculateGuidedCareBenefits(benefitsContext, filingStatus, dependents); }
     catch (error) { errors.careBenefitsRequired = error instanceof Error ? error.message : "Complete the actual care benefit records."; }
   } else if (data.receivedBenefits === true) errors.careBenefitsRequired = "Complete the actual dependent-care benefit sources and Part III worksheets before claiming the care credit.";
 
@@ -109,6 +112,7 @@ export function careFactErrors(data: DependentCareData | undefined, filingStatus
   if (!providers.length || providers.length > 50) errors.careProviders = "Enter each actual care provider (up to 50).";
   if (!persons.length || persons.length > 20) errors.carePersons = "Enter each qualifying person's actual details (up to 20).";
   if (persons.length && persons.length !== Number(data.qualifyingIndividuals)) errors.carePersonCount = "Reconcile the qualifying-person count with the individual records, including persons with zero expenses.";
+  const hasCurrentCareClaim = data.eligibilityConfirmed === true && !errors.careExpenses && parseGuidedCurrency(data.expenses).gt(0);
   providers.forEach((provider, index) => {
     const key = `care-provider-${index}`;
     if (!provider.name.trim()) errors[`${key}-name`] = "Enter the actual care provider's name.";
@@ -118,13 +122,16 @@ export function careFactErrors(data: DependentCareData | undefined, filingStatus
     if (provider.identifierType === "withheld" && !provider.dueDiligenceStatement?.trim()) errors[`${key}-statement`] = "Explain the documented efforts to obtain the provider's information.";
     if (typeof provider.householdEmployee !== "boolean") errors[`${key}-employee`] = "Confirm whether this provider was your household employee.";
     recordAmount(`${key}-amount`, provider.amountPaid, "amount actually paid to this provider");
+    if ((hasCurrentCareClaim || benefits?.totalBenefitsApplied.gt(0)) && !errors[`${key}-amount`]
+      && hasCareProviderDependentConflict(provider, dependents, parseGuidedCurrency(provider.amountPaid))) {
+      errors[`${key}-taxId`] = CARE_DEPENDENT_PROVIDER_CONFLICT;
+    }
     if (provider.identifierType === "employer_furnished" && (provider.householdEmployee !== false || data.receivedBenefits !== true
       || (!errors[`${key}-amount`] && !parseGuidedCurrency(provider.amountPaid).isZero()))) errors[`${key}-employer`] = "Employer-furnished care requires benefits received, no household employment and the actual zero payment entry described in Form 2441.";
   });
   const personIds = new Set<string>();
   const year = benefitsContext?.year;
-  const checkCurrentBirthDates = year === 2026 && data.eligibilityConfirmed === true
-    && !errors.careExpenses && parseGuidedCurrency(data.expenses).gt(0);
+  const checkCurrentBirthDates = year === 2026 && hasCurrentCareClaim;
   const careServiceYear = mfsPriorYearOnly ? 2025 : checkCurrentBirthDates ? year : undefined;
   persons.forEach((person, index) => {
     const key = `care-person-${index}`;

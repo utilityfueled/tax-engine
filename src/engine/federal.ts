@@ -121,7 +121,10 @@ import { calculateK1QbiLossReturn } from "./forms/k1-qbi-loss-return.js";
 import type { PassiveActivity } from "./forms/form-8582.js";
 import { calculateForm2441, hasForm2441MfsException } from "./forms/form-2441.js";
 import { calculateForm2441Benefits } from "./forms/form-2441-benefits.js";
-import { assertCareQualifyingPersonCount, hasCarePersonBirthDateConflict } from "./forms/form-2441-qualifying-person.js";
+import {
+  assertCareQualifyingPersonCount, CARE_DEPENDENT_PROVIDER_CONFLICT, hasCarePersonBirthDateConflict,
+  hasCareProviderDependentConflict,
+} from "./forms/form-2441-qualifying-person.js";
 import { calculateForm3903 } from "./forms/form-3903.js";
 import { assertMovingCodePReconciliation } from "./moving-code-p-sources.js";
 import { calculateDependentCareBenefitSources } from "./forms/dependent-care-benefit-sources.js";
@@ -1084,8 +1087,14 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
 
   // PartIII precedes wages, business profits, SE/QBI and PartII. Source binding
   // preserves amounts already reported and never fabricates a credit claim.
+  const careProviders = [...(input.dependentCare?.providers ?? []), ...(input.dependentCareBenefits?.providers ?? [])];
+  const hasPaidDependentCareProvider = () => careProviders.some(provider =>
+    hasCareProviderDependentConflict(provider, input.taxpayer.dependents, d(provider.amountPaid)));
   const form2441Benefits = input.dependentCareBenefits
     ? calculateForm2441Benefits({ taxYear: year, filingStatus, facts: input.dependentCareBenefits }) : undefined;
+  if (form2441Benefits?.totalBenefitsApplied.gt(0) && hasPaidDependentCareProvider()) {
+    throw new Error(CARE_DEPENDENT_PROVIDER_CONFLICT);
+  }
   const careBenefitSources = calculateDependentCareBenefitSources(input, form2441Benefits);
   if (form2441Benefits) audit.merge(form2441Benefits.lines);
   const taxableCareBenefits = form2441Benefits?.taxableBenefits ?? new Decimal(0);
@@ -4566,6 +4575,9 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
     const currentCareExpenses = d(input.dependentCare.expenses);
     const { excludedDependentCareBenefits, qualifyingIndividuals, qualifyingPersons } = input.dependentCare;
     const excludedCareBenefits = excludedDependentCareBenefits === undefined ? undefined : d(excludedDependentCareBenefits);
+    if (input.dependentCare.eligibilityConfirmed !== false && currentCareExpenses.gt(0) && hasPaidDependentCareProvider()) {
+      throw new Error(CARE_DEPENDENT_PROVIDER_CONFLICT);
+    }
     if (year === 2026 && input.dependentCare.eligibilityConfirmed === true && currentCareExpenses.gt(0)
       && qualifyingPersons !== undefined) {
       assertCareQualifyingPersonCount(qualifyingIndividuals, qualifyingPersons);

@@ -130,6 +130,30 @@ describe("actual care source facts", () => {
     expect(validateSection(allowed, "credits").status).toBe("complete");
     expect(buildTaxInputFromGuidedData(allowed)?.dependentCare?.expenses).toBe("1000");
   });
+  it("holds a paid dependent provider after reopening the credits section", () => {
+    const draft = startInterview({ filingStatus: "single", incomeTypes: ["investments", "w2-wages"], lifeEvents: [], stateCode: null }, 2026);
+    const dependent = { ...completeDependent, firstName: "Morgan", dateOfBirth: "2004-04-01", qualifiesForCTC: false };
+    const withWages = updateSectionData(withCurrentInterestFacts(draft, 2026, dependent), "income-w2", { entries: [{ ...completeW2Entry,
+      sourceTaxYear: "2026", wages: "1000", socialSecurityWages: "1000", socialSecurityWithheld: "62",
+      medicareWages: "1000", medicareWithheld: "14.50", box12CodeQ: "0" }] });
+    const base = updateSectionData(withWages, "review", { qof2026Disclosure: false });
+    const control = completeCareSource({ primaryEarnedIncome: "1000" });
+    const [provider] = control.providers ?? [];
+    if (!provider) throw new Error("Expected a fictional care provider");
+    const recordedProvider = { ...provider, name: "Morgan Example", taxId: "333-445555" };
+    const claim = { ...control, providers: [recordedProvider] };
+    const recordCare = (dependentCare: typeof control) =>
+      reopen(updateSectionData(base, "credits", { ...emptyCreditsData, dependentCare }));
+
+    const allowed = recordCare(control);
+    expect(validateSection(allowed, "credits").status).toBe("complete");
+    expect(buildTaxInputFromGuidedData(allowed)?.dependentCare?.providers).toEqual(control.providers);
+
+    const held = recordCare(claim);
+    expect(held.sectionData.credits?.dependentCare.providers).toEqual(claim.providers);
+    expect.soft(validateSection(held, "credits").fieldErrors).toHaveProperty("care-provider-0-taxId");
+    expect.soft(buildTaxInputFromGuidedData(held)).toBeNull();
+  });
   it("requires source records and explicit zero answers without mutating old saved care facts", () => {
     const legacy = { expenses: "5000", qualifyingIndividuals: "2", primaryEarnedIncome: "30000", excludedDependentCareBenefits: "0", eligibilityConfirmed: true };
     const before = JSON.stringify(legacy);

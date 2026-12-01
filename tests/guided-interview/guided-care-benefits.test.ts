@@ -5,7 +5,7 @@ import { emptyCreditsData, updateSectionData, validateSection } from "@/lib/guid
 import { careFactErrors } from "@/lib/guided-credit-facts";
 import { completeCareSource } from "./care-source-fixture";
 import { w2FactErrors } from "@/lib/guided-w2-facts";
-import { completeW2Entry, startCompleteInterview } from "./complete-facts";
+import { completeDependent, completePersonalInfo, completeW2Entry, startCompleteInterview } from "./complete-facts";
 
 const provider = { name: "Actual Day Care", address: "10 Main St, Columbus OH 43215", identifierType: "tax_exempt" as const,
   householdEmployee: false, amountPaid: "3900" };
@@ -83,6 +83,21 @@ describe("guided actual dependent-care benefits", () => {
     const result = buildCareBenefitsInput(data, 2026, "single", sources);
     expect(result).toMatchObject({ exclusionEligibilityConfirmed: false, qualifyingIndividuals: 0, providers: [], selfEmployedBenefits: [], deductionAllocations: [] });
     expect(() => buildCareBenefitsInput({ ...data, exclusionEligibilityConfirmed: null }, 2026, "single", sources)).toThrow();
+  });
+
+  it("holds a benefits-only claim with a paid dependent provider", () => {
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null });
+    const dependent = { ...completeDependent, firstName: "Morgan", dateOfBirth: "2004-04-01", qualifiesForCTC: false };
+    state.sectionData["personal-info"] = { ...completePersonalInfo, dependentCount: "1", dependents: [dependent] };
+    state.sectionData["income-w2"] = { entries: [{ ...completeW2Entry, wages: "40000", box10DependentCareBenefits: "1000.25" }] };
+    const benefits = actual();
+    state.sectionData.credits = { ...emptyCreditsData, dependentCareBenefits: benefits };
+    expect(buildTaxInputFromGuidedData(state)?.dependentCareBenefits?.providers).toEqual([provider]);
+
+    const dependentProvider = { ...provider, name: "Morgan Example", identifierType: "tin" as const, taxId: "33344-5555" };
+    state.sectionData.credits = { ...emptyCreditsData, dependentCareBenefits: { ...benefits, providers: [dependentProvider] } };
+    expect.soft(validateSection(state, "credits").fieldErrors).toHaveProperty("care-benefit-provider-0");
+    expect.soft(buildTaxInputFromGuidedData(state)).toBeNull();
   });
 
   it("keeps business benefits and existing deductions attached to an actual activity", () => {

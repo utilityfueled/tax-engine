@@ -1,3 +1,4 @@
+import type Decimal from "decimal.js";
 import { isActualDate } from "@/utils/civil-date.js";
 import { duplicateHouseholdTaxIdentifierIndexes } from "@/utils/household-tax-identifiers.js";
 
@@ -9,6 +10,26 @@ type CarePerson = {
 };
 
 export type DependentBirthDate = { ssn: string; dateOfBirth: string };
+
+export const CARE_DEPENDENT_PROVIDER_CONFLICT =
+  "A paid care provider is listed as a dependent on this return. Reconcile the provider records and eligible care expenses.";
+
+function individualTaxIdentifier(value: string | undefined): string | undefined {
+  const identifier = value?.trim();
+  if (!identifier || !/^\d{3}-?\d{2}-?\d{4}$/u.test(identifier)) return undefined;
+  const digits = identifier.replaceAll("-", "");
+  return digits === "000000000" ? undefined : digits;
+}
+
+export function hasCareProviderDependentConflict(
+  provider: { identifierType: string; taxId?: string },
+  dependents: readonly { ssn: string }[],
+  payment: Decimal,
+): boolean {
+  if (provider.identifierType !== "tin" || !payment.isFinite() || !payment.gt(0)) return false;
+  const providerTin = individualTaxIdentifier(provider.taxId);
+  return providerTin !== undefined && dependents.some(({ ssn }) => individualTaxIdentifier(ssn) === providerTin);
+}
 
 export function assertCareQualifyingPersonCount(qualifyingIndividuals: number, persons: readonly CarePerson[]): void {
   if (persons.length !== qualifyingIndividuals || persons.some(person => person.qualifyingPersonConfirmed !== true)) {
