@@ -17,7 +17,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Package | Remaining release evidence |
 | --- | --- |
 | Baseline and advisories | Coverage on `95acb69f2` passed 32,206 tests and reached 89.05% branches against the 85% gate. The separate full unit run on `90c25970b` passed 32,192 tests. Qualify each final runtime image with its SBOM and advisory dispositions. |
-| Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. The final 2026 Schedule H blank now has a review candidate. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
+| Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. The final 2026 Schedule H and paired Form 8815 and Schedule B blanks have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
@@ -25,6 +25,10 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 ## November 30 final Form 8815
 
+- The exact application revision `e56eb308e` passed 734 targeted tests,
+  all three typechecks, lint, spec and inventory validation, and model
+  artifact synchronization. The GitHub Web, CI and Docker workflows were
+  queued, and Vercel recorded an ignored production build.
 - `103043a2f` pins the newly final one-page IRS Form 8815. The current
   and annual archive downloads matched byte-for-byte at 62,835 bytes.
   The internal candidate verified all 23 native widgets, reopened values
@@ -36,6 +40,17 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
   browser-source audit checks. Independent tax review and packet
   qualification remain open. [Final 2026 IRS Form 8815](https://www.irs.gov/pub/irs-pdf/f8815.pdf) ·
   [Tax review case](upgrade-2026-human-tax-review-packet.md).
+- `893223020` verifies the printed Form 8815 fractions by exact Decimal
+  multiplication against the printed numerator and divisor. It also holds
+  known private identifiers containing invisible separators. All 26 exact
+  follow-up tests passed. `e56eb308e` pairs the verified Form 8815 with
+  the pinned Schedule B from the same source snapshot. Synthetic readback
+  confirmed the `$900` exclusion and `$600` taxable interest and a separate
+  full exclusion with zero taxable interest. A five-case regression holds
+  known private Treasury and dividend statement identifiers in Form 8815
+  display fields. All 41 exact and 215 wider tests passed. The annual
+  Form 1040 attachment transfer and release approval remain open.
+  [Final 2026 Schedule B](https://www.irs.gov/pub/irs-pdf/f1040sb.pdf).
 
 ## November 30 Pennsylvania presence and offline AI billing evidence
 

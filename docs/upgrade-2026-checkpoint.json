@@ -5,8 +5,10 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "103043a2f0c81b68fa07508c48c5cf20488503e9",
+    "latestScopedApplicationCommit": "e56eb308eb92a3a64e5eb89d93261ea84447f9ca",
     "latestForm8815PhysicalEvidenceKey": "activeContinuation.nov30FinalForm8815Physical",
+    "latestScheduleBForm8815CompanionEvidenceKey": "activeContinuation.nov30ScheduleBForm8815Companion",
+    "latestIntegratedScopedEvidenceKey": "activeContinuation.nov30IntegratedStateAiFederal",
     "latestOhioResidencySnapshotEvidenceKey": "activeContinuation.nov30OhioVerifiedResidencySnapshot",
     "latestAiProbeReceiptEvidenceKey": "activeContinuation.nov30CrossRunProbeReceiptClaims",
     "latestPaPresenceWagesEvidenceKey": "activeContinuation.nov30PaOrdinaryPresenceWages",
@@ -362,6 +364,32 @@
     ]
   },
   "activeContinuation": {
+    "nov30IntegratedStateAiFederal": {
+      "source": "e56eb308eb92a3a64e5eb89d93261ea84447f9ca",
+      "evidence": ".local/upgrade-evidence/nov30-integrated-state-ai-federal",
+      "targetedTestsPassed": 734,
+      "targetedTestsFailed": 0,
+      "verification": "One tracked-only exact application overlay passed 13 focused suites, root/contract/web types, full lint, spec/inventory validation and model artifact sync. Broad coverage and browser evidence retain their separately named source revisions.",
+      "remoteRuns": {
+        "ci": 46567048882,
+        "web": 46567049037,
+        "docker": 46567048825,
+        "observedStatus": "queued",
+        "vercel": "Canceled by Ignored Build Step"
+      }
+    },
+    "nov30ScheduleBForm8815Companion": {
+      "source": "e56eb308eb92a3a64e5eb89d93261ea84447f9ca",
+      "form8815PrecisionSource": "893223020350c1ea2802bd763a6f4660cde38580",
+      "evidence": [
+        ".local/upgrade-evidence/dec01-form-8815-exact-native-review-package",
+        ".local/upgrade-evidence/dec01-schedule-b-form-8815-companion-package",
+        ".local/upgrade-evidence/nov30-schedule-b-form-8815-companion",
+        ".local/upgrade-evidence/nov30-schedule-b-companion-privacy"
+      ],
+      "scheduleBSourceUrl": "https://www.irs.gov/pub/irs-pdf/f1040sb.pdf",
+      "verification": "The two pinned PDFs share one parsed return. Independent synthetic readback captured Form 8815 line 14 and Schedule B line 3 at $900, then $600 on Schedule B line 4. The full exclusion control reopens line 4 at zero. An input-mutation control preserves the paired snapshot. Form 8815 verifies exact fractions with Decimal and tolerates permitted address punctuation while holding concealed known identifiers. A five-case regression holds verified Treasury and dividend statement identifiers copied into Form 8815 display text. All 26 exact renderer follow-up tests, 41 exact paired package tests and 215 wider tests passed. Independent tax and final Form 1040 packet qualification remain required."
+    },
     "nov30FinalForm8815Physical": {
       "source": "103043a2f0c81b68fa07508c48c5cf20488503e9",
       "blank": "forms/blank/2026/f8815.pdf",
