@@ -44,8 +44,7 @@ it("requires a complete matched tuition worksheet and reopens it with exact sour
     });
   }
   function draft() {
-    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null });
-    state.taxYear = 2026;
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null }, 2026);
     const personal = state.sectionData["personal-info"];
     assert.ok(personal);
     personal.dateOfBirth = guidedFirstHomeBirthDate;

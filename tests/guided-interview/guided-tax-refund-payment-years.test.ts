@@ -205,6 +205,7 @@ it("preserves the entire original inventory when nonrefund statements coexist", 
 function fixture2026() {
     const state = fixture();
     state.taxYear = 2026;
+    required(state.sectionData["personal-info"]).dependentCountConfirmedForYear = 2026;
     const data = required(state.sectionData["income-unemployment"]);
     const collection = required(data.refundRecoveries);
     collection.sourceTaxYear = "2026";

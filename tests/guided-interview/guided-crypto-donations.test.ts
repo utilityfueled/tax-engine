@@ -16,6 +16,7 @@ it('holds a future 2026 digital-asset gift after reopening and admits an observe
   vi.setSystemTime(new Date(2026, 10, 26, 12));
   const state = actualCryptoDonationInterview();
   state.taxYear = 2026;
+  state.sectionData["personal-info"]!.dependentCountConfirmedForYear = 2026;
   const deductions = state.sectionData.deductions;
   const gift = deductions?.cryptoDonations?.[0];
   if (!gift || !deductions) throw new Error('Missing fictional gift');
@@ -158,6 +159,7 @@ it('binds the actual year and invalidates changed original records', () => {
   expect(() => buildGuidedCryptoDonations(data.cryptoDonations, 2026)).toThrow(/year/i);
   expect(() => buildGuidedCryptoDonations(data.cryptoDonations, 2024)).toThrow(/year/i);
   state.taxYear = 2026;
+  state.sectionData["personal-info"]!.dependentCountConfirmedForYear = 2026;
   data.cryptoDonations[0].dateDonated = '2026-06-01';
   const future = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(state));
   expect(future.taxpayer.taxYear).toBe(2026);

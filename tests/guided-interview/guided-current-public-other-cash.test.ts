@@ -14,8 +14,7 @@ import { actualGuidedCharitableCarryover } from '../fixtures/guided-charitable-c
 import { completeW2Entry, startCompleteInterview } from './complete-facts';
 
 it('preserves actual cash recipient categories without changing the closed year gates', async () => {
-  const state = startCompleteInterview({ filingStatus: 'mfs', incomeTypes: ['w2-wages'], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: 'mfs', incomeTypes: ['w2-wages'], lifeEvents: [], stateCode: null }, 2026);
   const personal = state.sectionData['personal-info'];
   if (!personal?.standardDeductionFacts) throw new Error('Missing actual synthetic personal facts');
   personal.standardDeductionFacts.spouseItemizes = true;

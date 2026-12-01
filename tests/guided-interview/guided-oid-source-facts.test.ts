@@ -13,8 +13,8 @@ import { startCompleteInterview } from "./complete-facts";
 
 import { actualOid } from "../fixtures/guided-oid";
 
-function flow(entry: OidEntryData = actualOid, stateCode: string | null = null) {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["investments"], lifeEvents: [], stateCode });
+function flow(entry: OidEntryData = actualOid, stateCode: string | null = null, taxYear = 2025) {
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["investments"], lifeEvents: [], stateCode }, taxYear);
   const personal = state.sectionData["personal-info"];
   if (stateCode && personal) personal.state = stateCode;
   state.sectionData["income-investments"] = { interestEntries: [], dividendEntries: [], brokerageEntries: [], oidEntries: [entry] };
@@ -39,7 +39,7 @@ describe("actual guided OID sources", () => {
     expect(buildTaxInputFromGuidedData(flow({ stateWithholding: [{ state: "PA", statePayerId: "", stateWithheld: "0" }] }))).toBeNull();
   });
   it("preserves explicit 2026 years and marks partial OID documents honestly", () => {
-    const state = flow({ ...actualOid, taxYear: "2026" }); state.taxYear = 2026;
+    const state = flow({ ...actualOid, taxYear: "2026" }, null, 2026);
     state.sectionData["income-investments"]!.qofDispositionFacts = { sourceTaxYear: "2026", sourceReference: "Fictional complete records", sourceFactsConfirmed: true, allInvestmentsReviewed: true, disposedOfQofInvestment: false, deferredGainHeldAtYearEnd: false };
     expect(buildTaxInputFromGuidedData(state)?.form1099OID[0].taxYear).toBe(2026);
     expect(buildGuidedSyntheticDocuments(state).find(doc => doc.kind === "1099-oid")?.coverage).toBe("supported");

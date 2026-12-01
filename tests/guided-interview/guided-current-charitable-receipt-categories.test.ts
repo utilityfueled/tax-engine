@@ -15,8 +15,7 @@ import {actualGuidedCharitableCarryover} from '../fixtures/guided-charitable-car
 import {completeW2Entry,startCompleteInterview} from './complete-facts';
 
 it('reopens contradictory 2026 stock facts for guided reconciliation', () => {
-  const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: ['w2-wages'], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: ['w2-wages'], lifeEvents: [], stateCode: null }, 2026);
   state.sectionData['income-w2'] = { entries: [{ ...completeW2Entry, wages: '85000', federalWithheld: '10000' }] };
   state.sectionData.deductions = {
     ...emptyDeductionData,
@@ -54,8 +53,7 @@ it('reopens contradictory 2026 stock facts for guided reconciliation', () => {
 });
 
 it('keeps nonitemizer recipient answers unknown for explicitly itemized cash gifts', () => {
-  const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: ['w2-wages'], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: ['w2-wages'], lifeEvents: [], stateCode: null }, 2026);
   state.sectionData['income-w2'] = { entries: [{ ...completeW2Entry, wages: '10000', federalWithheld: '1000' }] };
   state.sectionData.deductions = {
     ...emptyDeductionData,
@@ -90,7 +88,7 @@ it('keeps nonitemizer recipient answers unknown for explicitly itemized cash gif
 });
 
 it('preserves the full ordinary receipt packet and closed year boundaries',async()=>{
- const state=startCompleteInterview({filingStatus:'mfs',incomeTypes:['w2-wages'],lifeEvents:[],stateCode:null});state.taxYear=2026;
+ const state=startCompleteInterview({filingStatus:'mfs',incomeTypes:['w2-wages'],lifeEvents:[],stateCode:null}, 2026);
  const personal=state.sectionData['personal-info'];if(!personal?.standardDeductionFacts)throw Error('Missing actual source');personal.standardDeductionFacts.spouseItemizes=true;
  state.sectionData['income-w2']={entries:[{...completeW2Entry,wages:'10000',federalWithheld:'1000'}]};
  const history=actualGuidedCharitableCarryover();history.sourceTaxYear='2026';history.vintages=[];

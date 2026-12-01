@@ -13,8 +13,7 @@ const student = { name: "Jordan Example", studentTaxId: "111-22-3333", studentRo
 const base: EducationCreditData = { aocStudents: [], llcExpenses: "", primarySsnEligible: true, primaryTinEligible: true, canBeClaimedAsDependent: false, claimedAsDependent: false, nonresidentAlien: false, aocBanInEffect: false, form8862Required: false, possessionIncomeExclusion: "0" };
 
 it("holds conflicting 2026 dependent student SSN and ODC TIN answers after save and reopen", () => {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null }, 2026);
   state.sectionData["income-w2"] = { entries: [{ ...completeW2Entry, wages: "50000", federalWithheld: "5000" }] };
   const personal = state.sectionData["personal-info"];
   if (!personal) throw new Error("Expected the return household fixture");
@@ -59,8 +58,7 @@ it("holds conflicting 2026 dependent student SSN and ODC TIN answers after save 
 describe("guided actual education source facts", () => {
   it.each(["primary", "spouse", "dependent"] as const)("binds the reopened 2026 %s student name to the return household", role => {
     function reopen(name: string) {
-      const state = startCompleteInterview({ filingStatus: role === "spouse" ? "mfj" : "single", incomeTypes: [], lifeEvents: [], stateCode: null });
-      state.taxYear = 2026;
+      const state = startCompleteInterview({ filingStatus: role === "spouse" ? "mfj" : "single", incomeTypes: [], lifeEvents: [], stateCode: null }, 2026);
       const personal = state.sectionData["personal-info"];
       if (!personal) throw new Error("Expected the return household fixture");
       if (role === "primary") personal.middleName = "Robin";
@@ -139,8 +137,7 @@ describe("guided actual education source facts", () => {
     expect(educationFactErrors(llcWithStatement, 2026, "single", completePersonalInfo)["llc-0-institutions"]).toMatch(/EIN/);
   });
   it("uses 2026 AOTC school originals without a duplicate EIN in the saved interview", () => {
-    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null });
-    state.taxYear = 2026;
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null }, 2026);
     const original = { ...student, ...completeAocEligibility, qualifiedExpenses: "4000", priorYearsClaimed: "0", institutionEin: " " };
     const credits = { ...emptyCreditsData, education: { ...base, aotcClaimantFactsTaxYear: 2026, aocStudents: [original] } };
     const entered = updateSectionData(state, "credits", credits);

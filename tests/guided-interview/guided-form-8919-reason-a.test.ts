@@ -19,8 +19,7 @@ const original = {
 };
 
 function interview() {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: ["additional-deductions"], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: ["additional-deductions"], stateCode: null }, 2026);
   state.sectionData["income-w2"] = { entries: [{
     ...actualTipW2, sourceTaxYear: "2026", wages: "183,500", medicareWages: "183,500", socialSecurityWages: "183,500", socialSecurityTips: "0",
   }] };

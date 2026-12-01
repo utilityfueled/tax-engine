@@ -19,8 +19,7 @@ export function guidedForeignTaxK3Fixture(year = 2025) {
   const facts = { ...annual, taxYear: String(year), creditWithoutForm1116: { ...annual.creditWithoutForm1116, adjustedThroughTaxYear: String(year - 1), carryovers: [], amtCarryovers: [] },
     qualifiedK3Statements: [k3], sources: [...annual.sources, { ...annual.sources[0], sourceId: 'scheduleK1:0', payerName: k3.partnershipName, payerTin: k3.partnershipEIN,
       accountReference: undefined, reportedTaxAmount: k3.foreignTaxPaid, qualifiedPayeeStatement: 'schedule_k3', payments: undefined, sourceReference: k3.qualifiedK3Reference }] } as unknown as ForeignTaxElectionData;
-  const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: ['w2-wages', 'investments'], lifeEvents: [], stateCode: null });
-  state.taxYear = year;
+  const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: ['w2-wages', 'investments'], lifeEvents: [], stateCode: null }, year);
   state.sectionData['income-w2'] = { entries: [{ ...completeW2Entry, sourceTaxYear: String(year), allocatedTips: '0', box12CodeTP: '0', box12CodeTT: '0', treasuryTippedOccupationCodes: [], wages: '60000', socialSecurityWages: '60000', socialSecurityWithheld: '3720', medicareWages: '60000', medicareWithheld: '870', federalWithheld: '10000' }] };
   state.sectionData['income-investments'] = { interestEntries: [{ ...completeInterestEntry, ...original.form1099Int[0], sourceTaxYear: String(year), accountHolder: 'primary' }], dividendEntries: [], brokerageEntries: [], ...(year === 2026 ? { qofDispositionFacts: { sourceTaxYear: '2026', sourceReference: 'Synthetic complete investment history with no QOF', sourceFactsConfirmed: true, allInvestmentsReviewed: true, disposedOfQofInvestment: false, deferredGainHeldAtYearEnd: false } } : {}) };
   state.sectionData['other-taxes'] = { ...emptyOtherTaxesData, foreignTaxElection: facts };

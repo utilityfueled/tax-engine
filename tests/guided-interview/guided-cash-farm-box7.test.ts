@@ -11,8 +11,7 @@ import { updateSectionData, validateSection } from "@/lib/guided-interview-flow"
 import { completeSocialSecuritySource, completeUnemploymentSource, startCompleteInterview } from "./complete-facts";
 
 function originals() {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["unemployment"], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["unemployment"], lifeEvents: [], stateCode: null }, 2026);
   const statement = {
     ...completeUnemploymentSource, sourceTaxYear: "2026", sourceFormRevision: "2026-12",
     payer: "Synthetic USDA office", payerTin: "12-3456789", accountReference: "USDA A",

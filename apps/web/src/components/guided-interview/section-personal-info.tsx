@@ -27,6 +27,7 @@ import { EicSeparatedSpouseDetails } from "./eic-separated-spouse-details";
 import { EicDisallowanceHistoryDetails } from "./eic-disallowance-history-details";
 import { Form8862Details } from "./form-8862-details";
 import { hasRecordedEicChild } from "@/lib/guided-eic-separated-spouse";
+import { parseGuidedDependentCount } from "@/lib/guided-taxpayer-facts";
 import { CurrencyField } from "./currency-field";
 
 function DependentCard({
@@ -277,9 +278,13 @@ export function SectionPersonalInfo({
   taxYear?: number | null;
   onDataChange: (data: PersonalInfoData) => void;
 }) {
-  const current = data ?? emptyPersonalInfo;
-  const depCount = Number(current.dependentCount) || 0;
+  const requireActualCount = taxYear === 2026;
+  const current = data ?? (requireActualCount ? { ...emptyPersonalInfo, dependentCount: "" } : emptyPersonalInfo);
   const dependents = current.dependents ?? [];
+  const savedCount = parseGuidedDependentCount(current.dependentCount);
+  const depCount = requireActualCount ? dependents.length : savedCount ?? dependents.length;
+  const needsZeroConfirmation = requireActualCount && savedCount === 0
+    && dependents.length === 0 && (current.dependentCountConfirmedForYear !== taxYear || current.dependents === undefined);
   const claimsDependentCredit = dependents.some((entry) => entry.qualifiesForCTC || entry.qualifiesForODC);
   const askSurvivingSpouseEligibility = filingStatus === "qss" && taxYear === 2026;
   const survivingSpouseFacts = current.qualifyingSurvivingSpouse?.taxYear === taxYear ? current.qualifyingSurvivingSpouse : undefined;
@@ -324,16 +329,21 @@ export function SectionPersonalInfo({
   }, []);
 
   useEffect(() => {
-    const synced = syncDependents(depCount, dependents);
+    if (requireActualCount || savedCount === undefined) return;
+    const synced = syncDependents(savedCount, dependents);
     if (synced.length !== dependents.length) {
       onDataChange({ ...current, dependents: synced });
     }
-  }, [depCount]);
+  }, [savedCount, requireActualCount]);
 
   function handleDependentCountChange(value: string) {
-    const nextCount = Number(value) || 0;
-    const synced = syncDependents(nextCount, dependents);
-    onDataChange({ ...current, dependentCount: value, dependents: synced });
+    const nextCount = requireActualCount ? parseGuidedDependentCount(value) : Number(value) || 0;
+    onDataChange({
+      ...current,
+      dependentCount: value,
+      dependents: nextCount === undefined ? dependents : syncDependents(nextCount, dependents),
+      ...(requireActualCount ? { dependentCountConfirmedForYear: nextCount === 0 ? taxYear : undefined } : {}),
+    });
   }
 
   function handleDependentChange(index: number, updated: DependentEntryData) {
@@ -344,7 +354,13 @@ export function SectionPersonalInfo({
 
   function handleRemoveDependent(index: number) {
     const next = dependents.filter((_, i) => i !== index);
-    onDataChange({ ...current, dependentCount: String(next.length), dependents: next });
+    const countWasUnknown = savedCount === undefined;
+    onDataChange({
+      ...current,
+      dependentCount: countWasUnknown ? current.dependentCount : String(next.length),
+      dependents: next,
+      ...(requireActualCount ? { dependentCountConfirmedForYear: !countWasUnknown && next.length === 0 ? taxYear : undefined } : {}),
+    });
   }
 
   const filingLabel = filingStatus
@@ -530,16 +546,23 @@ export function SectionPersonalInfo({
           <input
             type="number"
             className="guided-input guided-input-narrow"
-            value={current.dependentCount}
+            value={current.dependentCount ?? ""}
             onChange={(e) => handleDependentCountChange(e.target.value)}
             min="0"
             max="20"
+            aria-required={requireActualCount || undefined}
             aria-describedby="dependent-count-hint"
           />
           <span className="guided-field-hint" id="dependent-count-hint">
+            {requireActualCount && "Enter zero if you will claim no dependents. "}
             Enter details and review eligibility for each dependent. A count alone does not establish a credit.
           </span>
         </label>
+        {needsZeroConfirmation && (
+          <button type="button" className="utility-button" onClick={() => handleDependentCountChange(current.dependentCount)}>
+            Confirm no dependents for 2026
+          </button>
+        )}
 
         {depCount > 0 && (
           <div className="guided-w2-stack">

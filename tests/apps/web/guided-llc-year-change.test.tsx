@@ -41,8 +41,7 @@ function originalWages(year: 2025 | 2026) {
 }
 
 function interview(year: 2025 | 2026) {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null });
-  state.taxYear = year;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null }, year);
   state.sectionData["income-w2"] = originalWages(year);
   const withEducation = updateSectionData(state, "credits", {
     ...emptyCreditsData, education: { ...emptyCreditsData.education, ...household, llcExpenses: "4000", llcStudents: [student] },

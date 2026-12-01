@@ -14,6 +14,7 @@ import { hasEnteredAmount } from "@/lib/guided-required-facts";
 import { stateEstimatedPaymentFactErrors, usesDedicatedStatePaymentReceipts } from "@/lib/guided-state-facts";
 import { isStartedRetirement, needsGuidedSimplifiedMethod, normalizeGuidedRetirementCode } from "@/lib/guided-retirement-source-inputs";
 import { formatGuidedCurrency, parseGuidedDisplayAmount, sumGuidedDisplayAmounts } from "@/lib/guided-currency";
+import { guidedDependentCountError } from "@/lib/guided-taxpayer-facts";
 import type { ScheduleBPartThreeDraft } from "@/lib/guided-schedule-b-part-three";
 
 import { RetroShell } from "@/components/retro-shell";
@@ -61,9 +62,11 @@ function hasValue(value: string): boolean {
 function PersonalInfoSummary({
   data,
   filingStatus,
+  taxYear,
 }: {
   data: PersonalInfoData | undefined;
   filingStatus: string | null;
+  taxYear?: number | null;
 }) {
   if (!data && !filingStatus) return null;
 
@@ -79,6 +82,9 @@ function PersonalInfoSummary({
   const depCount = data?.dependentCount && Number(data.dependentCount) > 0
     ? Number(data.dependentCount)
     : 0;
+  const dependentSummary = taxYear === 2026 && guidedDependentCountError(data, taxYear)
+    ? "Needs confirmation"
+    : depCount === 0 ? "None" : `${depCount} dependent(s)`;
   const detailedDeps = data?.dependents?.filter((d) => d.firstName.trim() || d.lastName.trim()) ?? [];
 
   return (
@@ -97,7 +103,7 @@ function PersonalInfoSummary({
       </div>
       <div className="guided-review-row">
         <span className="guided-review-label">Dependents</span>
-        <span className="guided-review-value">{depCount === 0 ? "None" : `${depCount} dependent(s)`}</span>
+        <span className="guided-review-value">{dependentSummary}</span>
       </div>
       {detailedDeps.map((dep, i) => (
         <div key={i} className="guided-review-row">
@@ -693,6 +699,7 @@ export function SectionReview({
           <PersonalInfoSummary
             data={getSectionData(state, "personal-info")}
             filingStatus={state.segmentation.filingStatus}
+            taxYear={state.taxYear}
           />
         );
       case "income-w2":

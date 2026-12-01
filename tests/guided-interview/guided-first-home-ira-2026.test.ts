@@ -30,8 +30,7 @@ const original: RetirementEntryData = {
 afterEach(() => vi.useRealTimers());
 
 function draft(entries: RetirementEntryData[], taxYear = 2026) {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null });
-  state.taxYear = taxYear;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null }, taxYear);
   const personal = state.sectionData["personal-info"];
   assert.ok(personal);
   personal.dateOfBirth = guidedFirstHomeBirthDate;

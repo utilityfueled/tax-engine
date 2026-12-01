@@ -43,8 +43,7 @@ beforeEach(() => vi.setSystemTime(new Date(2026, 9, 12, 12)));
 afterEach(() => vi.useRealTimers());
 
 function draft(entry: RetirementEntryData = original) {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null }, 2026);
   const personal = state.sectionData["personal-info"];
   assert.ok(personal);
   personal.dateOfBirth = guidedFirstHomeBirthDate;

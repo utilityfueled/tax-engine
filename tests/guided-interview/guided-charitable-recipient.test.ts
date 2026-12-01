@@ -14,8 +14,7 @@ import { completePersonalInfo, completeW2Entry, startCompleteInterview } from '.
 
 // Spec: spec/federal/charitable-current-sources.yaml, guided-2026-gross-state-local-credit.
 it('uses the actual combined state and local credit from a reopened 2026 gross gift', () => {
- const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: [], lifeEvents: [], stateCode: null });
- state.taxYear = 2026;
+ const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: [], lifeEvents: [], stateCode: null }, 2026);
  const gross = { ...emptyDonationEntry, organization: 'Synthetic public charity', type: 'cash' as const,
   cashAmountBasis: 'gross-payment' as const, cashBenefitValue: '0', amount: '1000.00', date: '2026-08-15',
   qualifiedOrganization: true, recipientCategory: 'fifty-percent' as const, supportingOrganization: false, donorAdvisedFund: false };
@@ -76,8 +75,7 @@ it('uses the actual combined state and local credit from a reopened 2026 gross g
 });
 
 it('reopens a 2026 saved nonfoundation gift as pending actual category', () => {
- const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: [], lifeEvents: [], stateCode: null });
- state.taxYear = 2026;
+ const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: [], lifeEvents: [], stateCode: null }, 2026);
  const gift = { ...emptyDonationEntry, organization: 'Synthetic eligible nonprofit cemetery', type: 'cash' as const,
   cashAmountBasis: 'net-contribution' as const, amount: '500.00', date: '2026-03-31', qualifiedOrganization: true,
   isPrivateFoundation: false, supportingOrganization: false, donorAdvisedFund: false };
@@ -105,8 +103,7 @@ it('reopens a 2026 saved nonfoundation gift as pending actual category', () => {
 });
 
 it('keeps a 2026 gross payment offset by benefits out of NOL charitable history', () => {
- const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: [], lifeEvents: ['net-operating-loss'], stateCode: null });
- state.taxYear = 2026;
+ const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: [], lifeEvents: ['net-operating-loss'], stateCode: null }, 2026);
  const source = { ...actualGuidedNolSources, sourceTaxYear: '2026', vintages: [],
   alternativeTax: { ...actualGuidedNolSources.alternativeTax, vintages: [] } };
  state.sectionData.adjustments = { ...emptyAdjustmentData, netOperatingLossSources: source };
@@ -126,8 +123,7 @@ it('keeps a 2026 gross payment offset by benefits out of NOL charitable history'
 });
 
 it('leaves pending 2026 direct charity facts to Deductions during NOL navigation', () => {
- const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: [], lifeEvents: ['net-operating-loss'], stateCode: null });
- state.taxYear = 2026;
+ const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: [], lifeEvents: ['net-operating-loss'], stateCode: null }, 2026);
  const source = structuredClone(actualGuidedNolSources);
  source.sourceTaxYear = '2026';
  for (const vintage of [...source.vintages ?? [], ...source.alternativeTax?.vintages ?? []]) vintage.adjustedThroughTaxYear = '2025';

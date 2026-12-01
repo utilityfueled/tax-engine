@@ -23,8 +23,7 @@ const proof = {
 };
 
 function cardTipInterview() {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["self-employment"], lifeEvents: ["additional-deductions"], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["self-employment"], lifeEvents: ["additional-deductions"], stateCode: null }, 2026);
   state.sectionData.review = { qof2026Disclosure: false };
   const business = { ...structuredClone(completeBusinessSection), manualGrossReceipts: statement.grossAmount,
     businessFacts: { ...completeBusinessSection.businessFacts, businessName: "Actual service" }, cardTipSource: { ...statement } };

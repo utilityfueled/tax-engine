@@ -16,8 +16,7 @@ const reentered = {
 };
 
 function reopenedInterview(entries: W2EntryData[], filingStatus: "single" | "mfj" = "single", year = 2026) {
-  const state = startCompleteInterview({ filingStatus, incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null });
-  state.taxYear = year;
+  const state = startCompleteInterview({ filingStatus, incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null }, year);
   state.sectionData["income-w2"] = { entries };
   return JSON.parse(JSON.stringify(state)) as typeof state;
 }

@@ -72,8 +72,8 @@ function calculateAotc(state: GuidedFlowState) {
 
 describe("guided AOTC prior-claim history", () => {
   it("holds a replacement 2026 AOTC school until its own receipts and eligibility are confirmed", () => {
-    const start = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2"], lifeEvents: [], stateCode: null });
-    const state = withOriginalWages({ ...start, taxYear: 2026 }, "2026");
+    const start = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2"], lifeEvents: [], stateCode: null }, 2026);
+    const state = withOriginalWages(start, "2026");
     const [firstSchool] = completeAocEligibility.institutions;
     const secondSchool = { ...firstSchool, name: "Second College", address: "80 School Rd", ein: "23-4567890" };
     const student = { ...completeAocEligibility, name: "Jordan Example", qualifiedExpenses: "4000", priorYearsClaimed: "3" };
@@ -116,8 +116,8 @@ describe("guided AOTC prior-claim history", () => {
   });
 
   it("holds the revised 2026 AOTC expense after saving and reopening", () => {
-    const starting = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2"], lifeEvents: [], stateCode: null });
-    const starting2026 = withOriginalWages({ ...starting, taxYear: 2026 }, "2026");
+    const starting = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2"], lifeEvents: [], stateCode: null }, 2026);
+    const starting2026 = withOriginalWages(starting, "2026");
     const student = { ...completeAocEligibility, name: "Jordan Example", qualifiedExpenses: "", priorYearsClaimed: "3" };
     const initial = updateSectionData(starting2026, "credits", { ...emptyCreditsData, education: {
       ...emptyCreditsData.education, ...completeEducationClaimant, aotcClaimantFactsTaxYear: 2026, aocStudents: [student],
@@ -176,8 +176,8 @@ describe("guided AOTC prior-claim history", () => {
   });
 
   it("holds a conflicting 2026 spouse claimant TIN when the primary is the student", () => {
-    const starting = startCompleteInterview({ filingStatus: "mfj", incomeTypes: ["w2"], lifeEvents: [], stateCode: null });
-    const base = withOriginalWages({ ...starting, taxYear: 2026 }, "2026");
+    const starting = startCompleteInterview({ filingStatus: "mfj", incomeTypes: ["w2"], lifeEvents: [], stateCode: null }, 2026);
+    const base = withOriginalWages(starting, "2026");
     const personal = base.sectionData["personal-info"]!;
     const student = { ...completeAocEligibility, name: `${personal.firstName} ${personal.lastName}`, studentTaxId: personal.ssn,
       studentSsnEligible: false, qualifiedExpenses: "4000", priorYearsClaimed: "0" };
@@ -200,8 +200,8 @@ describe("guided AOTC prior-claim history", () => {
   });
 
   it("holds conflicting 2026 spouse student identity answers after reopen", () => {
-    const starting = startCompleteInterview({ filingStatus: "mfj", incomeTypes: ["w2"], lifeEvents: [], stateCode: null });
-    const base = withOriginalWages({ ...starting, taxYear: 2026 }, "2026");
+    const starting = startCompleteInterview({ filingStatus: "mfj", incomeTypes: ["w2"], lifeEvents: [], stateCode: null }, 2026);
+    const base = withOriginalWages(starting, "2026");
     const personal = base.sectionData["personal-info"]!;
     const spouse = personal.spouse!;
     const student = {

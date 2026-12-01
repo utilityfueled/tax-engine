@@ -8,7 +8,7 @@ export const completePersonalInfo: PersonalInfoData = {
   ...emptyPersonalInfo, standardDeductionFacts: { primaryBlind: false, spouseBlind: false, primaryCanBeClaimedAsDependent: false, spouseCanBeClaimedAsDependent: false, primaryDeceased: false, spouseDeceased: false, dualStatusAlien: false, nonresidentAlien: false, shortTaxYear: false, spouseItemizes: false, claimSpouseAdditionalDeduction: false }, firstName: "Jordan", lastName: "Example", ssn: "111-22-3333",
   dateOfBirth: "1990-02-15", usResidencyMonths: "12", stateResidency: "full-year",
   addressLine1: "42 Example Road", city: "Columbus", state: "OH", zip: "43215",
-  dependentCount: "0", dependents: [], livedWithSpouseAtAnyTimeDuringYear: true,
+  dependentCount: "0", dependentCountConfirmedForYear: 2026, dependents: [], livedWithSpouseAtAnyTimeDuringYear: true,
   employmentValidSsnIssuedByDueDate: true, tinIssuedByDueDate: true,
   childTaxCredit: { bonaFidePuertoRicoResident: false, puertoRicoExcludedIncome: "0", form4563ExcludedIncome: "0" },
   spouse: { firstName: "Taylor", lastName: "Example", ssn: "222-33-4444", dateOfBirth: "1992-09-10", usResidencyMonths: "12", employmentValidSsnIssuedByDueDate: true, tinIssuedByDueDate: true },
@@ -30,9 +30,11 @@ export const survivingSpouseFacts = {
   remarriedByYearEnd: false, totalHomeCosts: "20000.02", homeCostsPaidByTaxpayer: "10000.02",
 } as const;
 
-export function startCompleteInterview(segmentation: SegmentationAnswers) {
-  const state = startInterview(segmentation, 2025);
-  state.sectionData["personal-info"] = structuredClone(completePersonalInfo);
+export function startCompleteInterview(segmentation: SegmentationAnswers, taxYear = 2025) {
+  const state = startInterview(segmentation, taxYear);
+  const personal = structuredClone(completePersonalInfo);
+  if (taxYear !== 2026) delete personal.dependentCountConfirmedForYear;
+  state.sectionData["personal-info"] = personal;
   return state;
 }
 

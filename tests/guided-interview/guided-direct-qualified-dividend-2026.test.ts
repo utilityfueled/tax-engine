@@ -26,8 +26,7 @@ const qualification = {
 const complete = { ...statement, directQualifiedDividendFacts2026: qualification };
 
 function household(entry: DividendEntryData, taxYear = 2026) {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["investments"], lifeEvents: [], stateCode: null });
-  state.taxYear = taxYear;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["investments"], lifeEvents: [], stateCode: null }, taxYear);
   if (taxYear === 2026) state.sectionData.review = { qof2026Disclosure: false };
   const data = { interestEntries: [], dividendEntries: [entry], brokerageEntries: [] };
   state.sectionData["income-investments"] = data;

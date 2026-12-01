@@ -6,8 +6,8 @@ import { startCompleteInterview } from "./complete-facts";
 import { energySource, sourceImprovement, sourceCleanProperty } from "../fixtures/energy-source";
 
 function withEnergy(energy: EnergyCreditData, taxYear = 2025) {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null });
-  return { ...state, taxYear, sectionData: { ...state.sectionData, credits: { ...emptyCreditsData, energy } } };
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null }, taxYear);
+  return { ...state, sectionData: { ...state.sectionData, credits: { ...emptyCreditsData, energy } } };
 }
 const actualEnergy = { ...emptyEnergyCreditData, ...energySource, carryforwardSourceTaxYear: "2024" };
 const door = { ...sourceImprovement, category: "exterior_door" as const, qualifiedCost: "1000.10", installationCompletedDate: "2025-04-01", qualificationConfirmed: true, manufacturerQualifiedId: "A1B2" };

@@ -50,8 +50,7 @@ it('reconciles 2026 monthly balance dates after reopening the guided interview',
   try {
     const observed = ['7', '8', '9', '10'].map(month => ({ month, amount: '900000' }));
     const draft = (balances: { month: string; amount: string }[]) => {
-      const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: ['w2-wages'], lifeEvents: ['bought-home'], stateCode: null });
-      state.taxYear = 2026;
+      const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: ['w2-wages'], lifeEvents: ['bought-home'], stateCode: null }, 2026);
       state.sectionData['income-w2'] = { entries: [{ ...completeW2Entry, sourceTaxYear: '2026' }] };
       const original = data({ sourceTaxYear: '2026', originationDate: '2026-07-15', balanceMethod: 'monthly',
         balanceMonthly: { statementBasis: 'closing', qualifiedHomeMonths: balances.map(row => row.month), allMonthsIncluded: true, balances } });

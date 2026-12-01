@@ -26,8 +26,8 @@ export function foreignIncomeFixture(): ForeignIncomeData {
     deductionWorksheetReference: "Original zero allocable deductions worksheet", priorYearHousingDeductionCarryover: "0", priorYearIncomeExclusion: "0",
   };
 }
-export function foreignIncomeState(data = foreignIncomeFixture()) {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: ["foreign-earned-income"], stateCode: null });
+export function foreignIncomeState(data = foreignIncomeFixture(), taxYear = 2025) {
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: ["foreign-earned-income"], stateCode: null }, taxYear);
   state.sectionData["income-w2"] = { entries: [{ ...completeW2Entry, employerName: "Foreign Employer", employerEin: "12-3456789", sourceTaxYear: "2025", wages: "160000", socialSecurityWages: "160000", medicareWages: "160000" }] };
   state.sectionData.adjustments = { ...structuredClone(emptyAdjustmentData), foreignIncome: data };
   return state;
@@ -103,7 +103,7 @@ it("calculates actual foreign income once through the canonical return", () => {
   expect(second.agi.toFixed()).toBe("40000"); expect(second.taxableIncome.toFixed()).toBe("24250");
   const current = foreignIncomeFixture(); current.sourceTaxYear = "2026"; current.taxHomeStartDate = "2026-01-01"; current.taxHomeEndDate = "2026-12-31";
   current.testPeriodStartDate = "2026-01-01"; current.testPeriodEndDate = "2026-12-31"; current.fullForeignPeriods = [{ country: "United Kingdom", startDate: "2026-01-01", endDate: "2026-12-31" }]; current.sources[0].sourceTaxYear = "2026";
-  const currentState = foreignIncomeState(current); currentState.taxYear = 2026; const currentW2 = currentState.sectionData["income-w2"]?.entries[0]; if (!currentW2) throw new Error("Missing2026 source"); currentW2.sourceTaxYear = "2026";
+  const currentState = foreignIncomeState(current, 2026); const currentW2 = currentState.sectionData["income-w2"]?.entries[0]; if (!currentW2) throw new Error("Missing2026 source"); currentW2.sourceTaxYear = "2026";
   expect(buildForeignIncomeInput(current, currentState)?.taxYear).toBe(2026);
   expect(() => calculateFederalTax(TaxYearInputSchema.parse(buildTaxInputFromGuidedData(currentState)))).toThrow(/2026.*(not|incomplete)|incomplete.*2026/i);
 });

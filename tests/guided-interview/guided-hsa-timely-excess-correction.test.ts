@@ -20,8 +20,7 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); });
 function required<T>(value: T | null | undefined): T { if (value == null) throw new Error("Missing synthetic source"); return value; }
 function storage() { const values = new Map<string, string>(); return { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); }, removeItem: (key: string) => { values.delete(key); }, clear: () => values.clear(), key: (index: number) => [...values.keys()][index] ?? null, get length() { return values.size; } }; }
 function fixture() {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2"], lifeEvents: ["hsa-contributions"], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2"], lifeEvents: ["hsa-contributions"], stateCode: null }, 2026);
   state.sectionData["income-w2"] = { entries: [{ ...completeW2Entry, wages: "85000", medicareWages: "85000", socialSecurityWages: "85000", federalWithheld: "15000" }] };
   const correction = {
     contributionReference: "Synthetic trustee contribution original A", returnReference: "Synthetic trustee posted correction A",

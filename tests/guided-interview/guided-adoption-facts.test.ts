@@ -17,8 +17,8 @@ describe("guided actual adoption records", () => {
     expect(adoptionFactErrors(data, 2026, "single")).toEqual({});
     const result = Form8839Schema.parse(buildAdoptionInput(data, 2026, "single"));
     expect(result.children[0]).toMatchObject({ sourceFactsComplete: true, childName: "Sam Example", childFirstName: "Sam", childBirthYear: 2020, childPermanentlyDisabled: false, adoptionFinalizedYear: 2026, employerBenefits: "0", employerPlanQualified: false, expensesByYear: [{ year: 2025, amount: "9007199254740993.01" }, { year: 2026, amount: "0.20" }] });
-    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: "OH" });
-    expect(buildTaxInputFromGuidedData({ ...state, taxYear: 2026, sectionData: { ...state.sectionData, credits: { ...emptyCreditsData, adoption: data } } })?.form8839?.children[0].childName).toBe("Sam Example");
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: "OH" }, 2026);
+    expect(buildTaxInputFromGuidedData({ ...state, sectionData: { ...state.sectionData, credits: { ...emptyCreditsData, adoption: data } } })?.form8839?.children[0].childName).toBe("Sam Example");
     for (const key of ["childFirstName", "childBirthYear", "childIdentifyingNumber", "childPermanentlyDisabled", "isForeignAdoption", "isSpecialNeeds", "adoptionFinalized", "expensesConfirmed", "employerBenefits", "priorYearCreditsClaimed", "priorYearExclusionsClaimed"] as const) {
       const child = { ...data.children[0] }; delete child[key];
       expect(() => buildAdoptionInput({ ...data, children: [child] }, 2026, "single")).toThrow();
@@ -37,9 +37,9 @@ describe("guided actual adoption records", () => {
   });
   it("holds impossible 2026 adoption chronology in Credits and at the bridge", () => {
     const data = actual();
-    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: "OH" });
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: "OH" }, 2026);
     function interview(childBirthYear: string, adoptionFinalizedYear: string) {
-      return { ...state, taxYear: 2026, sectionData: { ...state.sectionData, credits: {
+      return { ...state, sectionData: { ...state.sectionData, credits: {
         ...emptyCreditsData, adoption: { ...data, children: [{
           ...data.children[0], isSpecialNeeds: true, expensesByYear: [], childBirthYear, adoptionFinalizedYear,
         }] },
@@ -64,9 +64,9 @@ describe("guided actual adoption records", () => {
   });
   it("holds contradictory or ambiguous 2026 adoption expense years in Credits and at the bridge", () => {
     const data = actual();
-    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: "OH" });
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: "OH" }, 2026);
     function interview(child: AdoptionCreditData["children"][number]) {
-      return { ...state, taxYear: 2026, sectionData: { ...state.sectionData, credits: {
+      return { ...state, sectionData: { ...state.sectionData, credits: {
         ...emptyCreditsData, adoption: { ...data, children: [child] },
       } } };
     }
@@ -110,10 +110,10 @@ describe("guided actual adoption records", () => {
     expect(buildAdoptionInput(undefined, 2026, "single")).toBeUndefined();
   });
   it("bridges only a complete isolated 2026 domestic attempt", () => {
-    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: "OH" });
     const data: AdoptionCreditData = { ...actual(), children: [], singleDomesticAttempt2026 };
     function interview(adoption = data, codeT?: string, taxYear = 2026) {
-      return { ...state, taxYear, sectionData: { ...state.sectionData, credits: { ...emptyCreditsData, adoption },
+      const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: "OH" }, taxYear);
+      return { ...state, sectionData: { ...state.sectionData, credits: { ...emptyCreditsData, adoption },
         ...(codeT === undefined ? {} : { "income-w2": { entries: [{ ...completeW2Entry, box12CodeT: codeT }] } }),
       } };
     }

@@ -771,6 +771,7 @@ export interface PersonalInfoData {
   state: string;
   zip: string;
   dependentCount: string;
+  dependentCountConfirmedForYear?: 2026;
   dependents?: DependentEntryData[];
 }
 
@@ -1988,9 +1989,10 @@ export function setInterviewTaxYear(state: GuidedFlowState, taxYear: number | nu
           ...(directItemizedAmountFields.some(field => hasEnteredAmount(deductions[field])) ? { directItemizedAmountsTaxYear: null } : {}),
         },
       } : {}),
-      ...(personal && (filerYearFactsEntered || personal.dependents?.length || personal.qualifyingSurvivingSpouse || shortAccountingPeriod?.sourceFactsConfirmed === true) ? {
+      ...(personal && (filerYearFactsEntered || personal.dependents?.length || personal.dependentCountConfirmedForYear !== undefined || personal.qualifyingSurvivingSpouse || shortAccountingPeriod?.sourceFactsConfirmed === true) ? {
         "personal-info": {
           ...personal,
+          ...(personal.dependentCountConfirmedForYear === undefined ? {} : { dependentCountConfirmedForYear: undefined }),
           ...(personal.qualifyingSurvivingSpouse ? { qualifyingSurvivingSpouse: undefined } : {}),
           ...(shortAccountingPeriod?.sourceFactsConfirmed === true ? {
             standardDeductionFacts: { ...personal.standardDeductionFacts, shortAccountingPeriod: { ...shortAccountingPeriod, sourceFactsConfirmed: null } },

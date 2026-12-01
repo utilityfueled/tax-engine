@@ -20,9 +20,8 @@ const sourceStatement = { ...completeDividendSource, sourceTaxYear: "2026", acco
 const completed = { ...sourceStatement, directReitDividendFacts: directSource };
 
 function household(entry: DividendEntryData, taxYear = 2026) {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["investments"], lifeEvents: [], stateCode: null });
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["investments"], lifeEvents: [], stateCode: null }, taxYear);
   const data = { interestEntries: [], dividendEntries: [entry], brokerageEntries: [] };
-  state.taxYear = taxYear;
   if (taxYear === 2026) state.sectionData.review = { qof2026Disclosure: false };
   state.sectionData["income-investments"] = data;
   return { state, data };

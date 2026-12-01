@@ -89,8 +89,7 @@ describe("guided standard deduction actual facts", () => {
     try {
       vi.setSystemTime(new Date(2026, 10, 29, 12));
       const reopen = (filingStatus: "single" | "mfj", year: 2025 | 2026, facts: StandardDeductionData) => {
-        const state = startCompleteInterview({ filingStatus, incomeTypes: [], lifeEvents: [], stateCode: null });
-        state.taxYear = year;
+        const state = startCompleteInterview({ filingStatus, incomeTypes: [], lifeEvents: [], stateCode: null }, year);
         const saved = updateSectionData(state, "personal-info", { ...completePersonalInfo, standardDeductionFacts: facts });
         const reopened = parseGuidedFlowState(JSON.stringify(saved));
         if (!reopened) throw new Error("Expected saved household facts");

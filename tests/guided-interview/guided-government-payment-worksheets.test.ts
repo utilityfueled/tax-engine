@@ -51,8 +51,8 @@ it("requires actual payment classification and preserves distinct source amounts
   expect(result.taxableUnemployment.toFixed()).toBe("0");
   expect(result.federalWithheld.toFixed()).toBe("10.03");
   expect(forms[0]).toMatchObject({ taxableGrants: "200.23", grantIncomeCategory: "nonbusiness", familyLeaveBenefits: "19200", familyLeaveProgramType: "state-pfml-family" });
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["unemployment"], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026; state.sectionData["income-unemployment"] = data([entry]);
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["unemployment"], lifeEvents: [], stateCode: null }, 2026);
+   state.sectionData["income-unemployment"] = data([entry]);
   expect(buildTaxInputFromGuidedData(state)?.form1099G?.[0]).toMatchObject({ taxYear: 2026, familyLeaveBenefits: "19200" });
   for (const change of [{ grantIncomeCategory: undefined }, { grantIncomeCategory: "business" as const }, { familyLeaveProgramType: undefined }, { familyLeaveProgramType: "state-pfml-medical" as const }, { sourceFormRevision: "2024-03" }]) {
     expect(Object.keys(unemploymentFactErrors(data([{ ...entry, ...change }]))).length).toBeGreaterThan(0);

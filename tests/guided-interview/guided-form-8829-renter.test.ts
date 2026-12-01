@@ -24,8 +24,7 @@ const rentalRecords = {
 };
 
 function interview(records = rentalRecords, manualGrossReceipts = "30000") {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["self-employment"], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["self-employment"], lifeEvents: [], stateCode: null }, 2026);
   const business: SelfEmploymentSectionData = {
     necEntries: [], manualGrossReceipts,
     expenses: Object.fromEntries(Object.keys(emptyScheduleCExpenses).map(key => [key, "0"])) as typeof emptyScheduleCExpenses,

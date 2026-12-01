@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test';
 import { taxpayerFacts2025 } from './guided-fixtures';
 
-const personal = { ...taxpayerFacts2025,
+const personal = { ...taxpayerFacts2025, dependentCountConfirmedForYear: 2026,
   standardDeductionFacts: { ...taxpayerFacts2025.standardDeductionFacts, spouseBlind: false, spouseCanBeClaimedAsDependent: false,
     spouseDeceased: false, spouseItemizes: true, claimSpouseAdditionalDeduction: false },
   livedWithSpouseAtAnyTimeDuringYear: true, employmentValidSsnIssuedByDueDate: true, tinIssuedByDueDate: true,

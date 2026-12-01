@@ -59,7 +59,7 @@ describe("Guided actual agreed adoption limit caller",()=>{
    const r=calculateForm8839({taxYear:year,filingStatus:"single",sourceTaxpayer:{primary:completePersonalInfo},eligibilityConfirmed:true,agi:new Decimal("102000"),children:mapped.children,
     exclusionMagi:new Decimal("102000"),foreignEarnedIncomeExclusion:new Decimal("0"),foreignHousingExclusion:new Decimal("0"),possessionIncomeExclusion:new Decimal("0"),taxLiabilityLimit:new Decimal("50000"),constants:(year===2026?FEDERAL_2026_CONSTANTS:getConstants(year)).adoptionCredit});
    expect(r.allowableExclusion.toFixed()).toBe("6000");expect(r.adoptionIncomeAdjustment.toFixed()).toBe("-4000");
-   const state=startCompleteInterview({filingStatus:"single",incomeTypes:["w2-wages"],lifeEvents:[],stateCode:null});state.taxYear=year;
+   const state=startCompleteInterview({filingStatus:"single",incomeTypes:["w2-wages"],lifeEvents:[],stateCode:null},year);
    state.sectionData["income-w2"]={entries:[{...completeW2Entry,wages:"100000",socialSecurityWages:"102000",medicareWages:"102000",socialSecurityWithheld:"6324",medicareWithheld:"1479",box12CodeT:"2000"}]};
    state.sectionData.credits={...emptyCreditsData,adoption:data};const input=TaxYearInputSchema.parse(required(buildTaxInputFromGuidedData(state)));
    expect(input.form8839?.children[0].priorYearForeignBenefitHistory?.otherAdopterAgreement).toEqual(mapped.children[0].priorYearForeignBenefitHistory?.otherAdopterAgreement);

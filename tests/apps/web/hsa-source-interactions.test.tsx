@@ -98,8 +98,7 @@ it("holds relabeled HSA years until the specific source facts are reviewed again
 
 it("renews tracked annual HSA review after completing a previously blank amount", async () => {
   const account = { ...completeHsaSources, contributionTaxYear: "2026", priorYearSourceTaxYear: "2025", priorYearExcessContributions: "125" };
-  let draft = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["hsa-contributions"], stateCode: null });
-  draft.taxYear = 2026;
+  let draft = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["hsa-contributions"], stateCode: null }, 2026);
   draft = updateSectionData(draft, "adjustments", { ...emptyAdjustmentData, hsaAccounts: [account] });
   expect(validateSection(draft, "adjustments").status).toBe("complete");
   const target = { storageKey: "hsa-annual-amount-after-review" };

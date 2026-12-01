@@ -61,8 +61,7 @@ it("requires a QOF answer on a 2026 investment section", () => {
 });
 
 function wageOnlyQofInterview(year = 2026): GuidedFlowState {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null });
-  state.taxYear = year;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null }, year);
   state.sectionData["income-w2"] = { entries: [{ ...completeW2Entry, sourceTaxYear: String(year), wages: "50000" }] };
   return state;
 }
@@ -218,8 +217,7 @@ it("asks 2026 returns for QOF facts only once a row is started", () => {
 it("keeps 2026 source documents supported once QOF is answered", () => {
   const identity = { sourceTaxYear: "2026" };
   const stateWith = (qofDispositionFacts?: QofDispositionData) => {
-    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["investments"], lifeEvents: [], stateCode: null });
-    state.taxYear = 2026;
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["investments"], lifeEvents: [], stateCode: null }, 2026);
     state.sectionData["income-investments"] = { interestEntries: [{ ...completeInterestSource, ...identity }], dividendEntries: [{ ...completeDividendSource, ...identity }], brokerageEntries: [{ ...completeBrokerageSource, ...identity, sourceId: "Original brokerage statement", transactions: completeBrokerageSource.transactions.map(row => ({ ...row, dateAcquired: "2024-01-15", dateSold: "2026-03-01" })) }], qofDispositionFacts };
     return state;
   };

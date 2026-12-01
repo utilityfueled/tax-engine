@@ -91,8 +91,7 @@ const currentRollover: HsaDistributionEvent = {
 };
 
 function interviewWithHsaEvent(event: HsaDistributionEvent, distributionCode: "1" | "3" = "1", taxYear = 2026) {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2"], lifeEvents: ["hsa-contributions"], stateCode: null });
-  state.taxYear = taxYear;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2"], lifeEvents: ["hsa-contributions"], stateCode: null }, taxYear);
   state.sectionData["income-w2"] = { entries: [{ ...completeW2Entry, wages: "85000", medicareWages: "85000", socialSecurityWages: "85000", federalWithheld: "15000" }] };
   state.sectionData.adjustments = { ...emptyAdjustmentData, hsaAccounts: [{
     ...completeHsaSources, contributionTaxYear: String(taxYear), priorYearSourceTaxYear: String(taxYear - 1), hasDistributions: true,

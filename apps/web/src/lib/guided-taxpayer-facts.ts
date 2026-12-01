@@ -365,6 +365,22 @@ function qualifyingSurvivingSpouseErrors(data: PersonalInfoData | undefined, tax
   return errors;
 }
 
+export function parseGuidedDependentCount(value: string | undefined): number | undefined {
+  if (typeof value !== "string" || !/^\d+$/.test(value)) return undefined;
+  const count = Number(value);
+  return count <= 20 ? count : undefined;
+}
+
+export function guidedDependentCountError(data: PersonalInfoData | undefined, taxYear?: number | null): string | undefined {
+  const count = parseGuidedDependentCount(data?.dependentCount);
+  if (taxYear === 2026 && count === undefined) return "Enter the number of dependents you will claim, including zero";
+  if (count === undefined || count !== (data?.dependents?.length ?? 0)) return "Enter complete details for every dependent";
+  if (taxYear === 2026 && count === 0 && (data?.dependentCountConfirmedForYear !== taxYear || !Array.isArray(data.dependents))) {
+    return "Confirm that you will claim no dependents for 2026";
+  }
+  return undefined;
+}
+
 export function personalFactErrors(data: PersonalInfoData | undefined, status: FilingStatus | null, taxYear?: number | null): Record<string, string> {
   const errors: Record<string, string> = {};
   for (const [field, label] of [["firstName", "First name"], ["lastName", "Last name"], ["addressLine1", "Address"], ["city", "City"], ["state", "State"], ["zip", "ZIP code"]] as const) {
@@ -383,10 +399,8 @@ export function personalFactErrors(data: PersonalInfoData | undefined, status: F
     if (!isResidencyMonths(data?.spouse?.usResidencyMonths)) errors.spouseResidency = "Enter 0–12 months of U.S. residency for your spouse";
     if (typeof data?.livedWithSpouseAtAnyTimeDuringYear !== "boolean") errors.livedWithSpouse = "Confirm whether you lived with your spouse during the year";
   }
-  const count = data?.dependentCount;
-  if (!count || !/^\d+$/.test(count) || Number(count) > 20 || Number(count) !== (data?.dependents?.length ?? 0)) {
-    errors.dependentCount = "Enter complete details for every dependent";
-  }
+  const countError = guidedDependentCountError(data, taxYear);
+  if (countError) errors.dependentCount = countError;
   data?.dependents?.forEach((entry, index) => Object.assign(errors,
     dependentFactErrors(entry, index, taxYear, {
       blankEicIdentifier: hasOriginalBlankDependentIdentifier(data, entry, index),

@@ -37,8 +37,7 @@ beforeEach(() => vi.setSystemTime(new Date(2026, 9, 12, 12)));
 afterEach(() => vi.useRealTimers());
 
 function draft(entry: RetirementEntryData = { ...statement, code3DisabilitySource: worksheet }) {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null }, 2026);
   state.sectionData["personal-info"] = personal;
   state.sectionData["income-retirement"] = { entries: [entry] };
   return state;

@@ -10,8 +10,7 @@ import { computeDeductionComparison, emptyDeductionData, loadGuidedFlowState, va
 import { completeMortgageSource, completeMortgageWorksheet, startCompleteInterview } from "./complete-facts";
 
 function flow(taxYear = 2026, originationDate = completeMortgageSource.originationDate) {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null });
-  state.taxYear = taxYear;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null }, taxYear);
   const sourceTaxYear = String(taxYear);
   state.sectionData.deductions = { ...emptyDeductionData, method: "itemized", mortgageInterest: "100.10", mortgageWorksheet: { ...completeMortgageWorksheet, sourceTaxYear }, mortgageEntries: [{ ...completeMortgageSource, sourceTaxYear, originationDate, mortgageInterest: "100.10", interestPaidByReturnAmount: "100.10" }] };
   return state;

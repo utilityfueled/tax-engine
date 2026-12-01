@@ -115,6 +115,7 @@ it("preserves actual multiple-policy and2026 source identities", () => {
   expect(healthInsuranceSourceErrors(state)).toEqual({});
   expect(buildTaxInputFromGuidedData(state)?.form8962?.monthlyReconciliation?.[0]?.slcsp).toBe("500");
   state.taxYear = 2026;
+  state.sectionData["personal-info"]!.dependentCountConfirmedForYear = 2026;
   const health = state.sectionData.adjustments!.healthInsuranceFacts!, ptc = state.sectionData.credits!.premiumTaxCredit!;
   health.sourceTaxYear = ptc.sourceTaxYear = "2026"; health.persons[0]!.attainedAgeAtYearEnd = "36";
   ptc.policies.forEach(policy => { policy.taxYear = "2026"; });

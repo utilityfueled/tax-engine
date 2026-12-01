@@ -20,8 +20,7 @@ type TestDraft = GuidedPassengerDraft & {
 };
 export function passengerNativeFixture(bonus = false) {
     const parent = passengerParentFixture(bonus ? '22000' : '15000', bonus ? '9775' : '8775', '5000', bonus);
-    const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: ['self-employment'], lifeEvents: [], stateCode: null });
-    state.taxYear = 2026;
+    const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: ['self-employment'], lifeEvents: [], stateCode: null }, 2026);
     delete state.sectionData.deductions;
     state.sectionData['income-self-employment'] = structuredClone(completeBusinessSection);
     const se = known(state.sectionData['income-self-employment']), facts = known(se.businessFacts);

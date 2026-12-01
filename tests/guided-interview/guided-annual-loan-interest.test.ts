@@ -16,6 +16,7 @@ it('holds a saved 2026 QTP payment dated before its linked loan', () => {
     vi.setSystemTime(new Date(2026, 10, 30, 12));
     const { state, data } = actualGuidedAnnualLoanInterest();
     state.taxYear = 2026;
+    state.sectionData["personal-info"]!.dependentCountConfirmedForYear = 2026;
     data.taxYear = '2026';
     for (const { fields } of data.forms ?? []) {
       fields.taxYear = '2026';

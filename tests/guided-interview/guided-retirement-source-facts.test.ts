@@ -143,8 +143,7 @@ it("holds a Code 1 pension at the owner's 2025 age threshold", () => {
 // Spec: spec/federal/guided-input.yaml, retirement-2026-simplified-method
 it("reopens confirmed 2026 single-life pension facts without enabling the annual return or PDF", () => {
   observeFull2026PensionYear();
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null }, 2026);
   const personal = state.sectionData["personal-info"];
   if (!personal) throw new Error("Could not initialize guided household facts");
   personal.dateOfBirth = "1961-01-15";
@@ -230,8 +229,7 @@ function reopenPensionDraft(state: GuidedFlowState) {
 }
 
 function reviewedPensionDraft() {
-  const start = startCompleteInterview({ filingStatus: "mfj", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null });
-  start.taxYear = 2026;
+  const start = startCompleteInterview({ filingStatus: "mfj", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null }, 2026);
   const birthday = "1960-01-01";
   const personal = { ...completePersonalInfo, dateOfBirth: birthday, spouse: { ...completePersonalInfo.spouse!, dateOfBirth: birthday } };
   start.sectionData["personal-info"] = personal;
@@ -434,8 +432,7 @@ it("requires actual retirement source ownership and preserves zero and unknown a
 // Spec: spec/federal/guided-input.yaml, retirement-distribution-code-spacing
 it("carries a printed space in confirmed retirement codes through 2025 and 2026 guided input", () => {
   const cases = ([2025, 2026] as const).map(taxYear => {
-    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null });
-    state.taxYear = taxYear;
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null }, taxYear);
     const personal = state.sectionData["personal-info"];
     if (!personal) throw new Error("Could not initialize guided household facts");
     personal.dateOfBirth = "1950-02-15";
@@ -470,8 +467,7 @@ it("carries a printed space in confirmed retirement codes through 2025 and 2026 
 
 // Spec: spec/federal/guided-input.yaml, retirement-2026-disability-code-d-pair
 it("carries either printed Code 3 and D order through the reopened 2026 retirement interview", () => {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null }, 2026);
   const statement = {
     ...completeRetirementSource, sourceTaxYear: "2026",
     grossDistribution: "1000", taxableAmount: "900.25", federalWithheld: "125",
@@ -497,8 +493,7 @@ it("carries either printed Code 3 and D order through the reopened 2026 retireme
 });
 
 it("retains the guided Code D classifications and standalone Code 3 payment-period requirement", () => {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null }, 2026);
   const statement = { ...completeRetirementSource, sourceTaxYear: "2026" };
   const cases = [
     [{ distributionCode: "3 D", isIraSepSimple: true }, "retirement-0-nonqualified-plan"],
@@ -520,8 +515,7 @@ it("retains the guided Code D classifications and standalone Code 3 payment-peri
 });
 
 it("holds a 2026 guided Code H original with a checked IRA source box", () => {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null }, 2026);
   const original = {
     ...completeRetirementSource, sourceTaxYear: "2026", distributionCode: "H",
     grossDistribution: "1000.50", taxableAmount: "0", directRolloverConfirmed: true,
@@ -559,8 +553,7 @@ it("passes a documented 2026 beneficiary Roth direct rollover to the existing pe
     ["H 4", "H4", "primary", "surviving_spouse", "inherited_roth_ira"],
     [" h4 ", "H4", "spouse", "designated_nonspouse", "inherited_roth_ira"],
   ] as const) {
-    const start = startCompleteInterview({ filingStatus: "mfj", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null });
-    start.taxYear = 2026;
+    const start = startCompleteInterview({ filingStatus: "mfj", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null }, 2026);
     const state = updateSectionData(start, "income-retirement", { entries: [{
       ...beneficiaryRolloverOriginal, distributionCode, accountHolder,
       beneficiaryRothRollover: { beneficiaryType, destination, directCompletionConfirmed: true },
@@ -583,8 +576,7 @@ it("passes a documented 2026 beneficiary Roth direct rollover to the existing pe
 });
 
 it("holds stale and contradictory 2026 beneficiary Roth rollover facts", () => {
-  const start = startCompleteInterview({ filingStatus: "mfj", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null });
-  start.taxYear = 2026;
+  const start = startCompleteInterview({ filingStatus: "mfj", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null }, 2026);
   const reviewed = { beneficiaryType: "designated_nonspouse", destination: "inherited_roth_ira", directCompletionConfirmed: true } as const;
   for (const [edit, field] of [
     [{ beneficiaryRothRollover: undefined, directRolloverConfirmed: true }, "rollover-beneficiary"],
@@ -639,8 +631,7 @@ it("holds stale and contradictory 2026 beneficiary Roth rollover facts", () => {
 
 // Spec: spec/federal/guided-input.yaml, retirement-2026-ordinary-ira-taxable-amount
 it("reconciles entered Box 2a with Box 1 before admitting an ordinary 2026 zero-basis IRA", () => {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null }, 2026);
   const original = {
     ...completeRetirementSource, sourceTaxYear: "2026", isIraSepSimple: true,
     grossDistribution: "1,000.01", taxableAmount: "1000.01",
@@ -716,8 +707,7 @@ it("forwards actual recipient and matching state withholding without inventing l
 });
 
 it("keeps unsupported source and basis facts saved and requires actual 2026 source classifications", () => {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null }, 2026);
   for (const change of [{ trumpAccount: undefined }, { trumpAccount: true }, { excessContributionEarnings: "0.01" }, { capitalGainIncluded: "0.01" }, { additionalWorksheetRequired: true }, { isIraSepSimple: true, iraBasisConfirmedZero: null }, { distributionCode: "J" }, { taxableAmountNotDetermined: true, employeeContributions: "1" }]) {
     const record = { ...completeRetirementSource, sourceTaxYear: "2026", ...change };
     state.sectionData["income-retirement"] = { entries: [record] };
@@ -804,8 +794,7 @@ const qcdStatement = {
 };
 
 function jointQcdDraft() {
-  const state = startCompleteInterview({ filingStatus: "mfj", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "mfj", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null }, 2026);
   const spouse = completePersonalInfo.spouse;
   if (!spouse) throw new Error("Missing joint fixture owner");
   const personal = { ...completePersonalInfo, dateOfBirth: "1952-02-15", spouse: { ...spouse, dateOfBirth: "1954-02-15" } };
@@ -1133,8 +1122,7 @@ const retirementAccountCopy = {
 };
 
 function reopenRetirementAccounts(entries: RetirementEntryData[], filingStatus: "single" | "mfj" = "single", year = 2026) {
-  const state = startCompleteInterview({ filingStatus, incomeTypes: ["retirement"], lifeEvents: [], stateCode: null });
-  state.taxYear = year;
+  const state = startCompleteInterview({ filingStatus, incomeTypes: ["retirement"], lifeEvents: [], stateCode: null }, year);
   state.sectionData["income-retirement"] = { entries };
   const reopened = parseGuidedFlowState(JSON.stringify(state));
   if (!reopened) throw new Error("Unable to reopen the test retirement statements");

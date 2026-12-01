@@ -35,8 +35,7 @@ const original = {
 };
 
 function household(source?: Partial<NonNullable<typeof emptyCreditsData.personalEvCharger>>, year = 2026, filingStatus: FilingStatus = "single") {
-  const state = startCompleteInterview({ filingStatus, incomeTypes: [], lifeEvents: [], stateCode: null });
-  state.taxYear = year;
+  const state = startCompleteInterview({ filingStatus, incomeTypes: [], lifeEvents: [], stateCode: null }, year);
   if (year === 2026) state.sectionData.review = { qof2026Disclosure: false };
   state.sectionData.credits = { ...emptyCreditsData, ...(source ? { personalEvCharger: { ...original, ...source } } : {}) };
   return state;

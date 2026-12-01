@@ -86,8 +86,7 @@ it("collects the actual lump-sum election history and changes the independently 
 it("requires and resets the 2026 small excess repayment confirmation in the guided form", async () => {
   const initial = { ...completeSocialSecurityTreatment, netBenefits: "-3000", federalWithheld: "0", entries: [{ ...completeSocialSecuritySource, sourceTaxYear: "2026", benefitsPaid: "1000", benefitsRepaid: "4000", netBenefits: "-3000" }] };
   await render(initial, async ({ latest, change }) => {
-    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["social-security"], lifeEvents: [], stateCode: null });
-    state.taxYear = 2026;
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["social-security"], lifeEvents: [], stateCode: null }, 2026);
     const input = () => { state.sectionData["income-social-security"] = latest(); return buildTaxInputFromGuidedData(state); };
     const label = "Can you confirm you made no separate repayment of earlier-year income in 2026?";
     expect(input()).toBeNull();

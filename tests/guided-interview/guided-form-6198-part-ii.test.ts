@@ -28,8 +28,7 @@ const original = {
 } satisfies GuidedForm6198PartIIData;
 
 function saved(originalFacts: GuidedForm6198PartIIData = original, filingStatus: 'single' | 'mfj' = 'single') {
-  const state = startCompleteInterview({ filingStatus, incomeTypes: ['w2-wages'], lifeEvents: ['k1-loss-sources'], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus, incomeTypes: ['w2-wages'], lifeEvents: ['k1-loss-sources'], stateCode: null }, 2026);
   state.sectionData['income-w2'] = { entries: [{ ...completeW2Entry, sourceTaxYear: '2026', wages: '85000', federalWithheld: '12500' }] };
   state.sectionData.adjustments = { ...emptyAdjustmentData, form6198PartII: originalFacts };
   const reopened = parseGuidedFlowState(JSON.stringify(state));

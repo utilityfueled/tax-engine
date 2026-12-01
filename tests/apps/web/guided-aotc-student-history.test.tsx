@@ -70,8 +70,7 @@ function aotcInterview() {
 }
 
 it("collects the 2026 AOTC EIN on the actual school record", async () => {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null }, 2026);
   const original = { ...completeAocEligibility, name: "Jordan Example", qualifiedExpenses: "4000", priorYearsClaimed: "3",
     institutionEin: undefined, institutions: completeAocEligibility.institutions.map(school => ({ ...school, ein: undefined })) };
   state.sectionData.credits = { ...emptyCreditsData, education: { ...completeEducationClaimant,

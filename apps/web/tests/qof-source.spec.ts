@@ -78,6 +78,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     await expect(investments).toHaveCount(1);
     await expect(page.getByText(/2026 rules and filing forms are not yet qualified/i)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.getByRole('button', { name: 'Confirm no dependents for 2026', exact: true }).click();
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
     await page.getByRole('textbox', { name: /^Box 1 — Wages/ }).fill('50000');
     await fillRequiredW2Facts(page);

@@ -14,8 +14,7 @@ import { actualGuidedCharitableCarryover } from '../fixtures/guided-charitable-c
 import { completeW2Entry, startCompleteInterview } from './complete-facts';
 
 it('preserves actual prior cash and current property without opening the year gates', async () => {
-  const state = startCompleteInterview({ filingStatus: 'mfs', incomeTypes: ['w2-wages'], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: 'mfs', incomeTypes: ['w2-wages'], lifeEvents: [], stateCode: null }, 2026);
   state.sectionData['income-w2'] = { entries: [{ ...completeW2Entry, wages: '10000', federalWithheld: '1000' }] };
   const history = actualGuidedCharitableCarryover(); history.sourceTaxYear = '2026';
   history.vintages = [{ sourceId: 'Actual prior cash', contributionYear: '2025', category: 'cash_60', medium: 'cash',

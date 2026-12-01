@@ -20,7 +20,7 @@ afterEach(() => vi.useRealTimers());
 function required<T>(value: T | null | undefined): T { if (value == null) throw new Error("Missing synthetic source"); return value; }
 it("collects actual correction originals and invalidates source and owner confirmations on edits", async () => {
   const element = document.createElement("div"); document.body.append(element); const root = createRoot(element);
-  let latest = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2"], lifeEvents: ["hsa-contributions"], stateCode: null }); latest.taxYear = 2026;
+  let latest = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2"], lifeEvents: ["hsa-contributions"], stateCode: null }, 2026);
   latest.sectionData["income-w2"] = { entries: [{ ...completeW2Entry, wages: "85000", medicareWages: "85000", socialSecurityWages: "85000", federalWithheld: "15000" }] };
   latest.sectionData.adjustments = { ...emptyAdjustmentData, hsaAccounts: [{ ...structuredClone(completeHsaSources), contributionTaxYear: "2026", priorYearSourceTaxYear: "2025", contributionsMade: "4400" }] };
   function Harness() { const [state, setState] = useState(latest); return <SectionAdjustments data={state.sectionData.adjustments} hasSelfEmployment={false} hasStudentLoans={false} hasHsa={true} taxYear={2026} filingStatus="single" onDataChange={next => { latest = updateSectionData(state, "adjustments", next); setState(latest); }} />; }

@@ -18,8 +18,8 @@ function facts(): EstimatedTaxFactsData {
     allPaymentRecordsIncluded: true, calendarYearTaxpayer: true, residentReturn: true, farmerOrFisher: false, disasterReliefClaimed: false, waiverRequested: false,
     calculationMethod: "regular", withholdingMethod: "equal-installments", priorYearTaxStatus: "no-return", earlyReturnExceptionClaimed: false };
 }
-function stateWith(payments: PaymentData) {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2"], lifeEvents: [], stateCode: null });
+function stateWith(payments: PaymentData, taxYear = 2025) {
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2"], lifeEvents: [], stateCode: null }, taxYear);
   state.sectionData["income-w2"] = { entries: [{ ...completeW2Entry, wages: "50000", federalWithheld: "0", socialSecurityWages: "50000", medicareWages: "50000" }] };
   state.sectionData.payments = payments; return state;
 }
@@ -40,8 +40,7 @@ it("binds 2026 dated applied payments to the actual separate prior returns", () 
   const data: PaymentData = { ...emptyPaymentData, priorYearAppliedCredits: [primary, spouse], estimatedTaxFacts: source };
   expect(() => buildEstimatedTaxFacts({ ...data, estimatedTaxFacts: { ...source, priorYearJointReturn: true } }, 2026, "mfj"))
     .toThrow(/prior-return ownership.*history/i);
-  const state = startCompleteInterview({ filingStatus: "mfj", incomeTypes: [], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "mfj", incomeTypes: [], lifeEvents: [], stateCode: null }, 2026);
   const entered = updateSectionData(state, "payments", data);
   const saved = entered.sectionData.payments;
   if (!saved?.estimatedTaxFacts) throw new Error("Expected the entered payment worksheet");
@@ -67,8 +66,7 @@ it("binds 2026 dated applied payments to the actual separate prior returns", () 
   expect(() => validate([valid[0], { ...valid[1], date: "2026-04-15" }])).not.toThrow();
 });
 it("holds explicitly owned prior refunds when federal safe-harbor filing history stays unknown", () => {
-  const state = startCompleteInterview({ filingStatus: "mfj", incomeTypes: [], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "mfj", incomeTypes: [], lifeEvents: [], stateCode: null }, 2026);
   const current = buildTaxInputFromGuidedData(state);
   const originals = [
     { sourceTaxYear: 2025, amount: "1000.01", type: "federal", priorReturnOwner: "primary" },
@@ -130,8 +128,8 @@ it("reconciles reopened applied credits beyond shared Decimal precision without 
       ...emptyPaymentData,
       estimatedTaxFacts: { ...filedPriorReturnFacts2026(), priorYearCreditPayments },
       priorYearAppliedCredits: [{ sourceTaxYear: "2025", amount: originalAmount }, { sourceTaxYear: "2025", amount: "0.00" }],
-    });
-    const reopened = parseGuidedFlowState(JSON.stringify({ ...state, taxYear: 2026 }));
+    }, 2026);
+    const reopened = parseGuidedFlowState(JSON.stringify(state));
     if (!reopened) throw new Error("Expected the applied-credit draft to reopen");
     expect(reopened.sectionData.payments?.estimatedTaxFacts?.priorYearCreditPayments).toEqual(priorYearCreditPayments);
     return reopened;
@@ -160,7 +158,7 @@ it("holds a repeated January estimated payment through Payments, bridge and draf
     { date: "2026-09-15", amount: "100" },
     { date: januaryDate, amount: "100", application: { taxYear: "2026", confirmed: true } },
   ] };
-  const state = stateWith(original); state.taxYear = 2026;
+  const state = stateWith(original, 2026);
   const input = buildTaxInputFromGuidedData(state);
   const estimates = input?.adjustments?.estimatedTaxPayments;
   if (!input?.form2210 || !estimates) throw new Error("The four original federal estimates must reach the bridge");
@@ -195,8 +193,7 @@ it("holds a matching extension payment without admitting invented worksheet rece
     estimatedTaxFacts: { ...filedPriorReturnFacts2026(), returnPayments: [
       { date: "2027-04-15", amount: "1200.010", receiptReference: "UNVERIFIED-WORKSHEET-REFERENCE" },
     ] },
-  });
-  state.taxYear = 2026;
+  }, 2026);
   expect(validateSection(state, "payments").fieldErrors?.estimatedTaxFacts).toMatch(/return payment.*estimated or extension payment.*reconcile/i);
   expect(buildTaxInputFromGuidedData(state)).toBeNull();
 });
@@ -209,8 +206,7 @@ it("accepts separately confirmed original payment references and holds stale or 
   const secondReturn = { date, amount: "50.00", processedReceipt: { reference: "SECOND-RETURN", confirmedFor: { date, amount: "50.00", reference: "SECOND-RETURN" } } };
   const state = stateWith({ ...emptyPaymentData, estimatedPayments: [estimate],
     estimatedTaxFacts: { ...filedPriorReturnFacts2026(), returnPayments: [originalReturn, secondReturn] },
-  });
-  state.taxYear = 2026;
+  }, 2026);
   const reopened = parseGuidedFlowState(JSON.stringify(state));
   if (!reopened) throw new Error("The original receipt draft must reopen");
   for (const draft of [state, reopened]) {
@@ -260,8 +256,7 @@ it("keeps independently linked credits, distinct dates or amounts and explicit z
       priorYearCreditPayments: [{ appliedCreditIndex: "0", date: "2026-04-15", amount: "100.00" }],
       returnPayments: [{ date: "2027-04-14", amount: "100" }, { date: "2027-04-15", amount: "100.01" }, { date: "2027-01-15", amount: "0" }],
     },
-  });
-  state.taxYear = 2026;
+  }, 2026);
   expect(validateSection(state, "payments").status).toBe("complete");
   const input = buildTaxInputFromGuidedData(state);
   expect(input?.form2210?.returnPayments).toEqual([{ date: "2027-04-14", amount: "100" }, { date: "2027-04-15", amount: "100.01" }, { date: "2027-01-15", amount: "0" }]);
@@ -272,8 +267,7 @@ it("holds impossible and future 2026 dates after a payment draft reopens", () =>
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2027, 0, 20, 12));
   const reopen = (patch: Partial<EstimatedTaxFactsData>) => {
-    const state = stateWith({ ...emptyPaymentData, estimatedTaxFacts: { ...filedPriorReturnFacts2026(), ...patch } });
-    state.taxYear = 2026;
+    const state = stateWith({ ...emptyPaymentData, estimatedTaxFacts: { ...filedPriorReturnFacts2026(), ...patch } }, 2026);
     const reopened = parseGuidedFlowState(JSON.stringify(state));
     if (!reopened) throw new Error("The actual payment draft must reopen");
     expect(reopened.sectionData.payments?.estimatedTaxFacts).toMatchObject(patch);
@@ -309,9 +303,9 @@ it("holds future elected 2026 withholding dates in reopened drafts and canonical
     const state = stateWith({
       ...emptyPaymentData,
       estimatedTaxFacts: { ...filedPriorReturnFacts2026(), withholdingMethod, withholdingPayments },
-    });
+    }, 2026);
     state.sectionData["income-w2"]!.entries[0].federalWithheld = amount;
-    const reopened = parseGuidedFlowState(JSON.stringify({ ...state, taxYear: 2026 }));
+    const reopened = parseGuidedFlowState(JSON.stringify(state));
     if (!reopened) throw new Error("Expected the withholding draft to reopen");
     expect(reopened.sectionData.payments?.estimatedTaxFacts?.withholdingPayments).toEqual(withholdingPayments);
     return reopened;
@@ -347,8 +341,7 @@ it("holds conflicting positive prior-return refunds through Payments and the bri
       priorYearCreditPayments: [{ appliedCreditIndex: "0", date: `${year}-04-15`, amount: credit.amount }],
     };
     const payments = { ...emptyPaymentData, estimatedTaxFacts: source, priorYearAppliedCredits: [credit] };
-    const state = stateWith(payments);
-    state.taxYear = year;
+    const state = stateWith(payments, year);
     const validation = validateSection(state, "payments");
     expect(validation).toMatchObject({ status: "partial", allowSkip: false });
     expect(validation.fieldErrors.estimatedTaxFacts).toMatch(/prior.return.*credit|prior.return.*refund/i);
@@ -424,7 +417,7 @@ it("binds actual withholding dates to canonical withholding and supports proven2
   expect(() => calculateFederalTax(TaxYearInputSchema.parse(buildTaxInputFromGuidedData(state)))).toThrow(/withholding.*reconcile/i);
   const noTax = facts(); Object.assign(noTax, { sourceTaxYear: "2026", priorYearTaxStatus: "no-tax-liability", priorYearFullYear: true,
     priorYearJointReturn: false, priorYearResidentAllYear: true, priorYearTaxComputationConfirmed: true, priorYearTaxForForm2210: "0" });
-  const next = stateWith({ ...emptyPaymentData, estimatedTaxFacts: noTax }); next.taxYear = 2026;
+  const next = stateWith({ ...emptyPaymentData, estimatedTaxFacts: noTax }, 2026);
   const nextInput = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(next));
   expect(nextInput.form2210?.priorYearTaxForForm2210).toBe("0");
   // The isolated2026 source calculation can prove zero; fullreturn readiness remains closed.

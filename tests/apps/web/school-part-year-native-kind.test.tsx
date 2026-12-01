@@ -9,7 +9,7 @@ function harness(count=1,tag='INPUT',labels=1){const calls:string[]=[],reads:str
  const locator={locator(){return this;},getByText(){return this;}};const parent={locator(){return field;},getByText(){return locator;}};const span={locator(){return parent;}};const page={locator(){return{getByText(){return span;}};}};
  const pw=Object.assign((_actual:unknown)=>({async toHaveCount(n:number){reads.push('label');if(labels!==n)throw Error('label count');}}),{poll(fn:()=>Promise<unknown>){return{async toBe(value:unknown){if(await fn()!==value)throw Error('snapshot count');}};}});
  const tagfn=load(fs.readFileSync(path.join(R,'apps/web/tests/helpers/native-control-snapshot.ts'),'utf8'),pw).nativeControlTag;
- const fn=load(fs.readFileSync(path.join(R,'apps/web/tests/helpers/known-native-control.ts'),'utf8'),pw,tagfn).enterKnownNativeControl as(page:unknown,label:string,value:string,kind:string)=>Promise<void>;
+ const fn=load(fs.readFileSync(path.join(R,'apps/web/tests/helpers/known-native-control.ts'),'utf8'),pw,tagfn).enterKnownNativeControl as(page:unknown,label:string,value:string,kind:string,run?:undefined,options?:{preferFocusedTab:true})=>Promise<void>;
  return{fn,page,calls,reads,field,pw,tagfn};}
 it('requires known kind before labels or native actions',async()=>{const h=harness();await expect(h.fn(h.page,'Actual','x','unknown')).rejects.toThrow();expect(h.calls).toEqual([]);expect(h.reads).toEqual([]);});
 it('rejects an expected native kind that disagrees with the actual current control',async()=>{for(const[tag,kind]of[['INPUT','select'],['SELECT','input']]){const h=harness(1,tag);await expect(h.fn(h.page,'Actual','x',kind)).rejects.toThrow();expect(h.calls).toEqual([]);}});
@@ -24,6 +24,39 @@ it('counts exact labels without re-querying parent text',async()=>{
  expect(actions).toEqual(['fill:x','press:Tab']);expect(queries).toEqual(['exact-label']);
 });
 it('preserves independent labels and strict native actions',async()=>{for(const[tag,kind,wanted]of[['INPUT','input',['fill:x','press:Tab']],['SELECT','select',['select:x']]]as const){const h=harness(1,tag);await h.fn(h.page,'Actual','x',kind);expect(h.calls).toEqual(wanted);expect(h.reads).toEqual(['label']);}for(const labels of[0,2]){const h=harness(1,'INPUT',labels);await expect(h.fn(h.page,'Actual','x','input')).rejects.toThrow('label count');expect(h.calls).toEqual([]);}for(const count of[0,2]){const h=harness(count);await expect(h.fn(h.page,'Actual','x','input')).rejects.toThrow();expect(h.calls).toEqual([]);}});
+
+it('guards school keyboard Tab with the exact focused input', async () => {
+  const root = document.createElement('div');
+  root.innerHTML = '<label><span>Actual</span><input value="x"></label><label><span>Other</span><input value="x"></label>';
+  document.body.append(root);
+  try {
+    const actual = root.querySelectorAll('input')[0]!;
+    const other = root.querySelectorAll('input')[1]!;
+    for (const [focus, value, duplicate, tab] of [
+      [actual, 'x', false, 'keyboard:Tab'],
+      [other, 'x', false, 'press:Tab'],
+      [actual, 'stale', false, 'press:Tab'],
+      [actual, 'x', true, 'press:Tab'],
+    ] as const) {
+      const h = harness();
+      const additionalControl = document.createElement('select');
+      if (duplicate) actual.parentElement!.append(additionalControl);
+      focus.value = value;
+      focus.focus();
+      const page = {
+        ...h.page,
+        async evaluate<T, A>(read: (arg: A) => T, arg: A) { return read(arg); },
+        keyboard: { async press(key: string) { h.calls.push('keyboard:' + key); } },
+      };
+      await h.fn(page, 'Actual', 'x', 'input', undefined, { preferFocusedTab: true });
+      expect(h.calls).toEqual(['fill:x', tab]);
+      expect(h.reads).toEqual(['label']);
+      additionalControl.remove();
+    }
+  } finally {
+    root.remove();
+  }
+});
 
 import React from 'react';import {renderToStaticMarkup} from 'react-dom/server';
 import {OhioSchoolDistrictDetails} from '@/components/guided-interview/ohio-school-district-details';
@@ -41,8 +74,9 @@ it.each([0,1]as const)('matches actual component definitions and all original ac
  root.innerHTML=html;
  const source=fs.readFileSync(path.join(R,'apps/web/tests/oh-school-district-part-year-native.spec.ts'),'utf8');const body=source.slice(source.indexOf('async function enterSchool('),source.indexOf('\nasync function enterHeader('));
  const runAction = Symbol('school entry action observer');
- const known=async(_page:unknown,label:string,value:string,kind:string,observer:unknown)=>{
+ const known=async(_page:unknown,label:string,value:string,kind:string,observer:unknown,options:unknown)=>{
   expect(observer).toBe(runAction);
+  expect(options).toEqual({preferFocusedTab:true});
   const labels=[...root.querySelectorAll('label span')].filter(n=>n.textContent===label);expect(labels,label).toHaveLength(1);const nodes=required(labels[0]?.parentElement).querySelectorAll('input,select');expect(nodes,label).toHaveLength(1);const n=required(nodes[0]);expect(n.tagName,label).toBe(kind==='select'?'SELECT':'INPUT');
   if(kind==='select')expect([...n.querySelectorAll('option')].some(o=>o.value===value),label).toBe(true);actions.push({label,value,kind});
  };
@@ -52,7 +86,7 @@ it.each([0,1]as const)('matches actual component definitions and all original ac
  await run(page,packet,runAction);expect(actions).toHaveLength(137);expect(new Set(actions.map(a=>a.label)).size).toBe(137);expect(actions.filter(a=>a.kind==='input')).toHaveLength(98);expect(actions.filter(a=>a.kind==='select')).toHaveLength(39);expect(buttons).toHaveLength(11);
  const adapter = [
   '',
-  ' const enter=(page:Page,label:string,value:string)=>enterKnownNativeControl(page,label,value,schoolPartYearNativeKind(label),run);',
+  ' const enter=(page:Page,label:string,value:string)=>enterKnownNativeControl(page,label,value,schoolPartYearNativeKind(label),run,{preferFocusedTab:true});',
   ' const fields=async(page:Page,rows:readonly(readonly[string,string])[])=>{for(const[label,value]of rows)await enter(page,label,value);};',
  ].join('\n');
  const originalBody=body.replace(adapter,'');expect(originalBody).not.toBe(body);

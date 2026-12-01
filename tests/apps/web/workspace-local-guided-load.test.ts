@@ -87,8 +87,7 @@ describe("saved workspace draft reconciliation", () => {
     vi.setSystemTime(new Date(2026, 10, 26, 23, 59));
     const fixture = setup(false);
     const { id, key, storage } = fixture;
-    const state = startCompleteInterview({ filingStatus: "mfs", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null });
-    state.taxYear = 2026;
+    const state = startCompleteInterview({ filingStatus: "mfs", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null }, 2026);
     state.phase = "complete";
     state.completedSections = buildSectionRoute(state.segmentation).map(section => section.id);
     const standardFacts = state.sectionData["personal-info"]?.standardDeductionFacts;
@@ -123,8 +122,7 @@ describe("saved workspace draft reconciliation", () => {
     vi.setSystemTime(new Date("2026-11-26T23:59:00Z"));
     const fixture = setup(false);
     const { id, key, storage } = fixture;
-    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: ["additional-deductions"], stateCode: null });
-    state.taxYear = 2026;
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: ["additional-deductions"], stateCode: null }, 2026);
     state.phase = "complete";
     state.completedSections = buildSectionRoute(state.segmentation).map(section => section.id);
     state.sectionData["income-w2"] = { entries: [{ ...actualTipW2, sourceTaxYear: "2026", wages: "183500", medicareWages: "183500",

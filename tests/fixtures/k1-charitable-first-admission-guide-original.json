@@ -350,6 +350,7 @@
       "state": "OH",
       "zip": "43215",
       "dependentCount": "0",
+      "dependentCountConfirmedForYear": 2026,
       "dependents": [],
       "standardDeductionFacts": {
         "primaryBlind": false,

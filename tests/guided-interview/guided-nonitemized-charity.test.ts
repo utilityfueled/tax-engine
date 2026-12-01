@@ -8,8 +8,7 @@ import { startCompleteInterview, completeW2Entry, completeMortgageSource } from 
 afterEach(() => vi.useRealTimers());
 
 export function actualNonitemizedGuide() {
-  const state = startCompleteInterview({ filingStatus: 'mfs', incomeTypes: ['w2-wages'], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: 'mfs', incomeTypes: ['w2-wages'], lifeEvents: [], stateCode: null }, 2026);
   const personal = state.sectionData['personal-info'];
   if (!personal?.standardDeductionFacts) throw new Error('Missing synthetic source');
   personal.standardDeductionFacts.spouseItemizes = true;

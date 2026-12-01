@@ -17,8 +17,7 @@ const livingApart = {
 };
 
 function interview(careOverrides: Partial<DependentCareData> = {}, box10 = "0", taxYear = 2025) {
-  const state = startCompleteInterview({ filingStatus: "mfs", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null });
-  state.taxYear = taxYear;
+  const state = startCompleteInterview({ filingStatus: "mfs", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null }, taxYear);
   const personal = state.sectionData["personal-info"];
   if (!personal) throw new Error("Missing synthetic personal facts");
   personal.livedWithSpouseAtAnyTimeDuringYear = false;

@@ -42,8 +42,7 @@ it("requires actual beneficiary rollover controls and resets review when the ori
   const completion = "Do records confirm the full Box 1 amount was eligible and moved directly from the designated Roth account to the receiving Roth IRA?";
   const source = { ...completeRetirementSource, sourceTaxYear: "2026", distributionCode: "H", grossDistribution: "5000", taxableAmount: "0",
     employeeContributions: "4700", federalWithheld: "0", directRolloverConfirmed: true };
-  let draft = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null });
-  draft.taxYear = 2026;
+  let draft = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null }, 2026);
   draft = updateSectionData(draft, "income-retirement", { entries: [source] });
   const updateEntries = (entries: RetirementEntryData[]) => {
     draft = updateSectionData(draft, "income-retirement", { entries });
@@ -162,8 +161,7 @@ it("collects and reopens a 2026 Code 3 disability pension worksheet", async () =
   const ownerBirthDate = "1966-08-01";
   const source = { ...completeRetirementSource, sourceTaxYear: "2026", distributionCode: "3", taxableAmount: "1000" };
   const personal = { ...completePersonalInfo, dateOfBirth: ownerBirthDate };
-  const draft = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null });
-  draft.taxYear = 2026;
+  const draft = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null }, 2026);
   draft.sectionData["personal-info"] = personal;
   const key = "guided-code3-disability-regression";
   try {
@@ -231,8 +229,7 @@ it("distinguishes an entered zero from missing Box 2a on draft review", () => {
 });
 
 it("reviews reopened 2026 retirement codes and distinguishes pending, zero and confirmed blank Box 2a", () => {
-  const draft = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null });
-  draft.taxYear = 2026;
+  const draft = startCompleteInterview({ filingStatus: "single", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null }, 2026);
   const pension = {
     ...completeRetirementSource, sourceTaxYear: "2026", grossDistribution: "6000", taxableAmount: "",
     taxableAmountNotDetermined: true, taxableAmountConfirmed: null,
@@ -482,8 +479,7 @@ it("requires fresh pension coverage after the original identity changes and the 
     taxableAmountNotDetermined: true, taxableAmountConfirmed: null, simplifiedMethod: worksheet,
   };
   const other = { ...completeRetirementSource, sourceTaxYear: "2026", accountReference: "separate source" };
-  let draft = startCompleteInterview({ filingStatus: "mfj", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null });
-  draft.taxYear = 2026;
+  let draft = startCompleteInterview({ filingStatus: "mfj", incomeTypes: ["retirement"], lifeEvents: [], stateCode: null }, 2026);
   const birthDate = "1960-01-01";
   const personal = { ...completePersonalInfo, dateOfBirth: birthDate, spouse: { ...completePersonalInfo.spouse!, dateOfBirth: birthDate } };
   draft.sectionData["personal-info"] = personal;

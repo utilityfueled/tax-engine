@@ -4,8 +4,8 @@ import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
 import { emptyPaymentData, getGuidedFlowStorageKey, jumpToSection, loadGuidedFlowState, saveGuidedFlowState, shouldPromptBeforeAdvance, type PaymentData, updateSectionData, validateSection } from "@/lib/guided-interview-flow";
 import { startCompleteInterview } from "./complete-facts";
 
-function stateWith(data: PaymentData) {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null });
+function stateWith(data: PaymentData, taxYear = 2025) {
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null }, taxYear);
   return { ...state, sectionData: { ...state.sectionData, payments: data } };
 }
 
@@ -63,7 +63,7 @@ describe("classified guided payments", () => {
         getItem: (key: string) => values.get(key) ?? null,
         setItem: (key: string, value: string) => values.set(key, value),
       } as Storage;
-      const draft = updateSectionData({ ...stateWith(emptyPaymentData), taxYear }, "payments", payments);
+      const draft = updateSectionData(stateWith(emptyPaymentData, taxYear), "payments", payments);
       expect(saveGuidedFlowState(storage, "paid-date", draft)).toBe(true);
       const reopened = loadGuidedFlowState(storage, "paid-date");
       if (!reopened) throw new Error("Expected the paid-date draft to reopen");
@@ -100,7 +100,7 @@ describe("classified guided payments", () => {
       getItem: (key: string) => values.get(key) ?? null,
       setItem: (key: string, value: string) => values.set(key, value),
     } as Storage;
-    const draft = updateSectionData({ ...stateWith(emptyPaymentData), taxYear: 2026 }, "payments", payments);
+    const draft = updateSectionData(stateWith(emptyPaymentData, 2026), "payments", payments);
     expect(saveGuidedFlowState(storage, "applied-credit", draft)).toBe(true);
     const reopened = loadGuidedFlowState(storage, "applied-credit");
     if (!reopened) throw new Error("Expected the applied-credit draft to reopen");
@@ -131,8 +131,7 @@ describe("classified guided payments", () => {
   });
 
   it("keeps two equal credits only after separate prior return owners are confirmed", () => {
-    const state = startCompleteInterview({ filingStatus: "mfj", incomeTypes: [], lifeEvents: [], stateCode: null });
-    state.taxYear = 2026;
+    const state = startCompleteInterview({ filingStatus: "mfj", incomeTypes: [], lifeEvents: [], stateCode: null }, 2026);
     const primary = { sourceTaxYear: "2025", amount: "1000.01", priorReturnOwner: "primary" as const };
     const spouse = { sourceTaxYear: "2025", amount: "1,000.010", priorReturnOwner: "spouse" as const };
     const values = new Map<string, string>();
@@ -174,7 +173,7 @@ describe("classified guided payments", () => {
       [2025, "2026-04-15"],
     ] as const) {
       const payment = { date, amount: "0.00" };
-      const state = { ...stateWith({ ...emptyPaymentData, estimatedPayments: [payment] }), taxYear };
+      const state = stateWith({ ...emptyPaymentData, estimatedPayments: [payment] }, taxYear);
       const snapshot = JSON.stringify(state);
       const restored = loadGuidedFlowState({ getItem: () => snapshot } as Storage, "payments");
       if (!restored) throw new Error("Expected the saved interview to reopen");
@@ -201,14 +200,14 @@ describe("classified guided payments", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2028, 3, 16, 12));
     const application = { taxYear: "2026", confirmed: true };
-    const state = { ...stateWith({
+    const state = stateWith({
       ...emptyPaymentData,
       estimatedPayments: [
         { date: "2028-02-29", amount: "9007199254740993.01", application },
         { date: "2027-01-15", amount: "101.01", application },
       ],
       extensionPayments: [{ date: "2028-04-15", amount: "0", application }],
-    }), taxYear: 2026 };
+    }, 2026);
     const snapshot = JSON.stringify(state);
     const restored = loadGuidedFlowState({ getItem: (key: string) => key === getGuidedFlowStorageKey("payments") ? snapshot : null } as Storage, "payments");
     if (!restored) throw new Error("Expected the saved interview to reopen");

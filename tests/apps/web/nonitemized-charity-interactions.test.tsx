@@ -22,8 +22,8 @@ it('collects a nonitemized election without displaying a standard deduction enti
     expect(element.querySelector('.guided-deduction-standard-callout')).toBeNull();
     expect(element.textContent).toContain('Earlier-year mortgage refunds and recoveries');
     expect([...element.querySelectorAll('button')].some(node => /add donation/i.test(node.textContent ?? ''))).toBe(true);
-    const state = startCompleteInterview({ filingStatus: 'mfs', incomeTypes: ['w2-wages'], lifeEvents: [], stateCode: null });
-    state.taxYear = 2026; state.sectionData.deductions = latest;
+    const state = startCompleteInterview({ filingStatus: 'mfs', incomeTypes: ['w2-wages'], lifeEvents: [], stateCode: null }, 2026);
+     state.sectionData.deductions = latest;
     await act(async () => root.render(<SectionReview state={state} preview={null} onJumpToSection={() => {}} />));
     expect(element.textContent).toContain('No standard or itemized deduction; current charity reviewed separately');
     expect(element.textContent).not.toContain('Standard deduction ($');

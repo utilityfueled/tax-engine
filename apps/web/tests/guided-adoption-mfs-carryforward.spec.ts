@@ -44,7 +44,7 @@ test('replaces older adoption rows and reopens the verified 2026 separate-return
   original.sectionData['personal-info'] = { ...emptyPersonalInfo,
     firstName: 'Jordan', lastName: 'Example', ssn: taxpayerTin, dateOfBirth: '1990-02-15', usResidencyMonths: '12', stateResidency: 'full-year',
     addressLine1: '42 Example Road', city: 'Columbus', state: 'OH', zip: '43215',
-    dependentCount: '0', dependents: [], livedWithSpouseAtAnyTimeDuringYear: true,
+    dependentCount: '0', dependentCountConfirmedForYear: 2026, dependents: [], livedWithSpouseAtAnyTimeDuringYear: true,
     employmentValidSsnIssuedByDueDate: true, tinIssuedByDueDate: true,
     standardDeductionFacts: { primaryBlind: false, spouseBlind: false, primaryCanBeClaimedAsDependent: false,
       spouseCanBeClaimedAsDependent: false, primaryDeceased: false, spouseDeceased: false, dualStatusAlien: false,

@@ -17,7 +17,7 @@ function actual(): VehicleCreditData { return { entries: [{ ...actualVehicle }],
 
 describe("guided actual clean vehicle records", () => {
   it("rechecks the commercial Schedule C link when an original identity or exact cash amount changes", () => {
-    let state = { ...startCompleteInterview({ filingStatus: "single", incomeTypes: ["self-employment"], lifeEvents: [], stateCode: "OH" }), taxYear: 2026 };
+    let state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["self-employment"], lifeEvents: [], stateCode: "OH" }, 2026);
     state = { ...updateSectionData(state, "personal-info", { ...state.sectionData["personal-info"], spouse: undefined }), taxYear: 2026 };
     const ownerName = `${state.sectionData["personal-info"]?.firstName} ${state.sectionData["personal-info"]?.lastName}`;
     const business: SelfEmploymentSectionData = { ...completeBusinessSection, manualGrossReceipts: "44500.25", expenses: { ...completeBusinessSection.expenses, advertising: "125.25", officeExpense: "40.25", supplies: "19.50" },
@@ -94,7 +94,7 @@ describe("guided actual clean vehicle records", () => {
   });
 
   it("preserves commercial vehicle originals and holds calculation through a saved 2026 draft", () => {
-    const state = { ...startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: "OH" }), taxYear: 2026 };
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: "OH" }, 2026);
     const commercialOriginal = {
       vin: " 1M8GDM9AXKP042788 ", bindingContractDate: "2025-09-29", bindingContractReference: "Signed commercial order",
       paymentDate: "2025-09-30", paymentReference: "Deposit receipt", datePlacedInService: "2026-01-02", placedInServiceReference: "Actual delivery record",
@@ -129,8 +129,8 @@ describe("guided actual clean vehicle records", () => {
     const result = Form8936Schema.parse(buildVehicleCreditInput(data, 2026, "single"));
     expect(result.newCleanVehicles[0]).toMatchObject({ sourceFactsComplete: true, datePlacedInService: "2026-01-02", msrp: "50000.10", creditTransferredToDealer: false, creditTransferredAmount: "0" });
     expect(result.priorYearAgi).toBeUndefined();
-    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: "OH" });
-    const withVehicles = { ...state, taxYear: 2026, sectionData: { ...state.sectionData, credits: { ...emptyCreditsData, vehicles: data } } };
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: "OH" }, 2026);
+    const withVehicles = { ...state, sectionData: { ...state.sectionData, credits: { ...emptyCreditsData, vehicles: data } } };
     expect(buildTaxInputFromGuidedData(withVehicles)?.form8936?.newCleanVehicles[0]?.vin).toBe(actualVehicle.vin);
     for (const key of ["owner", "vin", "paymentDate", "bindingContractConfirmed", "sellerReportCreditAmount", "sellerReportReceived", "personalUsePercentage", "msrp", "vehicleType", "criticalMineralsRequirementMet"] as const) {
       const entry = { ...actualVehicle }; delete entry[key];

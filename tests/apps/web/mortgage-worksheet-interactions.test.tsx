@@ -15,7 +15,7 @@ it("collects unreported mortgage records separately and clears confirmation afte
   const root = createRoot(container);
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 2, 31, 12));
-  const interview = { ...startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["bought-home"], stateCode: null }), taxYear: 2026 };
+  const interview = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["bought-home"], stateCode: null }, 2026);
   let latest = updateSectionData(interview, "deductions", { ...emptyDeductionData, method: "itemized", mortgageEntries: [emptyMortgageEntry] });
   function Harness({ draft }: { draft: typeof latest }) {
     const [state, setState] = useState(draft);

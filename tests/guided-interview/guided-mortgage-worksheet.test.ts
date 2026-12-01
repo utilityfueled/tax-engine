@@ -44,11 +44,11 @@ describe("actual guided mortgage interest without Form 1098", () => {
   afterEach(() => vi.useRealTimers());
 
   it("projects actual 2026 unreported interest to Schedule A line 8b without a Form 1098", () => {
-    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["bought-home"], stateCode: null });
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["bought-home"], stateCode: null }, 2026);
     const drafts = [unreportedOriginal, { ...unreportedOriginal, maximumBalance: "1000000", actualInterestPaid: "12000" }];
     for (const [index, unreportedMortgage] of drafts.entries()) {
       const deductions = { ...emptyDeductionData, method: "itemized" as const, unreportedMortgage };
-      const reopened = reopen(updateSectionData({ ...state, taxYear: 2026 }, "deductions", deductions));
+      const reopened = reopen(updateSectionData(state, "deductions", deductions));
       expect(reopened.sectionData.deductions?.unreportedMortgage).toEqual(unreportedMortgage);
       expect(validateSection(reopened, "deductions").status).toBe("complete");
       const input = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(reopened));
@@ -63,7 +63,7 @@ describe("actual guided mortgage interest without Form 1098", () => {
   });
 
   it("holds unsupported or conflicting 2026 unreported mortgage originals", () => {
-    const state = { ...startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["bought-home"], stateCode: null }), taxYear: 2026 };
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["bought-home"], stateCode: null }, 2026);
     const data = { ...emptyDeductionData, method: "itemized" as const, unreportedMortgage: unreportedOriginal };
     const diagnosed = (change: Partial<typeof unreportedOriginal>) => buildGuidedMortgageInputs({ ...data, unreportedMortgage: { ...unreportedOriginal, ...change } }, 2026, "single");
     expect(() => diagnosed({ lender: " " })).toThrow(/actual lender/i);
@@ -98,10 +98,10 @@ describe("actual guided mortgage interest without Form 1098", () => {
   });
 
   it("limits documented joint unreported interest and preserves the reviewed loan after reopen", () => {
-    const state = startCompleteInterview({ filingStatus: "mfj", incomeTypes: [], lifeEvents: ["bought-home"], stateCode: null });
+    const state = startCompleteInterview({ filingStatus: "mfj", incomeTypes: [], lifeEvents: ["bought-home"], stateCode: null }, 2026);
     const unreportedMortgage = { ...unreportedOriginal, jointBorrowersConfirmed: true, maximumBalance: "1,000,000", actualInterestPaid: "48,000" };
     const deductions = { ...emptyDeductionData, method: "itemized" as const, unreportedMortgage };
-    const reopened = reopen(updateSectionData({ ...state, taxYear: 2026 }, "deductions", deductions));
+    const reopened = reopen(updateSectionData(state, "deductions", deductions));
 
     expect(reopened.sectionData.deductions?.unreportedMortgage).toEqual(unreportedMortgage);
     expect(validateSection(reopened, "deductions").status).toBe("complete");
@@ -124,10 +124,10 @@ describe("actual guided mortgage interest without Form 1098", () => {
   });
 
   it("holds unreported mortgage loan facts for the wrong filing scope", () => {
-    const state = startCompleteInterview({ filingStatus: "mfj", incomeTypes: [], lifeEvents: ["bought-home"], stateCode: null });
+    const state = startCompleteInterview({ filingStatus: "mfj", incomeTypes: [], lifeEvents: ["bought-home"], stateCode: null }, 2026);
     for (const jointBorrowersConfirmed of [undefined, null, false]) {
       const deductions = { ...emptyDeductionData, method: "itemized" as const, unreportedMortgage: { ...unreportedOriginal, jointBorrowersConfirmed } };
-      const reopened = reopen(updateSectionData({ ...state, taxYear: 2026 }, "deductions", deductions));
+      const reopened = reopen(updateSectionData(state, "deductions", deductions));
       expect(validateSection(reopened, "deductions").fieldErrors?.mortgageWorksheet).toMatch(/both spouses.*only borrowers/i);
       expect(buildTaxInputFromGuidedData(reopened)).toBeNull();
     }
@@ -143,7 +143,7 @@ describe("actual guided mortgage interest without Form 1098", () => {
       ["qss", "qualifying_surviving_spouse", "36000", 32200],
       ["mfs", "married_filing_separately", "18000", 16100],
     ] as const) {
-      let state = { ...startCompleteInterview({ filingStatus, incomeTypes: [], lifeEvents: ["bought-home"], stateCode: null }), taxYear: 2026 };
+      let state = startCompleteInterview({ filingStatus, incomeTypes: [], lifeEvents: ["bought-home"], stateCode: null }, 2026);
       const personal = state.sectionData["personal-info"];
       if (filingStatus === "qss" && personal) {
         state = updateSectionData(state, "personal-info", {
@@ -170,10 +170,10 @@ describe("actual guided mortgage interest without Form 1098", () => {
   });
 
   it("requires actual separate funds and no community allocation on a separate return", () => {
-    const state = startCompleteInterview({ filingStatus: "mfs", incomeTypes: [], lifeEvents: ["bought-home"], stateCode: null });
+    const state = startCompleteInterview({ filingStatus: "mfs", incomeTypes: [], lifeEvents: ["bought-home"], stateCode: null }, 2026);
     for (const separateFundsConfirmed of [undefined, null, false]) {
       const deductions = { ...emptyDeductionData, method: "itemized" as const, unreportedMortgage: { ...unreportedOriginal, separateFundsConfirmed } };
-      const reopened = reopen(updateSectionData({ ...state, taxYear: 2026 }, "deductions", deductions));
+      const reopened = reopen(updateSectionData(state, "deductions", deductions));
       expect(validateSection(reopened, "deductions").fieldErrors?.mortgageWorksheet).toMatch(/separate funds.*community-property/i);
       expect(buildTaxInputFromGuidedData(reopened)).toBeNull();
     }
@@ -196,11 +196,11 @@ describe("actual guided mortgage worksheet", () => {
       mortgageInterest: "100.10", interestPaidByReturnAmount: "100.10" };
     const copy = { ...first, lender: "Synthetic  First Bank" };
     function returnWithStatements(year: 2025 | 2026, rows: (typeof first)[], total: string) {
-      const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["bought-home"], stateCode: null });
+      const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["bought-home"], stateCode: null }, year);
       const mortgageEntries = rows.map(entry => ({ ...entry, sourceTaxYear: String(year) }));
       const root = { ...completeMortgageWorksheet, sourceTaxYear: String(year), distinctMortgageLoansSourceReference: "Synthetic original loan records" };
       const mortgageWorksheet = { ...root, distinctMortgageLoansConfirmation: distinctMortgageLoansConfirmation(root, mortgageEntries) };
-      return reopen(updateSectionData({ ...state, taxYear: year }, "deductions", {
+      return reopen(updateSectionData(state, "deductions", {
         ...emptyDeductionData, method: "itemized", mortgageEntries, mortgageInterest: total, mortgageWorksheet,
       }));
     }

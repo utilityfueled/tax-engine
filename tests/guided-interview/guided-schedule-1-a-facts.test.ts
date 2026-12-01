@@ -8,7 +8,7 @@ import { actualTipIncome, actualTipW2 } from "./guided-tip-income-fixtures";
 import { scheduleCSourceFixture } from "../fixtures/schedule-c-source-facts";
 import { guidedAssignedVehicleLoanEvidence } from "../fixtures/schedule-1-a-vli-assignment";
 function stateWithSources(year = 2025) {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages", "self-employment"], lifeEvents: ["additional-deductions"], stateCode: null }); state.taxYear = year;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages", "self-employment"], lifeEvents: ["additional-deductions"], stateCode: null }, year);
   state.sectionData["income-w2"] = { entries: [{ ...actualTipW2, wages: "50000", sourceTaxYear: String(year), box12CodeTP: "7000", box12CodeTT: "1000", treasuryTippedOccupationCodes: ["102"] }] };
   state.sectionData["income-self-employment"] = structuredClone(completeBusinessSection);
   state.sectionData["income-self-employment"]!.businessFacts = { ...state.sectionData["income-self-employment"]!.businessFacts, businessName: "Actual service" };
@@ -97,8 +97,7 @@ it("binds actual employee business and overtime records without profit overrides
 it("holds 2026 MISC overtime until gross income classification is supported", async () => {
   const { parseGuidedFlowState, validateSection } = await import("@/lib/guided-interview-flow");
   const { buildTaxInputFromGuidedData } = await import("@/lib/guided-interview-bridge");
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["additional-deductions"], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["additional-deductions"], stateCode: null }, 2026);
   const facts: Schedule1AData = {
     ...emptySchedule1AData, sourceTaxYear: "2026", sourceReference: "Fictional deduction records",
     sourceFactsConfirmed: true, allSourcesIncluded: true, excludedPuertoRicoIncome: "0", form4563Exclusion: "0",
@@ -158,8 +157,7 @@ function vehicleStatementFacts() {
 }
 
 function mixedUseVehicleInterview() {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["self-employment"], lifeEvents: ["additional-deductions"], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["self-employment"], lifeEvents: ["additional-deductions"], stateCode: null }, 2026);
   const source = scheduleCSourceFixture(2026).scheduleC?.sourceFacts;
   const interest = source?.interest;
   const owner = state.sectionData["personal-info"];
@@ -279,8 +277,7 @@ it("holds unobserved 2026 vehicle acquisition and loan origination when reopenin
   const { buildTaxInputFromGuidedData } = await import("@/lib/guided-interview-bridge");
   const { facts, loan, form1098Vli } = vehicleStatementFacts();
   const reopen = (acquiredDate: string, loanOriginationDate: string) => {
-    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["additional-deductions"], stateCode: null });
-    state.taxYear = 2026;
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["additional-deductions"], stateCode: null }, 2026);
     state.sectionData["additional-deductions"] = { schedule1A: { ...facts, vehicleLoans: [{
       ...loan, acquiredDate, loanOriginationDate, interestPaid: "900", businessInterestDeducted: "0",
       form1098Vli: { ...form1098Vli, reportedInterest: "900", directThirdPartyInterest: "0", reimbursedBorrowerInterest: "0" },
@@ -314,8 +311,7 @@ it("holds future dates for a documented ordinary 2026 loan without Copy B on reo
   const { buildTaxInputFromGuidedData } = await import("@/lib/guided-interview-bridge");
   const { facts, loan } = vehicleStatementFacts();
   const reopen = (acquiredDate: string, loanOriginationDate: string) => {
-    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["additional-deductions"], stateCode: null });
-    state.taxYear = 2026;
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["additional-deductions"], stateCode: null }, 2026);
     state.sectionData["additional-deductions"] = { schedule1A: { ...facts, vehicleLoans: [{
       ...loan, acquiredDate, loanOriginationDate, interestPaid: "500.50", businessInterestDeducted: "0", form1098Vli: undefined,
     }] } };
@@ -369,8 +365,7 @@ it("holds repeated actual vehicle loan accounts through the guided source bridge
 
 it("routes documented successor interest and holds incomplete assignment facts", () => {
   const { facts, loan, form1098Vli } = vehicleStatementFacts();
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["additional-deductions"], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["additional-deductions"], stateCode: null }, 2026);
   function reopen(proof = guidedAssignedVehicleLoanEvidence()) {
     const assignmentLoan = { ...loan, interestPaid: "900.51", businessInterestDeducted: "0", form1098Vli: {
       ...form1098Vli, lenderAcquisitionDateBlank: false, lenderAcquisitionDate: "2026-02-01", assignmentProof: proof,

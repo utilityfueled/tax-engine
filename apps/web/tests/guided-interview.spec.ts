@@ -434,6 +434,7 @@ test.describe("Guided interview flow", () => {
     await year.selectOption("2026");
     await page.getByRole("button", { name: "About You", exact: true }).click();
     await confirmResidency();
+    await page.getByRole("button", { name: "Confirm no dependents for 2026", exact: true }).click();
     await page.locator(".guided-nav").getByRole("button", { name: "Continue", exact: true }).click();
     const wages = page.getByRole("textbox", { name: /^Box 1 — Wages/ });
     const withholding = page.getByRole("textbox", { name: /^Box 2 — Federal income tax withheld/ });

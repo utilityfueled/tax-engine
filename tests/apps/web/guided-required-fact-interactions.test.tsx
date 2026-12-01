@@ -237,7 +237,7 @@ describe("required fact interaction boundaries", () => {
     expect(container.textContent).not.toMatch(/Add business-only commercial vehicle/i);
   });
   it("confirms the original commercial VIN owner and exact cash ledger in the guided panel", async () => {
-    const initial = { ...startCompleteInterview({ filingStatus: "single", incomeTypes: ["self-employment"], lifeEvents: [], stateCode: "OH" }), taxYear: 2026 };
+    const initial = startCompleteInterview({ filingStatus: "single", incomeTypes: ["self-employment"], lifeEvents: [], stateCode: "OH" }, 2026);
     initial.sectionData["personal-info"] = { ...completePersonalInfo, spouse: undefined };
     initial.sectionData["income-self-employment"] = { ...completeBusinessSection, manualGrossReceipts: "44500.25",
       expenses: { ...completeBusinessSection.expenses, advertising: "125.26", officeExpense: "40.25", supplies: "19.50" },
@@ -501,8 +501,7 @@ describe("required fact interaction boundaries", () => {
   });
 
   it.each(["cash", "appreciated_stock"] as const)("reconfirms 2026 donation eligibility after a saved recipient changes (%s)", async type => {
-    let state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null });
-    state.taxYear = 2026;
+    let state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null }, 2026);
     state.sectionData["income-w2"] = { entries: [{ ...completeW2Entry, wages: "100000", federalWithheld: "10000" }] };
     const stock = type === "appreciated_stock";
     const recipientCategory = stock ? "private-nonoperating" : "fifty-percent";

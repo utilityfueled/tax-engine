@@ -57,8 +57,7 @@ const currentRow = {
 };
 
 function guidedSaversInterview(credit: GuidedSaversCreditData) {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null }, 2026);
   const personal = state.sectionData["personal-info"];
   assert.ok(personal);
   state.sectionData["personal-info"] = { ...personal, dateOfBirth: "1960-01-15" };
@@ -327,8 +326,7 @@ it("retains historical evidence and requires renewed review after proof, owner o
 });
 
 it("projects through the guided return and reconfirms after source changes", () => {
-  const base = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null });
-  base.taxYear = 2026;
+  const base = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null }, 2026);
   const before = getGuidedSectionRoute(base);
   expect(before.map(section => section.id)).not.toContain("adjustments");
   base.currentSectionIndex = before.findIndex(section => section.id === "credits");

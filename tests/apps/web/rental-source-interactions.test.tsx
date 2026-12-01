@@ -32,7 +32,7 @@ async function render(entries = [completeRentalSource], taxYear?: number) {
   await act(async () => root.render(<Harness />));
 }
 const confirmation = "Have you checked the actual property, ownership, use, income and expense facts after the latest edits?";
-function flow() { const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["rental"], lifeEvents: [], stateCode: null }); state.sectionData["income-rental"] = { entries: latest }; return state; }
+function flow(taxYear = 2025) { const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["rental"], lifeEvents: [], stateCode: null }, taxYear); state.sectionData["income-rental"] = { entries: latest }; return state; }
 
 describe("actual rental source interactions", () => {
   it("keeps newly entered owner use and classification facts unknown until answered", async () => {
@@ -146,11 +146,7 @@ describe("actual rental source interactions", () => {
         depreciation: { propertyAddress, sourceReference: "Prior asset register", confirmedCompleteWithoutCurrentAssets: true,
           assets: [{ sourceReference: "Building record", kind: "building", placedInServiceDate: "1990-01-01", basisFullyRecoveredDate: "2018-01-01",
             depreciableBasis: "66000", priorAllowableDepreciation: "66000" }] } } };
-    const current = () => {
-      const state = flow();
-      state.taxYear = 2026;
-      return buildTaxInputFromGuidedData(state);
-    };
+    const current = () => buildTaxInputFromGuidedData(flow(2026));
     await render([entry], 2026);
     expect(current()).toBeNull();
     expect(rentalFactErrors(latest, "single", 2026)["rental-0-personal-allocation"]).toMatch(/insurance receipts must match/i);
@@ -199,8 +195,7 @@ describe("actual rental source interactions", () => {
           assets: [{ sourceReference: "Building record", kind: "building", placedInServiceDate: "1990-01-01", basisFullyRecoveredDate: "2018-01-01",
             depreciableBasis: "66000", priorAllowableDepreciation: "66000" }] } } };
     const state = (method: "standard" | "automatic" = "standard") => {
-      const state = flow();
-      state.taxYear = 2026;
+      const state = flow(2026);
       state.sectionData.deductions = { ...emptyDeductionData, method };
       return state;
     };
@@ -244,7 +239,7 @@ describe("actual rental source interactions", () => {
     expect(saved[0].rentalUseAllocationSources?.periods?.[0].sourceReference).toBe("Saved original");
     for (const taxYear of [2026, 2025]) {
       await render(saved, taxYear);
-      const state = () => ({ ...flow(), taxYear });
+      const state = () => flow(taxYear);
       expect(buildTaxInputFromGuidedData(state())).toBeNull();
       await click("Remove 2026 rental allocation records");
       expect(latest[0].rentalUseAllocationSources).toBeUndefined();

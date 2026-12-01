@@ -131,8 +131,8 @@ it("collects actual government sources from a legacy aggregate without replacing
 
 it("keeps source state and 2026 family benefits distinct and rechecks changed classifications", async () => {
   await render({ compensation: "0", federalWithheld: "0", entries: [{ ...completeUnemploymentSource }] }, async ({ latest, change }) => {
-    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["unemployment"], lifeEvents: [], stateCode: "PA" });
-    state.taxYear = 2026; state.sectionData["personal-info"]!.state = "PA";
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["unemployment"], lifeEvents: [], stateCode: "PA" }, 2026);
+     state.sectionData["personal-info"]!.state = "PA";
     state.sectionData.deductions = { ...emptyDeductionData, nonW2IncomeTaxesDeductedElsewhere: "0" };
     const input = () => { state.sectionData["income-unemployment"] = latest(); return buildTaxInputFromGuidedData(state); };
     await change("Government statement calendar year", "2026"); await change("Actual Form 1099-G revision", "2026-12"); await change(confirmation, "true"); expect(input()).toBeNull();

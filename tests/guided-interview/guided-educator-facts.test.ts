@@ -11,8 +11,8 @@ export const actualEducator: EducatorSourceData = { ...emptyEducatorSource, acco
   schools: [{ name: "Actual school", role: "teacher", schoolEligible: true, hoursWorked: "900" }],
   expenses: [{ sourceId: "receipt-1", datePaid: "2025-03-01", description: "Classroom supplies", category: "classroom", amount: "300.03", ordinaryAndNecessary: true, qualifyingUse: true, healthOrPhysicalEducation: false, athleticSupplies: false, deductedElsewhere: false }],
   reimbursementsNotInWages: "0", excludedSavingsBondInterest: "0", nontaxableQualifiedTuitionProgramAmount: "0", nontaxableCoverdellEarnings: "0" };
-function stateWith(sources?: EducatorSourceData[], legacy = "") {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null });
+function stateWith(sources?: EducatorSourceData[], legacy = "", taxYear = 2025) {
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null }, taxYear);
   return { ...state, sectionData: { ...state.sectionData, adjustments: { ...emptyAdjustmentData, educatorExpenses: legacy, educatorExpenseSources: sources } } };
 }
 
@@ -42,8 +42,7 @@ it("holds future 2026 educator receipts and preserves the entered facts", () => 
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 11, 1, 12));
   try {
-    const state = stateWith();
-    state.taxYear = 2026;
+    const state = stateWith(undefined, "", 2026);
     const future: EducatorSourceData = {
       ...actualEducator, taxYear: "2026", schoolYear: "2025-2026",
       schools: actualEducator.schools.map(school => ({ ...school, level: "k12" })),
@@ -66,8 +65,7 @@ it("holds future 2026 educator receipts and preserves the entered facts", () => 
 });
 
 it("holds saved 2026 school-hour duplicates until the actual hours reconcile", () => {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["educator-expenses"], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["educator-expenses"], stateCode: null }, 2026);
   const [originalSchool] = actualEducator.schools;
   assert.ok(originalSchool);
   const school = { ...originalSchool, level: "k12" as const, hoursWorked: "450.25" };

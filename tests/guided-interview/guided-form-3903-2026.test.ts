@@ -21,8 +21,7 @@ function actualMove() {
 }
 
 function interview() {
-  const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: [], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: [], lifeEvents: [], stateCode: null }, 2026);
   const movingExpenses = { sourceTaxYear: 2026, moves: [actualMove()] };
   state.sectionData.adjustments = { ...emptyAdjustmentData, ...{ movingExpenses } };
   return { state, movingExpenses };

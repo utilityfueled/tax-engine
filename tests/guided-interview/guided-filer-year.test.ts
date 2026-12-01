@@ -111,7 +111,7 @@ it("reconfirms existing filer facts after clearing or first assigning the return
   const blank = startInterview(segmentation);
   expect(setInterviewTaxYear(blank, 2026).sectionData["personal-info"]).toBeUndefined();
   const answeredOnlyIdentity: PersonalInfoData = {
-    ...facts2025, usResidencyMonths: "", stateResidency: null,
+    ...facts2025, dependentCountConfirmedForYear: undefined, usResidencyMonths: "", stateResidency: null,
     livedWithSpouseAtAnyTimeDuringYear: undefined, employmentValidSsnIssuedByDueDate: undefined,
     tinIssuedByDueDate: undefined, spouse: {
       ...spouse, usResidencyMonths: "", employmentValidSsnIssuedByDueDate: undefined, tinIssuedByDueDate: undefined,

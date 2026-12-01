@@ -37,8 +37,8 @@ const proof = {
 };
 
 function fixture(year = 2026) {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: "OH" });
-  return { ...state, taxYear: year, sectionData: { ...state.sectionData,
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: "OH" }, year);
+  return { ...state, sectionData: { ...state.sectionData,
     "income-w2": { entries: [{ ...completeW2Entry, sourceTaxYear: String(year), wages: "70000", federalWithheld: "7000", socialSecurityWages: "70000",
       socialSecurityWithheld: "4340", medicareWages: "70000", medicareWithheld: "1015" }] },
     credits: { ...emptyCreditsData, educationRecapture: structuredClone(proof) },

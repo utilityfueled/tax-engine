@@ -14,7 +14,7 @@ import { simpleW2Fixture } from '../fixtures/simple-w2.js';
 import { actualGuidedCharitableCarryover } from '../fixtures/guided-charitable-carryover';
 import { completeW2Entry, startCompleteInterview } from './complete-facts';
 it('preserves all actual current and prior categories through existing intake',async()=>{
-  const state=startCompleteInterview({filingStatus:'mfs',incomeTypes:['w2-wages'],lifeEvents:[],stateCode:null});state.taxYear=2026;
+  const state=startCompleteInterview({filingStatus:'mfs',incomeTypes:['w2-wages'],lifeEvents:[],stateCode:null}, 2026);
   const personal=state.sectionData['personal-info'];if(!personal?.standardDeductionFacts)throw Error('Missing actual source');personal.standardDeductionFacts.spouseItemizes=true;
   state.sectionData['income-w2']={entries:[{...completeW2Entry,wages:'100000',federalWithheld:'30000'}]};
   const history=actualGuidedCharitableCarryover();history.sourceTaxYear='2026';

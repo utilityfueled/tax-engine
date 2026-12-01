@@ -2,10 +2,13 @@
 // Spec: spec/federal/guided-input.yaml, standard-deduction-source-facts
 import React, { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SectionPersonalInfo } from "@/components/guided-interview/section-personal-info";
-import { emptyPersonalInfo, updateSectionData, validateSection, type PersonalInfoData } from "@/lib/guided-interview-flow";
-import { completeDependent, startCompleteInterview, survivingSpouseChild, survivingSpouseFacts } from "../../guided-interview/complete-facts";
+import { SectionReview } from "@/components/guided-interview/section-review";
+import { buildGuidedW2SourceContext, buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
+import { emptyPersonalInfo, parseGuidedFlowState, setInterviewTaxYear, startInterview, updateSectionData, validateSection, type GuidedFlowState, type PersonalInfoData } from "@/lib/guided-interview-flow";
+import { completeDependent, completePersonalInfo, completeW2Entry, startCompleteInterview, survivingSpouseChild, survivingSpouseFacts } from "../../guided-interview/complete-facts";
 
 let root: Root;
 let container: HTMLDivElement;
@@ -31,6 +34,102 @@ async function answer(label: string, value: string) {
     field.dispatchEvent(new Event(isSelect ? "change" : "input", { bubbles: true }));
   });
 }
+
+// Spec: spec/federal/guided-input.yaml#dependent-2026-actual-count
+async function renderDependentIntake(initial: GuidedFlowState) {
+  let latest = initial;
+  let mount = 0;
+  function Harness({ initialState }: { initialState: GuidedFlowState }) {
+    const [state, setState] = useState(initialState);
+    return <SectionPersonalInfo data={state.sectionData["personal-info"]} filingStatus="single" taxYear={state.taxYear} onDataChange={next => {
+      latest = updateSectionData(state, "personal-info", next);
+      setState(latest);
+    }} />;
+  }
+  async function reopen(state = latest) {
+    const reopened = parseGuidedFlowState(JSON.stringify(state));
+    if (!reopened) throw new Error("Expected a valid saved guided return");
+    latest = reopened;
+    await act(async () => root.render(<Harness key={++mount} initialState={reopened} />));
+  }
+  await reopen(initial);
+  return { state: () => latest, reopen };
+}
+
+it("keeps a new 2026 dependent count unknown until actual zero is entered", async () => {
+  const intake = await renderDependentIntake(startInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null }, 2026));
+  await answer("First name", "Jordan");
+  const fresh = intake.state().sectionData["personal-info"];
+  expect(fresh?.dependentCount).toBe("");
+  expect(control("Number of dependents")?.value).toBe("");
+
+  // Supply the rest of this synthetic taxpayer's actual facts without answering the count.
+  const ready = updateSectionData(intake.state(), "personal-info", {
+    ...completePersonalInfo, dependentCount: fresh?.dependentCount ?? "", dependentCountConfirmedForYear: undefined, dependents: fresh?.dependents ?? [],
+  });
+  await intake.reopen(ready);
+  expect(validateSection(intake.state(), "personal-info").fieldErrors?.dependentCount).toBeDefined();
+  expect(buildTaxInputFromGuidedData(intake.state())).toBeNull();
+
+  await answer("Number of dependents", "0");
+  await intake.reopen();
+  expect(intake.state().sectionData["personal-info"]).toMatchObject({ dependentCount: "0", dependents: [] });
+  expect(validateSection(intake.state(), "personal-info").fieldErrors?.dependentCount).toBeUndefined();
+  expect(buildTaxInputFromGuidedData(intake.state())?.taxpayer.dependents).toEqual([]);
+  const nextYear = setInterviewTaxYear(setInterviewTaxYear(intake.state(), 2025), 2026);
+  expect(nextYear.sectionData["personal-info"]?.dependentCount).toBe("0");
+  expect(validateSection(nextYear, "personal-info").fieldErrors?.dependentCount).toBeDefined();
+});
+
+it("requires confirmation of a historical 2026 zero without losing the saved value", async () => {
+  const legacy = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null }, 2026);
+  const personal = { ...completePersonalInfo };
+  delete personal.dependentCountConfirmedForYear;
+  legacy.sectionData["personal-info"] = personal;
+  legacy.sectionData["income-w2"] = { entries: [{ ...completeW2Entry, sourceTaxYear: "2026", wages: "40000.05" }] };
+  const intake = await renderDependentIntake(legacy);
+  const review = () => renderToStaticMarkup(<SectionReview state={intake.state()} preview={null} onJumpToSection={() => {}} />);
+  expect(control("Number of dependents")?.value).toBe("0");
+  expect(validateSection(intake.state(), "personal-info").fieldErrors?.dependentCount).toBeDefined();
+  expect(buildTaxInputFromGuidedData(intake.state())).toBeNull();
+  expect(buildGuidedW2SourceContext(intake.state())).toBeNull();
+  expect(review()).toContain('>Dependents</span><span class="guided-review-value">Needs confirmation</span>');
+  const confirmation = [...container.querySelectorAll("button")].find(button => button.textContent === "Confirm no dependents for 2026");
+  if (!confirmation) throw new Error("Missing saved dependent count confirmation");
+  await act(async () => confirmation.click());
+  await intake.reopen();
+  expect(intake.state().sectionData["personal-info"]).toMatchObject({ dependentCount: "0", dependents: [], dependentCountConfirmedForYear: 2026 });
+  expect(buildTaxInputFromGuidedData(intake.state())?.taxpayer.dependents).toEqual([]);
+  expect(buildGuidedW2SourceContext(intake.state())?.w2s[0].wages).toBe("40000.05");
+  expect(review()).toContain('>Dependents</span><span class="guided-review-value">None</span>');
+  expect(container.textContent).not.toContain("Confirm no dependents for 2026");
+  expect(validateSection({ ...legacy, taxYear: 2025 }, "personal-info").fieldErrors?.dependentCount).toBeUndefined();
+});
+
+it("retains actual dependent records while the 2026 count is blank", async () => {
+  const entered = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null }, 2026);
+  entered.sectionData["personal-info"] = { ...completePersonalInfo, dependentCount: "1", dependentCountConfirmedForYear: undefined, dependents: [completeDependent] };
+  const intake = await renderDependentIntake(entered);
+  expect(validateSection(intake.state(), "personal-info").fieldErrors?.dependentCount).toBeUndefined();
+  await answer("Number of dependents", "");
+  await intake.reopen();
+  expect(intake.state().sectionData["personal-info"]).toMatchObject({ dependentCount: "", dependents: [completeDependent] });
+  expect(validateSection(intake.state(), "personal-info").fieldErrors?.dependentCount).toBeDefined();
+  await answer("Number of dependents", "1");
+  await intake.reopen();
+  expect(intake.state().sectionData["personal-info"]?.dependents).toEqual([completeDependent]);
+  expect(validateSection(intake.state(), "personal-info").fieldErrors?.dependentCount).toBeUndefined();
+
+  await answer("Number of dependents", "");
+  for (const year of [2025, 2026]) {
+    await intake.reopen(setInterviewTaxYear(intake.state(), year));
+    expect(control("Number of dependents")?.value).toBe("");
+    expect(intake.state().sectionData["personal-info"]?.dependents).toMatchObject([{
+      firstName: completeDependent.firstName, ssn: completeDependent.ssn, relationship: completeDependent.relationship,
+    }]);
+    expect(validateSection(intake.state(), "personal-info").fieldErrors?.dependentCount).toBeDefined();
+  }
+});
 
 it("offers one standard-deduction answer per fact in the full personal section", async () => {
   let latest: PersonalInfoData = { ...emptyPersonalInfo, firstName: "Synthetic" };
@@ -80,7 +179,7 @@ it("records the two short-period dates and confirms them against the selected re
 });
 
 it("records qualifying surviving spouse eligibility from the personal interview", async () => {
-  let latest = { ...startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }), taxYear: 2026 };
+  let latest = startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }, 2026);
   latest = updateSectionData(latest, "personal-info", {
     ...latest.sectionData["personal-info"], dependentCount: "1", dependents: [completeDependent],
   });
@@ -134,7 +233,7 @@ it("records qualifying surviving spouse eligibility from the personal interview"
 });
 
 it("records the unlisted child separately for a qualifying surviving spouse", async () => {
-  let latest = { ...startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }), taxYear: 2026 };
+  let latest = startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }, 2026);
   function Harness() {
     const [state, setState] = useState(latest);
     return <SectionPersonalInfo data={state.sectionData["personal-info"]} filingStatus="qss" taxYear={state.taxYear} onDataChange={next => {
@@ -166,7 +265,7 @@ it("records the unlisted child separately for a qualifying surviving spouse", as
 });
 
 it("records gross income separately for an unlisted child", async () => {
-  let latest = { ...startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }), taxYear: 2026 };
+  let latest = startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }, 2026);
   function Harness() {
     const [state, setState] = useState(latest);
     return <SectionPersonalInfo data={state.sectionData["personal-info"]} filingStatus="qss" taxYear={state.taxYear} onDataChange={next => {
@@ -199,7 +298,7 @@ it("records gross income separately for an unlisted child", async () => {
 });
 
 it("records both child-specific exceptions for the same unlisted child", async () => {
-  let latest = { ...startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }), taxYear: 2026 };
+  let latest = startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }, 2026);
   function Harness() {
     const [state, setState] = useState(latest);
     return <SectionPersonalInfo data={state.sectionData["personal-info"]} filingStatus="qss" taxYear={state.taxYear} onDataChange={next => {
@@ -231,7 +330,7 @@ it("records both child-specific exceptions for the same unlisted child", async (
 });
 
 it("confirms one child exception together with the surviving spouse's dependency", async () => {
-  let latest = { ...startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }), taxYear: 2026 };
+  let latest = startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }, 2026);
   function Harness() {
     const [state, setState] = useState(latest);
     return <SectionPersonalInfo data={state.sectionData["personal-info"]} filingStatus="qss" taxYear={state.taxYear} onDataChange={next => {
@@ -264,7 +363,7 @@ it("confirms one child exception together with the surviving spouse's dependency
 it("records the documented live birth of a child without an assigned SSN", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 10, 30, 12));
-  let latest = { ...startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }), taxYear: 2026 };
+  let latest = startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }, 2026);
   latest = updateSectionData(latest, "personal-info", {
     ...latest.sectionData["personal-info"],
     dependentCount: "1", qualifyingSurvivingSpouse: survivingSpouseFacts,
@@ -296,7 +395,7 @@ it("records the documented live birth of a child without an assigned SSN", async
 });
 
 it("records an unlisted child after confirming the surviving spouse can be claimed", async () => {
-  let latest = { ...startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }), taxYear: 2026 };
+  let latest = startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }, 2026);
   function Harness() {
     const [state, setState] = useState(latest);
     return <SectionPersonalInfo data={state.sectionData["personal-info"]} filingStatus="qss" taxYear={state.taxYear} onDataChange={next => {
@@ -333,7 +432,7 @@ it("records the residence exception for a listed child still missing at year end
   vi.useFakeTimers({ toFake: ["Date"] });
   try {
     vi.setSystemTime(new Date(2027, 0, 15, 12));
-    const starting = { ...startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }), taxYear: 2026 };
+    const starting = startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }, 2026);
     let latest = updateSectionData(starting, "personal-info", {
       ...starting.sectionData["personal-info"], dependentCount: "1", qualifyingSurvivingSpouse: survivingSpouseFacts,
       dependents: [{ ...survivingSpouseChild, confirmedSurvivingSpouseChild: undefined, monthsLivedWithYou: "0" }],
@@ -367,7 +466,7 @@ it("switches to the post-return residence question when a listed child returns",
   vi.useFakeTimers({ toFake: ["Date"] });
   try {
     vi.setSystemTime(new Date(2027, 0, 15, 12));
-    const starting = { ...startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }), taxYear: 2026 };
+    const starting = startCompleteInterview({ filingStatus: "qss", incomeTypes: [], lifeEvents: [], stateCode: null }, 2026);
     let latest = updateSectionData(starting, "personal-info", {
       ...starting.sectionData["personal-info"], dependentCount: "1", qualifyingSurvivingSpouse: survivingSpouseFacts,
       dependents: [{ ...survivingSpouseChild, confirmedSurvivingSpouseChild: undefined, monthsLivedWithYou: "6" }],

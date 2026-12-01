@@ -85,11 +85,11 @@ describe("guided input fact fidelity", () => {
   });
 
   it("carries the selected year without making an incomplete year calculable", () => {
-    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null });
-    expect(buildTaxInputFromGuidedData({ ...state, taxYear: 2026 })?.taxpayer.taxYear).toBe(2026);
-    expect(computeGuidedPreview({ ...state, taxYear: 2026 })).toBeNull();
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null }, 2026);
+    expect(buildTaxInputFromGuidedData(state)?.taxpayer.taxYear).toBe(2026);
+    expect(computeGuidedPreview(state)).toBeNull();
     expect(buildTaxInputFromGuidedData({ ...state, taxYear: null })).toBeNull();
-    const storage = { getItem: () => JSON.stringify({ ...state, taxYear: 2026 }) } as unknown as Storage;
+    const storage = { getItem: () => JSON.stringify(state) } as unknown as Storage;
     expect(loadGuidedFlowState(storage, "future")?.taxYear).toBe(2026);
   });
 

@@ -42,12 +42,12 @@ const actualW2 = {
 };
 
 function fixture(proof: GuidedMfsAdoptionCarryforward = filed) {
-  const state = startCompleteInterview({ filingStatus: "mfs", incomeTypes: ["w2"], lifeEvents: [], stateCode: "OH" });
+  const state = startCompleteInterview({ filingStatus: "mfs", incomeTypes: ["w2"], lifeEvents: [], stateCode: "OH" }, 2026);
   const adoption: AdoptionCreditData = {
     eligibilityConfirmed: true, carryforwardHistoryConfirmed: true, children: [actualChild], mfsCarryforward2026: proof,
     foreignEarnedIncomeExclusion: "0", foreignHousingExclusion: "0", possessionIncomeExclusion: "0",
   };
-  return { ...state, taxYear: 2026, sectionData: { ...state.sectionData,
+  return { ...state, sectionData: { ...state.sectionData,
     "income-w2": { entries: [actualW2] }, credits: { ...emptyCreditsData, adoption },
   } };
 }

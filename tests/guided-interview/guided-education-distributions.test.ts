@@ -19,8 +19,7 @@ export function actualEducationDistribution(): EducationDistributionData {
 }
 
 function primaryRothTransferState() {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null }, 2026);
   const transfer: NonNullable<EducationDistributionData["forms"]>[number]["transfer"] = {
     kind: "roth", amount: "7500", receivedDate: "2026-05-01", sameBeneficiary: true, eligibleFamilyMember: false,
     accountOpenedDate: "2011-05-01", contributionsAndEarningsBeforeFiveYears: "7500", beneficiaryAgeAtYearEnd: "36",
@@ -45,8 +44,7 @@ it("holds a saved 2026 rollover until the receiving account has the funds", () =
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 10, 28, 12));
   try {
-    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null });
-    state.taxYear = 2026;
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null }, 2026);
     const distribution = actualEducationDistribution();
     const [form] = distribution.forms ?? [];
     if (!form) throw new Error("Missing synthetic rollover distribution");
@@ -174,8 +172,7 @@ describe("actual guided education distributions", () => {
     vi.setSystemTime(new Date(2026, 10, 28, 12));
     try {
       const reopen = (year: 2025 | 2026, distributionDate?: string) => {
-        const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null });
-        state.taxYear = year;
+        const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null }, year);
         const distribution = actualEducationDistribution();
         const [form] = distribution.forms ?? [];
         if (!form) throw new Error("Missing synthetic cash distribution facts");
@@ -209,8 +206,7 @@ describe("actual guided education distributions", () => {
     vi.setSystemTime(new Date(2026, 10, 28, 12));
     try {
       const reopen = (year: 2025 | 2026, paidDate?: string, amount = "4000") => {
-        const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null });
-        state.taxYear = year;
+        const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null }, year);
         const distribution = actualEducationDistribution();
         const form = distribution.forms?.[0];
         const receipt = distribution.expenses?.[0];
@@ -256,8 +252,7 @@ describe("actual guided education distributions", () => {
     vi.setSystemTime(new Date(2026, 10, 28, 12));
     try {
       const reopen = (receivedDate: string) => {
-        const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null });
-        state.taxYear = 2026;
+        const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null }, 2026);
         const distribution = actualEducationDistribution();
         const form = distribution.forms?.[0], receipt = distribution.expenses?.[0];
         if (!form || !receipt) throw new Error("Missing synthetic cash distribution facts");

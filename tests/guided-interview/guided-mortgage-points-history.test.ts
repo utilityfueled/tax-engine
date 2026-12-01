@@ -56,8 +56,7 @@ it('holds unsupported 2026 ratable payment dates after reopening the guided inte
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(2026, 10, 29, 12));
   try {
-    const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: ['w2-wages'], lifeEvents: ['bought-home'], stateCode: null });
-    state.taxYear = 2026;
+    const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: ['w2-wages'], lifeEvents: ['bought-home'], stateCode: null }, 2026);
     const reopen = (changes: Record<string, unknown> = {}) => {
       state.sectionData.deductions = data({
         originationDate: '2026-02-03',
@@ -96,8 +95,7 @@ it('holds unobserved 2026 mortgage payoffs after reopening the guided interview'
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(2026, 10, 29, 12));
   try {
-    const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: ['w2-wages'], lifeEvents: ['bought-home'], stateCode: null });
-    state.taxYear = 2026;
+    const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: ['w2-wages'], lifeEvents: ['bought-home'], stateCode: null }, 2026);
     const reopen = (endingDate: string, sameLender = false) => {
       state.sectionData.deductions = data({ originationDate: '2014-01-01', pointsPaid: '0', pointsPaidByReturnAmount: '0',
         pointsMethod: 'completed_amortization', hasMortgageInsuranceAllocation: false,

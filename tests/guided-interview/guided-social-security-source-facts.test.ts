@@ -67,8 +67,7 @@ const repayment2026 = { ...source, sourceTaxYear: "2026", benefitsPaid: "1000", 
 const smallRepayment2026Data = () => ({ ...data([repayment2026]), noOtherPriorYearRepaymentsConfirmed: true });
 
 it("calculates confirmed 2026 small excess repayments without losing signed benefits or withholding", () => {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["social-security"], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["social-security"], lifeEvents: [], stateCode: null }, 2026);
   for (const [benefitsRepaid, netBenefits] of [["4000", "-3000"], ["1000.01", "-0.01"]]) {
     state.sectionData["income-social-security"] = { ...smallRepayment2026Data(), entries: [{ ...repayment2026, benefitsRepaid, netBenefits }] };
     expect(validateSection(state, "income-social-security").status).toBe("complete");
@@ -103,8 +102,7 @@ it("calculates confirmed 2026 small excess repayments without losing signed bene
 });
 
 it("continues to hold unsupported 2026 benefit repayments", () => {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["social-security"], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["social-security"], lifeEvents: [], stateCode: null }, 2026);
   const supported = smallRepayment2026Data();
   for (const held of [
     { ...supported, entries: [{ ...repayment2026, benefitsRepaid: "4000.01", netBenefits: "-3000.01" }] },
@@ -138,8 +136,7 @@ it("continues to hold unsupported 2026 benefit repayments", () => {
 });
 
 it("invalidates a retained small repayment confirmation after a raw source update", () => {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["social-security"], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["social-security"], lifeEvents: [], stateCode: null }, 2026);
   state.sectionData["income-social-security"] = { ...smallRepayment2026Data(), noOtherPriorYearRepaymentsConfirmed: null };
   const confirmed = updateSectionData(state, "income-social-security", smallRepayment2026Data());
   expect(validateSection(confirmed, "income-social-security").status).toBe("complete");
@@ -150,8 +147,7 @@ it("invalidates a retained small repayment confirmation after a raw source updat
 });
 
 it("reconfirms the statement and small repayment after a same-last-four primary taxpayer replacement", () => {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["social-security"], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["social-security"], lifeEvents: [], stateCode: null }, 2026);
   state.sectionData["income-social-security"] = smallRepayment2026Data();
   const personal = state.sectionData["personal-info"];
   if (!personal) throw new Error("Missing synthetic taxpayer details.");

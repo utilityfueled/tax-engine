@@ -7,8 +7,8 @@ import { TaxYearInputSchema } from "@/models/inputs";
 import { startCompleteInterview, completePersonalInfo, completeW2Entry, completeHsaSources as hsaSources } from "./complete-facts";
 
 
-function stateWith(accounts: import("@/lib/guided-hsa-facts").HsaAccountData[] = [hsaSources]) {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["hsa-contributions"], stateCode: null });
+function stateWith(accounts: import("@/lib/guided-hsa-facts").HsaAccountData[] = [hsaSources], taxYear = 2025) {
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["hsa-contributions"], stateCode: null }, taxYear);
   state.sectionData.adjustments = { ...emptyAdjustmentData, hsaDeduction: "3600", hsaAccounts: accounts };
   return state;
 }
@@ -49,8 +49,7 @@ it("requires fresh review after replacing the same owner's HSA worksheet in one 
 it("scopes saved HSA review to the edited periods and actual owner", () => {
   const primary = { ...hsaSources, contributionTaxYear: "2026", priorYearSourceTaxYear: "2025" };
   const spouse = { ...primary, id: "spouse-hsa", accountOwner: "spouse" as const, contributionsMade: "1000", bothSpousesHaveHsas: true };
-  const state = stateWith([{ ...primary, bothSpousesHaveHsas: true }]);
-  state.taxYear = 2026;
+  const state = stateWith([{ ...primary, bothSpousesHaveHsas: true }], 2026);
   state.segmentation.filingStatus = "mfj";
   const edit = (draft: GuidedFlowState, hsaAccounts: typeof primary[]) => updateSectionData(draft, "adjustments", { ...draft.sectionData.adjustments, hsaAccounts });
   const reopen = reopenHsaDraft;
@@ -123,8 +122,7 @@ it("requires new employer payroll review when the matching Code W original chang
     employerW2Contributions: "100", employerPriorYearContributions: "20",
   };
   const spouse = { ...primary, id: "spouse-hsa", accountOwner: "spouse" as const, employerW2Contributions: "80", employerPriorYearContributions: "0" };
-  const state = stateWith([primary, spouse]);
-  state.taxYear = 2026;
+  const state = stateWith([primary, spouse], 2026);
   state.segmentation.filingStatus = "mfj";
   const w2 = { ...completeW2Entry, sourceTaxYear: "2026", box12CodeW: "100" };
   const spouseW2 = { ...w2, employerEin: "30-1234567", accountHolder: "spouse" as const, box12CodeW: "80" };
@@ -198,8 +196,7 @@ it("holds a saved 2026 HSA testing-period failure until its actual date", () => 
         lastMonthRuleContributions: "4300",
         redeterminedLimit: "358.33",
       },
-    }]);
-    state.taxYear = 2026;
+    }], 2026);
     const { draft, accounts } = reopenHsaDraft(state);
     expect(accounts[0]?.testingPeriod?.failureDate).toBe("2026-12-01");
     expect(validateSection(draft, "adjustments").fieldErrors["hsa-0-failureDate"]).toMatch(/on or before.*local date/i);

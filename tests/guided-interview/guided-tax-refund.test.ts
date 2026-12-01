@@ -10,8 +10,8 @@ import { actualRefundEntry, actualRefundHistory } from '../fixtures/guided-tax-r
 import { completePersonalInfo, completeW2Entry, startCompleteInterview } from './complete-facts';
 const entries = () => [actualRefundEntry()];
 const build = (facts = actualRefundHistory(), records = entries()) => buildGuidedTaxRefund(facts, records, 2025, 'single', completePersonalInfo);
-function fixture() {
-  const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: ['w2-wages', 'unemployment'], lifeEvents: [], stateCode: null });
+function fixture(taxYear = 2025) {
+  const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: ['w2-wages', 'unemployment'], lifeEvents: [], stateCode: null }, taxYear);
   state.sectionData['income-w2'] = { entries: [{ ...completeW2Entry, wages: '50000' }] };
   state.sectionData['income-unemployment'] = { compensation: '', federalWithheld: '', entries: entries(), taxRefund: actualRefundHistory() };
   return state;
@@ -84,8 +84,7 @@ it('preserves next-year historical MAGI and distinct expense years', () => {
 it('requires an observed 2026 receipt for the single-year worksheet', () => {
   vi.setSystemTime(new Date(2026, 8, 21, 12));
   try {
-    const state = fixture();
-    state.taxYear = 2026;
+    const state = fixture(2026);
     const government = state.sectionData['income-unemployment'];
     if (!government) throw new Error('Missing synthetic government section');
     const received = '2026-09-21';
@@ -137,8 +136,7 @@ it('requires an observed 2026 receipt for the single-year worksheet', () => {
 });
 it('uses a confirmed 2026 annual original after the year closes', () => {
   try {
-    const state = fixture();
-    state.taxYear = 2026;
+    const state = fixture(2026);
     const government = state.sectionData['income-unemployment'];
     if (!government) throw new Error('Missing synthetic government section');
     const source = {

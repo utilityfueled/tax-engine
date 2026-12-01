@@ -10,15 +10,14 @@ import { completePersonalInfo, startCompleteInterview, completeAocEligibility, c
 const mortgage = { ...completeMortgageSource, lender: "Actual Bank", mortgageInterest: "123.45", interestPaidByReturnAmount: "123.45", outstandingPrincipal: "0", originationDate: "2016-06-05" };
 const donation = { organization: "Actual Charity", type: "cash" as const, amount: "12.34", date: "2025-02-28", costBasis: "", isLongTermCapitalGain: null, isPrivateFoundation: false, qualifiedOrganization: true, cashAmountBasis: "net-contribution" as const };
 const retirement = { ...completeRetirementSource, payer: "Actual Plan", grossDistribution: "1000", taxableAmount: "0", distributionCode: "7" };
-const stateWith = (section: string, data: unknown) => {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null });
+const stateWith = (section: string, data: unknown, taxYear = 2025) => {
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null }, taxYear);
   return { ...state, sectionData: { ...state.sectionData, [section]: data } };
 };
 
 describe("required guided source facts", () => {
   it("reconfirms the holding-period and valuation facts after changing a 2026 noncash gift date", () => {
-    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null });
-    state.taxYear = 2026;
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null }, 2026);
     state.sectionData["income-w2"] = { entries: [{ ...completeW2Entry, sourceTaxYear: "2026", wages: "100000", federalWithheld: "10000" }] };
     const stock: DonationEntryData = { ...donation, organization: "Original Foundation", type: "appreciated_stock", amount: "5000", costBasis: "800",
       date: "2026-06-04", isLongTermCapitalGain: true, isPrivateFoundation: true, recipientCategory: "private-nonoperating",
@@ -217,21 +216,21 @@ describe("required guided source facts", () => {
 
 describe("2026 eligibility facts", () => {
   it("does not turn a 2026 Lifetime Learning aggregate into an eligible student", () => {
-    const state = { ...stateWith("credits", { ...emptyCreditsData, education: { ...emptyCreditsData.education, llcExpenses: "1000", primarySsnEligible: true } }), taxYear: 2026 };
+    const state = stateWith("credits", { ...emptyCreditsData, education: { ...emptyCreditsData.education, llcExpenses: "1000", primarySsnEligible: true } }, 2026);
     expect(buildTaxInputFromGuidedData(state)).toBeNull();
     expect(buildTaxInputFromGuidedData({ ...state, sectionData: { ...state.sectionData, credits: { ...emptyCreditsData, education: { ...emptyCreditsData.education, llcExpenses: "0" } } } })).not.toBeNull();
   });
   it("requires actual 2026 charity and education eligibility facts", () => {
     const gift = { ...donation, date: "2026-02-28" };
     const deductions = { ...emptyDeductionData, donationEntries: [gift] };
-    const state = { ...stateWith("deductions", deductions), taxYear: 2026 };
+    const state = stateWith("deductions", deductions, 2026);
     expect(buildTaxInputFromGuidedData(state)).toBeNull();
     const eligible = { ...gift, qualifiedOrganization: true, recipientCategory: "fifty-percent" as const, supportingOrganization: false, donorAdvisedFund: false, qualifiedAppreciatedStock: false };
     const result = buildTaxInputFromGuidedData({ ...state, sectionData: { ...state.sectionData, deductions: { ...deductions, donationEntries: [eligible] } } });
     expect(result?.donations[0]).toMatchObject({ qualifiedOrganization: true, supportingOrganization: false, donorAdvisedFund: false, qualifiedAppreciatedStock: false });
     const student = { ...completeAocEligibility, name: "Jordan Example", qualifiedExpenses: "4000", priorYearsClaimed: "0", studentSsnEligible: false, institutionEin: "12-3456789" };
     const credits = { ...emptyCreditsData, education: { ...completeEducationClaimant, aotcClaimantFactsTaxYear: 2026, aocStudents: [student], llcExpenses: "", refundableAocEligible: false, primarySsnEligible: false } };
-    const educationState = { ...stateWith("credits", credits), taxYear: 2026 };
+    const educationState = stateWith("credits", credits, 2026);
     educationState.sectionData["personal-info"] = { ...completePersonalInfo, employmentValidSsnIssuedByDueDate: false };
     expect(buildTaxInputFromGuidedData(educationState)?.educationExpenses).toMatchObject({ primarySsnEligible: false, aocStudents: [{ studentSsnEligible: false, institutionEin: "12-3456789" }] });
     expect(buildTaxInputFromGuidedData({ ...educationState, sectionData: { ...educationState.sectionData, credits: { ...credits, education: { ...credits.education, primarySsnEligible: undefined } } } })).toBeNull();

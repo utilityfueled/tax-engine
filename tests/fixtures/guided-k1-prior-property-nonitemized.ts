@@ -9,8 +9,7 @@ import { releaseFixtureSource as required } from './charitable-k1-basis-release-
 /** Only spelling conversion of fictional originals, never computed current allowances. */
 export function guidedPriorPropertyState(method: 'basis' | 'risk' | 'both' = 'both') {
   const input = priorPropertyNonitemizedInput({ method });
-  const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: ['w2-wages'], lifeEvents: [], stateCode: null });
-  state.taxYear = 2026;
+  const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: ['w2-wages'], lifeEvents: [], stateCode: null }, 2026);
   state.currentSectionIndex = 2;
   state.completedSections = ['personal-info', 'income-w2'];
   Object.assign(required(state.sectionData['personal-info']), input.taxpayer.primary);
