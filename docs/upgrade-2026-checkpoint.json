@@ -5,7 +5,8 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "246aef6d3f31494b2a3e8d9f04ca7e1146dc2f47",
+    "latestScopedApplicationCommit": "7040fa1e4fac71d124b0568ad383d56009c475ee",
+    "latestForm8995APrivateReviewEvidenceKey": "activeContinuation.dec01Form8995APrivateReview",
     "latestQualifiedDividendEvidenceKey": "activeContinuation.dec01QualifiedDividendHoldingRecords",
     "latestExactCoverageEvidenceKey": "activeContinuation.dec01Form8995CoverageAndForm8829Harness.coverage",
     "latestCombinedLocalEvidenceKey": "activeContinuation.dec01CombinedLocalRelease",
@@ -162,7 +163,7 @@
     "latestDigitalLotCashCostsEvidenceKey": "activeContinuation.nov29DigitalLotCashCosts",
     "latestManagedLocalEntryEvidenceKey": "activeContinuation.nov29ManagedLocalEntry",
     "latestCarePriorYearMfsEvidenceKey": "activeContinuation.nov29CarePriorYearMfs",
-    "latestProviderCatalogReadbackEvidenceKey": "activeContinuation.nov30PublicProviderCatalogReadback",
+    "latestProviderCatalogReadbackEvidenceKey": "activeContinuation.dec01PublicProviderCatalogReadback",
     "latestAgeBasedScheduleRProofEvidenceKey": "activeContinuation.nov29AgeBasedScheduleRProof",
     "latestCombinedCareScheduleRChecksEvidenceKey": "activeContinuation.nov29CombinedCareScheduleRChecks",
     "latestBeneficiaryRothRolloverEvidenceKey": "activeContinuation.nov29BeneficiaryRothRollover",
@@ -400,6 +401,36 @@
     ]
   },
   "activeContinuation": {
+    "dec01Form8995APrivateReview": {
+      "source": "7040fa1e4fac71d124b0568ad383d56009c475ee",
+      "evidence": ".local/upgrade-evidence/dec01-form8995a",
+      "draftForm8995ASha256": "ab37e54f8be99cbc3a2e3c338324b9450e51c4ea8ebbd8fc9a752ce7fab43a49",
+      "draftForm1040Sha256": "e044e765ace334c76bda7910bd3193fc7789d06340124359b885c98d58d0",
+      "taxReview": "independent-human-review-pending",
+      "filingQualified": false,
+      "targetedTestsPassed": 14,
+      "renderedWidgetsPassed": 20,
+      "savedPagesWithVisibleReviewNotice": 24,
+      "engineeringReview": "Corrected the line 16 write to the only active widget and retained the shaded fields blank. Verified Part IV positions, Form 1040 transfer, privacy and the printed wage/property rounding hold.",
+      "line13b": {"belowThreshold": "100", "atThreshold": "400", "nonparticipating": "100", "ordinaryHigher": "800", "zeroOrdinaryIncomeLimit": "400"},
+      "githubRuns": {"ci": 46609593454, "web": 46609593474},
+      "vercelBuild": "Canceled by Ignored Build Step"
+    },
+    "dec01PublicProviderCatalogReadback": {
+      "observedOn": "2026-12-01",
+      "source": "7040fa1e4fac71d124b0568ad383d56009c475ee",
+      "offlineArtifactCheck": "passed",
+      "liveProviderCalls": 0,
+      "projectAvailabilityVerified": false,
+      "openAIStandardPerMillion": {
+        "gpt-6-luna": {"input": "0.10", "output": "0.50", "cachedInput": "0.01"},
+        "gpt-6.1-sol": {"input": "2.00", "output": "10.00", "cachedInput": "0.10"}
+      },
+      "gemini38FlashPerMillion": {"through20261231": ["0.75", "3.75", "0.075"], "from20270101": ["1.50", "7.50", "0.15"]},
+      "gpt5MiniShutdown": "2026-12-11",
+      "providerNamedSuccessor": "gpt-6.1-terra",
+      "sources": ["https://developers.openai.com/api/docs/pricing", "https://developers.openai.com/api/docs/deprecations", "https://ai.google.dev/gemini-api/docs/pricing#gemini-3.8-flash"]
+    },
     "dec01QualifiedDividendHoldingRecords": {
       "source": "246aef6d3f31494b2a3e8d9f04ca7e1146dc2f47",
       "evidence": ".local/upgrade-evidence/dec01-direct-qualified-dividend",

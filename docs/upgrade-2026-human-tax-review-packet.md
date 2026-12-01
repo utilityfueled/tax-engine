@@ -13,6 +13,21 @@ PDF cannot substitute for the required human work.
 
 ## What the reviewer would approve
 
+### December 1 active QBI minimum on the detailed form
+
+For a single filer with $300,000 taxable income before the QBI deduction
+and without the §68 adjustment, review one active non-SSTB sole
+proprietor with $200 of qualified business wages and zero qualified
+property, with no cooperative, prior loss, REIT or PTP component. Compare
+$999.99 and $1,000.00 of actual business QBI. Expected totals on line 41
+and draft Form 1040 line 13b are $100 and $400. Recalculate the $1,000 case
+without material participation and with a zero ordinary income limit in
+otherwise properly scoped returns. Separately determine rounding of
+printed lines 6, 8 and 9 when rounded wages and property basis produce
+two separate half-dollar amounts. The current candidate holds that case.
+[Draft Form 8995-A](https://www.irs.gov/pub/irs-dft/f8995a--dft.pdf) ·
+[Draft Form 8995-A instructions](https://www.irs.gov/pub/irs-dft/i8995a--dft.pdf#page=8).
+
 ### December 1 Box 1b common-stock holding period
 
 Independently complete 2026 Form 1040 lines 3a and 3b for a single filer

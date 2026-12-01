@@ -23,6 +23,44 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact application `5f39e49a8` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. The current release still needs strict Linux browser passes and final image evidence. Run `46417534104` reproduced nine strict managed Linux failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. |
 
+## December 1 detailed QBI private draft
+
+`7040fa1e4` maps the IRS draft Form 8995-A for one non-SSTB sole
+proprietor filing single above the phase-in range. It records the wage
+and property limits, skips Part III, and transfers the greater of the
+ordinary deduction or active-business minimum to draft Form 1040 line
+13b. At $999.99 of active QBI the control transfers $100. At $1,000 it
+transfers $400, including a case with a zero ordinary income limit. A
+nonparticipating $1,000 business transfers $100, and an eligible ordinary
+deduction of $800 controls over the minimum.
+
+Independent engineering review identified an initial write into a shaded
+placeholder on line 16. The regression failed before the mapping moved
+to the writable field. The three targeted suites passed 14 tests, lint,
+type checking and the spec/inventory checks passed, and PDFKit confirmed
+20 printed fields across four controls. pypdf verified the paired forms
+and confirmed the review notice on all 24 pages. Whole-dollar rounding
+combinations that make displayed lines 6 and 8 disagree with line 9 stay
+on hold. The IRS final endpoint serves the 2025 revision. Qualified human
+review and 2026 filing approval remain open. Vercel skipped the build.
+[2026 IRS draft Form 8995-A](https://www.irs.gov/pub/irs-dft/f8995a--dft.pdf) ·
+[Draft instructions](https://www.irs.gov/pub/irs-dft/i8995a--dft.pdf#page=8) ·
+[Current final endpoint](https://www.irs.gov/pub/irs-pdf/f8995a.pdf) ·
+[GitHub CI](https://github.com/utilityfueled/tax-engine/actions/runs/46609593454).
+
+## December 1 public AI catalog readback
+
+Published Standard prices still match the candidate registry for `gpt-6-luna`
+and `gpt-6.1-sol`. Gemini 3.8 Flash still lists $0.75/$3.75 per million
+input/output tokens through December and $1.50/$7.50 from January 1. OpenAI
+still lists December 11 as GPT-5 Mini's shutdown and names `gpt-6.1-terra`
+as its successor. The exact checkout passed the offline artifact check.
+This readback supplies public pricing and model status. Project access,
+independent case labels and comparable live results remain pending.
+[OpenAI pricing](https://developers.openai.com/api/docs/pricing) ·
+[OpenAI deprecations](https://developers.openai.com/api/docs/deprecations) ·
+[Google pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.8-flash).
+
 ## December 1 original qualified dividend holding records
 
 `246aef6d3` keeps the reported 2026 Form 1099-DIV amounts and requires actual
