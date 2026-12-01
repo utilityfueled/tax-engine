@@ -23,6 +23,29 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact application `5f39e49a8` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. The current release still needs strict Linux browser passes and final image evidence. Run `46417534104` reproduced nine strict managed Linux failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. |
 
+## December 1 Form 5695 draft carryforward review
+
+`0bee3c1fd` adds a private 2026 review renderer for a confirmed filed 2025
+Form 5695 line 16 and a separately confirmed completed 2026 credit-limit
+worksheet. The IRS scenario supplies the $200 opening amount. A separate
+ordinary single-filer control uses the draft $3,595 table value at $32,000
+of taxable income and no earlier credits. Full, partial and zero use
+produce $200, $125 and $0 for Schedule 3 line 5a and carry $0, $75 and
+$200 into 2027. The candidate projects the transfer without rendering the
+parent form. It keeps both official draft pages and all draft notices.
+[IRS draft Form 5695](https://www.irs.gov/pub/irs-dft/f5695--dft.pdf) ·
+[Draft instructions](https://www.irs.gov/pub/irs-dft/i5695--dft.pdf) ·
+[IRS scenario 1](https://www.irs.gov/pub/irs-efile/1040-mef-ats-scenario-1-09222026.pdf) ·
+[Draft tax table](https://www.irs.gov/pub/irs-dft/p1040--dft.pdf#page=7).
+
+On Node 26.13.1, 135 scoped tests, typecheck, spec inventory and
+validation, and scoped lint passed. Strict pypdf verified six logical
+fields and six physical widgets in each output. The rendered partial case
+placed $75 in the inset line 4 cell. Both taxpayer header cells stayed
+blank. The explicit IRS 2026 final-form URL returned 404 and the current
+form is for 2025. Public review and filing remain gated.
+[Current IRS Form 5695](https://www.irs.gov/pub/irs-pdf/f5695.pdf).
+
 ## December 1 combined local release checks
 
 The combined application `5f39e49a8` passed 32,352 tests with 94 existing
