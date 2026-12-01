@@ -13,6 +13,36 @@ PDF cannot substitute for the required human work.
 
 ## What the reviewer would approve
 
+### December 1 ordinary W-2 settlements
+
+Record the expected amounts and the official revision used for each case
+before comparing them with the draft implementation.
+
+- **Federal Form 1040.** A single filer born in 1980 has no dependents,
+  takes the standard deduction, and has $35,000 in ordinary Box 1 wages
+  from one W-2. There is no other income, tax, deduction, credit, or
+  payment, and no section 1062 election or transfer. Use the ordinary
+  tax table. Complete lines 22–24c, 25a, 25d, 33, 34, 35a and 37 for
+  three separate Box 2 amounts of $2,200.49, $1,999.50 and $2,022.50.
+  Where there is an overpayment, the taxpayer requests the entire refund.
+  Record which settlement lines should be blank. The private candidate
+  is bound to the August 19 draft and must be checked again on the final
+  form. [IRS draft Form 1040](https://www.irs.gov/pub/irs-dft/f1040--dft.pdf) ·
+  [Candidate scope](../spec/federal/form-1040-2026-settlement-draft.yaml).
+- **Ohio IT 1040 and SD 100.** A single full-year resident under age 65
+  lives in Hillsdale LSD, district 0302. The synthetic 2026 Finder record
+  supplies an earned-income levy of 1.25%. The taxpayer's only income is
+  $50,000 of ordinary wages. Their employer withheld $1,000 for Ohio and
+  $625.25 for the school district. There are no other payments, credits
+  or dependents. The taxpayer elects whole-dollar reporting, timely filing
+  and a refund of any overpayment. Independently verify the levy and
+  the state exemption, then calculate the tax base, tax, withholding and
+  refund separately for each account. The state account record is dated
+  February 28, 2027 and the school account record March 1, 2027.
+  [Ohio school tax definitions](https://codes.ohio.gov/ohio-revised-code/section-5748.01/1-1-2026) ·
+  [Ohio rounding](https://codes.ohio.gov/ohio-revised-code/section-5703.055) ·
+  [Candidate scope](../spec/state/oh-2026-earned-school-draft.yaml).
+
 ### December 1 medical insurance reimbursement
 
 Independently calculate 2026 Schedule A lines 1–5 and federal tax for a
