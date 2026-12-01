@@ -4,10 +4,12 @@ import { readFileSync } from "node:fs";
 import { PDFBool, PDFDocument, PDFName, PDFStream } from "pdf-lib";
 import { describe, expect, it, vi } from "vitest";
 import { StandardDeductionFactsSchema, TaxpayerSchema, W2Schema } from "@/models/inputs.js";
-import { REVIEW_PDF_NOTICE } from "@/pdf/export-policy.js";
-import { renderPrivateForm10402026SettlementReview } from "@/pdf/mappings/2026/form-1040-settlement-candidate.js";
+import { assertPdfExportAllowed, PDF_MAPPING_PACKS, REVIEW_PDF_NOTICE } from "@/pdf/export-policy.js";
+import { FORM_1040_2026_SETTLEMENT_CANDIDATE, renderPrivateForm10402026SettlementReview } from "@/pdf/mappings/2026/form-1040-settlement-candidate.js";
+import { assertReviewTemplateBytes, REVIEW_TEMPLATE_PACKS } from "@/pdf/template-registry.js";
 
-const blank = readFileSync(new URL("../../forms/blank/2026/f1040-draft.pdf", import.meta.url));
+const blank = readFileSync(new URL("../../forms/blank/2026/f1040.pdf", import.meta.url));
+const draft = readFileSync(new URL("../../forms/blank/2026/f1040-draft.pdf", import.meta.url));
 const page2 = "topmostSubform[0].Page2[0].";
 const input = {
   taxpayer: {
@@ -53,7 +55,28 @@ function confirmed(candidate: typeof input) {
   };
 }
 
-describe("Draft 2026 Form 1040 settlement review", () => {
+describe("Private 2026 Form 1040 settlement review", () => {
+  it("requires the final official blank while keeping public exports closed", async () => {
+    const hash = "b9c7d6f6027374fdd5dc4688bd9c8b1098084fabe719910aa2607c8e897ee2ef";
+    expect(blank.byteLength).toBe(279773);
+    expect(createHash("sha256").update(blank).digest("hex")).toBe(hash);
+    const { form1040 } = await renderPrivateForm10402026SettlementReview(input, confirmed(input), blank);
+    expect((await PDFDocument.load(form1040)).getPageCount()).toBe(2);
+    await expect(renderPrivateForm10402026SettlementReview(input, confirmed(input), draft)).rejects.toThrow(/template revision/);
+    expect(FORM_1040_2026_SETTLEMENT_CANDIDATE).toMatchObject({
+      sha256: hash,
+      sourceRevision: "Created 11/17/26",
+      taxTableSourceUrl: "https://www.irs.gov/pub/irs-dft/p1040--dft.pdf",
+      reviewStatus: "independent-review-pending",
+      exportsEnabled: false,
+      filingQualified: false,
+    });
+    expect(PDF_MAPPING_PACKS[2026].reviewAvailable).toBe(false);
+    expect(Object.hasOwn(REVIEW_TEMPLATE_PACKS, 2026)).toBe(false);
+    expect(() => assertReviewTemplateBytes("f1040.pdf", blank, 2026)).toThrow(/No qualified review/);
+    expect(() => assertPdfExportAllowed(2026, 2026, "filing")).toThrow(/Filing exports are unavailable/);
+  });
+
   it("projects exact overpayment, balance due, and even settlements onto the pinned lines", async () => {
     for (const [withholding, payments, overpayment, balance] of [
       ["2200.49", "2200", "177", undefined],
@@ -70,7 +93,7 @@ describe("Draft 2026 Form 1040 settlement review", () => {
         "34": overpayment, "35a": overpayment, "37": balance,
       });
       const doc = await PDFDocument.load(form1040);
-      expect(doc.getPageCount()).toBe(3);
+      expect(doc.getPageCount()).toBe(2);
       expect(doc.getSubject()).toBe(REVIEW_PDF_NOTICE);
       for (const page of doc.getPages()) {
         const streams = page.node.normalizedEntries().Contents?.asArray() ?? [];
@@ -132,7 +155,7 @@ describe("Draft 2026 Form 1040 settlement review", () => {
     } finally {
       vi.useRealTimers();
     }
-    await expect(renderPrivateForm10402026SettlementReview(input, originals, Uint8Array.of(1))).rejects.toThrow(/draft template revision/);
+    await expect(renderPrivateForm10402026SettlementReview(input, originals, Uint8Array.of(1))).rejects.toThrow(/template revision/);
   });
 
   it("binds the W-2 employee and employer without exposing private identity", async () => {

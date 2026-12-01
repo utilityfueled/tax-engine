@@ -1,12 +1,15 @@
 form: "Form 1040"
-fullName: "2026 draft ordinary wage return settlement review"
+fullName: "2026 ordinary wage return settlement review on the final IRS template"
 taxYear: 2026
 reviewStatus: "independent-review-pending"
-irsReference: "https://www.irs.gov/pub/irs-dft/f1040--dft.pdf"
-sourceRevision: "Created 8/19/26"
-sourceSha256: "e044e765ace334c76bda7910bd3193fc813c7789d06340124359b885c98d58d0"
+irsReference: "https://www.irs.gov/pub/irs-prior/f1040--2026.pdf"
+sourceRevision: "Created 11/17/26"
+sourceSha256: "b9c7d6f6027374fdd5dc4688bd9c8b1098084fabe719910aa2607c8e897ee2ef"
 notes: |
-  Private, draft-only line review. Require one original primary W-2 for a
+  Private line review on the two-page final 2026 blank published December 1,
+  2026. The 2026 annual instructions and tax tables still require final
+  publication. The tax computation uses the pinned draft 2026 Tax Table.
+  Require one original primary W-2 for a
   living, full-calendar-year single filer, the existing standard deduction
   facts, and a reconciled original workpaper for the same source records.
   Require a living taxpayer with an actual birth date on or before the local
@@ -19,6 +22,14 @@ notes: |
   payments and a prior-year overpayment applied to 2026. This limited review
   is not a filing, payment, authorization, or annual rule-pack qualification.
 lines:
+  - line: "source"
+    description: "Pin the official final two-page Form 1040"
+    formula: |
+      Require the exact 279773-byte final annual 2026 blank returned by both
+      the IRS current and year-specific archives. Reject the superseded draft
+      and unknown bytes. Apply the existing review notice on both pages.
+      Keep the final template outside public review and filing eligibility.
+    testRef: "tests/pdf/form-1040-2026-settlement-candidate.test.ts::requires the final official blank while keeping public exports closed"
   - line: "22-24c"
     description: "Project regular tax, additional taxes, and settlement tax"
     formula: |

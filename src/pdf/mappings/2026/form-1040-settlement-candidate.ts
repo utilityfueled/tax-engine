@@ -1,4 +1,4 @@
-/** Spec: spec/federal/form-1040-2026-settlement-draft.yaml. Private draft review only. */
+/** Spec: spec/federal/form-1040-2026-settlement-draft.yaml. Private review only. */
 import { createHash } from "node:crypto";
 import { PDFDocument } from "pdf-lib";
 import { z } from "zod";
@@ -14,10 +14,11 @@ import { markReviewPdf } from "../../export-policy.js";
 
 export const FORM_1040_2026_SETTLEMENT_CANDIDATE = Object.freeze({
   taxYear: 2026,
-  mappingVersion: "2026.1-draft-candidate",
-  sourceUrl: "https://www.irs.gov/pub/irs-dft/f1040--dft.pdf",
-  sourceRevision: "Created 8/19/26",
-  sha256: "e044e765ace334c76bda7910bd3193fc813c7789d06340124359b885c98d58d0",
+  mappingVersion: "2026.2-final-template-candidate",
+  sourceUrl: "https://www.irs.gov/pub/irs-prior/f1040--2026.pdf",
+  sourceRevision: "Created 11/17/26",
+  sha256: "b9c7d6f6027374fdd5dc4688bd9c8b1098084fabe719910aa2607c8e897ee2ef",
+  taxTableSourceUrl: "https://www.irs.gov/pub/irs-dft/p1040--dft.pdf",
   reviewStatus: "independent-review-pending",
   filingQualified: false,
   exportsEnabled: false,
@@ -70,7 +71,7 @@ const specialW2Boxes = [
 ] as const;
 
 // The source-backed zeros remain in the diagnostic lines. Unsupported or absent
-// attachments and unselected allocations stay blank on the physical draft.
+// attachments and unselected allocations stay blank on the physical review.
 const printedFields = {
   "22": "f2_15", "24a": "f2_17", "24c": "f2_19", "25a": "Line25_ReadOrder[0].f2_20", "25d": "f2_23",
   "32a": "Line31-32_ReadOrder[0].f2_31", "32c": "f2_33", "33": "f2_34", "34": "f2_35", "35a": "f2_36", "37": "f2_40",
@@ -170,7 +171,7 @@ function projectSettlement(rawSources: unknown, rawWorkpaper: unknown) {
 export async function renderPrivateForm10402026SettlementReview(rawSources: unknown, rawWorkpaper: unknown, template: Uint8Array) {
   const blank = Uint8Array.from(template);
   if (createHash("sha256").update(blank).digest("hex") !== FORM_1040_2026_SETTLEMENT_CANDIDATE.sha256) {
-    throw new Error("Unreviewed Form 1040 draft template revision.");
+    throw new Error("Unreviewed Form 1040 template revision.");
   }
   const lines = projectSettlement(rawSources, rawWorkpaper);
   const pdf = await PDFDocument.load(blank);
