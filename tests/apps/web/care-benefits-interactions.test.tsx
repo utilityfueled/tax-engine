@@ -30,6 +30,19 @@ const confirmIncome = "Have you checked both actual earned-income worksheets aft
 const confirmExpenses = "Have you reconciled expenses and benefits without using the same expense twice?";
 
 describe("care benefit source interactions", () => {
+  it("shows the W-2 reference instead of a provider address for employer-furnished care", async () => {
+    await render({ sourceFactsConfirmed: true, earnedIncomeWorksheetConfirmed: true, creditExpenseCoordinationConfirmed: true,
+      providers: [{ name: "Actual Employer", address: "Retained original address", identifierType: "tin", amountPaid: "0", householdEmployee: false }] });
+    expect(control("Provider 1 address").value).toBe("Retained original address");
+    await change("Provider 1 identification status", "employer_furnished");
+    expect.soft(container.textContent).toContain("Form 2441 uses “See W-2” for the address.");
+    expect.soft(() => control("Provider 1 address")).toThrow(/Missing/);
+    expect(latest?.providers?.[0]?.address).toBe("Retained original address");
+    expect(latest).toMatchObject({ sourceFactsConfirmed: null, earnedIncomeWorksheetConfirmed: null, creditExpenseCoordinationConfirmed: null });
+    await change("Provider 1 identification status", "tin");
+    expect(control("Provider 1 address").value).toBe("Retained original address");
+  });
+
   it("collects the actual surviving-spouse election and retains separate signed income", async () => {
     await render({}, "mfj");
     expect(control("Did your spouse die during this tax year?").value).toBe("");

@@ -1,0 +1,19 @@
+form: "Form 2441 guided employer-furnished care provider"
+taxYear: 2026
+irsReference: "https://www.irs.gov/pub/irs-dft/i2441--dft.pdf"
+lines:
+  - line: "1a-1e-employer-furnished"
+    description: "Capture the actual employer-furnished care entry in both care worksheets"
+    formula: >-
+      When the taxpayer confirms the employer furnished care under its dependent care plan, use the employer's actual name, the prescribed See W-2 reference for line 1b, a blank provider TIN on line 1c, an explicit No household employment answer and an explicit zero payment. Match these same entries on both parts and retain the original address draft without exporting it under this method. Other provider types still require their actual address. The historical 2025 guided method is unchanged.
+    testRef: "tests/guided-interview/guided-care-benefits.test.ts::replays 2026 employer-furnished care using the required W-2 reference"
+  - line: "1b-employer-w2-source"
+    description: "Reconcile the employer's name against the referenced W-2 facts"
+    formula: >-
+      The prescribed See W-2 reference requires a known actual W-2 employer with the same name and positive reported current benefits or actual prior-year benefits used during the permitted grace period. An unrelated employer, unknown employer, or a statement with neither amount cannot establish this method. Validate W-2 owner and amounts through the existing Part III source checks.
+    testRef: "tests/guided-interview/guided-care-benefits.test.ts::holds an employer-furnished care reference without a matching positive W-2"
+  - line: "1b-employer-furnished-input"
+    description: "Offer the W-2 reference for the confirmed employer-furnished method"
+    formula: >-
+      Hide the ordinary provider address for a 2026 employer-furnished entry, retain any draft text, and reveal it again when the provider is a third party. Changing the method clears the related worksheet confirmations.
+    testRef: "tests/apps/web/care-benefits-interactions.test.tsx::shows the W-2 reference instead of a provider address for employer-furnished care"

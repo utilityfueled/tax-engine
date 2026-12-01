@@ -7,6 +7,9 @@ export interface DependentCareBenefitSourcesResult {
     scheduleCAdjustment: Decimal;
     scheduleFAdjustment: Decimal;
 }
+export function form2441EmployerNameKey(name: string): string {
+    return name.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
+}
 export function calculateDependentCareBenefitSources(input: TaxYearInput, benefits?: Form2441BenefitsResult): DependentCareBenefitSourcesResult {
     const result = { scheduleCAdjustment: d("0"), scheduleFAdjustment: d("0") };
     const strict = input.taxpayer.taxYear >= 2026 || benefits !== undefined;
@@ -27,11 +30,10 @@ export function calculateDependentCareBenefitSources(input: TaxYearInput, benefi
             throw new Error("Positive W2 source Box10 has unmatched dependent-care benefits");
         }
     });
-    if (!benefits)
-        return result;
-    if (benefits.taxYear !== input.taxpayer.taxYear)
+    if (benefits && benefits.taxYear !== input.taxpayer.taxYear)
         throw new Error("Dependent-care benefit source year does not match return");
-    for (const source of benefits.employeeSources) {
+    const employersWithBenefits = new Set<string>();
+    for (const source of benefits?.employeeSources ?? []) {
         const match = /^w2:(0|[1-9]\d*)$/.exec(source.sourceId);
         const w2 = match ? input.w2s[Number(match[1])] : undefined;
         if (!w2)
@@ -42,7 +44,24 @@ export function calculateDependentCareBenefitSources(input: TaxYearInput, benefi
             throw new Error("Dependent-care source amount does not reconcile with actual W2 Box10");
         if (source.alreadyIncludedInWages.gt(d(w2.wages)))
             throw new Error("Dependent-care amount already in wages exceeds actual W2 Box1");
+        if (w2.employer?.name?.trim() && (source.benefitsReported.gt(0) || source.priorYearCarryoverUsed.gt(0))) {
+            employersWithBenefits.add(form2441EmployerNameKey(w2.employer.name));
+        }
     }
+    if (input.taxpayer.taxYear === 2026) {
+        const providers = [...(input.dependentCare?.providers ?? []), ...(input.dependentCareBenefits?.providers ?? [])];
+        for (const provider of providers) {
+            if (provider.identifierType !== "employer_furnished") continue;
+            if (provider.householdEmployee || !d(provider.amountPaid).isZero()) {
+                throw new Error("Form 2441 employer-furnished care requires zero payment and no household employment.");
+            }
+            if (!employersWithBenefits.has(form2441EmployerNameKey(provider.name))) {
+                throw new Error("Form 2441 employer-furnished care requires a matching actual W-2 with current benefits or documented grace-period carryover used.");
+            }
+        }
+    }
+    if (!benefits)
+        return result;
     for (const source of benefits.businessSources) {
         if (source.schedule === "schedule-e")
             throw new Error("ScheduleE dependent-care benefits require actual partner/rental SE, QBI and passive-source coordination");

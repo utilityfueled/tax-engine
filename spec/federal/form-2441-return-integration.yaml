@@ -32,3 +32,8 @@ lines:
     description: "Use validated PartIII credit expenses and living-apart exception"
     formula: "Pass original PartIII source facts to PartII; line31 is already benefit-coordinated and is not reduced twice. Actual supported MFS treated-as-unmarried facts permit credit; no blanket waiver of other eligibility."
     testRef: "tests/engine/federal-care-benefits-integration.test.ts::hands off net credit expenses once including actual MFS exception"
+  - line: "2026-employer-furnished-w2-reference"
+    description: "Bind employer-furnished Part I provider entries to actual employer benefit sources"
+    formula: "For 2026, a See W-2 employer-furnished provider requires a matching W-2 employer from reconciled employee sources, positive actual current Box 10 benefits or prior-year benefits used during the permitted grace period, zero line 1e payment and a No household employment answer. Apply this to both standalone Part III and combined returns."
+    irsRef: "2026 draft Form 2441 instructions, Lines 1a-1b and Line 13, https://www.irs.gov/pub/irs-dft/i2441--dft.pdf"
+    testRef: "tests/engine/federal-care-benefits-integration.test.ts::binds 2026 employer-furnished providers to a reconciled W-2"

@@ -1,7 +1,7 @@
 import Decimal from "decimal.js";
 import type { DependentCareData, FilingStatus, PersonalInfoData } from "./guided-interview-flow";
 import { parseGuidedCurrency } from "./guided-currency";
-import { calculateGuidedCareBenefits, careBenefitsFactErrors, type CareBenefitsContext } from "./guided-dependent-care-benefits";
+import { calculateGuidedCareBenefits, careBenefitsFactErrors, guidedCareProviderPaperIdentity, type CareBenefitsContext } from "./guided-dependent-care-benefits";
 import { amountError, hasEnteredAmount } from "./guided-required-facts";
 import {
   CARE_DEPENDENT_PROVIDER_CONFLICT, hasCarePersonBirthDateConflict, hasCareProviderDependentConflict,
@@ -167,8 +167,11 @@ export function careFactErrors(data: DependentCareData | undefined, filingStatus
   const providers = data.providers ?? [];
   if (benefits && benefitsContext?.data?.providers) {
     const amountKey = (value: string) => { try { return hasEnteredAmount(value) ? parseGuidedCurrency(value).toFixed() : value; } catch { return value; } };
-    const providerKey = (provider: typeof providers[number]) => JSON.stringify({ name: provider.name.trim(), address: provider.address.trim(), identifierType: provider.identifierType,
-      taxId: provider.taxId?.replace(/-/g, "") ?? "", dueDiligenceStatement: provider.dueDiligenceStatement?.trim() ?? "", householdEmployee: provider.householdEmployee, amountPaid: amountKey(provider.amountPaid) });
+    const providerKey = (provider: typeof providers[number]) => {
+      const identity = guidedCareProviderPaperIdentity(provider, benefitsContext.year);
+      return JSON.stringify({ name: provider.name.trim(), address: identity.address, identifierType: provider.identifierType,
+        taxId: identity.taxId?.replace(/-/g, "") ?? "", dueDiligenceStatement: identity.dueDiligenceStatement ?? "", householdEmployee: provider.householdEmployee, amountPaid: amountKey(provider.amountPaid) });
+    };
     if (JSON.stringify(providers.map(providerKey).sort()) !== JSON.stringify(benefitsContext.data.providers.map(providerKey).sort())) errors.careBenefitProviders = "Reconcile the full actual provider records used by the credit and benefit worksheets before rendering a single Form 2441.";
   }
   const persons = data.qualifyingPersons ?? [];
@@ -179,7 +182,7 @@ export function careFactErrors(data: DependentCareData | undefined, filingStatus
   providers.forEach((provider, index) => {
     const key = `care-provider-${index}`;
     if (!provider.name.trim()) errors[`${key}-name`] = "Enter the actual care provider's name.";
-    if (!provider.address.trim()) errors[`${key}-address`] = "Enter the actual care provider's address.";
+    if (!guidedCareProviderPaperIdentity(provider, benefitsContext?.year).address) errors[`${key}-address`] = "Enter the actual care provider's address.";
     if (!["tin", "tax_exempt", "foreign_no_us_tin", "employer_furnished", "withheld"].includes(provider.identifierType)) errors[`${key}-identifier`] = "Choose the actual provider identification status.";
     if (provider.identifierType === "tin" && !/^\d{9}$/.test((provider.taxId ?? "").replace(/-/g, ""))) errors[`${key}-taxId`] = "Enter the provider's actual SSN, ITIN or EIN.";
     if (provider.identifierType === "withheld" && !provider.dueDiligenceStatement?.trim()) errors[`${key}-statement`] = "Explain the documented efforts to obtain the provider's information.";

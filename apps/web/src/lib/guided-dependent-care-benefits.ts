@@ -1,5 +1,6 @@
 import type { DependentCareBenefits } from "@/models/inputs.js";
 import type { CareProviderData, FilingStatus, ScheduleCExpenseData, W2EntryData } from "./guided-interview-flow";
+import { form2441EmployerNameKey } from "@/engine/forms/dependent-care-benefit-sources.js";
 import type { BusinessSourceData } from "./guided-business-facts";
 import { calculateForm2441Benefits } from "@/engine/forms/form-2441-benefits.js";
 import { CARE_DEPENDENT_PROVIDER_CONFLICT, hasCareProviderDependentConflict } from "@/engine/forms/form-2441-qualifying-person.js";
@@ -37,6 +38,7 @@ export interface CareBenefitSource {
   label: string;
   kind: "employee" | "business";
   owner?: "primary" | "spouse";
+  employerName?: string;
   reportedBenefits?: string;
   reportedEmployeeBenefitPrograms?: string;
   schedule?: "schedule-c" | "schedule-e" | "schedule-f";
@@ -45,7 +47,7 @@ export function guidedCareBenefitSources(w2s?: W2EntryData[], business?: Busines
   const sources: CareBenefitSource[] = (w2s ?? [])
     .filter(entry => hasEnteredAmount(entry.wages) || hasEnteredAmount(entry.federalWithheld))
     .map((entry, index) => ({ sourceId: `w2:${index}`, label: `W-2 ${index + 1}: ${entry.employerName}`,
-      kind: "employee", reportedBenefits: entry.box10DependentCareBenefits,
+      kind: "employee", employerName: entry.employerName, reportedBenefits: entry.box10DependentCareBenefits,
       owner: entry.accountHolder === "primary" || entry.accountHolder === "spouse" ? entry.accountHolder : undefined }));
   if (business?.singleBusinessConfirmed === true) sources.push({ sourceId: "scheduleC", label: business.activityDescription || "Schedule C activity",
     kind: "business", schedule: "schedule-c", reportedEmployeeBenefitPrograms: expenses?.employeeBenefitPrograms, owner: business.accountHolder === "primary" || business.accountHolder === "spouse" ? business.accountHolder : undefined });
@@ -58,14 +60,22 @@ const boolean = (value?: boolean | null) => typeof value === "boolean" ? value :
 const owner = (value?: "primary" | "spouse" | "") => value === "primary" || value === "spouse" ? value : undefined;
 const schedule = (value?: BusinessSource["schedule"] | "") => value === "schedule-c" || value === "schedule-e" || value === "schedule-f" ? value : undefined;
 
+export function usesGuidedCareEmployerW2Reference(provider: CareProviderData, year?: number | null): boolean {
+  return year === 2026 && provider.identifierType === "employer_furnished";
+}
+
+export function guidedCareProviderPaperIdentity(provider: CareProviderData, year?: number | null): Pick<CareProviderData, "address" | "taxId" | "dueDiligenceStatement"> {
+  if (usesGuidedCareEmployerW2Reference(provider, year)) return { address: "See W-2" };
+  return { address: provider.address?.trim() ?? "", taxId: provider.taxId?.trim(), dueDiligenceStatement: provider.dueDiligenceStatement?.trim() };
+}
+
 /** Normalize actual entries only. Validation below runs before these facts leave this helper. */
-function sourceFacts(data: CareBenefitsData): DependentCareBenefits {
+function sourceFacts(data: CareBenefitsData, year?: number | null): DependentCareBenefits {
   return {
     sourceFactsConfirmed: boolean(data.sourceFactsConfirmed), exclusionEligibilityConfirmed: boolean(data.exclusionEligibilityConfirmed),
     usesDeemedIncome: boolean(data.usesDeemedIncome),
-    providers: data.providers?.map(provider => ({ name: provider.name.trim(), address: provider.address.trim(),
+    providers: data.providers?.map(provider => ({ name: provider.name.trim(), ...guidedCareProviderPaperIdentity(provider, year),
       identifierType: provider.identifierType as NonNullable<DependentCareBenefits["providers"]>[number]["identifierType"],
-      taxId: provider.taxId?.trim(), dueDiligenceStatement: provider.dueDiligenceStatement?.trim(),
       householdEmployee: provider.householdEmployee as boolean, amountPaid: amount(provider.amountPaid) as string })),
     employeeBenefits: data.employeeBenefits?.map(entry => ({ sourceId: entry.sourceId?.trim(), owner: owner(entry.owner),
       benefitsReported: amount(entry.benefitsReported), alreadyIncludedInWages: amount(entry.alreadyIncludedInWages),
@@ -101,7 +111,7 @@ export function careBenefitsFactErrors(data: CareBenefitsData | undefined, year?
   if (typeof data.usesDeemedIncome !== "boolean") errors.careBenefitsDeemedIncome = "Confirm whether the Part III income worksheets use substantiated student or incapacity deemed income.";
   for (const [index, provider] of (data.providers ?? []).entries()) {
     const key = `care-benefit-provider-${index}`;
-    if (!provider.name?.trim() || !provider.address?.trim() || typeof provider.householdEmployee !== "boolean") errors[key] = "Enter the actual provider name, address and household employee status.";
+    if (!provider.name?.trim() || !guidedCareProviderPaperIdentity(provider, year).address || typeof provider.householdEmployee !== "boolean") errors[key] = "Enter the actual provider name, address and household employee status.";
     if (!["tin", "tax_exempt", "foreign_no_us_tin", "employer_furnished", "withheld"].includes(provider.identifierType)) errors[key] = "Choose the provider's actual identification status.";
     if (provider.identifierType === "tin" && !/^\d{9}$/.test(provider.taxId?.replace(/-/g, "") ?? "")) errors[key] = "Enter the provider's actual nine-digit tax ID.";
     if (provider.identifierType === "withheld" && !provider.dueDiligenceStatement?.trim()) errors[key] = "Record the actual efforts to obtain the withheld provider information.";
@@ -139,16 +149,26 @@ export function careBenefitsFactErrors(data: CareBenefitsData | undefined, year?
   }
   if (!Object.keys(errors).length) {
     try {
-      const facts = sourceFacts(data);
+      const facts = sourceFacts(data, year);
       if (!facts.providers?.length && facts.qualifiedExpensesIncurred !== undefined && parseGuidedCurrency(facts.qualifiedExpensesIncurred).gt(0)) throw new Error("Record the actual providers for the care expenses incurred.");
       const benefits = calculateForm2441Benefits({ taxYear: year as number, filingStatus: statusMap[status as FilingStatus], facts });
-      if (benefits.totalBenefitsApplied.gt(0)) {
-        facts.providers?.forEach((provider, index) => {
-          if (hasCareProviderDependentConflict(provider, dependents, parseGuidedCurrency(provider.amountPaid))) {
-            errors[`care-benefit-provider-${index}`] = CARE_DEPENDENT_PROVIDER_CONFLICT;
+      const employersWithBenefits = new Set<string>();
+      if (year === 2026 && facts.providers?.some(provider => provider.identifierType === "employer_furnished")) {
+        for (const employee of benefits.employeeSources) {
+          const source = sources.find(source => source.kind === "employee" && source.sourceId === employee.sourceId);
+          if (source?.employerName?.trim() && (employee.benefitsReported.gt(0) || employee.priorYearCarryoverUsed.gt(0))) {
+            employersWithBenefits.add(form2441EmployerNameKey(source.employerName));
           }
-        });
+        }
       }
+      facts.providers?.forEach((provider, index) => {
+        if (usesGuidedCareEmployerW2Reference(provider, year) && !employersWithBenefits.has(form2441EmployerNameKey(provider.name))) {
+          errors[`care-benefit-provider-${index}`] = "Match the actual W-2 employer name and current benefits or documented grace-period carryover used for employer-furnished care.";
+        }
+        if (benefits.totalBenefitsApplied.gt(0) && hasCareProviderDependentConflict(provider, dependents, parseGuidedCurrency(provider.amountPaid))) {
+          errors[`care-benefit-provider-${index}`] = CARE_DEPENDENT_PROVIDER_CONFLICT;
+        }
+      });
     } catch (error) { errors.careBenefitsFacts = error instanceof Error ? error.message : "Complete the actual dependent-care benefit facts."; }
   }
   return errors;
@@ -158,7 +178,7 @@ export function buildCareBenefitsInput(data: CareBenefitsData | undefined, year?
   sources: CareBenefitSource[] = [], dependents: readonly { ssn: string }[] = []): DependentCareBenefits | undefined {
   const errors = careBenefitsFactErrors(data, year, status, sources, dependents);
   if (Object.keys(errors).length) throw new Error(Object.values(errors)[0]);
-  return data === undefined ? undefined : sourceFacts(data);
+  return data === undefined ? undefined : sourceFacts(data, year);
 }
 
 export function calculateGuidedCareBenefits(context: CareBenefitsContext, status?: FilingStatus | null, dependents?: readonly { ssn: string }[]) {

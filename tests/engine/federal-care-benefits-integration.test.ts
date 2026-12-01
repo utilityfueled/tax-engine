@@ -24,6 +24,26 @@ const businessFacts = (schedule: "schedule-c" | "schedule-f", alreadyDeducted: s
     return facts({ employeeBenefits: [], selfEmployedBenefits: [{ sourceId, owner: "primary", schedule, benefitsReceived: "2000", priorYearCarryoverUsed: "0", alreadyDeducted }], deductionAllocations: [{ sourceId, owner: "primary", schedule, amount: "2000" }], primaryEarnedIncome: "91076" });
 };
 describe("Form2441 actual return benefit sources", () => {
+    it("binds 2026 employer-furnished providers to a reconciled W-2", () => {
+        const provider = { name: "Tech Corp", address: "See W-2", identifierType: "employer_furnished" as const, householdEmployee: false, amountPaid: "0" };
+        const replay = (override: Partial<typeof provider> = {}, reported = "2000", carryover = "0", partII = false) => {
+            const providerFacts = { ...provider, ...override };
+            const input = make({ taxpayer: { ...simpleW2Fixture.taxpayer, taxYear: 2026 },
+                w2s: [{ ...simpleW2Fixture.w2s[0], accountHolder: "primary", box10DependentCareBenefits: reported }],
+                dependentCare: partII ? { expenses: "1000", providers: [providerFacts], receivedBenefits: true } : undefined,
+                dependentCareBenefits: facts({ providers: partII ? undefined : [providerFacts],
+                    employeeBenefits: [{ ...employee, benefitsReported: reported, priorYearCarryoverUsed: carryover }] }) });
+            const benefits = calculateForm2441Benefits({ taxYear: 2026, filingStatus: "single", facts: input.dependentCareBenefits });
+            return calculateDependentCareBenefitSources(input, benefits);
+        };
+        expect.soft(() => replay({ name: "Third-party provider" })).toThrow(/employer-furnished.*actual W-2/i);
+        expect.soft(() => replay({ name: "Third-party provider" }, "2000", "0", true)).toThrow(/employer-furnished.*actual W-2/i);
+        expect.soft(() => replay({}, "0")).toThrow(/employer-furnished.*actual W-2/i);
+        expect.soft(() => replay({ amountPaid: "0.01" })).toThrow(/employer-furnished.*zero/i);
+        expect.soft(() => replay({ householdEmployee: true })).toThrow(/employer-furnished.*household/i);
+        expect(() => replay()).not.toThrow();
+        expect(() => replay({}, "0", "1000")).not.toThrow();
+    });
     it("adds only additional taxable benefits and retains benefits-only results", () => {
         const r = calculateFederalTax(make({ dependentCareBenefits: facts({ qualifiedExpensesIncurred: "900" }) }));
         expect(r.form2441Benefits?.taxableBenefits.toString()).toBe("1100");

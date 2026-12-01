@@ -8298,6 +8298,26 @@
       ]
     },
     {
+      "key": "federal/guided-form-2441-employer-furnished-care",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-dft/i2441--dft.pdf",
+      "specPath": "spec/federal/guided-form-2441-employer-furnished-care.yaml",
+      "enginePath": null,
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": false,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing engine implementation",
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/guided-form-2441-surviving-spouse",
       "jurisdiction": "federal",
       "taxYear": 2026,

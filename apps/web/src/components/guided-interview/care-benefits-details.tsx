@@ -85,7 +85,7 @@ export function CareBenefitsDetails({ data, taxYear, filingStatus, sources = [],
     <CurrencyField label="Actual net expenses paid for the current-year care credit" value={data.qualifiedExpensesPaidForCredit ?? ""} hint="Line 30: expenses incurred and paid this year after amounts used for the Part III exclusion or deduction. Exclude prior-year or prepaid future care. Do not reduce this net amount again." onChange={qualifiedExpensesPaidForCredit => change({ qualifiedExpensesPaidForCredit })} />
     <fieldset><legend>Providers for dependent-care benefits</legend>
       {careProviders?.length ? <button type="button" className="guided-button" onClick={() => change({ providers: careProviders.map(provider => ({ ...provider })) })}>Use the care providers entered in the credit section</button> : null}
-      <CareProviderSourceDetails providers={data.providers ?? []} onChange={providers => change({ providers })} />
+      <CareProviderSourceDetails providers={data.providers ?? []} taxYear={taxYear} onChange={providers => change({ providers })} />
       {!data.providers?.length && <button type="button" className="guided-button" onClick={() => change({ providers: [] })}>Confirm no care providers or incurred expenses</button>}
     </fieldset>
     <Fact label="Have you checked both actual earned-income worksheets after the last edit?" value={data.earnedIncomeWorksheetConfirmed} onChange={earnedIncomeWorksheetConfirmed => onChange({ ...data, earnedIncomeWorksheetConfirmed, sourceFactsConfirmed: null })} />

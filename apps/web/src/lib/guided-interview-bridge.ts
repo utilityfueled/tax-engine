@@ -92,7 +92,7 @@ import { adjustmentFactErrors, householdFactErrors, isDeductibleAlimony, isSched
 import { confirmedStateEstimatedPaymentYear, statePaymentFactErrors, sumAdditionalStateWithholding, usesDedicatedStatePaymentReceipts } from "./guided-state-facts";
 import {buildGuidedZeroIncomeMiscSources} from './guided-zero-income-misc-sources';
 import {reconcileGuidedZeroIncomeMiscOriginalClaims} from './guided-zero-income-misc-withholding-reconciliation';
-import { buildCareBenefitsInput, careBenefitsFactErrors, guidedCareBenefitSources, type CareBenefitSource } from "./guided-dependent-care-benefits";
+import { buildCareBenefitsInput, careBenefitsFactErrors, guidedCareBenefitSources, guidedCareProviderPaperIdentity, type CareBenefitSource } from "./guided-dependent-care-benefits";
 import { careFactErrors, isGuidedMfsPriorYearCareCandidate, showsGuidedCareSurvivingSpouseChoice, supportsGuidedCarePartIILivingApart } from "./guided-credit-facts";
 import { buildActualEnergyInput, energyFactErrors } from "./guided-energy-facts";
 import { combatPayElectionErrors, isStartedW2, w2FactErrors } from "./guided-w2-facts";
@@ -718,13 +718,16 @@ export function buildDependentCareInput(creditsData: CreditsData | undefined, fi
       paidOverHalfHomeCost: livingApart.paidOverHalfHomeCost ?? undefined,
       qualifyingPersonMainHomeOverHalfYear: livingApart.qualifyingPersonMainHomeOverHalfYear ?? undefined,
     } } : {}),
-    providers: dependentCare.providers?.map(provider => ({
-      name: provider.name.trim(), address: provider.address.trim(),
-      identifierType: provider.identifierType as "tin" | "tax_exempt" | "foreign_no_us_tin" | "employer_furnished" | "withheld",
-      ...(provider.taxId?.trim() ? { taxId: provider.taxId.trim() } : {}),
-      ...(provider.dueDiligenceStatement?.trim() ? { dueDiligenceStatement: provider.dueDiligenceStatement.trim() } : {}),
-      householdEmployee: provider.householdEmployee as boolean, amountPaid: toDecimalString(provider.amountPaid),
-    })),
+    providers: dependentCare.providers?.map(provider => {
+      const { address, taxId, dueDiligenceStatement } = guidedCareProviderPaperIdentity(provider, taxYear);
+      return {
+        name: provider.name.trim(), address,
+        identifierType: provider.identifierType as "tin" | "tax_exempt" | "foreign_no_us_tin" | "employer_furnished" | "withheld",
+        ...(taxId ? { taxId } : {}),
+        ...(dueDiligenceStatement ? { dueDiligenceStatement } : {}),
+        householdEmployee: provider.householdEmployee as boolean, amountPaid: toDecimalString(provider.amountPaid),
+      };
+    }),
     qualifyingPersons: dependentCare.qualifyingPersons?.map(person => ({
       firstName: person.firstName.trim(), lastName: person.lastName.trim(),
       identifierType: person.identifierType as "tax_id" | "died",

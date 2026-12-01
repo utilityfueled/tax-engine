@@ -109,7 +109,7 @@ function DependentCareSection({
         value={data.useDeceasedSpouseEarnedIncome} onChange={(useDeceasedSpouseEarnedIncome) => change({ useDeceasedSpouseEarnedIncome })} />}
       {filingStatus === "mfj" && (!showSurvivingSpouseChoice || data.useDeceasedSpouseEarnedIncome !== false) && <CurrencyField label="Spouse's earned income for Form 2441 line 5" allowNegative hint="Use your spouse's own worksheet amount, including any substantiated deemed income. Your spouse makes their own choice about including all of their Box 12 Code Q. Enter 0 only when zero is established." value={data.spouseEarnedIncome ?? ""} onChange={(spouseEarnedIncome) => change({ spouseEarnedIncome })} />}
       <CurrencyField label="Excluded dependent-care benefits from Form 2441 Part III" hint={hasBenefitFacts ? "Leave blank to use the validated Part III line 28 amount. If supplied, this amount must match it exactly." : "Confirm 0 when no benefits were received. Otherwise complete the actual dependent-care benefit details above."} value={data.excludedDependentCareBenefits ?? ""} onChange={(excludedDependentCareBenefits) => change({ excludedDependentCareBenefits })} />
-      <CareSourceDetails data={data} onChange={onChange} priorYearOnly={priorYearOnly} />
+      <CareSourceDetails data={data} onChange={onChange} priorYearOnly={priorYearOnly} taxYear={taxYear} />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCareBenefitsInput, careBenefitsFactErrors, type CareBenefitsData, type CareBenefitSource } from "@/lib/guided-dependent-care-benefits";
+import { buildCareBenefitsInput, careBenefitsFactErrors, guidedCareBenefitSources, type CareBenefitsData, type CareBenefitSource } from "@/lib/guided-dependent-care-benefits";
 import { buildTaxInputFromGuidedData, buildDependentCareInput, buildW2Inputs } from "@/lib/guided-interview-bridge";
 import { emptyCreditsData, updateSectionData, validateSection } from "@/lib/guided-interview-flow";
 import { careFactErrors } from "@/lib/guided-credit-facts";
@@ -17,9 +17,55 @@ const actual = (): CareBenefitsData => ({
   primaryEarnedIncome: "30000", earnedIncomeWorksheetConfirmed: true, qualifyingIndividuals: "1",
   qualifiedExpensesPaidForCredit: "2900", creditExpenseCoordinationConfirmed: true,
 });
-const sources: CareBenefitSource[] = [{ sourceId: "w2:0", label: "Actual Employer", owner: "primary", kind: "employee", reportedBenefits: "1000.25" }];
+const sources = [{ sourceId: "w2:0", label: "Actual Employer", employerName: "Actual Employer", owner: "primary", kind: "employee", reportedBenefits: "1000.25" }] satisfies CareBenefitSource[];
 
 describe("guided actual dependent-care benefits", () => {
+  it("holds an employer-furnished care reference without a matching positive W-2", () => {
+    const employer = { name: "Fictional Employer Without A W-2", address: "", identifierType: "employer_furnished" as const,
+      householdEmployee: false, amountPaid: "0" };
+    const benefits = { ...actual(), providers: [employer] };
+    expect(careBenefitsFactErrors(benefits, 2026, "single", sources)).toHaveProperty("care-benefit-provider-0");
+    expect(() => buildCareBenefitsInput(benefits, 2026, "single", sources)).toThrow(/actual W-2 employer/i);
+    const matching = { ...benefits, providers: [{ ...employer, name: "Actual Employer" }] };
+    const zeroEmployer = { ...sources[0], sourceId: "w2:1", reportedBenefits: "0" };
+    const unrelatedPositive = { ...sources[0], employerName: "Other Employer" };
+    expect(careBenefitsFactErrors(matching, 2026, "single", [unrelatedPositive, zeroEmployer])).toHaveProperty("care-benefit-provider-0");
+    expect(careBenefitsFactErrors(matching, 2026, "single", sources)).toEqual({});
+    const carryover = { ...matching, employeeBenefits: [{ ...actual().employeeBenefits?.[0], sourceId: "w2:0", owner: "primary" as const,
+      benefitsReported: "0", alreadyIncludedInWages: "0", priorYearCarryoverUsed: "1000" }] };
+    expect(careBenefitsFactErrors(carryover, 2026, "single", [{ ...sources[0], reportedBenefits: "0" }])).toEqual({});
+  });
+
+  it("replays 2026 employer-furnished care using the required W-2 reference", () => {
+    const employer = { name: "Actual Employer", address: "", identifierType: "employer_furnished" as const,
+      householdEmployee: false, amountPaid: "0" };
+    const directProvider = { ...provider, amountPaid: "2900" };
+    const benefits = { ...actual(), providers: [employer, directProvider] };
+    const oldWorksheetEmployer = { ...employer, address: "Retained ordinary address", taxId: "123456789",
+      dueDiligenceStatement: "Retained ordinary note" };
+    const qualifyingPerson = completeCareSource().qualifyingPersons?.[0];
+    if (!qualifyingPerson) throw new Error("Expected a qualifying person in the care fixture");
+    const care = completeCareSource({ expenses: "3900", qualifyingIndividuals: "1", receivedBenefits: true,
+      excludedDependentCareBenefits: undefined, providers: [oldWorksheetEmployer, directProvider],
+      qualifyingPersons: [{ ...qualifyingPerson, qualifiedExpenses: "2900" }] });
+    const observedW2 = guidedCareBenefitSources([{ ...completeW2Entry, employerName: employer.name, box10DependentCareBenefits: "1000.25" }]);
+    const context = { data: benefits, year: 2026, sources: observedW2 };
+    const expected = { ...employer, address: "See W-2" };
+    expect.soft(careBenefitsFactErrors(benefits, 2026, "single", observedW2)).toEqual({});
+    expect.soft(careFactErrors(care, "single", context)).toEqual({});
+    expect.soft(buildCareBenefitsInput(benefits, 2026, "single", observedW2)?.providers?.[0]).toEqual(expected);
+    expect(buildDependentCareInput({ ...emptyCreditsData, dependentCare: care, dependentCareBenefits: benefits }, "single", 2026, observedW2)
+      ?.providers?.[0]).toEqual(expected);
+    expect(care.providers?.[0]).toEqual(oldWorksheetEmployer);
+    expect(careBenefitsFactErrors(benefits, 2025, "single", sources)).toHaveProperty("care-benefit-provider-0");
+    for (const contrary of [{ ...employer, householdEmployee: true }, { ...employer, amountPaid: "1" }, { ...employer, name: "" }]) {
+      expect(careBenefitsFactErrors({ ...benefits, providers: [contrary, directProvider] }, 2026, "single", sources))
+        .toHaveProperty("care-benefit-provider-0");
+    }
+    expect(careBenefitsFactErrors({ ...benefits, providers: [employer, { ...directProvider, address: "" }] }, 2026, "single", sources))
+      .toHaveProperty("care-benefit-provider-1");
+  });
+
   it("forwards benefits-only sources and coordinates actual credit expenses without double subtraction", () => {
     const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null });
     state.sectionData["income-w2"] = { entries: [{ ...completeW2Entry, wages: "40000", box10DependentCareBenefits: "1000.25" }] };
