@@ -1,7 +1,8 @@
 import Decimal from "decimal.js";
+import { currentLocalCivilDate, isActualDate } from "@/utils/civil-date";
 import type { StateEstimatedPaymentEntry, StateReturnData } from "./guided-interview-flow";
 import { parseGuidedCurrency } from "./guided-currency";
-import { amountError, hasEnteredAmount, isActualDate } from "./guided-required-facts";
+import { amountError, hasEnteredAmount } from "./guided-required-facts";
 
 export const stateWithholdingDocumentTypes = ["1099-R", "1099-INT", "1099-DIV", "1099-B", "1099-NEC", "1099-G", "1099-MISC", "W-2G"] as const;
 
@@ -40,11 +41,14 @@ export function usesDedicatedStatePaymentReceipts(state?: string | null): boolea
 
 export function stateEstimatedPaymentFactErrors(entries: StateEstimatedPaymentEntry[] | undefined, selectedState?: string | null, taxYear?: number | null): Record<string, string> {
   const errors: Record<string, string> = {};
+  if (!entries?.length) return errors;
+  const paidThroughDate = currentLocalCivilDate();
   const usesDedicatedReceipts = usesDedicatedStatePaymentReceipts(selectedState);
-  (entries ?? []).forEach((entry, index) => {
+  entries.forEach((entry, index) => {
     const amount = amountError(entry.amount, "payment amount");
     if (amount) errors[`payment-${index}-amount`] = amount;
     if (!isActualDate(entry.date) || entry.date.startsWith("0000-")) errors[`payment-${index}-date`] = "Enter the actual payment date from the state record.";
+    else if (entry.date > paidThroughDate) errors[`payment-${index}-date`] = "The payment date is in the future. Enter the date the state payment was made.";
     if (!entry.state || entry.state !== selectedState) errors[`payment-${index}-state`] = "Confirm the actual state paid. Payments for another state need that state's return.";
     if (usesDedicatedReceipts && !(selectedState === "OH" && taxYear === 2025 && entry.application !== undefined)) return;
     if (!/^[1-9]\d{3}$/.test(entry.application?.taxYear ?? "")) errors[`payment-${index}-application-year`] = "Enter the tax year shown on the state payment confirmation or account record.";

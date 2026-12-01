@@ -1,11 +1,11 @@
 // Spec: spec/federal/guided-input.yaml, deduction-categories and state-payment-sources
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { explicitlyConfirmFullYearOhioNavigationFixture } from "../fixtures/guided-ohio-source-navigation.js";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { buildScheduleAInput, buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
 import { computeGuidedPreview } from "@/lib/guided-preview-compute";
-import { emptyDeductionData, emptyStateReturnData, setInterviewTaxYear, startInterview, updateSectionData, validateSection, type StateReturnData } from "@/lib/guided-interview-flow";
+import { emptyDeductionData, emptyStateReturnData, parseGuidedFlowState, setInterviewTaxYear, startInterview, updateSectionData, validateSection, type StateReturnData } from "@/lib/guided-interview-flow";
 import { SectionDeductions } from "@/components/guided-interview/section-deductions";
 import { SectionReview } from "@/components/guided-interview/section-review";
 import { calculateStateTaxPaymentsInYear } from "@/engine/forms/state-tax-payment-year";
@@ -87,6 +87,40 @@ describe("classified deduction and state facts", () => {
       stateEstimatedPayments: [{ ...legacy, application: { taxYear: "2024", confirmed: true }, amount: "30.25" }, january] });
     expect(calculateStateTaxPaymentsInYear(TaxYearInputSchema.parse(buildTaxInputFromGuidedData(paidInYear))).toFixed()).toBe("30.25");
     expect(computeGuidedPreview(paidInYear)?.state).toMatchObject({ stateAmountOwed: "1828.75", stateWithholding: "1000.25" });
+  });
+
+  it("holds future recorded state estimate dates on direct transfer and reopen", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 1, 23, 55));
+    try {
+      for (const taxYear of [2025, 2026]) {
+        const base = illinoisReturn(taxYear);
+        const application = { taxYear: String(taxYear), confirmed: true };
+        const prior = { state: "IL", date: "2026-11-30", amount: "9007199254740993.01", application };
+        const today = { ...prior, date: "2026-12-01", amount: "0" };
+        const withPayments = (stateEstimatedPayments: StateReturnData["stateEstimatedPayments"]) =>
+          updateSectionData(base, "state-return", { ...emptyStateReturnData, stateEstimatedPayments });
+        for (const futureAmount of ["50.25", "0"]) {
+          const future = { ...today, date: "2026-12-02", amount: futureAmount };
+          const entered = withPayments([prior, today, future]);
+          const reopened = parseGuidedFlowState(JSON.stringify(entered));
+          if (!reopened) throw new Error("Expected the future payment draft to reopen");
+          expect(reopened.sectionData["state-return"]?.stateEstimatedPayments).toEqual([prior, today, future]);
+          for (const state of [entered, reopened]) {
+            expect(validateSection(state, "state-return").fieldErrors?.["payment-2-date"]).toMatch(/future/i);
+            expect(buildTaxInputFromGuidedData(state)).toBeNull();
+          }
+        }
+
+        const observed = withPayments([prior, today]);
+        expect(validateSection(observed, "state-return").status).toBe("complete");
+        expect(buildTaxInputFromGuidedData(observed)?.adjustments?.estimatedTaxPayments).toEqual(
+          [prior, today].map(row => ({ ...row, type: "state", application: { taxYear, confirmed: true } })),
+        );
+      }
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("preserves tax and investment categories instead of combining unrelated deductions", () => {

@@ -442,7 +442,7 @@
     "apps/web/src/lib/guided-source-confirmation.ts": "ec7852748f3d0766471545a5999883c1fc92556aed4377fc4549f989bbfe670e",
     "apps/web/src/lib/guided-standard-deduction-facts.ts": "1dca5b0d89d82417c9e3f7d38909aa7f322f37af3b79ad134dba12e1d7ead3e2",
     "apps/web/src/lib/guided-state-engine-inputs.ts": "5fc5ac2f0dfc58b66aac57cd56015c209d2219c002b38d09992421380ac6a077",
-    "apps/web/src/lib/guided-state-facts.ts": "6b6a2e8770ad82c95a4d37e2e255efb81411445c05fe0d12f71cf240b54fa373",
+    "apps/web/src/lib/guided-state-facts.ts": "4551e3a5a992c0715d82b8c2f3228745ed096e122f156814772d5a2ebeefecdb",
     "apps/web/src/lib/guided-student-loan-facts.ts": "8fa1999723e1964c606a703e521fc860ef4389aa70528dc235f7b839c51e1672",
     "apps/web/src/lib/guided-tax-refund-recoveries.ts": "efe7d5a517b2269441041b1b4bab6e3a4dea236b4dd65972313113917e73b525",
     "apps/web/src/lib/guided-tax-refund.ts": "24fa4820c1aa75c6e15265178bb1f90a1828a2e5dbd26c661b8373b8f6643665",
