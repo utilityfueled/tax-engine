@@ -260,6 +260,17 @@ lines:
       model-bound direct usage. A dated future response and a dispatch
       without any response reference do not create a collision.
     testRef: "tests/engine/provider-model-eval.test.ts::blocks promotion review when an undated replay has no direct usage"
+  - line: "undated-capability-response-without-usage"
+    description: "Check undated capability probe response identity before promotion review"
+    formula: >-
+      An already-dispatched capability probe with an explicitly undated, valid
+      response digest blocks promotion review for a matching case response from
+      the same provider even when the probe has no direct usage. That digest
+      alone establishes neither response observation nor billing evidence. Retain
+      the original measured result and verified case cost, and keep any unknown
+      probe cost reserved. A different digest or provider, a probe outside the
+      dispatch cutoff, and an explicitly dated future response do not block.
+    testRef: "tests/engine/provider-model-eval.test.ts::blocks promotion review when an undated unpaid probe reuses a same-provider response"
   - line: "exact-comparison-cost-benefit"
     description: "Apply the inclusive ten percent cost benefit at exact accepted-run rates"
     formula: >-

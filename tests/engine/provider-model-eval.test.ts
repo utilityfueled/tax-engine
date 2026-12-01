@@ -730,6 +730,50 @@ describe("measured task model evaluation", () => {
     expect(group("sol-low", recordedAt)).toMatchObject({ knownProviderCostUsd: "0.012", providerCostUsd: "0.012", completedRuns: 0 });
     expect(group("luna-high", recordedAt)).toMatchObject(disputed);
   });
+  it("blocks promotion review when an undated unpaid probe reuses a same-provider response", () => {
+    const fixtures = reviewedFixtures("2026-10-24");
+    const cases = fixtures.filter(fixture => fixture.task === extraction.task);
+    const entries = ["luna-high", "baseline-gpt-5-mini", "baseline-gemini-3-flash-preview"].flatMap(profile =>
+      cases.flatMap(fixture => [1, 2, 3].map(repeat => run(fixture, profile, repeat))));
+    const original = entries.find(entry => entry.profileId === "luna-high" && entry.fixtureId === extraction.id);
+    const reference = original?.measurement?.responseReference;
+    if (!original || !reference) throw new Error("Missing synthetic case response evidence.");
+    original.attempts[0].observedAt = "2026-10-24T12:00:01Z";
+    const beforeDispatch = "2026-10-24T12:06:00.000001Z";
+    const dispatchedAt = "2026-10-24T12:06:00.000002Z";
+    const laterObservation = "2026-10-24T12:06:01Z";
+
+    const reportWithProbe = (responseDigest: string | undefined, observedAt: string | null, cutoff = reportAt, profileId = "sol-low") => {
+      const probeAvailability = availability.map(probe => probe.profileId === profileId ? {
+        ...probe, checkedAt: dispatchedAt, observedAt, status: "failed" as const,
+        structuredOutput: false, reasoningEffort: false, reportedUsage: false,
+      } : { ...probe, observedAt: "2026-10-24T00:00:01Z" });
+      const capabilityAccounting = probeAvailability.map(probe => ({
+        profileId: probe.profileId, startedAt: probe.checkedAt, maximumUsd: "0.01",
+        responseDigest: probe.profileId === profileId ? responseDigest : providerEvalDigest(["synthetic probe", probe.profileId]),
+        settlement: probe.profileId === profileId ? null : {
+          usage: { inputTokens: 1000, outputTokens: 1000 }, recordedAt: probe.observedAt,
+        },
+      }));
+      const report = summarizeProviderModelLiveEvalTemplate({ version: 2, entries, availability: probeAvailability, capabilityAccounting }, fixtures, cutoff);
+      return { report, group: report.groups.find(item => item.profileId === "luna-high" && item.task === extraction.task) };
+    };
+    const measured = { acceptedRuns: 90, completedRuns: 90, p95LatencyMs: 1000, providerCostUsd: "0.054", assumedProviderCostUsd: "0" };
+    const undisputed = { ...measured, eligibleForPromotionReview: true, blockers: [] };
+    expect(reportWithProbe(reference, null, beforeDispatch).group).toMatchObject(undisputed);
+    expect(reportWithProbe(reference, laterObservation, dispatchedAt).group).toMatchObject(undisputed);
+    expect(reportWithProbe(undefined, null).group).toMatchObject(undisputed);
+    expect(reportWithProbe(providerEvalDigest("distinct probe response"), null).group).toMatchObject(undisputed);
+    expect(reportWithProbe(reference, null, reportAt, "gemini-flash-high").group).toMatchObject(undisputed);
+
+    const disputed = { ...measured, eligibleForPromotionReview: false, blockers: ["provider-response-evidence-missing-or-reused"] };
+    expect(reportWithProbe(reference, laterObservation, laterObservation).group).toMatchObject(disputed);
+    const undated = reportWithProbe(reference, null, dispatchedAt);
+    expect(undated.group).toMatchObject(disputed);
+    expect(undated.report.unboundCapabilityProfiles).toContain("sol-low");
+    expect(undated.report.capabilityAccounting?.find(probe => probe.profileId === "sol-low"))
+      .toMatchObject({ providerCostUsd: null, filingSeasonCostUsd: null, unknownMaximumUsd: "0.01" });
+  });
   it("holds ambiguous probe and case claims without a uniquely dated first response", () => {
     const tie = "2026-10-24T12:00:01.0000010Z";
     for (const observedAt of [tie, undefined, null]) {
@@ -784,7 +828,7 @@ describe("measured task model evaluation", () => {
       }, undefined, reportAt);
       const group = report.groups.find(item => item.profileId === "luna-high" && item.task === extraction.task);
       expect(group).toMatchObject({ knownProviderCostUsd: "0.0006", assumedProviderCostUsd: "0" });
-      expect(group?.blockers.includes("provider-response-evidence-missing-or-reused")).toBe(observedAt !== null);
+      expect(group?.blockers).toContain("provider-response-evidence-missing-or-reused");
       expect(group?.availability?.status ?? null).toBe(observedAt ? "failed" : null);
       expect(report.capabilityAccounting?.[0]).toMatchObject({ providerCostUsd: null, unknownMaximumUsd: "0.01" });
     }

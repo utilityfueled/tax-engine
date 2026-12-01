@@ -248,6 +248,7 @@ function contestedClaims<T>(claimsByReference: ReadonlyMap<string, TimedClaim<T>
 function indexAttemptEvidence(entries: readonly ReportEntry[], cutoff?: string, probes: readonly ProbeObservation[] = []) {
   const counts = new Map<string, number>();
   const probeResponses = new Set<string>();
+  const undatedProbeResponses = new Set<string>();
   const caseResponses = new Map<string, TimedClaim<EvalAttempt>[]>();
   const pricedResponses = new Map<string, TimedClaim<EvalAttempt | CapabilityAccounting>[]>();
   const countReferences = (claim: EvalAttempt | CapabilityAccounting, ...references: (string | null | undefined)[]) => {
@@ -288,12 +289,14 @@ function indexAttemptEvidence(entries: readonly ReportEntry[], cutoff?: string, 
     const directChargeVisible = settlement && !receipt && (responseVisible || settlement.recordedAt === null);
     const responseReference = responseVisible || directChargeVisible ? responseDigest : null;
     if (responseReference) probeResponses.add(attemptEvidenceKey(accounting, responseReference));
+    // An explicitly undated probe digest can block promotion without changing observation or receipt accounting.
+    else if (observedAt === null && responseDigest) undatedProbeResponses.add(attemptEvidenceKey(accounting, responseDigest));
     countReferences(accounting, responseReference, receiptVisible ? receipt.digest : null, ...receiptClaimDigests(receiptClaims, cutoff));
     if (responseDigest && directChargeVisible) {
       recordResponse(pricedResponses, accounting, attemptEvidenceKey(accounting, responseDigest), settlement.recordedAt);
     }
   }
-  return { counts, contestedDirectUsage: contestedClaims(pricedResponses), contestedCaseResponses: contestedClaims(caseResponses), probeResponses };
+  return { counts, contestedDirectUsage: contestedClaims(pricedResponses), contestedCaseResponses: contestedClaims(caseResponses), probeResponses, undatedProbeResponses };
 }
 
 export function scoreProviderEvalEntry(entry: ProviderModelLiveEvalEntry, fixture: ProviderEvalFixture) {
@@ -635,8 +638,11 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
     if (scored.some(({ entry, result }) => {
       const reference = entry.measurement?.responseReference ?? entry.undatedResponse?.digest;
       const attempt = entry.attempts.at(-1);
-      const claims = attempt && reference ? attemptEvidence.counts.get(attemptEvidenceKey(attempt, reference)) : undefined;
-      return (claims ?? 0) > 1 || (result.complete && (!reference || !evidenceReferencePattern.test(reference) || claims !== 1));
+      if (!attempt || !reference) return result.complete;
+      const key = attemptEvidenceKey(attempt, reference);
+      const claims = attemptEvidence.counts.get(key);
+      return attemptEvidence.undatedProbeResponses.has(key) || (claims ?? 0) > 1
+        || (result.complete && (!evidenceReferencePattern.test(reference) || claims !== 1));
     })) blockers.push("provider-response-evidence-missing-or-reused");
     const reviewInTime = (fixtureId: string, at: string) => {
       const reviewedAt = reviewTimes.get(fixtureId);
