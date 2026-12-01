@@ -223,6 +223,65 @@ it.each([
  expect.soft(() => calculatePA2026OrdinaryDraft(input, facts, sources)).toThrow(duplicate);
 });
 
+// Spec: state/pa-residency-sources.yaml#original-payroll-identity-2026
+const payrollAliasCases = [
+ ['resident', '2302', '150000', '4605'],
+ ['part_year', '1198', '78000', '2395'],
+ ['nonresident', '277', '18000', '553'],
+] as const;
+const payrollAliases = [
+ ['case and whitespace', (reference: string) => reference.trim().toUpperCase().replaceAll(' ', '  ')],
+ ['Unicode compatibility', (reference: string) => reference.trim().replace(/^F/, 'Ｆ')],
+] as const;
+
+it.each(payrollAliases.flatMap(([label, alias]) => payrollAliasCases.map(([status, withholding]) =>
+ [label, status, withholding, alias] as const,
+)))('PA2026 holds %s payroll aliases across same-employer wage sources for %s', (_label, status, withholding, alias) => {
+ const {draft, secondWage} = paTwoStatementPayrollFixture(status, withholding);
+ for (const payroll of secondWage.payroll) payroll.sourceReference = alias(payroll.sourceReference);
+ rebindPA2026Draft(draft);
+ const saved: typeof draft = JSON.parse(JSON.stringify(draft));
+ const duplicate = /duplicate payroll-source reference/i;
+
+ expect.soft(() => confirmGuidedPAResidencySources(draft.input, draft.input.paResidencySources)).toThrow(duplicate);
+ expect.soft(() => buildGuidedPAResidencySources(saved.input, saved.input.paResidencySources)).toThrow(duplicate);
+ expect(() => calculatePA2026OrdinaryDraft(saved.input, saved.facts, saved.sources)).toThrow(duplicate);
+});
+
+it('PA2026 holds repeated payroll aliases within one part-year wage source', () => {
+ const draft = pa2026OrdinaryDraftFixture('part_year');
+ const [first, second] = draft.input.paResidencySources.wages[0].payroll;
+ second.sourceReference = first.sourceReference.toUpperCase();
+ rebindPA2026Draft(draft);
+ const saved: typeof draft = JSON.parse(JSON.stringify(draft));
+ expect(() => calculatePA2026OrdinaryDraft(saved.input, saved.facts, saved.sources)).toThrow(/duplicate payroll-source reference/i);
+});
+
+it.each(payrollAliasCases)('PA2026 accepts employer-local payroll aliases from different confirmed employers for %s', (status, withholding, compensation, tax) => {
+ const {draft, secondW2, secondWage} = paTwoStatementPayrollFixture(status, withholding);
+ secondW2.employer = {name: 'Synthetic separate employer', ein: '98-7654321'};
+ const alias = ' ＦICTIONAL  ' + secondWage.payroll[0].sourceReference.trim().slice('Fictional '.length);
+ secondWage.payroll[0].sourceReference = alias;
+ rebindPA2026Draft(draft);
+ draft.input.paResidencySources = confirmGuidedPAResidencySources(draft.input, draft.input.paResidencySources);
+ const saved: typeof draft = JSON.parse(JSON.stringify(draft));
+ const reopened = buildGuidedPAResidencySources(saved.input, saved.input.paResidencySources);
+ expect(reopened.wages[1].payroll[0].sourceReference).toBe(alias);
+ const result = calculatePA2026OrdinaryDraft(saved.input, saved.facts, saved.sources);
+ expect(result.pa.pa40.compensation.toFixed()).toBe(compensation);
+ expect(result.pa.pa40.taxLiability.toFixed()).toBe(tax);
+ expect(result.readiness.filingEligible).toBe(false);
+});
+
+it('PA2025 preserves historical payroll reference comparison', () => {
+ const {input} = paOrdinaryReturnFixture('part_year', 2025);
+ const [first, second] = input.paResidencySources.wages[0].payroll;
+ second.sourceReference = first.sourceReference.toUpperCase();
+ const confirmed = confirmGuidedPAResidencySources(input, input.paResidencySources);
+ const reopened = buildGuidedPAResidencySources(input, JSON.parse(JSON.stringify(confirmed)));
+ expect(calculatePAResidencySources(input, reopened).compensation.toFixed()).toBe('26000');
+});
+
 it.each([
  ['a blank first EIN', '', '12-3456789'],
  ['a blank second EIN', '12-3456789', ''],

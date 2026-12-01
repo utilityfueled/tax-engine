@@ -51,7 +51,7 @@ export function validatePAOutboundNonresidentJurisdictions(input: TaxYearInput, 
 }
 
 function reference(value: unknown): void { if (typeof value !== "string" || !value.trim()) error("confirm the actual source reference"); }
-function investmentCreditReference(value: string, year: number): string {
+function sourceReferenceKey(value: string, year: number): string {
   reference(value);
   return year === 2026 ? value.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase() : value.trim();
 }
@@ -411,8 +411,7 @@ function amount(value: unknown): Decimal {
     const employerKey = /^\d{2}-?\d{7}$/u.test(employerEin) ? employerEin.replace("-", "") : undefined;
     const paidDomicilePeriods = new Set<number>();
     for (const [payrollIndex, payroll] of row.payroll.entries()) {
-      reference(payroll.sourceReference);
-      const payrollReference = payroll.sourceReference.trim();
+      const payrollReference = sourceReferenceKey(payroll.sourceReference, year);
       if (references.has(payrollReference)) return error("duplicate payroll-source reference");
       references.add(payrollReference);
       if (year === 2026) {
@@ -499,7 +498,7 @@ function amount(value: unknown): Decimal {
     for (const key of ["earlyWithdrawalPenalty", "usSavingsBondInterest", "taxExemptInterest", "privateActivityBondInterest", "paDirectObligationInterest"] as const) if (original[key] !== undefined && !amount(original[key]).isZero()) return error("nonordinary interest boxes require their actual PA class/basis method");
     let gross = new Money(0); const references = new Set<string>();
     for (const credit of row.credits) {
-      const creditReference = investmentCreditReference(credit.sourceReference, year);
+      const creditReference = sourceReferenceKey(credit.sourceReference, year);
       if (references.has(creditReference)) return error(year === 2026
         ? "conflicting dated bank credits reuse the same actual credit reference"
         : "duplicate dated interest source reference");
@@ -538,7 +537,7 @@ function amount(value: unknown): Decimal {
     if(!row.credits.length)return error("actual complete dated dividend distribution ledger is required");
     let originalOrdinary=new Money(0),originalCapital=new Money(0);const references=new Set<string>();
     for(const credit of row.credits){
-      const creditReference = investmentCreditReference(credit.sourceReference, year);
+      const creditReference = sourceReferenceKey(credit.sourceReference, year);
       if (references.has(creditReference)) return error(year === 2026
         ? "conflicting dated dividend credits reuse the same actual credit reference"
         : "duplicate actual dividend distribution source reference");
