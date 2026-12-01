@@ -13,6 +13,41 @@ PDF cannot substitute for the required human work.
 
 ## What the reviewer would approve
 
+### December 1 personal charger credit and printed transfer
+
+For a calendar-year 2026 single filer, work through a new charging port that
+became operational at the taxpayer's main home on June 30. Use a tract listed
+in Appendix B. The invoice is $6,000.42, with $1,500.12 of ineligible costs and
+$500.30 in rebates or basis reductions. Form 1040 regular income tax is
+$1,200 and Schedule 2 line 1z adds $100. The foreign tax credit is $100, other
+applicable credits are $150, and Form 6251 line 9 is $300.
+
+Check the $4,000 net qualifying cost, $1,000 capped Schedule A credit and
+$750 personal credit expected on Form 8911 line 10 and Schedule 3 line 6j.
+Confirm the revision to use, the required attachment and the no-claim
+treatment for a July 1 service date, an excluded Census tract or a zero
+regular-tax margin. Review the supported prior-credit ordering and the amount
+of any basis reduction separately. The renderer covers one primary-owned
+personal port and assumes the original confirms that no permit or
+certification number applies and no business or investment §30C credit
+belongs in Part I. [IRS instructions](https://www.irs.gov/instructions/i8911) ·
+[Draft Schedule 3](https://www.irs.gov/pub/irs-dft/f1040s3--dft.pdf).
+
+### December 1 active QBI minimum on the simplified form
+
+Independently complete Form 8995 lines 15–17 for a 2026 single filer with
+$20,000 of taxable income before the deduction, one qualified sole
+proprietorship, no capital gains or qualified dividends, no prior §199A
+losses or REIT/PTP component, and no cooperative patronage. Compare active
+qualified income of $999.99, $1,000.00, and $2,500.00. Also compute the
+$1,000.00 case when material participation is explicitly false. Check the
+cents comparison before preparing the rounded form and whether the
+expected line 17 values of $200, $400, $500, and $200 transfer to Form 1040
+line 13b. Add a case with −$40 on line 11 and $1,000 in active qualified
+income. Check the zero ordinary deduction and $400 minimum. The historical 2025 form remains governed by its own revision.
+[Draft Form 8995 and instructions](https://www.irs.gov/pub/irs-dft/i8995--dft.pdf) ·
+[Draft Form 1040](https://www.irs.gov/pub/irs-dft/f1040--dft.pdf).
+
 ### December 1 education credit recapture
 
 Prepare an independent worksheet for one prior single filer who paid $9,300 of

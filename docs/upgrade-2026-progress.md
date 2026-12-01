@@ -23,6 +23,55 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact application `5f39e49a8` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. The current release still needs strict Linux browser passes and final image evidence. Run `46417534104` reproduced nine strict managed Linux failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. |
 
+## December 1 form review findings
+
+`66f6e0a5e` resolves two independent engineering review findings. The
+private Form 8911 packet requires confirmation that no direct, passed-through
+or transferred business §30C credit belongs in Part I before leaving it
+blank. Both an explicit unresolved answer and an omitted answer hold the
+personal-only packet.
+
+The private Form 8995 packet now preserves a signed line 11 from the 2026
+return worksheet. The new control has −$40 on line 11, zero on lines 13
+and 15, and $1,000 of confirmed active qualified business income. The
+$400 minimum appears on lines 16 and 17 and on draft Form 1040 line 13b.
+The ordinary deduction and original minimum controls still pass.
+[Form 8911 instructions](https://www.irs.gov/instructions/i8911) ·
+[Draft Form 8995 instructions](https://www.irs.gov/pub/irs-dft/i8995--dft.pdf#page=6) ·
+[26 U.S.C. §199A](https://uscode.house.gov/us/usc/119-124/t26/s199A/).
+
+The four targeted suites passed 79 tests. Scoped lint, spec validation
+and inventory checks passed. PDFKit checked 20 targeted Form 8995 and
+Form 1040 widgets across five controls, plus the four Form 8911 transfer
+widgets. pypdf confirmed the signed Form 8995 amount and corresponding
+zero and $400 values. Qualified tax and final form approval remain open.
+
+## December 1 simplified QBI minimum and Form 1040 transfer
+
+`f10919a3c` maps 2026 draft Form 8995 for a single filer with one qualified
+sole proprietorship and a completed 2026 taxable-income worksheet.
+Participation, cooperative patronage, prior losses and REIT or PTP facts
+must be explicitly resolved for this cohort. The mapping fills Form 8995
+lines 15 through 17 and transfers line 17 to 2026 draft Form 1040 line 13b.
+Both source covers and draft marks remain. Taxpayer and business identifiers
+are blank and the files have no public export route.
+[Draft Form 8995](https://www.irs.gov/pub/irs-dft/f8995--dft.pdf) ·
+[Draft instructions](https://www.irs.gov/pub/irs-dft/i8995--dft.pdf) ·
+[Draft Form 1040](https://www.irs.gov/pub/irs-dft/f1040--dft.pdf).
+
+Four controls used $20,000 of taxable income before the deduction. Active
+business income of $999.99, $1,000 and $2,500 transferred $200, $400 and $500.
+With $1,000 of business income and no material participation, the transfer
+was $200. PDFKit rendered the expected amounts at all 16 targeted widgets.
+A separate pypdf readback verified both printed draft bodies and confirmed
+Form 1040 had exactly one filled widget. The scoped suite passed 74 tests.
+Typecheck, exact contract typecheck, scoped lint, spec validation and exact
+inventory check passed. The [human review packet](upgrade-2026-human-tax-review-packet.md)
+contains both Form 8911 and Form 8995 cases for independent review.
+GitHub queued CI `46600594763`, Web `46600594845` and Docker `46600594831`
+for this exact application. Vercel reported `Canceled by Ignored Build Step`.
+Local logs and synthetic samples are in `.local/upgrade-evidence/dec01-form8995`.
+
 ## December 1 Form 8911 personal charger review
 
 `50c4aca42` pins the December 2025 revision of Form 8911 and its Schedule A

@@ -5,8 +5,10 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "50c4aca4227019da754ed2ea3dfe804d99ed4eb8",
+    "latestScopedApplicationCommit": "66f6e0a5e89a6523d357a6ebb3cba0daa6d062c9",
     "latestCombinedLocalEvidenceKey": "activeContinuation.dec01CombinedLocalRelease",
+    "latestForm8911And8995ReviewFindingsEvidenceKey": "activeContinuation.dec01Form8911And8995ReviewFindings",
+    "latestForm8995PrivateReviewEvidenceKey": "activeContinuation.dec01Form8995MinimumReview",
     "latestForm8911PrivateReviewEvidenceKey": "activeContinuation.dec01Form8911PersonalReview",
     "latestForm5695DraftEvidenceKey": "activeContinuation.dec01Form5695DraftReview",
     "latestForm2441EmployerFurnishedEvidenceKey": "activeContinuation.nov30Form2441EmployerFurnished",
@@ -396,6 +398,33 @@
     ]
   },
   "activeContinuation": {
+    "dec01Form8911And8995ReviewFindings": {
+      "source": "66f6e0a5e89a6523d357a6ebb3cba0daa6d062c9",
+      "evidence": ".local/upgrade-evidence/dec01-form8995",
+      "engineeringReview": "Two confirmed findings at f10919a3c, both corrected and reverified with synthetic originals.",
+      "taxReview": "independent-human-review-pending",
+      "filingQualified": false,
+      "targetedTestsPassed": 79,
+      "form8911RenderedWidgetsPassed": 4,
+      "form8995And1040RenderedWidgetsPassed": 20,
+      "verification": "Form 8911 holds absent or unconfirmed business §30C credits. Form 8995 shows a signed -40 on line 11, floors lines 13 and 15 to zero, and transfers the 400 minimum to draft Form 1040 line 13b."
+    },
+    "dec01Form8995MinimumReview": {
+      "source": "f10919a3c645562de9e90f155b618dc8c998b5fb",
+      "evidence": ".local/upgrade-evidence/dec01-form8995",
+      "reviewStatus": "independent-review-pending",
+      "filingQualified": false,
+      "draftForm8995Sha256": "d698390e2990de21b8df9ccb485f9309b817707d4871581118337bf7c1b14fd8",
+      "draftForm1040Sha256": "e044e765ace334c76bda7910bd3193fc813c7789d06340124359b885c98d58d0",
+      "printedLine13b": {"below": "200", "eligibleThreshold": "400", "noMaterialParticipation": "200", "ordinaryControls": "500"},
+      "printedWidgetComparisonsPassed": 16,
+      "scopedTestsPassed": 74,
+      "checks": ["typecheck", "exact contract typecheck", "scoped lint", "spec validation", "exact inventory", "PDFKit native appearance", "pypdf draft and form-data readback"],
+      "githubRuns": {"ci": 46600594763, "web": 46600594845, "docker": 46600594831},
+      "githubStatusAtDecember1Readback": "queued",
+      "vercelStatus": "Canceled by Ignored Build Step",
+      "verification": "Private 2026 draft review for one single filer and one qualified sole proprietorship. Exact cents determine minimum eligibility. Draft Form 1040 carries only line 13b. Final forms and independent tax review remain open."
+    },
     "dec01Form8911PersonalReview": {
       "source": "50c4aca4227019da754ed2ea3dfe804d99ed4eb8",
       "evidence": ".local/upgrade-evidence/dec01-form8911",
