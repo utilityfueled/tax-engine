@@ -236,7 +236,14 @@ lines:
       receipt cutoff. A legacy receipt without that usage provenance cannot
       certify contested direct usage. A pending response
       without direct usage cannot displace an existing direct charge. Reusing
-      the response remains a qualification blocker. Legacy capability accounting has no
+      the response remains a qualification blocker. Among case observations
+      with the same provider response reference, only a uniquely earliest
+      dated observation may contribute schema, field, abstention, latency,
+      completion or acceptance metrics. With an equal earliest timestamp or
+      an undated competing observation, hold all claims out of those metrics.
+      A separately reconciled receipt can establish cost without restoring
+      response metrics. Retain privacy and other safety diagnostics for every
+      observable claim. Legacy capability accounting has no
       provider response reference and cannot identify a probe-to-case
       collision spanning separately submitted transcripts.
     testRef: "tests/engine/provider-model-eval.test.ts::keeps only the earliest dated direct charge across submitted plans"

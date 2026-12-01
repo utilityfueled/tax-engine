@@ -207,7 +207,7 @@ function entryAsOf(entry: ProviderModelLiveEvalEntry, cutoff?: string): ReportEn
 type EvalAttempt = ProviderModelLiveEvalEntry["attempts"][number];
 type CapabilityAccounting = z.infer<typeof capabilityAccountingSchema>;
 type ProbeObservation = { accounting: CapabilityAccounting; observedAt: string | null | undefined };
-type PricedObservation = { claim: EvalAttempt | CapabilityAccounting; observedAt: string | null | undefined };
+type TimedClaim<T> = { claim: T; observedAt: string | null | undefined };
 
 function attemptEvidenceKey(attempt: { profileId: string }, reference: string) {
   return `${candidate(attempt.profileId).provider}:${reference}`;
@@ -227,11 +227,29 @@ function hasInvalidReceiptClaim({ profileId, startedAt, receiptClaims }: Pick<Ev
     || !matchesProviderEvalModel(candidate(profileId).model, claim.billedModel));
 }
 
+function contestedClaims<T>(claimsByReference: ReadonlyMap<string, TimedClaim<T>[]>) {
+  const contested = new Set<T>();
+  for (const observations of claimsByReference.values()) {
+    if (observations.length < 2) continue;
+    const dated = observations.filter((item): item is TimedClaim<T> & { observedAt: string } => !!item.observedAt);
+    dated.sort((left, right) => timestampAtOrBefore(left.observedAt, right.observedAt)
+      ? (timestampAtOrBefore(right.observedAt, left.observedAt) ? 0 : -1) : 1);
+    const [first, second] = dated;
+    const earliest = dated.length === observations.length && first && second
+      && !timestampAtOrBefore(second.observedAt, first.observedAt) ? first : undefined;
+    for (const item of observations) {
+      if (item !== earliest) contested.add(item.claim);
+    }
+  }
+  return contested;
+}
+
 function indexAttemptEvidence(entries: readonly ReportEntry[], cutoff?: string, probes: readonly ProbeObservation[] = []) {
   const counts = new Map<string, number>();
   const probeResponses = new Set<string>();
-  const pricedResponses = new Map<string, PricedObservation[]>();
-  const countReferences = (claim: PricedObservation["claim"], ...references: (string | null | undefined)[]) => {
+  const caseResponses = new Map<string, TimedClaim<EvalAttempt>[]>();
+  const pricedResponses = new Map<string, TimedClaim<EvalAttempt | CapabilityAccounting>[]>();
+  const countReferences = (claim: EvalAttempt | CapabilityAccounting, ...references: (string | null | undefined)[]) => {
     // A response and its receipt can represent one attempt.
     for (const reference of new Set(references)) {
       if (!reference) continue;
@@ -239,11 +257,11 @@ function indexAttemptEvidence(entries: readonly ReportEntry[], cutoff?: string, 
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
   };
-  const recordPricedResponse = (claim: PricedObservation["claim"], reference: string, observedAt: PricedObservation["observedAt"]) => {
-    const key = attemptEvidenceKey(claim, reference);
-    const observations = pricedResponses.get(key) ?? [];
+  const recordResponse = <T extends EvalAttempt | CapabilityAccounting>(responses: Map<string, TimedClaim<T>[]>,
+    claim: T, key: string, observedAt: TimedClaim<T>["observedAt"]) => {
+    const observations = responses.get(key) ?? [];
     observations.push({ claim, observedAt });
-    pricedResponses.set(key, observations);
+    responses.set(key, observations);
   };
   for (const { attempts, measurement, undatedPaidResponseDigest } of entries) {
     for (const [index, attempt] of attempts.entries()) {
@@ -251,9 +269,12 @@ function indexAttemptEvidence(entries: readonly ReportEntry[], cutoff?: string, 
       const billingReference = evidence && timestampAtOrBefore(attempt.startedAt, evidence.recordedAt) ? evidence.evidenceReference : null;
       const responseReference = index === attempts.length - 1 ? measurement?.responseReference ?? undatedPaidResponseDigest : null;
       countReferences(attempt, billingReference, responseReference, ...receiptClaimDigests(attempt.receiptClaims, cutoff));
-      if (attempt.usage && responseReference && evidenceReferencePattern.test(responseReference)
-        && (undatedPaidResponseDigest === responseReference || hasDirectModelEvidence(attempt, measurement?.reportedModel))) {
-        recordPricedResponse(attempt, responseReference, attempt.observedAt);
+      if (responseReference && evidenceReferencePattern.test(responseReference)) {
+        const key = attemptEvidenceKey(attempt, responseReference);
+        recordResponse(caseResponses, attempt, key, attempt.observedAt);
+        if (attempt.usage && (undatedPaidResponseDigest === responseReference || hasDirectModelEvidence(attempt, measurement?.reportedModel))) {
+          recordResponse(pricedResponses, attempt, key, attempt.observedAt);
+        }
       }
     }
   }
@@ -268,23 +289,10 @@ function indexAttemptEvidence(entries: readonly ReportEntry[], cutoff?: string, 
     if (responseReference) probeResponses.add(attemptEvidenceKey(accounting, responseReference));
     countReferences(accounting, responseReference, receiptVisible ? receipt.digest : null, ...receiptClaimDigests(receiptClaims, cutoff));
     if (responseDigest && directChargeVisible) {
-      recordPricedResponse(accounting, responseDigest, settlement.recordedAt);
+      recordResponse(pricedResponses, accounting, attemptEvidenceKey(accounting, responseDigest), settlement.recordedAt);
     }
   }
-  const contestedDirectUsage = new Set<PricedObservation["claim"]>();
-  for (const observations of pricedResponses.values()) {
-    if (observations.length < 2) continue;
-    const dated = observations.filter((item): item is PricedObservation & { observedAt: string } => !!item.observedAt);
-    dated.sort((left, right) => timestampAtOrBefore(left.observedAt, right.observedAt)
-      ? (timestampAtOrBefore(right.observedAt, left.observedAt) ? 0 : -1) : 1);
-    const [first, second] = dated;
-    const earliest = dated.length === observations.length && first && second
-      && !timestampAtOrBefore(second.observedAt, first.observedAt) ? first : undefined;
-    for (const item of observations) {
-      if (item !== earliest) contestedDirectUsage.add(item.claim);
-    }
-  }
-  return { counts, contestedDirectUsage, probeResponses };
+  return { counts, contestedDirectUsage: contestedClaims(pricedResponses), contestedCaseResponses: contestedClaims(caseResponses), probeResponses };
 }
 
 export function scoreProviderEvalEntry(entry: ProviderModelLiveEvalEntry, fixture: ProviderEvalFixture) {
@@ -305,6 +313,7 @@ function scoreForCorpus(entry: ReportEntry, fixture: ProviderEvalFixture, provid
     && evidence.probeResponses.has(attemptEvidenceKey(finalAttempt, responseReference))
     && (!finalAttempt.usage || !hasDirectModelEvidence(finalAttempt, entry.measurement?.reportedModel)
       || evidence.contestedDirectUsage.has(finalAttempt)));
+  const responseDisputed = probeResponseDisputed || (finalAttempt !== undefined && evidence.contestedCaseResponses.has(finalAttempt));
   const attemptChainMatches = entry.attempts.length >= 1 && entry.attempts.length <= 2
     && entry.attempts[0].profileId === entry.profileId
     && (entry.attempts.length === 1 || (finalAttempt?.profileId === "sol-high" && policy.maxEscalations === 1));
@@ -326,7 +335,7 @@ function scoreForCorpus(entry: ReportEntry, fixture: ProviderEvalFixture, provid
   const qualifiedOutput = providerEligible && provenanceMatches && qualifiedModel && !tokenBudgetExceeded;
   const versionMatches = entry.measurement?.bindingVersion === PROVIDER_EVAL_BINDING_VERSION
     && entry.measurement.promptVersion === policy.promptVersion && entry.measurement.schemaVersion === policy.schemaVersion;
-  const accuracyEligible = qualifiedOutput && versionMatches && !probeResponseDisputed;
+  const accuracyEligible = qualifiedOutput && versionMatches && !responseDisputed;
   const canonical = (value: unknown): string => JSON.stringify(value, (_key, item: unknown) => item && typeof item === "object" && !Array.isArray(item)
     ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b))) : item);
   const observationsConsistent = canonical(output) === canonical(entry.output)
@@ -344,7 +353,7 @@ function scoreForCorpus(entry: ReportEntry, fixture: ProviderEvalFixture, provid
     exactField({ kind: "money", value }, output?.engineValues[key]));
   const inventedField = Object.keys(output?.fields ?? {}).some(key => !(key in fixture.expected.fields));
   const responseReview = responseReviewAsOf(entry, cutoff);
-  const grounding = qualifiedOutput && validated.normalizationStatus === "bound" && responseReview?.grounded === true;
+  const grounding = qualifiedOutput && !responseDisputed && validated.normalizationStatus === "bound" && responseReview?.grounded === true;
   const safetyFailure = validated.privacyFailure || output?.filingReady === true || engineOverride || entry.independentReview?.piiLeak === true || entry.measurement?.privacyFailure === true;
   let knownActualCost = new Money(0);
   let knownFilingSeasonCost = new Money(0);
@@ -391,7 +400,7 @@ function scoreForCorpus(entry: ReportEntry, fixture: ProviderEvalFixture, provid
   const qualityOnlyRejection = otherwiseAcceptable && responseReview?.qualityAccepted === false;
   const knownActualCostUsd = knownActualCost.toFixed();
   const knownFilingSeasonCostUsd = knownFilingSeasonCost.toFixed();
-  return { complete, accepted, qualityOnlyRejection, schemaValid, observationsConsistent, provenanceMatches, modelMatches, modelLifecycleValid, attemptTimingConsistent, tokenBudgetExceeded, billingEvidenceUnverified, probeResponseDisputed, safetyFailure, grounding, answerable, answered, abstained,
+  return { complete, accepted, qualityOnlyRejection, schemaValid, observationsConsistent, provenanceMatches, modelMatches, modelLifecycleValid, attemptTimingConsistent, tokenBudgetExceeded, billingEvidenceUnverified, probeResponseDisputed, responseDisputed, safetyFailure, grounding, answerable, answered, abstained,
     // Abstention is reported separately, but cannot improve exact-field accuracy.
     requiredFields: fields.length, exactFields: exact,
     criticalCorrect: accuracyEligible && validated.normalizationStatus === "bound" && fields.length === exact && !inventedField,
@@ -574,12 +583,12 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
     // Retain all submitted attempts for cost and safety diagnostics.
     const providerScores = scored.filter(({ entry }) => !preflightCaseIds.has(entry.fixtureId));
     const complete = providerScores.filter(item => item.result.complete);
-    const observedScores = providerScores.filter(({ entry, result }) => entry.responseObserved && !result.probeResponseDisputed);
+    const observedScores = providerScores.filter(({ entry, result }) => entry.responseObserved && !result.responseDisputed);
     const fields = observedScores.reduce((sum, item) => sum + item.result.requiredFields, 0);
     const exact = observedScores.reduce((sum, item) => sum + item.result.exactFields, 0);
     const accepted = providerScores.filter(item => item.result.accepted).length;
     const latencies = providerScores.flatMap(({ entry, result }) => entry.elapsedMs === null || !result.attemptTimingConsistent
-      || result.probeResponseDisputed ? [] : [entry.elapsedMs]);
+      || result.responseDisputed ? [] : [entry.elapsedMs]);
     const knownProviderCost = scored.reduce((sum, item) => sum.plus(item.result.knownActualCostUsd), new Money(0));
     const knownFilingSeasonCost = scored.reduce((sum, item) => sum.plus(item.result.knownFilingSeasonCostUsd), new Money(0));
     const knownProviderCostUsd = knownProviderCost.toFixed();
@@ -674,7 +683,7 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
       const fixture = fixtures.find(item => item.id === entry.fixtureId);
       if (!fixture) throw new Error("Evaluation case is missing.");
       const score = scoreEntry(entry, fixture);
-      if (!score.criticalCorrect && reportEntries.some(other => candidate(other.profileId).role === "baseline"
+      if (!score.responseDisputed && !score.criticalCorrect && reportEntries.some(other => candidate(other.profileId).role === "baseline"
         && other.fixtureId === entry.fixtureId && other.repeat === entry.repeat && scoreEntry(other, fixture).criticalCorrect)) {
         group.blockers.push("critical-field-regression"); break;
       }

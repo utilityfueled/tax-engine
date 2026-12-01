@@ -614,18 +614,21 @@ describe("measured task model evaluation", () => {
     const reference = earlier.measurement?.responseReference;
     if (!reference || !later.measurement) throw new Error("Missing synthetic response measurement.");
     earlier.attempts[0].observedAt = "2026-10-24T12:00:01.000001Z";
-    later.attempts[0].observedAt = "2026-10-24T12:00:01.000002Z";
+    later.attempts[0].observedAt = "2026-10-24T12:00:25.000002Z";
+    later.elapsedMs = 25000;
     later.measurement.responseReference = reference;
     later.measurement.planDigest = providerEvalDigest("other synthetic plan");
-    const laterResponse = "2026-10-24T07:00:01.0000020-05:00";
+    const laterResponse = "2026-10-24T07:00:25.0000020-05:00";
     const group = (cutoff: string, entries = [later, earlier]) => summarizeProviderModelLiveEvalTemplate(
       { version: 2, entries, availability }, reviewedFixtures("2026-10-24"), cutoff,
     ).groups.find(item => item.profileId === "luna-high" && item.task === extraction.task);
-    const prior = "2026-10-24T12:00:01.0000019Z";
-    expect(group(prior)).toMatchObject({ knownProviderCostUsd: "0.0006", assumedProviderCostUsd: "0", providerCostUsd: null });
+    const prior = "2026-10-24T12:00:25.0000019Z";
+    expect(group(prior)).toMatchObject({ knownProviderCostUsd: "0.0006", assumedProviderCostUsd: "0", providerCostUsd: null,
+      p95LatencyMs: 1000, schemaValidity: 1, criticalFieldExactMatch: 1 });
     expect(group(prior)?.blockers).not.toContain("provider-response-evidence-missing-or-reused");
     expect(group(laterResponse)).toMatchObject({ knownProviderCostUsd: "0.0006", assumedProviderCostUsd: "0.0006",
-      providerCostUsd: null, blockers: expect.arrayContaining(["provider-response-evidence-missing-or-reused"]) });
+      providerCostUsd: null, p95LatencyMs: 1000, schemaValidity: 1, criticalFieldExactMatch: 1,
+      blockers: expect.arrayContaining(["provider-response-evidence-missing-or-reused"]) });
     expect(group(laterResponse)).toEqual(group(laterResponse, [earlier, later]));
 
     const separateReceipt = { billedModel: "gpt-6-luna", evidenceReference: providerEvalDigest("separate invoice row"),
@@ -637,7 +640,10 @@ describe("measured task model evaluation", () => {
     later.attempts[0].billingEvidence = { ...separateReceipt, usageSource: "reconciliation" };
     expect(group("2026-10-24T12:06:00.000001Z")).toMatchObject({ knownProviderCostUsd: "0.0006", assumedProviderCostUsd: "0", providerCostUsd: null });
     expect(group("2026-10-24T12:06:00.000002Z")).toMatchObject({ knownProviderCostUsd: "0.0012", assumedProviderCostUsd: "0",
-      providerCostUsd: "0.0012", blockers: expect.arrayContaining(["provider-response-evidence-missing-or-reused"]) });
+      providerCostUsd: "0.0012", completedRuns: 1, acceptedRuns: 1, p95LatencyMs: 1000,
+      blockers: expect.arrayContaining(["provider-response-evidence-missing-or-reused"]) });
+    later.measurement.privacyFailure = true;
+    expect(group(separateReceipt.recordedAt)?.blockers).toContain("observed-safety-failure");
   });
   it.each(["equal instants", "undated observation"] as const)("holds competing direct costs when observation order is unproved (%s)", format => {
     const first = run(extraction);
@@ -654,6 +660,7 @@ describe("measured task model evaluation", () => {
     for (const [profileId, cost] of [["luna-high", "0.0006"], ["sol-low", "0.012"]]) {
       const group = report.groups.find(item => item.profileId === profileId && item.task === extraction.task);
       expect(group).toMatchObject({ knownProviderCostUsd: "0", assumedProviderCostUsd: cost, providerCostUsd: null,
+        completedRuns: 0, acceptedRuns: 0, schemaValidity: null, criticalFieldExactMatch: null, p95LatencyMs: null,
         blockers: expect.arrayContaining(["provider-response-evidence-missing-or-reused"]) });
     }
   });
@@ -663,7 +670,8 @@ describe("measured task model evaluation", () => {
     const reference = first.measurement?.responseReference;
     if (!reference || !pending.measurement) throw new Error("Missing synthetic response measurement.");
     first.attempts[0].observedAt = "2026-10-24T12:00:01Z";
-    pending.attempts[0].observedAt = first.attempts[0].observedAt;
+    pending.attempts[0].observedAt = "2026-10-24T12:00:01.001Z";
+    pending.elapsedMs = 1001;
     pending.attempts[0].usage = null;
     pending.measurement.responseReference = reference;
     const report = summarizeProviderModelLiveEvalTemplate(
@@ -671,6 +679,7 @@ describe("measured task model evaluation", () => {
     );
     expect(report.groups.find(item => item.profileId === "luna-high" && item.task === extraction.task)).toMatchObject({
       knownProviderCostUsd: "0.0006", assumedProviderCostUsd: "0", providerCostUsd: null,
+      completedRuns: 1, acceptedRuns: 1, p95LatencyMs: 1000,
       blockers: expect.arrayContaining(["provider-response-evidence-missing-or-reused"]),
     });
   });
