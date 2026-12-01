@@ -3,9 +3,10 @@ taxYear: 2026
 status: "source-only-unqualified"
 irsReference: "https://codes.ohio.gov/ohio-revised-code/section-5748.01"
 notes: |
-  Existing annual2026 catalog and standalone actual-source method only. Native
-  collection does not qualify an ordinary return, final SD100, filing or paper.
-  Liability, payments, refund, underpayment penalty and late interest stay null.
+  The standalone source projection stays separate from an optional finite
+  earned-school settlement draft. Neither enables a complete 2026 return,
+  final SD100, filing or paper. The source-only projection leaves liability,
+  payments, refund, underpayment penalty and late interest null.
   Single primary under65 full-year ordinary W2 earned district only; traditional,
   PY, NR, joint, SE and special compensation retain their separate method guards.
 lines:
@@ -41,3 +42,31 @@ lines:
     description: "Persist entered originals through real workspace and encrypted recovery boundaries"
     formula: "Save/reload complete and incomplete drafts without creating proof from missing booleans or cash. Encrypted recovery retains private originals; public source projection contains no private identifiers. Full return and paper remain unavailable."
     testRef: "tests/apps/web/oh-2026-school-native-saved.test.ts::roundtrips entered school originals without converting unknown facts into zero"
+  - line: "earned-school-settlement-handoff"
+    description: "Reuse confirmed 2026 school and IT 1040 originals for a separate nonfiling settlement draft"
+    formula: >-
+      Under the existing full-year ordinary earned-school scope, accept explicit
+      separately editable attestations for no qualifying EIC children, other Ohio
+      credits, other-state tax on Ohio resident income, and other Ohio payments or
+      refundable credits. Require the separate SD100 account, withholding-only
+      payment history, timely filing record or plan, actual zero carry election,
+      and whole-dollar election. Reuse entered payroll, domicile and W-2 originals
+      and independently confirmed state payment facts. No missing amount or
+      confirmation becomes zero or true. Dispatch the existing finite method only
+      against currently bound originals. The SD100 observation is on or after
+      January 1, 2027 and no later than the real local day. The IT 1040 and
+      SD100 accounts each retain their own observed date. The actual Finder
+      record must exist by the SD100 observation. A later school confirmation
+      can substantiate earlier original records. Require a dated confirmation
+      on or after the last original payroll payment and no later than the real
+      local day. Keep legacy or incomplete school proofs
+      available to the source-only lane. Bind the raw state payment draft and
+      school confirmation date so hidden or same-cash edits require reconfirmation.
+      Hold a retained IT 1040 balance amount or receipt that contradicts a
+      no-payment status before the ordinary state normalizer drops the details.
+      Show separate amounts and account dates without enabling annual calculation,
+      PDF or filing.
+    testRef: "tests/apps/web/oh-2026-school-native.test.tsx::replays the guided earned-school settlement only from current confirmed originals"
+    testRefs:
+      - "tests/apps/web/guided-oh-2026-school-native.test.ts::holds future unknown and stale school settlement evidence while preserving the source projection"
+      - "tests/apps/web/oh-2026-school-native-saved.test.ts::reopens bound school settlement and holds edited saved originals without discarding source review"

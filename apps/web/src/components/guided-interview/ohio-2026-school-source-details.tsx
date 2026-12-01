@@ -1,10 +1,11 @@
 'use client';
-/** Spec: state/oh-2026-school-native.yaml. Independent source intake, not a tax return. */
+/** Spec: state/oh-2026-school-native.yaml. Independent source and settlement previews. */
 import { useState } from 'react';
 import type { TaxYearInput } from '@/models/inputs';
 import { ohioNrcCategories } from '@/models/ohio-residency';
 import { emptyOhioResidencyOwner } from '@/lib/guided-ohio-residency-facts';
-import { emptyOhio2026SchoolDraft, emptyOhio2026SchoolEmployment, emptyOhio2026SchoolPayroll, captureGuidedOhio2026SchoolOriginals, confirmGuidedOhio2026SchoolSource, buildGuidedOhio2026SchoolSource, normalizeOhio2026SchoolCash, type Ohio2026SchoolDraft } from '@/lib/guided-ohio-2026-school-sources';
+import { emptyOhio2026SchoolDraft, emptyOhio2026SchoolEmployment, emptyOhio2026SchoolPayroll, captureGuidedOhio2026SchoolOriginals, confirmGuidedOhio2026SchoolSource, buildGuidedOhio2026SchoolSource, normalizeOhio2026SchoolCash, emptyOhio2026SchoolSettlement, confirmGuidedOhio2026SchoolSettlement, buildGuidedOhio2026SchoolSettlement, type Ohio2026SchoolDraft } from '@/lib/guided-ohio-2026-school-sources';
+import type { OhioPaymentDraft } from '@/lib/guided-ohio-payment-facts';
 import { BooleanFact, TextFact } from './fact-fields';
 import { CurrencyField } from './currency-field';
 type Path = Array<string | number>;
@@ -29,9 +30,11 @@ function write(value: Ohio2026SchoolDraft, path: Path, next: unknown) {
         throw Error('Actual field required');
     Reflect.set(at, key, next);
 }
-export function Ohio2026SchoolSourceDetails({ data, originalInput, onChange }: {
+export function Ohio2026SchoolSourceDetails({ data, originalInput, statePayments, stateSourceConflict, onChange }: {
     data: Ohio2026SchoolDraft | undefined;
     originalInput: TaxYearInput | null;
+    statePayments?: OhioPaymentDraft;
+    stateSourceConflict?: boolean;
     onChange: (next: Ohio2026SchoolDraft) => void;
 }) {
     const [error, setError] = useState<string | null>(null);
@@ -41,7 +44,8 @@ export function Ohio2026SchoolSourceDetails({ data, originalInput, onChange }: {
             return;
         const next = structuredClone(d);
         write(next, path, value);
-        next.sourceFactsConfirmed = null;
+        if (path[0] !== 'settlement') next.sourceFactsConfirmed = null;
+        if (next.settlement) delete next.settlement.confirmation;
         setError(null);
         onChange(next);
     }
@@ -57,11 +61,13 @@ export function Ohio2026SchoolSourceDetails({ data, originalInput, onChange }: {
         string
     ]>) { const value = read(d, path); return <label key={path.join('.')} className="guided-field"><span className="guided-field-label">{label}</span><select className="guided-input" value={typeof value === 'number' ? String(value) : ''} onChange={e => edit(path, /^\d+$/.test(e.target.value) ? Number(e.target.value) : null)}><option value="">Choose actual printed/current position</option>{positions.map(([n, label]) => <option key={n} value={n}>{label}</option>)}</select></label>; }
     function address(label: string, path: Path) { return (['street', 'apt', 'city', 'state', 'zip'] as const).map(key => text(`${label} ${key}`, [...path, key])); }
-    function action(kind: 'capture' | 'confirm') {
+    function action(kind: 'capture' | 'confirm' | 'settlement') {
         if (!originalInput)
             return;
         try {
-            const next = kind === 'capture' ? captureGuidedOhio2026SchoolOriginals(originalInput, d) : confirmGuidedOhio2026SchoolSource(originalInput, d);
+            if (kind === 'settlement' && stateSourceConflict) throw Error('Reconcile the other saved Ohio source method before confirming this school settlement.');
+            const next = kind === 'settlement' ? confirmGuidedOhio2026SchoolSettlement(originalInput, d, statePayments)
+                : kind === 'capture' ? captureGuidedOhio2026SchoolOriginals(originalInput, d) : confirmGuidedOhio2026SchoolSource(originalInput, d);
             setError(null);
             onChange(next);
         }
@@ -75,9 +81,14 @@ export function Ohio2026SchoolSourceDetails({ data, originalInput, onChange }: {
             projection = buildGuidedOhio2026SchoolSource(originalInput, data);
         }
         catch { /* Saved confirmation is never a current proof by itself. */ }
+    let settlement: ReturnType<typeof buildGuidedOhio2026SchoolSettlement> | undefined;
+    if (projection && data?.settlement?.confirmation && originalInput && !stateSourceConflict) {
+        try { settlement = buildGuidedOhio2026SchoolSettlement(originalInput, data, statePayments); }
+        catch { /* The independent source projection remains available. */ }
+    }
     const currentW2s = originalInput?.w2s.map((w, i) => [i, `W2 ${i + 1}: ${w.employer.name}`] as const) ?? [];
     return <section className="guided-card space-y-4" aria-label="2026 earned school source projection"><h3>2026 earned school source projection</h3>
- <p>Record actual2026 school originals separately. This validates source facts only. School liability, payments, refund, penalty and interest remain unknown. Filing and paper remain unavailable.</p>
+ <p>Record actual 2026 school originals separately. {settlement ? 'The finite draft below uses separately confirmed account records.' : 'School liability, payments, refund, penalty and interest remain unknown.'} Filing and paper remain unavailable.</p>
  <p>Only a single primary taxpayer under65, full-year Ohio ordinary W2 earned district is supported. Traditional, part-year, nonresident, joint, self-employment and special compensation require separate methods. Keep unknown answers blank and enter zero only from actual records.</p>
  <a href="https://tax.ohio.gov/finder" target="_blank" rel="noreferrer">Open Ohio’s official school district Finder</a><p>No address is sent to the Finder. Enter your independent actual year/address result; a W2 locality does not establish residence.</p>
  {!data ? <button type="button" onClick={() => onChange(emptyOhio2026SchoolDraft())}>Add actual2026 earned-school originals</button> : <>
@@ -108,7 +119,44 @@ export function Ohio2026SchoolSourceDetails({ data, originalInput, onChange }: {
             })}
  <button type="button" onClick={() => edit(['w2Sources'], [...d.w2Sources, { w2Index: null, sourceReference: '', box14SchoolDistrictReporting: '', localRows: [] }])}>Add actual2026 local W2 coverage</button></fieldset>
  <button type="button" disabled={!originalInput} onClick={() => action('confirm')}>Confirm actual2026 earned-school sources after the last edit</button>
- {projection ? <div role="status"><p>Current2026 source facts validated; school calculation remains incomplete.</p><p>Actual district {projection.districtCode} {projection.districtName}; base {projection.taxBase}; annual rate {projection.rate}</p><p>Actual resident compensation {projection.residentCompensation}; actual school withholding {projection.schoolWithholding}</p><p>Liability unknown; payments unknown; refund unknown; penalty unknown; interest unknown. Filing qualified: no.</p></div> : <p>2026 school source confirmation is missing, stale or incomplete.</p>}
+ {!d.settlement && projection && !stateSourceConflict && <button type="button" onClick={() => edit(['settlement'], emptyOhio2026SchoolSettlement())}>Add 2026 school settlement originals</button>}
+ {d.settlement && <fieldset>
+  <legend>2026 earned-school draft settlement</legend>
+  <p>Confirm the IT 1040 payment records above and the earned-school originals separately. Include any unclaimed children in the EIC eligibility review. The SD 100 account observation must be on or after January 1, 2027.</p>
+  {text('2026 school settlement review reference', ['settlement', 'sourceReference'])}
+  {bool('Actual records show no qualifying EIC children', ['settlement', 'noQualifyingEitcChildrenConfirmed'])}
+  {bool('Actual records show no other Ohio credit sources', ['settlement', 'noOtherOhioCreditSourcesConfirmed'])}
+  {bool('No tax was paid to another state on Ohio resident income', ['settlement', 'noOtherStateTaxOnOhioResidentIncomeConfirmed'])}
+  {bool('Actual records show no other Ohio payments or refundable credits', ['settlement', 'noOtherPaymentOrRefundableCreditSourcesConfirmed'])}
+  {text('2026 SD 100 payment review reference', ['settlement', 'paymentReference'])}
+  {bool('Complete SD 100 payment history confirms withholding only, no prior school return or credit, no balance payment, and a regular original return without extensions', ['settlement', 'withholdingOnlyConfirmed'])}
+  {text('2026 SD 100 account reference', ['settlement', 'accountReference'])}
+  {text('2026 SD 100 account name', ['settlement', 'accountName'])}
+  <label className="guided-field"><span className="guided-field-label">2026 SD 100 account SSN</span><input className="guided-input" type="password" autoComplete="off" value={d.settlement.accountSsn} onChange={e => edit(['settlement', 'accountSsn'], e.target.value)}/></label>
+  {text('SD 100 actual account tax year', ['settlement', 'taxYear'])}
+  {text('2026 SD 100 account district code', ['settlement', 'districtCode'])}
+  {text('2026 SD 100 account observation date', ['settlement', 'asOfDate'], 'date')}
+  {bool('Actual SD 100 account record is complete', ['settlement', 'completeAccountConfirmed'])}
+  {amount('2026 SD 100 estimated payments credited', ['settlement', 'estimatedPaymentsCredited'])}
+  {amount('2026 SD 100 prior credit applied', ['settlement', 'priorCreditApplied'])}
+  {amount('2026 SD 100 balance payment credited', ['settlement', 'balancePaymentCredited'])}
+  {text('2026 SD 100 no prior return record reference', ['settlement', 'noPriorReturnReference'])}
+  {text('2026 SD 100 no prior credit record reference', ['settlement', 'noPriorCreditReference'])}
+  {text('2026 SD 100 no balance payment record reference', ['settlement', 'noRemainingPaymentReference'])}
+  {choice('2026 SD 100 filing status', ['settlement', 'filingKind'], [['expected', 'Planned'], ['filed', 'Actually filed']])}
+  {text('2026 SD 100 planned or actual filing date', ['settlement', 'filingDate'], 'date')}
+  {text('2026 SD 100 refund election reference', ['settlement', 'refundReference'])}
+  {amount('2026 SD 100 refund applied to next year', ['settlement', 'outgoingCarryforward'])}
+  {bool('Actual SD 100 whole-dollar reporting election confirmed', ['settlement', 'wholeDollarsConfirmed'])}
+  {stateSourceConflict && <p>Reconcile the other saved Ohio source method before confirming this draft.</p>}
+  <button type="button" disabled={!projection || stateSourceConflict} onClick={() => action('settlement')}>Confirm 2026 school settlement originals</button>
+  {settlement && <div role="status" aria-label="Ohio state and school draft amounts">
+    <p>Nonfiling draft. The Ohio and school accounts are calculated separately.</p>
+    <p>Ohio account observed {settlement.state.asOfDate}. Ohio income tax ${settlement.state.incomeTax}. Withholding ${settlement.state.withholding}. Calculated refund ${settlement.state.refund}.</p>
+    <p>School account observed {settlement.school.asOfDate}. School district tax ${settlement.school.incomeTax}. Withholding ${settlement.school.withholding}. Calculated refund ${settlement.school.refund}.</p>
+  </div>}
+ </fieldset>}
+ {projection ? <div role="status"><p>{settlement ? 'Current2026 source facts validated.' : 'Current2026 source facts validated; school calculation remains incomplete.'}</p><p>Actual district {projection.districtCode} {projection.districtName}; base {projection.taxBase}; annual rate {projection.rate}</p><p>Actual resident compensation {projection.residentCompensation}; actual school withholding {projection.schoolWithholding}</p>{!settlement && <p>Liability unknown; payments unknown; refund unknown; penalty unknown; interest unknown. Filing qualified: no.</p>}</div> : <p>2026 school source confirmation is missing, stale or incomplete.</p>}
  {error && <p role="alert" style={{ overflowWrap: 'anywhere' }}>{error}</p>}
  </>}
  </section>;

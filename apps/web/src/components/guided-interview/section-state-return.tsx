@@ -284,7 +284,16 @@ export function SectionStateReturn({
             onChange={residentCreditSources=>onDataChange({...current,ohioResidency:{...structuredClone(current.ohioResidency??emptyOhioResidencyDraft),residentCreditSources}})}/>
           <OhioReturnHeaderDetails originalInput={originalInput??null} taxYear={taxYear} data={current.ohioReturnHeaderSources} ohioResidency={current.ohioResidency} ohioPayments={current.ohioPayments} ohioSchoolDistrict={current.ohioSchoolDistrict} onChange={ohioReturnHeaderSources=>onDataChange({...current,ohioReturnHeaderSources})}/>
           <OhioReciprocalWagesDetails reciprocalDisplayObservation={reciprocalDisplayObservation} originalInput={originalInput??null} taxYear={taxYear} data={current.ohioReciprocalWages} ohioResidency={current.ohioResidency} ohioPayments={current.ohioPayments} onChange={ohioReciprocalWages=>onDataChange({...current,ohioReciprocalWages})}/>
-          {(taxYear===2026||current.ohio2026SchoolSources!==undefined)&&<Ohio2026SchoolSourceDetails originalInput={originalInput??null} data={current.ohio2026SchoolSources} onChange={ohio2026SchoolSources=>onDataChange({...current,ohio2026SchoolSources})}/>}
+          {(taxYear===2026||current.ohio2026SchoolSources!==undefined)&&<Ohio2026SchoolSourceDetails originalInput={originalInput??null}
+            data={current.ohio2026SchoolSources} statePayments={current.ohioPayments}
+            stateSourceConflict={Boolean(current.ohioSchoolDistrict || current.ohioReturnHeaderSources || current.ohioReciprocalWages
+              || current.ohioResidency?.businessSources || current.ohioResidency?.residentCreditSources
+              || current.ohioResidency?.unemploymentPaymentSource || current.ohioResidency?.unemploymentPaymentSchedule
+              || current.ohioResidency?.schoolDistrictStatus === 'no_ohio_taxing_district_residency'
+              || current.ohioResidency?.owners.some(owner => owner.status && owner.status !== 'full_year_resident')
+              || current.stateEstimatedPayments?.length || withholdingEntries.length
+              || (current.additionalStateWithholding?.trim() && !/^0+(?:\.0+)?$/.test(current.additionalStateWithholding.trim())))}
+            onChange={ohio2026SchoolSources=>onDataChange({...current,ohio2026SchoolSources})}/>}
           {(current.ohioResidency?.schoolDistrictStatus==='actual_district_sources_required'||current.ohioSchoolDistrict)&&<OhioSchoolDistrictDetails schoolDisplayObservation={schoolDisplayObservation} originalInput={originalInput??null} taxYear={taxYear} data={current.ohioSchoolDistrict} ohioResidency={current.ohioResidency} ohioPayments={current.ohioPayments} onChange={ohioSchoolDistrict=>onDataChange({...current,ohioSchoolDistrict})}/>}
 
         </>}

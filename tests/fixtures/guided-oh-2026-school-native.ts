@@ -1,6 +1,33 @@
 /** Fictional retained actual originals; expected projections are separate test literals. */
-import { TaxYearInputSchema } from '@/models/inputs';
+import { TaxYearInputSchema, type TaxYearInput } from '@/models/inputs';
 import { Ohio2026SchoolSourcesSchema } from '@/models/ohio-2026-school-sources';
+import { confirmGuidedOhioPaymentFacts } from '@/lib/guided-ohio-payment-facts';
+import { ohio2026OrdinaryFixture } from './oh-2026-ordinary-return';
+import { emptyOhio2026SchoolDraft, type Ohio2026SchoolDraft, type Ohio2026SchoolSettlementDraft } from '@/lib/guided-ohio-2026-school-sources';
+
+export function ohio2026SchoolStatePaymentDraft(input: TaxYearInput) {
+    const { ohioPayments } = ohio2026OrdinaryFixture().input;
+    if (!ohioPayments) throw Error('Fictional IT 1040 payment originals required');
+    return confirmGuidedOhioPaymentFacts(input, {
+        ...ohioPayments, taxYear: '2026',
+        specialFacts: { farmingFishingIncome: 'known_none', militaryDisasterRelief: 'known_none' },
+    });
+}
+
+export function enteredOhio2026SchoolSettlement(): Ohio2026SchoolSettlementDraft {
+    return {
+        sourceReference: 'Fictional complete eligibility review', noQualifyingEitcChildrenConfirmed: true,
+        noOtherOhioCreditSourcesConfirmed: true, noOtherStateTaxOnOhioResidentIncomeConfirmed: true,
+        noOtherPaymentOrRefundableCreditSourcesConfirmed: true,
+        paymentReference: 'Fictional complete school withholding history', withholdingOnlyConfirmed: true,
+        accountReference: 'Fictional distinct school account', accountName: 'Private Employee', accountSsn: '900-70-0901',
+        taxYear: '2026', districtCode: '0302', asOfDate: '2027-03-01', completeAccountConfirmed: true,
+        estimatedPaymentsCredited: '0', priorCreditApplied: '0', balancePaymentCredited: '0',
+        noPriorReturnReference: 'Fictional no prior school return', noPriorCreditReference: 'Fictional no applied prior credit',
+        noRemainingPaymentReference: 'Fictional withholding-only school account', filingKind: 'expected', filingDate: '2027-04-15',
+        refundReference: 'Fictional no carryforward election', outgoingCarryforward: '0', wholeDollarsConfirmed: true,
+    };
+}
 const original = {
     "input": {
         "standardDeductionFacts": {
@@ -1241,7 +1268,6 @@ export function ohio2026NativeOriginalFixture() {
     const sources = Ohio2026SchoolSourcesSchema.parse({ ...structuredClone(original.sources), owner: { accountHolder: 'primary', originalTaxpayer: structuredClone(canonical.taxpayer.primary) }, originalTaxInput: structuredClone(canonical) });
     return { baseInput, residency, sources, canonical };
 }
-import { emptyOhio2026SchoolDraft, type Ohio2026SchoolDraft } from '@/lib/guided-ohio-2026-school-sources';
 export function enteredOhio2026SchoolDraft(): Ohio2026SchoolDraft {
     const { residency, sources } = ohio2026NativeOriginalFixture();
     if (residency.businessSources || residency.residentCreditSources)

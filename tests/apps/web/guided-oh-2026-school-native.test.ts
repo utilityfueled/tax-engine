@@ -1,9 +1,61 @@
 /** Spec: state/oh-2026-school-native.yaml. Literal source outcomes, not computed tax oracles. */
-import { expect, it } from 'vitest';
-import { emptyOhio2026SchoolDraft, emptyOhio2026SchoolEmployment, emptyOhio2026SchoolPayroll, captureGuidedOhio2026SchoolOriginals, confirmGuidedOhio2026SchoolSource, buildGuidedOhio2026SchoolSource, normalizeOhio2026SchoolCash } from '@/lib/guided-ohio-2026-school-sources';
-import { ohio2026NativeOriginalFixture, enteredOhio2026SchoolDraft } from '../../fixtures/guided-oh-2026-school-native';
+import { expect, it, vi } from 'vitest';
+import { emptyOhio2026SchoolDraft, emptyOhio2026SchoolEmployment, emptyOhio2026SchoolPayroll, captureGuidedOhio2026SchoolOriginals, confirmGuidedOhio2026SchoolSource, buildGuidedOhio2026SchoolSource, normalizeOhio2026SchoolCash, buildGuidedOhio2026SchoolSettlement, confirmGuidedOhio2026SchoolSettlement } from '@/lib/guided-ohio-2026-school-sources';
+import { ohio2026NativeOriginalFixture, enteredOhio2026SchoolDraft, enteredOhio2026SchoolSettlement, ohio2026SchoolStatePaymentDraft } from '../../fixtures/guided-oh-2026-school-native';
 import { readOhio2026SchoolSource, calculateOhio2026SchoolSource } from '@/engine/state/oh-2026-school-source';
 function complete() { const f = ohio2026NativeOriginalFixture(), draft = captureGuidedOhio2026SchoolOriginals(f.baseInput, enteredOhio2026SchoolDraft()); return { ...f, draft: confirmGuidedOhio2026SchoolSource(f.baseInput, draft) }; }
+it('holds future unknown and stale school settlement evidence while preserving the source projection', () => {
+    vi.setSystemTime(new Date(2026, 11, 31, 12));
+    try {
+        const { baseInput, draft } = complete();
+        const state = ohio2026SchoolStatePaymentDraft(baseInput), settlement = enteredOhio2026SchoolSettlement();
+        const entered = { ...draft, settlement };
+        expect(() => confirmGuidedOhio2026SchoolSettlement(baseInput, entered, state)).toThrow(/current local day/);
+        expect(buildGuidedOhio2026SchoolSource(baseInput, entered).taxLiability).toBeNull();
+        vi.setSystemTime(new Date(2027, 2, 1, 12));
+        expect(() => confirmGuidedOhio2026SchoolSettlement(baseInput, entered, undefined)).toThrow(/Ohio payment/);
+        expect(() => confirmGuidedOhio2026SchoolSettlement(baseInput, { ...entered, settlement: { ...settlement, estimatedPaymentsCredited: '' } }, state)).toThrow();
+        for (const field of ['noQualifyingEitcChildrenConfirmed', 'noOtherOhioCreditSourcesConfirmed',
+            'noOtherStateTaxOnOhioResidentIncomeConfirmed', 'noOtherPaymentOrRefundableCreditSourcesConfirmed'] as const) {
+            expect(() => confirmGuidedOhio2026SchoolSettlement(baseInput, { ...entered, settlement: { ...settlement, [field]: null } }, state)).toThrow(/eligibility/);
+        }
+        expect(() => confirmGuidedOhio2026SchoolSettlement(baseInput, { ...entered, settlement: { ...settlement, wholeDollarsConfirmed: false } }, state)).toThrow(/whole-dollar/);
+        expect(() => confirmGuidedOhio2026SchoolSettlement(baseInput, { ...entered, settlement: { ...settlement, accountSsn: '900-70-9999' } }, state)).toThrow(/account owner/);
+        const confirmed = confirmGuidedOhio2026SchoolSettlement(baseInput, entered, state);
+        const editedState = { ...state, sourceReference: 'Fictional replacement state account with identical cash' };
+        expect(() => buildGuidedOhio2026SchoolSettlement(baseInput, confirmed, editedState)).toThrow(/originals changed/);
+        expect(buildGuidedOhio2026SchoolSource(baseInput, confirmed).taxLiability).toBeNull();
+        const reconfirmedSchool = confirmGuidedOhio2026SchoolSource(baseInput, { ...confirmed, sourceFactsConfirmed: null });
+        expect(reconfirmedSchool.settlement?.confirmation).toBeUndefined();
+        expect(() => buildGuidedOhio2026SchoolSettlement(baseInput, reconfirmedSchool, state)).toThrow(/explicitly confirm/i);
+
+        vi.setSystemTime(new Date(2027, 2, 2, 12));
+        const laterSchool = confirmGuidedOhio2026SchoolSource(baseInput, entered);
+        expect(buildGuidedOhio2026SchoolSource(baseInput, laterSchool).taxLiability).toBeNull();
+        const laterState = { ...state, currentTiming: { ...state.currentTiming, asOfDate: '2027-03-02' } };
+        const laterReview = confirmGuidedOhio2026SchoolSettlement(baseInput, laterSchool, laterState);
+        expect(buildGuidedOhio2026SchoolSettlement(baseInput, laterReview, laterState))
+            .toMatchObject({ state: { asOfDate: '2027-03-02' }, school: { asOfDate: '2027-03-01' } });
+        const futureState = { ...state, currentTiming: { ...state.currentTiming, asOfDate: '2027-03-03' } };
+        expect(() => confirmGuidedOhio2026SchoolSettlement(baseInput, entered, futureState)).toThrow(/IT 1040 payment observation.*current local day/);
+        expect(() => confirmGuidedOhio2026SchoolSettlement(baseInput, { ...laterSchool, sourceFactsConfirmedOn: '2027-03-03' }, state)).toThrow(/confirmation date/);
+
+        const newerFinder = structuredClone(entered);
+        newerFinder.residence.finder.lookupDate = '2027-03-02';
+        const newerFinderConfirmed = confirmGuidedOhio2026SchoolSource(baseInput, newerFinder);
+        expect(buildGuidedOhio2026SchoolSource(baseInput, newerFinderConfirmed).schoolWithholding).toBe('625.25');
+        expect(() => confirmGuidedOhio2026SchoolSettlement(baseInput, newerFinderConfirmed, state)).toThrow(/Finder lookup date.*observation date/);
+
+        const earlySchool = confirmGuidedOhio2026SchoolSource(baseInput, entered, '2026-12-01');
+        expect(buildGuidedOhio2026SchoolSource(baseInput, earlySchool).schoolWithholding).toBe('625.25');
+        expect(() => confirmGuidedOhio2026SchoolSettlement(baseInput, earlySchool, state)).toThrow(/after all actual payroll payments/);
+        const { sourceFactsConfirmedOn: _date, ...legacySchool } = entered;
+        expect(buildGuidedOhio2026SchoolSource(baseInput, legacySchool).schoolWithholding).toBe('625.25');
+        expect(() => confirmGuidedOhio2026SchoolSettlement(baseInput, legacySchool, state)).toThrow(/after all actual payroll payments/);
+    } finally {
+        vi.useRealTimers();
+    }
+});
 it('requires separate capture and current exact source confirmation', () => { const f = ohio2026NativeOriginalFixture(), d = enteredOhio2026SchoolDraft(), before = structuredClone(d); expect(() => confirmGuidedOhio2026SchoolSource(f.baseInput, d)).toThrow(/capture/); expect(d).toEqual(before); const captured = captureGuidedOhio2026SchoolOriginals(f.baseInput, d); expect(captured.sourceFactsConfirmed).toBeNull(); expect(captured.originalTaxInput).toBeUndefined(); expect(() => buildGuidedOhio2026SchoolSource(f.baseInput, { ...captured, sourceFactsConfirmed: true })).toThrow(); const confirmed = confirmGuidedOhio2026SchoolSource(f.baseInput, captured); expect(confirmed.sourceFactsConfirmed).toBe(true); expect(confirmed.originalTaxInput?.ohioResidency).toBeDefined(); expect(captured.originalTaxInput).toBeUndefined(); expect(d).toEqual(before); });
 it('projects documentary amounts with every settlement field unknown', () => {
     const f = complete(), before = structuredClone(f), r = buildGuidedOhio2026SchoolSource(f.baseInput, f.draft);

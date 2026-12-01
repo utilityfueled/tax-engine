@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { SectionStateReturn } from '@/components/guided-interview/section-state-return';
 import { mountGuidedPanel } from './guided-panel-dom';
 import { ohio2026NativeOriginalFixture } from '../../fixtures/guided-oh-2026-school-native';
@@ -29,7 +29,65 @@ import { useState } from 'react';
 import { act } from 'react';
 import { Ohio2026SchoolSourceDetails } from '@/components/guided-interview/ohio-2026-school-source-details';
 import { captureGuidedOhio2026SchoolOriginals, confirmGuidedOhio2026SchoolSource, buildGuidedOhio2026SchoolSource, type Ohio2026SchoolDraft } from '@/lib/guided-ohio-2026-school-sources';
-import { enteredOhio2026SchoolDraft } from '../../fixtures/guided-oh-2026-school-native';
+import { enteredOhio2026SchoolDraft, ohio2026SchoolStatePaymentDraft } from '../../fixtures/guided-oh-2026-school-native';
+import { ohioSchoolBrowserFixture } from '../../fixtures/oh-2026-school-native-browser';
+import { emptyStateReturnData, evaluateGuidedRenderState, updateSectionData } from '@/lib/guided-interview-flow';
+it('replays the guided earned-school settlement only from current confirmed originals', async () => {
+    vi.setSystemTime(new Date(2027, 2, 1, 12));
+    const { state, original } = ohioSchoolBrowserFixture();
+    const school = confirmGuidedOhio2026SchoolSource(original, captureGuidedOhio2026SchoolOriginals(original, enteredOhio2026SchoolDraft()));
+    const ohioPayments = ohio2026SchoolStatePaymentDraft(original);
+    ohioPayments.currentTiming.asOfDate = '2027-02-28';
+    state.sectionData['state-return'] = { ...emptyStateReturnData, ohio2026SchoolSources: school, ohioPayments };
+    function Panel() {
+        const [flow, set] = useState(state);
+        const { originalInput } = evaluateGuidedRenderState(flow);
+        return <SectionStateReturn stateCode="OH" taxYear={2026} filingStatus="single" originalInput={originalInput}
+            data={flow.sectionData['state-return']} guidedPreview={null} onDataChange={data => set(updateSectionData(flow, 'state-return', data))}/>;
+    }
+    const panel = await mountGuidedPanel(<Panel />);
+    try {
+        await panel.click('Add 2026 school settlement originals');
+        expect(panel.control('2026 SD 100 estimated payments credited').value).toBe('');
+        expect(panel.container.textContent).toContain('Current2026 source facts validated');
+        for (const [label, value] of [
+            ['2026 school settlement review reference', 'fictional draft scope'],
+            ['Actual records show no qualifying EIC children', 'true'],
+            ['Actual records show no other Ohio credit sources', 'true'],
+            ['No tax was paid to another state on Ohio resident income', 'true'],
+            ['Actual records show no other Ohio payments or refundable credits', 'true'],
+            ['2026 SD 100 payment review reference', 'fictional withholding-only review'],
+            ['Complete SD 100 payment history confirms withholding only, no prior school return or credit, no balance payment, and a regular original return without extensions', 'true'],
+            ['2026 SD 100 account reference', 'fictional separate account'],
+            ['2026 SD 100 account name', 'Private Employee'], ['2026 SD 100 account SSN', original.taxpayer.primary.ssn],
+            ['SD 100 actual account tax year', '2026'], ['2026 SD 100 account district code', '0302'],
+            ['2026 SD 100 account observation date', '2027-03-01'], ['Actual SD 100 account record is complete', 'true'],
+            ['2026 SD 100 estimated payments credited', '0'], ['2026 SD 100 prior credit applied', '0'],
+            ['2026 SD 100 balance payment credited', '0'], ['2026 SD 100 no prior return record reference', 'fictional prior account status'],
+            ['2026 SD 100 no prior credit record reference', 'fictional prior credit record'], ['2026 SD 100 no balance payment record reference', 'fictional balance record'],
+            ['2026 SD 100 filing status', 'expected'], ['2026 SD 100 planned or actual filing date', '2027-04-15'],
+            ['2026 SD 100 refund election reference', 'fictional refund election'], ['2026 SD 100 refund applied to next year', '0'],
+            ['Actual SD 100 whole-dollar reporting election confirmed', 'true'],
+        ]) await panel.change(label, value);
+        await panel.click('Confirm 2026 school settlement originals');
+        expect(panel.container.querySelector('[role="alert"]')?.textContent).toBeUndefined();
+        const draft = () => panel.container.querySelector('[aria-label="Ohio state and school draft amounts"]')?.textContent;
+        expect(draft()).toContain('Ohio account observed 2027-02-28');
+        expect(draft()).toContain('School account observed 2027-03-01');
+        expect(draft()).toContain('Ohio income tax $932. Withholding $1000. Calculated refund $68');
+        expect(draft()).toContain('School district tax $625. Withholding $625. Calculated refund $0');
+        expect(draft()).not.toContain(original.taxpayer.primary.ssn);
+        expect(panel.container.textContent).not.toContain('Liability unknown');
+        await panel.change('2026 SD 100 account reference', 'fictional same-cash replacement account');
+        expect(draft()).toBeUndefined();
+        expect(panel.container.textContent).toContain('Current2026 source facts validated');
+        await panel.click('Confirm 2026 school settlement originals');
+        expect(draft()).toContain('School district tax $625');
+    } finally {
+        await panel.dispose();
+        vi.useRealTimers();
+    }
+});
 it('retains a no-op and revokes same-cash provenance without recapturing originals', async () => {
     const f = ohio2026NativeOriginalFixture();
     const original = confirmGuidedOhio2026SchoolSource(f.baseInput, captureGuidedOhio2026SchoolOriginals(f.baseInput, enteredOhio2026SchoolDraft()));
