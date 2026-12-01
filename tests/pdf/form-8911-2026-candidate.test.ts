@@ -31,7 +31,7 @@ const originals = {
   },
   tax: {
     taxYear: 2026, filingStatus: "single", returnRecordReference: "Held 2026 return worksheet",
-    amtRecordReference: "Held 2026 Form 6251",
+    amtRecordReference: "Held 2026 Form 6251", noSection30cBusinessCreditConfirmed: true,
     incomeTax: "1200", schedule2PartIAdditions: "100", foreignTaxCredit: "100",
     priorAllowableCredits: "150", tentativeMinimumTax: "300",
   },
@@ -101,6 +101,8 @@ describe("Form 8911 2026 private review", () => {
       { ...originals, property: { ...originals.property, owner: "spouse" } },
       { ...originals, observedThrough: "2026-07-01", property: { ...originals.property, placedInServiceDate: "2026-07-01" } },
       { ...originals, tax: { ...originals.tax, amtRecordReference: "" } },
+      { ...originals, tax: { ...originals.tax, noSection30cBusinessCreditConfirmed: undefined } },
+      { ...originals, tax: { ...originals.tax, noSection30cBusinessCreditConfirmed: false } },
       { ...originals, tax: { ...originals.tax, incomeTax: "0", schedule2PartIAdditions: "0" } },
       { ...originals, tax: { ...originals.tax, tentativeMinimumTax: "1050" } },
     ]) {

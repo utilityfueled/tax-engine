@@ -19,7 +19,10 @@ lines:
     formula: |
       Apply the published $201,750 single-filer simplified threshold. Copy
       the accepted calculation to the printed income, limitation, deduction
-      and carryforward lines. Line 15 is the ordinary deduction; line 16 is
+      and carryforward lines. Preserve a negative line 11 from the completed
+      worksheet and apply the zero floor at line 13. A zero ordinary
+      deduction can still be increased by an applicable minimum.
+      Line 15 is the ordinary deduction. Line 16 is
       $400 if original active qualified income is at least $1,000, or zero.
       Compare the exact original cents at the eligibility boundary before
       rounding entered dollars. Line 17 is the greater of lines 15 and 16.

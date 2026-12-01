@@ -39,6 +39,7 @@ const sources = z.strictObject({
     filingStatus: z.literal("single"),
     returnRecordReference: recordReference,
     amtRecordReference: recordReference,
+    noSection30cBusinessCreditConfirmed: z.literal(true),
     incomeTax: wholeDollars,
     schedule2PartIAdditions: wholeDollars,
     foreignTaxCredit: wholeDollars,

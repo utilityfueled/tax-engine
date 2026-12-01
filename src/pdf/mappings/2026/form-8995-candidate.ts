@@ -38,7 +38,7 @@ const originalsSchema = z.strictObject({
     taxYear: z.literal(2026),
     filingStatus: z.literal("single"),
     recordReference,
-    taxableIncomeBeforeQbi: wholeDollars,
+    taxableIncomeBeforeQbi: z.string().regex(/^(0|-?[1-9]\d{0,14})$/),
     netCapitalGain: wholeDollars,
     qualifiedDividends: wholeDollars,
     noQbiLossCarryoverConfirmed: z.literal(true),
