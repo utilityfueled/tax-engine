@@ -25,8 +25,12 @@ notes: |
   lock SHA-256 was 2553ee4f90ed1ec557e633f9b10e588198f8a5c49b833fa0f6b3ad0133345393.
   The separately reviewed PDF font dependency commit 11efa4a1 adds fontkit
   2.0.4 and its type definitions to the root importer, and adds 11 package
-  and snapshot entries while preserving all previous entries. Bind current
-  lock SHA-256 4a30d16012713f30ef5a88f71dd4b52923448452b97fc7290ac9f505ed8e1376.
+  and snapshot entries while preserving all previous entries. Its historical
+  lock SHA-256 is 4a30d16012713f30ef5a88f71dd4b52923448452b97fc7290ac9f505ed8e1376.
+  The separately reviewed advisory remediation 498a4dc0d updates Sentry's
+  glob to 14.0.6 and its related dependencies, and sets ESLint's and Execa's
+  cross-spawn to 7.1.0. Bind current lock SHA-256
+  68037b4bee955bc1da0034b677dd0c2d3376d980dee17a15438cb9817fff8262.
   Future dependency changes require their own source review and exact successor.
   The November 11 Node security update includes high-severity HTTP/2 and TLS
   fixes and upgrades bundled Undici to 8.12.4. The November 24 image refresh
@@ -76,7 +80,9 @@ lines:
       - "https://github.com/nodemailer/nodemailer/security/advisories/GHSA-3q53-mvfw-q9v8"
       - "https://github.com/nodemailer/nodemailer/security/advisories/GHSA-2g53-87p2-4qq8"
       - "https://registry.npmjs.org/fontkit/2.0.4"
-    formula: "Preserve the historical runtime lock evidence and bind the reviewed PDF font dependency successor to its exact frozen lock hash. Reject arbitrary lock drift."
+      - "https://github.com/advisories/GHSA-qxr8-q827-836c"
+      - "https://github.com/advisories/GHSA-ghv9-86vm-4v8m"
+    formula: "Preserve the historical runtime lock evidence and bind the reviewed glob and cross-spawn remediation successor to its exact frozen lock hash. Reject arbitrary lock drift."
     testRef: "tests/runtime/node26-runtime-source-contract.test.ts::preserves the reviewed dependency lock exactly"
   - line: "operational-docs"
     formula: "Current setup documentation names 26.13.1/26; historical Node 24 and 26.13.0 evidence remains unchanged."
