@@ -71,6 +71,13 @@ describe("workspace-provider request lifetime and private responses", () => {
     expect(response.headers.get("cache-control")).toContain("no-store");
   });
 
+  it("uses the provider failure response for an untyped error with replay wording", async () => {
+    mocks.respond.mockRejectedValue(new Error("This AI request already has a reservation. This retry did not create a new charge."));
+    const response = await handlers().POST(request());
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ error: "Configured provider workspace request failed." });
+  });
+
   it.each(["success", "malformed", "identifier", "unauthenticated", "unsubscribed", "outage", "quota"])("marks %s responses private and uncacheable", async outcome => {
     if (outcome === "unauthenticated") mocks.actor.mockResolvedValue(null);
     if (outcome === "unsubscribed") mocks.entitlement.mockResolvedValue({ entitlement: { workspaceAccess: false } });

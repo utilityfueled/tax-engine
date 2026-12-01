@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { hostedAiTaskAccounting } from "../../../apps/web/src/lib/hosted-ai-task-accounting";
+import { HostedAiRequestReplayError, hostedAiTaskAccounting } from "../../../apps/web/src/lib/hosted-ai-task-accounting";
 const mocks = vi.hoisted(() => ({ ensure: vi.fn(), reserve: vi.fn(), start: vi.fn(), cancel: vi.fn(), cancelUndispatched: vi.fn(), settle: vi.fn(), unknown: vi.fn() }));
 vi.mock("../../../apps/web/src/lib/hosted-server-db", () => ({ ensureHostedAppSchema: mocks.ensure, getHostedServerDatabase: async () => ({ pool: {} }) }));
 vi.mock("../../../apps/web/src/lib/hosted-ai-ledger", () => ({ createHostedAiLedger: () => mocks }));
@@ -21,9 +21,10 @@ describe("authenticated provider task accounting", () => {
   it("never dispatches a duplicate reservation or insufficient-credit request", async () => {
     const hooks = hostedAiTaskAccounting(input, {});
     mocks.reserve.mockResolvedValueOnce({ accepted: true, created: false }).mockResolvedValueOnce({ accepted: false, created: false });
-    await expect(hooks.beforeAttempt!(attempt)).rejects.toThrow(/already reserved/);
+    await expect(hooks.beforeAttempt!(attempt)).rejects.toBeInstanceOf(HostedAiRequestReplayError);
     await expect(hooks.beforeAttempt!(attempt)).rejects.toThrow(/exhausted/);
     expect(mocks.start).not.toHaveBeenCalled();
+    expect(mocks.cancel).not.toHaveBeenCalled();
   });
   it("releases only a new unstarted hold when starting the attempt fails", async () => {
     mocks.start.mockResolvedValue(false);

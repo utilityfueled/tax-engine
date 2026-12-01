@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { supportMatrix } from "@tax-engine/contracts";
 import { z } from "zod";
-import { hostedAiTaskAccounting } from "./hosted-ai-task-accounting";
+import { HostedAiRequestReplayError, hostedAiTaskAccounting } from "./hosted-ai-task-accounting";
 import type { AiTaskExecution, VerifiedAiTaxContext } from "./ai-task-adapter";
 import { resolveHostedWorkspaceActor } from "./hosted-auth";
 import { getHostedAiBudgetSnapshot } from "./hosted-ai-usage-db";
@@ -263,7 +263,10 @@ export function createProviderWorkspaceRouteHandlers(
         }
 
         return NextResponse.json(response);
-      } catch {
+      } catch (error) {
+        if (error instanceof HostedAiRequestReplayError) {
+          return NextResponse.json({ error: error.message, code: error.code }, { status: 409 });
+        }
         return NextResponse.json(
           { error: "Configured provider workspace request failed." },
           { status: 502 }

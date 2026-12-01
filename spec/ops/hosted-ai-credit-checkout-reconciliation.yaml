@@ -27,6 +27,18 @@ lines:
       Compare with the authorized hold and round up to a whole retail cent
       only after combining the exact values. Preserve stored costs on replay.
     testRef: "tests/apps/web/hosted-ai-ledger.test.ts::applies the retail ceiling after summing provider cost at maximum stored scale"
+  - line: "workspace-reservation-replay"
+    description: "Report a repeated hosted workspace reservation without a new provider charge"
+    formula: |
+      If the first attempt already has an owner-bound reservation for the
+      same request payload, close the retry without dispatch or mutation and
+      return HTTP 409 with code ai_request_replay. Report only that the request
+      already has a reservation and the retry did not create a new charge.
+      Preserve the original running or unknown hold and any exact settlement.
+      Never return a previous answer or infer whether the first attempt
+      finished. Actual provider and unrelated accounting errors retain their
+      existing response and settlement behavior.
+    testRef: "tests/apps/web/hosted-ai-ledger.test.ts::settles rejected hosted workspace document counts once at exact cost ($observation)"
   - line: "missing-subscription-period"
     description: "Require a known subscription period for included AI usage"
     formula: |

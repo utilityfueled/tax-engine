@@ -7,6 +7,14 @@ import { createHostedAiLedger } from "./hosted-ai-ledger";
 import { ensureHostedAppSchema, getHostedServerDatabase } from "./hosted-server-db";
 import { configuredStripeBillingMode } from "./hosted-ai-storage-mode";
 
+export class HostedAiRequestReplayError extends Error {
+  readonly code = "ai_request_replay";
+
+  constructor() {
+    super("This AI request already has a reservation. This retry did not create a new charge.");
+  }
+}
+
 /** Bind billing to a server-authenticated owner. No input/response text is stored in the ledger. */
 export function hostedAiTaskAccounting(input: {
   ownerId: string; requestId: string; cycleKey: string; includedBudgetCents: number; requestPayload: unknown;
@@ -30,7 +38,7 @@ export function hostedAiTaskAccounting(input: {
         payloadDigest: createHash("sha256").update(JSON.stringify(input.requestPayload)).digest("hex"),
         maximumChargeCents: new Decimal(attempt.maximumChargeCents).plus(escalationBudget).toNumber() });
       if (!result.accepted) throw new Error("AI credits are exhausted.");
-      if (!result.created && attempt.attempt === 1) throw new Error("This AI request was already reserved; it will not be sent again.");
+      if (!result.created && attempt.attempt === 1) throw new HostedAiRequestReplayError();
       try {
         const started = await db.start({ ...identity, ...attempt });
         if (started === "insufficient-hold") return "use-fallback";

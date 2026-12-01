@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { z } from "zod";
+import { providerEvalCorpusDigest } from "../../../packages/engine/src/provider-eval-provenance";
 import { executeAiTask, type AiTaskExecution } from "../../../apps/web/src/lib/ai-task-adapter";
 import { resolveHostedAiBudgetCycle } from "../../../apps/web/src/lib/hosted-ai-helper-billing";
 import { createHostedAiLedger } from "../../../apps/web/src/lib/hosted-ai-ledger";
@@ -9,6 +10,8 @@ import { ensureHostedAiLedgerSchema } from "../../../apps/web/src/lib/hosted-ai-
 import { ensureHostedAiStorageModeSchema } from "../../../apps/web/src/lib/hosted-ai-storage-mode";
 import { hostedAiTaskAccounting } from "../../../apps/web/src/lib/hosted-ai-task-accounting";
 import { getHostedAiBudgetSnapshot } from "../../../apps/web/src/lib/hosted-ai-usage-db";
+import { resolveHostedEntitlement } from "../../../apps/web/src/lib/hosted-plan-access";
+import { createProviderWorkspaceRouteHandlers } from "../../../apps/web/src/lib/provider-workspace-route";
 
 const { getHostedServerDatabase } = vi.hoisted(() => ({ getHostedServerDatabase: vi.fn() }));
 vi.mock("../../../apps/web/src/lib/hosted-server-db", () => ({ getHostedServerDatabase, ensureHostedAppSchema: async () => {} }));
@@ -255,6 +258,98 @@ describe.skipIf(!databaseUrl)("AI credits against isolated PostgreSQL", () => {
     expect((await ledger.reserve(base)).accepted).toBe(true);
     const cost = await pool.query("SELECT provider_cost_usd::text FROM hosted_ai_attempts");
     expect(cost.rows[0].provider_cost_usd).toBe("0.000582");
+  });
+  // Specs: federal/ai-evaluation-application.yaml, workspace-summary-numeric-grounding;
+  // ops/hosted-ai-credit-checkout-reconciliation.yaml, workspace-reservation-replay.
+  it.each([
+    { observation: "reported usage", reportedUsage: { input_tokens: 120, output_tokens: 48 } },
+    { observation: "unknown usage", reportedUsage: undefined },
+  ])("settles rejected hosted workspace document counts once at exact cost ($observation)", async ({ reportedUsage }) => {
+    getHostedServerDatabase.mockResolvedValue({ pool });
+    const now = "2026-11-17T12:00:00Z";
+    const env = { TAX_ENGINE_DEPLOYMENT_MODE: "hosted", TAX_ENGINE_BILLING_MODE: "test" };
+    const subscription = { subscriptionId: "synthetic-starter", customerId: null, workspaceOwnerId: first.ownerId,
+      planId: "starter", status: "active", cancelAtPeriodEnd: false, currentPeriodEnd: "2026-12-01T12:00:00Z",
+      lastEventId: "synthetic-event", lastEventType: "", updatedAt: now } as const;
+    const task = "workspace-summary" as const;
+    const readSettlement = async () => (await pool.query(`SELECT a.state AS attempt_state, a.provider_cost_usd::text,
+      r.state AS reservation_state, r.included_reserved_cents, r.purchased_reserved_cents,
+      r.included_charge_cents, r.purchased_charge_cents
+      FROM hosted_ai_attempts a JOIN hosted_ai_reservations r USING (owner_id, request_id)
+      WHERE a.owner_id=$1 AND a.request_id=$2`, [first.ownerId, first.requestId])).rows;
+    let pending: Awaited<ReturnType<typeof readSettlement>> | undefined;
+    let pendingReplay: Response | undefined;
+    let afterPendingReplay: Awaited<ReturnType<typeof readSettlement>> | undefined;
+    const fetchFn = vi.fn(async () => {
+      pending = await readSettlement();
+      pendingReplay = await send();
+      afterPendingReplay = await readSettlement();
+      return Response.json({ id: "resp_WorkspaceCount", status: "completed", model: "gpt-6-luna",
+        usage: reportedUsage, output_text: JSON.stringify({ disposition: "answer",
+          sourceIds: ["workspace:status"], summary: "There are 42 uploaded documents." }) },
+      { headers: { "x-request-id": "req_WorkspaceCount" } });
+    });
+    const { POST } = createProviderWorkspaceRouteHandlers({ env, rateLimitStore: new Map(), fetchFn,
+      resolveActor: async () => ({ id: first.ownerId }),
+      getEntitlementByOwnerId: async () => ({ subscription, entitlement: resolveHostedEntitlement(subscription) }),
+      execution: { mode: "production", now: () => now, apiKey: "synthetic",
+        productionRollout: { ownerScope: first.ownerId, cohortSecret: "x".repeat(32), states: [{
+          task, stage: 100, revision: 1, previous: null, changeReference: "synthetic-rollout",
+          current: { task, profileId: "luna-high", model: "gpt-6-luna", promptVersion: "workspace-summary/4",
+            schemaVersion: "workspace-summary/3", reportSha256: "a".repeat(64), corpusSha256: providerEvalCorpusDigest(),
+            accountCapabilityReference: "synthetic-capability", author: "fixture-author", independentReviewer: "fixture-reviewer",
+            approvedBy: "fixture-owner", approvalReference: "synthetic-approval", qualifiedAt: "2026-11-16T12:00:00Z",
+            expiresAt: "2026-11-18T12:00:00Z", measuredGates: { eligibleForPromotionReview: true,
+              blockers: [], reviewedCases: 240, repeatedHeldOut: true, januaryPricingIncluded: true } },
+        }] } },
+    });
+    const send = () => POST(new Request("http://localhost/api/provider/workspace", { method: "POST",
+      headers: { "content-type": "application/json", "X-Tax-Engine-Workspace-Owner": `hosted-owner:${first.ownerId}` },
+      body: JSON.stringify({ task, requestId: first.requestId, requestedAt: now, replacementCount: 0, redactions: [],
+        unsupportedRoutes: [], workspace: { id: "synthetic-return", updatedAt: now, storageMode: "hosted-postgres",
+          summary: { totalDocuments: 0 }, seededReturn: { interviewQuestions: [] },
+          returnSummary: { status: "needs-review", targetTaxYear: 2026 } } }),
+    }));
+    async function expectReplay(response: Response | undefined) {
+      expect(response?.status).toBe(409);
+      expect(response?.headers.get("cache-control")).toContain("private");
+      expect(await response?.json()).toEqual({ code: "ai_request_replay",
+        error: "This AI request already has a reservation. This retry did not create a new charge." });
+    }
+    const response = await send();
+    expect(pending).toMatchObject([{ attempt_state: "running", reservation_state: "running",
+      provider_cost_usd: null, included_charge_cents: "0" }]);
+    expect(BigInt(pending![0].included_reserved_cents)).toBeGreaterThan(0n);
+    await expectReplay(pendingReplay);
+    expect(afterPendingReplay).toEqual(pending);
+
+    if (!reportedUsage) {
+      expect(response.status).toBe(502);
+      expect(await response.json()).toEqual({ error: "Configured provider workspace request failed." });
+      const unknown = [{ ...pending![0], attempt_state: "unknown", reservation_state: "reconciliation-required" }];
+      expect(await readSettlement()).toEqual(unknown);
+      await expectReplay(await send());
+      expect(fetchFn).toHaveBeenCalledOnce();
+      expect(await readSettlement()).toEqual(unknown);
+      return;
+    }
+    expect(response.status).toBe(200);
+    const answer = await response.json();
+    expect(answer).toMatchObject({ provider: "mock-local", totalDocuments: 0,
+      usage: { providerCostUsd: "0.000036", estimatedCostCents: 1, usageKind: "reported" },
+      budget: { includedUsedCents: 1, includedRemainingCents: 999, purchasedUsedCents: 0 } });
+    expect(answer.summary).not.toContain("42");
+    const settlement = [{ attempt_state: "rejected", provider_cost_usd: "0.000036", reservation_state: "settled",
+      included_charge_cents: "1", purchased_charge_cents: "0", included_reserved_cents: "0", purchased_reserved_cents: "0" }];
+    expect(await readSettlement()).toEqual(settlement);
+
+    await expectReplay(await send());
+    expect(fetchFn).toHaveBeenCalledOnce();
+    await expect(ledger.settle({ ...first, accepted: false, final: true,
+      usage: { inputTokens: 120, outputTokens: 48, cachedInputTokens: 0 },
+      providerRequestId: "req_WorkspaceCount", providerResponseId: "resp_WorkspaceCount" }))
+      .resolves.toMatchObject({ state: "settled", chargedCents: 1, reservedCents: 0 });
+    expect(await readSettlement()).toEqual(settlement);
   });
   // Spec: federal/ai-provider-refresh.yaml, pricing-utc-day.
   it.each([
