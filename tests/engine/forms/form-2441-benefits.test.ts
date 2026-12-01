@@ -37,6 +37,24 @@ describe("Form 2441 Part III actual benefits", () => {
     expect(result.qualifyingCreditExpenses.toFixed()).toBe("0");
   });
 
+  it("reconciles both treatments of unused benefits in the IRS 2026 line 14 example", () => {
+    for (const unusedBenefits of [
+      { forfeited: "50", carriedForward: "0" },
+      { forfeited: "0", carriedForward: "50" },
+    ]) {
+      const result = calculate(facts({
+        employeeBenefits: [employee({ benefitsReported: "7500", ...unusedBenefits })],
+        qualifiedExpensesIncurred: "7450",
+      }), 2026);
+
+      expect(["12", "13", "14", "15", "16", "21", "25", "26"].map((id) => line(result, id)))
+        .toEqual(["7500", "0", "50", "7450", "7450", "7500", "7450", "0"]);
+      expect(result.employeeSources[0]?.forfeited.toFixed()).toBe(unusedBenefits.forfeited);
+      expect(result.employeeSources[0]?.carriedForward.toFixed()).toBe(unusedBenefits.carriedForward);
+      expect(result.qualifyingCreditExpenses.toFixed()).toBe("0");
+    }
+  });
+
   it("matches the IRS 2000 benefits and 900 incurred expenses example", () => {
     const result = calculate(facts({ employeeBenefits: [employee({ benefitsReported: "2000" })], qualifiedExpensesIncurred: "900" }));
     for (const id of ["16", "17", "20", "25"]) expect(line(result, id)).toBe("900");

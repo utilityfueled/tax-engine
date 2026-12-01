@@ -173,3 +173,16 @@ lines:
     formula: "max(0,min(line29,line30)); PartII still applies its separate eligibility, earned-income and tax-liability limits"
     irsRef: "Form2441 line31"
     testRef: "tests/engine/forms/form-2441-benefits.test.ts::coordinates the credit expense cap without subtracting benefits twice"
+
+  - line: "14 2026 IRS example"
+    description: "Reconcile forfeited and carried-forward benefits in the published 2026 draft example"
+    formula: >-
+      The IRS line 14 example reports $7,500 in W-2 Box 10, $7,450 in qualified
+      expenses reimbursed in 2026, and $50 either forfeited or permitted by the
+      plan to carry forward for use during the 2027 grace period. Both treatments
+      put $50 on line 14 and yield $7,450 on line 15. With no other benefits and
+      sufficient earned income, the published Part III formulas give $7,450
+      excluded on line 25 and zero taxable benefits on line 26. Keep the original
+      treatment on the employee source record.
+    irsRef: "2026 IRS draft instructions, line 14, https://www.irs.gov/pub/irs-dft/i2441--dft.pdf#page=7; 2026 draft Form 2441 Part III, https://www.irs.gov/pub/irs-dft/f2441--dft.pdf#page=3"
+    testRef: "tests/engine/forms/form-2441-benefits.test.ts::reconciles both treatments of unused benefits in the IRS 2026 line 14 example"
