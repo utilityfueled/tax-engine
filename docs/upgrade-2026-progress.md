@@ -16,12 +16,36 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact application `246aef6d3` passed 32,377 unit tests with 94 existing skips. The prior `f10919a3c` exact coverage run passed 32,362 tests at 89.11% branch coverage against the 85% gate. Both builds, repository-wide lint, all type checks and spec checks passed on `5f39e49a8`. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact application `7040fa1e4` passed 32,381 tests with 94 existing skips in the coverage run. Branch coverage reached 89.10% against the 85% gate. Both builds, repository-wide lint, all type checks and spec checks passed on `5f39e49a8`. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Final Schedule H instructions match the draft used to build the private candidate. The paired Form 8815 and Schedule B also have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact application `5f39e49a8` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. The current release still needs strict Linux browser passes and final image evidence. Run `46417534104` reproduced nine strict managed Linux failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. |
+
+## December 1 Ohio confirmed school-header replay
+
+`78640c87b` reuses current verified payment sources for the Ohio part-year
+school header when the same invocation owns the exact completed school
+adapter proof. The accepted synthetic refund and covered-payment cases
+both dropped from one direct payment validation in the header step to
+zero. The producer still runs both validations, and standalone replay
+still runs three. The independently measured source commitments match.
+Missing, expired or mismatched ownership proof and invalid payments keep
+their existing validation. The ten focused suites passed 266 tests.
+Targeted lint, type checking and the spec and inventory checks passed.
+Strict Linux timing remains open. Vercel skipped the build.
+
+The browser preflight caught 21 stale source bindings after the tax changes.
+`e5f620316` refreshes the reviewed hashes. `3c50e515c` binds the measured
+661-case collection and restores the immutable 655-case diagnostic replay.
+The browser actions, request ceilings, skip contract and 30-second deadline
+are preserved. The updated diagnostic tests passed 63 Vitest and 62 Node
+checks. The disposable browser checkout supplies the empty sample-download
+directory that Git omits. All four desktop and mobile cases passed on the
+exact `3c50e515c` managed production build with zero failures and clean
+shutdown. The corresponding strict Linux workflow remains open.
+[GitHub Web](https://github.com/utilityfueled/tax-engine/actions/runs/46611920660).
 
 ## December 1 detailed QBI private draft
 
@@ -43,6 +67,7 @@ and confirmed the review notice on all 24 pages. Whole-dollar rounding
 combinations that make displayed lines 6 and 8 disagree with line 9 stay
 on hold. The IRS final endpoint serves the 2025 revision. Qualified human
 review and 2026 filing approval remain open. Vercel skipped the build.
+The exact checkout passed 32,381 tests at 89.10% branch coverage.
 [2026 IRS draft Form 8995-A](https://www.irs.gov/pub/irs-dft/f8995a--dft.pdf) ·
 [Draft instructions](https://www.irs.gov/pub/irs-dft/i8995a--dft.pdf#page=8) ·
 [Current final endpoint](https://www.irs.gov/pub/irs-pdf/f8995a.pdf) ·
