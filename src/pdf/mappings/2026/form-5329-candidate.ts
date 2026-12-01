@@ -137,9 +137,10 @@ function assertCandidateTemplate(blank: Uint8Array): void {
 
 function reconcilePartI(result: TaxReturnResult, exceptionNumber: "08" | "09"): Form5329Result | undefined {
   const part = result.form5329;
-  const retirementTax = result.schedule2?.lines.find(row => row.line === "8")?.value;
+  const distributionTax = result.schedule2?.lines.find(row => row.line === "5")?.value;
+  const excessTax = result.schedule2?.lines.find(row => row.line === "18")?.value;
   if (!part || part.line2ExceptionNumber !== exceptionNumber || !part.line2.gt(0)
-    || !result.iraDistributionsTaxable.eq(part.line1) || !retirementTax?.eq(part.line4)
+    || !result.iraDistributionsTaxable.eq(part.line1) || !distributionTax?.eq(part.line4) || !excessTax?.isZero()
     || result.form5329HsaByOwner !== undefined
     || part.lines.some(row => !["1", "2", "3", "4"].includes(row.line) && !row.value.isZero())) return undefined;
   return part;
@@ -294,8 +295,9 @@ export async function fillForm53292026RmdCandidate(
   if (!part || !part.line56.gt(0) || !part.line57.gt(0)) {
     throw new Error("Form 5329 RMD candidate requires a positive ordinary shortfall and tax.");
   }
-  const retirementTax = result.schedule2?.lines.find(row => row.line === "8")?.value;
-  if (!part.totalAdditionalTax.eq(part.line57) || !retirementTax?.eq(part.line57)
+  const excessTax = result.schedule2?.lines.find(row => row.line === "18")?.value;
+  const distributionTax = result.schedule2?.lines.find(row => row.line === "5")?.value;
+  if (!part.totalAdditionalTax.eq(part.line57) || !excessTax?.eq(part.line57) || !distributionTax?.isZero()
     || result.form5329HsaByOwner !== undefined
     || part.lines.some(row => !["54", "55", "56", "57"].includes(row.line) && !row.value.isZero())
     || input.form1099R?.some(original => !d(original.excessContributionEarnings).isZero())) {

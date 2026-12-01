@@ -25,6 +25,7 @@ function firstHomeAudit(result: TaxReturnResult) {
 }
 
 function reviewProof(result: TaxReturnResult) {
+  const schedule2Form5329Lines = result.taxYear === 2026 ? ["5", "18"] : ["8"];
   return {
     taxYear: result.taxYear,
     filingStatus: result.filingStatus,
@@ -34,7 +35,7 @@ function reviewProof(result: TaxReturnResult) {
     form5329: result.form5329,
     sourceAudit: firstHomeAudit(result),
     partIAudit: result.allLines.filter(row => row.form === "Form 5329" && ["1", "2", "3", "4"].includes(row.line)),
-    schedule2Line8: result.schedule2?.lines.filter(row => row.line === "8"),
+    schedule2Form5329Audit: result.schedule2?.lines.filter(row => schedule2Form5329Lines.includes(row.line)),
   };
 }
 

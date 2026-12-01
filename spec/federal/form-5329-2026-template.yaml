@@ -52,10 +52,10 @@ lines:
       traditional IRA distribution from its matched first-home source.
       Project the exact whole-dollar canonical amounts to lines 1 through 4
       and exception 09 to the separate line 2 code field. Reconcile line 4
-      to the existing canonical retirement-tax audit amount. Report the
+      to the canonical Schedule 2 line 5 audit amount. Report the
       isolated amount for the destination printed on the final form,
-      Schedule 2 line 5. Leave parent Schedule 2 generation and its existing
-      audit numbering unchanged. Native values and appearances survive
+      Schedule 2 line 5. The candidate does not generate the parent schedule.
+      Native values and appearances survive
       saving. Leave SSN, payer and account identifiers out of the artifact
       and visibly mark all pages for review.
     sources:
@@ -79,7 +79,7 @@ lines:
       traditional IRA distribution and own eligible college tuition from the
       separate canonical, owner-bound education source. On the pinned final
       template, write the exact whole-dollar Part I values and exception 08
-      in its separate field. Reconcile line 4 to the canonical retirement-tax
+      in its separate field. Reconcile line 4 to the canonical Schedule 2 line 5
       audit and expose only the amount for the printed Schedule 2 line 5
       destination. Leave other fields, taxpayer name and identifiers, payer, IRA and
       college identifiers out, and mark each page for review. Native values
@@ -117,7 +117,7 @@ lines:
       at 25%. Leave the other rate row empty. Never add corrective payments to
       53a or 53b. Line 55 carries the isolated exact tax to the destination
       printed on the final form, Schedule 2 line 18. Reconcile it to the
-      canonical retirement tax and retain only positive, exact whole-dollar
+      canonical Schedule 2 line 18 audit and retain only positive, exact whole-dollar
       cases. Write amounts only, omit all identities and source references,
       visibly mark every page for review, and preserve canonical AcroForm
       values and widget appearances on save.

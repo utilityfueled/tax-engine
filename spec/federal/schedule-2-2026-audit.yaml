@@ -1,0 +1,118 @@
+form: "Schedule 2"
+fullName: "Additional Taxes – 2026 calculation audit routing"
+taxYear: 2026
+irsReference: "https://www.irs.gov/pub/irs-dft/f1040s2--dft.pdf"
+notes: |
+  The source is the IRS Schedule 2 draft created 4/27/26, pinned in
+  forms/blank/2026/f1040s2-draft.pdf at SHA-256
+  0e3d4faa4b96f692bc31119d2c86189c3d8b9263e8f3aaaf7c3da371887ebc56.
+  The IRS draft Form 1040 instructions also describe the reorganization:
+  https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf.
+  This audit routes existing supported amounts and preserves their Decimal
+  precision. It does not create a filing map or qualify the draft form.
+  Existing supported lines 1a, 1b, 1c, 1z, 2, 3 and 4 retain their amounts
+  and numbering. Part I line 3 still transfers to Form 1040 line 17.
+  The additional Part II sources on draft lines 7–10, 12, 13a–13b, 13e–13z
+  and 19a–19b are outside this calculation, including the Section 965
+  installment on line 12 that the printed line 15 excludes explicitly.
+
+lines:
+  - line: "5"
+    description: "Additional tax on distributions from IRAs or other tax-favored accounts"
+    formula: "Sum Form 5329 lines 4 and 8 and any independently computed Form 1099-Q net penalty. Final Form 5329 line 63 is outside existing calculation support."
+    irsRef: "https://www.irs.gov/pub/irs-prior/f5329--2026.pdf"
+    testRef: "tests/engine/schedules/schedule-2-2026-audit.test.ts::routes each supported 2026 source and reconciles both Part II sections"
+    testRefs:
+      - "tests/engine/schedules/schedule-2-2026-audit.test.ts::reports the source-backed 1099-Q tax once as a distribution tax"
+
+  - line: "6"
+    description: "Net investment income tax"
+    formula: "Form 8960 line 17 for individuals."
+    irsRef: "https://www.irs.gov/pub/irs-dft/f8960--dft.pdf"
+    testRef: "tests/engine/schedules/schedule-2-2026-audit.test.ts::routes each supported 2026 source and reconciles both Part II sections"
+
+  - line: "11"
+    description: "Additional Medicare Tax on self-employment income"
+    formula: "Use the computed Form 8959 self-employment component, which the 2026 draft source form prints on line 18."
+    irsRef: "https://www.irs.gov/pub/irs-dft/i8959--dft.pdf"
+    testRef: "tests/engine/schedules/schedule-2-2026-audit.test.ts::transfers Form 8959 wage and self-employment tax separately to Form 1040"
+
+  - line: "13c"
+    description: "Additional tax on HSA distributions"
+    formula: "Sum supported owner amounts from Form 8889 line 17b."
+    irsRef: "https://www.irs.gov/pub/irs-dft/f8889--dft.pdf"
+    testRef: "tests/engine/schedules/schedule-2-2026-audit.test.ts::routes each supported 2026 source and reconciles both Part II sections"
+
+  - line: "13d"
+    description: "Additional HSA tax from the testing-period failure"
+    formula: "Sum supported owner amounts from Form 8889 line 21."
+    irsRef: "https://www.irs.gov/pub/irs-dft/f8889--dft.pdf"
+    testRef: "tests/engine/schedules/schedule-2-2026-audit.test.ts::routes each supported 2026 source and reconciles both Part II sections"
+
+  - line: "14"
+    description: "Subtotal of additional income taxes on line 13"
+    formula: "Sum supported lines 13c and 13d."
+    testRef: "tests/engine/schedules/schedule-2-2026-audit.test.ts::routes each supported 2026 source and reconciles both Part II sections"
+
+  - line: "15"
+    description: "Total Part II Section A additional income taxes"
+    formula: "Sum lines 4–11 and 14. Supported sources contribute lines 4, 5, 6, 11 and 14."
+    testRef: "tests/engine/schedules/schedule-2-2026-audit.test.ts::routes each supported 2026 source and reconciles both Part II sections"
+
+  - line: "16a"
+    description: "Social Security and Medicare tax on unreported tip income"
+    formula: "Sum supported owner amounts from Form 4137 line 13."
+    irsRef: "https://www.irs.gov/pub/irs-prior/f4137--2026.pdf"
+    testRef: "tests/engine/schedules/schedule-2-2026-audit.test.ts::carries actual RRTA compensation and Form 4137 tax to separate audit lines"
+
+  - line: "16b"
+    description: "Uncollected Social Security and Medicare tax on wages"
+    formula: "Form 8919 line 13."
+    irsRef: "https://www.irs.gov/pub/irs-dft/f8919--dft.pdf"
+    testRef: "tests/engine/schedules/schedule-2-2026-audit.test.ts::routes each supported 2026 source and reconciles both Part II sections"
+
+  - line: "16c"
+    description: "Subtotal of additional Social Security and Medicare tax"
+    formula: "Line 16a plus line 16b."
+    testRef: "tests/engine/schedules/schedule-2-2026-audit.test.ts::routes each supported 2026 source and reconciles both Part II sections"
+
+  - line: "17a"
+    description: "Household employment taxes"
+    formula: "Schedule H line 26, or line 8 when there is no FUTA and the schedule stops on line 9."
+    irsRef: "https://www.irs.gov/pub/irs-pdf/f1040sh.pdf"
+    testRef: "tests/engine/schedules/schedule-2-2026-audit.test.ts::routes household taxes and the two Form 5329 categories independently"
+
+  - line: "17b"
+    description: "Additional Medicare Tax on Medicare wages and RRTA compensation"
+    formula: "Sum the computed wage and RRTA tax components, which the 2026 draft Form 8959 prints together on line 12."
+    irsRef: "https://www.irs.gov/pub/irs-dft/i8959--dft.pdf"
+    testRef: "tests/engine/schedules/schedule-2-2026-audit.test.ts::carries actual RRTA compensation and Form 4137 tax to separate audit lines"
+
+  - line: "17c"
+    description: "Uncollected Social Security, Medicare or RRTA tax from W-2 box 12"
+    formula: "Carry a separately supplied W-2 box 12 tax amount; the federal orchestrator does not source this amount."
+    testRef: "tests/engine/schedules/schedule-2-2026-audit.test.ts::routes each supported 2026 source and reconciles both Part II sections"
+
+  - line: "17d"
+    description: "Subtotal of other employment taxes"
+    formula: "Sum lines 17a through 17c."
+    testRef: "tests/engine/schedules/schedule-2-2026-audit.test.ts::routes each supported 2026 source and reconciles both Part II sections"
+
+  - line: "18"
+    description: "Additional tax on excess contributions or accumulations in tax-favored accounts"
+    formula: "Sum the existing Form 5329 contribution and accumulation tax components, including each separate-owner Form 5329 HSA line 49. Final Form 5329 line 61 is outside existing calculation support."
+    irsRef: "https://www.irs.gov/pub/irs-prior/f5329--2026.pdf"
+    testRef: "tests/engine/schedules/schedule-2-2026-audit.test.ts::routes household taxes and the two Form 5329 categories independently"
+    testRefs:
+      - "tests/engine/schedules/schedule-2-2026-audit.test.ts::adds each owner's HSA excess tax on line 18"
+
+  - line: "20"
+    description: "Total Part II Section B additional employment and other taxes"
+    formula: "Sum lines 16c, 17d, 18 and 19c. Form 8621 interest is outside existing calculation support, so only lines 16c, 17d and 18 contribute."
+    testRef: "tests/engine/schedules/schedule-2-2026-audit.test.ts::routes each supported 2026 source and reconciles both Part II sections"
+
+  - line: "21"
+    description: "Total Part II additional taxes"
+    formula: "Line 15 plus line 20 transfers to Form 1040 line 23. Form 2210 penalty stays on Form 1040 line 38 independently."
+    irsRef: "https://www.irs.gov/pub/irs-dft/f1040--dft.pdf"
+    testRef: "tests/engine/schedules/schedule-2-2026-audit.test.ts::routes each supported 2026 source and reconciles both Part II sections"

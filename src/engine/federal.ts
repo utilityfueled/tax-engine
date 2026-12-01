@@ -5363,9 +5363,6 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
     audit.merge(form5329.lines);
   }
   const hsaOwnerResults = Object.values(sched1.form5329HsaByOwner ?? {});
-  const retirementPlanAdditionalTax = (form5329?.totalAdditionalTax ?? new Decimal(0))
-    .plus(sum(...hsaOwnerResults.map(value => value?.line49 ?? d("0"))))
-    .plus(form1099Q?.netPenalty ?? new Decimal(0));
 
   // ── Schedule H: Household Employment Taxes ──────────
   const scheduleH = input.scheduleH
@@ -5470,7 +5467,7 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
   const estimatedTaxPenalty=form2210?.penalty ?? d("0");
 
   // ── Schedule 2: Aggregate Additional Taxes ───────────
-  const sched2 = calculateSchedule2({
+  const schedule2CommonInputs = {
     amt,
     excessAPTCRepayment,
     newVehicleTransferRepayment,
@@ -5478,12 +5475,27 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
     selfEmploymentTax,
     unreportedSSTax: tipPayroll.tax,
     form8919Tax: form8919?.line13,
-    penaltyTax: retirementPlanAdditionalTax,
     householdEmploymentTax: scheduleH?.totalTax,
-    additionalMedicareTax,
     niitTax,
     hsaAdditionalTax: sched1.hsaAdditionalTax,
     hsaRecaptureTax: sched1.hsaRecaptureTax,
+  };
+  const separateOwnerHsaExcessTax = sum(...hsaOwnerResults.map(value => value?.line49 ?? d("0")));
+  const educationDistributionTax = form1099Q?.netPenalty ?? d("0");
+  const sched2 = calculateSchedule2(year === 2026 ? {
+    ...schedule2CommonInputs,
+    taxYear: 2026,
+    additionalMedicareTaxOnSelfEmployment: form8959.additionalMedicareTaxOnSelfEmployment,
+    additionalMedicareTaxOnWagesAndRRTA: form8959.additionalMedicareTaxOnWagesAndRRTA,
+    taxOnDistributions: form5329 ? sum(form5329.line4, form5329.line8, educationDistributionTax) : educationDistributionTax,
+    taxOnExcessContributionsAndAccumulations: form5329
+      ? sum(form5329.line17, form5329.line25, form5329.line33, form5329.line41,
+        form5329.line49, form5329.line53, form5329.line57, separateOwnerHsaExcessTax)
+      : separateOwnerHsaExcessTax,
+  } : {
+    ...schedule2CommonInputs,
+    additionalMedicareTax,
+    penaltyTax: sum(form5329?.totalAdditionalTax ?? d("0"), separateOwnerHsaExcessTax, educationDistributionTax),
   });
   audit.merge(sched2.lines);
 
