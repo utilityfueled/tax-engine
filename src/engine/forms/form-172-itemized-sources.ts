@@ -36,7 +36,7 @@ export function calculateForm172ItemizedSources(input: TaxYearInput, context: {
     if (!amount.isFinite() || amount.lt(0)) throw new Error(`Form172 ${label} must be finite and nonnegative`);
     return amount;
   };
-  const medical = nonnegative(input.scheduleA?.medicalExpenses, "medical expenses");
+  const medical = input.scheduleA?.medicalExpenses === undefined ? undefined : nonnegative(input.scheduleA.medicalExpenses, "medical expenses");
   const personalProperty = nonnegative(input.scheduleA?.personalPropertyTaxes, "personal property taxes");
   for (const form of input.form1098) nonnegative(form.propertyTax, "property taxes");
   nonnegative(input.scheduleA?.investmentInterestExpense, "investment interest");

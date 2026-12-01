@@ -1,0 +1,66 @@
+form: "Schedule A"
+fullName: "2026 medical receipt and same-year insurance reimbursement"
+taxYear: 2026
+irsReference: "https://www.irs.gov/taxtopics/tc502"
+sources:
+  - url: "https://uscode.house.gov/us/usc/119-120/t26/s213/"
+    revision: "26 USC 213(a), amounts paid and uncompensated"
+    retrieved: "2026-12-01"
+  - url: "https://www.irs.gov/taxtopics/tc502"
+    revision: "Medical and dental expenses, expenses paid by insurance or others"
+    retrieved: "2026-12-01"
+  - url: "https://www.irs.gov/publications/p502"
+    revision: "2025 final, How Do You Treat Reimbursements?"
+    retrieved: "2026-12-01"
+  - url: "https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf"
+    revision: "Draft 2026 Schedule A, lines 1–4"
+    retrieved: "2026-12-01"
+  - url: "https://www.irs.gov/instructions/i5329"
+    revision: "2025 final, Part I line 2, exception 05"
+    retrieved: "2026-12-01"
+reviewStatus: "independent human review and filing qualification pending"
+lines:
+  - line: "1"
+    description: "Subtract same-year insurance reimbursement from the actual medical payment"
+    formula: >-
+      For a single 2026 taxpayer without a spouse,
+      retain one dated receipt for eligible own care that the taxpayer paid
+      with after-tax funds. Require confirmation that this is the entire
+      claim and excludes amounts paid by others, costs claimed elsewhere,
+      and costs paid or reimbursed with tax-free account funds. Record whether
+      the insurer reimbursed the taxpayer for this receipt. Keep a confirmed
+      no reimbursement answer distinct from an unanswered question. If
+      reimbursed, retain its own payment reference, amount and exact date.
+      Allow only an actual reimbursement from the date the taxpayer paid
+      through year end. Compute gross paid minus reimbursement in Decimal,
+      checking that the latter does not exceed the former. Apply the ordinary
+      7.5 percent AGI floor once to the resulting net medical amount. A
+      separate consumer of allowable medical expenses, such as Form 5329,
+      receives the same eligible amount.
+    testRef: "tests/engine/schedules/schedule-a-medical-receipt-2026.test.ts::uses the actual net medical payment in the 2026 federal computation"
+  - line: "1-source"
+    description: "Require complete observed original payment and reimbursement facts"
+    formula: >-
+      Both dates must occur in the tax year and on or before a valid actual
+      observation date. The guided interview and direct worksheet default to
+      the current local civil date. A federal or worksheet caller can supply
+      a valid civil as-of date no later than that date. Hold a positive
+      unsourced 2026 aggregate without clearing it. When present a retained
+      aggregate must reconcile exactly to gross paid or net eligible paid.
+      An explicit zero is a retained aggregate and a blank is no amount.
+      A retained aggregate is never added to the receipt. Do not combine
+      the receipt with a mileage ledger. Third-party payments, later-year recovery, and other
+      patients are outside this source. Preserve 2025 aggregate behavior.
+    testRef: "tests/engine/schedules/schedule-a-medical-receipt-2026.test.ts::holds unconfirmed or unobserved 2026 amounts and preserves the 2025 aggregate"
+    testRefs:
+      - "tests/engine/schedules/schedule-a-medical-receipt-2026.test.ts::distinguishes a missing saved total from an explicit zero"
+      - "tests/apps/web/guided-medical-receipt.test.tsx::requires an explicit saved zero to reconcile to the receipt"
+  - line: "1-guided"
+    description: "Retain and verify the original receipt in the guided interview"
+    formula: >-
+      Retain the existing saved total and the original receipt and payout
+      records. Require confirmation again when the original values, tax year,
+      or claimant change. Keep incomplete originals editable. Switching to
+      standard deduction retains the draft without claiming it. Apply the
+      same validation as the Schedule A computation before use.
+    testRef: "tests/apps/web/guided-medical-receipt.test.tsx::holds the saved amount until the receipt and reimbursement are confirmed"

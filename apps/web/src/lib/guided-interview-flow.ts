@@ -81,6 +81,7 @@ import type { EicClaimantEligibilityData } from "./guided-eic-eligibility";
 import { eicHistorySourceValuesChanged, invalidateEicHistorySources } from "./guided-eic-disallowance-history";
 import { allPaymentFactErrors, currentLocalCivilDate, deductionAmountYearErrors, deductionFactErrors, directItemizedAmountFields, educationFactErrors, guidedAmountChanged, guidedDonationValue, hasEnteredAmount, invalidateEditedNoncashDonationDates, normalizeFederalPaymentReceiptReference, retirementFactErrors } from "./guided-required-facts";
 import { clearMedicalMileageConfirmations, guidedMedicalMileageErrors, medicalMileageOriginals, type MedicalMileageDraft } from "./guided-medical-mileage";
+import { buildGuidedMedicalReceipt, clearMedicalReceiptConfirmations, guidedMedicalReceiptErrors, type MedicalReceiptDraft } from "./guided-medical-receipt";
 import { nonitemizedElectionFactErrors } from "./guided-nonitemized-election";
 import {
   adjustmentFactErrors, alimonySourceFactsChanged, clearStaleScheduleHCreditReductionWages, hasAlimonyAmounts, hasHouseholdAmounts,
@@ -320,6 +321,9 @@ export function computeDeductionComparison(
 ): DeductionComparison {
   const standardAmount = getStandardDeductionAmount(filingStatus, taxYear);
   const data = deductions ?? emptyDeductionData;
+  if (buildGuidedMedicalReceipt(data, taxYear, filingStatus)) {
+    throw new Error("The medical receipt needs adjusted gross income to apply the medical expense floor.");
+  }
 
   let mortgageInterest = data.mortgageInterest;
   if (data.method === "itemized" && data.unreportedMortgage) {
@@ -341,7 +345,7 @@ export function computeDeductionComparison(
   }
 
   const fields: string[] = [
-    data.medicalExpenses,
+    taxYear === 2026 ? "" : data.medicalExpenses,
     data.stateLocalTaxes,
     data.realEstateTaxes,
     data.personalPropertyTaxes ?? "",
@@ -1142,6 +1146,7 @@ export interface DeductionData {
   directItemizedAmountsTaxYear?: number | null;
   medicalExpenses: string;
   medicalMileage?: MedicalMileageDraft;
+  medicalReceipt?: MedicalReceiptDraft;
   stateLocalTaxes: string;
   nonW2IncomeTaxesDeductedElsewhere?: string;
   realEstateTaxes: string;
@@ -1976,6 +1981,7 @@ export function setInterviewTaxYear(state: GuidedFlowState, taxYear: number | nu
       ...(Number.isInteger(state.taxYear) && deductions ? {
         deductions: {
           ...deductions,
+          ...(deductions.medicalReceipt ? { medicalReceipt: clearMedicalReceiptConfirmations(deductions.medicalReceipt) } : {}),
           ...(deductions.unreportedMortgage ? { unreportedMortgage: { ...deductions.unreportedMortgage, sourceFactsConfirmed: null } } : {}),
           ...(hasEnteredAmount(deductions.gamblingWinnings) ? { manualWinningsTaxYear: null } : {}),
           ...(hasEnteredAmount(deductions.nonW2IncomeTaxesDeductedElsewhere) ? { withholdingAllocationTaxYear: null } : {}),
@@ -3132,6 +3138,12 @@ export function updateSectionData(
   const mortgageSourcesChanged = sourceValuesChanged && sectionId === "personal-info" &&
     (savedDeductions?.mortgageEntries?.length || savedDeductions?.unreportedMortgage) ? savedDeductions : undefined;
   const nextDeductions = sectionId === "deductions" ? data as DeductionData : state.sectionData.deductions;
+  const medicalReceipt = nextDeductions?.medicalReceipt;
+  const medicalReceiptChanged = medicalReceipt && (
+    (sectionId === "personal-info" && sourceValuesChanged)
+    || (sectionId === "deductions" && (savedDeductions?.medicalExpenses !== nextDeductions?.medicalExpenses
+      || guidedSourceValuesChanged(savedDeductions?.medicalReceipt && clearMedicalReceiptConfirmations(savedDeductions.medicalReceipt), clearMedicalReceiptConfirmations(medicalReceipt))))
+  );
   const medicalMileage = nextDeductions?.medicalMileage;
   const medicalMileageChanged = medicalMileage && (
     (sectionId === "personal-info" && sourceValuesChanged)
@@ -3401,7 +3413,8 @@ export function updateSectionData(
       ...((childElectionSourcesChanged || qofSourcesChanged || capitalSourcesChanged || qsbsSourcesChanged || digitalAssetSourcesChanged || dividendSourcesChanged) && nextInvestments ? { "income-investments": { ...nextInvestments, ...(childElectionSourcesChanged ? { childElections: nextInvestments.childElections?.map(child => ({ ...child, sourceFactsConfirmed: null })) } : {}), ...(qofSourcesChanged ? { qofDispositionFacts: { ...qofSourcesChanged, sourceFactsConfirmed: null, ...(qofSourcesChanged.investments ? { investments: qofSourcesChanged.investments.map(row => ({ ...row, sourceFactsConfirmed: null })) } : {}) } } : {}), ...(capitalSourcesChanged ? { scheduleDSources: { ...capitalSourcesChanged, sourceFactsConfirmed: null } } : {}), ...(qsbsSourcesChanged ? { section1202Sources: { ...qsbsSourcesChanged, sourceFactsConfirmed: null } } : {}), ...(digitalAssetSourcesChanged ? { digitalAssetEntries: digitalAssetSourcesToReview } : {}), ...(dividendSourcesChanged && reviewedDividendEntries ? { dividendEntries: reviewedDividendEntries } : {}) } } : {}),
       ...((niitSourcesChanged || foreignTaxSourcesChanged) && nextOtherTaxes ? { "other-taxes": { ...nextOtherTaxes, ...(niitSourcesChanged ? { niitSources: { ...niitSourcesChanged, sourceFactsConfirmed: null } } : {}), ...(foreignTaxSourcesChanged ? { foreignTaxElection: { ...foreignTaxSourcesChanged, sourceFactsConfirmed: null, ...((qualifiedK3SourcesChanged || sectionId === "personal-info") && foreignTaxSourcesChanged.qualifiedK3Statements ? { qualifiedK3Statements: foreignTaxSourcesChanged.qualifiedK3Statements.map(row => ({ ...row, sourceFactsConfirmed: null })) } : {}), ...(foreignTaxSourcesChanged.creditWithoutForm1116 ? { creditWithoutForm1116: { ...foreignTaxSourcesChanged.creditWithoutForm1116, sourceFactsConfirmed: null } } : {}), ...(foreignTaxSourcesChanged.creditWithForm1116 ? { creditWithForm1116: { ...foreignTaxSourcesChanged.creditWithForm1116, sourceFactsConfirmed: null } } : {}) } } : {}) } } : {}),
       ...((tipSourcesChanged || schedule1AToReconfirm || rrtaParentChanged || rrtaTipChanged || rrtaFactsChanged || paperFactsChanged || unreportedWagesChanged) && nextAdditional ? { "additional-deductions": { ...nextAdditional, ...((nextRRTA&&(rrtaParentChanged||rrtaTipChanged||rrtaFactsChanged))?{rrtaPayrollSources:{...nextRRTA,sourceFactsConfirmed:null,...(nextPaper?{paperSources:{...nextPaper,sourceFactsConfirmed:null}}:{})}}:{}), ...((nextPaper&&paperFactsChanged&&!rrtaParentChanged&&!rrtaTipChanged&&!rrtaFactsChanged)?{rrtaPayrollSources:{...nextRRTA,paperSources:{...nextPaper,sourceFactsConfirmed:null}}}:{}), ...(tipSourcesChanged ? { tipIncomeAccounts: nextAdditional.tipIncomeAccounts?.map(account => ({ ...account, sourceFactsConfirmed: null })) } : {}), ...(schedule1AToReconfirm ? { schedule1A: schedule1AToReconfirm } : {}), ...(unreportedWagesChanged && nextUnreportedWages ? { form8919ReasonA: { ...nextUnreportedWages, confirmed: false } } : {}) } } : {}),
-      ...((mortgageSourcesChanged || investmentInterestSourcesChanged || charitableCarryoverChanged || k1CharitableSourcesChanged || cryptoDonationsChanged || medicalMileageChanged) && nextDeductions ? { deductions: { ...nextDeductions,
+      ...((mortgageSourcesChanged || investmentInterestSourcesChanged || charitableCarryoverChanged || k1CharitableSourcesChanged || cryptoDonationsChanged || medicalMileageChanged || medicalReceiptChanged) && nextDeductions ? { deductions: { ...nextDeductions,
+        ...(medicalReceiptChanged && medicalReceipt ? { medicalReceipt: clearMedicalReceiptConfirmations(medicalReceipt) } : {}),
         ...(medicalMileageChanged && medicalMileage ? { medicalMileage: clearMedicalMileageConfirmations(medicalMileage) } : {}),
         ...(cryptoDonationsChanged ? { cryptoDonations: nextDeductions.cryptoDonations?.map(row => ({ ...row, sourceFactsConfirmed: null })) } : {}),
         ...(k1CharitableSourcesChanged ? { k1CharitableSources: invalidateK1CharitableSources(k1CharitableSourcesChanged) } : {}),
@@ -3891,6 +3904,7 @@ function validateDeductionsSection(data: DeductionData | undefined, taxYear?: nu
     ...deductionAmountYearErrors(data, taxYear),
     ...deductionFactErrors(data, taxYear, filingStatus, spouse, taxYear === 2026 ? currentLocalCivilDate() : undefined),
     ...guidedMedicalMileageErrors(data, taxYear, filingStatus, spouse, personal),
+    ...guidedMedicalReceiptErrors(data, taxYear, filingStatus, spouse),
     ...sourceErrors,
   });
 }

@@ -226,7 +226,7 @@ function DeductionsSummary({ data, filingStatus, taxYear }: { data: DeductionDat
   }
 
   const items = [
-    { label: "Medical expenses", value: current.medicalExpenses },
+    { label: taxYear === 2026 ? "Saved medical expense total" : "Medical expenses", value: current.medicalExpenses },
     { label: "State/local taxes", value: current.stateLocalTaxes },
     { label: "Real estate taxes", value: current.realEstateTaxes },
     { label: "Personal property taxes", value: current.personalPropertyTaxes ?? "" },
@@ -255,6 +255,10 @@ function DeductionsSummary({ data, filingStatus, taxYear }: { data: DeductionDat
       {current.medicalMileage !== undefined && <div className="guided-review-row">
         <span className="guided-review-label">Medical mileage</span>
         <span className="guided-review-value">Mileage log entered</span>
+      </div>}
+      {current.medicalReceipt !== undefined && <div className="guided-review-row">
+        <span className="guided-review-label">Medical expenses</span>
+        <span className="guided-review-value">Receipt entered</span>
       </div>}
       {items.map((item) => (
         <div key={item.label} className="guided-review-row">

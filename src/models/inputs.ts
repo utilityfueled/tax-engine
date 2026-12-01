@@ -1,4 +1,5 @@
 import { DirectQualifiedDividendFacts2026Schema } from "./direct-qualified-dividend-facts.js";
+import { ScheduleAMedicalReceipt2026Schema } from "./schedule-a-medical-receipt-2026.js";
 import { Form2210InvestmentHouseholdSchema } from './form-2210-investment-household.js';
 import { MedicalMileageHohSchema } from './medical-mileage-hoh.js';
 import { Form172FarmingSourcesSchema } from "./form-172-farming-sources.js";
@@ -4375,7 +4376,8 @@ export const ScheduleAMedicalMileageSchema = z.strictObject({
 });
 
 export const ScheduleAInputSchema = z.object({
-  medicalExpenses: optionalDecimal,
+  medicalExpenses: optionalDecimalInput,
+  medicalReceipt: ScheduleAMedicalReceipt2026Schema.optional(),
   medicalMileage: ScheduleAMedicalMileageSchema.optional(),
   /** Qualified payments not already counted on a Form 1098. */
   realEstateTaxes: optionalDecimal,

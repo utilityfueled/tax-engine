@@ -11,6 +11,7 @@ import { assertPdfExportAllowed, markReviewPdf, REVIEW_PDF_NOTICE } from "@/pdf/
 import { assertReviewTemplateBytes, REVIEW_TEMPLATE_PACKS } from "@/pdf/template-registry.js";
 import { iraEducationOwnerFingerprint } from "@/utils/ira-education-owner.js";
 import { annualCashQtpFixture } from "../fixtures/education-annual-cash.js";
+import { medicalReceipt2026 } from "../fixtures/medical-receipt-2026.js";
 import { simpleW2Fixture } from "../fixtures/simple-w2.js";
 
 const { testConstants } = vi.hoisted(() => ({ testConstants: { useIndexed2026: true } }));
@@ -350,7 +351,7 @@ describe("Final 2026 Form 5329 physical candidate", () => {
       [{ ...input, form5329EducationSource: { ...proof, tuition: { ...proof.tuition, paymentDate: "2026-12-15" } } }, /on or before.*as-of/],
       [{ ...input, form5329EducationSource: { ...proof, tuition: { ...proof.tuition, receiptAccountReference: "other student" } } }, /matching college tuition/],
       [{ ...input, form5329: { qualifiedHigherEducationExpenseExceptionAmount: "2000" } }, /other retirement or education/],
-      [{ ...input, scheduleA: { medicalExpenses: "1000" } }, /sole.*08/],
+      [TaxYearInputSchema.parse({ ...input, scheduleA: { medicalReceipt: { ...medicalReceipt2026, grossPaid: "1000", reimbursement: { received: false } } } }), /sole.*08/],
       [documentedTuition("3000", "3500.01"), /whole dollar/],
       [documentedTuition("3001", "2000"), /whole dollar/],
     ] as const) {

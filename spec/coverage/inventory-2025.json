@@ -14060,6 +14060,25 @@
       ]
     },
     {
+      "key": "federal/schedule-a-medical-receipt-2026",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/taxtopics/tc502",
+      "specPath": "spec/federal/schedule-a-medical-receipt-2026.yaml",
+      "enginePath": "src/engine/schedules/schedule-a-medical-receipt-2026.ts",
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/schedule-a-review-election",
       "jurisdiction": "federal",
       "taxYear": 2025,

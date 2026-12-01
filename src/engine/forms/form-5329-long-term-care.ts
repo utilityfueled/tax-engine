@@ -45,7 +45,7 @@ export function calculateForm5329LongTermCareProjection(
   if (input.taxpayer.taxYear !== source.sourceTaxYear || input.taxpayer.filingStatus === "married_filing_jointly") {
     throw new Error("Qualified long-term care source requires a matching nonjoint 2026 return");
   }
-  if (input.form5329 || input.form5329FirstHomeSource || input.scheduleA?.medicalMileage || d(input.scheduleA?.medicalExpenses).gt(0)) {
+  if (input.form5329 || input.form5329FirstHomeSource || input.scheduleA?.medicalMileage || input.scheduleA?.medicalReceipt || d(input.scheduleA?.medicalExpenses).gt(0)) {
     throw new Error("Qualified long-term care source requires reconciliation of any competing Part I exception");
   }
   if (input.form8915F?.currentYearDistributions?.length) {

@@ -7,6 +7,7 @@ import { emptyCreditsData, loadGuidedFlowState, saveGuidedFlowState, setIntervie
 import { guidedIraEducationOwnerFingerprint } from "@/lib/guided-retirement-education";
 import { TaxYearInputSchema } from "@/models/inputs";
 import { guidedFirstHomeBirthDate, guidedFirstHomeRetirement, guidedFirstHomeWorksheet } from "../fixtures/guided-first-home";
+import { medicalReceipt2026 } from "../fixtures/medical-receipt-2026";
 import { completePersonalInfo, startCompleteInterview } from "./complete-facts";
 
 vi.mock("@/models/constants.js", async (importOriginal) => {
@@ -16,6 +17,7 @@ vi.mock("@/models/constants.js", async (importOriginal) => {
 });
 
 const distributionDate = "2026-09-15";
+const actualMedicalPayment = { medicalReceipt: { ...medicalReceipt2026, grossPaid: "1000", reimbursement: { received: false } } };
 const worksheet = {
   original: { ...guidedFirstHomeWorksheet.original, distributionDate, grossDistribution: "3000.45", ownerFingerprint: guidedIraEducationOwnerFingerprint(completePersonalInfo) },
   ordinaryTraditionalIraConfirmed: true,
@@ -116,7 +118,7 @@ it("preserves a separately qualifying medical exception and code 99", () => {
     ...worksheet, original: { ...worksheet.original, grossDistribution: "3000" }, billedTuition: "2000", paidTuition: "2000",
   } });
   const projected = buildTaxInputFromGuidedData(state);
-  const input = TaxYearInputSchema.parse({ ...projected, scheduleA: { medicalExpenses: "1000" } });
+  const input = TaxYearInputSchema.parse({ ...projected, scheduleA: actualMedicalPayment });
   expect(input.form5329EducationSource?.tuition.paidAmount).toBe("2000");
   const result = calculateFederalTax(input);
   expect(result.agi.toFixed()).toBe("3000");
@@ -131,7 +133,7 @@ it("preserves legacy Form 5329 defaults and explicit zeros outside the guided ed
   const input = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(draft()));
   for (const explicit of [false, true]) {
     const manual = TaxYearInputSchema.parse({ ...input, form5329EducationSource: undefined,
-      scheduleA: { medicalExpenses: "1000" }, form5329: { qualifiedHigherEducationExpenseExceptionAmount: "2000.15",
+      scheduleA: actualMedicalPayment, form5329: { qualifiedHigherEducationExpenseExceptionAmount: "2000.15",
         ...(explicit ? { earlyDistributionsIncludedInIncome: "0", medicalExpenseExceptionAmount: "0", supportedMedicalExpenseExceptionAmount: "0" } : {}),
       },
     });
@@ -139,7 +141,7 @@ it("preserves legacy Form 5329 defaults and explicit zeros outside the guided ed
     expect(calculateFederalTax(manual).form5329?.line1.toFixed()).toBe("0");
   }
   const manualPositive = TaxYearInputSchema.parse({ ...input, form5329EducationSource: undefined,
-    scheduleA: { medicalExpenses: "1000" }, form5329: { earlyDistributionsIncludedInIncome: "3000.45", qualifiedHigherEducationExpenseExceptionAmount: "2000.15", medicalExpenseExceptionAmount: "0" },
+    scheduleA: actualMedicalPayment, form5329: { earlyDistributionsIncludedInIncome: "3000.45", qualifiedHigherEducationExpenseExceptionAmount: "2000.15", medicalExpenseExceptionAmount: "0" },
   });
   expect(calculateFederalTax(manualPositive).form5329?.line2ExceptionNumber).toBe("08");
 });

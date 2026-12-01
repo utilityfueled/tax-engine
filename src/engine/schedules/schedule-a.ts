@@ -1,5 +1,6 @@
 import { validateMedicalMileageHohSource } from './schedule-a-medical-mileage-hoh.js';
 import { calculateMortgageInsurancePrepaid } from "../forms/mortgage-insurance-prepaid.js";
+import { calculateScheduleAMedicalReceipt2026 } from "./schedule-a-medical-receipt-2026.js";
 /**
  * Schedule A — Itemized Deductions
  * Spec: spec/federal/schedule-a.yaml
@@ -53,6 +54,8 @@ export interface ScheduleAInput {
   medicalExpenses?: Decimal;
   /** Trusted observation date outside the taxpayer's medical mileage records. */
   medicalMileageAsOfDate?: string;
+  /** Trusted observation date outside the taxpayer's medical receipt. */
+  medicalReceiptAsOfDate?: string;
   personalPropertyTaxes?: Decimal; // Line 5c: annual value-based taxes
   /** Form 2555 lines 45 + 50, computed by the federal orchestrator. */
   saltMagiAdditions?: Decimal;
@@ -163,11 +166,26 @@ function calculateMedicalExpenses(
   input: TaxYearInput,
   filingStatus: FilingStatus,
   constants: YearConstants,
-  legacyExpenses: Decimal | undefined,
+  extra: ScheduleAInput | undefined,
   audit: AuditTrail,
-  observeMileage: (entries: readonly { date: string }[]) => void,
 ) {
   const source = input.scheduleA?.medicalMileage;
+  const retainedAmount = input.scheduleA?.medicalExpenses;
+  const legacyExpenses = extra?.medicalExpenses;
+  const receipt = calculateScheduleAMedicalReceipt2026({
+    source: input.scheduleA?.medicalReceipt,
+    taxYear: input.taxpayer.taxYear,
+    singleWithoutSpouse: constants.taxYear === 2026 && filingStatus === "single" && input.taxpayer.filingStatus === filingStatus && !input.taxpayer.spouse,
+    hasMileage: source !== undefined,
+    retainedAmounts: [retainedAmount === undefined ? undefined : d(retainedAmount), legacyExpenses],
+    today: currentLocalCivilDate(),
+    asOfDate: extra?.medicalReceiptAsOfDate,
+  });
+  if (receipt) {
+    return audit.record("Sched A", "1", "Medical expenses", receipt.net, "Actual medical payment minus same-year insurance reimbursement", {
+      "Medical amount paid": receipt.grossPaid, "Same-year insurance reimbursement": receipt.reimbursed,
+    });
+  }
   if (source === undefined) {
     return audit.record("Sched A", "1", "Medical expenses", legacyExpenses ?? ZERO, "Total unreimbursed");
   }
@@ -180,7 +198,7 @@ function calculateMedicalExpenses(
   const facts = parsed.data;
   if (filingStatus === "head_of_household") validateMedicalMileageHohSource(facts.headOfHouseholdSources, input);
   else if (facts.headOfHouseholdSources !== undefined) throw new Error("A single medical mileage return cannot carry an unconsumed HOH source packet");
-  observeMileage(facts.entries);
+  assertObservedMedicalMileageDates(facts.entries, currentLocalCivilDate(), extra?.medicalMileageAsOfDate);
   let beforeJuly = new Decimal(0);
   let fromJuly = new Decimal(0);
   for (const entry of facts.entries) {
@@ -215,8 +233,7 @@ export function calculateScheduleA(
   const audit = new AuditTrail();
 
   // ── Medical (Lines 1-4) ────────────────────────────────
-  const medicalExpenses = calculateMedicalExpenses(input, filingStatus, constants, extra?.medicalExpenses, audit,
-    entries => assertObservedMedicalMileageDates(entries, currentLocalCivilDate(), extra?.medicalMileageAsOfDate));
+  const medicalExpenses = calculateMedicalExpenses(input, filingStatus, constants, extra, audit);
   // Section213(a) allows actual expenses paid. A negative AGI cannot create
   // additional expenses; retain signed return AGI but floor this limitation.
   const medicalThreshold = roundDollar(zeroFloor(agi).times(new Decimal("0.075")));

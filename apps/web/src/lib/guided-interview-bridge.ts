@@ -89,6 +89,7 @@ import { reviewCommercialVehicleWorkpaper } from "./guided-commercial-vehicle-wo
 import { buildAdoptionInput, adoptionFactErrors } from "./guided-adoption-facts";
 import { allPaymentFacts, assertKnownFacts, currentLocalCivilDate, deductionAmountYearErrors, deductionFactErrors, educationFactErrors, federalPaymentReceiptFacts, guidedDonationValue, hasEnteredAmount, paymentFactErrors, readGuidedTangiblePropertyUse, retirementFactErrors } from "./guided-required-facts";
 import { buildGuidedMedicalMileage } from "./guided-medical-mileage";
+import { buildGuidedMedicalReceipt } from "./guided-medical-receipt";
 import { nonitemizedElectionFactErrors } from "./guided-nonitemized-election";
 import { adjustmentFactErrors, householdFactErrors, isDeductibleAlimony, isScheduleH2026CaliforniaPeriod } from "./guided-adjustment-facts";
 import { confirmedStateEstimatedPaymentYear, statePaymentFactErrors, sumAdditionalStateWithholding, usesDedicatedStatePaymentReceipts } from "./guided-state-facts";
@@ -410,6 +411,7 @@ export function buildScheduleAInput(deductionData: DeductionData | undefined, st
   assertKnownFacts(deductionAmountYearErrors(deductionData, taxYear));
   assertKnownFacts(deductionFactErrors({ ...deductionData, mortgageInterest: "", mortgageEntries: [], mortgageWorksheet: undefined, unreportedMortgage: undefined }, taxYear));
   const medicalMileage = buildGuidedMedicalMileage(deductionData, taxYear, sourceContext?.state.segmentation.filingStatus, sourceContext?.state.sectionData['personal-info']?.spouse, sourceContext?.state.sectionData['personal-info']);
+  const medicalReceipt = buildGuidedMedicalReceipt(deductionData, taxYear, sourceContext?.state.segmentation.filingStatus, sourceContext?.state.sectionData['personal-info']?.spouse);
   let matchedRetirement = new Decimal(0);
   if (stateReturnData?.paResidencySources?.retirementSources !== undefined) {
     assertKnownFacts(statePaymentFactErrors(stateReturnData, taxYear, 'PA'));
@@ -464,6 +466,7 @@ export function buildScheduleAInput(deductionData: DeductionData | undefined, st
   };
   const values = Object.fromEntries(Object.entries(fields).filter(([, value]) => hasEnteredAmount(value)).map(([key, value]) => [key, toDecimalString(value)])) as Partial<Record<keyof typeof fields, string>>;
   if (medicalMileage) return { ...values, medicalMileage };
+  if (medicalReceipt) return { ...values, medicalReceipt };
   return Object.keys(values).length ? values : undefined;
 }
 

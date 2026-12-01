@@ -20,6 +20,8 @@ import type { ChildElectionData } from "@/lib/guided-child-election-facts";
 import { formatGuidedCurrency, parseGuidedDisplayAmount } from "@/lib/guided-currency";
 import { supportsMedicalMileage } from "@/lib/guided-medical-mileage";
 import { MedicalMileageDetails } from "./medical-mileage-details";
+import { guidedMedicalReceiptErrors, supportsMedicalReceipt } from "@/lib/guided-medical-receipt";
+import { MedicalReceiptDetails } from "./medical-receipt-details";
 import { deductionAmountYearErrors, hasEnteredAmount } from "@/lib/guided-required-facts";
 
 const formatUsd = formatGuidedCurrency;
@@ -43,9 +45,10 @@ export function SectionDeductions({
 }) {
   const current = data ?? emptyDeductionData;
   const amountYearErrors = deductionAmountYearErrors(current, taxYear);
+  const { medicalReceipt: medicalReceiptError } = guidedMedicalReceiptErrors(current, taxYear, filingStatus, hasSpouse);
   const standardAmount = getStandardDeductionAmount(filingStatus, taxYear);
   let comparison: ReturnType<typeof computeDeductionComparison> | null = null;
-  if (current.medicalMileage === undefined && !amountYearErrors.directItemizedAmountsTaxYear) {
+  if (current.medicalMileage === undefined && current.medicalReceipt === undefined && !medicalReceiptError && !amountYearErrors.directItemizedAmountsTaxYear) {
     try { comparison = computeDeductionComparison(filingStatus, current, taxYear); }
     catch { /* Incomplete edits stay visible and are validated before calculation. */ }
   }
@@ -149,13 +152,16 @@ export function SectionDeductions({
               <h3 className="guided-w2-card-title">Schedule A &mdash; Itemized Deductions</h3>
             </div>
 
-            <CurrencyField
-              label="Medical and dental expenses"
-              hint={current.medicalMileage === undefined ? "Only the amount exceeding 7.5% of your AGI is deductible." : "Move other eligible costs to the mileage log and clear this separate total before claiming mileage."}
+            {(taxYear !== 2026 || current.medicalExpenses?.trim()) && <CurrencyField
+              label={taxYear === 2026 ? "Saved medical and dental expense total" : "Medical and dental expenses"}
+              hint={current.medicalMileage !== undefined ? "Move other eligible costs to the mileage log and clear this separate total before claiming mileage."
+                : taxYear === 2026 ? "Check this total against the original payment and reimbursement." : "Only the amount exceeding 7.5% of your AGI is deductible."}
               value={current.medicalExpenses}
               onChange={(v) => update("medicalExpenses", v)}
-            />
-            <MedicalMileageDetails data={current.medicalMileage} headOfHousehold={filingStatus === 'hoh'} available={supportsMedicalMileage(taxYear, filingStatus, hasSpouse)}
+            />}
+            <MedicalReceiptDetails data={current.medicalReceipt} available={supportsMedicalReceipt(taxYear, filingStatus, hasSpouse) && !current.medicalMileage}
+              onChange={medicalReceipt => onDataChange({ ...current, medicalReceipt })} />
+            <MedicalMileageDetails data={current.medicalMileage} headOfHousehold={filingStatus === 'hoh'} available={supportsMedicalMileage(taxYear, filingStatus, hasSpouse) && !current.medicalReceipt}
               onChange={medicalMileage => onDataChange({ ...current, medicalMileage })} />
 
             <div className="guided-form-grid">
@@ -201,7 +207,10 @@ export function SectionDeductions({
                 Confirm direct itemized amounts for {taxYear}
               </button>
             )}
-            {!comparison && !amountYearErrors.directItemizedAmountsTaxYear && <p className="guided-hint" role="status">{current.medicalMileage === undefined ? "Correct incomplete amounts to compare your expenses." : "The tax calculation includes confirmed medical mileage in your itemized deduction."}</p>}
+            {medicalReceiptError && <p className="guided-hint" role="status">{medicalReceiptError}</p>}
+            {!comparison && !medicalReceiptError && !amountYearErrors.directItemizedAmountsTaxYear && <p className="guided-hint" role="status">{current.medicalMileage !== undefined ? "The tax calculation includes confirmed medical mileage in your itemized deduction."
+              : current.medicalReceipt !== undefined ? "The tax calculation subtracts your reimbursement and applies the 7.5% AGI floor."
+                : "Correct incomplete amounts to compare your expenses."}</p>}
             {comparison && parseGuidedDisplayAmount(comparison.itemizedTotal).gt(0) && (
               <div className="guided-deduction-comparison" style={{ marginTop: "16px" }} role="status" aria-live="polite">
                 <div className="guided-ticker-grid">

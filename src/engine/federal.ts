@@ -305,8 +305,8 @@ const rentalUseAsOfDate = Symbol("rentalUseAsOfDate");
 type FederalInputWithRentalUseDate = TaxYearInput & { [rentalUseAsOfDate]?: string };
 const cashQtpAsOfDate = Symbol("cashQtpAsOfDate");
 type FederalInputWithCashQtpDate = TaxYearInput & { [cashQtpAsOfDate]?: string };
-const medicalMileageAsOfDate = Symbol("medicalMileageAsOfDate");
-type FederalInputWithMedicalMileageDate = TaxYearInput & { [medicalMileageAsOfDate]?: string };
+const medicalAsOfDate = Symbol("medicalAsOfDate");
+type FederalInputWithMedicalDate = TaxYearInput & { [medicalAsOfDate]?: string };
 const observedRmdExciseYear = Symbol("observedRmdExciseYear");
 type FederalInputWithObservedRmd = TaxYearInput & { [observedRmdExciseYear]?: 2026 };
 const form4137AsOfDate = Symbol("form4137AsOfDate");
@@ -379,11 +379,11 @@ function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: s
       assertObservedTaxpayerDeathDates([primaryDeathDate, spouseDeathDate], context?.asOfDate ?? today, today);
     }
   }
-  if (input.taxpayer.taxYear === 2026 && input.scheduleA?.medicalMileage) {
+  if (input.taxpayer.taxYear === 2026 && (input.scheduleA?.medicalMileage || input.scheduleA?.medicalReceipt)) {
     const today = currentLocalCivilDate();
     const asOfDate = context?.asOfDate ?? today;
-    assertObservedMedicalMileageDates(input.scheduleA.medicalMileage.entries, today, asOfDate);
-    const datedInput: FederalInputWithMedicalMileageDate = { ...input, [medicalMileageAsOfDate]: asOfDate };
+    if (input.scheduleA.medicalMileage) assertObservedMedicalMileageDates(input.scheduleA.medicalMileage.entries, today, asOfDate);
+    const datedInput: FederalInputWithMedicalDate = { ...input, [medicalAsOfDate]: asOfDate };
     input = datedInput;
   }
   if (input.taxpayer.taxYear === 2026 && input.form1099Q?.length && context?.asOfDate !== undefined) {
@@ -3263,8 +3263,9 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
       ? undefined
       : {
         educatorBondSources,
-        medicalExpenses: d(input.scheduleA?.medicalExpenses),
-        medicalMileageAsOfDate: (sourceInput as FederalInputWithMedicalMileageDate)[medicalMileageAsOfDate],
+        medicalExpenses: input.scheduleA?.medicalExpenses === undefined ? undefined : d(input.scheduleA.medicalExpenses),
+        medicalMileageAsOfDate: (sourceInput as FederalInputWithMedicalDate)[medicalAsOfDate],
+        medicalReceiptAsOfDate: (sourceInput as FederalInputWithMedicalDate)[medicalAsOfDate],
         personalPropertyTaxes: d(input.scheduleA?.personalPropertyTaxes),
         saltMagiAdditions: form2555IncomeReduction.plus(form2555HousingDeduction),
         investmentInterestExpense: form4952DeductibleAmount ?? d(input.scheduleA?.investmentInterestExpense),
