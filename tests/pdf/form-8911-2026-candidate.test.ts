@@ -1,6 +1,6 @@
 // Spec: spec/federal/form-8911-2026-template.yaml.
 import { readFileSync } from "node:fs";
-import { PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } from "pdf-lib";
+import { PDFDocument, PDFName, PDFRawStream, PDFTextField, decodePDFRawStream } from "pdf-lib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { REVIEW_PDF_NOTICE } from "@/pdf/export-policy.js";
 import { renderPrivateForm89112026PersonalReview } from "@/pdf/mappings/2026/form-8911-candidate.js";
@@ -10,7 +10,7 @@ const template = (filename: string) => readFileSync(new URL(`../../forms/blank/2
 const templates = {
   form8911: template("f8911-rev-2025-12.pdf"),
   propertySchedule: template("f8911sa-rev-2025-12.pdf"),
-  schedule3: template("f1040s3-draft.pdf"),
+  schedule3: template("f1040s3.pdf"),
 };
 
 const originals = {
@@ -65,7 +65,7 @@ describe("Form 8911 2026 private review", () => {
     const [parent, attachment, transfer] = await Promise.all([
       checkNotice(rendered.form8911), checkNotice(rendered.propertySchedule), checkNotice(rendered.schedule3),
     ]);
-    expect(transfer.getPageCount()).toBe(2);
+    expect(transfer.getPageCount()).toBe(1);
     expect(parent.getTitle()).toBe("Form 8911 (Rev. December 2025)");
     const parentForm = parent.getForm();
     // $4,000 eligible cost has a $1,200 tentative amount capped at $1,000.
@@ -85,7 +85,18 @@ describe("Form 8911 2026 private review", () => {
     expect(schedule.getCheckBox(page1 + "c1_1[0]").isChecked()).toBe(true);
     expect(schedule.getCheckBox(page1 + "Line17_ReadOrder[0].c1_3[0]").isChecked()).toBe(true);
     expect(schedule.getTextField(page1 + "f1_07[0]").getText()).toBeUndefined();
-    expect(transfer.getForm().getTextField(page1 + "f1_18[0]").getText()).toBe("750");
+    const transferForm = transfer.getForm();
+    const target = transferForm.getTextField(page1 + "f1_18[0]");
+    expect(target.acroField.getValue()?.decodeText()).toBe("750");
+    const [widget] = target.acroField.getWidgets();
+    expect(widget.P()).toBe(transfer.getPage(0).ref);
+    expect(widget.getRectangle()).toMatchObject({ x: 411.4, y: 468.5 });
+    const appearance = widget.getAppearances()?.normal;
+    expect(appearance).toBeInstanceOf(PDFRawStream);
+    expect(Buffer.from(decodePDFRawStream(appearance as PDFRawStream).decode()).toString("ascii"))
+      .toContain(Buffer.from("750").toString("hex").toUpperCase());
+    expect(transferForm.getFields().flatMap(field => field instanceof PDFTextField && field.getText()
+      ? [[field.getName(), field.getText()]] : [])).toEqual([[target.getName(), "750"]]);
     expect(rendered.schedule3Line6j.toFixed()).toBe("750");
   });
 
@@ -113,5 +124,8 @@ describe("Form 8911 2026 private review", () => {
         ...templates, [templateName]: Uint8Array.of(1),
       })).rejects.toThrow(/template revision/);
     }
+    await expect(renderPrivateForm89112026PersonalReview(originals, {
+      ...templates, schedule3: template("f1040s3-draft.pdf"),
+    })).rejects.toThrow(/template revision/);
   });
 });

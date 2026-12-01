@@ -5,12 +5,13 @@ import { PDFDocument } from "pdf-lib";
 import { z } from "zod";
 import { calculateForm5695 } from "@/engine/forms/form-5695.js";
 import { markReviewPdf } from "../../export-policy.js";
+import { SCHEDULE_3_2026_CANDIDATE } from "./schedule-3-candidate.js";
 
 const formPage = "topmostSubform[0].Page1[0].";
 
 export const FORM_5695_2026_CANDIDATE = Object.freeze({
   taxYear: 2026,
-  mappingVersion: "2026.1-draft-candidate",
+  mappingVersion: "2026.2-draft-candidate",
   sourceUrl: "https://www.irs.gov/pub/irs-dft/f5695--dft.pdf",
   sourceRevision: "Created 4/1/26",
   retrievedAt: "2026-12-01",
@@ -27,7 +28,7 @@ export const FORM_5695_2026_CANDIDATE = Object.freeze({
     line4: formPage + "f1_6[0]",
   }),
   schedule3: Object.freeze({
-    sha256: "5feb6f8d0f08191a2da153573d195fc354f385e26915b99b57d4588893b7cef0",
+    sha256: SCHEDULE_3_2026_CANDIDATE.sha256,
     line5a: formPage + "f1_07[0]",
   }),
 });
@@ -88,7 +89,7 @@ export async function renderPrivateForm56952026Schedule3Review(
   const { schedule3 } = FORM_5695_2026_CANDIDATE;
   const companionBytes = Uint8Array.from(schedule3Template);
   if (createHash("sha256").update(companionBytes).digest("hex") !== schedule3.sha256) {
-    throw new Error("Unreviewed Schedule 3 draft template revision.");
+    throw new Error("Unreviewed Schedule 3 template revision.");
   }
 
   const review = await renderPrivateForm56952026CarryforwardReview(rawOriginals, Uint8Array.from(form5695Template));

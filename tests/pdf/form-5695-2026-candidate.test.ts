@@ -11,7 +11,8 @@ import {
 } from "@/pdf/mappings/2026/form-5695-candidate.js";
 
 const blank = readFileSync(new URL("../../forms/blank/2026/f5695-draft.pdf", import.meta.url));
-const blankSchedule3 = readFileSync(new URL("../../forms/blank/2026/f1040s3-draft.pdf", import.meta.url));
+const blankSchedule3 = readFileSync(new URL("../../forms/blank/2026/f1040s3.pdf", import.meta.url));
+const draftSchedule3 = readFileSync(new URL("../../forms/blank/2026/f1040s3-draft.pdf", import.meta.url));
 const schedule3Line5aField = "topmostSubform[0].Page1[0].f1_07[0]";
 const originals = {
   filedCarryforward: { taxYear: 2025, recordReference: "Synthetic filed Form 5695", line16: "200" },
@@ -86,10 +87,10 @@ describe("Form 5695 draft 2026 review candidate", () => {
     }
   });
 
-  it("renders the same allowed credit on both pinned private review drafts", async () => {
+  it("renders the draft Form 5695 credit on pinned final Schedule 3", async () => {
     const originalSchedule3 = await PDFDocument.load(blankSchedule3);
     expect(createHash("sha256").update(blankSchedule3).digest("hex"))
-      .toBe("5feb6f8d0f08191a2da153573d195fc354f385e26915b99b57d4588893b7cef0");
+      .toBe("86c6d0c15c80a287c61cbc01fa9c15690aaa4bec6f4d5a918eef2c3b1703f92c");
     const originalContents = contents(originalSchedule3);
     for (const [limit, used, carry] of [["3595", "200", undefined], ["125", "125", "75"], ["0", "0", "200"]] as const) {
       const rendered = await renderPrivateForm56952026Schedule3Review({
@@ -105,7 +106,7 @@ describe("Form 5695 draft 2026 review candidate", () => {
 
       expect(schedule3.getTitle()).toBe("2026 Schedule 3 (Form 1040)");
       expect(schedule3.getSubject()).toBe(REVIEW_PDF_NOTICE);
-      expect(schedule3.getPageCount()).toBe(2);
+      expect([form5695.getPageCount(), schedule3.getPageCount()]).toEqual([2, 1]);
       const form = schedule3.getForm();
       const originalForm = originalSchedule3.getForm();
       expect(form.getFields().map(field => field.getName())).toEqual(originalForm.getFields().map(field => field.getName()));
@@ -114,6 +115,7 @@ describe("Form 5695 draft 2026 review candidate", () => {
         expect(form.getTextField(name).getText()).toBe(name === schedule3Line5aField ? used : undefined);
       }
       const [widget] = form.getTextField(schedule3Line5aField).acroField.getWidgets();
+      expect(widget.P()).toBe(schedule3.getPage(0).ref);
       const { x, y } = widget.getRectangle();
       expect([x, y]).toEqual([505, 612.5]);
       const appearance = widget.getAppearances()?.normal;
@@ -125,8 +127,8 @@ describe("Form 5695 draft 2026 review candidate", () => {
         expect(notices).toHaveLength(1);
         const [notice] = notices;
         expect(decoded(notice).toString("ascii")).toContain(Buffer.from(REVIEW_PDF_NOTICE).toString("hex").toUpperCase());
-        const draft = page.filter(stream => !stream.dict.has(noticeKey)).map(decoded);
-        expect(draft.slice(1, -1)).toEqual(originalContents[index].map(decoded));
+        const retained = page.filter(stream => !stream.dict.has(noticeKey)).map(decoded);
+        expect(retained.slice(1, -1)).toEqual(originalContents[index].map(decoded));
       }
     }
   });
@@ -135,6 +137,8 @@ describe("Form 5695 draft 2026 review candidate", () => {
     const editedSchedule3 = Uint8Array.from(blankSchedule3);
     editedSchedule3[editedSchedule3.length - 1] ^= 1;
     await expect(renderPrivateForm56952026Schedule3Review(originals, blank, editedSchedule3))
+      .rejects.toThrow(/unreviewed.*schedule 3.*revision/i);
+    await expect(renderPrivateForm56952026Schedule3Review(originals, blank, draftSchedule3))
       .rejects.toThrow(/unreviewed.*schedule 3.*revision/i);
     await expect(renderPrivateForm56952026Schedule3Review(originals, blankSchedule3, blankSchedule3))
       .rejects.toThrow(/unreviewed.*form 5695.*revision/i);

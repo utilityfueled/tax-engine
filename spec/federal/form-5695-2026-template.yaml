@@ -5,7 +5,7 @@ reference: "https://www.irs.gov/pub/irs-dft/f5695--dft.pdf"
 revision: "Draft created April 1, 2026"
 references:
   - "https://www.irs.gov/pub/irs-dft/i5695--dft.pdf"
-  - "https://www.irs.gov/pub/irs-dft/f1040s3--dft.pdf"
+  - "https://www.irs.gov/pub/irs-pdf/f1040s3.pdf"
   - "https://www.irs.gov/pub/irs-efile/1040-mef-ats-scenario-1-09222026.pdf"
   - "https://www.irs.gov/pub/irs-dft/p1040--dft.pdf#page=7"
   - "spec/federal/form-5695.yaml"
@@ -13,11 +13,11 @@ notes: |
   The candidate is internal and uses a confirmed opening amount and the
   completed credit-limit worksheet. It does not derive Form 1040 taxable
   income or determine which higher-priority credits apply. The private pair
-  includes a Schedule 3 draft with only the credit transfer completed.
+  includes final Schedule 3 with only the credit transfer completed.
   IRS ATS scenario 1 supplies the $200 opening amount. The separate ordinary
   single-filer example assumes $32,000 taxable income with no higher-priority
   credits. The draft tax table gives its $3,595 worksheet limit. Neither test
-  submits an ATS return or establishes a final form revision.
+  submits an ATS return or establishes a final Form 5695 revision.
 lines:
   - line: "source"
     description: "Pin and preserve the official IRS draft"
@@ -37,21 +37,26 @@ lines:
     testRef: "tests/pdf/form-5695-2026-candidate.test.ts::maps partial and zero use with the exact unused amount"
   - line: "3"
     description: "Allowed clean energy carryforward and candidate transfer"
-    formula: "Use the existing Form 5695 calculation to take the smaller of lines 1 and 2 and project its exact amount to draft Schedule 3 line 5a."
+    formula: "Use the existing Form 5695 calculation to take the smaller of lines 1 and 2 and project its exact amount to final Schedule 3 line 5a."
     testRef: "tests/pdf/form-5695-2026-candidate.test.ts::preserves the pinned draft and logical and visible fields"
   - line: "4"
     description: "Unused amount carried into 2027"
     formula: "Use the calculated positive line 1 less line 3. Leave the field blank when the full carryforward is used."
     testRef: "tests/pdf/form-5695-2026-candidate.test.ts::maps partial and zero use with the exact unused amount"
   - line: "Schedule 3 5a"
-    description: "Render the same carryforward credit on the pinned Schedule 3 draft"
+    description: "Render the same carryforward credit on the pinned final Schedule 3"
     formula: |
-      Require SHA-256 5feb6f8d0f08191a2da153573d195fc354f385e26915b99b57d4588893b7cef0.
+      Require final Schedule 3 SHA-256
+      86c6d0c15c80a287c61cbc01fa9c15690aaa4bec6f4d5a918eef2c3b1703f92c.
       Copy the exact credit printed on Form 5695 line 3, including confirmed
-      zero, to Schedule 3 line 5a. Leave other Schedule 3 fields blank, retain
-      both original draft pages, and mark each page for review. Preserve the
-      existing standalone Form 5695 review entry point.
-    testRef: "tests/pdf/form-5695-2026-candidate.test.ts::renders the same allowed credit on both pinned private review drafts"
+      zero, to Schedule 3 line 5a. Leave other Schedule 3 fields blank and
+      mark its single original page for review. Retain the Form 5695 draft
+      cover and existing standalone Form 5695 review entry point.
+    testRef: "tests/pdf/form-5695-2026-candidate.test.ts::renders the draft Form 5695 credit on pinned final Schedule 3"
+  - line: "parent-template-revision"
+    description: "Verify both original source revisions for the pair"
+    formula: "Reject unfamiliar bytes for either blank, including the superseded official 2026 Schedule 3 draft."
+    testRef: "tests/pdf/form-5695-2026-candidate.test.ts::holds the private pair when either template or the confirmed originals fail validation"
   - line: "release"
     description: "Source and readiness boundaries"
     formula: "Reject missing, unconfirmed, malformed and wrong-year originals, and keep the candidate outside public review and filing registration."

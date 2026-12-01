@@ -7,19 +7,20 @@ import { Form8911Sources2026Schema } from "@/models/inputs.js";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
 import { d, roundDollar } from "@/utils/decimal.js";
 import { markReviewPdf } from "../../export-policy.js";
+import { SCHEDULE_3_2026_CANDIDATE } from "./schedule-3-candidate.js";
 
 const page1 = "topmostSubform[0].Page1[0].";
 
 export const FORM_8911_2026_CANDIDATE = Object.freeze({
   taxYear: 2026,
   retrievedAt: "2026-12-01",
-  mappingVersion: "2026.1-private-candidate",
+  mappingVersion: "2026.2-private-candidate",
   reviewStatus: "independent-review-pending",
   filingQualified: false,
   templates: Object.freeze({
     form8911: "0960be0efb864a6bbaf62565908cbf4bfa4af00f3574eb592a76af39c5c1aeda",
     propertySchedule: "8feda345747dfdb1c6bff573af3ef26c726235d8df91224ed9e20f85a364eb1c",
-    schedule3: "5feb6f8d0f08191a2da153573d195fc354f385e26915b99b57d4588893b7cef0",
+    schedule3: SCHEDULE_3_2026_CANDIDATE.sha256,
   }),
 });
 
