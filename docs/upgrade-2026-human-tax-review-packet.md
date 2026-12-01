@@ -13,6 +13,22 @@ PDF cannot substitute for the required human work.
 
 ## What the reviewer would approve
 
+### December 1 medical insurance reimbursement
+
+Independently calculate 2026 Schedule A lines 1–5 and federal tax for a
+single taxpayer with $85,000 of wages and $16,500 of deductible real-estate
+tax. The taxpayer paid a $20,000 eligible personal medical bill with
+after-tax funds on September 14 and received $15,000 for the same bill
+from the insurer on November 29. Repeat with an explicit zero reimbursement
+and with the full $20,000 reimbursed in 2026. Verify what evidence would
+support the 2026 deduction if instead the insurer paid the provider or
+reimbursed the taxpayer in a later year. The current private calculation
+covers the taxpayer-paid own-care case and a same-year insurer payment to
+the taxpayer. Review final Schedule A before qualifying filing output.
+[IRS Topic 502](https://www.irs.gov/taxtopics/tc502) ·
+[Publication 502](https://www.irs.gov/publications/p502) ·
+[2026 draft Schedule A](https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf).
+
 ### December 1 active QBI minimum on the detailed form
 
 For a single filer with $300,000 taxable income before the QBI deduction

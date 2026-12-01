@@ -16,12 +16,34 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact application `7040fa1e4` passed 32,381 tests with 94 existing skips in the coverage run. Branch coverage reached 89.10% against the 85% gate. Both builds, repository-wide lint, all type checks and spec checks passed on `5f39e49a8`. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact application `ffef0e989` passed 32,397 tests with 94 existing skips in both unit runs. Branch coverage reached 89.11% against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Final Schedule H instructions match the draft used to build the private candidate. The paired Form 8815 and Schedule B also have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact application `5f39e49a8` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. The current release still needs strict Linux browser passes and final image evidence. Run `46417534104` reproduced nine strict managed Linux failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. |
+| Self-host release | Exact application `ffef0e989` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. The current release still needs strict Linux browser passes and final image evidence. Run `46417534104` reproduced nine strict managed Linux failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. |
+
+## December 1 combined local verification
+
+Exact `ffef0e989` passed `pnpm test` and `pnpm test:coverage` with 32,397
+passing tests and 94 existing skips across 2,295 files in both runs.
+Branch coverage was 89.11%. All three type checks, spec and inventory
+validation, and the core build passed. Repository-wide lint reported
+zero errors and the same 12,277 warnings as the preceding combined
+run. Offline model evaluation artifacts matched the revision. The first
+standalone web build ran out of temporary disk space. It passed in an
+isolated RAM volume after Chromium finished, and the volume was ejected.
+
+The same revision passed all 656 runnable managed Chromium cases in nine
+batches. The run retained five existing skips, used zero retries and the
+existing 30-second deadline, verified all 15 sample-document hashes, and
+closed its owned server and temporary volume. [Exact Linux workflow](https://github.com/utilityfueled/tax-engine/actions/runs/46617229541)
+was queued at the latest readback. Local managed Chromium establishes
+the macOS production-build result. Linux runtime qualification is open.
+The exact GitHub CI and Docker jobs were also queued at readback.
+
+Exact `ef30531bc` separately passed 32,387 tests and 94 existing skips in
+both unit runs at 89.11% branch coverage.
 
 ## December 1 medical reimbursement and Ohio reciprocal review
 

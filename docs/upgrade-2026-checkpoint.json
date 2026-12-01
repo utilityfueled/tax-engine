@@ -11,11 +11,11 @@
     "latestEducatorPaymentEvidenceKey": "activeContinuation.dec01EducatorObservedPayments",
     "latestOhioConfirmedHeaderPaymentEvidenceKey": "activeContinuation.dec01OhioConfirmedHeaderPayment",
     "latestBrowserAuditBindingEvidenceKey": "activeContinuation.dec01BrowserAuditBinding",
-    "latestManagedFullBrowserEvidenceKey": "activeContinuation.dec01BrowserAuditBinding.exactManagedFullBrowser",
+    "latestManagedFullBrowserEvidenceKey": "activeContinuation.dec01CombinedReciprocalMedicalRelease.managedBrowser",
     "latestForm8995APrivateReviewEvidenceKey": "activeContinuation.dec01Form8995APrivateReview",
     "latestQualifiedDividendEvidenceKey": "activeContinuation.dec01QualifiedDividendHoldingRecords",
-    "latestExactCoverageEvidenceKey": "activeContinuation.dec01Form8995APrivateReview.exactCoverage",
-    "latestCombinedLocalEvidenceKey": "activeContinuation.dec01CombinedLocalRelease",
+    "latestExactCoverageEvidenceKey": "activeContinuation.dec01CombinedReciprocalMedicalRelease.coverage",
+    "latestCombinedLocalEvidenceKey": "activeContinuation.dec01CombinedReciprocalMedicalRelease",
     "latestForm8911And8995ReviewFindingsEvidenceKey": "activeContinuation.dec01Form8911And8995ReviewFindings",
     "latestForm8995PrivateReviewEvidenceKey": "activeContinuation.dec01Form8995MinimumReview",
     "latestForm8911PrivateReviewEvidenceKey": "activeContinuation.dec01Form8911PersonalReview",
@@ -407,6 +407,20 @@
     ]
   },
   "activeContinuation": {
+    "dec01CombinedReciprocalMedicalRelease": {
+      "source": "ffef0e989da29f15a510b7e57bd26f4ef76f218f",
+      "node": "26.13.1",
+      "plain": {"passed": 32397, "skipped": 94, "files": 2295},
+      "coverage": {"passed": 32397, "skipped": 94, "files": 2295, "branchPercent": 89.11, "branchGatePercent": 85},
+      "separateEducatorExact": {"source": "ef30531bc4537d9baabb31429588d1717565d3bc", "passedInEachUnitRun": 32387, "skipped": 94, "branchPercent": 89.11},
+      "checks": {"coreTypes": true, "contractsTypes": true, "webTypes": true, "specReferences": 10644, "inventory": true, "coreBuild": true, "lintErrors": 0, "lintWarnings": 12277, "offlineModelArtifacts": true},
+      "managedBrowser": {"passed": 656, "failed": 0, "skipped": 5, "batches": 9, "deadlineMs": 30000, "retries": 0, "publicSampleHashes": 15, "cleanupPassed": true},
+      "webBuild": {"passed": true, "firstAttempt": "ENOSPC on the shared temporary disk", "retry": "isolated RAM volume after browser cleanup", "cleanupPassed": true},
+      "githubRuns": {"ci": 46617229442, "web": 46617229541, "docker": 46617229452},
+      "githubStatusAtReadback": {"ci": "queued", "web": "queued", "docker": "queued"},
+      "vercelBuild": "Canceled by Ignored Build Step",
+      "evidence": ".local/upgrade-evidence/dec01-release-verification/ffef0e989da29f15a510b7e57bd26f4ef76f218f"
+    },
     "dec01MedicalReceiptReimbursement": {
       "source": "ecef1a4a7df965d1cb8d4aa526c9aa8d6eab3990",
       "authority": ["https://www.irs.gov/taxtopics/tc502", "https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf"],
