@@ -1,11 +1,27 @@
 /** Schedule 1 line 11; spec/federal/educator-expense-limits.yaml. */
 import Decimal from "decimal.js";
 import type { TaxYearInput } from "@/models/inputs.js";
+import { isActualDate } from "@/utils/civil-date.js";
 import { d, min, zeroFloor } from "@/utils/decimal.js";
 import type { BondSourceRatio } from "./savings-bond-reissue-sources.js";
 import type { EducatorBondCalculationContext } from "./educator-bond-sources.js";
 import { displaySavingsBondRatio, reportSavingsBondRatios, sumSavingsBondRatios } from "@/utils/savings-bond-ratios.js";
 const ZERO = new Decimal(0);
+
+export function assertObserved2026EducatorPaymentDates(
+  sources: NonNullable<TaxYearInput["adjustments"]>["educatorExpenseSources"],
+  today: string,
+  asOfDate = today,
+): void {
+  if (!sources?.length) return;
+  if (!isActualDate(asOfDate) || asOfDate > today) {
+    throw new Error("Educator expenses require a valid calculation as-of date on or before today.");
+  }
+  if (sources.some(source => source.expenses?.some(({ datePaid }) =>
+    !isActualDate(datePaid) || !datePaid.startsWith("2026-") || datePaid > asOfDate))) {
+    throw new Error("Enter the actual educator payment date in 2026 on or before the calculation as-of date.");
+  }
+}
 
 export interface EducatorExpenseResult {
   amount: Decimal;
@@ -115,8 +131,7 @@ export function calculateEducatorExpensesDeduction(
         const expenseId = expense.sourceId.trim();
         if (!expenseId || expenseIds.has(expenseId)) throw new Error("Educator source has a duplicate or missing expense ID.");
         expenseIds.add(expenseId);
-        const parsedDate = new Date(`${expense.datePaid}T12:00:00Z`);
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(expense.datePaid) || !Number.isFinite(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== expense.datePaid || !expense.datePaid.startsWith(`${taxYear}-`)) throw new Error("Educator expenses require an actual payment date in the tax year.");
+        if (!isActualDate(expense.datePaid) || !expense.datePaid.startsWith(`${taxYear}-`)) throw new Error("Educator expenses require an actual payment date in the tax year.");
         if (!expense.description.trim() || !expense.category) throw new Error("Educator expenses require an actual description and category.");
         const cost = amount(expense.amount, "paid expense amount");
         for (const field of ["ordinaryAndNecessary", "qualifyingUse", "deductedElsewhere", "healthOrPhysicalEducation"] as const) if (typeof expense[field] !== "boolean") throw new Error(`Educator expense requires actual ${field} qualification.`);

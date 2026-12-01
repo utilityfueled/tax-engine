@@ -1,5 +1,5 @@
 // Spec: spec/federal/educator-expense-sources.yaml
-import { assert, expect, it } from "vitest";
+import { assert, expect, it, vi } from "vitest";
 import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
 import { buildSectionRoute, emptyAdjustmentData, updateSectionData, validateSection } from "@/lib/guided-interview-flow";
 import { buildEducatorSources, emptyEducatorSource, type EducatorSourceData } from "@/lib/guided-educator-facts";
@@ -36,6 +36,33 @@ it("opens the actual educator route and requires its source facts", () => {
   expect(buildTaxInputFromGuidedData(state)).toBeNull();
   state.sectionData.adjustments = { ...emptyAdjustmentData, educatorExpenseSources: [actualEducator] };
   expect(buildTaxInputFromGuidedData(state)).not.toBeNull();
+});
+
+it("holds future 2026 educator receipts and preserves the entered facts", () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 1, 12));
+  try {
+    const state = stateWith();
+    state.taxYear = 2026;
+    const future: EducatorSourceData = {
+      ...actualEducator, taxYear: "2026", schoolYear: "2025-2026",
+      schools: actualEducator.schools.map(school => ({ ...school, level: "k12" })),
+      expenses: actualEducator.expenses.map(expense => ({ ...expense, datePaid: "2026-12-31", amount: "1000" })),
+    };
+    state.sectionData.adjustments = { ...emptyAdjustmentData, educatorExpenseSources: [future] };
+    expect(validateSection(state, "adjustments").fieldErrors?.educatorSources).toMatch(/actual educator payment.*on or before/i);
+    expect(buildTaxInputFromGuidedData(state)).toBeNull();
+    expect(state.sectionData.adjustments.educatorExpenseSources?.[0]?.expenses[0]?.datePaid).toBe("2026-12-31");
+
+    const observed = { ...future, expenses: future.expenses.map(expense => ({ ...expense, datePaid: "2026-12-01" })) };
+    state.sectionData.adjustments = { ...emptyAdjustmentData, educatorExpenseSources: [observed] };
+    expect(validateSection(state, "adjustments").status).toBe("complete");
+    expect(buildTaxInputFromGuidedData(state)?.adjustments?.educatorExpenseSources?.[0]?.expenses[0]).toMatchObject({
+      datePaid: "2026-12-01", amount: "1000",
+    });
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("holds saved 2026 school-hour duplicates until the actual hours reconcile", () => {

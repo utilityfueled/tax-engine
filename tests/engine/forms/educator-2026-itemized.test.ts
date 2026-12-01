@@ -72,6 +72,29 @@ describe("Actual2026 educator expansion", () => {
     expect(historical.schedule1?.educatorExpenses.toString()).toBe("300");
     expect(historical.scheduleA?.educatorExpenseDeduction.toString()).toBe("0");
   });
+  it("requires observed 2026 educator payment dates before either federal deduction", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 1, 12));
+    try {
+      const observed = input([source({ expenses: [expense({ datePaid: "2026-12-01" })] })]);
+      const federal = calculateFederalTax(observed, { asOfDate: "2026-12-01" });
+      expect(federal.schedule1?.educatorExpenses.toFixed()).toBe("350");
+      expect(federal.scheduleA?.educatorExpenseDeduction.toFixed()).toBe("650");
+      expect(federal.agi.toFixed()).toBe("84650");
+      expect(() => calculateFederalTax(observed, { asOfDate: "2026-11-30" })).toThrow(/actual educator payment.*on or before/i);
+      expect(() => calculateFederalTax(observed, { asOfDate: "2026-12-02" })).toThrow(/calculation as-of date.*today/i);
+      expect(() => calculateFederalTax(observed, { asOfDate: "2026-02-30" })).toThrow(/calculation as-of date.*today/i);
+
+      const future = input([source({ expenses: [expense({ datePaid: "2026-12-31" })] })]);
+      expect(() => calculateFederalTax(future)).toThrow(/actual educator payment.*on or before/i);
+      expect(calculateFederalTax(input([source({ expenses: [] })])).agi.toFixed()).toBe("85000");
+
+      const historical = input([source({ taxYear: 2025, schoolYear: "2024-2025", expenses: [expense({ datePaid: "2025-12-31" })] })], 2025);
+      expect(calculateFederalTax(historical, { asOfDate: "2025-12-01" }).schedule1?.educatorExpenses.toFixed()).toBe("300");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it("rejects contradictory funding of the same above-line and itemized receipt", () => {
     expect(() => worksheet([source({ reimbursementsNotInWages: "100", expenses: [expense({ itemizedReimbursements: "0", itemizedTaxFreeFunding: "0" })] })])).toThrow(/reconcile|reimbursement/i);
     expect(() => worksheet([source({ expenses: [expense({ itemizedReimbursements: "100", itemizedTaxFreeFunding: "0" })] })])).toThrow(/reconcile|reimbursement/i);

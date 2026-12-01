@@ -1,6 +1,7 @@
 import { AdjustmentsSchema } from "@/models/inputs";
-import { calculateEducatorExpensesDeduction } from "@/engine/forms/educator-expenses";
+import { assertObserved2026EducatorPaymentDates, calculateEducatorExpensesDeduction } from "@/engine/forms/educator-expenses";
 import { calculateEducatorBondSources } from "@/engine/forms/educator-bond-sources";
+import { currentLocalCivilDate } from "@/utils/civil-date";
 import type { AdjustmentData, FilingStatus, GuidedFlowState } from "./guided-interview-flow";
 import { parseGuidedCurrency } from "./guided-currency";
 import { amountError, hasEnteredAmount } from "./guided-required-facts";
@@ -71,6 +72,7 @@ export function buildEducatorSources(sources: EducatorSourceData[] | undefined, 
   const adjustments = AdjustmentsSchema.parse({ educatorExpenseSources: actual, educatorExpenses: hasEnteredAmount(legacyAmount) ? money(legacyAmount, "saved educator net expenses") : undefined });
   const year = taxYear ?? actual[0]?.taxYear;
   if (year !== 2025 && year !== 2026) throw new Error("Select and confirm the actual educator tax year.");
+  if (year === 2026) assertObserved2026EducatorPaymentDates(adjustments.educatorExpenseSources, currentLocalCivilDate());
   const result = calculateEducatorExpensesDeduction(adjustments, filingStatus === "mfj" ? "married_filing_jointly" : "single", year,
     sources.some(source => source.savingsBondReductionMethod === "return_sources") ? { purpose: "form8815_magi" } : undefined);
   if (year >= 2026 && !result.itemizedCalculationComplete) throw new Error("Complete the actual itemized educator facts, including instructional use and receipt funding; unknown is not zero.");

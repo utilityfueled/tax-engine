@@ -153,7 +153,7 @@ import { calculateForm8815, type Form8815Result } from "./forms/form-8815.js";
 import { validateSavingsBondReturnIdentity } from "./forms/savings-bond-return-identity.js";
 import { reconcileEducatorEducationExclusions } from "./forms/educator-education-exclusions.js";
 import { calculateEducatorBondSources } from "./forms/educator-bond-sources.js";
-import { calculateEducatorExpensesDeduction } from "./forms/educator-expenses.js";
+import { assertObserved2026EducatorPaymentDates, calculateEducatorExpensesDeduction } from "./forms/educator-expenses.js";
 import { calculateForm7206Return } from "./forms/form-7206-return.js";
 import { calculateForm8995 } from "./forms/form-8995.js";
 import { calculateForm8995A } from "./forms/form-8995-a.js";
@@ -322,6 +322,9 @@ type FederalInputWithEducationRecapture = TaxYearInput & { [educationRecaptureCa
 function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: string }): TaxReturnResult {
   if (duplicate2026ReturnTaxIdentifierIndexes(input.taxpayer).length) {
     throw new Error(HOUSEHOLD_TAX_IDENTIFIER_CONFLICT);
+  }
+  if (input.taxpayer.taxYear === 2026 && input.adjustments?.educatorExpenseSources?.length) {
+    assertObserved2026EducatorPaymentDates(input.adjustments.educatorExpenseSources, currentLocalCivilDate(), context?.asOfDate);
   }
   if (input.taxpayer.taxYear === 2026 && input.form1099Div.some(row => d(row.qualifiedDividends).gt(0))) {
     if (input.form2210?.calculationMethod === "annualized") {
