@@ -23,7 +23,7 @@
     "latestGeminiReceiptEvidenceKey": "activeContinuation.nov30GeminiResponseReceipts",
     "latestMortgageMonthEvidenceKey": "activeContinuation.nov30ObservedMortgageMonths",
     "latestOhioBankReferenceEvidenceKey": "activeContinuation.nov30OhioDraftBankReference",
-    "latestExactAppCoverageEvidenceKey": "activeContinuation.nov30OhioReciprocalObservation.coverage",
+    "latestExactAppCoverageEvidenceKey": "activeContinuation.nov30OhioPendingProofSerialization.coverage",
     "latestExactUnitEvidenceKey": "activeContinuation.nov30OhioWorkspacePdfTestBatch.controlledUnit",
     "latestAiRolloutReviewerEvidenceKey": "activeContinuation.nov30AiRolloutReviewerIdentity",
     "latestCurrentIraSaverEvidenceKey": "activeContinuation.nov30CurrentIraSaverCredit",
@@ -395,6 +395,16 @@
       "exactScopedTestsPassed": 205,
       "diagnosticHarnessTestsPassed": 60,
       "verification": "Typecheck, lint and spec/inventory checks passed. Independent engineering review confirmed the exact owned pending input/result binding and live scope. The count is local proof workload. Strict Linux browser timing qualification is open.",
+      "coverage": {
+        "source": "c43ba0b6e18e7510fd93b6394a6f36deb6d7d3a7",
+        "evidence": ".local/upgrade-evidence/dec01-c43-application-full-coverage",
+        "testsPassed": 32235,
+        "testsSkipped": 94,
+        "branchCoveragePct": 89.06,
+        "branchGatePct": 85,
+        "exit": 0,
+        "cleanupExit": 0
+      },
       "localManagedBrowser": {
         "source": "c43ba0b6e18e7510fd93b6394a6f36deb6d7d3a7",
         "evidence": ".local/upgrade-evidence/dec01-oh-guided-managed-complete-fixtures",
@@ -406,6 +416,18 @@
         "sampleHashesMatched": 15,
         "exit": 0,
         "cleanupExit": 0
+      },
+      "historicalAmd64TraceTriage": {
+        "source": "63bd52d44",
+        "run": 46417534104,
+        "artifact": 15419164658,
+        "evidence": ".local/upgrade-evidence/dec01-amd64-retained-ohio-trace-timing",
+        "browserDeadlineFailures": 14,
+        "pdfInspectorDeadlineFailures": 2,
+        "syntheticOhioTracesRead": 3,
+        "matchingPostTimingReceipts": 0,
+        "cleanupExit": 0,
+        "verification": "Redacted browser action timings are available. The artifact comparison does not identify the server or browser cause of the Ohio deadlines or supply an accepted privacy verdict for the RRTA inspector failures."
       },
       "integrated": {
         "source": "c43ba0b6e18e7510fd93b6394a6f36deb6d7d3a7",

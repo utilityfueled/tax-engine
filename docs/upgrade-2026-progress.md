@@ -16,7 +16,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Coverage on `f581f4cff` passed 32,228 tests with 94 skips and reached 89.05% branches against the 85% gate. The documented application revision `c43ba0b6e` passed 408 scoped tests and repository-wide lint, typechecks and spec checks. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact application `c43ba0b6e` passed 32,235 tests with 94 skips and reached 89.06% branches against the 85% gate. The same revision passed 408 scoped tests and repository-wide lint, typechecks and spec checks. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. The final 2026 Schedule H and paired Form 8815 and Schedule B blanks have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
@@ -46,6 +46,10 @@ The exact combined application revision passed 408 tests across 13 suites,
 the root, contract and web typechecks, full lint, 10,575 spec lines with
 zero broken references, inventory verification and model artifact sync.
 Cleanup passed. Evidence `.local/upgrade-evidence/dec01-c43-exact-consolidated`.
+Full coverage on the same revision passed 32,235 tests with 94 existing
+skips and 89.06% branch coverage against the 85% threshold. Temporary
+volume cleanup passed. Evidence
+`.local/upgrade-evidence/dec01-c43-application-full-coverage`.
 The public GitHub runs were queued when checked.
 [Web](https://github.com/utilityfueled/tax-engine/actions/runs/46569520801) ·
 [CI](https://github.com/utilityfueled/tax-engine/actions/runs/46569521055) ·
@@ -61,6 +65,17 @@ download directory, so the successful run used the 15 hash-verified
 official public samples. Evidence
 `.local/upgrade-evidence/dec01-oh-guided-managed-complete-fixtures`.
 This is a local managed run. Linux and restored container checks are open.
+
+The prior AMD64 run on `63bd52d44` had 14 browser deadline failures
+at 30 seconds and two RRTA PDF inspector deadline failures at four
+seconds. The three AMD64-only Ohio mobile failures were tied to two
+review downloads and one filing-rejection request. The existing artifact
+contained all three synthetic traces. The readback recovered browser
+action timings but no matching POST timing receipts or corresponding
+server stage timestamps. It establishes no application defect or
+completed privacy verdict for the prior RRTA failures. Only redacted
+timings were retained and the temporary volume was ejected.
+[Historical AMD64 artifact](https://github.com/utilityfueled/tax-engine/actions/runs/46417534104/artifacts/15419164658).
 
 ## November 30 official filing release check
 
