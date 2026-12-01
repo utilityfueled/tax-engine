@@ -8,14 +8,12 @@ import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed.js";
 import { ScheduleHSchema, type TaxYearInput } from "@/models/inputs.js";
 import { W2StateLocalSourcesSchema } from "@/models/w2-state-local.js";
 import { markReviewPdf } from "../../export-policy.js";
+import { SCHEDULE_2_2026_FINAL_SOURCE } from "./schedule-2-final-source.js";
 
 const p1 = (field: string) => `topmostSubform[0].Page1[0].${field}`;
 const p2 = (field: string) => `topmostSubform[0].Page2[0].${field}`;
 const statePeriod = (row: number, field: number) => p2(`Table_Line17[0].BodyRow${row}[0].f2_${field}[0]`);
-const schedule2Draft = Object.freeze({
-  sha256: "0e3d4faa4b96f692bc31119d2c86189c3d8b9263e8f3aaaf7c3da371887ebc56",
-  line17a: "form1[0].Page2[0].Line17_ReadOrder[0].f2_11[0]",
-});
+const schedule2Line17aField = "form1[0].Page2[0].Line17_ReadOrder[0].f2_11[0]";
 
 export const SCHEDULE_H_2026_CANDIDATE = Object.freeze({
   taxYear: 2026,
@@ -176,7 +174,7 @@ export async function renderPrivateScheduleH2026Schedule2Review(
   const scheduleHBlank = Uint8Array.from(blanks.scheduleH);
   const schedule2Blank = Uint8Array.from(blanks.schedule2);
   if (createHash("sha256").update(scheduleHBlank).digest("hex") !== SCHEDULE_H_2026_CANDIDATE.sha256
-    || createHash("sha256").update(schedule2Blank).digest("hex") !== schedule2Draft.sha256) {
+    || createHash("sha256").update(schedule2Blank).digest("hex") !== SCHEDULE_2_2026_FINAL_SOURCE.sha256) {
     throw new Error("Unreviewed Schedule H or Schedule 2 template revision.");
   }
 
@@ -189,7 +187,7 @@ export async function renderPrivateScheduleH2026Schedule2Review(
     if (typeof value === "string") form.getTextField(field).setText(value);
     else if (value) form.getCheckBox(field).check();
   }
-  parent.getForm().getTextField(schedule2Draft.line17a).setText(schedule2Line17a);
+  parent.getForm().getTextField(schedule2Line17aField).setText(schedule2Line17a);
   await Promise.all([markReviewPdf(household), markReviewPdf(parent)]);
   const [scheduleH, schedule2] = await Promise.all([household.save(), parent.save()]);
   return { scheduleH, schedule2, schedule2Line17a };

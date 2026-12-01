@@ -1,6 +1,8 @@
 /** Spec: spec/federal/form-8959-2026-template.yaml. */
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 import { decodePDFRawStream, PDFCheckBox, PDFDocument, PDFHexString, PDFName, PDFRawStream, PDFString, PDFTextField } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { TaxYearInputSchema } from "@/models/inputs.js";
@@ -8,7 +10,9 @@ import { assertPdfExportAllowed, PDF_MAPPING_PACKS, REVIEW_PDF_NOTICE } from "@/
 import { simpleW2Fixture } from "../fixtures/simple-w2.js";
 
 const form8959 = readFileSync(new URL("../../forms/blank/2026/f8959-draft.pdf", import.meta.url));
-const schedule2 = readFileSync(new URL("../../forms/blank/2026/f1040s2-draft.pdf", import.meta.url));
+const form1040 = readFileSync(new URL("../../forms/blank/2026/f1040.pdf", import.meta.url));
+const schedule2 = readFileSync(new URL("../../forms/blank/2026/f1040s2.pdf", import.meta.url));
+const schedule2Draft = readFileSync(new URL("../../forms/blank/2026/f1040s2-draft.pdf", import.meta.url));
 const templates = { form8959, schedule2 };
 const loadCandidate = () => import("@/pdf/mappings/2026/form-8959-candidate.js");
 
@@ -16,6 +20,30 @@ const childLine12 = "topmostSubform[0].Page1[0].f1_14[0]";
 const childLine18 = "topmostSubform[0].Page1[0].f1_20[0]";
 const parentLine11 = "form1[0].Page1[0].f1_22[0]";
 const parentLine17b = "form1[0].Page2[0].f2_12[0]";
+
+type PrintedItem = { str: string; transform: number[] };
+type PdfTextTask = {
+  promise: Promise<{ getPage: (pageNumber: number) => Promise<{ getTextContent: () => Promise<{ items: unknown[] }> }> }>;
+  destroy: () => Promise<void>;
+};
+
+async function printedRows(bytes: Uint8Array, pageNumbers: number[]): Promise<PrintedItem[][]> {
+  const webRequire = createRequire(new URL("../../apps/web/package.json", import.meta.url));
+  const entry = pathToFileURL(webRequire.resolve("pdfjs-dist/legacy/build/pdf.mjs")).href;
+  const { getDocument }: { getDocument: (options: { data: Uint8Array; useWorkerFetch: boolean }) => PdfTextTask }
+    = await import(/* @vite-ignore */ entry);
+  const load = getDocument({ data: Uint8Array.from(bytes), useWorkerFetch: false });
+  try {
+    const doc = await load.promise;
+    return await Promise.all(pageNumbers.map(async pageNumber => {
+      const page = await doc.getPage(pageNumber);
+      const { items } = await page.getTextContent();
+      return items.filter((item): item is PrintedItem => typeof item === "object" && item !== null && "str" in item);
+    }));
+  } finally {
+    await load.destroy();
+  }
+}
 
 const input = TaxYearInputSchema.parse({
   ...simpleW2Fixture,
@@ -72,39 +100,62 @@ function expectVisibleText(field: PDFTextField, amount: string) {
   expect(decoded(appearance as PDFRawStream).toString("ascii")).toContain(Buffer.from(amount).toString("hex").toUpperCase());
 }
 
-describe("Form 8959 and Schedule 2 draft 2026 review candidate", () => {
-  it("pins the two official drafts and identifies the printed transfer widgets", async () => {
+describe("Draft Form 8959 and final Schedule 2 private 2026 review candidate", () => {
+  it("pins the official draft child and final parent and identifies the printed transfer widgets", async () => {
     const { FORM_8959_2026_CANDIDATE: candidate } = await loadCandidate();
     const [child, parent] = await Promise.all([PDFDocument.load(form8959), PDFDocument.load(schedule2)]);
     expect(child.getTitle()).toBe("2026 Form 8959");
     expect(parent.getTitle()).toBe("2026 Schedule 2 (Form 1040)");
-    expect([form8959.length, schedule2.length]).toEqual([194202, 220330]);
+    expect([form8959.length, schedule2.length]).toEqual([194202, 102770]);
     expect(createHash("sha256").update(form8959).digest("hex"))
       .toBe("8f663b2ca3dd052537a4d8aea4ae9aada0606b0f7dc7711fa8948489ef870d2f");
     expect(createHash("sha256").update(schedule2).digest("hex"))
-      .toBe("0e3d4faa4b96f692bc31119d2c86189c3d8b9263e8f3aaaf7c3da371887ebc56");
-    expect(candidate).toMatchObject({ fields: { 12: childLine12, 18: childLine18 }, schedule2: { 11: parentLine11, "17b": parentLine17b } });
-    for (const [doc, name, page, x, y, label] of [
-      [child, childLine12, 1, 505, 384.469, /12\. .*Schedule 2 .*line 17b/],
-      [child, childLine18, 1, 505, 240.469, /18\. Additional Medicare Tax on self-employment income.*Schedule 2 .*line 11/],
-      [parent, parentLine11, 1, 505, 288.5, /^11\. Additional Medicare Tax on self-employment income/],
-      [parent, parentLine17b, 2, 411.4, 504.5, /^17b\. Additional Medicare tax on Medicare wages and R R T A compensation/],
+      .toBe("f77ecdf5d4cd5096e544e4f93c3263bbb0bd444f4dc20b08c627b6d01190ae88");
+    expect(candidate).toMatchObject({
+      fields: { 12: childLine12, 18: childLine18 },
+      schedule2: { 11: parentLine11, "17b": parentLine17b, sha256: "f77ecdf5d4cd5096e544e4f93c3263bbb0bd444f4dc20b08c627b6d01190ae88" },
+    });
+    for (const [doc, name, page, x, y] of [
+      [child, childLine12, 1, 505, 384.469],
+      [child, childLine18, 1, 505, 240.469],
+      [parent, parentLine11, 0, 505, 288.5],
+      [parent, parentLine17b, 1, 411.4, 504.5],
     ] as const) {
       const field = doc.getForm().getTextField(name);
       const [widget] = field.acroField.getWidgets();
       expect(widget.P()).toBe(doc.getPage(page).ref);
       expect(widget.getRectangle()).toMatchObject({ x, y });
+    }
+    for (const [name, label] of [
+      [childLine12, /12\. .*Schedule 2 .*line 17b/],
+      [childLine18, /18\. Additional Medicare Tax on self-employment income.*Schedule 2 .*line 11/],
+    ] as const) {
+      const field = child.getForm().getTextField(name);
       expect(field.acroField.dict.lookupMaybe(PDFName.of("TU"), PDFString, PDFHexString)?.decodeText()).toMatch(label);
     }
   });
 
-  it("renders distinct wage and self-employment transfers on both saved private drafts", async () => {
+  it("matches the printed final Schedule 2 rows and both Form 1040 transfers", async () => {
+    const [[partI, partII], [returnPage]] = await Promise.all([printedRows(schedule2, [1, 2]), printedRows(form1040, [2])]);
+    const lineAt = (items: PrintedItem[], y: number) => items
+      .filter(({ transform }) => Math.abs(transform[5] - y) < 0.5)
+      .map(({ str }) => str).join(" ").replace(/ +/g, " ").trim();
+    expect(lineAt(partI, 290.574)).toMatch(/^11 Additional Medicare Tax on self-employment income.*Form 8959/);
+    expect(lineAt(partII, 530.577)).toMatch(/^17 ?a Household employment taxes.*Schedule H/);
+    expect(lineAt(partII, 517.874)).toMatch(/^17 ?b Additional Medicare tax on Medicare wages and RRTA compensation/);
+    expect(lineAt(partI, 435.074)).toMatch(/^3 Add lines 1z and 2.*line 17/);
+    expect(`${lineAt(partII, 362.372)} ${lineAt(partII, 351.572)}`).toMatch(/^21 Add lines 15 and 20.*Form 1040 or 1040-SR.*line 23/);
+    expect(lineAt(returnPage, 602.289)).toMatch(/^17 Amount from Schedule 2, line 3/);
+    expect(lineAt(returnPage, 530.289)).toMatch(/^23 Additional taxes, including self-employment tax, from Schedule 2, line 21/);
+  });
+
+  it("renders distinct wage and self-employment transfers on both saved private copies", async () => {
     const { renderPrivateForm89592026Schedule2Review: render } = await loadCandidate();
     const bytes = await render(input, originals, templates);
     const [child, parent, childSource, parentSource] = await Promise.all([
       PDFDocument.load(bytes.form8959), PDFDocument.load(bytes.schedule2), PDFDocument.load(form8959), PDFDocument.load(schedule2),
     ]);
-    expect([child.getPageCount(), parent.getPageCount()]).toEqual([2, 3]);
+    expect([child.getPageCount(), parent.getPageCount()]).toEqual([2, 2]);
     expectReviewedPages(childSource, child);
     expectReviewedPages(parentSource, parent);
 
@@ -166,6 +217,7 @@ describe("Form 8959 and Schedule 2 draft 2026 review candidate", () => {
       modified[modified.length - 1] ^= 1;
       await expect(render(input, originals, { ...templates, [name]: modified })).rejects.toThrow(/unreviewed/i);
     }
+    await expect(render(input, originals, { form8959, schedule2: schedule2Draft })).rejects.toThrow(/unreviewed/i);
     expect(candidate).toMatchObject({ taxYear: 2026, exportsEnabled: false, filingQualified: false });
     expect(PDF_MAPPING_PACKS[2026]).toMatchObject({ reviewAvailable: false, filingQualified: false });
     expect(() => assertPdfExportAllowed(2026, 2026)).toThrow(/no qualified review/i);

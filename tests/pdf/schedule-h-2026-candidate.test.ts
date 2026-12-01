@@ -8,7 +8,8 @@ import { TaxYearInputSchema } from "@/models/inputs.js";
 import { simpleW2Fixture } from "../fixtures/simple-w2.js";
 
 const blank = new URL("../../forms/blank/2026/f1040sh.pdf", import.meta.url);
-const schedule2Blank = new URL("../../forms/blank/2026/f1040s2-draft.pdf", import.meta.url);
+const schedule2Blank = new URL("../../forms/blank/2026/f1040s2.pdf", import.meta.url);
+const schedule2Draft = new URL("../../forms/blank/2026/f1040s2-draft.pdf", import.meta.url);
 const candidate = () => import("@/pdf/mappings/2026/schedule-h-candidate.js");
 const employer = {
   employerEin: "12-3456789", employer: "primary",
@@ -109,7 +110,7 @@ describe("Final 2026 Schedule H physical review candidate", () => {
     expect(result.schedule2Line17a).toBe("514.08");
   });
 
-  it("renders exact cents on draft Schedule 2 from both final Schedule H branches", async () => {
+  it("renders exact cents on final Schedule 2 from both final Schedule H branches", async () => {
     const { SCHEDULE_H_2026_CANDIDATE: { fields }, renderPrivateScheduleH2026Schedule2Review: render } = await candidate();
     const templates = { scheduleH: await readFile(blank), schedule2: await readFile(schedule2Blank) };
     const transferField = "form1[0].Page2[0].Line17_ReadOrder[0].f2_11[0]";
@@ -137,8 +138,9 @@ describe("Final 2026 Schedule H physical review candidate", () => {
       });
       expect(populated).toEqual([[transferField, amount]]);
       const [widget] = parentForm.getTextField(transferField).acroField.getWidgets();
+      expect(widget.P()).toBe(parent.getPage(1).ref);
       expect(widget.getRectangle()).toMatchObject({ x: 411.4, y: 528.501 });
-      expect([household.getPageCount(), parent.getPageCount()]).toEqual([2, 3]);
+      expect([household.getPageCount(), parent.getPageCount()]).toEqual([2, 2]);
       for (const pdf of [household, parent]) {
         expect(pdf.getSubject()).toBe(REVIEW_PDF_NOTICE);
         for (const page of pdf.getPages()) {
@@ -159,6 +161,7 @@ describe("Final 2026 Schedule H physical review candidate", () => {
       modified[modified.length - 1] ^= 1;
       await expect(render(schedule(), employer, { ...templates, [name]: modified })).rejects.toThrow(/unreviewed/i);
     }
+    await expect(render(schedule(), employer, { ...templates, schedule2: await readFile(schedule2Draft) })).rejects.toThrow(/unreviewed/i);
   });
 
   it("maps actual Section A contributions, capped wages and the total attachment transfer", async () => {

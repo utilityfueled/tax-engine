@@ -1,22 +1,28 @@
 form: "Schedule 2"
 fullName: "Additional Taxes – 2026 calculation audit routing"
 taxYear: 2026
-irsReference: "https://www.irs.gov/pub/irs-dft/f1040s2--dft.pdf"
+irsReference: "https://www.irs.gov/pub/irs-prior/f1040s2--2026.pdf"
 notes: |
-  The source is the IRS Schedule 2 draft created 4/27/26, pinned in
-  forms/blank/2026/f1040s2-draft.pdf at SHA-256
-  0e3d4faa4b96f692bc31119d2c86189c3d8b9263e8f3aaaf7c3da371887ebc56.
+  The source is the final IRS Schedule 2 created 4/27/26 and retrieved
+  December 1, 2026. Its two pages are pinned in forms/blank/2026/f1040s2.pdf
+  at SHA-256 f77ecdf5d4cd5096e544e4f93c3263bbb0bd444f4dc20b08c627b6d01190ae88.
   The IRS draft Form 1040 instructions also describe the reorganization:
   https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf.
   This audit routes existing supported amounts and preserves their Decimal
-  precision. It does not create a filing map or qualify the draft form.
+  precision. Public review and filing remain held pending overall qualification.
   Existing supported lines 1a, 1b, 1c, 1z, 2, 3 and 4 retain their amounts
-  and numbering. Part I line 3 still transfers to Form 1040 line 17.
-  The additional Part II sources on draft lines 7–10, 12, 13a–13b, 13e–13z
+  and numbering. Part I line 3 transfers to final Form 1040 line 17 and Part
+  II line 21 transfers to final Form 1040 line 23.
+  The additional Part II sources on lines 7–10, 12, 13a–13b, 13e–13z
   and 19a–19b are outside this calculation, including the Section 965
   installment on line 12 that the printed line 15 excludes explicitly.
 
 lines:
+  - line: "private-final-parent-layout"
+    description: "Bind the printed private transfer rows and reciprocal Form 1040 totals"
+    formula: "Match printed Schedule 2 lines 11, 17a and 17b to their exact widgets, and verify both receiving Form 1040 lines from the official final pages. Keep parent totals blank on the partial review copies."
+    testRef: "tests/pdf/form-8959-2026-candidate.test.ts::matches the printed final Schedule 2 rows and both Form 1040 transfers"
+
   - line: "5"
     description: "Additional tax on distributions from IRAs or other tax-favored accounts"
     formula: "Sum Form 5329 lines 4 and 8 and any independently computed Form 1099-Q net penalty. Final Form 5329 line 63 is outside existing calculation support."

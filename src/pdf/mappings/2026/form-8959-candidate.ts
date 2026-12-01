@@ -8,12 +8,13 @@ import { calculateScheduleSE } from "@/engine/schedules/schedule-se.js";
 import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed.js";
 import type { TaxYearInput } from "@/models/inputs.js";
 import { markReviewPdf } from "../../export-policy.js";
+import { SCHEDULE_2_2026_FINAL_SOURCE } from "./schedule-2-final-source.js";
 
 const printedField = (number: number) => `topmostSubform[0].Page1[0].f1_${number}[0]`;
 
 export const FORM_8959_2026_CANDIDATE = Object.freeze({
   taxYear: 2026,
-  mappingVersion: "2026.1-draft-candidate",
+  mappingVersion: "2026.2-draft-candidate",
   sourceUrl: "https://www.irs.gov/pub/irs-dft/f8959--dft.pdf",
   sourceRevision: "Created 5/27/26",
   retrievedAt: "2026-12-01",
@@ -28,7 +29,7 @@ export const FORM_8959_2026_CANDIDATE = Object.freeze({
     "19": printedField(21), "20": printedField(22), "21": printedField(23), "22": printedField(24), "24": printedField(26),
   }),
   schedule2: Object.freeze({
-    sha256: "0e3d4faa4b96f692bc31119d2c86189c3d8b9263e8f3aaaf7c3da371887ebc56",
+    ...SCHEDULE_2_2026_FINAL_SOURCE,
     11: "form1[0].Page1[0].f1_22[0]",
     "17b": "form1[0].Page2[0].f2_12[0]",
   }),
@@ -57,7 +58,7 @@ export async function renderPrivateForm89592026Schedule2Review(
   const parentBlank = Uint8Array.from(blanks.schedule2);
   if (createHash("sha256").update(childBlank).digest("hex") !== candidate.sha256
     || createHash("sha256").update(parentBlank).digest("hex") !== candidate.schedule2.sha256) {
-    throw new Error("Unreviewed Form 8959 or Schedule 2 draft template revision.");
+    throw new Error("Unreviewed Form 8959 or Schedule 2 template revision.");
   }
 
   const originals = originalsSchema.safeParse(rawOriginals);

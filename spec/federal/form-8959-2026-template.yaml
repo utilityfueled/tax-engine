@@ -1,11 +1,11 @@
 form: "Form 8959 draft review candidate for 2026"
-fullName: "Additional Medicare Tax, private Form 8959 and Schedule 2 draft pair"
+fullName: "Additional Medicare Tax, private draft Form 8959 and final Schedule 2 pair"
 taxYear: 2026
 reference: "https://www.irs.gov/pub/irs-dft/f8959--dft.pdf"
 revision: "Draft created May 27, 2026"
 references:
   - "https://www.irs.gov/pub/irs-dft/i8959--dft.pdf"
-  - "https://www.irs.gov/pub/irs-dft/f1040s2--dft.pdf"
+  - "https://www.irs.gov/pub/irs-prior/f1040s2--2026.pdf"
   - "spec/federal/form-8959-2026-audit.yaml"
 notes: |
   The private review covers a single filer with one ordinary W-2 and one
@@ -16,13 +16,13 @@ notes: |
   remain unavailable.
 lines:
   - line: "draft-templates"
-    description: "Pin and identify both official draft blanks"
+    description: "Pin and identify the official draft child and final parent blanks"
     formula: |
       Accept Form 8959 SHA-256 8f663b2ca3dd052537a4d8aea4ae9aada0606b0f7dc7711fa8948489ef870d2f
-      and Schedule 2 SHA-256 0e3d4faa4b96f692bc31119d2c86189c3d8b9263e8f3aaaf7c3da371887ebc56.
+      and final Schedule 2 SHA-256 f77ecdf5d4cd5096e544e4f93c3263bbb0bd444f4dc20b08c627b6d01190ae88.
       Verify Form 8959 line 12 and line 18 and Schedule 2 line 11 and line
       17b against the printed labels and physical widgets.
-    testRef: "tests/pdf/form-8959-2026-candidate.test.ts::pins the two official drafts and identifies the printed transfer widgets"
+    testRef: "tests/pdf/form-8959-2026-candidate.test.ts::pins the official draft child and final parent and identifies the printed transfer widgets"
   - line: "12 and 18"
     description: "Render the applicable Form 8959 lines and separate tax transfers"
     formula: |
@@ -32,8 +32,8 @@ lines:
       RRTA lines blank. Copy the separately calculated amounts from line 12 to
       Schedule 2 line 17b and line 18 to Schedule 2 line 11. Leave all other
       Schedule 2 fields blank. Preserve the source pages and add a review
-      notice to each page of both drafts.
-    testRef: "tests/pdf/form-8959-2026-candidate.test.ts::renders distinct wage and self-employment transfers on both saved private drafts"
+      notice to each page of both copies. Keep the Form 8959 IRS draft cover.
+    testRef: "tests/pdf/form-8959-2026-candidate.test.ts::renders distinct wage and self-employment transfers on both saved private copies"
   - line: "originals"
     description: "Require the complete supported source records"
     formula: |
@@ -55,5 +55,5 @@ lines:
     testRef: "tests/pdf/form-8959-2026-candidate.test.ts::binds the completed Schedule SE line to the confirmed Form 1099-NEC return"
   - line: "release"
     description: "Limit the candidate to private review"
-    formula: "Reject a revision of either blank and preserve the blocked public 2026 review and filing gates."
+    formula: "Reject a revision of either blank, including superseded draft Schedule 2, and preserve the blocked public 2026 review and filing gates."
     testRef: "tests/pdf/form-8959-2026-candidate.test.ts::rejects either unreviewed blank and keeps public PDF exports gated"

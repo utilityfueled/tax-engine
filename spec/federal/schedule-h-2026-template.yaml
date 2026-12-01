@@ -53,19 +53,19 @@ lines:
     testRef: "tests/pdf/schedule-h-2026-candidate.test.ts::maps actual Section A contributions, capped wages and the total attachment transfer"
   - line: "private-schedule-2-17a-transfer"
     description: "Render and reopen a redacted Schedule H and Schedule 2 pair"
-    irsRef: "Final 2026 Schedule H and instructions, https://www.irs.gov/pub/irs-pdf/i1040sh.pdf; draft 2026 Schedule 2 Part II Section B, https://www.irs.gov/pub/irs-dft/f1040s2--dft.pdf"
+    irsRef: "Final 2026 Schedule H and instructions, https://www.irs.gov/pub/irs-pdf/i1040sh.pdf, and final 2026 Schedule 2 Part II Section B, https://www.irs.gov/pub/irs-prior/f1040s2--2026.pdf"
     formula: >-
-      Pin the final Schedule H and the 2026-04-27 Schedule 2 draft by
+      Pin final Schedule H and the two-page final Schedule 2 created 4/27/26 by
       SHA-256. Reuse the confirmed Schedule H projection once. Copy its
       exact cents from line 8 when line 9 is No or line 26 when line 27 is
-      Yes to draft Schedule 2 line 17a. Keep Schedule H's name, SSN and
+      Yes to final Schedule 2 line 17a. Keep Schedule H's name, SSN and
       EIN blank and fill no other Schedule 2 fields, including totals
-      requiring the rest of the return. Keep the IRS draft cover and
-      place a visible review notice on each page of both copies.
-    testRef: "tests/pdf/schedule-h-2026-candidate.test.ts::renders exact cents on draft Schedule 2 from both final Schedule H branches"
+      requiring the rest of the return. Place a visible review notice on
+      each page of both copies.
+    testRef: "tests/pdf/schedule-h-2026-candidate.test.ts::renders exact cents on final Schedule 2 from both final Schedule H branches"
   - line: "private-schedule-2-source-revision"
     description: "Refuse a changed parent or child template"
-    formula: "Finish verifying both pinned source revisions before loading either blank or writing any field."
+    formula: "Verify both pinned source revisions before loading either blank or writing any field. Refuse superseded draft Schedule 2."
     testRef: "tests/pdf/schedule-h-2026-candidate.test.ts::rejects either unreviewed blank before rendering the private pair"
   - line: "17-24"
     description: "Section B physical binding and qualification boundary"
