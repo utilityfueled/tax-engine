@@ -6,6 +6,7 @@
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
     "latestScopedApplicationCommit": "5f39e49a8e75ffa31b095e9603c8f6d36f42686b",
+    "latestCombinedLocalEvidenceKey": "activeContinuation.dec01CombinedLocalRelease",
     "latestForm2441EmployerFurnishedEvidenceKey": "activeContinuation.nov30Form2441EmployerFurnished",
     "latestFinalScheduleHInstructionsEvidenceKey": "activeContinuation.nov30FinalScheduleHInstructions",
     "latestStateAnnualReadbackEvidenceKey": "activeContinuation.dec01StateAnnualReadback",
@@ -17,14 +18,14 @@
     "latestOhioCashObservationEvidenceKey": "activeContinuation.dec01OhioCashObservation",
     "latestOhioPartYearReceiptCoverageEvidenceKey": "activeContinuation.dec01OhioPartYearReceiptCoverage",
     "latestOhioDocumentedReceiptAllocationEvidenceKey": "activeContinuation.dec01OhioDocumentedReceiptAllocation",
-    "latestLocalManagedFullBrowserEvidenceKey": "activeContinuation.dec01AdoptionFullManagedBrowser",
+    "latestLocalManagedFullBrowserEvidenceKey": "activeContinuation.dec01CombinedLocalRelease.fullManagedBrowser",
     "latestEducationRecaptureEvidenceKey": "activeContinuation.dec01EducationRecapture",
     "latestAltMinimumTaxScheduleTwoEvidenceKey": "activeContinuation.dec01AltMinimumTaxScheduleTwo",
     "latestIraCode7ReceiptEvidenceKey": "activeContinuation.nov30IraCode7Receipt",
     "latestAiProbeAccountingEvidenceKey": "activeContinuation.nov30AiProbeAccounting",
     "latestPennsylvaniaW2ReplayEvidenceKey": "activeContinuation.nov30PaW2DocumentReference",
-    "latestExactApplicationVerificationEvidenceKey": "activeContinuation.nov30Exact0a2aApplicationChecks",
-    "latestLocalManagedBrowserEvidenceKey": "activeContinuation.nov30Exact0a2aApplicationChecks.fullManagedBrowser",
+    "latestExactApplicationVerificationEvidenceKey": "activeContinuation.dec01CombinedLocalRelease",
+    "latestLocalManagedBrowserEvidenceKey": "activeContinuation.dec01CombinedLocalRelease.fullManagedBrowser",
     "latestForm2441GuidedEvidenceKey": "activeContinuation.nov30Form2441GuidedSurvivor",
     "latestFederalAppliedRefundOwnershipEvidenceKey": "activeContinuation.nov30FederalAppliedRefundOwnership",
     "latestPaPayrollReferenceEvidenceKey": "activeContinuation.nov30PaPayrollReference",
@@ -163,7 +164,6 @@
     "latestLinuxReceiptComparisonEvidenceKey": "activeContinuation.nov29LinuxReceiptComparison",
     "latestOrdinaryVehicleLoanObservationEvidenceKey": "activeContinuation.nov29OrdinaryVehicleLoanObservation",
     "latestVehicleRefinancingObservationEvidenceKey": "activeContinuation.nov29VehicleRefinancingObservation",
-    "latestCombinedLocalEvidenceKey": "activeContinuation.nov30PaChildAndVehicleAssignment",
     "latestFullManagedBrowserEvidenceKey": "activeContinuation.nov30IntegratedIraLocalCore.chromium",
     "latestVehicleLoanObservationEvidenceKey": "activeContinuation.nov29VehicleLoanObservation",
     "latestOhioNativeActionContractEvidenceKey": "activeContinuation.nov29OhioNativeActionContract",
@@ -394,6 +394,47 @@
     ]
   },
   "activeContinuation": {
+    "dec01CombinedLocalRelease": {
+      "source": "5f39e49a8e75ffa31b095e9603c8f6d36f42686b",
+      "node": "26.13.1",
+      "python": "3.14.6",
+      "pypdf": "6.10.0",
+      "plain": {
+        "passed": 32352,
+        "skipped": 94,
+        "evidence": ".local/upgrade-evidence/dec01-5f39-final-plain"
+      },
+      "coverage": {
+        "passed": 32352,
+        "skipped": 94,
+        "branchPercent": 89.11,
+        "requiredBranchPercent": 85,
+        "evidence": ".local/upgrade-evidence/dec01-5f39-final-coverage"
+      },
+      "staticChecksPassed": ["spec:inventory:check", "spec:validate", "typecheck:contracts", "typecheck", "typecheck:web", "build", "lint"],
+      "staticEvidence": ".local/upgrade-evidence/dec01-5f39-final-static",
+      "webBuildEvidence": ".local/upgrade-evidence/dec01-5f39-final-managed-chromium/build.json",
+      "fullManagedBrowser": {
+        "total": 661,
+        "passed": 656,
+        "skipped": 5,
+        "failed": 0,
+        "retries": 0,
+        "workers": 2,
+        "batches": 9,
+        "testTimeoutMilliseconds": 30000,
+        "sampleHashesPassed": 15,
+        "cleanupPassed": true,
+        "evidence": ".local/upgrade-evidence/dec01-5f39-final-managed-chromium"
+      },
+      "modelArtifacts": {
+        "status": "pass, offline",
+        "evidence": ".local/upgrade-evidence/dec01-5f39-offline-model-artifacts"
+      },
+      "githubRuns": {"web": 46590544836, "ci": 46590544826, "docker": 46590544694},
+      "githubStatusAtDecember1Readback": "queued",
+      "vercelStatus": "Canceled by Ignored Build Step"
+    },
     "dec01OhioDocumentedReceiptAllocation": {
       "source": "5f39e49a8e75ffa31b095e9603c8f6d36f42686b",
       "evidence": ".local/upgrade-evidence/dec01-oh-documentary-resident-root",

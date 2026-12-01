@@ -11,17 +11,40 @@ checkpoint fields. Open older evidence by the key for the package under review.
 
 ```sh
 git status --short --branch --untracked-files=no
-jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-checkpoint.json
+jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, remaining}' docs/upgrade-2026-checkpoint.json
 ```
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact application `31c9ccbfe` passed 32,302 tests with 94 skips in both the plain and coverage suites. Branch coverage reached 89.09% against the 85% gate. Both builds, repository-wide lint, all type checks and spec checks passed. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact application `5f39e49a8` passed 32,352 tests with 94 skips in both the plain and coverage suites. Branch coverage reached 89.11% against the 85% gate. Both builds, repository-wide lint, all type checks and spec checks passed. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Final Schedule H instructions match the draft used to build the private candidate. The paired Form 8815 and Schedule B also have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact browser revision `e9ec1d807` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. The current release still needs strict Linux browser passes and final image evidence. Run `46417534104` reproduced nine strict managed Linux failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. |
+| Self-host release | Exact application `5f39e49a8` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. The current release still needs strict Linux browser passes and final image evidence. Run `46417534104` reproduced nine strict managed Linux failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. |
+
+## December 1 combined local release checks
+
+The combined application `5f39e49a8` passed 32,352 tests with 94 existing
+skips in each of the plain and coverage suites. Branch coverage was
+89.11% against the 85% requirement. Spec inventory and validation,
+contract, engine and web type checks, the engine build, lint and the
+offline model artifact check passed.
+
+The production web build and full local managed Chromium run passed.
+Chromium passed 656 cases with five existing skips and no failures or
+retries across nine batches. Each case had the existing 30-second
+deadline. The run verified 15 sample hashes. Both the managed server and
+temporary test volume closed cleanly. The verified runs used Node
+26.13.1, Python 3.14.6 and pypdf 6.10.0.
+
+The exact-source GitHub Web, CI and Docker runs were queued at readback.
+Vercel recorded `Canceled by Ignored Build Step` for this application
+push. Strict Linux browser qualification, final image evidence and hosted
+qualification remain open.
+[Web](https://github.com/utilityfueled/tax-engine/actions/runs/46590544836) ·
+[CI](https://github.com/utilityfueled/tax-engine/actions/runs/46590544826) ·
+[Docker](https://github.com/utilityfueled/tax-engine/actions/runs/46590544694).
 
 ## December 1 education recapture and alternative minimum tax
 
