@@ -51,7 +51,7 @@ export function validatePAOutboundNonresidentJurisdictions(input: TaxYearInput, 
 }
 
 function reference(value: unknown): void { if (typeof value !== "string" || !value.trim()) error("confirm the actual source reference"); }
-function sourceReferenceKey(value: string, year: number): string {
+function sourceReferenceKey(value: string, year?: number): string {
   reference(value);
   return year === 2026 ? value.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase() : value.trim();
 }
@@ -363,8 +363,10 @@ function amount(value: unknown): Decimal {
     for (const row of rows) {
       const index = row.originalIndex;
       if (index === null || index < 0 || index >= originals.length || indices.has(index)) return error("unique complete original-index coverage is required");
-      indices.add(index); reference(row.sourceReference);
-      if (refs.has(row.sourceReference.trim())) return error("actual distinct original references are required"); refs.add(row.sourceReference.trim());
+      indices.add(index);
+      const originalReference = sourceReferenceKey(row.sourceReference, kind === "wage" ? year : undefined);
+      if (refs.has(originalReference)) return error("actual distinct original references are required");
+      refs.add(originalReference);
       if (row.sourceTaxYear !== year || row.sourceFactsConfirmed !== true || row.currentUncorrectedNonvoidOriginalConfirmed !== true || row.allOriginalBoxesKnownConfirmed !== true || !row.original) return error("actual original year/status/all-box facts must be explicitly confirmed");
       const current = originals[index] as Record<string, unknown>;
       const packet = kind === "wage" ? current.stateLocalSources : undefined;

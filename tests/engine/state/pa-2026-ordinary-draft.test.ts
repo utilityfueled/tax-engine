@@ -146,6 +146,47 @@ function paTwoStatementPayrollFixture(
  return {draft, secondW2, secondWage};
 }
 
+// Spec: state/pa-residency-sources.yaml#original-w2-reference-identity-2026
+it.each([
+ ['case and whitespace', 'resident', '2302', ' FICTIOnAL   W-2 ORIGINAl '],
+ ['case and whitespace', 'part_year', '1198', ' FICTIOnAL   W-2 ORIGINAl '],
+ ['Unicode compatibility', 'nonresident', '277', 'Ｆictional W-2 original'],
+] as const)('PA2026 holds a %s W-2 original reference alias in a saved %s return', (_alias, status, withholding, reference) => {
+ const {draft, secondWage} = paTwoStatementPayrollFixture(status, withholding);
+ const firstWage = draft.input.paResidencySources.wages[0];
+ firstWage.sourceReference = 'Fictional W-2 original';
+ secondWage.sourceReference = reference;
+ for (const [index, payroll] of secondWage.payroll.entries()) {
+  payroll.sourceReference = `Fictional separately labeled payroll ${index}`;
+ }
+ rebindPA2026Draft(draft);
+ const saved: typeof draft = JSON.parse(JSON.stringify(draft));
+ const duplicate = /actual distinct original references are required/i;
+
+ expect.soft(() => confirmGuidedPAResidencySources(draft.input, draft.input.paResidencySources)).toThrow(duplicate);
+ expect.soft(() => buildGuidedPAResidencySources(saved.input, saved.input.paResidencySources)).toThrow(duplicate);
+ expect(() => calculatePA2026OrdinaryDraft(saved.input, saved.facts, saved.sources)).toThrow(duplicate);
+});
+
+it('PA2025 preserves historical W-2 original reference comparison', () => {
+ const {input} = paOrdinaryReturnFixture('part_year', 2025);
+ const first = input.paResidencySources.wages[0];
+ const second = structuredClone(first);
+ const secondW2 = {...input.w2s[0], federalWithheld: '1'};
+ second.originalIndex = 1;
+ second.original = structuredClone(secondW2);
+ second.sourceReference = first.sourceReference.toUpperCase();
+ for (const [index, payroll] of second.payroll.entries()) {
+  payroll.sourceReference = `Fictional separately labeled historical payroll ${index}`;
+ }
+ input.w2s.push(secondW2);
+ input.paResidencySources.wages.push(second);
+ const confirmed = confirmGuidedPAResidencySources(input, input.paResidencySources);
+ const reopened = buildGuidedPAResidencySources(input, JSON.parse(JSON.stringify(confirmed)));
+ expect(reopened.wages[1].sourceReference).toBe(second.sourceReference);
+ expect(calculatePAResidencySources(input, reopened).compensation.toFixed()).toBe('52000');
+});
+
 function paUnattributedW2WithholdingFixture(
  status: 'resident' | 'part_year' | 'nonresident',
  firstWithholding: string,

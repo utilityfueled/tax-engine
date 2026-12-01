@@ -157,6 +157,23 @@ lines:
       Reject unknown PA/federal wage differences, nonordinary source facts,
       corrected/void/duplicate originals and unsupported reciprocal exceptions.
     testRef: "tests/engine/state/pa-residency-sources.test.ts::PA actual residency sources - derives actual compensation without day allocation"
+  - line: "original-w2-reference-identity-2026"
+    description: "Count a confirmed Pennsylvania W-2 document once"
+    formula: >-
+      At confirmation and replay, each W-2 original reference in the 2026
+      ordinary residency packet must be distinct after Unicode compatibility,
+      case and incidental whitespace normalization. Retain the source text.
+      A different index, transcribed amount or payroll label cannot make the
+      same document reference a new W-2. Continue to admit distinct originals
+      from one employer under the other exact source checks. Preserve the
+      earlier-year comparison and the other original source classes.
+    sources:
+      - "https://www.irs.gov/instructions/iw2w3"
+      - "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation"
+    testRef: "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 holds a %s W-2 original reference alias in a saved %s return"
+    testRefs:
+      - "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 accepts two wage sources with %s"
+      - "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2025 preserves historical W-2 original reference comparison"
   - line: "2026-nonresident-payroll-physical-presence"
     description: "Reconcile actual Pennsylvania service wages with the recorded presence in the same period"
     formula: >-
