@@ -38,6 +38,23 @@ afterEach(() => {
 });
 
 describe("loadFromDirectory", () => {
+  it("rejects explicit null in each source list without treating it as no records", () => {
+    const dir = writeJsonDirectory({ "taxpayer.json": simpleW2Fixture.taxpayer });
+    const sourceLists = {
+      "w2s.json": "w2s", "1099-int.json": "form1099Int", "1099-div.json": "form1099Div",
+      "1099-b.json": "form1099B", "1099-nec.json": "form1099Nec", "1099-misc.json": "form1099Misc",
+      "k1s.json": "scheduleK1", "1098.json": "form1098", "1095-a.json": "form1095A",
+      "donations.json": "donations",
+    } as const;
+    for (const [file, field] of Object.entries(sourceLists)) {
+      expect(loadFromDirectory(dir)[field]).toEqual([]);
+      writeFileSync(join(dir, file), "null");
+      expect(() => loadFromDirectory(dir)).toThrow(field);
+      writeFileSync(join(dir, file), "[]");
+      expect(loadFromDirectory(dir)[field]).toEqual([]);
+    }
+  });
+
   it("uses the imported mortgage worksheet instead of the historical Box 2 balance", () => {
     const { "mortgage-interest-worksheet.json": worksheet, ...formsOnly } = mortgageDirectoryFiles(2025);
     const historical = loadFromDirectory(writeJsonDirectory(formsOnly));

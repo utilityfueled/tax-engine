@@ -24,11 +24,15 @@ lines:
       records, and pass the parsed input to the public federal calculation.
       Reject unknown top-level fields and misspelled accounting-period answers.
       Use the existing per-form loader when the argument is a directory.
+      An absent optional source list or an explicitly empty array has no
+      entries. A source list file containing JSON null is malformed and must
+      stop the estimate, just as null does in a complete return file.
     testRef: "tests/ingest/calculation-input.test.ts::includes unemployment compensation from the complete input in CLI income"
     testRefs:
       - "tests/ingest/calculation-input.test.ts::retains the source year and whole-return gates for a complete input"
       - "tests/ingest/calculation-input.test.ts::rejects unknown source fields and missing or malformed input"
       - "tests/ingest/calculation-input.test.ts::reads the existing per-form directory through the same entry point"
+      - "tests/ingest/loader.test.ts::rejects explicit null in each source list without treating it as no records"
   - line: "short-accounting-year-public-calculation"
     description: "Hold the public federal return calculation for an accounting-period change"
     formula: >-
