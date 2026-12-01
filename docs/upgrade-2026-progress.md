@@ -16,12 +16,79 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact application `045e165b1` passed 32,261 tests with 94 skips and reached 89.06% branches against the 85% gate. Both builds, repository-wide lint, all typechecks and spec checks passed. Qualify each final runtime image with its SBOM and advisory dispositions. |
-| Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. The final 2026 Schedule H and paired Form 8815 and Schedule B blanks have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
+| Baseline and advisories | Exact application `0a2a4b7bd` passed 32,284 tests with 94 skips and reached 89.08% branches against the 85% gate. Both builds, repository-wide lint, all typechecks, spec checks and model artifacts passed. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Final Schedule H instructions match the draft used to build the private candidate. The paired Form 8815 and Schedule B also have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact `c43ba0b6e` passed all 655 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. Both production builds passed on that revision. The latest Linux jobs are queued. Run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. Strict Linux browser passes and final image evidence remain required. |
+
+## November 30 final Schedule H instructions, Pennsylvania originals and retirement receipts
+
+- In `beab8ca5e`, the candidate now cites the final 2026 Schedule H
+  instructions the IRS posted November 30.
+  All 11 body pages matched the draft once publication marks were removed.
+  Both final blank URLs returned identical bytes to the tracked candidate.
+  Exact checks passed 47 tests and independent checks passed 50,
+  including the 72-widget private
+  candidate, the Mary Brown example and Section A FUTA. The final 2026
+  Schedule 2 and Form 1040 endpoints returned 404. Transfer qualification
+  and qualified human review remain open. The 60-URL official recheck
+  returned 32 PDFs and 28 not-found responses.
+  [Final blank](https://www.irs.gov/pub/irs-prior/f1040sh--2026.pdf) ·
+  [Final instructions](https://www.irs.gov/pub/irs-prior/i1040sh--2026.pdf) ·
+  [Source register](upgrade-2026-form-source-refresh.json).
+  Two private synthetic transfers used the official draft parent pages.
+  Schedule H line 8 or 26 flowed through Schedule 2 line 17a to
+  Form 1040 line 23. The test included $47.38 in other Schedule 2 taxes
+  and reopened all 22 asserted native fields. Draft markings remained
+  visible. Evidence is in `.local/upgrade-evidence/schedule-h-draft-parent.vFTpL0`.
+  [Draft Schedule 2](https://www.irs.gov/pub/irs-dft/f1040s2--dft.pdf) ·
+  [Draft Form 1040](https://www.irs.gov/pub/irs-dft/f1040--dft.pdf).
+- `2badc1b7f` holds aliased W-2 document references in all three
+  Pennsylvania residency paths, including saved-draft replay. Earlier
+  cases could double wages and withholding by changing the payroll label
+  and transcribing one box differently on the same W-2. Distinct originals
+  from the same employer still qualify. Exact focused tests passed 520.
+  [Pennsylvania gross compensation](https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation).
+- `8cadcad10` verifies the actual owner and date of a dated positive 2026
+  traditional IRA Code 7 receipt before advancing the return. It holds
+  receipts before age 59½ or after the observation date, including on the
+  Form 8606 path. Exact tests passed 251 and independent replay passed 97.
+  [IRS Form 1099-R Guide to Distribution Codes](https://www.irs.gov/instructions/i1099r).
+- `f2ceb6a23` binds offline direct AI settlement to explicit observation
+  at microsecond precision. Equivalent UTC offsets qualify together and
+  an adjacent microsecond holds. Missing response digests can no longer
+  bypass the check. Exact tests passed 80 and the wider suite passed 204.
+  No provider calls were made.
+  The public Luna and Sol text rates still match the registry. Google
+  still publishes the January 1 Gemini 3.8 Flash rate change, and OpenAI
+  still lists December 11 for GPT-5 Mini shutdown.
+  [Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) ·
+  [Sol](https://developers.openai.com/api/docs/models/gpt-6.1-sol) ·
+  [OpenAI deprecations](https://developers.openai.com/api/docs/deprecations) ·
+  [Google pricing](https://aistudio.google.com/docs/pricing#gemini-3.8-flash).
+- `0a2a4b7bd` reconciles actual 2026 employer-furnished care with the
+  corresponding W-2 and its current benefits or documented grace-period
+  carryover. This covers the guided overview and both parts of Form 2441,
+  including a benefits-only return with explicit zero current Box 10.
+  The intake accepts the prescribed See W-2 entry and retains any unused
+  address draft while requiring the employer name, zero payment and No
+  household employment. Older tax years and third-party source rules retain
+  their existing treatment. Exact scoped checks passed 125 tests and 60
+  harness checks. Independent review passed 40 tests.
+  [IRS draft 2026 Form 2441 instructions](https://www.irs.gov/pub/irs-dft/i2441--dft.pdf).
+
+The exact application `0a2a4b7bd` passed 32,284 tests in the coverage run,
+with 94 existing skips and 89.08% branch coverage. Both builds, all
+typechecks, lint, spec/inventory checks, and the model-artifact check
+passed. All four focused Chromium care cases passed, including desktop
+and mobile review exports and reopen. The isolated check volumes closed
+normally. The GitHub workflows were queued at readback. Vercel skipped
+the production build.
+[GitHub CI](https://github.com/utilityfueled/tax-engine/actions/runs/46578400284) ·
+[GitHub Web](https://github.com/utilityfueled/tax-engine/actions/runs/46578400209) ·
+[GitHub Docker](https://github.com/utilityfueled/tax-engine/actions/runs/46578400291).
 
 ## November 30 guided Form 2441 and local release checks
 

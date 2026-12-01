@@ -5,8 +5,13 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "045e165b1c55eb77d63666de73572735303c3846",
-    "latestExactApplicationVerificationEvidenceKey": "activeContinuation.nov30Exact045eApplicationChecks",
+    "latestScopedApplicationCommit": "0a2a4b7bdf6927f23761142fc805b6dd11396826",
+    "latestForm2441EmployerFurnishedEvidenceKey": "activeContinuation.nov30Form2441EmployerFurnished",
+    "latestFinalScheduleHInstructionsEvidenceKey": "activeContinuation.nov30FinalScheduleHInstructions",
+    "latestIraCode7ReceiptEvidenceKey": "activeContinuation.nov30IraCode7Receipt",
+    "latestAiProbeAccountingEvidenceKey": "activeContinuation.nov30AiProbeAccounting",
+    "latestPennsylvaniaW2ReplayEvidenceKey": "activeContinuation.nov30PaW2DocumentReference",
+    "latestExactApplicationVerificationEvidenceKey": "activeContinuation.nov30Exact0a2aApplicationChecks",
     "latestLocalManagedBrowserEvidenceKey": "activeContinuation.nov30C43FullManagedBrowser",
     "latestForm2441GuidedEvidenceKey": "activeContinuation.nov30Form2441GuidedSurvivor",
     "latestFederalAppliedRefundOwnershipEvidenceKey": "activeContinuation.nov30FederalAppliedRefundOwnership",
@@ -377,6 +382,78 @@
     ]
   },
   "activeContinuation": {
+    "nov30Exact0a2aApplicationChecks": {
+      "source": "0a2a4b7bdf6927f23761142fc805b6dd11396826",
+      "staticEvidence": ".local/upgrade-evidence/dec01-0a2a-static-checks",
+      "checksPassed": ["build", "build:web", "typecheck", "typecheck:contracts", "typecheck:web", "spec:validate", "spec:inventory:check", "lint", "eval:models:check"],
+      "staticCleanupPassed": true,
+      "coverage": {
+        "evidence": ".local/upgrade-evidence/dec01-0a2a-integrated-coverage",
+        "testsPassed": 32284,
+        "testsSkipped": 94,
+        "filesPassed": 2273,
+        "filesSkipped": 8,
+        "branchesPercent": 89.08,
+        "requiredBranchesPercent": 85,
+        "cleanupPassed": true
+      },
+      "focusedManagedCareBrowser": { "passed": 4, "skipped": 0, "evidence": ".local/upgrade-evidence/dec01-0a2a-focused-care-browser", "cleanupPassed": true },
+      "publicStatusEvidence": ".local/upgrade-evidence/dec01-0a2a-public-ci",
+      "publicRuns": { "ci": 46578400284, "web": 46578400209, "docker": 46578400291 },
+      "productionBuild": "Canceled by Ignored Build Step"
+    },
+    "nov30Form2441EmployerFurnished": {
+      "source": "0a2a4b7bdf6927f23761142fc805b6dd11396826",
+      "officialDraftInstructions": "https://www.irs.gov/pub/irs-dft/i2441--dft.pdf",
+      "exactScopedTestsPassed": 125,
+      "harnessTestsPassed": 60,
+      "independentTestsPassed": 40,
+      "evidence": ".local/upgrade-evidence/dec01-form-2441-employer-furnished-package",
+      "regressionEvidence": ".local/upgrade-evidence/dec01-form-2441-employer-furnished-red",
+      "uiRegressionEvidence": ".local/upgrade-evidence/dec01-care-ui-regression-verified-red",
+      "verification": "2026 guided Parts II and III use the employer name and See W-2 for the confirmed method while retaining unused address draft text, explicit zero and No. Canonical and guided hold an unrelated or missing employer, and accept reconciled current benefits or positive grace-period carryover with known zero current Box 10. Third-party addresses remain required. The final 2026 form and instructions and human qualification remain open."
+    },
+    "nov30FinalScheduleHInstructions": {
+      "source": "beab8ca5e449584a881ea445b79475cb952d184c",
+      "formSources": "docs/upgrade-2026-form-source-refresh.json#latestScheduleHFinalReadback",
+      "instructionsReleaseDate": "2026-11-30",
+      "instructionsSha256": "e373143feb9b4021335a87d9f07a5194af90ffb2cb4bbe4c84140d782d6ee9fc",
+      "blankSha256": "c973eae618b95f5fa15364c51c81d72af497c9f84ea83c08e812c670fcdf2a1e",
+      "readbackCount": 60,
+      "readbackSha256": "725f754364810fb10e2f14fde4e6af3b54bf64e8afe14eb1ab7527f2f776c26d",
+      "focusedTestsPassed": 50,
+      "exactScopedTestsPassed": 47,
+      "exactEvidence": ".local/upgrade-evidence/dec01-schedule-h-final-authority-package",
+      "independentEvidence": ".local/upgrade-evidence/schedule-h-independent.MY417d",
+      "draftParentTransferEvidence": ".local/upgrade-evidence/schedule-h-draft-parent.vFTpL0/numeric-readback.json",
+      "draftParentNativeFieldsVerified": 22,
+      "verification": "Both IRS blank URLs match the tracked two-page 2026 blank. The final instructions match all 11 draft body pages after publication marks are removed. Final Schedule 2 and Form 1040 mappings and their transfer, public qualification, and human review remain open."
+    },
+    "nov30IraCode7Receipt": {
+      "source": "8cadcad102224c829aee041304b1156e3e59ac95",
+      "officialInstructions": "https://www.irs.gov/instructions/i1099r",
+      "exactScopedTestsPassed": 251,
+      "widerTestsPassed": 311,
+      "independentTestsPassed": 97,
+      "evidence": ".local/upgrade-evidence/dec01-ira-code7-observation-package",
+      "regressionEvidence": ".local/upgrade-evidence/dec01-ira-code7-age",
+      "verification": "Dated positive 2026 traditional IRA Code 7 receipts require the actual recipient to have reached age 59½ and receipt on or before the calculation date. Public federal calculation forwards the observation cutoff through Form 8606. Genuinely undated and historical cases retain their prior treatment."
+    },
+    "nov30AiProbeAccounting": {
+      "source": "f2ceb6a23296801d58ad6aea8870c3616d0a0920",
+      "exactScopedTestsPassed": 80,
+      "widerTestsPassed": 204,
+      "evidence": ".local/upgrade-evidence/dec01-ai-probe-observation-offset-package",
+      "verification": "A direct capability settlement binds to its explicit observation at the same microsecond, including equivalent UTC offsets. An absent response digest cannot bypass the check. Missing modern settlement, explicit unknown observation and adjacent microsecond cases hold. Legacy omissions and independently attested receipts retain their prior treatment. No provider calls."
+    },
+    "nov30PaW2DocumentReference": {
+      "source": "2badc1b7febb917ff5f8959beabd879841cfa638",
+      "officialSources": ["https://www.irs.gov/instructions/iw2w3", "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation"],
+      "exactScopedTestsPassed": 520,
+      "widerTestsPassed": 494,
+      "evidence": ".local/upgrade-evidence/dec01-pa-w2-reference-replay-package",
+      "verification": "2026 Pennsylvania full-year, part-year and nonresident drafts reject duplicate original W-2 document references after save and reopen, even if payroll labels and amounts differ. Distinct same-employer W-2s proceed and 2025 retains its historical comparison."
+    },
     "nov30Exact045eApplicationChecks": {
       "source": "045e165b1c55eb77d63666de73572735303c3846",
       "staticEvidence": ".local/upgrade-evidence/dec01-045e-exact-builds-and-static",

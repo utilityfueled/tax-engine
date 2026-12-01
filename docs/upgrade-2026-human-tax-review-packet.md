@@ -1975,3 +1975,17 @@ worksheet needs to support its independently reported choice.
 [Treasury Regulation §1.21-2](https://www.ecfr.gov/current/title-26/section-1.21-2) ·
 [IRS Publication 503](https://www.irs.gov/publications/p503) ·
 [2026 draft Form 2441 instructions](https://www.irs.gov/pub/irs-dft/i2441--dft.pdf).
+
+## November 30 Form 2441 employer-furnished care
+
+A taxpayer's employer furnished dependent care under its plan. Use the
+actual employer name from the corresponding W-2 and an explicit zero
+provider payment. Verify Form 2441 lines 1a through 1e independently for
+two otherwise identical records. One has $1,000 in W-2 Box 10. The other
+has $0 in Box 10 and $1,000 of actual prior-year benefits used during
+the employer's permitted grace period. In both, verify the independent
+record for a third-party provider hired and paid by the taxpayer and the
+Part III and Part II transfers. Confirm which entries change if the
+employer paid a third party that it did not hire. The IRS final 2026
+form and instructions still need qualification.
+[IRS draft 2026 Form 2441 instructions](https://www.irs.gov/pub/irs-dft/i2441--dft.pdf).
