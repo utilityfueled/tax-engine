@@ -16,6 +16,7 @@ import { calculateForm172CharitableSources } from "./forms/form-172-charitable-s
 import { validateQofDispositionFacts } from "./forms/qof-disposition-facts.js";
 import { assertNoDerivedCapitalFields, assertQofStateMethod, calculateQofInclusion } from "./forms/qof-inclusion.js";
 import { assertClaimOfRightStateMethod, calculateClaimOfRightSources, claimOfRightNetRefund, claimOfRightStage, withClaimOfRightStage } from "./forms/claim-of-right.js";
+import { calculateEducationCreditRecapture } from "./forms/education-credit-recapture-2026.js";
 /**
  * Federal tax calculation orchestrator.
  * Coordinates all schedules, forms, and worksheets to produce a complete Form 1040.
@@ -313,11 +314,40 @@ const adoptionAsOfDate = Symbol("adoptionAsOfDate");
 type FederalInputWithAdoptionDate = TaxYearInput & { [adoptionAsOfDate]?: string };
 const retirementAsOfDate = Symbol("retirementAsOfDate");
 type FederalInputWithRetirementDate = TaxYearInput & { [retirementAsOfDate]?: string };
+const educationRecaptureCalculation = Symbol("educationRecaptureCalculation");
+type FederalInputWithEducationRecapture = TaxYearInput & { [educationRecaptureCalculation]?: ReturnType<typeof calculateEducationCreditRecapture> };
 
 /** Spec: claim-of-right.yaml. Pub525 compares each method's tax for the year of repayment. */
 function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: string }): TaxReturnResult {
   if (duplicate2026ReturnTaxIdentifierIndexes(input.taxpayer).length) {
     throw new Error(HOUSEHOLD_TAX_IDENTIFIER_CONFLICT);
+  }
+  if (input.educationCreditRecapture2026 !== undefined) {
+    const { taxpayer, educationExpenses, form2210 } = input;
+    if (form2210?.calculationMethod === "annualized" || input.form8615 || input.form8814?.length || input.scheduleJ
+      || input.form2555 || input.foreignTaxElection || input.form8801 || input.form8911
+      || d(educationExpenses?.llcExpenses).gt(0) || [...(educationExpenses?.aocStudents ?? []), ...(educationExpenses?.llcStudents ?? [])]
+        .some(student => d(student.qualifiedExpenses).gt(0))) {
+      throw new Error("Education credit recapture requires a separate method for competing tax or credit worksheets");
+    }
+    const recapture = calculateEducationCreditRecapture(input.educationCreditRecapture2026, {
+      year: taxpayer.taxYear, filingStatus: taxpayer.filingStatus, taxpayerTin: taxpayer.primary.ssn, asOfDate: context?.asOfDate,
+    });
+    const { form1040Line11b, form1040Line24, form1040Line32 } = input.educationCreditRecapture2026.priorReturn;
+    if (form2210 !== undefined && (form1040Line32 === undefined || !d(form1040Line32).isZero())) {
+      throw new Error("Education credit recapture with Form 2210 requires actual zero on 2025 Form 1040 line 32 or a separate prior-tax worksheet");
+    }
+    if (form2210?.priorYearAgiForForm2210 !== undefined && !d(form1040Line11b).eq(form2210.priorYearAgiForForm2210)) {
+      throw new Error("Education credit recapture and Form 2210 must use the same filed 2025 AGI");
+    }
+    const filedTax = d(form1040Line24);
+    if (form2210?.priorYearTaxStatus === "no-return" || form2210?.priorYearJointReturn === true
+      || (form2210?.priorYearTaxStatus === "no-tax-liability" && !filedTax.isZero())
+      || (form2210?.priorYearTaxForForm2210 !== undefined && !filedTax.eq(form2210.priorYearTaxForForm2210))) {
+      throw new Error("Education credit recapture and Form 2210 must use the same filed 2025 tax liability");
+    }
+    const withRecapture: FederalInputWithEducationRecapture = { ...input, [educationRecaptureCalculation]: recapture };
+    input = withRecapture;
   }
   if (input.taxpayer.taxYear === 2026 && input.schedule1A?.overtime.some(claim =>
     claim.compensationSourceId?.trim().startsWith("form1099Misc:") && claim.requiredByFlsa && d(claim.qualifiedPremium).gt(0)
@@ -863,6 +893,7 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
     throw new Error("Spouse moving expenses require the spouse on an actual joint return.");
   }
   const filingStatus = input.taxpayer.filingStatus as FilingStatus;
+  const educationCreditRecapture = (sourceInput as FederalInputWithEducationRecapture)[educationRecaptureCalculation];
   const saverCreditSources = input.form8880
     ? readForm8880AnnualSources(
       input.form8880, year, filingStatus === "married_filing_jointly", Boolean(input.taxpayer.spouse), input.standardDeductionFacts,
@@ -3935,11 +3966,17 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
       { section1250Gain, collectiblesGain, investmentIncomeElection, electionCapitalGainAmount }
     );
     regularCapitalGainsWorksheet = result;
-    incomeTax = result.tax;
+    incomeTax = educationCreditRecapture ? result.tax.plus(educationCreditRecapture.amount) : result.tax;
     ordinaryTax = result.ordinaryTax;
     preferentialTax = result.preferentialTax;
     audit.merge(result.lines);
-    audit.record("1040", "16", "Tax", incomeTax, `${result.method}; ${result.regularTaxSource}`);
+    if (educationCreditRecapture) {
+      audit.merge(educationCreditRecapture.lines);
+      audit.record("1040", "16", "Tax", incomeTax, `${result.method}; ${result.regularTaxSource}; add ECR`,
+        { regularTax: result.tax, educationCreditRecapture: educationCreditRecapture.amount });
+    } else {
+      audit.record("1040", "16", "Tax", incomeTax, `${result.method}; ${result.regularTaxSource}`);
+    }
   }
 
   // ── Form 8615: Kiddie Tax ────────────────────────────────
@@ -4142,6 +4179,9 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
     d(input.form3800.carryforward).greaterThan(0)
   );
   const hasGBCCarryforward = d(input.priorYear?.generalBusinessCreditCarryforward).greaterThan(0);
+  if (educationCreditRecapture && (hasK1Box15Credits || hasForm3800Input || hasGBCCarryforward || section45WCurrentCredit)) {
+    throw new Error("Education credit recapture requires a separate general business credit method");
+  }
   if (section45WCurrentCredit && (hasK1Box15Credits || input.form3800 || hasGBCCarryforward || input.form8801)) {
     throw new Error("Current Section 45W credit requires a separate method for any competing business or minimum-tax credit.");
   }
@@ -4368,6 +4408,9 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
   const foreignTaxCreditCarryforwardByCategory: Record<string, Array<{ taxYear: number; amount: Decimal }>> = {};
   const hasForeignTaxActivity = foreignTaxPaid.greaterThan(0) || hasLegacyCarryforward
     || hasPassiveActivity || hasGeneralActivity;
+  if (educationCreditRecapture && hasForeignTaxActivity) {
+    throw new Error("Education credit recapture requires a separate foreign tax method");
+  }
   if (nol && hasForeignTaxActivity && !directCreditSources && schedA.foreignTaxElection.election !== "deduction"
     && !(ordinaryCreditSources && hasCompleteEmptyForeignNolSources(input))) {
     throw new Error("Actual NOL with general Form1116 requires the originating foreign-source loss allocation worksheet");
@@ -4547,6 +4590,9 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
   const newVehicleTransferRepayment = vehicleReconciliation?.transferredNewVehicleCreditRepayment ?? new Decimal(0);
   const usedVehicleTransferRepayment = vehicleReconciliation?.transferredPreviouslyOwnedCreditRepayment ?? new Decimal(0);
   const partIAdditions = sum(excessAPTCRepayment, newVehicleTransferRepayment, usedVehicleTransferRepayment);
+  if (educationCreditRecapture && !partIAdditions.isZero()) {
+    throw new Error("Education credit recapture requires a separate method for nonzero Schedule 2 Part I additions");
+  }
 
   if (directCreditSources) {
     foreignTaxDirectCredit = calculateForeignTaxDirectCredit(directCreditSources, incomeTax.plus(partIAdditions));

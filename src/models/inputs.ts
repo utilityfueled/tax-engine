@@ -3462,6 +3462,46 @@ export const EducationExpensesSchema = z.object({
   }).optional(),
 });
 
+const educationRecaptureFiledDollars = z.string().regex(/^\d{1,12}$/, "Enter the whole-dollar amount shown on the filed worksheet");
+const educationRecaptureTin = z.string().regex(/^(?:\d{9}|\d{3}-\d{2}-\d{4})$/);
+const educationRecaptureEin = z.string().regex(/^\d{2}-?\d{7}$/);
+const educationRecaptureReference = z.string().trim().min(1).max(120);
+const educationRecaptureDate2026 = z.iso.date().refine(date => date.startsWith("2026-"), "Enter an actual 2026 date");
+const EducationCreditRecapture2026Schema = z.strictObject({
+  priorReturn: z.strictObject({
+    taxYear: z.literal(2025), filingStatus: z.literal("single"), taxpayerTin: educationRecaptureTin, filedOn: educationRecaptureDate2026,
+    returnAndWorksheetConfirmed: z.literal(true), liabilityAndCreditsUnchangedConfirmed: z.literal(true),
+    soleLifetimeLearningCreditConfirmed: z.literal(true), noEducationMagiExclusionsConfirmed: z.literal(true),
+    form1040Line11b: educationRecaptureFiledDollars,
+    form1040Line18: educationRecaptureFiledDollars, form1040Line19: educationRecaptureFiledDollars, form1040Line20: educationRecaptureFiledDollars,
+    form1040Line23: educationRecaptureFiledDollars, form1040Line24: educationRecaptureFiledDollars, form1040Line29: educationRecaptureFiledDollars,
+    form1040Line32: educationRecaptureFiledDollars.optional(),
+    schedule3Line3: educationRecaptureFiledDollars,
+    form8863Line9: educationRecaptureFiledDollars, form8863Line10: educationRecaptureFiledDollars, form8863Line14: educationRecaptureFiledDollars,
+    form8863Line17: z.string().regex(/^(?:0\.\d{3,6}|1(?:\.0{3,6})?)$/),
+    form8863Line18: educationRecaptureFiledDollars, form8863Line19: educationRecaptureFiledDollars, form8863Line31: educationRecaptureFiledDollars,
+    creditLimitWorksheetLine4: educationRecaptureFiledDollars, creditLimitWorksheetLine5: educationRecaptureFiledDollars,
+    creditLimitWorksheetLine6: educationRecaptureFiledDollars, creditLimitWorksheetLine7: educationRecaptureFiledDollars,
+  }),
+  tuition: z.strictObject({
+    paidOn: z.iso.date().refine(date => date.startsWith("2025-"), "Enter an actual 2025 tuition payment date"),
+    amountPaid: nonnegativeDollarsAndCents,
+    studentTin: educationRecaptureTin, studentRole: z.enum(["taxpayer", "dependent"]), institutionEin: educationRecaptureEin,
+    studentAccountReference: educationRecaptureReference, paymentReference: educationRecaptureReference,
+    filedStudentAndPaymentConfirmed: z.literal(true), no2026ExpensesForSamePeriodConfirmed: z.literal(true),
+  }),
+  refunds: z.tuple([z.strictObject({
+    receivedOn: educationRecaptureDate2026, amountReceived: nonnegativeDollarsAndCents,
+    institutionEin: educationRecaptureEin, studentTin: educationRecaptureTin, studentAccountReference: educationRecaptureReference,
+    paymentReference: educationRecaptureReference, receiptReference: educationRecaptureReference, actualInstitutionRefundConfirmed: z.literal(true),
+  })]),
+}).superRefine(({ priorReturn, refunds: [refund] }, context) => {
+  if (refund.receivedOn <= priorReturn.filedOn) {
+    context.addIssue({ code: "custom", path: ["refunds", 0, "receivedOn"], message: "The observed refund date must follow the actual 2025 return filing date" });
+  }
+});
+export { EducationCreditRecapture2026Schema };
+
 export const BusinessExpensesSchema = z.object({
   advertising: optionalDecimal,
   amortization: optionalDecimal,
@@ -7349,6 +7389,7 @@ export const TaxYearInputSchema = z.object({
   standardDeductionFacts: StandardDeductionFactsSchema.optional(),
   deductionElection: z.enum(["automatic", "standard", "itemized", "nonitemized"]).optional(),
   educationExpenses: EducationExpensesSchema.optional(),
+  educationCreditRecapture2026: EducationCreditRecapture2026Schema.optional(),
   priorYear: PriorYearCarryforwardSchema.optional(),
   netOperatingLoss: NetOperatingLossSourcesSchema.optional(),
   charitableCarryoverSources: CharitableCarryoverSourcesSchema.optional(),
@@ -7400,6 +7441,9 @@ export const TaxYearInputSchema = z.object({
     illinois: IllinoisStateReturnInputSchema.optional(),
   }).optional(),
 }).superRefine((value, ctx) => {
+  if (value.educationCreditRecapture2026 !== undefined && (value.taxpayer.taxYear !== 2026 || value.taxpayer.filingStatus !== "single")) {
+    ctx.addIssue({ code: "custom", path: ["educationCreditRecapture2026"], message: "This education credit recapture method requires a 2026 single return" });
+  }
   if (value.scheduleC?.form6198PartII2026 !== undefined && value.taxpayer.taxYear !== 2026) {
     ctx.addIssue({ code: "custom", path: ["scheduleC", "form6198PartII2026"], message: "Schedule C Form 6198 Part II requires a 2026 return" });
   }
