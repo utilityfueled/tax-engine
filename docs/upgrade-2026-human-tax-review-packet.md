@@ -1854,3 +1854,15 @@ the issuance decision and identify published instructions or agency evidence.
 Repeat for each taxpayer if spouses submit separate returns.
 [2025 PA-40 instructions, lines 29–30](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf#page=24) ·
 [Pennsylvania Tax Reform Code §346](https://www.legis.state.pa.us/WU01/LI/LI/US/HTM/1971/0/0002..HTM#19710002u346s).
+
+**Schedule 8812 filer claimability.** At engineering revision `125e85aac`,
+start with an otherwise eligible child or other dependent. Compare a
+primary filer who can be claimed by another taxpayer with a joint return
+where only the spouse can be claimed. In each example, compare the other
+taxpayer's regular return with a return filed solely to recover withheld
+income tax or estimated tax paid. Identify the originals that substantiate
+the exception and the effect on the dependent claims and Schedule 8812.
+The guided and direct paths currently hold the otherwise countable claim
+when this conflict needs reconciliation.
+[IRC §152](https://uscode.house.gov/us/usc/t26/s152/) ·
+[IRS Publication 501](https://www.irs.gov/publications/p501).

@@ -16,12 +16,62 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact `e19f634c2` passed 32,136 tests in each full run and reached 89.01% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact `8429fec54` passed 32,153 tests in each full run and reached 89.04% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. The final 2026 Schedule H blank now has a review candidate. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact `e19f634c2` passed all 655 runnable local Chromium cases with five existing skips. The new managed and container Linux jobs are queued. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Strict Linux browser passes and final image evidence remain required. |
+| Self-host release | Exact `8429fec54` passed all 655 runnable local Chromium cases with five existing skips. The new managed and container Linux jobs are queued. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Strict Linux browser passes and final image evidence remain required. |
+
+## November 30 additional federal and state fact checks
+
+- `9533484cb` reuses the Ohio W-2 row projection inside the same
+  immutable pending school interview request. Two failing regression
+  cases measured three projections including the federal call. They now
+  measure two. The tests compare complete results, durable source
+  commitments, error order and standalone fallback. 397 exact overlay
+  cases passed, and an additional focused run passed 290 tests. The
+  measured reduction is in validation calls. Linux latency remains to be
+  measured.
+- `125e85aac` holds an otherwise countable Schedule 8812 claim when the
+  primary filer or joint-filing spouse is known to be claimable by another
+  taxpayer in 2025 or 2026. Record the conflict and reconcile the
+  Publication 501 refund-only exception, which has no supported source
+  record. The 2024 control and the other uses of the dependent roster
+  retain their behavior. Two regressions failed before the fix. The
+  focused run passed 216 tests and the tracked overlay passed 117 tests.
+  [IRC §152](https://uscode.house.gov/us/usc/t26/s152/) ·
+  [IRS Publication 501](https://www.irs.gov/publications/p501).
+- `c45527b86` checks that the reported December 31 Pennsylvania school
+  name matches its code in the 2025 guided confirmation, ordinary and
+  married source validators, and official review. Two independent
+  extraction tools reconciled all 597 printed rows and 500 distinct
+  pairs with the catalog, including both printed Spring-Ford spellings.
+  The existing `99999` outside-state path remains. Six regressions
+  failed before the fix. The Pennsylvania suite passed 3,001 tests.
+  The tracked overlay passed 580 cases, 10,546 spec references,
+  2,152 browser source pins and 60 harness cases. The standard web
+  production build and 12 strict desktop/mobile Ohio and Pennsylvania
+  Chromium cases passed on the exact committed archive. Vercel reported
+  that it canceled the automatic build. The newest integrated
+  [Linux workflow](https://github.com/utilityfueled/tax-engine/actions/runs/46550659522)
+  was queued at readback.
+  [2025 PA-40 school directory, pp. 46–47](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf#page=46).
+
+## November 30 exact local checks through the Pennsylvania refund change
+
+The tracked archive of `8429fec54` passed 32,153 tests in each of the full
+unit and coverage commands. Each reported 93 skips. Branch coverage was
+89.04% against the 85% requirement. The package build, three typechecks,
+AI artifact sync, inventory and 10,543 spec references also passed.
+Full lint recorded zero errors and 12,277 warnings. Local Chromium passed
+655 cases with five existing skips across nine request windows using
+two workers, 30-second deadlines and zero retries. The 15 official
+specimen hashes matched. Normal ejection completed after the initial
+detach reported the three test volumes busy. The command logs are retained at
+`.local/upgrade-evidence/dec01-care-pa-unit.I5LopEQU` and
+`.local/upgrade-evidence/dec01-care-pa-core.NSuqa8TC` and
+`.local/upgrade-evidence/dec01-care-pa-browser.j758byg5`.
 
 ## November 30 Schedule H, Form 2441 and Pennsylvania preview
 

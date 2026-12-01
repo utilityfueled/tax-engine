@@ -5,7 +5,10 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "8429fec54bec156401f7ad8d36e300b9b61db94c",
+    "latestScopedApplicationCommit": "c45527b866dc217d1c82881bfd15947b758b4af7",
+    "latestPaPublishedDistrictPairEvidenceKey": "activeContinuation.nov30PaPublishedDistrictPair",
+    "latestSchedule8812FilerDependencyEvidenceKey": "activeContinuation.nov30Schedule8812FilerDependency",
+    "latestOhioSchoolW2ReplayEvidenceKey": "activeContinuation.nov30OhioSchoolW2Replay",
     "latestScheduleHFinalBlankEvidenceKey": "activeContinuation.nov30ScheduleHFinalBlank",
     "latestDependentCareProviderEvidenceKey": "activeContinuation.nov30DependentCareProvider",
     "latestPaMinimumRefundEvidenceKey": "activeContinuation.nov30PaMinimumRefundPreview",
@@ -15,7 +18,7 @@
     "latestOhioEarnedIncomeCreditEvidenceKey": "activeContinuation.nov30OhioEarnedIncomeCreditDraft",
     "latestHistoricalRefundStatusEvidenceKey": "activeContinuation.nov30HistoricalRefundStatus",
     "latestSocialSecuritySampleEditionEvidenceKey": "activeContinuation.nov30SocialSecuritySampleEdition",
-    "latestExactLocalCoreEvidenceKey": "activeContinuation.nov30MainExactLocalChecks",
+    "latestExactLocalCoreEvidenceKey": "activeContinuation.nov30CarePaExactLocalCore",
     "latestLinkedStudentLoanDateEvidenceKey": "activeContinuation.nov30LinkedStudentLoanPaymentDate",
     "latestPaUseTaxDateEvidenceKey": "activeContinuation.nov30PaLegacyUseTaxObservationDate",
     "latestTrackedRecoveryCoreEvidenceKey": "activeContinuation.nov30TrackedRecoveryBuild",
@@ -342,6 +345,87 @@
     ]
   },
   "activeContinuation": {
+    "nov30PaPublishedDistrictPair": {
+      "source": "c45527b866dc217d1c82881bfd15947b758b4af7",
+      "evidence": ".local/upgrade-evidence/dec01-pa-school-district-year-package",
+      "authority": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf#page=46",
+      "authorityPdfSha256": "e8996504a4302a65055e697ba6301a3e41a411a4802645a5fc5f653f7538c172",
+      "exactHeadChecks": {
+        "webBuild": {
+          "exit": 0,
+          "evidence": ".local/upgrade-evidence/dec01-latest-web-build.pB1HIrHb"
+        },
+        "chromium": {
+          "localPlatform": "macOS ARM64",
+          "passed": 12,
+          "failed": 0,
+          "timeoutMs": 30000,
+          "retries": 0,
+          "evidence": ".local/upgrade-evidence/dec01-oh-pa-browser.pj83oNQY"
+        }
+      },
+      "catalogReconciliation": {
+        "independentExtractionTools": [
+          "PDF.js",
+          "pdfplumber"
+        ],
+        "printedRows": 597,
+        "distinctCodeNamePairs": 500
+      },
+      "verification": "Six failures before implementation. 3001 PA cases and 44 focused UI/PDF cases passed. The tracked overlay passed 580 cases, two typechecks, 10546 spec refs, 2152 source pins and 60 harness cases.",
+      "remaining": "Final 2026 PA forms and professional review remain required.",
+      "remoteWorkflowRuns": {
+        "web": 46550659522,
+        "ci": 46550659304,
+        "docker": 46550659408,
+        "observedStatus": "queued",
+        "vercel": "Canceled by Ignored Build Step"
+      }
+    },
+    "nov30Schedule8812FilerDependency": {
+      "source": "125e85aac94f19a2bf327f37afb616ac164296c4",
+      "evidence": ".local/upgrade-evidence/dec01-child-credit-claimability-package",
+      "authority": [
+        "https://uscode.house.gov/us/usc/t26/s152/",
+        "https://www.irs.gov/publications/p501"
+      ],
+      "verification": "Two failing controls before implementation. 216 focused tests and 117 tracked overlay tests passed. Hold known claimability for a countable 2025 or 2026 CTC/ACTC/ODC claim. Preserve the historical 2024 control.",
+      "remaining": "The refund-only exception is identified in the diagnostic. Its proof has no supported input, and other uses of the dependent roster require separate review."
+    },
+    "nov30OhioSchoolW2Replay": {
+      "source": "9533484cb6faf92fb8ffa4082a6f8dde61a437fb",
+      "evidence": ".local/upgrade-evidence/dec01-oh-school-w2-reuse-package",
+      "verification": "Two owned-invocation regressions measured three projections and now show two. Results, commitments, standalone fallback and error ordering matched. 290 focused cases and 397 exact overlay cases passed.",
+      "remaining": "No Linux latency pass measured. Full strict Linux and final image evidence remain open."
+    },
+    "nov30CarePaExactLocalCore": {
+      "source": "8429fec54bec156401f7ad8d36e300b9b61db94c",
+      "evidence": [
+        ".local/upgrade-evidence/dec01-care-pa-unit.I5LopEQU",
+        ".local/upgrade-evidence/dec01-care-pa-core.NSuqa8TC",
+        ".local/upgrade-evidence/dec01-care-pa-browser.j758byg5"
+      ],
+      "unitAndCoverage": {
+        "passedTestsEach": 32153,
+        "skippedTestsEach": 93,
+        "statementsPercent": 91.98,
+        "branchesPercent": 89.04,
+        "functionsPercent": 90.46,
+        "linesPercent": 94.87
+      },
+      "chromium": {
+        "platform": "macOS ARM64",
+        "passed": 655,
+        "skipped": 5,
+        "failed": 0,
+        "workers": 2,
+        "windowsWithPassedCases": 9,
+        "timeoutMs": 30000,
+        "retries": 0,
+        "sampleDocumentHashesMatched": 15
+      },
+      "verification": "All three typechecks, package build, AI artifact sync, inventory and 10543 spec refs passed. Lint exits zero with 12277 existing warnings. Each of the three disposable volumes ejected normally on retry after the initial detach found it busy."
+    },
     "nov30ScheduleHFinalBlank": {
       "auditSource": "e2076ac39de58335a613e9c0a80a415e8b4c82d7",
       "source": "50e47d3b5ad5122c3171fafdd7bcb94e5e86ea14",
