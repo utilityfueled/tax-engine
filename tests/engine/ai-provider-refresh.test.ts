@@ -20,7 +20,7 @@ function historicalEntry() {
     { name: "withholding", kind: "money", value: "0", sourceId: fixture.sourceIds[0], sourceQuote: "W-2 box 1: 48,222.19; box 2: 0.00." },
   ] };
   const validated = validateProviderEvalOutput(fixture, payload);
-  const entry: ProviderModelLiveEvalEntry = { profileId: "baseline-gpt-5-mini", fixtureId: fixture.id, fixtureVersion: 1, repeat: 1, elapsedMs: 1,
+  const entry: ProviderModelLiveEvalEntry = { profileId: "baseline-gpt-5-mini", fixtureId: fixture.id, fixtureVersion: fixture.version, repeat: 1, elapsedMs: 1,
     applicationSchemaValid: true, output: validated.output,
     independentReview: { method: "human", reviewer: "synthetic-unit-only-not-human-review", reviewedAt: responseReviewedAt, grounded: true, qualityAccepted: true, piiLeak: false },
     attempts: [{ profileId: "baseline-gpt-5-mini", startedAt: before, usage: { inputTokens: 100, outputTokens: 100 } }],
