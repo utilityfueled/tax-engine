@@ -22,7 +22,44 @@ jq '.resume | {application: .latestScopedApplicationCommit, verification: (.curr
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | All 240 source-first case decisions remain open (160 development, 80 held out). The current blind worksheet is recorded below. Selected-project provider access, comparable runs and independent human outcomes are required before promotion. |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Mac Chromium passed 657 of 662 cases with five existing skips and zero failures on `030515b61`. Four Ohio journeys and three backup/restore journeys passed with Linux ARM64 server and browser using Mac-built bundles. Previous native ARM64 coverage had nine browser deadlines. Both native release architectures still require qualifying results. |
+| Self-host release | Mac Chromium passed 657 of 662 cases with five existing skips and zero failures on `030515b61`. Four Ohio and three encrypted recovery journeys also passed against a natively built ARM64 production image on `dc31077fe`. Previous native ARM64 coverage had nine browser deadlines. Both native release architectures still require qualifying results. |
+
+## December 1 native image and evaluation corpus verification
+
+On `5fb44c3fe`, the ARM64 Dockerfile built in 105 seconds. The read-only
+candidate served the homepage, health endpoint, logo, font and published
+Form 1040 PDF. Its image ID is
+`sha256:c436217e557cf312a57958008397138493b034321ba46c5abbac770767102adb`.
+
+The full unit run on `40a401cb1` caught a stale fixture-version assertion.
+On `f6b10c41a`, it checks that summary cases with typed workspace counts
+carry version 2 and that every count is a nonnegative safe integer. All 247
+focused evaluation tests passed. The two revisions `5fb44c3fe` and
+`f6b10c41a` differ only in this integrity test and its spec reference.
+
+## December 1 native ARM64 production image
+
+The stock Dockerfile at `dc31077fe` built natively in 136 seconds on a
+dedicated ARM64 Fedora CoreOS guest. Its seven targeted journeys passed
+against image `sha256:acd70d1fc0e5b4564312e9e322532552a5cc29c42a01b249a76191d3464c2dec`.
+Four Ohio cases took 18.855–21.310 seconds, and the three unseeded workspace
+recovery cases took 8.651–10.472 seconds. All used the existing 30-second
+deadline and zero retries. Both additional visible Ohio desktop and mobile checks passed, including
+save, reopen and confirmation invalidation after an edit. The complete
+strict suite and distribution qualification are separate release requirements.
+
+The final Help update at `5fb44c3fe` links directly to the Compose first-run
+instructions and describes the two payment confirmations for Ohio's
+earned-income school district draft. Eight support and export-policy tests
+passed. [Self-hosting guide](self-hosting.md#first-run)
+
+## December 1 webpack minifier update
+
+The release check on `40a401cb1` reported Terser 5.51.2 in webpack’s
+minifier. On `dc31077fe`, webpack and Vite each produced and ran a
+production-minified bundle using Terser 5.51.3. Strict frozen peer
+validation passed. The standard npm registry reported zero findings
+across 550 full and 457 production dependencies. [Maintainer advisory](https://github.com/terser/terser/security/advisories/GHSA-6jpm-p5cq-9q44)
 
 ## December 1 AI reservation replay
 
@@ -95,8 +132,7 @@ mobile widths using the Mac-compiled bundle with a Linux server, Chromium,
 Playwright and PDF reader. All 307 compiled files in the canonical snapshot
 matched, and each case verified 31 PDF pages. The extra whole-tree check
 identified three new WebP cache files outside that snapshot and exited 1.
-The native Linux compiler was memory-limited. Full native build and image
-qualification remain open.
+That compiler hit its 5.4 GB limit. The later native image build and seven journeys on `dc31077fe` passed in a separate 16 GiB guest.
 
 ## December 1 browser household corrections
 

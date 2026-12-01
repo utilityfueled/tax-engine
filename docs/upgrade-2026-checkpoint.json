@@ -1,16 +1,17 @@
 {
   "resume": {
+    "latestDependencyVerificationEvidenceKey": "activeContinuation.dec01TerserDependencySuccessor",
     "latestHostedAiBillingEvidenceKey": "activeContinuation.dec01HostedAiReservationReplay",
     "latestDatedRetirementEvidenceKey": "activeContinuation.dec01DatedRetirementOriginals",
     "aiSourceFirstCaseReviewEvidenceKey": "activeContinuation.dec01WorkspaceDocumentCount",
     "asOf": "2026-12-01",
     "branch": "main",
     "latestLeadFormPublicationEvidenceKey": "activeContinuation.dec01LeadFormIndependentReadback",
-    "latestSelfHostLifecycleEvidenceKey": "activeContinuation.dec01LinuxLocalLifecycle15320",
+    "latestSelfHostLifecycleEvidenceKey": "activeContinuation.dec01NativeOciBuildAndJourneys",
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "40a401cb1965e26957229af80bc46f98a2b7aa28",
+    "latestScopedApplicationCommit": "5fb44c3fe5125062c0227f9e5dd0f47555995a09",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -19,18 +20,18 @@
     "latestSpecReferenceEvidenceKey": "activeContinuation.dec01SupplementalSpecReferences",
     "latestOhioTraditionalLevyEvidenceKey": "activeContinuation.dec01TraditionalSchoolGuidedLevy",
     "currentLocalReleaseCheck": {
-      "source": "40a401cb1965e26957229af80bc46f98a2b7aa28",
-      "status": "scheduled after prior frozen checkout releases its RAM volume",
+      "source": "f6b10c41a0b1e7c0a1164b5485d6766466e61922",
+      "status": "queued locally behind existing verification; 5fb44c3fe native image is under test",
       "workers": 2,
-      "path": ".local/upgrade-evidence/dec01-release-verification/40a401cb1965e26957229af80bc46f98a2b7aa28/frozen-parallel-checks",
+      "path": ".local/upgrade-evidence/dec01-release-verification/f6b10c41a0b1e7c0a1164b5485d6766466e61922/frozen-parallel-checks",
       "previousCompletedRunEvidenceKey": "activeContinuation.dec01CompleteUnitCoverage48b3",
       "latestPassingCombinedEvidenceKey": "activeContinuation.dec01OhioSettlementFullRelease",
-      "independentBrowserRun": "030515b61 completed 662 Mac Chromium cases in nine windows, five skipped, zero failures. Public job identifiers below are for their stated source.",
+      "independentBrowserRun": "15320e6c2 completed all nine Mac Chromium windows, 657 passes, five skips, zero failures. Its controller returned 1 for the superseded lock assertion. On 59e4ed644 the corrected full unit suite passed 32506 tests with 94 skipped.",
       "publicRuns": {
-        "source": "40a401cb1965e26957229af80bc46f98a2b7aa28",
-        "ci": 46739003174,
-        "docker": 46739003221,
-        "web": 46739003230,
+        "source": "f6b10c41a0b1e7c0a1164b5485d6766466e61922",
+        "ci": 46743107903,
+        "web": 46743108902,
+        "docker": 46743107842,
         "statusAtObservation": "queued",
         "precedingNativeArm64Recovery": {
           "source": "15320e6c222dc9eaa6b9db8a40c659ccb6819939",
@@ -457,11 +458,52 @@
       "Native ARM64 run 46671316876 recorded 647 passes, five skips and nine deadlines. Managed ARM64 run 46692829965 repeated all four targeted deadlines in each 131-case leg. Completed header edits took 4.75–5.52 seconds in aggregate per case, including 0.89–0.94 seconds in the adapter. The matched x64 diagnostic is run 46672708455. Strict Linux browser passes and final image qualification remain open.",
       "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
       "Assign independent human AI-case reviewers, preserve the held-out labeled corpus, obtain selected Google project access and collect comparable provider runs before any promotion.",
-      "Resolve or assign each applicable final-image advisory with an owner and expiry before release. After the December 1 minimatch update, npm audits returned zero findings across 550 full and 457 production dependencies in the fixed frozen tree.",
+      "Resolve or assign each applicable final-image advisory with an owner and expiry before release. After the December 1 Terser 5.51.3 update, npm audits returned zero findings across 550 full and 457 production dependencies in the fixed frozen tree.",
       "Hosted cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open."
     ]
   },
   "activeContinuation": {
+    "dec01CurrentNativeAndCorpusCheck": {
+      "nativeSource": "5fb44c3fe5125062c0227f9e5dd0f47555995a09",
+      "image": "sha256:c436217e557cf312a57958008397138493b034321ba46c5abbac770767102adb",
+      "build": "ARM64 production Dockerfile built in 105 seconds; homepage, logo, font, optimized logo, health and the published Form 1040 PDF passed on the read-only candidate. Full native browser and ordinary recovery rehearsals continue.",
+      "sourceTreeFiles": 6950,
+      "officialSamples": 15,
+      "macSource": "f6b10c41a0b1e7c0a1164b5485d6766466e61922",
+      "difference": "Only the corpus integrity test and a reference to it changed from the final native application source. The 40a401cb1 unit run had 32521 pass, 1 fail and 96 skips. Its invariant still treated every summary fixture as version 1, including the revised case with typed workspace counts. The successor verifies nonnegative safe-integer counts and their version; all 247 evaluation tests, typecheck and artifact freshness passed."
+    },
+    "dec01NativeOciBuildAndJourneys": {
+      "source": "dc31077fed0b14d1f441194673ad1b8e899368c4",
+      "platform": "linux/arm64",
+      "imageId": "sha256:acd70d1fc0e5b4564312e9e322532552a5cc29c42a01b249a76191d3464c2dec",
+      "buildId": "WK_Y3xzNZ8CIw_bCKRsrU",
+      "node": "26.13.1",
+      "nativeCompile": "The frozen production Dockerfile built in an isolated Fedora CoreOS 45 AppleHV guest in 136 seconds. Webpack compilation took 41 seconds. The guest used 4 CPU, 16 GiB RAM and disposable host RAM storage. The prior 5.4 GB build ceiling was specific to an earlier guest run.",
+      "journeys": "Four Ohio desktop/mobile and three unseeded encrypted local workspace lifecycle journeys passed with 2 workers, 30-second deadlines and zero retries. Ohio cases 18.855–21.310 seconds. Recovery cases 8.651–10.472 seconds. Client cgroup peak 3771432960 bytes, no OOM.",
+      "samplesVerified": 15,
+      "evidence": ".local/upgrade-evidence/dec01-fedora-private-native.9MJ49H61",
+      "furtherChecks": "The final public support copy is in 5fb44c3fe. Its native release, full strict browser and cleanup receipts are recorded separately when verified.",
+      "targetedReceipt": "validated-dc310.json",
+      "targetedReceiptHashes": {
+        "core/journeys.json": "96c898d4d74adfb7f9be49c304c767ace6ea5d22f5b520c7cef36318072552e8",
+        "core/candidate-image.txt": "ae21414c28d2701674c6d5cee1ac713ac5957649508c84ee1ec0514ee8c2ff3c",
+        "supplemental/probe.json": "c05e0444ced2eb24bbb3884a5cd5b58f5c5dc9582e5493246f1c42d6fe46ad17"
+      },
+      "visibleOhioProfiles": [
+        "desktop",
+        "mobile"
+      ],
+      "visibleOhio": "Both actual controls started blank; yes/no survived reopen, clearing one invalidated confirmation, yes/yes survived reopen. No NRC rows or return download."
+    },
+    "dec01TerserDependencySuccessor": {
+      "source": "dc31077fed0b14d1f441194673ad1b8e899368c4",
+      "originalAuditSource": "40a401cb1965e26957229af80bc46f98a2b7aa28",
+      "advisory": "https://github.com/advisories/GHSA-6jpm-p5cq-9q44",
+      "patchedRelease": "https://github.com/terser/terser/releases/tag/v5.51.3",
+      "lockSha256": "1c891ac3a1ccfed5b1e225c65a70c8cd682a2200de8645bc08d8c54d9df564fb",
+      "verification": "The standard registry newly reported Terser 5.51.2 in both scopes on 40a401cb1. The scoped minimizer override resolves 5.51.3 in webpack and Vite. Both ordinary minifiers produced executable bundles. Frozen peer checks passed and registry audits returned zero findings (550 full/457 production). The reviewed dependency and browser source assertions and 73 focused contract/tool tests passed.",
+      "evidence": ".local/upgrade-evidence/dec01-terser-lock-refresh.9KYeZskW"
+    },
     "dec01HostedAiReservationReplay": {
       "source": "40a401cb1965e26957229af80bc46f98a2b7aa28",
       "scope": "Loopback PostgreSQL 16.16, synthetic actor/entitlement/provider, real route, reservation and settlement queries.",
