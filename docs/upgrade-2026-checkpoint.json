@@ -5,8 +5,9 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "0bee3c1fdcaa06774867b6729d5e0ca2cd9b5bc3",
+    "latestScopedApplicationCommit": "50c4aca4227019da754ed2ea3dfe804d99ed4eb8",
     "latestCombinedLocalEvidenceKey": "activeContinuation.dec01CombinedLocalRelease",
+    "latestForm8911PrivateReviewEvidenceKey": "activeContinuation.dec01Form8911PersonalReview",
     "latestForm5695DraftEvidenceKey": "activeContinuation.dec01Form5695DraftReview",
     "latestForm2441EmployerFurnishedEvidenceKey": "activeContinuation.nov30Form2441EmployerFurnished",
     "latestFinalScheduleHInstructionsEvidenceKey": "activeContinuation.nov30FinalScheduleHInstructions",
@@ -395,6 +396,21 @@
     ]
   },
   "activeContinuation": {
+    "dec01Form8911PersonalReview": {
+      "source": "50c4aca4227019da754ed2ea3dfe804d99ed4eb8",
+      "evidence": ".local/upgrade-evidence/dec01-form8911",
+      "reviewStatus": "independent-review-pending",
+      "filingQualified": false,
+      "officialInstructions": "https://www.irs.gov/instructions/i8911",
+      "officialRevision": "December 2025 revision for years beginning in 2025 or later",
+      "formSha256": "0960be0efb864a6bbaf62565908cbf4bfa4af00f3574eb592a76af39c5c1aeda",
+      "propertyScheduleSha256": "8feda345747dfdb1c6bff573af3ef26c726235d8df91224ed9e20f85a364eb1c",
+      "draftSchedule3Sha256": "5feb6f8d0f08191a2da153573d195fc354f385e26915b99b57d4588893b7cef0",
+      "renderedTransfer": ["Schedule A line 21: 1000", "Form 8911 line 4: 1000", "Form 8911 line 10: 750", "Draft Schedule 3 line 6j: 750"],
+      "scopedTestsPassed": 10,
+      "checks": ["typecheck", "scoped lint", "spec inventory", "spec validation", "PDFKit native appearance", "pypdf printed content and privacy readback"],
+      "verification": "Single filer, one primary-owned qualifying personal port and an original installation showing no applicable permit number. Unsupported or zero-claim cases yield no packet. Identifiers and installation address or coordinates are withheld. Draft Schedule 3 still needs final revision and independent review."
+    },
     "dec01Form5695DraftReview": {
       "source": "0bee3c1fdcaa06774867b6729d5e0ca2cd9b5bc3",
       "evidence": ".local/upgrade-evidence/dec01-form5695-ats",

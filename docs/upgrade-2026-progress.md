@@ -23,6 +23,34 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact application `5f39e49a8` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. The current release still needs strict Linux browser passes and final image evidence. Run `46417534104` reproduced nine strict managed Linux failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. |
 
+## December 1 Form 8911 personal charger review
+
+`50c4aca42` pins the December 2025 revision of Form 8911 and its Schedule A
+for 2026. The IRS specifies that revision for years beginning in 2025 or
+later. The private renderer uses an observed installation record for one
+primary-owned port on a single return, a verified eligible Census tract,
+reconciled invoice costs and confirmed return and Form 6251 amounts. It
+withholds the claim packet for a zero allowable credit, an excluded tract or
+an ineligible service date. Taxpayer identifiers and installation address or
+coordinates are blank. The Schedule 3 companion retains the IRS draft cover and
+marks. The candidate needs qualified tax and forms review before any release.
+[IRS instructions](https://www.irs.gov/instructions/i8911) ·
+[Form 8911](https://www.irs.gov/pub/irs-pdf/f8911.pdf) ·
+[Schedule A](https://www.irs.gov/pub/irs-pdf/f8911sa.pdf) ·
+[Draft Schedule 3](https://www.irs.gov/pub/irs-dft/f1040s3--dft.pdf).
+
+The fixture uses $4,000 of eligible cost, a 30% tentative amount of $1,200
+and a $1,000 per-port limit. $1,300 of regular tax less $250 in preceding
+credits and $300 in tentative minimum tax leaves $750 for the claim. Native
+PDFKit rendered $1,000 at the printed Schedule A line 21 and Form 8911
+line 4, and $750 at Form 8911 line 10 and draft Schedule 3 line 6j.
+A separate pypdf readback confirmed the printed body, the draft cover, blank
+taxpayer identifiers and the transfer. Ten scoped tests passed, along with
+typecheck, scoped lint, spec validation and inventory checks. The pinned
+templates and [spec](../spec/federal/form-8911-2026-template.yaml) are tracked.
+Local check logs and the synthetic rendered files are in
+`.local/upgrade-evidence/dec01-form8911`.
+
 ## December 1 Form 5695 draft carryforward review
 
 `0bee3c1fd` adds a private 2026 review renderer for a confirmed filed 2025
