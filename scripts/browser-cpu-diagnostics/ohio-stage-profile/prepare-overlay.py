@@ -18,7 +18,7 @@ ORIGINAL_SHA256 = {
     f"{ENGINE}/oh-source-adapter-invocation.ts": "1af31eb16f3ce72b9d2d788b4c17a66a0c55e664b384a8c93afda96dc19b3426",
     f"{ENGINE}/oh-input-adapter.ts": "39abbcd8893292141f922d28de658c8bc9ed86ac8d554a066b9ca68defabb9ab",
     f"{ENGINE}/oh-residency-source.ts": "1b05e74dd22463e449d26b58a7aca31540bc3631b4f9cc2e4a4aa195d7d1cf79",
-    TEST: "3e2fdaa26fa69d980f1b217b49115bcd5bca4031afe930f2551fb52c2c25b32e",
+    TEST: "f4c4cd74b6572208f3f36b1125f35274179cc25c6135d93a3d3dab8ec05145eb",
 }
 
 MEASURE = """type Counters = { calls: number; elapsedMs: number };

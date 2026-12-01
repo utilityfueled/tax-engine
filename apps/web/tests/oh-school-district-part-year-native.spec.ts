@@ -40,7 +40,7 @@ function observeSchoolEntry() {
 function required<T>(v:T|null|undefined):T{if(v==null)throw Error('Actual supplied PY school source required');return v;}
 function control(page:Page,label:string){const span=page.locator('label').getByText(label,{exact:true});return span.locator('..').locator('input,select');}
 async function enter(page:Page,label:string,value:string){
- return enterKnownNativeControl(page,label,value,schoolPartYearNativeKind(label));
+ return enterKnownNativeControl(page,label,value,schoolPartYearNativeKind(label),undefined,{preferFocusedTab:true});
 }
 async function saved(page:Page,id:string):Promise<GuidedFlowState>{return required(await page.evaluate(id=>{const raw=localStorage.getItem(`tax-engine.guided-flow-state.v1:${id}`);return raw?JSON.parse(raw)as GuidedFlowState:null;},id));}
 async function stateData(page:Page,id:string){return required((await saved(page,id)).sectionData['state-return']);}
@@ -77,7 +77,7 @@ async function seedFederalOnly(page:Page,c:SchoolPyPaperCase){
 }
 const categories=[['wages','Wages and compensation'],['capitalGains','Nonbusiness capital gains and losses'],['rentsRoyalties','Nonbusiness rents and royalties'],['gambling','Gambling income'],['interestDividends','Interest and dividends'],['pensions','Pensions and IRA distributions'],['unemployment','Unemployment'],['otherIncome','Other nonbusiness income'],['federalAdjustments','Federal adjustments to income']]as const;
 async function enterParents(page:Page,packet:ReturnType<typeof schoolPyHeaderPacket>,id:string){
- const enter=(page:Page,label:string,value:string)=>enterKnownNativeControl(page,label,value,schoolParentHeaderNativeKind(label));
+ const enter=(page:Page,label:string,value:string)=>enterKnownNativeControl(page,label,value,schoolParentHeaderNativeKind(label),undefined,{preferFocusedTab:true});
  const fields=async(page:Page,rows:readonly(readonly[string,string])[])=>{for(const[label,value]of rows)await enter(page,label,value);};
 const r=packet.canonical.ohioResidency,o=required(r.owners[0]),p=packet.canonical.ohioPayments;
  await page.getByRole('button',{name:'Add Ohio residency source facts',exact:true}).click();await page.getByRole('button',{name:'Add primary owner domicile source',exact:true}).click();await expect(control(page,'primary domicile period 1 begins')).toHaveValue('');for(let i=1;i<o.periods.length;i++)await page.getByRole('button',{name:'Add primary domicile period',exact:true}).click();
@@ -89,7 +89,7 @@ const r=packet.canonical.ohioResidency,o=required(r.owners[0]),p=packet.canonica
  await page.getByRole('button',{name:parentConfirm,exact:true}).click();await expect.poll(async()=>(await stateData(page,id)).ohioResidency?.sourceFactsConfirmed).toBe(true);await page.getByRole('button',{name:paymentConfirm,exact:true}).click();await expect.poll(async()=>(await stateData(page,id)).ohioPayments?.sourceFactsConfirmed).toBe(true);
 }
 async function enterSchool(page:Page,packet:ReturnType<typeof schoolPyHeaderPacket>,run?:RunNativeControlAction){
- const enter=(page:Page,label:string,value:string)=>enterKnownNativeControl(page,label,value,schoolPartYearNativeKind(label),run);
+ const enter=(page:Page,label:string,value:string)=>enterKnownNativeControl(page,label,value,schoolPartYearNativeKind(label),run,{preferFocusedTab:true});
  const fields=async(page:Page,rows:readonly(readonly[string,string])[])=>{for(const[label,value]of rows)await enter(page,label,value);};const actual=packet.canonical.ohioSchoolDistrict,draft=enteredSchoolDraft(actual),baseline=guidedSchoolDistrictFixture();
  for(let i=0;i<2;i++)await page.getByRole('button',{name:'Add actual school residence period',exact:true}).click();await page.getByRole('button',{name:'Add actual school W2 source coverage',exact:true}).click();await page.getByRole('button',{name:'Add actual local source row',exact:true}).click();
  for(const[label,path]of schoolNativeFields({...baseline,draft}))await enter(page,label,read(draft,path));const period=required(actual.residence.periods[1]);await fields(page,[['School residence period 2 begins',period.from],['School residence period 2 ends',period.through],['School residence period 2 district code',period.districtCode],['School residence period 2 reference',period.sourceReference]]);
@@ -100,7 +100,7 @@ async function enterSchool(page:Page,packet:ReturnType<typeof schoolPyHeaderPack
  }
 }
 async function enterHeader(page:Page,h:ReturnType<typeof schoolPyHeaderPacket>['header']){
- const enter=(page:Page,label:string,value:string)=>enterKnownNativeControl(page,label,value,schoolParentHeaderNativeKind(label));
+ const enter=(page:Page,label:string,value:string)=>enterKnownNativeControl(page,label,value,schoolParentHeaderNativeKind(label),undefined,{preferFocusedTab:true});
  const fields=async(page:Page,rows:readonly(readonly[string,string])[])=>{for(const[label,value]of rows)await enter(page,label,value);};
 
  await page.getByRole('button',{name:'Add actual Ohio residential period',exact:true}).click();const o=h.owner.originalTaxpayer,p=required(h.residence.periods[0]),f=h.finderOriginal,c=h.countyOriginal,i=h.officialInventoryOriginal;
