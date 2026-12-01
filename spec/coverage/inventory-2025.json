@@ -7531,6 +7531,30 @@
       ]
     },
     {
+      "key": "federal/form-8995-a-2026-template",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-dft/f8995a--dft.pdf",
+      "specPath": "spec/federal/form-8995-a-2026-template.yaml",
+      "enginePath": "src/engine/forms/form-8995-a.ts",
+      "packetPath": "src/pdf/mappings/2026/form-8995-a-candidate.ts",
+      "implementationTestRefs": [
+        "tests/pdf/form-8995-a-2026-candidate.test.ts::prints the wage and property limits and skips Part III above the phase-in range",
+        "tests/pdf/form-8995-a-2026-candidate.test.ts::prints lines 39 to 41 and draft Form 1040 line 13b from actual active income",
+        "tests/pdf/form-8995-a-2026-candidate.test.ts::holds missing originals, an in-band return and changed draft templates"
+      ],
+      "implementationNote": "Private draft review for one non-SSTB sole proprietor filing single above the 2026 phase-in range. Filing qualification and human tax review are pending.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/form-8995-a-loss-netting",
       "jurisdiction": "federal",
       "taxYear": 2025,

@@ -1,0 +1,17 @@
+form: "2026 draft Form 8995-A above the phase-in range"
+fullName: "Private 2026 detailed qualified business income review and Form 1040 transfer"
+taxYear: 2026
+irsReference: "https://www.irs.gov/pub/irs-dft/f8995a--dft.pdf"
+lines:
+  - line: "Parts I–III"
+    description: "Calculate one non-SSTB above the 2026 phase-in range"
+    formula: "Require one sole proprietorship, documented non-SSTB status, actual QBI, W-2 wages and UBIA, and taxable income above the single filer phase-in range. On Part II column A, carry QBI to line 2, calculate its 20% amount on line 3, carry wages to line 4 and their 50% and 25% amounts to lines 5 and 6, carry property basis to line 7 and 2.5% to line 8, and add lines 6 and 8 on line 9. Line 10 is the greater of lines 5 and 9. Line 11 is the smaller of lines 3 and 10. Carry line 11 to lines 13 and 15 and print the total in the writable line 16 field. Leave its shaded placeholders blank. Omit Part III and the line 12 transfer outside the phase-in band. Line 14 has no patron reduction. Withhold names and tax identifiers from the private copy."
+    testRef: "tests/pdf/form-8995-a-2026-candidate.test.ts::prints the wage and property limits and skips Part III above the phase-in range"
+  - line: "27–43 and Form 1040 13b"
+    description: "Print the supported Part IV calculation and transfer"
+    formula: "Carry line 16 to lines 27 and 32. Confirm no REIT or PTP component, losses or cooperative patronage. Line 33 carries the taxable income worksheet without section 68, and line 34 carries actual net capital gain plus qualified dividends. Floor the difference on line 35 at zero, take 20% on line 36, and enter the lesser of lines 32 or 36 on lines 37 and 39. Line 40 is 400 only when actual materially participated QBI reaches 1000 before form rounding. Enter the greater of lines 39 or 40 on line 41 and draft Form 1040 line 13b. Line 42 has no carryforward and line 43 remains unchecked for an individual."
+    testRef: "tests/pdf/form-8995-a-2026-candidate.test.ts::prints lines 39 to 41 and draft Form 1040 line 13b from actual active income"
+  - line: "Private review only"
+    description: "Require the scoped fact and template originals"
+    formula: "Require positive original QBI, actual taxable income and all explicit scoped confirmations, and pin both draft PDFs by exact SHA-256. Retain the original draft cover, mark every page for review and hold out-of-scope, unsupported or inconsistent facts. Hold where whole-dollar lines 6 and 8 do not sum to the computed line 9. This mapping does not qualify a filing scenario."
+    testRef: "tests/pdf/form-8995-a-2026-candidate.test.ts::holds missing originals, an in-band return and changed draft templates"
