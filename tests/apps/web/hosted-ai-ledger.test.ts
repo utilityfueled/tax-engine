@@ -88,6 +88,40 @@ describe.skipIf(!databaseUrl)("AI credits against isolated PostgreSQL", () => {
     });
   });
 
+  it("prices a Gemini body response once and retains a duplicate unknown hold", async () => {
+    getHostedServerDatabase.mockResolvedValue({ pool });
+    const responseId = "resp_FixtureGemini";
+    const responseKey = `google:generate-content:sha256:${createHash("sha256").update(responseId).digest("hex")}`;
+    const request = { task: "workspace-summary" as const, redactedText: "Synthetic form requires review.",
+      instructions: "Describe the next step.", schema: z.strictObject({ summary: z.string() }), validateGrounding() {} };
+    const run = (suffix: string, modelVersion = "gemini-3.8-flash") => executeAiTask(request, {
+      ...hostedAiTaskAccounting({ ...base, ownerId: `gemini-owner-${suffix}`, requestId: `gemini-request-${suffix}`,
+        cycleKey: "2027-01", includedBudgetCents: 100, requestPayload: request.redactedText }, {}),
+      mode: "evaluation", provider: "google", syntheticFixtureId: "gemini-receipt-synthetic", apiKey: "synthetic-key",
+      now: () => "2027-01-15T12:00:00Z",
+      fetchFn: async () => Response.json({ responseId, modelVersion,
+        usageMetadata: { promptTokenCount: 1000, cachedContentTokenCount: 200, candidatesTokenCount: 100, thoughtsTokenCount: 900 },
+        candidates: [{ finishReason: "STOP", content: { parts: [{ text: '{"summary":"Review the form."}' }] } }],
+      }, { headers: { "x-request-id": `req_Fixture${suffix}` } }),
+    });
+
+    await expect(run("1")).resolves.toMatchObject({ accepted: true, accounting: { providerCostUsd: "0.00873", retailChargeCents: 1 } });
+    await expect.soft(run("2")).rejects.toThrow(/provider usage identifier already settles/i);
+    await expect(run("3", "gemini-3-flash-preview")).rejects.toThrow(/usage requires reconciliation/i);
+    await expect.soft(ledger.settle({ ownerId: "gemini-owner-3", requestId: "gemini-request-3", attempt: 1,
+      usage, accepted: false, final: true, reconciliationReference: "gemini:synthetic-usage-record", reconciledModelId: "gemini-3.8-flash" }))
+      .rejects.toThrow(/provider usage identifier already settles/i);
+
+    const { rows } = await pool.query(`SELECT a.state, a.provider_request_id, a.provider_response_id, a.provider_cost_usd::text AS cost,
+      r.included_charge_cents::text AS charge, r.included_reserved_cents::text AS hold
+      FROM hosted_ai_attempts a JOIN hosted_ai_reservations r USING (owner_id, request_id) ORDER BY a.request_id`);
+    expect(rows).toEqual([
+      { state: "accepted", provider_request_id: null, provider_response_id: responseKey, cost: "0.00873", charge: "1", hold: "0" },
+      { state: "running", provider_request_id: null, provider_response_id: null, cost: null, charge: "0", hold: "7" },
+      { state: "unknown", provider_request_id: null, provider_response_id: responseKey, cost: null, charge: "0", hold: "7" },
+    ]);
+  });
+
   it("holds a response alias already priced under the legacy request field", async () => {
     const response = "resp_LegacyRecorded";
     await ledger.reserve(base);

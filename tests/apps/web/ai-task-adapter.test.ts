@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { providerEvalCorpusDigest } from "../../../packages/engine/src/provider-eval-provenance";
 import { executeAiTask, type AiTaskExecution, type AiTaskRequest } from "../../../apps/web/src/lib/ai-task-adapter";
@@ -111,6 +112,50 @@ describe("task-based candidate AI adapter", () => {
     expect(recordAttempt).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ providerRequestId: undefined }));
     expect(url).not.toContain("fixture-key");
     expect(JSON.parse(options.body).generationConfig).toMatchObject({ thinkingConfig: { thinkingLevel: "HIGH" }, maxOutputTokens: 4096 });
+  });
+  it.each([
+    ["accepted usage", "gemini-3.8-flash", "STOP", geminiUsage, true],
+    ["known rejected usage", "gemini-3.8-flash", "MAX_TOKENS", geminiUsage, false],
+    ["conflicting model evidence", "gemini-3-flash-preview", "STOP", geminiUsage, null],
+    ["invalid usage evidence", "gemini-3.8-flash", "STOP", { ...geminiUsage, totalTokenCount: 1 }, null],
+  ] as const)("retains the exact Gemini response identity for %s", async (_scenario, modelVersion, finishReason, usageMetadata, accepted) => {
+    const responseId = "resp_FixtureGemini";
+    const digest = createHash("sha256").update(responseId).digest("hex");
+    const identifiers = { providerRequestId: undefined, providerResponseId: `google:generate-content:sha256:${digest}` };
+    const recordAttempt = vi.fn();
+    const recordUnknownAttempt = vi.fn();
+    const deps = execution();
+    deps.fetchFn.mockResolvedValue(Response.json({ responseId, modelVersion, usageMetadata,
+      candidates: [{ finishReason, content: { parts: [{ text: '{"summary":"Review W-2."}' }] } }],
+    }, { headers: { "x-request-id": "req_OpenaiSpecificHeader" } }));
+    const result = executeAiTask(request(), { ...deps, provider: "google", recordAttempt, recordUnknownAttempt });
+    if (accepted === null) {
+      await expect(result).rejects.toThrow(/usage requires reconciliation/);
+      expect(recordUnknownAttempt).toHaveBeenCalledExactlyOnceWith(expect.anything(), identifiers);
+      expect(recordAttempt).not.toHaveBeenCalled();
+    } else {
+      await expect(result).resolves.toMatchObject({ accepted, accounting: { providerCostUsd: "0.00873", retailChargeCents: 1 } });
+      expect(recordAttempt).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+        accepted, usage: { inputTokens: 1000, outputTokens: 1000, cachedInputTokens: 200 }, ...identifiers,
+      });
+      expect(recordUnknownAttempt).not.toHaveBeenCalled();
+    }
+    expect(deps.fetchFn).toHaveBeenCalledOnce();
+  });
+  it("ignores malformed optional Gemini response identities without losing known usage", async () => {
+    for (const responseId of [undefined, null, {}, "", " ", "synthetic\nreceipt", "synthetic\u0000receipt", "a".repeat(257), "synthetic@example.com"]) {
+      const deps = execution();
+      const recordAttempt = vi.fn();
+      deps.fetchFn.mockResolvedValue(Response.json({ responseId, modelVersion: "gemini-3.8-flash", usageMetadata: geminiUsage,
+        candidates: [{ finishReason: "STOP", content: { parts: [{ text: '{"summary":"Review W-2."}' }] } }],
+      }, { headers: { "x-request-id": "req_OpenaiSpecificHeader" } }));
+      await expect(executeAiTask(request(), { ...deps, provider: "google", recordAttempt })).resolves.toMatchObject({
+        accepted: true, accounting: { providerCostUsd: "0.00873", retailChargeCents: 1 },
+      });
+      expect(recordAttempt).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+        accepted: true, usage: { inputTokens: 1000, outputTokens: 1000, cachedInputTokens: 200 }, providerRequestId: undefined,
+      });
+    }
   });
   it("releases the Gemini hold if reservation crosses the price cutoff", async () => {
     const december = "2026-12-31T23:59:59.950Z";

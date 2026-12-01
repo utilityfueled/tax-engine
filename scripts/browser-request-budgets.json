@@ -264,7 +264,7 @@
     "apps/web/src/lib/ai-document-redaction.ts": "cbe7420b87ac0b99f1d115099a27054cb855ab1f67fc100e7005d0f47f575d4e",
     "apps/web/src/lib/ai-evidence-tasks.ts": "5a9a5bf527cc801e29a7a38a71b1b54018fc53f51ca5169281082fcac0a7e591",
     "apps/web/src/lib/ai-rollout.ts": "d405cfb49e33876b0934e177f602412ce017d94659189df762c479bf148fe40f",
-    "apps/web/src/lib/ai-task-adapter.ts": "b70721155a4ebf00fda539f49adba45d96e9cca5216d441e051d1aff440fb0a8",
+    "apps/web/src/lib/ai-task-adapter.ts": "326e9539e3fdcb0a2e21f7ff615dd18b713ed0f822e572420d5b8740b3b41666",
     "apps/web/src/lib/ai-tax-context.ts": "7e279b1ef11ea4f74db13b0c670accc57492acc818d76ef0287660ca310260c6",
     "apps/web/src/lib/browser-storage.ts": "74b21e1e41a8ec19fbe78964e68f5d83949409116354e7c5bf9759da00850c86",
     "apps/web/src/lib/business-expense-analysis.ts": "2b40b4519121ee02682681d043d874311eab944aea5083e7406f3bb100aeba96",

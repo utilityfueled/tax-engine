@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { calculateAiCost, getAiPrice, maximumAiRequestCost, type AiTokenUsage } from "@tax-engine/engine/src/ai-pricing";
 import { geminiTextResponseSchema, readGeminiTextResponse } from "@tax-engine/engine/src/ai-gemini-text-response";
@@ -110,6 +111,7 @@ const openAiEnvelope = z.object({
   usage: openAiUsageSchema,
 });
 const openAiBodyReference = openAiEnvelope.pick({ id: true });
+const geminiBodyReference = z.object({ responseId: z.unknown().optional() });
 /** One attempt only. A caller may explicitly escalate once; no provider switching or hidden retries. */
 export async function executeAiTask<T>(request: AiTaskRequest<T>, execution: AiTaskExecution = { mode: "production" }) {
   if (request.optedOut) return null;
@@ -221,6 +223,12 @@ export async function executeAiTask<T>(request: AiTaskRequest<T>, execution: AiT
       ...(writes?.ttl_30m_tokens ? { cacheWrite30mTokens: writes.ttl_30m_tokens } : {}),
       ...(writes?.ttl_12h_tokens ? { cacheWrite12hTokens: writes.ttl_12h_tokens } : {}) };
   } else {
+    const responseId = geminiBodyReference.safeParse(payload).data?.responseId;
+    if (typeof responseId === "string" && responseId.length > 0 && responseId.length <= 256
+      && !/[\s\p{C}]/u.test(responseId) && !containsUnsafeDirectIdentifier(responseId)) {
+      const digest = createHash("sha256").update(responseId).digest("hex");
+      identifiers.providerResponseId = `google:generate-content:sha256:${digest}`;
+    }
     const envelope = geminiTextResponseSchema.parse(payload);
     if (envelope.modelVersion !== profile.model) throw new Error("Reported Gemini model does not establish the authorized route.");
     ({ completed, outputText, usage } = readGeminiTextResponse(envelope));

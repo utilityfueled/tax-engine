@@ -92,6 +92,23 @@ lines:
     description: "Keep reconciliation metadata free of arbitrary upstream strings"
     formula: "On OpenAI HTTP errors retain a bounded request identifier from the documented response header. Leave the identifier absent if the value is unsafe. Continue holding unknown usage."
     testRef: "tests/apps/web/ai-task-adapter.test.ts::holds unknown usage without retaining arbitrary error response headers"
+  - line: "gemini-usage-response-reference"
+    description: "Bind hosted Gemini usage to the documented response body identity"
+    formula: >-
+      Read only the GenerateContentResponse responseId for hosted Gemini
+      response identity, including before model and usage validation. Hash a
+      nonempty, bounded opaque identifier without whitespace, control characters
+      or direct identifiers, preserving its exact case. Store only its SHA-256
+      with the google:generate-content:sha256: prefix in the response identifier
+      field. Preserve it for known and unknown usage. Leave absent or malformed
+      optional IDs unset without changing usage or pricing, and ignore the
+      OpenAI-specific request header. The existing ledger binds this response
+      key once across owners and retains unresolved holds on duplicates.
+    source: "https://aistudio.google.com/api-reference/generate-content#Resource:GenerateContentResponse"
+    testRef: "tests/apps/web/ai-task-adapter.test.ts::retains the exact Gemini response identity for %s"
+    testRefs:
+      - "tests/apps/web/ai-task-adapter.test.ts::ignores malformed optional Gemini response identities without losing known usage"
+      - "tests/apps/web/hosted-ai-ledger.test.ts::prices a Gemini body response once and retains a duplicate unknown hold"
   - line: "provider-usage-receipt-once"
     description: Bind one provider usage receipt to one billable attempt
     formula: >-
