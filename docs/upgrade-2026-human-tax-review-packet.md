@@ -1951,3 +1951,27 @@ whole-dollar rent. Determine how the instructions’ percentage precision
 and whole-dollar rules affect both physical forms and the transfer.
 [Final Form 8829](https://www.irs.gov/pub/irs-prior/f8829--2026.pdf) ·
 [Final Schedule C](https://www.irs.gov/pub/irs-prior/f1040sc--2026.pdf).
+
+## November 30 Form 2441 Part II surviving spouse
+
+A surviving primary filer and deceased spouse file a qualifying final
+joint return for 2026. The survivor earned $50,000. The deceased spouse
+earned $0. There is one eligible person, $3,000 of qualified work-related
+care expense, no dependent care benefits, and sufficient tax to use the
+credit. The original death record precedes the calculation date.
+Independently verify Part II lines 4 through 11 and the Schedule 3
+transfer for both choices under the surviving-spouse rule. Confirm the
+applicability of the Part II choice and the tax-year rate, and verify
+that claiming Part III benefits requires its own earned-income and
+election analysis.
+
+For a benefits companion, change the deceased spouse's earnings to
+$500, add $1,000 in W-2 Box 10 from the survivor's employer, and assume
+a $7,500 plan limit, $3,000 incurred expenses and $2,000 separately
+verified eligible expenses for the credit. Compute Part III taxable
+benefits and the Part II line 5 earned-income limit under both mixed
+election combinations. Verify which death and income records each
+worksheet needs to support its independently reported choice.
+[Treasury Regulation §1.21-2](https://www.ecfr.gov/current/title-26/section-1.21-2) ·
+[IRS Publication 503](https://www.irs.gov/publications/p503) ·
+[2026 draft Form 2441 instructions](https://www.irs.gov/pub/irs-dft/i2441--dft.pdf).

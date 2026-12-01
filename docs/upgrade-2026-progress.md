@@ -16,12 +16,109 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact application `c43ba0b6e` passed 32,235 tests with 94 skips and reached 89.06% branches against the 85% gate. The same revision passed 408 scoped tests and repository-wide lint, typechecks and spec checks. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact application `045e165b1` passed 32,261 tests with 94 skips and reached 89.06% branches against the 85% gate. Both builds, repository-wide lint, all typechecks and spec checks passed. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. The final 2026 Schedule H and paired Form 8815 and Schedule B blanks have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact `c43ba0b6e` passed all 10 focused local managed Ohio Chromium cases with a 30-second deadline and zero retries. Earlier exact `c7640bc0c` passed all 655 runnable local cases with five existing skips. The latest Linux jobs are queued. Run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. Strict Linux browser passes and final image evidence remain required. |
+| Self-host release | Exact `c43ba0b6e` passed all 655 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. Both production builds passed on that revision. The latest Linux jobs are queued. Run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. Strict Linux browser passes and final image evidence remain required. |
+
+## November 30 guided Form 2441 and local release checks
+
+`a7366f0e4` rejects conflicting 2026 joint spouse death answers before
+Part III can change taxable benefits. `045e165b1` applies the same
+reconciliation in guided review, including returns with benefits only.
+Part II now collects the applicable election, preserves it on reopen,
+and clears it when relevant source facts change. A qualified No keeps
+the saved spouse worksheet text available for editing and omits it from
+Part II validation and transfer. The two earned-income elections remain
+independent. Independent code review reproduced the prior failures and
+confirmed the fixes. Exact scoped checks passed 59 and 86 tests plus
+60 harness checks each. The wider guided run passed 271 tests. The IRS
+current form still shows 2025. Qualified human review and the final
+2026 blank and instructions remain open.
+[Current IRS Form 2441](https://www.irs.gov/pub/irs-pdf/f2441.pdf) ·
+[IRS draft 2026 Form 2441](https://www.irs.gov/pub/irs-dft/f2441--dft.pdf).
+
+Independent physical inspection found 72 widgets in the draft, including
+18 renamed Part I provider fields. A synthetic fill survived save and
+reopen. The default multiline appearance placed four components on the
+wrong printed rows. An isolated draft prototype explicitly positioned
+five structured fictional address values and verified them in the
+rendered grid and via an independent PDF reader. Both annual final IRS
+URLs returned 404. The field inventory and rendered checks are in
+`.local/upgrade-evidence/dec01-form-2441-official-revision`.
+
+Exact `c43ba0b6e` completed the full local managed Chromium suite, with
+655 passes, five existing skips and zero failures. All 15 official sample
+hashes matched. The unchanged 30-second deadline, zero-retry setting
+and cleanup checks passed. Independent engine and web production builds
+on the same revision also passed. Evidence is in
+`.local/upgrade-evidence/dec01-c43-full-managed-browser` and
+`.local/upgrade-evidence/dec01-c43-final-builds`.
+
+Exact `045e165b1` passed all four focused Chromium care cases, including
+Pennsylvania review export and reopen at desktop and mobile widths.
+Both builds, all typechecks, lint and spec/inventory checks passed. Full
+coverage passed 32,261 tests with 94 skips, and branch coverage reached
+89.06% against the 85% gate. The isolated test and browser volumes were
+removed after verification. The GitHub workflows were queued when checked.
+[GitHub CI](https://github.com/utilityfueled/tax-engine/actions/runs/46574771713) ·
+[GitHub Web](https://github.com/utilityfueled/tax-engine/actions/runs/46574771727) ·
+[GitHub Docker](https://github.com/utilityfueled/tax-engine/actions/runs/46574771841).
+
+## November 30 federal applied-refund ownership and payment timing
+
+`7969926e4` collects the preceding return owner for multiple positive
+2026 applied refunds. A single legacy credit and explicit zeros still
+work. Equal credits from two confirmed separate returns can flow to
+the current joint return and are reconciled separately to their
+effective dates. The previous handling could add two ownerless amounts
+from the same prior return. It also allowed a duplicate dated row to
+replace another owner's credit without changing the aggregate.
+
+`2d9cbfd4e` requires known joint-or-separate history when the Form 2210
+calculation compares a filed prior return and a credit has an explicit
+owner. Independent review reproduced how an omitted answer could suppress
+the filing-status-change reason. The exact packages passed 54 and 97
+tests respectively, plus 60 harness checks each. The first package also
+passed contract and web typechecks. Both passed root typecheck, lint, and
+spec/inventory validation. Prior years preserve their existing treatment.
+
+Evidence under `dec01-federal-applied-refund-owners-package` and
+`dec01-applied-refund-history-package` in `.local/upgrade-evidence/`.
+[IRS Publication 505, Credit an Overpayment](https://www.irs.gov/publications/p505) ·
+[Form 2210 instructions](https://www.irs.gov/instructions/i2210).
+
+## November 30 payroll originals, evaluation scoring and child care
+
+- `e86666548` compares 2026 Pennsylvania payroll reference identities
+  consistently across equivalent Unicode, whitespace and capitalization.
+  A repeated employer original can no longer double wages in any of
+  the three residency paths. Reopened distinct-EIN controls and the
+  historical 2025 comparison pass. Seven regressions failed before the
+  fix. The exact package passed 451 tests and 60 harness checks.
+  [Pennsylvania Gross Compensation](https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation).
+- `865578ebd` leaves impossible provider attempts for deterministic
+  preflight cases out of performance and quality denominators and
+  blocks qualification. Exact cost, unresolved usage, receipt conflicts
+  and safety findings still appear in the evidence. Two early regressions
+  failed. The exact scope passed 166 tests and 60 harness checks.
+  The wider offline package passed 259 tests. No provider calls were made.
+- `d22ebf308` carries the explicit surviving-spouse Form 2441 Part II
+  election through the validated return. With checked actual joint-return
+  facts and a $3,000 ceiling, the fixture produces $1,050 when the
+  deceased spouse's earnings are excluded and $0 when their verified
+  zero earnings are included. The separate Part III method still passes.
+  The exact engine package passed 109 tests and 60 harness checks. The
+  wider package passed 193. Qualified independent review is still required.
+  [Treasury Regulation §1.21-2](https://www.ecfr.gov/current/title-26/section-1.21-2) ·
+  [IRS Publication 503](https://www.irs.gov/publications/p503).
+
+Exact package typechecks, lint and spec/inventory checks passed. Logs
+are under `dec01-pa-payroll-reference-package`,
+`dec01-offline-deterministic-preflight-package`, and
+`dec01-form-2441-survivor-package` in `.local/upgrade-evidence`.
 
 ## November 30 Ohio school preview serialization
 

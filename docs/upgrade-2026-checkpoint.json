@@ -5,7 +5,14 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "c43ba0b6e18e7510fd93b6394a6f36deb6d7d3a7",
+    "latestScopedApplicationCommit": "045e165b1c55eb77d63666de73572735303c3846",
+    "latestExactApplicationVerificationEvidenceKey": "activeContinuation.nov30Exact045eApplicationChecks",
+    "latestLocalManagedBrowserEvidenceKey": "activeContinuation.nov30C43FullManagedBrowser",
+    "latestForm2441GuidedEvidenceKey": "activeContinuation.nov30Form2441GuidedSurvivor",
+    "latestFederalAppliedRefundOwnershipEvidenceKey": "activeContinuation.nov30FederalAppliedRefundOwnership",
+    "latestPaPayrollReferenceEvidenceKey": "activeContinuation.nov30PaPayrollReference",
+    "latestAiDeterministicPreflightEvidenceKey": "activeContinuation.nov30AiDeterministicPreflight",
+    "latestForm2441PartIISurvivorEvidenceKey": "activeContinuation.nov30Form2441PartIISurvivor",
     "latestOhioPendingProofEvidenceKey": "activeContinuation.nov30OhioPendingProofSerialization",
     "latestOfficialFilingReleaseEvidenceKey": "activeContinuation.nov30OfficialFilingReleases",
     "latestForm8829ScheduleCTransferEvidenceKey": "activeContinuation.nov30Form8829ScheduleCTransfer",
@@ -370,6 +377,108 @@
     ]
   },
   "activeContinuation": {
+    "nov30Exact045eApplicationChecks": {
+      "source": "045e165b1c55eb77d63666de73572735303c3846",
+      "staticEvidence": ".local/upgrade-evidence/dec01-045e-exact-builds-and-static",
+      "checksPassed": ["build", "build:web", "typecheck", "typecheck:contracts", "typecheck:web", "spec:validate", "spec:inventory:check", "lint"],
+      "staticCleanupPassed": true,
+      "coverage": {
+        "evidence": ".local/upgrade-evidence/dec01-045e-integrated-full-coverage",
+        "testsPassed": 32261,
+        "testsSkipped": 94,
+        "filesPassed": 2273,
+        "filesSkipped": 8,
+        "branchesPercent": 89.06,
+        "requiredBranchesPercent": 85,
+        "cleanupPassed": true
+      },
+      "focusedManagedCareBrowser": { "passed": 4, "skipped": 0, "evidence": ".local/upgrade-evidence/dec01-045e-focused-care-browser", "cleanupPassed": true },
+      "publicStatusEvidence": ".local/upgrade-evidence/dec01-public-ci-state",
+      "publicRuns": { "ci": 46574771713, "web": 46574771727, "docker": 46574771841 },
+      "productionBuild": "Canceled by Ignored Build Step"
+    },
+    "nov30C43FullManagedBrowser": {
+      "source": "c43ba0b6e18e7510fd93b6394a6f36deb6d7d3a7",
+      "browserEvidence": ".local/upgrade-evidence/dec01-c43-full-managed-browser",
+      "engineAndWebBuildEvidence": ".local/upgrade-evidence/dec01-c43-final-builds",
+      "chromiumCasesPlanned": 660,
+      "chromiumCasesPassed": 655,
+      "skipped": 5,
+      "failures": 0,
+      "officialSampleHashesVerified": 15,
+      "attemptTimeoutMs": 30000,
+      "retries": 0,
+      "cleanupPassed": true,
+      "verification": "Managed macOS Chromium and independent engine and browser production builds passed on the named revision. Strict managed Linux, AMD64 and ARM64 release evidence is separate."
+    },
+    "nov30Form2441GuidedSurvivor": {
+      "source": "045e165b1c55eb77d63666de73572735303c3846",
+      "evidence": ".local/upgrade-evidence/dec01-guided-form-2441-survivor-package",
+      "exactScopedTestsPassed": 86,
+      "widerGuidedTestsPassed": 271,
+      "diagnosticHarnessTestsPassed": 60,
+      "verification": "Guided choice survives reopen, resets when source facts change, and omits hidden line 5 worksheet text from canonical replay while the qualified No election applies. Explicit contradictory death answers are held, including benefits-only returns. The two earned-income elections stay independent. Independent code review confirmed the corrections.",
+      "canonicalDeathBinding": {
+        "source": "a7366f0e4376179a4b7c3ee4e76c37a1a7f0550a",
+        "exactScopedTestsPassed": 59,
+        "diagnosticHarnessTestsPassed": 60,
+        "evidence": ".local/upgrade-evidence/dec01-form-2441-death-binding-package-package",
+        "redEvidence": ".local/upgrade-evidence/dec01-form-2441-death-binding/red-both.log"
+      },
+      "currentOfficialForm": "https://www.irs.gov/pub/irs-pdf/f2441.pdf",
+      "draft2026Form": "https://www.irs.gov/pub/irs-dft/f2441--dft.pdf",
+      "draft2026Instructions": "https://www.irs.gov/pub/irs-dft/i2441--dft.pdf",
+      "draftPhysicalReview": {
+        "evidence": ".local/upgrade-evidence/dec01-form-2441-official-revision",
+        "sha256": "67eca7567ce5ff06e72d40a07db487f406da33139e664c0c0d9c67a4e31e9385",
+        "widgets": 72,
+        "renamedPartIWidgets": 18,
+        "verification": "Native save/reopen confirmed new provider fields and line 8. Default multiline appearance put four values on the wrong printed rows. An isolated draft prototype explicitly positioned five fictional structured address values and verified them by save/reopen, independent PDF inspection and rendering. Annual final form and instructions returned 404. No template registration changed."
+      },
+      "filingStatus": "The current official form was still 2025. The IRS describes its 2026 PDF as draft and unavailable for filing. Qualified human review remains open."
+    },
+    "nov30FederalAppliedRefundOwnership": {
+      "source": "7969926e449d6c9fe82b666ad980716755dc428d",
+      "evidence": ".local/upgrade-evidence/dec01-federal-applied-refund-owners-package",
+      "officialSources": ["https://www.irs.gov/publications/p505", "https://www.irs.gov/instructions/i2210"],
+      "exactScopedTestsPassed": 54,
+      "diagnosticHarnessTestsPassed": 60,
+      "verification": "Guided reopen and canonical exact owner totals admit two separate prior returns on a current joint return, including equal credits and dates. Reject unresolved multiple credits and conflicting or duplicate Form 2210 dated source rows.",
+      "historyFollowup": {
+        "source": "2d9cbfd4ebb296d62e460e6e8e761e7e8f4e6785",
+        "evidence": ".local/upgrade-evidence/dec01-applied-refund-history-package",
+        "exactScopedTestsPassed": 97,
+        "diagnosticHarnessTestsPassed": 60,
+        "verification": "Hold unknown joint-or-separate history for explicitly owned credits when using a filed prior return. Preserve the legacy ownerless single-credit path. The old path could suppress a Form 2210 reason."
+      }
+    },
+    "nov30PaPayrollReference": {
+      "source": "e86666548b698df47014d4e7ad7e3770ecad0cac",
+      "evidence": ".local/upgrade-evidence/dec01-pa-payroll-reference-package",
+      "regressionsReproduced": 7,
+      "exactScopedTestsPassed": 451,
+      "diagnosticHarnessTestsPassed": 60,
+      "verification": "Normalize equivalent 2026 employer-local payroll references for identity only. Residency save/reopen and distinct-EIN controls pass. Preserve prior-year semantics and source text."
+    },
+    "nov30AiDeterministicPreflight": {
+      "source": "865578ebde77eb23a7dff8a964513568083a364d",
+      "evidence": ".local/upgrade-evidence/dec01-offline-deterministic-preflight-package",
+      "exactScopedTestsPassed": 166,
+      "widerOfflineTestsPassed": 259,
+      "diagnosticHarnessTestsPassed": 60,
+      "verification": "Unexpected preflight usage stays in accounting and safety evidence and prevents qualification. It cannot change valid-case scoring denominators. No live calls."
+    },
+    "nov30Form2441PartIISurvivor": {
+      "source": "d22ebf30833d6d5d14d98c0c9b5f2bed343f6fdc",
+      "evidence": ".local/upgrade-evidence/dec01-form-2441-survivor-package",
+      "officialSources": ["https://www.ecfr.gov/current/title-26/section-1.21-2", "https://www.irs.gov/publications/p503"],
+      "exactScopedTestsPassed": 109,
+      "widerTestsPassed": 193,
+      "diagnosticHarnessTestsPassed": 60,
+      "excludedDeceasedSpouseCredit": "1050",
+      "includedDeceasedSpouseCredit": "0",
+      "verification": "Validated Part II election uses an observed same-return death and rejects unsupported filing or beneficiary methods. Existing Part III tests pass. Human tax review is pending."
+    },
     "nov30OfficialFilingReleases": {
       "observedOn": "2026-11-30",
       "federal": {
