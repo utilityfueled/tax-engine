@@ -1,0 +1,18 @@
+form: "Guided Education Credit Recapture 2026"
+fullName: "Guided intake for a refund of a filed Lifetime Learning Credit expense"
+taxYear: 2026
+irsReference: "https://www.irs.gov/publications/p970"
+notes: "Uses the bounded calculation in education-credit-recapture-2026.yaml and the original forms it cites."
+lines:
+  - line: "Credits intake"
+    description: "Collect original filed and received records in the Tax Credits interview"
+    formula: "Offer the worksheet for a 2026 single return. Keep the actual filing date, filed 2025 Form 1040, Schedule 3, Form 8863 and Credit Limit Worksheet entries, 2025 tuition payment and one observed 2026 institution refund. Enter the student and institution identities and payment references from independent original records. A prior dependent is identified by the filed return and need not be a current dependent. Preserve blank draft inputs, dollar zeroes, printed phaseout precision and attestations across local draft save and reopen. Leave 2025 and ordinary current-year education questions available under their existing rules."
+    testRef: "tests/apps/web/education-recapture-interactions.test.tsx::opens the Credits worksheet and reopens its actual source entries"
+  - line: "Actual proof"
+    description: "Reconcile proof at the guided and canonical boundaries"
+    formula: "Transfer the complete source through the canonical strict schema and original-source reconciliation before accepting it into guided input. The posting date must be on or before the current local civil date. Keep the actual prior Form 1040 line 32 optional for recapture alone. If a Form 2210 worksheet is supplied, the federal calculation still requires confirmed zero on that line and reconciles independently entered prior tax and AGI to the filed return. Keep canonical holds on competing current worksheets. Positive recapture uses the canonical current Form 1040 line 16 calculation and existing draft preview. Leave filing and 2026 PDF readiness gates in place."
+    testRef: "tests/guided-interview/guided-education-credit-recapture-2026.test.ts::reopens actual proof and adds the one refund recapture to current tax"
+  - line: "Proof changes"
+    description: "Reconfirm changed actual sources and hold stale proof"
+    formula: "Clear the attestations belonging to edited originals, including the refund reconciliation when its original tuition changes. Require review after the selected year or filer identity changes, preserving the entered original fields. Keep any active incompatible draft visible and hold it until the taxpayer removes it or reestablishes valid proof. Blank or invalid originals and unknown zero amounts cannot enter canonical calculation as verified facts."
+    testRef: "tests/guided-interview/guided-education-credit-recapture-2026.test.ts::holds edited and stale originals without deleting the saved proof"

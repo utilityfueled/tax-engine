@@ -118,6 +118,7 @@ import { educationDistributionSourcesChanged, educationDistributionFactErrors, g
 import { savingsBondFactErrors, type SavingsBondEducationData } from "./guided-savings-bond-facts";
 import { invalidateSavingsBondSources, savingsBondSourceValuesChanged } from "./guided-savings-bond-reissues";
 import { buildActualEducationInput, LLC_YEAR_FACTS_VERSION, requiresLlcYearReview } from "./guided-education-facts";
+import { educationRecaptureFactErrors, invalidateEducationRecapture, type GuidedEducationRecapture } from "./guided-education-recapture";
 import { guidedSourceValuesChanged } from "./guided-source-confirmation";
 import { invalidateEditedReitPtpLossSource, reitPtpLossSourceFactErrors, type GuidedReitPtpLossSource } from "./guided-reit-ptp-loss";
 import { invalidateEditedGuidedDirectReitDividend, invalidateGuidedDirectReitDividend, type GuidedDirectReitDividendFacts } from "./guided-direct-reit-dividend";
@@ -1437,6 +1438,7 @@ export interface CreditsData {
   dependentCare: DependentCareData;
   dependentCareBenefits?: CareBenefitsData;
   education: EducationCreditData;
+  educationRecapture?: GuidedEducationRecapture;
   educationDistributions?: EducationDistributionData;
   savingsBondEducation?: SavingsBondEducationData;
   energy: EnergyCreditData;
@@ -2053,9 +2055,10 @@ export function setInterviewTaxYear(state: GuidedFlowState, taxYear: number | nu
           } } : {}),
         },
       } : {}),
-      ...(credits && (requireCareReview || aotcSourcesEntered || llcSourcesEntered || clearStudentLoanEducationDependency || bankInterestSourcesEntered || credits.saversCredit || credits.personalEvCharger || credits.vehicles?.commercialOriginal?.scheduleCLink || credits.adoption?.mfsCarryforward2026) ? { credits: { ...credits,
+      ...(credits && (requireCareReview || aotcSourcesEntered || llcSourcesEntered || clearStudentLoanEducationDependency || bankInterestSourcesEntered || credits.saversCredit || credits.personalEvCharger || credits.vehicles?.commercialOriginal?.scheduleCLink || credits.adoption?.mfsCarryforward2026 || credits.educationRecapture) ? { credits: { ...credits,
         ...(credits.vehicles?.commercialOriginal?.scheduleCLink ? { vehicles: clearCommercialScheduleCLink(credits.vehicles) } : {}),
         ...(credits.adoption?.mfsCarryforward2026 ? { adoption: clearMfsAdoptionCarryforwardConfirmations(credits.adoption) } : {}),
+        ...(credits.educationRecapture ? { educationRecapture: invalidateEducationRecapture(credits.educationRecapture) } : {}),
         ...(requireCareReview ? { dependentCare: {
           ...clearGuidedCareSurvivingSpouseChoice(clearGuidedMfsPriorYearCareConfirmation(credits.dependentCare)), sourceFactsConfirmed: null,
         } } : {}),
@@ -2842,8 +2845,12 @@ export function updateSectionData(
   // entered refund/payment/history fact remains included here.
   const refundDocumentaryValues=(value:unknown)=>{if(!value||typeof value!=='object'||!('refundRecoveries' in value))return value;const section=value as UnemploymentData;return {...section,refundRecoveries:section.refundRecoveries?{...section.refundRecoveries,originalSources:undefined,originalDraft:undefined}:undefined};};
   // Retaining the reviewed bank-original snapshot is custody metadata, not new income.
-  const educationDocumentaryValues = (value: unknown) => value && typeof value === 'object' && 'educationDistributions' in value
-    ? { ...value, educationDistributions: educationOriginalValues(value.educationDistributions) } : value;
+  const educationDocumentaryValues = (value: unknown) => value && typeof value === "object" ? {
+    ...value,
+    ...("educationDistributions" in value ? { educationDistributions: educationOriginalValues(value.educationDistributions) } : {}),
+    // The prior refund has its own source review and does not change current education expenses.
+    educationRecapture: undefined,
+  } : value;
   const documentaryValues = (value: unknown) => {
     if (sectionId === "personal-info") return withoutPrivateShortAccountingPeriod(value as PersonalInfoData | undefined);
     if (sectionId === "additional-deductions") return rrtaDocumentaryValues(value);
@@ -3146,6 +3153,13 @@ export function updateSectionData(
   const nextCredits = sectionId === "credits" && nextCreditsDraft && charger
     ? { ...nextCreditsDraft, personalEvCharger: invalidateEditedPersonalEvCharger(credits?.personalEvCharger, charger) }
     : nextCreditsDraft;
+  const nextEducationRecapture = nextCredits?.educationRecapture;
+  const educationRecaptureToReview = nextEducationRecapture && (
+    sectionId === "credits" ? invalidateEducationRecapture(nextEducationRecapture, credits?.educationRecapture)
+      : sectionId === "personal-info" && guidedSourceValuesChanged(guidedTaxpayerIdentity(formerPersonal), guidedTaxpayerIdentity(nextPersonal))
+        ? invalidateEducationRecapture(nextEducationRecapture) : nextEducationRecapture
+  );
+  const educationRecaptureChanged = educationRecaptureToReview !== nextEducationRecapture;
   const savedSaversCredit = nextCredits?.saversCredit;
   const editedSaversDraft = sectionId === "credits" && credits?.saversCredit && sourceValuesChanged;
   const saversSourcesChanged = savedSaversCredit && sourceValuesChanged
@@ -3426,7 +3440,8 @@ export function updateSectionData(
         ...(studentLoanWorksheetYearChanged ? { studentLoanFacts: invalidateStudentLoanYearFacts(nextStudentLoanFacts) }
           : studentLoanSourcesChanged ? { studentLoanFacts: { ...studentLoanSourcesChanged, sourceFactsConfirmed: null } } : {}),
         ...(foreignIncomeSourcesChanged ? { foreignIncome: { ...foreignIncomeSourcesChanged, sourceFactsConfirmed: null } } : {}), ...(healthSourcesChanged ? { healthInsuranceFacts: invalidateHealthInsuranceSources(healthSourcesChanged) } : {}), ...(iraSourcesChanged ? { iraContributions: { ...iraSourcesChanged, sourceFactsConfirmed: null } } : {}), ...(hsaSourcesToReview ? { hsaAccounts: hsaSourcesToReview } : {}), ...(educatorSourcesChanged ? { educatorExpenseSources: educatorSourcesChanged.map(source => ({ ...source, sourceFactsConfirmed: null })) } : {}) } } : {}),
-      ...((careEarnedIncomeChanged || carePriorYearSourceChanged || careSurvivingSpouseSourcesChanged || benefitSourcesChanged || educationSourcesChanged || bondSourcesChanged || premiumTaxCreditSourcesChanged || minimumTaxCreditSourcesChanged || adoptionHistoryChanged || revisedSeparateAdoption || saversCreditToReconfirm || aotcClaimantIdentityChanged || chargerOwnerChanged) && nextCredits ? { credits: { ...nextCredits,
+      ...((careEarnedIncomeChanged || carePriorYearSourceChanged || careSurvivingSpouseSourcesChanged || benefitSourcesChanged || educationSourcesChanged || bondSourcesChanged || premiumTaxCreditSourcesChanged || minimumTaxCreditSourcesChanged || adoptionHistoryChanged || revisedSeparateAdoption || saversCreditToReconfirm || aotcClaimantIdentityChanged || chargerOwnerChanged || educationRecaptureChanged) && nextCredits ? { credits: { ...nextCredits,
+        ...(educationRecaptureChanged ? { educationRecapture: educationRecaptureToReview } : {}),
         ...(aotcClaimantIdentityChanged ? { education: { ...nextCredits.education, aotcClaimantFactsTaxYear: undefined } } : {}),
         ...(chargerOwnerChanged ? { personalEvCharger: invalidatePersonalEvChargerSource(charger) } : {}),
         ...(saversCreditToReconfirm ? { saversCredit: requireGuidedSaversReview(saversCreditToReconfirm, Boolean(saversProofChanged)) } : {}),
@@ -3973,6 +3988,7 @@ function validateSectionUsing(state: GuidedFlowState, sectionId: InterviewSectio
       return validateRequiredFacts({
         ...(chargingPortError ? { personalEvCharger: chargingPortError } : {}),
         ...educationErrors,
+        ...educationRecaptureFactErrors(credits?.educationRecapture, state.taxYear, state.segmentation.filingStatus, personal?.ssn),
         ...distributionErrors,
         ...educatorBondFactErrors(state),
         ...premiumTaxCreditFactErrors(state),

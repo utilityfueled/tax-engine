@@ -16,6 +16,7 @@ import type { GuidedCommercialScheduleCContext } from "@/lib/guided-commercial-v
 import { VehicleSourceDetails } from "./vehicle-source-details";
 import { AdoptionSourceDetails } from "./adoption-source-details";
 import { EducationSourceDetails } from "./education-source-details";
+import { EducationRecaptureDetails } from "./education-recapture-details";
 import { EducationDistributionDetails } from "./education-distribution-details";
 import { PremiumTaxCreditSourceDetails } from "./premium-tax-credit-source-details";
 import { SavingsBondSourceDetails } from "./savings-bond-source-details";
@@ -174,6 +175,8 @@ export function SectionCredits({
             data={current.education}
             onChange={(next) => onDataChange({ ...current, education: next })}
           />
+          <EducationRecaptureDetails data={current.educationRecapture} taxYear={taxYear} filingStatus={filingStatus}
+            onChange={educationRecapture => onDataChange({ ...current, educationRecapture })} />
 
           <EducationDistributionDetails taxYear={taxYear} filingStatus={filingStatus} originalContext={{ interestEntries, primarySsn: personalData?.ssn, spouseSsn: personalData?.spouse?.ssn }} data={current.educationDistributions} onChange={educationDistributions => onDataChange({ ...current, educationDistributions })} />
           <PremiumTaxCreditSourceDetails healthInsurance={healthInsurance} personal={personalData} filingStatus={filingStatus} taxYear={taxYear} data={current.premiumTaxCredit} onChange={premiumTaxCredit => onDataChange({ ...current, premiumTaxCredit })} />

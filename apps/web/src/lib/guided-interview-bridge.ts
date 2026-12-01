@@ -60,6 +60,7 @@ import { buildStudentLoanInputs, studentLoanFactErrors, studentLoanEducationSour
 import { buildGuidedMortgageInputs } from "./guided-mortgage-worksheet";
 import { buildStandardDeductionFacts } from "./guided-standard-deduction-facts";
 import { buildActualEducationInput, requiresLlcYearReview } from "./guided-education-facts";
+import { buildGuidedEducationRecapture } from "./guided-education-recapture";
 import { combineGivenNameWithMiddleInitial } from "./guided-taxpayer-identity";
 import { buildEducationDistributionInputs, educationDistributionFactErrors, guidedEducationDistributionContext } from "./guided-education-distributions";
 import { buildSavingsBondInputs, savingsBondFactErrors } from "./guided-savings-bond-facts";
@@ -894,7 +895,9 @@ function buildGuidedSourceInput(state: GuidedFlowState, capturePassenger=false,c
   let reitPtpLossSource: ReturnType<typeof buildGuidedReitPtpLossSource>;
   let ordinaryAtRiskK1: ReturnType<typeof buildGuidedForm6198PartII>;
   let ordinaryAtRiskScheduleC: ReturnType<typeof buildGuidedScheduleCForm6198>;
+  let educationCreditRecapture2026: ReturnType<typeof buildGuidedEducationRecapture>;
   try {
+    educationCreditRecapture2026 = buildGuidedEducationRecapture(creditsData?.educationRecapture, state.taxYear, segmentation.filingStatus, personalInfo.ssn);
     reitPtpLossSource = buildGuidedReitPtpLossSource(state);
     form8919Sources = buildGuidedForm8919ReasonA(state);
     form3903 = buildMovingExpenses(state);
@@ -1213,6 +1216,7 @@ function buildGuidedSourceInput(state: GuidedFlowState, capturePassenger=false,c
     ...buildGuidedInvestmentInterestInputs(deductionData, investData?.childElections, state.taxYear),
     amtCapitalGains: buildEstimatedInvestmentAmtCapitalGains(paymentData?.estimatedTaxFacts?.investmentElectionSources, state.taxYear),
     educationExpenses,
+    ...(educationCreditRecapture2026 ? { educationCreditRecapture2026 } : {}),
     ...educationDistributions,
     ...savingsBondInputs,
     ...buildPremiumTaxCreditInputs(creditsData?.premiumTaxCredit, state.taxYear, segmentation.filingStatus, personalInfo, healthInsurance),
