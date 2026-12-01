@@ -23,6 +23,20 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Application `58799fbb4` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. ARM64 run `46636589233` on `ce4a0ded2` passed image import, recovery and source-bound scan steps, then reported 645 browser passes, five skips and the same 11 Ohio timeouts as `46626620364`. Run `46648746819` on `bdb0646a4` reproduced all 661 outcomes and passed independent archive import, Compose recovery and cleanup. The later ARM64 run on `adde9d12a` passed 647 cases, skipped five and repeated nine Ohio timeouts. Final runtime image qualification remains open. |
 
+## December 1 paid dates and draft downloads
+
+State estimate receipts dated after the current local day are now held on
+entry and reopening. The Michigan regression reproduced a $50.25 payment
+incorrectly accepted before its recorded payment date. All 819 tests across
+38 matching suites passed on the fix at `a33278bd3`.
+
+The 2026 workspace at `557769e81` identifies its download as a JSON summary
+and directs users to encrypted recovery for the original records. Chromium
+verified the actual download at both desktop and mobile widths, the 2025
+redacted review PDF and the unknown-year guard. The updated AI source packet
+and blank decisions worksheet in the checkpoint share a verified digest for
+all 240 cases. Independent decisions are still outstanding.
+
 ## December 1 school browser verification
 
 The guarded keyboard Tab in `f23280a8b` reduced median local journey time by

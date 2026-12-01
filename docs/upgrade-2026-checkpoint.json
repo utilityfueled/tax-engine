@@ -8,7 +8,8 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "5d00113b25f9b7b0b750b93d9db837487daeae0f",
+    "latestScopedApplicationCommit": "557769e81c40894ecbccedde7c597c09cab24f85",
+    "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
     "latestGuidedPennsylvaniaDraftEvidenceKey": "activeContinuation.dec01GuidedPennsylvaniaDraft",
@@ -16,10 +17,10 @@
     "latestSpecReferenceEvidenceKey": "activeContinuation.dec01SupplementalSpecReferences",
     "latestOhioTraditionalLevyEvidenceKey": "activeContinuation.dec01TraditionalSchoolGuidedLevy",
     "currentLocalReleaseCheck": {
-      "source": "f23280a8b4b4d3d101755b8ac78877572ec782ed",
+      "source": "5571c39bf792b4ea9792e7ab13379abce13b9a08",
       "status": "running",
       "workers": 2,
-      "path": ".local/upgrade-evidence/dec01-release-verification/f23280a8b4b4d3d101755b8ac78877572ec782ed/frozen-two-workers",
+      "path": ".local/upgrade-evidence/dec01-release-verification/5571c39bf792b4ea9792e7ab13379abce13b9a08/frozen-two-workers",
       "previousSource": "d7602da8bfaae41aff0a2aaa82bfb611abb1723c",
       "previousOutcome": "32,464 tests passed in each unit and coverage run, 94 skipped, 89.14% branches. Managed Chromium passed 657 with five existing skips.",
       "previousLocalCheckDetails": {
@@ -31,6 +32,14 @@
         "previousSource": "a76b44965a37fa4845387033b42321956ae9db46",
         "previousOutcome": "Unit and coverage each passed 32,462 with 94 existing skips and 89.14% branches. Lint then found one undefined URL reference in the timing test. The corrected revision passed scoped ESLint and all four timing tests.",
         "supersededTwoWorkerCheck": "At 3783468ee the isolated two-worker unit run reproduced only the missing public support disclosure, with 32,463 passed and 94 existing skips."
+      },
+      "previousAttempt": {
+        "source": "f23280a8b4b4d3d101755b8ac78877572ec782ed",
+        "passed": 32474,
+        "failed": 14,
+        "skipped": 94,
+        "failedSuites": 6,
+        "outcome": "All six identified suites received targeted fixes. The controller stopped before coverage and the volume was ejected."
       }
     },
     "latestExactBillingPostgresEvidenceKey": "activeContinuation.dec01ExactBillingPostgres",
@@ -456,12 +465,45 @@
     ]
   },
   "activeContinuation": {
+    "dec01GuidedReceiptsAndDraftRecovery": {
+      "applicationSource": "557769e81c40894ecbccedde7c597c09cab24f85",
+      "verificationSource": "5571c39bf792b4ea9792e7ab13379abce13b9a08",
+      "stateEstimateDate": {
+        "source": "a33278bd3a4f0471f84ec27e03d8fd2d3d5905bc",
+        "evidence": "Michigan accepted a future $50.25 estimate as already paid. The shared state check now rejects future recorded receipts on validation and bridge replay while accepting prior and same-day payments. All 819 tests in 38 matching suites passed."
+      },
+      "workspaceDraftDownload": {
+        "source": "557769e81c40894ecbccedde7c597c09cab24f85",
+        "evidence": "Desktop and mobile Chromium downloaded a 2026 JSON summary and preserved the earlier redacted 2025 PDF and unknown-year gates. Matching encrypted recovery restored the private Pennsylvania sources. All 92 scoped tests passed."
+      },
+      "regressionRepairs": {
+        "sources": [
+          "61637706893a2f1b59b7de0f4f6f81ac7ca379b5",
+          "3252f4423e6e04165307d1804cf9dca974985fd8",
+          "5571c39bf792b4ea9792e7ab13379abce13b9a08"
+        ],
+        "evidence": "The full f23280a8b unit run exposed six failing suites. Three household fixtures, two Ohio browser harness contracts and a provider retirement fixture version were corrected. The original expectations remain. Focused groups passed 72, 29 and 92 tests respectively. The managed browser collection still has the same 662 IDs, statuses and timeouts."
+      },
+      "independentAiReview": {
+        "sourcePacket": ".local/ai-eval/dec01-transaction-pairs-bda418ccd/sources.json",
+        "decisions": ".local/ai-eval/dec01-transaction-pairs-bda418ccd/decisions.json",
+        "corpusDigest": "003c144607b554c515bed37335ae6631b7b4064e2a7d1943fab1dc628e876257",
+        "sourcePacketSha256": "b2a3c032e738a3b30252d65a2936e5f741a5344efb3c950ebcdd63f952d62b62",
+        "blankWorksheetSha256": "cbed0234d4fcfc373908d7ed2aa9cb7c109a8b72586de1f2d7f626923cfbe6c9",
+        "counts": {
+          "development": 160,
+          "heldOut": 80,
+          "humanDecisions": 0
+        }
+      }
+    },
     "dec01FocusedSchoolTab": {
       "source": "f23280a8b4b4d3d101755b8ac78877572ec782ed",
       "check": "The Ohio school journey sends a keyboard Tab after confirming that the unique intended native input still owns focus and holds the expected value. Other cases use their original control path.",
       "localTiming": "Darwin ARM64 matched comparisons on the production build all improved. Median end-to-end reduction was 459.5 ms across eight pairs (240–557 ms). All 28 journeys passed at two workers, zero retries and a 30-second deadline. All 788 trusted Tab and blur events, intended input values and saved checkpoints matched between modes.",
       "regressions": "37 local diagnostic and browser-helper tests, four exact-commit overlay checks and guarded-helper typecheck passed.",
       "linuxRun": "https://github.com/utilityfueled/tax-engine/actions/runs/46708278638",
+      "queueObservation": "At the December 1 check, GitHub reported queued for both ARM64 run 46708278638 and x64 run 46672708455, with no runner assigned or completed steps.",
       "localReceipt": ".local/upgrade-evidence/dec01-oh-native-tab-guarded/summary.json",
       "qualification": "The macOS timing is diagnostic. The strict Linux release remains open."
     },
