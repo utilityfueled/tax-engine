@@ -22,6 +22,41 @@ const education={primarySsnEligible:true,primaryTinEligible:true,claimedAsDepend
 const raw=(year=2026)=>({...simpleW2Fixture,taxpayer:{...simpleW2Fixture.taxpayer,taxYear:year},w2s:[{...simpleW2Fixture.w2s[0],wages:"50000",socialSecurityWages:"50000",socialSecurityWithheld:"3100",socialSecurityTips:"0",medicareWages:"50000",medicareWithheld:"725",box12:[]}],form1099Q:[statement(year)],qualifiedEducationExpenses:{sourceFacts:facts(year)},educationExpenses:education});
 const calculate=(value:unknown)=>calculateFederalTax(TaxYearInputSchema.parse(value));
 describe("Federal education distribution source integration",()=>{
+  it("holds a 2026 rollover until its documented destination receipt", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2027, 0, 5, 12));
+    try {
+      const rollover = (year: 2025 | 2026, amount = "4000") => parseInput({
+        ...raw(year),
+        educationExpenses: undefined,
+        form1099Q: [statement(year, {
+          grossDistribution: "4000", earnings: "800", basis: "3200",
+          distributionDate: `${year}-12-20`,
+          transfer: {
+            kind: "qtp", amount, receivedDate: `${year + 1}-01-05`,
+            sameBeneficiary: true, eligibleFamilyMember: false, priorRolloverWithin12Months: false,
+          },
+        })],
+        qualifiedEducationExpenses: { sourceFacts: facts(year, { expenses: [], allocations: [] }) },
+      });
+      const source = rollover(2026);
+      const amounts = (input: ReturnType<typeof rollover>, asOfDate?: string) => {
+        const result = calculatePublicFederalTax(input, { asOfDate }).form1099Q;
+        return [result?.trusteeToTrusteeTransfers.toFixed(), result?.taxableEarnings.toFixed(), result?.netPenalty.toFixed()];
+      };
+      expect(amounts(source, "2027-01-05")).toEqual(["4000", "0", "0"]);
+      const noTransferredAmount = rollover(2026, "0");
+      expect(amounts(noTransferredAmount, "2026-12-20")).toEqual(["0", "800", "80"]);
+      expect(() => amounts(noTransferredAmount, "2026-12-19")).toThrow(/actual education-program transfer distribution date.*as-of date/i);
+      expect(amounts(rollover(2025), "2025-12-31")).toEqual(["4000", "0", "0"]);
+      expect(() => amounts(source, "2026-12-31")).toThrow(/actual education-program transfer receipt date.*as-of date/i);
+      vi.setSystemTime(new Date(2027, 0, 4, 12));
+      expect(() => amounts(source)).toThrow(/actual education-program transfer receipt date.*as-of date/i);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("binds dated actual 2026 ordinary cash 529 distributions on public replay", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 10, 28, 12));

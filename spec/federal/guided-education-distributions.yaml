@@ -26,6 +26,16 @@ lines:
       statements retain their existing treatment.
     irsRef: "IRS Instructions for Form 1099-Q, Who Must File; https://www.irs.gov/instructions/i1099q"
     testRef: "tests/guided-interview/guided-education-distributions.test.ts::holds a future dated 2026 ordinary cash 529 distribution after reopening a saved interview"
+  - line: "transfer-receipt-observation"
+    description: "Confirm receipt in the receiving account before applying a transfer"
+    formula: >-
+      Validate the actual 2026 distribution date and the receipt date of a
+      positive transfer against the current local date using the shared source
+      worksheet. A later transaction holds both Credits and canonical
+      conversion. Retain the saved dates and admit the observed transfer
+      subject to its existing eligibility rules.
+    irsRef: "IRS Publication 970 chapters 6 and 7; https://www.irs.gov/publications/p970"
+    testRef: "tests/guided-interview/guided-education-distributions.test.ts::holds a saved 2026 rollover until the receiving account has the funds"
   - line: "cash-expense-observation"
     description: "Confirm actual cash 529 expenses have been paid before using them"
     formula: >-

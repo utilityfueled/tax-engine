@@ -33,6 +33,20 @@ lines:
       and refund observation scope, and separate transfer and correction treatment.
     irsRef: "IRS Publication 970 chapter 6, Distributions and Figuring the Taxable Portion of a Distribution; https://www.irs.gov/publications/p970; IRS Instructions for Form 1099-Q, Who Must File; https://www.irs.gov/instructions/i1099q"
     testRef: "tests/engine/education-multiple-esa-return.test.ts::binds dated actual 2026 ordinary cash Coverdell distributions on public replay"
+  - line: "transfer-receipt-observation"
+    description: "Use only completed education-program transfers on 2026 returns"
+    formula: >-
+      For a positive 2026 Form 1099-Q distribution with transfer facts, verify
+      the actual distribution date was observed. If the transfer amount is
+      positive, also verify that the receiving account's actual receipt date
+      is on or before the calculation as-of date, defaulting to the current
+      local civil date. Hold the calculation when either applicable date is
+      later. Preserve the existing eligibility and capacity calculations and
+      same-day receipt. A timely rollover into the following year can be used
+      once it is observed.
+      Earlier return years and context-free worksheets keep their own behavior.
+    irsRef: "26 USC 529(c)(3)(C) and (E), 530(b)(2)(B) and (d)(5); IRS Publication 970 chapters 6 and 7; https://www.irs.gov/publications/p970"
+    testRef: "tests/engine/federal-education-distribution.test.ts::holds a 2026 rollover until its documented destination receipt"
   - line: "cash-expense-observation"
     description: "Use only observed actual expense payments for ordinary cash 529 distributions"
     formula: >-

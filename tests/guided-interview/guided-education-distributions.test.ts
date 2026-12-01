@@ -41,6 +41,45 @@ function primaryRothTransferState() {
   return { state, transfer };
 }
 
+it("holds a saved 2026 rollover until the receiving account has the funds", () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 10, 28, 12));
+  try {
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: [], stateCode: null });
+    state.taxYear = 2026;
+    const distribution = actualEducationDistribution();
+    const [form] = distribution.forms ?? [];
+    if (!form) throw new Error("Missing synthetic rollover distribution");
+    const credits = {
+      ...state.sectionData.credits,
+      ...emptyCreditsData,
+      educationDistributions: {
+        ...distribution, taxYear: "2026", expenses: [], allocations: [],
+        forms: [{
+          fields: { ...form.fields, taxYear: "2026", distributionDate: "2026-11-20" },
+          transfer: {
+            kind: "qtp", amount: "4000", receivedDate: "2026-11-29",
+            sameBeneficiary: true, eligibleFamilyMember: false, priorRolloverWithin12Months: false,
+          },
+        }],
+      },
+    };
+    const entered = updateSectionData(state, "credits", credits);
+    const saved = parseGuidedFlowState(JSON.stringify(updateSectionData(entered, "credits", credits)));
+    if (!saved) throw new Error("Missing saved synthetic rollover");
+    const savedBytes = JSON.stringify(saved);
+    expect(saved.sectionData.credits?.educationDistributions?.forms?.[0]?.transfer?.receivedDate).toBe("2026-11-29");
+    expect(validateSection(saved, "credits").fieldErrors?.educationDistributions).toMatch(/actual education-program transfer receipt date.*as-of date/i);
+    expect(buildTaxInputFromGuidedData(saved)).toBeNull();
+    vi.setSystemTime(new Date(2026, 10, 29, 12));
+    expect(validateSection(saved, "credits").status).toBe("complete");
+    expect(buildTaxInputFromGuidedData(saved)?.form1099Q?.[0]?.transfer?.receivedDate).toBe("2026-11-29");
+    expect(JSON.stringify(saved)).toBe(savedBytes);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("reconciles a 2026 primary 529 rollover with actual IRA contributions", () => {
   const { state, transfer } = primaryRothTransferState();
   expect(validateSection(state, "credits").fieldErrors?.educationDistributions).toMatch(/actual payment/i);
