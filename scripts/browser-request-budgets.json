@@ -1599,6 +1599,7 @@
     "src/pdf/mappings/2025/oh-it1040-candidate.ts": "5ec61c2534056d7d42f1f1fc39f5c102cddda087d6e02a985660b6ce6678f8c6",
     "src/pdf/mappings/2025/qbi-loss-review.ts": "03bab4f460e4584980e56d905d6a79189124cae9cb4086f67cf200a451768148",
     "src/pdf/mappings/2025/template-manifest.ts": "ca430ece224268651d32675e7183d299d4ef5e00e41fc826a0b1678a2c9add76",
+    "src/pdf/mappings/2026/form-1040-settlement-candidate.ts": "ecbe9c842eb388847c871db3f501a1892b23b133f6926cbcad6162e473112f9e",
     "src/pdf/mappings/2026/form-1040-v-candidate.ts": "2332b925bfb464389138ccd880d4507cb0d11a9fba3be53d4cfe4ba0ca890615",
     "src/pdf/mappings/2026/form-1062-candidate.ts": "9c9fdb83e19c83cb88b020363168ec06cf9a10583ca6834463332fda65fe0cfb",
     "src/pdf/mappings/2026/form-2106-candidate.ts": "30b19c6c32249050f154122aab989b41c9c5ec2794349ecb8939558e093c6535",

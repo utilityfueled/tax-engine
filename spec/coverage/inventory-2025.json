@@ -2860,6 +2860,26 @@
       ]
     },
     {
+      "key": "federal/form-1040-2026-settlement-draft",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-dft/f1040--dft.pdf",
+      "specPath": "spec/federal/form-1040-2026-settlement-draft.yaml",
+      "enginePath": null,
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": false,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing engine implementation",
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/form-1040-es",
       "jurisdiction": "federal",
       "taxYear": 2025,

@@ -1,0 +1,65 @@
+form: "Form 1040"
+fullName: "2026 draft ordinary wage return settlement review"
+taxYear: 2026
+reviewStatus: "independent-review-pending"
+irsReference: "https://www.irs.gov/pub/irs-dft/f1040--dft.pdf"
+sourceRevision: "Created 8/19/26"
+sourceSha256: "e044e765ace334c76bda7910bd3193fc813c7789d06340124359b885c98d58d0"
+notes: |
+  Private, draft-only line review. Require one original primary W-2 for a
+  living, full-calendar-year single filer, the existing standard deduction
+  facts, and a reconciled original workpaper for the same source records.
+  Require a living taxpayer with an actual birth date on or before the local
+  observation date and an explicit empty dependent list. Hold age or
+  blindness additions, a qualifying EIC child, special
+  W-2 items, and wage amounts outside the interval from completed childless
+  EIC phaseout through the single AMT exemption. The original workpaper
+  confirms the full source inventory and absence of other income, adjustments,
+  deductions, taxes, credits, withholding or payments, including estimated
+  payments and a prior-year overpayment applied to 2026. This limited review
+  is not a filing, payment, authorization, or annual rule-pack qualification.
+lines:
+  - line: "22-24c"
+    description: "Project regular tax, additional taxes, and settlement tax"
+    formula: |
+      Use W-2 Box 1, the existing standard deduction worksheet, and the 2026
+      draft ordinary tax table. Line 22 equals that tax in this cohort. Line
+      23 is zero after source reconciliation. Line 24a equals lines 22 + 23.
+      Require explicit absence of a section 1062 election and any Form 1062
+      line 15 amount for the current year for line 24b. Line 24c equals lines
+      24a + 24b. Confirm the source year, actual W-2 employee name and
+      complete Box a SSN, Box b employer EIN and employer name, the federal
+      economic contents of the original W-2, and the digest of the canonical
+      source facts. Keep identifiers and source references private.
+    testRef: "tests/pdf/form-1040-2026-settlement-candidate.test.ts::refuses misbound and unsupported original facts"
+  - line: "W-2 original identity"
+    description: "Bind the employee and employer on the original to the same return sources"
+    formula: |
+      Reconcile the employee and payer identities and exact original federal
+      W-2 boxes against the chosen current-year source. Reject blank or
+      malformed identities and a contradictory original even when the
+      canonical source digest matches.
+    testRef: "tests/pdf/form-1040-2026-settlement-candidate.test.ts::binds the W-2 employee and employer without exposing private identity"
+  - line: "25a-33"
+    description: "Project federal withholding, refundable credits, and total payments"
+    formula: |
+      Apply the existing IRS whole-dollar rounding to actual W-2 Box 2.
+      Line 25d equals lines 25a + 25b + 25c. Line 26 is zero for this cohort.
+      Require exact zero originals for EIC, ACTC, refundable American
+      opportunity credit, and refundable adoption credit before projecting
+      lines 27a, 28, 29 and 30. A nonzero original is never rounded to zero
+      for qualification. Schedule 3 line 15 is absent in this cohort. Line
+      32a equals the sum of lines 27a, 28, 29, 30 and 31. No Schedule 3-A
+      amount applies here, so line 32c equals line 32a. Line 33 equals lines
+      25d + 26 + 32c.
+    testRef: "tests/pdf/form-1040-2026-settlement-candidate.test.ts::requires each covered credit original to be exactly zero"
+  - line: "34, 35a, 37"
+    description: "Evaluate overpayment or balance due using 24c"
+    formula: |
+      Line 34 is the positive excess of line 33 over line 24c. Line 37 is
+      the positive excess of line 24c over line 33 before any estimated tax
+      penalty. Populate line 35a only for a positive overpayment and a
+      separately confirmed full-refund instruction. No bank details, partial
+      refund allocation, amount applied forward, or estimated penalty are
+      projected. A zero difference has no overpayment or balance due.
+    testRef: "tests/pdf/form-1040-2026-settlement-candidate.test.ts::projects exact overpayment, balance due, and even settlements onto the pinned lines"
