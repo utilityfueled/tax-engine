@@ -21,11 +21,11 @@
     "latestOhioTraditionalLevyEvidenceKey": "activeContinuation.dec01TraditionalSchoolGuidedLevy",
     "currentLocalReleaseCheck": {
       "source": "f6b10c41a0b1e7c0a1164b5485d6766466e61922",
-      "status": "queued locally behind existing verification; 5fb44c3fe native image is under test",
+      "status": "Frozen install, plain unit and both registry scopes passed. Coverage, static and managed browser verification are in progress.",
       "workers": 2,
       "path": ".local/upgrade-evidence/dec01-release-verification/f6b10c41a0b1e7c0a1164b5485d6766466e61922/frozen-parallel-checks",
-      "previousCompletedRunEvidenceKey": "activeContinuation.dec01CompleteUnitCoverage48b3",
-      "latestPassingCombinedEvidenceKey": "activeContinuation.dec01OhioSettlementFullRelease",
+      "previousCompletedRunEvidenceKey": "activeContinuation.dec01CompleteLocal59e4",
+      "latestPassingCombinedEvidenceKey": "activeContinuation.dec01CompleteLocal59e4",
       "independentBrowserRun": "15320e6c2 completed all nine Mac Chromium windows, 657 passes, five skips, zero failures. Its controller returned 1 for the superseded lock assertion. On 59e4ed644 the corrected full unit suite passed 32506 tests with 94 skipped.",
       "publicRuns": {
         "source": "f6b10c41a0b1e7c0a1164b5485d6766466e61922",
@@ -38,9 +38,15 @@
           "run": 46732007588,
           "statusAtObservation": "queued"
         }
+      },
+      "unit": {
+        "passed": 32522,
+        "skipped": 96,
+        "filesPassed": 2294,
+        "filesSkipped": 8
       }
     },
-    "latestExactBillingPostgresEvidenceKey": "activeContinuation.dec01ExactBillingPostgres",
+    "latestExactBillingPostgresEvidenceKey": "activeContinuation.dec01FinalOrdinaryPostgres",
     "latestOhioEarnedSchoolGuidedDraftEvidenceKey": "activeContinuation.dec01OhioEarnedSchoolGuidedSettlement",
     "latestPrivate1040SettlementEvidenceKey": "activeContinuation.dec01Private1040Settlement",
     "latestGuidedRefundReceiptCutoffEvidenceKey": "activeContinuation.dec01GuidedRefundReceiptCutoff",
@@ -71,7 +77,7 @@
     "latestQualifiedDividendEvidenceKey": "activeContinuation.dec01QualifiedDividendHoldingRecords",
     "latestExactCoverageEvidenceKey": "activeContinuation.dec01Form8959PhysicalDrafts.finalReleaseRerun.coverage",
     "latestFrozenReleaseAttemptEvidenceKey": "activeContinuation.dec01FrozenReleaseAttempt",
-    "latestCombinedLocalEvidenceKey": "activeContinuation.dec01OhioSettlementFullRelease",
+    "latestCombinedLocalEvidenceKey": "activeContinuation.dec01CompleteLocal59e4",
     "latestForm8911And8995ReviewFindingsEvidenceKey": "activeContinuation.dec01Form8911And8995ReviewFindings",
     "latestForm8995PrivateReviewEvidenceKey": "activeContinuation.dec01Form8995MinimumReview",
     "latestForm8911PrivateReviewEvidenceKey": "activeContinuation.dec01Form8911PersonalReview",
@@ -463,6 +469,73 @@
     ]
   },
   "activeContinuation": {
+    "dec01ActualCreditLedgerF6b": {
+      "source": "f6b10c41a0b1e7c0a1164b5485d6766466e61922",
+      "postgres": "16.16",
+      "suite": "tests/apps/web/hosted-ai-ledger.test.ts",
+      "passed": 44,
+      "skipped": 0,
+      "covers": [
+        "fractional provider cost and retail rounding",
+        "concurrent reservations and settlement",
+        "replay, escalation, reconciliation and refunds"
+      ],
+      "clusterRemoved": true,
+      "providerRequests": 0,
+      "evidencePath": ".local/upgrade-evidence/dec01-real-ledger-f6b"
+    },
+    "dec01CompleteLocal59e4": {
+      "source": "59e4ed644bbfc90f9b42e3d3eb68ed5d1bea22c6",
+      "unitAndCoverage": {
+        "passedEach": 32506,
+        "skippedEach": 94,
+        "branchPercent": "89.16",
+        "branchCovered": 103781,
+        "branchTotal": 116394,
+        "branchGatePercent": 85,
+        "workers": 2
+      },
+      "staticChecksPassed": 9,
+      "npmAudits": {
+        "fullDependencies": 550,
+        "productionDependencies": 457,
+        "findingsEach": 0
+      },
+      "managedChromium": {
+        "passed": 657,
+        "skipped": 5,
+        "failed": 0,
+        "batches": 9,
+        "workers": 2,
+        "retries": 0,
+        "deadlineMs": 30000,
+        "ownedRuntimeCleanup": "passed",
+        "receiptSha256": {
+          "summary": "8570819137cf68cc486da56055939686ee00d23e7115acf03ab1f51e07abd350",
+          "cleanup": "b43f4f49377bb06a8b3c9705ba57f54ed79f07d7dac810b0c1f1be28c908e6f3",
+          "build": "239c4c5b16fbf67afdef618fae0a2e1c5c7c427c085dc2616a3101c227c00a06"
+        }
+      },
+      "frozenSourceAndVolumeCleanup": "passed",
+      "evidence": ".local/upgrade-evidence/dec01-release-verification/59e4ed644bbfc90f9b42e3d3eb68ed5d1bea22c6/frozen-parallel-checks/validated-release.json",
+      "scope": "Darwin ARM64 frozen local release at this exact older source. Later source changes and Linux/staging qualifications require their own results."
+    },
+    "dec01FinalOrdinaryPostgres": {
+      "source": "5fb44c3fe5125062c0227f9e5dd0f47555995a09",
+      "database": "PostgreSQL 16.16 on loopback; production-hosted access, real payments and outage exercises excluded",
+      "passed": 24,
+      "files": 7,
+      "outsideTitleFilters": 61,
+      "groups": {
+        "settlementModeCheckout": 13,
+        "issuanceAndTransactions": 4,
+        "subscriptionPersistence": 3,
+        "workspacePersistence": 4
+      },
+      "newComparedWithPreviousRuns": 9,
+      "checks": "Exact provider cost 0.000036 and one included retail cent. Pending/unknown holds preserved on 409; historical modes, checkout row adoption/racing delivery, subscription serialization and ordinary JSONB workspace reopen verified. Cluster, listener and scratch checkout removed.",
+      "evidence": ".local/upgrade-evidence/dec01-final-ordinary-postgres.mtbNZCCo"
+    },
     "dec01CurrentNativeAndCorpusCheck": {
       "nativeSource": "5fb44c3fe5125062c0227f9e5dd0f47555995a09",
       "image": "sha256:c436217e557cf312a57958008397138493b034321ba46c5abbac770767102adb",
@@ -547,7 +620,17 @@
         "humanDecisions": 0
       },
       "behavior": "A count of 42 (and a count of 2026 equal to the tax year) was accepted by one or both prior paths for an empty workspace. Both paths now check explicit numeral document counts against the typed workspace inventory. Known zero and genuine year references are preserved.",
-      "checks": "156 focused tests, all three TypeScript checks, spec and artifact freshness passed. An injected rejected answer kept its exact $0.000036 provider cost and one-cent retail charge. Zero new live provider requests."
+      "checks": "156 focused tests, all three TypeScript checks, spec and artifact freshness passed. An injected rejected answer kept its exact $0.000036 provider cost and one-cent retail charge. Zero new live provider requests.",
+      "historicDevelopmentReadback": {
+        "evidence": "docs/upgrade-2026-openai-development-smoke-work.md",
+        "sourceBinding": "source-proposals/1/evaluation-2",
+        "workspaceResponses": 18,
+        "facts": "Two legacy development scenarios, each dispatched to three profiles for three repeats, have structured synthetic response records and usage. Neither had an actual document count in the input. The new zero-document case was not dispatched.",
+        "knownComparisonCostUsd": "0.14829345",
+        "unknownReserveUsd": "0.022384",
+        "evaluation4QualifyingResponses": 0,
+        "additionalCalls": 0
+      }
     },
     "dec01LockContractAndOhioSourceIntake": {
       "lockContract": "59e4ed644bbfc90f9b42e3d3eb68ed5d1bea22c6",

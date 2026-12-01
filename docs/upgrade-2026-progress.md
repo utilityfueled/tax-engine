@@ -17,12 +17,27 @@ jq '.resume | {application: .latestScopedApplicationCommit, verification: (.curr
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | On `48b302f77`, unit and coverage each passed 32,506 tests with 94 skips and 89.16% branch coverage. On the patched dependency lock, both registry audit scopes returned zero findings. The native release image still requires qualification. |
+| Baseline and advisories | On `59e4ed644`, 32,506 tests passed in each unit and coverage run with 94 skips and 89.16% branch coverage; all static checks and 657 of 662 browser cases passed with five skips. The later Terser release returned zero findings in both registry scopes. The current run and image qualification are tracked in the checkpoint. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Final Schedule H instructions match the draft used to build the private candidate. The paired Form 8815 and Schedule B also have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | All 240 source-first case decisions remain open (160 development, 80 held out). The current blind worksheet is recorded below. Selected-project provider access, comparable runs and independent human outcomes are required before promotion. |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Mac Chromium passed 657 of 662 cases with five existing skips and zero failures on `030515b61`. Four Ohio and three encrypted recovery journeys also passed against a natively built ARM64 production image on `dc31077fe`. Previous native ARM64 coverage had nine browser deadlines. Both native release architectures still require qualifying results. |
+
+## December 1 PostgreSQL settlement and workspace persistence
+
+All 24 selected tests on `5fb44c3fe` ran against PostgreSQL 16.16. They
+covered checkout and fractional-cent settlement, credit issuance,
+subscription updates, and workspace reopen. Nine cases supplemented the
+previous runs, including duplicate paid deliveries and persisted JSONB
+metadata. Setup and cleanup used a disposable loopback database. Hosted
+services, live charges and deliberate outages were outside this run.
+
+On `f6b10c41a`, all 44 credit-ledger cases passed separately on PostgreSQL
+16.16, including fractional provider cost, retail rounding, concurrent
+reservations, escalation, reconciliation and refunds. The server stopped and
+the disposable cluster was removed. The full unit run on that revision passed
+32,522 tests with 96 skips.
 
 ## December 1 native image and evaluation corpus verification
 
