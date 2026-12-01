@@ -32,8 +32,11 @@ business case, four reciprocal cases, two resident-credit cases and four
 school-district cases. Timeouts occurred during several stages, including
 source-field entry, review PDF and filing rejection. A statically verified
 local overlay separates elapsed time in the return adapter, residency and
-school-source projection in the original synthetic school window. Running the
-paired measurement requires a Linux shell or VM that can accept the overlay.
+school-source projection in the original synthetic school window. The new
+manual Linux workflow runs both builds on one runner. Offline discovery found
+the same 131 cases and four measurement targets in each build. Run `46672708455`
+was queued on `afe168dcd` after four tooling tests and workflow lint passed.
+[Paired Linux diagnostic](https://github.com/utilityfueled/tax-engine/actions/runs/46672708455) ·
 [Native run](https://github.com/utilityfueled/tax-engine/actions/runs/46636589233/job/142619863206) ·
 [Timing artifact](https://github.com/utilityfueled/tax-engine/actions/runs/46636589233/artifacts/15493497474) ·
 [Archive receipt](https://github.com/utilityfueled/tax-engine/actions/runs/46636589233/artifacts/15494211048).

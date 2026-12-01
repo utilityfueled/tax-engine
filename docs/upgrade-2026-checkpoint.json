@@ -431,6 +431,9 @@
   "activeContinuation": {
     "dec01GuidedRefundReceiptCutoff": {
       "source": "d38258f236de807ed3181065539c2ccc16859726",
+      "arm64ReleaseRun": {"run": 46671316876, "source": "adde9d12ad0fd28bf53aef7588ef277c2b09e0d3", "applicationDiff": "Only the upgrade checkpoint and progress files differ from d38258f23.", "statusAtDispatch": "pending", "qualified": false},
+      "githubRuns": {"ci": 46664870886, "web": 46664870568, "docker": 46664870623},
+      "interruptedBrowserRun": "The desktop restart interrupted the fourth batch. Its log is retained as browser.log. All nine batches were requested again in the same verified frozen checkout under browser-resumed.log.",
       "authorities": ["https://www.irs.gov/publications/p525", "https://www.irs.gov/instructions/i1099g", "https://www.irs.gov/pub/irs-pdf/f1099g.pdf"],
       "scope": "2026 guided single-year state refund provenance. Earlier cutoffs need actual receipt, credit or offset date. A confirmed December 2026 annual statement can support a full-year cutoff after year close. The 2026 aggregate rule and final-form filing gates remain in force.",
       "verification": {"node": "26.13.1", "focusedTests": 67, "focusedTestFiles": 10, "independentFocusedTests": 47, "auditedBrowserPaths": 2174, "inventory": "passed", "typecheckAndWeb": "passed", "diffCheck": "passed"},
@@ -474,6 +477,7 @@
       "browser": {"passed": 645, "skipped": 5, "timedOut": 11, "batches": 9, "workers": 2, "retries": 0, "deadlineMs": 30000, "cleanup": "passed", "allTimeoutsMatchRun": 46626620364},
       "browserSummarySha256": "3f10211e9341e9e26c183f12872ef8beeede0ab055936d0c1bb19f266a78a1b1",
       "timingArtifactId": 15493497474,
+      "linuxStageTimingRun": {"run": 46672708455, "source": "afe168dcd7912af0264bedb00992892d63097632", "windowCases": 131, "timedCases": 4, "statusAtDispatch": "queued", "qualification": false},
       "archiveReceiptArtifactId": 15494211048,
       "archiveReceiptZipSha256": "0c43c048f501f5c395a1ab33bc22368b3d18e1d4200b7aefd178885d340e9522",
       "imageArchiveSha256": "9dcc0f0abf06c2771517fc25b21d3b8ba699060d3aa1bbe445c3cd1e8d8d9127",
