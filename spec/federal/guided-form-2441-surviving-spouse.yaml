@@ -1,0 +1,50 @@
+form: "Form 2441 guided surviving-spouse earned-income choice"
+taxYear: 2026
+reference: https://www.ecfr.gov/current/title-26/section-1.21-2
+instructions: https://www.irs.gov/publications/p503
+lines:
+  - line: "Part II, line 5, guided choice"
+    description: Collect the surviving primary filer's actual earned-income choice
+    formula: >-
+      For a 2026 joint current-care claim, show the choice when the primary
+      filer is living and Personal Info records the actual spouse's death
+      within the return year and on or before today. Retain affirmative,
+      negative and unanswered states independently of the Part III benefit
+      choice. Omitting the deceased spouse's income allows Part II to proceed
+      without their worksheet amount. Choosing to use the income requires the
+      actual worksheet, including zero when established. Keep the spouse's
+      entered text if the choice is changed or omitted. When the current Part
+      II choice omits the deceased spouse's income, skip validation of the
+      hidden worksheet field and leave that amount out of the federal payload.
+      Show the saved text again if the filer chooses to use the income.
+    testRef: "tests/apps/web/guided-care-surviving-spouse-ui.test.tsx::collects both Part II answers and reopens them in the Credits section"
+  - line: "Part II, line 5, return input"
+    description: Reconcile saved choice with the same return's actual household and current expenses
+    formula: >-
+      Require an explicit answer before forwarding a current qualified credit
+      base under the surviving-spouse rule. Validate the same death facts in
+      the Credits section and the federal input bridge. An unresolved,
+      impossible, future or out-of-year death cannot authorize the choice.
+      Forward the actual boolean to Part II and leave existing Part III and
+      prior-year-only care worksheet treatment in place.
+    testRef: "tests/guided-interview/guided-care-source-facts.test.ts::bridges an observed 2026 survivor's actual Part II choice after reopen"
+    testRefs:
+      - "tests/guided-interview/guided-care-source-facts.test.ts::keeps hidden spouse worksheet draft text out of validated Part II input"
+  - line: "Part II, line 5, guided edits"
+    description: Reconfirm the choice after its source facts change
+    formula: >-
+      On edits to the return year, household identity or death facts, or
+      supporting current care and earned-income facts, clear the affected
+      election and worksheet confirmation while keeping entered amounts.
+      Reopen still-valid answers without a new choice.
+    testRef: "tests/guided-interview/guided-care-source-facts.test.ts::clears a saved survivor choice when its household or worksheet facts change"
+  - line: "Part III, line 19, guided household facts"
+    description: Reconcile the spouse's death status across the two worksheets
+    formula: >-
+      For a 2026 joint return with an observed spouse death or confirmed
+      living spouse in Personal Info, a Part III spouse death answer must
+      agree with that same household fact, including when only the benefits
+      worksheet applies. Preserve both worksheets and hold conflicting facts
+      for the filer to correct. Evaluate each worksheet's own earned-income
+      choice and amounts independently.
+    testRef: "tests/guided-interview/guided-care-source-facts.test.ts::requires Part III death status to match the actual household on a 2026 joint return"

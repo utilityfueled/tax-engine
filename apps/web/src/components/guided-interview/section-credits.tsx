@@ -21,7 +21,7 @@ import { PremiumTaxCreditSourceDetails } from "./premium-tax-credit-source-detai
 import { SavingsBondSourceDetails } from "./savings-bond-source-details";
 import { CareBenefitsDetails } from "./care-benefits-details";
 import type { CareBenefitSource } from "@/lib/guided-dependent-care-benefits";
-import { clearGuidedMfsPriorYearCareConfirmation, isGuidedMfsPriorYearCareCandidate, supportsGuidedCarePartIILivingApart } from "@/lib/guided-credit-facts";
+import { clearGuidedMfsPriorYearCareConfirmation, isGuidedMfsPriorYearCareCandidate, showsGuidedCareSurvivingSpouseChoice, supportsGuidedCarePartIILivingApart } from "@/lib/guided-credit-facts";
 import { CareSourceDetails } from "./care-source-details";
 import { MinimumTaxCreditDetails } from "./minimum-tax-credit-details";
 import { SaversCreditDetails } from "./savers-credit-details";
@@ -43,9 +43,11 @@ function DependentCareSection({
   taxYear,
   onChange,
   hasBenefitFacts,
+  showSurvivingSpouseChoice,
 }: {
   data: DependentCareData;
   hasBenefitFacts?: boolean;
+  showSurvivingSpouseChoice: boolean;
   filingStatus?: FilingStatus | null;
   taxYear?: number | null;
   onChange: (data: DependentCareData) => void;
@@ -103,7 +105,9 @@ function DependentCareSection({
           onChange={value => change({ mfsLivingApart: { ...data.mfsLivingApart, [field]: value } })} />)}
       </fieldset>}
       <CurrencyField label="Your earned income for Form 2441 line 4" allowNegative hint="Use the completed worksheet after applicable self-employment adjustments, exclusions and student or disability rules. If you elect to include combat pay in this credit, include all of your W-2 Box 12 Code Q. This election is separate from EIC and the Part III benefit election." value={data.primaryEarnedIncome ?? ""} onChange={(primaryEarnedIncome) => change({ primaryEarnedIncome })} />
-      {filingStatus === "mfj" && <CurrencyField label="Spouse's earned income for Form 2441 line 5" allowNegative hint="Use your spouse's own worksheet amount, including any substantiated deemed income. Your spouse makes their own choice about including all of their Box 12 Code Q. Enter 0 only when zero is established." value={data.spouseEarnedIncome ?? ""} onChange={(spouseEarnedIncome) => change({ spouseEarnedIncome })} />}
+      {showSurvivingSpouseChoice && <EligibilityFact label="Do you choose to use your deceased spouse's earned income for the care credit?"
+        value={data.useDeceasedSpouseEarnedIncome} onChange={(useDeceasedSpouseEarnedIncome) => change({ useDeceasedSpouseEarnedIncome })} />}
+      {filingStatus === "mfj" && (!showSurvivingSpouseChoice || data.useDeceasedSpouseEarnedIncome !== false) && <CurrencyField label="Spouse's earned income for Form 2441 line 5" allowNegative hint="Use your spouse's own worksheet amount, including any substantiated deemed income. Your spouse makes their own choice about including all of their Box 12 Code Q. Enter 0 only when zero is established." value={data.spouseEarnedIncome ?? ""} onChange={(spouseEarnedIncome) => change({ spouseEarnedIncome })} />}
       <CurrencyField label="Excluded dependent-care benefits from Form 2441 Part III" hint={hasBenefitFacts ? "Leave blank to use the validated Part III line 28 amount. If supplied, this amount must match it exactly." : "Confirm 0 when no benefits were received. Otherwise complete the actual dependent-care benefit details above."} value={data.excludedDependentCareBenefits ?? ""} onChange={(excludedDependentCareBenefits) => change({ excludedDependentCareBenefits })} />
       <CareSourceDetails data={data} onChange={onChange} priorYearOnly={priorYearOnly} />
     </div>
@@ -155,6 +159,9 @@ export function SectionCredits({
           <CareBenefitsDetails data={current.dependentCareBenefits} taxYear={taxYear} filingStatus={filingStatus} sources={careBenefitSources} careProviders={current.dependentCare.providers} onChange={dependentCareBenefits => onDataChange({ ...current, dependentCareBenefits })} />
           <DependentCareSection
             hasBenefitFacts={current.dependentCareBenefits !== undefined}
+            showSurvivingSpouseChoice={showsGuidedCareSurvivingSpouseChoice(current.dependentCare, filingStatus, {
+              data: current.dependentCareBenefits, sources: careBenefitSources, year: taxYear, personal: personalData,
+            })}
             data={current.dependentCare}
             filingStatus={filingStatus}
             taxYear={taxYear}

@@ -93,7 +93,7 @@ import { confirmedStateEstimatedPaymentYear, statePaymentFactErrors, sumAddition
 import {buildGuidedZeroIncomeMiscSources} from './guided-zero-income-misc-sources';
 import {reconcileGuidedZeroIncomeMiscOriginalClaims} from './guided-zero-income-misc-withholding-reconciliation';
 import { buildCareBenefitsInput, careBenefitsFactErrors, guidedCareBenefitSources, type CareBenefitSource } from "./guided-dependent-care-benefits";
-import { careFactErrors, isGuidedMfsPriorYearCareCandidate, supportsGuidedCarePartIILivingApart } from "./guided-credit-facts";
+import { careFactErrors, isGuidedMfsPriorYearCareCandidate, showsGuidedCareSurvivingSpouseChoice, supportsGuidedCarePartIILivingApart } from "./guided-credit-facts";
 import { buildActualEnergyInput, energyFactErrors } from "./guided-energy-facts";
 import { combatPayElectionErrors, isStartedW2, w2FactErrors } from "./guided-w2-facts";
 import { businessFactErrors, hasBusinessSourceData, isStartedNec, sumKnownBusinessAmounts, type BusinessSourceData } from "./guided-business-facts";
@@ -680,11 +680,13 @@ export function buildRentalPropertyInputs(entries: RentalPropertyEntryData[] | u
 
 // ── Credits converters ────────────────────────────────────────────────────
 
-export function buildDependentCareInput(creditsData: CreditsData | undefined, filingStatus?: FilingStatus | null, taxYear?: number | null, sources?: CareBenefitSource[]) {
+export function buildDependentCareInput(creditsData: CreditsData | undefined, filingStatus?: FilingStatus | null,
+  taxYear?: number | null, sources?: CareBenefitSource[], personal?: PersonalInfoData) {
   if (!creditsData) return undefined;
   const { dependentCare } = creditsData;
   const hasPartIII = creditsData.dependentCareBenefits !== undefined;
-  assertKnownFacts(careFactErrors(dependentCare, filingStatus, { data: creditsData.dependentCareBenefits, year: taxYear, sources }));
+  const context = { data: creditsData.dependentCareBenefits, year: taxYear, sources, personal };
+  assertKnownFacts(careFactErrors(dependentCare, filingStatus, context, personal?.dependents));
   if (!hasEnteredAmount(dependentCare.expenses)) return undefined;
 
   const qualifyingIndividuals = Number.parseInt(dependentCare.qualifyingIndividuals, 10);
@@ -692,11 +694,16 @@ export function buildDependentCareInput(creditsData: CreditsData | undefined, fi
 
   const livingApart = filingStatus === "mfs" && supportsGuidedCarePartIILivingApart(taxYear, hasPartIII)
     ? dependentCare.mfsLivingApart : undefined;
+  const choice = dependentCare.useDeceasedSpouseEarnedIncome;
+  const choiceApplies = typeof choice === "boolean" && showsGuidedCareSurvivingSpouseChoice(dependentCare, filingStatus, context);
+  const omitSpouseWorksheet = choiceApplies && choice === false;
   return {
     expenses: toDecimalString(dependentCare.expenses),
     qualifyingIndividuals,
     primaryEarnedIncome: toDecimalString(dependentCare.primaryEarnedIncome),
-    ...(hasEnteredAmount(dependentCare.spouseEarnedIncome) ? { spouseEarnedIncome: toDecimalString(dependentCare.spouseEarnedIncome) } : {}),
+    ...(!omitSpouseWorksheet && hasEnteredAmount(dependentCare.spouseEarnedIncome)
+      ? { spouseEarnedIncome: toDecimalString(dependentCare.spouseEarnedIncome) } : {}),
+    ...(choiceApplies && { useDeceasedSpouseEarnedIncome: choice }),
     ...(hasEnteredAmount(dependentCare.excludedDependentCareBenefits) ? { excludedDependentCareBenefits: toDecimalString(dependentCare.excludedDependentCareBenefits) } : {}),
     eligibilityConfirmed: dependentCare.eligibilityConfirmed as boolean,
     priorYearExpenseCredit: toDecimalString(dependentCare.priorYearExpenseCredit),
@@ -951,7 +958,7 @@ function buildGuidedSourceInput(state: GuidedFlowState, capturePassenger=false,c
     assertKnownFacts(careBenefitsFactErrors(creditsData?.dependentCareBenefits, state.taxYear, segmentation.filingStatus,
       careBenefitSources, personalInfo?.dependents));
     assertKnownFacts(careFactErrors(creditsData?.dependentCare, segmentation.filingStatus,
-      { data: creditsData?.dependentCareBenefits, year: state.taxYear, sources: careBenefitSources }, personalInfo?.dependents));
+      { data: creditsData?.dependentCareBenefits, year: state.taxYear, sources: careBenefitSources, personal: personalInfo }, personalInfo?.dependents));
     assertKnownFacts(energyFactErrors(creditsData?.energy, state.taxYear, segmentation.filingStatus));
     if (commercialOriginal !== undefined) {
       if (vehicles?.entries.length || commercialVehicleOriginalFactError(vehicles, state.taxYear)) return null;
@@ -1057,7 +1064,7 @@ function buildGuidedSourceInput(state: GuidedFlowState, capturePassenger=false,c
     } : {}),
     ...(hasEnteredAmount(ira.spouseContributions) ? { spouseContributions: toDecimalString(ira.spouseContributions) } : {}),
   } : undefined;
-  const dependentCare = buildDependentCareInput(creditsData, segmentation.filingStatus, state.taxYear, careBenefitSources);
+  const dependentCare = buildDependentCareInput(creditsData, segmentation.filingStatus, state.taxYear, careBenefitSources, personalInfo);
   const dependentCareBenefits = buildCareBenefitsInput(creditsData?.dependentCareBenefits, state.taxYear, segmentation.filingStatus, careBenefitSources);
   const educationExpenses = buildActualEducationInput(creditsData, state.taxYear, segmentation.filingStatus, personalInfo);
   const savingsBondInputs = buildSavingsBondInputs(creditsData?.savingsBondEducation, state.taxYear, segmentation.filingStatus, investData?.interestEntries, personalInfo);

@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import type { DependentCareData, FilingStatus } from "./guided-interview-flow";
+import type { DependentCareData, FilingStatus, PersonalInfoData } from "./guided-interview-flow";
 import { parseGuidedCurrency } from "./guided-currency";
 import { calculateGuidedCareBenefits, careBenefitsFactErrors, type CareBenefitsContext } from "./guided-dependent-care-benefits";
 import { amountError, hasEnteredAmount } from "./guided-required-facts";
@@ -8,7 +8,7 @@ import {
   type DependentBirthDate,
 } from "@/engine/forms/form-2441-qualifying-person";
 import { hasForm2441MfsLivingApartDisqualification, hasForm2441MfsWorksheetACredit } from "@/engine/forms/form-2441";
-import { isActualDate } from "@/utils/civil-date";
+import { currentLocalCivilDate, isActualDate } from "@/utils/civil-date";
 
 const mfsLivingApartFields = ["spouseLivedApartLast6Months", "paidOverHalfHomeCost", "qualifyingPersonMainHomeOverHalfYear"] as const;
 
@@ -34,21 +34,84 @@ export function clearGuidedMfsPriorYearCareConfirmation(data: DependentCareData)
   return data.mfsPriorYearExpenseEligibilityConfirmed == null ? data : { ...data, mfsPriorYearExpenseEligibilityConfirmed: null };
 }
 
+type GuidedCareContext = CareBenefitsContext & { personal?: PersonalInfoData };
+
+function observedGuidedCareSpouseDeath(filingStatus: FilingStatus | null | undefined, context?: GuidedCareContext): boolean | undefined {
+  const personal = context?.personal;
+  const facts = personal?.standardDeductionFacts;
+  const date = facts?.spouseDeathDate;
+  const birth = personal?.spouse?.dateOfBirth;
+  if (filingStatus !== "mfj" || context?.year !== 2026 || birth === undefined || !isActualDate(birth)) return undefined;
+  if (facts?.spouseDeceased === false && !date?.trim()) return false;
+  if (facts?.spouseDeceased === true
+    && date !== undefined && isActualDate(date) && date.startsWith("2026-")
+    && date >= birth && date <= currentLocalCivilDate()) return true;
+  return undefined;
+}
+
+function hasGuidedCareSurvivingPrimary(context: GuidedCareContext | undefined, spouseDeath: boolean | undefined): boolean {
+  const facts = context?.personal?.standardDeductionFacts;
+  return spouseDeath === true && facts?.primaryDeceased === false && !facts.primaryDeathDate?.trim();
+}
+
+type GuidedCareBenefits = ReturnType<typeof calculateGuidedCareBenefits>;
+
+function hasSurvivingSpouseCreditExpenses(data: DependentCareData, benefits: GuidedCareBenefits, hasPartIII: boolean): boolean {
+  if (data.eligibilityConfirmed !== true || !/^\d+$/.test(data.qualifyingIndividuals) || Number(data.qualifyingIndividuals) < 1) return false;
+  if (hasPartIII) return benefits?.qualifyingCreditExpenses.gt(0) === true;
+  if (!hasEnteredAmount(data.expenses) || !hasEnteredAmount(data.excludedDependentCareBenefits)) return false;
+  try {
+    const excluded = parseGuidedCurrency(data.excludedDependentCareBenefits);
+    const expenseCap = Number(data.qualifyingIndividuals) === 1 ? "3000" : "6000";
+    return !excluded.isNegative() && excluded.lt(expenseCap) && parseGuidedCurrency(data.expenses).gt(excluded);
+  } catch {
+    return false;
+  }
+}
+
+export function showsGuidedCareSurvivingSpouseChoice(data: DependentCareData, filingStatus?: FilingStatus | null, context?: GuidedCareContext): boolean {
+  if (!hasGuidedCareSurvivingPrimary(context, observedGuidedCareSpouseDeath(filingStatus, context))) return false;
+  try {
+    const benefits = context?.data ? calculateGuidedCareBenefits(context, filingStatus, context.personal?.dependents) : undefined;
+    return hasSurvivingSpouseCreditExpenses(data, benefits, context?.data !== undefined);
+  } catch {
+    return false;
+  }
+}
+
+export function clearGuidedCareSurvivingSpouseChoice(data: DependentCareData): DependentCareData {
+  return data.useDeceasedSpouseEarnedIncome == null ? data : { ...data, useDeceasedSpouseEarnedIncome: null };
+}
+
 export function careFactErrors(data: DependentCareData | undefined, filingStatus?: FilingStatus | null,
-  benefitsContext?: CareBenefitsContext, dependents: readonly DependentBirthDate[] = []): Record<string, string> {
-  if (!data) return {};
+  benefitsContext?: GuidedCareContext, dependents: readonly DependentBirthDate[] = []): Record<string, string> {
+  const errors: Record<string, string> = {};
   const partIII = benefitsContext?.data;
+  const spouseDeath = observedGuidedCareSpouseDeath(filingStatus, benefitsContext);
+  if (spouseDeath !== undefined && typeof partIII?.spouseDiedDuringYear === "boolean" && partIII.spouseDiedDuringYear !== spouseDeath) {
+    errors.careBenefitsSpouseDeath = "Reconcile the Part III spouse death answer with the actual household facts in Personal Info.";
+  }
+  if (!data) return errors;
   const supportsPartII = supportsGuidedCarePartIILivingApart(benefitsContext?.year, partIII !== undefined);
   const partII = filingStatus === "mfs" && supportsPartII ? data.mfsLivingApart : undefined;
   const mfsPriorYearOnly = isGuidedMfsPriorYearCareCandidate(data, filingStatus, benefitsContext?.year, partIII !== undefined);
   if (!Object.values(data).some(value => typeof value === "boolean" || (Array.isArray(value) && value.length > 0) || (typeof value === "string" && value.trim() !== ""))
-    && !mfsLivingApartFields.some(field => typeof partII?.[field] === "boolean")) return {};
-  const errors: Record<string, string> = {};
-  let benefits: ReturnType<typeof calculateGuidedCareBenefits>;
+    && !mfsLivingApartFields.some(field => typeof partII?.[field] === "boolean")) return errors;
+  let benefits: GuidedCareBenefits;
   if (partIII) {
     try { benefits = calculateGuidedCareBenefits(benefitsContext, filingStatus, dependents); }
     catch (error) { errors.careBenefitsRequired = error instanceof Error ? error.message : "Complete the actual care benefit records."; }
   } else if (data.receivedBenefits === true) errors.careBenefitsRequired = "Complete the actual dependent-care benefit sources and Part III worksheets before claiming the care credit.";
+
+  const survivingSpouse = hasGuidedCareSurvivingPrimary(benefitsContext, spouseDeath);
+  const choiceApplies = survivingSpouse && hasSurvivingSpouseCreditExpenses(data, benefits, partIII !== undefined);
+  const choice = data.useDeceasedSpouseEarnedIncome;
+  if (choice != null && !survivingSpouse) {
+    errors.careSurvivingSpouseChoice = "Review the actual spouse and death date in Personal Info before using the Form 2441 surviving spouse choice.";
+  } else if (choiceApplies && typeof choice !== "boolean") {
+    errors.careSurvivingSpouseChoice = "Choose whether to use your deceased spouse's earned income for the current care credit.";
+  }
+  const spouseWorksheetNeeded = filingStatus === "mfj" && !(choiceApplies && choice === false);
 
   const recordAmount = (key: string, value: string | undefined, label: string, signed = false) => {
     let error = amountError(value, label);
@@ -59,7 +122,7 @@ export function careFactErrors(data: DependentCareData | undefined, filingStatus
   };
   recordAmount("careExpenses", data.expenses, "dependent-care expenses");
   if (!/^\d+$/.test(data.qualifyingIndividuals) || Number(data.qualifyingIndividuals) < 1 || Number(data.qualifyingIndividuals) > 20) errors.careIndividuals = "Enter the actual number of qualifying individuals who received care.";
-  for (const field of ["primaryEarnedIncome", ...(!benefits || hasEnteredAmount(data.excludedDependentCareBenefits) ? ["excludedDependentCareBenefits" as const] : []), "priorYearExpenseCredit", ...(filingStatus === "mfj" ? ["spouseEarnedIncome" as const] : [])] as const) {
+  for (const field of ["primaryEarnedIncome", ...(!benefits || hasEnteredAmount(data.excludedDependentCareBenefits) ? ["excludedDependentCareBenefits" as const] : []), "priorYearExpenseCredit", ...(spouseWorksheetNeeded ? ["spouseEarnedIncome" as const] : [])] as const) {
     recordAmount(`care-${field}`, data[field], field === "excludedDependentCareBenefits" ? "excluded dependent-care benefits from Form 2441 Part III"
       : field === "priorYearExpenseCredit" ? "completed prior-year expense worksheet credit, including zero when none applies"
       : "earned income from Form 2441 line 4 or 5", field.endsWith("EarnedIncome"));

@@ -90,7 +90,7 @@ import { assertSavedStateEstimatesMatchReceipts, validateStatePaymentFacts } fro
 import {zeroIncomeMiscSourceFactErrors,type ZeroIncomeMiscSourceDraft} from './guided-zero-income-misc-sources';
 import { guidedOhioInterestFactErrors, type OhioInterestAllocation } from "./guided-ohio-interest-facts";
 import { careBenefitsFactErrors, guidedCareBenefitSources, type CareBenefitsData } from "./guided-dependent-care-benefits";
-import { careFactErrors, clearGuidedMfsPriorYearCareConfirmation } from "./guided-credit-facts";
+import { careFactErrors, clearGuidedCareSurvivingSpouseChoice, clearGuidedMfsPriorYearCareConfirmation } from "./guided-credit-facts";
 import { energyFactErrors } from "./guided-energy-facts";
 import { combatPayElectionErrors, isStartedW2, retainCombatPayElection, w2FactErrors } from "./guided-w2-facts";
 import { investmentFactErrors, investmentRowsStarted, type InvestmentSourceData, type InvestmentData } from "./guided-investment-facts";
@@ -1277,6 +1277,7 @@ export interface DependentCareData {
   qualifyingIndividuals: string;
   primaryEarnedIncome?: string;
   spouseEarnedIncome?: string;
+  useDeceasedSpouseEarnedIncome?: boolean | null;
   excludedDependentCareBenefits?: string;
   eligibilityConfirmed?: boolean | null;
   priorYearExpenseCredit?: string;
@@ -1907,6 +1908,7 @@ export function setInterviewTaxYear(state: GuidedFlowState, taxYear: number | nu
   ].some(answer => answer != null && answer !== "");
   const credits = state.sectionData.credits;
   const requireCareReview = credits?.dependentCare?.mfsPriorYearExpenseEligibilityConfirmed != null
+    || credits?.dependentCare?.useDeceasedSpouseEarnedIncome != null
     || (credits?.dependentCare?.sourceFactsConfirmed === true &&
       (Number.isInteger(state.taxYear) || state.segmentation.filingStatus === "mfs"));
   const education = credits?.education;
@@ -2053,7 +2055,9 @@ export function setInterviewTaxYear(state: GuidedFlowState, taxYear: number | nu
       } : {}),
       ...(credits && (requireCareReview || aotcSourcesEntered || llcSourcesEntered || clearStudentLoanEducationDependency || bankInterestSourcesEntered || credits.saversCredit || credits.personalEvCharger || credits.vehicles?.commercialOriginal?.scheduleCLink) ? { credits: { ...credits,
         ...(credits.vehicles?.commercialOriginal?.scheduleCLink ? { vehicles: clearCommercialScheduleCLink(credits.vehicles) } : {}),
-        ...(requireCareReview ? { dependentCare: { ...clearGuidedMfsPriorYearCareConfirmation(credits.dependentCare), sourceFactsConfirmed: null } } : {}),
+        ...(requireCareReview ? { dependentCare: {
+          ...clearGuidedCareSurvivingSpouseChoice(clearGuidedMfsPriorYearCareConfirmation(credits.dependentCare)), sourceFactsConfirmed: null,
+        } } : {}),
         ...(credits.saversCredit ? { saversCredit: requireGuidedSaversReview(credits.saversCredit, Boolean(guidedSaversDistributionEvidence(credits.saversCredit))) } : {}),
         ...(credits.personalEvCharger ? { personalEvCharger: invalidatePersonalEvChargerSource(credits.personalEvCharger) } : {}),
         ...(education && (aotcSourcesEntered || llcSourcesEntered || clearStudentLoanEducationDependency) ? { education: {
@@ -3197,8 +3201,20 @@ export function updateSectionData(
   );
   const careEarnedIncomeChanged = care?.sourceFactsConfirmed === true && careIncomeSourcesChanged;
   const careWorksheetSources = (value: DependentCareData | undefined) => value && {
-    ...value, sourceFactsConfirmed: undefined, mfsPriorYearExpenseEligibilityConfirmed: undefined,
+    ...value, sourceFactsConfirmed: undefined, mfsPriorYearExpenseEligibilityConfirmed: undefined, useDeceasedSpouseEarnedIncome: undefined,
   };
+  const careHouseholdSources = (value: PersonalInfoData | undefined) => ({
+    primary: guidedTaxpayerIdentity(value), spouse: guidedTaxpayerIdentity(value?.spouse),
+    primaryDeceased: value?.standardDeductionFacts?.primaryDeceased, primaryDeathDate: value?.standardDeductionFacts?.primaryDeathDate,
+    spouseDeceased: value?.standardDeductionFacts?.spouseDeceased, spouseDeathDate: value?.standardDeductionFacts?.spouseDeathDate,
+  });
+  const careSurvivingSpouseSourcesChanged = care?.useDeceasedSpouseEarnedIncome != null && (
+    careIncomeSourcesChanged
+    || (sectionId === "personal-info" && guidedSourceValuesChanged(careHouseholdSources(formerPersonal), careHouseholdSources(nextPersonal)))
+    || (sectionId === "credits" && previousCreditValues?.dependentCare.useDeceasedSpouseEarnedIncome != null
+      && (guidedSourceValuesChanged(careWorksheetSources(previousCreditValues.dependentCare), careWorksheetSources(care))
+        || guidedSourceValuesChanged(previousCreditValues.dependentCareBenefits, nextCredits?.dependentCareBenefits)))
+  );
   const carePriorYearSourceChanged = care?.mfsPriorYearExpenseEligibilityConfirmed === true && (
     careIncomeSourcesChanged || (sectionId === "personal-info" && sourceValuesChanged)
     || (sectionId === "credits" && (nextCredits?.dependentCareBenefits !== undefined
@@ -3396,14 +3412,18 @@ export function updateSectionData(
         ...(studentLoanWorksheetYearChanged ? { studentLoanFacts: invalidateStudentLoanYearFacts(nextStudentLoanFacts) }
           : studentLoanSourcesChanged ? { studentLoanFacts: { ...studentLoanSourcesChanged, sourceFactsConfirmed: null } } : {}),
         ...(foreignIncomeSourcesChanged ? { foreignIncome: { ...foreignIncomeSourcesChanged, sourceFactsConfirmed: null } } : {}), ...(healthSourcesChanged ? { healthInsuranceFacts: invalidateHealthInsuranceSources(healthSourcesChanged) } : {}), ...(iraSourcesChanged ? { iraContributions: { ...iraSourcesChanged, sourceFactsConfirmed: null } } : {}), ...(hsaSourcesToReview ? { hsaAccounts: hsaSourcesToReview } : {}), ...(educatorSourcesChanged ? { educatorExpenseSources: educatorSourcesChanged.map(source => ({ ...source, sourceFactsConfirmed: null })) } : {}) } } : {}),
-      ...((careEarnedIncomeChanged || carePriorYearSourceChanged || benefitSourcesChanged || educationSourcesChanged || bondSourcesChanged || premiumTaxCreditSourcesChanged || minimumTaxCreditSourcesChanged || adoptionHistoryChanged || saversCreditToReconfirm || aotcClaimantIdentityChanged || chargerOwnerChanged) && nextCredits ? { credits: { ...nextCredits,
+      ...((careEarnedIncomeChanged || carePriorYearSourceChanged || careSurvivingSpouseSourcesChanged || benefitSourcesChanged || educationSourcesChanged || bondSourcesChanged || premiumTaxCreditSourcesChanged || minimumTaxCreditSourcesChanged || adoptionHistoryChanged || saversCreditToReconfirm || aotcClaimantIdentityChanged || chargerOwnerChanged) && nextCredits ? { credits: { ...nextCredits,
         ...(aotcClaimantIdentityChanged ? { education: { ...nextCredits.education, aotcClaimantFactsTaxYear: undefined } } : {}),
         ...(chargerOwnerChanged ? { personalEvCharger: invalidatePersonalEvChargerSource(charger) } : {}),
         ...(saversCreditToReconfirm ? { saversCredit: requireGuidedSaversReview(saversCreditToReconfirm, Boolean(saversProofChanged)) } : {}),
         ...(adoptionHistoryChanged ? { adoption: invalidateAdoptionHistories(adoptionHistoryChanged) } : {}),
         ...(minimumTaxCreditSourcesChanged ? { minimumTaxCredit: { ...minimumTaxCreditSourcesChanged, sourceFactsConfirmed: null } } : {}),
-        ...(careEarnedIncomeChanged || carePriorYearSourceChanged ? {
-          dependentCare: { ...clearGuidedMfsPriorYearCareConfirmation(nextCredits.dependentCare), sourceFactsConfirmed: null },
+        ...(careEarnedIncomeChanged || carePriorYearSourceChanged || careSurvivingSpouseSourcesChanged ? {
+          dependentCare: {
+            ...(careSurvivingSpouseSourcesChanged ? clearGuidedCareSurvivingSpouseChoice(nextCredits.dependentCare)
+              : clearGuidedMfsPriorYearCareConfirmation(nextCredits.dependentCare)),
+            sourceFactsConfirmed: null,
+          },
         } : {}),
         ...(benefitSourcesChanged ? { dependentCareBenefits: { ...nextCredits.dependentCareBenefits, sourceFactsConfirmed: null, earnedIncomeWorksheetConfirmed: null, creditExpenseCoordinationConfirmed: null } } : {}),
         ...(educationSourcesChanged ? { educationDistributions: invalidateEducationPeriodSources(nextCredits.educationDistributions) } : {}),
@@ -3946,7 +3966,7 @@ function validateSectionUsing(state: GuidedFlowState, sectionId: InterviewSectio
         ...savingsBondFactErrors(credits?.savingsBondEducation, state.taxYear, state.segmentation.filingStatus, getSectionData(state, "income-investments")?.interestEntries, personal),
         ...careBenefitsFactErrors(credits?.dependentCareBenefits, state.taxYear, state.segmentation.filingStatus, sources, personal?.dependents),
         ...careFactErrors(credits?.dependentCare, state.segmentation.filingStatus,
-          { data: credits?.dependentCareBenefits, year: state.taxYear, sources }, personal?.dependents),
+          { data: credits?.dependentCareBenefits, year: state.taxYear, sources, personal }, personal?.dependents),
         ...energyFactErrors(credits?.energy, state.taxYear, state.segmentation.filingStatus),
         ...vehicleFactErrors(credits?.vehicles, state.taxYear, state.segmentation.filingStatus, guidedCommercialScheduleCContext(state)),
         ...adoptionFactErrors(credits?.adoption, state.taxYear, state.segmentation.filingStatus, personal, getSectionData(state, "income-w2")?.entries),
