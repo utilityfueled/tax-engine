@@ -10,7 +10,7 @@
     "latestGeminiReceiptEvidenceKey": "activeContinuation.nov30GeminiResponseReceipts",
     "latestMortgageMonthEvidenceKey": "activeContinuation.nov30ObservedMortgageMonths",
     "latestOhioBankReferenceEvidenceKey": "activeContinuation.nov30OhioDraftBankReference",
-    "latestExactAppCoverageEvidenceKey": "activeContinuation.nov30IntegratedIraAndRolloutGitCheckout.coverage",
+    "latestExactAppCoverageEvidenceKey": "activeContinuation.nov30IntegratedOhioMortgageGemini.coverage",
     "latestExactUnitEvidenceKey": "activeContinuation.nov30OhioWorkspacePdfTestBatch.controlledUnit",
     "latestAiRolloutReviewerEvidenceKey": "activeContinuation.nov30AiRolloutReviewerIdentity",
     "latestCurrentIraSaverEvidenceKey": "activeContinuation.nov30CurrentIraSaverCredit",
@@ -357,6 +357,41 @@
     ]
   },
   "activeContinuation": {
+    "nov30IntegratedOhioMortgageGemini": {
+      "source": "95acb69f2340c8e2213a47f434e5e078f1fe035f",
+      "coverage": {
+        "evidence": ".local/upgrade-evidence/dec01-four-package-integrated-ram",
+        "passed": 32206,
+        "skipped": 94,
+        "failed": 0,
+        "workers": 4,
+        "statements": 91.98,
+        "branches": 89.05,
+        "functions": 90.46,
+        "lines": 94.87,
+        "branchGate": 85,
+        "cleanup": "Detached checkout and coverage were on a disposable RAM volume that ejected normally."
+      },
+      "firstCoverageAttempt": {
+        "evidence": ".local/upgrade-evidence/dec01-four-package-integrated",
+        "outcome": "An archive overlay ran out of disk space and failed two previous-schema prerequisites. All 13 previous-schema fixture cases passed on the detached checkout before the successful retry."
+      },
+      "static": {
+        "evidence": ".local/upgrade-evidence/dec01-four-package-integrated",
+        "passed": ["typecheck:contracts", "lint", "build", "local Compose config with synthetic environment values"]
+      },
+      "webBuild": {
+        "evidence": ".local/upgrade-evidence/dec01-four-package-web-build",
+        "passed": true,
+        "cleanup": "The separate disposable build volume ejected normally."
+      },
+      "remoteRuns": {
+        "ci": 46562021711,
+        "web": 46562021690,
+        "docker": 46562021686,
+        "statusAtReadback": "Queued. Local runs do not qualify strict Linux or final images."
+      }
+    },
     "nov30OhioOwnedResidencyReplay": {
       "source": "4680814c2270165e848baf9542aab1a707ed77f6",
       "evidence": ".local/upgrade-evidence/dec01-oh-owned-residency-parse-package",

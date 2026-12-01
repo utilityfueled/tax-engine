@@ -16,7 +16,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Full unit on `90c25970b` and coverage on `2235b2a78` each passed 32,192 tests. Coverage reached 89.05% branches against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Coverage on `95acb69f2` passed 32,206 tests and reached 89.05% branches against the 85% gate. The separate full unit run on `90c25970b` passed 32,192 tests. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. The final 2026 Schedule H blank now has a review candidate. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
@@ -25,6 +25,13 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 ## November 30 Ohio replay, mortgage sources and Gemini receipts
 
+- Integrated coverage on `95acb69f2` passed 32,206 tests with 94 skips and
+  no failures. Coverage reached 91.98% statements, 89.05% branches, 90.46%
+  functions and 94.87% lines. The first run in a source archive ran out of
+  space and failed two Git checkout prerequisites. The detached RAM-volume
+  retry passed those prerequisites and ejected normally. Contracts, lint,
+  core and web builds, and Compose configuration also passed on the same
+  source. The GitHub Web, CI and Docker workflows were queued at readback.
 - `4680814c2` reuses parsed Ohio residency for the same frozen input and
   internally owned federal result during pending school-district replay.
   All 194 exact scoped tests and six local Chromium cases passed across
