@@ -1,10 +1,10 @@
 import Decimal from "decimal.js";
 import type { GuidedRefundPaymentBasisData, GuidedRefundRecoveriesData } from "./guided-tax-refund-recoveries";
-import { calculateForm1099G } from "@/engine/forms/form-1099-g";
+import { assertObserved2026StateTaxRefundDates, calculateForm1099G } from "@/engine/forms/form-1099-g";
 import { buildGovernmentPaymentSourceRecords } from "./guided-government-payment-inputs";
 import { buildGuidedCashFarm, buildGuidedCashFarmBenefitOriginals, type GuidedCashFarmData } from "./guided-cash-farm-box7";
 import { parseGuidedCurrency } from "./guided-currency";
-import { amountError, hasEnteredAmount } from "./guided-required-facts";
+import { amountError, currentLocalCivilDate, hasEnteredAmount } from "./guided-required-facts";
 import { guidedTaxRefundErrors, type GuidedTaxRefundData, type RefundRecoveryContext } from "./guided-tax-refund";
 import { guidedSourceValuesChanged } from "./guided-source-confirmation";
 import type { FilingStatus, PersonalInfoData, SocialSecurityData, StateReturnData, UnemploymentData } from "./guided-interview-flow";
@@ -158,6 +158,7 @@ export function unemploymentFactErrors(data: UnemploymentData | undefined, filin
       const statuses = { single: "single", mfj: "married_filing_jointly", mfs: "married_filing_separately", hoh: "head_of_household", qss: "qualifying_surviving_spouse" } as const;
       const sourceYear = taxYear ?? forms[0]?.taxYear;
       if (sourceYear === undefined) throw new Error("Provide the actual government-payment source year.");
+      if (sourceYear === 2026) assertObserved2026StateTaxRefundDates(forms, currentLocalCivilDate());
       const benefitOriginals = buildGuidedCashFarmBenefitOriginals(data?.cashFarm, socialSecurity, sourceYear, filingStatus, personalInfo);
       const scheduleF = buildGuidedCashFarm(data?.cashFarm, forms, sourceYear, filingStatus, personalInfo, stateCode, benefitOriginals);
       const status = filingStatus ? statuses[filingStatus] : undefined;

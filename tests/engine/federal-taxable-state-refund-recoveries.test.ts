@@ -13,6 +13,27 @@ it('transfers different historical years once without opening the2026 public gat
  const input=multiOriginRefundInput(),original=structuredClone(input),result=calculateFederalTax(input);expect(result.schedule1?.taxableRefunds.toFixed()).toBe('900');expect(result.agi.toFixed()).toBe('50900');expect(getRulePack(2026).calculationStatus).toBe('incomplete');expect(getRulePack(2026).filingQualified).toBe(false);expect(input).toEqual(original);
 });
 
+// Spec: spec/federal/taxable-state-refund-recoveries.yaml#2026-observed-receipt.
+it('holds dated 2026 state tax refunds until actually observed', () => {
+  vi.setSystemTime(new Date(2026, 8, 20, 12));
+  try {
+    const original = multiOriginRefundInput();
+    const input = parseInput(JSON.parse(JSON.stringify(original)));
+    expect(() => calculatePublicFederalTax(input, { asOfDate: '2026-09-19' })).toThrow(/refund receipt.*as-of date/i);
+    expect(() => calculatePublicFederalTax(input, { asOfDate: '2026-09-21' })).toThrow(/refund.*valid.*as-of date/i);
+    expect(() => calculatePublicFederalTax(input, { asOfDate: '2026-09-31' })).toThrow(/refund.*valid.*as-of date/i);
+    const observed = calculatePublicFederalTax(input, { asOfDate: '2026-09-20' });
+    expect(observed.schedule1?.taxableRefunds.toFixed()).toBe('900');
+    expect(observed.agi.toFixed()).toBe('50900');
+    expect(input.form1099G).toEqual(original.form1099G);
+    expect(calculatePublicFederalTax(input).schedule1?.taxableRefunds.toFixed()).toBe('900');
+    vi.setSystemTime(new Date(2026, 8, 19, 12));
+    expect(() => calculatePublicFederalTax(input)).toThrow(/refund receipt.*as-of date/i);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 // Spec: spec/federal/taxable-state-refund-recoveries.yaml#2025-single-owner-filing-status.
 it('uses the actual 2025 filing status for same-owner Single and Head of Household recoveries', () => {
   const build = (current: 'single' | 'head_of_household', prior: 'single' | 'head_of_household', cents: '49' | '50') => {

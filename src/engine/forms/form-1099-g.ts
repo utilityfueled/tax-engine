@@ -3,6 +3,7 @@ import Decimal from "decimal.js";
 import type { Form1099G, TaxYearInput } from "@/models/inputs.js";
 import type { CalculatedLine } from "@/models/outputs.js";
 import { AuditTrail } from "@/utils/audit.js";
+import { isActualDate } from "@/utils/civil-date.js";
 import { resolveCashFarmCrp, type CashFarmSourceInput } from "@/engine/schedules/schedule-se-crp-sources.js";
 
 type Owner = "primary" | "spouse";
@@ -54,6 +55,23 @@ function amount(value: string | undefined, label: string): Decimal {
 function text(value: string | undefined, label: string): string {
   if (!value?.trim()) throw new Error(`Form1099G requires actual ${label}.`);
   return value.trim();
+}
+
+/** Spec: spec/federal/taxable-state-refund-recoveries.yaml#2026-observed-receipt. */
+export function assertObserved2026StateTaxRefundDates(
+  forms: Form1099G[] | undefined,
+  today: string,
+  asOfDate = today,
+): void {
+  const bases = forms?.flatMap(({ refundPaymentBasis }) => refundPaymentBasis ? [refundPaymentBasis] : []);
+  if (!bases?.length) return;
+  if (!isActualDate(asOfDate) || asOfDate > today) {
+    throw new Error("State tax refunds require a valid calculation as-of date on or before today.");
+  }
+  if (bases.some(({ receivedDate }) =>
+    !receivedDate || !isActualDate(receivedDate) || !receivedDate.startsWith("2026-") || receivedDate > asOfDate)) {
+    throw new Error("Enter the actual state tax refund receipt date in 2026 on or before the calculation as-of date.");
+  }
 }
 
 /** Exact-cent original-payment allocation; no residual is silently assigned to a year. */

@@ -1,6 +1,6 @@
 // Spec: spec/federal/guided-tax-refund-payment-years.yaml.
 import { readFileSync } from "node:fs";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { buildGovernmentPaymentSourceRecords } from "@/lib/guided-government-payment-inputs";
 import type { GuidedFlowState } from "@/lib/guided-interview-flow";
 function fixture(): GuidedFlowState {
@@ -262,6 +262,28 @@ it("reopens 2026 receipts with separate 2024 and 2025 deduction histories", () =
     expect(calculateStateLocalIncomeTaxDeduction(input).total.toFixed()).toBe("900");
     expect(input.form1099G?.[1]?.refundPaymentBasis?.payments?.[3]?.currentYearPayment)
         .toEqual({ collection: "estimatedTaxPayments", index: 0 });
+});
+
+// Spec: spec/federal/guided-tax-refund-payment-years.yaml#2026-observed-receipt.
+it("holds guided 2026 refund originals until the actual receipt date", () => {
+    vi.setSystemTime(new Date(2026, 8, 21, 12));
+    try {
+        const { state, collection } = fixture2026();
+        const capture = captureGuidedRefundRecoverySources(state);
+        Object.assign(collection, capture, { sourceFactsConfirmed: true });
+        const input = TaxYearInputSchema.parse(required(buildTaxInputFromGuidedData(state)));
+        expect(input.form1099G?.map(form => form.refundPaymentBasis?.receivedDate)).toEqual(["2026-09-20", "2026-09-21"]);
+        expect(calculateTaxableStateRefundRecoveries(input).taxableRefund.toFixed()).toBe("400");
+        expect(calculateStateLocalIncomeTaxDeduction(input).total.toFixed()).toBe("900");
+
+        vi.setSystemTime(new Date(2026, 8, 20, 12));
+        const before = structuredClone(state);
+        expect(() => captureGuidedRefundRecoverySources(state)).toThrow(/before capture/i);
+        expect(buildTaxInputFromGuidedData(state)).toBeNull();
+        expect(state).toEqual(before);
+    } finally {
+        vi.useRealTimers();
+    }
 });
 
 // Spec: spec/federal/guided-tax-refund-payment-years.yaml#2025-single-owner-filing-status.

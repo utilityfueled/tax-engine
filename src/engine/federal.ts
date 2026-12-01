@@ -75,7 +75,7 @@ import { calculateChildCreditEligibility } from "./forms/child-credit-eligibilit
 import { resolveForm8812CombatPay } from "./child-credit-combat-pay.js";
 import { resolveEicCombatPay } from "./eic-combat-pay.js";
 import { calculateForm8959 } from "./forms/form-8959.js";
-import { calculateForm1099G } from "./forms/form-1099-g.js";
+import { assertObserved2026StateTaxRefundDates, calculateForm1099G } from "./forms/form-1099-g.js";
 import { calculateForm8960 } from "./forms/form-8960.js";
 import { resolveForm8960OrdinarySources } from "./forms/form-8960-ordinary-sources.js";
 import {
@@ -549,6 +549,9 @@ function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: s
   }
   assertFederalPaymentSources(input, context?.asOfDate);
   assertObservedCharitableSources(input, context?.asOfDate);
+  if (input.taxpayer.taxYear === 2026 && input.form1099G?.length) {
+    assertObserved2026StateTaxRefundDates(input.form1099G, currentLocalCivilDate(), context?.asOfDate);
+  }
   // Validate retained actual row packets even when Schedule A is not selected.
   input.w2s.forEach((w2, index) => {
     const packet = (w2 as typeof w2 & { stateLocalSources?: unknown }).stateLocalSources;
