@@ -123,14 +123,16 @@ it("keeps unique and zero 2026 payment references out of calculation input", () 
   const zero = { date: unique.date, amount: "0.00" };
   const state = guidedWithPayments(
     [{ ...unique, receiptReference: "Synthetic unique receipt" }, { ...zero, receiptReference: "Synthetic estimate zero" }],
-    [{ ...zero, receiptReference: "Synthetic extension zero" }],
+    [{ ...zero, application: { taxYear: "2026", confirmed: true }, receiptReference: "Synthetic extension zero" }],
     2026,
   );
   const estimatedPayments = [{ ...unique, type: "federal" }, { ...zero, type: "federal" }];
   expect(buildEstimatedPaymentsInput(state.sectionData.payments, 2026)).toEqual(estimatedPayments);
   const input = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(state));
   expect(input.adjustments?.estimatedTaxPayments).toEqual(estimatedPayments);
-  expect(input.adjustments?.extensionPayments).toEqual([{ ...zero, type: "federal" }]);
+  expect(input.adjustments?.extensionPayments).toEqual([
+    { ...zero, type: "federal", application: { taxYear: 2026, confirmed: true } },
+  ]);
   expect(JSON.stringify(input)).not.toMatch(/Synthetic (unique receipt|estimate zero|extension zero)/);
 });
 
@@ -166,9 +168,10 @@ it("reconciles matching 2026 extension payments before transfer", () => {
 
   const sameDay = { ...first, date: "2026-04-15" };
   const mixed = guidedWithPayments([{ ...sameDay, receiptReference: firstOriginal.receiptReference }],
-    [{ ...sameDay, receiptReference: secondOriginal.receiptReference }], 2026);
+    [{ ...sameDay, application: { taxYear: "2026", confirmed: true }, receiptReference: secondOriginal.receiptReference }], 2026);
   const mixedInput = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(mixed));
   expect(mixedInput.adjustments?.estimatedTaxPayments[0]?.receiptReference).toEqual(expect.any(String));
+  expect(mixedInput.adjustments?.extensionPayments[0]?.application).toEqual({ taxYear: 2026, confirmed: true });
   expect(mixedInput.adjustments?.extensionPayments[0]?.receiptReference).toEqual(expect.any(String));
   expect(mixedInput.adjustments?.estimatedTaxPayments[0]?.receiptReference)
     .not.toBe(mixedInput.adjustments?.extensionPayments[0]?.receiptReference);
