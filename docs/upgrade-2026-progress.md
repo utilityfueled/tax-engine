@@ -16,12 +16,44 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Both full test runs on `265c90670` passed 32,408 tests with 94 existing skips. Branch coverage reached 89.12% against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Both full test runs on `ce4a0ded2` passed 32,410 tests with 94 existing skips. Branch coverage reached 89.11% against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Final Schedule H instructions match the draft used to build the private candidate. The paired Form 8815 and Schedule B also have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact application `265c90670` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. Its managed Linux and AMD64 run is `46630084463`. Native ARM64 recovery `46626620364` covers earlier application `fff051462`. The earlier matched Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures. Final runtime image evidence remains open. |
+| Self-host release | Application `265c90670` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. For current application `ce4a0ded2`, managed Linux and AMD64 are in run `46636423286` and native ARM64 is in run `46636589233`. The earlier matched Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures. Final runtime image evidence remains open. |
+
+## December 1 AI replay metrics and private Schedule 3 review
+
+`c3535ea5e` excludes repeated provider response evidence from quality and
+latency metrics unless a uniquely earliest dated response can be established.
+With tied or undated claims the report holds all disputed responses out of
+those metrics. Safety findings stay visible. In a synthetic replay, a separately
+reconciled receipt raised exact cost to $0.0012 while completed and accepted
+runs stayed at one and P95 stayed at 1,000 ms. All 249 focused tests passed.
+There were no live provider calls or model promotions.
+
+`ce4a0ded2` renders a private review pair from the pinned Form 5695 and
+Schedule 3 drafts. Only line 5a is filled on Schedule 3, using the same
+calculated Form 5695 line 3 amount. An independent strict PDF reader verified
+$200, $125 and $0 across six files, with review notices on all 12 pages.
+The official draft bytes matched both tracked blanks, both annual final
+endpoints returned 404, and the filing gate remains closed.
+[IRS Form 5695 draft](https://www.irs.gov/pub/irs-dft/f5695--dft.pdf) ·
+[IRS Schedule 3 draft](https://www.irs.gov/pub/irs-dft/f1040s3--dft.pdf).
+
+The clean `ce4a0ded2` checkout passed 32,410 tests in both full runs with 94
+existing skips, all eight static checks, and all 10,652 spec references.
+Branch coverage was 89.11% against the 85% gate. The web production build
+also passed in a temporary volume, which was ejected afterward.
+
+The preceding ARM64 rehearsal passed image build and smoke, independent
+archive import, and isolated Compose upgrade and recovery. Its strict browser
+step was running at readback. GitHub accepted a separate rehearsal on the
+exact `ce4a0ded2` source using the standard public ARM64 runner. Vercel
+skipped automatic production builds for both commits.
+[Earlier ARM64 run](https://github.com/utilityfueled/tax-engine/actions/runs/46626620364) ·
+[Exact ARM64 run](https://github.com/utilityfueled/tax-engine/actions/runs/46636589233).
 
 ## December 1 education rollovers and Ohio capital-gain review
 
