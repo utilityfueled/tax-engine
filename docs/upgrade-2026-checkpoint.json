@@ -17,12 +17,41 @@
     "latestSpecReferenceEvidenceKey": "activeContinuation.dec01SupplementalSpecReferences",
     "latestOhioTraditionalLevyEvidenceKey": "activeContinuation.dec01TraditionalSchoolGuidedLevy",
     "currentLocalReleaseCheck": {
-      "source": "f228016ece2651166155da80c55f2daa69c37e3c",
-      "status": "running",
-      "path": ".local/upgrade-evidence/dec01-release-verification/f228016ece2651166155da80c55f2daa69c37e3c/frozen-two-workers",
+      "source": "48b302f77d6ff80b3d3423923fbbbfe52dfe4f02",
+      "status": "stopped-at-lint",
+      "path": ".local/upgrade-evidence/dec01-release-verification/48b302f77d6ff80b3d3423923fbbbfe52dfe4f02/frozen-two-workers-volume-tmp",
       "workers": 2,
+      "previousCompletedRunEvidenceKey": "activeContinuation.dec01FullLocal5571",
       "latestPassingCombinedEvidenceKey": "activeContinuation.dec01OhioSettlementFullRelease",
-      "previousCompletedRunEvidenceKey": "activeContinuation.dec01FullLocal5571"
+      "interveningLocalRuns": [
+        {
+          "source": "f228016ece2651166155da80c55f2daa69c37e3c",
+          "result": "The unit run passed 32,346, failed 19 and skipped 94. Six other suites failed collection. The failing PDF and cache operations reported ENOSPC in the Mac system temporary directory. The owned volume was ejected."
+        },
+        {
+          "source": "48b302f77d6ff80b3d3423923fbbbfe52dfe4f02",
+          "result": "The first unit process was retired due to the preceding storage failure. Its volume ejected on a normal retry after workers exited. The replacement uses its own RAM volume for the complete source checkout and for test temporary files."
+        }
+      ],
+      "verified": {
+        "unitAndCoveragePassedEach": 32506,
+        "skippedEach": 94,
+        "branchesCovered": 103781,
+        "branchesTotal": 116394,
+        "branchPercent": "89.16",
+        "staticPassed": [
+          "typecheck",
+          "typecheck:contracts",
+          "typecheck:web",
+          "spec:validate",
+          "spec:inventory:check",
+          "eval:models:check",
+          "build"
+        ],
+        "lint": "Two no-undef errors in optional Node-only diagnostics. URL and structuredClone were then made explicit. All nine tooling tests passed and full lint returned zero errors (12,309 pre-existing warnings).",
+        "browserStarted": false,
+        "volumeEjected": true
+      }
     },
     "latestExactBillingPostgresEvidenceKey": "activeContinuation.dec01ExactBillingPostgres",
     "latestOhioEarnedSchoolGuidedDraftEvidenceKey": "activeContinuation.dec01OhioEarnedSchoolGuidedSettlement",
@@ -447,6 +476,74 @@
     ]
   },
   "activeContinuation": {
+    "dec01LinuxOhioBrowserAndFormRefresh": {
+      "linuxRenderer": {
+        "source": "f228016ece2651166155da80c55f2daa69c37e3c",
+        "scenario": "Ohio part-year school refund100, 1280px",
+        "passed": 1,
+        "elapsedMs": 16535,
+        "suiteMs": 21439,
+        "deadlineMs": 30000,
+        "retries": 0,
+        "browser": "Chromium headless shell 156.0.8078.4, Playwright 1.64.1 build 1248, Ubuntu 26.04.1 ARM64",
+        "serverAndController": "macOS, production webpack build XJeS2j3FMA0iiwnpgXr9w",
+        "assertions": "Actual UI input, geometry, saved reopen, 31-page review PDF with 165 original source cells and 22 statuses, and filing rejection. PDF inspected with pypdf 6.10.0 on macOS.",
+        "privateReceipts": ".local/upgrade-evidence/dec01-ohio-linux-vfs.lGeKj0YO",
+        "browserReceiptSha256": "7ced67af8c04cefa0bf0fbd8042c31b6ab10150e3da4e79d7c5db069118695a6",
+        "cleanup": "Linux VFS container, private tmpfs store, listeners and local compiler cache removed.",
+        "scope": "Direct single-case renderer observation; fully native server and release image qualification are still open."
+      },
+      "forms": {
+        "asOf": "2026-12-01T19:19:14Z",
+        "additionalOfficialPdfs": 9,
+        "annualInstruction404s": 3,
+        "6251": "Current final 2025. Draft 2026 line 11 transfers to Schedule 2 line 2. Draft instructions remain November 25.",
+        "8962": "Current final 2025. May 11 draft form still transfers line 26 to Schedule 3 line 9 and line 27 to Schedule 2 line 1a. Lines 28 and 29 are reserved. Draft instructions remain November 5.",
+        "8863": "Final 2026 blank matched the retained Nov 17 form. Line 8 transfers to Form 1040 line 29 and line 19 to Schedule 3 line 3. September 11 draft instructions remain current for the checked edition.",
+        "sources": [
+          "https://www.irs.gov/pub/irs-dft/f6251--dft.pdf",
+          "https://www.irs.gov/pub/irs-dft/i6251--dft.pdf",
+          "https://www.irs.gov/pub/irs-dft/f8962--dft.pdf",
+          "https://www.irs.gov/pub/irs-dft/i8962--dft.pdf",
+          "https://www.irs.gov/pub/irs-prior/f8863--2026.pdf",
+          "https://www.irs.gov/pub/irs-dft/i8863--dft.pdf"
+        ]
+      },
+      "fourCaseLinuxRuntime": {
+        "source": "f228016ece2651166155da80c55f2daa69c37e3c",
+        "productionBundle": "Darwin-compiled standalone JS and static assets; frozen Linux dependencies",
+        "processes": "Ubuntu ARM64 Node server, Chromium, Playwright controller, Python/pypdf",
+        "passed": 4,
+        "caseDurationMs": [
+          16035,
+          14989,
+          13442,
+          12673
+        ],
+        "deadlineMs": 30000,
+        "retries": 0,
+        "pdfChecksPerCase": {
+          "pages": 31,
+          "sourceCells": 165,
+          "sourceStatuses": 22
+        },
+        "canonicalImmutableFilesMatched": 307,
+        "runtimeChanges": "18 expected new response cache files for /help, /terms and /privacy. Three new WebP image derivatives under .next/cache/images fall outside the canonical build snapshot. No existing file changed. The extra whole-tree diagnostic recorded the additions and exited 1.",
+        "privateReceipts": ".local/upgrade-evidence/dec01-ohio-linux-runtime-integrity.qQJKG67Y",
+        "diffSha256": "99be243373c7ef8428033216321f7b0b11ac8d48fe05635c07625b8e88a8bd40",
+        "cleanup": "closed"
+      },
+      "nativeLinuxCompiler": {
+        "source": "48b302f77d6ff80b3d3423923fbbbfe52dfe4f02",
+        "officialSamplesVerified": 15,
+        "result": "Native frozen install passed. The capped webpack process was killed by the Linux memory controller. A separate unchanged managed run with preparation isolated stopped during compilation to preserve guest memory. No strict Linux window started.",
+        "compilerCgroupPeakBytes": 5400158208,
+        "compilerCgroupMaxBytes": 5400166400,
+        "managedGuestAvailableKiBAtStop": 1410676,
+        "managedRequiredHeadroomKiB": 1300000,
+        "reference": ".local/upgrade-evidence/dec01-ohio-linux-native-staged.w1JDFPkr/guest.log"
+      }
+    },
     "dec01AnnualHouseholdBrowserRepairs": {
       "builtFromApplication": "f228016ece2651166155da80c55f2daa69c37e3c",
       "cause": "Both test households started in 2025 and needed an explicit 2026 dependent answer. The mortgage journey now confirms the saved zero through the actual UI. The PA setup now supplies the current synthetic federal household separately from the childless EIC inventory entered through the UI.",

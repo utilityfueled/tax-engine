@@ -23,6 +23,22 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Local `5571c39bf` ran all 662 cases, with 653 passes, five existing skips and four failures across the mortgage insurance and PA childless EIC cases at both widths. Native Linux ARM64 run `46671316876` passed 647 and recorded nine deadlines, with five skips. The 131-case matched ARM64 window reproduced four deadlines in each leg. Both Linux architectures still need qualifying strict browser evidence. |
 
+## December 1 Linux execution and release checks
+
+On `48b302f77`, the full unit and coverage runs each passed 32,506 tests
+with 94 existing skips. Branch coverage reached 89.16%. The subsequent lint
+gate found two undeclared Node globals in the optional timing tool and its
+test. Making both references explicit passed all nine tooling tests and
+full lint. This run stopped before the complete browser suite.
+
+The four Ohio refund and covered cases passed on Linux ARM64 at desktop and
+mobile widths using the Mac-compiled bundle with a Linux server, Chromium,
+Playwright and PDF reader. All 307 compiled files in the canonical snapshot
+matched, and each case verified 31 PDF pages. The extra whole-tree check
+identified three new WebP cache files outside that snapshot and exited 1.
+The native Linux compiler was memory-limited. Full native build and image
+qualification remain open.
+
 ## December 1 browser household corrections
 
 The 662-case run on `5571c39bf` passed 653, skipped five and failed four.

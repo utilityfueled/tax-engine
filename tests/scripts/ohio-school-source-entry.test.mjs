@@ -118,7 +118,7 @@ test('binds the measurement to a reconciled, clean managed production window', (
     replay => { replay.sourceBuild.source[school] = 'wrong-overlay'; },
     replay => { replay.cleanup.closed = false; },
   ]) {
-    const replay = structuredClone(raw);
+    const replay = globalThis.structuredClone(raw);
     change(replay);
     assert.throws(() => collect(replay));
   }
