@@ -43,9 +43,11 @@ lines:
       an explicitly unconfirmed header and no resident-credit child, calculate
       federal tax once from the privately owned, immutable canonical Ohio school
       input, including its actual residency and payment packets. Preserve both
-      stale-result checks at their original positions. Each check serializes the
-      complete redacted federal result once when its comparison operands are the
-      identical privately generated pending-header result. Distinct results and
+      stale-result checks at their original positions. Serialize the complete
+      redacted federal result at its first check. The second can reuse that
+      completed check only in the same adapter call, from the same immutable
+      input and the identical privately generated pending-header result.
+      Distinct results and
       Schedule A preliminary calculations retain the original two-operand
       comparison. Preserve the full school and
       residency validation, the existing school method proof and the separate

@@ -65,6 +65,7 @@ export interface OhioSchoolSourceHandoff {
     readonly input: TaxYearInput;
     readonly rows: readonly (W2StateLocalSourcesResult | undefined)[];
   };
+  reviewedFederal?: TaxReturnResult;
   payment?: {
     original: TaxYearInput['ohioPayments'];
     projection: ReturnType<typeof buildOhioPaymentSource>;
@@ -156,7 +157,8 @@ export function buildOhioSchoolDistrictSource(
   const ownsPending = ownsOhioPendingFederalResult(input, federal, currentFederal);
   // Spec: state/oh-school-header-same-invocation.yaml#owned-school-w2-row-replay.
   // The same immutable input fixes the original packet at each W-2 index.
-  const currentW2Rows = ownsPending && sourceHandoff?.w2.input === input ? sourceHandoff.w2.rows : undefined;
+  const currentSource = ownsPending && sourceHandoff?.w2.input === input ? sourceHandoff : undefined;
+  const currentW2Rows = currentSource?.w2.rows;
   let actualWages = new Exact(0), stateWithholding = new Exact(0), schoolWithholding = new Exact(0);
   const coveredW2s = new Set<number>();
   for (const coverage of facts.w2Sources) {
@@ -273,7 +275,8 @@ export function buildOhioSchoolDistrictSource(
   }
   const fresh = readOhioCurrentFederalCalculation(input, currentFederal) ?? calculateFederalTax(input);
   if (ownsPending) {
-    JSON.stringify(stable(redactReviewIdentifiers(fresh)));
+    // The residency check already traversed this exact owned result if the handoff matches.
+    if (currentSource?.reviewedFederal !== fresh) JSON.stringify(stable(redactReviewIdentifiers(fresh)));
   } else if (!sameSourceMaterial(redactReviewIdentifiers(fresh), redactReviewIdentifiers(federal))) {
     fail('saved federal result is stale, not the fresh current original calculation');
   }

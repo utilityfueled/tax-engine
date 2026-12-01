@@ -283,7 +283,7 @@ test.each([0, 1] as const)('calculates federal tax once for the same pending sch
   expect(schoolSource).toHaveBeenCalledTimes(1);
   const schoolInput = required(schoolSource.mock.calls[0]?.[0]);
   const ownedFederalResult = required(schoolSource.mock.calls[0]?.[1]);
-  expect(redact.mock.calls.filter(([value]) => value === ownedFederalResult)).toHaveLength(2);
+  expect(redact.mock.calls.filter(([value]) => value === ownedFederalResult)).toHaveLength(1);
   expect(schoolInput).toBe(calculate.mock.calls.find(([input]) => input.ohioSchoolDistrict)?.[0]);
   expect(calculate.mock.calls.filter(([input]) => input.ohioSchoolDistrict)).toHaveLength(1);
   expect(calculate.mock.calls.filter(([input]) => !input.ohioSchoolDistrict)).toHaveLength(1);
@@ -297,6 +297,9 @@ test.each([0, 1] as const)('calculates federal tax once for the same pending sch
   expect(second.preview).toEqual(first.preview);
   expect(second.schoolDisplayObservation).not.toBe(first.schoolDisplayObservation);
   expect(calculate.mock.calls.filter(([input]) => input.ohioSchoolDistrict)).toHaveLength(2);
+  const nextOwnedResult = required(schoolSource.mock.calls[1]?.[1]);
+  expect(nextOwnedResult).not.toBe(ownedFederalResult);
+  expect(redact.mock.calls.filter(([value]) => value === nextOwnedResult)).toHaveLength(1);
  } finally {
   redact.mockRestore();
   schoolSource.mockRestore();
