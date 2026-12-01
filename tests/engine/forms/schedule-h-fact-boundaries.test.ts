@@ -24,6 +24,52 @@ const californiaEmployer = {
 };
 
 describe("Schedule H independent tax bases", () => {
+  it("labels both 2026 Schedule H transfer paths to Schedule 2 line 17a", () => {
+    const payroll = {
+      taxYear: 2026,
+      employees: [{ ...employee, cashWages: "500", federalIncomeTaxWithheld: "24.15" }],
+      constants,
+    };
+    const noFuta = calculateScheduleH({ ...payroll, futaApplies: false });
+    expect(noFuta.totalTax.toFixed(2)).toBe("24.15");
+    expect(noFuta.lines.find(line => line.line === "8")).toMatchObject({
+      value: new Decimal("24.15"), formula: expect.stringContaining("Schedule 2 Line 17a"),
+    });
+    expect(noFuta.lines.some(line => line.line === "26")).toBe(false);
+
+    const withFuta = calculateScheduleH({ ...payroll, futaApplies: true, futaSectionA: true });
+    expect(withFuta.totalTax.toFixed(2)).toBe("27.15");
+    expect(withFuta.lines.find(line => line.line === "26")).toMatchObject({
+      value: new Decimal("27.15"), formula: expect.stringContaining("Schedule 2 Line 17a"),
+    });
+    expect(withFuta.lines.find(line => line.line === "8")?.formula).not.toContain("Schedule 2");
+
+    const noTax = calculateScheduleH({ ...payroll, employees: [employee], futaApplies: false });
+    expect(noTax.totalTax.isZero()).toBe(true);
+    expect(noTax.lines.some(line => line.formula.includes("Schedule 2") || line.line === "26")).toBe(false);
+  });
+
+  it("preserves historical Schedule H transfer labels and the 2026 whole-return gate", () => {
+    const payroll = {
+      employees: [{ ...employee, cashWages: "500", federalIncomeTaxWithheld: "24.15" }],
+      futaApplies: false,
+      constants: TAX_CONSTANTS[2025].householdEmployment,
+    };
+    for (const taxYear of [2025, undefined]) {
+      const historical = calculateScheduleH({ ...payroll, taxYear });
+      expect(historical.totalTax.toFixed(2)).toBe("24.15");
+      expect(historical.lines.find(line => line.line === "8")?.formula).toBe("Line 2 + Line 4 + Line 6 + Line 7");
+      expect(historical.lines.find(line => line.line === "26")?.formula).toBe("Line 8 + FUTA tax → Schedule 2 Line 9");
+    }
+
+    expect(() => calculateFederalTax({
+      ...simpleW2Fixture,
+      taxpayer: { ...simpleW2Fixture.taxpayer, taxYear: 2026 },
+      w2s: [],
+      scheduleH: ScheduleHSchema.parse(payroll),
+    })).toThrow(/Tax year 2026 rule pack .* is incomplete; calculation is unavailable/);
+  });
+
   it("uses the 2026 cash-wage threshold even when supplied 2025 payroll constants", () => {
     const input = {
       employees: [{ ...employee, cashWages: "2950" }],

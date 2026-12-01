@@ -1,9 +1,9 @@
 /**
  * Schedule H — Household Employment Taxes
- * Spec: spec/federal/schedule-h.yaml
+ * Specs: spec/federal/schedule-h.yaml and spec/federal/2026/schedule-h.yaml
  *
  * Computes Social Security, Medicare, Additional Medicare Tax, and FUTA
- * for household employees. The total flows to Schedule 2 Line 9.
+ * for household employees. The transfer to Schedule 2 depends on the tax year.
  */
 
 import Decimal from "decimal.js";
@@ -103,7 +103,8 @@ export function householdFutaNoError(employees: readonly FutaEmployee[], quarter
 
 export function calculateScheduleH(input: ScheduleHInput): ScheduleHResult {
   const audit = new AuditTrail();
-  const c = input.taxYear === 2026 ? FEDERAL_2026_CONSTANTS.householdEmployment : input.constants;
+  const is2026 = input.taxYear === 2026;
+  const c = is2026 ? FEDERAL_2026_CONSTANTS.householdEmployment : input.constants;
   const ZERO = new Decimal(0);
   const periods = input.futaStatePeriods ?? [];
   const californiaWorksheet = input.taxYear === 2026 && periods.some(period => period.state === "CA");
@@ -221,8 +222,12 @@ export function calculateScheduleH(input: ScheduleHInput): ScheduleHResult {
 
   // Line 8: Total Part I
   const line8 = sum(line2, line4, line6, line7);
+  const partIFormula = "Line 2 + Line 4 + Line 6 + Line 7";
+  const schedule2Destination = is2026
+    ? "Schedule 2 Line 17a when attached to Form 1040"
+    : "Schedule 2 Line 9";
   audit.record("Schedule H", "8", "Total Social Security, Medicare, and income taxes", line8,
-    "Line 2 + Line 4 + Line 6 + Line 7");
+    is2026 && !input.futaApplies && line8.gt(0) ? `${partIFormula} → ${schedule2Destination}` : partIFormula);
 
   // ── Part II: FUTA Tax ──
 
@@ -328,11 +333,13 @@ export function calculateScheduleH(input: ScheduleHInput): ScheduleHResult {
   // ── Part III: Total ──
 
   const totalTax = line8.plus(futaTax);
-  audit.record("Schedule H", "26", "Total household employment taxes", totalTax,
-    "Line 8 + FUTA tax → Schedule 2 Line 9", {
-      "Part I (Line 8)": line8,
-      "FUTA tax": futaTax,
-    });
+  if (!is2026 || input.futaApplies) {
+    audit.record("Schedule H", "26", "Total household employment taxes", totalTax,
+      `Line 8 + FUTA tax → ${schedule2Destination}`, {
+        "Part I (Line 8)": line8,
+        "FUTA tax": futaTax,
+      });
+  }
 
   return {
     line1, line2, line3, line4, line5, line6, line7, line8,

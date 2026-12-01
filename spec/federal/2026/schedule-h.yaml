@@ -8,6 +8,20 @@ notes: |
   Worksheet 2 uses the California rate from final 2026 Schedule A (Form 940),
   page 2, retrieved 2026-11-25. The 2026 Schedule H instructions are draft.
 lines:
+  - line: "schedule-2-transfer"
+    description: "Identify the 2026 Schedule H amount that transfers to Schedule 2"
+    formula: |
+      When Schedule H is attached to Form 1040 and FUTA does not apply, line 9
+      directs the positive Part I total from line 8 to Schedule 2 line 17a.
+      The audit records that transfer on line 8 and omits line 26. A zero
+      Part I total without FUTA has no transfer. When FUTA applies, line 27
+      directs line 26 (line 8 plus FUTA) to Schedule 2 line 17a. Preserve the
+      calculated total and the prior-year and undated audit behavior. This
+      standalone transfer label leaves the whole-return year gate in force.
+    irsRef: "Final 2026 Schedule H, lines 9 and 27 (https://www.irs.gov/pub/irs-pdf/f1040sh.pdf); draft 2026 Schedule 2, line 17a (https://www.irs.gov/pub/irs-dft/f1040s2--dft.pdf#page=3)"
+    testRef: "tests/engine/forms/schedule-h-fact-boundaries.test.ts::labels both 2026 Schedule H transfer paths to Schedule 2 line 17a"
+    testRefs:
+      - "tests/engine/forms/schedule-h-fact-boundaries.test.ts::preserves historical Schedule H transfer labels and the 2026 whole-return gate"
   - line: "independent-tax-bases"
     description: "Separate Social Security, FUTA and income withholding bases"
     formula: "Apply the 3000 per-employee threshold only to Social Security/Medicare. FUTA has a separate current/prior-year 1000 quarterly test and 7000 per-employee base. Report actual income withholding independently. Preserve unknown employee/FUTA eligibility as missing."
