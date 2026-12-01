@@ -5,7 +5,7 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "0cbfd6e6518a3e63d0564e1f510b5e78689bc3f5",
+    "latestScopedApplicationCommit": "bf3751b96eb60193b90a09dc7f196fffd8e48f7c",
     "latestForm2441EmployerFurnishedEvidenceKey": "activeContinuation.nov30Form2441EmployerFurnished",
     "latestFinalScheduleHInstructionsEvidenceKey": "activeContinuation.nov30FinalScheduleHInstructions",
     "latestStateAnnualReadbackEvidenceKey": "activeContinuation.dec01StateAnnualReadback",
@@ -15,6 +15,7 @@
     "latestPaCashObservationEvidenceKey": "activeContinuation.dec01PaCashObservation",
     "latestSeparateAdoptionCarryforwardEvidenceKey": "activeContinuation.dec01SeparateAdoptionCarryforward",
     "latestOhioCashObservationEvidenceKey": "activeContinuation.dec01OhioCashObservation",
+    "latestOhioPartYearReceiptCoverageEvidenceKey": "activeContinuation.dec01OhioPartYearReceiptCoverage",
     "latestEducationRecaptureEvidenceKey": "activeContinuation.dec01EducationRecapture",
     "latestAltMinimumTaxScheduleTwoEvidenceKey": "activeContinuation.dec01AltMinimumTaxScheduleTwo",
     "latestIraCode7ReceiptEvidenceKey": "activeContinuation.nov30IraCode7Receipt",
@@ -391,6 +392,15 @@
     ]
   },
   "activeContinuation": {
+    "dec01OhioPartYearReceiptCoverage": {
+      "source": "bf3751b96eb60193b90a09dc7f196fffd8e48f7c",
+      "evidence": ".local/upgrade-evidence/dec01-oh-part-year-domicile-root",
+      "redLog": ".local/upgrade-evidence/dec1-oh-2026-business-receipt-residency-red.log",
+      "greenLog": ".local/upgrade-evidence/dec1-oh-2026-business-receipt-residency-green.log",
+      "exactTestsPassed": 223,
+      "widerTestsPassed": 194,
+      "verification": "A positive generic receipt dated on the last Ohio domicile day previously returned the same $1,875 tax as July 1. The release-bounded 2026 draft now refuses that resident-period original pending separately documented period business income. Positive nonresident dates and a same-date zero original retain the validated draft method. This holds the unsupported projection before filing."
+    },
     "dec01EducationRecapture": {
       "source": "819f23f0846e04dfd7a65d5474ee4e01ece2634d",
       "evidence": ".local/upgrade-evidence/dec01-education-credit-recapture-root",
@@ -407,9 +417,18 @@
       "evidence": ".local/upgrade-evidence/dec01-amt-schedule2-root",
       "regressionEvidence": ".local/upgrade-evidence/dec1-amt-schedule2-line10-overlay.eUbrvS81",
       "independentRedEvidence": ".local/upgrade-evidence/dec1-amt-schedule2-line10-peer.GqdeTS8I",
+      "physicalFormEvidence": "docs/upgrade-2026-form-source-refresh.json#latestForm6251ScheduleTwoReadback",
       "exactTestsPassed": 54,
       "widerTestsPassed": 400,
       "verification": "Ordinary final Form 6251 line 10 includes actual Schedule 2 line 1z when FTC is absent. With $3,600 APTC repayment, corrected line 10 is $10,455 in 2025 and $10,176 in 2026. Total tax is $21,294 and $20,774 respectively. Zero-addition controls, current FTC rules and the bounded education recapture hold retain their behavior. The 2025 source is final; the 2026 source and expected computation are draft review only."
+    },
+    "dec01CombinedComposeReadback": {
+      "source": "0cbfd6e6518a3e63d0564e1f510b5e78689bc3f5",
+      "evidence": ".local/upgrade-evidence/dec01-0cbf-compose-config/summary.json",
+      "composeVersion": "5.5.1",
+      "webStaticEvidence": ".local/upgrade-evidence/dec01-0cbf-web-checks/status",
+      "webStaticChecks": ["typecheck:contracts", "typecheck:web", "build:web"],
+      "verification": "The tracked-only configuration with the committed example resolves self-host web and PostgreSQL, healthy dependency ordering, named database persistence, and empty optional provider and billing keys. No container, deployment or external service ran. Actual native image, Linux qualification and complete recovery remain separate."
     },
     "dec01OhioCashObservation": {
       "source": "d76fd4551fb039a7e54716146cd975c2c16c721d",

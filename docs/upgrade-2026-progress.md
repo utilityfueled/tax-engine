@@ -40,11 +40,20 @@ address returned 404. [IRS Publication 970](https://www.irs.gov/publications/p97
 
 `0cbfd6e65` carries computed Schedule 2 line 1z into the final ordinary
 Form 6251 line 10 comparison when there is no foreign tax credit. In the
-two test returns with $3,600 of advanced premium tax credit repayment, line
+two test returns with $3,600 of excess advance premium tax credit repayment, line
 10 increases to $10,455 for 2025 and $10,176 for 2026. Total tax corrects
 to $21,294 and $20,774 respectively. Fifty-four exact and 400 broader
-tests passed. [Final 2025 Form 6251](https://www.irs.gov/pub/irs-prior/f6251--2025.pdf) ·
+tests passed. The normal 2025 review export showed $10,839 AMT and $21,294
+total tax, with review notices on every page. The private 2026 draft proof
+showed $10,598 AMT and $20,774 on printed Form 1040 line 24a. The tested
+annual 2026 Form 6251 address returned 404. [Final 2025 Form 6251](https://www.irs.gov/pub/irs-prior/f6251--2025.pdf) ·
 [Draft 2026 Form 6251](https://www.irs.gov/pub/irs-dft/f6251--dft.pdf).
+
+The same combined source passed web and contract type checks and the
+production web build. Compose 5.5.1 resolved the tracked example's web and
+PostgreSQL services, health dependency and named database volume with
+empty optional service keys. This was a configuration readback. Native
+runtime qualification remains open.
 
 ## December 1 adoption carryforward on a separate return
 
@@ -99,6 +108,14 @@ $1,875 of Ohio tax. The exact check passed 309 tests, the wider check passed
 retain their prior gates. [Ohio Revised Code § 5747.01](https://codes.ohio.gov/ohio-revised-code/section-5747.01) ·
 [Ohio Revised Code § 5747.21](https://codes.ohio.gov/ohio-revised-code/section-5747.21) ·
 [IRS Publication 538](https://www.irs.gov/publications/p538).
+
+`bf3751b96` also holds positive cash receipts on the confirmed Ohio
+domicile dates of a part-year return. A June 30 original previously received
+the same $1,875 projection as a July 1 original. The workbook needs the
+separately established amount of resident-period income. July 1, a
+full-year nonresident control and a zero-value June 30 row retain their
+admitted results. The exact check passed 223 tests. [Draft Ohio IT NRC
+instructions, Section III line 15](https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf#page=45).
 
 ## December 1 Pennsylvania receipts, W-2 validation and offline evaluation
 

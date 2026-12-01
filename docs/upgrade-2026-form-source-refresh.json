@@ -1,4 +1,15 @@
 {
+  "latestForm6251ScheduleTwoReadback": {
+    "checkedOn": "2026-12-01 America/New_York",
+    "engineSource": "0cbfd6e6518a3e63d0564e1f510b5e78689bc3f5",
+    "final2025": { "url": "https://www.irs.gov/pub/irs-prior/f6251--2025.pdf", "sha256": "6995bfd29c6fe1b80fdc396c9c4796c7cef58a966070db0346721eae815fea3f", "matchesCommittedTemplate": true },
+    "annual2026": { "url": "https://www.irs.gov/pub/irs-prior/f6251--2026.pdf", "httpStatus": 404 },
+    "draft2026": { "url": "https://www.irs.gov/pub/irs-dft/f6251--dft.pdf", "sha256": "a547fc9d629e1f04bdc30e088214c716667b88cb1b45447c580c0ae33095b5cc" },
+    "normal2025Review": { "line10": "10455", "line11": "10839", "form1040Line24": "21294", "form6251ReviewSha256": "d37aafad146811ac773c4fae4853e26dbaf8f5eeb843fad1122e8b61b7177881" },
+    "private2026DraftReview": { "line10": "10,176", "line11": "10,598", "form1040Line24a": "20,774", "form6251ReviewSha256": "0cf686e78ff57fbab51b50a38bf1c6a8163d97c06fe17ae59ccb2648e24b71ad" },
+    "evidence": ".local/upgrade-evidence/dec01-amt-6251-form-review/pdf-verification.json",
+    "verification": "The ordinary 2025 synthetic return used the normal review exporter with a review notice on every page. The 2026 proof separately used official drafts and changed only edited widgets. Draft markings and page streams were retained. Both filing checks and the normal 2026 review export retained their existing gates."
+  },
   "latestEducationCreditRecaptureDraftReadback": {
     "checkedOn": "2026-12-01 America/New_York",
     "engineSource": "819f23f0846e04dfd7a65d5474ee4e01ece2634d",
