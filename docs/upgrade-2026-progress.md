@@ -21,7 +21,7 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Application `58799fbb4` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. ARM64 run `46636589233` on `ce4a0ded2` passed image import, recovery and source-bound scan steps, then reported 645 browser passes, five skips and the same 11 Ohio timeouts as `46626620364`. Run `46648746819` on `bdb0646a4` reproduced all 661 outcomes and passed independent archive import, Compose recovery and cleanup. Final runtime image qualification remains open. |
+| Self-host release | Application `58799fbb4` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. ARM64 run `46636589233` on `ce4a0ded2` passed image import, recovery and source-bound scan steps, then reported 645 browser passes, five skips and the same 11 Ohio timeouts as `46626620364`. Run `46648746819` on `bdb0646a4` reproduced all 661 outcomes and passed independent archive import, Compose recovery and cleanup. The later ARM64 run on `adde9d12a` passed 647 cases, skipped five and repeated nine Ohio timeouts. Final runtime image qualification remains open. |
 
 ## December 1 Ohio state and school account settlement
 
@@ -90,6 +90,26 @@ focused tests passed, including a separate five-test physical PDF readback.
 The final annual form and independent tax review remain outstanding.
 [Private settlement spec](../spec/federal/form-1040-2026-settlement-draft.yaml) ·
 [IRS draft](https://www.irs.gov/pub/irs-dft/f1040--dft.pdf).
+
+## December 1 Linux ARM64 school timing
+
+The paired Linux ARM64 diagnostic at `dd5f64fe2` ran the same 131 cases
+in both builds. All four targeted school cases failed in each build. Two
+instrumented cases completed all 47 header edits in 4.75 and 5.52 seconds.
+The Ohio input adapter accounted for 0.89 and 0.94 seconds of those totals,
+including 0.45 and 0.47 seconds in school-source validation. The other two
+samples stopped after 20 and 24 completed calls. These elapsed intervals
+include scheduling time. The diagnostic confirms where time went during
+header entry. The full 30-second journeys remain unqualified.
+[Paired timing artifact](https://github.com/utilityfueled/tax-engine/actions/runs/46692829965/artifacts/15513379979).
+
+The separate native release run on `adde9d12a` passed 647 cases and
+retained five existing skips. The two mobile reciprocal cases that had
+failed on `bdb0646a4` passed. Each of the nine other failures again
+reached the 30-second limit. Both desktop school cases completed initial
+header confirmation before timing out during reload or saved-state readback.
+Independent image import, Compose upgrade and recovery, and cleanup passed.
+[ARM64 release run](https://github.com/utilityfueled/tax-engine/actions/runs/46671316876).
 
 ## December 1 native ARM64 repeatability
 

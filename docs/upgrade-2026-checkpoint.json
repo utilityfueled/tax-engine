@@ -587,6 +587,67 @@
       "promotionAuthorized": false
     },
     "dec01NativeArm64Repeatability": {
+      "arm64StageTimingRun": {
+        "run": 46692829965,
+        "source": "dd5f64fe21b1d9a022bc98172883c9853a703401",
+        "runner": "ubuntu-24.04-arm",
+        "windowCases": 131,
+        "timedCases": 4,
+        "statusAtDispatch": "queued",
+        "qualification": false,
+        "workflowConclusion": "success",
+        "artifactId": 15513379979,
+        "artifactZipSha256": "f84a26b3e1c36546321248c4d5e9b2d7ef3341621bb45c6faf59c439554beed7",
+        "timingReceiptSha256": "6f7082f4fa0065ff7c12a7e869e1937e02a33d1bf551bc4ef7c212929c302bb7",
+        "baselineFailed": 4,
+        "instrumentedFailed": 4,
+        "completeHeaderSamples": [
+          {
+            "caseId": "dea52e293800d48dc676-4634c520e2768358b2cd",
+            "headerEntryMs": 5515,
+            "adapterInclusiveMs": 936.6,
+            "schoolMs": 472.1,
+            "calls": 47
+          },
+          {
+            "caseId": "dea52e293800d48dc676-35a1043fbf28043ab222",
+            "headerEntryMs": 4749,
+            "adapterInclusiveMs": 890.6,
+            "schoolMs": 450.2,
+            "calls": 47
+          }
+        ],
+        "conclusion": "Two complete headers made 47 adapter calls each. Inclusive adapter elapsed time was under one second out of 4.75\u20135.52 seconds. Partial header samples ended after 20 or 24 completed calls. All four school cases failed in both legs."
+      },
+      "latestCompletedRun": {
+        "run": 46671316876,
+        "source": "adde9d12ad0fd28bf53aef7588ef277c2b09e0d3",
+        "image": "sha256:c0b2fce30c39e94ceb5ec8c1b91dfc1b2a6d18450a2fbe9d33cef6da79527c1f",
+        "platform": "linux/arm64",
+        "passed": 647,
+        "skipped": 5,
+        "failed": 9,
+        "batches": 9,
+        "timedOutInRawLogs": 9,
+        "newFailingCases": 0,
+        "changeFrom46648746819": "Both mobile reciprocal cases passed. Desktop school cases completed header entry and initial confirmation, then reached the 30-second deadline during reload or readback after editing an original.",
+        "passingSteps": ["build and verify", "runtime smoke", "independent archive import", "Compose upgrade and recovery", "cleanup"],
+        "caseComparison": ".local/upgrade-evidence/dec01-native-arm64-46671316876/case-stage-comparison.tsv",
+        "qualified": false
+      },
+      "localChromiumHeaderAttribution": {
+        "source": "dd5f64fe21b1d9a022bc98172883c9853a703401",
+        "platform": "darwin/arm64",
+        "matchedSourceFiles": 21,
+        "headerEntryMs": 1090,
+        "rendererScriptMs": 617,
+        "guidedEvaluationInclusiveMs": 500,
+        "ohioSourceReplayInclusiveMs": 384,
+        "w2StateLocalNearestRepoFrameMs": 92,
+        "paymentDigestNearestRepoFrameMs": 60,
+        "report": ".local/upgrade-evidence/dec01-oh-school-renderer-functions/header-functions.json",
+        "followup": "Six paired Node runs omitting one unused W-2 digest saved a median 1.62% of guided CPU, about 6 ms for 47 edits. Public comparisons, digests, rejection cases and 273 compatibility tests matched. The application kept its existing implementation."
+      },
       "nextCompletedRun": {
         "run": 46648746819,
         "source": "bdb0646a49b8ce3f1dac54c5a6eeab5a75101026",
