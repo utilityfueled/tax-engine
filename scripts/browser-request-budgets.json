@@ -1161,7 +1161,7 @@
     "src/engine/state/oh-2026-school-source.ts": "38c000ffae40a29b6e8c272ea3ebb08ea81bbcda0b8acd689bb6e2f4a95ef550",
     "src/engine/state/oh-2026-traditional-school-draft.ts": "967d4487321512697a5a8c94f41ecbb1a713c7eb7df91b75663750fff04d8ee5",
     "src/engine/state/oh-2026-venture-capital-gain-estimate.ts": "7467d2035e9323b72c4c1dc1f8d71cbf3a155b66cbe4f1641a12adacfa50b038",
-    "src/engine/state/oh-business-source.ts": "e64b056e1c022899849594c9c927f37f4453ac6cc40281ceeb85fc729f43f0bc",
+    "src/engine/state/oh-business-source.ts": "6c2425730456b2f6d0ab0210667140f77273589027b63edc78bcfd2895ea316b",
     "src/engine/state/oh-engine.ts": "471423a05ed103905f6ba2eb53d11379886c1fff85ed38311423eb14d0a0c683",
     "src/engine/state/oh-input-adapter.ts": "39abbcd8893292141f922d28de658c8bc9ed86ac8d554a066b9ca68defabb9ab",
     "src/engine/state/oh-it-1040.ts": "4e7ec9acf6cb27ef94e4e5987def84222d51662820289222e5870967f48095d8",

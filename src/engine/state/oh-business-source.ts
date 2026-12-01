@@ -94,14 +94,21 @@ export function calculateOhioCanonicalBusinessSource(args: { taxInput: TaxYearIn
   const b = source.facts.businesses[0];
   if (!b || b.accountHolder !== 'primary' || b.ownerResidencyStatus !== owner.status || !sameSourceMaterial(b.originalBusiness, c)) fail('current actual C original owner or residency does not reconcile');
   const observedThrough = args.draft2026 === true ? currentLocalCivilDate() : undefined;
+  const partYearDraft = args.draft2026 === true && owner.status === 'part_year_resident';
   const seenReceipts = new Set<string>(); const seenDocuments = new Set<string>();
   if (source.receiptOriginals.length !== b.sales.rows.length) fail('every actual invoice original must be covered once');
   for (const row of source.receiptOriginals) {
     const id = identity(row.receiptId), document = identity(row.originalDocumentId);
     if (seenReceipts.has(id) || seenDocuments.has(document) || row.sourceTaxYear !== year) fail('actual receipt source identity or year is duplicated or inconsistent');
-    seenReceipts.add(id); seenDocuments.add(document); actualDate(row.date, year, observedThrough);
+    seenReceipts.add(id); seenDocuments.add(document);
+    const date = actualDate(row.date, year, observedThrough);
     const linked = b.sales.rows.filter(v => identity(v.receiptId) === id);
-    if (linked.length !== 1 || !new Decimal(row.grossReceipt).eq(linked[0]?.grossReceipt ?? '-1') || !new Decimal(row.ohioBenefitReceipt).eq(linked[0]?.ohioBenefitReceipt ?? '-1') || row.sourceReference !== linked[0]?.sourceReference) fail('current invoice and actual purchaser-benefit source do not reconcile');
+    const grossReceipt = new Decimal(row.grossReceipt);
+    if (linked.length !== 1 || !grossReceipt.eq(linked[0]?.grossReceipt ?? '-1') || !new Decimal(row.ohioBenefitReceipt).eq(linked[0]?.ohioBenefitReceipt ?? '-1') || row.sourceReference !== linked[0]?.sourceReference) fail('current invoice and actual purchaser-benefit source do not reconcile');
+    // Draft IT NRC III line 15 includes resident-period business income in full.
+    if (partYearDraft && grossReceipt.gt(0) && owner.periods.some(p => p.domicileState === 'OH' && p.from <= date && date <= p.to)) {
+      fail('positive cash receipt during Ohio domicile requires a separate part-year business income allocation');
+    }
   }
   let half = new Decimal(0), residentHalf = new Decimal(0);
   const deductions = new Set<string>(), documents = new Set<string>();

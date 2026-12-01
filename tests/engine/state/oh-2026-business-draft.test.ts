@@ -120,6 +120,35 @@ it.each(observedBusinessStatuses.map(status => ({status})))('admits same-day ori
   expect(result.filingQualified).toBe(false);
 });
 
+it('holds a positive cash receipt on the last Ohio domicile day of a reopened part-year business draft', () => {
+  const packet = observedBusinessFixture('part_year_resident');
+  const receipt = known(packet.sources.residencyFacts.businessSources.receiptOriginals[0]);
+  receipt.date = '2026-07-01';
+  const nonresidentPeriod = run(reopenBusiness(packet));
+  expect(nonresidentPeriod.ohioApportionedBusinessIncome.toFixed()).toBe('312500');
+  expect(nonresidentPeriod.nonresidentCredit.toFixed()).toBe('19880');
+  expect(nonresidentPeriod.incomeTax.toFixed()).toBe('1875');
+  expect(nonresidentPeriod.filingQualified).toBe(false);
+  receipt.date = '2026-06-30';
+  expect(() => run(reopenBusiness(packet))).toThrow(/positive cash receipt during Ohio domicile requires a separate part-year business income allocation/);
+});
+
+it('admits a same-date positive cash receipt for a full-year nonresident business draft', () => {
+  const packet = observedBusinessFixture('nonresident');
+  known(packet.sources.residencyFacts.businessSources.receiptOriginals[0]).date = '2026-06-30';
+  expect(run(reopenBusiness(packet)).incomeTax.toFixed()).toBe('1875');
+});
+
+it('admits a zero receipt on the last Ohio domicile day alongside nonresident income', () => {
+  const packet = observedBusinessFixture('part_year_resident');
+  const business = packet.sources.residencyFacts.businessSources;
+  const sales = row(packet).sales.rows;
+  const zeroReceipt = { ...known(sales[0]), receiptId: 'fictional-zero-receipt', grossReceipt: '0', ohioBenefitReceipt: '0' };
+  sales.push(zeroReceipt);
+  business.receiptOriginals.push({ ...known(business.receiptOriginals[0]), ...zeroReceipt, date: '2026-06-30', originalDocumentId: 'fictional-zero-receipt-original' });
+  expect(run(reopenBusiness(packet)).incomeTax.toFixed()).toBe('1875');
+});
+
 function row(p: Packet) {
   const b=p.sources.residencyFacts.businessSources.facts.businesses[0];
   if(!b) throw new Error('Fictional business missing'); return b;

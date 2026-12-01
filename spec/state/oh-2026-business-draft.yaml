@@ -19,6 +19,7 @@ sources:
   - https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/ohio_individual/individual/2025/1040-bundle.pdf
   - https://www.lsc.ohio.gov/assets/legislation/136/hb96/en0/files/hb96-tax-comparison-document-as-enacted-136th-general-assembly.pdf
   - https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/ohio_individual/individual/2025/itnrc-fi.pdf
+  - https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf
 lines:
   - line: "source-dispatch"
     description: "Complete original admission and current dispatcher integration"
@@ -41,6 +42,23 @@ lines:
     testRef: "tests/engine/state/oh-2026-business-draft.test.ts::holds a future $kind original on reopened $status business drafts"
     testRefs:
       - "tests/engine/state/oh-2026-business-draft.test.ts::admits same-day originals on reopened $status business drafts"
+  - line: "part-year-business-receipt-coverage"
+    description: "Hold positive resident-period receipts outside the finite business method"
+    formula: |
+      Draft Ohio IT NRC Section III line 15 (2026 booklet page 45)
+      apportions nonresident-period business income and adds separately
+      identified resident-period business income in full. The finite method
+      apportions full-year C profit and requires positive actual receipts to
+      fall outside the confirmed Ohio-resident interval. Hold an actual
+      positive cash receipt dated inside that interval, including its last
+      day. Current receipt originals do not separately document service
+      timing, so return no resident-period credit or tax projection for this
+      case. Nonresident receipt dates and zero-valued originals preserve
+      the existing method. This gate applies only to the 2026 draft.
+    testRef: "tests/engine/state/oh-2026-business-draft.test.ts::holds a positive cash receipt on the last Ohio domicile day of a reopened part-year business draft"
+    testRefs:
+      - "tests/engine/state/oh-2026-business-draft.test.ts::admits a same-date positive cash receipt for a full-year nonresident business draft"
+      - "tests/engine/state/oh-2026-business-draft.test.ts::admits a zero receipt on the last Ohio domicile day alongside nonresident income"
   - line: "business-tax"
     description: "Enacted2026 business deduction and tax with actual eligibility proof"
     formula: "BID=min(250000,max(0,min(netC,federalAGI))); MAGI=OhioAGI+BID+actual known-zero A34; actual eligible single exemption count; 2026 no-child completed EIC cutoff19540; no-child AGI cutoff proves zero EIC. Single joint credit zero; personal exemption credit statutory threshold. Business tax round(max(0,taxableBusiness-unusedExemptions)*.03)."
