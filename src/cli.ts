@@ -1,19 +1,18 @@
 /**
  * CLI entry point for running tax calculations.
- * Usage: pnpm calculate [input-dir]
+ * Usage: pnpm calculate [return.json | input-directory]
  */
 
 import { resolve } from "path";
 import { calculateFederalTax } from "./engine/public-federal-return.js";
-import { loadFromDirectory } from "./ingest/loader.js";
+import { loadCalculationInput } from "./ingest/loader.js";
 
-const inputDir = process.argv[2] || "data/input";
-const resolvedDir = resolve(inputDir);
+const inputPath = resolve(process.argv[2] || "data/input");
 
-console.log(`Loading tax data from: ${resolvedDir}`);
+console.log(`Loading tax data from: ${inputPath}`);
 
 try {
-  const input = loadFromDirectory(resolvedDir);
+  const input = loadCalculationInput(inputPath);
   const result = calculateFederalTax(input);
 
   console.log("\n══════════════════════════════════════");

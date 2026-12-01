@@ -57,9 +57,14 @@ pnpm dev
 pnpm test
 ```
 
-For CLI estimates, run `pnpm calculate <input-directory>` with a
-`taxpayer.json` and any applicable source files. Put known standard
-deduction facts in `standard-deduction-facts.json`. A confirmed short
+For CLI estimates, use `pnpm calculate return.json` with a complete
+`TaxYearInput` object. This accepts source forms such as `form1099G`
+alongside the taxpayer and other return facts. The per-form directory
+format is also supported with `pnpm calculate <input-directory>`.
+Include `taxpayer.json`, the applicable source files, and any known
+standard deduction facts in `standard-deduction-facts.json`. Supply a
+documented mortgage worksheet in `mortgage-interest-worksheet.json`
+alongside `1098.json`. A confirmed short
 year caused by a change of accounting period uses `{"shortTaxYear":true}`.
 The CLI stops because Section 443 annualization is still unavailable.
 

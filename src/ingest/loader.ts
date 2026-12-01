@@ -2,11 +2,11 @@
  * Load and validate tax input data from JSON files or objects.
  */
 
-import { readFileSync, existsSync } from "fs";
+import { readFileSync, existsSync, statSync } from "fs";
 import { join } from "path";
 import { StandardDeductionFactsSchema, TaxYearInputSchema, type TaxYearInput } from "@/models/inputs.js";
 
-const TaxYearDirectoryInputSchema = TaxYearInputSchema.safeExtend({
+const CliInputSchema = TaxYearInputSchema.safeExtend({
   standardDeductionFacts: StandardDeductionFactsSchema.strict().optional(),
 });
 
@@ -56,7 +56,16 @@ export function loadFromDirectory(dirPath: string): TaxYearInput {
     adjustments: readJson("adjustments.json"),
   };
 
-  return TaxYearDirectoryInputSchema.parse(raw);
+  return CliInputSchema.parse(raw);
+}
+
+/** Read a complete return JSON file or the historical per-form directory. */
+export function loadCalculationInput(inputPath: string): TaxYearInput {
+  const stat = statSync(inputPath);
+  if (stat.isDirectory()) return loadFromDirectory(inputPath);
+  if (!stat.isFile()) throw new Error("Expected a return JSON file or an input directory.");
+  const raw: unknown = JSON.parse(readFileSync(inputPath, "utf8"));
+  return CliInputSchema.strict().parse(raw);
 }
 
 /**
