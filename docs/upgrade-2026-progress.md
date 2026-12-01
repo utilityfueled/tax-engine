@@ -21,7 +21,20 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Application `bdb0646a4` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. ARM64 run `46626620364` passed image import, recovery and source-bound scan steps. Its strict browser suite finished with 645 passes, five skips and 11 Ohio timeouts, all matching an earlier run. The exact latest ARM64 run `46648746819` awaited the runner. Final runtime image qualification remains open. |
+| Self-host release | Application `bdb0646a4` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. ARM64 run `46636589233` on `ce4a0ded2` passed image import, recovery and source-bound scan steps, then reported 645 browser passes, five skips and the same 11 Ohio timeouts as `46626620364`. ARM64 run `46648746819` on `bdb0646a4` awaited the runner. Final runtime image qualification remains open. |
+
+## December 1 native ARM64 repeatability
+
+Run `46636589233` on `ce4a0ded2` completed all nine strict browser batches
+and clean teardown with two workers, a 30-second deadline and zero retries.
+The same 11 Ohio cases timed out as in `46626620364`, covering one part-year
+business case, four reciprocal cases, two resident-credit cases and four
+school-district cases. Timeouts occurred during several stages, including
+source-field entry, review PDF and filing rejection. The next diagnostic is
+an aggregate CPU readback for the school cases, separating the current
+return adapter from residency and school-source projection. [Native run](https://github.com/utilityfueled/tax-engine/actions/runs/46636589233/job/142619863206) ·
+[Timing artifact](https://github.com/utilityfueled/tax-engine/actions/runs/46636589233/artifacts/15493497474) ·
+[Archive receipt](https://github.com/utilityfueled/tax-engine/actions/runs/46636589233/artifacts/15494211048).
 
 ## December 1 official publication and self-host lifecycle readback
 

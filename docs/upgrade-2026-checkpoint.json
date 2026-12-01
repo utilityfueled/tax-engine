@@ -5,6 +5,7 @@
     "branch": "main",
     "latestLeadFormPublicationEvidenceKey": "activeContinuation.dec01LeadFormIndependentReadback",
     "latestSelfHostLifecycleEvidenceKey": "activeContinuation.dec01CrossRuntimeUnseededLifecycle",
+    "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
     "latestScopedApplicationCommit": "bdb0646a49b8ce3f1dac54c5a6eeab5a75101026",
@@ -425,6 +426,23 @@
     ]
   },
   "activeContinuation": {
+    "dec01NativeArm64Repeatability": {
+      "source": "ce4a0ded22cf46e4ce5fe63c0dc9db6b1015c552",
+      "run": 46636589233,
+      "job": 142619863206,
+      "image": "sha256:1d1617176c049405bc5af01da392052a7a960113c75d2c0f6b37428c557d7b86",
+      "browser": {"passed": 645, "skipped": 5, "timedOut": 11, "batches": 9, "workers": 2, "retries": 0, "deadlineMs": 30000, "cleanup": "passed", "allTimeoutsMatchRun": 46626620364},
+      "browserSummarySha256": "3f10211e9341e9e26c183f12872ef8beeede0ab055936d0c1bb19f266a78a1b1",
+      "timingArtifactId": 15493497474,
+      "archiveReceiptArtifactId": 15494211048,
+      "archiveReceiptZipSha256": "0c43c048f501f5c395a1ab33bc22368b3d18e1d4200b7aefd178885d340e9522",
+      "imageArchiveSha256": "9dcc0f0abf06c2771517fc25b21d3b8ba699060d3aa1bbe445c3cd1e8d8d9127",
+      "sourceBindingSha256": "b368fcb7f743e3119cea4f454b4072d0aa0dac1aef1d7065ff6e92948c1537b3",
+      "archiveVerificationSha256": "5e4ba88180f272e13392cddf6824bd6f8923cfc176030e238383818e92eeadff",
+      "scan": {"grype": "0.121.3", "matches": 200, "distinctReportedAdvisoryIds": 90, "highMatches": 70, "criticalMatches": 0, "dispositionsComplete": false},
+      "passedSteps": ["image import", "recovery", "source-bound scan", "archive evidence enforcement"],
+      "qualified": false
+    },
     "dec01LeadFormIndependentReadback": {
       "observedOn": "2026-12-01",
       "requestCounts": {"officialPdfs": 15, "http404": 10},
