@@ -23,6 +23,18 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact application `ffef0e989` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. The current release still needs strict Linux browser passes and final image evidence. Run `46417534104` reproduced nine strict managed Linux failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. |
 
+## December 1 official federal and state publication recheck
+
+All 60 registered publication endpoints matched their earlier December 1
+status and PDF hashes. The final 2026 Schedule H blank and instructions
+matched their current and annual IRS copies. Six additional IRS endpoint
+checks verified the draft Schedule 2 and Form 8995-A and confirmed that
+the 2026 annual Form 8995-A endpoint remains unavailable. The current
+IRS Form 1040 and Schedule 2 print 2025. The Pennsylvania 2026 return and
+instruction URLs tested remain unavailable and the Ohio 2026 booklet
+retains its draft revision. The filing gates remain open.
+[Source register and receipt hashes](upgrade-2026-form-source-refresh.json#december1PublicationReadback).
+
 ## December 1 combined local verification
 
 Exact `ffef0e989` passed `pnpm test` and `pnpm test:coverage` with 32,397

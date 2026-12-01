@@ -1,4 +1,24 @@
 {
+  "december1PublicationReadback": {
+    "finishedAt": "2026-12-01T09:59:00.223322+00:00",
+    "comparedWith": "latestScheduleHFinalReadback",
+    "registeredEndpoints": 60,
+    "pdfs": 32,
+    "notFound": 28,
+    "changedStatusOrPdfBytes": 0,
+    "receipt": ".local/upgrade-evidence/dec01-second-annual-form-register-refresh/summary.json",
+    "receiptSha256": "d3d355427f97c7da05585d737899ea0aa2acbaaf290243bde020b20865777aec",
+    "supplementalEndpoints": 6,
+    "supplementalReceipt": ".local/upgrade-evidence/dec01-second-annual-form-register-refresh/additional/summary.json",
+    "supplementalReceiptSha256": "b105d91f68c5342df9ddddec082e4d2a2f4afa75d7d70b694f72138aa0757b62",
+    "results": {
+      "scheduleH": "Current and 2026 annual official blanks match the tracked final 2026 bytes. Current and 2026 annual instructions match the previously verified final paper instructions.",
+      "form1040AndSchedule2": "The current official URLs still print 2025. The tested 2026 annual URLs returned HTTP 404. The official draft Schedule 2 was independently retrieved.",
+      "form8995A": "The current official URL prints 2025. The tested annual URL returned HTTP 404. The 2026 draft bytes match the tracked review template.",
+      "pennsylvaniaAndOhio": "The tested 2026 Pennsylvania endpoints returned HTTP 404, and the current 2025 paper return and instructions match their recorded hashes. The Ohio 2026 IT 1040 booklet still matches its recorded draft bytes."
+    },
+    "filingQualified": false
+  },
   "latestForm5695CarryforwardDraftReadback": {
     "checkedOn": "2026-12-01 America/New_York",
     "mappingSource": "0bee3c1fdcaa06774867b6729d5e0ca2cd9b5bc3",
