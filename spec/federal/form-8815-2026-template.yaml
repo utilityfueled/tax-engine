@@ -21,7 +21,8 @@ lines:
       and verify the 23 native text widgets and their coordinates. Keep SSN and
       private source identifiers out of the PDF, including copies embedded
       in names and institution text. Hold matching household tax IDs and
-      Treasury payer TINs even with different common digit separators, and
+      Treasury payer TINs even with common digit separators or invisible
+      formatting characters such as soft hyphens, and
       hold matching bond, account, redemption and tuition record identifiers.
       Confirm filled values and
       appearance streams reopen, the review notice persists, and legacy XFA
@@ -37,6 +38,14 @@ lines:
       occurrence of a known private identifier without changing the originals.
       Unrelated street numbers and postal codes can be copied.
     testRef: "tests/pdf/form-8815-2026-candidate.test.ts::holds multiline components and copied private identifiers before writing widgets"
+  - line: "companion-private-identifiers"
+    description: "Protect private references from the verified companion inventory"
+    formula: >-
+      When the verified companion supplies original source identifiers, apply
+      the same copied-text guard to those identifiers as well as the Form 8815
+      originals. An empty or unrelated companion inventory cannot relax the
+      Form 8815 checks.
+    testRef: "tests/pdf/form-8815-2026-candidate.test.ts::holds copied private identifiers from the companion inventory"
   - line: "1"
     description: "Print the reconciled taxpayer, institution and address in one native row"
     formula: >-
@@ -64,15 +73,18 @@ lines:
       Use the lesser of line 4 divided by line 5 or 1.000, followed by line 6
       times the fraction. Split the exact three-place fraction into integer
       and fractional native widgets on either side of the printed point.
-      Hold cases where three places would change the underlying fraction.
-    testRef: "tests/pdf/form-8815-2026-candidate.test.ts::reopens the projected annual lines and reconciles Schedule B"
+      Require the displayed fraction times printed line 5 to equal the lesser
+      of printed lines 4 and 5 with exact cross-multiplication. Hold cases where
+      the worksheet ratio lost a remainder before the display precision check.
+    testRef: "tests/pdf/form-8815-2026-candidate.test.ts::holds fractions that disagree with the printed amounts before and after worksheet rounding"
   - line: "9-14"
     description: "Apply the 2026 single-filer phase-out and verify the Schedule B transfer"
     formula: >-
       Project the canonical modified AGI and $101,800 threshold. Hold the
       printed stop at $116,800. Show the signed line 9 minus line 10 on line 11.
       When positive, divide by $15,000 and split the exact three-place
-      fraction into the line 12 widgets. Project line 8 multiplied by line 12.
+      fraction into the line 12 widgets. Require the displayed ratio times
+      $15,000 to equal printed line 11 exactly. Project line 8 multiplied by line 12.
       When line 11 is zero or less, leave line 12 blank and print -0- on line 13.
       The canonical line 8 minus line 13 must be positive and match Schedule B
       line 3. Return that transfer value for offline verification.

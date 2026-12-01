@@ -1,6 +1,6 @@
 /** Standalone Form 8815 review candidate. Spec: spec/federal/form-8815-2026-template.yaml. */
 import { createHash } from "node:crypto";
-import type Decimal from "decimal.js";
+import Decimal from "decimal.js";
 import { calculateFederalTax } from "@/engine/federal.js";
 import { TaxYearInputSchema, type TaxYearInput } from "@/models/inputs.js";
 import { d } from "@/utils/decimal.js";
@@ -25,26 +25,34 @@ export const FORM_8815_2026_CANDIDATE = Object.freeze({
 const page = "topmostSubform[0].Page1[0].";
 const firstStudent = "Table_Line1[0].Row1[0].";
 const nativeSize = 9;
+const printedSinglePhaseOutDivisor = d("15000");
 
-function exactFraction(ratio: Decimal): [integer: string, fraction: string] {
-  if (!ratio.eq(ratio.toDecimalPlaces(3))) throw new Error("Form 8815 review requires an exact three-place fraction.");
-  const [integer, fraction] = ratio.toFixed(3).split(".");
+function exactFraction(ratio: Decimal, numerator: Decimal, denominator: Decimal): [integer: string, fraction: string] {
+  const displayed = ratio.toFixed(3);
+  const projected = new Decimal(displayed);
+  // The sum of the factor precisions bounds the significant digits of the exact product.
+  const Exact = Decimal.clone({ precision: denominator.precision() + projected.precision() });
+  if (!new Exact(denominator).times(projected).eq(numerator)) {
+    throw new Error("Form 8815 review requires an exact three-place fraction.");
+  }
+  const [integer, fraction] = displayed.split(".");
   return [integer, fraction];
 }
 
 function hasPrivateIdentifier(text: string, privateValues: readonly (string | undefined)[]): boolean {
-  const comparable = text.normalize("NFKC").toLowerCase();
+  const normalize = (value: string) => value.normalize("NFKC").replace(/\p{Default_Ignorable_Code_Point}/gu, "").toLowerCase();
+  const comparable = normalize(text);
   const compactNumber = (value: string) => value.replace(/[\p{Pd}\s.()\u2212]/gu, "");
   return privateValues.some(value => {
-    if (!value?.trim()) return false;
-    const identifier = value.trim().normalize("NFKC").toLowerCase();
+    const identifier = normalize(value ?? "").trim();
+    if (!identifier) return false;
     const digits = compactNumber(identifier);
     return comparable.includes(identifier)
       || (/^\d{4,}$/u.test(digits) && compactNumber(comparable).includes(digits));
   });
 }
 
-function readReviewOriginals(input: TaxYearInput) {
+function readReviewOriginals(input: TaxYearInput, additionalPrivateIdentifiers: readonly string[]) {
   const { taxpayer, standardDeductionFacts: status, form8815: facts } = input;
   if (taxpayer.taxYear !== FORM_8815_2026_CANDIDATE.taxYear || taxpayer.filingStatus !== "single"
     || taxpayer.spouse || taxpayer.dependents.length > 0 || status?.primaryDeathDate !== null
@@ -84,7 +92,7 @@ function readReviewOriginals(input: TaxYearInput) {
   const institution = `${institutionName}\n${institutionAddress}`;
   const privateValues = [
     ssn, expense.beneficiaryTaxId, statement.payerTin, statement.accountReference,
-    bond.bondIdentifier, bond.sourceId, expense.sourceId,
+    bond.bondIdentifier, bond.sourceId, expense.sourceId, ...additionalPrivateIdentifiers,
   ];
   if ([taxpayerName, beneficiaryName, institution].some(value => hasPrivateIdentifier(value, privateValues))) {
     throw new Error("Form 8815 review cannot project source text with a known private identifier.");
@@ -93,7 +101,11 @@ function readReviewOriginals(input: TaxYearInput) {
 }
 
 /** Project a bounded original return onto the pinned IRS blank with a review notice. */
-export async function fillForm88152026OrdinaryCandidate(rawInput: TaxYearInput, template: Uint8Array) {
+export async function fillForm88152026OrdinaryCandidate(
+  rawInput: TaxYearInput,
+  template: Uint8Array,
+  additionalPrivateIdentifiers: readonly string[] = [],
+) {
   const bytes = Uint8Array.from(template);
   if (createHash("sha256").update(bytes).digest("hex") !== FORM_8815_2026_CANDIDATE.sha256) {
     throw new Error("Unreviewed Form 8815 template revision.");
@@ -101,7 +113,7 @@ export async function fillForm88152026OrdinaryCandidate(rawInput: TaxYearInput, 
   const parsed = TaxYearInputSchema.safeParse(rawInput);
   if (!parsed.success) throw new Error("Form 8815 review requires a valid current federal input.");
   const input = parsed.data;
-  const { taxpayerName, beneficiaryName, institution, statement } = readReviewOriginals(input);
+  const { taxpayerName, beneficiaryName, institution, statement } = readReviewOriginals(input, additionalPrivateIdentifiers);
   const federal = calculateFederalTax(input);
   const { form8815: result, scheduleB } = federal;
   const redemption = result?.redemptionResults[0];
@@ -115,10 +127,12 @@ export async function fillForm88152026OrdinaryCandidate(rawInput: TaxYearInput, 
     throw new Error("Form 8815 review requires a positive exclusion and a matching Schedule B line 3.");
   }
   const line11 = result.modifiedAGI.minus(result.phaseOutThreshold);
-  const expenseFraction = exactFraction(result.expenseRatio);
+  const cappedExpenses = Decimal.min(result.qualifiedExpenses, result.totalProceeds);
+  const expenseFraction = exactFraction(result.expenseRatio, cappedExpenses, result.totalProceeds);
   const phaseOutRatio = result.lines.find(line => line.line === "12")?.value;
   const phaseOutReduction = result.lines.find(line => line.line === "13")?.value;
   if (!phaseOutRatio || !phaseOutReduction) throw new Error("Form 8815 review is missing the canonical phase-out lines.");
+  const phaseOutFraction = line11.gt(0) ? exactFraction(phaseOutRatio, line11, printedSinglePhaseOutDivisor) : undefined;
 
   const document = await loadPdfDocumentQuietly(bytes);
   removeTrustedTemplateLegacyFormData(document);
@@ -150,12 +164,12 @@ export async function fillForm88152026OrdinaryCandidate(rawInput: TaxYearInput, 
   ] as const) setText(field, amount.toFixed());
   setText(14, expenseFraction[0]);
   setText(15, expenseFraction[1]);
-  if (line11.gt(0)) {
-    const [integer, fraction] = exactFraction(phaseOutRatio);
+  if (phaseOutFraction) {
+    const [integer, fraction] = phaseOutFraction;
     setText(20, integer);
     setText(21, fraction);
   }
-  setText(22, line11.gt(0) ? phaseOutReduction.toFixed() : "-0-");
+  setText(22, phaseOutFraction ? phaseOutReduction.toFixed() : "-0-");
   form.updateFieldAppearances(font);
   await markReviewPdf(document);
   return { document, scheduleBLine3 };

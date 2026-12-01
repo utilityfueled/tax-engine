@@ -133,7 +133,7 @@ it("reopens the projected annual lines and reconciles Schedule B", async () => {
   const scenarios = [
     { wages: "103300", tuition: "6500", expected: ["6500", "500", "6000", "8000", "1500", "0", "750", "1125",
       "104800", "101800", "3000", "0", "200", "225", "900"], taxableInterest: "600" },
-    { wages: "100300", tuition: "8500", expected: ["8500", "500", "8000", "8000", "1500", "1", "000", "1500",
+    { wages: "100300", tuition: "8501", expected: ["8501", "500", "8001", "8000", "1500", "1", "000", "1500",
       "101800", "101800", "0", "", "", "-0-", "1500"], taxableInterest: "0" },
     { wages: "100200", tuition: "6500", expected: ["6500", "500", "6000", "8000", "1500", "0", "750", "1125",
       "101700", "101800", "-100", "", "", "-0-", "1125"], taxableInterest: "375" },
@@ -189,11 +189,32 @@ it("holds unknown, mismatched or unsupported review sources", async () => {
     await expect(fillForm88152026OrdinaryCandidate(input, template)).rejects.toThrow(/Form 8815/);
   }
   await expect(fillForm88152026OrdinaryCandidate(annualInput("115300"), template)).rejects.toThrow(/positive|stop/iu);
-  await expect(fillForm88152026OrdinaryCandidate(annualInput("103301"), template)).rejects.toThrow(/three/iu);
-  await expect(fillForm88152026OrdinaryCandidate(annualInput("103300", "6501"), template)).rejects.toThrow(/three/iu);
   const altered = Buffer.from(template);
   altered[altered.length - 1] ^= 1;
   await expect(fillForm88152026OrdinaryCandidate(annualInput(), altered)).rejects.toThrow(/revision/iu);
+});
+
+it("holds fractions that disagree with the printed amounts before and after worksheet rounding", async () => {
+  const { fillForm88152026OrdinaryCandidate } = await readCandidate();
+  const template = await readFile(blank);
+  await expect(fillForm88152026OrdinaryCandidate(annualInput("103301"), template)).rejects.toThrow(/three/iu);
+  await expect(fillForm88152026OrdinaryCandidate(annualInput("103300", "6501"), template)).rejects.toThrow(/three/iu);
+
+  const input = annualInput("103300", "3000000000501");
+  Object.assign(input.savingsBondRedemptions[0], { proceeds: "4000000000000", faceValue: "3999999998500" });
+  const canonical = calculateFederalTax(input).form8815;
+  expect(canonical?.qualifiedExpenses.toFixed()).toBe("3000000000001");
+  expect(canonical?.totalProceeds.toFixed()).toBe("4000000000000");
+  // The true ratio is .75000000000025, but the existing worksheet stores .750 after rounding.
+  expect(canonical?.expenseRatio.toFixed()).toBe("0.75");
+  await expect.soft(fillForm88152026OrdinaryCandidate(input, template).then(() => true)).rejects.toThrow(/three/iu);
+
+  input.form8815.educationExpenses[0].amountPaid = "3000000000500";
+  const exact = await fillForm88152026OrdinaryCandidate(input, template);
+  const fields = inspect(await exact.document.save()).fields;
+  expect(fields[fieldNames[10]][1]).toBe("3000000000000");
+  expect(fields[fieldNames[11]][1]).toBe("4000000000000");
+  expect(fields[fieldNames[14]][1]).toBe("750");
 });
 
 it("holds multiline components and copied private identifiers before writing widgets", async () => {
@@ -214,6 +235,7 @@ it("holds multiline components and copied private identifiers before writing wid
   const privateText: Array<(input: ReturnType<typeof annualInput>) => void> = [
     input => { input.form8815.educationExpenses[0].institutionAddress += ` ${input.taxpayer.primary.ssn}`; },
     input => { input.form8815.educationExpenses[0].institutionAddress += " 123.45 6789"; },
+    input => { input.form8815.educationExpenses[0].institutionAddress += " 123\u00ad45\u00ad6789"; },
     input => { input.form8815.educationExpenses[0].institutionName += " 120000017"; },
     input => { input.form8815.educationExpenses[0].institutionName += " private-treasury-account"; },
     input => { input.form8815.educationExpenses[0].institutionName += " PRIVATE-SERIES-I-IDENTIFIER"; },
@@ -237,6 +259,22 @@ it("holds multiline components and copied private identifiers before writing wid
   const saved = inspect(await result.document.save());
   expect(saved.widgets[3]).toEqual([fieldNames[3], rects[3],
     `Fictional College\n${expense.institutionAddress}`, ["Fictional College", expense.institutionAddress]]);
+});
+
+it("holds copied private identifiers from the companion inventory", async () => {
+  const { fillForm88152026OrdinaryCandidate } = await readCandidate();
+  const template = await readFile(blank);
+  const input = annualInput();
+  const expense = input.form8815.educationExpenses[0];
+  const address = expense.institutionAddress;
+  const references = ["PRIVATE-SCHEDULE-B-ORIGINAL", "12-3111411"] as const;
+  for (const privateValue of ["private-schedule-b-original", "123111411", input.taxpayer.primary.ssn]) {
+    expense.institutionAddress = `${address} ${privateValue}`;
+    await expect.soft(fillForm88152026OrdinaryCandidate(input, template, references).then(() => true)).rejects.toThrow(/private identifier/iu);
+  }
+  expense.institutionAddress = address;
+  const result = await fillForm88152026OrdinaryCandidate(input, template, references);
+  expect(result.scheduleBLine3.toFixed()).toBe("900");
 });
 
 it("keeps final candidate bytes outside review and filing registration", async () => {
