@@ -32,8 +32,12 @@ notes: |
   cross-spawn to 7.1.0. Its historical lock SHA-256 is
   68037b4bee955bc1da0034b677dd0c2d3376d980dee17a15438cb9817fff8262.
   Commit 15320e6c2 updates three lint-tool overrides to the existing
-  minimatch 11.0.10. Bind current lock SHA-256
+  minimatch 11.0.10. Its historical lock SHA-256 is
   1dab448530175146b5543e9d36587ad75ceffe8ee62e31ff0b3f0c65f8411aa1.
+  The separately reviewed webpack minifier update pins Terser 5.51.3
+  for minimizer-webpack-plugin and refreshes Vite's existing optional peer
+  resolutions. Bind current lock SHA-256
+  1c891ac3a1ccfed5b1e225c65a70c8cd682a2200de8645bc08d8c54d9df564fb.
   Future dependency changes require their own source review and exact successor.
   The November 11 Node security update includes high-severity HTTP/2 and TLS
   fixes and upgrades bundled Undici to 8.12.4. The November 24 image refresh

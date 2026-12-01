@@ -10,6 +10,8 @@ overrides:
   '@opentelemetry/api': 1.9.0
   # Sentry's build plugin still requires glob ^13. Keep its scoped advisory override.
   '@sentry/bundler-plugins>glob': 14.0.6
+  # Keep webpack's minifier on the fixed Terser patch release.
+  'minimizer-webpack-plugin>terser': 5.51.3
   # Both installed consumers already allow the patched cross-spawn release.
   'eslint>cross-spawn': 7.1.0
   'execa@5.1.1>cross-spawn': 7.1.0
