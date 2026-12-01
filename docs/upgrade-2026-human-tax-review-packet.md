@@ -1671,6 +1671,26 @@ ledger shows payment from separate funds, and no community-property
 allocation applies. Describe the evidence and allocation needed if some
 payments instead came from community funds. [IRS Publication 555](https://www.irs.gov/publications/p555).
 
+## November 30 monthly mortgage balance evidence
+
+For the case in `23ed3b0d7`, a single taxpayer itemizes and uses one qualifying
+main home securing an original acquisition mortgage made July 15, 2026. The
+taxpayer paid $40,000.10 of interest reported on Form 1098, with no other
+qualified debt or interest. The monthly statements show $900,000 for each
+month from July through October. The residence already qualified in June,
+when there was no mortgage.
+
+Determine separately the months or days that belong in the averaging
+calculation, the average balance and the deductible Schedule A line 8a amount.
+Review the statement sequence first by itself, then with June affirmatively
+documented as a qualified month with a zero balance. Explain what records an
+actual-file review needs when June is left blank, November is entered before
+the month ends, or June is entered as a positive amount. Identify which
+conclusions are based on the permitted averaging method and which depend on
+verification of the lender records as of the calculation date.
+[IRS Publication 936](https://www.irs.gov/publications/p936) ·
+[26 CFR §1.163-10T(h)(3)(ii)](https://www.ecfr.gov/current/title-26/section-1.163-10T).
+
 ## November 30 qualifying surviving spouse with a listed dependent
 
 A taxpayer's spouse died on February 29, 2024. The couple was entitled to

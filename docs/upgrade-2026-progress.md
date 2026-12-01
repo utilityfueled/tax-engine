@@ -50,6 +50,12 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
   and the separate Treasury coupon controls. Typecheck and scoped lint
   passed. Spec, inventory and the 60-case browser source audit passed for
   each of these four changes.
+- The IRS final Form 1040 endpoint and Pennsylvania PA-40 still show 2025.
+  The IRS and Ohio published 2026 material checked here remains marked draft.
+  [IRS final Form 1040](https://www.irs.gov/pub/irs-pdf/f1040.pdf) ·
+  [IRS 2026 draft](https://www.irs.gov/pub/irs-dft/f1040--dft.pdf) ·
+  [Pennsylvania PA-40](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40.pdf) ·
+  [Ohio 2026 draft booklet](https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf).
 
 ## November 30 outbound Pennsylvania investment sources and AI evidence
 
