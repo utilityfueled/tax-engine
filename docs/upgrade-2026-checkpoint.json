@@ -5,11 +5,14 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "0a2a4b7bdf6927f23761142fc805b6dd11396826",
+    "latestScopedApplicationCommit": "2aeae68c47b8cdfd8f206586bb6e4db35aad4e43",
     "latestForm2441EmployerFurnishedEvidenceKey": "activeContinuation.nov30Form2441EmployerFurnished",
     "latestFinalScheduleHInstructionsEvidenceKey": "activeContinuation.nov30FinalScheduleHInstructions",
     "latestStateAnnualReadbackEvidenceKey": "activeContinuation.dec01StateAnnualReadback",
     "latestSavedReviewPdfInspectorEvidenceKey": "activeContinuation.dec01SavedReviewPdfInspector",
+    "latestAiQualificationTimingEvidenceKey": "activeContinuation.dec01AiEscalationObservation",
+    "latestW2SchemaReuseEvidenceKey": "activeContinuation.dec01W2StrictSchemaReuse",
+    "latestPaCashObservationEvidenceKey": "activeContinuation.dec01PaCashObservation",
     "latestIraCode7ReceiptEvidenceKey": "activeContinuation.nov30IraCode7Receipt",
     "latestAiProbeAccountingEvidenceKey": "activeContinuation.nov30AiProbeAccounting",
     "latestPennsylvaniaW2ReplayEvidenceKey": "activeContinuation.nov30PaW2DocumentReference",
@@ -384,6 +387,30 @@
     ]
   },
   "activeContinuation": {
+    "dec01PaCashObservation": {
+      "source": "2aeae68c47b8cdfd8f206586bb6e4db35aad4e43",
+      "evidence": ".local/upgrade-evidence/dec01-pa-cash-dates-root",
+      "independentEvidence": ".local/upgrade-evidence/dec1-pa-business-observation.G00FA6TG",
+      "testsPassed": 74,
+      "widerTestsPassed": 535,
+      "verification": "The 2026 guided cash-business source holds a later receipt, paid expense, customer refund, or vendor refund on confirmation and canonical reopen. Same-day controls preserve the expected Decimal Schedule C values. Historical and separate state filing admission remain qualified only under their existing rules."
+    },
+    "dec01W2StrictSchemaReuse": {
+      "source": "911c6d93ecb276a8083f4e81d3f45ae2c6ee39f8",
+      "evidence": ".local/upgrade-evidence/dec01-w2-strict-validator.j9qAxzXC",
+      "browserEvidence": ".local/upgrade-evidence/dec01-911c-exact-oh-w2-browser",
+      "testsPassed": 46,
+      "managedOhioPartYearCasesPassed": 4,
+      "browserCleanupPassed": true,
+      "verification": "Every actual W-2 still runs the same strict schema against its current original. The regression attempts a newly added unknown field in both matching inputs after a successful parse. The same-path private profiles retained all four W-2 source parses in each pending Ohio case and held only the schema derivative constant. All four exact local browser cases passed. Strict Linux impact remains unmeasured."
+    },
+    "dec01AiEscalationObservation": {
+      "source": "2fb4db3f9a3e04581157279080a193e35c3fb9ab",
+      "evidence": ".local/upgrade-evidence/dec01-w2-strict-validator.j9qAxzXC/exact-ai.log",
+      "testsPassed": 115,
+      "widerTestsPassed": 210,
+      "verification": "A 90-run cohort now holds when a Sol escalation starts before the initial response was observed. Same-instant chronology qualifies. Exact attempted cost stays $0.0648 in the synthetic cohort, and the timing failure cannot enter latency percentiles. No provider calls or promotion."
+    },
     "dec01SavedReviewPdfInspector": {
       "source": "2af5d16ebc9e3d591641c1b29b2a84b3cda62d09",
       "helperSha256": "24b4c39116ccb6712a96ad5ab23c301f578ab28c943367cac385e866f96ce9cc",

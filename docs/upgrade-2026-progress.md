@@ -23,6 +23,28 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact application `0a2a4b7bd` passed all 655 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. Both production builds passed on the same revision. Run `46417534104` reproduced nine strict managed Linux failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. Strict Linux browser passes and final image evidence remain required. |
 
+## December 1 Pennsylvania receipts, W-2 validation and offline evaluation
+
+- `2aeae68c4` checks all four actual 2026 cash-business events against the
+  current local date on confirmation and reopened replay. Future receipts,
+  expense payments, customer refunds and vendor refunds hold. The same-day
+  controls produced Schedule C amounts of $6,200, $6,150, $6,200 and $6,250.
+  Exact scoped checks passed 74 tests. The wider checks passed 535.
+  [Pennsylvania receipt rule](https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter101/s101.7.html) ·
+  [Pennsylvania business income regulation](https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter103/s103.12.html).
+- `911c6d93e` reuses the strict W-2 schema and checks every current
+  original. Both actual part-year Ohio fixtures retained all four source
+  parses per pending invocation. The 46 focused tests and all four exact
+  local Chromium cases passed. Local profiling measured 174–186 ms and
+  167–169 ms per 47 replays for the two candidate fixtures. The matching
+  original runs measured 186–188 ms and 183–185 ms. Linux impact remains
+  unmeasured.
+- `2fb4db3f9` holds a dated escalation that starts before its initial result
+  was observed. An impossible 90-run cohort retained exact synthetic cost
+  of $0.0648 and qualified no runs. Same-instant observation and escalation
+  qualified. Exact scope passed 115 tests, the wider check passed 210 and
+  the model artifacts matched. No provider calls were made.
+
 ## December 1 saved-review PDF inspection
 
 The two non-Ohio failures in the matched AMD64 run hit the saved-PDF
