@@ -2,6 +2,7 @@ import { resolveCharitableRecipient } from "@/utils/charitable-recipient";
 import { CharitableTangiblePropertyUseSchema } from "@/models/inputs";
 import {
   normalizeFederalPaymentReceiptReference,
+  requiresSameYearFederalExtensionApplication,
   supportsFederalPaymentReceiptReferences,
   unresolvedFederalAppliedCreditIndices,
 } from "@/engine/forms/federal-payment-date-sources";
@@ -273,7 +274,8 @@ export function federalPaymentDateNeedsApplication(date: string, taxYear?: numbe
   if (taxYear == null || !isActualDate(date) || date.startsWith("0000-")) return false;
   const paidYear = Number(date.slice(0, 4));
   if (kind === "estimate") return paidYear !== taxYear || date.slice(5, 7) === "01";
-  return paidYear !== taxYear && paidYear !== taxYear + 1;
+  return (kind === "extension" && requiresSameYearFederalExtensionApplication(taxYear, paidYear))
+    || (paidYear !== taxYear && paidYear !== taxYear + 1);
 }
 
 export function paymentFactErrors(entries: EstimatedPaymentEntry[] | undefined, taxYear?: number | null, kind?: FederalPaymentKind): Record<string, string> {

@@ -72,10 +72,11 @@ describe("Actual federal payment dates and selected return application", () => {
       const actual = { ...estimate, date: `${taxYear}-04-15`, receiptReference: "fictional-confirmation-070" };
       const repeated = { ...actual, receiptReference: "  FICTIONAL-confirmation- 070  " };
       const conflicting = { ...repeated, date: `${taxYear}-06-15`, amount: "126.38" };
+      const application = { taxYear, confirmed: true };
       for (const payments of [
         adjustments([actual, repeated]),
-        adjustments([], [actual, repeated]),
-        adjustments([actual], [conflicting]),
+        adjustments([], [{ ...actual, application }, { ...repeated, application }]),
+        adjustments([actual], [{ ...conflicting, application }]),
       ]) {
         expect(() => run(taxYear, payments)).toThrow(/same actual.*receipt reference/i);
       }
@@ -214,7 +215,7 @@ describe("Actual federal payment dates and selected return application", () => {
     for (const taxYear of [2025, 2026] as const) {
       const unbound = { ...estimate, date: `${taxYear}-04-15` };
       const first = { ...unbound, receiptReference: "fictional-confirmation-070" };
-      const second = { ...unbound, receiptReference: "fictional-confirmation-071" };
+      const second = { ...unbound, receiptReference: "fictional-confirmation-071", application: { taxYear, confirmed: true } };
       const zero = { ...first, amount: "0.00" };
       const state = { ...first, type: "state", state: "WA" };
       const baseline = run(taxYear).totalPayments;
@@ -237,17 +238,18 @@ describe("Actual federal payment dates and selected return application", () => {
     const unbound = { ...estimate, date: "2026-04-15" };
     const formatted = { ...unbound, amount: "125.370" };
     const referenced = { ...unbound, receiptReference: "fictional-confirmation-070" };
+    const application = { taxYear: 2026, confirmed: true };
     for (const payments of [
       adjustments([unbound, formatted]),
-      adjustments([], [unbound, formatted]),
-      adjustments([unbound], [formatted]),
-      adjustments([referenced], [unbound]),
-      adjustments([unbound], [referenced]),
+      adjustments([], [{ ...unbound, application }, { ...formatted, application }]),
+      adjustments([unbound], [{ ...formatted, application }]),
+      adjustments([referenced], [{ ...unbound, application }]),
+      adjustments([unbound], [{ ...referenced, application }]),
     ]) {
       expect(() => run(2026, payments)).toThrow(/distinct actual receipt references/i);
     }
     const baseline = run(2026).totalPayments;
-    const distinct = adjustments([unbound], [{ ...unbound, amount: "125.38" }]);
+    const distinct = adjustments([unbound], [{ ...unbound, amount: "125.38", application }]);
     expect(run(2026, distinct).totalPayments.minus(baseline).toFixed()).toBe("250.75");
   });
 
@@ -373,6 +375,28 @@ describe("Actual federal payment dates and selected return application", () => {
       const paid = run(2026, adjustments([followingYearEstimate], [followingYearExtension]));
       expect(paid.estimatedTaxPayments.toFixed()).toBe("125.37");
       expect(paid.allLines.find(line => line.form === "Sched 3" && line.line === "10")?.value.toFixed()).toBe("53.24");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("holds same-calendar-year federal extensions without a confirmed 2026 application", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2027, 3, 16, 12));
+    try {
+      const line10 = (result: ReturnType<typeof run>) =>
+        result.allLines.find(line => line.form === "Sched 3" && line.line === "10")?.value.toFixed();
+      const source = { ...extension, date: "2026-04-14", amount: "5000.75" };
+      expect.soft(() => run(2026, adjustments([], [source]))).toThrow(/extension.*confirmed.*tax.year/i);
+      expect.soft(() => run(2026, adjustments([], [{ ...source, amount: "0.00" }]))).toThrow(/extension.*confirmed.*tax.year/i);
+      expect(() => run(2026, adjustments([], [{ ...source, application: { taxYear: 2025, confirmed: true } }])))
+        .toThrow(/application.*tax.year/i);
+
+      const confirmed = { ...source, application: { taxYear: 2026, confirmed: true } };
+      expect(line10(run(2026, adjustments([], [confirmed])))).toBe("5000.75");
+      expect(line10(run(2026, adjustments([], [{ ...confirmed, amount: "0.00" }])))).toBe("0");
+      expect(line10(run(2025, adjustments([], [source])))).toBe("5000.75");
+      expect(line10(run(2026, adjustments([], [{ ...source, date: "2027-04-15" }])))).toBe("5000.75");
     } finally {
       vi.useRealTimers();
     }

@@ -101,6 +101,39 @@ it("blocks an implicitly dated extension payment after a confirmed year change",
   expect(restored.preview.metrics?.totalPayments).toBe("13000.75");
 });
 
+it("requires the IRS application for a same-calendar-year 2026 extension in fresh and reopened drafts", () => {
+  const source = { date: "2026-04-14", amount: "5000.75", receiptReference: "Synthetic extension receipt" };
+  const payments = { ...emptyPaymentData, extensionPayments: [source] };
+  const started = draft(2026, payments);
+  const firstAssigned = withCurrentFacts(setInterviewTaxYear(draft(null, payments), 2026), 2026);
+  for (const state of [started, reopen(started), reopen(firstAssigned)]) {
+    expect.soft(state.sectionData.payments?.extensionPayments).toEqual([source]);
+    expect.soft(validateSection(state, "payments").fieldErrors).toMatchObject({
+      "extension-payment-0-application-year": expect.any(String),
+      "extension-payment-0-application-confirmation": expect.any(String),
+    });
+    expect.soft(buildTaxInputFromGuidedData(state)).toBeNull();
+  }
+
+  const recordedFor2025 = { ...source, application: { taxYear: "2025", confirmed: true } };
+  const recordedFor2026 = { ...source, application: { taxYear: "2026", confirmed: true } };
+  const withReceipt = (entry: typeof recordedFor2025) => reopen(updateSectionData(started, "payments", {
+    ...payments, extensionPayments: [entry],
+  }));
+  expect(buildTaxInputFromGuidedData(withReceipt(recordedFor2025))).toBeNull();
+  expect(buildTaxInputFromGuidedData(withReceipt(recordedFor2026))?.adjustments?.extensionPayments).toEqual([
+    { date: source.date, amount: source.amount, type: "federal", application: { taxYear: 2026, confirmed: true } },
+  ]);
+  const historical = reopen(draft(2025, payments));
+  expect(historical.taxYear).toBe(2025);
+  expect(historical.sectionData.payments?.extensionPayments).toEqual([source]);
+  expect(buildTaxInputFromGuidedData(historical)?.adjustments?.extensionPayments?.[0]?.amount).toBe(source.amount);
+
+  const zero = { ...source, amount: "0.00" };
+  expect.soft(buildTaxInputFromGuidedData(reopen(draft(2026, { ...payments, extensionPayments: [zero] })))).toBeNull();
+  expect(buildTaxInputFromGuidedData(withReceipt({ ...recordedFor2026, amount: zero.amount }))?.adjustments?.extensionPayments?.[0]?.amount).toBe("0.00");
+});
+
 it("preserves explicit application, pending estimates and blank rows through the year selector", () => {
   const source = { date: "2025-06-16", amount: "0.00" };
   const explicit = { date: "2026-01-15", amount: "100.01", application: { taxYear: "2025", confirmed: true } };

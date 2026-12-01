@@ -83,3 +83,41 @@ it("isolates exact-year confirmation by payment and revokes it after a source ed
     vi.useRealTimers();
   }
 });
+
+it("shows the 2026 extension application controls when a same-year payment date is entered", async () => {
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  let latest = emptyPaymentData;
+  function Harness() {
+    const [data, setData] = useState(latest);
+    return <SectionPayments data={data} taxYear={2026} onDataChange={next => {
+      latest = next;
+      setData(next);
+    }} />;
+  }
+  function field(label: string) {
+    return [...container.querySelectorAll("label")].find(entry =>
+      entry.querySelector(".guided-field-label")?.textContent === label
+    )?.querySelector<HTMLInputElement | HTMLSelectElement>("input,select");
+  }
+  try {
+    await act(async () => root.render(<Harness />));
+    const add = [...container.querySelectorAll("button")].find(button => button.textContent === "Add extension payment");
+    expect(add).toBeDefined();
+    await act(async () => add?.click());
+    expect(field("Extension payment #1 IRS application tax year")).toBeUndefined();
+    const date = field("Extension payment #1 date");
+    expect(date).toBeDefined();
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(date, "2026-04-14");
+      date?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(latest.extensionPayments?.[0]?.date).toBe("2026-04-14");
+    expect(field("Extension payment #1 IRS application tax year")?.value).toBe("");
+    expect(field("Extension payment #1 applies to this return")?.value).toBe("");
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});

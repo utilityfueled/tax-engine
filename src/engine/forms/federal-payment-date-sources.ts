@@ -16,6 +16,10 @@ export function supportsFederalPaymentReceiptReferences(taxYear: number | null |
   return taxYear === 2025 || taxYear === 2026;
 }
 
+export function requiresSameYearFederalExtensionApplication(taxYear: number, paidYear: number): boolean {
+  return taxYear === 2026 && paidYear === taxYear;
+}
+
 export function normalizeFederalPaymentReceiptReference(reference: unknown): string {
   return typeof reference === "string" ? reference.replace(/\s+/g, "").toUpperCase() : "";
 }
@@ -144,8 +148,10 @@ export function assertFederalPaymentSources(
   calculationAsOfDate?: string,
 ): void {
   const year = input.taxpayer.taxYear;
-  const datedPayments = [...(input.adjustments?.estimatedTaxPayments ?? []), ...(input.adjustments?.extensionPayments ?? [])]
-    .filter(payment => payment.type === "federal");
+  const datedPayments = [
+    ...(input.adjustments?.estimatedTaxPayments ?? []).map(payment => ({ payment, kind: "estimate" as const })),
+    ...(input.adjustments?.extensionPayments ?? []).map(payment => ({ payment, kind: "extension" as const })),
+  ].filter(({ payment }) => payment.type === "federal");
   const paymentAsOfDate = year === 2026 && datedPayments.length > 0 ? actualPaymentAsOfDate(calculationAsOfDate) : undefined;
   assertActualFederalBalanceDueDates(year, input.form2210, paymentAsOfDate ?? calculationAsOfDate);
   assertActualFederalWithholdingDates(year, input.form2210, paymentAsOfDate ?? calculationAsOfDate);
@@ -171,7 +177,7 @@ export function assertFederalPaymentSources(
     }
   };
 
-  for (const payment of datedPayments) {
+  for (const { payment, kind } of datedPayments) {
     if (!actualDate.safeParse(payment.date).success) {
       throw new Error("Federal estimated or extension payment requires its actual calendar date.");
     }
@@ -187,6 +193,9 @@ export function assertFederalPaymentSources(
       }
     } else {
       const paidYear = Number(payment.date.slice(0, 4));
+      if (kind === "extension" && requiresSameYearFederalExtensionApplication(year, paidYear)) {
+        throw new Error("Federal extension payment made during 2026 requires its confirmed IRS application to this tax year.");
+      }
       if (paidYear !== year && paidYear !== year + 1) {
         throw new Error("Federal payment outside the return year and following year requires its confirmed tax-year application.");
       }
