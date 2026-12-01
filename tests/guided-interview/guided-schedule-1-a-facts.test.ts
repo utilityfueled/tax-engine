@@ -1,12 +1,14 @@
 // Specs: spec/federal/guided-schedule-1-a.yaml and spec/federal/schedule-1-a-sources.yaml.
 import { assert, expect, it, vi } from "vitest";
-import { buildSchedule1AInput, emptySchedule1AData, emptyVehicleInterest, type Schedule1AData, type VehicleInterestData } from "@/lib/guided-schedule-1-a-facts";
+import { buildSchedule1AInput, emptySchedule1AData, emptyVehicleInterest, schedule1ACompensationSources, type Schedule1AData, type VehicleInterestData } from "@/lib/guided-schedule-1-a-facts";
 import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
 import { parseGuidedFlowState, updateSectionData, validateSection } from "@/lib/guided-interview-flow";
 import { completeBusinessSection, completeW2Entry, startCompleteInterview } from "./complete-facts";
 import { actualTipIncome, actualTipW2 } from "./guided-tip-income-fixtures";
 import { scheduleCSourceFixture } from "../fixtures/schedule-c-source-facts";
 import { guidedAssignedVehicleLoanEvidence } from "../fixtures/schedule-1-a-vli-assignment";
+import { TaxYearInputSchema } from "@/models/inputs";
+import { necTipOriginalCommitment, w2TipOriginalCommitment } from "@/utils/compensation-tip-allocation";
 function stateWithSources(year = 2025) {
   const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages", "self-employment"], lifeEvents: ["additional-deductions"], stateCode: null }, year);
   state.sectionData["income-w2"] = { entries: [{ ...actualTipW2, wages: "50000", sourceTaxYear: String(year), box12CodeTP: "7000", box12CodeTT: "1000", treasuryTippedOccupationCodes: ["102"] }] };
@@ -27,7 +29,7 @@ export function actualAdditionalDeductions(): Schedule1AData {
   };
 }
 
-function reopenCodedTipClaim(source: "w2" | "nec", codes: string[], claim: string) {
+function reopenCodedTipClaim(source: "w2" | "nec", codes: string[], claim: string, mixedW2TipAllocations?: { sourceId: string; sourceReference: string; qualifiedTips: string; nonqualifyingTips: string }[]) {
   const state = stateWithSources(2026);
   const facts = { ...actualAdditionalDeductions(), sourceTaxYear: "2026", overtime: [] };
   if (source === "w2") {
@@ -38,6 +40,11 @@ function reopenCodedTipClaim(source: "w2" | "nec", codes: string[], claim: strin
     facts.businessTips = [];
     employeeClaim.qualifiedW2Tips = claim;
     employeeClaim.qualifiedForm4137Tips = "18";
+    if (mixedW2TipAllocations) employeeClaim.mixedW2TipAllocations = mixedW2TipAllocations.map(row => {
+      const original = schedule1ACompensationSources(state).find(candidate => candidate.kind === "w2" && candidate.sourceId === row.sourceId);
+      assert(original?.kind === "w2" && original.mixedW2OriginalCommitment);
+      return { ...row, originalCommitment: original.mixedW2OriginalCommitment };
+    });
   } else {
     const [nec] = state.sectionData["income-self-employment"]?.necEntries ?? [];
     const [tipSource] = facts.businessTips[0]?.reportedTipSources ?? [];
@@ -55,7 +62,9 @@ function reopenCodedTipClaim(source: "w2" | "nec", codes: string[], claim: strin
 }
 
 it("holds a saved 2026 W-2 qualified tip claim when Box 14b reports only code 000", () => {
-  const mixed = reopenCodedTipClaim("w2", ["000", "102"], "250");
+  const mixed = reopenCodedTipClaim("w2", ["000", "102"], "250", [{
+    sourceId: "formW2:0", sourceReference: "Actual employer tip ledger", qualifiedTips: "250", nonqualifyingTips: "6750",
+  }]);
   expect(validateSection(mixed, "additional-deductions").status).toBe("complete");
   expect(buildTaxInputFromGuidedData(mixed)?.schedule1A?.employeeTips[0]?.qualifiedW2Tips).toBe("250");
   const unclaimed = reopenCodedTipClaim("w2", ["000"], "0");
@@ -68,8 +77,91 @@ it("holds a saved 2026 W-2 qualified tip claim when Box 14b reports only code 00
   expect(claimed.sectionData["income-w2"]?.entries[0]?.treasuryTippedOccupationCodes).toEqual(["000"]);
 });
 
+it("reconciles saved Form 4137 claims to actual mixed W-2 tips under either method", () => {
+  for (const reportingMethod of ["w2", "form4137"] as const) {
+    const state = reopenCodedTipClaim("w2", ["000", "102"], reportingMethod === "w2" ? "250" : "0", [{
+      sourceId: "formW2:0", sourceReference: "Actual dated tip record", qualifiedTips: "250", nonqualifyingTips: "6750",
+    }]);
+    const claim = state.sectionData["additional-deductions"]?.schedule1A?.employeeTips[0];
+    assert(claim);
+    Object.assign(claim, { reportingMethod, qualifiedForm4137Tips: "7018" });
+    const reopened = parseGuidedFlowState(JSON.stringify(state));
+    assert(reopened);
+    expect(validateSection(reopened, "additional-deductions").fieldErrors?.additionalDeductionSources).toEqual(expect.stringMatching(/Form 4137.*nonqualifying/i));
+    expect(buildTaxInputFromGuidedData(reopened)).toBeNull();
+    claim.qualifiedForm4137Tips = "268";
+    expect(buildTaxInputFromGuidedData(state)?.schedule1A?.employeeTips[0]?.qualifiedForm4137Tips).toBe("268");
+    claim.w2SourceIds = [];
+    expect(buildTaxInputFromGuidedData(state)).toBeNull();
+  }
+});
+
+it("holds the reported portion of Form 4137 when its linked W-2 tip facts are unknown", () => {
+  for (const change of [{ treasuryTippedOccupationCodes: undefined }, { box12CodeTP: undefined }]) {
+    const state = reopenCodedTipClaim("w2", ["102"], "0");
+    const original = state.sectionData["income-w2"]?.entries[0];
+    const claim = state.sectionData["additional-deductions"]?.schedule1A?.employeeTips[0];
+    assert(original && claim);
+    Object.assign(original, change);
+    Object.assign(claim, { reportingMethod: "form4137", qualifiedForm4137Tips: "7018" });
+    const reopened = parseGuidedFlowState(JSON.stringify(state));
+    assert(reopened);
+    expect(validateSection(reopened, "additional-deductions").fieldErrors?.additionalDeductionSources).toMatch(/Form 4137.*(reconcile|uncertain)/i);
+    expect(buildTaxInputFromGuidedData(reopened)).toBeNull();
+    claim.qualifiedForm4137Tips = "18";
+    expect(buildTaxInputFromGuidedData(state)?.schedule1A?.employeeTips[0]?.qualifiedForm4137Tips).toBe("18");
+  }
+});
+
+it("holds a saved mixed allocation when another W-2 shifts into its source index", () => {
+  const state = reopenCodedTipClaim("w2", ["000", "102"], "250", [{
+    sourceId: "formW2:0", sourceReference: "First W-2 payroll tip record", qualifiedTips: "250", nonqualifyingTips: "6750",
+  }]);
+  const additional = state.sectionData["additional-deductions"];
+  const w2s = state.sectionData["income-w2"];
+  assert(additional?.schedule1A?.employeeTips[0] && w2s?.entries[0]);
+  // No separate Form 4137 claim is needed for this saved W-2-only workflow.
+  Object.assign(additional.schedule1A.employeeTips[0], { qualifiedForm4137Tips: "0", form4137EmployerSourceId: "" });
+  state.sectionData["additional-deductions"] = { schedule1A: additional.schedule1A };
+  const secondW2 = { ...w2s.entries[0], wages: "60000" };
+  w2s.entries.push(secondW2);
+  expect(buildTaxInputFromGuidedData(state)?.schedule1A?.employeeTips[0]?.qualifiedW2Tips).toBe("250");
+  const edited = updateSectionData(state, "income-w2", { entries: [secondW2] });
+  const afterEdit = edited.sectionData["additional-deductions"];
+  assert(afterEdit?.schedule1A);
+  expect(afterEdit.schedule1A.sourceFactsConfirmed).toBeNull();
+  const confirmed = updateSectionData(edited, "additional-deductions", { ...afterEdit, schedule1A: { ...afterEdit.schedule1A, sourceFactsConfirmed: true } });
+  const reopened = parseGuidedFlowState(JSON.stringify(confirmed));
+  assert(reopened);
+  expect(validateSection(reopened, "additional-deductions").fieldErrors?.additionalDeductionSources).toEqual(expect.stringMatching(/mixed W-2.*original changed/i));
+  expect(buildTaxInputFromGuidedData(reopened)).toBeNull();
+});
+
+it("reconciles separately documented mixed 2026 W-2 tips after reopen", () => {
+  const missing = reopenCodedTipClaim("w2", ["000", "102"], "7000");
+  expect(validateSection(missing, "additional-deductions").fieldErrors?.additionalDeductionSources).toMatch(/mixed W-2.*separately documented/i);
+  expect(buildTaxInputFromGuidedData(missing)).toBeNull();
+  const allocation = { sourceId: "formW2:0", sourceReference: "Actual dated employer tip ledger", qualifiedTips: "299.25", nonqualifyingTips: "6700.75" };
+  const reopened = reopenCodedTipClaim("w2", ["000", "102"], "299.25", [allocation]);
+  const draft = buildTaxInputFromGuidedData(reopened);
+  expect(draft?.w2s[0]).toMatchObject({ box12CodeTP: "7000", treasuryTippedOccupationCodes: ["000", "102"] });
+  expect(draft?.schedule1A?.employeeTips[0]).toMatchObject({ qualifiedW2Tips: "299.25", mixedW2TipAllocations: [allocation] });
+  const [original] = TaxYearInputSchema.parse(draft).w2s;
+  assert(original);
+  expect(draft?.schedule1A?.employeeTips[0]?.mixedW2TipAllocations?.[0]?.originalCommitment).toBe(w2TipOriginalCommitment(original));
+  const above = reopenCodedTipClaim("w2", ["000", "102"], "299.26", [allocation]);
+  expect(buildTaxInputFromGuidedData(above)).toBeNull();
+  for (const change of [{ nonqualifyingTips: "" }, { sourceReference: "" }, { nonqualifyingTips: "6700.74" }]) {
+    expect(buildTaxInputFromGuidedData(reopenCodedTipClaim("w2", ["000", "102"], "299.25", [{ ...allocation, ...change }]))).toBeNull();
+  }
+  const edit = structuredClone(reopened.sectionData["income-w2"]);
+  assert(edit?.entries[0]);
+  edit.entries[0].box12CodeTP = "7000.01";
+  expect(updateSectionData(reopened, "income-w2", edit).sectionData["additional-deductions"]?.schedule1A?.sourceFactsConfirmed).toBeNull();
+});
+
 it("holds a saved 2026 NEC qualified tip claim when Box 1c reports only code 000", () => {
-  const mixed = reopenCodedTipClaim("nec", ["000", "102"], "150");
+  const mixed = reopenCodedTipClaim("nec", ["102"], "150");
   expect(validateSection(mixed, "additional-deductions").status).toBe("complete");
   expect(buildTaxInputFromGuidedData(mixed)?.schedule1A?.businessTips[0]?.qualifiedReportedTips).toBe("150");
   const unclaimed = reopenCodedTipClaim("nec", ["000"], "0");
@@ -80,6 +172,38 @@ it("holds a saved 2026 NEC qualified tip claim when Box 1c reports only code 000
     .toEqual(expect.stringMatching(/qualified business tips.*reported source/i));
   expect(buildTaxInputFromGuidedData(claimed)).toBeNull();
   expect(claimed.sectionData["income-self-employment"]?.necEntries[0]?.treasuryTippedOccupationCodes).toEqual(["000"]);
+});
+
+it("holds unsupported mixed 2026 NEC claims after reopening and confirms exact originals", () => {
+  const unsupported = reopenCodedTipClaim("nec", ["000", "102"], "200");
+  expect(validateSection(unsupported, "additional-deductions").fieldErrors?.additionalDeductionSources)
+    .toEqual(expect.stringMatching(/mixed.*separately documented/i));
+  expect(buildTaxInputFromGuidedData(unsupported)).toBeNull();
+  const documented = reopenCodedTipClaim("nec", ["000", "102"], "149.25");
+  const source = schedule1ACompensationSources(documented).find(row => row.kind === "nec");
+  const [report] = documented.sectionData["additional-deductions"]?.schedule1A?.businessTips[0]?.reportedTipSources ?? [];
+  assert(source?.kind === "nec" && source.mixedNecOriginalCommitment && report);
+  report.mixedNecTipAllocation = { originalCommitment: source.mixedNecOriginalCommitment, sourceReference: "Actual customer tip ledger",
+    qualifiedTips: "149.25", nonqualifyingTips: "50.75" };
+  const reopened = parseGuidedFlowState(JSON.stringify(documented));
+  assert(reopened);
+  expect(validateSection(reopened, "additional-deductions").status).toBe("complete");
+  const draft = buildTaxInputFromGuidedData(reopened);
+  const [original] = TaxYearInputSchema.parse(draft).form1099Nec;
+  assert(original);
+  expect(original).toMatchObject({ nonemployeeCompensation: "5000", cashTips: "200", treasuryTippedOccupationCodes: ["000", "102"] });
+  expect(draft?.schedule1A?.businessTips[0]).toMatchObject({ qualifiedReportedTips: "149.25", reportedTipSources: [report] });
+  expect(report.mixedNecTipAllocation.originalCommitment).toBe(necTipOriginalCommitment(original));
+  expect(buildTaxInputFromGuidedData(reopenCodedTipClaim("nec", ["000", "102"], "0"))?.schedule1A?.businessTips[0]?.qualifiedReportedTips).toBe("0");
+  const additional = reopened.sectionData["additional-deductions"];
+  const edited = structuredClone(reopened.sectionData["income-self-employment"]);
+  assert(edited?.necEntries?.[0] && additional?.schedule1A);
+  edited.necEntries[0].payerTin = "98-7654321";
+  const invalidated = updateSectionData(reopened, "income-self-employment", edited);
+  expect(invalidated.sectionData["additional-deductions"]?.schedule1A?.sourceFactsConfirmed).toBeNull();
+  const reconfirmed = updateSectionData(invalidated, "additional-deductions", { ...additional, schedule1A: { ...additional.schedule1A, sourceFactsConfirmed: true } });
+  expect(validateSection(reconfirmed, "additional-deductions").fieldErrors?.additionalDeductionSources).toMatch(/original changed/i);
+  expect(buildTaxInputFromGuidedData(reconfirmed)).toBeNull();
 });
 
 it("binds actual employee business and overtime records without profit overrides", () => {

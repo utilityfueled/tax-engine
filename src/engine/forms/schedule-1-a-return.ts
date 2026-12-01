@@ -9,7 +9,8 @@ import { calculateSchedule1A } from "../schedules/schedule-1-a.js";
 import { AuditTrail } from "@/utils/audit.js";
 import { d, min, sum, zeroFloor } from "@/utils/decimal.js";
 import { reconcileScheduleCVehicleInterest } from "@/utils/schedule-c-vehicle-interest-allocation.js";
-import { hasOnlyNonqualifyingTippedOccupationCode, isQualifiedTippedOccupationCode } from "@/utils/tipped-occupation-code.js";
+import { hasMixedTippedOccupationCodes, hasOnlyNonqualifyingTippedOccupationCode, isQualifiedTippedOccupationCode } from "@/utils/tipped-occupation-code.js";
+import { assert2026Form4137TipOverlap, necTipOriginalCommitment, requires2026Form4137TipOverlap, supported2026NecTips, supported2026W2Tips, w2TipOriginalCommitment } from "@/utils/compensation-tip-allocation.js";
 
 type Owner = "primary" | "spouse";
 type BusinessTip = Schedule1AInput["businessTips"][number];
@@ -55,6 +56,7 @@ function qualifiedCardTips(params: Params, row: BusinessTip, reports: NonNullabl
   if (input.form1099Nec.length || input.form1099Misc.length) throw new Error("Form 1099-K business tips require a sole cohort without concurrent NEC or MISC statements.");
 
   const report = reports[0];
+  if (report.mixedNecTipAllocation) throw new Error("A Form 1099-NEC tip allocation requires its original Form 1099-NEC source.");
   const source = input.form1099K[sourceIndex(report.sourceId, "form1099K")];
   sourceIdentity(source, row.owner, year);
   if (!source.pse.trim()) throw new Error("Form 1099-K business tips require the original filer name.");
@@ -138,20 +140,28 @@ export function calculateSchedule1AReturn(params: Params) {
     employerClaims.add(employerKey);
     if (w2s.some(source => d(source.allocatedTips).gt(0)) && !employer) throw new Error("Actual allocated tips require the Form4137 source reconciliation.");
     const claim = d(row.qualifiedW2Tips);
+    const formClaim = d(row.qualifiedForm4137Tips);
     if (row.reportingMethod === "form4137" && (!employer || !claim.isZero())) throw new Error("Form4137-only reporting requires a verified employer source and zero employer-report claim.");
-    const reported = row.reportingMethod === "form4137" ? d(0) : year >= 2026
-      ? sum(...w2s.map(source => {
+    const allocations = year === 2026 ? row.mixedW2TipAllocations ?? [] : [];
+    const checkFormOverlap = year === 2026 && employer && formClaim.gt(0) && w2s.some(source =>
+      requires2026Form4137TipOverlap(source.treasuryTippedOccupationCodes, source.box12CodeTP));
+    const allowIncompleteReport = row.reportingMethod === "form4137" && checkFormOverlap;
+    const reports = year >= 2026 && (row.reportingMethod !== "form4137" || checkFormOverlap || allocations.length)
+      ? w2s.map((source, index) => {
         const codes = source.treasuryTippedOccupationCodes;
-        occupationReporting(codes);
-        const amount = requiredAmount(source.box12CodeTP, "W2 Box12TP tip report");
-        return hasOnlyNonqualifyingTippedOccupationCode(codes) ? d(0) : amount;
-      }))
+        const reportedTips = allowIncompleteReport && source.box12CodeTP === undefined ? undefined : requiredAmount(source.box12CodeTP, "W2 Box12TP tip report");
+        if (!allowIncompleteReport && (!reportedTips?.isZero() || codes?.length)) occupationReporting(codes);
+        return { sourceId: linkedW2Ids[index], codes, reportedTips, originalCommitment: hasMixedTippedOccupationCodes(codes) ? w2TipOriginalCommitment(source) : undefined };
+      }) : [];
+    const supportedReported = year >= 2026 ? supported2026W2Tips(reports, allocations, claim) : d(0);
+    const reported = row.reportingMethod === "form4137" ? d(0) : year >= 2026 ? supportedReported
       : row.reportingMethod === "w2" ? sum(...w2s.map(source => requiredAmount(source.socialSecurityTips, "W2 Box7 tips")))
         : requiredAmount(row.reportedEmployerTips, "employer/4070 reported tips");
     if (claim.gt(reported) || (!w2s.length && !claim.isZero())) throw new Error("Qualified employee tips exceed the actual reported source.");
     if (employer && (claim.gt(employer.cashAndChargeTipsReceived) || (year === 2025 && row.reportingMethod !== "w2" && row.reportingMethod !== "form4137" && !reported.eq(employer.tipsReportedToEmployer)))) throw new Error("Actual employer tip reports do not reconcile the matching Form4137 reporting-year sources.");
-    if (d(row.qualifiedForm4137Tips).gt(employer?.cashAndChargeTipsReceived ?? d(0))) throw new Error("Qualified Form4137 tips exceed actual employer column1(c).");
-    const amount = eligible ? Decimal.max(claim, d(row.qualifiedForm4137Tips)) : d(0);
+    if (formClaim.gt(employer?.cashAndChargeTipsReceived ?? d(0))) throw new Error("Qualified Form4137 tips exceed actual employer column1(c).");
+    if (checkFormOverlap) assert2026Form4137TipOverlap(reports, supportedReported, employer.cashAndChargeTipsReceived, employer.tipsReportedToEmployer, formClaim);
+    const amount = eligible ? Decimal.max(claim, formClaim) : d(0);
     eligibleEmployeeTips = eligibleEmployeeTips.plus(amount);
     audit.record("Schedule1-A Source Worksheet", `employee:${employerKey}`, `Qualified tips: ${row.employer}`, amount, "Maximum of qualified actual employer report and Form4137 column1(c), once per employer");
   }
@@ -237,7 +247,10 @@ export function calculateSchedule1AReturn(params: Params) {
           const cashTips = requiredAmount(source.cashTips, "NEC cash tips reporting");
           if (cashTips.gt(gross)) throw new Error("Reported NEC cash tips exceed actual gross compensation.");
           if (source.qualifiedOvertimeCompensation !== undefined && cashTips.plus(requiredAmount(source.qualifiedOvertimeCompensation, "original NEC overtime report")).gt(gross)) throw new Error("Distinct original NEC tip and overtime reports exceed the same gross compensation source.");
-          const limit = hasOnlyNonqualifyingTippedOccupationCode(codes) ? d(0) : cashTips;
+          const allocation = report.mixedNecTipAllocation;
+          const commitment = allocation && source.payer.trim() && hasMixedTippedOccupationCodes(codes) ? necTipOriginalCommitment(source) : undefined;
+          const limit = year === 2026 ? supported2026NecTips(codes, cashTips, commitment, allocation, d(report.qualifiedTips))
+            : hasOnlyNonqualifyingTippedOccupationCode(codes) ? d(0) : cashTips;
           if (d(report.qualifiedTips).gt(limit)) throw new Error("Business tips exceed actual separately reported cash tips eligible for the claim.");
         }
         qualified = qualified.plus(report.qualifiedTips);

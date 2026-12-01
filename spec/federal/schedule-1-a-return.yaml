@@ -33,6 +33,56 @@ lines:
     testRef: "tests/engine/federal-schedule-1-a-sources.test.ts::excludes 2026 W-2 tips when Box 14b reports only code 000 in public replay"
     testRefs:
       - "tests/engine/federal-schedule-1-a-sources.test.ts::excludes 2026 NEC tips when Box 1c reports only code 000 in public replay"
+  - line: "2026-mixed-w2-tips"
+    description: "Separate qualifying and nonqualifying tips on an actual mixed Box 14b original"
+    formula: |
+      When W-2 Box 14b reports code 000 together with a qualifying code,
+      count only qualifying tips documented in independent actual tip records
+      for that W-2. Each allocation identifies the linked original and the
+      supporting record and separately states exact qualifying and positive
+      nonqualifying dollars and cents whose sum equals original Box 12 TP.
+      The allocation's original identity must match the actual W-2 on replay.
+      An unallocated mixed original supplies no support for a positive claim.
+      Unmixed and independently supported Form 4137 amounts retain their
+      existing treatment. Keep original TP, wages and payroll tax intact.
+      Reject duplicate, mismatched and contradictory allocations. Apply only
+      to 2026 employee reporting, without changing the historical rules.
+    irsRef: "2026 General Instructions for Forms W-2 and W-3, Boxes 12 TP and 14b, https://www.irs.gov/instructions/iw2w3; T.D. 10044, Other Comments Regarding the Definition of Qualified Tips, https://www.irs.gov/irb/2026-18_IRB"
+    testRef: "tests/engine/federal-schedule-1-a-sources.test.ts::requires actual allocations for positive claims from mixed 2026 W-2 originals"
+  - line: "2026-form-4137-mixed-tip-overlap"
+    description: "Exclude the same nonqualifying tips from a linked Form 4137 claim"
+    formula: |
+      For a 2026 employer tied to a W-2 with code 000, limit the Form 4137
+      claim to genuine unreported receipts and the qualifying part of the
+      employer's already reported tips. Allow the already reported portion
+      only after reconciling column 1(d) to the linked Box 12 TP totals and
+      documenting any mixed allocation. If totals differ, hold the uncertain
+      reported portion and allow only the supported amount outside both
+      totals. The choice of a Form 4137-only method does not remove this
+      limit. An actual zero in code TP may contribute zero without a tipped
+      occupation code on a second wage-only W-2 for the same employer. Keep
+      zero, independently reported tips without a W-2, verified payroll
+      amounts and 2025 treatment. A linked W-2 with a missing TP amount or
+      unknown occupation reporting cannot support a positive portion of
+      already reported tips. A verified 4137 column 1(c) may still establish
+      the independent unreported portion under the same limit.
+    irsRef: "2026 Form 4137 columns 1(c) and 1(d), https://www.irs.gov/pub/irs-prior/f4137--2026.pdf; T.D. 10044, https://www.irs.gov/irb/2026-18_IRB"
+    testRef: "tests/engine/federal-schedule-1-a-sources.test.ts::keeps already reported nonqualifying W-2 tips out of Form 4137 claims"
+    testRefs:
+      - "tests/engine/federal-schedule-1-a-sources.test.ts::holds the reported portion of Form 4137 when its linked W-2 tip facts are unknown"
+  - line: "2026-mixed-nec-tips"
+    description: "Separate qualifying and nonqualifying tips on an actual mixed Form 1099-NEC"
+    formula: |
+      When 2026 Form 1099-NEC Box 1c includes code 000 and a qualifying
+      code, a positive claim requires independent business tip records
+      attached to the actual original. The separately supported qualifying
+      and positive nonqualifying amounts must reconcile in exact cents to
+      Box 1b. Apply the original compensation, reporting and business net
+      income limits and retain Box 1a without adding Box 1b a second time.
+      Reject stale, misplaced or duplicate source allocations. Preserve
+      known zero, unmixed originals and 2025 transition treatment.
+    irsRef: "December 2026 Instructions for Forms 1099-MISC and 1099-NEC, Boxes 1a, 1b and 1c, https://www.irs.gov/instructions/i1099mec; T.D. 10044, https://www.irs.gov/irb/2026-18_IRB"
+    testRef: "tests/engine/federal-schedule-1-a-sources.test.ts::requires actual allocations for positive claims from mixed 2026 NEC originals"
   - line: "overtime"
     description: "Reconcile actual FLSA premium to reported compensation"
     formula: "Actual W2/NEC/MISC source ownership and year must match. Full reported compensation reconciles to the linked gross income source plus actual confirmed payroll exclusions for W2; the qualified premium must not exceed the reported compensation. For2026 require the original TT or qualified-overtime field and bound the claimed premium by it. Do not add that compensation to income a second time."

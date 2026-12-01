@@ -7210,6 +7210,12 @@ const schedule1AForm1099KProof = z.strictObject({
   scheduleCBusinessReceiptsConfirmed: z.literal(true),
   qualifiedTipsReconciledConfirmed: z.literal(true),
 });
+const schedule1AMixedTipAllocation = z.strictObject({
+  originalCommitment: z.string().regex(/^[a-f0-9]{64}$/),
+  sourceReference: z.string().trim().min(1),
+  qualifiedTips: schedule1AMoney.refine(value => d(value).decimalPlaces() <= 2, "Use exact dollars and cents"),
+  nonqualifyingTips: schedule1AMoney.refine(value => d(value).gt(0) && d(value).decimalPlaces() <= 2, "Enter positive nonqualifying tips in exact dollars and cents"),
+});
 export const Schedule1ASchema = z.object({
   sourceTaxYear: z.number().int().optional(),
   sourceReference: z.string().trim().min(1).optional(),
@@ -7227,6 +7233,9 @@ export const Schedule1ASchema = z.object({
     reportingMethod: z.enum(["w2", "employer_statement", "form4070", "form4137"]).optional(),
     reportingSourceReference: z.string().trim().min(1).optional(),
     reportedEmployerTips: schedule1AMoney.optional(),
+    mixedW2TipAllocations: z.array(schedule1AMixedTipAllocation.extend({
+      sourceId: z.string().trim().min(1),
+    })).optional(),
     qualifiedW2Tips: schedule1AMoney,
     qualifiedForm4137Tips: schedule1AMoney,
   })),
@@ -7234,7 +7243,11 @@ export const Schedule1ASchema = z.object({
     ...schedule1ATipFacts,
     businessName: z.string().trim().min(1),
     businessSourceId: z.string().trim().min(1).optional(),
-    reportedTipSources: z.array(z.object({ sourceId: z.string().trim().min(1), qualifiedTips: schedule1AMoney })).optional(),
+    reportedTipSources: z.array(z.object({
+      sourceId: z.string().trim().min(1),
+      qualifiedTips: schedule1AMoney,
+      mixedNecTipAllocation: schedule1AMixedTipAllocation.optional(),
+    })).optional(),
     form1099KProof: schedule1AForm1099KProof.optional(),
     qualifiedReportedTips: schedule1AMoney,
     netProfit: decimal.optional(),

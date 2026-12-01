@@ -4,11 +4,12 @@ import { assertObservedVehicleLoanDates, verifyForm1098VliAssignment } from "@/e
 import { Form1098VliAssignmentProofSchema, Schedule1ASchema, type Schedule1AInput } from "@/models/inputs";
 import { currentLocalCivilDate } from "@/utils/civil-date";
 import { sumSourceMoney } from "@/utils/sum-source-money";
-import { hasOnlyNonqualifyingTippedOccupationCode, isQualifiedTippedOccupationCode } from "@/utils/tipped-occupation-code.js";
+import { hasMixedTippedOccupationCodes, isQualifiedTippedOccupationCode } from "@/utils/tipped-occupation-code.js";
+import { assert2026Form4137TipOverlap, necTipOriginalCommitment, requires2026Form4137TipOverlap, supported2026NecTips, supported2026W2Tips, w2TipOriginalCommitment, type MixedTipAllocation } from "@/utils/compensation-tip-allocation.js";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { amountError, hasEnteredAmount } from "./guided-required-facts";
 import { parseGuidedCurrency } from "./guided-currency";
-import { isStartedNec } from "./guided-business-facts";
+import { buildNecInputs, isStartedNec } from "./guided-business-facts";
 import { buildGuidedCardTipSource, cardTipStatementId, exactCardTipMoney } from "./guided-card-tip-source";
 import { buildTipIncomeInputs, buildTipIncomeSourceOriginals } from "./guided-tip-income-facts";
 import { buildStandardDeductionFacts } from "./guided-standard-deduction-facts";
@@ -17,7 +18,17 @@ import { buildGuidedForm8919ReasonA, form8919NecSourceId } from "./guided-form-8
 import Decimal from "decimal.js";
 type Owner = "primary" | "spouse";
 type TipQualificationData = { owner: "" | Owner; occupationCode: string; eligibleOccupation: boolean | null; voluntaryCashTips: boolean | null; lawfulActivity: boolean | null; meetsSstbRuleOrTransition: boolean | null };
-export interface EmployeeTipDeductionData extends TipQualificationData { employer: string; w2SourceIds: string[]; form4137EmployerSourceId: string; reportingMethod: "" | "w2" | "employer_statement" | "form4070" | "form4137"; reportingSourceReference: string; reportedEmployerTips: string; qualifiedW2Tips: string; qualifiedForm4137Tips: string }
+export interface EmployeeTipDeductionData extends TipQualificationData {
+  employer: string;
+  w2SourceIds: string[];
+  form4137EmployerSourceId: string;
+  reportingMethod: "" | "w2" | "employer_statement" | "form4070" | "form4137";
+  reportingSourceReference: string;
+  reportedEmployerTips: string;
+  qualifiedW2Tips: string;
+  qualifiedForm4137Tips: string;
+  mixedW2TipAllocations?: Schedule1AInput["employeeTips"][number]["mixedW2TipAllocations"];
+}
 export interface GuidedCardTipProof {
   receiptLedgerReference: string;
   solePaymentCohortConfirmed: boolean | null;
@@ -26,7 +37,7 @@ export interface GuidedCardTipProof {
 }
 export interface BusinessTipDeductionData extends TipQualificationData {
   businessSourceId: string;
-  reportedTipSources: { sourceId: string; qualifiedTips: string }[];
+  reportedTipSources: { sourceId: string; qualifiedTips: string; mixedNecTipAllocation?: MixedTipAllocation }[];
   form1099KProof?: GuidedCardTipProof;
 }
 export interface OvertimeDeductionData { owner: "" | Owner; compensationSourceId: string; compensationExcludedFromWages: string; qualifiedPremium: string; requiredByFlsa: boolean | null; reportingSourceReference: string }
@@ -367,8 +378,26 @@ function buildVehicleInterestAllocation(loan: VehicleInterestData, owner: Owner,
   return { ...proof, mileageTaxYear: 2026 };
 }
 export function schedule1ACompensationSources(state: GuidedFlowState) {
-  const w2 = (state.sectionData["income-w2"]?.entries ?? []).filter(entry => hasEnteredAmount(entry.wages) || hasEnteredAmount(entry.federalWithheld)).map((entry, index) => ({ sourceId: `formW2:${index}`, kind: "w2" as const, accountHolder: entry.accountHolder, name: entry.employerName, amount: entry.wages, entry }));
-  const nec = (state.sectionData["income-self-employment"]?.necEntries ?? []).filter(isStartedNec).map((entry, index) => ({ sourceId: `form1099Nec:${index}`, kind: "nec" as const, accountHolder: entry.accountHolder, name: entry.payerName, amount: entry.nonemployeeCompensation, entry }));
+  const w2 = (state.sectionData["income-w2"]?.entries ?? []).filter(entry => hasEnteredAmount(entry.wages) || hasEnteredAmount(entry.federalWithheld) || entry.stateLocalSources !== undefined).map((entry, index) => ({
+    sourceId: `formW2:${index}`, kind: "w2" as const, accountHolder: entry.accountHolder, name: entry.employerName,
+    amount: entry.wages, entry,
+    mixedW2OriginalCommitment: entry.sourceTaxYear === "2026" && hasMixedTippedOccupationCodes(entry.treasuryTippedOccupationCodes)
+      ? w2TipOriginalCommitment({ ...entry, taxYear: 2026, employer: { name: entry.employerName, ein: entry.employerEin }, accountHolder: entry.accountHolder || undefined })
+      : undefined,
+  }));
+  const nec = (state.sectionData["income-self-employment"]?.necEntries ?? []).filter(isStartedNec).map((entry, index) => {
+    let mixedNecOriginalCommitment: string | undefined;
+    if (entry.sourceTaxYear === "2026" && entry.payerName.trim() && hasMixedTippedOccupationCodes(entry.treasuryTippedOccupationCodes)) {
+      try {
+        const [original] = buildNecInputs([entry]);
+        if (original) mixedNecOriginalCommitment = necTipOriginalCommitment(original);
+      } catch {
+        // Keep an unfinished original editable. The income section reports its field errors.
+      }
+    }
+    return { sourceId: `form1099Nec:${index}`, kind: "nec" as const, accountHolder: entry.accountHolder, name: entry.payerName,
+      amount: entry.nonemployeeCompensation, entry, mixedNecOriginalCommitment };
+  });
   if (state.sectionData["additional-deductions"]?.form8919ReasonA?.originalNec) {
     try {
       const original = buildGuidedForm8919ReasonA(state)?.originalNec;
@@ -403,30 +432,48 @@ export function buildSchedule1AInput(data: Schedule1AData | undefined, state: Gu
     if (new Set(entry.w2SourceIds).size !== entry.w2SourceIds.length) throw new Error("Duplicate employee W2 source.");
     if (w2Tips.gt(0) && !linked.length) throw new Error("Positive employer-reported tips require their actual W2 source.");
     if (w2Tips.gt(0) || entry.reportingMethod) { text(entry.reportingMethod, "tip reporting method"); text(entry.reportingSourceReference, "tip reporting reference"); }
+    const mixedW2TipAllocations = year === 2026 ? (entry.mixedW2TipAllocations ?? []).map(row => ({
+      sourceId: row.sourceId,
+      originalCommitment: row.originalCommitment,
+      sourceReference: text(row.sourceReference, "actual mixed W-2 tip records reference"),
+      qualifiedTips: money(row.qualifiedTips, "actual qualifying tips on the mixed W-2").toFixed(),
+      nonqualifyingTips: money(row.nonqualifyingTips, "actual nonqualifying tips on the mixed W-2").toFixed(),
+    })) : [];
+    const ledger = entry.form4137EmployerSourceId.trim() ? tipInputs?.[qualification.owner]?.sourceFacts?.employers?.find(row => row.sourceId === entry.form4137EmployerSourceId) : undefined;
+    const checkFormOverlap = year === 2026 && ledger && formTips.gt(0) && sources.some(source =>
+      source.kind === "w2" && (entry.w2SourceIds.includes(source.sourceId) || ledger.w2SourceIds?.includes(source.sourceId))
+      && requires2026Form4137TipOverlap(source.entry.treasuryTippedOccupationCodes, source.entry.box12CodeTP));
+    if (checkFormOverlap && (ledger.w2SourceIds?.length !== linked.length || ledger.w2SourceIds.some(id => !entry.w2SourceIds.includes(id)))) {
+      throw new Error("Reconcile Form 4137 with the same actual W-2 originals before claiming tips.");
+    }
+    const allowIncompleteReport = entry.reportingMethod === "form4137" && checkFormOverlap;
+    const reports = year === 2026 && (entry.reportingMethod === "w2" || checkFormOverlap || mixedW2TipAllocations.length) ? linked.map(source => {
+      const codes = source.entry.treasuryTippedOccupationCodes;
+      const reportedTips = allowIncompleteReport && !hasEnteredAmount(source.entry.box12CodeTP) ? undefined : money(source.entry.box12CodeTP, "actual2026 reported W2TP tips");
+      if (!allowIncompleteReport && !reportedTips?.isZero() && !codes?.length) throw new Error("Enter the actual 2026 reported tipped occupation codes.");
+      return { sourceId: source.sourceId, codes, reportedTips, originalCommitment: source.mixedW2OriginalCommitment };
+    }) : [];
+    const supportedReported = year === 2026 ? supported2026W2Tips(reports, mixedW2TipAllocations, w2Tips) : new Decimal(0);
     let reportLimit: Decimal;
     if (entry.reportingMethod === "form4137") {
       if (!w2Tips.isZero() || !entry.form4137EmployerSourceId.trim()) throw new Error("Direct Form4137 source requires actual zero employer-reported qualified tips and the actual employer ledger.");
       reportLimit = new Decimal(0);
     } else if (year === 2026) {
       if (entry.reportingMethod !== "w2") throw new Error("2026 tips require the actual W2 reporting source; the2025 transition method is not a substitute.");
-      reportLimit = linked.reduce((total, source) => {
-        const codes = source.entry.treasuryTippedOccupationCodes;
-        if (!codes?.length) throw new Error("Enter the actual2026 reported tipped occupation codes; an independent actual occupation claim may be a third occupation not listed in the two-code report.");
-        const reported = money(source.entry.box12CodeTP, "actual2026 reported W2TP tips");
-        return hasOnlyNonqualifyingTippedOccupationCode(codes) ? total : total.plus(reported);
-      }, new Decimal(0));
+      reportLimit = supportedReported;
     } else if (entry.reportingMethod === "w2") reportLimit = linked.reduce((total, source) => total.plus(money(source.entry.socialSecurityTips, "actual W2Box7 tips")), new Decimal(0));
     else reportLimit = money(entry.reportedEmployerTips, "actual employer-reported tip statement total");
     if (w2Tips.gt(reportLimit)) throw new Error(year === 2026
       ? "Qualified employer-reported tips exceed the actual reported source. Exclude Code TP from any W-2 listing only code 000 in Box 14b."
       : "Qualified employer-reported tips exceed the actual reported source.");
-    const ledger = entry.form4137EmployerSourceId.trim() ? tipInputs?.[qualification.owner]?.sourceFacts?.employers?.find(row => row.sourceId === entry.form4137EmployerSourceId) : undefined;
     if (formTips.gt(0) || entry.form4137EmployerSourceId.trim()) {
       if (!ledger || normal(ledger.employerName ?? "") !== normal(entry.employer)) throw new Error("Actual Form4137 employer source does not match the claimed tips.");
       if (w2Tips.gt(money(ledger.cashAndChargeTipsReceived, "actual column1(c) tips")) || (year === 2025 && ["form4070", "employer_statement"].includes(entry.reportingMethod) && !reportLimit.eq(money(ledger.tipsReportedToEmployer, "actual annual employer reports")))) throw new Error("Reconcile conflicting employer and Form4137 tip reports for this reporting year.");
       if (formTips.gt(money(ledger.cashAndChargeTipsReceived, "actual column1(c) tips"))) throw new Error("Qualified Form4137 tips exceed that employer's actual column1(c) source.");
     }
-    return { ...qualification, employer: text(entry.employer, "employer name"), w2SourceIds: [...entry.w2SourceIds], form4137EmployerSourceId: entry.form4137EmployerSourceId.trim() || undefined, reportingMethod: entry.reportingMethod || undefined, reportingSourceReference: entry.reportingSourceReference.trim() || undefined, reportedEmployerTips: year === 2025 && ["form4070", "employer_statement"].includes(entry.reportingMethod) ? reportLimit.toFixed() : undefined, qualifiedW2Tips: w2Tips.toFixed(), qualifiedForm4137Tips: formTips.toFixed() };
+    if (checkFormOverlap) assert2026Form4137TipOverlap(reports, supportedReported,
+      money(ledger.cashAndChargeTipsReceived, "actual column 1(c) tips"), money(ledger.tipsReportedToEmployer, "actual column 1(d) tips"), formTips);
+    return { ...qualification, employer: text(entry.employer, "employer name"), w2SourceIds: [...entry.w2SourceIds], form4137EmployerSourceId: entry.form4137EmployerSourceId.trim() || undefined, reportingMethod: entry.reportingMethod || undefined, reportingSourceReference: entry.reportingSourceReference.trim() || undefined, reportedEmployerTips: year === 2025 && ["form4070", "employer_statement"].includes(entry.reportingMethod) ? reportLimit.toFixed() : undefined, mixedW2TipAllocations: mixedW2TipAllocations.length ? mixedW2TipAllocations : undefined, qualifiedW2Tips: w2Tips.toFixed(), qualifiedForm4137Tips: formTips.toFixed() };
   });
   const businessTips = data.businessTips.map(entry => {
     const qualification = qualify(entry);
@@ -438,6 +485,7 @@ export function buildSchedule1AInput(data: Schedule1AData | undefined, state: Gu
       const original = buildGuidedCardTipSource(businessData, year, state.segmentation.filingStatus);
       const evidence = original?.cardTipStatementEvidence;
       const report = entry.reportedTipSources[0];
+      if (report?.mixedNecTipAllocation) throw new Error("A Form 1099-NEC tip allocation requires its original Form 1099-NEC source.");
       const proof = entry.form1099KProof;
       if (!original || original.accountHolder !== qualification.owner || !evidence
         || data.businessTips.length !== 1 || entry.reportedTipSources.length !== 1 || report?.sourceId !== cardTipStatementId) {
@@ -465,18 +513,29 @@ export function buildSchedule1AInput(data: Schedule1AData | undefined, state: Gu
     const reportedTipSources = entry.reportedTipSources.map(row => {
       const source = findSource(row.sourceId, qualification.owner); if (source.kind !== "nec") throw new Error("This guided business tip must link to the actual business NEC source.");
       const amount = money(row.qualifiedTips, "actual qualified tips in this source"); let limit = money(source.amount, "actual reported business compensation");
+      const allocation = year === 2026 && row.mixedNecTipAllocation ? { ...row.mixedNecTipAllocation,
+        sourceReference: text(row.mixedNecTipAllocation.sourceReference, "actual mixed Form 1099-NEC tip records"),
+        qualifiedTips: money(row.mixedNecTipAllocation.qualifiedTips, "separate qualifying NEC tips").toFixed(),
+        nonqualifyingTips: money(row.mixedNecTipAllocation.nonqualifyingTips, "separate nonqualifying NEC tips").toFixed(),
+      } : undefined;
       if (year === 2026) {
         const codes = source.entry.treasuryTippedOccupationCodes;
         if (!codes?.length) throw new Error("Enter the actual2026 business reported occupation codes.");
         const reported = money(source.entry.cashTips, "actual2026 reported NEC cash tips");
-        limit = hasOnlyNonqualifyingTippedOccupationCode(codes) ? new Decimal(0) : reported;
+        if (reported.gt(limit) || (source.entry.qualifiedOvertimeCompensation !== undefined
+          && hasEnteredAmount(source.entry.qualifiedOvertimeCompensation)
+          && sumSourceMoney(reported, money(source.entry.qualifiedOvertimeCompensation, "original NEC overtime report")).gt(limit))) {
+          throw new Error("Reported NEC cash tips and overtime cannot exceed the original gross compensation.");
+        }
+        if (usedReportedTips.has(row.sourceId)) throw new Error("Duplicate business tip information-return source.");
+        limit = supported2026NecTips(codes, reported, source.mixedNecOriginalCommitment, allocation, amount);
       }
       const total = (usedReportedTips.get(row.sourceId) ?? new Decimal(0)).plus(amount);
       if (total.gt(limit)) throw new Error(year === 2026
         ? "Qualified business tips exceed the actual reported source. Exclude Box 1b from any Form 1099-NEC listing only code 000 in Box 1c."
         : "Qualified business tips exceed the actual reported source.");
       usedReportedTips.set(row.sourceId, total);
-      return { sourceId: row.sourceId, qualifiedTips: amount.toFixed() };
+      return { sourceId: row.sourceId, qualifiedTips: amount.toFixed(), ...(allocation ? { mixedNecTipAllocation: allocation } : {}) };
     });
     if (!reportedTipSources.length) throw new Error("Add the actual information-return source for business tips.");
     return { ...qualification, businessSourceId: entry.businessSourceId, businessName, reportedTipSources, qualifiedReportedTips: reportedTipSources.reduce((total, row) => total.plus(row.qualifiedTips), new Decimal(0)).toFixed() };

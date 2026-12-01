@@ -15,3 +15,7 @@ export function isQualifiedTippedOccupationCode(code: string): boolean {
 export function hasOnlyNonqualifyingTippedOccupationCode(codes: readonly string[] | undefined): boolean {
   return codes?.length === 1 && codes[0] === "000";
 }
+
+export function hasMixedTippedOccupationCodes(codes: readonly string[] | undefined): boolean {
+  return codes?.includes("000") === true && codes.some(isQualifiedTippedOccupationCode);
+}

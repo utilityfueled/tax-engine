@@ -5,8 +5,75 @@ import { createRoot } from "react-dom/client";
 import { expect, it } from "vitest";
 import { Schedule1ASourceDetails } from "@/components/guided-interview/schedule-1-a-source-details";
 import {
-  emptySchedule1AData, emptyVehicleInterest, emptyVehicleInterestStatement, type Schedule1AData,
+  emptyBusinessTipDeduction, emptyEmployeeTipDeduction, emptySchedule1AData, emptyVehicleInterest, emptyVehicleInterestStatement, type Schedule1AData,
 } from "@/lib/guided-schedule-1-a-facts";
+import { mountGuidedPanel } from "./guided-panel-dom";
+
+it("saves and reopens separate mixed W-2 tip records", async () => {
+  const sources = [{ sourceId: "formW2:0", kind: "w2" as const, accountHolder: "primary", name: "Actual restaurant", mixedW2OriginalCommitment: "a".repeat(64) }];
+  let latest: Schedule1AData = { ...emptySchedule1AData, sourceTaxYear: "2026", sourceFactsConfirmed: true,
+    employeeTips: [{ ...emptyEmployeeTipDeduction, owner: "primary", reportingMethod: "w2", w2SourceIds: ["formW2:0"] }],
+  };
+  function Harness({ initial }: { initial: Schedule1AData }) {
+    const [data, setData] = useState(initial);
+    return <Schedule1ASourceDetails data={data} compensationSources={sources} onChange={next => { if (next) { latest = next; setData(next); } }} />;
+  }
+  const prefix = "Employee tips 1: Mixed W-2 1";
+  const first = await mountGuidedPanel(<Harness initial={latest} />);
+  try {
+    expect(first.control(`${prefix} qualifying tips`).value).toBe("");
+    expect(first.control(`${prefix} nonqualifying tips`).value).toBe("");
+    await first.change(`${prefix} records reference`, "Original 2026 pay and tip ledger");
+    await first.change(`${prefix} qualifying tips`, "299.25");
+    await first.change(`${prefix} nonqualifying tips`, "200.75");
+    expect(latest.sourceFactsConfirmed).toBeNull();
+  } finally {
+    await first.dispose();
+  }
+  const reopened = await mountGuidedPanel(<Harness initial={JSON.parse(JSON.stringify(latest))} />);
+  try {
+    expect(reopened.control(`${prefix} records reference`).value).toBe("Original 2026 pay and tip ledger");
+    expect(reopened.control(`${prefix} qualifying tips`).value).toBe("299.25");
+    expect(reopened.control(`${prefix} nonqualifying tips`).value).toBe("200.75");
+    await reopened.click(`${prefix}: Remove allocation`);
+    expect(reopened.control(`${prefix} qualifying tips`).value).toBe("");
+  } finally {
+    await reopened.dispose();
+  }
+});
+
+it("saves and reopens separate mixed NEC tip records", async () => {
+  const sources = [{ sourceId: "form1099Nec:0", kind: "nec" as const, accountHolder: "primary", name: "Actual client", mixedNecOriginalCommitment: "a".repeat(64) }];
+  let latest: Schedule1AData = { ...emptySchedule1AData, sourceTaxYear: "2026", sourceFactsConfirmed: true,
+    businessTips: [{ ...emptyBusinessTipDeduction, owner: "primary", reportedTipSources: [{ sourceId: "form1099Nec:0", qualifiedTips: "149.25" }] }],
+  };
+  function Harness({ initial }: { initial: Schedule1AData }) {
+    const [data, setData] = useState(initial);
+    return <Schedule1ASourceDetails data={data} compensationSources={sources} onChange={next => { if (next) { latest = next; setData(next); } }} />;
+  }
+  const prefix = "Business tips 1: Mixed Form 1099-NEC 1";
+  const first = await mountGuidedPanel(<Harness initial={latest} />);
+  try {
+    expect(first.control(`${prefix} qualifying tips`).value).toBe("");
+    await first.change(`${prefix} records reference`, "Original 2026 customer tip ledger");
+    await first.change(`${prefix} qualifying tips`, "149.25");
+    await first.change(`${prefix} nonqualifying tips`, "50.75");
+    expect(latest.sourceFactsConfirmed).toBeNull();
+  } finally {
+    await first.dispose();
+  }
+  const reopened = await mountGuidedPanel(<Harness initial={JSON.parse(JSON.stringify(latest))} />);
+  try {
+    expect(reopened.control(`${prefix} records reference`).value).toBe("Original 2026 customer tip ledger");
+    expect(reopened.control(`${prefix} qualifying tips`).value).toBe("149.25");
+    expect(reopened.control(`${prefix} nonqualifying tips`).value).toBe("50.75");
+    await reopened.click(`${prefix}: Remove allocation`);
+    expect(reopened.control(`${prefix} qualifying tips`).value).toBe("");
+  } finally {
+    await reopened.dispose();
+  }
+});
+
 it("collects actual additional deduction records and preserves unknown answers", async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div"); document.body.appendChild(container); const root = createRoot(container);

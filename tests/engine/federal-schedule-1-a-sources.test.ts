@@ -7,6 +7,7 @@ import { tipFacts } from "../fixtures/form4137.js";
 import { scheduleCSourceFixture } from "../fixtures/schedule-c-source-facts.js";
 import { simpleW2Fixture } from "../fixtures/simple-w2.js";
 import { assignedVehicleLoanEvidence } from "../fixtures/schedule-1-a-vli-assignment.js";
+import { necTipOriginalCommitment, w2TipOriginalCommitment } from "@/utils/compensation-tip-allocation.js";
 
 // Draft constants are injected only for current-law integration tests. The
 // production2026 rule pack remains incomplete and unavailable.
@@ -48,8 +49,20 @@ function reportedTipInput(source: "w2" | "nec", year: 2025 | 2026, codes: string
 const replayReportedTips = (original: ReturnType<typeof reportedTipInput>) =>
   calculatePublicFederalTax(parseInput(JSON.parse(JSON.stringify(original))));
 
+function mixedW2Commitment(original: ReturnType<typeof reportedTipInput>) {
+  const [w2] = TaxYearInputSchema.parse(original).w2s;
+  assert(w2);
+  return w2TipOriginalCommitment(w2);
+}
+
 it("excludes 2026 W-2 tips when Box 14b reports only code 000 in public replay", () => {
-  const mixed = replayReportedTips(reportedTipInput("w2", 2026, ["000", "102"], "250"));
+  const supported = reportedTipInput("w2", 2026, ["000", "102"], "250");
+  const mixedClaim = supported.schedule1A.employeeTips[0];
+  assert(mixedClaim);
+  Object.assign(mixedClaim, { mixedW2TipAllocations: [{
+    sourceId: "formW2:0", originalCommitment: mixedW2Commitment(supported), sourceReference: "2026 employer tip ledger", qualifiedTips: "250", nonqualifyingTips: "250",
+  }] });
+  const mixed = replayReportedTips(supported);
   const unclaimed = replayReportedTips(reportedTipInput("w2", 2026, ["000"], "0"));
   expect(mixed.schedule1A?.tipsDeduction.toFixed()).toBe("250");
   expect(unclaimed.schedule1A?.tipsDeduction.toFixed()).toBe("0");
@@ -81,8 +94,102 @@ it("excludes 2026 W-2 tips when Box 14b reports only code 000 in public replay",
   expect(() => replayReportedTips(split)).toThrow(/qualified employee tips.*reported source/i);
 });
 
+it("keeps already reported nonqualifying W-2 tips out of Form 4137 claims", () => {
+  for (const reportingMethod of ["w2", "form4137"] as const) {
+    const input = reportedTipInput("w2", 2026, ["000", "102"], reportingMethod === "w2" ? "250" : "0");
+    const ledger = tipFacts("primary", "518", "18", "0", 0);
+    const [employer] = ledger.sourceFacts.employers;
+    const [claim] = input.schedule1A.employeeTips;
+    assert(employer && claim);
+    ledger.sourceFacts.sourceTaxYear = 2026;
+    Object.assign(employer, { employerName: "Tech Corp", tipsReportedToEmployer: "500" });
+    const allocation = { sourceId: "formW2:0", originalCommitment: mixedW2Commitment(input), sourceReference: "Actual dated tip record", qualifiedTips: "250", nonqualifyingTips: "250" };
+    Object.assign(claim, { reportingMethod, form4137EmployerSourceId: employer.sourceId, qualifiedForm4137Tips: "518", mixedW2TipAllocations: [allocation] });
+    const withLedger = { ...input, form4137ByOwner: { primary: ledger } };
+    expect(() => replayReportedTips(withLedger)).toThrow(/Form 4137.*nonqualifying/i);
+    claim.qualifiedForm4137Tips = "268";
+    expect(replayReportedTips(withLedger).schedule1A?.tipsDeduction.toFixed()).toBe("268");
+    claim.qualifiedForm4137Tips = "0";
+    expect(replayReportedTips(withLedger).schedule1A?.tipsDeduction.toFixed()).toBe(reportingMethod === "w2" ? "250" : "0");
+
+    const [w2] = input.w2s;
+    assert(w2);
+    w2.treasuryTippedOccupationCodes = ["000"];
+    Object.assign(claim, { qualifiedW2Tips: "0", qualifiedForm4137Tips: "518", mixedW2TipAllocations: undefined });
+    expect(() => replayReportedTips(withLedger)).toThrow(/Form 4137.*nonqualifying/i);
+    claim.qualifiedForm4137Tips = "18";
+    expect(replayReportedTips(withLedger).schedule1A?.tipsDeduction.toFixed()).toBe("18");
+    w2.box12CodeTP = "501";
+    expect(() => replayReportedTips(withLedger)).toThrow(/Form 4137.*reconcile/i);
+    claim.qualifiedForm4137Tips = "17";
+    expect(replayReportedTips(withLedger).schedule1A?.tipsDeduction.toFixed()).toBe("17");
+    w2.box12CodeTP = "500";
+    input.w2s.push({ ...w2, wages: "1", socialSecurityWages: "1", socialSecurityWithheld: "0", medicareWages: "1", medicareWithheld: "0", federalWithheld: "0",
+      box12CodeTP: "0", socialSecurityTips: "0", treasuryTippedOccupationCodes: [] });
+    claim.w2SourceIds.push("formW2:1");
+    employer.w2SourceIds.push("formW2:1");
+    claim.qualifiedForm4137Tips = "18";
+    expect(replayReportedTips(withLedger).schedule1A?.tipsDeduction.toFixed()).toBe("18");
+  }
+});
+
+it("holds the reported portion of Form 4137 when its linked W-2 tip facts are unknown", () => {
+  const input = reportedTipInput("w2", 2026, ["102"], "0");
+  const ledger = tipFacts("primary", "518", "18", "0", 0);
+  const [employer] = ledger.sourceFacts.employers;
+  const [claim] = input.schedule1A.employeeTips;
+  const [original] = input.w2s;
+  assert(employer && claim && original);
+  ledger.sourceFacts.sourceTaxYear = 2026;
+  Object.assign(employer, { employerName: "Tech Corp", tipsReportedToEmployer: "500" });
+  Object.assign(claim, { reportingMethod: "form4137", form4137EmployerSourceId: employer.sourceId, qualifiedForm4137Tips: "518" });
+  const calculate = (w2: unknown) => calculatePublicFederalTax(parseInput({ ...input, w2s: [w2], form4137ByOwner: { primary: ledger } }));
+  expect(calculate(original).schedule1A?.tipsDeduction.toFixed()).toBe("518");
+  for (const w2 of [{ ...original, treasuryTippedOccupationCodes: undefined }, { ...original, box12CodeTP: undefined }]) {
+    claim.qualifiedForm4137Tips = "518";
+    expect(() => calculate(w2)).toThrow(/Form 4137.*(reconcile|uncertain)/i);
+    claim.qualifiedForm4137Tips = "18";
+    expect(calculate(w2).schedule1A?.tipsDeduction.toFixed()).toBe("18");
+  }
+});
+
+it("requires actual allocations for positive claims from mixed 2026 W-2 originals", () => {
+  const input = reportedTipInput("w2", 2026, ["000", "102"], "500");
+  const claim = input.schedule1A.employeeTips[0];
+  assert(claim);
+  expect(() => replayReportedTips(input)).toThrow(/mixed W-2.*separately documented/i);
+  expect(replayReportedTips(reportedTipInput("w2", 2026, ["102"], "500")).schedule1A?.tipsDeduction.toFixed()).toBe("500");
+  expect(replayReportedTips(reportedTipInput("w2", 2025, ["000", "102"], "500")).schedule1A?.tipsDeduction.toFixed()).toBe("500");
+  expect(replayReportedTips(reportedTipInput("w2", 2026, ["000", "102"], "0")).schedule1A?.tipsDeduction.toFixed()).toBe("0");
+
+  const allocation = { sourceId: "formW2:0", originalCommitment: mixedW2Commitment(input), sourceReference: "Actual dated pay and tip ledger", qualifiedTips: "299.25", nonqualifyingTips: "200.75" };
+  Object.assign(claim, { mixedW2TipAllocations: [allocation] });
+  expect(() => replayReportedTips(input)).toThrow(/mixed W-2.*separately documented/i);
+  claim.qualifiedW2Tips = "299.25";
+  const verified = replayReportedTips(input);
+  expect(verified.allLines.find(line => line.form === "Schedule1-A Source Worksheet" && line.line.startsWith("employee:"))?.value.toFixed()).toBe("299.25");
+  expect(verified.schedule1A?.tipsDeduction.toFixed()).toBe("299");
+  expect(verified.agi.toFixed()).toBe("85000");
+  expect(verified.allLines.find(line => line.form === "1040" && line.line === "13a")?.value.toFixed()).toBe("299");
+  expect(() => replayReportedTips({ ...input, w2s: input.w2s.map(w2 => ({ ...w2, wages: "85001" })) })).toThrow(/mixed W-2.*original changed/i);
+
+  const knownZero = { ...claim, qualifiedW2Tips: "0", mixedW2TipAllocations: [{ ...allocation, qualifiedTips: "0", nonqualifyingTips: "500" }] };
+  expect(replayReportedTips({ ...input, schedule1A: { ...input.schedule1A, employeeTips: [knownZero] } }).schedule1A?.tipsDeduction.toFixed()).toBe("0");
+
+  for (const invalid of [
+    [allocation, allocation],
+    [{ ...allocation, sourceId: "formW2:1" }],
+    [{ ...allocation, sourceReference: "" }],
+    [{ ...allocation, nonqualifyingTips: "200.74" }],
+    [{ ...allocation, qualifiedTips: "500", nonqualifyingTips: "0" }],
+    [{ ...allocation, qualifiedTips: "299.251", nonqualifyingTips: "200.749" }],
+  ]) {
+    expect(() => replayReportedTips({ ...input, schedule1A: { ...input.schedule1A, employeeTips: [{ ...claim, mixedW2TipAllocations: invalid }] } })).toThrow();
+  }
+});
+
 it("excludes 2026 NEC tips when Box 1c reports only code 000 in public replay", () => {
-  const mixed = replayReportedTips(reportedTipInput("nec", 2026, ["000", "102"], "250"));
+  const mixed = replayReportedTips(reportedTipInput("nec", 2026, ["102"], "250"));
   const unclaimed = replayReportedTips(reportedTipInput("nec", 2026, ["000"], "0"));
   expect(mixed.schedule1A?.tipsDeduction.toFixed()).toBe("250");
   expect(unclaimed.schedule1A?.tipsDeduction.toFixed()).toBe("0");
@@ -91,6 +198,47 @@ it("excludes 2026 NEC tips when Box 1c reports only code 000 in public replay", 
   expect(unclaimed.form8995.qbiDeduction.minus(mixed.form8995.qbiDeduction).toFixed()).toBe("50");
   expect(replayReportedTips(reportedTipInput("nec", 2025, ["000"], "500")).schedule1A?.tipsDeduction.toFixed()).toBe("500");
   expect(() => replayReportedTips(reportedTipInput("nec", 2026, ["000"], "500"))).toThrow(/business tips.*reported cash tips/i);
+});
+
+it("requires actual allocations for positive claims from mixed 2026 NEC originals", () => {
+  const input = reportedTipInput("nec", 2026, ["000", "102"], "500");
+  expect(() => replayReportedTips(input)).toThrow(/mixed.*separately documented/i);
+  const [original] = TaxYearInputSchema.parse(input).form1099Nec;
+  const [business] = input.schedule1A.businessTips;
+  const [report] = business?.reportedTipSources ?? [];
+  assert(original && business && report);
+  const proof = { originalCommitment: necTipOriginalCommitment(original), sourceReference: "Actual customer tip ledger",
+    qualifiedTips: "299.25", nonqualifyingTips: "200.75" };
+  const withClaim = (qualifiedTips: string, mixedNecTipAllocation?: typeof proof) => ({ ...input, schedule1A: { ...input.schedule1A,
+    businessTips: [{ ...business, qualifiedReportedTips: qualifiedTips, reportedTipSources: [{ ...report, qualifiedTips, mixedNecTipAllocation }] }],
+  } });
+  const zero = replayReportedTips(withClaim("0"));
+  expect(zero.schedule1A?.tipsDeduction.toFixed()).toBe("0");
+  expect(replayReportedTips(withClaim("0", { ...proof, qualifiedTips: "0", nonqualifyingTips: "500" })).schedule1A?.tipsDeduction.toFixed()).toBe("0");
+  expect(replayReportedTips(reportedTipInput("nec", 2025, ["000", "102"], "500")).schedule1A?.tipsDeduction.toFixed()).toBe("500");
+  expect(() => replayReportedTips(withClaim("299.26", proof))).toThrow(/mixed.*separately documented/i);
+  const documented = withClaim("299.25", proof);
+  const verified = replayReportedTips(documented);
+  expect(verified.allLines.find(line => line.form === "Schedule1-A Source Worksheet" && line.line === "business:scheduleC")?.value.toFixed()).toBe("299.25");
+  expect(verified.allLines.find(line => line.form === "1040" && line.line === "13a")?.value.toFixed()).toBe("299");
+  expect(verified.agi.eq(zero.agi)).toBe(true);
+  expect(verified.allLines.find(line => line.form === "Sched SE" && line.line === "12")?.value.toFixed())
+    .toBe(zero.allLines.find(line => line.form === "Sched SE" && line.line === "12")?.value.toFixed());
+  expect(verified.form8995?.qbiDeduction.lt(zero.form8995!.qbiDeduction)).toBe(true);
+  expect(() => replayReportedTips({ ...documented, form1099Nec: [{ ...original, payer: "Different original payer" }] })).toThrow(/original changed/i);
+  expect(() => replayReportedTips({ ...documented, form1099Nec: [{ ...original, treasuryTippedOccupationCodes: ["102"] }] })).toThrow(/only for its original mixed report/i);
+  expect(() => replayReportedTips({ ...documented, form1099Nec: [{ ...original, qualifiedOvertimeCompensation: "9500.01" }] })).toThrow(/same gross compensation source/i);
+  const [documentedBusiness] = documented.schedule1A.businessTips;
+  assert(documentedBusiness);
+  expect(() => replayReportedTips({ ...documented, schedule1A: { ...documented.schedule1A,
+    businessTips: [{ ...documentedBusiness, reportedTipSources: [...documentedBusiness.reportedTipSources, ...documentedBusiness.reportedTipSources] }],
+  } })).toThrow(/duplicate business tip information-return source/i);
+  for (const change of [{ sourceReference: "" }, { nonqualifyingTips: "200.74" }, { qualifiedTips: "500", nonqualifyingTips: "0" },
+    { qualifiedTips: "299.251", nonqualifyingTips: "200.749" }]) {
+    expect(() => replayReportedTips(withClaim("299.25", { ...proof, ...change }))).toThrow();
+  }
+  expect(replayReportedTips({ ...documented, scheduleC: { ...input.scheduleC, expenses: { advertising: "9900" } } })
+    .allLines.find(line => line.form === "Schedule1-A Source Worksheet" && line.line === "business:scheduleC")?.value.toFixed()).toBe("100");
 });
 
 function miscOvertimeInput(year = 2026, business = false) {

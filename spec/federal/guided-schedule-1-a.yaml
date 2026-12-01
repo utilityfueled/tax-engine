@@ -21,6 +21,50 @@ lines:
     testRef: "tests/guided-interview/guided-schedule-1-a-facts.test.ts::holds a saved 2026 W-2 qualified tip claim when Box 14b reports only code 000"
     testRefs:
       - "tests/guided-interview/guided-schedule-1-a-facts.test.ts::holds a saved 2026 NEC qualified tip claim when Box 1c reports only code 000"
+  - line: "2026-mixed-w2-tips"
+    description: "Collect actual separate tips for a mixed W-2 original"
+    formula: |
+      For each linked 2026 W-2 with both a qualifying occupation and code 000,
+      collect the actual supporting record reference plus the exact qualified
+      and nonqualifying amounts from those records. Keep blank amounts unknown
+      and separately preserve zero. Require the split to reconcile against the
+      same original Box 12 TP before those qualifying tips support a claim.
+      Bind the allocation to the source's actual employer and wage record
+      so removing or reordering a W-2 cannot attach a ledger to another W-2.
+      Save and reopen partial records, and require the usual renewed source
+      confirmation after allocation or W-2 edits.
+    irsRef: "2026 W-2 General Instructions, Box 12 TP and Box 14b, https://www.irs.gov/instructions/iw2w3; T.D. 10044, https://www.irs.gov/irb/2026-18_IRB"
+    testRef: "tests/guided-interview/guided-schedule-1-a-facts.test.ts::reconciles separately documented mixed 2026 W-2 tips after reopen"
+    testRefs:
+      - "tests/apps/web/schedule-1-a-source-interactions.test.tsx::saves and reopens separate mixed W-2 tip records"
+      - "tests/guided-interview/guided-schedule-1-a-facts.test.ts::holds a saved mixed allocation when another W-2 shifts into its source index"
+  - line: "2026-mixed-nec-tips"
+    description: "Record separate actual cash tips for a mixed 2026 Form 1099-NEC"
+    formula: |
+      Capture the source reference and exact qualifying and nonqualifying
+      portions of Box 1b when original Box 1c contains code 000 and a
+      qualifying code. Hold an unsupported positive amount after confirmation
+      and saved reopen. Bind the allocation to the exact linked original so
+      editing or replacing it requires new supporting records. Preserve zero,
+      the original gross and cash tips, and the 2025 transition path.
+    irsRef: "December 2026 Instructions for Forms 1099-MISC and 1099-NEC, Boxes 1a, 1b and 1c, https://www.irs.gov/instructions/i1099mec; T.D. 10044, https://www.irs.gov/irb/2026-18_IRB"
+    testRef: "tests/guided-interview/guided-schedule-1-a-facts.test.ts::holds unsupported mixed 2026 NEC claims after reopening and confirms exact originals"
+    testRefs:
+      - "tests/apps/web/schedule-1-a-source-interactions.test.tsx::saves and reopens separate mixed NEC tip records"
+  - line: "2026-form-4137-mixed-tip-overlap"
+    description: "Reconcile recorded Form 4137 employer tips with the same W-2 source links"
+    formula: |
+      For linked 2026 W-2s reporting code 000, apply the same occupational
+      split to the already reported tips in the matching Form 4137 employer
+      record. Keep allocation controls available in either reporting method
+      for a linked mixed W-2. Hold unsupported overlap and let separately
+      supported unreported tips and explicit zero proceed. An unknown linked
+      Box 12 TP or missing occupation report cannot support deduction of
+      amounts already reported to the employer through the direct method.
+    irsRef: "2026 Form 4137 columns 1(c) and 1(d), https://www.irs.gov/pub/irs-prior/f4137--2026.pdf; T.D. 10044, https://www.irs.gov/irb/2026-18_IRB"
+    testRef: "tests/guided-interview/guided-schedule-1-a-facts.test.ts::reconciles saved Form 4137 claims to actual mixed W-2 tips under either method"
+    testRefs:
+      - "tests/guided-interview/guided-schedule-1-a-facts.test.ts::holds the reported portion of Form 4137 when its linked W-2 tip facts are unknown"
   - line: "vehicle-senior"
     description: "Use actual loan and household eligibility facts"
     formula: "Retain exact original loan interest and amounts deducted elsewhere, borrower/lender/account/date/VIN/vehicle qualification, actual household SSN eligibility, and actual senior death facts. Exclusion amounts reconcile to other supplied household source records; knownfalse is retained and unknown never becomesfalse."

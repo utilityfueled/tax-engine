@@ -9,17 +9,37 @@ import {
 } from "@/lib/guided-schedule-1-a-facts";
 import { cardTipStatementId, type GuidedCardTipSource } from "@/lib/guided-card-tip-source";
 import { parseGuidedDisplayAmount } from "@/lib/guided-currency";
+import type { MixedTipAllocation } from "@/utils/compensation-tip-allocation";
 import { BooleanFact, TextFact } from "./fact-fields";
 import { CurrencyField } from "./currency-field";
 import { VehicleRefinancingDetails } from "./vehicle-refinancing-details";
 
-type Source = { sourceId: string; kind: "w2" | "nec" | "form8919Nec"; accountHolder?: string; name: string };
+type Source = { sourceId: string; kind: "w2" | "nec" | "form8919Nec"; accountHolder?: string; name: string;
+  mixedW2OriginalCommitment?: string; mixedNecOriginalCommitment?: string };
 type ChoiceEntry = readonly [string, string];
 function Choice({ label, value, choices, onChange }: { label: string; value: string; choices: readonly ChoiceEntry[]; onChange: (value: string) => void }) {
   return <label className="guided-field"><span className="guided-field-label">{label}</span><select className="guided-input" value={value} onChange={event => onChange(event.target.value)}><option value="">Confirm from actual records</option>{value && !choices.some(([id]) => id === value) && <option value={value}>Saved source needs reconciliation</option>}{choices.map(([id, text]) => <option value={id} key={id}>{text}</option>)}</select></label>;
 }
 const owners: ChoiceEntry[] = [["primary", "You"], ["spouse", "Spouse on joint return"]];
 const statementPayers: ChoiceEntry[] = [...owners, ["other", "Someone else"]];
+
+function MixedTipDetails({ prefix, name, form, box, commitment, recorded, onChange, onRemove }: {
+  prefix: string; name?: string; form: string; box: string; commitment?: string; recorded?: MixedTipAllocation;
+  onChange: (allocation: MixedTipAllocation) => void; onRemove: () => void;
+}) {
+  const allocation = recorded ?? { originalCommitment: commitment ?? "", sourceReference: "", qualifiedTips: "", nonqualifyingTips: "" };
+  const change = (patch: Partial<MixedTipAllocation>) => onChange({ ...allocation, ...patch });
+  return <fieldset><legend>{prefix}{name ? ` (${name})` : ""}</legend>
+    <p className="guided-hint">Use actual tip records to separate qualifying and nonqualifying tips for this {form}. Together they must equal the amount reported in {box}.</p>
+    {recorded && recorded.originalCommitment !== commitment && <p className="guided-hint">The original {form} changed. Remove this allocation and enter the current original's tip records.</p>}
+    <div className="guided-form-grid">
+      <TextFact label={`${prefix} records reference`} value={allocation.sourceReference} onChange={sourceReference => change({ sourceReference })} />
+      <CurrencyField label={`${prefix} qualifying tips`} value={allocation.qualifiedTips} onChange={qualifiedTips => change({ qualifiedTips })} />
+      <CurrencyField label={`${prefix} nonqualifying tips`} value={allocation.nonqualifyingTips} onChange={nonqualifyingTips => change({ nonqualifyingTips })} />
+    </div>
+    {recorded && <button type="button" onClick={onRemove}>{prefix}: Remove allocation</button>}
+  </fieldset>;
+}
 
 function VehicleInterestAllocationDetails({ label, data, onChange, onRemove }: {
   label: string;
@@ -221,6 +241,11 @@ export function Schedule1ASourceDetails({ data, compensationSources = [], busine
     {data.employeeTips.map((entry, index) => {
       const label = `Employee tips ${index + 1}`;
       const update = (patch: Partial<typeof entry>) => set({ employeeTips: data.employeeTips.map((row, position) => position === index ? { ...row, ...patch } : row) });
+      const allocations = entry.mixedW2TipAllocations ?? [];
+      const mixedW2Ids = data.sourceTaxYear === "2026" ? [...new Set([
+        ...entry.w2SourceIds.filter(id => ["w2", "form4137"].includes(entry.reportingMethod) && compensationSources.some(source => source.sourceId === id && source.mixedW2OriginalCommitment)),
+        ...allocations.map(row => row.sourceId),
+      ])] : [];
       return <fieldset key={index}><legend>{label}</legend><div className="guided-form-grid">
         <TipQualification label={label} data={entry} onChange={update} />
         <TextFact label={`${label}: Employer`} value={entry.employer} onChange={employer => update({ employer })} />
@@ -233,6 +258,15 @@ export function Schedule1ASourceDetails({ data, compensationSources = [], busine
       </div>
       {entry.w2SourceIds.map((id, position) => <div key={position}><Choice label={`${label}: W-2 source ${position + 1}`} value={id} choices={sources(entry.owner, "w2")} onChange={value => update({ w2SourceIds: entry.w2SourceIds.map((source, offset) => offset === position ? value : source) })} /><button type="button" onClick={() => update({ w2SourceIds: entry.w2SourceIds.filter((_, offset) => offset !== position) })}>{label}: Remove W-2 source {position + 1}</button></div>)}
       <button type="button" onClick={() => update({ w2SourceIds: [...entry.w2SourceIds, ""] })}>{label}: Add W-2 source</button>
+      {mixedW2Ids.map((sourceId, position) => {
+        const original = compensationSources.find(source => source.sourceId === sourceId);
+        const recorded = allocations.find(row => row.sourceId === sourceId);
+        const remaining = allocations.filter(row => row.sourceId !== sourceId);
+        return <MixedTipDetails key={sourceId} prefix={`${label}: Mixed W-2 ${position + 1}`} name={original?.name} form="W-2" box="Box 12 code TP"
+          commitment={original?.mixedW2OriginalCommitment} recorded={recorded}
+          onChange={allocation => update({ mixedW2TipAllocations: [...remaining, { ...allocation, sourceId }] })}
+          onRemove={() => update({ mixedW2TipAllocations: remaining })} />;
+      })}
       <button type="button" onClick={() => set({ employeeTips: data.employeeTips.filter((_, position) => position !== index) })}>{label}: Remove employee tips</button></fieldset>;
     })}
     <button type="button" onClick={() => set({ employeeTips: [...data.employeeTips, { ...emptyEmployeeTipDeduction, w2SourceIds: [] }] })}>Add employee tip deduction</button>
@@ -252,7 +286,22 @@ export function Schedule1ASourceDetails({ data, compensationSources = [], busine
       const proof = entry.form1099KProof ?? emptyCardTipProof;
       const updateProof = (patch: Partial<GuidedCardTipProof>) => update({ form1099KProof: { ...proof, ...patch } });
       return <fieldset key={index}><legend>{label}</legend><p className="guided-hint">{cardTipSource || hasCardTip ? "Link tips already included in this business's actual 1099-NEC receipts or its one reconciled Form 1099-K." : "Link tips already included in this business's actual NEC receipts."} Business profit and attributable deductions come from the completed return. Other information-return receipt arrangements require their reconciliation worksheet.</p><div className="guided-form-grid"><TipQualification label={label} data={entry} onChange={update} /><Choice label={`${label}: Business`} value={entry.businessSourceId} choices={businessOwner === entry.owner ? [["scheduleC", businessName || "Your Schedule C business"]] : []} onChange={businessSourceId => update({ businessSourceId })} /></div>
-        {entry.reportedTipSources.map((source, position) => <div key={position} className="guided-form-grid"><Choice label={`${label}: Reported source ${position + 1}`} value={source.sourceId} choices={choices} onChange={sourceId => updateReports(entry.reportedTipSources.map((row, offset) => offset === position ? { ...row, sourceId } : row))} /><CurrencyField label={`${label}: Qualified tips in source ${position + 1}`} value={source.qualifiedTips} onChange={qualifiedTips => updateReports(entry.reportedTipSources.map((row, offset) => offset === position ? { ...row, qualifiedTips } : row))} /><button type="button" onClick={() => updateReports(entry.reportedTipSources.filter((_, offset) => offset !== position))}>{label}: Remove reported source {position + 1}</button></div>)}
+        {entry.reportedTipSources.map((source, position) => {
+          const original = compensationSources.find(record => record.kind === "nec" && record.sourceId === source.sourceId && record.accountHolder === entry.owner);
+          const updateReport = (patch: Partial<typeof source>) => updateReports(entry.reportedTipSources.map((row, offset) => offset === position ? { ...row, ...patch } : row));
+          return <div key={position}>
+            <div className="guided-form-grid">
+              <Choice label={`${label}: Reported source ${position + 1}`} value={source.sourceId} choices={choices} onChange={sourceId => updateReport({ sourceId })} />
+              <CurrencyField label={`${label}: Qualified tips in source ${position + 1}`} value={source.qualifiedTips} onChange={qualifiedTips => updateReport({ qualifiedTips })} />
+              <button type="button" onClick={() => updateReports(entry.reportedTipSources.filter((_, offset) => offset !== position))}>{label}: Remove reported source {position + 1}</button>
+            </div>
+            {data.sourceTaxYear === "2026" && (original?.mixedNecOriginalCommitment || source.mixedNecTipAllocation) && <MixedTipDetails
+              prefix={`${label}: Mixed Form 1099-NEC ${position + 1}`} name={original?.name} form="Form 1099-NEC" box="Box 1b"
+              commitment={original?.mixedNecOriginalCommitment} recorded={source.mixedNecTipAllocation}
+              onChange={mixedNecTipAllocation => updateReport({ mixedNecTipAllocation })}
+              onRemove={() => updateReport({ mixedNecTipAllocation: undefined })} />}
+          </div>;
+        })}
         {hasCardTip && <div className="guided-form-grid">
           <TextFact label={`${label}: Business receipt ledger reference`} value={proof.receiptLedgerReference} onChange={receiptLedgerReference => update({ form1099KProof: { ...emptyCardTipProof, receiptLedgerReference } })} />
           <BooleanFact label={`${label}: The Form 1099-K covers the only business payment group`} value={proof.solePaymentCohortConfirmed} onChange={solePaymentCohortConfirmed => updateProof({ solePaymentCohortConfirmed })} />
