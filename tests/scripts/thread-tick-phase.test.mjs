@@ -307,7 +307,14 @@ test('diagnostic source pins refresh without changing original budgets or collec
   assert.equal(audit.sourceHashes[path],sha(source),path);
   assert.equal(hash,sha(source.replace('../scripts/browser-cpu-diagnostics/fixture','@playwright/test')),path);
  }
- for(const path of Object.keys(full.sourceSha256)) assert.equal(audit.sourceHashes[path],sha(await read(path)),path);
+ for(const [path, archived] of Object.entries(full.sourceSha256)) {
+  const current=sha(await read(path));
+  assert.equal(audit.sourceHashes[path],current,path);
+  // The current Pennsylvania childless EIC fixture was revised after the 655-case replay was frozen.
+  const expected=path==='apps/web/tests/pa-2026-childless-eic-native.spec.ts'
+   ? '1eb3c3b71bb403f2f1fa88eb397b2ac2444844f79a80ac7b8c9f8b97f8fd3dfb' : current;
+  assert.equal(archived,expected,path);
+ }
  const project=(data,keys)=>Object.fromEntries(Object.entries(data).filter(([key])=>!keys.includes(key)));
  // The local upload follow-up adds one browser case without protected requests.
  const upload=audit.files['workspace-upload.spec.ts'];
@@ -323,14 +330,18 @@ test('diagnostic source pins refresh without changing original budgets or collec
  const lifecycle=audit.files['complete-local-lifecycle.spec.ts'];
  assert.equal(lifecycle.caseCount,3);
  assert.deepEqual(lifecycle.requestSourceLines,[129,239,246,298]);
- const historicalAudit={...audit,files:{...audit.files,
+ const {'guided-adoption-mfs-carryforward.spec.ts':adoption,...preAdoptionFiles}=audit.files;
+ assert.equal(adoption.caseCount,1);
+ assert.deepEqual(adoption.requestSourceLines,[]);
+ assert.deepEqual(Object.values(adoption.bounds),[0,0,0,0]);
+ const historicalAudit={...audit,files:{...preAdoptionFiles,
   'complete-local-lifecycle.spec.ts':{...lifecycle,caseCount:2,requestSourceLines:[110,197,204,242]},
   'deductions-credits.spec.ts':{...deductions,caseCount:35},
   'workspace-upload.spec.ts':{...upload,caseCount:30},
  }};
  assert.equal(sha(JSON.stringify(project(historicalAudit,['sourceHashes']))),'f0b4f93c11260d72e39ea769b87028195048a765ef647e02fb316c1938312198');
- assert.equal(cases.currentFullCaseCount,660);
- assert.equal(cases.currentFullCollectionSha256,'767bfd9857c7d44d20587a1bad5c65a248e9f4e170d9f4b9d418b95684ec5f8e');
+ assert.equal(cases.currentFullCaseCount,661);
+ assert.equal(cases.currentFullCollectionSha256,'f184ee7dc72a2967de5176b86bc9dcbd7e2c5578dff601e2cf9081d2217dd20c');
  const previousCases={...cases,currentFullCaseCount:657,currentFullCollectionSha256:'c486b270fbc2136a6f6b11c3b0ae1c64c8e03107dc34fc5c77ed7f90aa355525'};
  assert.equal(sha(JSON.stringify(project(previousCases,['auditSha256','targetSourceSha256']))),'f5b67f03b7c03f5b92635aa2cb2725d0fdf04006509a0dab81f104580657d1bb');
  // The full-batch pin refers to its historical 655-case source selection.
