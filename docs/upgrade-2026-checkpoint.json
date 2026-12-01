@@ -11,7 +11,7 @@
     "latestOhioEarnedIncomeCreditEvidenceKey": "activeContinuation.nov30OhioEarnedIncomeCreditDraft",
     "latestHistoricalRefundStatusEvidenceKey": "activeContinuation.nov30HistoricalRefundStatus",
     "latestSocialSecuritySampleEditionEvidenceKey": "activeContinuation.nov30SocialSecuritySampleEdition",
-    "latestExactLocalCoreEvidenceKey": "activeContinuation.nov30QtpExactCoreBuildCoverage",
+    "latestExactLocalCoreEvidenceKey": "activeContinuation.nov30MainExactLocalChecks",
     "latestLinkedStudentLoanDateEvidenceKey": "activeContinuation.nov30LinkedStudentLoanPaymentDate",
     "latestPaUseTaxDateEvidenceKey": "activeContinuation.nov30PaLegacyUseTaxObservationDate",
     "latestTrackedRecoveryCoreEvidenceKey": "activeContinuation.nov30TrackedRecoveryBuild",
@@ -108,7 +108,7 @@
     "latestOrdinaryVehicleLoanObservationEvidenceKey": "activeContinuation.nov29OrdinaryVehicleLoanObservation",
     "latestVehicleRefinancingObservationEvidenceKey": "activeContinuation.nov29VehicleRefinancingObservation",
     "latestCombinedLocalEvidenceKey": "activeContinuation.nov30PaChildAndVehicleAssignment",
-    "latestFullManagedBrowserEvidenceKey": "activeContinuation.nov30LoanDateFullManagedBrowser",
+    "latestFullManagedBrowserEvidenceKey": "activeContinuation.nov30MainExactLocalChecks.chromium",
     "latestVehicleLoanObservationEvidenceKey": "activeContinuation.nov29VehicleLoanObservation",
     "latestOhioNativeActionContractEvidenceKey": "activeContinuation.nov29OhioNativeActionContract",
     "latestDecedentObservationEvidenceKey": "activeContinuation.nov29DecedentObservation",
@@ -338,6 +338,14 @@
     ]
   },
   "activeContinuation": {
+    "nov30MainExactLocalChecks": {
+      "source": "e19f634c2526e8b763dd58035203836536e0afd0",
+      "evidence": [".local/upgrade-evidence/dec01-main-full.93dCKnUa", ".local/upgrade-evidence/dec01-pa-refund-static.LQEsptur", ".local/upgrade-evidence/dec01-pa-guided-requested-refund"],
+      "unitAndCoverage": {"passedTestsEach": 32136, "skippedTestsEach": 93, "statementsPercent": 91.96, "branchesPercent": 89.01, "functionsPercent": 90.43, "linesPercent": 94.85},
+      "chromium": {"source": "e19f634c2526e8b763dd58035203836536e0afd0", "platform": "macOS ARM64", "passed": 655, "skipped": 5, "failed": 0, "workers": 2, "groups": 9, "timeoutMs": 30000, "retries": 0, "exit": 0, "publicSampleHashesMatched": 15, "evidence": ".local/upgrade-evidence/dec01-main-browser.R9uQDDo9"},
+      "verification": "All three typechecks, both builds, AI artifact sync, 10534 spec refs and inventory validation passed. Full lint exited zero with 12277 warnings and zero errors. The exact-source test and build volumes detached.",
+      "remoteWorkflowRuns": {"web": 46541276251, "ci": 46541276274, "docker": 46541276226, "observedStatus": "queued", "vercel": "Canceled by Ignored Build Step"}
+    },
     "nov30PaRequestedRefundPreview": {
       "source": "e19f634c2526e8b763dd58035203836536e0afd0",
       "scope": "Display the elected PA cash refund from the complete ordinary return in guided review. Verify split disposition, zero cash if fully allocated elsewhere, and missing evidence.",
@@ -365,6 +373,8 @@
       "authority": ["https://codes.ohio.gov/ohio-revised-code/section-5747.71", "https://codes.ohio.gov/ohio-revised-code/section-5747.98", "https://uscode.house.gov/us/usc/t26/s152/", "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf#page=15", "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf#page=35"],
       "evidence": ".local/upgrade-evidence/dec01-oh-2026-eic-employee-5bf4f92e8",
       "exactUnit": {"passed": 32134, "skipped": 93, "exit": 0, "evidence": ".local/upgrade-evidence/dec01-oh-eic-full.wwpNAfVb"},
+      "exactCoverage": {"passed": 32134, "skipped": 93, "statementsPercent": 91.96, "branchesPercent": 89.01, "functionsPercent": 90.43, "linesPercent": 94.85, "exit": 0},
+      "exactBuilds": {"coreExit": 0, "webExit": 0},
       "verification": "855 scoped tests, 24 exact overlay Node cases, 82 exact overlay Vitest cases, three typechecks, lint, tracked inventory, 10533 spec references and 2150 browser source pins passed. Independent engineering reviewers confirmed ordering and dependency eligibility. Qualified human tax review and the final 2026 Ohio forms are open.",
       "remoteWorkflowRuns": {"web": 46539958772, "ci": 46539958619, "docker": 46539958587, "observedStatus": "queued", "vercel": "Canceled by Ignored Build Step"}
     },

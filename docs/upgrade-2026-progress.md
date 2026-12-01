@@ -16,12 +16,27 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact `5a4c7808a` passed 32,120 tests in each full run and reached 89.01% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact `e19f634c2` passed 32,136 tests in each full run and reached 89.01% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Obtain qualified independent review and final form qualification, including the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact `5a4c7808a` passed all 655 runnable local Chromium cases with five existing skips. Newer managed and container Linux jobs are queued. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Strict Linux browser passes and final image evidence remain required. |
+| Self-host release | Exact `e19f634c2` passed all 655 runnable local Chromium cases with five existing skips. The new managed and container Linux jobs are queued. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Strict Linux browser passes and final image evidence remain required. |
+
+## November 30 exact local checks for the current application
+
+The tracked archive of `e19f634c2` passed 32,136 unit tests in both the full
+unit and coverage runs, with 93 existing skips. Branch coverage was 89.01%
+against the 85% gate. The full lint command exited zero with 12,277 warnings.
+Both builds, all three typechecks, 10,534 spec references, inventory validation
+and AI artifact sync passed on the same application source. Chromium passed
+655 cases with five existing skips across nine natural request windows using
+two workers, strict 30-second deadlines and zero retries. All 15 downloaded
+public IRS specimens matched their hashes, including archived 2025 Publication
+915, and all three disposable volumes detached. Evidence is in
+`.local/upgrade-evidence/dec01-main-full.93dCKnUa` and
+`.local/upgrade-evidence/dec01-pa-refund-static.LQEsptur` and
+`.local/upgrade-evidence/dec01-main-browser.R9uQDDo9`. [Linux workflow](https://github.com/utilityfueled/tax-engine/actions/runs/46541276251).
 
 ## November 30 Pennsylvania refund preview
 
@@ -79,7 +94,9 @@ passed all three typechecks, scoped lint, 10,533 spec references, tracked
 inventory validation, and all 2,150 browser source pins. The exact overlay
 passed 24 Node harness cases and 82 Vitest cases after making the historical
 Git object store available to the test that checks frozen source revisions.
-The exact committed archive passed 32,134 unit tests with 93 existing skips.
+The exact committed archive passed 32,134 tests each in the full unit and
+coverage runs, with 93 existing skips and 89.01% branch coverage. Both builds
+also passed, and the disposable test volume detached.
 Independent engineering reviews checked the statutory ordering and dependency
 admission. Human tax review and final Ohio forms are required for qualification.
 
