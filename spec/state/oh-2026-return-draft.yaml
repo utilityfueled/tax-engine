@@ -571,6 +571,19 @@ lines:
     description: "Separately qualify actual2026 full-year Pennsylvania employee originals"
     formula: "Require an explicit oh-2026-pa-reciprocal-employee-draft-v1 packet, current original taxpayer/W2/domicile/employer/service/payroll evidence, single primary full-year PA nonresident, one ordinary C-corporation employer and all wages for actual OH employee services. Reconcile complete unique current-year service/pay dates, W2 cash and actual OH withholding. Current reciprocal originals in residency and source packet must match exactly and bind every unchanged input/source. Preserve all ordinary original-family, age, EITC, school, other-credit and timely withholding-only payment gates. Direct ordinary qualifier still rejects reciprocity. Unknown mixed/PY/MFJ/non-PA/special compensation remains unsupported."
     testRef: "tests/engine/state/oh-2026-reciprocal-return-draft.test.ts::qualifies only complete current PA employee originals"
+  - line: "pa-reciprocal-document-observation"
+    description: "Admit only observed domicile, employer and service originals in both reciprocity methods"
+    formula: >-
+      For a full-year Pennsylvania nonresident and either Pennsylvania/Ohio
+      move direction, the latest date for an actual domicile, employer entity,
+      or employee service original is the earlier of the review as-of date and
+      the current local civil date. Allow an original on the cutoff date and
+      after that date is observed. An expected filing date remains a separate
+      timing fact and does not establish observation of a document. Preserve
+      the existing minimum document dates, exact residence periods, actual
+      payroll and filing checks, amounts and draft visibility restrictions.
+    irsRef: "Ohio R.C. 5747.05(A)(2), https://codes.ohio.gov/ohio-revised-code/section-5747.05"
+    testRef: "tests/engine/state/oh-2026-reciprocal-return-draft.test.ts::observes reciprocal documents before using actual %s originals"
   - line: "pa-reciprocal-residency-declaration"
     description: "Reconcile the 2026 Ohio declaration for a full-year Pennsylvania employee"
     formula: >-

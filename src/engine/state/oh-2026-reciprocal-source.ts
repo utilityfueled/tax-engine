@@ -7,6 +7,7 @@ import { Ohio2026PaPartYearReciprocalSourcesSchema } from '@/models/ohio-2026-pa
 import { Ohio2026PaReciprocalSourcesSchema } from '@/models/ohio-2026-return-draft.js';
 import { OhioResidencyFactsSchema } from '@/models/ohio-residency.js';
 import { calculateW2StateLocalSources } from '@/engine/forms/w2-state-local.js';
+import { currentLocalCivilDate } from '@/utils/civil-date.js';
 
 function stable(value: unknown): unknown {
   if (Decimal.isDecimal(value)) return value.toString();
@@ -23,6 +24,16 @@ function day(value: string): number {
   const n = Date.parse(`${value}T00:00:00Z`);
   if (!Number.isFinite(n) || new Date(n).toISOString().slice(0, 10) !== value) fail('actual valid documentary date required');
   return n;
+}
+function latestDocumentObservation(input: TaxYearInput): number {
+  const asOf = input.ohioPayments?.currentTiming.asOfDate;
+  if (!asOf) fail('actual current as-of required');
+  return Math.min(day(asOf), day(currentLocalCivilDate()));
+}
+function observedDocumentDay(value: string, latestObservation: number): number {
+  const documentDay = day(value);
+  if (documentDay > latestObservation) fail('actual reciprocal document date is later than the confirmed or current local observation');
+  return documentDay;
 }
 function cash(value: string): Decimal {
   if (!/^\d{1,15}(?:\.\d{1,2})?$/.test(value)) fail('actual bounded nonnegative cash original required');
@@ -56,11 +67,10 @@ export function calculateOhio2026ReciprocalWageSource(taxInput: TaxYearInput, ra
     || domicile.domicileState !== 'PA' || domicile.accountHolder !== 'primary' || services.accountHolder !== 'primary'
     || identity(domicile.name) !== identity(`${person.firstName} ${person.lastName}`) || tin(domicile.ssn) !== tin(person.ssn)
     || entity.entityType !== 'c_corporation' || identity(entity.employerName) !== identity(w2.employer.name)) fail('actual full-year PA domicile and ordinary corporate employer required');
-  const asOf = input.ohioPayments?.currentTiming.asOfDate;
-  if (!asOf) fail('actual current as-of required');
+  const latestObservation = latestDocumentObservation(input);
   for (const original of [domicile, entity, services]) {
     if (original.sourceTaxYear !== 2026 || original.from !== '2026-01-01' || original.to !== '2026-12-31'
-      || day(original.documentDate) < day('2026-01-01') || day(original.documentDate) > day(asOf)) fail('actual documentary year calendar or chronology differs');
+      || observedDocumentDay(original.documentDate, latestObservation) < day('2026-01-01')) fail('actual documentary year calendar or chronology differs');
   }
   for (const original of [entity, services]) if (tin(original.employerTin) !== tin(w2.employer.ein)) fail('actual employer TIN differs');
   const actual = calculateW2StateLocalSources(input, 0, w2.stateLocalSources);
@@ -109,8 +119,7 @@ export function calculateOhio2026PartYearPaReciprocalWageSource(taxInput: TaxYea
     || digest(source.originalTaxpayer) !== digest({ firstName: person.firstName, lastName: person.lastName, ssn: person.ssn }))
     fail('current taxpayer or W-2 identity differs from part-year reciprocal originals');
 
-  const asOf = input.ohioPayments?.currentTiming.asOfDate;
-  if (!asOf) fail('actual current as-of required');
+  const latestObservation = latestDocumentObservation(input);
   const periods = [...owner.periods].sort((a, b) => a.from.localeCompare(b.from));
   const originals = [...source.domicileOriginals].sort((a, b) => a.from.localeCompare(b.from));
   const [first, second] = periods;
@@ -125,7 +134,7 @@ export function calculateOhio2026PartYearPaReciprocalWageSource(taxInput: TaxYea
     if (!period || original.accountHolder !== 'primary' || tin(original.ssn) !== tin(person.ssn)
       || identity(original.name) !== identity(`${person.firstName} ${person.lastName}`)
       || original.domicileState !== period.domicileState || original.from !== period.from || original.to !== period.to
-      || day(original.documentDate) < day(period.from) || day(original.documentDate) > day(asOf))
+      || observedDocumentDay(original.documentDate, latestObservation) < day(period.from))
       fail('actual domicile originals differ from confirmed taxpayer, dates or residence periods');
   }
 
@@ -134,7 +143,7 @@ export function calculateOhio2026PartYearPaReciprocalWageSource(taxInput: TaxYea
     fail('ordinary current corporate employer and employee services required');
   for (const original of [entity, services]) {
     if (original.sourceTaxYear !== 2026 || original.from !== '2026-01-01' || original.to !== '2026-12-31'
-      || day(original.documentDate) < day('2026-01-01') || day(original.documentDate) > day(asOf)
+      || observedDocumentDay(original.documentDate, latestObservation) < day('2026-01-01')
       || tin(original.employerTin) !== tin(w2.employer.ein))
       fail('actual payroll documentary year, calendar, employer or chronology differs');
   }

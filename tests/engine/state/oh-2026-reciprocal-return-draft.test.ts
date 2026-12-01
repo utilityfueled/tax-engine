@@ -203,13 +203,34 @@ function rebindPartYearBox16(p: PartYearPacket, state: 'OH' | 'PA', wageAmount: 
   rebindOhio2026Ordinary(p);
 }
 
+type ReciprocalSources = Packet['sources'] | PartYearPacket['sources'];
+function reciprocalDocuments(sources: ReciprocalSources) {
+  if ('reciprocalWageSources' in sources) {
+    const { domicileOriginal, employerEntityOriginal, serviceOriginal } = sources.reciprocalWageSources;
+    return [domicileOriginal, employerEntityOriginal, serviceOriginal];
+  }
+  const { domicileOriginals, employerEntityOriginal, serviceOriginal } = sources.partYearReciprocalWageSources;
+  return [...domicileOriginals, employerEntityOriginal, serviceOriginal];
+}
+
+function reopenReciprocalObservation(input: Packet['input'], sources: ReciprocalSources) {
+  if ('reciprocalWageSources' in sources) {
+    current(input.ohioResidency).reciprocalWageSources = structuredClone(sources.reciprocalWageSources);
+  }
+  rebindOhio2026Ordinary({ input, sources });
+  const saved: { input: typeof input; sources: typeof sources } = JSON.parse(JSON.stringify({ input, sources }));
+  return calculateOhio2026ReturnDraftFromSources({ taxInput: saved.input, sources: saved.sources });
+}
+
 it.each([
   ['full-year PA', ohio2026PaReciprocalFixture, '0'],
   ['part-year PA to OH', () => partYearFixture('PA to OH'), '40000'],
   ['part-year OH to PA', () => partYearFixture('OH to PA'), '40000'],
 ] as const)('holds unobserved payroll and actual Ohio filing in the %s reciprocity method', (_label, fixture, ohioAgi) => {
   const { input, sources } = fixture();
-  const draft = () => calculateOhio2026ReturnDraftFromSources({ taxInput: input, sources });
+  // Observe the supporting records first so the payroll cutoff is tested independently.
+  for (const document of reciprocalDocuments(sources)) document.documentDate = '2026-12-30';
+  const draft = () => reopenReciprocalObservation(input, sources);
   try {
     vi.setSystemTime(new Date(2026, 11, 30, 12));
     expect.soft(draft).toThrow(/actual payroll payment date.*observation/i);
@@ -222,6 +243,40 @@ it.each([
     expect(draft()).toMatchObject({ calculationStatus: 'incomplete', filingQualified: false });
   } finally {
     vi.useRealTimers();
+  }
+});
+
+it.each([
+  ['full-year Pennsylvania', ohio2026PaReciprocalFixture, '0', '1000'],
+  ['Pennsylvania to Ohio', () => partYearFixture('PA to OH'), '40000', '350'],
+  ['Ohio to Pennsylvania', () => partYearFixture('OH to PA'), '40000', '350'],
+] as const)('observes reciprocal documents before using actual %s originals', (_label, fixture, ohioAgi, refund) => {
+  const { input, sources } = fixture();
+  const setAsOf = (asOfDate: string) => {
+    current(input.ohioPayments).currentTiming = { kind: 'expected', expectedDate: '2027-04-15', asOfDate };
+  };
+  const draft = () => reopenReciprocalObservation(input, sources);
+
+  for (const original of reciprocalDocuments(sources)) {
+    const previous = original.documentDate;
+    original.documentDate = '2027-03-02';
+    vi.setSystemTime(new Date(2027, 2, 1, 12));
+    setAsOf('2027-03-02');
+    expect.soft(draft).toThrow(/confirmed or current local observation/i);
+
+    vi.setSystemTime(new Date(2027, 2, 2, 12));
+    expect(draft().ohioAgi.toFixed()).toBe(ohioAgi);
+
+    vi.setSystemTime(new Date(2027, 2, 3, 12));
+    setAsOf('2027-03-01');
+    expect.soft(draft).toThrow(/chronology|residence periods|observation/i);
+
+    setAsOf('2027-03-03');
+    const result = draft();
+    expect(result.ohioAgi.toFixed()).toBe(ohioAgi);
+    expect(result.refund.toFixed()).toBe(refund);
+    expect(result.filingQualified).toBe(false);
+    original.documentDate = previous;
   }
 });
 
