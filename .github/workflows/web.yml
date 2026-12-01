@@ -81,7 +81,7 @@ jobs:
       - run: pnpm test:setup
       - run: pnpm --filter @tax-engine/web exec playwright install --with-deps chromium
       - run: pnpm sample-docs:fetch
-      - run: ${{ github.event_name == 'workflow_dispatch' && inputs.compare_ohio_runtimes && 'pnpm test:web --retries=0 --timeout=30000 --trace=retain-on-failure' || 'pnpm test:web' }}
+      - run: pnpm test:web --retries=0 --timeout=30000 --trace=retain-on-failure
         env:
           TAX_BROWSER_OHIO_SCHEDULER_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.compare_ohio_runtimes && 'managed' || '' }}
           TAX_BROWSER_OHIO_SCHEDULER_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.compare_ohio_runtimes && 'full' || '' }}

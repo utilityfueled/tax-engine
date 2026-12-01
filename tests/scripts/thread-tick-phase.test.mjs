@@ -235,15 +235,13 @@ test('workflow phase observer requires explicit full-batch dispatch opt-in',asyn
  const ohioDispatch="github.event_name == 'workflow_dispatch' && inputs.compare_ohio_runtimes";
  const ohioGroup=`${ohioDispatch} && format('web-ohio-comparison-{0}', github.run_id) || `;
  const schedulerValue=value=>`\${{ ${ohioDispatch} && '${value}' || '' }}`;
- const stockManagedRun='pnpm test:web';
  const matchedRun='pnpm test:web --retries=0 --timeout=30000 --trace=retain-on-failure';
- const managedRun=`\${{ ${ohioDispatch} && '${matchedRun}' || '${stockManagedRun}' }}`;
  const traceExclusion=schedulerValue('!apps/web/test-results/**/trace.zip');
  const managed=workflow.jobs.browser.steps.find(step=>step.env?.TAX_BROWSER_OHIO_SCHEDULER_MODE===schedulerValue('managed'));
  const container=workflow.jobs.container.steps.find(step=>step.id==='container_browser');
  const managedCheckout=workflow.jobs.browser.steps.find(step=>step.uses==='actions/checkout@v4');
  assert.equal(managedCheckout?.with?.['fetch-depth'],0);
- assert.equal(managed?.run,managedRun);
+ assert.equal(managed?.run,matchedRun,'Ordinary and diagnostic managed runs must use the strict browser command');
  assert.equal(container.run,matchedRun);
  const managedArtifact=workflow.jobs.browser.steps.find(step=>step.uses==='actions/upload-artifact@v4'&&step.with?.name==='browser-failures');
  assert.equal(managedArtifact?.with.path,`apps/web/playwright-report/\napps/web/test-results/\n${traceExclusion}\n`);
@@ -285,7 +283,7 @@ test('workflow phase observer requires explicit full-batch dispatch opt-in',asyn
   ['for ((attempt=1; attempt<=60; attempt++)); do','for attempt in $(seq 1 60); do'],
   ['        with:\n          # The timing contract reads the reviewed frozen source from Git.\n          fetch-depth: 0\n',''],
   ['      - name: Verify original-entry timing contracts\n        run: node --test tests/scripts/thread-tick-phase.test.mjs tests/scripts/full-batch-public-cpu-diagnostic.test.mjs\n',''],
-  [`      - run: ${managedRun}\n        env:\n${schedulerEnvLines('managed')}`,`      - run: ${stockManagedRun}\n`],
+  [`      - run: ${matchedRun}\n        env:\n${schedulerEnvLines('managed')}`,'      - run: pnpm test:web\n'],
   [`            ${traceExclusion}\n`, ''],
   [schedulerEnvLines('container'),''],
   ["          TAX_BROWSER_SCHOOL_PHASES: '1'\n",''],
