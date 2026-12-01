@@ -5,7 +5,7 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "31c9ccbfe3c86f4b20bf1a1b33285b47d6a469e0",
+    "latestScopedApplicationCommit": "d76fd4551fb039a7e54716146cd975c2c16c721d",
     "latestForm2441EmployerFurnishedEvidenceKey": "activeContinuation.nov30Form2441EmployerFurnished",
     "latestFinalScheduleHInstructionsEvidenceKey": "activeContinuation.nov30FinalScheduleHInstructions",
     "latestStateAnnualReadbackEvidenceKey": "activeContinuation.dec01StateAnnualReadback",
@@ -14,6 +14,7 @@
     "latestW2SchemaReuseEvidenceKey": "activeContinuation.dec01W2StrictSchemaReuse",
     "latestPaCashObservationEvidenceKey": "activeContinuation.dec01PaCashObservation",
     "latestSeparateAdoptionCarryforwardEvidenceKey": "activeContinuation.dec01SeparateAdoptionCarryforward",
+    "latestOhioCashObservationEvidenceKey": "activeContinuation.dec01OhioCashObservation",
     "latestIraCode7ReceiptEvidenceKey": "activeContinuation.nov30IraCode7Receipt",
     "latestAiProbeAccountingEvidenceKey": "activeContinuation.nov30AiProbeAccounting",
     "latestPennsylvaniaW2ReplayEvidenceKey": "activeContinuation.nov30PaW2DocumentReference",
@@ -388,6 +389,17 @@
     ]
   },
   "activeContinuation": {
+    "dec01OhioCashObservation": {
+      "source": "d76fd4551fb039a7e54716146cd975c2c16c721d",
+      "evidence": ".local/upgrade-evidence/dec01-oh-cash-root",
+      "regressionEvidence": ".local/upgrade-evidence/dec1-oh-business-observation.DHQj0TBB",
+      "redFutureSourceCases": 4,
+      "sameDayControlsPassed": 2,
+      "exactTestsPassed": 309,
+      "widerTestsPassed": 359,
+      "distinctReviewTestsPassed": 152,
+      "verification": "Private nonresident and part-year 2026 Schedule C drafts reject future-date cash receipts and their linked federal half-SE deduction originals at every replay. Both same-day controls retain $1,875 of tax. Historical rules and final filing gates retain their prior behavior."
+    },
     "dec01SeparateAdoptionCarryforward": {
       "engineSource": "82e6803893b0d90816e1a7c2c9b843a9ecd363aa",
       "evidence": ".local/upgrade-evidence/dec01-8839-mfs-engine-root",
@@ -400,6 +412,18 @@
       "guidedEvidence": ".local/upgrade-evidence/dec01-8839-mfs-guide-root",
       "guidedExactStaticEvidence": ".local/upgrade-evidence/dec01-31c9-exact-static",
       "guidedExactStaticChecks": ["spec:inventory:check", "spec:validate", "typecheck:contracts", "typecheck", "typecheck:web", "build", "lint"],
+      "guidedFullUnit": {
+        "evidence": ".local/upgrade-evidence/dec01-31c9-full-plain",
+        "passed": 32302,
+        "skipped": 94
+      },
+      "guidedFullCoverage": {
+        "evidence": ".local/upgrade-evidence/dec01-31c9-full-coverage",
+        "passed": 32302,
+        "skipped": 94,
+        "branchPercent": 89.09,
+        "branchMinimumPercent": 85
+      },
       "exactGuidedTestsPassed": 54,
       "widerGuidedTestsPassed": 199,
       "distinctGuidedReviewTestsPassed": 25,

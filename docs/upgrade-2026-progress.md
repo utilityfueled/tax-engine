@@ -16,7 +16,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact application `0a2a4b7bd` passed 32,284 tests with 94 skips in both the plain and coverage suites. Branch coverage reached 89.08% against the 85% gate. Both builds, repository-wide lint, all typechecks, spec checks and model artifacts passed. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact application `31c9ccbfe` passed 32,302 tests with 94 skips in both the plain and coverage suites. Branch coverage reached 89.09% against the 85% gate. Both builds, repository-wide lint, all type checks and spec checks passed. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Final Schedule H instructions match the draft used to build the private candidate. The paired Form 8815 and Schedule B also have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
@@ -54,7 +54,20 @@ stay editable until cleared. The exact checkout passed 54 focused tests,
 web type checks and spec validation. The wider suite passed 199 tests and
 the independent regression rerun passed 25. The production web bundle
 passed both historical adoption Chromium cases on desktop and mobile.
+The full unit and coverage suites each passed 32,302 tests with 94 skips
+on the same revision. Branch coverage reached 89.09% against the 85% gate.
 The public 2026 whole-return estimate and filing gates remain in effect.
+
+## December 1 Ohio cash-business dates
+
+`d76fd4551` holds future-dated cash receipts and federal half-SE deduction
+originals in reopened 2026 nonresident and part-year business drafts. All
+four acceptance regressions were reproduced. Both same-day controls retained
+$1,875 of Ohio tax. The exact check passed 309 tests, the wider check passed
+359, and the separate review reran 152. Historical and final-filing behavior
+retain their prior gates. [Ohio Revised Code § 5747.01](https://codes.ohio.gov/ohio-revised-code/section-5747.01) ·
+[Ohio Revised Code § 5747.21](https://codes.ohio.gov/ohio-revised-code/section-5747.21) ·
+[IRS Publication 538](https://www.irs.gov/publications/p538).
 
 ## December 1 Pennsylvania receipts, W-2 validation and offline evaluation
 
