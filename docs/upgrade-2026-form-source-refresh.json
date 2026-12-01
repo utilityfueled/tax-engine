@@ -1,4 +1,14 @@
 {
+  "latestScheduleHParentDraftReview": {
+    "checkedOn": "2026-12-01 America/New_York",
+    "mappingSource": "a8b71c68b8075e9aadf9751ea1aaae05661d68d5",
+    "finalScheduleH": {"url": "https://www.irs.gov/pub/irs-pdf/f1040sh.pdf", "sha256": "c973eae618b95f5fa15364c51c81d72af497c9f84ea83c08e812c670fcdf2a1e", "trackedPath": "forms/blank/2026/f1040sh.pdf"},
+    "finalInstructions": {"url": "https://www.irs.gov/pub/irs-pdf/i1040sh.pdf", "sha256": "e373143feb9b4021335a87d9f07a5194af90ffb2cb4bbe4c84140d782d6ee9fc"},
+    "annual2026Schedule2": {"url": "https://www.irs.gov/pub/irs-prior/f1040s2--2026.pdf", "httpStatus": 404},
+    "draftSchedule2": {"url": "https://www.irs.gov/pub/irs-dft/f1040s2--dft.pdf", "sha256": "0e3d4faa4b96f692bc31119d2c86189c3d8b9263e8f3aaaf7c3da371887ebc56", "trackedPath": "forms/blank/2026/f1040s2-draft.pdf", "line17a": "form1[0].Page2[0].Line17_ReadOrder[0].f2_11[0]"},
+    "strictReadback": {"pypdf": "6.10.0", "amounts": ["514.08", "1333.63"], "files": 4, "reviewMarkedPages": 10, "employerIdentityBlank": true, "evidence": ".local/upgrade-evidence/dec01-schedule-h-schedule2/strict-readback.json", "evidenceSha256": "eb8fb247b97f78d58c6bee907533991de423b4cbd7e45f643b188c28146abee3"},
+    "filingQualified": false
+  },
   "december1PublicationReadback": {
     "finishedAt": "2026-12-01T09:59:00.223322+00:00",
     "comparedWith": "latestScheduleHFinalReadback",

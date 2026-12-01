@@ -16,12 +16,87 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Both full test runs on `ce4a0ded2` passed 32,410 tests with 94 existing skips. Branch coverage reached 89.11% against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Both full test runs on `a8b71c68b` passed 32,414 tests with 94 existing skips. Branch coverage reached 89.12% against the 85% gate. `498a4dc0d` resolves the December 1 Glob and cross-spawn advisories in both npm audit scopes. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Final Schedule H instructions match the draft used to build the private candidate. The paired Form 8815 and Schedule B also have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Application `265c90670` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. For current application `ce4a0ded2`, managed Linux and AMD64 are in run `46636423286` and native ARM64 is in run `46636589233`. The earlier matched Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures. Final runtime image evidence remains open. |
+| Self-host release | Application `265c90670` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. ARM64 run `46626620364` passed image import, recovery and source-bound scan steps. Its strict browser suite finished with 645 passes, five skips and 11 Ohio timeouts, all matching an earlier run. The successor `46636589233` targets `ce4a0ded2`. Managed Linux and AMD64 were queued for `a8b71c68b` in run `46639806038`. Final runtime image qualification remains open. |
+
+## December 1 household employment tax transfer and AI replay evidence
+
+`916224d09` verifies the IRS's draft Form 2441 line 14 example. Forfeiting
+$50 and carrying the $50 into an allowed grace period each exclude $7,450
+and leave no taxable benefits. The test also checks that the original
+choice stays distinct in the source data. All 105 focused tests passed.
+[IRS Form 2441 draft instructions](https://www.irs.gov/pub/irs-dft/i2441--dft.pdf#page=7).
+
+`4e3518f5d` detects an undated AI response replay even when the response has
+no direct usage. In the synthetic qualification fixture, the duplicate
+reduces accepted runs from 90 to 89 and blocks promotion review. The original
+$0.054 charge stays verified, and a separate $0.012 receipt counts only at
+its own cutoff. All 173 focused tests passed. No live providers were called.
+
+`a8b71c68b` pairs the final Schedule H with draft Schedule 2 for private
+review. An independent PDF reader verified $514.08 from Schedule H line 8
+and $1,333.63 from line 26 on the draft Schedule 2 line 17a. Across four
+PDFs, all 10 pages carried review notices and employer identifiers were
+blank. The annual final Schedule 2 endpoint returned 404. Public review
+and filing stay gated. [Final Schedule H](https://www.irs.gov/pub/irs-pdf/f1040sh.pdf) ·
+[Draft Schedule 2](https://www.irs.gov/pub/irs-dft/f1040s2--dft.pdf).
+
+The exact `a8b71c68b` checkout passed 32,414 tests in both full runs with
+94 existing skips, 89.12% branch coverage, all eight static checks and
+10,656 spec references. The Web, CI and Docker runs were queued at readback.
+[Web checks](https://github.com/utilityfueled/tax-engine/actions/runs/46639806038).
+
+`18cba9989` requires a confirmed IRS application year for a calendar-2026
+federal extension payment on the 2026 return. In the fresh and reopened
+guided workflow the existing application controls now appear. The calculation
+rejects the unconfirmed row. The synthetic $5,000.75 credit appears on
+Schedule 3 line 10 after confirmation. All 72 scoped tests passed.
+[IRS Direct Pay help](https://www.irs.gov/payments/direct-pay-help).
+
+`362ee3e76` routes already supported 2026 additional taxes to the printed
+draft Schedule 2 lines. It splits Form 8959 taxes between lines 11 and 17b,
+reports Form 5329 distribution and excess taxes on lines 5 and 18, and
+reconciles both subtotals to Form 1040 line 23. The Form 8959 internal audit
+still uses its earlier line labels. The private 2026 Form 5329 review reads
+the corrected parent lines. All 200 targeted tests passed. [Draft Schedule 2](https://www.irs.gov/pub/irs-dft/f1040s2--dft.pdf).
+
+The November 9 draft Form 8839 instructions describe a married joint
+origin for a separate return's carryforward. The final 2025 instructions
+condition joint filing on the claimant having been married in the originating
+year. The treatment of an originally single claimant remains in the
+[human tax review packet](upgrade-2026-human-tax-review-packet.md#december-1-form-8839-carryforward-on-a-separate-return).
+
+## December 1 dependency advisories and ARM64 results
+
+`498a4dc0d` updates Sentry's existing Glob override to 14.0.6 and pins
+cross-spawn 7.1.0 for ESLint and Execa's Vercel path. The frozen install,
+strict peer verification, ordinary module and process checks, lint and web
+build passed. Both patched npm audits reported zero advisories across 552
+full and 457 production dependencies. [Glob advisory](https://github.com/advisories/GHSA-qxr8-q827-836c) ·
+[cross-spawn advisory](https://github.com/advisories/GHSA-ghv9-86vm-4v8m).
+
+ARM64 run `46626620364` produced a source-bound SBOM and scan from the
+same image independently imported for recovery. All 11 timeouts recurred
+from run `46344302578` and cover Ohio business, reciprocity, resident credit,
+and school district. The 30-second deadline and zero retries were unchanged.
+The image remains unqualified. [ARM64 run](https://github.com/utilityfueled/tax-engine/actions/runs/46626620364).
+
+The frozen exact-source unit run for `498a4dc0d` passed 32,386 tests, skipped
+94, and failed 39 across six files. Coverage was stopped at the unit gate.
+The failures involved Ohio source and cost assertions, federal payment
+fixtures, and the Node dependency source contract. The clean install,
+dependency audits, and package smoke all passed. A separate ARM64 run for
+that exact source was dispatched. [ARM64 run](https://github.com/utilityfueled/tax-engine/actions/runs/46642943404).
+
+`4a39fdc9c` supplies the explicit application year in two saved payment
+fixtures and verifies that the transfer retains the confirmation while
+protecting receipt references. All 31 focused tests passed. `96f0d7925`
+pins the Node runtime source contract to the independently reviewed lock
+digest. All 10 focused tests and 10 spec references passed under Node 26.13.1.
 
 ## December 1 AI replay metrics and private Schedule 3 review
 

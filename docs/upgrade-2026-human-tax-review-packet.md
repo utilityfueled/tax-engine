@@ -1753,6 +1753,14 @@ preserves $1,287 under the 2025 vintage, and both scenarios have zero
 2026 refundable adoption credit. Confirm how the child's original
 lines 3 and 6 flow to 2026 line 3. Check draft lines 18a and 18b and the
 Schedule 3 line 6c transfer against the final revisions when available.
+The final 2025 instructions make joint origin filing a condition when
+the original claimant was married. The November 9, 2026 draft
+instructions describe the married, jointly filed origin and the agreed
+division of its unused balance. Resolve whether the final 2026 treatment
+continues to admit the previously single claimant before qualifying this
+scenario. [2025 instructions](https://www.irs.gov/pub/irs-prior/i8839--2025.pdf#page=2) ·
+[2026 draft instructions](https://www.irs.gov/pub/irs-dft/i8839--dft.pdf#page=4).
+
 Give separate determinations if the 2025 source was joint, the only
 matching TIN belongs to the current spouse, or a current W-2 shows
 Box 12 Code T. [26 U.S.C. § 23](https://uscode.house.gov/us/usc/119-124/t26/s23/) ·
