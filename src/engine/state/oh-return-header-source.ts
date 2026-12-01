@@ -63,9 +63,10 @@ function calculateHeader(input:TaxYearInput,raw:unknown,proof?:OhioSourceAdapter
   if(residentDays!==212)return fail('the actual supported majority-year residential calendar must cover212days');
   // Existing canonical/current source validators retain every income, invoice and deduction guard.
   if(partYearBusiness)calculateOhioCanonicalBusinessSource({taxInput:context,residencyFacts:facts,federalResult:calculateFederalTax(context)});
+  const completedSchool = partYearSchool ? readConfirmedOhioSchoolHeaderMethod(context,proof) : undefined;
   if(partYearSchool){
    // The existing complete payroll/domicile/payment validator owns every monetary and source guard.
-   let prior=readConfirmedOhioSchoolHeaderMethod(context,proof);
+   let prior=completedSchool;
    if(!prior){
     const freshFederal=calculateFederalTax(context);
     prior=readOhioSchoolAdapterMethod(context,freshFederal,proof)
@@ -74,7 +75,8 @@ function calculateHeader(input:TaxYearInput,raw:unknown,proof?:OhioSourceAdapter
    const {method}=prior;
    if(method!=='oh-2025-sd100-part-year-payroll-sources-v1'||!same(context.ohioSchoolDistrict?.residence.originalAddress,source.residence.originalAddress))return fail('actual school district home and complete current payroll sources must match the header');
   }
-  buildOhioPaymentSource(context,paid);
+  // The matching producer-owned school adapter already validated these payments.
+  if(!completedSchool) buildOhioPaymentSource(context,paid);
  }else{
   if(facts.businessSources||facts.noBusinessIncomeConfirmed!==true)return fail('separate actual district or income method composition is required');
   if(context.w2s.length!==1||context.w2s[0]?.accountHolder!=='primary')return fail('this finite header method requires one actual primary ordinary W2');

@@ -9,7 +9,7 @@ import * as ohioAdapter from '@/engine/state/oh-input-adapter';
 import * as ohioNrc from '@/engine/state/oh-it-nrc';
 import * as ohioPaymentSource from '@/engine/state/oh-payment-source';
 import * as ohioHeader from '@/engine/state/oh-return-header-source';
-import {consumeOhioStandaloneSchoolPreviewAdapter,readOhioSchoolAdapterMethod,verifyOhioSchoolScheduleAPayments,withOhioSchoolAdapterInvocation,withOhioStandaloneSchoolPreviewAdapter,withPendingOhioSchoolAdapterInvocation,ownsOhioPendingFederalResult,type OhioSourceAdapterInvocation} from '@/engine/state/oh-source-adapter-invocation';
+import {consumeOhioStandaloneSchoolPreviewAdapter,readOhioSchoolAdapterMethod,verifyOhioSchoolScheduleAPayments,withConfirmedOhioSchoolHeaderAdapter,withOhioSchoolAdapterInvocation,withOhioStandaloneSchoolPreviewAdapter,withPendingOhioSchoolAdapterInvocation,ownsOhioPendingFederalResult,type OhioSourceAdapterInvocation} from '@/engine/state/oh-source-adapter-invocation';
 import {evaluateGuidedRender}from '@/lib/guided-render-evaluation';
 import {computeGuidedPreviewOutcome} from '@/lib/guided-preview-compute';
 import { buildSectionRoute, validateSection } from '@/lib/guided-interview-flow';
@@ -105,6 +105,66 @@ test.each([0, 1] as const)('complete current school header replay %s', (which) =
   schoolSource.mockRestore();
   headerSource.mockRestore();
  }
+});
+
+test.each([0, 1] as const)('reuses completed payments for the matching owned confirmed school header %s', which => {
+ const {canonical, header} = schoolPyHeaderPacket(required(schoolPyPaperCases[which]));
+ const expected = ohioHeader.calculateOhioReturnHeaderSource(canonical, header);
+ const payments = vi.spyOn(ohioPaymentSource, 'buildOhioPaymentSource');
+ try {
+  withConfirmedOhioSchoolHeaderAdapter(canonical, proof => {
+   expect(payments).toHaveBeenCalledTimes(2);
+   payments.mockClear();
+   const current = structuredClone(canonical);
+   expect(ohioHeader.calculateOhioReturnHeaderWithSchoolAdapter(current, header, proof)).toEqual(expected);
+   expect(payments).not.toHaveBeenCalled();
+  });
+ } finally { payments.mockRestore(); }
+});
+
+test('replays confirmed header payments without matching live ownership', () => {
+ const {canonical, header} = schoolPyHeaderPacket();
+ const changed = structuredClone(canonical);
+ required(changed.ohioPayments).sourceReference += '-source-reconfirmed';
+ const changedHeader = {...header, originalOhioPaymentSources: structuredClone(required(changed.ohioPayments))};
+ const expected = ohioHeader.calculateOhioReturnHeaderSource(canonical, header);
+ const changedExpected = ohioHeader.calculateOhioReturnHeaderSource(changed, changedHeader);
+ expect(changedExpected.sourceCommitment).not.toBe(expected.sourceCommitment);
+ const payments = vi.spyOn(ohioPaymentSource, 'buildOhioPaymentSource');
+ try {
+  const expired = withConfirmedOhioSchoolHeaderAdapter(canonical, proof => {
+   payments.mockClear();
+   expect(ohioHeader.calculateOhioReturnHeaderWithSchoolAdapter(changed, changedHeader, proof)).toEqual(changedExpected);
+   expect(payments).toHaveBeenCalledTimes(3);
+   return proof;
+  });
+  for (const proof of [undefined, expired]) {
+   payments.mockClear();
+   expect(ohioHeader.calculateOhioReturnHeaderWithSchoolAdapter(canonical, header, proof)).toEqual(expected);
+   expect(payments).toHaveBeenCalledTimes(3);
+  }
+ } finally { payments.mockRestore(); }
+});
+
+test('rejects changed invalid payments before any confirmed header reuse', () => {
+ const {canonical, header} = schoolPyHeaderPacket();
+ const changed = structuredClone(canonical);
+ required(changed.ohioPayments).currentTiming = {kind: 'expected', asOfDate: '2026-04-10', expectedDate: '2026-04-09'};
+ const changedHeader = {...header, originalOhioPaymentSources: structuredClone(required(changed.ohioPayments))};
+ const payments = vi.spyOn(ohioPaymentSource, 'buildOhioPaymentSource');
+ const rejected = /filed\/expected timing contradicts its as-of date/;
+ try {
+  withConfirmedOhioSchoolHeaderAdapter(canonical, proof => {
+   payments.mockClear();
+   expect(() => ohioHeader.calculateOhioReturnHeaderWithSchoolAdapter(changed, changedHeader, proof)).toThrow(rejected);
+   expect(payments).toHaveBeenCalledTimes(1);
+  });
+  payments.mockClear();
+  const use = vi.fn();
+  expect(() => withConfirmedOhioSchoolHeaderAdapter(changed, use)).toThrow(rejected);
+  expect(use).not.toHaveBeenCalled();
+  expect(payments).toHaveBeenCalledTimes(1);
+ } finally { payments.mockRestore(); }
 });
 
 test.each([0, 1] as const)('replays each current parent once during incomplete entry and confirmation %s', (which) => {

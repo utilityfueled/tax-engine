@@ -14,6 +14,23 @@ lines:
     description: Complete original replay and immutable proof scope
     formula: exact current canonical input and fresh federal material equality, then validated school method; otherwise original full replay
     testRef: "tests/guided-interview/oh-school-header-same-invocation.test.ts::complete current school header replay %s"
+  - line: "confirmed-header-school-payment"
+    description: Reuse completed validation of the exact payments within the owned confirmed school header
+    formula: >-
+      The completed confirmed school adapter validated actual IT 1040
+      payments before issuing its synchronous producer-owned proof. With
+      the exact same current originals, the part-year school header may
+      skip its duplicate payment validation after the method and home
+      checks. Continue validating the header-added state calculation and
+      preserve exact amounts, original commitments and validation order.
+      Missing, expired, mismatched or unowned proof, business headers and
+      Schedule A keep their original payment validations; an invalid
+      payment must fail before the completed producer can issue authority.
+      No proof survives the invocation or changes an output gate.
+    testRef: "tests/guided-interview/oh-school-header-same-invocation.test.ts::reuses completed payments for the matching owned confirmed school header %s"
+    testRefs:
+      - "tests/guided-interview/oh-school-header-same-invocation.test.ts::replays confirmed header payments without matching live ownership"
+      - "tests/guided-interview/oh-school-header-same-invocation.test.ts::rejects changed invalid payments before any confirmed header reuse"
   - line: "observed-work"
     description: Original complete guided render work-count assertion preserves all expected outputs
     formula: OH school header fresh federal six and school two; unrelated PA four and zero unchanged
