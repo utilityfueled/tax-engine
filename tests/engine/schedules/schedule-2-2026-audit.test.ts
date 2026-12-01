@@ -81,6 +81,14 @@ describe("2026 Schedule 2 draft audit", () => {
     });
   });
 
+  it("retains the 2025 federal Form 8959 result shape", () => {
+    const result = calculateFederalTax(TaxYearInputSchema.parse(simpleW2Fixture));
+    expect(Object.keys(result.form8959 ?? {})).toEqual([
+      "medicareWages", "unreportedTips", "form8919Wages", "selfEmploymentEarnings", "totalEarnings",
+      "threshold", "excessOverThreshold", "additionalMedicareTax", "withholdingCredit", "lines",
+    ]);
+  });
+
   it("transfers Form 8959 wage and self-employment tax separately to Form 1040", () => {
     const result = run2026({
       w2s: [{
@@ -92,6 +100,9 @@ describe("2026 Schedule 2 draft audit", () => {
     });
 
     expect(auditedAmounts(result.schedule2?.lines ?? [])).toMatchObject({ "11": "83.00", "17b": "180.00" });
+    const components = result.form8959?.schedule2TaxComponents2026;
+    expect(components?.additionalMedicareTaxOnSelfEmployment.toFixed()).toBe("83");
+    expect(components?.additionalMedicareTaxOnWagesAndRRTA.toFixed()).toBe("180");
     expect(result.form8959?.additionalMedicareTax.toFixed()).toBe("263");
     expect(result.form8959?.withholdingCredit.toFixed()).toBe("180");
     const additionalTaxes = result.selfEmploymentTax.plus("263");

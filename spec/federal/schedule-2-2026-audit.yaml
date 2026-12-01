@@ -116,3 +116,10 @@ lines:
     formula: "Line 15 plus line 20 transfers to Form 1040 line 23. Form 2210 penalty stays on Form 1040 line 38 independently."
     irsRef: "https://www.irs.gov/pub/irs-dft/f1040--dft.pdf"
     testRef: "tests/engine/schedules/schedule-2-2026-audit.test.ts::routes each supported 2026 source and reconciles both Part II sections"
+
+  - line: "8959-annual-output"
+    description: "Expose separate Form 8959 tax components only for 2026"
+    formula: "Preserve the serialized Form 8959 results for 2025, including the combined tax and withholding credit. The 2026 calculation provides the two exact source amounts for Schedule 2."
+    testRef: "tests/engine/schedules/schedule-2-2026-audit.test.ts::retains the 2025 federal Form 8959 result shape"
+    testRefs:
+      - "tests/engine/schedules/schedule-2-2026-audit.test.ts::transfers Form 8959 wage and self-employment tax separately to Form 1040"

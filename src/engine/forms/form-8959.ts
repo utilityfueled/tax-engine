@@ -25,12 +25,14 @@ export interface Form8959Result {
   totalEarnings: Decimal;
   threshold: Decimal; // Lines 5 and 9
   excessOverThreshold: Decimal;
-  additionalMedicareTaxOnSelfEmployment: Decimal; // 2026 draft line 18
-  additionalMedicareTaxOnWagesAndRRTA: Decimal; // 2026 draft line 12
   additionalMedicareTax: Decimal; // 2025 line 18
   // Line 24: Additional Medicare withholding credited to Form 1040 line 25c
   withholdingCredit: Decimal;
   lines: CalculatedLine[];
+  schedule2TaxComponents2026?: {
+    additionalMedicareTaxOnSelfEmployment: Decimal; // 2026 draft line 18
+    additionalMedicareTaxOnWagesAndRRTA: Decimal; // 2026 draft line 12
+  };
 }
 
 export function calculateForm8959(
@@ -133,10 +135,14 @@ export function calculateForm8959(
     totalEarnings,
     threshold,
     excessOverThreshold,
-    additionalMedicareTaxOnSelfEmployment: seTax,
-    additionalMedicareTaxOnWagesAndRRTA: wageTax.plus(rrtaTax),
     additionalMedicareTax,
     withholdingCredit,
     lines: audit.getLines(),
+    ...(input.taxpayer.taxYear === 2026 && {
+      schedule2TaxComponents2026: {
+        additionalMedicareTaxOnSelfEmployment: seTax,
+        additionalMedicareTaxOnWagesAndRRTA: wageTax.plus(rrtaTax),
+      },
+    }),
   };
 }

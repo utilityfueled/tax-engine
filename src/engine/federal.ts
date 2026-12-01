@@ -5482,11 +5482,11 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
   };
   const separateOwnerHsaExcessTax = sum(...hsaOwnerResults.map(value => value?.line49 ?? d("0")));
   const educationDistributionTax = form1099Q?.netPenalty ?? d("0");
-  const sched2 = calculateSchedule2(year === 2026 ? {
+  const medicareComponents2026 = form8959.schedule2TaxComponents2026;
+  const sched2 = calculateSchedule2(medicareComponents2026 ? {
     ...schedule2CommonInputs,
+    ...medicareComponents2026,
     taxYear: 2026,
-    additionalMedicareTaxOnSelfEmployment: form8959.additionalMedicareTaxOnSelfEmployment,
-    additionalMedicareTaxOnWagesAndRRTA: form8959.additionalMedicareTaxOnWagesAndRRTA,
     taxOnDistributions: form5329 ? sum(form5329.line4, form5329.line8, educationDistributionTax) : educationDistributionTax,
     taxOnExcessContributionsAndAccumulations: form5329
       ? sum(form5329.line17, form5329.line25, form5329.line33, form5329.line41,
