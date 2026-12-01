@@ -14,9 +14,10 @@ import type { CalculatedLine } from "@/models/outputs.js";
 import { actual2026SimplifiedMethodObservationError } from "@/models/pension-simplified-method-observation-2026.js";
 import { isInheritedQcdIraCode, requireInheritedQcdIraEvidence } from "@/models/qcd-inherited-ira-2026.js";
 import { isQcdAgeEligible, requireObserved2026QcdTransferDate } from "@/models/qcd-transfer-date-2026.js";
-import { currentLocalCivilDate } from "@/utils/civil-date.js";
+import { currentLocalCivilDate, isActualDate } from "@/utils/civil-date.js";
 import { d, sum } from "@/utils/decimal.js";
 import { AuditTrail } from "@/utils/audit.js";
+import { isBeforeAge59AndHalfDate } from "@/utils/retirement-age.js";
 import {
   assertCode3DisabilityPensionPlacement,
   isDatedCode3DisabilityStatement,
@@ -107,6 +108,7 @@ interface RetirementAggregationOptions {
   isJointReturn?: boolean;
   hasJointSpouse?: boolean;
   asOfDate?: string;
+  taxpayer?: TaxYearInput["taxpayer"];
   qcdReturnContext?: Pick<TaxYearInput, "taxpayer" | "form8606" | "form8606ByOwner" | "iraBasisSources"
     | "adjustments" | "iraDeductionWorksheet" | "donations">;
 }
@@ -135,6 +137,38 @@ export function assert2026QcdTransferDates(input: Pick<TaxYearInput, "taxpayer" 
   const today = currentLocalCivilDate();
   for (const { qcdSource } of input.form1099R ?? []) {
     if (qcdSource) requireObserved2026QcdTransferDate(qcdSource.distributionDate, today, asOfDate);
+  }
+}
+
+/** Require actual receipt evidence before classifying a dated normal IRA payment. */
+function assert2026DatedOrdinaryIraReceipts(
+  forms: readonly Form1099R[], options: Pick<RetirementAggregationOptions, "taxYear" | "asOfDate" | "taxpayer">,
+): void {
+  const today = currentLocalCivilDate();
+  const asOfDate = options.asOfDate ?? today;
+  for (const form of forms) {
+    const receiptDate = form.distributionDate;
+    if (receiptDate === undefined || (options.taxYear ?? form.taxYear) !== 2026 || form.iraSepSimple !== true
+      || form.distributionCode?.trim() !== "7" || !d(form.grossDistribution).gt(0) || hasQcdClaim(form)
+      || isReturnedContributionByDueDate(form) || isNontaxableExcessContributionReturn(form)) continue;
+    if (!isActualDate(receiptDate) || !receiptDate.startsWith("2026-")) {
+      throw new Error("2026 Form 1099-R IRA Code 7 requires a valid receipt date in the return year when supplied");
+    }
+    if (!isActualDate(asOfDate) || asOfDate > today) {
+      throw new Error("2026 Form 1099-R IRA Code 7 requires a valid calculation as-of date on or before today");
+    }
+    if (receiptDate > asOfDate) {
+      throw new Error("2026 Form 1099-R IRA Code 7 requires receipt on or before the calculation as-of date");
+    }
+    const owner = form.accountHolder;
+    const taxpayer = options.taxpayer;
+    const birthDate = owner && taxpayer?.[owner]?.dateOfBirth;
+    if (!isActualDate(birthDate) || (owner === "spouse" && taxpayer?.filingStatus !== "married_filing_jointly")) {
+      throw new Error("2026 Form 1099-R IRA Code 7 requires the actual owner's birth date for a dated receipt");
+    }
+    if (isBeforeAge59AndHalfDate(new Date(`${birthDate}T00:00:00Z`), new Date(`${receiptDate}T00:00:00Z`))) {
+      throw new Error("2026 Form 1099-R IRA Code 7 conflicts with a receipt before the owner's age 59½");
+    }
   }
 }
 
@@ -385,6 +419,7 @@ export function calculateForm1099R(
   forms: Form1099R[] = [],
   options: RetirementAggregationOptions = {},
 ): Form1099RResult {
+  assert2026DatedOrdinaryIraReceipts(forms, { ...options, taxpayer: options.taxpayer ?? options.qcdReturnContext?.taxpayer });
   assert2026SimplifiedMethodPensionObservation(forms, options.taxYear, options.asOfDate);
   const hasJointSpouse = options.hasJointSpouse === true;
   const isJointReturn = options.isJointReturn ?? hasJointSpouse;

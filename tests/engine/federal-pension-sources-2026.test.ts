@@ -35,6 +35,78 @@ describe("2026 ordinary IRA owner facts", () => {
     expect(() => calculate(changes)).toThrow(/zero nondeductible IRA basis/);
   });
 
+  const datedSource = { ...source, iraBasisConfirmedZero: true, distributionDate: "2026-04-14" };
+  function datedReturn(code7: Partial<Retirement> = {}, year = 2026, joint = false) {
+    const { primary } = simpleW2Fixture.taxpayer;
+    return TaxYearInputSchema.parse({
+      ...simpleW2Fixture,
+      taxpayer: {
+        ...simpleW2Fixture.taxpayer, taxYear: year,
+        primary: { ...primary, dateOfBirth: joint ? "1960-01-15" : "1966-10-15" },
+        ...(joint && {
+          filingStatus: "married_filing_jointly",
+          spouse: { firstName: "John", lastName: "Doe", ssn: "987-65-4321", dateOfBirth: "1966-10-15" },
+        }),
+      },
+      form1099R: [{ ...datedSource, taxYear: year, accountHolder: joint ? "spouse" : "primary", ...code7 }],
+    });
+  }
+  function calculateDated(code7: Partial<Retirement> = {}, year = 2026, joint = false) {
+    return calculateFederalTax(datedReturn(code7, year, joint));
+  }
+
+  it.each([false, true])("holds dated Code 7 IRA receipts before the actual owner's age 59½ (spouse original: %s)", (joint) => {
+    expect(() => calculateDated({}, 2026, joint)).toThrow(/Code 7.*age 59½/);
+  });
+
+  it.each(["2026-02-30", "2025-12-31"])("holds invalid and wrong-year Code 7 receipt dates %s", (distributionDate) => {
+    expect(() => calculateDated({ distributionDate })).toThrow(/Code 7.*receipt date/);
+  });
+
+  it.each(["2026-04-15", "2026-04-16", undefined])("preserves eligible and undated Code 7 receipts %s", (distributionDate) => {
+    expect(calculateDated({ distributionDate }).iraDistributionsTaxable.toFixed(2)).toBe("12000.12");
+  });
+
+  it("retains historical treatment of a dated Code 7 IRA", () => {
+    expect(calculateDated({ distributionDate: "2025-04-14" }, 2025).iraDistributionsTaxable.toFixed(2)).toBe("12000.12");
+  });
+
+  it("holds a dated Code 7 receipt after the public calculation date", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(2026, 11, 1, 12));
+      const input = datedReturn({ distributionDate: "2026-11-30" });
+      expect.soft(() => calculateFederalTax(input, { asOfDate: "2026-11-29" })).toThrow(/Code 7.*receipt.*as-of date/);
+      expect.soft(() => calculateFederalTax(datedReturn({ distributionDate: "2026-12-02" }))).toThrow(/Code 7.*receipt.*as-of date/);
+      expect.soft(() => calculateFederalTax(input, { asOfDate: "2026-12-02" })).toThrow(/Code 7.*valid.*as-of date/);
+      for (const asOfDate of ["2026-11-30", "2026-12-01", undefined]) {
+        expect(calculateFederalTax(input, { asOfDate }).iraDistributionsTaxable.toFixed(2)).toBe("12000.12");
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("requires owner and observation context for a dated standalone Code 7 receipt", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(2026, 10, 30, 12));
+      const input = datedReturn({ distributionDate: "2026-11-30" });
+      const { form1099R } = input;
+      const options = { taxYear: 2026, qcdReturnContext: input };
+      expect.soft(() => calculateForm1099R(form1099R, { taxYear: 2026 })).toThrow(/Code 7.*actual owner's birth date/);
+      expect.soft(() => calculateForm1099R(form1099R)).toThrow(/Code 7.*actual owner's birth date/);
+      expect.soft(() => calculateForm1099R(form1099R, { ...options, asOfDate: "2026-11-29" })).toThrow(/Code 7.*receipt.*as-of date/);
+      expect.soft(() => calculateForm1099R(datedReturn({ distributionDate: "2026-12-31" }).form1099R, options))
+        .toThrow(/Code 7.*receipt.*as-of date/);
+      expect.soft(() => calculateForm1099R(form1099R, { ...options, asOfDate: "2026-11-31" })).toThrow(/Code 7.*valid.*as-of date/);
+      expect(calculateForm1099R(form1099R, { ...options, asOfDate: "2026-11-30" }).iraTaxable.toFixed(2)).toBe("12000.12");
+      expect(calculateForm1099R(datedReturn({ distributionDate: undefined }).form1099R, { taxYear: 2026 }).iraTaxable.toFixed(2)).toBe("12000.12");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it.each([undefined, "12000.12"])("uses exact fully taxable gross for confirmed zero basis with printed amount %s", (taxableAmount) => {
     const result = calculate({ iraBasisConfirmedZero: true, taxableAmount });
     expect(result.iraDistributionsTaxable.eq("12000.12")).toBe(true);
@@ -66,6 +138,13 @@ describe("2026 ordinary IRA owner facts", () => {
     input.form1099R = input.form1099R.map((form) => ({
       ...form, taxYear: 2026, trumpAccount: false, excessContributionEarnings: "0",
     }));
+    expect(calculateFederalTax(input).iraDistributionsTaxable.eq("2268")).toBe(true);
+
+    input.taxpayer.primary.dateOfBirth = "1966-10-15";
+    input.iraBasisSources.owners[0].identity.dateOfBirth = "1966-10-15";
+    input.form1099R[0].distributionDate = "2026-04-14";
+    expect(() => calculateFederalTax(input)).toThrow(/Code 7.*age 59½/);
+    input.form1099R[0].distributionDate = "2026-04-15";
     expect(calculateFederalTax(input).iraDistributionsTaxable.eq("2268")).toBe(true);
 
     input.form1099R.push({ ...input.form1099R[0], iraSepSimple: false, distributionCode: "S" });

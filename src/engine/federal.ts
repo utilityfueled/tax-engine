@@ -311,6 +311,8 @@ const form4137AsOfDate = Symbol("form4137AsOfDate");
 type FederalInputWithForm4137Date = TaxYearInput & { [form4137AsOfDate]?: string };
 const adoptionAsOfDate = Symbol("adoptionAsOfDate");
 type FederalInputWithAdoptionDate = TaxYearInput & { [adoptionAsOfDate]?: string };
+const retirementAsOfDate = Symbol("retirementAsOfDate");
+type FederalInputWithRetirementDate = TaxYearInput & { [retirementAsOfDate]?: string };
 
 /** Spec: claim-of-right.yaml. Pub525 compares each method's tax for the year of repayment. */
 function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: string }): TaxReturnResult {
@@ -383,6 +385,10 @@ function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: s
     if (!isActualDate(form8880Receipt) || form8880Receipt > asOfDate) {
       throw new Error("Form 8880 requires an actual IRA receipt on or before the calculation as-of date.");
     }
+  }
+  if (input.taxpayer.taxYear === 2026 && input.form1099R?.length && context?.asOfDate !== undefined) {
+    const datedInput: FederalInputWithRetirementDate = { ...input, [retirementAsOfDate]: context.asOfDate };
+    input = datedInput;
   }
   assertObservedMortgageSources(input, context?.asOfDate);
   if (input.taxpayer.taxYear === 2026 && input.form5329HsaByOwner !== undefined) {
@@ -1053,8 +1059,10 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
 
   // Bind the original IRA owner packet before admitting unresolved payer amounts.
   const iraBasisSources = calculateIraBasisSources(input);
+  const iraObservationDate = (input as FederalInputWithRetirementDate)[retirementAsOfDate];
   const form1099R = calculateForm1099R(input.form1099R ?? [], {
     taxYear: year,
+    asOfDate: iraObservationDate,
     qcdAnnualLimit: constants.qcd.annualLimit,
     hasValidatedIraBasisSources: iraBasisSources !== undefined,
     qcdReturnContext: year === 2026 ? input : undefined,
@@ -1365,12 +1373,11 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
 
     const primaryInput = ownerForm8606Inputs.primary;
     const spouseInput = ownerForm8606Inputs.spouse;
+    const retirementOwnerOptions = { qcdAnnualLimit: constants.qcd.annualLimit, taxpayer: input.taxpayer, asOfDate: iraObservationDate };
 
     if (primaryInput !== undefined) {
       const primaryHsa = input.form8889ByOwner?.primary ?? (input.form8889 ?? undefined);
-      const defaults = deriveForm8606DefaultsForOwner(primaryForms, primaryHsa, {
-        qcdAnnualLimit: constants.qcd.annualLimit,
-      });
+      const defaults = deriveForm8606DefaultsForOwner(primaryForms, primaryHsa, retirementOwnerOptions);
       const primaryResult = calculateForm8606ForOwner(primaryInput, defaults,
         validatedOrdinaryBasis && { sources: validatedOrdinaryBasis, owner: "primary" });
       form8606ByOwnerResults.primary = primaryResult;
@@ -1379,9 +1386,7 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
 
     if (spouseInput !== undefined) {
       const spouseHsa = input.form8889ByOwner?.spouse ?? undefined;
-      const defaults = deriveForm8606DefaultsForOwner(spouseForms, spouseHsa, {
-        qcdAnnualLimit: constants.qcd.annualLimit,
-      });
+      const defaults = deriveForm8606DefaultsForOwner(spouseForms, spouseHsa, retirementOwnerOptions);
       const spouseResult = calculateForm8606ForOwner(spouseInput, defaults,
         validatedOrdinaryBasis && { sources: validatedOrdinaryBasis, owner: "spouse" });
       form8606ByOwnerResults.spouse = spouseResult;
@@ -1390,21 +1395,15 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
 
     // For owners WITHOUT Form 8606, their IRA distributions are fully taxable (no basis)
     if (primaryInput === undefined && primaryForms.length > 0) {
-      const primaryIra = calculateForm1099R(primaryForms, {
-        qcdAnnualLimit: constants.qcd.annualLimit,
-      });
+      const primaryIra = calculateForm1099R(primaryForms, retirementOwnerOptions);
       nonForm8606OwnerIraTaxable = nonForm8606OwnerIraTaxable.plus(primaryIra.iraTaxable);
     }
     if (spouseInput === undefined && spouseForms.length > 0) {
-      const spouseIra = calculateForm1099R(spouseForms, {
-        qcdAnnualLimit: constants.qcd.annualLimit,
-      });
+      const spouseIra = calculateForm1099R(spouseForms, retirementOwnerOptions);
       nonForm8606OwnerIraTaxable = nonForm8606OwnerIraTaxable.plus(spouseIra.iraTaxable);
     }
     if (ownerAmbiguousForms.length > 0) {
-      const ambiguousIra = calculateForm1099R(ownerAmbiguousForms, {
-        qcdAnnualLimit: constants.qcd.annualLimit,
-      });
+      const ambiguousIra = calculateForm1099R(ownerAmbiguousForms, retirementOwnerOptions);
       ownerAmbiguousJointReturnIraGrossOutsideForm8606 = sum(
         ...ownerAmbiguousForms
           .filter((form) => isIraForm1099RDistribution(form) && !isPriorYearTaxableDistribution(form))
@@ -8356,7 +8355,7 @@ function combineForm8606Results(a: Form8606Result, b: Form8606Result): Form8606R
 function deriveForm8606DefaultsForOwner(
   ownerForms: Form1099R[],
   ownerForm8889: TaxYearInput["form8889"] | undefined,
-  options: { qcdAnnualLimit?: Decimal } = {},
+  retirementOptions: { qcdAnnualLimit: Decimal; taxpayer: TaxYearInput["taxpayer"]; asOfDate?: string },
 ): {
   traditionalDistributions: Decimal;
   qualifiedCharitableDistributions: Decimal;
@@ -8372,9 +8371,7 @@ function deriveForm8606DefaultsForOwner(
   traditionalQualifiedHsaFundingDistributions: Decimal;
   rothQualifiedHsaFundingDistributions: Decimal;
 } {
-  const ownerIraResult = calculateForm1099R(ownerForms, {
-    qcdAnnualLimit: options.qcdAnnualLimit,
-  });
+  const ownerIraResult = calculateForm1099R(ownerForms, retirementOptions);
   return {
     traditionalDistributions: deriveDefaultForm8606TraditionalDistributions(ownerForms),
     qualifiedCharitableDistributions: ownerIraResult.iraQualifiedCharitableDistributions,

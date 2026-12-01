@@ -564,6 +564,28 @@ lines:
       - "Explicit owner confirmation of zero nondeductible basis or original bound Form 8606 inputs"
     testRef: "tests/engine/federal-pension-sources-2026.test.ts::2026 ordinary IRA owner facts"
 
+  - line: "2026-ira-code-7-receipt-age"
+    description: "Reconcile a dated 2026 ordinary IRA Code 7 payment with its recipient's age"
+    formula: >-
+      For a positive traditional IRA payment reported with Box 7a Code 7 and
+      Box 7b checked, when a receipt date is supplied, require a real civil
+      date in the 2026 return year and reconcile the actual payment recipient's
+      date of birth, including for standalone calculations. A dated payment must
+      be on or before the explicit valid calculation date, or today's local
+      civil date when it is omitted. A calculation date cannot be after today.
+      Hold Code 7 when the payment precedes age 59½. The payer
+      classification requires correction or separate early-distribution
+      evidence. A receipt on or after attainment may retain Code 7 if its
+      other source checks pass. An omitted receipt date remains unknown.
+      This check also applies when the separately validated owner packet
+      supplies the IRA basis. Historical years retain their source treatment.
+    irsRef: "2026 Instructions for Forms 1099-R and 5498, Guide to Distribution Codes, Code 7; IRC §72(t)(2)(A)(i)"
+    testRef: "tests/engine/federal-pension-sources-2026.test.ts::holds dated Code 7 IRA receipts before the actual owner's age 59½ (spouse original: %s)"
+    testRefs:
+      - "tests/engine/federal-pension-sources-2026.test.ts::takes taxable amounts from the validated, separately bound owner worksheets"
+      - "tests/engine/federal-pension-sources-2026.test.ts::holds a dated Code 7 receipt after the public calculation date"
+      - "tests/engine/federal-pension-sources-2026.test.ts::requires owner and observation context for a dated standalone Code 7 receipt"
+
   - line: "5"
     description: "Federal income tax withheld from retirement distributions"
     formula: "Sum Form 1099-R Box 4 withholding for all Forms 1099-R"
