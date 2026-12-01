@@ -5,6 +5,18 @@ import { isQualifyingRelativeCategory } from "@/utils/child-credit-relationship.
 
 const birthDate = z.iso.date();
 
+export const CHILD_CREDIT_DEPENDENT_TAXPAYER_CONFLICT =
+  "Reconcile the Schedule 8812 claim because a filer can be claimed as a dependent by another taxpayer. The exception applies only if that taxpayer files solely to recover withheld income tax or estimated tax payments.";
+
+export function hasChildCreditDependentTaxpayerConflict(
+  taxYear: number | null | undefined,
+  joint: boolean,
+  facts?: { primaryCanBeClaimedAsDependent?: boolean | null; spouseCanBeClaimedAsDependent?: boolean | null; shortTaxYear?: boolean | null },
+): boolean {
+  return (taxYear === 2025 || taxYear === 2026) && facts?.shortTaxYear !== true
+    && (facts?.primaryCanBeClaimedAsDependent === true || (joint && facts?.spouseCanBeClaimedAsDependent === true));
+}
+
 /** Compare supplied household identities without inventing one from arbitrary text. */
 function knownHouseholdTin(value: string): string | undefined {
   return /^(?:[0-9]{9}|[0-9]{3}-[0-9]{2}-[0-9]{4})$/.test(value)
@@ -65,6 +77,10 @@ export function calculateChildCreditEligibility(input: TaxYearInput): {qualifyin
     if (!parentsTinEligible) continue;
     if (strict && dependent.odcTinEligible === undefined) throw new Error("Other dependent TIN eligibility is unknown for Schedule 8812");
     if (dependent.odcTinEligible !== false) otherDependents++;
+  }
+  if (qualifyingChildren + otherDependents > 0
+      && hasChildCreditDependentTaxpayerConflict(taxpayer.taxYear, joint, input.standardDeductionFacts)) {
+    throw new Error(CHILD_CREDIT_DEPENDENT_TAXPAYER_CONFLICT);
   }
   return {qualifyingChildren,otherDependents};
 }

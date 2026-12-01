@@ -1,4 +1,4 @@
-// Spec: spec/federal/guided-input.yaml, child-credit-identity
+// Spec: spec/federal/guided-input.yaml, child-credit-identity; spec/federal/form-8812.yaml, dependent-taxpayer-claim
 import { describe, expect, it } from "vitest";
 import { buildTaxInputFromGuidedData, buildW2Inputs } from "@/lib/guided-interview-bridge";
 import { personalFactErrors } from "@/lib/guided-taxpayer-facts";
@@ -38,6 +38,47 @@ describe("guided child credit identity facts", () => {
         { ...facts, childTaxCredit: undefined },
         { ...facts, childTaxCredit: { ...facts.childTaxCredit, possessionIncomeExclusion: "" } },
       ]) expect(input(incomplete, year)).toBeNull();
+    }
+  });
+
+  it("holds an otherwise eligible child credit when filer claimability needs reconciliation", () => {
+    const youngChild = { ...completeDependent, dateOfBirth: "2023-06-01" };
+    const otherDependent = { ...completeDependent, relationship: "parent" as const, dateOfBirth: "1960-05-01",
+      qualifiesForCTC: false, qualifiesForODC: true };
+    for (const year of [2024, 2025, 2026]) {
+      const primary = actualFacts();
+      primary.dateOfBirth = "2006-01-01";
+      primary.dependents = [youngChild];
+      primary.standardDeductionFacts = { ...primary.standardDeductionFacts,
+        primaryCanBeClaimedAsDependent: true, dependentEarnedIncome: "28000" };
+      const joint = actualFacts();
+      joint.standardDeductionFacts = { ...joint.standardDeductionFacts,
+        spouseCanBeClaimedAsDependent: true, dependentEarnedIncome: "28000" };
+      joint.dependents = [otherDependent];
+      if (year === 2024) {
+        expect(input(primary, year)?.standardDeductionFacts?.primaryCanBeClaimedAsDependent).toBe(true);
+        expect(input(joint, year, "mfj")?.standardDeductionFacts?.spouseCanBeClaimedAsDependent).toBe(true);
+        continue;
+      }
+      for (const [facts, status] of [[primary, "single"], [joint, "mfj"]] as const) {
+        const saved = JSON.parse(JSON.stringify(facts)) as PersonalInfoData;
+        expect.soft(personalFactErrors(saved, status, year)).toHaveProperty("ctcDependentTaxpayer",
+          expect.stringMatching(/solely.*withheld income tax or estimated tax payments/i));
+        expect.soft(input(saved, year, status) === null).toBe(true);
+        expect(saved).toEqual(facts);
+      }
+      expect(input({ ...primary, dependents: [{ ...youngChild, ctcSsnEligible: false }] }, year))
+        .not.toBeNull();
+      expect(input({ ...primary, dependents: [{ ...youngChild, qualifiesForCTC: false }] }, year))
+        .not.toBeNull();
+      expect(input({ ...joint, dependents: [{ ...otherDependent, odcTinEligible: false }] }, year, "mfj"))
+        .not.toBeNull();
+      expect(input({ ...joint, standardDeductionFacts: { ...joint.standardDeductionFacts, spouseCanBeClaimedAsDependent: false } }, year, "mfj"))
+        .not.toBeNull();
+      expect(personalFactErrors({ ...primary, standardDeductionFacts: { ...primary.standardDeductionFacts,
+        primaryCanBeClaimedAsDependent: null } }, "single", year)).toMatchObject({
+        "standard-primaryCanBeClaimedAsDependent": expect.any(String),
+      });
     }
   });
 

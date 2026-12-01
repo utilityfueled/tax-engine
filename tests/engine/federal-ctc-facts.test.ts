@@ -7,6 +7,8 @@ vi.mock("@/models/constants.js",async(importOriginal)=>{
 });
 
 import { calculateFederalTax } from "@/engine/federal.js";
+import { calculateFederalTax as calculatePublicFederalTax } from "@/engine/public-federal-return.js";
+import { calculateChildCreditEligibility } from "@/engine/forms/child-credit-eligibility.js";
 import { calculateForm8812 } from "@/engine/forms/form-8812.js";
 import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
@@ -78,6 +80,40 @@ describe("Schedule 8812 actual identity and payroll facts",()=>{
   });
   it("rejects duplicate CTC and ODC claims for the same person",()=>{
     expect(()=>calculateFederalTax(fixture({dependents:[{...child,qualifiesForODC:true,odcTinEligible:true}]}))).toThrow(/both CTC and ODC/i);
+  });
+
+  it("reconciles known filer dependency with an otherwise eligible child or dependent credit", () => {
+    const youngChild = { ...child, dateOfBirth: "2023-06-01" };
+    const otherDependent = { ...child, relationship: "parent", dateOfBirth: "1960-05-01",
+      qualifiesForCTC: false, qualifiesForODC: true, odcTinEligible: true };
+    const spouse = { firstName: "Synthetic", lastName: "Spouse", ssn: "999-88-6666", dateOfBirth: "2005-01-01",
+      employmentValidSsnIssuedByDueDate: true, tinIssuedByDueDate: true };
+    for (const taxYear of [2024, 2025, 2026] as const) {
+      const base = fixture({ taxYear, dependents: [youngChild] });
+      base.taxpayer.primary.dateOfBirth = "2006-01-01";
+      const primaryClaimable = { ...base.standardDeductionFacts, dependentEarnedIncome: "50000", primaryCanBeClaimedAsDependent: true };
+      const joint = fixture({ taxYear, filingStatus: "married_filing_jointly", spouse, dependents: [otherDependent] });
+      const jointSpouseClaimable = { ...joint.standardDeductionFacts, dependentEarnedIncome: "50000", spouseCanBeClaimedAsDependent: true };
+      const calculate = (input: typeof base) => calculatePublicFederalTax(input, { asOfDate: `${taxYear}-11-28` });
+      const heldCtc = { ...base, standardDeductionFacts: primaryClaimable };
+      const heldOdc = { ...joint, standardDeductionFacts: jointSpouseClaimable };
+      if (taxYear === 2024) {
+        expect(calculateChildCreditEligibility(heldCtc)).toEqual({ qualifyingChildren: 1, otherDependents: 0 });
+        expect(calculateChildCreditEligibility(heldOdc)).toEqual({ qualifyingChildren: 0, otherDependents: 1 });
+        continue;
+      }
+
+      expect(calculate(base).form8812?.ctcBeforeLimitation.toFixed()).toBe("2200");
+      expect(calculate(joint).form8812?.ctcBeforeLimitation.toFixed()).toBe("500");
+      expect(calculate({ ...heldCtc, taxpayer: { ...base.taxpayer, dependents: [{ ...youngChild, qualifiesForCTC: false }] } })
+        .childTaxCredit.toFixed()).toBe("0");
+      expect(calculate({ ...heldCtc, taxpayer: { ...base.taxpayer, dependents: [{ ...youngChild, ctcSsnEligible: false }] } })
+        .childTaxCredit.toFixed()).toBe("0");
+      expect(calculate({ ...heldOdc, taxpayer: { ...joint.taxpayer, dependents: [{ ...otherDependent, odcTinEligible: false }] } })
+        .childTaxCredit.toFixed()).toBe("0");
+      expect.soft(() => calculate(heldCtc)).toThrow(/another taxpayer.*solely.*withheld income tax or estimated tax payments/i);
+      expect.soft(() => calculate(heldOdc)).toThrow(/another taxpayer.*solely.*withheld income tax or estimated tax payments/i);
+    }
   });
 
   it("preserves unknown possession-income and Puerto Rico facts",()=>{

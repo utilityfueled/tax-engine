@@ -3,6 +3,7 @@ import Decimal from "decimal.js";
 import { duplicateHouseholdTaxIdentifierIndexes, HOUSEHOLD_TAX_IDENTIFIER_CONFLICT } from "@/utils/household-tax-identifiers";
 import { currentLocalCivilDate, isActualDate } from "@/utils/civil-date";
 import { FEDERAL_2026_QUALIFYING_RELATIVE_GROSS_INCOME_LIMIT } from "@/models/federal-2026-indexed";
+import { CHILD_CREDIT_DEPENDENT_TAXPAYER_CONFLICT, hasChildCreditDependentTaxpayerConflict } from "@/engine/forms/child-credit-eligibility";
 import { standardDeductionFactErrors } from "./guided-standard-deduction-facts";
 import { eicClaimantFactErrors } from "./guided-eic-eligibility";
 import { allowsBlankEicChildIdentifier } from "./guided-eic-separated-spouse";
@@ -410,6 +411,14 @@ export function personalFactErrors(data: PersonalInfoData | undefined, status: F
     if (claimsCtc && !filers.some(([, filer]) => filer?.employmentValidSsnIssuedByDueDate === true)
       && filers.some(([, filer]) => typeof filer?.employmentValidSsnIssuedByDueDate !== "boolean")) errors.ctcFilerSsn = "Confirm the filer employment-valid SSN requirement for the child credit";
     if (claimsCtc && typeof data?.childTaxCredit?.bonaFidePuertoRicoResident !== "boolean") errors.ctcPuertoRico = "Confirm bona fide Puerto Rico residency for the child credit";
+    if (hasChildCreditDependentTaxpayerConflict(taxYear, status === "mfj", data?.standardDeductionFacts)
+        && filers.every(([, filer]) => filer?.tinIssuedByDueDate !== false)) {
+      const canMeetFilerSsnRule = filers.some(([, filer]) => filer?.employmentValidSsnIssuedByDueDate !== false);
+      const potentialCredit = data?.dependents?.some(dependent =>
+        (canMeetFilerSsnRule && dependent.qualifiesForCTC === true && dependent.ctcSsnEligible !== false)
+        || (dependent.qualifiesForODC === true && dependent.odcTinEligible !== false));
+      if (potentialCredit) errors.ctcDependentTaxpayer = CHILD_CREDIT_DEPENDENT_TAXPAYER_CONFLICT;
+    }
   }
   if (claimsCtc || claimsOdc || [data?.childTaxCredit?.possessionIncomeExclusion, data?.childTaxCredit?.puertoRicoExcludedIncome, data?.childTaxCredit?.form4563ExcludedIncome].some((value) => value?.trim())) {
     try { childCreditExclusionValues(data?.childTaxCredit); } catch (error) { errors.ctcPossessionIncome = error instanceof Error ? error.message : "Enter actual possession exclusions"; }
