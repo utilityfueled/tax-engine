@@ -16,7 +16,7 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact application `5f39e49a8` passed 32,352 tests with 94 skips in both the plain and coverage suites. Branch coverage reached 89.11% against the 85% gate. Both builds, repository-wide lint, all type checks and spec checks passed. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact application `0bee3c1fd` passed 32,356 tests with 94 skips in both the plain and coverage suites. Branch coverage reached 89.11% against the 85% gate. Both builds, repository-wide lint, all type checks and spec checks passed on the preceding combined application `5f39e49a8`. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Final Schedule H instructions match the draft used to build the private candidate. The paired Form 8815 and Schedule B also have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
@@ -45,6 +45,22 @@ placed $75 in the inset line 4 cell. Both taxpayer header cells stayed
 blank. The explicit IRS 2026 final-form URL returned 404 and the current
 form is for 2025. Public review and filing remain gated.
 [Current IRS Form 5695](https://www.irs.gov/pub/irs-pdf/f5695.pdf).
+
+A separate offline transfer check saved three official draft Schedule 3
+copies with $200, $125 and $0 on printed line 5a. The saved Form 5695
+line 3 and candidate transfer both agreed with the amount in each copy.
+Strict readback found one changed field in each copy. The $125 rendered
+in the line 5a cell, and both draft pages retained their notices.
+[IRS draft Schedule 3](https://www.irs.gov/pub/irs-dft/f1040s3--dft.pdf).
+
+On a tracked-only checkout of `0bee3c1fd`, the plain and coverage suites
+each passed 32,356 tests with 94 skips. Branch coverage was 89.11%, above
+the 85% requirement. The first coverage run exhausted local storage.
+The run with its reports directory on a temporary RAM volume passed with
+the same suite and coverage threshold, and the volume detached cleanly.
+The exact-source spec inventory, contract type check and offline AI
+artifact check also passed. The public workflow was still queued.
+[Exact-source Web workflow](https://github.com/utilityfueled/tax-engine/actions/runs/46595613125).
 
 ## December 1 combined local release checks
 

@@ -1,4 +1,16 @@
 {
+  "latestForm5695CarryforwardDraftReadback": {
+    "checkedOn": "2026-12-01 America/New_York",
+    "mappingSource": "0bee3c1fdcaa06774867b6729d5e0ca2cd9b5bc3",
+    "currentForm5695": { "url": "https://www.irs.gov/pub/irs-pdf/f5695.pdf", "printedYear": 2025, "sha256": "e2ac6a5c4b39e9032d3716827992fc0de46289a951e8b1ffaa3d5a969278baf2" },
+    "currentSchedule3": { "url": "https://www.irs.gov/pub/irs-pdf/f1040s3.pdf", "printedYear": 2025, "sha256": "008cfd3fe3ebd0860452069b90fd0a3d53dda6dd8a5d870278370aa899a63f82" },
+    "annual2026Form5695": { "url": "https://www.irs.gov/pub/irs-prior/f5695--2026.pdf", "httpStatus": 404 },
+    "draftForm5695": { "url": "https://www.irs.gov/pub/irs-dft/f5695--dft.pdf", "sha256": "f01a8e0555c804f5fd9460ba9e19172549f8c311661ab8d0107bd560f63ea586", "trackedPath": "forms/blank/2026/f5695-draft.pdf" },
+    "draftSchedule3": { "url": "https://www.irs.gov/pub/irs-dft/f1040s3--dft.pdf", "sha256": "5feb6f8d0f08191a2da153573d195fc354f385e26915b99b57d4588893b7cef0" },
+    "transferFixtureAmounts": ["200", "125", "0"],
+    "evidence": ".local/upgrade-evidence/dec01-form5695-ats/independent-parent-pypdf.txt",
+    "verification": "The private draft copies place exactly the saved Form 5695 line 3 amount on the physical Schedule 3 line 5a widget. Both forms retain each draft page and its notices. The observed current forms are 2025. Final transfer and filing qualification remain open."
+  },
   "latestForm6251ScheduleTwoReadback": {
     "checkedOn": "2026-12-01 America/New_York",
     "engineSource": "0cbfd6e6518a3e63d0564e1f510b5e78689bc3f5",
