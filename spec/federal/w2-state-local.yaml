@@ -66,6 +66,14 @@ lines:
       economic income/credits solely through indices or free references.
       Raw ownerSSN/EIN/stateID/locality/reference stay private input, not audit.
     testRef: "tests/engine/forms/w2-state-local.test.ts::W2 actual rows - binds full current originals and rejects duplicate or stale source proof"
+  - line: "strict-original-schema"
+    description: "Validate every current W-2 against one strict shape"
+    formula: |
+      Construct the strict W2Schema derivative once. Each calculation and
+      assertion still validates the current original independently. A prior
+      successful validation cannot admit a later unknown field or alter the
+      source comparison, errors, reported totals, or commitment.
+    testRef: "tests/engine/forms/w2-state-local.test.ts::W2 actual rows - reuses only the strict schema and validates each current original"
   - line: "guide-confirmation"
     description: "Explicit original confirmation and source edit invalidation"
     formula: |

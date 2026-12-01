@@ -6,6 +6,7 @@ import { W2Schema, type TaxYearInput } from "@/models/inputs.js";
 import { W2StateLocalSourcesSchema, type W2SourceState } from "@/models/w2-state-local.js";
 import { AuditTrail } from "@/utils/audit.js";
 import type { CalculatedLine } from "@/models/outputs.js";
+const StrictW2OriginalSchema = W2Schema.strict();
 const error = (detail: string): never => { throw new Error(`W-2 actual row sources: ${detail}`); };
 function stable(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;
@@ -83,7 +84,7 @@ function prepareW2StateLocalSources(input: W2StateLocalSourceContext, index: num
   const current = originalOnly(w2 as Record<string, unknown>);
   const canonicalPacket = (w2 as typeof w2 & { stateLocalSources?: unknown }).stateLocalSources;
   if (canonicalPacket !== undefined && stable(canonicalPacket) !== stable(rawSources)) return error("caller proof contradicts the actual retained canonical source packet");
-  if (!W2Schema.strict().safeParse(current).success || stable(source.originalW2) !== stable(current) || w2.taxYear !== undefined && w2.taxYear !== year) return error("current full original identity, year or content changed; explicitly reconfirm actual source");
+  if (!StrictW2OriginalSchema.safeParse(current).success || stable(source.originalW2) !== stable(current) || w2.taxYear !== undefined && w2.taxYear !== year) return error("current full original identity, year or content changed; explicitly reconfirm actual source");
   const identity = w2FederalEconomicIdentity(current, year);
   for (const [otherIndex, other] of input.w2s.entries()) if (otherIndex !== index && w2FederalEconomicIdentity(other, year) === identity && (!other.accountHolder || other.accountHolder === holder)) return error("indistinguishable duplicate federal economic originals or continuation copies require their actual source method, not extra W-2 income");
   for (const [key, value] of Object.entries(current)) if (typeof value === "string" && /wages|withheld|tips|benefits|box12Code/i.test(key)) amount(value);

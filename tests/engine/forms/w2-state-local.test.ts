@@ -1,5 +1,6 @@
-import { expect, it } from "vitest";
-import { calculateW2StateLocalSources } from "@/engine/forms/w2-state-local.js";
+import { expect, it, vi } from "vitest";
+import { assertW2StateLocalSources, calculateW2StateLocalSources } from "@/engine/forms/w2-state-local.js";
+import { W2Schema } from "@/models/inputs.js";
 import { w2StateLocalFixture } from "../../fixtures/w2-state-local.js";
 // Spec: spec/federal/w2-state-local.yaml. Literal originals precede outputs.
 it("W2 actual rows - preserves one federal original and overlapping PA OH wages", () => {
@@ -60,5 +61,26 @@ it("W2 actual rows - binds full current originals and rejects duplicate or stale
   expect(() => calculateW2StateLocalSources(g.input, 0, g.sources)).toThrow(/duplicate|original|source/i);
   for (const key of ["sourceFactsConfirmed", "currentUncorrectedNonvoidOriginalConfirmed", "allOriginalBoxesKnownConfirmed", "singleOriginalWithoutContinuationConfirmed", "allOriginalPagesAndCopiesCheckedConfirmed"] as const) {
     const h = w2StateLocalFixture(); h.sources[key] = null; expect(() => calculateW2StateLocalSources(h.input, 0, h.sources)).toThrow(/source|original/i);
+  }
+});
+
+it("W2 actual rows - reuses only the strict schema and validates each current original", () => {
+  const { input, sources } = w2StateLocalFixture(2026);
+  const strict = vi.spyOn(W2Schema, "strict");
+  try {
+    assertW2StateLocalSources(input, 0, sources);
+    const previous = calculateW2StateLocalSources(input, 0, sources);
+    const [current] = input.w2s;
+    if (!current) throw new Error("Expected the fixture's original W-2.");
+    const unknown = Object.assign({ ...current }, { unsupportedOriginalField: "present" });
+    const altered = { ...input, w2s: [unknown] };
+    const matchedSource = { ...sources, originalW2: { ...unknown } };
+
+    expect(() => assertW2StateLocalSources(altered, 0, matchedSource)).toThrow(/current full original identity/);
+    expect(() => calculateW2StateLocalSources(altered, 0, matchedSource)).toThrow(/current full original identity/);
+    expect(calculateW2StateLocalSources(input, 0, sources)).toEqual(previous);
+    expect(strict).not.toHaveBeenCalled();
+  } finally {
+    strict.mockRestore();
   }
 });

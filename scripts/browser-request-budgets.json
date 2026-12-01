@@ -1024,7 +1024,7 @@
     "src/engine/forms/taxable-state-refund-recoveries.ts": "76ed2bf38b30c6bcb436361711797267f850b145a71a296976b1f3c7657676ac",
     "src/engine/forms/unreported-tip-payroll.ts": "6d8805d2fbfcda353b8106409acf12f54b2e79920ed0f74c2d010e7f92353a18",
     "src/engine/forms/vehicle-refinancing.ts": "fdb68a7b472c38ed9b346e1742ee4a24f9c81d5859317159a210546f60feea25",
-    "src/engine/forms/w2-state-local.ts": "746f013c18dc32bf06d8e4ebd5b393ee3d0e600bd113ada1fd532d57e2e2c7b3",
+    "src/engine/forms/w2-state-local.ts": "ee83f76494344cb560dd0d1066877ce54f780934109565f69520268361b48c31",
     "src/engine/moving-code-p-sources.ts": "29e10448b3ea4f40534f893ae719ad0ae872b59a944f88d9f48de594637aa2a4",
     "src/engine/public-federal-return.ts": "5bf5389acd1f31f2e3c44c2c3a5dbce2578b6adda6a7abfbd1ca9e3f64b68739",
     "src/engine/qbi-ptp-loss-source.ts": "89f7191ba1e5149bacd3cde008ee5d876cfff7186edbbcf2fd6469bd89bac7f2",
