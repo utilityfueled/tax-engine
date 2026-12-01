@@ -89,6 +89,17 @@ function probeAndCaseTranscript(profileId = "luna-high") {
   };
 }
 
+function failedProbeWithoutResponseDigest(observation: { observedAt?: string | null }, recordedAt: string | null) {
+  const transcript = probeAndCaseTranscript();
+  const [{ profileId, startedAt, maximumUsd, settlement }] = transcript.capabilityAccounting;
+  const [probe] = availability.filter(item => item.profileId === profileId);
+  return {
+    version: 2 as const, entries: [], availability: [{ ...probe, status: "failed" as const,
+      structuredOutput: false, reasoningEffort: false, ...observation }],
+    capabilityAccounting: [{ profileId, startedAt, maximumUsd, settlement: { ...settlement, recordedAt } }],
+  };
+}
+
 function qualityComparison() {
   const fixtures = reviewedFixtures("2026-10-24");
   const cases = fixtures.filter(fixture => fixture.task === "income-extraction");
@@ -727,6 +738,67 @@ describe("measured task model evaluation", () => {
     expect(() => summarizeProviderModelLiveEvalTemplate({
       ...transcript, capabilityAccounting: [{ ...probe, responseDigest: "raw-provider-reference" }],
     }, undefined, reportAt)).toThrow(/invalid provider model live-eval file/i);
+  });
+  it("rejects inconsistent direct probe settlement times without a response digest", () => {
+    const earlier = "2026-10-24T12:00:01.000001Z";
+    const later = "2026-10-24T12:00:01.000002Z";
+    for (const [observedAt, recordedAt] of [[null, earlier], [later, earlier], [earlier, later], [earlier, null]]) {
+      const transcript = failedProbeWithoutResponseDigest({ observedAt }, recordedAt);
+      expect(() => summarizeProviderModelLiveEvalTemplate(transcript, undefined, earlier),
+        `observation ${observedAt}, settlement ${recordedAt}`).toThrow(/capability.*response observation/i);
+    }
+  });
+  it("preserves matched, undated, legacy and reconciled probe settlements without a response digest", () => {
+    const before = "2026-10-24T12:00:01.000001Z";
+    const recordedAt = "2026-10-24T12:00:01.000002Z";
+    const matched = failedProbeWithoutResponseDigest({ observedAt: recordedAt }, recordedAt);
+    const undated = failedProbeWithoutResponseDigest({ observedAt: null }, null);
+    const legacy = failedProbeWithoutResponseDigest({}, recordedAt);
+    const reconciled = failedProbeWithoutResponseDigest({ observedAt: null }, recordedAt);
+    const [reconciledProbe] = reconciled.capabilityAccounting;
+    const independentReceipt = { ...reconciled, capabilityAccounting: [{ ...reconciledProbe,
+      settlement: { ...reconciledProbe.settlement, receiptEvidence: {
+        digest: providerEvalDigest("synthetic probe billing receipt without response digest"), billedModel: "gpt-6-luna",
+      } } }] };
+    const accounting = (transcript: ProviderModelLiveEvalTemplate, cutoff: string) =>
+      summarizeProviderModelLiveEvalTemplate(transcript, undefined, cutoff).capabilityAccounting?.[0];
+    for (const transcript of [matched, legacy, independentReceipt]) {
+      expect(accounting(transcript, before)).toMatchObject({ providerCostUsd: null, unknownMaximumUsd: "0.01" });
+      expect(accounting(transcript, recordedAt)).toMatchObject({ providerCostUsd: "0.0006", unknownMaximumUsd: "0" });
+    }
+    expect(accounting(undated, recordedAt)).toMatchObject({ providerCostUsd: null, unknownMaximumUsd: "0.01",
+      undatedCost: { providerCostUsd: "0.0006" } });
+    const report = summarizeProviderModelLiveEvalTemplate(independentReceipt, undefined, recordedAt);
+    expect(report.groups.find(group => group.profileId === "luna-high")?.availability).toBeNull();
+  });
+  it("matches exact available probe settlement instants across UTC offsets", () => {
+    const transcript = { ...probeAndCaseTranscript(), entries: [] };
+    const [probe] = transcript.capabilityAccounting;
+    const availableAt = "2026-10-24T12:00:01.000002Z";
+    const withSettlement = (recordedAt: string) => ({ ...transcript, capabilityAccounting: [{ ...probe,
+      settlement: { ...probe.settlement, recordedAt },
+    }] });
+    const matched = withSettlement("2026-10-24T13:00:01.000002+01:00");
+    const reportBefore = summarizeProviderModelLiveEvalTemplate(matched, undefined, "2026-10-24T12:00:01.000001Z");
+    expect(reportBefore.capabilityAccounting?.[0]).toMatchObject({ providerCostUsd: null, unknownMaximumUsd: "0.01" });
+    expect(reportBefore.groups.find(group => group.profileId === "luna-high")?.availability).toBeNull();
+    const report = summarizeProviderModelLiveEvalTemplate(matched, undefined, availableAt);
+    expect(report.capabilityAccounting?.[0]).toMatchObject({ providerCostUsd: "0.0006", unknownMaximumUsd: "0" });
+    expect(report.groups.find(group => group.profileId === "luna-high")?.availability)
+      .toMatchObject({ status: "available", observedAt: availableAt });
+    const mismatched = withSettlement("2026-10-24T13:00:01.000003+01:00");
+    expect(() => summarizeProviderModelLiveEvalTemplate(mismatched, undefined, availableAt)).toThrow(/capability.*response observation/i);
+  });
+  it("requires direct usage settlement for a dated available probe", () => {
+    const transcript = { ...probeAndCaseTranscript(), entries: [] };
+    const [probe] = transcript.capabilityAccounting;
+    const unavailableUsage = { ...transcript, availability: [{ ...transcript.availability[0], reportedUsage: false }],
+      capabilityAccounting: [{ ...probe, settlement: null }] };
+    expect(() => summarizeProviderModelLiveEvalTemplate(unavailableUsage, undefined, reportAt)).toThrow(/capability accounting evidence/i);
+    const receiptOnly = { ...transcript, capabilityAccounting: [{ ...probe, settlement: { ...probe.settlement,
+      receiptEvidence: { digest: providerEvalDigest("synthetic receipt alone"), billedModel: "gpt-6-luna" },
+    } }] };
+    expect(() => summarizeProviderModelLiveEvalTemplate(receiptOnly, undefined, reportAt)).toThrow(/capability billing evidence/i);
   });
   it("prices only a distinct verified probe receipt without restoring capability", () => {
     const transcript = probeAndCaseTranscript();

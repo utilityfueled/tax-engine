@@ -311,6 +311,14 @@ lines:
       Export optional SHA-256 probe response and reconciled receipt digests from
       the journal with the existing observation and settlement times. Keep raw
       references private and never create evidence for an unobserved result.
+      When a probe exports its observation field, direct usage must have the
+      same observation and settlement instant, including an explicit null for
+      undated usage. Compare exact instants across equivalent UTC offsets.
+      Require a direct usage settlement for a dated available probe in the
+      submitted accounting. Require matching clocks even without a digest. Keep
+      historical records with neither an observation field nor a response
+      digest readable and apply independently verified receipts at their own
+      recorded times.
       Preserve dated model-bound probe and case receipt claims even when their
       charge is held or the receipt was superseded. Count these digests for collision
       detection only, once per attempt and within the same provider, starting
@@ -333,6 +341,10 @@ lines:
       - "tests/engine/provider-model-eval.test.ts::holds a dated probe when a matching paid case lost its observation clock"
       - "tests/engine/provider-model-eval.test.ts::keeps the earlier case charge and accepts equal response digests across providers"
       - "tests/engine/provider-model-eval.test.ts::distinguishes observed unpaid probe responses from undated observations"
+      - "tests/engine/provider-model-eval.test.ts::rejects inconsistent direct probe settlement times without a response digest"
+      - "tests/engine/provider-model-eval.test.ts::preserves matched, undated, legacy and reconciled probe settlements without a response digest"
+      - "tests/engine/provider-model-eval.test.ts::matches exact available probe settlement instants across UTC offsets"
+      - "tests/engine/provider-model-eval.test.ts::requires direct usage settlement for a dated available probe"
       - "tests/engine/provider-model-eval.test.ts::prices only a distinct verified probe receipt without restoring capability"
       - "tests/engine/provider-model-eval.test.ts::restores case spend alone when a separate receipt follows a disputed probe response"
       - "tests/engine/provider-eval-runner.test.ts::preserves dated held and superseded probe receipts across exported runs"

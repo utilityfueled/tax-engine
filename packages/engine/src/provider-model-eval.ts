@@ -423,7 +423,7 @@ export function parseProviderModelLiveEvalTemplate(value: unknown): ProviderMode
       const probe = parsed.data.availability?.find(evidence => evidence.profileId === profileId);
       if (!probe || probeProfiles.has(profileId) || probe.checkedAt !== startedAt
         || probe.reportedUsage !== (settlement !== null)
-        || (probe.status === "available" && probe.observedAt !== undefined && probe.observedAt !== settlement?.recordedAt)
+        || (probe.status === "available" && probe.observedAt !== undefined && !settlement)
         || (settlement?.recordedAt && !timestampAtOrBefore(startedAt, settlement.recordedAt))) {
         throw new Error("Invalid or duplicate capability accounting evidence.");
       }
@@ -435,7 +435,7 @@ export function parseProviderModelLiveEvalTemplate(value: unknown): ProviderMode
       if (receiptClaims && (probe.status === "available" || hasInvalidReceiptClaim({ profileId, startedAt, receiptClaims }))) {
         throw new Error("Invalid capability receipt claim.");
       }
-      if (responseDigest && settlement && !receipt) {
+      if ((responseDigest || probe.observedAt !== undefined) && settlement && !receipt) {
         const recordedAt = settlement.recordedAt;
         const observedAt = probe.observedAt;
         if (recordedAt ? !observedAt || !timestampAtOrBefore(observedAt, recordedAt) || !timestampAtOrBefore(recordedAt, observedAt) : observedAt) {
