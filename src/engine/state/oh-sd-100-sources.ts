@@ -3,7 +3,7 @@ import Decimal from 'decimal.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { calculateFederalTax } from '@/engine/federal.js';
-import { calculateW2StateLocalSources } from '@/engine/forms/w2-state-local.js';
+import { calculateW2StateLocalSources, type W2StateLocalSourcesResult } from '@/engine/forms/w2-state-local.js';
 import type { TaxYearInput } from '@/models/inputs.js';
 import type { CalculatedLine, TaxReturnResult } from '@/models/outputs.js';
 import { OhioResidencyFactsSchema } from '@/models/ohio-residency.js';
@@ -60,8 +60,12 @@ export function exactOhioSchoolArithmetic(input: unknown): typeof Decimal {
   return Decimal.clone({ precision: integerDigits + scale + String(count + 1).length + 32, rounding: Decimal.ROUND_HALF_UP });
 }
 /** Adapter-owned synchronous handoff; never part of the durable school projection. */
-export interface OhioSchoolPaymentHandoff {
-  current?: {
+export interface OhioSchoolSourceHandoff {
+  readonly w2: {
+    readonly input: TaxYearInput;
+    readonly rows: readonly (W2StateLocalSourcesResult | undefined)[];
+  };
+  payment?: {
     original: TaxYearInput['ohioPayments'];
     projection: ReturnType<typeof buildOhioPaymentSource>;
   };
@@ -92,7 +96,7 @@ export interface OhioSchoolDistrictSourceProjection {
 export function buildOhioSchoolDistrictSource(
   input: TaxYearInput, federal: TaxReturnResult, ohio: OhioResidentReturnInput,
   currentFederal?: OhioCurrentFederalCalculation,
-  paymentHandoff?: OhioSchoolPaymentHandoff,
+  sourceHandoff?: OhioSchoolSourceHandoff,
 ): OhioSchoolDistrictSourceProjection {
   const parsed = OhioSchoolDistrictFactsSchema.safeParse(input.ohioSchoolDistrict);
   if (!parsed.success) fail(`complete confirmed actual source facts required (${parsed.error.issues.map(issue => `${issue.path.join('.')}: ${issue.message}`).join('; ')})`);
@@ -149,6 +153,10 @@ export function buildOhioSchoolDistrictSource(
   if (input.form4797 !== undefined || input.form6781 !== undefined) fail('the finite ordinaryW2-only source method does not support other income/local originals');
   if (input.scheduleC || input.scheduleF || input.form4137 || input.form8919 || input.form4137ByOwner || input.form2555 || input.foreignTaxElection) fail('business/SE or special wage originals need their separate source method');
   if (!input.w2s.length || facts.w2Sources.length !== input.w2s.length) fail('complete actual W2 coverage is required');
+  const ownsPending = ownsOhioPendingFederalResult(input, federal, currentFederal);
+  // Spec: state/oh-school-header-same-invocation.yaml#owned-school-w2-row-replay.
+  // The same immutable input fixes the original packet at each W-2 index.
+  const currentW2Rows = ownsPending && sourceHandoff?.w2.input === input ? sourceHandoff.w2.rows : undefined;
   let actualWages = new Exact(0), stateWithholding = new Exact(0), schoolWithholding = new Exact(0);
   const coveredW2s = new Set<number>();
   for (const coverage of facts.w2Sources) {
@@ -161,7 +169,8 @@ export function buildOhioSchoolDistrictSource(
     if (coverage.box14SchoolDistrictReporting.status !== 'none') fail('actual box14 school reporting is unknown or requires its separate method');
     if (w2.box12CodeQ !== undefined && money(w2.box12CodeQ, 'Box 12 Code Q').gt(0)) fail('reported combat pay requires its separate military compensation method');
     if (w2.militaryService?.activeDuty || money(w2.allocatedTips ?? '', 'allocated tips').gt(0)) fail('special ordinary wage/tip or military method is unsupported');
-    const checked = calculateW2StateLocalSources(input, coverage.w2Index, w2.stateLocalSources);
+    const checked = currentW2Rows?.[coverage.w2Index]
+      ?? calculateW2StateLocalSources(input, coverage.w2Index, w2.stateLocalSources);
     actualWages = actualWages.plus(money(w2.wages, 'W2 wages'));
     for (const row of checked.stateRows) {
       if (row.state === 'OH') stateWithholding = stateWithholding.plus(row.withheld.toString());
@@ -263,7 +272,7 @@ export function buildOhioSchoolDistrictSource(
     }
   }
   const fresh = readOhioCurrentFederalCalculation(input, currentFederal) ?? calculateFederalTax(input);
-  if (ownsOhioPendingFederalResult(input, federal, currentFederal)) {
+  if (ownsPending) {
     JSON.stringify(stable(redactReviewIdentifiers(fresh)));
   } else if (!sameSourceMaterial(redactReviewIdentifiers(fresh), redactReviewIdentifiers(federal))) {
     fail('saved federal result is stale, not the fresh current original calculation');
@@ -426,8 +435,8 @@ export function buildOhioSchoolDistrictSource(
     'Current private originals; commitment only, never private source references', { 'Original source commitment': sourceDigest, 'State method version': methodVersion, 'Tax year': '2025' });
   // Spec: state/oh-school-header-same-invocation.yaml#owned-school-payment-replay.
   // Publish only after every school check succeeds, under immutable producer ownership.
-  if (paymentHandoff && ownsOhioPendingFederalResult(input, federal, currentFederal)) {
-    paymentHandoff.current = { original: input.ohioPayments, projection: paymentSources };
+  if (sourceHandoff && ownsPending) {
+    sourceHandoff.payment = { original: input.ohioPayments, projection: paymentSources };
   }
   return { methodVersion, sourceDigest, ...(payoff.status !== 'no_remaining_tax' ? { remainingTaxPayment } : {}), district, residentIncome,
     sdWithholding: new Decimal(schoolWithholding.toString()), estimatedPayments: new Decimal(estimates.toString()),

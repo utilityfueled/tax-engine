@@ -98,6 +98,19 @@ lines:
       unsupported mutable material and non-owned calculations retain their independent
       payment replay. A changed or invalid packet retains the original first error.
     testRef: "tests/guided-interview/oh-school-header-same-invocation.test.ts::reuses the owned school payment replay for a pending header"
+  - line: "owned-school-w2-row-replay"
+    description: Reuse the adapter's validated W-2 rows inside its pending school replay
+    formula: >-
+      The pending-header adapter calculates each W-2 state and local original in
+      its existing position. The school replay may read those rows by the same
+      W-2 index only for the privately owned calculation and the identical deeply
+      immutable input, including the original packet at that index. Preserve all
+      school-specific validation, first errors, complete results and durable
+      source commitments. Standalone and unowned calls independently validate
+      the W-2 rows. No row result is retained across invocations.
+    testRef: "tests/guided-interview/oh-school-header-same-invocation.test.ts::preserves complete school adapter output and standalone validation %s"
+    testRefs:
+      - "tests/guided-interview/oh-school-header-same-invocation.test.ts::keeps school W-2 coverage rejection ahead of payment validation"
   - line: "unsupported-material"
     description: A source proof cannot omit unsupported defined values or normalize distinct material into an existing proof
     formula: after the original full adapter, only finite primitives, explicit finite Decimal values with original data descriptors and dense finite integer digit arrays, exact plain objects with defined data properties and exact dense ordered arrays can capture or consume authority; unsupported types, symbol keys, accessors (never invoked by proof admission), extended Decimal metadata and nonfinite numbers fall back to original full validation without an earlier error; undefined object data properties remain omitted

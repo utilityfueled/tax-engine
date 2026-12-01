@@ -1,5 +1,5 @@
 import { buildOhioResidentCreditSource, type OhioResidentCreditSourceContext } from './oh-resident-credit-source.js';
-import { buildOhioSchoolDistrictSource, type OhioSchoolDistrictSourceProjection, type OhioSchoolPaymentHandoff } from './oh-sd-100-sources.js';
+import { buildOhioSchoolDistrictSource, type OhioSchoolDistrictSourceProjection, type OhioSchoolSourceHandoff } from './oh-sd-100-sources.js';
 import { ownsOhioPendingFederalResult, readOhioCurrentFederalCalculation, type OhioCurrentFederalCalculation } from './oh-source-adapter-invocation.js';
 /** Spec: state/oh-input-adapter.yaml#actual-owner-residency-nrc-source. */
 import Decimal from 'decimal.js';
@@ -214,7 +214,7 @@ export function resolveOhioResidencyReview(input: TaxYearInput, result: TaxRetur
 export function buildOhioResidencySource(
     input: TaxYearInput, result: TaxReturnResult, ohio: OhioResidentReturnInput, raw: unknown,
     currentFederal?: OhioCurrentFederalCalculation,
-    paymentHandoff?: OhioSchoolPaymentHandoff,
+    schoolSourceHandoff?: OhioSchoolSourceHandoff,
 ): {
     facts: OhioResidencyFacts;
     sourceDigest: string;
@@ -245,7 +245,7 @@ export function buildOhioResidencySource(
     // Spec: state/oh-school-source-same-invocation.yaml. Keep this first validation in order.
     let schoolDistrictSource: OhioSchoolDistrictSourceProjection | undefined;
     if (input.ohioSchoolDistrict) {
-        schoolDistrictSource = buildOhioSchoolDistrictSource(input, result, ohio, currentFederal, paymentHandoff);
+        schoolDistrictSource = buildOhioSchoolDistrictSource(input, result, ohio, currentFederal, schoolSourceHandoff);
     } else if (facts.schoolDistrictStatus !== 'no_ohio_taxing_district_residency')
         fail('actual school district residency sources require their separate method');
     if (!input.ohioSchoolDistrict && ((input.w2s ?? []).some(w => d(w.localTaxWithheld).gt(0)) || (ohio.schoolDistricts?.length ?? 0)))

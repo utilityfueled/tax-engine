@@ -2,6 +2,7 @@
 import {test,expect,vi}from 'vitest';
 import Decimal from 'decimal.js';
 import *as federal from '@/engine/federal';
+import * as w2StateLocal from '@/engine/forms/w2-state-local';
 import *as school from '@/engine/state/oh-sd-100-sources';
 import * as reviewIdentifiers from '@/pdf/redact-review-identifiers';
 import * as ohioAdapter from '@/engine/state/oh-input-adapter';
@@ -155,7 +156,7 @@ test('reuses the owned school payment replay for a pending header', () => {
  }
 });
 
-test.each([0, 1] as const)('preserves complete payment adapter output and standalone validation %s', which => {
+test.each([0, 1] as const)('preserves complete school adapter output and standalone validation %s', which => {
  const { canonical } = schoolPyHeaderPacket(required(schoolPyPaperCases[which]));
  const before = structuredClone(canonical);
  const original = ohioAdapter.buildOhioResidentReturnInput;
@@ -165,31 +166,48 @@ test.each([0, 1] as const)('preserves complete payment adapter output and standa
   if (ownsOhioPendingFederalResult(args[0], args[1], args[3])) owned = { args, result };
   return result;
  });
- try {
-  withPendingOhioSchoolAdapterInvocation(canonical, () => undefined);
- } finally { adapter.mockRestore(); }
- const captured = required(owned);
  const payments = vi.spyOn(ohioPaymentSource, 'buildOhioPaymentSource');
+ const w2Rows = vi.spyOn(w2StateLocal, 'calculateW2StateLocalSources');
  try {
+  try {
+   withPendingOhioSchoolAdapterInvocation(canonical, () => undefined);
+  } finally { adapter.mockRestore(); }
+  const captured = required(owned);
+  expect(payments).toHaveBeenCalledTimes(1);
+  // Includes the federal calculation in addition to the Ohio adapter.
+  expect.soft(w2Rows).toHaveBeenCalledTimes(2);
+
+  payments.mockClear();
+  w2Rows.mockClear();
   const standalone = original(captured.args[0], captured.args[1], captured.args[2]);
   expect(payments).toHaveBeenCalledTimes(2);
+  expect.soft(w2Rows).toHaveBeenCalledTimes(4);
   expect(JSON.stringify(captured.result)).toBe(JSON.stringify(standalone));
   expect(captured.result.paymentSourceDigest).toBe(standalone.paymentSourceDigest);
   expect(captured.result.residencySourceDigest).toBe(standalone.residencySourceDigest);
   expect(captured.result.schoolDistrictSource?.sourceDigest).toBe(standalone.schoolDistrictSource?.sourceDigest);
   payments.mockClear();
+  w2Rows.mockClear();
   original(captured.args[0], captured.args[1], captured.args[2], {} as NonNullable<Parameters<typeof original>[3]>);
   expect(payments).toHaveBeenCalledTimes(2);
+  expect.soft(w2Rows).toHaveBeenCalledTimes(4);
   // Fresh producer calls repeat validation; nothing is retained across invocations.
   payments.mockClear();
+  w2Rows.mockClear();
   withPendingOhioSchoolAdapterInvocation(canonical, () => undefined);
   expect(payments).toHaveBeenCalledTimes(1);
+  expect.soft(w2Rows).toHaveBeenCalledTimes(2);
   payments.mockClear();
+  w2Rows.mockClear();
   const unsupported = Object.defineProperty({ ...canonical }, 'extraMetadata', { value: 'synthetic', enumerable: false });
   withPendingOhioSchoolAdapterInvocation(unsupported, () => undefined);
   expect(payments).toHaveBeenCalledTimes(2);
+  expect.soft(w2Rows).toHaveBeenCalledTimes(5);
   expect(canonical).toEqual(before);
- } finally { payments.mockRestore(); }
+ } finally {
+  payments.mockRestore();
+  w2Rows.mockRestore();
+ }
 });
 
 test('preserves first source errors without publishing a payment handoff', () => {
@@ -210,6 +228,20 @@ test('preserves first source errors without publishing a payment handoff', () =>
   errors.push(expected);
  }
  expect(new Set(errors).size).toBe(3);
+});
+
+test('keeps school W-2 coverage rejection ahead of payment validation', () => {
+ const { canonical } = schoolPyHeaderPacket();
+ required(required(canonical.ohioSchoolDistrict).w2Sources[0]).box14SchoolDistrictReporting.status = 'unknown';
+ required(canonical.ohioPayments).sourceFactsConfirmed = false;
+ const fresh = federal.calculateFederalTax(canonical);
+ const payments = vi.spyOn(ohioPaymentSource, 'buildOhioPaymentSource');
+ try {
+  const firstError = 'Ohio actual school district sources: actual box14 school reporting is unknown or requires its separate method';
+  expect(() => ohioAdapter.buildOhioResidentReturnInput(canonical, fresh)).toThrow(firstError);
+  expect(() => withPendingOhioSchoolAdapterInvocation(canonical, () => undefined)).toThrow(firstError);
+  expect(payments).not.toHaveBeenCalled();
+ } finally { payments.mockRestore(); }
 });
 
 test('validates the part-year NRC once for a pending school header', () => {
