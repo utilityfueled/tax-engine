@@ -1,4 +1,5 @@
-/** Spec: browser/native-control-snapshot.yaml. Pure locator/channel fakes; no browser timing claim. */
+// @vitest-environment jsdom
+/** Spec: browser/native-control-snapshot.yaml. Locator/channel fakes; no browser timing claim. */
 import {describe,it,expect} from 'vitest';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
@@ -17,8 +18,9 @@ function fn(text:string,name:string){const sf=ts.createSourceFile('actual.ts',te
 function loadHelper(pw:unknown,sourceRoot:string,fileName:string,exportName:string){const file=path.join(sourceRoot,'apps/web/tests/helpers',fileName);let source:string;try{source=readFileSync(file,'utf8');}catch{return undefined;}const loaded={exports:{}};const compiled=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;new Function('module','exports','require',compiled)(loaded,loaded.exports,(n:string)=>{if(n!=='@playwright/test')throw Error('Unexpected dependency');return pw;});return Reflect.get(loaded.exports,exportName);}
 function helper(pw:unknown,sourceRoot=candidate){return loadHelper(pw,sourceRoot,'native-control-snapshot.ts','nativeControlTag') as ((field:unknown)=>Promise<string>)|undefined;}
 function harness(s:Scenario){const actions:string[]=[],reads:string[]=[],polls:Array<{timeout:number;attempts:number;elapsed:number}>=[];let index=0,current=s.frames[0]??[],clock=0;const next=()=>{current=s.frames[Math.min(index++,s.frames.length-1)]??[];return current;};
+ let filled: {node: NodeLike; value: string} | undefined;
  const exact=()=>{if(current.length!==1)throw Error('strict count');return required(current[0]);};
- const field={async evaluateAll(cb:(nodes:NodeLike[])=>unknown){reads.push('evalOnSelectorAll');const value=cb(next());if(s.afterSnapshot)current=s.afterSnapshot;return value;},async evaluate(cb:(node:NodeLike)=>unknown){reads.push('waitForSelector','evaluateExpression','dispose');const value=cb(exact());if(s.afterSnapshot)current=s.afterSnapshot;return value;},async selectOption(value:string){const n=exact();actions.push('selectOption:'+n.id+':'+value);if(n.tagName!=='SELECT'||s.reject==='selectOption')throw Error('select rejected');},async fill(value:string){const n=exact();actions.push('fill:'+n.id+':'+value);if(!['INPUT','TEXTAREA'].includes(n.tagName)||s.reject==='fill')throw Error('fill rejected');if(s.afterFill)current=s.afterFill;},async press(value:string){const n=exact();actions.push('press:'+n.id+':'+value);if(s.reject==='press')throw Error('press rejected');}};
+ const field={async evaluateAll(cb:(nodes:NodeLike[])=>unknown){reads.push('evalOnSelectorAll');const value=cb(next());if(s.afterSnapshot)current=s.afterSnapshot;return value;},async evaluate(cb:(node:NodeLike)=>unknown){reads.push('waitForSelector','evaluateExpression','dispose');const value=cb(exact());if(s.afterSnapshot)current=s.afterSnapshot;return value;},async selectOption(value:string){const n=exact();actions.push('selectOption:'+n.id+':'+value);if(n.tagName!=='SELECT'||s.reject==='selectOption')throw Error('select rejected');},async fill(value:string){const n=exact();actions.push('fill:'+n.id+':'+value);if(!['INPUT','TEXTAREA'].includes(n.tagName)||s.reject==='fill')throw Error('fill rejected');filled={node:n,value};if(s.afterFill)current=s.afterFill;},async press(value:string){const n=exact();actions.push('press:'+n.id+':'+value);if(s.reject==='press')throw Error('press rejected');}};
  const assertCount=async()=>{reads.push('expect');for(let i=0;i<100;i++){if(next().length===1)return;clock+=100;if(clock>=5000)throw Error('count timeout 5000');}throw Error('poll bound');};
  const labels:string[]=[];
  const label={locator(selector:string){
@@ -33,10 +35,41 @@ function harness(s:Scenario){const actions:string[]=[],reads:string[]=[],polls:A
   if(s.labelCount!==undefined&&s.labelCount!==1)throw Error('label count');
   if(s.afterLabel)current=s.afterLabel;
  }}),{poll(callback:()=>Promise<unknown>,options?:{timeout?:number;intervals?:number[]}){return{async toBe(value:unknown){const timeout=options?.timeout??5000,record={timeout,attempts:0,elapsed:0};polls.push(record);const intervals=options?.intervals??[100,250,500,1000];while(true){record.attempts++;if(Object.is(await callback(),value))return;const step=required(intervals[Math.min(record.attempts-1,intervals.length-1)]);if(record.elapsed+step>=timeout)throw Error('poll timeout '+timeout);record.elapsed+=step;}}};}});
- const page={locator(selector:string){
-  expect(selector).toBe('label');
-  return {getByText(text:string,options:{exact:boolean}){expect(options).toEqual({exact:true});labels.push(text);return label;}};
- }};
+ const page = {
+  locator(selector:string) {
+   expect(selector).toBe('label');
+   return {getByText(text:string,options:{exact:boolean}){expect(options).toEqual({exact:true});labels.push(text);return label;}};
+  },
+  async evaluate<T, A>(read: (arg: A) => T, arg: A) {
+   reads.push('focus-check');
+   const group = document.createElement('label');
+   const text = document.createElement('span');
+   text.textContent = required(labels.at(-1));
+   group.append(text);
+   document.body.append(group);
+   try {
+    for (const node of current) {
+     const control = document.createElement(node.tagName.toLowerCase());
+     group.append(control);
+     if (node === filled?.node && control instanceof HTMLInputElement) {
+      control.value = filled.value;
+      control.focus();
+     }
+    }
+    return read(arg);
+   } finally {
+    group.remove();
+   }
+  },
+  keyboard: {
+   async press(key:string) {
+    const node = exact();
+    expect(node).toBe(filled?.node);
+    actions.push('keyboard:'+node.id+':'+key);
+    if(s.reject==='press')throw Error('press rejected');
+   },
+  },
+ };
  return{actions,reads,polls,labels,field,pw,page};}
 async function run(file:string,s:Scenario,sourceRoot=candidate,label='Actual source'){
  const h=harness(s),source=readFileSync(path.join(sourceRoot,file),'utf8'),name=file.includes('passenger-native')?'enterControl':'enter';
@@ -112,13 +145,13 @@ describe('part-year School known native controls',()=>{
    expect(r.actions).toEqual([]);
   }
   for(const [label,node,actions] of [
-   [schoolInput,input,['fill:original:actual','press:original:Tab']],
+   [schoolInput,input,['fill:original:actual','keyboard:original:Tab']],
    [schoolSelect,select,['selectOption:original:actual']],
   ]as const){
    const r=await runSchool(label,{frames:[[node]],labelCount:1});
    expect(r.error).toBeNull();
    expect(r.labels).toEqual([label]);
-   expect(r.reads).toEqual(['expect-label']);
+   expect(r.reads).toEqual(label===schoolInput ? ['expect-label','focus-check'] : ['expect-label']);
    expect(r.polls).toEqual([]);
    expect(r.actions).toEqual(actions);
   }
@@ -128,7 +161,7 @@ describe('part-year School known native controls',()=>{
   const replacement={...input,id:'replacement'},tabTarget={...input,id:'tab-target'};
   const r=await runSchool(schoolInput,{frames:[[input]],afterLabel:[replacement],afterFill:[tabTarget]});
   expect(r.error).toBeNull();
-  expect(r.reads).toEqual(['expect-label']);
+  expect(r.reads).toEqual(['expect-label','focus-check']);
   expect(r.actions).toEqual(['fill:replacement:actual','press:tab-target:Tab']);
   const appeared=await runSchool(schoolSelect,{frames:[[]],afterLabel:[select]});
   expect(appeared.error).toBeNull();
@@ -149,6 +182,7 @@ describe('part-year School known native controls',()=>{
    expect(r.actions).toEqual([]);
    const afterFill=await runSchool(schoolInput,{frames:[[input]],afterFill:replacement});
    expect(afterFill.error).toBe('strict count');
+   expect(afterFill.reads).toEqual(['expect-label','focus-check']);
    expect(afterFill.actions).toEqual(['fill:original:actual']);
   }
  });
@@ -159,13 +193,17 @@ describe('part-year School known native controls',()=>{
    [schoolSelect,input,undefined,'select rejected',['selectOption:original:actual']],
    [schoolSelect,select,'selectOption','select rejected',['selectOption:original:actual']],
    [schoolInput,input,'fill','fill rejected',['fill:original:actual']],
-   [schoolInput,input,'press','press rejected',['fill:original:actual','press:original:Tab']],
+   [schoolInput,input,'press','press rejected',['fill:original:actual','keyboard:original:Tab']],
   ]as const;
   for(const [label,node,reject,error,actions] of cases){
    const r=await runSchool(label,{frames:[[node]],reject});
    expect(r.error).toBe(error);
-   expect(r.reads).toEqual(['expect-label']);
+   expect(r.reads).toEqual(reject==='press' ? ['expect-label','focus-check'] : ['expect-label']);
    expect(r.actions).toEqual(actions);
   }
+  const moved=await runSchool(schoolInput,{frames:[[input]],afterFill:[{...input,id:'tab-target'}],reject:'press'});
+  expect(moved.error).toBe('press rejected');
+  expect(moved.reads).toEqual(['expect-label','focus-check']);
+  expect(moved.actions).toEqual(['fill:original:actual','press:tab-target:Tab']);
  });
 });
