@@ -16,12 +16,12 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Both full test runs on `d38258f23` passed 32,453 tests with 94 existing skips. Branch coverage reached 89.13% against the 85% gate. All nine static checks and both npm audit scopes passed. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Both full test runs on `d7602da8b` passed 32,464 tests with 94 existing skips. Branch coverage reached 89.14% against the 85% gate. All nine static checks and both npm audit scopes passed. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Final Schedule H instructions match the draft used to build the private candidate. The paired Form 8815 and Schedule B also have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Application `58799fbb4` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. ARM64 run `46636589233` on `ce4a0ded2` passed image import, recovery and source-bound scan steps, then reported 645 browser passes, five skips and the same 11 Ohio timeouts as `46626620364`. ARM64 run `46648746819` on `bdb0646a4` awaited the runner. Final runtime image qualification remains open. |
+| Self-host release | Application `58799fbb4` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. ARM64 run `46636589233` on `ce4a0ded2` passed image import, recovery and source-bound scan steps, then reported 645 browser passes, five skips and the same 11 Ohio timeouts as `46626620364`. Run `46648746819` on `bdb0646a4` reproduced all 661 outcomes and passed independent archive import, Compose recovery and cleanup. Final runtime image qualification remains open. |
 
 ## December 1 Ohio state and school account settlement
 
@@ -57,7 +57,11 @@ Two overlapping runs also found a missing support-page disclosure and
 recorded 17 and 14 five-second timeouts. At `d7602da8b` the Ohio page
 again names district rate, resident compensation and withholding alongside
 the new levy and balance previews. Both existing disclosure suites passed
-all 13 tests. The next complete run uses CI's two-worker limit.
+all 13 tests. The complete isolated run then passed 32,464 tests in both unit and coverage
+mode, with 94 existing skips and 89.14% branch coverage. All nine static
+checks and both npm audits passed. Chromium passed 657 cases with five
+existing skips across nine batches, two workers and zero retries. The server
+closed and the volume was ejected.
 
 On `c55170381`, both Ohio examples survived encrypted backup download,
 restore into a fresh local workspace and another reload. The earned example

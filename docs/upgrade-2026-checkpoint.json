@@ -13,11 +13,12 @@
     "currentLocalReleaseCheck": {
       "source": "d7602da8bfaae41aff0a2aaa82bfb611abb1723c",
       "path": ".local/upgrade-evidence/dec01-release-verification/d7602da8bfaae41aff0a2aaa82bfb611abb1723c/frozen-two-workers",
-      "status": "scheduled",
+      "status": "passed",
       "workers": 2,
       "earlierAttempts": "Two overlapping full runs recorded 17 and 14 five-second timeouts respectively, plus the same missing Ohio support-page disclosure. The missing disclosure was restored at d7602da8b and both unmodified support suites passed all 13 tests. Serial release execution now uses CI's two-worker setting and the existing deadlines.",
       "previousSource": "a76b44965a37fa4845387033b42321956ae9db46",
-      "previousOutcome": "Unit and coverage each passed 32,462 with 94 existing skips and 89.14% branches. Lint then found one undefined URL reference in the timing test. The corrected revision passed scoped ESLint and all four timing tests."
+      "previousOutcome": "Unit and coverage each passed 32,462 with 94 existing skips and 89.14% branches. Lint then found one undefined URL reference in the timing test. The corrected revision passed scoped ESLint and all four timing tests.",
+      "supersededTwoWorkerCheck": "At 3783468ee the isolated two-worker unit run reproduced only the missing public support disclosure, with 32,463 passed and 94 existing skips."
     },
     "latestExactBillingPostgresEvidenceKey": "activeContinuation.dec01ExactBillingPostgres",
     "latestOhioEarnedSchoolGuidedDraftEvidenceKey": "activeContinuation.dec01OhioEarnedSchoolGuidedSettlement",
@@ -50,7 +51,7 @@
     "latestQualifiedDividendEvidenceKey": "activeContinuation.dec01QualifiedDividendHoldingRecords",
     "latestExactCoverageEvidenceKey": "activeContinuation.dec01Form8959PhysicalDrafts.finalReleaseRerun.coverage",
     "latestFrozenReleaseAttemptEvidenceKey": "activeContinuation.dec01FrozenReleaseAttempt",
-    "latestCombinedLocalEvidenceKey": "activeContinuation.dec01GuidedRefundReceiptCutoff.combinedLocal",
+    "latestCombinedLocalEvidenceKey": "activeContinuation.dec01OhioSettlementFullRelease",
     "latestForm8911And8995ReviewFindingsEvidenceKey": "activeContinuation.dec01Form8911And8995ReviewFindings",
     "latestForm8995PrivateReviewEvidenceKey": "activeContinuation.dec01Form8995MinimumReview",
     "latestForm8911PrivateReviewEvidenceKey": "activeContinuation.dec01Form8911PersonalReview",
@@ -442,6 +443,35 @@
     ]
   },
   "activeContinuation": {
+    "dec01OhioSettlementFullRelease": {
+      "source": "d7602da8bfaae41aff0a2aaa82bfb611abb1723c",
+      "unitAndCoverage": {
+        "passedEach": 32464,
+        "skippedEach": 94,
+        "branchPercent": 89.14,
+        "requiredPercent": 85,
+        "workers": 2
+      },
+      "staticChecksPassed": 9,
+      "npmAudits": {
+        "fullDependencies": 552,
+        "productionDependencies": 457,
+        "findingsEach": 0
+      },
+      "managedChromium": {
+        "passed": 657,
+        "skipped": 5,
+        "failed": 0,
+        "batches": 9,
+        "workers": 2,
+        "retries": 0,
+        "deadlineMs": 30000,
+        "ownedRuntimeCleanup": "passed",
+        "summarySha256": "8570819137cf68cc486da56055939686ee00d23e7115acf03ab1f51e07abd350",
+        "cleanupSha256": "bb1689005eb006fe6d502e7301634c304336d17429086fd0e1a37231684c83e6"
+      },
+      "frozenSourceAndVolumeCleanup": "passed"
+    },
     "dec01ExactBillingPostgres": {
       "sourceCheckedAgainst": "a76b44965a37fa4845387033b42321956ae9db46",
       "scope": "Focused local accounting on a new loopback-only cluster. Synthetic checkout and settlement, exact-cost and retail rounding, shared historical credits, duplicate receipts, held attempts and refunds.",
@@ -557,6 +587,29 @@
       "promotionAuthorized": false
     },
     "dec01NativeArm64Repeatability": {
+      "nextCompletedRun": {
+        "run": 46648746819,
+        "source": "bdb0646a49b8ce3f1dac54c5a6eeab5a75101026",
+        "platform": "linux/arm64",
+        "image": "sha256:7f61f50d0167920f3edb86d7592f9cfdb4d628c84b6f5761ba1424ddd386f339",
+        "passed": 645,
+        "skipped": 5,
+        "failed": 11,
+        "batches": 9,
+        "matchingCaseOutcomesAgainst46636589233": 661,
+        "timedOutInRawLogs": 11,
+        "passingSteps": ["build and verify", "runtime smoke", "independent archive import", "Compose upgrade and recovery", "cleanup"],
+        "caseComparison": ".local/upgrade-evidence/dec01-native-arm64-46648746819/case-stage-comparison.tsv",
+        "qualified": false
+      },
+      "localSerializationExperiment": {
+        "source": "3783468eedc8cd1cb6948054cc8c5dfbafa0c091",
+        "pairedRuns": 4,
+        "guidedEditsPerArm": 376,
+        "medianGuidedCpuImprovementPercent": "0.29",
+        "rangePercent": ["-5.16", "5.45"],
+        "conclusion": "One fewer serialization retained all 94 guided output hashes and rejection of changed originals. CPU variation exceeded the measured difference. The experiment did not change the application."
+      },
       "source": "ce4a0ded22cf46e4ce5fe63c0dc9db6b1015c552",
       "run": 46636589233,
       "job": 142619863206,
