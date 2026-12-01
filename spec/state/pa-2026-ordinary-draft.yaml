@@ -333,10 +333,10 @@ lines:
     testRefs:
       - "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 full-year nonresident bank interest holds %s"
   - line: "part-year-personal-cash-dividend"
-    description: "Allocate one complete 2026 Box 1a cash-dividend original for a resident moving into Pennsylvania"
+    description: "Allocate one complete 2026 Box 1a cash-dividend original for a Pennsylvania part-year resident"
     formula: |
       Admit the existing single living unmarried high-wage owner with one
-      confirmed move into Pennsylvania, two consecutive domicile periods, and
+      confirmed move into or out of Pennsylvania, two consecutive domicile periods, and
       part-year Pennsylvania residency. Require exactly one current uncorrected
       2026 Form 1099-DIV for the primary owner and actual payer and account,
       with a matching confirmed PA source row and a complete dated credit
@@ -355,7 +355,7 @@ lines:
       confirm. Each dated positive cash credit must reconcile exactly to Box 1a.
       Reject duplicate credit references after normalizing case and whitespace.
       Report resident-period credits in the dividend class only. Reduce the
-      nationwide Box 1a amount by pre-residency credits using the ordinary
+      nationwide Box 1a amount by nonresident-period credits using the ordinary
       Schedule B calculation. Include the outside-period amount once in
       worldwide Schedule SP eligibility income through the existing outside
       income calculation. Preserve the existing calculation's reporting precision.
@@ -366,7 +366,7 @@ lines:
       Require the same actual withholding coverage as the bank-interest method
       and complete ordinary completion facts. The combined interest and cash
       dividends method below governs a simultaneous bank-interest original.
-      Hold other dividend originals, outbound and other mover cohorts, dependent care, childless
+      Hold other dividend originals, statutory full-year cohorts, dependent care, childless
       EITC, estimated balance, unemployment and prepayment methods. Preserve
       pending final 2026 PA form, mapping and filing gates.
     sources:
@@ -386,7 +386,7 @@ lines:
   - line: "part-year-interest-and-cash-dividends"
     description: "Apply the separate income-class and withholding checks when both ordinary originals are present"
     formula: |
-      For the confirmed high-wage single inbound part-year method, allow
+      For the confirmed high-wage single part-year method, allow
       one supported Form 1099-INT and one supported Form 1099-DIV together.
       Require the complete matched original and reconcile each dated ledger
       independently under its own source method. Require the same complete
@@ -411,6 +411,31 @@ lines:
       - "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 part-year combined investment sources hold a mismatched %s original"
       - "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 reopened part-year %s holds repeated masked dividend account references"
       - "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 reopened part-year %s accepts a complete literal dividend account"
+  - line: "outbound-part-year-cash-dividends"
+    description: "Reconcile ordinary cash dividends received before and after a documented move out of Pennsylvania"
+    formula: |
+      Use the existing source-derived part-year residency, including complete
+      domicile dates, permanent Pennsylvania abode and physical presence
+      evidence. Use the same personal Form 1099-DIV and optional Form 1099-INT
+      eligibility and exact reconciliation as above. For a documented move
+      effective July 1, include credits through June 30 in Pennsylvania
+      investment income. Exclude credits beginning July 1 from the relevant
+      Pennsylvania income class and include them once in worldwide Schedule SP.
+      In the PA-to-FL example, $48,000 of PA compensation plus $80 of resident
+      dividends yields $48,080 taxable income and $1,476 of PA tax. When the
+      separate verified bank ledger also shows $80 of resident interest, the
+      total is $48,160 and tax is $1,479. Each original shows $40 of
+      nonresident credits and $120 nationwide. Schedule SP includes $75,120
+      or $75,240 respectively. Use actual withholding for the applicable
+      combined liability and preserve the annual filing qualification gate.
+    sources:
+      - "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/determining-residency"
+      - "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/nonresidents-and-part-year-residents"
+      - "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/dividends"
+      - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_rev-413i.pdf"
+    testRef: "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 outbound part-year draft reconciles %s across the move date"
+    testRefs:
+      - "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 outbound part-year investments hold %s"
   - line: "annual-ordinary-interest-and-cash-dividends"
     description: "Private 2026 Pennsylvania annual employee draft with both personal investment originals"
     formula: |
@@ -444,7 +469,7 @@ lines:
       2026 calendar year, in PA for a resident or outside PA for a nonresident,
       with the existing abode, presence and declaration reconciliation. Hold
       statutory residency outside that continuous-domicile cohort and all mover
-      methods other than the existing part-year move into Pennsylvania.
+      methods other than the separately qualified part-year move.
       Require a complete account reference for each added residency method.
       Repeated masked or suffix-only values cannot verify the account. Preserve
       literal X characters within ordinary unmasked identifiers. Classify

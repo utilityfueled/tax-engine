@@ -1188,7 +1188,7 @@
     "src/engine/state/oh-sd-100.ts": "fe91369e4c0479eef788087e9db0ef5b55b4113570dbd89fd12630e75c427603",
     "src/engine/state/oh-source-adapter-invocation.ts": "eca165629789aec8f7eb0ff770411fe2447f9d44083a39861397815c45813def",
     "src/engine/state/pa-2026-farmer-estimated-tax.ts": "0cbbd6fbff032a52ca7b510efd30842967c84cae8df2b9718dee3e521562f57e",
-    "src/engine/state/pa-2026-ordinary-dependencies.ts": "511aa7027b63e0e4408475e81714f8bb660b1cda36b2bbab6ec72c05aee1808b",
+    "src/engine/state/pa-2026-ordinary-dependencies.ts": "9935a72e9df16b52e6a29ab99b66ec48dae2fe3b0ea3e77e64c183d0b6938516",
     "src/engine/state/pa-2026-ordinary-estimated-tax.ts": "27094a10ce4b223fbde56039cf6ce6641c22f2572db21d5d638913585991dced",
     "src/engine/state/pa-2026-single-late-estimate-interest.ts": "d271497004a47eced79ac5ca3b83194bce40985916f87d651d0babf112f92b26",
     "src/engine/state/pa-2026-unemployment-source.ts": "e3d423b083e369bdb2253f4c78b5c18aa80ca0e0e435202218e909a2f5da132c",

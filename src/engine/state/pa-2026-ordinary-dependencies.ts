@@ -125,13 +125,10 @@ export function calculatePA2026OrdinaryDependencies(input:TaxYearInput,p:PAOrdin
   }
  }
  if (cashDividend) {
-  const periods = r.residency.domicilePeriods;
-  const [first, second] = periods;
-  if (income.residencyStatus === 'part_year') {
-   if (periods.length !== 2 || first.state === 'PA' || second.state !== 'PA') {
-    fail('part-year cash dividends require one move into Pennsylvania');
-   }
-  } else if (periods.length !== 1 || (first.state === 'PA') !== (income.residencyStatus === 'resident')) {
+  // The residency resolver already verifies the single move and supplies the resident credit dates.
+  const [domicile] = r.residency.domicilePeriods;
+  if (income.residencyStatus !== 'part_year'
+    && (r.residency.domicilePeriods.length !== 1 || (domicile?.state === 'PA') !== (income.residencyStatus === 'resident'))) {
    fail('full-year cash dividends require continuous confirmed domicile consistent with Pennsylvania residency');
   }
   const [dividendSource] = r.dividends ?? [];

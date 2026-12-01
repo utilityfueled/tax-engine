@@ -1131,6 +1131,78 @@ function interestAndDividends(withholding: string, status: 'part_year' | 'reside
  return f;
 }
 
+function outboundPartYearInvestments(withholding: string, includeBankInterest: boolean) {
+ const f = includeBankInterest ? interestAndDividends(withholding) : pa2026OrdinaryCashDividendFixture();
+ f.input.taxpayer.address = { street: '10 Fictional Way', city: 'Orlando', state: 'FL', zip: '32801' };
+ Object.assign(f.residency.residency, {
+  sourceReference: 'Fictional confirmed PA-to-FL move with 160 PA days and complete permanent home dates',
+  domicilePeriods: [
+   { from: '2026-01-01', through: '2026-06-30', state: 'PA', daysInPA: 150 },
+   { from: '2026-07-01', through: '2026-12-31', state: 'FL', daysInPA: 10 },
+  ],
+  paPermanentAbodePeriods: [{ from: '2026-01-01', through: '2026-06-30' }],
+  outsidePAPermanentAbodePeriods: [{ from: '2026-07-01', through: '2026-12-31', state: 'FL' }],
+  dec31PrincipalResidenceState: 'FL',
+  schoolDistrictCode: '99999',
+  schoolDistrictName: 'Non-Pennsylvania',
+ });
+ const [residentPayroll, nonresidentPayroll] = f.residency.wages[0].payroll;
+ Object.assign(residentPayroll, { paServicesCompensation: '45000', outsidePAServicesCompensation: '0' });
+ Object.assign(nonresidentPayroll, { paServicesCompensation: '3000', outsidePAServicesCompensation: '27000' });
+ Object.assign(f.input.w2s[0], { stateWages: '48000', stateTaxWithheld: withholding });
+ Object.assign(f.sources.otherStateTaxes.jurisdictions[0], {
+  state: 'FL',
+  sourceReference: 'Fictional complete Florida zero income tax history',
+ });
+ if (includeBankInterest) {
+  const [beforeMove, afterMove] = f.residency.interest[0].credits;
+  Object.assign(beforeMove, { creditedOn: '2026-06-30', sourceReference: 'Fictional June 30 bank credit' });
+  Object.assign(afterMove, { creditedOn: '2026-07-01', sourceReference: 'Fictional July 1 bank credit' });
+ }
+ rebindPA2026Draft(f);
+ return f;
+}
+
+it.each([
+ ['cash dividends', false, '48080', '1476', '75120'],
+ ['bank interest and cash dividends', true, '48160', '1479', '75240'],
+] as const)('PA2026 outbound part-year draft reconciles %s across the move date', (_method, includeBankInterest, taxable, tax, spIncome) => {
+ const f = outboundPartYearInvestments(tax, includeBankInterest);
+ const facts = confirmGuidedPAOrdinaryReturnFacts(f.input, { ...f.facts, sourceFactsConfirmed: null });
+ const completion = confirmGuidedPAOrdinaryReturnCompletionSources(f.input, { ...f.sources, sourceFactsConfirmed: null }, facts);
+ const reopened = JSON.parse(JSON.stringify({ input: f.input, facts, completion })) as { input: typeof f.input; facts: typeof facts; completion: typeof completion };
+ const r = calculatePA2026OrdinaryDraft(reopened.input, buildGuidedPAOrdinaryReturnFacts(reopened.input, reopened.facts),
+  buildGuidedPAOrdinaryReturnCompletionSources(reopened.input, reopened.completion, reopened.facts));
+ expect(r.pa.residencyStatus).toBe('part_year');
+ expect(r.pa.schoolDistrictCode).toBe('99999');
+ expect(r.pa.pa40.compensation.toFixed()).toBe('48000');
+ expect(r.pa.scheduleB.line1.toFixed()).toBe('120');
+ expect(r.pa.scheduleB.line4.toFixed()).toBe('40');
+ expect(r.pa.scheduleB.line12.toFixed()).toBe('80');
+ expect(r.pa.pa40.dividends.toFixed()).toBe('80');
+ expect(r.pa.scheduleA.reductionAdjustments.map(row => row.amount.toFixed())).toEqual(includeBankInterest ? ['40'] : []);
+ expect(r.pa.pa40.interest.toFixed()).toBe(includeBankInterest ? '80' : '0');
+ expect(r.pa.pa40.totalPATaxableIncome.toFixed()).toBe(taxable);
+ expect(r.pa.pa40.taxLiability.toFixed()).toBe(tax);
+ expect(new Decimal(taxable).times('0.0307').toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toFixed()).toBe(tax);
+ expect(r.pa.pa40.stateWithholding.toFixed()).toBe(tax);
+ expect(r.pa.pa40.totalAmountDue.toFixed()).toBe('0');
+ expect(r.pa.scheduleSP.eligibilityIncome.toFixed()).toBe(spIncome);
+ expect(r.readiness).toMatchObject({ filingEligible: false, fullFederalCalculated: false });
+ expect(r.readiness.blockers).toContain('final-2026-forms-unqualified');
+});
+
+it.each([
+ ['insufficient combined withholding', '1478', (_f: CashDividendFixture) => {}, /withholding must cover/i],
+ ['stale dividend receipts', '1479', (f: CashDividendFixture) => {
+  f.residency.dividends[0].credits[1].ordinaryDividends = '41';
+ }, /distributions.*reconcile.*Box1a/i],
+] as const)('PA2026 outbound part-year investments hold %s', (_scenario, withholding, change, expected) => {
+ const f = outboundPartYearInvestments(withholding, true);
+ change(f);
+ expect(() => calculatePA2026OrdinaryDraft(f.input, f.facts, f.sources)).toThrow(expected);
+});
+
 it('PA2026 combined investments require both credit ledgers to have been observed', () => {
  const draft = interestAndDividends('1200');
  settleDraftPayroll(draft, '2026-09-30');
