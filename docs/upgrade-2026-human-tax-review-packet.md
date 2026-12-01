@@ -2177,3 +2177,35 @@ Part III and Part II transfers. Confirm which entries change if the
 employer paid a third party that it did not hire. The IRS final 2026
 form and instructions still need qualification.
 [IRS draft 2026 Form 2441 instructions](https://www.irs.gov/pub/irs-dft/i2441--dft.pdf).
+
+## December 1 state tax and mortgage interest refunded in the same year
+
+A single filer itemized in 2025, choosing state income taxes. Both the
+2026 state refund and the 2026 mortgage refund reimburse expenses the
+filer paid and deducted in 2025. The same taxpayer received both. The
+filed return and the lender's statement agree on the interest paid on
+the one fully deductible loan. Both recoveries were received in September.
+There were no other recoveries, property taxes, earlier reimbursements,
+credits, carryovers, AMT or preferentially taxed income. The 2025 AGI
+and SALT MAGI were each $60,000. The standard deduction was $15,750.
+
+| Original records and receipts | Case A | Case B | Case C |
+| --- | ---: | ---: | ---: |
+| State income tax paid in 2025 | $7,000 | $41,000 | $41,000 |
+| SALT deduction claimed | $7,000 | $40,000 | $40,000 |
+| Alternative sales tax available | $5,999.75 | $0 | $0 |
+| Other itemized deductions, including interest | $9,950.30 | $10,000 | $10,000 |
+| Interest on the original lender statement | $9,000 | $10,000 | $10,000 |
+| Total itemized deductions | $16,950.30 | $50,000 | $50,000 |
+| Taxable income on the filed return | $43,049.70 | $10,000 | $10,000 |
+| State refund received in 2026 | $1,500.25 | $1,800.25 | $1,000 |
+| Lender refund received in 2026 | $2,000.50 | $600 | $600 |
+
+For each case, independently derive the recoveries eligible for inclusion,
+the combined 2025 deduction benefit and the amounts reportable on 2026
+Schedule 1 lines 1 and 8z. Show how the SALT cap, alternative sales tax
+and proportional allocation apply, including the treatment of cents. Cite
+the applicable authority and identify any 2026 instruction still needed
+to approve a filing output. These facts come from the synthetic engineering
+fixtures at commit `f228016ec`. The reviewer supplies the expected amounts
+and supporting reasoning. [IRS Publication 525, Itemized Deduction Recoveries and Worksheets 2a and 2](https://www.irs.gov/publications/p525)
