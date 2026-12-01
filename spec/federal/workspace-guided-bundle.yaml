@@ -12,3 +12,9 @@ lines:
     description: "Preserve unknown, conflicting, unsupported and incomplete source boundaries"
     formula: "A completed phase or old preview cannot make a missing or unsupported return year, conflicting original years, or incomplete guided source facts appear ready to review. Those downloads remain drafts; the review PDF retains its existing complete-input validation and redaction."
     testRef: "tests/apps/web/workspace-status-copy.test.ts::keeps missing conflicting unsupported and incomplete guided bundles labeled as drafts"
+  - line: "draft-2026-contents"
+    description: "Describe the 2026 JSON download and the separate backup at the point of download"
+    formula: "For a 2026 draft bundle, describe the available JSON as a workspace summary, checklist and review notes. Label the supporting-form index and filing availability notes by their contents. State that filled tax forms and filing copies are unavailable. Retain the separate encrypted recovery directions for saved guided facts and original files. Keep the 2025 review and unknown-year copy and output gates."
+    testRef: "apps/web/tests/workspace-guided-year.spec.ts::restores a guided-only year and blocks unknown or unsupported years at 1280px"
+    testRefs:
+      - "apps/web/tests/workspace-guided-year.spec.ts::restores a guided-only year and blocks unknown or unsupported years at 390px"

@@ -374,9 +374,14 @@ const filingPackFileLabels: Record<string, string> = {
   "06-unsupported-situations.txt": "Situations to review outside this product",
   "07-audit-trail.json": "Activity log"
 };
+const draft2026FileLabels: Record<string, string> = {
+  "02-supporting-forms.json": "Supporting-form index",
+  "04-filing-instructions.txt": "Filing availability notes"
+};
 
-function formatFilingPackFileName(path: string) {
-  return filingPackFileLabels[path] ?? path;
+function formatFilingPackFileName(path: string, is2026DraftBundle: boolean) {
+  const yearLabel = is2026DraftBundle ? draft2026FileLabels[path] : undefined;
+  return yearLabel ?? filingPackFileLabels[path] ?? path;
 }
 
 function triggerBrowserDownload(fileName: string, contents: BlobPart | readonly BlobPart[], mediaType: string) {
@@ -1145,11 +1150,14 @@ export function ReturnWorkspaceScreen({
     && workspace.returnSummary.taxYearState === "single";
   const filingPackPanelTitle = canPresentCompletedBundle ? "Return Bundle" : "Draft Return Bundle";
   const filingPackJumpLabel = canPresentCompletedBundle ? "Go to Return Bundle" : "Go to Draft Return Bundle";
-  const filingPackIntroCopy = canPresentCompletedBundle
-    ? "Download a review PDF with taxpayer IDs removed, or save the workspace summary and audit notes as JSON. Filing exports are not yet qualified."
-    : canDownloadFilledReturnPdf
-      ? "You can download a review PDF after completing the required taxpayer facts. It is not a filing copy. Save the workspace summary and audit notes as JSON."
-      : "Your return is not filing-ready yet. Download a local draft return bundle with the current forms data, checklist, and review notes.";
+  const is2026DraftBundle = workspace.returnSummary.targetTaxYear === 2026;
+  const filingPackIntroCopy = is2026DraftBundle
+    ? "Download the 2026 workspace summary, checklist and review notes as JSON. Filled tax forms and filing copies are unavailable for 2026."
+    : canPresentCompletedBundle
+      ? "Download a review PDF with taxpayer IDs removed, or save the workspace summary and audit notes as JSON. Filing exports are not yet qualified."
+      : canDownloadFilledReturnPdf
+        ? "You can download a review PDF after completing the required taxpayer facts. It is not a filing copy. Save the workspace summary and audit notes as JSON."
+        : "Your return is not filing-ready yet. Download a local draft return bundle with the current forms data, checklist, and review notes.";
   const filingPackButtonLabel = canPresentCompletedBundle ? "Download Return Bundle (.json)" : "Download Draft Return Bundle (.json)";
   const missingItemsMemoIncluded = filingPackDownload?.filingPack.files.some(
     (file) => file.path === "05-missing-items-memo.txt"
@@ -1402,11 +1410,11 @@ export function ReturnWorkspaceScreen({
                 ? "Download an experimental reference PDF for the forms and reference summaries we currently generate. It is not filing-ready, may omit supporting schedules or e-file checks, and Social Security numbers are redacted by design."
                 : "The filled PDF is an experimental draft based on your guided answers. Unsupported uploads, still-reviewed items, and some state output may appear only as reference summaries rather than official filled forms."}
           </p>
-          ) : (
+          ) : !is2026DraftBundle ? (
             <p className="answer-note">
               This download is a local JSON return bundle with supporting notes while the return is still in draft.
             </p>
-          )}
+          ) : null}
           {!canPresentCompletedBundle ? (
             <p className="answer-note">
               Review the unanswered items and checklist notes in this draft bundle before relying on it.
@@ -1417,7 +1425,7 @@ export function ReturnWorkspaceScreen({
           </p>
           <ul className="stack-list">
             {filingPackDownload.filingPack.files.map((file) => (
-              <li key={file.path}>{formatFilingPackFileName(file.path)}</li>
+              <li key={file.path}>{formatFilingPackFileName(file.path, is2026DraftBundle)}</li>
             ))}
           </ul>
           {missingItemsMemoIncluded ? (

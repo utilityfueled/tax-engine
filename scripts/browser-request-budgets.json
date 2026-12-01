@@ -260,7 +260,7 @@
     "apps/web/src/components/refund-ticker.tsx": "5378299e414f3e2de9be36de7f619b5853adc868d1b95bc3fd7456dcc9c664d4",
     "apps/web/src/components/retro-shell.tsx": "5d8538ca08cecbe51b45b6e7d7573a89a504e97e038f1703ee5ab4cb6e42d9c2",
     "apps/web/src/components/return-help-dock.tsx": "11273827014169b2e9c28a56a00c5fe43cb009f3f52ee3c9ffee24fde9bb7267",
-    "apps/web/src/components/return-workspace-screen.tsx": "4d7b69ee30c3e5e9bc3d0e612cc77749b811e3e1c44e150d47c4d1036400ee6a",
+    "apps/web/src/components/return-workspace-screen.tsx": "a282b1dfb6ee0d8fa098287fb60e0e844d80d9e75ed31074100f9eac5aec5da2",
     "apps/web/src/components/site-footer.tsx": "cb86ba68290eb6d1aa61a4f3593544a9f3a2d4ac90332322301986116b385871",
     "apps/web/src/components/start-workspace-button.tsx": "4f78c8ff61ff5d0b2d9eaeee12548204a2e6c660e5ff5b3977ae08d41a7c0399",
     "apps/web/src/components/workspace-recovery-controls.tsx": "4a37c57c7c61152ba6c7b732da16b221b8e9759aeffedaeee93c5cd7730f01d8",
@@ -728,7 +728,7 @@
     "apps/web/tests/rrta-paper-review-native.spec.ts": "feaddb2f299af1b183de8efdcf02bdf3cc1d380e8cecfd4f477826d55685743a",
     "apps/web/tests/rrta-payroll-native.spec.ts": "39267294249435d85d276fcac295f71cb471290b366ba1ea2ccf26a6cb3ceb31",
     "apps/web/tests/self-host-flows.spec.ts": "cba83b370056bc2ad12d7d6b3b48027824a1061665e4e7c7df814fbe4103bb82",
-    "apps/web/tests/workspace-guided-year.spec.ts": "8683248504cbf2b14750b7032242429e15c9e29393a8b3dec5c5a24596e5e6d6",
+    "apps/web/tests/workspace-guided-year.spec.ts": "7b5dc900e9d1618831a38a3d69dd4f2fa3e2ca2243d718aae8ed2d49bd4c1a04",
     "apps/web/tests/workspace-lifecycle.spec.ts": "eb19792945492af34215b59b1d4c9cda7593a2f1fcaa67767402bc96a779a59f",
     "apps/web/tests/workspace-recovery.spec.ts": "05438990927897e30a74a3a00019d30a70ac7db4e272ec3267d31390fe1d6907",
     "apps/web/tests/workspace-upload.spec.ts": "9dafdefc4211b8b5f2c1054aaadeb06ac52176ac134d0ca5058349156e045b41",
@@ -4163,9 +4163,9 @@
       "requestSourceLines": [
         56,
         57,
-        82,
-        83,
-        85
+        107,
+        108,
+        110
       ],
       "reviewBasis": "Reviewed fixed actual download action and helper invocation sites; expected400 filing POSTs included; conservative per-file bound applies to every registered case",
       "skippedTitles": []

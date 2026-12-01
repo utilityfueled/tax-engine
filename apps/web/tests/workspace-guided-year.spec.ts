@@ -1,10 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { PDFDocument, PDFTextField } from "pdf-lib";
 import { readFile } from "node:fs/promises";
 import { taxpayerFacts2025 } from "./guided-fixtures";
 
-for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
-  test(`restores a guided-only year and blocks unknown or unsupported years at ${viewport.width}px`, async ({ page }, testInfo) => {
+function workspaceGuidedYearAt(viewport: { width: number; height: number }) {
+  return async ({ page }: { page: Page }, testInfo: TestInfo) => {
     await page.setViewportSize(viewport);
     const requests: { url: string; body: string }[] = [];
     page.on("request", request => requests.push({ url: request.url(), body: request.postData() ?? "" }));
@@ -77,11 +77,39 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
       await expect(year.locator("strong")).toHaveText(taxYear === null ? "not set yet" : "2026 not supported yet");
       await expect(checklist.locator("li").filter({ hasText: "Check tax year and source facts" })).toContainText("blocked");
       await expect(checklist.locator("li").filter({ hasText: "Review summary and completed return" })).toContainText("blocked");
-      await expect(page.getByRole("region", { name: "Draft Return Bundle", exact: true })).toBeVisible();
+      const draftBundle = page.getByRole("region", { name: "Draft Return Bundle", exact: true });
+      await expect(draftBundle).toBeVisible();
+      if (taxYear === 2026) {
+        await expect(draftBundle).toContainText("Download the 2026 workspace summary, checklist and review notes as JSON.");
+        await expect(draftBundle).toContainText("Filled tax forms and filing copies are unavailable for 2026.");
+        await expect(draftBundle).toContainText("Use the encrypted recovery backup to save and restore those answers and original files.");
+        await expect(draftBundle).not.toContainText("current forms data");
+        await expect(draftBundle.getByText("Supporting-form index", { exact: true })).toBeVisible();
+        await expect(draftBundle.getByText("Filing availability notes", { exact: true })).toBeVisible();
+        const draftDownload = page.waitForEvent("download");
+        await draftBundle.getByRole("button", { name: "Download Draft Return Bundle (.json)", exact: true }).click();
+        const draft = await draftDownload;
+        const draftPath = await draft.path();
+        if (!draftPath) throw new Error("2026 JSON draft summary was not downloaded.");
+        expect(draft.suggestedFilename()).toMatch(/-2026-tax-return\.json$/u);
+        const draftContents = await readFile(draftPath, "utf8");
+        const draftSummary = JSON.parse(draftContents) as { manifest: unknown; files: Array<{ path: string; contents: string }> };
+        expect(draftSummary.manifest).toMatchObject({ targetTaxYear: 2026, returnStatus: "needs-review", localOnly: true });
+        const supportingForms = draftSummary.files.find(file => file.path === "02-supporting-forms.json");
+        if (!supportingForms) throw new Error("2026 JSON draft summary omitted its supporting forms index.");
+        expect(JSON.parse(supportingForms.contents).highlightedLines).toEqual([]);
+        expect(draftContents).not.toContain("900-70-0001");
+        await draftBundle.screenshot({ path: testInfo.outputPath(`draft-2026-bundle-${viewport.width}.png`) });
+      } else {
+        await expect(draftBundle).toContainText("current forms data");
+      }
       await expect(page.getByText("Your return bundle is ready.", { exact: false })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Download Review PDF", exact: true })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Download Draft Filled Return PDF", exact: true })).toHaveCount(0);
     }
     expect(requests.filter(request => !request.url.endsWith("/api/workspace/filled-return")).some(request => request.body.includes("900-70-0001"))).toBe(false);
-  });
+  };
 }
+
+test("restores a guided-only year and blocks unknown or unsupported years at 1280px", workspaceGuidedYearAt({ width: 1280, height: 900 }));
+test("restores a guided-only year and blocks unknown or unsupported years at 390px", workspaceGuidedYearAt({ width: 390, height: 844 }));
