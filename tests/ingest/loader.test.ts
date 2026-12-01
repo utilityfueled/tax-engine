@@ -4,6 +4,7 @@ import { join } from "path";
 import { afterEach, describe, expect, it } from "vitest";
 import { calculateFederalTax } from "@/engine/public-federal-return.js";
 import { loadFromDirectory } from "@/ingest/loader.js";
+import { mortgageInput } from "../fixtures/mortgage-source.js";
 import { complexMFJFixture, simpleW2Fixture } from "../fixtures/simple-w2.js";
 
 const tempDirs: string[] = [];
@@ -19,6 +20,17 @@ function writeJsonDirectory(files: Record<string, unknown>): string {
   return dir;
 }
 
+function mortgageDirectoryFiles(taxYear: 2025 | 2026) {
+  const fixture = mortgageInput();
+  if (!fixture.mortgageInterestWorksheet) throw new Error("Missing synthetic mortgage worksheet");
+  return {
+    "taxpayer.json": { ...fixture.taxpayer, taxYear },
+    "w2s.json": fixture.w2s,
+    "1098.json": fixture.form1098.map(form => ({ ...form, taxYear, outstandingMortgagePrincipal: "125000.05" })),
+    "mortgage-interest-worksheet.json": { ...fixture.mortgageInterestWorksheet, sourceTaxYear: taxYear },
+  };
+}
+
 afterEach(() => {
   for (const dir of tempDirs.splice(0)) {
     rmSync(dir, { recursive: true, force: true });
@@ -26,6 +38,39 @@ afterEach(() => {
 });
 
 describe("loadFromDirectory", () => {
+  it("uses the imported mortgage worksheet instead of the historical Box 2 balance", () => {
+    const { "mortgage-interest-worksheet.json": worksheet, ...formsOnly } = mortgageDirectoryFiles(2025);
+    const historical = loadFromDirectory(writeJsonDirectory(formsOnly));
+    const confirmed = loadFromDirectory(writeJsonDirectory({ ...formsOnly, "mortgage-interest-worksheet.json": worksheet }));
+    expect(historical).not.toHaveProperty("mortgageInterestWorksheet");
+    expect(confirmed.mortgageInterestWorksheet).toEqual(worksheet);
+    expect(confirmed.form1098[0]).toMatchObject({ lender: "Synthetic mortgage lender", outstandingMortgagePrincipal: "125000.05" });
+    const line8a = (input: typeof confirmed) => calculateFederalTax(input).scheduleA?.lines
+      .find(line => line.line === "8a" && line.form === "Sched A")?.value.toFixed();
+    expect(line8a(historical)).toBe("40000");
+    expect(line8a(confirmed)).toBe("30000");
+  });
+
+  it("rejects a malformed mortgage worksheet file and reconciles its original lender", () => {
+    const files = mortgageDirectoryFiles(2025);
+    const worksheet = files["mortgage-interest-worksheet.json"];
+    const malformed = writeJsonDirectory({ ...files, "mortgage-interest-worksheet.json": { ...worksheet, sourceFactsConfirmed: "true" } });
+    expect(() => loadFromDirectory(malformed)).toThrow(/sourceFactsConfirmed/);
+    const noPrincipal = writeJsonDirectory({ ...files, "1098.json": files["1098.json"].map(form => ({ ...form, outstandingMortgagePrincipal: undefined })) });
+    expect(() => loadFromDirectory(noPrincipal)).toThrow(/outstandingMortgagePrincipal/);
+    const mismatched = writeJsonDirectory({ ...files, "mortgage-interest-worksheet.json": {
+      ...worksheet, loans: worksheet.loans.map(loan => ({ ...loan, lenderName: "Different lender" })),
+    } });
+    expect(() => calculateFederalTax(loadFromDirectory(mismatched))).toThrow(/actual Form1098 source is incomplete or mismatched/i);
+  });
+
+  it("imports the 2026 mortgage worksheet while keeping the whole-return calculation gated", () => {
+    const files = mortgageDirectoryFiles(2026);
+    const input = loadFromDirectory(writeJsonDirectory(files));
+    expect(input.mortgageInterestWorksheet).toEqual(files["mortgage-interest-worksheet.json"]);
+    expect(() => calculateFederalTax(input)).toThrow(/Tax year 2026 rule pack.*incomplete/i);
+  });
+
   it("holds the public calculation for a short accounting year imported from a directory", () => {
     const dir = writeJsonDirectory({
       "taxpayer.json": simpleW2Fixture.taxpayer,

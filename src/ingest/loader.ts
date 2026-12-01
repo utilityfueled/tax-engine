@@ -12,7 +12,8 @@ const TaxYearDirectoryInputSchema = TaxYearInputSchema.safeExtend({
 
 /**
  * Load tax data from a directory of JSON files.
- * Expects a taxpayer.json and optional form-specific files.
+ * Expects taxpayer.json and optional source files, including
+ * mortgage-interest-worksheet.json for the documented home debt worksheet.
  */
 export function loadFromDirectory(dirPath: string): TaxYearInput {
   const readJson = (filename: string): unknown => {
@@ -27,6 +28,7 @@ export function loadFromDirectory(dirPath: string): TaxYearInput {
   }
 
   const standardDeductionFacts = readJson("standard-deduction-facts.json");
+  const mortgageInterestWorksheet = readJson("mortgage-interest-worksheet.json");
   const raw = {
     taxpayer,
     ...(standardDeductionFacts === undefined ? {} : { standardDeductionFacts }),
@@ -47,6 +49,7 @@ export function loadFromDirectory(dirPath: string): TaxYearInput {
     form8889ByOwner: readJson("8889-by-owner.json"),
     scheduleK1: readJson("k1s.json") ?? [],
     form1098: readJson("1098.json") ?? [],
+    ...(mortgageInterestWorksheet === undefined ? {} : { mortgageInterestWorksheet }),
     form1095A: readJson("1095-a.json") ?? [],
     donations: readJson("donations.json") ?? [],
     priorYear: readJson("prior-year.json"),

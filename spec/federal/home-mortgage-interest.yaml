@@ -9,6 +9,13 @@ lines:
     formula: "Require matching source year/reference, all-home-debt confirmation and unique loan/source links; actual return-paid interest plus other-person-paid interest reconciles to Box1, actual current points plus other-person points to Box6. Box4 is prior-year recovery, not a current-interest reduction. No Box2 balance proxy on verified paths."
     irsRef: "Pub936 PartI; Form1098 boxes1-4/6; ScheduleA instructions8a-8c"
     testRef: "tests/engine/forms/home-mortgage-interest.test.ts::binds actual loan sources and rejects unknown or contradictory source amounts"
+  - line: "directory-mortgage-worksheet"
+    description: "Read actual mortgage worksheet evidence from the CLI input directory"
+    formula: "When supplied, read mortgage-interest-worksheet.json alongside 1098.json. Validate the worksheet as the canonical mortgageInterestWorksheet and reconcile reported lender, exact principal and interest with the calculation's existing source checks. An absent file keeps the worksheet unknown and retains the historical unverified method where available. A supplied malformed file fails validation. Importing the worksheet does not qualify an incomplete return year."
+    testRef: "tests/ingest/loader.test.ts::uses the imported mortgage worksheet instead of the historical Box 2 balance"
+    testRefs:
+      - "tests/ingest/loader.test.ts::rejects a malformed mortgage worksheet file and reconciles its original lender"
+      - "tests/ingest/loader.test.ts::imports the 2026 mortgage worksheet while keeping the whole-return calculation gated"
   - line: "2026-interest-origination-observation"
     description: "Use only originated mortgages for positive actual interest in observed replay"
     formula: >-
