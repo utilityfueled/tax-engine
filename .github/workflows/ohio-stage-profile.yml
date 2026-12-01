@@ -1,0 +1,98 @@
+name: Ohio school stage timing (diagnostic)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ohio-school-stage-timing
+  cancel-in-progress: false
+
+jobs:
+  profile:
+    if: ${{ github.repository == 'utilityfueled/tax-engine' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 105
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      TAX_ENGINE_DEPLOYMENT_MODE: self-host
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - name: Verify the timing tooling offline
+        run: node --test tests/scripts/ohio-stage-profile.test.mjs
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:setup
+      - run: pnpm --filter @tax-engine/web exec playwright install --with-deps chromium
+      - run: pnpm sample-docs:fetch
+      - name: Compare the original school window on one managed runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --quiet HEAD --
+          scratch=$(mktemp -d "$RUNNER_TEMP/ohio-stage-profile-XXXXXXXX")
+          trap 'rm -rf -- "$scratch"' EXIT
+          profile="$GITHUB_WORKSPACE/scripts/browser-cpu-diagnostics/ohio-stage-profile"
+          instrumented="$scratch/instrumented"
+          mkdir "$instrumented"
+          python3 "$profile/prepare-overlay.py" --repo "$GITHUB_WORKSPACE" --revision "$GITHUB_SHA" --output-dir "$scratch"
+          git archive "$GITHUB_SHA" | tar -x -C "$instrumented"
+          git -C "$instrumented" apply --check "$scratch/overlay.patch"
+          git -C "$instrumented" apply "$scratch/overlay.patch"
+          cp -a sample-documents/downloads "$instrumented/sample-documents/"
+          (cd "$instrumented" && pnpm install --frozen-lockfile --offline)
+          export TAX_ENGINE_PDF_TEST_PYTHON="$GITHUB_WORKSPACE/.local/pdf-test-venv/bin/python"
+
+          flags=(--project=chromium --workers=2 --retries=0 --timeout=30000)
+          for variant in baseline instrumented; do
+            source="$GITHUB_WORKSPACE"
+            if [[ "$variant" == instrumented ]]; then source="$instrumented"; fi
+            (
+              cd "$source/apps/web"
+              PLAYWRIGHT_DISABLE_WEBSERVER=true node node_modules/@playwright/test/cli.js test \
+                "${flags[@]}" --list --reporter=json
+            ) > "$scratch/$variant-collection.json" 2> "$scratch/$variant-collection.log"
+            node "$profile/window.mjs" select "$source" "$scratch/$variant-collection.json" > "$scratch/$variant-window.json"
+          done
+          cmp -s "$scratch/baseline-window.json" "$scratch/instrumented-window.json"
+          mapfile -t patterns < <(jq -r '.filePatterns[]' "$scratch/baseline-window.json")
+
+          # The normal managed runner starts and tears down its own production server.
+          unset PLAYWRIGHT_DISABLE_WEBSERVER PLAYWRIGHT_BASE_URL PLAYWRIGHT_USE_DEV_SERVER
+          for variant in baseline instrumented; do
+            source="$GITHUB_WORKSPACE"
+            if [[ "$variant" == instrumented ]]; then source="$instrumented"; fi
+            printf 'Running %s school window\n' "$variant"
+            status=0
+            (
+              cd "$source"
+              pnpm test:web "${flags[@]}" --trace=retain-on-failure "${patterns[@]}"
+            ) > "$scratch/$variant-run.log" 2>&1 || status=$?
+            test "$status" -le 1
+            runs=("$source/apps/web/test-results"/rate-window-*)
+            test "${#runs[@]}" -eq 1 && test -d "${runs[0]}"
+            node "$profile/window.mjs" receipt "$source" "$scratch/baseline-window.json" \
+              "$scratch/overlay-binding.json" "${runs[0]}" "$variant" > "$scratch/$variant-receipt.json"
+          done
+          node "$profile/window.mjs" pair "$scratch/overlay-binding.json" \
+            "$scratch/baseline-receipt.json" "$scratch/instrumented-receipt.json" > "$scratch/timing.json"
+          install -m 600 "$scratch/timing.json" "$RUNNER_TEMP/ohio-school-stage-timing.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ohio-school-stage-timing
+          path: ${{ runner.temp }}/ohio-school-stage-timing.json
+          if-no-files-found: error
+          retention-days: 14
