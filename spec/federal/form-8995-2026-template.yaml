@@ -1,0 +1,33 @@
+form: "Form 8995"
+fullName: "2026 draft simplified qualified business income deduction review"
+taxYear: 2026
+reviewStatus: "independent-review-pending"
+retrievedAt: "2026-12-01"
+irsReference: "https://www.irs.gov/pub/irs-dft/i8995--dft.pdf"
+notes: |
+  Private review only. Pin the May 1, 2026 draft Form 8995 and August 19,
+  2026 draft Form 1040. Preserve both draft covers and all printed marks.
+  Use a single filer's reconciled original record for one eligible sole
+  proprietorship and the separate completed 2026 return worksheet. Require
+  an actual material-participation determination and confirmation of no
+  agricultural or horticultural cooperative patronage, no prior losses and
+  no REIT or PTP component. The two draft forms omit identifying fields
+  and the business name. Neither is registered for public or filing output.
+lines:
+  - line: "1i(c), 2-19"
+    description: "Calculate and map the simplified deduction and active business minimum"
+    formula: |
+      Apply the published $201,750 single-filer simplified threshold. Copy
+      the accepted calculation to the printed income, limitation, deduction
+      and carryforward lines. Line 15 is the ordinary deduction; line 16 is
+      $400 if original active qualified income is at least $1,000, or zero.
+      Compare the exact original cents at the eligibility boundary before
+      rounding entered dollars. Line 17 is the greater of lines 15 and 16.
+    testRef: "tests/pdf/form-8995-2026-candidate.test.ts::shows the new minimum only when the original active amount reaches the threshold"
+  - line: "Form 1040 line 13b"
+    description: "Transfer the accepted draft Form 8995 deduction"
+    formula: |
+      Enter the same line 17 amount in draft Form 1040 line 13b. Require both
+      pinned revisions and withhold a packet when eligibility facts are unknown,
+      outside the simplified scope, or unreconciled.
+    testRef: "tests/pdf/form-8995-2026-candidate.test.ts::holds unsupported original facts and changed draft templates"
