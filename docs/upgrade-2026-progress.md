@@ -23,6 +23,35 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact application `5f39e49a8` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. The current release still needs strict Linux browser passes and final image evidence. Run `46417534104` reproduced nine strict managed Linux failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. |
 
+## December 1 medical reimbursement and Ohio reciprocal review
+
+`ecef1a4a7` adds actual own-care medical payments and same-year
+insurance reimbursements for a single 2026 filer. A $20,000 paid bill with
+a $15,000 reimbursement produced $5,000 on Schedule A line 1 and no
+deduction after the $6,375 AGI floor. Federal tax in the synthetic case
+was $9,788, compared with $6,785 when the previous entry used the gross
+amount. Independent engineering review caught an explicit saved zero
+being treated as blank. Regression tests now require a retained total to
+match the gross or net amount and accept zero when fully reimbursed.
+[IRS Topic 502](https://www.irs.gov/taxtopics/tc502) ·
+[2026 draft Schedule A](https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf).
+
+The scoped medical run passed 57 tests. Core, contract and web type checks,
+inventory and spec validation passed. The medical package preserves the
+2025 path, and the earlier distinct mileage and Form 5329 assertions still
+pass. The coverage-inventory commit includes only the new medical row.
+
+`ffef0e989` reuses the already completed Ohio reciprocal wage validation
+for the confirmed state panel. Both synthetic 12-payroll cases retain the
+same preview and markup. The panel performs zero duplicate validations;
+missing or changed data trigger the existing independent validation. In a
+paired local React server-render profile, combined preview and panel time
+fell from about 57 ms to 41 ms. That measurement covers the two fixtures.
+The combined checks passed 99 Vitest tests, 40 Node tests and all 10,644
+spec references. Independent source review found no blocking issue.
+Strict Linux timing remains open. Vercel skipped production builds on both
+commits. [Combined Web workflow](https://github.com/utilityfueled/tax-engine/actions/runs/46617229541).
+
 ## December 1 full managed Chromium run
 
 Exact application and audit revision `3c50e515c` passed 656 cases in nine

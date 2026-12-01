@@ -5,7 +5,9 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "ef30531bc4537d9baabb31429588d1717565d3bc",
+    "latestScopedApplicationCommit": "ffef0e989da29f15a510b7e57bd26f4ef76f218f",
+    "latestMedicalReceiptEvidenceKey": "activeContinuation.dec01MedicalReceiptReimbursement",
+    "latestReciprocalDisplayEvidenceKey": "activeContinuation.dec01OhioReciprocalDisplayReplay",
     "latestEducatorPaymentEvidenceKey": "activeContinuation.dec01EducatorObservedPayments",
     "latestOhioConfirmedHeaderPaymentEvidenceKey": "activeContinuation.dec01OhioConfirmedHeaderPayment",
     "latestBrowserAuditBindingEvidenceKey": "activeContinuation.dec01BrowserAuditBinding",
@@ -405,6 +407,29 @@
     ]
   },
   "activeContinuation": {
+    "dec01MedicalReceiptReimbursement": {
+      "source": "ecef1a4a7df965d1cb8d4aa526c9aa8d6eab3990",
+      "authority": ["https://www.irs.gov/taxtopics/tc502", "https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf"],
+      "scope": "2026 single filer, one observed eligible own-care bill, explicit zero or one observed same-year insurer reimbursement",
+      "syntheticDollars": {"grossPaid": "20000.00", "reimbursed": "15000.00", "scheduleALine1": "5000.00", "scheduleALine4": "0.00", "taxBefore": "6785.00", "taxAfter": "9788.00"},
+      "explicitZeroReview": "Independent engineering readback reproduced a saved-zero mismatch. New guided and federal regressions first failed and now pass, including a true zero net from full reimbursement.",
+      "localChecks": {"focusedPassed": 57, "typeChecksPassed": true, "inventoryPassed": true, "specReferences": 10643},
+      "evidence": ".local/upgrade-evidence/dec01-medical-receipt-2026-root",
+      "vercelBuild": "Canceled by Ignored Build Step"
+    },
+    "dec01OhioReciprocalDisplayReplay": {
+      "source": "ffef0e989da29f15a510b7e57bd26f4ef76f218f",
+      "isolatedReviewedPatchSha256": "85175865786066ff702ad5ed2017626b90f7665f1dfa5b7e7ad7c65170630157",
+      "syntheticConfirmedFixtures": 2,
+      "panelValidationCallsBeforeAfter": [1, 0],
+      "independentEngineeringReviewPassed": true,
+      "normalizedMarkupAndPreviewMatch": true,
+      "localChecks": {"vitestPassed": 99, "nodePassed": 40, "inventoryPassed": true, "specReferences": 10644, "webTypecheckPassed": true},
+      "evidence": ".local/upgrade-evidence/dec01-oh-reciprocal-display-prototype",
+      "githubRuns": {"ci": 46617229442, "web": 46617229541, "docker": 46617229452},
+      "strictLinuxTiming": "pending",
+      "vercelBuild": "Canceled by Ignored Build Step"
+    },
     "dec01EducatorObservedPayments": {
       "source": "ef30531bc4537d9baabb31429588d1717565d3bc",
       "authority": "https://www.irs.gov/pub/irs-dft/p529--dft.pdf#page=4",
