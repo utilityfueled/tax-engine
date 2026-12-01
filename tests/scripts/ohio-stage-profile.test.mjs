@@ -16,19 +16,28 @@ const start = 'OH_SCHOOL_PY_PHASE header-entry begin 0';
 const end = 'OH_SCHOOL_PY_PHASE header-entry end 432';
 const id = 'dea52e293800d48dc676-850bc71ea1c1aa50f182';
 
-test('generates and reverses the timing overlay from the exact current Git blobs', async t => {
+test('generates and reverses the stage overlay from the exact current Git blobs', async t => {
+  await checkGeneratedOverlay(t, 'stage', 6);
+});
+
+test('generates and reverses the source-entry overlay from the exact current Git blobs', async t => {
+  await checkGeneratedOverlay(t, 'source-entry', 3);
+});
+
+async function checkGeneratedOverlay(t, mode, length) {
   const temp = await mkdtemp(join(tmpdir(), 'test-ohio-stage-profile-'));
   t.after(() => rm(temp, { recursive: true, force: true }));
   const git = (...args) => execFileSync('git', args, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
   const source = git('rev-parse', 'HEAD').toString().trim();
-  execFileSync('python3', [generator, '--repo', root, '--revision', source, '--output-dir', temp]);
+  execFileSync('python3', [generator, '--repo', root, '--revision', source, '--output-dir', temp, '--mode', mode]);
   const binding = JSON.parse(await readFile(join(temp, 'overlay-binding.json'), 'utf8'));
   const patch = join(temp, 'overlay.patch');
   assert.equal(binding.source, source);
   assert.equal(binding.tree, git('rev-parse', 'HEAD^{tree}').toString().trim());
   assert.equal(binding.patchSha256, sha(await readFile(patch)));
   assert.equal(binding.qualification, 'NONQUALIFYING_DIAGNOSTIC');
-  assert.equal(Object.keys(binding.paths).length, 6);
+  assert.equal(binding.mode, mode === 'source-entry' ? mode : undefined);
+  assert.equal(Object.keys(binding.paths).length, length);
 
   const baseline = join(temp, 'baseline');
   for (const [name, { before }] of Object.entries(binding.paths)) {
@@ -53,7 +62,7 @@ test('generates and reverses the timing overlay from the exact current Git blobs
     if (before === null) await assert.rejects(readFile(path), { code: 'ENOENT' });
     else assert.equal(sha(await readFile(path)), before);
   }
-});
+}
 
 test('retains only bounded elapsed stage counters, including a timeout sample', () => {
   const raw = row([

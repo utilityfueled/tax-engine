@@ -4,19 +4,23 @@ on:
   workflow_dispatch:
     inputs:
       architecture:
-        description: Linux CPU architecture for both runs of the same Ohio school cases
+        description: Linux CPU architecture for the Ohio school window
         type: choice
         required: true
         default: x64
         options:
           - x64
           - arm64
+      source_entry_renderer:
+        description: Measure renderer aggregates for the fixed school source-entry case
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ inputs.architecture == 'arm64' && 'ohio-school-stage-timing-arm64' || 'ohio-school-stage-timing' }}
+  group: ${{ inputs.source_entry_renderer && format('ohio-school-source-entry-renderer-{0}', inputs.architecture) || (inputs.architecture == 'arm64' && 'ohio-school-stage-timing-arm64' || 'ohio-school-stage-timing') }}
   cancel-in-progress: false
 
 jobs:
@@ -44,13 +48,15 @@ jobs:
           EXPECTED_ARCHITECTURE: ${{ inputs.architecture }}
         run: |
           node -e "const assert = require('node:assert/strict'); assert.equal(process.platform, 'linux'); assert.equal(process.arch, process.env.EXPECTED_ARCHITECTURE)"
-          node --test tests/scripts/ohio-stage-profile.test.mjs
+          node --test tests/scripts/ohio-stage-profile.test.mjs tests/scripts/ohio-school-source-entry.test.mjs
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:setup
       - run: pnpm --filter @tax-engine/web exec playwright install --with-deps chromium
       - run: pnpm sample-docs:fetch
-      - name: Compare the original school window on one managed runner
+      - name: Measure the original school window on one managed runner
         shell: bash
+        env:
+          SOURCE_ENTRY_RENDERER: ${{ inputs.source_entry_renderer }}
         run: |
           set -euo pipefail
           umask 077
@@ -60,8 +66,16 @@ jobs:
           trap 'rm -rf -- "$scratch"' EXIT
           profile="$GITHUB_WORKSPACE/scripts/browser-cpu-diagnostics/ohio-stage-profile"
           instrumented="$scratch/instrumented"
+          overlay_mode=stage
+          overlay_variant=instrumented
+          run_variants=(baseline instrumented)
+          if [[ "$SOURCE_ENTRY_RENDERER" == true ]]; then
+            overlay_mode='source-entry'
+            overlay_variant='source-entry'
+            run_variants=(source-entry)
+          fi
           mkdir "$instrumented"
-          python3 "$profile/prepare-overlay.py" --repo "$GITHUB_WORKSPACE" --revision "$GITHUB_SHA" --output-dir "$scratch"
+          python3 "$profile/prepare-overlay.py" --repo "$GITHUB_WORKSPACE" --revision "$GITHUB_SHA" --output-dir "$scratch" --mode "$overlay_mode"
           git archive "$GITHUB_SHA" | tar -x -C "$instrumented"
           git -C "$instrumented" apply --check "$scratch/overlay.patch"
           git -C "$instrumented" apply "$scratch/overlay.patch"
@@ -70,9 +84,9 @@ jobs:
           export TAX_ENGINE_PDF_TEST_PYTHON="$GITHUB_WORKSPACE/.local/pdf-test-venv/bin/python"
 
           flags=(--project=chromium --workers=2 --retries=0 --timeout=30000)
-          for variant in baseline instrumented; do
+          for variant in baseline "$overlay_variant"; do
             source="$GITHUB_WORKSPACE"
-            if [[ "$variant" == instrumented ]]; then source="$instrumented"; fi
+            if [[ "$variant" != baseline ]]; then source="$instrumented"; fi
             (
               cd "$source/apps/web"
               PLAYWRIGHT_DISABLE_WEBSERVER=true node node_modules/@playwright/test/cli.js test \
@@ -80,14 +94,14 @@ jobs:
             ) > "$scratch/$variant-collection.json" 2> "$scratch/$variant-collection.log"
             node "$profile/window.mjs" select "$source" "$scratch/$variant-collection.json" > "$scratch/$variant-window.json"
           done
-          cmp -s "$scratch/baseline-window.json" "$scratch/instrumented-window.json"
+          cmp -s "$scratch/baseline-window.json" "$scratch/$overlay_variant-window.json"
           mapfile -t patterns < <(jq -r '.filePatterns[]' "$scratch/baseline-window.json")
 
           # The normal managed runner starts and tears down its own production server.
           unset PLAYWRIGHT_DISABLE_WEBSERVER PLAYWRIGHT_BASE_URL PLAYWRIGHT_USE_DEV_SERVER
-          for variant in baseline instrumented; do
+          for variant in "${run_variants[@]}"; do
             source="$GITHUB_WORKSPACE"
-            if [[ "$variant" == instrumented ]]; then source="$instrumented"; fi
+            if [[ "$variant" != baseline ]]; then source="$instrumented"; fi
             printf 'Running %s school window\n' "$variant"
             status=0
             (
@@ -100,12 +114,16 @@ jobs:
             node "$profile/window.mjs" receipt "$source" "$scratch/baseline-window.json" \
               "$scratch/overlay-binding.json" "${runs[0]}" "$variant" > "$scratch/$variant-receipt.json"
           done
-          node "$profile/window.mjs" pair "$scratch/overlay-binding.json" \
-            "$scratch/baseline-receipt.json" "$scratch/instrumented-receipt.json" > "$scratch/timing.json"
-          install -m 600 "$scratch/timing.json" "$RUNNER_TEMP/ohio-school-stage-timing.json"
+          if [[ "$overlay_mode" == source-entry ]]; then
+            install -m 600 "$scratch/source-entry-receipt.json" "$RUNNER_TEMP/ohio-school-source-entry-renderer.json"
+          else
+            node "$profile/window.mjs" pair "$scratch/overlay-binding.json" \
+              "$scratch/baseline-receipt.json" "$scratch/instrumented-receipt.json" > "$scratch/timing.json"
+            install -m 600 "$scratch/timing.json" "$RUNNER_TEMP/ohio-school-stage-timing.json"
+          fi
       - uses: actions/upload-artifact@v4
         with:
-          name: ohio-school-stage-timing
-          path: ${{ runner.temp }}/ohio-school-stage-timing.json
+          name: ${{ inputs.source_entry_renderer && 'ohio-school-source-entry-renderer' || 'ohio-school-stage-timing' }}
+          path: ${{ format('{0}/{1}.json', runner.temp, inputs.source_entry_renderer && 'ohio-school-source-entry-renderer' || 'ohio-school-stage-timing') }}
           if-no-files-found: error
           retention-days: 14

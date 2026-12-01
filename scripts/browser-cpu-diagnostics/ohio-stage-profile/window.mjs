@@ -4,6 +4,7 @@ import { lstat, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { auditCollection, planBatches, reconcile, rowsFromReport, verifyAudit } from '../../run-browser-tests.mjs';
+import { projectSourceEntry, sourceEntryCaseId } from './source-entry.mjs';
 
 const school = 'oh-school-district-part-year-native.spec.ts';
 const prefix = 'tax-engine-ohio-stage-profile-v1 ';
@@ -80,7 +81,7 @@ export function projectCase(row, instrumented) {
   };
 }
 
-function verifiedWindowReceipt(selection, binding, audit, raw, variant) {
+export function verifiedWindowReceipt(selection, binding, audit, raw, variant) {
   const { plan, summary, sourceBuild, exit, report } = raw;
   assert.equal(plan.external, false);
   assert.deepEqual(plan.selected, selection.selected);
@@ -88,7 +89,8 @@ function verifiedWindowReceipt(selection, binding, audit, raw, variant) {
   assert(summary.error === null && summary.batchesCompleted === 1 && summary.cleanup === true);
   assert.equal(summary.caseCount, caseCount);
   assert(!exit.signal && !exit.captureFailed);
-  const instrumented = variant === 'instrumented';
+  const isSourceEntry = variant === 'source-entry';
+  const instrumented = variant !== 'baseline';
   for (const [name, hashes] of Object.entries(binding.paths)) {
     const expected = hashes[instrumented ? 'after' : 'before'];
     assert.equal(sourceBuild.source[name], expected ?? undefined);
@@ -100,6 +102,28 @@ function verifiedWindowReceipt(selection, binding, audit, raw, variant) {
   assert.equal(result.skipped, summary.skipped);
   const targets = result.rows.filter(row => row.file === school);
   assert.deepEqual(targets.map(row => row.id).sort(), selection.targetIds.toSorted());
+  if (isSourceEntry) {
+    assert.equal(binding.mode, 'source-entry');
+    assert(binding.qualification === qualification && /^[a-f0-9]{40}$/u.test(binding.source)
+      && /^[a-f0-9]{40}$/u.test(binding.tree) && /^[a-f0-9]{64}$/u.test(binding.patchSha256));
+    assert(selection.targetIds.includes(sourceEntryCaseId));
+    assert(sourceBuild.externalImageId === null && sourceBuild.externalProof === null);
+    assert(Number.isSafeInteger(sourceBuild.ownedServerPid) && sourceBuild.ownedServerPid > 0);
+    assert.deepEqual(raw.cleanup, { ownedServerPid: sourceBuild.ownedServerPid, external: false, closed: true });
+    const compiled = sourceBuild.build?.immutable ?? {};
+    assert.match(compiled['apps/web/.next/BUILD_ID'] ?? '', /^[a-f0-9]{64}$/u);
+    assert(Object.keys(compiled).some(name => /^apps\/web\/\.next\/static\/chunks\/.+\.js$/u.test(name)));
+    return {
+      qualification, mode: variant, revision: binding.source, tree: binding.tree, overlaySha256: binding.patchSha256,
+      managedBuildSha256: sha(JSON.stringify(Object.entries(compiled).sort())),
+      platform: process.platform, architecture: process.arch, node: process.versions.node,
+      workers: 2, retries: 0, targetDeadlineMs: 30_000, trace: 'retain-on-failure',
+      windowCaseCount: caseCount, windowSha256, bounds: expectedBounds,
+      failed: result.failed, skipped: result.skipped, cleanup: true,
+      timing: 'Main-renderer aggregate counters in milliseconds. Counters can overlap. No function attribution.',
+      sourceEntry: projectSourceEntry(result.rows),
+    };
+  }
   return {
     variant, unmodifiedSourceSha256: sha(JSON.stringify(unmodified)),
     failed: result.failed, skipped: result.skipped,
@@ -141,12 +165,13 @@ async function main([action, ...args]) {
   const audit = await json(join(resolve(source), 'scripts/browser-request-budgets.json'));
   await verifyAudit(resolve(source), audit);
   if (action === 'select') return selectWindow(await json(selection), audit);
-  assert(action === 'receipt' && ['baseline', 'instrumented'].includes(variant));
+  assert(action === 'receipt' && ['baseline', 'instrumented', 'source-entry'].includes(variant));
   const [binding, expected, plan, summary, sourceBuild, exit, report] = await Promise.all([
     json(bindingPath), json(selection),
     ...['plan', 'summary', 'source-build', 'batch-1-exit', 'batch-1'].map(name => json(join(runDir, name + '.json'))),
   ]);
-  return verifiedWindowReceipt(expected, binding, audit, { plan, summary, sourceBuild, exit, report }, variant);
+  const cleanup = variant === 'source-entry' ? await json(join(runDir, 'cleanup.json')) : undefined;
+  return verifiedWindowReceipt(expected, binding, audit, { plan, summary, sourceBuild, exit, report, cleanup }, variant);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

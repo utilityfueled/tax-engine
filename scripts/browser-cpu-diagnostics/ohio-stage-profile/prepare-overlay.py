@@ -13,6 +13,7 @@ RUNNER = "scripts/browser-request-budgets.json"
 ENGINE = "src/engine/state"
 TEST = "apps/web/tests/oh-school-district-part-year-native.spec.ts"
 HELPER = f"{ENGINE}/oh-school-stage-profile.diagnostic.ts"
+SOURCE_ENTRY_HELPER = "apps/web/tests/helpers/oh-school-source-entry.diagnostic.mjs"
 STAGE_IMPORT = "import { measureOhioSchoolStage } from './oh-school-stage-profile.diagnostic';\n"
 ORIGINAL_SHA256 = {
     f"{ENGINE}/oh-source-adapter-invocation.ts": "1af31eb16f3ce72b9d2d788b4c17a66a0c55e664b384a8c93afda96dc19b3426",
@@ -83,6 +84,22 @@ PROFILE_STOP = """  await page.evaluate(() => {
   });
 """
 
+SOURCE_ENTRY_ORIGINAL = """  const observeSchoolPhases=process.env.TAX_BROWSER_SCHOOL_PHASES==='1';
+  const finishSchoolEntry=observeSchoolPhases?beginPhase('school-entry'):undefined;
+  const schoolEntry=observeSchoolPhases?observeSchoolEntry():undefined;
+  await enterSchool(page,packet,schoolEntry?.run);finishSchoolEntry?.();schoolEntry?.finish();"""
+
+SOURCE_ENTRY_TEST = """  const measureSourceEntry=info.testId===sourceEntryCaseId;
+  const observeSchoolPhases=process.env.TAX_BROWSER_SCHOOL_PHASES==='1';
+  const enterSchoolSource=async()=>{
+    const observeEntry=measureSourceEntry||observeSchoolPhases;
+    const finishSchoolEntry=observeEntry?beginPhase('school-entry'):undefined;
+    const schoolEntry=observeEntry?observeSchoolEntry():undefined;
+    await enterSchool(page,packet,schoolEntry?.run);finishSchoolEntry?.();schoolEntry?.finish();
+  };
+  if(measureSourceEntry)await captureSchoolSourceEntry(page,enterSchoolSource);
+  else await enterSchoolSource();"""
+
 
 def git(repo, *args):
     return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True).stdout
@@ -111,26 +128,8 @@ def byte_diff(name, before, after):
     return f"diff --git a/{name} b/{name}\n{mode}" + "".join(lines)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--repo", required=True, type=Path)
-    parser.add_argument("--revision", required=True)
-    parser.add_argument("--output-dir", required=True, type=Path)
-    args = parser.parse_args()
-    repo = args.repo.resolve(strict=True)
-    if not re.fullmatch(r"[a-f0-9]{40}", args.revision):
-        parser.error("Provide the exact 40-character Git source revision")
-    revision = git(repo, "rev-parse", "--verify", f"{args.revision}^{{commit}}").decode().strip()
-    tree = git(repo, "rev-parse", f"{revision}^{{tree}}").decode().strip()
-    source = {}
+def stage_changes(load):
     changes = {}
-
-    def load(name):
-        source[name] = git(repo, "show", f"{revision}:{name}")
-        if name in ORIGINAL_SHA256 and digest(source[name]) != ORIGINAL_SHA256[name]:
-            raise ValueError(f"Profile source changed and needs review: {name}")
-        return source[name].decode()
-
     invocation = f"{ENGINE}/oh-source-adapter-invocation.ts"
     adapter = f"{ENGINE}/oh-input-adapter.ts"
     residency = f"{ENGINE}/oh-residency-source.ts"
@@ -158,7 +157,42 @@ def main():
     )
     changes[TEST] = replace_once(test, original, PROFILE_STOP + original).encode()
     changes[HELPER] = MEASURE.encode()
+    return changes
 
+
+def source_entry_changes(load):
+    spec = replace_once(load(TEST), SOURCE_ENTRY_ORIGINAL, SOURCE_ENTRY_TEST)
+    anchor = "import {observeRendererScheduler} from './helpers/renderer-scheduler.mjs';\n"
+    spec = replace_once(spec, anchor, anchor + (
+        "import {captureSchoolSourceEntry,sourceEntryCaseId} from './helpers/oh-school-source-entry.diagnostic.mjs';\n"
+    ))
+    return {
+        TEST: spec.encode(),
+        SOURCE_ENTRY_HELPER: Path(__file__).with_name("source-entry.mjs").read_bytes(),
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repo", required=True, type=Path)
+    parser.add_argument("--revision", required=True)
+    parser.add_argument("--output-dir", required=True, type=Path)
+    parser.add_argument("--mode", choices=("stage", "source-entry"), default="stage")
+    args = parser.parse_args()
+    repo = args.repo.resolve(strict=True)
+    if not re.fullmatch(r"[a-f0-9]{40}", args.revision):
+        parser.error("Provide the exact 40-character Git source revision")
+    revision = git(repo, "rev-parse", "--verify", f"{args.revision}^{{commit}}").decode().strip()
+    tree = git(repo, "rev-parse", f"{revision}^{{tree}}").decode().strip()
+    source = {}
+
+    def load(name):
+        source[name] = git(repo, "show", f"{revision}:{name}")
+        if name in ORIGINAL_SHA256 and digest(source[name]) != ORIGINAL_SHA256[name]:
+            raise ValueError(f"Profile source changed and needs review: {name}")
+        return source[name].decode()
+
+    changes = source_entry_changes(load) if args.mode == "source-entry" else stage_changes(load)
     audit = json.loads(load(RUNNER))
     for name, content in changes.items():
         if name in source:
@@ -184,6 +218,8 @@ def main():
         "retries": 0,
         "targetDeadlineMs": 30000,
     }
+    if args.mode == "source-entry":
+        binding.update(mode=args.mode, timing="Chromium main-renderer Performance counters during school source entry")
     out = args.output_dir.resolve(strict=True)
     for name, content in [("overlay.patch", patch), ("overlay-binding.json", (json.dumps(binding, indent=2) + "\n").encode())]:
         with (out / name).open("xb") as handle:

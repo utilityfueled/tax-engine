@@ -1,0 +1,20 @@
+form: ohio-school-source-entry-diagnostic
+taxYear: 2025
+description: Optional Linux renderer measurement for the original Ohio school browser window.
+lines:
+  - line: selection
+    description: Bind one synthetic school journey in the original browser window
+    formula: "Use the original 131-case Chromium window, two workers, zero retries, 30000ms deadline, existing case assertions, and audited request bounds. Select only the 2025 refund100 desktop case by exact Playwright ID. Verify the overlay against the exact original test source, the collected window against its frozen digest, and the completed run against the managed production build and cleanup receipts."
+    testRef: "tests/scripts/ohio-stage-profile.test.mjs::generates and reverses the source-entry overlay from the exact current Git blobs"
+  - line: measurement
+    description: Measure only renderer activity during guided school source entry
+    formula: "Measure elapsed phase time and Chrome DevTools Performance counter differences for main-renderer task, script, style, and layout during the existing source edits. These aggregate counters can overlap and do not attribute activity to source functions. Represent unavailable measurements explicitly, and require completed entry and populated counters for a passing target case."
+    testRef: "tests/scripts/ohio-school-source-entry.test.mjs::samples the real action boundaries and preserves the original thrown error"
+    testRefs:
+      - "tests/scripts/ohio-school-source-entry.test.mjs::distinguishes an unobserved, interrupted, or subsequently failed journey"
+  - line: evidence
+    description: Publish only bounded diagnostic evidence
+    formula: "Record the exact source and overlay identity, actual runner architecture, strict window identity and results, target status, and bounded numeric metrics. Keep raw runner output and browser artifacts in disposable scratch. Publish only the verified numeric receipt. Leave the default matched stage workflow and qualification gates independent."
+    testRef: "tests/scripts/ohio-school-source-entry.test.mjs::binds the measurement to a reconciled, clean managed production window"
+    testRefs:
+      - "tests/scripts/ohio-school-source-entry.test.mjs::projects only bounded source-entry numbers for the exact target"
