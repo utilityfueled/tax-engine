@@ -206,7 +206,7 @@ lines:
 
   - line: "3a"
     description: "Qualified dividends"
-    formula: "Sum of 1099-DIV Box 1b + K-1 Box 6b"
+    formula: "Add qualifying Form 1099-DIV dividends and eligible K-1 Box 6b. For 2026 direct statements apply the source-bound Box 1b rule below."
     irsRef: "Form 1040 Instructions, Line 3a"
     inputs:
       - "1099-DIV Box 1b"
@@ -219,6 +219,22 @@ lines:
     formula: "Reject a negative Form 1099-DIV Box 1b before aggregating qualified dividends from separate statements. A blank or zero Box 1b contributes zero."
     irsRef: "https://www.irs.gov/instructions/i1099div"
     testRef: "tests/engine/federal.test.ts::Form 1040 Line 3a rejects negative qualified dividends on the original statement"
+
+  - line: "3a-observed-common-stock-source-2026"
+    description: "Reconcile positive direct Box 1b to observed evidence for one domestic common-stock lot"
+    formula: |
+      Keep the raw Form 1099-DIV boxes. For 2026, require a positive direct Box 1b
+      to reconcile to a confirmed original statement, actual account identity,
+      owner and one purchased domestic common-stock lot. Reject replayed
+      statement or payment evidence for the same taxpayer account. Calculate
+      the preferential portion with the exact source in the separate Box 1b
+      specification. The difference from the raw box remains ordinary dividend
+      income in line 3b. Refer to the derived amount in the main tax and
+      applicable Form 172 calculations. Hold unsupported annualized or
+      materially inconsistent alternative preferential computations. Leave prior
+      years on their historical method.
+    irsRef: "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=30"
+    testRef: "tests/engine/federal-2026-direct-qualified-dividends.test.ts::retains the original boxes and removes the short-hold amount from line 3a"
 
   - line: "3b"
     description: "Ordinary dividends"

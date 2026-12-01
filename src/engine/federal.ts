@@ -160,6 +160,7 @@ import { calculateForm8995A } from "./forms/form-8995-a.js";
 import type { QBIBusinessSource } from "./forms/form-8995-a.js";
 import { reconcileQualifiedPtpLossSource } from "./qbi-ptp-loss-source.js";
 import { assertUniqueDirectReitDividend, resolveQualifiedReitBox5 } from "./qbi-reit-dividend-source.js";
+import { resolveDirectQualifiedDividend } from "./qualified-dividend-source.js";
 import {
   assert2026QcdTransferDates,
   assert2026SimplifiedMethodPensionObservation,
@@ -321,6 +322,16 @@ type FederalInputWithEducationRecapture = TaxYearInput & { [educationRecaptureCa
 function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: string }): TaxReturnResult {
   if (duplicate2026ReturnTaxIdentifierIndexes(input.taxpayer).length) {
     throw new Error(HOUSEHOLD_TAX_IDENTIFIER_CONFLICT);
+  }
+  if (input.taxpayer.taxYear === 2026 && input.form1099Div.some(row => d(row.qualifiedDividends).gt(0))) {
+    if (input.form2210?.calculationMethod === "annualized") {
+      throw new Error("Form 1099-DIV Box 1b requires a separately reconciled Schedule AI period method.");
+    }
+    const asOfDate = context?.asOfDate;
+    if (asOfDate !== undefined && (!isActualDate(asOfDate) || asOfDate > currentLocalCivilDate()
+      || input.form1099Div.some(row => row.directQualifiedDividendFacts2026 && row.directQualifiedDividendFacts2026.sourceAsOfDate > asOfDate))) {
+      throw new Error("The Box 1b source observation must be on or before the actual calculation as-of date.");
+    }
   }
   if (input.educationCreditRecapture2026 !== undefined) {
     const { taxpayer, educationExpenses, form2210 } = input;
@@ -945,7 +956,9 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
     return { ssWages, ssTips, wages, federalWithheld, statePlusLocal };
   })();
 
-  // ── 1099-DIV aggregation (single pass) ──
+  const hasVerifiedDirectDividendCohort = year === 2026
+    && input.form1099Div.some(row => row.directQualifiedDividendFacts2026 && d(row.qualifiedDividends).gt(0));
+  // ── 1099-DIV original checks and aggregation ──
   const divAgg = (() => {
     let exemptInterestDividends = new Decimal(0);
     let qualifiedDividends = new Decimal(0);
@@ -955,18 +968,26 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
     let foreignTaxPaid = new Decimal(0);
     let federalWithheld = new Decimal(0);
     const reitOriginals = new Set<string>();
+    const directQualifiedOriginals = new Set<string>();
     const calculationDate = year === 2026 ? currentLocalCivilDate() : "";
+    const dividendContext = { taxYear: year, filingStatus, spousePresent: input.taxpayer.spouse !== undefined, asOfDate: calculationDate };
     for (const [index, f] of input.form1099Div.entries()) {
       const reportedQualified = d(f.qualifiedDividends);
+      if (reportedQualified.lt(0)) {
+        // Preserve the separate actual REIT-source reconciliation when both boxes are present.
+        resolveQualifiedReitBox5(f, year, calculationDate);
+        throw new Error(`Form 1099-DIV statement ${index + 1}: Box 1b cannot be negative.`);
+      }
       if (reportedQualified.gt(0) && reportedQualified.gt(d(f.ordinaryDividends))) {
         throw new Error(`Form 1099-DIV statement ${index + 1}: Box 1b cannot exceed Box 1a.`);
       }
+    }
+    for (const [index, f] of input.form1099Div.entries()) {
       const qualifiedReit = resolveQualifiedReitBox5(f, year, calculationDate);
-      if (reportedQualified.lt(0)) {
-        throw new Error(`Form 1099-DIV statement ${index + 1}: Box 1b cannot be negative.`);
-      }
       exemptInterestDividends = exemptInterestDividends.plus(d(f.exemptInterestDividends));
-      qualifiedDividends = qualifiedDividends.plus(reportedQualified);
+      const direct = resolveDirectQualifiedDividend(f, dividendContext, directQualifiedOriginals);
+      if (direct.determination) audit.merge(direct.determination.lines);
+      qualifiedDividends = qualifiedDividends.plus(direct.amount);
       if (year === 2026 && f.directReitDividendFacts) {
         assertUniqueDirectReitDividend(f, filingStatus === "married_filing_jointly", reitOriginals);
         audit.record("Section 199A REIT", `dividend-${index + 1}`, "Qualified direct REIT dividend", qualifiedReit,
@@ -3891,7 +3912,7 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
     ...(input.scheduleK1Form1041 ?? []).map((k) => d(k.collectiblesGain))
   );
 
-  if (form4952 && (form4952HasActualSources || form4952.line4g.gt(0))
+  if (form4952 && (form4952HasActualSources || form4952.line4g.gt(0) || hasVerifiedDirectDividendCohort)
     && form4952.line4b.gt(roundDollar(qualifiedDividends))) {
     throw new Error("Form4952 qualified-dividend sources exceed actual reported qualified dividends");
   }
@@ -4113,6 +4134,9 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
     qualifiedDividends: qualifiedDividends.toFixed(), netCapitalGain: netLTCG.toFixed(),
     section1250Gain: section1250Gain.toFixed(), collectiblesGain: collectiblesGain.toFixed(),
   } : undefined);
+  if (hasVerifiedDirectDividendCohort && form4952Amt?.line4b.gt(roundDollar(qualifiedDividends))) {
+    throw new Error("AMT Form4952 qualified dividends exceed the verified 2026 Box 1b sources.");
+  }
   if (amtGainFacts) {
     if (amtGainFacts.sourceFactsConfirmed !== true || amtGainFacts.sourceTaxYear !== year || !amtGainFacts.sourceReference?.trim()) {
       throw new Error("Actual AMT capital-gain source confirmation and matching source year are required");
@@ -4127,6 +4151,9 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
       return roundDollar(parsed);
     };
     const amtQualifiedDividends = amount("qualifiedDividends");
+    if (hasVerifiedDirectDividendCohort && !amtQualifiedDividends.eq(roundDollar(qualifiedDividends))) {
+      throw new Error("The AMT qualified dividend amount must reconcile with the verified 2026 Box 1b sources.");
+    }
     const amtNetCapitalGain = amount("netCapitalGain");
     const amt1250 = amount("section1250Gain");
     const amtCollectibles = amount("collectiblesGain");

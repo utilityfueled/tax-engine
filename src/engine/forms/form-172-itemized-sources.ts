@@ -1,4 +1,5 @@
 /** Ordinary current-loss itemized sources; spec/federal/form-172-itemized-origin.yaml. */
+import { sumDirectQualifiedDividends } from "../qualified-dividend-source.js";
 import Decimal from "decimal.js";
 import type { TaxYearInput } from "@/models/inputs.js";
 import type { CalculatedLine } from "@/models/outputs.js";
@@ -53,7 +54,7 @@ export function calculateForm172ItemizedSources(input: TaxYearInput, context: {
   if (regularInterest || alternativeInterest || d(input.scheduleA?.investmentInterestExpense).gt(0)) {
     if (!regularInterest?.sourceFactsVerified) throw new Error("Form172 investment interest requires actual complete regular source facts");
     if (!alternativeInterest?.sourceFactsVerified) throw new Error("Form172 requires separate actual AMT investment interest sources");
-    const qualifiedDividends = roundDollar(sum(...input.form1099Div.map(source => d(source.qualifiedDividends))));
+    const qualifiedDividends = roundDollar(sumDirectQualifiedDividends(input));
     for (const [calculation, income] of [
       [regularInterest, context.investmentIncome],
       [alternativeInterest, context.investmentIncome.plus(context.alternativeTaxPrivateActivityInterest)],

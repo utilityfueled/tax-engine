@@ -10,6 +10,7 @@ import { calculateFederalTax } from "@/engine/federal.js";
 import { parseInput } from "@/ingest/loader.js";
 import { TaxYearInputSchema, type TaxYearInput } from "@/models/inputs.js";
 import { simpleW2Fixture, complexMFJFixture } from "../../fixtures/simple-w2.js";
+import { confirmedQualifiedDividend2026 } from "../../fixtures/qualified-dividend-2026.js";
 
 vi.mock("@/models/constants.js", async importOriginal => {
   const original = await importOriginal<typeof import("@/models/constants.js")>();
@@ -78,8 +79,7 @@ describe("Schedule B statement calendar years", () => {
 });
 
 it("holds qualified dividends above ordinary dividends on the same federal statement", () => {
-  const statement = { taxYear: 2026, payer: "Synthetic broker", accountHolder: "primary" as const,
-    ordinaryDividends: "1000", qualifiedDividends: "1000", exemptInterestDividends: "0" };
+  const statement = { ...confirmedQualifiedDividend2026("1000"), exemptInterestDividends: "0" };
   const input = { ...simpleW2Fixture, taxpayer: { ...simpleW2Fixture.taxpayer, taxYear: 2026 },
     w2s: [{ ...simpleW2Fixture.w2s[0], wages: "50000" }], form1099Div: [statement] };
   const replay = (source: TaxYearInput) => parseInput(JSON.parse(JSON.stringify(source)));

@@ -6,6 +6,7 @@ import { parseGuidedCurrency } from './guided-currency';
 import { buildGuidedScheduleDInputs } from './guided-schedule-d-sources';
 import { buildGuidedQsbsSources } from './guided-qsbs-sources';
 import { isStartedDigitalAsset } from './guided-digital-asset-facts';
+import { buildGuidedDirectQualifiedDividend } from './guided-direct-qualified-dividend';
 
 type CapitalSource = NonNullable<NonNullable<TaxYearInput['form172']>['capitalSources']>;
 type Guided<T> = T extends number ? string : T extends boolean ? boolean | null : T extends Array<infer V> ? Guided<V>[] : T extends object ? { [K in keyof T]: Guided<T[K]> } : T;
@@ -67,8 +68,16 @@ export function buildCurrentCapitalSources(data: CurrentCapitalSourceData | unde
       proceeds: amount(row.proceeds), costBasis: amount(row.costBasis), adjustments: amount(row.adjustments), washSaleDisallowed: amount(row.washSaleDisallowed),
       basisReportedToIRS: known(row.basisReportedToIRS), washSale: known(row.washSale), digitalAsset: known(row.digitalAsset) })),
   }));
-  const form1099Div = (investments?.dividendEntries ?? []).filter(started).map(form => Form1099DivSchema.parse({ payer: form.payer.trim(), accountHolder: form.accountHolder, accountReference: form.accountReference,
-    ordinaryDividends: amount(form.ordinaryDividends), qualifiedDividends: amount(form.qualifiedDividends), totalCapitalGainDistributions: amount(form.capitalGainDistributions), section1250Gain: amount(form.section1250Gain), section1202Gain: amount(form.section1202Gain), collectiblesGain: amount(form.collectiblesGain) }));
+  const directDividendOriginals = new Set<string>();
+  const form1099Div = (investments?.dividendEntries ?? []).filter(started).map(form => Form1099DivSchema.parse({
+    payer: form.payer.trim(), accountHolder: form.accountHolder, accountReference: form.accountReference,
+    taxYear: form.sourceTaxYear?.trim() ? year(form.sourceTaxYear) : undefined,
+    ordinaryDividends: amount(form.ordinaryDividends),
+    qualifiedDividends: taxYear === 2026 && !form.qualifiedDividends?.trim() ? undefined : amount(form.qualifiedDividends),
+    totalCapitalGainDistributions: amount(form.capitalGainDistributions), section1250Gain: amount(form.section1250Gain),
+    section1202Gain: amount(form.section1202Gain), collectiblesGain: amount(form.collectiblesGain),
+    ...buildGuidedDirectQualifiedDividend(form, taxYear, segmentation.filingStatus === 'mfj', personal.spouse != null, directDividendOriginals),
+  }));
   const middle = personal.middleName?.replace(/[^A-Za-z]/g, '').charAt(0).toUpperCase();
   calculateForm172CapitalSources({ form172: { capitalSources: parsed }, form1099B, form1099Div, form1099DA: [], priorYear,
     section1202Sources: buildGuidedQsbsSources(investments, taxYear, segmentation.filingStatus, personal), scheduleDSpecialGainSources: scheduleInputs.scheduleDSpecialGainSources,

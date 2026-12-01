@@ -27,6 +27,9 @@ export interface Form2210DistributionOnlyBounds {
 
 /** Spec: form-2210-distribution-only-periods.yaml. Never infer absent history as zero. */
 export function getForm2210DistributionOnlyBounds(input: TaxYearInput): Form2210DistributionOnlyBounds | undefined {
+  if (input.taxpayer.taxYear === 2026 && input.form1099Div.some(row => new Decimal(row.qualifiedDividends ?? 0).gt(0))) {
+    return undefined;
+  }
   const source = input.scheduleDSpecialGainSources;
   const exactZero = (value: string | undefined) => value !== undefined && SIGNED.test(value) && new Decimal(value).isZero();
   const nonnegative = (value: string | undefined) => value !== undefined && SIGNED.test(value) && new Decimal(value).gte(0);
@@ -66,8 +69,9 @@ export function getForm2210DistributionOnlyBounds(input: TaxYearInput): Form2210
   let qualifiedDividends = new Decimal(0), netCapitalGain = new Decimal(0);
   for (const row of input.form1099Div) {
     if (row.taxYear !== undefined && row.taxYear !== input.taxpayer.taxYear) throw new Error('Form 2210 Schedule AI distribution-only original year conflicts with actual bound source year');
-    if (!nonnegative(row.qualifiedDividends)) throw new Error('Form 2210 Schedule AI distribution-only requires actual nonnegative qualified dividends');
-    qualifiedDividends = qualifiedDividends.plus(row.qualifiedDividends);
+    const box1b = row.qualifiedDividends ?? '0';
+    if (!nonnegative(box1b)) throw new Error('Form 2210 Schedule AI distribution-only requires actual nonnegative qualified dividends');
+    qualifiedDividends = qualifiedDividends.plus(box1b);
   }
   // The complete bound packet supplies each original amount, including an
   // explicit zero where the optional duplicate statement box was not reported.

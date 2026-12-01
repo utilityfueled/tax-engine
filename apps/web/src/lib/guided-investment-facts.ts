@@ -14,6 +14,7 @@ import { childElectionFactErrors, type ChildElectionData } from "./guided-child-
 import { qsbsSourceFactErrors, type QsbsSourceData } from "./guided-qsbs-sources";
 import { digitalAssetFactErrors, isStartedDigitalAsset, type DigitalAssetEntryData } from "./guided-digital-asset-facts";
 import { buildGuidedDirectReitDividend } from "./guided-direct-reit-dividend";
+import { buildGuidedDirectQualifiedDividend } from "./guided-direct-qualified-dividend";
 
 export interface InvestmentSourceData extends PrivateActivitySourceData {
   /** Actual original calendar year; omission stays unknown. */
@@ -35,6 +36,7 @@ export type InvestmentData = { interestEntries: InterestEntryData[]; dividendEnt
 
 export function isStartedInvestment(entry: InvestmentSourceData | CapitalGainTransactionData): boolean {
   return ("directReitDividendFacts" in entry && entry.directReitDividendFacts !== undefined)
+    || ("directQualifiedDividendFacts2026" in entry && entry.directQualifiedDividendFacts2026 !== undefined)
     || Object.values(entry).some(value => typeof value === "string" && value.trim() !== "");
 }
 
@@ -83,6 +85,7 @@ export function investmentFactErrors(data: InvestmentData | undefined, filingSta
   Object.assign(errors, qsbsSourceFactErrors(data, taxYear, filingStatus, personal));
   const preferenceSourceIds = new Set<string>();
   const directReitDistributions = new Set<string>();
+  const directQualifiedDistributions = new Set<string>();
   for (const [kind, entries] of [["interest", data.interestEntries], ["dividend", data.dividendEntries]] as const) {
     const statementIdentities = new Set<string>();
     entries.forEach((entry, index) => {
@@ -101,7 +104,11 @@ export function investmentFactErrors(data: InvestmentData | undefined, filingSta
       }
       const fields = kind === "interest" ? interestSourceAmounts : dividendSourceAmounts;
       const values = entry as unknown as Record<string, string | undefined>;
-      for (const [field, label] of fields) { const error = amountError(values[field], label); if (error) errors[`${prefix}-${field}`] = error; }
+      for (const [field, label] of fields) {
+        if (taxYear === 2026 && field === "qualifiedDividends" && !hasEnteredAmount(values[field])) continue;
+        const error = amountError(values[field], label);
+        if (error) errors[`${prefix}-${field}`] = error;
+      }
       if (!errors[`${prefix}-foreignTaxPaid`] && parseGuidedCurrency(entry.foreignTaxPaid).gt(0) && !entry.foreignCountry?.trim()) errors[`${prefix}-foreignCountry`] = "Enter the actual foreign country or territory from the source record.";
       const unsupported = kind === "interest" ? ["marketDiscount", "bondPremium", "treasuryBondPremium", "taxExemptBondPremium"] : ["nondividendDistributions", "section897OrdinaryDividends", "section897CapitalGain"];
       for (const field of unsupported) rejectUnsupportedAmount(values[field], `${prefix}-${field}`, "This source amount needs its additional basis, bond or special-distribution worksheet; the guided calculation does not support it yet.", errors);
@@ -138,6 +145,10 @@ export function investmentFactErrors(data: InvestmentData | undefined, filingSta
         if (!errors[`${prefix}-section199ADividends`] && !errors[`${prefix}-ordinaryDividends`]) {
           try { buildGuidedDirectReitDividend(entry as DividendEntryData, taxYear, filingStatus === "mfj", directReitDistributions); }
           catch (error) { errors[`${prefix}-directReitDividendFacts`] = error instanceof Error ? error.message : "Review the original 2026 Box 5 distribution."; }
+        }
+        if (!errors[`${prefix}-qualifiedDividends`] && !errors[`${prefix}-ordinaryDividends`]) {
+          try { buildGuidedDirectQualifiedDividend(entry as DividendEntryData, taxYear, filingStatus === "mfj", !!personal?.spouse, directQualifiedDistributions); }
+          catch (error) { errors[`${prefix}-directQualifiedDividendFacts2026`] = error instanceof Error ? error.message : "Review the original 2026 Box 1b dividend records."; }
         }
       }
     });

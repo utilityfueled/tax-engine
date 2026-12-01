@@ -1603,6 +1603,25 @@
       ]
     },
     {
+      "key": "federal/direct-qualified-dividend-facts-2026",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=30",
+      "specPath": "spec/federal/direct-qualified-dividend-facts-2026.yaml",
+      "enginePath": "src/engine/forms/direct-qualified-dividend-facts-2026.ts",
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/education-annual-category-limits",
       "jurisdiction": "federal",
       "taxYear": 2026,
@@ -8049,6 +8068,31 @@
       "status": "unsupported",
       "knownGaps": [
         "Missing engine implementation",
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/guided-direct-qualified-dividend-2026",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/publications/p550",
+      "specPath": "spec/federal/guided-direct-qualified-dividend-2026.yaml",
+      "enginePath": "src/engine/qualified-dividend-source.ts",
+      "packetPath": null,
+      "implementationTestRefs": [
+        "tests/guided-interview/guided-direct-qualified-dividend-2026.test.ts::holds incomplete or mismatched records and preserves the reported amount and exact evidence",
+        "tests/guided-interview/guided-direct-qualified-dividend-2026.test.ts::saves the confirmation and its withdrawal through normal interview updates",
+        "tests/guided-interview/guided-direct-qualified-dividend-2026.test.ts::retains confirmed records on reopening and revokes them when their source changes"
+      ],
+      "implementationNote": "Guided collection and calculation for one confirmed purchased domestic common-stock lot behind a 2026 Box 1b amount. The filing and review gates remain open.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
         "Missing packet generation or inclusion rule",
         "Missing e-file and business-rule validation coverage"
       ]

@@ -8,6 +8,7 @@ vi.mock("@/models/constants.js",async(importOriginal)=>{
 import { calculateFederalTax } from "@/engine/federal.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { simpleW2Fixture } from "../fixtures/simple-w2.js";
+import { confirmedQualifiedDividend2026 } from "../fixtures/qualified-dividend-2026.js";
 const source=(year=2025)=>({ sourceTaxYear:year,sourceReference:"Synthetic combined investment worksheet",sourceFactsConfirmed:true,
   investmentInterestExpense:"10000",priorYearDisallowed:"0",grossInvestmentIncome:"10000",qualifiedDividendsIncluded:"10000",
   netGainFromInvestmentProperty:"0",netCapitalGainFromInvestmentProperty:"0",electedPreferentialIncome:"10000",investmentExpenses:"0" });
@@ -41,6 +42,7 @@ describe("Investment interest federal source coordination",()=>{
     expect(combined.form4952?.line1.toString()).toBe("3000");expect(combined.form4952?.line4a.toString()).toBe("5000");
     expect(combined.form4952?.line5.toString()).toBe("500");expect(combined.form4952?.sourceFactsVerified).toBe(true);
     const current={...base,taxpayer:{...base.taxpayer,taxYear:2026},w2s:[{...base.w2s[0],wages:"40000"}],form4952:{...source(2026),investmentInterestExpense:"5000",electedPreferentialIncome:"5000"},
+      form1099Div:[confirmedQualifiedDividend2026("10000")],
       form4952Amt:{...source(2026),investmentInterestExpense:"5000",electedPreferentialIncome:"5000"},
       amtCapitalGains:{sourceTaxYear:2026,sourceReference:"Synthetic actual AMT worksheets",sourceFactsConfirmed:true,
         qualifiedDividends:"10000",netCapitalGain:"0",section1250Gain:"0",collectiblesGain:"0"}};

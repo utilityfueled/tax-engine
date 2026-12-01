@@ -1,0 +1,17 @@
+form: "Guided Form 1099-DIV Box 1b"
+fullName: "2026 direct common-stock dividend source collection"
+taxYear: 2026
+irsReference: "https://www.irs.gov/publications/p550"
+lines:
+  - line: "Box 1b original and allocation"
+    description: "Bind the actual dividend and purchased lot before proceeding"
+    formula: "For a 2026 statement with positive Box 1b, collect the original statement reference and the single domestic common-stock lot, security, payment, position, related-payment records and dated confirmations. Bind the reviewed statement reference, calendar year, account and owner to the original statement and reconcile the entire Box 1b allocation at exact cents. Run the shared qualification calculation to validate the confirmed records. Transfer the original Box 1a and Box 1b and the separate qualification facts. Blank or zero 2026 Box 1b and other return years do not require this collection."
+    testRef: "tests/guided-interview/guided-direct-qualified-dividend-2026.test.ts::holds incomplete or mismatched records and preserves the reported amount and exact evidence"
+  - line: "Box 1b source confirmation"
+    description: "Renew confirmation after changing the statement, evidence or taxpayer"
+    formula: "Keep exact dates, amounts and explicit answers when reopening the interview. Changes to the statement identity, owner, calendar year, dividend amounts or lot evidence revoke confirmation. Changes to the return year or the named owner's identity also revoke confirmation."
+    testRef: "tests/guided-interview/guided-direct-qualified-dividend-2026.test.ts::retains confirmed records on reopening and revokes them when their source changes"
+  - line: "Box 1b confirmation action"
+    description: "Save the confirmation once records match the statement"
+    formula: "Accept confirmation of the unchanged evidence with the current statement identity snapshot. Accept withdrawal of that confirmation. Changes to the underlying answers still require a fresh confirmation."
+    testRef: "tests/guided-interview/guided-direct-qualified-dividend-2026.test.ts::saves the confirmation and its withdrawal through normal interview updates"

@@ -38,10 +38,21 @@ it("preserves a one-cent excess when reconciling Box 5 and Box 1b to Box 1a", ()
   const wholeAmount = "10000000000000000000";
   const entry = {
     ...completed,
+    originalStatementReference: "Synthetic original dividend statement",
     ordinaryDividends: wholeAmount,
     qualifiedDividends: "0.01",
     section199ADividends: wholeAmount,
     directReitDividendFacts: { ...directSource, originalBox5Amount: wholeAmount },
+    directQualifiedDividendFacts2026: {
+      sourceTaxYear: "2026", sourceAsOfDate: "2026-06-30", statementReference: "Synthetic original dividend statement",
+      accountReference: completed.accountReference, accountHolder: completed.accountHolder,
+      issuerName: "Synthetic domestic corporation", securityIdentifier: "SYNTHCOMMON",
+      lotReference: "Synthetic purchase", paymentReference: "Synthetic dividend payment", positionReference: "Synthetic position",
+      relatedPaymentReference: "Synthetic account activity", originalBox1bAmount: "0.01", acquiredOn: "2026-01-01",
+      exDividendOn: "2026-03-15", paidOn: "2026-04-01", heldThrough: "2026-06-30", positionEnded: false, sourceFactsConfirmed: true,
+      singleDomesticCommonStockLotConfirmed: true, entireBox1bAllocatedConfirmed: true, noDiminishedRiskConfirmed: true,
+      relatedPaymentObligation: false, relatedPaymentAmount: "0",
+    },
   };
   expect(() => buildDividendInputs([entry], 2026)).toThrow(/Box 5 record must match the actual ordinary dividend/);
   const reconciled = { ...entry, ordinaryDividends: `${wholeAmount}.01` };

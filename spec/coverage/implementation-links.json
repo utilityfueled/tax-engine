@@ -3,6 +3,16 @@
   "purpose": "Explicit implementation traceability; not legal review, scenario qualification, filing readiness or e-file support.",
   "entries": [
     {
+      "key": "federal/guided-direct-qualified-dividend-2026",
+      "enginePath": "src/engine/qualified-dividend-source.ts",
+      "testRefs": [
+        "tests/guided-interview/guided-direct-qualified-dividend-2026.test.ts::holds incomplete or mismatched records and preserves the reported amount and exact evidence",
+        "tests/guided-interview/guided-direct-qualified-dividend-2026.test.ts::saves the confirmation and its withdrawal through normal interview updates",
+        "tests/guided-interview/guided-direct-qualified-dividend-2026.test.ts::retains confirmed records on reopening and revokes them when their source changes"
+      ],
+      "note": "Guided collection and calculation for one confirmed purchased domestic common-stock lot behind a 2026 Box 1b amount. The filing and review gates remain open."
+    },
+    {
       "key": "federal/form-3903-2026",
       "enginePath": "src/engine/forms/form-3903.ts",
       "testRefs": [

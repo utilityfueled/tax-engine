@@ -1,6 +1,7 @@
 import {buildGuidedGoodwill} from "./guided-goodwill-amortization";
 import { buildGuidedReitPtpLossSource } from "./guided-reit-ptp-loss";
 import { buildGuidedDirectReitDividend } from "./guided-direct-reit-dividend";
+import { buildGuidedDirectQualifiedDividend } from "./guided-direct-qualified-dividend";
 import { buildGuidedCodPrincipalResidence, codPrincipalResidenceFactErrors } from './guided-cod-principal-residence';
 import { buildInterestInputs } from './guided-interest-originals';
 export { buildInterestInputs } from './guided-interest-originals';
@@ -320,10 +321,12 @@ function investmentSourceInput(entry: InvestmentSourceData) {
 }
 
 
-export function buildDividendInputs(entries: DividendEntryData[] | undefined, taxYear?: number | null, filingStatus?: FilingStatus | null) {
+export function buildDividendInputs(entries: DividendEntryData[] | undefined, taxYear?: number | null, filingStatus?: FilingStatus | null, spousePresent = filingStatus === "mfj") {
   const directReitDistributions = new Set<string>();
+  const directQualifiedDistributions = new Set<string>();
   return (entries ?? []).filter(isStartedInvestment).map(entry => {
     const directReitDividendFacts = buildGuidedDirectReitDividend(entry, taxYear, filingStatus === "mfj", directReitDistributions);
+    const directQualifiedDividend = buildGuidedDirectQualifiedDividend(entry, taxYear, filingStatus === "mfj", spousePresent, directQualifiedDistributions);
     return {
       ...investmentSourceInput(entry), payer: entry.payer.trim(),
       ordinaryDividends: toOptionalDecimalString(entry.ordinaryDividends),
@@ -332,6 +335,7 @@ export function buildDividendInputs(entries: DividendEntryData[] | undefined, ta
       federalWithheld: toOptionalDecimalString(entry.federalWithheld),
       section199ADividends: toOptionalDecimalString(entry.section199ADividends),
       ...(directReitDividendFacts ? { directReitDividendFacts } : {}),
+      ...directQualifiedDividend,
       foreignTaxPaid: toOptionalDecimalString(entry.foreignTaxPaid),
       foreignCountry: entry.foreignCountry?.trim() || undefined,
       section1250Gain: toOptionalDecimalString(entry.section1250Gain),
@@ -1001,7 +1005,7 @@ function buildGuidedSourceInput(state: GuidedFlowState, capturePassenger=false,c
 
   const form1099Int = buildInterestInputs(investData?.interestEntries, state.taxYear);
   const form1099OID = buildOidInputs(investData?.oidEntries, segmentation.filingStatus, state.taxYear, stateCode);
-  const form1099Div = buildDividendInputs(investData?.dividendEntries, state.taxYear, segmentation.filingStatus);
+  const form1099Div = buildDividendInputs(investData?.dividendEntries, state.taxYear, segmentation.filingStatus, !!personalInfo?.spouse);
   const form1099B = buildBrokerageInputs(investData?.brokerageEntries);
   const form1099DA = buildDigitalAssetInputs(investData?.digitalAssetEntries, segmentation.filingStatus, state.taxYear, personalInfo, form1099B, { interestEntries: investData?.interestEntries, oidEntries: investData?.oidEntries, filingStatus: segmentation.filingStatus, taxYear: state.taxYear, stateCode });
   const retirementEntries = retirementData?.entries;
@@ -1501,7 +1505,8 @@ export function buildGuidedSyntheticDocuments(
   const investData = state.sectionData["income-investments"];
   const discovery = guidedQofDiscovery(state);
   const investmentCoverage = (data: InvestmentData) => {
-    const errors = investmentFactErrors(data, state.segmentation.filingStatus, state.taxYear, undefined, undefined, undefined, discovery.answer === false);
+    const personal = state.taxYear === 2026 ? state.sectionData["personal-info"] : undefined;
+    const errors = investmentFactErrors(data, state.segmentation.filingStatus, state.taxYear, undefined, undefined, personal, discovery.answer === false);
     return discovery.detailIssue || Object.keys(errors).length ? "partially-supported" : "supported";
   };
 

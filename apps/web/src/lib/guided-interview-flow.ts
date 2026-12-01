@@ -122,6 +122,7 @@ import { educationRecaptureFactErrors, invalidateEducationRecapture, type Guided
 import { guidedSourceValuesChanged } from "./guided-source-confirmation";
 import { invalidateEditedReitPtpLossSource, reitPtpLossSourceFactErrors, type GuidedReitPtpLossSource } from "./guided-reit-ptp-loss";
 import { invalidateEditedGuidedDirectReitDividend, invalidateGuidedDirectReitDividend, type GuidedDirectReitDividendFacts } from "./guided-direct-reit-dividend";
+import { invalidateEditedGuidedDirectQualifiedDividend, invalidateGuidedDirectQualifiedDividend, type GuidedDirectQualifiedDividendFacts } from "./guided-direct-qualified-dividend";
 import { cardTipStatementFactsChanged, clearCardTipStatementConfirmation, type GuidedCardTipSource } from "./guided-card-tip-source";
 import { invalidateEditedPersonalEvCharger, invalidatePersonalEvChargerSource, personalEvChargerFactError, type GuidedPersonalEvCharger } from "./guided-personal-ev-charger";
 import { guidedSaversCreditContext, guidedSaversCreditFactErrors, guidedSaversDistributionEvidence, requireGuidedSaversReview, type GuidedSaversCreditData } from "./guided-savers-credit";
@@ -1017,6 +1018,8 @@ export interface DividendEntryData extends InvestmentSourceData {
   federalWithheld: string;
   section199ADividends: string;
   directReitDividendFacts?: GuidedDirectReitDividendFacts;
+  originalStatementReference?: string;
+  directQualifiedDividendFacts2026?: GuidedDirectQualifiedDividendFacts;
   foreignTaxPaid: string;
   foreignCountry?: string;
   section1250Gain?: string;
@@ -1931,7 +1934,8 @@ export function setInterviewTaxYear(state: GuidedFlowState, taxYear: number | nu
   const investments = state.sectionData["income-investments"];
   const digitalAssetYearReview = investments?.digitalAssetEntries?.some(entry =>
     entry.transactions?.some(row => row.marketDiscountFacts || row.notice202620Lot));
-  const reitDividendYearReview = investments?.dividendEntries?.some(entry => entry.directReitDividendFacts?.sourceFactsConfirmed != null);
+  const dividendYearReview = investments?.dividendEntries?.some(entry => entry.directReitDividendFacts?.sourceFactsConfirmed != null
+    || entry.directQualifiedDividendFacts2026?.sourceFactsConfirmed != null);
   const savedOtherTaxes = state.sectionData["other-taxes"];
   const otherTaxes = savedOtherTaxes && clearStaleScheduleHCreditReductionWages(savedOtherTaxes, null);
   const k3Election = otherTaxes?.foreignTaxElection;
@@ -2024,9 +2028,10 @@ export function setInterviewTaxYear(state: GuidedFlowState, taxYear: number | nu
           entries: rentals.entries.map(entry => entry.sourceFactsConfirmed === true ? { ...entry, sourceFactsConfirmed: null } : entry),
         },
       } : {}),
-      ...(investments && (digitalAssetYearReview || reitDividendYearReview) ? { "income-investments": {
+      ...(investments && (digitalAssetYearReview || dividendYearReview) ? { "income-investments": {
         ...investments,
-        ...(reitDividendYearReview ? { dividendEntries: investments.dividendEntries.map(invalidateGuidedDirectReitDividend) } : {}),
+        ...(dividendYearReview ? { dividendEntries: investments.dividendEntries.map(entry =>
+          invalidateGuidedDirectQualifiedDividend(invalidateGuidedDirectReitDividend(entry))) } : {}),
         ...(digitalAssetYearReview ? { digitalAssetEntries: investments.digitalAssetEntries?.map(entry => invalidateDigitalAssetNoticeLots({
           ...entry, sourceFactsConfirmed: null,
           transactions: entry.transactions?.map(row => ({ ...row, marketDiscountFacts: invalidateMarketDiscount(row.marketDiscountFacts) })),
@@ -3005,23 +3010,24 @@ export function updateSectionData(
   );
   const previousInvestments = state.sectionData["income-investments"];
   const nextInvestments = sectionId === "income-investments" ? data as InvestmentData : previousInvestments;
-  const reitDividendEntries = nextInvestments?.dividendEntries;
+  const dividendEntries = nextInvestments?.dividendEntries;
   const previousDividendEntries = previousInvestments?.dividendEntries;
-  let reviewedReitDividendEntries: DividendEntryData[] | undefined;
-  if (reitDividendEntries?.some(entry => entry.directReitDividendFacts?.sourceFactsConfirmed != null)) {
+  let reviewedDividendEntries: DividendEntryData[] | undefined;
+  if (dividendEntries?.some(entry => entry.directReitDividendFacts?.sourceFactsConfirmed != null
+    || entry.directQualifiedDividendFacts2026?.sourceFactsConfirmed != null)) {
     if (sectionId === "income-investments") {
-      reviewedReitDividendEntries = reitDividendEntries.map((entry, index) => {
+      reviewedDividendEntries = dividendEntries.map((entry, index) => {
         const before = previousDividendEntries?.find(prior => prior === entry) ?? previousDividendEntries?.[index];
-        return invalidateEditedGuidedDirectReitDividend(before, entry);
+        return invalidateEditedGuidedDirectQualifiedDividend(before, invalidateEditedGuidedDirectReitDividend(before, entry));
       });
     } else if (sectionId === "personal-info") {
       const primaryChanged = guidedSourceValuesChanged(guidedTaxpayerIdentity(formerPersonal), guidedTaxpayerIdentity(nextPersonal));
       const spouseChanged = guidedSourceValuesChanged(guidedTaxpayerIdentity(formerPersonal?.spouse), guidedTaxpayerIdentity(nextPersonal?.spouse));
-      reviewedReitDividendEntries = reitDividendEntries.map(entry => (entry.accountHolder === "spouse" ? spouseChanged : primaryChanged)
-        ? invalidateGuidedDirectReitDividend(entry) : entry);
+      reviewedDividendEntries = dividendEntries.map(entry => (entry.accountHolder === "spouse" ? spouseChanged : primaryChanged)
+        ? invalidateGuidedDirectQualifiedDividend(invalidateGuidedDirectReitDividend(entry)) : entry);
     }
   }
-  const reitDividendSourcesChanged = reviewedReitDividendEntries?.some((entry, index) => entry !== reitDividendEntries?.[index]);
+  const dividendSourcesChanged = reviewedDividendEntries?.some((entry, index) => entry !== dividendEntries?.[index]);
   const digitalAssetHouseholdChanged = sourceValuesChanged && sectionId === "personal-info" && nextInvestments?.digitalAssetEntries?.length;
   const marketDiscountInterestChanged = sectionId === "income-investments" && (guidedSourceValuesChanged(previousInvestments?.interestEntries, nextInvestments?.interestEntries) || guidedSourceValuesChanged(previousInvestments?.oidEntries, nextInvestments?.oidEntries));
   const previousDigitalAssets = previousInvestments?.digitalAssetEntries ?? [];
@@ -3392,7 +3398,7 @@ export function updateSectionData(
       } : {}),
       ...(rentalCarrySourcesChanged && nextRentals ? { "income-rental": { ...nextRentals, entries: nextRentals.entries.map(entry => entry.priorLossSources ? { ...entry, priorLossSources: { ...entry.priorLossSources, sourceFactsConfirmed: null } } : entry) } } : {}),
       ...(estimatedTaxSourcesChanged && nextPayments ? { payments: { ...nextPayments, estimatedTaxFacts: { ...estimatedTaxSourcesChanged, sourceFactsConfirmed: null, ...(estimatedTaxSourcesChanged.investmentElectionSources?.household ? { investmentElectionSources: { ...estimatedTaxSourcesChanged.investmentElectionSources, household: { ...estimatedTaxSourcesChanged.investmentElectionSources.household, sourceFactsConfirmed: null } } } : {}), ...(ordinaryPeriodsChanged ? { ordinaryPreferentialPeriodsConfirmed: null } : {}), ...(specialPeriodsChanged ? { specialRatePeriodsConfirmed: null } : {}) } } } : {}),
-      ...((childElectionSourcesChanged || qofSourcesChanged || capitalSourcesChanged || qsbsSourcesChanged || digitalAssetSourcesChanged || reitDividendSourcesChanged) && nextInvestments ? { "income-investments": { ...nextInvestments, ...(childElectionSourcesChanged ? { childElections: nextInvestments.childElections?.map(child => ({ ...child, sourceFactsConfirmed: null })) } : {}), ...(qofSourcesChanged ? { qofDispositionFacts: { ...qofSourcesChanged, sourceFactsConfirmed: null, ...(qofSourcesChanged.investments ? { investments: qofSourcesChanged.investments.map(row => ({ ...row, sourceFactsConfirmed: null })) } : {}) } } : {}), ...(capitalSourcesChanged ? { scheduleDSources: { ...capitalSourcesChanged, sourceFactsConfirmed: null } } : {}), ...(qsbsSourcesChanged ? { section1202Sources: { ...qsbsSourcesChanged, sourceFactsConfirmed: null } } : {}), ...(digitalAssetSourcesChanged ? { digitalAssetEntries: digitalAssetSourcesToReview } : {}), ...(reitDividendSourcesChanged && reviewedReitDividendEntries ? { dividendEntries: reviewedReitDividendEntries } : {}) } } : {}),
+      ...((childElectionSourcesChanged || qofSourcesChanged || capitalSourcesChanged || qsbsSourcesChanged || digitalAssetSourcesChanged || dividendSourcesChanged) && nextInvestments ? { "income-investments": { ...nextInvestments, ...(childElectionSourcesChanged ? { childElections: nextInvestments.childElections?.map(child => ({ ...child, sourceFactsConfirmed: null })) } : {}), ...(qofSourcesChanged ? { qofDispositionFacts: { ...qofSourcesChanged, sourceFactsConfirmed: null, ...(qofSourcesChanged.investments ? { investments: qofSourcesChanged.investments.map(row => ({ ...row, sourceFactsConfirmed: null })) } : {}) } } : {}), ...(capitalSourcesChanged ? { scheduleDSources: { ...capitalSourcesChanged, sourceFactsConfirmed: null } } : {}), ...(qsbsSourcesChanged ? { section1202Sources: { ...qsbsSourcesChanged, sourceFactsConfirmed: null } } : {}), ...(digitalAssetSourcesChanged ? { digitalAssetEntries: digitalAssetSourcesToReview } : {}), ...(dividendSourcesChanged && reviewedDividendEntries ? { dividendEntries: reviewedDividendEntries } : {}) } } : {}),
       ...((niitSourcesChanged || foreignTaxSourcesChanged) && nextOtherTaxes ? { "other-taxes": { ...nextOtherTaxes, ...(niitSourcesChanged ? { niitSources: { ...niitSourcesChanged, sourceFactsConfirmed: null } } : {}), ...(foreignTaxSourcesChanged ? { foreignTaxElection: { ...foreignTaxSourcesChanged, sourceFactsConfirmed: null, ...((qualifiedK3SourcesChanged || sectionId === "personal-info") && foreignTaxSourcesChanged.qualifiedK3Statements ? { qualifiedK3Statements: foreignTaxSourcesChanged.qualifiedK3Statements.map(row => ({ ...row, sourceFactsConfirmed: null })) } : {}), ...(foreignTaxSourcesChanged.creditWithoutForm1116 ? { creditWithoutForm1116: { ...foreignTaxSourcesChanged.creditWithoutForm1116, sourceFactsConfirmed: null } } : {}), ...(foreignTaxSourcesChanged.creditWithForm1116 ? { creditWithForm1116: { ...foreignTaxSourcesChanged.creditWithForm1116, sourceFactsConfirmed: null } } : {}) } } : {}) } } : {}),
       ...((tipSourcesChanged || schedule1AToReconfirm || rrtaParentChanged || rrtaTipChanged || rrtaFactsChanged || paperFactsChanged || unreportedWagesChanged) && nextAdditional ? { "additional-deductions": { ...nextAdditional, ...((nextRRTA&&(rrtaParentChanged||rrtaTipChanged||rrtaFactsChanged))?{rrtaPayrollSources:{...nextRRTA,sourceFactsConfirmed:null,...(nextPaper?{paperSources:{...nextPaper,sourceFactsConfirmed:null}}:{})}}:{}), ...((nextPaper&&paperFactsChanged&&!rrtaParentChanged&&!rrtaTipChanged&&!rrtaFactsChanged)?{rrtaPayrollSources:{...nextRRTA,paperSources:{...nextPaper,sourceFactsConfirmed:null}}}:{}), ...(tipSourcesChanged ? { tipIncomeAccounts: nextAdditional.tipIncomeAccounts?.map(account => ({ ...account, sourceFactsConfirmed: null })) } : {}), ...(schedule1AToReconfirm ? { schedule1A: schedule1AToReconfirm } : {}), ...(unreportedWagesChanged && nextUnreportedWages ? { form8919ReasonA: { ...nextUnreportedWages, confirmed: false } } : {}) } } : {}),
       ...((mortgageSourcesChanged || investmentInterestSourcesChanged || charitableCarryoverChanged || k1CharitableSourcesChanged || cryptoDonationsChanged || medicalMileageChanged) && nextDeductions ? { deductions: { ...nextDeductions,

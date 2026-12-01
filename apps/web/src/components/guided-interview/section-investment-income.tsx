@@ -11,6 +11,8 @@ import type { QofDispositionData } from "@/lib/guided-qof-facts";
 import { changePrivateActivitySource } from "@/lib/guided-private-activity-facts";
 import { showGuidedDirectReitDividend, type GuidedDirectReitDividendFacts } from "@/lib/guided-direct-reit-dividend";
 import { DirectReitDividendDetails } from "./direct-reit-dividend-details";
+import { showGuidedDirectQualifiedDividend, type GuidedDirectQualifiedDividendFacts } from "@/lib/guided-direct-qualified-dividend";
+import { DirectQualifiedDividendDetails } from "./direct-qualified-dividend-details";
 
 import { RetroShell } from "@/components/retro-shell";
 import {
@@ -106,6 +108,7 @@ function DividendCard({
   taxYear,
   onUpdate,
   onDirectReitChange,
+  onDirectQualifiedChange,
   onRemove,
   removable,
 }: {
@@ -114,6 +117,7 @@ function DividendCard({
   taxYear?: number | null;
   onUpdate: (field: keyof DividendEntryData, value: string) => void;
   onDirectReitChange: (facts: GuidedDirectReitDividendFacts | undefined) => void;
+  onDirectQualifiedChange: (facts: GuidedDirectQualifiedDividendFacts | undefined) => void;
   onRemove: () => void;
   removable: boolean;
 }) {
@@ -156,7 +160,7 @@ function DividendCard({
         />
         <CurrencyField
           label="Box 1b — Qualified dividends"
-          hint="Taxed at lower capital gains rates."
+          hint={taxYear === 2026 ? "Copy Box 1b from your statement. If it is positive, enter the supporting stock lot below." : "Taxed at lower capital gains rates."}
           value={entry.qualifiedDividends}
           onChange={(v) => onUpdate("qualifiedDividends", v)}
         />
@@ -192,6 +196,8 @@ function DividendCard({
       </div>
       <DividendSourceDetails data={entry} onChange={onUpdate} />
       <InvestmentSourceIdentity data={entry} onChange={patch => { for (const [field, value] of Object.entries(patch)) onUpdate(field as keyof DividendEntryData, value); }} />
+      {showGuidedDirectQualifiedDividend(entry, taxYear) && <DirectQualifiedDividendDetails entry={entry} onChange={onDirectQualifiedChange}
+        onStatementReferenceChange={reference => onUpdate("originalStatementReference", reference)} />}
       {showGuidedDirectReitDividend(entry, taxYear) && <DirectReitDividendDetails data={entry.directReitDividendFacts} onChange={onDirectReitChange} />}
     </div>
   );
@@ -548,6 +554,8 @@ export function SectionInvestmentIncome({
               onUpdate={(field, value) => updateDividend(index, field, value)}
               onDirectReitChange={directReitDividendFacts => onDividendEntriesChange(currentDividends.map((row, rowIndex) =>
                 rowIndex === index ? { ...row, directReitDividendFacts } : row))}
+              onDirectQualifiedChange={directQualifiedDividendFacts2026 => onDividendEntriesChange(currentDividends.map((row, rowIndex) =>
+                rowIndex === index ? { ...row, directQualifiedDividendFacts2026 } : row))}
               onRemove={() => removeDividend(index)}
               removable={currentDividends.length > 1}
             />

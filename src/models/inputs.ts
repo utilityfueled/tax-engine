@@ -1,3 +1,4 @@
+import { DirectQualifiedDividendFacts2026Schema } from "./direct-qualified-dividend-facts.js";
 import { Form2210InvestmentHouseholdSchema } from './form-2210-investment-household.js';
 import { MedicalMileageHohSchema } from './medical-mileage-hoh.js';
 import { Form172FarmingSourcesSchema } from "./form-172-farming-sources.js";
@@ -225,7 +226,9 @@ export const Form1099DivSchema = z.object({
   payerTin: z.string().optional(), // Payer TIN shown on the recipient copy; used for IL Schedule IL-WIT Column B auto-attachment
   accountHolder: z.enum(["primary", "spouse"]).optional(), // Local owner tag for taxpayer vs spouse on shared state returns
   ordinaryDividends: decimal, // Box 1a
-  qualifiedDividends: optionalDecimal, // Box 1b
+  qualifiedDividends: optionalDecimalInput, // Box 1b as shown on the original
+  originalStatementReference: z.string().trim().min(1).optional(),
+  directQualifiedDividendFacts2026: DirectQualifiedDividendFacts2026Schema.optional(),
   totalCapitalGainDistributions: optionalDecimal, // Box 2a
   section1250Gain: optionalDecimal, // Box 2b
   section1202Gain: optionalDecimal, // Box 2c

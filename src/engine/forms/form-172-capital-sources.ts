@@ -1,10 +1,11 @@
 /** Actual ordinary capital classification. Spec: form-172-capital-origin.yaml. */
+import { sumDirectQualifiedDividends } from "../qualified-dividend-source.js";
 import Decimal from "decimal.js";
 import type { TaxYearInput } from "@/models/inputs.js";
 import type { ScheduleDResult } from "@/engine/schedules/schedule-d.js";
 import type { CalculatedLine } from "@/models/outputs.js";
 import { AuditTrail } from "@/utils/audit.js";
-import { d, roundDollar, sum, zeroFloor } from "@/utils/decimal.js";
+import { d, roundDollar, zeroFloor } from "@/utils/decimal.js";
 import { calculateSection1202Sources, type Section1202SourceInput } from "./section-1202-sources.js";
 import { calculateScheduleDSpecialGains } from "@/engine/schedules/schedule-d-special-gains.js";
 
@@ -180,7 +181,7 @@ export function calculateForm172CapitalSources(input: Form172CapitalSourceInput,
     if (alternative.sourceTaxYear !== year || !alternative.sourceReference?.trim() || alternative.sourceFactsConfirmed !== true) {
       throw new Error("Form172 capital requires confirmed original alternative capital worksheet sources");
     }
-    const expected = { qualifiedDividends: sum(...input.form1099Div.map(row => d(row.qualifiedDividends))),
+    const expected = { qualifiedDividends: sumDirectQualifiedDividends(input),
       netCapitalGain: Decimal.min(zeroFloor(longTerm), zeroFloor(net)), section1250Gain: zero, collectiblesGain: special.collectiblesGain };
     for (const key of ["qualifiedDividends", "netCapitalGain", "section1250Gain", "collectiblesGain"] as const) {
       if (!roundDollar(actual(alternative[key], `alternative ${key}`)).eq(roundDollar(expected[key]))) {
