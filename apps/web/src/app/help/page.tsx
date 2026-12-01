@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { TAX_ENGINE_REPO_URL } from "@/lib/project-links";
 import {
   OFFICIAL_SUPPORT_EMAIL,
   OFFICIAL_SUPPORT_MAILTO
@@ -16,6 +17,8 @@ export const metadata: Metadata = {
       "Get help using Viva La Tax, experimental tax software for draft returns.",
   },
 };
+
+const selfHostingFirstRunUrl = `${TAX_ENGINE_REPO_URL.replace(/\/+$/, "")}/blob/main/docs/self-hosting.md#first-run`;
 
 const faqItems = [
   {
@@ -56,7 +59,7 @@ const faqItems = [
   },
   {
     q: "How do I self-host Viva La Tax?",
-    a: "Viva La Tax ships as a Docker container. Run `docker compose up` and you'll have a local instance running on your machine. See the README in the repository you cloned for detailed setup instructions.",
+    a: <>Follow the <a href={selfHostingFirstRunUrl}>Compose first-run instructions</a> to configure <code>.env.docker</code> and start the local stack.</>,
   },
   {
     q: "I found a bug or want to contribute. Where do I go?",
@@ -186,7 +189,7 @@ export default function HelpPage() {
               <a href={OFFICIAL_SUPPORT_MAILTO}>{OFFICIAL_SUPPORT_EMAIL}</a>.
             </li>
             <li style={{ marginBottom: "0.5rem" }}>
-              <strong>Self-hosted copies:</strong> Check the README for setup, contribution, and support guidance, or contact your own deployment operator.
+              <strong>Self-hosted copies:</strong> See the <a href={selfHostingFirstRunUrl}>self-hosting setup</a> or contact your own deployment operator.
             </li>
           </ul>
         </div>

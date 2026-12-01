@@ -85,7 +85,11 @@ test.describe("Help page", () => {
 
   test("Need More Help section has correct external links", async ({ page }) => {
     await expect(page.getByRole("heading", { name: /need more help/i })).toBeVisible();
-    await expect(page.getByText(/check the README for setup, contribution, and support guidance/i)).toBeVisible();
+    const firstRun = /\/blob\/main\/docs\/self-hosting\.md#first-run$/;
+    await expect(page.getByRole("link", { name: "self-hosting setup" })).toHaveAttribute("href", firstRun);
+    await page.getByText("How do I self-host Viva La Tax?").click();
+    await expect(page.getByRole("link", { name: "Compose first-run instructions" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Compose first-run instructions" })).toHaveAttribute("href", firstRun);
     await expect(page.getByText(/contact your own deployment operator/i).first()).toBeVisible();
   });
 });
@@ -98,5 +102,8 @@ test("support page distinguishes saving 2026 facts from qualified filing output"
   const federal2026 = page.getByRole("row").filter({ hasText: /2026Federal/ });
   await expect(federal2026).toContainText("full return calculation and PDFs unavailable");
   await expect(federal2026).toContainText("Unavailable");
+  const ohio2026 = page.getByRole("row").filter({ hasText: /2026Ohio/ });
+  await expect(ohio2026).toContainText("separately confirming actual IT 1040 payment records and an actual SD 100 account observation");
+  await expect(ohio2026).toContainText("full return calculation and PDFs unavailable");
   await expect(page.getByText(/Review PDFs omit taxpayer Social Security numbers and are marked for review only\./)).toBeVisible();
 });

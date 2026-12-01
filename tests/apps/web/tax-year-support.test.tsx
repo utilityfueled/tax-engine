@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import HelpPage from "@/app/help/page";
 import SupportPage from "@/app/support/page";
+import { TAX_ENGINE_REPO_URL } from "@/lib/project-links";
 import { taxYearSupportRows } from "@/lib/tax-year-support";
 import { FEDERAL_RULE_PACKS } from "@/models/rule-pack-metadata";
 import { PDF_MAPPING_PACKS } from "@/pdf/export-policy";
@@ -51,7 +52,7 @@ describe("public scenario and output capability disclosure", () => {
     }
     expect(html).toContain("IT NRC draft credit work covers selected part-year and nonresident cases.");
     expect(html).toContain("traditional school district levy before credits");
-    expect(html).toContain("actual SD 100 account observation in 2027 or later");
+    expect(html).toContain("separately confirming actual IT 1040 payment records and an actual SD 100 account observation from January 1 through April 15, 2027");
   });
 
   it("limits Help Center estimates and review downloads to supported 2025 cases", () => {
@@ -59,6 +60,10 @@ describe("public scenario and output capability disclosure", () => {
     expect(html).toContain("In supported 2025 cases, your estimate updates");
     expect(html).toContain("For 2026, you can enter and save facts");
     expect(html).toContain("For supported 2025 drafts, review the line-by-line calculations and download available review-only PDFs");
+    expect(html).toContain("Filing exports are unavailable for all years.");
+    const firstRunUrl = `${TAX_ENGINE_REPO_URL.replace(/\/+$/, "")}/blob/main/docs/self-hosting.md#first-run`;
+    expect(html).toContain(`<a href="${firstRunUrl}">Compose first-run instructions</a>`);
+    expect(html).toContain(`<a href="${firstRunUrl}">self-hosting setup</a>`);
     expect(html).not.toContain("verify them before filing");
   });
 });
