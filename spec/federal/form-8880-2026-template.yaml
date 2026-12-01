@@ -27,7 +27,7 @@ lines:
     description: "Record final printed annual facts without implementing calculations"
     formula: >-
       Lines 1-2 list 2026 contributions; line 3 adds them, line 4 covers certain
-      distributions after 2023 through the return due date, line 5 is the positive
+      distributions after 2023 and before the return due date (including extensions), line 5 is the positive
       difference or zero, and line 6 caps each column at 2000. Line 7 adds columns.
       Line 8 references Form 1040/1040-SR/1040-NR line 11a. Line 9 uses the printed
       status/rate table. Line 10 multiplies lines 7 and 9. Worksheet lines 1/2
@@ -108,6 +108,34 @@ lines:
       payment when the total is an exact whole dollar. Keep the wage-only
       return, positive Schedule 3 transfer, privacy handling and export holds.
     testRef: "tests/pdf/form-8880-2026-candidate.test.ts::reopens the exact whole-dollar total of two historical IRA payments"
+  - line: "4a current ordinary payment with Roth contribution"
+    description: "Reopen the Roth candidate with one actual current IRA payment"
+    formula: >-
+      Require the separate wages, current ordinary traditional IRA payment and
+      regular Roth contribution attestation, together with one original W-2
+      and the canonical current-payment source packet. Reuse its one-payment
+      reconciliation, exact whole-dollar eligibility, and Roth contribution
+      checks. Confirm the engine leaves Form 1040 line 4a blank for this
+      fully taxable payment and reports the matching amount once on line 4b.
+      Verify wages plus that payment as total income, AGI and Form 8880 line 8,
+      and verify the same payment on Form 8880 line 4a. Keep the printed limit,
+      positive line 12 and exact Schedule 3 line 4 transfer. Reopen the saved
+      candidate and verify field values, page appearances and review notices.
+      Keep the issuer and account references private and leave the annual
+      mapping and export gates closed.
+    sources:
+      - "https://www.irs.gov/pub/irs-prior/f8880--2026.pdf"
+      - "https://www.irs.gov/pub/irs-dft/f1040--dft.pdf"
+      - "https://www.irs.gov/instructions/i1040gi"
+    testRef: "tests/pdf/form-8880-2026-candidate.test.ts::reopens the current ordinary IRA payment and reduced Roth credit"
+  - line: "current ordinary payment mapping holds"
+    description: "Hold current-payment candidates without the separate evidence or whole-dollar amounts"
+    formula: >-
+      A wage-only attestation, unconfirmed wages and IRA attestation, missing
+      current-payment proof, unmatched issuer receipt, or another income class
+      cannot authorize this cohort. Hold underlying cents even if a field
+      could be rounded; the existing engine may retain the exact cents.
+    testRef: "tests/pdf/form-8880-2026-candidate.test.ts::holds incompatible current ordinary IRA payment candidates"
   - line: "ordinary-roth-age-limit"
     description: "Use actual date of birth for the 2026 Roth IRA contribution limit"
     formula: >-
@@ -123,9 +151,9 @@ lines:
     formula: >-
       Reject missing facts and support for an incorrect tax year, taxpayer,
       employer, amount, contribution category or return type. Reject another W-2
-      or statement with retirement distributions, amounts outside the ordinary
-      whole-dollar method, external contribution overrides, positive prior credit,
-      a zero credit outcome, or another blank form revision.
+      and retirement statements outside the separately attested Roth method.
+      Hold amounts outside the whole-dollar method, external contribution
+      overrides, preceding credits, a zero credit outcome, and other blank form revisions.
     testRef: "tests/pdf/form-8880-2026-candidate.test.ts::holds missing, conflicting and outside-scope originals"
   - line: "closed-exports"
     description: "Keep annual review and filing gates closed"

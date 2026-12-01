@@ -84,21 +84,30 @@ interface OrdinaryCodeDSource extends OrdinaryWageSource {
   ordinaryWageOnlyReturnAndCodeDConfirmed: boolean;
 }
 
-interface OrdinaryRothSource extends OrdinaryWageSource {
-  sourceKind: "roth-ira";
+interface RothContributionSource extends OrdinaryWageSource {
   regularRothContribution: string;
+}
+
+interface OrdinaryRothSource extends RothContributionSource {
+  sourceKind: "roth-ira";
   /** Original sole wage source and a timely regular Roth contribution, without special treatment or other contributions. */
   ordinaryWageOnlyReturnAndRothConfirmed: boolean;
 }
 
-type OrdinarySaverCreditSource = OrdinaryCodeDSource | OrdinaryRothSource;
+interface CurrentPaymentRothSource extends RothContributionSource {
+  sourceKind: "roth-ira-current-payment";
+  /** Original wages, one ordinary taxable traditional IRA payment, and one timely regular Roth contribution. */
+  ordinaryWagesCurrentIraPaymentAndRothConfirmed: boolean;
+}
+
+type OrdinarySaverCreditSource = OrdinaryCodeDSource | OrdinaryRothSource | CurrentPaymentRothSource;
 
 const wholeDollarAmount = /^\d+(?:\.0{1,2})?$/;
 const regularDeferralLimit = d("24500");
 const precedingSchedule3Lines = new Set(["1", "2", "3", "6d", "6l"]);
 
 function reconcileOrdinaryRothContribution(
-  source: OrdinaryRothSource,
+  source: RothContributionSource,
   worksheet: TaxYearInput["iraDeductionWorksheet"],
   formInput: NonNullable<TaxYearInput["form8880"]>,
 ): Decimal {
@@ -133,12 +142,16 @@ export async function fillForm88802026OrdinaryCandidate(
   if (rawInput.taxpayer.taxYear !== candidate.taxYear || source?.taxYear !== candidate.taxYear) {
     throw new Error("Form 8880 candidate requires 2026 return and source years.");
   }
-  const rothSource = source.sourceKind === "roth-ira";
-  const confirmed = rothSource ? source.ordinaryWageOnlyReturnAndRothConfirmed : source.ordinaryWageOnlyReturnAndCodeDConfirmed;
+  const includesCurrentPayment = source.sourceKind === "roth-ira-current-payment";
+  const rothSource = source.sourceKind === "roth-ira" || includesCurrentPayment;
+  const confirmed = includesCurrentPayment ? source.ordinaryWagesCurrentIraPaymentAndRothConfirmed
+    : rothSource ? source.ordinaryWageOnlyReturnAndRothConfirmed : source.ordinaryWageOnlyReturnAndCodeDConfirmed;
   if (confirmed !== true || !source.sourceReference?.trim()) {
-    throw new Error(rothSource
-      ? "Form 8880 candidate requires confirmation of the original ordinary W-2 and Roth IRA contribution source."
-      : "Form 8880 candidate requires confirmation of the original ordinary W-2 and Code D source.");
+    throw new Error(includesCurrentPayment
+      ? "Form 8880 candidate requires confirmation of ordinary wages, the current IRA payment and the regular Roth contribution."
+      : rothSource
+        ? "Form 8880 candidate requires confirmation of the original ordinary W-2 and Roth IRA contribution source."
+        : "Form 8880 candidate requires confirmation of the original ordinary W-2 and Code D source.");
   }
   const input = TaxYearInputSchema.parse(rawInput);
   if (input.taxpayer.filingStatus !== "single" || input.taxpayer.spouse || input.taxpayer.dependents.length) {
@@ -193,8 +206,17 @@ export async function fillForm88802026OrdinaryCandidate(
   }
   const hasHistoricalProof = Boolean(annual.priorYearOrdinaryIraDistribution ?? annual.priorYearOrdinaryIraDistributions);
   const expectedLine4a = d(annual.primary.testingPeriodDistributionReduction);
-  if (((!rothSource || !hasHistoricalProof) && !expectedLine4a.isZero())
-    || input.form1099R?.length || !d(annual.americanSamoaAgiRestoration).isZero() || !d(annual.puertoRicoAgiRestoration).isZero()) {
+  let currentPayment = d(0);
+  if (includesCurrentPayment) {
+    const proof = annual.currentYearOrdinaryIraDistribution;
+    if (!proof) throw new Error("Form 8880 candidate requires the current ordinary IRA payment proof.");
+    currentPayment = d(proof.issuerPayment.amount);
+    if (!currentPayment.isInteger()) throw new Error("Form 8880 candidate requires exact whole dollars for the current IRA payment.");
+  }
+  const unsupportedDistribution = !includesCurrentPayment
+    && (Boolean(input.form1099R?.length) || (!expectedLine4a.isZero() && (!rothSource || !hasHistoricalProof)));
+  if (unsupportedDistribution
+    || !d(annual.americanSamoaAgiRestoration).isZero() || !d(annual.puertoRicoAgiRestoration).isZero()) {
     throw new Error("Form 8880 candidate requires confirmed zero retirement distributions and AGI restorations.");
   }
   if (createHash("sha256").update(blank).digest("hex") !== candidate.sha256) {
@@ -207,7 +229,8 @@ export async function fillForm88802026OrdinaryCandidate(
     : input);
   const credit = federal.form8880;
   if (!credit?.line12.gt(0)) throw new Error("Form 8880 candidate requires a positive saver's credit.");
-  const taxLimit = federal.allLines.find(row => row.form === "1040" && row.line === "18")?.value;
+  const form1040Line = (line: string) => federal.allLines.find(row => row.form === "1040" && row.line === line)?.value;
+  const taxLimit = form1040Line("18");
   const schedule3Line4 = federal.allLines.find(row => row.form === "Sched 3" && row.line === "4")?.value;
   const earlierCredits = sum(...federal.allLines.filter(row => row.form === "Sched 3" && precedingSchedule3Lines.has(row.line))
     .map(row => row.value));
@@ -217,12 +240,18 @@ export async function fillForm88802026OrdinaryCandidate(
   const otherIncome = [federal.totalInterest, federal.taxExemptInterest, federal.totalDividends,
     federal.iraDistributionsGross, federal.pensionDistributionsGross, federal.socialSecurityBenefitsGross,
     federal.capitalGainLoss, federal.otherIncome, federal.nolDeduction];
+  const expectedIncome = d(wages).plus(currentPayment);
+  const matchesCurrentIraLines = !includesCurrentPayment || (form1040Line("4a")?.isZero() === true
+    && form1040Line("4b")?.eq(currentPayment) === true && expectedLine4a.eq(currentPayment));
   if (federal.deductionUsed !== "standard" || !federal.taxableIncome.eq(federal.agi.minus(federal.standardDeduction))
     || !taxLimit.eq(federal.ordinaryTax) || otherIncome.some(amount => !amount.isZero())
-    || !federal.totalWages.eq(wages) || !federal.totalIncome.eq(wages) || !federal.agi.eq(wages)
-    || !credit.line8.eq(wages) || !credit.line1a.eq(expectedLine1a) || !credit.line2a.eq(expectedLine2a)
+    || !matchesCurrentIraLines || !federal.iraDistributionsTaxable.eq(currentPayment)
+    || !federal.totalWages.eq(wages) || !federal.totalIncome.eq(expectedIncome) || !federal.agi.eq(expectedIncome)
+    || !credit.line8.eq(expectedIncome) || !credit.line1a.eq(expectedLine1a) || !credit.line2a.eq(expectedLine2a)
     || !credit.line4a.eq(expectedLine4a)) {
-    throw new Error("Form 8880 candidate requires a reconciled ordinary wage-only return and contribution.");
+    throw new Error(includesCurrentPayment
+      ? "Form 8880 candidate requires reconciled ordinary wages and current IRA payment, and a regular Roth contribution."
+      : "Form 8880 candidate requires a reconciled ordinary wage-only return and contribution.");
   }
 
   const amounts = {

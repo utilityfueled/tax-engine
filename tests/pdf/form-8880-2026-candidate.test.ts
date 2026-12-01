@@ -80,6 +80,57 @@ function ordinaryRothSourceFixture() {
   return { input, source, w2 };
 }
 
+function currentPaymentRothFixture(amount = "500") {
+  const roth = ordinaryRothSourceFixture();
+  const receipt = {
+    sourceReference: "FICTIONAL 2026 IRA ISSUER RECEIPT",
+    payerTin: "987654321",
+    accountReference: "FICTIONAL TRADITIONAL IRA ACCOUNT",
+    receivedDate: "2026-01-01",
+    amount,
+  };
+  const { ordinaryWageOnlyReturnAndRothConfirmed: _wageOnly, ...rothSource } = roth.source;
+  const source = {
+    ...rothSource,
+    sourceKind: "roth-ira-current-payment" as const,
+    ordinaryWagesCurrentIraPaymentAndRothConfirmed: true,
+  };
+  const statement = {
+    taxYear: 2026,
+    accountHolder: "primary" as const,
+    payer: "FICTIONAL TRADITIONAL IRA ISSUER",
+    payerTin: "98-7654321",
+    accountReference: receipt.accountReference,
+    distributionDate: receipt.receivedDate,
+    distributionCode: "7",
+    iraSepSimple: true,
+    iraBasisConfirmedZero: true,
+    trumpAccount: false,
+    excessContributionEarnings: "0",
+    taxableAmountNotDetermined: false,
+    grossDistribution: amount,
+    taxableAmount: amount,
+  };
+  const annual = {
+    ...roth.input.form8880.sourceFacts2026,
+    primary: { ...roth.input.form8880.sourceFacts2026.primary, testingPeriodDistributionReduction: amount },
+    currentYearOrdinaryIraDistribution: {
+      accountType: "traditional-ira" as const,
+      issuerPayment: receipt,
+      statementReportsThisSinglePaymentConfirmed: true as const,
+      noLine4ExclusionConfirmed: true as const,
+      onlyIncludiblePaymentForTestingPeriodConfirmed: true as const,
+    },
+  };
+  const input = {
+    ...roth.input,
+    taxpayer: { ...roth.input.taxpayer, primary: { ...roth.input.taxpayer.primary, dateOfBirth: "1966-07-01" } },
+    form1099R: [statement],
+    form8880: { ...roth.input.form8880, sourceFacts2026: annual },
+  };
+  return { input, source, receipt, statement, wageOnly: roth };
+}
+
 const inspectSavedPdf = `
 import json, sys
 from pypdf import PdfReader
@@ -106,6 +157,10 @@ for key, value in expected.items():
         return '.'.join(reversed(name))
     widget, = [item for item in widgets if full_name(item) == location['name']]
     assert all(abs(float(actual) - pinned) < .002 for actual, pinned in zip(widget['/Rect'], location['rect'])), key
+    node = widget
+    while '/V' not in node and node.get('/Parent'):
+        node = node['/Parent'].get_object()
+    assert node.get('/V', '') == value, (key, node.get('/V', ''))
     if value:
         appearance = widget['/AP']['/N'].get_object()
         painted = [str(args[0]) for args, op in ContentStream(appearance, reader).operations if op == b'Tj']
@@ -368,6 +423,55 @@ describe("Final 2026 Form 8880 physical candidate", () => {
     await expect(fillForm88802026OrdinaryCandidate({
       ...codeD.input, taxpayer: parsed.taxpayer, form8880: { sourceFacts2026: parsed.form8880?.sourceFacts2026 },
     }, codeD.source, bytes)).rejects.toThrow(/zero.*distributions/);
+  });
+
+  it("reopens the current ordinary IRA payment and reduced Roth credit", async () => {
+    const { input, source, receipt, statement } = currentPaymentRothFixture();
+    const parsed = TaxYearInputSchema.parse(JSON.parse(JSON.stringify(input)));
+    const federal = calculateFederalTax(parsed);
+    const value = (form: string, line: string) => federal.allLines.find(row => row.form === form && row.line === line)?.value.toFixed();
+    expect(value("1040", "4a")).toBe("0"); // The fully taxable payment leaves the printed line 4a blank.
+    expect(value("1040", "4b")).toBe("500");
+    expect(federal.totalWages.toFixed()).toBe("30000");
+    expect(federal.totalIncome.toFixed()).toBe("30500");
+    expect(federal.agi.toFixed()).toBe("30500");
+    expect(federal.form8880?.line4a.toFixed()).toBe("500");
+    expect(value("1040", "18")).toBe("1483"); // Draft Tax Table, $14,400–$14,450, single.
+    expect(value("Sched 3", "4")).toBe("150");
+    const { document, schedule3Line4 } = await fillForm88802026OrdinaryCandidate(parsed, source, await readFile(blank));
+    expect(schedule3Line4.toFixed()).toBe("150");
+    const expected = {
+      ...priorRothCreditFields, line8: "30500", line11: "1483", worksheet1: "1483", worksheet3: "1483",
+    };
+    const directory = await mkdtemp(join(tmpdir(), "form-8880-current-ira-"));
+    try {
+      const path = join(directory, "f8880-2026-internal-review.pdf");
+      await writeFile(path, await document.save());
+      execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? "python3", ["-c", inspectSavedPdf, path,
+        JSON.stringify(fixture.locations), JSON.stringify(expected), REVIEW_PDF_NOTICE,
+        parsed.taxpayer.primary.ssn, source.sourceReference, receipt.sourceReference, receipt.accountReference,
+        statement.payer, statement.payerTin,
+      ]);
+    } finally {
+      await rm(directory, { force: true, recursive: true });
+    }
+  });
+
+  it("holds incompatible current ordinary IRA payment candidates", async () => {
+    const { input, source, statement, wageOnly } = currentPaymentRothFixture();
+    const bytes = await readFile(blank);
+    for (const difference of [
+      { source: wageOnly.source, message: /zero.*distributions/ },
+      { source: { ...source, ordinaryWagesCurrentIraPaymentAndRothConfirmed: false }, message: /confirmation.*current.*IRA/ },
+      { input: wageOnly.input, message: /requires.*current.*IRA.*proof/ },
+      { input: { ...input, form1099R: [{ ...statement, accountReference: "UNMATCHED ACCOUNT" }] }, message: /match.*issuer.*account/ },
+      { input: { ...input, form1099Int: [{ payer: "Fictional Bank", interestIncome: "100", taxYear: 2026 }] },
+        message: /ordinary wages and current IRA payment/ },
+      { input: currentPaymentRothFixture("500.25").input, message: /exact whole dollars/ },
+    ]) {
+      await expect(fillForm88802026OrdinaryCandidate(difference.input ?? input, difference.source ?? source, bytes))
+        .rejects.toThrow(difference.message);
+    }
   });
 
   it("uses actual birth date for the Roth limit despite a saved age override", async () => {
