@@ -33,10 +33,39 @@ export interface ApplicationTaxContext {
   excerpts: Array<{ id: string; taxYear: number; text: string }>;
   auditEntries: Array<{ id: string; taxYear: number; value: string; explanation: string }>;
 }
+export interface WorkspaceNumericFacts {
+  taxYear: number | null;
+  totalDocuments?: number;
+  pendingQuestionCount?: number;
+  unsupportedRouteCount?: number;
+}
 export interface ApplicationGroundingContext {
   sources: readonly { id: string; text: string }[];
   requestedFields?: readonly { name: string; kind: "money" | "date" | "text" }[];
   taxContext?: ApplicationTaxContext;
+  workspaceNumericFacts?: WorkspaceNumericFacts;
+}
+export function validateWorkspaceNumericClaims(text: string, facts: WorkspaceNumericFacts, taxContext?: ApplicationTaxContext): void {
+  const auditValues = taxContext?.auditEntries.map(entry => new Money(entry.value)) ?? [];
+  for (const amount of text.match(/(?:\$|USD\s*)[\d,]+(?:\.\d+)?/g) ?? []) {
+    const value = amount.replace(/USD|\$|,|\s/g, "");
+    if (!auditValues.some(actual => actual.eq(value))) throw new Error("Unverified monetary claim.");
+  }
+  const documentCounts = text.matchAll(/(?<![\w.,+-])([-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s+(?:uploaded\s+)?documents?\b/gi);
+  for (const match of documentCounts) {
+    const claimedCount = new Money(match[1].replaceAll(",", ""));
+    // "Tax year 2026 documents" names the year, not a document count.
+    if (facts.taxYear !== null && claimedCount.eq(facts.taxYear) && /\byear\s+$/i.test(text.slice(0, match.index))) continue;
+    if (facts.totalDocuments === undefined || !claimedCount.eq(facts.totalDocuments)) {
+      throw new Error("Unverified document count.");
+    }
+  }
+  const workspaceValues = [facts.taxYear, facts.totalDocuments, facts.pendingQuestionCount, facts.unsupportedRouteCount]
+    .filter(value => value !== null && value !== undefined).map(value => new Money(value));
+  const supportedValues = [...workspaceValues, ...auditValues];
+  for (const number of text.match(/(?<![\w])[-+]?\d[\d,]*(?:\.\d+)?/g) ?? []) {
+    if (!supportedValues.some(actual => actual.eq(number.replaceAll(",", "")))) throw new Error("Unverified numeric claim.");
+  }
 }
 const numeric = /^-?\d+(?:\.\d+)?$/;
 function sourceAmounts(text: string): string[] {

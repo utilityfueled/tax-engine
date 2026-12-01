@@ -16,6 +16,19 @@ lines:
     description: "Recompute application validity and normalized observations"
     formula: "Reparse actual payload using the current task schema and frozen source context; claimed flags or fields cannot establish a passing result."
     testRef: "tests/engine/provider-eval-application.test.ts::refuses forged passing flags and normalized fields without valid actual output"
+  - line: "workspace-summary-numeric-grounding"
+    description: "Apply the workspace responder's numeric grounding during evaluation"
+    formula: >-
+      Validate numeric summary claims against typed request facts, including
+      a known zero count. A digit-based claim about documents or uploaded
+      documents must match the actual document count, even when its number
+      is present as the tax year or another count. Values absent from the
+      request cannot be inferred from golden outputs or an unknown count. Preserve the
+      reported cost when an otherwise schema-valid response fails grounding.
+      Evidence from the previous binding remains readable and cannot qualify.
+    testRef: "tests/engine/provider-eval-application.test.ts::grounds workspace summary numbers in typed request facts"
+    testRefs:
+      - "tests/apps/web/provider-workspace.test.ts::keeps known zero summary claims and bills rejected numeric claims exactly"
   - line: "suggested-transaction-scoring"
     description: "Score published transaction suggestions with their exact amount and date together"
     formula: >-

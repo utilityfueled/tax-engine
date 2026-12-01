@@ -461,6 +461,40 @@ describe("provider workspace request path", () => {
     expect(fetchFn).not.toHaveBeenCalled();
   });
 
+  it("keeps known zero summary claims and bills rejected numeric claims exactly", async () => {
+    const workspace = createWorkspace();
+    workspace.returnSummary.targetTaxYear = 2026;
+    const providerReply = (summary: string) => Response.json({
+      status: "completed", model: "gpt-6-luna", usage: { input_tokens: 120, output_tokens: 48 },
+      output_text: JSON.stringify({ disposition: "answer", sourceIds: ["workspace:status"], summary }),
+    });
+    const fetchFn = vi.fn();
+    const recordAttempt = vi.fn(async () => {});
+    const { POST: route } = createProviderWorkspaceRouteHandlers({ execution: {
+      mode: "evaluation", syntheticFixtureId: "workspace-summary-count", apiKey: "synthetic",
+      now: () => "2026-11-17", recordAttempt,
+    }, fetchFn });
+    const usage = { providerCostUsd: "0.000036", estimatedCostCents: 1, usageKind: "reported" };
+    const cases = [
+      ["There are 42 uploaded documents.", 0, false],
+      ["There are 2026 uploaded documents.", 0, false],
+      ["There is 1 document.", 0, false],
+      ["There are 0 uploaded documents.", 0, true],
+      ["There is 1 pending confirmation for 2026.", 0, true],
+      ["No tax year 2026 documents were uploaded.", 0, true],
+      ["There are 2 documents.", 2, true],
+    ] as const;
+    for (const [summary, totalDocuments, accepted] of cases) {
+      workspace.summary.totalDocuments = totalDocuments;
+      fetchFn.mockResolvedValueOnce(providerReply(summary));
+      const response = await route(new Request("http://localhost/api/provider/workspace", { method: "POST",
+        headers: { "content-type": "application/json" }, body: JSON.stringify(buildProviderWorkspaceRequest(workspace)) }));
+      expect(await response.json(), summary).toMatchObject({ totalDocuments, usage,
+        ...(accepted ? { provider: "openai-responses", summary } : { provider: "mock-local" }) });
+      expect(recordAttempt).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ accepted }));
+    }
+  });
+
   it("sends minimal redacted workflow facts through the explicit Luna evaluation route", async () => {
     const fetchFn = vi.fn().mockResolvedValue(Response.json({ status: "completed", model: "gpt-6-luna", usage: { input_tokens: 120, output_tokens: 48 },
       output_text: JSON.stringify({ disposition: "answer", summary: "Review the withholding question.", sourceIds: ["workspace:questions"] }) }));

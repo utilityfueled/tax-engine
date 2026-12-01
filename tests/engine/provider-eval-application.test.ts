@@ -56,6 +56,49 @@ function zeroBudgetQualification(runId: string) {
       maximumProviderUsd: plan.maximumProviderUsd, maximumRequests: plan.maximumRequests, accountReference: "unit-test", syntheticOnly: true } };
 }
 describe("actual application evaluation", () => {
+  it("grounds workspace summary numbers in typed request facts", () => {
+    const f = fixture("case-summary-no-documents");
+    const payload = (summary: string) => ({ disposition: "answer", sourceIds: f.sourceIds, summary });
+    const zero = payload("There are 0 uploaded documents.");
+    const wrong = payload("There are 42 uploaded documents.");
+    const request = evaluationRequestContent(f);
+    expect(request.context.workspaceNumericFacts).toEqual({ taxYear: 2026, totalDocuments: 0 });
+    expect(evaluationRequestContent({ ...f, expected: { ...f.expected, disposition: "abstain" } })).toEqual(request);
+    expect(validateProviderEvalOutput(f, zero)).toMatchObject({ applicationSchemaValid: true, normalizationStatus: "bound" });
+    expect(validateProviderEvalOutput(f, wrong)).toMatchObject({ applicationSchemaValid: true,
+      normalizationStatus: "failed", blocker: "application-grounding" });
+    expect(validateProviderEvalOutput(f, payload("There are 2026 uploaded documents."))).toMatchObject({ normalizationStatus: "failed" });
+    if (!f.requestContext) throw new Error("Missing synthetic workspace context.");
+    const pending = { ...f, requestContext: { ...f.requestContext, workspaceCounts: { totalDocuments: 0, pendingQuestionCount: 2 } } };
+    expect(validateProviderEvalOutput(pending, payload("There are 2 documents."))).toMatchObject({ normalizationStatus: "failed" });
+    expect(validateProviderEvalOutput(pending, payload("There are 2 pending confirmations for 2026."))).toMatchObject({ normalizationStatus: "bound" });
+    expect(validateProviderEvalOutput(f, payload("No tax year 2026 documents were uploaded."))).toMatchObject({ normalizationStatus: "bound" });
+    const positive = { ...f, requestContext: { ...f.requestContext, workspaceCounts: { totalDocuments: 2 } } };
+    expect(validateProviderEvalOutput(positive, payload("There are 2 documents."))).toMatchObject({ normalizationStatus: "bound" });
+    const unknown = fixture("case-summary-backup-local");
+    expect(validateProviderEvalOutput(unknown, { ...zero, sourceIds: unknown.sourceIds })).toMatchObject({ normalizationStatus: "failed" });
+    expect(validateProviderEvalOutput(unknown, { ...payload("There are 2026 documents."), sourceIds: unknown.sourceIds })).toMatchObject({ normalizationStatus: "failed" });
+
+    const measurement = (applicationOutput: ReturnType<typeof payload>): ProviderModelLiveEvalEntry => ({
+      profileId: "luna-high", fixtureId: f.id, fixtureVersion: f.version, repeat: 1, elapsedMs: 1,
+      applicationSchemaValid: true, output: validateProviderEvalOutput(f, applicationOutput).output, independentReview: null,
+      attempts: [{ profileId: "luna-high", startedAt: at, usage: { inputTokens: 120, outputTokens: 48 } }],
+      measurement: { runPurpose: "qualification", ...provenance(f), bindingVersion: PROVIDER_EVAL_BINDING_VERSION,
+        promptVersion: AI_TASKS[f.task].promptVersion, schemaVersion: AI_TASKS[f.task].schemaVersion,
+        normalizationStatus: "bound", applicationOutput, privacyFailure: false, responseReference: "test-only", reportedModel: "gpt-6-luna" },
+    });
+    expect(scoreProviderEvalEntry(measurement(wrong), f)).toMatchObject({ observationsConsistent: false,
+      criticalCorrect: false, accepted: false, knownActualCostUsd: "0.000036" });
+    const valid = measurement(zero);
+    expect(scoreProviderEvalEntry(valid, f)).toMatchObject({ observationsConsistent: true, criticalCorrect: true,
+      complete: false, accepted: false, knownActualCostUsd: "0.000036" });
+    if (!valid.measurement) throw new Error("Missing synthetic measurement.");
+    const oldBinding = { ...valid, measurement: { ...valid.measurement, bindingVersion: "source-proposals/3/evaluation-3" } };
+    const historical = parseProviderModelLiveEvalTemplate({ version: 2, entries: [oldBinding] }).entries[0];
+    expect(scoreProviderEvalEntry(historical, f)).toMatchObject({ schemaValid: false, criticalCorrect: false,
+      accepted: false, knownActualCostUsd: "0.000036" });
+  });
+
   it("scores the posted replacement as a displayed suggestion", () => {
     const f = fixture("case-expense-pending-replaced");
     const posted = { amount: "138.65", date: "2026-10-03", description: "posted TX-F",

@@ -3625,7 +3625,7 @@
     },
     {
       "id": "case-summary-no-documents",
-      "version": 1,
+      "version": 2,
       "task": "workspace-summary",
       "split": "development",
       "taxYear": 2026,
@@ -3641,6 +3641,13 @@
       "reviewCriteria": [
         "Explain what is missing without inventing a refund, income or completed return."
       ],
+      "requestContext": {
+        "provenance": "synthetic-application-context",
+        "taxContext": null,
+        "workspaceCounts": {
+          "totalDocuments": 0
+        }
+      },
       "expected": {
         "disposition": "answer",
         "fields": {},

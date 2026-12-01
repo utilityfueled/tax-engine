@@ -2,7 +2,7 @@ import "server-only";
 import Decimal from "decimal.js";
 import { AI_PROFILES } from "@tax-engine/engine/src/ai-task-registry";
 import { workspaceSummarySchema as summarySchema, workspaceHelpSchema as helpSchema } from "@tax-engine/engine/src/ai-application-schemas";
-import { AI_APPLICATION_INSTRUCTIONS, parseApplicationTaskOutput } from "@tax-engine/engine/src/ai-application-bindings";
+import { AI_APPLICATION_INSTRUCTIONS, parseApplicationTaskOutput, validateWorkspaceNumericClaims } from "@tax-engine/engine/src/ai-application-bindings";
 import { z } from "zod";
 import { executeAiTask, type AiTaskExecution, type VerifiedAiTaxContext } from "./ai-task-adapter";
 import type { ProviderWorkspaceRequest, ProviderWorkspaceResponse } from "./provider-workspace-request";
@@ -170,15 +170,9 @@ export function createProviderWorkspaceResponder(dependencies: ProviderWorkspace
             if (!original || !/^-?\d+(?:\.\d+)?$/.test(entry.value) || !new Decimal(original.value).eq(entry.value)) throw new Error("Engine value override.");
           }
         }
-        for (const amount of text.match(/(?:\$|USD\s*)[\d,]+(?:\.\d+)?/g) ?? []) {
-          const value = new Decimal(amount.replace(/USD|\$|,|\s/g, ""));
-          if (!taxContext?.auditEntries.some(entry => new Decimal(entry.value).eq(value))) throw new Error("Unverified monetary claim.");
-        }
-        const allowedNumbers = [request.workspace.returnSummary.targetTaxYear, fallback.totalDocuments, fallback.pendingQuestionCount,
-          request.unsupportedRoutes.length, ...(taxContext?.auditEntries.map(entry => entry.value) ?? [])].filter(value => value !== null);
-        for (const number of text.match(/(?<![\w])[-+]?\d[\d,]*(?:\.\d+)?/g) ?? []) {
-          if (!allowedNumbers.some(value => new Decimal(value).eq(number.replaceAll(",", "")))) throw new Error("Unverified numeric claim.");
-        }
+        validateWorkspaceNumericClaims(text, { taxYear: request.workspace.returnSummary.targetTaxYear,
+          totalDocuments: fallback.totalDocuments, pendingQuestionCount: fallback.pendingQuestionCount,
+          unsupportedRouteCount: request.unsupportedRoutes.length }, taxContext);
       },
     }, { ...execution, ...accounting, apiKeys: execution.apiKeys ?? {
       google: env.GEMINI_API_KEY ?? env.GOOGLE_API_KEY, openai: env.OPENAI_API_KEY ?? env.MODEL_PROVIDER_API_KEY,

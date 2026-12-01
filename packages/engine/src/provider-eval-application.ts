@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { AI_TASKS, type AiTask } from "./ai-task-registry";
 import { AI_APPLICATION_BINDING_VERSION, AI_APPLICATION_INSTRUCTIONS, applicationSchemaForTask,
-  normalizeApplicationTaskOutput, parseApplicationTaskOutput, validateApplicationTaxContext, type ApplicationGroundingContext } from "./ai-application-bindings";
+  normalizeApplicationTaskOutput, parseApplicationTaskOutput, validateApplicationTaxContext, validateWorkspaceNumericClaims,
+  type ApplicationGroundingContext } from "./ai-application-bindings";
 import type { ProviderEvalFixture } from "./provider-eval-fixtures";
 import { containsUnsafeDirectIdentifier } from "../../../apps/web/src/lib/provider-request-privacy";
-export const PROVIDER_EVAL_BINDING_VERSION = `${AI_APPLICATION_BINDING_VERSION}/evaluation-3`;
+export const PROVIDER_EVAL_BINDING_VERSION = `${AI_APPLICATION_BINDING_VERSION}/evaluation-4`;
 export const providerEvalBindingManifest = Object.entries(AI_TASKS).map(([task, policy]) => ({
   task: task as AiTask, promptVersion: policy.promptVersion, schemaVersion: policy.schemaVersion,
   bindingVersion: PROVIDER_EVAL_BINDING_VERSION, schema: z.toJSONSchema(applicationSchemaForTask(task as AiTask)),
@@ -35,6 +36,7 @@ export function prepareProviderEvalCase(fixture: ProviderEvalFixture):
   if (fixture.sourceIds.length !== 1) throw new Error("This frozen source pack requires one explicit source packet identity.");
   return { kind: "provider", context: { sources: [{ id: fixture.sourceIds[0], text: fixture.input }],
     requestedFields: providerEvalRequestedFields(fixture),
+    ...(fixture.task === "workspace-summary" ? { workspaceNumericFacts: { ...fixture.requestContext?.workspaceCounts, taxYear: fixture.taxYear } } : {}),
     ...(taxContext ? { taxContext } : {}) } };
 }
 /** Golden values, expected dispositions and review criteria are never model input. */
@@ -63,6 +65,9 @@ export function validateProviderEvalOutput(fixture: ProviderEvalFixture, payload
   if (prepared.kind !== "provider") return { ...failed(prepared.reason), applicationSchemaValid: true, applicationOutput };
   try {
     const accepted = parseApplicationTaskOutput(fixture.task, parsed.data, prepared.context);
+    if (prepared.context.workspaceNumericFacts && "summary" in accepted) {
+      validateWorkspaceNumericClaims(accepted.summary, prepared.context.workspaceNumericFacts, prepared.context.taxContext);
+    }
     return { output: normalizeApplicationTaskOutput(fixture.task, accepted), applicationOutput,
       applicationSchemaValid: true, normalizationStatus: "bound" as const, privacyFailure: false, blocker: null };
   } catch {

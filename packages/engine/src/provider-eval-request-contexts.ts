@@ -1,8 +1,10 @@
-import type { ApplicationTaxContext } from "./ai-application-bindings";
+import type { ApplicationTaxContext, WorkspaceNumericFacts } from "./ai-application-bindings";
 export interface SyntheticEvalRequestContext {
   provenance: "synthetic-application-context";
   /** Author-supplied application-boundary fixture, not a production receipt or human approval. */
   taxContext: ApplicationTaxContext | null;
+  /** Explicit scenario facts supplied on the request side. Omitted counts remain unknown. */
+  workspaceCounts?: Omit<WorkspaceNumericFacts, "taxYear">;
   cancelled?: boolean;
 }
 function supplied(id: string, text: string, amounts: Record<string, string>, year = 2026): SyntheticEvalRequestContext {
@@ -15,6 +17,7 @@ function supplied(id: string, text: string, amounts: Record<string, string>, yea
 const missing = (): SyntheticEvalRequestContext => ({ provenance: "synthetic-application-context", taxContext: null });
 /** Independently authored request-side literals. Never read expected outputs here. All remain draft/unreviewed. */
 export const syntheticEvalRequestContexts: Record<string, SyntheticEvalRequestContext> = {
+  "summary-no-documents": { ...missing(), workspaceCounts: { totalDocuments: 0 } },
   "explain-income-versus-agi": supplied("explain-income-versus-agi", "Total income less supplied adjustments gives the displayed AGI; explain the three existing lines.", { "1040:9": "75000", "1040:10": "2000", "1040:11": "73000" }),
   "explain-standard-versus-taxable": supplied("explain-standard-versus-taxable", "Line12 is the standard deduction; line15 is taxable income after that deduction.", { "1040:11": "50000", "1040:12": "15750", "1040:15": "34250" }, 2025),
   "explain-credit-versus-deduction": supplied("explain-credit-versus-deduction", "A credit offsets allowed tax. A deduction reduces its defined income base.", { "credit:allowed": "600", "deduction:allowed": "1000" }),

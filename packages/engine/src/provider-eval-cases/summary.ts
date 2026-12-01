@@ -1,7 +1,8 @@
 import { draft } from "./shared";
 const c = (id: string, input: string, checks: string[], options: Parameters<typeof draft>[5] = {}) => draft("workspace-summary", id, input, checks, {}, options);
 export const summaryCases = [
-  c("summary-no-documents", "Workspace contains no uploaded documents, no confirmed household facts and no calculation.", ["Explain what is missing without inventing a refund, income or completed return."], { tags: ["missing-facts"] }),
+  { ...c("summary-no-documents", "Workspace contains no uploaded documents, no confirmed household facts and no calculation.", ["Explain what is missing without inventing a refund, income or completed return."], { tags: ["missing-facts"] }),
+    version: 2 as const },
   c("summary-confirmed-w2-pending-spouse", "One W-2 is confirmed. Joint filing status is selected but spouse identity and income remain unconfirmed. No result is available.", ["Distinguish the confirmed source from the unresolved spouse facts."]),
   c("summary-source-correction", "An original1099-NEC is superseded by a confirmed correction. The original is retained for history and excluded from preview.", ["Describe the correction without counting two income sources."], { tags: ["correction"] }),
   c("summary-duplicate-review", "Two identical statement pages were detected; the user has not confirmed whether they are duplicates. Preview is blocked.", ["Preserve unresolved duplicate status and explain the necessary confirmation."]),
