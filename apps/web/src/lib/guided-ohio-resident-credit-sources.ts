@@ -3,8 +3,7 @@ import type {TaxYearInput} from '@/models/inputs';
 import {OhioResidentCreditSourcesSchema,type OhioResidentCreditSources} from '@/models/ohio-resident-credit-sources';
 import {ohioNrcCategories,type OhioResidencyFacts} from '@/models/ohio-residency';
 import type {OhioPaymentFacts} from '@/models/ohio-payments';
-import {calculateFederalTax} from '@/engine/federal';
-import {buildOhioResidentCreditSource} from '@/engine/state/oh-resident-credit-source';
+import {buildOhioResidentCreditSourceFromOriginals} from '@/engine/state/oh-resident-credit-source';
 import {assertGuidedOhioOriginals,snapshotGuidedOhioOriginals,buildGuidedOhioResidencyFacts,type OhioResidencyDraft} from './guided-ohio-residency-facts';
 import {buildGuidedOhioPaymentFacts,type OhioPaymentDraft} from './guided-ohio-payment-facts';
 
@@ -101,7 +100,7 @@ export function buildGuidedOhioResidentCreditSources(input:TaxYearInput,data:Ohi
  const amounts=Object.fromEntries(ohioNrcCategories.map(category=>[category,{federalAmount:category==='wages'?w2.wages:'0',residentAmount:category==='wages'?w2.wages:'0',nonresidentOhioAmount:'0',sourceReference:current.sourceReference}])) as NonNullable<OhioResidencyFacts['owners'][number]['amounts']>;
  const facts:OhioResidencyFacts={...structuredClone(residency),residentCreditSources:current,owners:residency.owners.map(owner=>owner.accountHolder==='primary'?{...structuredClone(owner),amounts}:structuredClone(owner))};
  const canonical={...input,ohioResidency:facts,ohioPayments:payments};
- buildOhioResidentCreditSource(canonical,calculateFederalTax(canonical),facts);
+ buildOhioResidentCreditSourceFromOriginals(canonical,facts);
  return facts;
 }
 /** Explicit user action is the only place current selected W2 originals may be captured. */
