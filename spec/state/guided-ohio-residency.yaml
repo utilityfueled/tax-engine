@@ -17,6 +17,19 @@ lines:
     label: "Actual owner domicile and allocation facts"
     formula: "Validate current year, source reference, confirmation and complete unique owner timelines. Validate every required actual NRC row with Decimal and retain unknown versus zero."
     testRef: "tests/guided-interview/guided-ohio-residency.test.ts::preserves actual source allocations and copies only confirmed current originals"
+  - line: "ordinary-2026-full-year-source-confirmations"
+    label: "Collect actual full-year Ohio residency source confirmations"
+    formula: |
+      For the 2026 guided full-year resident with no residence in an Ohio taxing
+      school district, collect the actual federal-original completeness and
+      no-business-income answers without requiring NRC allocation rows. Preserve
+      explicit yes and no separately from a blank answer in the saved draft and
+      replay the selected answers against the current year and originals. Source
+      edits invalidate the saved confirmation. Preserve the existing 2025 full-year
+      intake and the private ordinary calculation and filing eligibility gates.
+    testRef: "tests/apps/web/ohio-residency-interactions.test.tsx::collects explicit full-year Ohio source answers and reopens them in 2026"
+    testRefs:
+      - "tests/apps/web/ohio-residency-interactions.test.tsx::keeps the 2025 full-year Ohio prompts and submission unchanged"
   - line: "ordinary-unemployment-payment"
     label: "2025 Ohio IT NRC line 12 guided payment evidence"
     formula: |

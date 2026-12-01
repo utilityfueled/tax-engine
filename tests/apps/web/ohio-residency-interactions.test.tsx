@@ -5,12 +5,106 @@ import { createRoot } from 'react-dom/client';
 import { it, expect } from 'vitest';
 import { OhioResidencyDetails } from '@/components/guided-interview/ohio-residency-details';
 import { buildGovernmentPaymentSourceRecords } from '@/lib/guided-government-payment-inputs';
-import { snapshotGuidedOhioOriginals, type OhioResidencyDraft } from '@/lib/guided-ohio-residency-facts';
+import { buildGuidedOhioResidencyFacts, snapshotGuidedOhioOriginals, type OhioResidencyDraft } from '@/lib/guided-ohio-residency-facts';
 import { TaxYearInputSchema } from '@/models/inputs';
 import { unemploymentSource } from '../../fixtures/guided-government-uc-original';
 import { ohio2026OrdinaryFixture } from '../../fixtures/oh-2026-ordinary-return';
 import { ohioResidencyFacts, ohioResidencyOwner } from '../../fixtures/oh-residency';
 import { simpleW2Fixture } from '../../fixtures/simple-w2';
+
+const federalSourcesAnswer = 'All actual federal income and adjustment sources included';
+const noBusinessAnswer = 'Actual sources contain no business income requiring Ohio apportionment';
+
+function fullYearResidencyPanel(year: 2025 | 2026) {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    const input = structuredClone(simpleW2Fixture);
+    input.taxpayer.taxYear = year;
+    input.taxpayer.stateResidency = 'full-year';
+    input.w2s[0].taxYear = year;
+    const owner = ohioResidencyOwner('primary', 'full_year_resident');
+    let saved: OhioResidencyDraft = {
+        ...ohioResidencyFacts(), taxYear: String(year), sourceFactsConfirmed: null,
+        allFederalSourcesIncludedConfirmed: null, noBusinessIncomeConfirmed: null,
+        owners: [{ ...owner, periods: [{ from: `${year}-01-01`, to: `${year}-12-31`, domicileState: 'OH' }] }],
+    };
+    function Harness({ draft }: { draft: OhioResidencyDraft }) {
+        const [data, setData] = useState<OhioResidencyDraft | undefined>(draft);
+        return <OhioResidencyDetails data={data} originalInput={input} filingStatus="single" taxYear={year}
+            onChange={value => { if (value) saved = value; setData(value); }} />;
+    }
+    const answer = (label: string) => [...container.querySelectorAll('label')]
+        .find(row => row.querySelector('.guided-field-label')?.textContent === label)?.querySelector('select');
+    return {
+        get saved() { return saved; },
+        open: (key: string) => act(async () => root.render(<Harness key={key} draft={JSON.parse(JSON.stringify(saved)) as OhioResidencyDraft} />)),
+        close: async () => { await act(async () => root.unmount()); container.remove(); },
+        answer,
+        choose: async (label: string, value: string) => {
+            const field = answer(label);
+            if (!field) throw new Error(`Missing Ohio source answer ${label}`);
+            await act(async () => { field.value = value; field.dispatchEvent(new Event('change', { bubbles: true })); });
+        },
+        confirm: async () => {
+            const button = [...container.querySelectorAll('button')].find(candidate => candidate.textContent === 'Confirm actual Ohio residency sources');
+            expect(button?.disabled).toBe(false);
+            await act(async () => button?.click());
+            expect(saved.sourceFactsConfirmed).toBe(true);
+            return buildGuidedOhioResidencyFacts(saved, input);
+        },
+    };
+}
+
+it('collects explicit full-year Ohio source answers and reopens them in 2026', async () => {
+    const panel = fullYearResidencyPanel(2026);
+    try {
+        await panel.open('initial');
+        expect(panel.answer(federalSourcesAnswer)?.value).toBe('');
+        expect(panel.answer(noBusinessAnswer)?.value).toBe('');
+        await panel.choose(federalSourcesAnswer, 'true');
+        await panel.choose(noBusinessAnswer, 'false');
+        const known = await panel.confirm();
+        expect(known.allFederalSourcesIncludedConfirmed).toBe(true);
+        expect(known.noBusinessIncomeConfirmed).toBe(false);
+        expect(known.owners[0].amounts).toBeUndefined();
+
+        await panel.open('confirmed');
+        expect(panel.answer(federalSourcesAnswer)?.value).toBe('true');
+        expect(panel.answer(noBusinessAnswer)?.value).toBe('false');
+        await panel.choose(federalSourcesAnswer, '');
+        expect(panel.saved.sourceFactsConfirmed).toBeNull();
+        expect(panel.saved.allFederalSourcesIncludedConfirmed).toBeNull();
+        expect(panel.saved.noBusinessIncomeConfirmed).toBe(false);
+
+        await panel.open('cleared');
+        expect(panel.answer(federalSourcesAnswer)?.value).toBe('');
+        expect(panel.answer(noBusinessAnswer)?.value).toBe('false');
+        expect((await panel.confirm()).allFederalSourcesIncludedConfirmed).toBeUndefined();
+        await panel.choose(federalSourcesAnswer, 'true');
+        await panel.choose(noBusinessAnswer, 'true');
+        expect(await panel.confirm()).toMatchObject({ allFederalSourcesIncludedConfirmed: true, noBusinessIncomeConfirmed: true });
+    } finally {
+        await panel.close();
+    }
+});
+
+it('keeps the 2025 full-year Ohio prompts and submission unchanged', async () => {
+    const panel = fullYearResidencyPanel(2025);
+    try {
+        await panel.open('legacy');
+        expect(panel.answer(federalSourcesAnswer)).toBeUndefined();
+        expect(panel.answer(noBusinessAnswer)).toBeUndefined();
+        const facts = await panel.confirm();
+        expect(facts.allFederalSourcesIncludedConfirmed).toBeUndefined();
+        expect(facts.noBusinessIncomeConfirmed).toBeUndefined();
+        expect(facts.owners[0].amounts).toBeUndefined();
+    } finally {
+        await panel.close();
+    }
+});
+
 it('collects actual domicile facts and invalidates confirmation after source edits', async () => {
     (globalThis as {
         IS_REACT_ACT_ENVIRONMENT?: boolean;

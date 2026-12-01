@@ -192,7 +192,8 @@ export function OhioResidencyDetails({ data, onChange, filingStatus, taxYear, or
                 </fieldset>;
             })}
             {(data.unemploymentPaymentSource || data.unemploymentPaymentSchedule) && !unemployment && <button type="button" className="utility-button" onClick={() => edit(clearUnemploymentEvidence)}>Remove unemployment payment evidence</button>}
-            {(needsAmounts || data.schoolDistrictStatus === 'actual_district_sources_required') && <>
+            {(needsAmounts || data.schoolDistrictStatus === 'actual_district_sources_required'
+                || (taxYear === 2026 && data.schoolDistrictStatus === 'no_ohio_taxing_district_residency')) && <>
                 <BooleanFact label="All actual federal income and adjustment sources included" value={data.allFederalSourcesIncludedConfirmed} onChange={value => edit(copy => { copy.allFederalSourcesIncludedConfirmed = value; })} />
                 <BooleanFact label="Actual sources contain no business income requiring Ohio apportionment" value={data.noBusinessIncomeConfirmed} onChange={value => edit(copy => { copy.noBusinessIncomeConfirmed = value; })} />
             </>}
