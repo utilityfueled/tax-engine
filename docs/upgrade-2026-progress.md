@@ -36,6 +36,25 @@ return adapter from residency and school-source projection. [Native run](https:/
 [Timing artifact](https://github.com/utilityfueled/tax-engine/actions/runs/46636589233/artifacts/15493497474) ·
 [Archive receipt](https://github.com/utilityfueled/tax-engine/actions/runs/46636589233/artifacts/15494211048).
 
+## December 1 dated provider capability evidence
+
+`58799fbb4` requires a dated, directly settled, distinctly identified probe
+for every qualification candidate, baseline and escalation. Paid qualification
+cases stop before dispatch when their profile lacks that evidence. Historical
+cutoffs, reported probe charges, unknown reserves and smoke labels keep their
+existing rules. All 254 focused tests passed, along with type checking, scoped
+spec validation, the inventory and artifact checks. No live provider calls
+were made. The follow-up review reproduced an OpenAI response-identity gap
+between the request-troubleshooting header and the response object ID.
+
+The public Luna, Sol and Gemini Flash catalogs confirm the configured standard
+rates. The GPT-5 Mini snapshot and alias are still scheduled to shut down
+December 11, 2026. Gemini 3.8 Flash standard rates change on January 1, 2027.
+Account access and human review remain open. [Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) ·
+[Sol](https://developers.openai.com/api/docs/models/gpt-6.1-sol) ·
+[OpenAI lifecycle](https://developers.openai.com/api/docs/deprecations) ·
+[Gemini pricing](https://aistudio.google.com/docs/pricing#gemini-3.8-flash).
+
 ## December 1 official publication and self-host lifecycle readback
 
 An independent check of 25 official URLs returned 15 PDFs and 10 HTTP 404s.

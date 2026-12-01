@@ -8,7 +8,8 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "bdb0646a49b8ce3f1dac54c5a6eeab5a75101026",
+    "latestScopedApplicationCommit": "58799fbb4a8043d89ba2db91372de50ad0857c4c",
+    "latestAiBoundCapabilityEvidenceKey": "activeContinuation.dec01BoundCapabilityQualification",
     "latestForm8959PhysicalEvidenceKey": "activeContinuation.dec01Form8959PhysicalDrafts",
     "latestAiUndatedProbeEvidenceKey": "activeContinuation.dec01UndatedProbeReplay",
     "latestStrictBrowserAuditEvidenceKey": "activeContinuation.dec01StrictBrowserAuditRefresh",
@@ -426,6 +427,16 @@
     ]
   },
   "activeContinuation": {
+    "dec01BoundCapabilityQualification": {
+      "source": "58799fbb4a8043d89ba2db91372de50ad0857c4c",
+      "spec": "spec/federal/ai-evaluation-application.yaml",
+      "verification": {"focusedTests": 254, "testFiles": 12, "scopedSpecEntries": 27, "typecheck": "passed", "inventory": "passed", "generatedEvalArtifacts": "passed", "diffCheck": "passed"},
+      "independentEngineeringReview": "Offline cutoff and runner dispatch controls passed. Separate response identity gap reproduced with an injected successful OpenAI body reused under distinct request headers.",
+      "combinedLocalLogDir": ".local/upgrade-evidence/dec01-release-verification/58799fbb4a8043d89ba2db91372de50ad0857c4c/frozen",
+      "publicCatalogCheckedOn": "2026-12-01",
+      "liveProviderRequests": 0,
+      "promotionAuthorized": false
+    },
     "dec01NativeArm64Repeatability": {
       "source": "ce4a0ded22cf46e4ce5fe63c0dc9db6b1015c552",
       "run": 46636589233,
