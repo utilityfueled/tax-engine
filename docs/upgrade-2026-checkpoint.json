@@ -5,7 +5,7 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "2aeae68c47b8cdfd8f206586bb6e4db35aad4e43",
+    "latestScopedApplicationCommit": "82e6803893b0d90816e1a7c2c9b843a9ecd363aa",
     "latestForm2441EmployerFurnishedEvidenceKey": "activeContinuation.nov30Form2441EmployerFurnished",
     "latestFinalScheduleHInstructionsEvidenceKey": "activeContinuation.nov30FinalScheduleHInstructions",
     "latestStateAnnualReadbackEvidenceKey": "activeContinuation.dec01StateAnnualReadback",
@@ -13,6 +13,7 @@
     "latestAiQualificationTimingEvidenceKey": "activeContinuation.dec01AiEscalationObservation",
     "latestW2SchemaReuseEvidenceKey": "activeContinuation.dec01W2StrictSchemaReuse",
     "latestPaCashObservationEvidenceKey": "activeContinuation.dec01PaCashObservation",
+    "latestSeparateAdoptionCarryforwardEvidenceKey": "activeContinuation.dec01SeparateAdoptionCarryforward",
     "latestIraCode7ReceiptEvidenceKey": "activeContinuation.nov30IraCode7Receipt",
     "latestAiProbeAccountingEvidenceKey": "activeContinuation.nov30AiProbeAccounting",
     "latestPennsylvaniaW2ReplayEvidenceKey": "activeContinuation.nov30PaW2DocumentReference",
@@ -387,6 +388,16 @@
     ]
   },
   "activeContinuation": {
+    "dec01SeparateAdoptionCarryforward": {
+      "engineSource": "82e6803893b0d90816e1a7c2c9b843a9ecd363aa",
+      "evidence": ".local/upgrade-evidence/dec01-8839-mfs-engine-root",
+      "regressionEvidence": ".local/upgrade-evidence/dec01-form8839-mfs-carryforward",
+      "exactEngineTestsPassed": 139,
+      "widerEngineTestsPassed": 164,
+      "officialDraftReadback": "docs/upgrade-2026-form-source-refresh.json#latestForm8839CarryforwardDraftReadback",
+      "draftCopiesPassed": 4,
+      "verification": "The 2025 single-origin domestic adoption proves the 2026 separate return's $2,280 nonrefundable carryforward using filed child lines 3 and 6, filed credit lines and a corrected worksheet. Current MAGI does not reduce prior credit, and $993 remaining tax leaves $1,287 in vintage 2025. No current refundable credit or benefits. Four private official draft copies preserve draft notices and confirm Form 8839 Part II and Schedule 3 line 6c. Final forms and independent human review remain open."
+    },
     "dec01PaCashObservation": {
       "source": "2aeae68c47b8cdfd8f206586bb6e4db35aad4e43",
       "evidence": ".local/upgrade-evidence/dec01-pa-cash-dates-root",

@@ -23,6 +23,29 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact application `0a2a4b7bd` passed all 655 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. Both production builds passed on the same revision. Run `46417534104` reproduced nine strict managed Linux failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. Strict Linux browser passes and final image evidence remain required. |
 
+## December 1 adoption carryforward on a separate return
+
+`82e680389` covers one actual single-origin 2025 nonrefundable adoption
+credit on a 2026 separate return. It checks the named taxpayer, child's
+filed rows, date, corrected worksheet and absence of competing adoption
+claims. After the $10,000 used in 2025, a $12,280 original amount leaves
+$2,280. Current MAGI of $310,000 leaves the carryforward available. A
+$993 remaining tax limit preserves $1,287 from the 2025 vintage and zero
+current refundable credit. The exact engine checks passed 139 tests and
+the wider check passed 164. The build, typecheck and spec checks passed.
+[Section 23](https://uscode.house.gov/us/usc/119-124/t26/s23/) ·
+[IRS carryforward guidance](https://www.irs.gov/irm/part4/irm_04-019-015r) ·
+[IRS worksheet correction](https://www.irs.gov/faqs/questions-and-answers-about-adoption-tax-credit-carryforward).
+
+Four private official draft copies reopened and rendered the full and
+partial Form 8839 Part II cases and the corresponding Schedule 3 line 6c
+amounts. Form 8839 line 18a printed $2,280 or $993 and line 18b printed
+$0 or $1,287. Native numeric appearances were corrected to render in
+Poppler, preserving original widget flags, page streams and draft marks.
+The tested final annual URLs returned 404. The final forms and qualified
+human review remain open. [Source register](upgrade-2026-form-source-refresh.json) ·
+[Tax review packet](upgrade-2026-human-tax-review-packet.md).
+
 ## December 1 Pennsylvania receipts, W-2 validation and offline evaluation
 
 - `2aeae68c4` checks all four actual 2026 cash-business events against the

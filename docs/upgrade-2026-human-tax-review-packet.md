@@ -1611,6 +1611,29 @@ each claim needs.
 [Draft 2026 instructions](https://www.irs.gov/pub/irs-dft/i8839--dft.pdf) ·
 [Notice 2010-66](https://www.irs.gov/irb/2010-42_IRB#NOT-2010-66).
 
+## December 1 Form 8839 carryforward on a separate return
+
+Review a taxpayer who filed single in 2025 and separately in 2026. The
+2025 filed return shows one domestic adoption finalized that year. For the
+identified child's column, 2025 lines 3 and 6 show $0 and $17,280. The
+filed Part II shows $12,280 on line 14 and $10,000 on line 18. The
+corrected worksheet shows $2,280 on lines 20 and 23. No earlier-credit
+balance, current adoption expenses or employer benefits are present.
+
+Independently verify that $310,000 of current MAGI leaves the prior
+credit available, $993 of current remaining tax limits use to $993 and
+preserves $1,287 under the 2025 vintage, and both scenarios have zero
+2026 refundable adoption credit. Confirm how the child's original
+lines 3 and 6 flow to 2026 line 3. Check draft lines 18a and 18b and the
+Schedule 3 line 6c transfer against the final revisions when available.
+Give separate determinations if the 2025 source was joint, the only
+matching TIN belongs to the current spouse, or a current W-2 shows
+Box 12 Code T. [26 U.S.C. § 23](https://uscode.house.gov/us/usc/119-124/t26/s23/) ·
+[IRS separate-return carryforward guidance](https://www.irs.gov/irm/part4/irm_04-019-015r) ·
+[2025 Form 8839](https://www.irs.gov/pub/irs-prior/f8839--2025.pdf) ·
+[IRS corrected worksheet guidance](https://www.irs.gov/faqs/questions-and-answers-about-adoption-tax-credit-carryforward) ·
+[Draft 2026 instructions](https://www.irs.gov/pub/irs-dft/i8839--dft.pdf).
+
 ## November 29 Form 1099-MISC overtime classification
 
 A 2026 Form 1099-MISC shows $1,000 in Box 3, including $200 in Box 14.

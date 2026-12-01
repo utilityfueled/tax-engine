@@ -1,4 +1,20 @@
 {
+  "latestForm8839CarryforwardDraftReadback": {
+    "checkedAt": "2026-12-01T00:39:06-05:00",
+    "finalCandidates": [
+      { "url": "https://www.irs.gov/pub/irs-prior/f8839--2026.pdf", "httpStatus": 404 },
+      { "url": "https://www.irs.gov/pub/irs-prior/i8839--2026.pdf", "httpStatus": 404 },
+      { "url": "https://www.irs.gov/pub/irs-prior/f1040s3--2026.pdf", "httpStatus": 404 }
+    ],
+    "officialDrafts": [
+      { "url": "https://www.irs.gov/pub/irs-dft/f8839--dft.pdf", "created": "2026-05-14", "sha256": "b8eefaaeb9faad7972f65d9f1457d8eb15ce9b2b2c84ee042620e95614384770" },
+      { "url": "https://www.irs.gov/pub/irs-dft/i8839--dft.pdf", "created": "2026-11-09", "sha256": "88f047f406ce6826e7d944bd4a38a1dff92d6f4dea937e579590558cfa17a37e" },
+      { "url": "https://www.irs.gov/pub/irs-dft/f1040s3--dft.pdf", "created": "2026-04-27", "sha256": "5feb6f8d0f08191a2da153573d195fc354f385e26915b99b57d4588893b7cef0" }
+    ],
+    "evidence": ".local/upgrade-evidence/dec1-irs8839-carry-physical.cTFY0dYu/readback.json",
+    "evidenceSha256": "fbe77e92128352a0204cc9e6e6a2497fc783ee10b0e173cd36d2195d6c4caa8a",
+    "scope": "The current final form URLs returned 2025 PDFs. Four private draft copies preserve native fields and original page streams and marks. Draft Form 8839 Part II and Schedule 3 line 6c were reopened and visually checked for full and partial use. Final form maps, Part I, the remaining parent transfer and filing qualification remain open."
+  },
   "latestStateMainReturnDiscovery": {
     "checkedOn": "2026-12-01 America/New_York",
     "pennsylvania": {
