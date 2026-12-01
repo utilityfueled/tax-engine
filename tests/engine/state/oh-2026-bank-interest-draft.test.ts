@@ -368,6 +368,34 @@ describe('Ohio 2026 private bank interest draft', () => {
     expect(() => calculateOhio2026ReturnDraftFromSources({ taxInput: p.input, sources: p.sources })).toThrow(/one current original Form 1099-INT/i);
   });
 
+  it.each(Object.keys(bankMethods) as Array<keyof typeof bankMethods>)(
+    'holds matching bank account masks after reopening for %s', status => {
+      for (const reference of ['BANK:XXXX:1234', 'XXXX-XX-1234', 'ＢＡＮＫ－ＸＸＸＸ－１２３４']) {
+        const packet = bankFixture(status);
+        packet.form.accountReference = packet.original.accountReference = reference;
+        for (const credit of packet.credits) credit.accountReference = reference;
+        rebindOhio2026Ordinary(packet);
+        const saved: Packet = JSON.parse(JSON.stringify(packet));
+        expect.soft(() => calculateOhio2026ReturnDraftFromSources({ taxInput: saved.input, sources: saved.sources }), reference)
+          .toThrow(/stable account reference/i);
+      }
+    },
+  );
+
+  it('matches complete opaque bank account references literally after reopening', () => {
+    const packet = bankFixture();
+    const reference = 'ＢＡＮＫ－Ｘ７ＸＸ－１２３４';
+    packet.form.accountReference = packet.original.accountReference = reference;
+    for (const credit of packet.credits) credit.accountReference = reference;
+    rebindOhio2026Ordinary(packet);
+    const saved: Packet = JSON.parse(JSON.stringify(packet));
+    const draft = () => calculateOhio2026ReturnDraftFromSources({ taxInput: saved.input, sources: saved.sources });
+
+    expect(draft().incomeTax.toFixed()).toBe('598');
+    saved.sources.bankInterestOriginal.credits[0].accountReference = 'BANK-X7XX-1234';
+    expect(draft).toThrow(/credit account differs/i);
+  });
+
   it('keeps bank originals out of the wage-only method', ({ onTestFinished }) => {
     onTestFinished(() => vi.useRealTimers());
     vi.setSystemTime(new Date(2027, 0, 2, 12));

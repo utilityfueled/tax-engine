@@ -247,6 +247,17 @@ describe('Ohio 2026 private ordinary cash dividend draft', () => {
     expect(() => run(packet)).toThrow(/unknown original boxes/i);
   });
 
+  it.each(Object.keys(scenarios) as Status[])('holds the combined investment draft with a matching bank account mask for %s', status => {
+    const packet = combinedInvestmentFixture(status);
+    packet.sources.methodId = `oh-2026-${scenarios[status].method}-bank-interest-and-cash-dividend-employee-draft-v1`;
+    const reference = 'BANK:XXXX:1234';
+    packet.bankForm.accountReference = packet.sources.bankInterestOriginal.accountReference = reference;
+    for (const credit of packet.sources.bankInterestOriginal.credits) credit.accountReference = reference;
+    rebindOhio2026Ordinary(packet);
+    const saved: ReturnType<typeof combinedInvestmentFixture> = JSON.parse(JSON.stringify(packet));
+    expect(() => run(saved)).toThrow(/stable account reference.*Form 1099-INT/i);
+  });
+
   it.each(Object.entries(scenarios) as [Status, (typeof scenarios)[Status]][])('allocates verified ordinary cash dividends for %s', (status, expected) => {
     const saved: Packet = JSON.parse(JSON.stringify(dividendFixture(status)));
     const before = JSON.stringify(saved);

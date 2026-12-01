@@ -1146,7 +1146,7 @@
     "src/engine/state/oh-2026-earned-school-draft.ts": "17be9b38e6243ca451db65aa4c8f960e2dc811e2427320cdacb0a2296a2810f4",
     "src/engine/state/oh-2026-farmer-fisher-estimated-tax.ts": "26a46c32570688d1702deb5df0cdc724300632ddae90ea32110e9693c19ce2fa",
     "src/engine/state/oh-2026-ordinary-estimated-tax.ts": "d85d2efd07474fd40e06ef64e04a1a9e9214543c8f7d8f3d1f729440dfe3ceec",
-    "src/engine/state/oh-2026-ordinary-source.ts": "e95fae564ae25939223456fa5ee65a3475a88085a4ced71a3d8c343f768eba8f",
+    "src/engine/state/oh-2026-ordinary-source.ts": "67216fe722a78472bee5d92b52e9fbc7bebd7db6e607783f81a570fd9462420e",
     "src/engine/state/oh-2026-payment-source.ts": "1848f784d4655117b86e1b5fa6274d9fd5d64eb0a6dc9263074dfe1ee39429b1",
     "src/engine/state/oh-2026-qualifying-capital-gain-draft.ts": "2875f7a37623900e2ecbef2f70441236227f8ae9f9361820a05be4be7f534274",
     "src/engine/state/oh-2026-reciprocal-source.ts": "a840059f227a5385b2fc6c9491d650b52ab89d98beea6c8976fa9a4d28268ff0",

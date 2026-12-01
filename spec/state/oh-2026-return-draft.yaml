@@ -201,6 +201,11 @@ lines:
       amount that differs from the allocation derived from the original bank
       credits and actual domicile. The existing wage-only draft retains its
       separate admission and the current public gates stay closed.
+      Bank-interest and combined investment packets also hold masked account
+      references with separated X groups, punctuation or fullwidth characters,
+      even when every document repeats the same mask. Apply normalization only
+      to detect masking. Match complete opaque references literally between
+      the original Form 1099-INT, the account proof and each bank credit.
       For every Box 1 bank-interest residency method and the combined dividend
       method, require recorded Decimal zeros for Boxes 2, 3, 4, 6, 8, 9 and 17
       in the bound original packet and in the return's Box 1 statement. A
@@ -220,7 +225,10 @@ lines:
       - "tests/engine/state/oh-2026-bank-interest-draft.test.ts::holds a zero return amount contradicted by a recorded original box"
       - "tests/engine/state/oh-2026-bank-interest-draft.test.ts::holds an unrecorded state withholding box for %s"
       - "tests/engine/state/oh-2026-bank-interest-draft.test.ts::accepts recorded zero for documented blank boxes without PA-only metadata"
+      - "tests/engine/state/oh-2026-bank-interest-draft.test.ts::holds matching bank account masks after reopening for %s"
+      - "tests/engine/state/oh-2026-bank-interest-draft.test.ts::matches complete opaque bank account references literally after reopening"
       - "tests/engine/state/oh-2026-cash-dividend-draft.test.ts::holds combined investments with an unknown original bank reporting box"
+      - "tests/engine/state/oh-2026-cash-dividend-draft.test.ts::holds the combined investment draft with a matching bank account mask for %s"
   - line: "ordinary-cash-dividend"
     description: "Private 2026 Ohio ordinary cash dividend draft for each verified residency status"
     formula: >-

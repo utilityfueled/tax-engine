@@ -203,7 +203,9 @@ function qualifyBankInterest(input: TaxYearInput, facts: OhioResidencyFacts,
     || identity(recipient.lastName) !== identity(primary.lastName) || tin(original.payerTin) !== tin(form.payerTin)
     || identity(original.payerName) !== identity(form.payer) || accountReference !== form.accountReference)
     fail('actual Form 1099-INT recipient, bank or account differs');
-  if (isIncompleteInvestmentAccount(accountReference)) fail('a stable account reference is required to match the Form 1099-INT and bank credits');
+  // Bank statements use the same punctuated and fullwidth masks as dividend statements.
+  if (isIncompleteInvestmentAccount(accountReference) || isIncompleteDividendAccountReference(accountReference))
+    fail('a stable account reference is required to match the Form 1099-INT and bank credits');
   // A generic form default cannot document a blank box on the bound original.
   const otherAmounts = [rawForm.earlyWithdrawalPenalty, rawForm.usSavingsBondInterest, rawForm.federalWithheld,
     rawForm.foreignTaxPaid, rawForm.taxExemptInterest, rawForm.privateActivityBondInterest, rawForm.stateWithheld];
