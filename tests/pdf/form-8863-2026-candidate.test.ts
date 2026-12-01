@@ -71,14 +71,14 @@ function actualTransferWorkpapers(input: TaxYearInput) {
 }
 
 function actualJointAotcReturn(studentHasEligibleSsn = false, studentRole: "primary" | "spouse" = "spouse") {
-  const start = startCompleteInterview({ filingStatus: "mfj", incomeTypes: ["w2"], lifeEvents: [], stateCode: null });
+  const start = startCompleteInterview({ filingStatus: "mfj", incomeTypes: ["w2"], lifeEvents: [], stateCode: null }, 2026);
   const personal = start.sectionData["personal-info"];
   if (!personal?.spouse) throw new Error("Missing synthetic joint household");
   const primarySsnEligible = studentRole === "primary" ? studentHasEligibleSsn : !studentHasEligibleSsn;
   const spouseSsnEligible = !primarySsnEligible;
   const spouse = { ...personal.spouse, employmentValidSsnIssuedByDueDate: spouseSsnEligible, tinIssuedByDueDate: true };
   const student = studentRole === "primary" ? personal : spouse;
-  const withPersonal = updateSectionData({ ...start, taxYear: 2026 }, "personal-info", {
+  const withPersonal = updateSectionData(start, "personal-info", {
     ...personal, spouse, dateOfBirth: "2005-12-15", employmentValidSsnIssuedByDueDate: primarySsnEligible, tinIssuedByDueDate: true,
   });
   const withWages = updateSectionData(withPersonal, "income-w2", { entries: [{ ...completeW2Entry, sourceTaxYear: "2026",

@@ -130,6 +130,10 @@ it('PA2026 native inventory survives actual guided state handoff save and parent
   const { state } = guidedPAOrdinaryPanelFixture();
   const f = pa2026ChildlessEicFixture();
   state.taxYear = 2026;
+  const personal = state.sectionData['personal-info'];
+  if (!personal) throw new Error('Missing fictional taxpayer');
+  expect(f.input.taxpayer.dependents).toEqual([]);
+  Object.assign(personal, { dependentCount: '0', dependents: [], dependentCountConfirmedForYear: 2026 });
   state.segmentation.incomeTypes = ['w2-wages'];
   delete state.sectionData['income-investments'];
   state.sectionData['state-return'] = { stateEstimatedPayments: [], additionalStateWithholding: '' };

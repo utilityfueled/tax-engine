@@ -228,8 +228,7 @@ describe("Final 2026 Form 8889 physical candidate", () => {
   });
 
   it("renders a guided ordinary distribution using the confirmed original statement year", async () => {
-    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["hsa-contributions"], stateCode: null });
-    state.taxYear = 2026;
+    const state = startCompleteInterview({ filingStatus: "single", incomeTypes: [], lifeEvents: ["hsa-contributions"], stateCode: null }, 2026);
     state.sectionData.adjustments = {
       ...emptyAdjustmentData,
       hsaAccounts: [{
