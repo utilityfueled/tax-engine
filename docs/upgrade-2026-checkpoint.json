@@ -26,12 +26,12 @@
     "latestEducatorPaymentEvidenceKey": "activeContinuation.dec01EducatorObservedPayments",
     "latestOhioConfirmedHeaderPaymentEvidenceKey": "activeContinuation.dec01OhioConfirmedHeaderPayment",
     "latestBrowserAuditBindingEvidenceKey": "activeContinuation.dec01BrowserAuditBinding",
-    "latestManagedFullBrowserEvidenceKey": "activeContinuation.dec01EducationTransferAndOhioReview.managedBrowser",
+    "latestManagedFullBrowserEvidenceKey": "activeContinuation.dec01Form8959PhysicalDrafts.finalReleaseRerun.browser",
     "latestForm8995APrivateReviewEvidenceKey": "activeContinuation.dec01Form8995APrivateReview",
     "latestQualifiedDividendEvidenceKey": "activeContinuation.dec01QualifiedDividendHoldingRecords",
-    "latestExactCoverageEvidenceKey": "activeContinuation.dec01DraftForm8959Audit.releaseRerun.coverage",
+    "latestExactCoverageEvidenceKey": "activeContinuation.dec01Form8959PhysicalDrafts.finalReleaseRerun.coverage",
     "latestFrozenReleaseAttemptEvidenceKey": "activeContinuation.dec01FrozenReleaseAttempt",
-    "latestCombinedLocalEvidenceKey": "activeContinuation.dec01EducationTransferAndOhioReview",
+    "latestCombinedLocalEvidenceKey": "activeContinuation.dec01Form8959PhysicalDrafts.finalReleaseRerun",
     "latestForm8911And8995ReviewFindingsEvidenceKey": "activeContinuation.dec01Form8911And8995ReviewFindings",
     "latestForm8995PrivateReviewEvidenceKey": "activeContinuation.dec01Form8995MinimumReview",
     "latestForm8911PrivateReviewEvidenceKey": "activeContinuation.dec01Form8911PersonalReview",
@@ -431,7 +431,20 @@
       "rejectedScheduleSELine6": "9999",
       "verifiedScheduleSELine6": "9235",
       "verifyAuditPaths": 2174,
-      "finalReleaseRerun": {"statusAtObservation": "scheduled after standalone Chromium for 65e5d226b", "evidence": ".local/upgrade-evidence/dec01-release-verification/bdb0646a49b8ce3f1dac54c5a6eeab5a75101026/frozen"},
+      "finalReleaseRerun": {
+        "statusAtObservation": "passed all required local checks",
+        "evidence": ".local/upgrade-evidence/dec01-release-verification/bdb0646a49b8ce3f1dac54c5a6eeab5a75101026/frozen",
+        "unit": {"passed": 32440, "failed": 0, "skipped": 94, "logSha256": "ddd124359eada16f4998570026da4de0058bfc43c941ea92df9cfd4c48fdc63f"},
+        "coverage": {"passed": 32440, "failed": 0, "skipped": 94, "branchPercent": 89.12, "branchThreshold": 85, "logSha256": "2079ce12e1eecd3f3b8cad068536ffad63459d7d6a0203afb9068dcb23cae059"},
+        "specReferencesExactTrackedSource": 10708,
+        "staticPassed": ["typecheck", "typecheck:contracts", "typecheck:web", "spec:validate", "spec:inventory:check", "eval:models:check", "build", "lint", "build:web"],
+        "browser": {"status": "passed", "passed": 656, "skipped": 5, "failed": 0, "batches": 9, "workers": 2, "retries": 0, "deadlineMs": 30000, "cleanup": true, "summarySha256": "ee608db07391ac7aa01906647127093ae8969bf211a2b57b12d584c5691fec74", "cleanupSha256": "261fd9d4b57410fbae9c26ea3af577fb91333da0b57e86d739defe34fd62a617"},
+        "node": "26.13.1",
+        "pypdf": "6.10.0",
+        "verifiedOfficialSampleFiles": 15,
+        "audits": {"fullAdvisories": 0, "productionAdvisories": 0},
+        "frozenSourceAndVolumeCleanup": "passed"
+      },
       "githubRuns": {"ci": 46648485357, "web": 46648485348, "docker": 46648485417},
       "arm64Dispatch": {"run": 46648746819, "source": "bdb0646a49b8ce3f1dac54c5a6eeab5a75101026", "statusAtObservation": "pending", "supersededPendingRun": 46642943404, "qualified": false},
       "filingQualified": false
@@ -453,7 +466,7 @@
       "contractTestsPassed": 62,
       "auditedPaths": 2173,
       "justification": "Rebind the three audited tax engine and PDF source hashes. Request ceilings, action counts, retries, workers, deadlines, routes and case identities are preserved.",
-      "browser": {"statusAtObservation": "running", "evidence": ".local/upgrade-evidence/dec01-release-verification/65e5d226b8a082c77db834f2f31dba65cef7e748/browser"}
+      "browser": {"statusAtObservation": "passed", "passed": 656, "skipped": 5, "failed": 0, "batches": 9, "workers": 2, "retries": 0, "deadlineMs": 30000, "cleanup": true, "summarySha256": "ee608db07391ac7aa01906647127093ae8969bf211a2b57b12d584c5691fec74", "evidence": ".local/upgrade-evidence/dec01-release-verification/65e5d226b8a082c77db834f2f31dba65cef7e748/browser"}
     },
     "dec01DraftForm8959Audit": {
       "source": "cbc8bd71475c4fc75984d68b5023f8a81985eb04",

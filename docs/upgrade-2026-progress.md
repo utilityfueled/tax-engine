@@ -16,12 +16,12 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Both full test runs on `a8b71c68b` passed 32,414 tests with 94 existing skips. Branch coverage reached 89.12% against the 85% gate. `498a4dc0d` resolves the December 1 Glob and cross-spawn advisories in both npm audit scopes. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Both full test runs on `bdb0646a4` passed 32,440 tests with 94 existing skips. Branch coverage reached 89.12% against the 85% gate. All nine static checks and both npm audit scopes passed. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Final Schedule H instructions match the draft used to build the private candidate. The paired Form 8815 and Schedule B also have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Application `265c90670` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. ARM64 run `46626620364` passed image import, recovery and source-bound scan steps. Its strict browser suite finished with 645 passes, five skips and 11 Ohio timeouts, all matching an earlier run. The successor `46636589233` targets `ce4a0ded2`. Managed Linux and AMD64 were queued for `a8b71c68b` in run `46639806038`. Final runtime image qualification remains open. |
+| Self-host release | Application `bdb0646a4` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. ARM64 run `46626620364` passed image import, recovery and source-bound scan steps. Its strict browser suite finished with 645 passes, five skips and 11 Ohio timeouts, all matching an earlier run. The exact latest ARM64 run `46648746819` awaited the runner. Final runtime image qualification remains open. |
 
 ## December 1 household employment tax transfer and AI replay evidence
 
@@ -127,8 +127,10 @@ skips and 89.12% branch coverage. All nine static checks passed, including
 The managed browser stopped before collection because three source hashes
 needed updating. `65e5d226b` refreshed those hashes after checking request
 actions, routes, limits, workers, retries and deadlines. It passed 62
-browser contract tests and verified all 2,173 audited paths. The clean
-standalone Chromium run for `65e5d226b` began on the frozen lockfile.
+browser contract tests and verified all 2,173 audited paths. On the frozen
+lockfile, standalone Chromium passed all 656 runnable cases across nine
+batches, with five existing skips. Two workers, zero retries and the
+30-second deadline remained in force. The local server and volume closed.
 
 `6534028dc` adds an offline replay check for an undated capability probe
 that shares a case response digest with the same provider. Promotion review
@@ -144,6 +146,14 @@ from child line 18 on parent line 11. The two PDFs had blank taxpayer
 identification, visible amounts and a review notice on all five pages.
 All 60 focused tests and 2,174 browser source fingerprints passed. Public
 2026 exports and filing remain gated. [Draft Form 8959](https://www.irs.gov/pub/irs-dft/f8959--dft.pdf).
+
+Exact `bdb0646a4` passed both full suites with 32,440 passes, 94 existing
+skips and 89.12% branch coverage. Frozen installation, both dependency audits,
+and all nine static checks passed, including 10,708 spec references on
+tracked source. Standalone Chromium then passed all 656 runnable cases
+with five existing skips across nine batches. It used two workers, zero
+retries and a 30-second deadline. Node 26.13.1, pypdf 6.10.0 and all 15
+official sample file hashes were checked. The server and volume closed.
 
 Native ARM64 run `46648746819` is queued for `bdb0646a4`. GitHub's
 concurrency rule canceled the earlier pending `46642943404` and retained
