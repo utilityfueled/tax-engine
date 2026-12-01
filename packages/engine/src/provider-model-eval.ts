@@ -288,9 +288,10 @@ function indexAttemptEvidence(entries: readonly ReportEntry[], cutoff?: string, 
 
 export function scoreProviderEvalEntry(entry: ProviderModelLiveEvalEntry, fixture: ProviderEvalFixture) {
   const observed = entryAsOf(entry);
-  return scoreForCorpus(observed, fixture, providerEvalCorpusDigest(), indexAttemptEvidence([observed]));
+  return scoreForCorpus(observed, fixture, prepareProviderEvalCase(fixture).kind === "provider",
+    providerEvalCorpusDigest(), indexAttemptEvidence([observed]));
 }
-function scoreForCorpus(entry: ReportEntry, fixture: ProviderEvalFixture, currentCorpusDigest: string,
+function scoreForCorpus(entry: ReportEntry, fixture: ProviderEvalFixture, providerEligible: boolean, currentCorpusDigest: string,
   evidence: ReturnType<typeof indexAttemptEvidence>, cutoff?: string) {
   const provenanceMatches = hasCurrentProviderEvalProvenance(entry.measurement, fixture, currentCorpusDigest)
     && entry.fixtureId === fixture.id && entry.fixtureVersion === fixture.version;
@@ -321,7 +322,7 @@ function scoreForCorpus(entry: ReportEntry, fixture: ProviderEvalFixture, curren
   });
   const tokenBudgetExceeded = attemptsAsOf.some(({ usage }) => usage !== null
     && (usage.inputTokens > policy.maxInputTokens || usage.outputTokens > policy.maxOutputTokens));
-  const qualifiedOutput = provenanceMatches && qualifiedModel && !tokenBudgetExceeded;
+  const qualifiedOutput = providerEligible && provenanceMatches && qualifiedModel && !tokenBudgetExceeded;
   const versionMatches = entry.measurement?.bindingVersion === PROVIDER_EVAL_BINDING_VERSION
     && entry.measurement.promptVersion === policy.promptVersion && entry.measurement.schemaVersion === policy.schemaVersion;
   const accuracyEligible = qualifiedOutput && versionMatches && !probeResponseDisputed;
@@ -331,7 +332,7 @@ function scoreForCorpus(entry: ReportEntry, fixture: ProviderEvalFixture, curren
     && validated.applicationSchemaValid === entry.applicationSchemaValid
     && validated.normalizationStatus === entry.measurement?.normalizationStatus;
   const schemaValid = validated.applicationSchemaValid && accuracyEligible;
-  const fields = Object.entries(fixture.expected.fields);
+  const fields = providerEligible ? Object.entries(fixture.expected.fields) : [];
   const exact = accuracyEligible ? fields.filter(([key, expected]) => exactField(expected, output?.fields[key])).length : 0;
   const answered = output?.disposition === "answer";
   const abstained = schemaValid && validated.normalizationStatus === "bound" && output?.disposition === "abstain";
@@ -550,12 +551,12 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
   // objects, not the profile being summarized. Keep reuse local to this report
   // so changed payloads, review evidence and source contexts are always checked
   // again by a subsequent report.
-  const preparedCases = new Map(fixtures.map(fixture => [fixture.id, prepareProviderEvalCase(fixture)]));
+  const preflightCaseIds = new Set(fixtures.filter(fixture => prepareProviderEvalCase(fixture).kind === "preflight").map(fixture => fixture.id));
   const entryScores = new Map<ProviderModelLiveEvalEntry, ReturnType<typeof scoreForCorpus>>();
   const scoreEntry = (entry: ReportEntry, fixture: ProviderEvalFixture) => {
     const previous = entryScores.get(entry);
     if (previous) return previous;
-    const score = scoreForCorpus(entry, fixture, currentCorpusDigest, attemptEvidence, reportCutoff);
+    const score = scoreForCorpus(entry, fixture, !preflightCaseIds.has(fixture.id), currentCorpusDigest, attemptEvidence, reportCutoff);
     entryScores.set(entry, score);
     return score;
   };
@@ -569,12 +570,14 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
       if (!fixture) throw new Error("Evaluation case is missing.");
       return { entry, result: scoreEntry(entry, fixture) };
     });
-    const complete = scored.filter(item => item.result.complete);
-    const observedScores = scored.filter(({ entry, result }) => entry.responseObserved && !result.probeResponseDisputed);
+    // Retain all submitted attempts for cost and safety diagnostics.
+    const providerScores = scored.filter(({ entry }) => !preflightCaseIds.has(entry.fixtureId));
+    const complete = providerScores.filter(item => item.result.complete);
+    const observedScores = providerScores.filter(({ entry, result }) => entry.responseObserved && !result.probeResponseDisputed);
     const fields = observedScores.reduce((sum, item) => sum + item.result.requiredFields, 0);
     const exact = observedScores.reduce((sum, item) => sum + item.result.exactFields, 0);
-    const accepted = scored.filter(item => item.result.accepted).length;
-    const latencies = scored.flatMap(({ entry, result }) => entry.elapsedMs === null || !result.attemptTimingConsistent
+    const accepted = providerScores.filter(item => item.result.accepted).length;
+    const latencies = providerScores.flatMap(({ entry, result }) => entry.elapsedMs === null || !result.attemptTimingConsistent
       || result.probeResponseDisputed ? [] : [entry.elapsedMs]);
     const knownProviderCost = scored.reduce((sum, item) => sum.plus(item.result.knownActualCostUsd), new Money(0));
     const knownFilingSeasonCost = scored.reduce((sum, item) => sum.plus(item.result.knownFilingSeasonCostUsd), new Money(0));
@@ -583,7 +586,7 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
     const assumedProviderCostUsd = scored.reduce((sum, item) => sum.plus(item.result.assumedActualCostUsd), new Money(0)).toFixed();
     const assumedFilingSeasonCostUsd = scored.reduce((sum, item) => sum.plus(item.result.assumedFilingSeasonCostUsd), new Money(0)).toFixed();
     const costKnown = scored.length > 0 && scored.every(item => item.result.actualCostUsd !== null);
-    const preflightCases = cases.filter(fixture => preparedCases.get(fixture.id)?.kind === "preflight");
+    const preflightCases = cases.filter(fixture => preflightCaseIds.has(fixture.id));
     const preflightEntries = reportPreflights.filter(entry => entry.profileId === profile.id && preflightCases.some(fixture => fixture.id === entry.fixtureId));
     const evidence = [...entries.map(entry => entry.measurement), ...preflightEntries];
     const groupKey = `${profile.id}:${task}`;
@@ -600,6 +603,7 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
     const p50 = percentile(latencies, 0.5);
     const costPerAccepted = costKnown && accepted ? new ReportDecimal(knownFilingSeasonCost).div(accepted).toFixed() : null;
     const blockers: string[] = [];
+    if (scored.length !== providerScores.length) blockers.push("provider-measurement-on-deterministic-preflight");
     if (scored.some(item => !item.result.modelLifecycleValid)) blockers.push("model-shutdown-at-attempt");
     if (scored.some(item => !item.result.attemptTimingConsistent)) blockers.push("attempt-timing-inconsistent");
     if (scored.some(item => item.result.tokenBudgetExceeded)) blockers.push("attempt-token-budget-exceeded");
@@ -649,8 +653,8 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
     }
     return { profileId: profile.id, model: profile.model, effort: profile.effort, task, expectedRuns, completedRuns: complete.length, expectedPreflightRuns, deterministicPreflightRuns: preflightEntries.length, deterministicPreflightPassed: preflightPassed,
       schemaValidity: schemaRate, criticalFieldExactMatch: exactRate, acceptedRuns: accepted,
-      answerableAbstentions: scored.filter(item => item.result.answerable && item.result.abstained).length,
-      unanswerableAbstentions: scored.filter(item => !item.result.answerable && item.result.abstained).length,
+      answerableAbstentions: providerScores.filter(item => item.result.answerable && item.result.abstained).length,
+      unanswerableAbstentions: providerScores.filter(item => !item.result.answerable && item.result.abstained).length,
       p50LatencyMs: p50, p95LatencyMs: p95, availability: availability ?? null,
       knownProviderCostUsd, knownFilingSeasonCostUsd, assumedProviderCostUsd, assumedFilingSeasonCostUsd,
       providerCostUsd: costKnown ? knownProviderCostUsd : null, filingSeasonCostUsd: costKnown ? knownFilingSeasonCostUsd : null,
@@ -663,7 +667,7 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
     const comparisonPlans = new Set([group, ...baselines].flatMap(item => [...(groupPlans.get(`${item.profileId}:${item.task}`) ?? [])]));
     if (comparisonPlans.size > 1) group.blockers.push("qualification-comparison-mixed-plans");
     if (baselines.some(item => !comparableBaselines.has(`${item.profileId}:${item.task}`))) group.blockers.push("baseline-comparison-incomplete");
-    const candidateEntries = reportEntries.filter(entry => entry.profileId === group.profileId && entry.responseObserved
+    const candidateEntries = reportEntries.filter(entry => entry.profileId === group.profileId && entry.responseObserved && !preflightCaseIds.has(entry.fixtureId)
       && fixtures.find(fixture => fixture.id === entry.fixtureId)?.task === group.task);
     for (const entry of candidateEntries) {
       const fixture = fixtures.find(item => item.id === entry.fixtureId);

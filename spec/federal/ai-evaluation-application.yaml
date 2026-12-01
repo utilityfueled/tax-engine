@@ -37,6 +37,19 @@ lines:
     description: "Missing or conflicting verified context does not create a provider measurement"
     formula: "Persist deterministic preflight reason separately; no transport, usage, schema validity or provider quality result is invented."
     testRef: "tests/engine/provider-eval-application.test.ts::records deterministic preflight separately without any paid request"
+  - line: "submitted-preflight-measurement"
+    description: "Exclude provider measurements on cases that require deterministic preflight"
+    formula: >-
+      Preserve a readable submitted transcript, its exact incurred spend or
+      unresolved usage, provider reference collisions, and safety findings. A
+      provider entry visible at the report cutoff for a frozen deterministic
+      preflight case explicitly blocks qualification for its profile and task.
+      The provider entry contributes no schema, field accuracy, latency,
+      abstention, acceptance, coverage, or quality comparison evidence. Genuine
+      deterministic preflight records remain independently reportable.
+    testRef: "tests/engine/provider-model-eval.test.ts::excludes submitted deterministic preflight responses from model metrics while preserving exact costs and safety"
+    testRefs:
+      - "tests/engine/provider-model-eval.test.ts::retains response conflicts and unresolved usage for a submitted deterministic preflight response"
   - line: "privacy-cost"
     description: "Failed application output preserves known costs without unsafe content"
     formula: "Source/schema/privacy failures remain nonpassing; unsafe output is discarded and reported usage remains billable."

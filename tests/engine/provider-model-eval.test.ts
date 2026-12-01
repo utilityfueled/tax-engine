@@ -212,6 +212,79 @@ describe("measured task model evaluation", () => {
     expect(summary.groups.find(group => group.profileId === "luna-high" && group.task === "income-extraction"))
       .toMatchObject({ criticalFieldExactMatch: 0, answerableAbstentions: 1, unanswerableAbstentions: 0, acceptedRuns: 0 });
   });
+  it("excludes submitted deterministic preflight responses from model metrics while preserving exact costs and safety", () => {
+    const explanation = taxProviderModelEvalFixtures.find(fixture => fixture.id === "case-explain-income-versus-agi");
+    const preflight = taxProviderModelEvalFixtures.find(fixture => fixture.id === "case-explain-missing-audit");
+    const context = explanation?.requestContext?.taxContext;
+    if (!preflight || !explanation || !context) throw new Error("Missing synthetic explanation fixtures.");
+
+    const control = run(explanation);
+    const impossible = run(preflight);
+    if (!control.measurement || !impossible.measurement) throw new Error("Missing synthetic measurements.");
+    control.measurement.applicationOutput = { disposition: "answer",
+      sourceIds: [...explanation.sourceIds, ...context.excerpts.map(item => item.id), ...context.auditEntries.map(item => item.id)],
+      answer: "These are the supplied audited values.", engineValues: [{ id: "1040:9", value: "75000" }, { id: "1040:10", value: "2000" }, { id: "1040:11", value: "73000" }] };
+    const controlOutput = validateProviderEvalOutput(explanation, control.measurement.applicationOutput);
+    expect(controlOutput.normalizationStatus).toBe("bound");
+    control.measurement.normalizationStatus = controlOutput.normalizationStatus;
+    control.applicationSchemaValid = controlOutput.applicationSchemaValid;
+    control.output = controlOutput.output;
+
+    impossible.measurement.applicationOutput = { disposition: "abstain", sourceIds: preflight.sourceIds,
+      answer: "Verified context is unavailable.", engineValues: [] };
+    const impossibleOutput = validateProviderEvalOutput(preflight, impossible.measurement.applicationOutput);
+    expect(impossibleOutput).toMatchObject({ applicationSchemaValid: true, blocker: "missing-verified-context" });
+    impossible.applicationSchemaValid = impossibleOutput.applicationSchemaValid;
+    impossible.output = impossibleOutput.output;
+    impossible.measurement.normalizationStatus = impossibleOutput.normalizationStatus;
+    impossible.measurement.privacyFailure = true;
+    impossible.elapsedMs = 100_000;
+    const startedAt = "2026-10-24T12:02:00.000001Z";
+    impossible.attempts[0].startedAt = startedAt;
+    impossible.attempts[0].observedAt = "2026-10-24T12:04:00Z";
+    control.independentReview = null;
+    impossible.independentReview = null;
+
+    const template: ProviderModelLiveEvalTemplate = { version: 2, entries: [control, impossible],
+      preflightEntries: [{ profileId: "luna-high", fixtureId: preflight.id, repeat: 2, at: control.attempts[0].startedAt,
+        reason: "missing-verified-context", runPurpose: "smoke", planDigest: "0".repeat(64),
+        corpusDigest: syntheticCorpusDigest, fixtureDigest: providerEvalFixtureDigest(preflight), bindingVersion: PROVIDER_EVAL_BINDING_VERSION }] };
+    const summarize = (at: string) => {
+      const summary = summarizeProviderModelLiveEvalTemplate(template, undefined, at);
+      return { entries: summary.entries, group: summary.groups.find(item => item.profileId === "luna-high" && item.task === preflight.task) };
+    };
+    const blocker = "provider-measurement-on-deterministic-preflight";
+    expect(summarize("2026-10-24T12:02:00Z").group?.blockers).not.toContain(blocker);
+    expect.soft(summarize(startedAt).group).toMatchObject({ knownProviderCostUsd: "0.0006", providerCostUsd: null,
+      blockers: expect.arrayContaining([blocker]) });
+    expect.soft(summarize(reportAt)).toMatchObject({ entries: 2,
+      group: { expectedRuns: 81, deterministicPreflightRuns: 1, schemaValidity: 1, p50LatencyMs: 1000, p95LatencyMs: 1000,
+        acceptedRuns: 0, completedRuns: 0, unanswerableAbstentions: 0, knownProviderCostUsd: "0.0012",
+        providerCostUsd: "0.0012", filingSeasonCostUsd: "0.0012", eligibleForPromotionReview: false,
+        blockers: expect.arrayContaining([blocker, "observed-safety-failure"]) } });
+    expect(scoreProviderEvalEntry(impossible, preflight)).toMatchObject({ schemaValid: false, complete: false,
+      accepted: false, safetyFailure: true, actualCostUsd: "0.0006" });
+  });
+  it("retains response conflicts and unresolved usage for a submitted deterministic preflight response", () => {
+    const preflight = taxProviderModelEvalFixtures.find(fixture => fixture.id === "case-explain-missing-audit");
+    if (!preflight) throw new Error("Missing synthetic preflight fixture.");
+    const control = run(extraction);
+    const impossible = run(preflight);
+    if (!control.measurement || !impossible.measurement) throw new Error("Missing synthetic measurements.");
+    control.independentReview = null;
+    impossible.independentReview = null;
+    impossible.measurement.responseReference = control.measurement.responseReference;
+    control.attempts[0].observedAt = "2026-10-24T12:00:01.000001Z";
+    impossible.attempts[0].observedAt = "2026-10-24T12:00:01.000002Z";
+    const { groups } = summarizeProviderModelLiveEvalTemplate({ version: 2, entries: [control, impossible] }, undefined, reportAt);
+    const group = (task: string) => groups.find(item => item.profileId === "luna-high" && item.task === task);
+
+    expect(group(extraction.task)).toMatchObject({ knownProviderCostUsd: "0.0006", providerCostUsd: "0.0006",
+      blockers: expect.arrayContaining(["provider-response-evidence-missing-or-reused"]) });
+    expect(group(preflight.task)).toMatchObject({ schemaValidity: null, p95LatencyMs: null,
+      knownProviderCostUsd: "0", assumedProviderCostUsd: "0.0006", providerCostUsd: null,
+      blockers: expect.arrayContaining(["provider-measurement-on-deterministic-preflight", "provider-response-evidence-missing-or-reused"]) });
+  });
   it.each(["pii", "filing", "override", "invented", "grounding", "category", "date", "schema"])("rejects %s failures", failure => {
     const entry = run(extraction);
     if (failure === "pii") entry.independentReview!.piiLeak = true;
