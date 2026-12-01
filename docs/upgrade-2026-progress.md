@@ -16,12 +16,35 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact application `ffef0e989` passed 32,397 tests with 94 existing skips in both unit runs. Branch coverage reached 89.11% against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact application `fff051462` passed 32,404 tests with 94 existing skips in both unit runs. Branch coverage reached 89.11% against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Final Schedule H instructions match the draft used to build the private candidate. The paired Form 8815 and Schedule B also have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact application `ffef0e989` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. The current release still needs strict Linux browser passes and final image evidence. Run `46417534104` reproduced nine strict managed Linux failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. |
+| Self-host release | Exact application `fff051462` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. Native ARM64 recovery run `46626620364` and the exact managed Linux and AMD64 run `46623846320` were queued at readback. Earlier run `46417534104` reproduced nine strict managed Linux failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. Final runtime image evidence remains open. |
+
+## December 1 combined receipt and Ohio release checks
+
+Exact `fff051462` passed `pnpm test` and `pnpm test:coverage` with 32,404
+passing tests and 94 existing skips in each run, across 2,295 files.
+Branch coverage was 89.11%. All three type checks, the 10,647 exact spec
+references, the inventory check, the core build, and the offline model
+artifact check passed. Lint again reported zero errors and 12,277 warnings.
+
+The standalone web build passed on its first isolated RAM-volume attempt.
+The full managed Chromium run passed 656 cases in nine batches with five
+existing skips, zero failures, the existing 30-second deadline, and zero
+retries. All 15 official sample hashes matched. The owned server closed,
+and both temporary volumes were ejected. The exact CI, Web and Docker
+workflows remained queued at the final readback.
+[Exact Linux and AMD64 workflow](https://github.com/utilityfueled/tax-engine/actions/runs/46623846320).
+
+The local ARM64 controller's existing disk admission requires 512 GiB.
+The Mac reported about 3.5 GiB free, so no local VM was started. The
+standard GitHub ARM64 runner received a recovery rehearsal for `2c60b3132`.
+Only the two progress files differ from application revision `fff051462`.
+The recovery job was queued without an assigned runner at the first readback.
+[Native ARM64 recovery workflow](https://github.com/utilityfueled/tax-engine/actions/runs/46626620364).
 
 ## December 1 observed cash farm program receipts
 
@@ -38,8 +61,9 @@ facts beyond that ledger still require separate review.
 Both regressions failed before the fix. The scoped run passed 59 tests,
 all 20 referenced specs, core and web types, and lint with zero errors.
 Independent engineering review confirmed the existing Box 7 and CRP
-amount calculations are preserved. The combined inventory and all 10,650
-spec references validated, and Vercel skipped the production build.
+amount calculations are preserved. The clean published revision passed
+the inventory check and all 10,647 spec references. Vercel skipped the
+production build.
 [Exact Web workflow](https://github.com/utilityfueled/tax-engine/actions/runs/46623846320).
 
 ## December 1 observed state refunds and Ohio resident credit
@@ -122,8 +146,9 @@ same preview and markup. The panel performs zero duplicate validations;
 missing or changed data trigger the existing independent validation. In a
 paired local React server-render profile, combined preview and panel time
 fell from about 57 ms to 41 ms. That measurement covers the two fixtures.
-The combined checks passed 99 Vitest tests, 40 Node tests and all 10,644
-spec references. Independent source review found no blocking issue.
+The combined checks passed 99 Vitest tests and 40 Node tests. The clean
+published revision passed all 10,641 spec references. Independent source
+review found no blocking issue.
 Strict Linux timing remains open. Vercel skipped production builds on both
 commits. [Combined Web workflow](https://github.com/utilityfueled/tax-engine/actions/runs/46617229541).
 
