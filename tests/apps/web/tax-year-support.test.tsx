@@ -50,6 +50,8 @@ describe("public scenario and output capability disclosure", () => {
       expect(html).toContain(row[3]);
     }
     expect(html).toContain("IT NRC draft credit work covers selected part-year and nonresident cases.");
+    expect(html).toContain("traditional school district levy before credits");
+    expect(html).toContain("actual SD 100 account observation in 2027 or later");
   });
 
   it("limits Help Center estimates and review downloads to supported 2025 cases", () => {

@@ -3,12 +3,13 @@ taxYear: 2026
 status: "source-only-unqualified"
 irsReference: "https://codes.ohio.gov/ohio-revised-code/section-5748.01"
 notes: |
-  The standalone source projection stays separate from an optional finite
-  earned-school settlement draft. Neither enables a complete 2026 return,
-  final SD100, filing or paper. The source-only projection leaves liability,
-  payments, refund, underpayment penalty and late interest null.
-  Single primary under65 full-year ordinary W2 earned district only; traditional,
-  PY, NR, joint, SE and special compensation retain their separate method guards.
+  The earned-school source projection, optional earned-school settlement and
+  traditional pre-credit levy are bounded reviews. Full 2026 return calculation,
+  final SD100, filing and paper remain unavailable. The source-only projection
+  leaves liability, payments, refund, underpayment penalty and late interest null.
+  Scope is one full-year Ohio resident aged 18–64 filing single, with no
+  dependents or other income and regular W-2 wages. Part-year, nonresident,
+  joint, self-employment and special compensation require separate methods.
 lines:
   - line: "actual-native-entry"
     description: "Provide selected2026 controls without treating2025 confirmation as a new source method"
@@ -70,3 +71,30 @@ lines:
     testRefs:
       - "tests/apps/web/guided-oh-2026-school-native.test.ts::holds future unknown and stale school settlement evidence while preserving the source projection"
       - "tests/apps/web/oh-2026-school-native-saved.test.ts::reopens bound school settlement and holds edited saved originals without discarding source review"
+  - line: "traditional-school-levy-handoff"
+    description: "Preview the existing traditional-basis school levy in the normal guided Ohio state return"
+    formula: >-
+      Offer a separate traditional entry using the existing capture of owner,
+      domicile, Finder, payroll and W-2 originals. Make the actual annual levy
+      reference, full-year levy attestation and whole-dollar election separately
+      editable and initially unknown. Require a current traditional Finder basis
+      and exact current source confirmation. Preview the verified district and
+      rate, school MAGI, exemption, taxable income and traditional levy before
+      credits using the existing traditional school draft method. Payments,
+      credits, refund, balance, final SD100 and filing remain unavailable.
+    testRef: "tests/apps/web/oh-2026-school-native.test.tsx::opens and confirms the Ohio traditional levy from the guided state section"
+  - line: "traditional-school-current-originals"
+    description: "Replay the traditional preview only from the same observed and confirmed originals"
+    formula: >-
+      Record confirmation on or after the actual dated Finder result and last
+      payroll payment and no later than the local civil day. Bind that date and
+      exact current school, traditional levy and federal originals. Missing dates,
+      unobserved originals, wrong basis and same-cash changes hold the preview
+      without rewriting saved records. Reconcile a separate conflicting residency
+      or income method before previewing the levy. Editing an independent IT 1040
+      payment draft preserves confirmation when the exact school and canonical
+      originals are unchanged. Keep the earned-school payment dependency and
+      account-date gates in force.
+    testRef: "tests/apps/web/oh-2026-school-native-saved.test.ts::reopens only current and observed Ohio traditional levy originals"
+    testRefs:
+      - "tests/apps/web/oh-2026-school-native.test.tsx::opens and confirms the Ohio traditional levy from the guided state section"

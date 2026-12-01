@@ -8,11 +8,15 @@ export const ohioSchoolBrowserReference='OH2026-SCHOOL-BROWSER-PRIVATE-same-cash
 export const ohioSchoolBrowserPrivateMarkers=['PRIVATE-','OH2026-SCHOOL-BROWSER-PRIVATE-','900-70-0901','900700901','90-7000901','907000901','101 Fictional School Road','originalTaxInput','originalFederalSources'] as const;
 function need<T>(v:T|null|undefined):T{if(v==null)throw Error('Explicit fictional original required');return v;}
 /** Sole setup seed: ordinary current household/W2 only; no Ohio source roots or results. */
-export function ohioSchoolBrowserFixture(){
+export function ohioSchoolBrowserFixture(printedSchoolLocality?:string){
  const f=ohio2026NativeOriginalFixture(),w=need(f.baseInput.w2s[0]),person=f.baseInput.taxpayer.primary,home=f.baseInput.taxpayer.address;
  const state=startInterview({filingStatus:'single',incomeTypes:['w2-wages'],lifeEvents:[],stateCode:'OH'},2026);
  state.sectionData['personal-info']={firstName:person.firstName,middleName:'',lastName:person.lastName,ssn:person.ssn,dateOfBirth:person.dateOfBirth,usResidencyMonths:'12',stateResidency:'full-year',addressLine1:home.street,addressLine2:'',city:home.city,state:home.state,zip:home.zip,dependentCount:'0',dependents:[],livedWithSpouseAtAnyTimeDuringYear:false,employmentValidSsnIssuedByDueDate:true,tinIssuedByDueDate:true,standardDeductionFacts:{primaryBlind:false,spouseBlind:false,primaryCanBeClaimedAsDependent:false,spouseCanBeClaimedAsDependent:false,primaryDeceased:false,spouseDeceased:false,dualStatusAlien:false,nonresidentAlien:false,shortTaxYear:false,spouseItemizes:false,claimSpouseAdditionalDeduction:false}};
  const entry:W2EntryData={employerName:w.employer.name,employerEin:w.employer.ein,sourceTaxYear:'2026',accountHolder:'primary',wages:w.wages,federalWithheld:w.federalWithheld,socialSecurityWages:need(w.socialSecurityWages),socialSecurityTips:need(w.socialSecurityTips),allocatedTips:need(w.allocatedTips),socialSecurityWithheld:need(w.socialSecurityWithheld),medicareWages:need(w.medicareWages),medicareWithheld:need(w.medicareWithheld),stateTaxReporting:'single',state:'OH',stateWages:need(w.stateWages),stateWithheld:need(w.stateTaxWithheld),localWages:need(w.localWages),localTaxWithheld:need(w.localTaxWithheld),localityName:need(w.localityName),stateLocalSources:structuredClone(need(w.stateLocalSources)),aiSuggestedFields:{}};
+ if(printedSchoolLocality!==undefined){
+  entry.localityName=printedSchoolLocality;
+  need(need(entry.stateLocalSources).localRows[0]).localityName=printedSchoolLocality;
+ }
  for(const key of ['box10DependentCareBenefits','box12CodeW','box12CodeD','box12CodeE','box12CodeF','box12CodeG','box12CodeH','box12CodeS','box12CodeAA','box12CodeBB','box12CodeEE','box12CodeT']as const)entry[key]=need(w[key]);
  state.sectionData['income-w2']={entries:[entry]};
  const context=need(buildGuidedW2SourceContext(state));entry.stateLocalSources=confirmGuidedW2StateLocalSources(context,0,entry.stateLocalSources);
@@ -20,6 +24,13 @@ export function ohioSchoolBrowserFixture(){
  for(const key of ['ohioResidency','ohioPayments','ohioSchoolDistrict','ohioReturnHeaderSources']as const)if(original[key]!==undefined)throw Error('Setup may not contain target Ohio originals');
  if(state.sectionData['state-return']!==undefined)throw Error('Setup may not contain the target native state section');
  return{state,original};
+}
+export function ohioTraditionalSchoolGuidedFixture() {
+ const {state,original}=ohioSchoolBrowserFixture('0909 Talawanda CSD'), draft=enteredOhio2026SchoolDraft();
+ draft.residence.districtCode='0909';
+ Object.assign(draft.residence.finder,{districtCode:'0909',districtName:'Talawanda CSD',taxBase:'traditional',rate:'0.0100'});
+ need(need(draft.w2Sources[0]).localRows[0]).districtCode='0909';
+ return {state,original,draft};
 }
 /** Literal source answers, never setup state, a calculated result or an imported target packet. */
 export function ohioSchoolBrowserAnswers():ReadonlyArray<readonly[string,string]>{

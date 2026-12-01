@@ -4,11 +4,12 @@ import { useState } from 'react';
 import type { TaxYearInput } from '@/models/inputs';
 import { ohioNrcCategories } from '@/models/ohio-residency';
 import { emptyOhioResidencyOwner } from '@/lib/guided-ohio-residency-facts';
-import { emptyOhio2026SchoolDraft, emptyOhio2026SchoolEmployment, emptyOhio2026SchoolPayroll, captureGuidedOhio2026SchoolOriginals, confirmGuidedOhio2026SchoolSource, buildGuidedOhio2026SchoolSource, normalizeOhio2026SchoolCash, emptyOhio2026SchoolSettlement, confirmGuidedOhio2026SchoolSettlement, buildGuidedOhio2026SchoolSettlement, type Ohio2026SchoolDraft } from '@/lib/guided-ohio-2026-school-sources';
+import { emptyOhio2026SchoolDraft, emptyOhio2026SchoolEmployment, emptyOhio2026SchoolPayroll, captureGuidedOhio2026SchoolOriginals, confirmGuidedOhio2026SchoolSource, buildGuidedOhio2026SchoolSource, normalizeOhio2026SchoolCash, emptyOhio2026SchoolSettlement, confirmGuidedOhio2026SchoolSettlement, buildGuidedOhio2026SchoolSettlement, confirmGuidedOhio2026TraditionalSchoolLevy, buildGuidedOhio2026TraditionalSchoolLevy, type Ohio2026SchoolDraft } from '@/lib/guided-ohio-2026-school-sources';
 import type { OhioPaymentDraft } from '@/lib/guided-ohio-payment-facts';
 import { BooleanFact, TextFact } from './fact-fields';
 import { CurrencyField } from './currency-field';
 type Path = Array<string | number>;
+const emptyTraditionalLevy = { coverageReference: '', fullYearConfirmed: null, wholeDollarsConfirmed: null };
 function read(value: unknown, path: Path): unknown {
     for (const key of path) {
         if (!value || typeof value !== 'object')
@@ -30,15 +31,18 @@ function write(value: Ohio2026SchoolDraft, path: Path, next: unknown) {
         throw Error('Actual field required');
     Reflect.set(at, key, next);
 }
-export function Ohio2026SchoolSourceDetails({ data, originalInput, statePayments, stateSourceConflict, onChange }: {
+export function Ohio2026SchoolSourceDetails({ data, originalInput, statePayments, schoolSourceConflict, stateSourceConflict, onChange }: {
     data: Ohio2026SchoolDraft | undefined;
     originalInput: TaxYearInput | null;
     statePayments?: OhioPaymentDraft;
+    schoolSourceConflict?: boolean;
     stateSourceConflict?: boolean;
     onChange: (next: Ohio2026SchoolDraft) => void;
 }) {
     const [error, setError] = useState<string | null>(null);
     const d = data ?? emptyOhio2026SchoolDraft();
+    const finderBasis = d.residence.finder.taxBase;
+    const traditional = Boolean(d.traditionalLevy && finderBasis !== 'earned');
     function edit(path: Path, value: unknown) {
         if (read(d, path) === value)
             return;
@@ -61,12 +65,13 @@ export function Ohio2026SchoolSourceDetails({ data, originalInput, statePayments
         string
     ]>) { const value = read(d, path); return <label key={path.join('.')} className="guided-field"><span className="guided-field-label">{label}</span><select className="guided-input" value={typeof value === 'number' ? String(value) : ''} onChange={e => edit(path, /^\d+$/.test(e.target.value) ? Number(e.target.value) : null)}><option value="">Choose actual printed/current position</option>{positions.map(([n, label]) => <option key={n} value={n}>{label}</option>)}</select></label>; }
     function address(label: string, path: Path) { return (['street', 'apt', 'city', 'state', 'zip'] as const).map(key => text(`${label} ${key}`, [...path, key])); }
-    function action(kind: 'capture' | 'confirm' | 'settlement') {
+    function action(kind: 'capture' | 'confirm' | 'settlement' | 'traditional') {
         if (!originalInput)
             return;
         try {
             if (kind === 'settlement' && stateSourceConflict) throw Error('Reconcile the other saved Ohio source method before confirming this school settlement.');
             const next = kind === 'settlement' ? confirmGuidedOhio2026SchoolSettlement(originalInput, d, statePayments)
+                : kind === 'traditional' ? confirmGuidedOhio2026TraditionalSchoolLevy(originalInput, d)
                 : kind === 'capture' ? captureGuidedOhio2026SchoolOriginals(originalInput, d) : confirmGuidedOhio2026SchoolSource(originalInput, d);
             setError(null);
             onChange(next);
@@ -76,9 +81,11 @@ export function Ohio2026SchoolSourceDetails({ data, originalInput, statePayments
         }
     }
     let projection: ReturnType<typeof buildGuidedOhio2026SchoolSource> | undefined;
+    let traditionalLevy: ReturnType<typeof buildGuidedOhio2026TraditionalSchoolLevy> | undefined;
     if (data?.sourceFactsConfirmed && originalInput)
         try {
-            projection = buildGuidedOhio2026SchoolSource(originalInput, data);
+            if (!traditional) projection = buildGuidedOhio2026SchoolSource(originalInput, data);
+            else if (!schoolSourceConflict) traditionalLevy = buildGuidedOhio2026TraditionalSchoolLevy(originalInput, data);
         }
         catch { /* Saved confirmation is never a current proof by itself. */ }
     let settlement: ReturnType<typeof buildGuidedOhio2026SchoolSettlement> | undefined;
@@ -87,17 +94,22 @@ export function Ohio2026SchoolSourceDetails({ data, originalInput, statePayments
         catch { /* The independent source projection remains available. */ }
     }
     const currentW2s = originalInput?.w2s.map((w, i) => [i, `W2 ${i + 1}: ${w.employer.name}`] as const) ?? [];
-    return <section className="guided-card space-y-4" aria-label="2026 earned school source projection"><h3>2026 earned school source projection</h3>
- <p>Record actual 2026 school originals separately. {settlement ? 'The finite draft below uses separately confirmed account records.' : 'School liability, payments, refund, penalty and interest remain unknown.'} Filing and paper remain unavailable.</p>
- <p>Only a single primary taxpayer under65, full-year Ohio ordinary W2 earned district is supported. Traditional, part-year, nonresident, joint, self-employment and special compensation require separate methods. Keep unknown answers blank and enter zero only from actual records.</p>
+    const heading = traditional ? '2026 traditional school levy preview' : '2026 earned school source projection';
+    return <section className="guided-card space-y-4" aria-label={heading}><h3>{heading}</h3>
+ <p>{traditional ? 'Preview the school levy before credits after confirming the district and annual payroll records. Credits, payments, refund and balance remain unavailable.' : <>Record actual 2026 school originals separately. {settlement ? 'The finite draft below uses separately confirmed account records.' : 'School liability, payments, refund, penalty and interest remain unknown.'}</>} Filing and paper remain unavailable.</p>
+ <p>For single full-year Ohio residents ages 18–64 with regular W-2 wages, no dependents and no other income. Keep unknown answers blank and enter zero only from actual records.</p>
  <a href="https://tax.ohio.gov/finder" target="_blank" rel="noreferrer">Open Ohio’s official school district Finder</a><p>No address is sent to the Finder. Enter your independent actual year/address result; a W2 locality does not establish residence.</p>
- {!data ? <button type="button" onClick={() => onChange(emptyOhio2026SchoolDraft())}>Add actual2026 earned-school originals</button> : <>
+ {!data ? <div className="flex flex-wrap gap-3">
+   <button type="button" onClick={() => onChange(emptyOhio2026SchoolDraft())}>Add actual2026 earned-school originals</button>
+   <button type="button" onClick={() => onChange({ ...emptyOhio2026SchoolDraft(), traditionalLevy: { ...emptyTraditionalLevy } })}>Add 2026 traditional school originals</button>
+ </div> : <>
  <fieldset><legend>Current original capture and independent source identity</legend>{text('2026 school actual source year', ['taxYear'])}{text('2026 school source reference', ['sourceReference'])}{choice('2026 school actual owner', ['owner', 'accountHolder'], [['primary', 'Primary taxpayer'], ['spouse', 'Spouse — separate method']])}
  <button type="button" disabled={!originalInput} onClick={() => action('capture')}>Capture current2026 school owner home and canonical originals</button><p>Capture does not set year, district, Finder result, money, payroll, residence answers or confirmation. It retains the current private canonical input and owner/home originals only.</p>
  {text('2026 captured first name', ['owner', 'originalTaxpayer', 'firstName'])}{text('2026 captured last name', ['owner', 'originalTaxpayer', 'lastName'])}<label className="guided-field"><span className="guided-field-label">2026 captured SSN</span><input className="guided-input" type="password" autoComplete="off" value={d.owner.originalTaxpayer.ssn} onChange={e => edit(['owner', 'originalTaxpayer', 'ssn'], e.target.value)}/></label>{text('2026 captured birth date', ['owner', 'originalTaxpayer', 'dateOfBirth'], 'date')}
  </fieldset>
  <fieldset><legend>Actual residence and independent Finder original</legend>{text('2026 school residence reference', ['residence', 'sourceReference'])}{address('2026 captured home', ['residence', 'originalAddress'])}{text('2026 school residence begins', ['residence', 'from'], 'date')}{text('2026 school residence ends', ['residence', 'through'], 'date')}{text('2026 residence district code', ['residence', 'districtCode'])}
- {text('2026 Finder reference', ['residence', 'finder', 'sourceReference'])}{text('2026 Finder actual year', ['residence', 'finder', 'taxYear'])}{text('2026 Finder lookup date', ['residence', 'finder', 'lookupDate'], 'date')}{address('2026 Finder original address', ['residence', 'finder', 'originalAddress'])}{text('2026 Finder district code', ['residence', 'finder', 'districtCode'])}{text('2026 Finder district name', ['residence', 'finder', 'districtName'])}{choice('2026 Finder tax base', ['residence', 'finder', 'taxBase'], [['earned', 'Earned income'], ['traditional', 'Traditional — separate method']])}{text('2026 Finder decimal rate', ['residence', 'finder', 'rate'])}{bool('2026 actual Finder address and year matched', ['residence', 'finder', 'officialResultMatchedConfirmed'])}</fieldset>
+ {text('2026 Finder reference', ['residence', 'finder', 'sourceReference'])}{text('2026 Finder actual year', ['residence', 'finder', 'taxYear'])}{text('2026 Finder lookup date', ['residence', 'finder', 'lookupDate'], 'date')}{address('2026 Finder original address', ['residence', 'finder', 'originalAddress'])}{text('2026 Finder district code', ['residence', 'finder', 'districtCode'])}{text('2026 Finder district name', ['residence', 'finder', 'districtName'])}{choice('2026 Finder tax base', ['residence', 'finder', 'taxBase'], [['earned', 'Earned income'], ['traditional', 'Traditional']])}{text('2026 Finder decimal rate', ['residence', 'finder', 'rate'])}{bool('2026 actual Finder address and year matched', ['residence', 'finder', 'officialResultMatchedConfirmed'])}</fieldset>
+ {!d.traditionalLevy && finderBasis === 'traditional' && <button type="button" onClick={() => edit(['traditionalLevy'], { ...emptyTraditionalLevy })}>Use the traditional levy preview</button>}
  <fieldset><legend>Independent Ohio domicile and every source category</legend>{text('2026 domicile actual year', ['residency', 'taxYear'])}{text('2026 domicile source reference', ['residency', 'sourceReference'])}{bool('2026 domicile originals reviewed', ['residency', 'sourceFactsConfirmed'])}{bool('2026 all federal source originals included', ['residency', 'allFederalSourcesIncludedConfirmed'])}{bool('2026 actual records contain no business income', ['residency', 'noBusinessIncomeConfirmed'])}{choice('2026 actual taxing-school residence', ['residency', 'schoolDistrictStatus'], [['actual_district_sources_required', 'Actual taxing district requires independent sources'], ['no_ohio_taxing_district_residency', 'No taxing district — reconcile separate answer']])}{bool('2026 actual state adjustment inventory is empty', ['noStateAdjustmentsConfirmed'])}
  {d.residency.owners.map((o, i) => <fieldset key={i}><legend>Domicile original owner {i + 1}</legend>{text(`2026 domicile owner ${i + 1} reference`, ['residency', 'owners', i, 'sourceReference'])}{choice(`2026 domicile owner ${i + 1} status`, ['residency', 'owners', i, 'status'], [['full_year_resident', 'Full-year Ohio resident'], ['part_year_resident', 'Part-year — separate method'], ['nonresident', 'Nonresident — separate method']])}
  {o.periods.map((_, j) => <div key={j}>{text(`2026 domicile owner ${i + 1} period ${j + 1} begins`, ['residency', 'owners', i, 'periods', j, 'from'], 'date')}{text(`2026 domicile owner ${i + 1} period ${j + 1} ends`, ['residency', 'owners', i, 'periods', j, 'to'], 'date')}{text(`2026 domicile owner ${i + 1} period ${j + 1} state`, ['residency', 'owners', i, 'periods', j, 'domicileState'])}</div>)}
@@ -118,9 +130,16 @@ export function Ohio2026SchoolSourceDetails({ data, originalInput, statePayments
  <button type="button" onClick={() => edit(['w2Sources', i, 'localRows'], [...row.localRows, { printedRow: null, sourceReference: '', classification: '', districtCode: '' }])}>Add actual2026 printed local row {i + 1}</button><button type="button" onClick={() => edit(['w2Sources'], d.w2Sources.filter((_, n) => n !== i))}>Remove2026 local W2 {i + 1}</button></fieldset>;
             })}
  <button type="button" onClick={() => edit(['w2Sources'], [...d.w2Sources, { w2Index: null, sourceReference: '', box14SchoolDistrictReporting: '', localRows: [] }])}>Add actual2026 local W2 coverage</button></fieldset>
- <button type="button" disabled={!originalInput} onClick={() => action('confirm')}>Confirm actual2026 earned-school sources after the last edit</button>
+ {traditional ? <fieldset>
+   <legend>Annual traditional school levy records</legend>
+   {text('2026 annual school levy record reference', ['traditionalLevy', 'coverageReference'])}
+   {bool('Actual records confirm the district levy applied all year', ['traditionalLevy', 'fullYearConfirmed'])}
+   {bool('Actual traditional school whole-dollar election confirmed', ['traditionalLevy', 'wholeDollarsConfirmed'])}
+   {schoolSourceConflict && <p>Reconcile the other saved Ohio source method to preview the traditional school levy.</p>}
+   <button type="button" disabled={!originalInput || schoolSourceConflict} onClick={() => action('traditional')}>Confirm 2026 traditional levy sources</button>
+ </fieldset> : <button type="button" disabled={!originalInput} onClick={() => action('confirm')}>Confirm actual2026 earned-school sources after the last edit</button>}
  {!d.settlement && projection && !stateSourceConflict && <button type="button" onClick={() => edit(['settlement'], emptyOhio2026SchoolSettlement())}>Add 2026 school settlement originals</button>}
- {d.settlement && <fieldset>
+ {d.settlement && !traditional && <fieldset>
   <legend>2026 earned-school draft settlement</legend>
   <p>Confirm the IT 1040 payment records above and the earned-school originals separately. Include any unclaimed children in the EIC eligibility review. The SD 100 account observation must be on or after January 1, 2027.</p>
   {text('2026 school settlement review reference', ['settlement', 'sourceReference'])}
@@ -156,7 +175,13 @@ export function Ohio2026SchoolSourceDetails({ data, originalInput, statePayments
     <p>School account observed {settlement.school.asOfDate}. School district tax ${settlement.school.incomeTax}. Withholding ${settlement.school.withholding}. Calculated refund ${settlement.school.refund}.</p>
   </div>}
  </fieldset>}
- {projection ? <div role="status"><p>{settlement ? 'Current2026 source facts validated.' : 'Current2026 source facts validated; school calculation remains incomplete.'}</p><p>Actual district {projection.districtCode} {projection.districtName}; base {projection.taxBase}; annual rate {projection.rate}</p><p>Actual resident compensation {projection.residentCompensation}; actual school withholding {projection.schoolWithholding}</p>{!settlement && <p>Liability unknown; payments unknown; refund unknown; penalty unknown; interest unknown. Filing qualified: no.</p>}</div> : <p>2026 school source confirmation is missing, stale or incomplete.</p>}
+ {projection && <div role="status"><p>{settlement ? 'Current2026 source facts validated.' : 'Current2026 source facts validated; school calculation remains incomplete.'}</p><p>Actual district {projection.districtCode} {projection.districtName}; base {projection.taxBase}; annual rate {projection.rate}</p><p>Actual resident compensation {projection.residentCompensation}; actual school withholding {projection.schoolWithholding}</p>{!settlement && <p>Liability unknown; payments unknown; refund unknown; penalty unknown; interest unknown. Filing qualified: no.</p>}</div>}
+ {traditionalLevy && <div role="status" aria-label="2026 traditional school levy amounts">
+   <p>Nonfiling draft for {traditionalLevy.districtCode} {traditionalLevy.districtName}. Annual rate {traditionalLevy.rate}.</p>
+   <p>Ohio modified adjusted gross income ${traditionalLevy.modifiedAdjustedGrossIncome}. Exemption ${traditionalLevy.exemptions}.</p>
+   <p>Taxable school income ${traditionalLevy.taxableIncome}. School district levy before credits ${traditionalLevy.reportedTaxBeforeCredits}.</p>
+ </div>}
+ {!projection && !traditionalLevy && <p>2026 school source confirmation is missing, stale or incomplete.</p>}
  {error && <p role="alert" style={{ overflowWrap: 'anywhere' }}>{error}</p>}
  </>}
  </section>;

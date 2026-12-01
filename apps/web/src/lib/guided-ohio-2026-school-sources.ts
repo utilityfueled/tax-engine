@@ -1,11 +1,11 @@
-/** Spec: state/oh-2026-school-native.yaml. Source projection and optional nonfiling draft. */
+/** Spec: state/oh-2026-school-native.yaml. Guided source and nonfiling draft reviews. */
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import type { TaxYearInput } from '@/models/inputs';
 import { OhioResidencyFactsSchema } from '@/models/ohio-residency';
 import { Ohio2026SchoolSourcesSchema } from '@/models/ohio-2026-school-sources';
 import { calculateOhio2026SchoolSource, readOhio2026SchoolSource } from '@/engine/state/oh-2026-school-source';
-import { calculateOhio2026ReturnDraftFromSources } from '@/engine/state/oh-engine';
+import { calculateOhio2026ReturnDraftFromSources, calculateOhio2026TraditionalSchoolDraft } from '@/engine/state/oh-engine';
 import { currentLocalCivilDate, isActualDate } from '@/utils/civil-date';
 import { buildGuidedOhioPaymentFacts, type OhioPaymentDraft } from './guided-ohio-payment-facts';
 import { emptyOhioResidencyDraft, type OhioResidencyDraft } from './guided-ohio-residency-facts';
@@ -45,6 +45,7 @@ export interface Ohio2026SchoolEmploymentDraft {
 }
 export interface Ohio2026SchoolDraft {
     settlement?: Ohio2026SchoolSettlementDraft;
+    traditionalLevy?: { coverageReference: string; fullYearConfirmed: Answer; wholeDollarsConfirmed: Answer };
     taxYear: string;
     sourceReference: string;
     sourceFactsConfirmed: Answer;
@@ -182,19 +183,22 @@ function canonical(input: TaxYearInput, draft: Ohio2026SchoolDraft): TaxYearInpu
     return { ...stateInput, ohioResidency: residency };
 }
 function packet(d: Ohio2026SchoolDraft) {
-    const { residency: _residency, noStateAdjustmentsConfirmed: _adjustments, originalFederalSources: _base, confirmedSourceFacts: _sourceProof, sourceFactsConfirmedOn: _confirmationDate, settlement: _settlement, ...s } = structuredClone(d);
+    const { residency: _residency, noStateAdjustmentsConfirmed: _adjustments, originalFederalSources: _base, confirmedSourceFacts: _sourceProof, sourceFactsConfirmedOn: _confirmationDate, settlement: _settlement, traditionalLevy: _traditionalLevy, ...s } = structuredClone(d);
     return Ohio2026SchoolSourcesSchema.parse({ ...s, taxYear: year(d.taxYear), residence: { ...s.residence, finder: { ...s.residence.finder, taxYear: year(s.residence.finder.taxYear) } }, employmentOriginals: s.employmentOriginals.map(e => ({ ...e, sourceTaxYear: year(e.sourceTaxYear), serviceRows: e.serviceRows.map(row => ({ ...row, wages: normalizeOhio2026SchoolCash(row.wages) })) })) });
 }
 /** Replay existing proof without refreshing either captured snapshot or its confirmation. */
-function currentSchoolProof(input: TaxYearInput, draft: Ohio2026SchoolDraft | undefined, observedOn: string) {
+function currentSchoolSources(input: TaxYearInput, draft: Ohio2026SchoolDraft | undefined, observedOn: string) {
     if (!draft || draft.sourceFactsConfirmed !== true)
         fail('explicit source confirmation required after the last edit');
-    if (!draft.confirmedSourceFacts || !same(draft.confirmedSourceFacts, ohio2026SchoolActualValues(draft)))
+    if (!draft.confirmedSourceFacts || !same(draft.confirmedSourceFacts, schoolConfirmationValues(draft)))
         fail('source confirmation is stale; explicitly reconfirm current entered originals');
     const confirmedOn = draft.sourceFactsConfirmedOn;
     if (!isActualDate(observedOn) || (confirmedOn !== undefined && (!isActualDate(confirmedOn) || confirmedOn > observedOn)))
         fail('actual confirmation date must be valid and no later than the observation date');
-    const current = canonical(input, draft), sources = packet(draft);
+    return { current: canonical(input, draft), sources: packet(draft), confirmedOn };
+}
+function currentSchoolProof(input: TaxYearInput, draft: Ohio2026SchoolDraft | undefined, observedOn: string) {
+    const { current, sources, confirmedOn } = currentSchoolSources(input, draft, observedOn);
     const context = calculateOhio2026SchoolSource(current, sources, confirmedOn ?? observedOn);
     return { current, sources, projection: readOhio2026SchoolSource(context, current, sources) };
 }
@@ -203,16 +207,55 @@ export function buildGuidedOhio2026SchoolSource(input: TaxYearInput, draft: Ohio
 }
 /** Final confirmation is separate from capture; complete actual originals must pass the existing API. */
 export function confirmGuidedOhio2026SchoolSource(input: TaxYearInput, draft: Ohio2026SchoolDraft, observedOn = currentLocalCivilDate()): Ohio2026SchoolDraft {
-    const current = canonical(input, draft), next = { ...structuredClone(draft), sourceFactsConfirmed: true, sourceFactsConfirmedOn: observedOn, originalTaxInput: structuredClone(current), confirmedSourceFacts: structuredClone(ohio2026SchoolActualValues(draft)) as Record<string, unknown> };
+    const next = schoolDraftForConfirmation(input, draft, observedOn);
     if (draft.sourceFactsConfirmed !== true && next.settlement) delete next.settlement.confirmation;
     buildGuidedOhio2026SchoolSource(input, next, observedOn);
     return next;
 }
-export function ohio2026SchoolActualValues(draft: Ohio2026SchoolDraft | undefined): unknown {
+function schoolDraftForConfirmation(input: TaxYearInput, draft: Ohio2026SchoolDraft, observedOn: string) {
+    const next = { ...structuredClone(draft), sourceFactsConfirmed: true, sourceFactsConfirmedOn: observedOn,
+        originalTaxInput: structuredClone(canonical(input, draft)) };
+    return { ...next, confirmedSourceFacts: structuredClone(schoolConfirmationValues(next)) };
+}
+function schoolConfirmationValues(draft: Ohio2026SchoolDraft): Record<string, unknown> {
+    const actual = ohio2026SchoolActualValues(draft);
+    return draft.traditionalLevy && draft.residence.finder.taxBase === 'traditional'
+        ? { ...actual, traditionalLevyConfirmedOn: draft.sourceFactsConfirmedOn }
+        : { ...actual };
+}
+export function ohio2026SchoolActualValues(draft: Ohio2026SchoolDraft | undefined) {
     if (!draft)
         return undefined;
     const { sourceFactsConfirmed: _confirmed, sourceFactsConfirmedOn: _confirmationDate, originalFederalSources: _base, originalTaxInput: _complete, confirmedSourceFacts: _sourceProof, settlement: _settlement, ...actual } = draft;
     return actual;
+}
+
+export function confirmGuidedOhio2026TraditionalSchoolLevy(input: TaxYearInput, draft: Ohio2026SchoolDraft, observedOn = currentLocalCivilDate()): Ohio2026SchoolDraft {
+    const next = schoolDraftForConfirmation(input, draft, observedOn);
+    if (next.settlement) delete next.settlement.confirmation;
+    buildGuidedOhio2026TraditionalSchoolLevy(input, next, observedOn);
+    return next;
+}
+
+export function buildGuidedOhio2026TraditionalSchoolLevy(input: TaxYearInput, draft: Ohio2026SchoolDraft, observedOn = currentLocalCivilDate()) {
+    const { current, sources, confirmedOn } = currentSchoolSources(input, draft, observedOn);
+    const levy = draft.traditionalLevy;
+    if (sources.residence.finder.taxBase !== 'traditional' || typeof levy?.coverageReference !== 'string' || !levy.coverageReference.trim()
+        || levy.fullYearConfirmed !== true || levy.wholeDollarsConfirmed !== true)
+        fail('Enter the traditional Finder basis and annual levy record, then confirm full-year coverage and the whole-dollar election.');
+    if (!confirmedOn) fail('Actual dated traditional levy confirmation is required.');
+    if (sources.residence.finder.lookupDate > confirmedOn)
+        fail('The actual Finder lookup must be on or before the confirmation date.');
+    if (sources.employmentOriginals.some(e => e.serviceRows.some(row => row.paymentDate > confirmedOn)))
+        fail('Confirm the traditional levy on or after all actual payroll payments.');
+    const result = calculateOhio2026TraditionalSchoolDraft(current, {
+        methodId: 'oh-2026-traditional-school-employee-levy-draft-v1', schoolSources: sources,
+        levyCoverageSourceReference: levy.coverageReference, levyInEffectAllYearConfirmed: levy.fullYearConfirmed,
+        roundingElection: 'whole_dollars', roundingElectionConfirmed: levy.wholeDollarsConfirmed,
+    });
+    return { districtCode: result.districtCode, districtName: sources.residence.finder.districtName, rate: sources.residence.finder.rate,
+        modifiedAdjustedGrossIncome: result.modifiedAdjustedGrossIncome.toFixed(), exemptions: result.exemptions.toFixed(),
+        taxableIncome: result.taxableIncome.toFixed(), reportedTaxBeforeCredits: result.reportedTaxBeforeCredits.toFixed() };
 }
 
 function isExplicitZero(value: unknown): boolean {

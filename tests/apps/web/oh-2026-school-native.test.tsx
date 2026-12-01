@@ -30,8 +30,80 @@ import { act } from 'react';
 import { Ohio2026SchoolSourceDetails } from '@/components/guided-interview/ohio-2026-school-source-details';
 import { captureGuidedOhio2026SchoolOriginals, confirmGuidedOhio2026SchoolSource, buildGuidedOhio2026SchoolSource, type Ohio2026SchoolDraft } from '@/lib/guided-ohio-2026-school-sources';
 import { enteredOhio2026SchoolDraft, ohio2026SchoolStatePaymentDraft } from '../../fixtures/guided-oh-2026-school-native';
-import { ohioSchoolBrowserFixture } from '../../fixtures/oh-2026-school-native-browser';
+import { ohioSchoolBrowserAnswers, ohioSchoolBrowserFixture, ohioTraditionalSchoolGuidedFixture } from '../../fixtures/oh-2026-school-native-browser';
 import { emptyStateReturnData, evaluateGuidedRenderState, updateSectionData } from '@/lib/guided-interview-flow';
+it('opens and confirms the Ohio traditional levy from the guided state section', async () => {
+    vi.setSystemTime(new Date(2027, 0, 5, 12));
+    const { state, original, draft } = ohioTraditionalSchoolGuidedFixture();
+    let latest = state;
+    function Panel() {
+        const [flow, set] = useState(state);
+        const { originalInput } = evaluateGuidedRenderState(flow);
+        return <SectionStateReturn stateCode="OH" taxYear={2026} filingStatus="single" originalInput={originalInput}
+            data={flow.sectionData['state-return']} guidedPreview={null} onDataChange={data => {
+                latest = updateSectionData(flow, 'state-return', data);
+                set(latest);
+            }}/>;
+    }
+    const panel = await mountGuidedPanel(<Panel />);
+    try {
+        await panel.click('Add 2026 traditional school originals');
+        expect(panel.control('2026 Finder tax base').value).toBe('');
+        expect(panel.control('2026 annual school levy record reference').value).toBe('');
+        for (const label of ['Capture current2026 school owner home and canonical originals', 'Add actual primary domicile record',
+            'Add actual2026 employer source', 'Add actual2026 payroll 1', 'Add actual2026 local W2 coverage']) await panel.click(label);
+        await panel.change('2026 local W2 1 current original', '0');
+        await panel.click('Add actual2026 printed local row 1');
+        const { residence } = draft;
+        const answers = new Map(ohioSchoolBrowserAnswers());
+        answers.set('2026 residence district code', residence.districtCode);
+        answers.set('2026 local W2 1 row 1 district code', residence.districtCode);
+        for (const [label, value] of [['code', residence.finder.districtCode], ['name', residence.finder.districtName],
+            ['tax base', residence.finder.taxBase], ['decimal rate', residence.finder.rate]]) {
+            answers.set(label === 'code' || label === 'name' ? `2026 Finder district ${label}` : `2026 Finder ${label}`, value);
+        }
+        for (const [label, value] of answers) await panel.change(label, value);
+        const confirm = 'Confirm 2026 traditional levy sources';
+        const preview = () => panel.container.querySelector('[aria-label="2026 traditional school levy amounts"]')?.textContent;
+        await panel.click(confirm);
+        expect(panel.container.querySelector('[role="alert"]')).not.toBeNull();
+        expect(preview()).toBeUndefined();
+        await panel.change('2026 annual school levy record reference', 'Private district annual original');
+        await panel.change('Actual records confirm the district levy applied all year', 'true');
+        await panel.change('Actual traditional school whole-dollar election confirmed', 'true');
+        expect(preview()).toBeUndefined();
+        await panel.click(confirm);
+        expect(panel.container.querySelector('[role="alert"]')).toBeNull();
+        expect(preview()).toContain('0909 Talawanda CSD');
+        expect(preview()).toContain('Taxable school income $47850');
+        expect(preview()).toContain('School district levy before credits $479');
+        expect(preview()).not.toContain('Private district annual original');
+        expect(panel.container.textContent).not.toContain('Add 2026 school settlement originals');
+        await panel.change('2026 annual school levy record reference', 'Private replacement with same amount');
+        expect(preview()).toBeUndefined();
+        await panel.click(confirm);
+        expect(preview()).toContain('School district levy before credits $479');
+
+        const current = latest.sectionData['state-return'];
+        if (!current?.ohio2026SchoolSources) throw Error('Fictional confirmed sources required');
+        async function renderSaved(stateReturn: typeof current) {
+            const saved = { ...latest, sectionData: { ...latest.sectionData, 'state-return': stateReturn } };
+            const { originalInput } = evaluateGuidedRenderState(saved);
+            await panel.render(<SectionStateReturn stateCode="OH" taxYear={2026} filingStatus="single" originalInput={originalInput}
+                data={stateReturn} guidedPreview={null} onDataChange={() => {}}/>);
+        }
+        await renderSaved({ ...current, ohioPayments: ohio2026SchoolStatePaymentDraft(original) });
+        expect(preview()).toContain('School district levy before credits $479');
+        const ohioResidency = structuredClone(draft.residency);
+        ohioResidency.owners[0].status = 'nonresident';
+        await renderSaved({ ...current, ohioResidency });
+        expect(preview()).toBeUndefined();
+        expect(panel.container.textContent).toContain('Reconcile the other saved Ohio source method');
+    } finally {
+        await panel.dispose();
+        vi.useRealTimers();
+    }
+});
 it('replays the guided earned-school settlement only from current confirmed originals', async () => {
     vi.setSystemTime(new Date(2027, 2, 1, 12));
     const { state, original } = ohioSchoolBrowserFixture();

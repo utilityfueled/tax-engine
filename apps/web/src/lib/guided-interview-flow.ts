@@ -3314,7 +3314,14 @@ export function updateSectionData(
       } } : {}),
   } : undefined;
   const ohio2026SchoolChanged=incomingStateReturn&&guidedSourceValuesChanged(ohio2026SchoolActualValues(ohioStateReturn?.ohio2026SchoolSources),ohio2026SchoolActualValues(incomingStateReturn.ohio2026SchoolSources));
-  const ohio2026SchoolDependenciesChanged=incomingStateReturn&&incomingStateReturn.ohio2026SchoolSources&&guidedSourceValuesChanged({...ohioStateReturn,ohio2026SchoolSources:undefined},{...incomingStateReturn,ohio2026SchoolSources:undefined});
+  const incomingSchool = incomingStateReturn?.ohio2026SchoolSources;
+  // The traditional levy stops before payments. Earned-school settlement still depends on the IT 1040 account.
+  const independentOhioPayments = incomingSchool?.traditionalLevy && incomingSchool.residence.finder.taxBase === 'traditional'
+    ? { ohioPayments: undefined } : {};
+  const ohio2026SchoolDependenciesChanged = incomingSchool && guidedSourceValuesChanged(
+    { ...ohioStateReturn, ohio2026SchoolSources: undefined, ...independentOhioPayments },
+    { ...incomingStateReturn, ohio2026SchoolSources: undefined, ...independentOhioPayments },
+  );
   const invalidate2026School=Boolean(incomingStateReturn?.ohio2026SchoolSources&&(ohio2026SchoolChanged||ohio2026SchoolDependenciesChanged));
   const previousOhioResidency = ohioStateReturn?.ohioResidency;
   const nextOhioResidency = incomingStateReturn?.ohioResidency;

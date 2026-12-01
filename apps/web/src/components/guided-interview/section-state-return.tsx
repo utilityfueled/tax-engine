@@ -187,6 +187,11 @@ export function SectionStateReturn({
   const stateOwed = parseGuidedDisplayAmount(stateMetrics?.stateAmountOwed);
   const withholdingEntries = current.additionalStateWithholdingEntries ?? [];
   const actualSourceState = usesDedicatedStatePaymentReceipts(stateCode);
+  const ohioSchoolSourceConflict = stateCode === 'OH' && Boolean(current.ohioSchoolDistrict || current.ohioReturnHeaderSources || current.ohioReciprocalWages
+    || current.ohioResidency?.businessSources || current.ohioResidency?.residentCreditSources
+    || current.ohioResidency?.unemploymentPaymentSource || current.ohioResidency?.unemploymentPaymentSchedule
+    || current.ohioResidency?.schoolDistrictStatus === 'no_ohio_taxing_district_residency'
+    || current.ohioResidency?.owners?.some(owner => owner.status && owner.status !== 'full_year_resident'));
 
   function updateWithholding(index: number, field: keyof StateWithholdingEntry, value: string) {
     onDataChange({ ...current, additionalStateWithholdingEntries: withholdingEntries.map((entry, entryIndex) => entryIndex === index ? { ...entry, [field]: value } : entry) });
@@ -286,12 +291,8 @@ export function SectionStateReturn({
           <OhioReciprocalWagesDetails reciprocalDisplayObservation={reciprocalDisplayObservation} originalInput={originalInput??null} taxYear={taxYear} data={current.ohioReciprocalWages} ohioResidency={current.ohioResidency} ohioPayments={current.ohioPayments} onChange={ohioReciprocalWages=>onDataChange({...current,ohioReciprocalWages})}/>
           {(taxYear===2026||current.ohio2026SchoolSources!==undefined)&&<Ohio2026SchoolSourceDetails originalInput={originalInput??null}
             data={current.ohio2026SchoolSources} statePayments={current.ohioPayments}
-            stateSourceConflict={Boolean(current.ohioSchoolDistrict || current.ohioReturnHeaderSources || current.ohioReciprocalWages
-              || current.ohioResidency?.businessSources || current.ohioResidency?.residentCreditSources
-              || current.ohioResidency?.unemploymentPaymentSource || current.ohioResidency?.unemploymentPaymentSchedule
-              || current.ohioResidency?.schoolDistrictStatus === 'no_ohio_taxing_district_residency'
-              || current.ohioResidency?.owners.some(owner => owner.status && owner.status !== 'full_year_resident')
-              || current.stateEstimatedPayments?.length || withholdingEntries.length
+            schoolSourceConflict={ohioSchoolSourceConflict}
+            stateSourceConflict={ohioSchoolSourceConflict || Boolean(current.stateEstimatedPayments?.length || withholdingEntries.length
               || (current.additionalStateWithholding?.trim() && !/^0+(?:\.0+)?$/.test(current.additionalStateWithholding.trim())))}
             onChange={ohio2026SchoolSources=>onDataChange({...current,ohio2026SchoolSources})}/>}
           {(current.ohioResidency?.schoolDistrictStatus==='actual_district_sources_required'||current.ohioSchoolDistrict)&&<OhioSchoolDistrictDetails schoolDisplayObservation={schoolDisplayObservation} originalInput={originalInput??null} taxYear={taxYear} data={current.ohioSchoolDistrict} ohioResidency={current.ohioResidency} ohioPayments={current.ohioPayments} onChange={ohioSchoolDistrict=>onDataChange({...current,ohioSchoolDistrict})}/>}

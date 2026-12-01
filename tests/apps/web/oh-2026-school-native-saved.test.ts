@@ -4,14 +4,59 @@ import { initialFlowState, saveGuidedFlowState, loadGuidedFlowState, getGuidedFl
 import { ensureWorkspace } from '@/lib/workspace-storage';
 import { exportWorkspaceRecovery, importWorkspaceRecovery, type RecoveryDocumentStore } from '@/lib/workspace-recovery';
 import { confirmGuidedOhioPaymentFacts } from '@/lib/guided-ohio-payment-facts';
-import { captureGuidedOhio2026SchoolOriginals, confirmGuidedOhio2026SchoolSource, buildGuidedOhio2026SchoolSource, ohio2026SchoolActualValues, confirmGuidedOhio2026SchoolSettlement, buildGuidedOhio2026SchoolSettlement } from '@/lib/guided-ohio-2026-school-sources';
+import { captureGuidedOhio2026SchoolOriginals, confirmGuidedOhio2026SchoolSource, buildGuidedOhio2026SchoolSource, ohio2026SchoolActualValues, confirmGuidedOhio2026SchoolSettlement, buildGuidedOhio2026SchoolSettlement, confirmGuidedOhio2026TraditionalSchoolLevy, buildGuidedOhio2026TraditionalSchoolLevy } from '@/lib/guided-ohio-2026-school-sources';
 import { ohio2026NativeOriginalFixture, enteredOhio2026SchoolDraft, enteredOhio2026SchoolSettlement, ohio2026SchoolStatePaymentDraft } from '../../fixtures/guided-oh-2026-school-native';
+import { ohioTraditionalSchoolGuidedFixture } from '../../fixtures/oh-2026-school-native-browser';
 function storage(): Storage { const m = new Map<string, string>(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => { m.set(k, v); }, removeItem: k => { m.delete(k); }, clear: () => m.clear(), key: n => [...m.keys()][n] ?? null, get length() { return m.size; } }; }
 function setup() { const f = ohio2026NativeOriginalFixture(), d = confirmGuidedOhio2026SchoolSource(f.baseInput, captureGuidedOhio2026SchoolOriginals(f.baseInput, enteredOhio2026SchoolDraft())); const state = { ...structuredClone(initialFlowState), taxYear: 2026, sectionData: { 'state-return': { stateEstimatedPayments: [], additionalStateWithholding: '', ohio2026SchoolSources: d } } }; return { f, d, state }; }
 it('roundtrips entered school originals without converting unknown facts into zero', async () => { const { f, d, state } = setup(); d.sourceFactsConfirmed = null; const amounts = d.residency.owners[0].amounts; if (!amounts)
     throw Error('Actual category originals required'); amounts.wages.nonresidentOhioAmount = ''; d.employmentOriginals[0].serviceRows[0].wages = '1,0'; const before = structuredClone(d), local = storage(); ensureWorkspace(local, 'school-native'); saveGuidedFlowState(local, 'school-native', state); expect(loadGuidedFlowState(local, 'school-native')?.sectionData['state-return']?.ohio2026SchoolSources).toEqual(before); expect(() => buildGuidedOhio2026SchoolSource(f.baseInput, before)).toThrow(); const documents: RecoveryDocumentStore = { read: async () => null, write: async () => { }, remove: async () => { } }; const archive = await exportWorkspaceRecovery(local, 'school-native', 'fictional-school-recovery-password', { documents }); expect(await archive.text()).not.toContain(d.sourceReference); const restored = await importWorkspaceRecovery(local, archive, 'fictional-school-recovery-password', { documents }); expect(local.getItem(getGuidedFlowStorageKey(restored.workspaceId))).toBe(local.getItem(getGuidedFlowStorageKey('school-native'))); expect(loadGuidedFlowState(local, restored.workspaceId)?.sectionData['state-return']?.ohio2026SchoolSources).toEqual(before); expect(d).toEqual(before); });
 it('revokes parent and source changes while preserving retained originals', () => { const { state, d } = setup(); const same = updateSectionData(state, 'state-return', structuredClone(state.sectionData['state-return'])); expect(same.sectionData['state-return']?.ohio2026SchoolSources?.sourceFactsConfirmed).toBe(true); const changed = structuredClone(state.sectionData['state-return']); changed.ohio2026SchoolSources.residence.finder.sourceReference += ' replacement'; const next = updateSectionData(state, 'state-return', changed); expect(next.sectionData['state-return']?.ohio2026SchoolSources?.sourceFactsConfirmed).toBeNull(); expect(next.sectionData['state-return']?.ohio2026SchoolSources?.originalTaxInput).toEqual(d.originalTaxInput); const dependent = updateSectionData(state, 'state-return', { ...state.sectionData['state-return'], additionalStateWithholding: '0' }); expect(dependent.sectionData['state-return']?.ohio2026SchoolSources?.sourceFactsConfirmed).toBeNull(); const parent = updateSectionData(state, 'personal-info', { ...emptyPersonalInfo, firstName: 'Replacement' }); expect(parent.sectionData['state-return']?.ohio2026SchoolSources?.sourceFactsConfirmed).toBeNull(); expect(parent.sectionData['state-return']?.ohio2026SchoolSources?.originalTaxInput).toEqual(d.originalTaxInput); });
 it('legacy saved state acquires no new2026 school facts or confirmation', () => { const local = storage(); saveGuidedFlowState(local, 'legacy', initialFlowState); expect(loadGuidedFlowState(local, 'legacy')?.sectionData['state-return']?.ohio2026SchoolSources).toBeUndefined(); });
+
+it('reopens only current and observed Ohio traditional levy originals', () => {
+    const { state, original, draft } = ohioTraditionalSchoolGuidedFixture();
+    const annual = { coverageReference: 'Fictional actual annual school levy record', fullYearConfirmed: true, wholeDollarsConfirmed: true };
+    const entered = captureGuidedOhio2026SchoolOriginals(original, { ...draft, traditionalLevy: annual });
+    const confirm = (value = entered, date = '2027-01-05') => confirmGuidedOhio2026TraditionalSchoolLevy(original, value, date);
+    const build = (value: typeof entered, date = '2027-01-05') => buildGuidedOhio2026TraditionalSchoolLevy(original, value, date);
+    expect(() => confirm(entered, '2026-12-30')).toThrow(/payroll/i);
+    const futureFinder = structuredClone(entered);
+    futureFinder.residence.finder.lookupDate = '2027-01-06';
+    expect(() => confirm(futureFinder)).toThrow(/Finder/i);
+    for (const traditionalLevy of [{ ...annual, coverageReference: '' }, { ...annual, fullYearConfirmed: null }, { ...annual, wholeDollarsConfirmed: false }]) {
+        expect(() => confirm({ ...entered, traditionalLevy })).toThrow();
+    }
+    const admitted = confirm();
+    expect(() => buildGuidedOhio2026SchoolSource(original, admitted, '2027-01-05')).toThrow(/earned/i);
+    const stateReturn = { additionalStateWithholding: '', stateEstimatedPayments: [], ohio2026SchoolSources: entered };
+    const editing = updateSectionData(state, 'state-return', stateReturn);
+    const current = updateSectionData(editing, 'state-return', { ...stateReturn, ohio2026SchoolSources: admitted });
+    const withPayments = updateSectionData(current, 'state-return', { ...stateReturn, ohio2026SchoolSources: admitted,
+        ohioPayments: ohio2026SchoolStatePaymentDraft(original) });
+    expect(withPayments.sectionData['state-return']?.ohio2026SchoolSources?.sourceFactsConfirmed).toBe(true);
+    const local = storage();
+    expect(saveGuidedFlowState(local, 'traditional-school', withPayments)).toBe(true);
+    const reopened = loadGuidedFlowState(local, 'traditional-school')?.sectionData['state-return'];
+    expect(reopened?.ohioPayments?.sourceReference).toBeTruthy();
+    const saved = reopened?.ohio2026SchoolSources;
+    if (!saved?.traditionalLevy) throw Error('Fictional traditional levy originals must be retained');
+    expect(JSON.stringify(saved)).toBe(JSON.stringify(admitted));
+    const preview = build(saved);
+    expect(preview).toMatchObject({ districtCode: '0909', rate: '0.0100', modifiedAdjustedGrossIncome: '50000', exemptions: '2150',
+        taxableIncome: '47850', reportedTaxBeforeCredits: '479' });
+    expect(JSON.stringify(preview)).not.toContain(annual.coverageReference);
+    expect(JSON.stringify(preview)).not.toContain(original.taxpayer.primary.ssn);
+    expect(() => build(saved, '2027-01-04')).toThrow(/confirmation date/i);
+    expect(() => build({ ...saved, sourceFactsConfirmedOn: undefined })).toThrow(/confirmation/i);
+    expect(() => build({ ...saved, sourceFactsConfirmedOn: '2027-01-04' })).toThrow(/confirmation/i);
+    expect(() => build({ ...saved, traditionalLevy: { ...annual, coverageReference: 'Replacement with same amounts' } })).toThrow(/confirmation/i);
+
+    const earned = setup();
+    const earnedPaymentEdit = updateSectionData(earned.state, 'state-return', { ...earned.state.sectionData['state-return'],
+        ohioPayments: ohio2026SchoolStatePaymentDraft(earned.f.baseInput) });
+    expect(earnedPaymentEdit.sectionData['state-return']?.ohio2026SchoolSources?.sourceFactsConfirmed).toBeNull();
+});
 
 it('reopens bound school settlement and holds edited saved originals without discarding source review', () => {
     vi.setSystemTime(new Date(2027, 2, 1, 12));
