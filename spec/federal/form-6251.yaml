@@ -156,8 +156,21 @@ lines:
     testRef: "tests/engine/forms/form-6251-audit.test.ts::records senior and standard deductions in official1a1b2a without changing AMTI"
   - line: "10"
     description: "Regular tax comparison"
-    formula: "Actual caller-supplied comparison amount; never infer from tentative minimum tax minus AMT. Full source worksheet qualification remains pending."
+    formula: |
+      For the final return comparison, use the actual Form 1040 line 16
+      (ignoring Schedule J income averaging) plus the actual Schedule 2 line
+      1z, before subtracting the applicable regular foreign tax credit.
+      Include the reported Part I additions even when there is no foreign tax
+      source. The ordinary APTC regression covers final 2025 and draft 2026.
+      The standalone renderer takes the comparison from the actual 6251
+      output, never from tentative minimum tax minus AMT. Draft repair does
+      not qualify a final 2026 form or export.
+    sources:
+      - "https://www.irs.gov/pub/irs-prior/f6251--2025.pdf"
+      - "https://www.irs.gov/pub/irs-dft/f6251--dft.pdf"
     testRef: "tests/pdf/form-6251-audit.test.ts::prints actual standard and senior adjustments and regular tax"
+    testRefs:
+      - "tests/engine/federal-credit-integration.test.ts::reconciles Form 6251 line 10 with $advance monthly advance in $year"
   - line: "11"
     description: "AMT (excess over regular tax)"
     formula: "max(0, tentative minimum tax - regular tax)"

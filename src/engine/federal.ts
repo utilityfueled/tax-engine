@@ -4185,7 +4185,11 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
   if (section45WCurrentCredit && (hasK1Box15Credits || input.form3800 || hasGBCCarryforward || input.form8801)) {
     throw new Error("Current Section 45W credit requires a separate method for any competing business or minimum-tax credit.");
   }
-  const calculateReturnAMT = (directCredit?: Decimal, foreignCreditPartI = d("0"), ordinaryCredits?: Form6251Input["ordinaryForeignTaxCredits"]) => calculateForm6251(
+  const calculateReturnAMT = (
+    directCredit?: Decimal,
+    schedule2PartIAdditions = d("0"),
+    ordinaryCredits?: Form6251Input["ordinaryForeignTaxCredits"],
+  ) => calculateForm6251(
     {
       // Form 6251 starts from AGI less deductions even when Form 1040 floors at zero.
       ...amtIncomeInput(nol ? rawTaxableIncome : rawTaxableIncome.minus(nolDeduction),
@@ -4193,7 +4197,7 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
       // Per Form 6251 instructions: if Schedule J is used, Form 6251 must
       // use the tax computed WITHOUT Schedule J (income averaging does not
       // apply to AMT).
-      regularTax: taxWithoutScheduleJ.plus(foreignCreditPartI),
+      regularTax: taxWithoutScheduleJ.plus(schedule2PartIAdditions),
       directCreditElectionForeignTaxCredit: directCredit,
       ordinaryForeignTaxCredits: ordinaryCredits,
       requiresTentativeMinimumTaxForCredits: input.form8911 !== undefined || input.form8801 !== undefined
@@ -4622,9 +4626,11 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
     audit.merge(ordinaryCreditSources.lines);
     audit.merge(foreignTaxOrdinaryCredit.lines);
   }
-  const form6251 = calculateReturnAMT(directCreditSources ? foreignTaxCredit : undefined,
-    directCreditSources || ordinaryCreditSources ? partIAdditions : d("0"),
-    foreignTaxOrdinaryCredit ? { regular: foreignTaxOrdinaryCredit.regular.creditAllowed, amt: foreignTaxOrdinaryCredit.amt.creditAllowed } : undefined);
+  const form6251 = calculateReturnAMT(
+    directCreditSources ? foreignTaxCredit : undefined,
+    partIAdditions,
+    foreignTaxOrdinaryCredit ? { regular: foreignTaxOrdinaryCredit.regular.creditAllowed, amt: foreignTaxOrdinaryCredit.amt.creditAllowed } : undefined,
+  );
   const amt = form6251.amt;
   audit.merge(form6251.lines);
   audit.record("Sched 2", "2", "Alternative Minimum Tax", amt, "Form 6251 Line 11");

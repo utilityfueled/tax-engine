@@ -144,6 +144,55 @@ describe("Personal credit return integration",()=>{
     expect(low.form8863?.lines.find(l=>l.line==="19")?.value.toString()).toBe("0");
   });
 
+  const amtMarketplaceCases = [
+    { year: 2025, regularTax: "6855", tentativeMinimumTax: "21294", ordinaryAmt: "14439", line10WithRepayment: "10455", amtWithRepayment: "10839" },
+    { year: 2026, regularTax: "6576", tentativeMinimumTax: "20774", ordinaryAmt: "14198", line10WithRepayment: "10176", amtWithRepayment: "10598" },
+  ] as const;
+  it.each(amtMarketplaceCases.flatMap(testCase => ["0", "300"].map(advance => ({ ...testCase, advance }))))(
+    "reconciles Form 6251 line 10 with $advance monthly advance in $year",
+    ({ year, advance, regularTax, tentativeMinimumTax, ordinaryAmt, line10WithRepayment, amtWithRepayment }) => {
+      // The $100,000 PAB preference raises AMTI and marketplace MAGI without
+      // raising regular AGI. The observed $3,600 repayment reduces AMT by
+      // $3,600 while total tax remains the independently derived TMT.
+      const months = Array.from({ length: 12 }, (_, i) => ({
+        month: i + 1, enrolleePremium: "500", slcsp: "700", advancePremiumTaxCredit: advance,
+        coverageEligible: true, incomeBasedSepEnrollment: false,
+      }));
+      const input = fixture(year, {
+        w2s: [{
+          ...simpleW2Fixture.w2s[0], taxYear: year, accountHolder: "primary", wages: "70000",
+          federalWithheld: "0", socialSecurityWages: "70000", socialSecurityWithheld: "4340",
+          medicareWages: "70000", medicareWithheld: "1015",
+        }],
+        form1095A: [{ taxYear: year, marketplace: "Synthetic", policyNumber: "Test policy", monthlyPremiums: months }],
+        form8962: {
+          taxFamilySize: 1, fplRegion: "contiguous", taxpayerModifiedAGI: "170000", requiredFilingDependentsModifiedAGI: "0",
+          householdFactsConfirmed: true, canBeClaimedAsDependent: false, belowPovertyException: "none", coverageFactsConfirmed: true,
+          allocationRequired: false, alternativeMarriageCalculationElected: false, selfEmployedHealthInsuranceCoordinationRequired: false,
+          lawfulPresenceReconciliationRequired: false, qsehraAffected: false, monthlyReconciliation: months,
+        },
+        form1099Int: [{
+          payer: "Fictional bond dealer", accountHolder: "primary", taxExemptInterest: "100000",
+          interestIncome: "0", privateActivityBondInterest: "100000",
+          privateActivityBondFacts: { taxYear: year, sourceId: "Test PAB", recipientAmountsConfirmed: true, otherwiseAllowableDeduction: "0" },
+        }],
+      });
+      const result = calculatePublicFederalTax(parseInput(JSON.parse(JSON.stringify(input))));
+      const hasRepayment = advance === "300";
+      const amtLine = (number: string) => result.form6251.lines.find(entry => entry.line === number)?.value.toFixed();
+      const schedule2Line = (number: string) => result.schedule2?.lines.find(entry => entry.line === number)?.value.toFixed();
+
+      expect(result.form8962?.sourceFactsVerified).toBe(true);
+      expect(line(result, "16")).toBe(regularTax);
+      expect(schedule2Line("1z")).toBe(hasRepayment ? "3600" : "0");
+      expect(amtLine("9")).toBe(tentativeMinimumTax);
+      expect(amtLine("10")).toBe(hasRepayment ? line10WithRepayment : regularTax);
+      expect(amtLine("11")).toBe(hasRepayment ? amtWithRepayment : ordinaryAmt);
+      expect(line(result, "18")).toBe(tentativeMinimumTax);
+      expect(line(result, "24")).toBe(tentativeMinimumTax);
+    },
+  );
+
   it("uses actual 2026 PTC facts and routes full excess advances to Schedule2",()=>{
     const months=Array.from({length:12},(_,index)=>({month:index+1,enrolleePremium:"500",slcsp:"700",advancePremiumTaxCredit:"300",coverageEligible:true,incomeBasedSepEnrollment:false}));
     const facts={taxFamilySize:1,fplRegion:"contiguous",taxpayerModifiedAGI:"70000",requiredFilingDependentsModifiedAGI:"0",householdFactsConfirmed:true,canBeClaimedAsDependent:false,belowPovertyException:"none",coverageFactsConfirmed:true,allocationRequired:false,alternativeMarriageCalculationElected:false,selfEmployedHealthInsuranceCoordinationRequired:false,lawfulPresenceReconciliationRequired:false,qsehraAffected:false,monthlyReconciliation:months};
