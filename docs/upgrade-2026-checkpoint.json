@@ -5,7 +5,11 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "95acb69f2340c8e2213a47f434e5e078f1fe035f",
+    "latestScopedApplicationCommit": "76a92bd581c89fe8d7e0b707f6c147e6a137bbda",
+    "latestOhioResidencySnapshotEvidenceKey": "activeContinuation.nov30OhioVerifiedResidencySnapshot",
+    "latestAiProbeReceiptEvidenceKey": "activeContinuation.nov30CrossRunProbeReceiptClaims",
+    "latestPaPresenceWagesEvidenceKey": "activeContinuation.nov30PaOrdinaryPresenceWages",
+    "latestNpmAuditEvidenceKey": "activeContinuation.nov30PublicLockfileAdvisories",
     "latestOhioResidencyReplayEvidenceKey": "activeContinuation.nov30OhioOwnedResidencyReplay",
     "latestGeminiReceiptEvidenceKey": "activeContinuation.nov30GeminiResponseReceipts",
     "latestMortgageMonthEvidenceKey": "activeContinuation.nov30ObservedMortgageMonths",
@@ -352,11 +356,46 @@
       "Strict Linux browser passes and final runtime image evidence remain open. In matched run 46417534104, managed Linux failed 9 and the AMD64 runtime failed 16. Both focused legs reproduced the same 6 Ohio cases. The AMD64 runtime also reproduced all 11 prior ARM64 failures. Local diagnostics identify buildOhioResidentReturnInput inside the pending school adapter as the largest measured header-entry cost. See latestLinuxQualificationEvidenceKey for results and retained logs.",
       "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
       "Assign independent human AI-case reviewers, preserve the held-out labeled corpus, obtain selected Google project access and collect comparable provider runs before any promotion.",
-      "Resolve or assign each applicable final-image advisory with an owner and expiry before release. November 29 public npm audits of the unchanged lockfile returned zero findings across 550 total and 457 production packages.",
+      "Resolve or assign each applicable final-image advisory with an owner and expiry before release. November 30 public npm audits of the unchanged lockfile returned zero findings across 550 total and 457 production packages.",
       "Hosted cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open."
     ]
   },
   "activeContinuation": {
+    "nov30PublicLockfileAdvisories": {
+      "observedAt": "2026-12-01T03:03Z",
+      "lockfileGitBlob": "e8777bdb0123eafb9f66d70bac024c6cc0b2ba7f",
+      "evidence": ".local/upgrade-evidence/nov30-current-lockfile-advisories",
+      "verification": "Public npm audit reports zero findings across 550 total packages and 457 production packages. Final runtime image SBOMs and advisory dispositions are pending."
+    },
+    "nov30OhioVerifiedResidencySnapshot": {
+      "source": "f49470b3210cf60b9bc3df5ebc28d88db261e7cc",
+      "evidence": ".local/upgrade-evidence/dec01-oh-residency-snapshot-compare-package",
+      "red": ".local/upgrade-evidence/nov30-oh-school-snapshot-red/red.log",
+      "verification": "Two parent regressions observed six full-snapshot serializations inside the school calculation. The owned replay now uses four. Standalone and unowned paths still use six. Complete output and source digests match. Independent engineering review found no actionable issues. All 145 exact scoped tests, spec and audit checks, root types and scoped lint passed. This measures work removed.",
+      "browser": {
+        "evidence": ".local/upgrade-evidence/nov30-oh-residency-snapshot-browser",
+        "run": "Local production-mode Ohio Chromium desktop and mobile",
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "matchedSampleHashes": 15,
+        "cleanup": "Disposable RAM volume ejected normally."
+      }
+    },
+    "nov30CrossRunProbeReceiptClaims": {
+      "source": "9a71ee8ab749b559ef5498e447b39a2483f92ea0",
+      "evidence": [
+        ".local/upgrade-evidence/dec01-ai-probe-receipt-holds-package",
+        ".local/upgrade-evidence/nov30-probe-receipt-claims"
+      ],
+      "verification": "Preserve dated collision-only digests from held and superseded probes across independently exported runs. The old export recognized a contested $0.0012 settlement. The synthetic regression preserves the $0.033792 hold, recognizes the distinct $0.00006 correction and separately retains the $0.00045 Google charge. All 154 exact tests and 242 engineering compatibility tests passed, alongside standard root and targeted source types, lint, model artifact verification and spec/audit checks. No live charges or promotion."
+    },
+    "nov30PaOrdinaryPresenceWages": {
+      "source": "76a92bd581c89fe8d7e0b707f6c147e6a137bbda",
+      "evidence": ".local/upgrade-evidence/dec01-pa-ordinary-in-state-days-package",
+      "officialSource": "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation",
+      "verification": "Two failures reproduced through confirmation, saved replay and private draft when actual Pennsylvania payroll contained $9,000 of in-state services with zero in-state presence days in the nonresident period. The 2026 ordinary path now holds the contradiction, preserves zero-service and resident controls, and leaves deemed remote wage cases to their separate method. All 394 exact and 500 engineering tests passed, with root types, scoped lint and spec/audit checks."
+    },
     "nov30IntegratedOhioMortgageGemini": {
       "source": "95acb69f2340c8e2213a47f434e5e078f1fe035f",
       "coverage": {

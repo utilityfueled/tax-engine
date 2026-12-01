@@ -23,6 +23,33 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact `c7640bc0c` passed all 655 runnable local Chromium cases with five existing skips. The new managed and container Linux jobs are queued. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Strict Linux browser passes and final image evidence remain required. |
 
+## November 30 Pennsylvania presence and offline AI billing evidence
+
+- Public npm audit returned zero findings across 550 total and 457
+  production packages for the unchanged lockfile. The final runtime image
+  SBOMs and advisory dispositions remain open.
+- `f49470b32` avoids serializing the same verified Ohio residency
+  snapshot again inside the owned pending school replay. The counted
+  comparison work fell from six full snapshots to four. The standalone
+  and unowned paths retain six. Output and digests match. All 145 exact
+  focused tests and six unchanged local Chromium tests passed. Chromium
+  used the original deadlines and zero retries, verified 15 official
+  samples, and ejected its disposable test volume normally. Strict Linux
+  results remain pending.
+- `9a71ee8ab` retains dated receipt digests from held and superseded AI
+  evaluation probes so an independently exported run cannot settle a
+  contested receipt. The synthetic case preserves a `$0.033792` hold and
+  recognizes each distinct verified charge. The 154 exact and 242 wider
+  tests, types, lint and model artifact synchronization passed. The
+  standalone engine TypeScript configuration still reports unrelated
+  workspace alias and `rootDir` errors. Standard root typecheck passed.
+- `76a92bd58` holds claimed actual Pennsylvania-service wages when a
+  nonresident period records zero Pennsylvania presence days. Positive
+  resident earnings and explicit zero-service cases still qualify under
+  their existing rules. Deemed remote sourcing requires its own method.
+  All 394 exact and 500 wider tests passed, including existing official PDF
+  controls. [Pennsylvania gross compensation guide](https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation).
+
 ## November 30 Ohio replay, mortgage sources and Gemini receipts
 
 - Integrated coverage on `95acb69f2` passed 32,206 tests with 94 skips and
