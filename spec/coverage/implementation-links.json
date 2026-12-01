@@ -3,6 +3,19 @@
   "purpose": "Explicit implementation traceability; not legal review, scenario qualification, filing readiness or e-file support.",
   "entries": [
     {
+      "key": "federal/form-8959-2026-template",
+      "enginePath": "src/engine/forms/form-8959.ts",
+      "packetPath": "src/pdf/mappings/2026/form-8959-candidate.ts",
+      "testRefs": [
+        "tests/pdf/form-8959-2026-candidate.test.ts::pins the two official drafts and identifies the printed transfer widgets",
+        "tests/pdf/form-8959-2026-candidate.test.ts::renders distinct wage and self-employment transfers on both saved private drafts",
+        "tests/pdf/form-8959-2026-candidate.test.ts::rejects missing or conflicting originals and unsupported sources",
+        "tests/pdf/form-8959-2026-candidate.test.ts::binds the completed Schedule SE line to the confirmed Form 1099-NEC return",
+        "tests/pdf/form-8959-2026-candidate.test.ts::rejects either unreviewed blank and keeps public PDF exports gated"
+      ],
+      "note": "Private review of a single taxpayer with one W-2, one original Form 1099-NEC and a completed Schedule SE. Final form and filing qualification remain open."
+    },
+    {
       "key": "federal/form-8959-2026-audit",
       "enginePath": "src/engine/forms/form-8959.ts",
       "testRefs": [

@@ -7025,6 +7025,32 @@
       ]
     },
     {
+      "key": "federal/form-8959-2026-template",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-dft/f8959--dft.pdf",
+      "specPath": "spec/federal/form-8959-2026-template.yaml",
+      "enginePath": "src/engine/forms/form-8959.ts",
+      "packetPath": "src/pdf/mappings/2026/form-8959-candidate.ts",
+      "implementationTestRefs": [
+        "tests/pdf/form-8959-2026-candidate.test.ts::pins the two official drafts and identifies the printed transfer widgets",
+        "tests/pdf/form-8959-2026-candidate.test.ts::renders distinct wage and self-employment transfers on both saved private drafts",
+        "tests/pdf/form-8959-2026-candidate.test.ts::rejects missing or conflicting originals and unsupported sources",
+        "tests/pdf/form-8959-2026-candidate.test.ts::binds the completed Schedule SE line to the confirmed Form 1099-NEC return",
+        "tests/pdf/form-8959-2026-candidate.test.ts::rejects either unreviewed blank and keeps public PDF exports gated"
+      ],
+      "implementationNote": "Private review of a single taxpayer with one W-2, one original Form 1099-NEC and a completed Schedule SE. Final form and filing qualification remain open.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/form-8959-review-selection",
       "jurisdiction": "federal",
       "taxYear": 2025,

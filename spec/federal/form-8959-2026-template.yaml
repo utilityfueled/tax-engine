@@ -1,0 +1,59 @@
+form: "Form 8959 draft review candidate for 2026"
+fullName: "Additional Medicare Tax, private Form 8959 and Schedule 2 draft pair"
+taxYear: 2026
+reference: "https://www.irs.gov/pub/irs-dft/f8959--dft.pdf"
+revision: "Draft created May 27, 2026"
+references:
+  - "https://www.irs.gov/pub/irs-dft/i8959--dft.pdf"
+  - "https://www.irs.gov/pub/irs-dft/f1040s2--dft.pdf"
+  - "spec/federal/form-8959-2026-audit.yaml"
+notes: |
+  The private review covers a single filer with one ordinary W-2 and one
+  ordinary Form 1099-NEC, with a completed regular-method Schedule SE. The
+  companion Schedule 2 shows only the two Form 8959 transfers. The public
+  Form 8959 and instructions still show 2025, and both 2026 annual URLs
+  returned 404 when checked December 1, 2026. Public review and filing
+  remain unavailable.
+lines:
+  - line: "draft-templates"
+    description: "Pin and identify both official draft blanks"
+    formula: |
+      Accept Form 8959 SHA-256 8f663b2ca3dd052537a4d8aea4ae9aada0606b0f7dc7711fa8948489ef870d2f
+      and Schedule 2 SHA-256 0e3d4faa4b96f692bc31119d2c86189c3d8b9263e8f3aaaf7c3da371887ebc56.
+      Verify Form 8959 line 12 and line 18 and Schedule 2 line 11 and line
+      17b against the printed labels and physical widgets.
+    testRef: "tests/pdf/form-8959-2026-candidate.test.ts::pins the two official drafts and identifies the printed transfer widgets"
+  - line: "12 and 18"
+    description: "Render the applicable Form 8959 lines and separate tax transfers"
+    formula: |
+      Calculate Form 8959 from the confirmed W-2 Medicare wage and withholding
+      amounts, single filing status and completed Schedule SE line 6. Leave
+      taxpayer identification and the inapplicable Form 4137, Form 8919 and
+      RRTA lines blank. Copy the separately calculated amounts from line 12 to
+      Schedule 2 line 17b and line 18 to Schedule 2 line 11. Leave all other
+      Schedule 2 fields blank. Preserve the source pages and add a review
+      notice to each page of both drafts.
+    testRef: "tests/pdf/form-8959-2026-candidate.test.ts::renders distinct wage and self-employment transfers on both saved private drafts"
+  - line: "originals"
+    description: "Require the complete supported source records"
+    formula: |
+      Require references for the original 2026 W-2, Form 1099-NEC and the
+      completed 2026 Schedule SE. Match actual W-2 boxes 5 and 6 to the return
+      and require confirmation that there are no additional Medicare tax
+      sources, including Box 12 codes B and N. Reject wrong-year, missing or
+      conflicting records and input with Form 4137, Form 8919 or RRTA facts.
+    testRef: "tests/pdf/form-8959-2026-candidate.test.ts::rejects missing or conflicting originals and unsupported sources"
+  - line: "schedule-se-line-6"
+    description: "Bind Schedule SE line 6 to the actual return calculation"
+    formula: |
+      Match the primary taxpayer's original Form 1099-NEC box 1a to the return.
+      Confirm that it is the only business receipt, without business expenses
+      or adjustments, and that the regular Schedule SE method applies without
+      exemption, church employee wages, or optional method earnings. Calculate
+      Schedule SE using the existing engine and require its typed line 6 to
+      match the positive amount printed on the completed Schedule SE.
+    testRef: "tests/pdf/form-8959-2026-candidate.test.ts::binds the completed Schedule SE line to the confirmed Form 1099-NEC return"
+  - line: "release"
+    description: "Limit the candidate to private review"
+    formula: "Reject a revision of either blank and preserve the blocked public 2026 review and filing gates."
+    testRef: "tests/pdf/form-8959-2026-candidate.test.ts::rejects either unreviewed blank and keeps public PDF exports gated"
