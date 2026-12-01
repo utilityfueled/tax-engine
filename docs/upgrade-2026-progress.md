@@ -23,6 +23,26 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Application `bdb0646a4` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. ARM64 run `46626620364` passed image import, recovery and source-bound scan steps. Its strict browser suite finished with 645 passes, five skips and 11 Ohio timeouts, all matching an earlier run. The exact latest ARM64 run `46648746819` awaited the runner. Final runtime image qualification remains open. |
 
+## December 1 official publication and self-host lifecycle readback
+
+An independent check of 25 official URLs returned 15 PDFs and 10 HTTP 404s.
+All previously recorded PDF digests matched. The published Form 1040,
+Schedules 2 and 3, and Form 1040 instructions still print 2025. Pennsylvania
+still publishes the 2025 PA-40 and instructions. Ohio still publishes the
+2025 IT 1040 bundle, booklet, IT NRC and IT RC, while its 2026 booklet is
+marked draft through January 2027. The checked 2026 annual URLs returned
+404. [Official publication register](upgrade-2026-form-source-refresh.json).
+
+The desktop keyboard, mobile keyboard and mobile touch cases each passed
+the synthetic 2025 journey from original upload and fact confirmation
+through calculation, review PDF, reopening, encrypted recovery and deletion.
+The cases passed at exact `bdb0646a4` locally, in both Linux legs of matched
+run `46417534104`, and on the earlier ARM64 candidate image from run
+`46626620364`. The ARM64 case IDs bind to 19.112, 16.126 and 16.555 seconds
+with zero retries under the 30-second deadline. Eleven other Ohio cases
+timed out on that ARM64 run. [Matched Linux run](https://github.com/utilityfueled/tax-engine/actions/runs/46417534104) ·
+[Earlier ARM64 run](https://github.com/utilityfueled/tax-engine/actions/runs/46626620364).
+
 ## December 1 household employment tax transfer and AI replay evidence
 
 `916224d09` verifies the IRS's draft Form 2441 line 14 example. Forfeiting

@@ -1,4 +1,26 @@
 {
+  "december1LeadFormIndependentReadback": {
+    "observedOn": "2026-12-01",
+    "pdfResponses": 15,
+    "http404Responses": 10,
+    "comparedPdfDigestsChanged": 0,
+    "federal": {
+      "currentPrintedYear": 2025,
+      "unavailableAnnual2026": ["https://www.irs.gov/pub/irs-prior/f1040--2026.pdf", "https://www.irs.gov/pub/irs-prior/f1040s2--2026.pdf", "https://www.irs.gov/pub/irs-prior/f1040s3--2026.pdf", "https://www.irs.gov/pub/irs-prior/i1040gi--2026.pdf"]
+    },
+    "pennsylvania": {
+      "currentPrintedYear": 2025,
+      "pa40Revision": "MOD 04-25",
+      "unavailableAnnual2026": ["https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_pa-40.pdf", "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_pa-40in.pdf"]
+    },
+    "ohio": {
+      "currentPrintedYear": 2025,
+      "unavailableAnnual2026": ["https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/ohio_individual/individual/2026/1040-bundle.pdf", "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/ohio_individual/individual/2026/it1040-booklet.pdf", "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/ohio_individual/individual/2026/itnrc.pdf", "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/ohio_individual/individual/2026/itrc.pdf"],
+      "draftInstructions": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf",
+      "draftSha256": "44cd225a94dda4c0482ce3bd180bf9cf6e2a47601eab5475bdef842310922089"
+    },
+    "filingQualified": false
+  },
   "december1Form8959DraftAudit": {
     "checkedOn": "2026-12-01 America/New_York",
     "mappingSource": "cbc8bd71475c4fc75984d68b5023f8a81985eb04",

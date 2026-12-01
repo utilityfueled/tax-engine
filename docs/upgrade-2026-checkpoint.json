@@ -3,6 +3,8 @@
     "aiSourceFirstCaseReviewEvidenceKey": "activeContinuation.nov27AiSourceFirstCaseReview",
     "asOf": "2026-12-01",
     "branch": "main",
+    "latestLeadFormPublicationEvidenceKey": "activeContinuation.dec01LeadFormIndependentReadback",
+    "latestSelfHostLifecycleEvidenceKey": "activeContinuation.dec01CrossRuntimeUnseededLifecycle",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
     "latestScopedApplicationCommit": "bdb0646a49b8ce3f1dac54c5a6eeab5a75101026",
@@ -418,11 +420,36 @@
       "Strict Linux browser passes and final runtime image evidence remain open. In matched run 46417534104, managed Linux failed 9 and the AMD64 runtime failed 16. Both focused legs reproduced the same 6 Ohio cases. The AMD64 runtime also reproduced all 11 prior ARM64 failures. Local diagnostics identify buildOhioResidentReturnInput inside the pending school adapter as the largest measured header-entry cost. See latestLinuxQualificationEvidenceKey for results and retained logs.",
       "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
       "Assign independent human AI-case reviewers, preserve the held-out labeled corpus, obtain selected Google project access and collect comparable provider runs before any promotion.",
-      "Resolve or assign each applicable final-image advisory with an owner and expiry before release. November 30 public npm audits of the unchanged lockfile returned zero findings across 550 total and 457 production packages.",
+      "Resolve or assign each applicable final-image advisory with an owner and expiry before release. December 1 npm audits returned zero findings across 552 full and 457 production dependencies in the frozen checkout.",
       "Hosted cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open."
     ]
   },
   "activeContinuation": {
+    "dec01LeadFormIndependentReadback": {
+      "observedOn": "2026-12-01",
+      "requestCounts": {"officialPdfs": 15, "http404": 10},
+      "comparison": "All PDFs with a previous digest matched. Current federal and selected state annual materials checked still print 2025. No final 2026 material surfaced for the checked return and parent schedules.",
+      "formsRegisterKey": "december1LeadFormIndependentReadback",
+      "filingQualified": false
+    },
+    "dec01CrossRuntimeUnseededLifecycle": {
+      "sourceTest": "apps/web/tests/complete-local-lifecycle.spec.ts",
+      "scope": "Three synthetic 2025 self-host browser journeys from original document upload through confirmation, calculation, review PDF, reopening, encrypted recovery and deletion.",
+      "managedExact": {"applicationSource": "bdb0646a49b8ce3f1dac54c5a6eeab5a75101026", "batchPassed": 79, "log": ".local/upgrade-evidence/dec01-release-verification/bdb0646a49b8ce3f1dac54c5a6eeab5a75101026/frozen/browser.log", "lines": [151, 153, 156, 229]},
+      "matchedLinux": {"run": 46417534104, "managedBatchPassed": 78, "amd64BatchPassed": 78, "evidenceDirectory": ".local/upgrade-evidence/nov30-matched-linux-46417534104", "managedLogLines": [800, 802, 806, 877], "amd64LogLines": [2754, 2756, 2761, 2831]},
+      "earlierArm64": {
+        "run": 46626620364,
+        "browserDeadlineMs": 30000,
+        "receiptSha256": "54a233722c0714e135a0f2ec029a0064a0bc078211ef9c85941ceabf9f7cdf8f",
+        "passedCases": [
+          {"id": "2a33f7d33e962e2b3cb5-9ad3214c117bd2ad6453", "input": "desktop keyboard", "ms": 19112},
+          {"id": "2a33f7d33e962e2b3cb5-23b816289027757cf0bb", "input": "mobile keyboard", "ms": 16126},
+          {"id": "2a33f7d33e962e2b3cb5-1948f7e3ed4c0dc4b0a0", "input": "mobile touch", "ms": 16555}
+        ],
+        "overallTimeouts": 11
+      },
+      "latestImageQualified": false
+    },
     "dec01Form8959PhysicalDrafts": {
       "source": "bdb0646a49b8ce3f1dac54c5a6eeab5a75101026",
       "focusedPassed": 60,
