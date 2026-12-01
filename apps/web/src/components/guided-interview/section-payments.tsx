@@ -250,6 +250,19 @@ export function SectionPayments({
             {appliedRefunds.map((entry, index) => <div key={index} className="guided-w2-card">
               <label className="guided-field"><span className="guided-field-label">Applied refund #{index + 1} source tax year</span><input className="guided-input" inputMode="numeric" value={entry.sourceTaxYear} onChange={(event) => onDataChange({ ...current, priorYearAppliedCredits: appliedRefunds.map((item, i) => i === index ? { ...item, sourceTaxYear: event.target.value } : item) })} /></label>
               <CurrencyField label={`Applied refund #${index + 1} amount`} value={entry.amount} onChange={(amount) => onDataChange({ ...current, priorYearAppliedCredits: appliedRefunds.map((item, i) => i === index ? { ...item, amount } : item) })} required />
+              {taxYear === 2026 && <label className="guided-field">
+                <span className="guided-field-label">Applied refund #{index + 1} prior return owner</span>
+                <select className="guided-input" value={entry.priorReturnOwner ?? ""} onChange={event => {
+                  const owner = event.target.value;
+                  const priorReturnOwner = owner === "primary" || owner === "spouse" || owner === "joint" ? owner : undefined;
+                  onDataChange({ ...current, priorYearAppliedCredits: appliedRefunds.map((item, i) => i === index ? { ...item, priorReturnOwner } : item) });
+                }}>
+                  <option value="">Select for multiple refunds</option>
+                  <option value="primary">Your separate return</option>
+                  <option value="spouse">Spouse’s separate return</option>
+                  <option value="joint">Joint return</option>
+                </select>
+              </label>}
               <button type="button" className="utility-button" onClick={() => onDataChange({ ...current, priorYearAppliedCredits: appliedRefunds.filter((_, i) => i !== index) })}>Remove applied refund #{index + 1}</button>
             </div>)}
             <button type="button" className="utility-button" onClick={() => onDataChange({ ...current, priorYearAppliedCredits: [...appliedRefunds, { sourceTaxYear: "", amount: "" }] })}>Add prior-year applied refund</button>

@@ -915,7 +915,7 @@ function buildGuidedSourceInput(state: GuidedFlowState, capturePassenger=false,c
     assertKnownFacts(investmentInterestFactErrors(deductionData, investData?.childElections, state.taxYear));
     assertKnownFacts(charitableCarryoverFactErrors(deductionData?.charitableCarryoverSources, state.taxYear, segmentation.filingStatus, personalInfo));
     assertKnownFacts(nonW2TaxAllocationErrors(state));
-    paymentFacts = allPaymentFacts(paymentData, state.taxYear);
+    paymentFacts = allPaymentFacts(paymentData, state.taxYear, segmentation.filingStatus);
     assertKnownFacts(paymentFacts.errors);
     assertKnownFacts(estimatedTaxFactErrors(paymentData, state.taxYear, segmentation.filingStatus));
     assertKnownFacts(minimumTaxCreditFactErrors(creditsData?.minimumTaxCredit, state.taxYear, segmentation.filingStatus, personalInfo));
@@ -1084,7 +1084,10 @@ function buildGuidedSourceInput(state: GuidedFlowState, capturePassenger=false,c
     }),
   ];
   const extensionPayments = federalPaymentInputs(paymentData?.extensionPayments, paymentFacts.calculationReferences.extension, balanceDueReceiptGroups, "extension");
-  const priorYearAppliedCredits = (paymentData?.priorYearAppliedCredits ?? []).map((entry) => ({ sourceTaxYear: Number(entry.sourceTaxYear), amount: toDecimalString(entry.amount), type: "federal" as const }));
+  const priorYearAppliedCredits = (paymentData?.priorYearAppliedCredits ?? []).map(entry => ({
+    sourceTaxYear: Number(entry.sourceTaxYear), amount: toDecimalString(entry.amount), type: "federal" as const,
+    ...(state.taxYear === 2026 && entry.priorReturnOwner ? { priorReturnOwner: entry.priorReturnOwner } : {}),
+  }));
   const paymentAdjustments = { estimatedTaxPayments: estimatedPayments, extensionPayments, priorYearAppliedCredits };
   const form172 = buildCurrentLossOrigin(adjustmentData?.currentLossOrigin, state);
   const codSources = buildGuidedCodNol(adjustmentData?.codNolSources, state);

@@ -4161,6 +4161,7 @@ const Form2210DateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value
   return Number.isFinite(instant.getTime()) && instant.toISOString().slice(0, 10) === value;
 }, "Must be an actual calendar date");
 const Form2210PaymentSchema = z.object({ date: Form2210DateSchema, amount: decimal });
+const FederalPriorReturnOwnerSchema = z.enum(["primary", "spouse", "joint"]);
 const Form2210AnnualizedPeriodSchema = z.object({
   rate28GainLoss: z.string().optional(), unrecaptured1250BeforeLosses: z.string().optional(),
   adjustedGrossIncome: z.string().optional(), itemizedDeductions: z.string().optional(), qbiDeduction: z.string().optional(),
@@ -4210,7 +4211,9 @@ export const Form2210Schema = z.object({
   priorYearAgiForForm2210: decimal.optional(),
   priorYearTaxComputationConfirmed: z.boolean().optional(),
   // Effective applied-credit dates must come from actual payment/return history.
-  priorYearCreditPayments: z.array(Form2210PaymentSchema).optional(),
+  priorYearCreditPayments: z.array(Form2210PaymentSchema.extend({
+    priorReturnOwner: FederalPriorReturnOwnerSchema.optional(),
+  })).optional(),
   returnPayments: z.array(Form2210PaymentSchema.extend({
     /** Identity of the actual processed balance-due payment, if independently known. */
     receiptReference: z.string().optional(),
@@ -4291,6 +4294,7 @@ export const AdjustmentsSchema = z.object({
         amount: decimal,
         type: z.enum(["federal", "state"]),
         state: z.string().optional(),
+        priorReturnOwner: FederalPriorReturnOwnerSchema.optional(),
       })
     )
     .default([]),

@@ -29,6 +29,43 @@ function filedPriorReturnFacts2026(): EstimatedTaxFactsData {
     priorYearJointReturn: false, priorYearTaxComputationConfirmed: true, priorYearTaxForForm2210: "400", priorYearAgiForForm2210: "50000",
   };
 }
+it("binds 2026 dated applied payments to the actual separate prior returns", () => {
+  const primary = { sourceTaxYear: "2025", amount: "1000.01", priorReturnOwner: "primary" as const };
+  const spouse = { ...primary, priorReturnOwner: "spouse" as const };
+  const dates = [
+    { appliedCreditIndex: "0", date: "2026-04-15", amount: "1000.01" },
+    { appliedCreditIndex: "1", date: "2026-09-15", amount: "1000.01" },
+  ];
+  const source = { ...filedPriorReturnFacts2026(), priorYearTaxForForm2210: "8000", priorYearCreditPayments: dates };
+  const data: PaymentData = { ...emptyPaymentData, priorYearAppliedCredits: [primary, spouse], estimatedTaxFacts: source };
+  expect(() => buildEstimatedTaxFacts({ ...data, estimatedTaxFacts: { ...source, priorYearJointReturn: true } }, 2026, "mfj"))
+    .toThrow(/prior-return ownership.*history/i);
+  const state = startCompleteInterview({ filingStatus: "mfj", incomeTypes: [], lifeEvents: [], stateCode: null });
+  state.taxYear = 2026;
+  const entered = updateSectionData(state, "payments", data);
+  const saved = entered.sectionData.payments;
+  if (!saved?.estimatedTaxFacts) throw new Error("Expected the entered payment worksheet");
+  expect(saved.estimatedTaxFacts.sourceFactsConfirmed).toBeNull();
+  const confirmed = updateSectionData(entered, "payments", {
+    ...saved, estimatedTaxFacts: { ...saved.estimatedTaxFacts, sourceFactsConfirmed: true },
+  });
+  const current = buildTaxInputFromGuidedData(confirmed);
+  expect(current?.form2210?.priorYearCreditPayments).toEqual([
+    { date: "2026-04-15", amount: "1000.01", priorReturnOwner: "primary" },
+    { date: "2026-09-15", amount: "1000.01", priorReturnOwner: "spouse" },
+  ]);
+  const original = TaxYearInputSchema.parse(JSON.parse(JSON.stringify(current)));
+  const valid = original.form2210?.priorYearCreditPayments ?? [];
+  const validate = (priorYearCreditPayments: readonly unknown[], priorYearJointReturn = false) =>
+    assertFederalPaymentSources(TaxYearInputSchema.parse({
+      ...original, form2210: { ...original.form2210, priorYearCreditPayments, priorYearJointReturn },
+    }), "2026-11-30");
+  expect(() => validate(valid)).not.toThrow();
+  expect(() => validate(valid, true)).toThrow(/prior-return ownership.*history/i);
+  expect(() => validate([valid[0], valid[0]])).toThrow(/dated.*prior return/i);
+  expect(() => validate([valid[0], { ...valid[1], priorReturnOwner: undefined }])).toThrow(/dated.*prior return/i);
+  expect(() => validate([valid[0], { ...valid[1], date: "2026-04-15" }])).not.toThrow();
+});
 it("preserves actual prior history and known zero without creating missing facts", () => {
   expect(buildEstimatedTaxFacts(undefined, 2025)).toBeUndefined();
   const payments = { ...emptyPaymentData, estimatedTaxFacts: facts() };

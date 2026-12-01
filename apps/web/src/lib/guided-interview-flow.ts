@@ -1,4 +1,5 @@
 import {computeGuidedPreviewEvaluation} from './guided-preview-compute';
+import type { FederalPriorReturnOwner } from '@/engine/forms/federal-payment-date-sources';
 import { buildGuidedScheduleBPartThree, scheduleBPartThreeMissingAnswer, type ScheduleBPartThreeDraft } from './guided-schedule-b-part-three';
 import { codPrincipalResidenceNavigationFactErrors, invalidateGuidedCodPrincipalResidence, type CodPrincipalResidenceData } from './guided-cod-principal-residence';
 import { invalidateMarketDiscount } from './guided-market-discount-sources';
@@ -1251,7 +1252,7 @@ export interface PaymentData {
   estimatedPayments: EstimatedPaymentEntry[];
   otherPayments: string;
   extensionPayments?: EstimatedPaymentEntry[];
-  priorYearAppliedCredits?: { sourceTaxYear: string; amount: string }[];
+  priorYearAppliedCredits?: { sourceTaxYear: string; amount: string; priorReturnOwner?: FederalPriorReturnOwner }[];
 }
 
 export const emptyPaymentData: PaymentData = {
@@ -3850,7 +3851,7 @@ function validateAdjustmentsSection(data: AdjustmentData | undefined, filingStat
 
 function validatePaymentsSection(data: PaymentData | undefined, taxYear: number | null | undefined, filingStatus: FilingStatus | null): SectionValidationResult {
   if (!data) return EMPTY_SECTION("payments info", true);
-  const errors = { ...allPaymentFactErrors(data, taxYear), ...estimatedTaxFactErrors(data, taxYear, filingStatus) };
+  const errors = { ...allPaymentFactErrors(data, taxYear, filingStatus), ...estimatedTaxFactErrors(data, taxYear, filingStatus) };
   if (Object.keys(errors).length) return validateRequiredFacts(errors);
   if (!data.estimatedTaxFacts && !data.estimatedPayments?.length && !data.extensionPayments?.length && !data.priorYearAppliedCredits?.length && !hasNumericValue(data.otherPayments)) return EMPTY_SECTION("payments info", true);
   return VALID_SECTION;

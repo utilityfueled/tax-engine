@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import { assertActualFederalBalanceDueDates, assertActualFederalWithholdingDates, assertPriorReturnCreditSource } from "@/engine/forms/federal-payment-date-sources";
+import { assertActualFederalBalanceDueDates, assertActualFederalWithholdingDates, assertFederalPriorReturnOwnerHistory, assertOwnedDatedPriorReturnCredits, assertPriorReturnCreditSource } from "@/engine/forms/federal-payment-date-sources";
 import { buildEstimatedInvestmentElection, type EstimatedInvestmentElectionData } from "./guided-estimated-investment-election";
 import { Form2210Schema, type TaxYearInput } from "@/models/inputs";
 import { sumSourceMoneyValues } from "@/utils/sum-source-money";
@@ -181,23 +181,29 @@ export function buildEstimatedTaxFacts(
   }
   const withholdingPayments = dated(facts.withholdingPayments, "withholding", true);
   assertActualFederalWithholdingDates(year, { withholdingMethod: facts.withholdingMethod, withholdingPayments });
-  const priorYearCreditPayments = dated(facts.priorYearCreditPayments, "applied-credit", false);
+  const datedAppliedCredits = dated(facts.priorYearCreditPayments, "applied-credit", false);
   const datedReturnPayments = dated(facts.returnPayments, "return payment", false, true);
   const returnPayments = year === 2026 ? reconcileReturnPaymentReceipts(data, facts.returnPayments, datedReturnPayments) : datedReturnPayments;
   const credits = data.priorYearAppliedCredits ?? [];
   const allocated = credits.map((): Decimal[] => []);
-  facts.priorYearCreditPayments.forEach((entry, index) => {
+  const priorYearCreditPayments = datedAppliedCredits.map((payment, index) => {
+    const entry = facts.priorYearCreditPayments[index];
     if (!/^(0|[1-9]\d*)$/.test(entry.appliedCreditIndex)) throw new Error("Link each actual effective-date payment to its original applied-refund source.");
     const sourceIndex = Number(entry.appliedCreditIndex), original = credits[sourceIndex];
     if (!Number.isSafeInteger(sourceIndex) || !original || original.sourceTaxYear !== String(taxYear - 1)) throw new Error("The effective-date entry has no matching actual prior-year credit source.");
-    allocated[sourceIndex].push(new Decimal(priorYearCreditPayments[index].amount));
+    allocated[sourceIndex].push(new Decimal(payment.amount));
+    return year === 2026 && original.priorReturnOwner ? { ...payment, priorReturnOwner: original.priorReturnOwner } : payment;
   });
-  credits.forEach((credit, index) => {
+  const confirmedAppliedCredits = credits.map((credit, index) => {
     if (credit.sourceTaxYear !== String(taxYear - 1)) throw new Error("Applied refund source year must be the actual immediately preceding tax year.");
     const original = new Decimal(money(credit.amount, "original applied refund") as string);
     assertPriorReturnCreditSource(original, facts.priorYearTaxStatus || undefined, filingStatus != null && filingStatus !== "mfj");
     if (!sumSourceMoneyValues(allocated[index]).eq(original)) throw new Error("Actual effective-date payments must reconcile every original applied-refund source, including zero.");
+    const confirmed = { amount: original, priorReturnOwner: credit.priorReturnOwner };
+    if (year === 2026) assertFederalPriorReturnOwnerHistory(confirmed, facts.priorYearJointReturn);
+    return confirmed;
   });
+  if (year === 2026) assertOwnedDatedPriorReturnCredits(confirmedAppliedCredits, priorYearCreditPayments);
   const early = known(facts.earlyReturnExceptionClaimed, "early filing and full-payment exception");
   const hasDates = !!facts.returnFiledDate || !!facts.returnPaidInFullDate;
   if (early || hasDates) {

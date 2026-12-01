@@ -83,7 +83,16 @@ export function EstimatedTaxSourceDetails({ data, appliedCredits = [], taxYear, 
       {data.priorYearCreditPayments.map((payment, index) => {
         const prefix = `Applied-credit history ${index + 1}`;
         const set = (patch: Partial<typeof payment>) => update({ priorYearCreditPayments: data.priorYearCreditPayments.map((row, i) => i === index ? { ...row, ...patch } : row) });
-        return <div className="guided-form-grid" key={index}><Choice label={`${prefix}: Original applied refund`} value={payment.appliedCreditIndex} choices={(appliedCredits ?? []).map((credit, i) => [String(i), `Refund ${i + 1}: source year ${credit.sourceTaxYear || "unknown"}, amount ${credit.amount || "unknown"}`])} onChange={appliedCreditIndex => set({ appliedCreditIndex })} /><TextFact label={`${prefix}: IRS-effective date`} type="date" value={payment.date} onChange={date => set({ date })} /><CurrencyField label={`${prefix}: Amount`} value={payment.amount} onChange={amount => set({ amount })} required /><button type="button" onClick={() => update({ priorYearCreditPayments: data.priorYearCreditPayments.filter((_, i) => i !== index) })}>{prefix}: Remove</button></div>;
+        const owners = { primary: "your separate return", spouse: "spouse’s separate return", joint: "joint return" };
+        return <div className="guided-form-grid" key={index}>
+          <Choice label={`${prefix}: Original applied refund`} value={payment.appliedCreditIndex} choices={appliedCredits.map((credit, i) => {
+            const owner = taxYear === 2026 && credit.priorReturnOwner ? `, ${owners[credit.priorReturnOwner]}` : "";
+            return [String(i), `Refund ${i + 1}: source year ${credit.sourceTaxYear || "unknown"}, amount ${credit.amount || "unknown"}${owner}`];
+          })} onChange={appliedCreditIndex => set({ appliedCreditIndex })} />
+          <TextFact label={`${prefix}: IRS-effective date`} type="date" value={payment.date} onChange={date => set({ date })} />
+          <CurrencyField label={`${prefix}: Amount`} value={payment.amount} onChange={amount => set({ amount })} required />
+          <button type="button" onClick={() => update({ priorYearCreditPayments: data.priorYearCreditPayments.filter((_, i) => i !== index) })}>{prefix}: Remove</button>
+        </div>;
       })}<button type="button" onClick={() => update({ priorYearCreditPayments: [...data.priorYearCreditPayments, { appliedCreditIndex: "", date: "", amount: "" }] })}>Add applied-credit effective payment</button>
     </fieldset>
     {dateRows("returnPayments", "Return payment")}

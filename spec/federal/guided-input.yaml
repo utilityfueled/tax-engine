@@ -520,20 +520,23 @@ lines:
     irsRef: "Form 1040 instructions line 26 and Schedule 3 line 10 (https://www.irs.gov/instructions/i1040gi)"
     testRef: "tests/guided-interview/guided-payment-facts.test.ts::holds future paid dates after reopening a %s return"
   - line: "2026-applied-refund-distinctness"
-    description: "Hold repeated positive applied refunds without distinguishing originals"
+    description: "Identify the preceding federal return behind each positive applied refund"
     formula: >-
-      If saved 2026 federal applied-refund entries have the same preceding
-      tax year and the same positive exact amount, mark each matching entry
-      for reconciliation to the actual preceding return credit. The existing
-      row format has no distinct original identity. Compare decimal amounts
-      across display formats. Each matching entry's validation message names
-      its displayed one-based Applied refund row number so the Continue prompt
-      identifies the entries to reconcile, even when they are nonadjacent.
-      Preserve the entered text on reopen and hold transfer until the user
-      reconciles the entries. A single legacy row, explicit zero, and different
-      amounts retain existing admission.
+      Use one actual positive credit from the preceding return, with its
+      exact amount as applied. A current joint return can use two positive
+      credits only when the taxpayer confirms a separate preceding return
+      for each spouse. The two actual credits may have the same amount.
+      Reject multiple ownerless, duplicate-owner or joint-return rows even
+      when their amounts differ. A credit from a prior joint return uses
+      the one actual amount applied to the current taxpayer or filing unit.
+      A spouse-only source requires a current joint return. Name the affected
+      one-based Applied refund row in the Continue prompt. Preserve the source
+      and entered amounts through reopen. Preserve a single legacy credit,
+      explicit zero and all existing rules for other years.
     irsRef: "2025 Form 1040 line 36 (https://www.irs.gov/pub/irs-pdf/f1040.pdf); 2026 Publication 505, Credit an Overpayment (https://www.irs.gov/publications/p505)"
     testRef: "tests/guided-interview/guided-payment-facts.test.ts::holds a repeated positive 2026 applied refund after reopening"
+    testRefs:
+      - "tests/guided-interview/guided-payment-facts.test.ts::keeps two equal credits only after separate prior return owners are confirmed"
   - line: "federal-payment-application"
     description: "Confirm the actual return year of a federal estimated or extension payment"
     formula: "Require the tax year shown on the federal payment record and affirmative confirmation for estimated payments made in January of the selected return year or on any date outside the selected year. January estimated payments may apply to either the payment calendar year or its preceding year. The fourth installment deadline governs timeliness. An explicitly classified federal extension payment uses the date-and-amount source in the return year or the following year and requires application facts outside that window. Any supplied application must match the selected return year and be confirmed. Keep prior saved dates, amounts, return years, and any recorded confirmations. Affected rows without application facts require review on reopen. Keep absent, unknown and false facts distinguishable. Date, amount or application year edits revoke the corresponding row's confirmation. Preserve exact amounts and known zero, and carry confirmed application through the canonical bridge and JSON replay. Prior-year refund credits, state payments and raw federal input retain their existing treatment."

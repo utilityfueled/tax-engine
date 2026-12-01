@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { TaxYearInput } from "@/models/inputs.js";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
 import { d } from "@/utils/decimal.js";
+import { sumSourceMoneyValues } from "@/utils/sum-source-money.js";
 
 const actualDate = z.iso.date().refine(date => !date.startsWith("0000-"));
 
@@ -19,24 +20,54 @@ export function normalizeFederalPaymentReceiptReference(reference: unknown): str
   return typeof reference === "string" ? reference.replace(/\s+/g, "").toUpperCase() : "";
 }
 
-/** Find ambiguous applied credits after source-year and amount validation. */
-export function repeatedFederalAppliedCreditIndices(
-  credits: readonly ({ sourceTaxYear: number; amount: Decimal } | undefined)[],
+export type FederalPriorReturnOwner = NonNullable<TaxYearInput["adjustments"]>["priorYearAppliedCredits"][number]["priorReturnOwner"];
+type ObservedPriorReturnCredit = { amount: Decimal; priorReturnOwner?: FederalPriorReturnOwner };
+
+/** Each positive amount must come from a distinct preceding individual return. */
+export function unresolvedFederalAppliedCreditIndices(
+  credits: readonly (ObservedPriorReturnCredit | undefined)[],
+  jointReturn: boolean,
 ): number[] {
-  const firstByYearAndAmount = new Map<string, number>();
-  const repeated = new Set<number>();
-  credits.forEach((credit, index) => {
-    if (!credit?.amount.gt(0)) return;
-    const key = `${credit.sourceTaxYear}:${credit.amount.toFixed()}`;
-    const first = firstByYearAndAmount.get(key);
-    if (first === undefined) {
-      firstByYearAndAmount.set(key, index);
-    } else {
-      repeated.add(first);
-      repeated.add(index);
-    }
-  });
-  return [...repeated];
+  const positive = credits.flatMap((credit, index) => credit?.amount.gt(0) ? [{ index, owner: credit.priorReturnOwner }] : []);
+  if (positive.length <= 1) return positive.filter(credit => !jointReturn && credit.owner === "spouse").map(credit => credit.index);
+  if (jointReturn && positive.length === 2 && positive.some(credit => credit.owner === "primary")
+    && positive.some(credit => credit.owner === "spouse")) return [];
+  return positive.map(credit => credit.index);
+}
+
+export function assertFederalPriorReturnOwnerHistory(
+  credit: ObservedPriorReturnCredit,
+  priorYearJointReturn: boolean | null | undefined,
+): void {
+  if (credit.amount.gt(0) && credit.priorReturnOwner && typeof priorYearJointReturn === "boolean"
+    && priorYearJointReturn !== (credit.priorReturnOwner === "joint")) {
+    throw new Error("Confirm that the prior-return ownership agrees with the prior filing history before applying the federal credit.");
+  }
+}
+
+export function assertOwnedDatedPriorReturnCredits(
+  originals: readonly ObservedPriorReturnCredit[],
+  payments: NonNullable<TaxYearInput["form2210"]>["priorYearCreditPayments"],
+): void {
+  const known = originals.filter(original => original.amount.gt(0) && original.priorReturnOwner);
+  if (payments === undefined || (!known.length && !payments.some(payment => payment.priorReturnOwner))) return;
+  const expected = new Map(known.map(original => [original.priorReturnOwner, original.amount]));
+  const datedAmounts = new Map<FederalPriorReturnOwner, Decimal[]>();
+  const datedKeys = new Set<string>();
+  const error = () => new Error("The dated applied-credit amounts must reconcile to each actual prior return and effective date.");
+  for (const payment of payments) {
+    if (!isActualPaymentAmount(payment.amount)) throw error();
+    const amount = d(payment.amount);
+    if (amount.isZero()) continue;
+    const owner = payment.priorReturnOwner;
+    const key = `${owner}:${payment.date}`;
+    if (!owner || !expected.has(owner) || datedKeys.has(key) || !actualDate.safeParse(payment.date).success) throw error();
+    datedKeys.add(key);
+    datedAmounts.set(owner, [...(datedAmounts.get(owner) ?? []), amount]);
+  }
+  for (const [owner, amount] of expected) {
+    if (!sumSourceMoneyValues(datedAmounts.get(owner) ?? []).eq(amount)) throw error();
+  }
 }
 
 export function assertPriorReturnCreditSource(
@@ -166,7 +197,8 @@ export function assertFederalPaymentSources(
       assertDistinctPositiveReceipt(payment);
     }
   }
-  const appliedCredits: { sourceTaxYear: number; amount: Decimal }[] = [];
+  const appliedCredits: ObservedPriorReturnCredit[] = [];
+  const jointReturn = input.taxpayer.filingStatus === "married_filing_jointly";
   for (const credit of input.adjustments?.priorYearAppliedCredits ?? []) {
     if (credit.type !== "federal") continue;
     if (credit.sourceTaxYear !== year - 1) {
@@ -177,10 +209,16 @@ export function assertFederalPaymentSources(
     }
     const amount = d(credit.amount);
     // An ownerless credit on a joint return may come from a spouse's separate prior return.
-    assertPriorReturnCreditSource(amount, input.form2210?.priorYearTaxStatus, input.taxpayer.filingStatus !== "married_filing_jointly");
-    appliedCredits.push({ sourceTaxYear: credit.sourceTaxYear, amount });
+    assertPriorReturnCreditSource(amount, input.form2210?.priorYearTaxStatus, !jointReturn);
+    appliedCredits.push({ amount, priorReturnOwner: credit.priorReturnOwner });
   }
-  if (year === 2026 && repeatedFederalAppliedCreditIndices(appliedCredits).length) {
-    throw new Error("More than one entry matches the same prior-year federal applied credit. Reconcile the actual prior-return credit before calculating.");
+  if (year === 2026) {
+    const unresolved = unresolvedFederalAppliedCreditIndices(appliedCredits, jointReturn);
+    if (unresolved.length === 1) throw new Error("A spouse-only prior-return credit requires a joint current federal return.");
+    if (unresolved.length) {
+      throw new Error("Entries may duplicate the same prior-year federal applied credit. Use one credit or confirm each spouse's separate prior return on a joint return.");
+    }
+    for (const credit of appliedCredits) assertFederalPriorReturnOwnerHistory(credit, input.form2210?.priorYearJointReturn);
+    assertOwnedDatedPriorReturnCredits(appliedCredits, input.form2210?.priorYearCreditPayments);
   }
 }

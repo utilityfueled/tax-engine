@@ -108,8 +108,9 @@ describe("classified guided payments", () => {
     const prompt = shouldPromptBeforeAdvance(jumpToSection(reopened, "payments"));
     expect(prompt).toMatchObject({ status: "partial", allowSkip: false });
     expect(prompt?.fieldErrors).toEqual({
-      "credit-0-amount": "Applied refund #1 matches the amount in another row for the same prior-year federal return. Check the matching rows against that return.",
-      "credit-2-amount": "Applied refund #3 matches the amount in another row for the same prior-year federal return. Check the matching rows against that return.",
+      "credit-0-amount": expect.stringContaining("Applied refund #1"),
+      "credit-1-amount": expect.stringContaining("Applied refund #2"),
+      "credit-2-amount": expect.stringContaining("Applied refund #3"),
     });
     expect(buildTaxInputFromGuidedData(reopened)).toBeNull();
 
@@ -119,15 +120,39 @@ describe("classified guided payments", () => {
     expect(validateSection(wrongYear, "payments").fieldErrors).toEqual({ "credit-1-year": expect.any(String) });
     expect(buildTaxInputFromGuidedData(wrongYear)).toBeNull();
 
-    const reconciled = updateSectionData(reopened, "payments", { ...payments, priorYearAppliedCredits: [actual, distinct, zero, zero] });
+    const reconciled = updateSectionData(reopened, "payments", { ...payments, priorYearAppliedCredits: [actual, zero, zero] });
     expect(validateSection(reconciled, "payments").status).toBe("complete");
     expect(shouldPromptBeforeAdvance(jumpToSection(reconciled, "payments"))).toBeNull();
     expect(buildTaxInputFromGuidedData(reconciled)?.adjustments?.priorYearAppliedCredits).toEqual([
       { sourceTaxYear: 2025, amount: "1000.01", type: "federal" },
-      { sourceTaxYear: 2025, amount: "1000.02", type: "federal" },
       { sourceTaxYear: 2025, amount: "0.00", type: "federal" },
       { sourceTaxYear: 2025, amount: "0.00", type: "federal" },
     ]);
+  });
+
+  it("keeps two equal credits only after separate prior return owners are confirmed", () => {
+    const state = startCompleteInterview({ filingStatus: "mfj", incomeTypes: [], lifeEvents: [], stateCode: null });
+    state.taxYear = 2026;
+    const primary = { sourceTaxYear: "2025", amount: "1000.01", priorReturnOwner: "primary" as const };
+    const spouse = { sourceTaxYear: "2025", amount: "1,000.010", priorReturnOwner: "spouse" as const };
+    const values = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => values.set(key, value),
+    } as Storage;
+    const draft = updateSectionData(state, "payments", { ...emptyPaymentData, priorYearAppliedCredits: [primary, spouse] });
+    expect(saveGuidedFlowState(storage, "joint-applied-credit", draft)).toBe(true);
+    const reopened = loadGuidedFlowState(storage, "joint-applied-credit");
+    if (!reopened) throw new Error("Expected the joint credit sources to reopen");
+    expect(validateSection(reopened, "payments").status).toBe("complete");
+    expect(buildTaxInputFromGuidedData(reopened)?.adjustments?.priorYearAppliedCredits).toEqual([
+      { sourceTaxYear: 2025, amount: "1000.01", type: "federal", priorReturnOwner: "primary" },
+      { sourceTaxYear: 2025, amount: "1000.010", type: "federal", priorReturnOwner: "spouse" },
+    ]);
+    const unconfirmed = updateSectionData(reopened, "payments", {
+      ...emptyPaymentData, priorYearAppliedCredits: [primary, { ...spouse, priorReturnOwner: undefined, amount: "1000.02" }],
+    });
+    expect(validateSection(unconfirmed, "payments").fieldErrors).toHaveProperty("credit-1-amount");
+    expect(buildTaxInputFromGuidedData(unconfirmed)).toBeNull();
   });
   it("rejects unknown dates, conflicting source years and unreconciled totals", () => {
     for (const data of [

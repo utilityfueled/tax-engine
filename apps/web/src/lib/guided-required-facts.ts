@@ -2,8 +2,8 @@ import { resolveCharitableRecipient } from "@/utils/charitable-recipient";
 import { CharitableTangiblePropertyUseSchema } from "@/models/inputs";
 import {
   normalizeFederalPaymentReceiptReference,
-  repeatedFederalAppliedCreditIndices,
   supportsFederalPaymentReceiptReferences,
+  unresolvedFederalAppliedCreditIndices,
 } from "@/engine/forms/federal-payment-date-sources";
 import { currentStockGainBasisError, valueOrdinaryTangibleProperty } from "@/utils/charitable-current-receipts";
 import { currentLocalCivilDate, isActualDate } from "@/utils/civil-date";
@@ -342,7 +342,7 @@ export function federalPaymentReceiptFacts(data: PaymentData | undefined, taxYea
   return { errors, calculationReferences };
 }
 
-export function allPaymentFacts(data: PaymentData | undefined, taxYear?: number | null) {
+export function allPaymentFacts(data: PaymentData | undefined, taxYear?: number | null, filingStatus?: FilingStatus | null) {
   const receiptFacts = federalPaymentReceiptFacts(data, taxYear);
   if (!data) return receiptFacts;
   const errors = paymentFactErrors(data.estimatedPayments, taxYear, "estimate");
@@ -354,11 +354,15 @@ export function allPaymentFacts(data: PaymentData | undefined, taxYear?: number 
     const validSourceYear = /^\d{4}$/.test(entry.sourceTaxYear) && (taxYear == null || sourceTaxYear === taxYear - 1);
     if (error) errors[`credit-${index}-amount`] = error;
     if (!validSourceYear) errors[`credit-${index}-year`] = "Enter the immediately preceding tax year from the return that applied this refund.";
-    return taxYear === 2026 && !error && validSourceYear ? { sourceTaxYear, amount: parseGuidedCurrency(entry.amount) } : undefined;
+    return taxYear === 2026 && !error && validSourceYear
+      ? { amount: parseGuidedCurrency(entry.amount), priorReturnOwner: entry.priorReturnOwner } : undefined;
   });
   if (taxYear === 2026) {
-    for (const index of repeatedFederalAppliedCreditIndices(credits)) {
-      errors[`credit-${index}-amount`] = `Applied refund #${index + 1} matches the amount in another row for the same prior-year federal return. Check the matching rows against that return.`;
+    const unresolved = unresolvedFederalAppliedCreditIndices(credits, filingStatus === "mfj");
+    for (const index of unresolved) {
+      errors[`credit-${index}-amount`] = unresolved.length === 1
+        ? `Applied refund #${index + 1} is from a spouse's separate prior return and requires a joint current return.`
+        : `Applied refund #${index + 1} may repeat a prior-return credit. Use one actual credit or confirm a separate prior return for each spouse on a joint return.`;
     }
   }
   if (hasEnteredAmount(data.otherPayments)) {
@@ -374,8 +378,8 @@ export function allPaymentFacts(data: PaymentData | undefined, taxYear?: number 
   return { errors, calculationReferences: receiptFacts.calculationReferences };
 }
 
-export function allPaymentFactErrors(data: PaymentData | undefined, taxYear?: number | null): Record<string, string> {
-  return allPaymentFacts(data, taxYear).errors;
+export function allPaymentFactErrors(data: PaymentData | undefined, taxYear?: number | null, filingStatus?: FilingStatus | null): Record<string, string> {
+  return allPaymentFacts(data, taxYear, filingStatus).errors;
 }
 
 export { retirementFactErrors } from "./guided-retirement-facts";

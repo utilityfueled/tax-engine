@@ -9,7 +9,7 @@ vi.mock("@/models/constants.js", async importOriginal => {
 
 import { calculateFederalTax, TaxYearInputSchema, type TaxYearInput } from "../../src/index.js";
 import { parseInput } from "../../src/ingest/loader.js";
-import { simpleW2Fixture } from "../fixtures/simple-w2.js";
+import { complexMFJFixture, simpleW2Fixture } from "../fixtures/simple-w2.js";
 
 const estimate = { date: "2026-01-15", amount: "125.37", type: "federal" } as const;
 const extension = { date: "2026-04-15", amount: "53.24", type: "federal" } as const;
@@ -277,10 +277,35 @@ describe("Actual federal payment dates and selected return application", () => {
     expect(() => run(2026, facts([
       { ...actual, rowId: "local-credit-1" }, { ...actual, amount: "1000.010", rowId: "local-credit-2" },
     ]))).toThrow(/same prior-year federal applied credit/i);
-    expect(run(2026, facts([actual, { ...actual, amount: "1000.02" }])).estimatedTaxPayments.toFixed()).toBe("2000.03");
+    expect(() => run(2026, facts([actual, { ...actual, amount: "1000.02" }]))).toThrow(/same prior-year federal applied credit/i);
     expect(run(2026, facts([actual, { ...actual, type: "state", state: "WA" }])).estimatedTaxPayments.toFixed()).toBe("1000.01");
     const legacy = { ...actual, sourceTaxYear: 2024 };
     expect(run(2025, facts([legacy, legacy])).estimatedTaxPayments.toFixed()).toBe("2000.02");
+  });
+
+  it("binds equal 2026 applied credits to separate confirmed prior return owners", () => {
+    const returns = [{ sourceTaxYear: 2025, amount: "1000.01", type: "federal", priorReturnOwner: "primary" },
+      { sourceTaxYear: 2025, amount: "1000.010", type: "federal", priorReturnOwner: "spouse" }];
+    const base = raw(2026, {});
+    const current = {
+      ...base,
+      taxpayer: { ...base.taxpayer, filingStatus: "married_filing_jointly", spouse: complexMFJFixture.taxpayer.spouse },
+      w2s: base.w2s.map(w2 => ({ ...w2, accountHolder: "primary" })),
+    };
+    const throughOriginal = (priorYearAppliedCredits: readonly object[]) => calculateFederalTax(
+      parseInput(JSON.parse(JSON.stringify({ ...current, adjustments: { priorYearAppliedCredits } }))),
+    );
+    const baseline = throughOriginal([]);
+    const result = throughOriginal(returns);
+    expect(result.estimatedTaxPayments.toFixed()).toBe("2000.02");
+    expect(result.totalPayments.minus(baseline.totalPayments).toFixed()).toBe("2000.02");
+    for (const unresolved of [
+      [returns[0], { ...returns[1], priorReturnOwner: "primary", amount: "99.12" }],
+      [{ ...returns[0], priorReturnOwner: "joint" }, returns[1]],
+      [returns[0], { ...returns[1], priorReturnOwner: undefined, amount: "99.12" }],
+      [...returns, { ...returns[1], amount: "3.50" }],
+    ]) expect(() => throughOriginal(unresolved)).toThrow(/separate prior return/i);
+    expect(() => run(2026, { ...adjustments(), priorYearAppliedCredits: [returns[1]] })).toThrow(/spouse.*joint/i);
   });
 
   it("holds a positive prior-return credit that conflicts with a sole taxpayer's no-return history", () => {

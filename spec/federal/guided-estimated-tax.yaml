@@ -4,6 +4,21 @@ taxYear: 2026
 irsReference: "https://www.irs.gov/instructions/i2210"
 notes: "Regular calendar-year resident method only. Current tax and withholding are canonical calculations, never user overrides. Unpublished future interest rates and unsupported relief/annualization methods remain explicit calculation boundaries."
 lines:
+  - line: "prior-return-owner-2026"
+    description: "Keep applied-refund ownership and effective payment dates on the same prior return"
+    formula: >-
+      A 2026 current joint return may combine actual positive credits from
+      separate preceding returns. A recorded prior joint return cannot be
+      the original for those separate credits, and a recorded separate return
+      cannot support a credit explicitly identified as joint. Preserve the
+      selected prior return owner on the dated payment. Verify exact dated
+      totals for each confirmed prior return independently before Form 2210
+      can change safe harbor or penalty. Equal dollars and dates from two
+      distinct original returns are valid. Hold missing or duplicate bindings.
+      Retain the existing index reconciliation and legacy handling without
+      an explicit return owner.
+    irsRef: "2026 IRS Publication 505, Credit an Overpayment; Form 2210 Instructions, Line 8 joint filing safe harbor"
+    testRef: "tests/guided-interview/guided-estimated-tax-facts.test.ts::binds 2026 dated applied payments to the actual separate prior returns"
   - line: "actual-history"
     description: "Preserve actual source year and prior-return eligibility"
     formula: "Require actual matching source year, reference, confirmation, method and applicable prior-year status/full-year/tax/AGI/residence/joint facts. Collect prior-year tax before the high-income110% multiplier; the canonical calculation applies it once. No return does not create a prior-year zero tax. Explicit known zero and negative actual prior AGI remain exact."
