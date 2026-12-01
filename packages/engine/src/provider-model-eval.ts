@@ -522,6 +522,21 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
   const reportAvailability = (validated.availability ?? []).filter(evidence =>
     timestampAtOrBefore(evidence.checkedAt, reportCutoff) && wasObservedBy(evidence.observedAt, reportCutoff)
     && (evidence.status !== "available" || !contestedProbeProfiles.has(evidence.profileId)));
+  const probeByProfile = new Map(probes?.map(probe => [probe.profileId, probe]));
+  const verifiedCapabilities = new Map<string, { observedAt: string; expiresAt: string }>();
+  for (const evidence of reportAvailability) {
+    const { profileId, status, observedAt, expiresAt, structuredOutput, reasoningEffort, reportedUsage } = evidence;
+    if (status !== "available" || !structuredOutput || !reasoningEffort || !reportedUsage
+      || !observedAt || timestampAtOrBefore(expiresAt, observedAt)) continue;
+    // Parsing binds the probe to this dispatch and its direct settlement to the observation.
+    const probe = probeByProfile.get(profileId);
+    if (!probe?.responseDigest || !probe.settlement?.recordedAt || probe.settlement.receiptEvidence
+      || !timestampAtOrBefore(probe.settlement.recordedAt, reportCutoff)) continue;
+    const key = attemptEvidenceKey(probe, probe.responseDigest);
+    if (attemptEvidence.counts.get(key) === 1 && !attemptEvidence.undatedProbeResponses.has(key)) {
+      verifiedCapabilities.set(profileId, { observedAt, expiresAt });
+    }
+  }
   const capabilityAccounting = probes?.map(probe => {
     const { profileId, startedAt, maximumUsd, settlement } = probe;
     const { model } = candidate(profileId);
@@ -623,12 +638,10 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
     if (scored.some(item => item.result.tokenBudgetExceeded)) blockers.push("attempt-token-budget-exceeded");
     if (scored.some(item => item.result.billingEvidenceUnverified)) blockers.push("attempt-billing-evidence-unverified");
     if (profile.role === "candidate" && filingSeasonLifecycle.status === "shutdown") blockers.push("candidate-shutdown-before-filing-season");
-    if (!availability || availability.status !== "available" || !availability.structuredOutput || !availability.reasoningEffort || !availability.reportedUsage
-      || entries.some(entry => entry.attempts.some(attempt => {
-        const evidence = reportAvailability.find(item => item.profileId === attempt.profileId);
-        return !evidence || evidence.status !== "available" || !evidence.structuredOutput || !evidence.reasoningEffort || !evidence.reportedUsage
-          || !timestampAtOrBefore(evidence.observedAt ?? evidence.checkedAt, attempt.startedAt) || timestampAtOrBefore(evidence.expiresAt, attempt.startedAt);
-      }))) blockers.push("account-capability-unverified-or-unavailable");
+    if (!verifiedCapabilities.has(profile.id) || entries.some(entry => entry.attempts.some(attempt => {
+      const evidence = verifiedCapabilities.get(attempt.profileId);
+      return !evidence || !timestampAtOrBefore(evidence.observedAt, attempt.startedAt) || timestampAtOrBefore(evidence.expiresAt, attempt.startedAt);
+    }))) blockers.push("account-capability-unverified-or-unavailable");
     if (entries.some(entry => entry.measurement?.normalizationStatus !== "bound")) blockers.push("application-normalization-unverified");
     if (scored.some(item => item.entry.measurement?.runPurpose !== "qualification" || !item.result.provenanceMatches)
       || preflightEntries.some(entry => { const fixture = preflightCases.find(item => item.id === entry.fixtureId); return !fixture || !hasCurrentProviderEvalProvenance(entry, fixture, currentCorpusDigest); })) blockers.push("qualification-run-provenance-missing");

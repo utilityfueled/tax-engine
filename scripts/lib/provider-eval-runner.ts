@@ -258,7 +258,7 @@ function validateReconciliationCorrection(records: readonly EvalJournalRecord[],
   const correctionClaim = claim(correction, providerEvalDigest(reference));
   return legacyCrossProvider ? { attemptId: dispatch.attemptId, original: originalClaim, correction: correctionClaim } : null;
 }
-export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: readonly EvalJournalRecord[]) {
+function providerEvalJournalState(plan: ProviderEvalPlan, records: readonly EvalJournalRecord[]) {
   validatePlan(plan);
   const planEvidence = {
     runPurpose: plan.purpose === "qualification" ? "qualification" as const : "smoke" as const,
@@ -293,6 +293,7 @@ export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: re
   let dispatchedRequests = 0;
   let known = new Money(0); let held = new Money(0); let legacyUnverified = new Money(0); let overrun = false;
   const bindingBlockers = new Set<string>();
+  const verifiedQualificationProfiles = new Set<string>();
   for (const dispatch of dispatches) {
     if (!withinPlanWindow(plan, dispatch.startedAt)) throw new Error("Journal dispatch timestamp is outside the plan window.");
     const results = records.filter((item): item is Extract<EvalJournalRecord, { type: "result" }> => item.type === "result" && item.attemptId === dispatch.attemptId);
@@ -359,11 +360,20 @@ export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: re
     });
     const claims = receiptClaims.length ? { receiptClaims } : {};
     if (dispatch.kind === "capability") {
-      const capabilityPassed = !!resultUsage && result?.capabilityPassed === true && observedAt !== null;
-      const responseDigest = result?.responseReference;
+      const providerReportedCapability = !!resultUsage && result?.capabilityPassed === true && observedAt !== null;
+      const responseReference = result?.responseReference;
+      const responseDigest = responseReference && /^[a-f0-9]{64}$/u.test(responseReference) ? responseReference : undefined;
+      const missingQualificationObservation = plan.purpose === "qualification" && providerReportedCapability && (!observedAt || !responseDigest);
+      const capabilityPassed = providerReportedCapability && !missingQualificationObservation;
+      if (plan.purpose === "qualification" && providerReportedCapability) {
+        // The offline scorer applies collisions at its requested cutoff. Keep the original observation in the transcript.
+        if (capabilityPassed && responseDigest && evidenceByProvider.get(requestedProfile.provider)?.get(responseDigest)?.size === 1) {
+          verifiedQualificationProfiles.add(dispatch.profileId);
+        } else bindingBlockers.add("qualification-capability-response-unverified");
+      }
       capabilityAccounting.push({
         profileId: dispatch.profileId, startedAt: dispatch.startedAt, maximumUsd: dispatch.maximumUsd,
-        ...(responseDigest && /^[a-f0-9]{64}$/u.test(responseDigest) ? { responseDigest } : {}),
+        ...(responseDigest ? { responseDigest } : {}),
         ...claims,
         settlement: usage ? {
           usage, recordedAt: resultUsage ? observedAt ?? null : reconciliation?.at ?? null,
@@ -375,7 +385,9 @@ export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: re
         ...observation,
         evidenceReference: `run:${plan.runId}:${dispatch.attemptId}`, structuredOutput: capabilityPassed,
         reasoningEffort: capabilityPassed, reportedUsage: !!usage,
-        reason: capabilityPassed ? "Account accepted the selected model/effort and returned the strict probe with reported usage. This does not prove reasoning quality or account retention settings." : "Capability request failed, was unavailable or lacked authoritative usage/model/schema evidence." });
+        reason: missingQualificationObservation ? "Capability response lacked a valid, dated provider reference."
+          : capabilityPassed ? "Account accepted the selected model/effort and returned the strict probe with reported usage. This does not prove reasoning quality or account retention settings."
+            : "Capability request failed, was unavailable or lacked authoritative usage/model/schema evidence." });
     } else if (dispatch.fixtureId) {
       const fixture = taxProviderModelEvalFixtures.find(item => item.id === dispatch.fixtureId);
       if (!fixture) throw new Error("Journal fixture is unknown.");
@@ -393,10 +405,14 @@ export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: re
           responseReference: result?.responseReference ?? null, reportedModel: modelMatches ? result?.reportedModel ?? null : null } });
     }
   }
-  return { template, knownProviderCostUsd: known.toFixed(), unknownMaximumUsd: held.toFixed(), legacyUnverifiedProviderCostUsd: legacyUnverified.toFixed(),
+  const summary = { template, knownProviderCostUsd: known.toFixed(), unknownMaximumUsd: held.toFixed(), legacyUnverifiedProviderCostUsd: legacyUnverified.toFixed(),
     dispatchedRequests, notSentRequests: notSent.size,
     bindingBlockers: [...bindingBlockers], overrun, productionPromotion: false as const,
     ...(disputedReconciliations.size ? { disputedReconciliations: [...disputedReconciliations.values()] } : {}) };
+  return { summary, verifiedQualificationProfiles };
+}
+export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: readonly EvalJournalRecord[]) {
+  return providerEvalJournalState(plan, records).summary;
 }
 function journalEventAt(record: EvalJournalRecord) {
   switch (record.type) {
@@ -473,7 +489,7 @@ export async function executeProviderEval(input: { plan: unknown; approval: unkn
       return [1, 2, 3].map(repeat => ({ fixture, repeat }));
     })];
     for (const { fixture, repeat } of jobs) {
-      const state = summarizeProviderEvalJournal(plan, input.records);
+      const { summary: state, verifiedQualificationProfiles } = providerEvalJournalState(plan, input.records);
       if (new Money(state.unknownMaximumUsd).gt(0)) return finish("unknown-usage");
       if (state.overrun || new Money(state.knownProviderCostUsd).gt(approval.maximumProviderUsd)) return finish("provider-overrun");
       const attemptId = `${profileId}:${fixture?.id ?? "capability"}:${repeat}`;
@@ -484,7 +500,7 @@ export async function executeProviderEval(input: { plan: unknown; approval: unkn
       if (clockRegressed(startedAt)) return finish("clock-regressed");
       if (publicModelLifecycle(item.model, startedAt).status === "shutdown") return finish("model-shutdown");
       const capability = fixture ? state.template.availability?.find(evidence => evidence.profileId === profileId && evidence.status === "available") : undefined;
-      if (fixture && !capability) break;
+      if (fixture && (!capability || (plan.purpose === "qualification" && !verifiedQualificationProfiles.has(profileId)))) break;
       if (capability && !withinCapabilityWindow(capability, startedAt)) return finish("capability-expired");
       const request = requestFor(item, fixture, attemptId);
       const maximumUsd = maximumProviderAttemptUsd(request, startedAt);

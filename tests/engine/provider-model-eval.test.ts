@@ -75,6 +75,16 @@ const availability: ProviderModelLiveEvalTemplate["availability"] = providerMode
   evidenceReference: "test-only-account-capability", structuredOutput: true, reasoningEffort: true, reportedUsage: true, reason: "Synthetic test evidence",
 }));
 
+function boundCapabilities(probes = availability) {
+  const dated = probes.map(probe => ({ ...probe, observedAt: probe.observedAt ?? "2026-10-24T00:00:01Z" }));
+  return {
+    availability: dated,
+    capabilityAccounting: dated.map(probe => ({ profileId: probe.profileId, startedAt: probe.checkedAt,
+      maximumUsd: "0.01", responseDigest: providerEvalDigest(["unit-test-only-capability", probe.profileId]),
+      settlement: { usage: { inputTokens: 1000, outputTokens: 1000 }, recordedAt: probe.observedAt } })),
+  } satisfies Pick<ProviderModelLiveEvalTemplate, "availability" | "capabilityAccounting">;
+}
+
 function probeAndCaseTranscript(profileId = "luna-high") {
   const entry = run(extraction);
   const reference = entry.measurement?.responseReference;
@@ -108,7 +118,7 @@ function qualityComparison() {
   for (const { attempts } of entries.filter(entry => entry.profileId === "luna-high")) {
     for (const attempt of attempts) attempt.usage = { inputTokens: 6000, outputTokens: 6000 };
   }
-  const summarize = () => summarizeProviderModelLiveEvalTemplate({ version: 2, entries, availability }, fixtures, reportAt);
+  const summarize = () => summarizeProviderModelLiveEvalTemplate({ version: 2, entries, ...boundCapabilities() }, fixtures, reportAt);
   const reviewedEntry = (profileId: (typeof profiles)[number]) => {
     const entry = entries.find(entry => entry.profileId === profileId);
     if (!entry?.independentReview) throw new Error("Missing test-only response review.");
@@ -140,7 +150,8 @@ function escalatedIncomeCohort() {
     entry.attempts.push({ profileId: "sol-high", startedAt: "2026-10-24T12:00:00.500Z", usage: { inputTokens: 10, outputTokens: 10 } });
     entry.measurement.reportedModel = "gpt-6.1-sol";
   }
-  const candidate = (cutoff = reportAt) => summarizeProviderModelLiveEvalTemplate({ version: 2, entries, availability }, fixtures, cutoff)
+  const candidate = (cutoff = reportAt, capabilities: Pick<ProviderModelLiveEvalTemplate, "availability" | "capabilityAccounting"> = boundCapabilities()) =>
+    summarizeProviderModelLiveEvalTemplate({ version: 2, entries, ...capabilities }, fixtures, cutoff)
     .groups.find(group => group.profileId === "luna-high" && group.task === "income-extraction");
   return { candidate, candidateEntries };
 }
@@ -404,13 +415,89 @@ describe("measured task model evaluation", () => {
     const fixtures = reviewedFixtures("2026-10-24");
     const cases = fixtures.filter(fixture => fixture.task === "income-extraction");
     const entries = ["luna-high", "baseline-gpt-5-mini", "baseline-gemini-3-flash-preview"].flatMap(profile => cases.flatMap(fixture => [1, 2, 3].map(repeat => run(fixture, profile, repeat))));
-    const summary = summarizeProviderModelLiveEvalTemplate({ version: 2, entries, availability }, fixtures);
+    const template = { version: 2 as const, entries, ...boundCapabilities() };
+    const summary = summarizeProviderModelLiveEvalTemplate(template, fixtures, reportAt);
     expect(summary.groups.find(group => group.profileId === "luna-high" && group.task === "income-extraction"))
       .toMatchObject({ completedRuns: 90, schemaValidity: 1, criticalFieldExactMatch: 1, eligibleForPromotionReview: true, blockers: [] });
     expect(summary.productionPromotion).toBe(false);
     changePayload(entries[0]!, payload => { const amount = payload.facts[0]; if (!amount) throw new Error("Missing amount."); amount.value = "999"; });
-    const rejected = summarizeProviderModelLiveEvalTemplate({ version: 2, entries, availability }, fixtures);
+    const rejected = summarizeProviderModelLiveEvalTemplate(template, fixtures, reportAt);
     expect(rejected.groups.find(group => group.profileId === "luna-high" && group.task === "income-extraction")!.blockers).toContain("critical-field-regression");
+  });
+  it("requires bound account capability evidence to qualify a full comparison", () => {
+    const fixtures = reviewedFixtures("2026-10-24");
+    const profiles = ["luna-high", "baseline-gpt-5-mini", "baseline-gemini-3-flash-preview"];
+    const entries = profiles.flatMap(profile => fixtures.filter(fixture => fixture.task === extraction.task)
+      .flatMap(fixture => [1, 2, 3].map(repeat => run(fixture, profile, repeat))));
+    const report = (capabilities: Pick<ProviderModelLiveEvalTemplate, "availability" | "capabilityAccounting">, cutoff = reportAt) =>
+      summarizeProviderModelLiveEvalTemplate({ version: 2, entries, ...capabilities }, fixtures, cutoff);
+    const candidate = (summary: ReturnType<typeof report>) => summary.groups
+      .find(group => group.profileId === "luna-high" && group.task === extraction.task);
+    const measured = { acceptedRuns: 90, completedRuns: 90, providerCostUsd: "0.054", schemaValidity: 1, criticalFieldExactMatch: 1 };
+    const blocker = "account-capability-unverified-or-unavailable";
+
+    const legacy = report({ availability });
+    expect(candidate(legacy)).toMatchObject({ ...measured, availability: availability[0], eligibleForPromotionReview: false,
+      blockers: [blocker, "baseline-comparison-incomplete"] });
+    expect(legacy.capabilityAccounting).toBeNull();
+
+    const modern = boundCapabilities();
+    const control = report(modern, "2026-10-26T00:00:00Z");
+    expect(candidate(control)).toMatchObject({ ...measured, eligibleForPromotionReview: true, blockers: [] });
+    expect(control.capabilityAccounting?.find(probe => probe.profileId === "luna-high")).toMatchObject({
+      providerCostUsd: "0.0006", filingSeasonCostUsd: "0.0006", unknownMaximumUsd: "0",
+    });
+    expect(control.productionPromotion).toBe(false);
+
+    for (const profileId of profiles.slice(0, 2)) {
+      const missingDigest = report({ ...modern, capabilityAccounting: modern.capabilityAccounting
+        .map(probe => probe.profileId === profileId ? { ...probe, responseDigest: undefined } : probe) });
+      const group = missingDigest.groups.find(group => group.profileId === profileId && group.task === extraction.task);
+      expect(group).toMatchObject({ acceptedRuns: 90, completedRuns: 90, availability: { status: "available" }, blockers: [blocker] });
+      expect(candidate(missingDigest)).toMatchObject({ ...measured, eligibleForPromotionReview: false,
+        blockers: [profileId === "luna-high" ? blocker : "baseline-comparison-incomplete"] });
+      expect(missingDigest.capabilityAccounting).toEqual(control.capabilityAccounting);
+    }
+
+    const undated = report({
+      availability: modern.availability.map(probe => probe.profileId === "luna-high" ? { ...probe, observedAt: undefined } : probe),
+      capabilityAccounting: modern.capabilityAccounting.map(probe => probe.profileId === "luna-high"
+        ? { ...probe, responseDigest: undefined } : probe),
+    });
+    expect(candidate(undated)).toMatchObject({ ...measured, availability: { status: "available" }, blockers: [blocker] });
+    expect(undated.capabilityAccounting).toEqual(control.capabilityAccounting);
+  });
+  it("requires the escalation profile's own dated and unambiguous capability probe", () => {
+    const { candidate, candidateEntries } = escalatedIncomeCohort();
+    for (const entry of candidateEntries) recordInitialBillingEvidence(entry);
+    const measured = { acceptedRuns: 90, completedRuns: 90, providerCostUsd: "0.0648", filingSeasonCostUsd: "0.0648" };
+    const eligible = { ...measured, eligibleForPromotionReview: true, blockers: [] };
+    const blocked = { ...measured, eligibleForPromotionReview: false, blockers: ["account-capability-unverified-or-unavailable"] };
+    const escalationAt = candidateEntries[0].attempts[1].startedAt;
+    const observedAfterDispatch = "2026-10-24T12:00:00.500001Z";
+    const capabilitiesAt = (observedAt: string, expiresAt = reportAt) => boundCapabilities(availability.map(probe => probe.profileId === "sol-high"
+      ? { ...probe, observedAt, expiresAt } : probe));
+    const modern = capabilitiesAt(escalationAt);
+    expect(candidate(reportAt, modern)).toMatchObject(eligible);
+    expect(candidate(reportAt, capabilitiesAt(observedAfterDispatch))).toMatchObject(blocked);
+    expect(candidate(reportAt, capabilitiesAt(escalationAt, escalationAt))).toMatchObject(blocked);
+    expect(candidate(reportAt, {
+      availability: modern.availability.filter(probe => probe.profileId !== "sol-high"),
+      capabilityAccounting: modern.capabilityAccounting.filter(probe => probe.profileId !== "sol-high"),
+    })).toMatchObject(blocked);
+
+    const responseDigest = modern.capabilityAccounting.find(probe => probe.profileId === "sol-high")?.responseDigest;
+    if (!responseDigest) throw new Error("Missing synthetic escalation response digest.");
+    const replayAt = "2026-10-24T12:06:00.000002Z";
+    const replayedProbe = (profileId: string) => ({
+      availability: modern.availability.map(probe => probe.profileId === profileId ? { ...probe, status: "failed" as const,
+        checkedAt: replayAt, observedAt: null, structuredOutput: false, reasoningEffort: false, reportedUsage: false } : probe),
+      capabilityAccounting: modern.capabilityAccounting.map(probe => probe.profileId === profileId
+        ? { ...probe, startedAt: replayAt, responseDigest, settlement: null } : probe),
+    });
+    expect(candidate("2026-10-24T12:06:00.000001Z", replayedProbe("sol-low"))).toMatchObject(eligible);
+    expect(candidate(replayAt, replayedProbe("sol-low"))).toMatchObject(blocked);
+    expect(candidate(replayAt, replayedProbe("gemini-flash-high"))).toMatchObject(eligible);
   });
   it("requires the approved reviewed fixture pack for qualification", () => {
     const { entries } = qualityComparison();
@@ -418,7 +505,7 @@ describe("measured task model evaluation", () => {
       entry.attempts[0].usage = { inputTokens: 1000, outputTokens: 1000 };
     }
     const approved = reviewedFixtures("2026-10-24");
-    const template = { version: 2 as const, entries, availability };
+    const template = { version: 2 as const, entries, ...boundCapabilities() };
     const group = (fixtures: ProviderEvalFixture[]) => {
       const report = summarizeProviderModelLiveEvalTemplate(template, fixtures, reportAt);
       expect(report.independentlyReviewedCases).toBe(240);
@@ -454,7 +541,7 @@ describe("measured task model evaluation", () => {
     const heldOutEntry = entries.find(entry => entry.profileId === "luna-high" && entry.fixtureId === heldOutCase.id && entry.repeat === 1);
     const attempt = heldOutEntry?.attempts[0];
     if (!attempt) throw new Error("Missing held-out attempt.");
-    const summarize = () => summarizeProviderModelLiveEvalTemplate({ version: 2, entries, availability }, fixtures, reportAt)
+    const summarize = () => summarizeProviderModelLiveEvalTemplate({ version: 2, entries, ...boundCapabilities() }, fixtures, reportAt)
       .groups.find(group => group.profileId === "luna-high" && group.task === "income-extraction");
 
     attempt.usage = { inputTokens: 24000, outputTokens: 8192 };
@@ -565,7 +652,7 @@ describe("measured task model evaluation", () => {
     const cases = fixtures.filter(fixture => fixture.task === "income-extraction");
     const measurements = ["luna-high", "baseline-gpt-5-mini", "baseline-gemini-3-flash-preview"]
       .flatMap(profile => cases.flatMap(fixture => [1, 2, 3].map(repeat => run(fixture, profile, repeat))));
-    const group = (entries: ProviderModelLiveEvalEntry[]) => summarizeProviderModelLiveEvalTemplate({ version: 2, entries, availability }, fixtures, reportAt)
+    const group = (entries: ProviderModelLiveEvalEntry[]) => summarizeProviderModelLiveEvalTemplate({ version: 2, entries, ...boundCapabilities() }, fixtures, reportAt)
       .groups.find(item => item.profileId === "luna-high" && item.task === "income-extraction");
     const control = group(measurements);
     expect(control?.eligibleForPromotionReview).toBe(true);
@@ -706,7 +793,7 @@ describe("measured task model evaluation", () => {
     replay.applicationSchemaValid = null;
     replay.independentReview = null;
     const group = (profileId: string, cutoff = reportAt) => summarizeProviderModelLiveEvalTemplate(
-      { version: 2, entries: [...entries, replay], availability }, fixtures, cutoff,
+      { version: 2, entries: [...entries, replay], ...boundCapabilities() }, fixtures, cutoff,
     ).groups.find(group => group.profileId === profileId && group.task === extraction.task);
     const undisputed = { acceptedRuns: 90, completedRuns: 90, eligibleForPromotionReview: true, blockers: [] };
     expect(group("luna-high")).toMatchObject(undisputed);
@@ -967,7 +1054,7 @@ describe("measured task model evaluation", () => {
     expect(otherProfile.measurement?.responseReference).not.toBe(directReference);
     entries.push(otherProfile);
 
-    const report = (cutoff: string) => summarizeProviderModelLiveEvalTemplate({ version: 2, entries, availability }, reviewedFixtures("2026-10-24"), cutoff);
+    const report = (cutoff: string) => summarizeProviderModelLiveEvalTemplate({ version: 2, entries, ...boundCapabilities() }, reviewedFixtures("2026-10-24"), cutoff);
     expect(taskGroup(report("2026-10-24T07:06:00.12339-05:00"))).toEqual(control);
     const atReceipt = report("2026-10-24T07:06:00.123400-05:00");
     expect(taskGroup(atReceipt)).toMatchObject({ eligibleForPromotionReview: false, acceptedRuns: 90, providerCostUsd: "0.324",
@@ -1036,7 +1123,7 @@ describe("measured task model evaluation", () => {
     const template: ProviderModelLiveEvalTemplate = {
       version: 2,
       entries: [initial, escalated, baseline],
-      availability: availability.map(item => item.profileId === escalationProfile.id ? { ...item, checkedAt: eventAt } : item),
+      ...boundCapabilities(availability.map(item => item.profileId === escalationProfile.id ? { ...item, checkedAt: eventAt, observedAt: eventAt } : item)),
       preflightEntries: [{
         profileId: "sol-high", fixtureId: preflight.id, repeat: 1, at: eventAt,
         reason: "missing-verified-context", runPurpose: "qualification", planDigest: "0".repeat(64),
@@ -1209,7 +1296,7 @@ describe("measured task model evaluation", () => {
       attempt.startedAt = attemptAt;
       const summary = summarizeProviderModelLiveEvalTemplate({
         version: 2, entries: [entry], preflightEntries: [{ ...preflight, at: attemptAt }],
-        availability: availability.map(item => item.profileId === entry.profileId ? { ...item, checkedAt, expiresAt } : item),
+        ...boundCapabilities(availability.map(item => item.profileId === entry.profileId ? { ...item, checkedAt, observedAt: checkedAt, expiresAt } : item)),
       }, fixtures, reportAt);
       return {
         extraction: summary.groups.find(group => group.profileId === entry.profileId && group.task === extraction.task)?.blockers,
@@ -1293,7 +1380,7 @@ describe("measured task model evaluation", () => {
       entry.attempts.push({ profileId: "sol-high", startedAt: "2026-10-24T12:01:00Z", usage: { inputTokens: 10, outputTokens: 10 } });
       entry.measurement.reportedModel = "gpt-6.1-sol";
     }
-    const candidate = () => summarizeProviderModelLiveEvalTemplate({ version: 2, entries, availability }, fixtures, reportAt)
+    const candidate = () => summarizeProviderModelLiveEvalTemplate({ version: 2, entries, ...boundCapabilities() }, fixtures, reportAt)
       .groups.find(group => group.profileId === "luna-high" && group.task === "income-extraction");
 
     expect(candidate()).toMatchObject({ eligibleForPromotionReview: false, completedRuns: 0, acceptedRuns: 0,

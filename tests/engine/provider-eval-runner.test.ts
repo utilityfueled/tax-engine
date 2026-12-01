@@ -1648,6 +1648,90 @@ describe("guarded repeated provider executor", () => {
     expect.soft(run.template.preflightEntries?.[0]).toMatchObject(lineage);
     expect(summarizeProviderEvalJournal(plan, state.records).template).toEqual(run.template);
   });
+  it("holds qualification calls without a bound capability response while retaining probe spend", async () => {
+    const reviewedFixtures = taxProviderModelEvalFixtures.map(fixture => ({ ...fixture, review: { ...fixture.review,
+      status: "reviewed" as const, reviewer: "test-only-fixture-reviewer", reviewedAt: at } }));
+    const smoke = setup();
+    const plan = createProviderEvalPlan({ ...smoke.plan, purpose: "qualification", fixtureIds: undefined }, reviewedFixtures);
+    const transport = vi.fn(async (request: ProviderEvalRequest) => ({ ...good,
+      payload: request.kind === "capability" ? good.payload : validCasePayload }));
+    const options = { ...smoke, plan, reviewedFixtures, transport,
+      approval: { ...smoke.approval, planDigest: providerEvalDigest(plan), maximumRequests: 2 } };
+    const run = await executeProviderEval(options);
+    expect(transport.mock.calls.map(([request]) => request.kind)).toEqual(["capability"]);
+    expect(run).toMatchObject({ dispatchedRequests: 1, knownProviderCostUsd: "0.00006", unknownMaximumUsd: "0",
+      bindingBlockers: ["qualification-capability-response-unverified"], template: { entries: [], availability: [
+        { status: "failed", reportedUsage: true },
+      ] } });
+    const report = summarizeProviderModelLiveEvalTemplate(run.template, undefined, at);
+    expect(report.capabilityAccounting?.[0]).toMatchObject({ providerCostUsd: "0.00006", unknownMaximumUsd: "0" });
+    expect(await executeProviderEval(options)).toEqual(run);
+    expect(transport).toHaveBeenCalledTimes(1);
+
+    const diagnostic = setup();
+    const smokeTransport = vi.fn(async (request: ProviderEvalRequest) => ({ ...good,
+      payload: request.kind === "capability" ? good.payload : validCasePayload }));
+    const smokeResult = await executeProviderEval({ ...diagnostic, transport: smokeTransport });
+    expect(smokeResult.template.availability?.[0]).toMatchObject({ status: "available", reportedUsage: true });
+    expect(smokeTransport.mock.calls.map(([request]) => request.kind)).toEqual(["capability", "case", "case", "case"]);
+  });
+  it("requires a uniquely owned, dated probe when resuming qualification", async () => {
+    const reviewedFixtures = taxProviderModelEvalFixtures.map(fixture => ({ ...fixture, review: { ...fixture.review,
+      status: "reviewed" as const, reviewer: "test-only-fixture-reviewer", reviewedAt: at } }));
+    for (const secondProfileId of ["sol-high", "gemini-flash-high"]) {
+      const state = setup();
+      const secondProfile = providerModelCandidates.find(profile => profile.id === secondProfileId);
+      if (!secondProfile) throw new Error("Missing synthetic comparison profile.");
+      const plan = createProviderEvalPlan({ ...state.plan, purpose: "qualification", fixtureIds: undefined,
+        profileIds: ["luna-high", secondProfileId] }, reviewedFixtures);
+      let clock = at;
+      const options = { ...state, plan, reviewedFixtures, now: () => clock,
+        approval: { ...state.approval, planDigest: providerEvalDigest(plan), maximumRequests: 3 } };
+      const initial = await executeProviderEval({ ...options, transport: async ({ profile }) => {
+        if (profile.id === secondProfile.id) clock = "2026-10-25T12:00:00.000002Z";
+        return { ...good, status: "failed", reportedModel: profile.model, responseReference: "synthetic-shared-reference",
+          usage: profile.id === "luna-high" ? good.usage : null };
+      } });
+      expect(initial).toMatchObject({ stoppedReason: "unknown-usage", dispatchedRequests: 2, knownProviderCostUsd: "0.00006" });
+      await state.append(reconcileProviderEvalAttempt(plan, state.records, { attemptId: `${secondProfile.id}:capability:0`,
+        evidenceReference: "synthetic-distinct-billing-receipt", billedModel: secondProfile.model, usage: good.usage, at: clock }));
+
+      // Replay a recorded passing result with the same response reference as the other, settled attempt.
+      const firstProbe = state.records.find(record => record.type === "result" && record.attemptId === "luna-high:capability:0");
+      if (firstProbe?.type !== "result") throw new Error("Missing synthetic probe result.");
+      firstProbe.status = "completed";
+      firstProbe.capabilityPassed = true;
+      const transport = vi.fn(async ({ attemptId }: ProviderEvalRequest) => ({ ...good,
+        responseReference: `test:${attemptId}`, payload: validCasePayload }));
+
+      if (secondProfile.provider === "google") {
+        delete firstProbe.observedAt;
+        const undated = await executeProviderEval({ ...options, transport });
+        expect(undated).toMatchObject({ dispatchedRequests: 2, unknownMaximumUsd: "0",
+          bindingBlockers: ["qualification-capability-response-unverified"] });
+        expect(transport).not.toHaveBeenCalled();
+        firstProbe.observedAt = at;
+      }
+
+      const resumed = await executeProviderEval({ ...options, transport });
+      expect(resumed.unknownMaximumUsd).toBe("0");
+      const reportAt = (cutoff: string) => summarizeProviderModelLiveEvalTemplate(resumed.template, undefined, cutoff);
+      const beforeReplay = reportAt("2026-10-25T12:00:00.000001Z");
+      expect(beforeReplay.capabilityAccounting?.[0]).toMatchObject({ providerCostUsd: "0.00006", unknownMaximumUsd: "0" });
+      const candidate = (report: typeof beforeReplay) => report.groups.find(group => group.profileId === "luna-high" && group.task === "income-extraction");
+      const capabilityBlocker = "account-capability-unverified-or-unavailable";
+      expect(candidate(beforeReplay)?.blockers).not.toContain(capabilityBlocker);
+      if (secondProfile.provider === "openai") {
+        expect(resumed.bindingBlockers).toContain("qualification-capability-response-unverified");
+        expect(candidate(reportAt(clock))?.blockers).toContain(capabilityBlocker);
+        expect(transport).not.toHaveBeenCalled();
+      } else {
+        expect(resumed.bindingBlockers).not.toContain("qualification-capability-response-unverified");
+        expect(candidate(reportAt(clock))?.blockers).not.toContain(capabilityBlocker);
+        expect(transport.mock.calls.map(([request]) => request.kind)).toEqual(["case"]);
+      }
+    }
+  });
   it("stops a new deterministic preflight dated before its predecessor", async () => {
     const reviewedFixtures = taxProviderModelEvalFixtures.map(fixture => ({ ...fixture, review: { ...fixture.review,
       status: "reviewed" as const, reviewer: "test-only-fixture-reviewer", reviewedAt: at } }));
@@ -1655,7 +1739,7 @@ describe("guarded repeated provider executor", () => {
     const plan = createProviderEvalPlan({ ...state.plan, purpose: "qualification", fixtureIds: undefined }, reviewedFixtures);
     const preflightAt = "2026-10-25T12:00:00.000002Z";
     let clock = preflightAt;
-    const transport = vi.fn(async () => good);
+    const transport = vi.fn(async (request: ProviderEvalRequest) => ({ ...good, responseReference: `test:${request.attemptId}` }));
     const options = { ...state, plan, reviewedFixtures, transport, now: () => clock,
       approval: { ...state.approval, planDigest: providerEvalDigest(plan), maximumRequests: 2 } };
     const stopped = await executeProviderEval({ ...options, append: async record => {

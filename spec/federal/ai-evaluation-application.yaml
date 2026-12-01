@@ -141,19 +141,53 @@ lines:
       starts later. Apply the same evidence set to counts, scores, costs,
       response references and baseline comparisons. An independent fixture
       review must be at or before the preflight or attempt. A capability
-      interval must be positive and at most 30 days. An attempt must be at or
-      after the capability check and strictly before its expiry. Compare full
-      timestamp precision and interpret date-only fixture reviews as UTC
-      midnight. Do not infer completion or response-review timestamps from
-      attempt starts. The offline live-summary CLI accepts one optional
-      ISO timestamp with offset via --as-of and passes it unchanged to the
-      scorer. Missing, malformed and duplicate cutoff arguments are errors.
+      interval must be positive and at most 30 days. For qualification, a
+      dispatch must be at or after its verified probe observation and
+      strictly before expiry. Compare full timestamp precision and interpret
+      date-only fixture reviews as UTC midnight. Do not infer completion or
+      response-review timestamps from attempt starts. The offline live-summary
+      CLI accepts one optional ISO timestamp with offset via --as-of and
+      passes it unchanged to the scorer. Missing, malformed and duplicate
+      cutoff arguments are errors.
     testRef: "tests/engine/provider-model-eval.test.ts::applies one inclusive reporting cutoff to dated evidence and baseline comparisons"
     testRefs:
       - "tests/engine/provider-model-eval.test.ts::keeps submillisecond case reviews and capability windows in event order"
       - "tests/engine/provider-model-eval.test.ts::enforces positive capability windows up to exactly 30 days"
       - "tests/engine/provider-model-eval-script.test.ts::reports dated evidence at the exact requested cutoff"
       - "tests/engine/provider-model-eval-script.test.ts::rejects invalid, missing and duplicate report cutoffs"
+  - line: "bound-account-capability-for-review"
+    description: "Require dated, settled account probes for promotion review and baseline comparison"
+    formula: >-
+      Require available evidence of configured structured output, reasoning
+      effort, and direct provider-reported usage for every evaluated profile
+      and every profile used by a submitted attempt, including escalation.
+      Match the probe accounting to that profile and dispatch. Require an
+      exact response observation before the probe expires and at or before
+      every relevant case dispatch, which must itself precede expiry. Its
+      valid response digest must have one unambiguous same-provider claim as
+      of the report cutoff. Require direct usage settled at the observation
+      and visible at the cutoff. Legacy, missing, ambiguous, late, or
+      receipt-only evidence cannot qualify a cohort or its baseline. Keep
+      historical availability, measurements, costs, and unknown reserves
+      reportable under their existing rules.
+    testRef: "tests/engine/provider-model-eval.test.ts::requires bound account capability evidence to qualify a full comparison"
+    testRefs:
+      - "tests/engine/provider-model-eval.test.ts::requires the escalation profile's own dated and unambiguous capability probe"
+  - line: "bound-account-capability-before-qualification-dispatch"
+    description: "Require a bound capability result before a paid qualification case"
+    formula: >-
+      Before the first or any resumed paid qualification case for a profile,
+      require a successful, directly billed account probe whose response has
+      an exact observation date and a valid digest belonging to only one
+      attempt in that provider's journal. Apply the existing dispatch-time
+      window. Keep known probe charges when capability evidence is missing or
+      disputed. Preserve a dated observation in the transcript so the offline
+      scorer can apply later reference collisions at the report cutoff. Smoke
+      and capability-only plans retain their diagnostic labels and accounting
+      rules.
+    testRef: "tests/engine/provider-eval-runner.test.ts::holds qualification calls without a bound capability response while retaining probe spend"
+    testRefs:
+      - "tests/engine/provider-eval-runner.test.ts::requires a uniquely owned, dated probe when resuming qualification"
   - line: "response-review-cutoff"
     description: "Independent response review is usable as of its actual timestamp"
     formula: >-
