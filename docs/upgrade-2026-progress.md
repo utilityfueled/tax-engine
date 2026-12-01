@@ -23,6 +23,38 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Application `58799fbb4` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. ARM64 run `46636589233` on `ce4a0ded2` passed image import, recovery and source-bound scan steps, then reported 645 browser passes, five skips and the same 11 Ohio timeouts as `46626620364`. Run `46648746819` on `bdb0646a4` reproduced all 661 outcomes and passed independent archive import, Compose recovery and cleanup. The later ARM64 run on `adde9d12a` passed 647 cases, skipped five and repeated nine Ohio timeouts. Final runtime image qualification remains open. |
 
+## December 1 school browser verification
+
+The guarded keyboard Tab in `f23280a8b` reduced median local journey time by
+460 ms across eight matched pairs. All 28 macOS ARM64 journeys passed. The
+original and new paths matched on 788 trusted native Tab/blur events, entered
+values and saved data per mode. A separate Git-based check verified the timing
+overlay against the committed school test. The combined local release check
+and a managed ARM64 timing run are in progress. [Linux timing run](https://github.com/utilityfueled/tax-engine/actions/runs/46708278638)
+
+## December 1 guided dependents and Pennsylvania drafts
+
+At `027955c5a`, a new 2026 return keeps its dependent count blank until the
+filer answers. A saved zero without an entry record needs confirmation.
+Clearing the count and switching years preserves existing dependent records.
+All 654 tests for the affected files and six Chromium cases passed.
+
+At `f1effcbd4`, the saved Pennsylvania guide can show a state-only draft for
+eligible single filers after year end. A synthetic $75,000 wage record produced
+state tax of $2,303, $1,197 and $276 for full-year, part-year and nonresident
+cases respectively. At `5d00113b2`, the guide also collects four original
+estimate records for its limited wage case. Desktop and mobile Chromium
+reproduced a $276 actual payment and $0 outstanding after reopening a return
+on a simulated April 16, 2027. Independent review and final forms remain open.
+[Pennsylvania 2026 REV-413(I)](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_rev-413i.pdf)
+
+## December 1 spec reference validation
+
+At `334419ffa`, both the public coverage inventory and the spec validator
+check every test named on a spec line. This exposed two incomplete test titles
+in the Form 8995-A and guided 529 specs. Their corrected references resolve to
+the parameterized tests. All 70 targeted tests passed.
+
 ## December 1 AI document suggestions
 
 At `bda418ccd`, the evaluator checks the amount and date together on each

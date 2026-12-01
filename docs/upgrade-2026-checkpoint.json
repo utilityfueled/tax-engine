@@ -8,18 +8,30 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "bda418ccd453a1f166a7b1b825a0d2ef78276960",
+    "latestScopedApplicationCommit": "5d00113b25f9b7b0b750b93d9db837487daeae0f",
+    "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
+    "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
+    "latestGuidedPennsylvaniaDraftEvidenceKey": "activeContinuation.dec01GuidedPennsylvaniaDraft",
     "latestTransactionEvaluationEvidenceKey": "activeContinuation.dec01DisplayedTransactionScoring",
+    "latestSpecReferenceEvidenceKey": "activeContinuation.dec01SupplementalSpecReferences",
     "latestOhioTraditionalLevyEvidenceKey": "activeContinuation.dec01TraditionalSchoolGuidedLevy",
     "currentLocalReleaseCheck": {
-      "source": "d7602da8bfaae41aff0a2aaa82bfb611abb1723c",
-      "path": ".local/upgrade-evidence/dec01-release-verification/d7602da8bfaae41aff0a2aaa82bfb611abb1723c/frozen-two-workers",
-      "status": "passed",
+      "source": "f23280a8b4b4d3d101755b8ac78877572ec782ed",
+      "status": "running",
       "workers": 2,
-      "earlierAttempts": "Two overlapping full runs recorded 17 and 14 five-second timeouts respectively, plus the same missing Ohio support-page disclosure. The missing disclosure was restored at d7602da8b and both unmodified support suites passed all 13 tests. Serial release execution now uses CI's two-worker setting and the existing deadlines.",
-      "previousSource": "a76b44965a37fa4845387033b42321956ae9db46",
-      "previousOutcome": "Unit and coverage each passed 32,462 with 94 existing skips and 89.14% branches. Lint then found one undefined URL reference in the timing test. The corrected revision passed scoped ESLint and all four timing tests.",
-      "supersededTwoWorkerCheck": "At 3783468ee the isolated two-worker unit run reproduced only the missing public support disclosure, with 32,463 passed and 94 existing skips."
+      "path": ".local/upgrade-evidence/dec01-release-verification/f23280a8b4b4d3d101755b8ac78877572ec782ed/frozen-two-workers",
+      "previousSource": "d7602da8bfaae41aff0a2aaa82bfb611abb1723c",
+      "previousOutcome": "32,464 tests passed in each unit and coverage run, 94 skipped, 89.14% branches. Managed Chromium passed 657 with five existing skips.",
+      "previousLocalCheckDetails": {
+        "source": "d7602da8bfaae41aff0a2aaa82bfb611abb1723c",
+        "path": ".local/upgrade-evidence/dec01-release-verification/d7602da8bfaae41aff0a2aaa82bfb611abb1723c/frozen-two-workers",
+        "status": "passed",
+        "workers": 2,
+        "earlierAttempts": "Two overlapping full runs recorded 17 and 14 five-second timeouts respectively, plus the same missing Ohio support-page disclosure. The missing disclosure was restored at d7602da8b and both unmodified support suites passed all 13 tests. Serial release execution now uses CI's two-worker setting and the existing deadlines.",
+        "previousSource": "a76b44965a37fa4845387033b42321956ae9db46",
+        "previousOutcome": "Unit and coverage each passed 32,462 with 94 existing skips and 89.14% branches. Lint then found one undefined URL reference in the timing test. The corrected revision passed scoped ESLint and all four timing tests.",
+        "supersededTwoWorkerCheck": "At 3783468ee the isolated two-worker unit run reproduced only the missing public support disclosure, with 32,463 passed and 94 existing skips."
+      }
     },
     "latestExactBillingPostgresEvidenceKey": "activeContinuation.dec01ExactBillingPostgres",
     "latestOhioEarnedSchoolGuidedDraftEvidenceKey": "activeContinuation.dec01OhioEarnedSchoolGuidedSettlement",
@@ -444,6 +456,43 @@
     ]
   },
   "activeContinuation": {
+    "dec01FocusedSchoolTab": {
+      "source": "f23280a8b4b4d3d101755b8ac78877572ec782ed",
+      "check": "The Ohio school journey sends a keyboard Tab after confirming that the unique intended native input still owns focus and holds the expected value. Other cases use their original control path.",
+      "localTiming": "Darwin ARM64 matched comparisons on the production build all improved. Median end-to-end reduction was 459.5 ms across eight pairs (240–557 ms). All 28 journeys passed at two workers, zero retries and a 30-second deadline. All 788 trusted Tab and blur events, intended input values and saved checkpoints matched between modes.",
+      "regressions": "37 local diagnostic and browser-helper tests, four exact-commit overlay checks and guarded-helper typecheck passed.",
+      "linuxRun": "https://github.com/utilityfueled/tax-engine/actions/runs/46708278638",
+      "localReceipt": ".local/upgrade-evidence/dec01-oh-native-tab-guarded/summary.json",
+      "qualification": "The macOS timing is diagnostic. The strict Linux release remains open."
+    },
+    "dec01GuidedDependentCount": {
+      "source": "027955c5ac887d13ed271954b763f17f605cc613",
+      "reproduction": "An unrelated edit persisted zero dependents on an unanswered 2026 return. A year switch after clearing a count could delete the retained rows on mounting Personal Info.",
+      "checks": "654 tests in 78 affected files, both typechecks, 100 guided spec lines and six local Chromium journeys passed. The earlier concurrent wider run had three stale mortgage-fixture failures. All 16 mortgage tests passed with the final fixtures.",
+      "behavior": "Unknown and unsubstantiated older zeros require an answer. Explicitly confirmed zeros survive reopening. A genuine year change clears their confirmation while preserving dependent identities."
+    },
+    "dec01GuidedPennsylvaniaDraft": {
+      "source": "f1effcbd4abb967901bf1f12fc23aa5d18987a03",
+      "estimateIntakeCommit": "5d00113b25f9b7b0b750b93d9db837487daeae0f",
+      "checks": "455 tests for the ordinary draft and 451 for the estimate intake passed in their focused runs. Local Chromium exercised all three residencies and two additional settlement cases with saved records, edits and reopening.",
+      "ordinaryWages": "A synthetic $75,000 worldwide wage return showed Pennsylvania taxable income/state tax of $75,000/$2,303 for a full-year resident, $39,000/$1,197 for a part-year resident and $9,000/$276 for a nonresident.",
+      "paidBalance": "Private part-year and nonresident fixtures recorded no withholding, four actual estimate records on file and a $276 remaining-tax payment. On a synthetic April 16, 2027 clock each displayed $0 outstanding.",
+      "sources": [
+        "https://www.legis.state.pa.us/WU01/LI/LI/US/HTM/1971/0/0002..HTM#19710002u325s",
+        "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_rev-413i.pdf"
+      ],
+      "localReceipts": [
+        ".local/upgrade-evidence/dec01-pa-guided-ordinary-chromium.WDnfDPdu/receipt.md",
+        ".local/upgrade-evidence/dec01-pa-estimate-chromium.yzncwb_f/receipt.json"
+      ],
+      "remaining": "The state-only draft requires a completed-year observation and complete originals. Qualified human review and final year-specific returns and PDFs remain open."
+    },
+    "dec01SupplementalSpecReferences": {
+      "source": "334419ffa4dde59e9ce15eef3dfdbda268bd46f2",
+      "failure": "Coverage validation ignored supplemental testRefs. The ordinary Form 8995-A zero-QBI name check and the guided 529 beneficiary identifier check omitted the parameter placeholders from their test titles.",
+      "checks": "Failure reproduced for both existing references. All 70 targeted validator and inventory tests passed after the fix, as did TypeScript. All referenced spec lines in the working tree had valid primary and additional references.",
+      "scope": "Additional regression references are validated by the CLI and the inventory generator. The line denominator and primary-reference requirement are unchanged."
+    },
     "dec01DisplayedTransactionScoring": {
       "source": "bda418ccd453a1f166a7b1b825a0d2ef78276960",
       "reproduction": "The scorer accepted an obsolete $150 authorization dated October 1 when the posted amount was $138.65 on October 3. The two auxiliary fields had been correct.",
