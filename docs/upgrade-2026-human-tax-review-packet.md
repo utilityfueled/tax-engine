@@ -1912,3 +1912,24 @@ receipt and original statement supply enough facts for that determination.
 [Final Form 8880, line 4](https://www.irs.gov/pub/irs-prior/f8880--2026.pdf#page=2) ·
 [IRC §25B(d)(2)](https://uscode.house.gov/us/usc/t26/s25B/) ·
 [Form 8915-F instructions](https://www.irs.gov/instructions/i8915f).
+
+## November 30 Form 8815 savings bond interest and Schedule B transfer
+
+A single calendar-year filer has $103,300 in wages and no other income aside
+from a qualified electronic Series I bond the filer redeemed in 2026. The
+bond was purchased after 1989 and after the filer reached age 24. The filer
+was the registered owner throughout. The Treasury receipt shows $8,000 in
+proceeds and $1,500 in interest, all earned and reported for the first time
+at redemption. The Form 1099-INT Box 3 amount matches.
+
+The eligible school billed the filer $6,500 in current qualified tuition and
+fees. A $500 nontaxable educational benefit applies directly to that tuition.
+The filer used none of the expense for an education credit or tax-free
+distribution. Determine Form 8815 lines 2 through 14, the amount reported on
+Schedule B line 3, and the taxable interest on Schedule B line 4. Repeat
+with the worksheet income just below the lower phase-out endpoint. Verify
+the line 12 display and the entry on line 13 in each case. Identify which
+originals establish ownership, age at issue, current-year qualification and
+expense coordination. [Final 2026 Form 8815](https://www.irs.gov/pub/irs-prior/f8815--2026.pdf) ·
+[IRS Publication 970, Education Savings Bond Program](https://www.irs.gov/publications/p970) ·
+[IRC §135](https://uscode.house.gov/view.xhtml?req=granuleid:USC-prelim-title26-section135&num=0&edition=prelim).

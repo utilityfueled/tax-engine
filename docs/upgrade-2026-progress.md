@@ -23,6 +23,20 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact `c7640bc0c` passed all 655 runnable local Chromium cases with five existing skips. The new managed and container Linux jobs are queued. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Strict Linux browser passes and final image evidence remain required. |
 
+## November 30 final Form 8815
+
+- `103043a2f` pins the newly final one-page IRS Form 8815. The current
+  and annual archive downloads matched byte-for-byte at 62,835 bytes.
+  The internal candidate verified all 23 native widgets, reopened values
+  and appearances, and the rendered review page. A fictional phase-out
+  example produces a `$900` Form 8815 line 14 and Schedule B line 3
+  transfer. Engineering review reproduced and closed two issues with
+  multiline names and known identifiers embedded in displayed source text.
+  All 90 exact scoped tests passed with types, lint, spec, inventory and
+  browser-source audit checks. Independent tax review and packet
+  qualification remain open. [Final 2026 IRS Form 8815](https://www.irs.gov/pub/irs-pdf/f8815.pdf) ·
+  [Tax review case](upgrade-2026-human-tax-review-packet.md).
+
 ## November 30 Pennsylvania presence and offline AI billing evidence
 
 - Public npm audit returned zero findings across 550 total and 457
