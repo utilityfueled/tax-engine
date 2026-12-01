@@ -646,7 +646,11 @@
         "w2StateLocalNearestRepoFrameMs": 92,
         "paymentDigestNearestRepoFrameMs": 60,
         "report": ".local/upgrade-evidence/dec01-oh-school-renderer-functions/header-functions.json",
-        "followup": "Six paired Node runs omitting one unused W-2 digest saved a median 1.62% of guided CPU, about 6 ms for 47 edits. Public comparisons, digests, rejection cases and 273 compatibility tests matched. The application kept its existing implementation."
+        "followup": "Six paired Node runs omitting one unused W-2 digest saved a median 1.62% of guided CPU, about 6 ms for 47 edits. Public comparisons, digests, rejection cases and 273 compatibility tests matched. The application kept its existing implementation.",
+        "confirmedRenderTrials": [
+          "In local Node 26.13.1, two redundant federal calculations on the identical frozen input could be removed on confirmed reopen. Full fixture output and five error messages matched; 314 focused tests passed. Saved 1.8–2.7 ms per confirmed render. The 47 pending edits saw no improvement.",
+          "Reusing a provisional Ohio adapter result directly changed the public payment commitment and audit. A private experiment rebuilt the final payment projection and fell back for a changed school Decimal precision. All 72 focused checks passed. The five eligible triggers would save an estimated 39–47 ms per journey locally. Both experiments remain private."
+        ]
       },
       "nextCompletedRun": {
         "run": 46648746819,
