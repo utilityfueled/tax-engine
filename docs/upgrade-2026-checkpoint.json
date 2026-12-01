@@ -5,7 +5,7 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "bf3751b96eb60193b90a09dc7f196fffd8e48f7c",
+    "latestScopedApplicationCommit": "5f39e49a8e75ffa31b095e9603c8f6d36f42686b",
     "latestForm2441EmployerFurnishedEvidenceKey": "activeContinuation.nov30Form2441EmployerFurnished",
     "latestFinalScheduleHInstructionsEvidenceKey": "activeContinuation.nov30FinalScheduleHInstructions",
     "latestStateAnnualReadbackEvidenceKey": "activeContinuation.dec01StateAnnualReadback",
@@ -16,6 +16,8 @@
     "latestSeparateAdoptionCarryforwardEvidenceKey": "activeContinuation.dec01SeparateAdoptionCarryforward",
     "latestOhioCashObservationEvidenceKey": "activeContinuation.dec01OhioCashObservation",
     "latestOhioPartYearReceiptCoverageEvidenceKey": "activeContinuation.dec01OhioPartYearReceiptCoverage",
+    "latestOhioDocumentedReceiptAllocationEvidenceKey": "activeContinuation.dec01OhioDocumentedReceiptAllocation",
+    "latestLocalManagedFullBrowserEvidenceKey": "activeContinuation.dec01AdoptionFullManagedBrowser",
     "latestEducationRecaptureEvidenceKey": "activeContinuation.dec01EducationRecapture",
     "latestAltMinimumTaxScheduleTwoEvidenceKey": "activeContinuation.dec01AltMinimumTaxScheduleTwo",
     "latestIraCode7ReceiptEvidenceKey": "activeContinuation.nov30IraCode7Receipt",
@@ -392,6 +394,34 @@
     ]
   },
   "activeContinuation": {
+    "dec01OhioDocumentedReceiptAllocation": {
+      "source": "5f39e49a8e75ffa31b095e9603c8f6d36f42686b",
+      "evidence": ".local/upgrade-evidence/dec01-oh-documentary-resident-root",
+      "widerTestsPassed": 506,
+      "exactTestsPassed": 331,
+      "redEvidence": [".local/upgrade-evidence/dec1-oh-2026-part-year-proof-red.log", ".local/upgrade-evidence/dec1-oh-2026-part-year-remittance-red.log", ".local/upgrade-evidence/dec1-oh-2026-part-year-proof-omission-red.log"],
+      "verification": "The single zero-expense Schedule C draft reconciles each positive receipt to independent bank evidence, original invoice/remittance reference, first unrestricted receipt date, exact cents and a confirmed service interval. Reopening after proof-only removal restores the hold. A mixed $400,000 resident case yields $587,500 Ohio business income and $10,127 tax. A separate $24,830 resident half-SE deduction changes tax to $9,381. Untouched full-year and historical controls pass. Final filing and Ohio final form qualification remain open."
+    },
+    "dec01AdoptionFullManagedBrowser": {
+      "source": "e9ec1d807dc0686fd19d096eb1e7f1cea7540632",
+      "evidence": ".local/upgrade-evidence/dec01-e9ec-full-managed-chromium",
+      "passed": 656,
+      "skipped": 5,
+      "failed": 0,
+      "retries": 0,
+      "batches": 9,
+      "sampleHashesPassed": 15,
+      "testTimeoutMilliseconds": 30000,
+      "verification": "Full managed local Chromium passed on this precise browser revision including the saved-and-reopened 2026 adoption regression. Isolation and cleanup passed. Managed Linux and native runtime evidence remain separate."
+    },
+    "dec01AdoptionBrowserCorpusCount": {
+      "source": "781c984c2",
+      "failingFullUnitSource": "0cbfd6e6518a3e63d0564e1f510b5e78689bc3f5",
+      "failureEvidence": ".local/upgrade-evidence/dec01-0cbf-full-plain/check.log",
+      "exactTestsPassed": 28,
+      "fixedEvidence": ".local/upgrade-evidence/dec01-browser-audit-adoption-count/tests.log",
+      "verification": "The full unit suite found one stale diagnostic expectation after the new adoption browser test increased the audited corpus from 660 to 661. The diagnostic uses the new count. The audit test passed and case timeouts, retries and source validation were preserved."
+    },
     "dec01OhioPartYearReceiptCoverage": {
       "source": "bf3751b96eb60193b90a09dc7f196fffd8e48f7c",
       "evidence": ".local/upgrade-evidence/dec01-oh-part-year-domicile-root",
@@ -410,6 +440,13 @@
       "exactTestsPassed": 50,
       "widerTestsPassed": 652,
       "distinctReviewTestsPassed": 6,
+      "guidedSource": "a3c61395fed313211a4a850142434b615366ca92",
+      "guidedEvidence": ".local/upgrade-evidence/dec01-guided-ecr-root",
+      "guidedExactTestsPassed": 87,
+      "guidedIndependentTestsPassed": 11,
+      "guidedArchivedComparisonTestsPassed": 31,
+      "guidedArchivedComparisonEvidence": ".local/upgrade-evidence/dec1-guided-ecr.BIKXLdIc/exact-overlay-controls.log",
+      "guidedBroadObservation": "The workspace broad run passed 6519 tests and recorded a loopback TLS sandbox denial and a passenger UI timeout. The passenger case passed standalone on the archived base and with the exact eight-file guided overlay using the original deadline. Relevant guided controls passed independently. The full exact combined suite runs separately.",
       "verification": "The bounded 2026 single method matches one observable post-filing refund to actual prior 2025 tuition, taxpayer and filed LLC worksheets. It recomputes $1,860 to $1,280, adds $580 once on Form 1040 line 16, and raises tax from $9,876 to $10,456. Prior Form 2210 facts must reconcile actual AGI and show known zero filed line 32. Nonzero Schedule 2 Part I and competing methods remain held. Actual 2026 application export and filing retain their prior gates. The independent private PDF proof used the draft, including printed total tax line 24a."
     },
     "dec01AltMinimumTaxScheduleTwo": {

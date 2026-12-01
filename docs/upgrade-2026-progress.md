@@ -21,7 +21,7 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact application `0a2a4b7bd` passed all 655 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. Both production builds passed on the same revision. Run `46417534104` reproduced nine strict managed Linux failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. Strict Linux browser passes and final image evidence remain required. |
+| Self-host release | Exact browser revision `e9ec1d807` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. The current release still needs strict Linux browser passes and final image evidence. Run `46417534104` reproduced nine strict managed Linux failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. |
 
 ## December 1 education recapture and alternative minimum tax
 
@@ -37,6 +37,14 @@ $10,456 on line 16 and printed total tax line 24a. The annual 2026 Form 1040
 address returned 404. [IRS Publication 970](https://www.irs.gov/publications/p970) ·
 [Draft 2026 Form 1040 instructions](https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=40) ·
 [Source register](upgrade-2026-form-source-refresh.json).
+
+`a3c61395f` collects the same prior education and refund facts in the
+2026 guided Credits section. A reopened draft preserves the original
+amounts and distinguishes blank from verified zero on prior Form 1040
+line 32. Edits invalidate the affected confirmations. The guide feeds
+the existing canonical checks and retains the whole-return estimate and
+filing gates. The exact check passed 87 tests, the independent check
+passed 11, and an archived comparison passed 31.
 
 `0cbfd6e65` carries computed Schedule 2 line 1z into the final ordinary
 Form 6251 line 10 comparison when there is no foreign tax credit. In the
@@ -116,6 +124,15 @@ separately established amount of resident-period income. July 1, a
 full-year nonresident control and a zero-value June 30 row retain their
 admitted results. The exact check passed 223 tests. [Draft Ohio IT NRC
 instructions, Section III line 15](https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf#page=45).
+
+`5f39e49a8` admits the bounded zero-expense method when every positive
+receipt also has independently documented invoice linkage, service
+period, exact amount and first unrestricted receipt date. Removing the
+proof on reopen restores the resident-date hold. The mixed $400,000
+resident case produces $587,500 on Section III line 15 and $10,127 of
+Ohio tax. A separately documented $24,830 resident half-SE deduction
+changes tax to $9,381. Exact and broader checks passed 331 and 506 tests.
+The current worksheet is draft evidence. [Ohio draft IT NRC, page 45](https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf#page=45).
 
 ## December 1 Pennsylvania receipts, W-2 validation and offline evaluation
 
