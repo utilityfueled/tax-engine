@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { PDFDocument, PDFName, PDFDict, PDFTextField, PDFCheckBox, PDFButton, PDFDropdown, StandardFonts } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFDict, PDFTextField, PDFCheckBox, PDFButton, PDFDropdown, ParseSpeeds, StandardFonts } from 'pdf-lib';
 import type { TaxYearInput } from '@/models/inputs.js';
 import type { TaxReturnResult } from '@/models/outputs.js';
 import { resolveOhioResidencyReview, type PreparedOhioResidencyReview } from '@/engine/state/oh-residency-source.js';
@@ -43,7 +43,8 @@ function selectActualStatus(doc: PDFDocument, name: string, value: string) {
 async function loadOfficialSource(sourceDirectory: string) {
   const bytes = await readFile(join(sourceDirectory,'oh-sd100-bundle.pdf'));
   if (createHash('sha256').update(bytes).digest('hex') !== sourceHash) throw new Error('Ohio school official source revision changed.');
-  const doc = await PDFDocument.load(bytes);
+  // Match the cooperative parser cadence used by the other review templates.
+  const doc = await PDFDocument.load(bytes, { parseSpeed: ParseSpeeds.Medium });
   if (doc.getPageCount() !== 5) throw new Error('Ohio school official page inventory changed.');
   const form = doc.getForm(), realPages = new Set(doc.getPages().map(page => page.ref.toString()));
   const removed: Record<string, number> = {};
