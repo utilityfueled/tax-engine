@@ -8,6 +8,14 @@
     "annualInstructions": {"url": "https://www.irs.gov/pub/irs-prior/i8959--2026.pdf", "httpStatus": 404},
     "currentFormAndInstructionsPrintedYear": 2025,
     "draftTransfers": {"12": "Schedule 2 line 17b", "18": "Schedule 2 line 11", "24": "Form 1040 line 25c"},
+    "physicalReview": {
+      "source": "bdb0646a49b8ce3f1dac54c5a6eeab5a75101026",
+      "childSha256": "8f663b2ca3dd052537a4d8aea4ae9aada0606b0f7dc7711fa8948489ef870d2f",
+      "childPath": "forms/blank/2026/f8959-draft.pdf",
+      "parentSha256": "0e3d4faa4b96f692bc31119d2c86189c3d8b9263e8f3aaaf7c3da371887ebc56",
+      "parentPath": "forms/blank/2026/f1040s2-draft.pdf",
+      "strictReadback": {"pypdf": "6.21.4", "files": 2, "reviewMarkedPages": 5, "taxpayerIdentityBlank": true, "onlyTwoParentFieldsPopulated": true, "evidence": ".local/upgrade-evidence/dec01-form8959-physical/strict-readback.json", "evidenceSha256": "379cd214c7673b9133bb0a37a5a9a220f7dbef366fb7aaa1bff4aac36ba4b08a"}
+    },
     "filingQualified": false
   },
   "latestScheduleHParentDraftReview": {

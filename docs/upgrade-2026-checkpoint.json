@@ -5,7 +5,10 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "cbc8bd71475c4fc75984d68b5023f8a81985eb04",
+    "latestScopedApplicationCommit": "bdb0646a49b8ce3f1dac54c5a6eeab5a75101026",
+    "latestForm8959PhysicalEvidenceKey": "activeContinuation.dec01Form8959PhysicalDrafts",
+    "latestAiUndatedProbeEvidenceKey": "activeContinuation.dec01UndatedProbeReplay",
+    "latestStrictBrowserAuditEvidenceKey": "activeContinuation.dec01StrictBrowserAuditRefresh",
     "latestDraftForm8959AuditEvidenceKey": "activeContinuation.dec01DraftForm8959Audit",
     "latestAnnualForm8959CompatibilityEvidenceKey": "activeContinuation.dec01AnnualForm8959Compatibility",
     "latestDependencyAdvisoryEvidenceKey": "activeContinuation.dec01GlobCrossSpawnRefresh",
@@ -26,7 +29,7 @@
     "latestManagedFullBrowserEvidenceKey": "activeContinuation.dec01EducationTransferAndOhioReview.managedBrowser",
     "latestForm8995APrivateReviewEvidenceKey": "activeContinuation.dec01Form8995APrivateReview",
     "latestQualifiedDividendEvidenceKey": "activeContinuation.dec01QualifiedDividendHoldingRecords",
-    "latestExactCoverageEvidenceKey": "activeContinuation.dec01AnnualForm8959Compatibility.releaseRerun.coverage",
+    "latestExactCoverageEvidenceKey": "activeContinuation.dec01DraftForm8959Audit.releaseRerun.coverage",
     "latestFrozenReleaseAttemptEvidenceKey": "activeContinuation.dec01FrozenReleaseAttempt",
     "latestCombinedLocalEvidenceKey": "activeContinuation.dec01EducationTransferAndOhioReview",
     "latestForm8911And8995ReviewFindingsEvidenceKey": "activeContinuation.dec01Form8911And8995ReviewFindings",
@@ -314,7 +317,7 @@
     "ohioBankInterestResidencyEvidenceKey": "activeContinuation.nov26OhioBankInterestAllResidency",
     "latestExactLinuxResultsEvidenceKey": "activeContinuation.nov26LocalReturnReopening",
     "latestLinuxQueueEvidenceKey": "activeContinuation.nov28CombinedNativeQueue",
-    "currentArm64DispatchEvidenceKey": "activeContinuation.dec01FrozenReleaseAttempt.arm64Dispatch",
+    "currentArm64DispatchEvidenceKey": "activeContinuation.dec01Form8959PhysicalDrafts.arm64Dispatch",
     "latestSchedule8812AndNativeTimingEvidenceKey": "activeContinuation.nov26Schedule8812AndNativeTiming",
     "ohioUnemploymentEducatorHoursAndForm4137EvidenceKey": "activeContinuation.nov26OhioUnemploymentEducatorHoursAndForm4137",
     "latestFederalAnnualSourceEvidenceKey": "activeContinuation.nov25FederalAnnualSourceRefresh",
@@ -420,13 +423,53 @@
     ]
   },
   "activeContinuation": {
+    "dec01Form8959PhysicalDrafts": {
+      "source": "bdb0646a49b8ce3f1dac54c5a6eeab5a75101026",
+      "focusedPassed": 60,
+      "formsRegisterKey": "december1Form8959DraftAudit.physicalReview",
+      "transfers": [{"sourceLine": "12", "parentLine": "17b", "amount": "180"}, {"sourceLine": "18", "parentLine": "11", "amount": "83"}],
+      "rejectedScheduleSELine6": "9999",
+      "verifiedScheduleSELine6": "9235",
+      "verifyAuditPaths": 2174,
+      "finalReleaseRerun": {"statusAtObservation": "scheduled after standalone Chromium for 65e5d226b", "evidence": ".local/upgrade-evidence/dec01-release-verification/bdb0646a49b8ce3f1dac54c5a6eeab5a75101026/frozen"},
+      "githubRuns": {"ci": 46648485357, "web": 46648485348, "docker": 46648485417},
+      "arm64Dispatch": {"run": 46648746819, "source": "bdb0646a49b8ce3f1dac54c5a6eeab5a75101026", "statusAtObservation": "pending", "supersededPendingRun": 46642943404, "qualified": false},
+      "filingQualified": false
+    },
+    "dec01UndatedProbeReplay": {
+      "source": "6534028dce44ad0f08ef0c6deeeefb6ddaed7d7a",
+      "focusedPassed": 196,
+      "specReferences": 25,
+      "cohortAccepted": 90,
+      "cohortCostUsd": "0.054",
+      "heldProbeReserveUsd": "0.01",
+      "latencyP95Ms": 1000,
+      "promotionBlocked": true,
+      "liveProviderCalls": false,
+      "controls": ["different digest", "different provider", "pre-dispatch cutoff", "future observation"]
+    },
+    "dec01StrictBrowserAuditRefresh": {
+      "source": "65e5d226b8a082c77db834f2f31dba65cef7e748",
+      "contractTestsPassed": 62,
+      "auditedPaths": 2173,
+      "justification": "Rebind the three audited tax engine and PDF source hashes. Request ceilings, action counts, retries, workers, deadlines, routes and case identities are preserved.",
+      "browser": {"statusAtObservation": "running", "evidence": ".local/upgrade-evidence/dec01-release-verification/65e5d226b8a082c77db834f2f31dba65cef7e748/browser"}
+    },
     "dec01DraftForm8959Audit": {
       "source": "cbc8bd71475c4fc75984d68b5023f8a81985eb04",
       "sources": ["https://www.irs.gov/pub/irs-dft/f8959--dft.pdf", "https://www.irs.gov/pub/irs-dft/i8959--dft.pdf", "https://www.irs.gov/pub/irs-dft/i1040s8--dft.pdf"],
       "formsRegisterKey": "december1Form8959DraftAudit",
       "focused": {"auditAndHistorical": 193, "independentReview": 217, "railroadExportGuard": 51, "specReferences": 10705, "inventory": "passed"},
       "regression": {"schedule8812Line21WithObsoleteLineLookup": "19427", "schedule8812Line21Correct": "14851", "zeroTaxRailroadClassificationVerified": true},
-      "releaseRerun": {"statusAtObservation": "running", "evidence": ".local/upgrade-evidence/dec01-release-verification/cbc8bd71475c4fc75984d68b5023f8a81985eb04/frozen"},
+      "releaseRerun": {
+        "statusAtObservation": "unit, coverage and all static checks passed; browser stopped before collection on stale source fingerprints",
+        "evidence": ".local/upgrade-evidence/dec01-release-verification/cbc8bd71475c4fc75984d68b5023f8a81985eb04/frozen",
+        "unit": {"passed": 32433, "failed": 0, "skipped": 94, "logSha256": "fdb43cdb16a2243167ebe7fbbec4bca8637de3e60ade119e12ba84e4248d1a97"},
+        "coverage": {"passed": 32433, "failed": 0, "skipped": 94, "branchPercent": 89.12, "branchThreshold": 85, "logSha256": "03c9fdfd1506f7214426094686734e82bd94ffddc150e713f204769722f1015b"},
+        "specReferencesExactTrackedSource": 10702,
+        "staticPassed": ["typecheck", "typecheck:contracts", "typecheck:web", "spec:validate", "spec:inventory:check", "eval:models:check", "build", "lint", "build:web"],
+        "githubRuns": {"ci": 46646444071, "docker": 46646444067, "web": 46646444173}
+      },
       "filingQualified": false
     },
     "dec01AnnualForm8959Compatibility": {

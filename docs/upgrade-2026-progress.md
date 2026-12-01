@@ -121,6 +121,35 @@ check passed. The final 2026 forms and filing qualification remain open.
 [Draft Form 8959](https://www.irs.gov/pub/irs-dft/f8959--dft.pdf) ·
 [Draft instructions](https://www.irs.gov/pub/irs-dft/i8959--dft.pdf).
 
+Clean `cbc8bd714` passed both full suites with 32,433 tests, 94 existing
+skips and 89.12% branch coverage. All nine static checks passed, including
+10,702 spec references on tracked source and the regenerated inventory.
+The managed browser stopped before collection because three source hashes
+needed updating. `65e5d226b` refreshed those hashes after checking request
+actions, routes, limits, workers, retries and deadlines. It passed 62
+browser contract tests and verified all 2,173 audited paths. The clean
+standalone Chromium run for `65e5d226b` began on the frozen lockfile.
+
+`6534028dc` adds an offline replay check for an undated capability probe
+that shares a case response digest with the same provider. Promotion review
+is blocked in the 90-case fixture while all 90 measured results, the
+$0.054 verified case cost, and the $0.01 unresolved probe reserve are
+preserved. All 196 focused offline tests passed. No provider calls were made.
+
+`bdb0646a4` renders the private, hash-pinned Form 8959 and Schedule 2
+draft pair. The source check binds the completed Schedule SE line 6 to
+the return calculation from a confirmed Form 1099-NEC. An independent
+PDF reader confirmed $180 from child line 12 on parent line 17b and $83
+from child line 18 on parent line 11. The two PDFs had blank taxpayer
+identification, visible amounts and a review notice on all five pages.
+All 60 focused tests and 2,174 browser source fingerprints passed. Public
+2026 exports and filing remain gated. [Draft Form 8959](https://www.irs.gov/pub/irs-dft/f8959--dft.pdf).
+
+Native ARM64 run `46648746819` is queued for `bdb0646a4`. GitHub's
+concurrency rule canceled the earlier pending `46642943404` and retained
+the queued `46636589233`. The new run has no qualification receipt yet.
+[Current ARM64 run](https://github.com/utilityfueled/tax-engine/actions/runs/46648746819).
+
 ## December 1 AI replay metrics and private Schedule 3 review
 
 `c3535ea5e` excludes repeated provider response evidence from quality and
