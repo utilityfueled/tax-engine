@@ -84,6 +84,33 @@ describe("2026 dependent-care facts integration",()=>{
       .toThrow(/surviving spouse.*joint return/i);
     expect(() => replay(false, "2026-05-30", "2026-05-29")).toThrow(/death date.*as-of/i);
   });
+  it("holds conflicting Part III death while preserving independent surviving spouse choices", () => {
+    const replay = (partII: boolean | undefined, died: boolean, partIII?: boolean, spouseDeathDate: string | null = "2026-05-30") => {
+      const input = make({ ...known, expenses: "3000", qualifyingIndividuals: 1, primaryEarnedIncome: "50000",
+        spouseEarnedIncome: "500", receivedBenefits: true, excludedDependentCareBenefits: undefined,
+        useDeceasedSpouseEarnedIncome: partII });
+      input.standardDeductionFacts = { ...input.standardDeductionFacts, spouseDeathDate };
+      input.w2s[0].box10DependentCareBenefits = "1000";
+      input.dependentCareBenefits = {
+        sourceFactsConfirmed: true, exclusionEligibilityConfirmed: true,
+        employeeBenefits: [{ sourceId: "w2:0", owner: "primary", benefitsReported: "1000", alreadyIncludedInWages: "0",
+          priorYearCarryoverUsed: "0", forfeited: "0", carriedForward: "0" }],
+        selfEmployedBenefits: [], deductionAllocations: [], planExclusionLimit: "7500", qualifiedExpensesIncurred: "3000",
+        primaryEarnedIncome: "50000", spouseEarnedIncome: "500", earnedIncomeWorksheetConfirmed: true,
+        qualifyingIndividuals: 1, qualifiedExpensesPaidForCredit: "2000", creditExpenseCoordinationConfirmed: true,
+        spouseDiedDuringYear: died, useDeceasedSpouseEarnedIncome: partIII,
+      };
+      return calculatePublicFederalTax(parseInput(JSON.parse(JSON.stringify(input))), { asOfDate: "2026-11-28" });
+    };
+    expect.soft(() => replay(false, false)).toThrow(/Part III.*spouse death/i);
+    expect.soft(() => replay(undefined, true, false, null)).toThrow(/Part III.*spouse death/i);
+    const usesPartIIIOnly = replay(false, true, true);
+    expect(usesPartIIIOnly.form2441Benefits?.taxableBenefits.toFixed()).toBe("500");
+    expect(usesPartIIIOnly.form2441?.lines.find(line => line.line === "5")?.value.toFixed()).toBe("50000");
+    const usesPartIIOnly = replay(true, true, false);
+    expect(usesPartIIOnly.form2441Benefits?.taxableBenefits.toFixed()).toBe("0");
+    expect(usesPartIIOnly.form2441?.lines.find(line => line.line === "5")?.value.toFixed()).toBe("500");
+  });
   it("requires actual taxpayer income rather than a combined wage inference",()=>{
     const {primaryEarnedIncome,...rest}=known;
     expect(()=>calculateFederalTax(make(rest))).toThrow(/primary.*earned income/i);

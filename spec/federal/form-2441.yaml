@@ -339,3 +339,7 @@ validation2026:
     description: "Retain the actual Part II choice through validated return replay"
     formula: "Preserve both explicit answers through the validated return contract. A date after the calculation as-of date, an inapplicable filing status, and a conflicting household death record cannot authorize the election. An omitted choice cannot qualify a current credit under the surviving-spouse method."
     testRef: "tests/engine/federal-care-2026.test.ts::replays the 2026 surviving-spouse choice against the observed household death"
+  - line: "2026-federal-part-iii-spouse-death"
+    description: "Reconcile the observed spouse death before computing dependent-care benefits"
+    formula: "Before computing benefits on a 2026 joint return, hold a Part III spouse death answer that conflicts with the recorded household death fact. An observed date in the return year means the spouse died this year. An explicit null means no death was recorded as of the calculation date. Preserve unknown household facts and independent Part II and Part III earned-income elections."
+    testRef: "tests/engine/federal-care-2026.test.ts::holds conflicting Part III death while preserving independent surviving spouse choices"

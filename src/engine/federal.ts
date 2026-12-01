@@ -1106,6 +1106,13 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
   const careProviders = [...(input.dependentCare?.providers ?? []), ...(input.dependentCareBenefits?.providers ?? [])];
   const hasPaidDependentCareProvider = () => careProviders.some(provider =>
     hasCareProviderDependentConflict(provider, input.taxpayer.dependents, d(provider.amountPaid)));
+  const spouseDeathDate = input.standardDeductionFacts?.spouseDeathDate;
+  const partIIISpouseDied = input.dependentCareBenefits?.spouseDiedDuringYear;
+  if (year === 2026 && filingStatus === "married_filing_jointly"
+    && partIIISpouseDied !== undefined && spouseDeathDate !== undefined
+    && partIIISpouseDied !== (spouseDeathDate?.startsWith(`${year}-`) === true)) {
+    throw new Error("Reconcile the Form 2441 Part III spouse death answer with the household death record.");
+  }
   const form2441Benefits = input.dependentCareBenefits
     ? calculateForm2441Benefits({ taxYear: year, filingStatus, facts: input.dependentCareBenefits }) : undefined;
   if (form2441Benefits?.totalBenefitsApplied.gt(0) && hasPaidDependentCareProvider()) {
@@ -4585,7 +4592,6 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
   // ── Form 2441: Dependent Care Credit ────────────────────
   let dependentCareCredit = new Decimal(0);
   let form2441: ReturnType<typeof calculateForm2441> | undefined;
-  const spouseDeathDate = input.standardDeductionFacts?.spouseDeathDate;
   const spouseBirthDate = input.taxpayer.spouse?.dateOfBirth;
   const primarySurvivingSpouse = year === 2026 && filingStatus === "married_filing_jointly"
     && input.standardDeductionFacts?.primaryDeathDate === null
