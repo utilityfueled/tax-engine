@@ -26,6 +26,25 @@ lines:
       regardless of unknown EIC child count; never infer EIC children from PA/SP
       dependent count, synthesize a federal result, or alias2025 constants.
     testRef: "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 draft composes all actual residency sources without full federal admission"
+  - line: "guided-state-only-review"
+    description: "Review the 2026 Pennsylvania ordinary draft from the current saved return"
+    formula: |
+      After 2026 has ended, let the guided Pennsylvania state section explicitly
+      open a private ordinary draft review for current supported single filers
+      in each of the three residency classes. Replay confirmed current
+      domicile and payroll originals, return facts and completion records
+      through the existing state-only composer. The recorded observation must
+      cover December 31, 2026 and be no later than the current local civil day.
+      Require a distinct matched actual receipt for each retained generic
+      estimate. Hold unsupported or conflicting generic withholding without
+      using it to adjust the source-derived amounts. Display the derived
+      residency, observation and state amounts only while all records
+      reconcile. Editing or reopening must never permit a stale result.
+      The review does not furnish a full federal return, final Pennsylvania
+      filing forms, a prepared PDF, or filing authorization.
+    testRef: "tests/apps/web/pa-2026-ordinary-guided-review.test.tsx::reviews and reopens actual 2026 Pennsylvania %s wages"
+    testRefs:
+      - "tests/apps/web/pa-2026-ordinary-guided-review.test.tsx::withholds Pennsylvania draft amounts for %s"
   - line: "state-composition"
     description: "Reuse current PA source derivation and ordinary arithmetic"
     formula: |

@@ -45,7 +45,11 @@ lines:
     formula: |
       Disclose capture and confirmation of a Pennsylvania earned income
       credit child inventory with no qualifying children, as scoped in
-      state/pa-2026-childless-eic-dependency.yaml. Disclose confirmation of Ohio
+      state/pa-2026-childless-eic-dependency.yaml. Describe the post-year-end
+      Pennsylvania state-only taxable income and tax draft for eligible single full-year
+      residents, part-year residents and nonresidents with confirmed originals.
+      The public table must continue to show full return calculation and PDF
+      output as unavailable. Disclose confirmation of Ohio
       earned-income school district sources and the district rate, resident
       compensation and school withholding preview for supported full-year
       employee cases, as scoped in state/oh-2026-school-sources.yaml. All 2026

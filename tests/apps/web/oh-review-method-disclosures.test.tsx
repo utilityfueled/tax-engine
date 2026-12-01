@@ -60,6 +60,8 @@ it('public 2026 support discloses Pennsylvania and Ohio source work without prom
   }
   const pennsylvania=required(rows.find(row=>row[1]==='Pennsylvania'));
   expect(pennsylvania[4]).toContain('record and confirm an inventory showing no qualifying children for the earned income credit (EIC)');
+  expect(pennsylvania[4]).toContain('preview Pennsylvania taxable income and state tax after year end');
+  expect(pennsylvania[4]).toContain('single full-year residents, part-year residents and nonresidents with confirmed records');
   const ohio=required(rows.find(row=>row[1]==='Ohio'));
   expect(ohio[4]).toContain('For supported full-year employee cases, confirm earned-income school district sources');
   expect(ohio[4]).toContain('preview the district rate, resident compensation and school withholding');

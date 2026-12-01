@@ -21,6 +21,7 @@ import {PAPersonalDebtForeignDetails} from "./pa-personal-debt-foreign-details";
 import { PAReciprocityDetails } from "./pa-reciprocity-details";
 import { PAOrdinaryReturnDetails } from "./pa-ordinary-return-details";
 import { PAOrdinaryReturnCompletionDetails } from "./pa-ordinary-return-completion-details";
+import { PA2026OrdinaryDraftReview } from "./pa-2026-ordinary-draft-review";
 import { RetroShell } from "@/components/retro-shell";
 import type { GuidedPreviewMetrics } from "@/lib/guided-interview-bridge";
 import {
@@ -255,7 +256,9 @@ export function SectionStateReturn({
         ) : (
           <div className="guided-badge-row" style={{ marginTop: "16px", marginBottom: "16px" }}>
             <span className="guided-badge guided-badge-neutral">
-              Complete the income and state source facts to see your state estimate
+              {stateCode === "PA" && taxYear === 2026 && filingStatus === "single" && !current.paMarriedOrdinarySources
+                ? "Review the private Pennsylvania draft below after confirming the original records"
+                : "Complete the income and state source facts to see your state estimate"}
             </span>
           </div>
         )}
@@ -318,6 +321,7 @@ export function SectionStateReturn({
             onChange={paOrdinaryReturnFacts => onDataChange({ ...current, paOrdinaryReturnFacts })} />
           <PAOrdinaryReturnCompletionDetails currentWorkspaceId={currentWorkspaceId} originalInput={ordinaryOriginalInput ?? null} ordinaryFacts={current.paOrdinaryReturnFacts} data={current.paOrdinaryReturnCompletionSources}
             onChange={paOrdinaryReturnCompletionSources => onDataChange({ ...current, paOrdinaryReturnCompletionSources })} />
+          {taxYear === 2026 && <PA2026OrdinaryDraftReview originalInput={ordinaryOriginalInput ?? null} data={current} />}
         </>}
 
         {stateCode === "OH" && <OhioInterestDetails data={current.ohioInterestAllocation} onChange={ohioInterestAllocation => onDataChange({ ...current, ohioInterestAllocation })} />}
