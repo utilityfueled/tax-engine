@@ -251,6 +251,15 @@ lines:
       - "tests/engine/provider-model-eval.test.ts::keeps equal submitted response references independent across providers"
       - "tests/engine/provider-model-eval.test.ts::holds competing direct costs when observation order is unproved (%s)"
       - "tests/engine/provider-model-eval.test.ts::retains the directly priced claim when a duplicate transcript response has no direct usage"
+  - line: "undated-response-without-usage"
+    description: "Check response identity independently of charge evidence"
+    formula: >-
+      Once its dispatch is within the report cutoff, retain a valid undated
+      case response reference for collision checks even when direct usage
+      is missing. It cannot contest ownership of a direct charge without
+      model-bound direct usage. A dated future response and a dispatch
+      without any response reference do not create a collision.
+    testRef: "tests/engine/provider-model-eval.test.ts::blocks promotion review when an undated replay has no direct usage"
   - line: "exact-comparison-cost-benefit"
     description: "Apply the inclusive ten percent cost benefit at exact accepted-run rates"
     formula: >-

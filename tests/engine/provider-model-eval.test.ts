@@ -683,6 +683,53 @@ describe("measured task model evaluation", () => {
       blockers: expect.arrayContaining(["provider-response-evidence-missing-or-reused"]),
     });
   });
+  it("blocks promotion review when an undated replay has no direct usage", () => {
+    const fixtures = reviewedFixtures("2026-10-24");
+    const cases = fixtures.filter(fixture => fixture.task === extraction.task);
+    const entries = ["luna-high", "baseline-gpt-5-mini", "baseline-gemini-3-flash-preview"].flatMap(profile =>
+      cases.flatMap(fixture => [1, 2, 3].map(repeat => run(fixture, profile, repeat))));
+    const original = entries.find(entry => entry.profileId === "luna-high" && entry.fixtureId === extraction.id);
+    const reference = original?.measurement?.responseReference;
+    const replay = run(extraction, "sol-low");
+    if (!original || !reference || !replay.measurement) throw new Error("Missing synthetic response evidence.");
+    original.attempts[0].observedAt = "2026-10-24T12:00:01Z";
+    const [attempt] = replay.attempts;
+    attempt.startedAt = "2026-10-24T12:06:00.000002Z";
+    attempt.observedAt = null;
+    attempt.usage = null;
+    replay.measurement.planDigest = providerEvalDigest("separate synthetic plan");
+    replay.measurement.normalizationStatus = "failed";
+    replay.measurement.responseReference = null;
+    replay.measurement.reportedModel = null;
+    replay.measurement.applicationOutput = null;
+    replay.output = null;
+    replay.applicationSchemaValid = null;
+    replay.independentReview = null;
+    const group = (profileId: string, cutoff = reportAt) => summarizeProviderModelLiveEvalTemplate(
+      { version: 2, entries: [...entries, replay], availability }, fixtures, cutoff,
+    ).groups.find(group => group.profileId === profileId && group.task === extraction.task);
+    const undisputed = { acceptedRuns: 90, completedRuns: 90, eligibleForPromotionReview: true, blockers: [] };
+    expect(group("luna-high")).toMatchObject(undisputed);
+
+    replay.measurement.responseReference = reference;
+    expect(group("luna-high", "2026-10-24T12:06:00.000001Z")).toMatchObject(undisputed);
+    attempt.observedAt = "2026-10-24T12:06:01Z";
+    expect(group("luna-high", attempt.startedAt)).toMatchObject(undisputed);
+    attempt.observedAt = null;
+    const reuseBlocker = "provider-response-evidence-missing-or-reused";
+    const disputed = { acceptedRuns: 89, completedRuns: 89, eligibleForPromotionReview: false,
+      knownProviderCostUsd: "0.054", assumedProviderCostUsd: "0", blockers: expect.arrayContaining([reuseBlocker]) };
+    expect(group("luna-high", attempt.startedAt)).toMatchObject(disputed);
+    expect(group("sol-low")?.blockers).toContain(reuseBlocker);
+
+    const recordedAt = "2026-10-24T12:07:00Z";
+    attempt.usage = { inputTokens: 1000, outputTokens: 1000 };
+    attempt.billingEvidence = { billedModel: "gpt-6.1-sol", evidenceReference: providerEvalDigest("separate synthetic receipt"),
+      recordedAt, usageSource: "reconciliation" };
+    expect(group("sol-low", attempt.startedAt)).toMatchObject({ knownProviderCostUsd: "0", providerCostUsd: null });
+    expect(group("sol-low", recordedAt)).toMatchObject({ knownProviderCostUsd: "0.012", providerCostUsd: "0.012", completedRuns: 0 });
+    expect(group("luna-high", recordedAt)).toMatchObject(disputed);
+  });
   it("holds ambiguous probe and case claims without a uniquely dated first response", () => {
     const tie = "2026-10-24T12:00:01.0000010Z";
     for (const observedAt of [tie, undefined, null]) {

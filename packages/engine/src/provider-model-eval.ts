@@ -182,7 +182,7 @@ function wasObservedBy(observedAt: string | null | undefined, cutoff?: string): 
 }
 
 type ReportEntry = ProviderModelLiveEvalEntry & {
-  awaitingDispatch: boolean; responseObserved: boolean; undatedPaidResponseDigest?: string;
+  awaitingDispatch: boolean; responseObserved: boolean; undatedResponse?: { digest: string; hasDirectUsage: boolean };
 };
 
 function entryAsOf(entry: ProviderModelLiveEvalEntry, cutoff?: string): ReportEntry {
@@ -194,11 +194,12 @@ function entryAsOf(entry: ProviderModelLiveEvalEntry, cutoff?: string): ReportEn
   if (responseObserved) return { ...entry, awaitingDispatch, responseObserved };
   const { measurement } = entry;
   const digest = measurement?.responseReference;
-  // Retain paid, undated identities only for collision accounting.
-  const undatedPaidResponseDigest = !awaitingDispatch && finalAttempt?.observedAt === null && finalAttempt.usage
-    && digest && evidenceReferencePattern.test(digest) && hasDirectModelEvidence(finalAttempt, measurement?.reportedModel) ? digest : undefined;
+  // An undated response can establish a collision while its output remains unobserved.
+  const undatedResponse = !awaitingDispatch && finalAttempt?.observedAt === null && digest && evidenceReferencePattern.test(digest)
+    ? { digest, hasDirectUsage: finalAttempt.usage !== null && hasDirectModelEvidence(finalAttempt, measurement?.reportedModel) }
+    : undefined;
   return { ...entry, attempts, awaitingDispatch, responseObserved,
-    ...(undatedPaidResponseDigest ? { undatedPaidResponseDigest } : {}),
+    ...(undatedResponse ? { undatedResponse } : {}),
     elapsedMs: null, applicationSchemaValid: null, output: null, independentReview: null,
     ...(measurement && { measurement: { ...measurement, normalizationStatus: "failed", applicationOutput: null,
       privacyFailure: false, responseReference: null, reportedModel: null } }) };
@@ -263,16 +264,16 @@ function indexAttemptEvidence(entries: readonly ReportEntry[], cutoff?: string, 
     observations.push({ claim, observedAt });
     responses.set(key, observations);
   };
-  for (const { attempts, measurement, undatedPaidResponseDigest } of entries) {
+  for (const { attempts, measurement, undatedResponse } of entries) {
     for (const [index, attempt] of attempts.entries()) {
       const evidence = billingEvidenceAsOf(attempt, cutoff);
       const billingReference = evidence && timestampAtOrBefore(attempt.startedAt, evidence.recordedAt) ? evidence.evidenceReference : null;
-      const responseReference = index === attempts.length - 1 ? measurement?.responseReference ?? undatedPaidResponseDigest : null;
+      const responseReference = index === attempts.length - 1 ? measurement?.responseReference ?? undatedResponse?.digest : null;
       countReferences(attempt, billingReference, responseReference, ...receiptClaimDigests(attempt.receiptClaims, cutoff));
       if (responseReference && evidenceReferencePattern.test(responseReference)) {
         const key = attemptEvidenceKey(attempt, responseReference);
         recordResponse(caseResponses, attempt, key, attempt.observedAt);
-        if (attempt.usage && (undatedPaidResponseDigest === responseReference || hasDirectModelEvidence(attempt, measurement?.reportedModel))) {
+        if (attempt.usage && (undatedResponse?.hasDirectUsage || hasDirectModelEvidence(attempt, measurement?.reportedModel))) {
           recordResponse(pricedResponses, attempt, key, attempt.observedAt);
         }
       }
@@ -632,7 +633,7 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
       blockers.push("qualification-reviewed-corpus-binding-missing-or-mismatched");
     }
     if (scored.some(({ entry, result }) => {
-      const reference = entry.measurement?.responseReference;
+      const reference = entry.measurement?.responseReference ?? entry.undatedResponse?.digest;
       const attempt = entry.attempts.at(-1);
       const claims = attempt && reference ? attemptEvidence.counts.get(attemptEvidenceKey(attempt, reference)) : undefined;
       return (claims ?? 0) > 1 || (result.complete && (!reference || !evidenceReferencePattern.test(reference) || claims !== 1));
