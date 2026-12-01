@@ -8,7 +8,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "557769e81c40894ecbccedde7c597c09cab24f85",
+    "latestScopedApplicationCommit": "47a1f483711de66f30b6e4f16bb0ed6e901a244d",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -434,7 +434,7 @@
     "aiBilledModelEvidenceKey": "activeContinuation.nov24ProviderEvalModelBoundAccounting",
     "aiBilledModelExactLocalEvidenceKey": "activeContinuation.nov24ExactBilledModelLocalChecks",
     "aiLatencyEvidenceKey": "activeContinuation.nov24EvalEscalationLatencyEvidence",
-    "publicProviderEvidenceKey": "activeContinuation.nov30PublicProviderCatalog",
+    "publicProviderEvidenceKey": "activeContinuation.dec01PublicProviderCatalogReadback",
     "runtimeEvidenceKey": "activeContinuation.nov24NodeImageRefresh",
     "strictTimingEvidenceKey": "activeContinuation.nov24OhioStrictTraceComparison",
     "pairedPaControlTimingEvidenceKey": "activeContinuation.nov24PairedPaNativeControls",
@@ -465,6 +465,73 @@
     ]
   },
   "activeContinuation": {
+    "dec01CliRecoveryExpenseVerification": {
+      "date": "2026-12-01",
+      "mortgageDirectory": {
+        "commit": "d13078df2dfe19b50fe5b7d645d4a307fb064947",
+        "focusedPassed": 50,
+        "specRefs": 23,
+        "regression": "The CLI previously ignored the actual borrower worksheet beside Form 1098. The documented fixture deducts $30,000 compared with $40,000 under the legacy Box 2 method. Actual Box 2 principal is $125,000.05."
+      },
+      "completeInputFile": {
+        "commit": "17cbf1a715d983d29296d904c3899bd019110025",
+        "focusedPassed": 26,
+        "specRefs": 62,
+        "regression": "The CLI now accepts the canonical return JSON as one file; $85,000 wages plus $12,500.25 unemployment retained the reported cents and produced a displayed $97,500 total income. Direct file and per-form directory both preserve the whole-return gates."
+      },
+      "overlappingRecoveries": {
+        "commit": "35c593d194e67f1b842a43b307af804c4e80e501",
+        "focusedPassed": 95,
+        "specRefs": 12,
+        "authority": "https://www.irs.gov/publications/p525",
+        "regression": "A 2026 state refund of $120.25 and $100.25 of mortgage interest recovered from the same 2025 deduction year exceeded $150.50 of shared historical benefit when treated separately. A combined allocation is required. Box 3 was 2024. Other deduction year and explicit zero controls preserved the $120.25 state amount."
+      },
+      "expenseEvaluation": {
+        "commit": "47a1f483711de66f30b6e4f16bb0ed6e901a244d",
+        "focusedPassed": 256,
+        "specRefs": 67,
+        "reviewPath": ".local/upgrade-evidence/dec01-ai-expense-independent-handoff.cNZYm4zQ",
+        "evidence": "Draft expense cases permit an omitted row or a single factually correct informational row for a $75 donation and an unallocated $240 subscription. Payroll and escrow representation still require independent judgment.",
+        "corpusDigest": "1c7cf6772cba7379d2370f70456d76aa7bf19fee39a8edc3e4322f37be14ab72",
+        "counts": {
+          "development": 160,
+          "held-out": 80
+        },
+        "changedFixtureDigests": [
+          "case-expense-charity-personal",
+          "case-expense-two-businesses"
+        ],
+        "sourcePacketSha256": "f5e26c1b60c73fe1e9aed59bb38b814c172bc732c869410bd43619c31598d141",
+        "blankDecisionWorksheetSha256": "17e4133fd6b28ee07b5b3189b3e132cfa1a87e05c0b788f059190cf94c919923",
+        "fixtureReviewsPending": 240,
+        "providerCalls": 0
+      },
+      "browserAudit": {
+        "commit": "17439b09e98eafec39b4eb7e6e6e7e238270e725",
+        "sourceClosureVerified": true,
+        "diagnosticTestsPassed": 28,
+        "overlayTestsPassed": 5,
+        "strictCollection": 662,
+        "existingSkips": 5,
+        "timeoutMs": 30000,
+        "workers": 2,
+        "retries": 0
+      },
+      "rendererDiagnostic": {
+        "commit": "4393654d9c136454134705ecde19168d12838c72",
+        "workflowRun": "https://github.com/utilityfueled/tax-engine/actions/runs/46715372023",
+        "localSmoke": {
+          "platform": "macOS ARM64",
+          "productionSourceEntryMs": 1880,
+          "rendererTaskMs": 1199.344,
+          "scriptMs": 473.867,
+          "styleMs": 32.346,
+          "layoutMs": 43.577
+        },
+        "linux": "Dispatched. No Linux renderer measurement established at publication."
+      },
+      "selectedProjectAvailability": "Public provider catalog read December 1. No existing OpenAI test project key was configured in the checked local environments; authenticated current-project availability remains unverified."
+    },
     "dec01GuidedReceiptsAndDraftRecovery": {
       "applicationSource": "557769e81c40894ecbccedde7c597c09cab24f85",
       "verificationSource": "5571c39bf792b4ea9792e7ab13379abce13b9a08",
