@@ -8,8 +8,11 @@ allowBuilds:
 overrides:
   # The installed OTel SDK peers require <1.10.0 throughout Sentry's tree.
   '@opentelemetry/api': 1.9.0
-  # Sentry's build plugin still requires glob ^13; 14.0.3 carries both advisory fixes.
-  '@sentry/bundler-plugins>glob': 14.0.3
+  # Sentry's build plugin still requires glob ^13. Keep its scoped advisory override.
+  '@sentry/bundler-plugins>glob': 14.0.6
+  # Both installed consumers already allow the patched cross-spawn release.
+  'eslint>cross-spawn': 7.1.0
+  'execa@5.1.1>cross-spawn': 7.1.0
   # Lint tooling still allows minimatch 10; 11.0.3 carries the advisory fix.
   'eslint>minimatch': 11.0.3
   '@eslint/config-array>minimatch': 11.0.3
