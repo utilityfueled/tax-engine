@@ -91,3 +91,13 @@ lines:
       resource, marker, parser, encoded-string and final page-text checks, per-inspection
       cache limits, input immutability, exact eight-field output and 4000ms/64KiB limits.
     testRef: "tests/pdf/rrta-saved-review-operand-dispatch.test.ts::avoids redundant numeric operand type probes without bypassing fallback checks"
+
+  - line: "saved-pdf-matrix-decimal-validation"
+    description: "Validate each geometry coordinate with one exact Decimal conversion"
+    formula: >
+      Check all six original cm and Tm operand types and numeric tokens before
+      interpreting the coordinates in order. Decode each coordinate once and
+      check the same finite-value and signed magnitude conditions within 1,000,000.
+      Keep fractional token spans, independent parser agreement, and the existing
+      saved-PDF output, privacy checks, and four-second child deadline.
+    testRef: "tests/pdf/rrta-saved-review-operand-dispatch.test.ts::converts each matrix operand once and keeps signed geometry bounds and fractional spans"

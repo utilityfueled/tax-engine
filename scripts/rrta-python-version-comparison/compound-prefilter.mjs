@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import path from 'node:path';
-export const ORIGINAL_SHA='c5c723994d7336d22c341e25e531a33b713bd9227891d4b6aa4553a2adec32f3';
-export const CANDIDATE_SHA='6085e9871fc1bee9325df49342efe8922d44bdde14a85db899aac1357c3c5885';
+export const ORIGINAL_SHA='24b4c39116ccb6712a96ad5ab23c301f578ab28c943367cac385e866f96ce9cc';
+export const CANDIDATE_SHA='4c42ebf6dfbc0fff07c8776b289fef3e9b7673cec2b14c950e5126380a4feb60';
 const hash=value=>createHash('sha256').update(value).digest('hex');
 export function derive(original){
  assert.equal(typeof original,'string');assert.equal(hash(original),ORIGINAL_SHA);

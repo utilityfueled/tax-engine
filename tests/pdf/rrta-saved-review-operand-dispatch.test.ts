@@ -43,7 +43,7 @@ for name,value in examples:
  assert repr(value)==before
  rows.append({'name':name,'result':result,'scans':list(scans),'fallbackProbed':checks>0})
 print(json.dumps({'numericTypeProbes':numeric,'rows':rows},separators=(',',':')))`;
-function actual(){const result=spawnSync(python,['-I','-B','-c',probe,source],{encoding:'utf8',timeout:4000,maxBuffer:65536,env:{PATH:process.env.PATH??'/usr/bin:/bin'}});expect(result.error).toBeUndefined();expect(result.status).toBe(0);expect(result.stderr).toBe('');return JSON.parse(result.stdout);}
+function actual(program=probe){const result=spawnSync(python,['-I','-B','-c',program,source],{encoding:'utf8',timeout:4000,maxBuffer:65536,env:{PATH:process.env.PATH??'/usr/bin:/bin'}});expect(result.error).toBeUndefined();expect(result.status).toBe(0);expect(result.stderr).toBe('');return JSON.parse(result.stdout);}
 it('avoids redundant numeric operand type probes without bypassing fallback checks',()=>{
  const result=actual();expect(result.numericTypeProbes).toBe(0);
  expect(result.rows.map((r:{result:string})=>r.result)).toEqual(['PASS','private-marker','private-marker','PASS','content-reference','private-marker','PASS','PASS','private-marker']);
@@ -53,4 +53,35 @@ it('avoids redundant numeric operand type probes without bypassing fallback chec
 });
 it('retains historical fallback and public scan order after the exact-type branches',()=>{
  const result=actual();expect(result.rows[4].scans).toEqual([]);expect(result.rows[5].scans).toEqual([['TextStringObject','PRIVATE']]);expect(result.rows[6].scans).toEqual([]);
+});
+
+const geometryProbe=String.raw`import importlib.util,json,sys
+spec=importlib.util.spec_from_file_location('privacy_geometry_probe',sys.argv[1])
+helper=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(helper)
+decimal=helper.Decimal
+converted=[]
+def counted(value):
+ converted.append(value)
+ return decimal(value)
+helper.Decimal=counted
+ops,spans=helper.parse_content(b'1 0 0 1 1000000 -1000000 cm\n1 0 0 1 .125 -0.25 Tm\n',None)
+accepted_conversions=len(converted)
+rejections=[]
+for coordinate in (b'1000000.0001',b'-1000000.0001'):
+ try:
+  helper.parse_content(b'1 0 0 1 '+coordinate+b' 0 cm',None)
+  rejections.append('accepted')
+ except helper.Deny as error:
+  rejections.append(str(error))
+print(json.dumps({'conversions':accepted_conversions,'operators':[op.decode() for _,op in ops],
+                  'fractions':[raw.decode() for _,_,raw in spans],'rejections':rejections}))`;
+
+it('converts each matrix operand once and keeps signed geometry bounds and fractional spans',()=>{
+ expect(actual(geometryProbe)).toEqual({
+  conversions:12,
+  operators:['cm','Tm'],
+  fractions:['.125','-0.25'],
+  rejections:['geometry-range','geometry-range'],
+ });
 });

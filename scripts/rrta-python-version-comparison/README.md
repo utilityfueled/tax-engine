@@ -1,6 +1,13 @@
 # RRTA interpreter comparison
 
-Standalone, nonqualifying manual experiment. Default mode compares Python versions using the same unchanged helper. Actual run44190812240 completed below the10percent threshold on both PDFs; no version was adopted. Ordinary Web/CI Python and privacy inspection remain unchanged. [Actual result](../../docs/upgrade-2026-rrta-python-paired-20261117.md).
+This standalone manual experiment uses the same helper for both Python versions
+in the default mode. Run 44190812240 completed below the 10 percent threshold
+on both PDFs. [Historical result](../../docs/upgrade-2026-rrta-python-paired-20261117.md).
+
+The current comparison pins the helper revision that parses each geometry
+coordinate once. The recorded historical comparisons ran on the original
+helper at their recorded source commits. The new revision has no matched
+Linux comparison result.
 
 The public `utilityfueled/tax-engine` artifact `14372125476` belongs to completed run `44169011257`, source `2fccaa27f2305e2f59db43a0067e19f4c631898f`. Read-only metadata was rechecked: unexpired, 459,416,206 bytes, SHA256 `20d8d9e49a5f355aaf5f64d205c4b6300aac2334b535c12afc0616a8b88f7676`. `inputs.json` pins exactly two 509,346-byte PDF members, their full eight-field expected outputs, the eighteen already asserted fictional test markers, unchanged helper and requirements. This is a test fixture provenance claim; it is not a claim about arbitrary artifact contents. The extractor opens only those exact members, bounds their sizes, checks hashes, rejects duplicate names and never extracts the archive tree. No local/private PDF is staged or uploaded.
 

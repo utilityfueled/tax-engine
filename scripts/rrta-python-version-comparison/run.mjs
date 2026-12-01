@@ -12,7 +12,7 @@ const HASH=bytes=>createHash('sha256').update(bytes).digest('hex');
 const need=ok=>{if(!ok)throw Error('comparison-held');};
 const inputBytes=await readFile(new URL('./inputs.json',import.meta.url));
 export const INPUTS=JSON.parse(inputBytes);
-const INPUT_HASH='165c9039960393949b7ae12322cc4db24b4e8b520110762e5eff35731bca1bc3';
+const INPUT_HASH='8d5ddf715087627511c327ec01f692826aa370bd401873f0e167930775286fff';
 export function validateInputs(value){need(HASH(JSON.stringify(value))===HASH(JSON.stringify(INPUTS))&&HASH(inputBytes)===INPUT_HASH);}
 export function validateArtifact(value){
  const a=INPUTS.artifact,w=value.workflow_run;

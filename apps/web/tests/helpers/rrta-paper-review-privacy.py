@@ -48,6 +48,7 @@ TEXT_PARSE_CACHE_BYTES=8*1024*1024
 TEXT_PARSE_CACHE_ENTRIES=4096
 NUM=re.compile(rb'[+-]?(?:\d+(?:\.\d*)?|\.\d+)\Z')
 FRAC=re.compile(rb'[+-]?(?:\d+\.\d*|\.\d+)\Z')
+GEOMETRY_LIMIT=Decimal('1000000')
 # PDF-defined content operators only. BI consumes its whole ID/EI image using
 # pypdf's inline-image parser; standalone ID/EI are never admitted operators.
 OPERATORS=set(b"b b* B B* BDC BMC BT BX c cm CS cs d d0 d1 Do DP EMC ET EX f F f* G g gs h i j J K k l m M MP n q Q re RG rg ri s S SC SCN sc scn sh T* Tc Td TD Tf Tj TJ TL Tm Tr Ts Tw Tz v w W W* y ' \"".split())
@@ -78,7 +79,8 @@ def parse_content(data,reader):
    if operator in (b'cm',b'Tm'):
     require(len(operands)==6,'geometry-arity')
     require(all(isinstance(o[0],(NumberObject,FloatObject)) and NUM.fullmatch(o[3]) for o in operands),'geometry-type')
-    require(all(Decimal(o[3].decode()).is_finite() and abs(Decimal(o[3].decode()))<=Decimal('1000000') for o in operands),'geometry-range')
+    coordinates=(Decimal(operand[3].decode()) for operand in operands)
+    require(all(value.is_finite() and abs(value)<=GEOMETRY_LIMIT for value in coordinates),'geometry-range')
     spans.extend((o[1],o[2],o[3]) for o in operands if FRAC.fullmatch(o[3]))
    operands=[]
   elif c==b'%':

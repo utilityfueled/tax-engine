@@ -98,7 +98,7 @@ function main(args: string[]) {
   const markers = Buffer.from(JSON.stringify(pdfPrivateIdentifiers(confirmedPayrollSetup())));
   need(hash(markers) === 'ab4a6271bed5b96931420316ef5cfafab0ff9d66d5df4ab9ce2316fa4237a907', 'Synthetic marker fixture changed');
   const helperSha256 = hash(readFileSync(helper));
-  need(helperSha256 === 'c5c723994d7336d22c341e25e531a33b713bd9227891d4b6aa4553a2adec32f3', 'Inspector source changed');
+  need(helperSha256 === '24b4c39116ccb6712a96ad5ab23c301f578ab28c943367cac385e866f96ce9cc', 'Inspector source changed');
   const requirementsSha256 = hash(readFileSync('requirements-test.txt'));
   need(requirementsSha256 === 'dbb811ae6d9075eda79092433769e009d33968d4cd9c9817de5a4a10c28d0036', 'Dependency lock changed');
   const files = pdfInputs.map(({ width, sha, output }) => {

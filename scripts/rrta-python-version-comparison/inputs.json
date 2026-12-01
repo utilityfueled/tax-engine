@@ -9,7 +9,7 @@
     "sha256": "20d8d9e49a5f355aaf5f64d205c4b6300aac2334b535c12afc0616a8b88f7676"
   },
   "helper": "apps/web/tests/helpers/rrta-paper-review-privacy.py",
-  "helperSha256": "c5c723994d7336d22c341e25e531a33b713bd9227891d4b6aa4553a2adec32f3",
+  "helperSha256": "24b4c39116ccb6712a96ad5ab23c301f578ab28c943367cac385e866f96ce9cc",
   "requirementsSha256": "dbb811ae6d9075eda79092433769e009d33968d4cd9c9817de5a4a10c28d0036",
   "wheelSha256": "90005e959e1596c6e6c84c8b0ad383285b3e17011751cedd17f2ce8fcdfc86de",
   "markers": [
