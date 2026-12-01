@@ -2,20 +2,21 @@ form: "Schedule 1-A"
 fullName: "Additional deductions, 2025 and 2026 rule implementation"
 taxYear: 2026
 reviewStatus: "independent-review-pending"
-retrievedAt: "2026-11-26"
+retrievedAt: "2026-12-01"
 irsReference: "https://www.irs.gov/instructions/i1040gi"
 notes: |
   The calculation sections below document final 2025 Schedule 1-A numbering.
   Publication 505 (2026) confirms unchanged amounts for 2026. The separate
-  audit entries document the corresponding 2026 draft lines. Explicit facts
+  audit entries document the corresponding final 2026 printed lines. Explicit facts
   must establish SSN validity, reported
   eligible tips, FLSA premium, and loan requirements; gross wages, arbitrary
   overtime pay and a vehicle purchase alone cannot establish those facts.
   All monetary amounts use Decimal. Unknown qualification facts reject.
   For the 2026 Form 1099-K cohort, see the final form instructions at
   https://www.irs.gov/instructions/i1099k, T.D. 10044 at
-  https://www.irs.gov/irb/2026-18_IRB, and the draft 2026 Schedule 1-A at
-  https://www.irs.gov/pub/irs-dft/f1040s1a--dft.pdf.
+  https://www.irs.gov/irb/2026-18_IRB, and the final 2026 Schedule 1-A at
+  https://www.irs.gov/pub/irs-prior/f1040s1a--2026.pdf. The same bytes were
+  served at https://www.irs.gov/pub/irs-pdf/f1040s1a.pdf on December 1.
 lines:
   - line: "1-3"
     description: "MAGI including foreign/territory exclusions"
@@ -60,7 +61,7 @@ lines:
       MAGI phase-down. Exclude only the allowable deduction from QBI under
       IRC 199A(c)(4)(D). Gross receipts, AGI and SE tax are unchanged by the claim.
       Draft calculation only. The filing release gate is independent.
-    irsRef: "Pub. L. 119-21 sec. 70201, IRC 224(a)-(e) and 199A(c)(4)(D); T.D. 10044; Form 1099-K instructions Boxes 1a, 1c, 1d; Schedule C instructions lines A and C; draft 2026 Schedule 1-A lines 6-15"
+    irsRef: "Pub. L. 119-21 sec. 70201, IRC 224(a)-(e) and 199A(c)(4)(D); T.D. 10044; Form 1099-K instructions Boxes 1a, 1c, 1d; Schedule C instructions lines A and C; final 2026 Schedule 1-A lines 6-15"
     testRef: "tests/engine/federal-schedule-1-a-sources.test.ts::deducts qualified card tips from one reconciled 2026 Form 1099-K without adding income"
   - line: "14-21"
     description: "FLSA overtime premium deduction"
@@ -100,7 +101,7 @@ lines:
     testRef: "tests/engine/schedules/schedule-1-a.test.ts::Schedule 1-A federal integration"
     testRefs:
       - "tests/pdf/form-1040-source-mapping.test.ts::saves nonzero 2025 Schedule 1-A and QBI deductions on their original printed lines"
-  - line: "2026-draft-deduction-audit"
+  - line: "2026-deduction-audit"
     description: "Year-specific Schedule 1-A deduction line identifiers"
     formula: >-
       For 2026, audit MAGI on line 3, qualified tips on line 15, qualified
@@ -108,16 +109,31 @@ lines:
       and the senior deduction on line 43. Audit their sum on line 44.
       Final 2025 Schedule 1-A reports those amounts on lines 3, 13, 21, 30,
       37, and 38 respectively. Amounts and their named calculation outputs
-      remain the same. The 2026 identifiers describe a draft.
-    irsRef: "https://www.irs.gov/pub/irs-dft/f1040s1a--dft.pdf; https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=106"
+      remain the same. The final 2026 blank confirms these identifiers.
+    irsRef: "https://www.irs.gov/pub/irs-prior/f1040s1a--2026.pdf; https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=106"
     testRef: "tests/engine/schedules/schedule-1-a.test.ts::reports the deduction components and total on the correct annual Schedule 1-A lines"
-  - line: "2026-draft-1040-13a-13b"
-    description: "Transfer Schedule 1-A and QBI to the 2026 draft Form 1040"
+  - line: "2026-1040-13a-13b"
+    description: "Transfer Schedule 1-A and QBI to the final 2026 Form 1040"
     formula: >-
       Transfer Schedule 1-A line 44 to Form 1040 line 13a and the applicable
       Form 8995 or 8995-A deduction to line 13b. Line 14 is the sum of the
       selected deduction on line 12e, the current nonitemizer charitable
       deduction on line 12f, and lines 13a and 13b. Preserve 2025 audit keys
       and the final 2025 PDF mappings. Export and filing gates still apply.
-    irsRef: "https://www.irs.gov/pub/irs-dft/f1040--dft.pdf#page=3; https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=38"
+    irsRef: "https://www.irs.gov/pub/irs-prior/f1040--2026.pdf#page=2; https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=38"
     testRef: "tests/engine/federal-schedule-1-a-sources.test.ts::reports the 2026 draft Form 1040 deduction transfers without changing their amounts"
+  - line: "2026-physical-summary"
+    description: "Internal reconciliation of the six printed Schedule 1-A amounts"
+    formula: >-
+      Use the final three-page 2026 blank (Created 6/16/26, SHA-256
+      d9fa8bcd087b92d10cad7be644b7369e18ecd719d9524f5b0849d2a9a2840b54).
+      Locate MAGI on 3 and the four calculated deductions on 15, 27, 36
+      and 43. Reconcile their sum to the confirmed Schedule 1-A line 44 and a
+      separately supplied Form 1040 line 13a. Require source references,
+      the same return reference and 2026 on both workpapers. This private
+      mapping accepts only whole-dollar summary lines, including known zero
+      and negative MAGI. It does not calculate a full return. Names, SSNs, source details
+      and unsupported fields are outside the projection. Final 2026
+      instructions and independent filing qualification are outstanding.
+    irsRef: "https://www.irs.gov/pub/irs-prior/f1040s1a--2026.pdf; https://www.irs.gov/pub/irs-prior/f1040--2026.pdf"
+    testRef: "tests/pdf/schedule-1-a-2026-candidate.test.ts::projects the confirmed deductions into the six final summary cells"
