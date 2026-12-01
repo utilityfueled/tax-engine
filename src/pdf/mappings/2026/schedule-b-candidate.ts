@@ -2,7 +2,6 @@
 import { createHash } from "node:crypto";
 import type Decimal from "decimal.js";
 import { z } from "zod";
-import { calculateFederalTax } from "@/engine/federal.js";
 import { calculateScheduleB, type ScheduleBResult } from "@/engine/schedules/schedule-b.js";
 import { TaxYearInputSchema, type TaxYearInput } from "@/models/inputs.js";
 import { readScheduleBReviewOriginals } from "@/models/schedule-b-review-sources.js";
@@ -124,14 +123,14 @@ export async function fillScheduleB2026OrdinaryCandidate(rawInput: TaxYearInput,
 
 /** Build a private Schedule B companion only after the same return clears the official Form 8815 candidate. */
 export async function fillScheduleB2026Form8815CompanionCandidate(
-  rawInput: TaxYearInput, sources: unknown, template: Uint8Array, form8815Template: Uint8Array,
+  rawInput: TaxYearInput, sources: unknown, template: Uint8Array, form8815Template: Uint8Array, magiWorkpaper: unknown,
 ) {
   // Capture one parsed return and reconciled originals before either document loads.
   const { bytes, input } = readCandidateInput(rawInput, template);
   const { originals, privateIdentifiers } = readCompanionOriginals(input, sources);
-  const { document: form8815, scheduleBLine3 } = await fillForm88152026OrdinaryCandidate(input, form8815Template, privateIdentifiers);
-  const result = calculateFederalTax(input).scheduleB;
-  if (!result || !scheduleBLine3.gt(0) || !result.savingsBondExclusion.eq(scheduleBLine3)
+  const { document: form8815, scheduleBLine3, scheduleB: result }
+    = await fillForm88152026OrdinaryCandidate(input, form8815Template, magiWorkpaper, privateIdentifiers);
+  if (!scheduleBLine3.gt(0) || !result.savingsBondExclusion.eq(scheduleBLine3)
     || !result.totalInterest.minus(scheduleBLine3).eq(result.taxableInterest)) {
     throw new Error("Schedule B companion requires the same Form 8815 transfer and exact taxable interest.");
   }

@@ -9,8 +9,8 @@ notes: |
   This standalone internal review candidate covers one qualified Treasury bond
   redemption and one qualified tuition expense for the living single calendar-year
   taxpayer. The annual archive and current IRS endpoint returned the same
-  62,835-byte one-page form. Use the final form face, the annual calculator's
-  existing Form 8815 source reconciliation and Schedule B result, IRS Publication
+  62,835-byte one-page form. Use the final form face, a reconciled original
+  Line 9 workpaper, the existing Form 8815 and Schedule B calculations, IRS Publication
   970 chapter 9, and 26 USC 135. Independent review, annual Schedule B physical
   qualification, packet wiring, public export, and filing remain separate.
 lines:
@@ -65,8 +65,24 @@ lines:
       by nontaxable beneficiary benefits, line 4 as their difference, line 5 as
       actual qualified redemption proceeds and line 6 as current interest.
       Hold stopped forms and unsupported original scopes. Preserve whole-dollar
-      output and use the canonical annual calculation for all tax amounts.
+      output and use the source-qualified Form 8815 calculation for all amounts.
     testRef: "tests/pdf/form-8815-2026-candidate.test.ts::reopens the projected annual lines and reconciles Schedule B"
+  - line: "9-original-workpaper"
+    description: "Reconcile the private 2026 Line 9 workpaper to the originals"
+    formula: >-
+      Require the completed current-year Line 9 workpaper reference, the
+      independently transcribed original W-2 employee and employer identities,
+      W-2 source reference and Box 1, and explicit confirmations of no other
+      income, no AGI adjustments and no Line 9 add-backs. Match the one ordinary
+      primary W-2 to the complete current input. Reject conflicting income or
+      adjustments, special W-2 wages, unsupported interest or dividend boxes,
+      and any missing or nonzero Form 8815 exclusion or adjustment facts.
+      Sum original Box 1, pre-exclusion Schedule B interest and ordinary
+      dividends at full precision, then round Line 9 once. Require exact
+      agreement with the completed workpaper. Reuse the existing Form 8815
+      and Schedule B calculations without requiring a qualified full return.
+      Keep original workpaper and W-2 identifiers out of rendered text.
+    testRef: "tests/pdf/form-8815-2026-candidate.test.ts::holds missing or contradicted Line 9 originals without opening the full return"
   - line: "7-8"
     description: "Project the exact expense fraction and preliminary exclusion"
     formula: >-
@@ -80,7 +96,7 @@ lines:
   - line: "9-14"
     description: "Apply the 2026 single-filer phase-out and verify the Schedule B transfer"
     formula: >-
-      Project the canonical modified AGI and $101,800 threshold. Hold the
+      Project the reconciled modified AGI and $101,800 threshold. Hold the
       printed stop at $116,800. Show the signed line 9 minus line 10 on line 11.
       When positive, divide by $15,000 and split the exact three-place
       fraction into the line 12 widgets. Require the displayed ratio times

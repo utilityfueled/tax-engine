@@ -1,9 +1,12 @@
 /** Standalone Form 8815 review candidate. Spec: spec/federal/form-8815-2026-template.yaml. */
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
-import { calculateFederalTax } from "@/engine/federal.js";
+import { z } from "zod";
+import { calculateForm8815 } from "@/engine/forms/form-8815.js";
+import { validateSavingsBondReturnIdentity } from "@/engine/forms/savings-bond-return-identity.js";
+import { calculateScheduleB } from "@/engine/schedules/schedule-b.js";
 import { TaxYearInputSchema, type TaxYearInput } from "@/models/inputs.js";
-import { d } from "@/utils/decimal.js";
+import { d, roundDollar, sum } from "@/utils/decimal.js";
 import { markReviewPdf } from "../../export-policy.js";
 import { loadPdfDocumentQuietly } from "../../pdf-utils.js";
 import { removeTrustedTemplateLegacyFormData } from "../../trusted-review-template-cleanup.js";
@@ -26,6 +29,75 @@ const page = "topmostSubform[0].Page1[0].";
 const firstStudent = "Table_Line1[0].Row1[0].";
 const nativeSize = 9;
 const printedSinglePhaseOutDivisor = d("15000");
+const reference = z.string().trim().min(1);
+const taxYear = z.literal(FORM_8815_2026_CANDIDATE.taxYear);
+const magiWorkpaperSchema = z.strictObject({
+  taxYear,
+  sourceReference: reference,
+  line9: z.string().regex(/^(?:0|[1-9]\d{0,14})$/u),
+  noOtherIncomeConfirmed: z.literal(true),
+  noAgiAdjustmentsConfirmed: z.literal(true),
+  noMagiAddbacksConfirmed: z.literal(true),
+  originalW2: z.strictObject({
+    taxYear,
+    sourceReference: reference,
+    box1: z.string().regex(/^(?:0|[1-9]\d{0,14})(?:\.\d{1,2})?$/u),
+    employee: z.strictObject({ firstName: reference, lastName: reference, ssn: z.string().regex(/^(?:\d{9}|\d{3}-\d{2}-\d{4})$/u) }),
+    employer: z.object({ name: reference, ein: z.string().regex(/^(?:\d{9}|\d{2}-\d{7})$/u) }),
+  }),
+});
+
+const ordinaryReturnFields = new Set(["taxpayer", "standardDeductionFacts", "w2s", "form1099Int", "form1099Div",
+  "scheduleBPartThree", "savingsBondRedemptions", "form8815"]);
+
+function normalizeName(value: string): string {
+  return value.normalize("NFKC").trim().replace(/\s+/gu, " ").toUpperCase();
+}
+
+function nonzero(value: string | undefined): boolean {
+  return value !== undefined && !d(value).isZero();
+}
+
+function reconcileMagi(input: TaxYearInput, workpaper: z.infer<typeof magiWorkpaperSchema>): Decimal {
+  const { primary, taxYear } = input.taxpayer;
+  const { originalW2 } = workpaper;
+  const [w2] = input.w2s;
+  if (input.w2s.length !== 1 || w2.taxYear !== taxYear || w2.accountHolder !== "primary"
+    || primary.ssn.replaceAll("-", "") !== originalW2.employee.ssn.replaceAll("-", "")
+    || normalizeName(primary.firstName) !== normalizeName(originalW2.employee.firstName)
+    || normalizeName(primary.lastName) !== normalizeName(originalW2.employee.lastName)
+    || normalizeName(w2.employer.name) !== normalizeName(originalW2.employer.name)
+    || w2.employer.ein.replaceAll("-", "") !== originalW2.employer.ein.replaceAll("-", "")
+    || !d(w2.wages).eq(originalW2.box1)) {
+    throw new Error("Form 8815 Line 9 requires the matching original W-2 employee, employer, year and Box 1.");
+  }
+  if (Object.entries(input).some(([field, value]) => !ordinaryReturnFields.has(field)
+    && value !== undefined && !(Array.isArray(value) && value.length === 0))
+    || [w2.allocatedTips, w2.box10DependentCareBenefits, w2.box12CodeW, w2.box12CodeP,
+      w2.box12CodeQ, w2.box12CodeT].some(nonzero) || w2.militaryService) {
+    throw new Error("Form 8815 Line 9 requires original ordinary income with no other sources or adjustments.");
+  }
+  const [interest] = input.form1099Int;
+  if (!d(interest.interestIncome).isZero()
+    || [interest.earlyWithdrawalPenalty, interest.taxExemptInterest, interest.foreignTaxPaid].some(nonzero)
+    || input.form1099Div.some(dividend => dividend.taxYear !== taxYear || dividend.accountHolder !== "primary"
+      || !dividend.payer.trim() || d(dividend.ordinaryDividends).isNegative()
+      || [dividend.totalCapitalGainDistributions, dividend.section1250Gain, dividend.section1202Gain,
+        dividend.collectiblesGain, dividend.foreignTaxPaid].some(nonzero))) {
+    throw new Error("Form 8815 Line 9 requires ordinary primary Treasury interest and dividend original amounts only.");
+  }
+  const facts = input.form8815;
+  if (![facts?.americanSamoaIncomeExclusion, facts?.puertoRicoIncomeExclusion, facts?.royaltyInterestAdjustment]
+    .every(value => value !== undefined && d(value).isZero())) {
+    throw new Error("Form 8815 Line 9 requires confirmed absence of all MAGI exclusions and adjustments.");
+  }
+  const beforeExclusion = calculateScheduleB(input);
+  const magi = sum(d(w2.wages), beforeExclusion.totalInterest, beforeExclusion.totalOrdinaryDividends);
+  if (!roundDollar(magi).eq(workpaper.line9)) {
+    throw new Error("Form 8815 Line 9 workpaper does not match original wages, gross Treasury interest and ordinary dividends.");
+  }
+  return magi;
+}
 
 function exactFraction(ratio: Decimal, numerator: Decimal, denominator: Decimal): [integer: string, fraction: string] {
   const displayed = ratio.toFixed(3);
@@ -104,6 +176,7 @@ function readReviewOriginals(input: TaxYearInput, additionalPrivateIdentifiers: 
 export async function fillForm88152026OrdinaryCandidate(
   rawInput: TaxYearInput,
   template: Uint8Array,
+  rawMagiWorkpaper: unknown,
   additionalPrivateIdentifiers: readonly string[] = [],
 ) {
   const bytes = Uint8Array.from(template);
@@ -112,18 +185,27 @@ export async function fillForm88152026OrdinaryCandidate(
   }
   const parsed = TaxYearInputSchema.safeParse(rawInput);
   if (!parsed.success) throw new Error("Form 8815 review requires a valid current federal input.");
+  const parsedMagi = magiWorkpaperSchema.safeParse(rawMagiWorkpaper);
+  if (!parsedMagi.success) throw new Error("Form 8815 review requires the confirmed original Line 9 workpaper and W-2.");
   const input = parsed.data;
-  const { taxpayerName, beneficiaryName, institution, statement } = readReviewOriginals(input, additionalPrivateIdentifiers);
-  const federal = calculateFederalTax(input);
-  const { form8815: result, scheduleB } = federal;
-  const redemption = result?.redemptionResults[0];
+  const workpaper = parsedMagi.data;
+  const { taxpayerName, beneficiaryName, institution, statement } = readReviewOriginals(input, [
+    ...additionalPrivateIdentifiers, workpaper.sourceReference, workpaper.originalW2.sourceReference, workpaper.originalW2.employer.ein,
+  ]);
+  const { taxpayer, form8815: facts, savingsBondRedemptions: redemptions } = input;
+  validateSavingsBondReturnIdentity({ ...taxpayer, redemptions, facts });
+  const result = calculateForm8815(redemptions, reconcileMagi(input, workpaper), taxpayer.filingStatus, {
+    taxYear: taxpayer.taxYear, facts, sourceTaxpayer: taxpayer,
+  });
+  const redemption = result.redemptionResults[0];
   const box3 = d(statement.usSavingsBondInterest);
-  if (!result?.sourceFactsVerified || !redemption?.eligible || !redemption.currentYearInterest?.eq(box3)
+  if (!result.sourceFactsVerified || !redemption?.eligible || !redemption.currentYearInterest?.eq(box3)
     || !result.totalInterest.eq(box3)) {
     throw new Error("Form 8815 review requires eligible original redemption interest matching the current whole-dollar Box 3.");
   }
   const scheduleBLine3 = result.excludableSavingsBondInterest;
-  if (!scheduleBLine3.gt(0) || !scheduleB?.savingsBondExclusion.eq(scheduleBLine3)) {
+  const scheduleB = calculateScheduleB(input, scheduleBLine3);
+  if (!scheduleBLine3.gt(0) || !scheduleB.savingsBondExclusion.eq(scheduleBLine3)) {
     throw new Error("Form 8815 review requires a positive exclusion and a matching Schedule B line 3.");
   }
   const line11 = result.modifiedAGI.minus(result.phaseOutThreshold);
@@ -172,5 +254,5 @@ export async function fillForm88152026OrdinaryCandidate(
   setText(22, phaseOutFraction ? phaseOutReduction.toFixed() : "-0-");
   form.updateFieldAppearances(font);
   await markReviewPdf(document);
-  return { document, scheduleBLine3 };
+  return { document, scheduleBLine3, scheduleB };
 }

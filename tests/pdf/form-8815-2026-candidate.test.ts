@@ -2,18 +2,14 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 import { calculateFederalTax } from "@/engine/federal.js";
+import { calculateForm8815 } from "@/engine/forms/form-8815.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { assertPdfExportAllowed, PDF_MAPPING_PACKS, REVIEW_PDF_NOTICE } from "@/pdf/export-policy.js";
 import { assertReviewTemplateBytes, REVIEW_TEMPLATE_PACKS } from "@/pdf/template-registry.js";
+import { d } from "@/utils/decimal.js";
 import { simpleW2Fixture } from "../fixtures/simple-w2.js";
-
-vi.mock("@/models/constants.js", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@/models/constants.js")>();
-  const { FEDERAL_2026_CONSTANTS } = await import("@/models/federal-2026-indexed.js");
-  return { ...original, getConstants: (year: number) => year === 2026 ? FEDERAL_2026_CONSTANTS : original.getConstants(year) };
-});
 
 const blank = new URL("../../forms/blank/2026/f8815.pdf", import.meta.url);
 const readCandidate = () => import("@/pdf/mappings/2026/form-8815-candidate.js");
@@ -80,7 +76,7 @@ function annualInput(wages = "103300", tuitionPaid = "6500") {
   const input = TaxYearInputSchema.parse({
     ...simpleW2Fixture,
     taxpayer: { ...simpleW2Fixture.taxpayer, taxYear: 2026, primary: { ...simpleW2Fixture.taxpayer.primary, dateOfBirth: birth } },
-    w2s: [{ ...simpleW2Fixture.w2s[0], taxYear: 2026, wages, federalWithheld: "16000" }],
+    w2s: [{ ...simpleW2Fixture.w2s[0], taxYear: 2026, accountHolder: "primary", wages, federalWithheld: "16000" }],
     form1099Int: [{
       taxYear: 2026, payer: "Fictional Treasury", payerTin: "12-0000017", accountReference: "PRIVATE-TREASURY-ACCOUNT",
       accountHolder: "primary", interestIncome: "0", usSavingsBondInterest: "1500",
@@ -109,6 +105,18 @@ function annualInput(wages = "103300", tuitionPaid = "6500") {
   }
   return {
     ...input, standardDeductionFacts, savingsBondRedemptions, form8815: { ...form8815, educationExpenses },
+  };
+}
+
+function magiWorkpaper(wages = "103300", line9 = d(wages).plus(1500).toFixed()) {
+  const { firstName, lastName, ssn } = simpleW2Fixture.taxpayer.primary;
+  return {
+    taxYear: 2026, sourceReference: "Private Form 8815 line 9 workpaper", line9,
+    noOtherIncomeConfirmed: true, noAgiAdjustmentsConfirmed: true, noMagiAddbacksConfirmed: true,
+    originalW2: {
+      taxYear: 2026, sourceReference: "Private original Form W-2", box1: wages,
+      employee: { firstName, lastName, ssn }, employer: simpleW2Fixture.w2s[0].employer,
+    },
   };
 }
 
@@ -141,11 +149,10 @@ it("reopens the projected annual lines and reconciles Schedule B", async () => {
   const { fillForm88152026OrdinaryCandidate } = await readCandidate();
   for (const scenario of scenarios) {
     const input = annualInput(scenario.wages, scenario.tuition);
-    const result = await fillForm88152026OrdinaryCandidate(input, template);
-    const federal = calculateFederalTax(input);
+    const result = await fillForm88152026OrdinaryCandidate(input, template, magiWorkpaper(scenario.wages, scenario.expected[8]));
     expect(result.scheduleBLine3.toFixed()).toBe(scenario.expected.at(-1));
-    expect(federal.scheduleB?.savingsBondExclusion.toFixed()).toBe(scenario.expected.at(-1));
-    expect(federal.scheduleB?.taxableInterest.toFixed()).toBe(scenario.taxableInterest);
+    expect(result.scheduleB.savingsBondExclusion.toFixed()).toBe(scenario.expected.at(-1));
+    expect(result.scheduleB.taxableInterest.toFixed()).toBe(scenario.taxableInterest);
     const saved = inspect(await result.document.save());
     const expected = ["Jane Doe", "", "Jane Doe", "Fictional College\n1 College Rd, Seattle, WA 98101",
       "", "", "", "", ...scenario.expected];
@@ -158,6 +165,40 @@ it("reopens the projected annual lines and reconciles Schedule B", async () => {
     const printed = JSON.stringify(saved);
     for (const privateValue of [input.taxpayer.primary.ssn, "PRIVATE-", "12-0000017"]) expect(printed).not.toContain(privateValue);
   }
+});
+
+it("holds missing or contradicted Line 9 originals without opening the full return", async () => {
+  const { fillForm88152026OrdinaryCandidate: fill } = await readCandidate();
+  const template = await readFile(blank);
+  const input = annualInput();
+  expect(() => calculateFederalTax(input)).toThrow(/rule pack .*incomplete/i);
+  for (const workpaper of [undefined, { ...magiWorkpaper(), line9: "104801" }, { ...magiWorkpaper(), taxYear: 2025 },
+    { ...magiWorkpaper(), sourceReference: "" }, { ...magiWorkpaper(), noOtherIncomeConfirmed: false },
+    { ...magiWorkpaper(), noAgiAdjustmentsConfirmed: undefined }, { ...magiWorkpaper(), noMagiAddbacksConfirmed: false },
+    { ...magiWorkpaper(), originalW2: { ...magiWorkpaper().originalW2, box1: "103299.99" } },
+    { ...magiWorkpaper(), originalW2: { ...magiWorkpaper().originalW2, employee: { firstName: "Jane", lastName: "Doe", ssn: "900-70-3115" } } },
+  ]) await expect(fill(input, template, workpaper)).rejects.toThrow(/Line 9|original W-2/i);
+
+  const changes: Array<(candidate: ReturnType<typeof annualInput>) => void> = [
+    row => { row.w2s[0].taxYear = 2025; },
+    row => { row.w2s[0].accountHolder = undefined; },
+    row => { row.w2s[0].allocatedTips = "15"; },
+    row => { row.adjustments = { hsaDeduction: "25" }; },
+    row => { row.form1099Int[0].earlyWithdrawalPenalty = "25"; },
+    row => { row.form1099Misc = [{ payer: "Other income original", otherIncome: "300" }]; },
+    row => { row.form1099Div = [{ payer: "Actual capital gain distribution", ordinaryDividends: "0", totalCapitalGainDistributions: "300", taxYear: 2026, accountHolder: "primary" }]; },
+    row => { row.form8815.americanSamoaIncomeExclusion = undefined; },
+    row => { row.form8815.puertoRicoIncomeExclusion = "1"; },
+    row => { row.form8815.royaltyInterestAdjustment = "-25"; },
+  ];
+  for (const change of changes) {
+    const changed = annualInput();
+    change(changed);
+    await expect(fill(changed, template, magiWorkpaper())).rejects.toThrow(/Line 9|original W-2/i);
+  }
+  const changed = annualInput();
+  changed.form8815.educationExpenses[0].institutionName = "Fictional College Private original Form W-2";
+  await expect(fill(changed, template, magiWorkpaper())).rejects.toThrow(/private identifier/i);
 });
 
 it("holds unknown, mismatched or unsupported review sources", async () => {
@@ -186,31 +227,31 @@ it("holds unknown, mismatched or unsupported review sources", async () => {
   for (const change of changes) {
     const input = annualInput();
     change(input);
-    await expect(fillForm88152026OrdinaryCandidate(input, template)).rejects.toThrow(/Form 8815/);
+    await expect(fillForm88152026OrdinaryCandidate(input, template, magiWorkpaper())).rejects.toThrow(/Form 8815/);
   }
-  await expect(fillForm88152026OrdinaryCandidate(annualInput("115300"), template)).rejects.toThrow(/positive|stop/iu);
+  await expect(fillForm88152026OrdinaryCandidate(annualInput("115300"), template, magiWorkpaper("115300"))).rejects.toThrow(/positive|stop/iu);
   const altered = Buffer.from(template);
   altered[altered.length - 1] ^= 1;
-  await expect(fillForm88152026OrdinaryCandidate(annualInput(), altered)).rejects.toThrow(/revision/iu);
+  await expect(fillForm88152026OrdinaryCandidate(annualInput(), altered, magiWorkpaper())).rejects.toThrow(/revision/iu);
 });
 
 it("holds fractions that disagree with the printed amounts before and after worksheet rounding", async () => {
   const { fillForm88152026OrdinaryCandidate } = await readCandidate();
   const template = await readFile(blank);
-  await expect(fillForm88152026OrdinaryCandidate(annualInput("103301"), template)).rejects.toThrow(/three/iu);
-  await expect(fillForm88152026OrdinaryCandidate(annualInput("103300", "6501"), template)).rejects.toThrow(/three/iu);
+  await expect(fillForm88152026OrdinaryCandidate(annualInput("103301"), template, magiWorkpaper("103301"))).rejects.toThrow(/three/iu);
+  await expect(fillForm88152026OrdinaryCandidate(annualInput("103300", "6501"), template, magiWorkpaper())).rejects.toThrow(/three/iu);
 
   const input = annualInput("103300", "3000000000501");
   Object.assign(input.savingsBondRedemptions[0], { proceeds: "4000000000000", faceValue: "3999999998500" });
-  const canonical = calculateFederalTax(input).form8815;
+  const canonical = calculateForm8815(input.savingsBondRedemptions, d("104800"), "single", { taxYear: 2026, facts: input.form8815 });
   expect(canonical?.qualifiedExpenses.toFixed()).toBe("3000000000001");
   expect(canonical?.totalProceeds.toFixed()).toBe("4000000000000");
   // The true ratio is .75000000000025, but the existing worksheet stores .750 after rounding.
   expect(canonical?.expenseRatio.toFixed()).toBe("0.75");
-  await expect.soft(fillForm88152026OrdinaryCandidate(input, template).then(() => true)).rejects.toThrow(/three/iu);
+  await expect.soft(fillForm88152026OrdinaryCandidate(input, template, magiWorkpaper()).then(() => true)).rejects.toThrow(/three/iu);
 
   input.form8815.educationExpenses[0].amountPaid = "3000000000500";
-  const exact = await fillForm88152026OrdinaryCandidate(input, template);
+  const exact = await fillForm88152026OrdinaryCandidate(input, template, magiWorkpaper());
   const fields = inspect(await exact.document.save()).fields;
   expect(fields[fieldNames[10]][1]).toBe("3000000000000");
   expect(fields[fieldNames[11]][1]).toBe("4000000000000");
@@ -250,12 +291,12 @@ it("holds multiline components and copied private identifiers before writing wid
     ...privateText.map(change => ({ change, error: /private identifier/iu }))]) {
     const input = annualInput();
     change(input);
-    await expect.soft(fillForm88152026OrdinaryCandidate(input, template).then(() => true)).rejects.toThrow(error);
+    await expect.soft(fillForm88152026OrdinaryCandidate(input, template, magiWorkpaper()).then(() => true)).rejects.toThrow(error);
   }
   const input = annualInput();
   const expense = input.form8815.educationExpenses[0];
   expense.institutionAddress = "123 College Rd, Seattle, WA 98101-6789";
-  const result = await fillForm88152026OrdinaryCandidate(input, template);
+  const result = await fillForm88152026OrdinaryCandidate(input, template, magiWorkpaper());
   const saved = inspect(await result.document.save());
   expect(saved.widgets[3]).toEqual([fieldNames[3], rects[3],
     `Fictional College\n${expense.institutionAddress}`, ["Fictional College", expense.institutionAddress]]);
@@ -270,10 +311,10 @@ it("holds copied private identifiers from the companion inventory", async () => 
   const references = ["PRIVATE-SCHEDULE-B-ORIGINAL", "12-3111411"] as const;
   for (const privateValue of ["private-schedule-b-original", "123111411", input.taxpayer.primary.ssn]) {
     expense.institutionAddress = `${address} ${privateValue}`;
-    await expect.soft(fillForm88152026OrdinaryCandidate(input, template, references).then(() => true)).rejects.toThrow(/private identifier/iu);
+    await expect.soft(fillForm88152026OrdinaryCandidate(input, template, magiWorkpaper(), references).then(() => true)).rejects.toThrow(/private identifier/iu);
   }
   expense.institutionAddress = address;
-  const result = await fillForm88152026OrdinaryCandidate(input, template, references);
+  const result = await fillForm88152026OrdinaryCandidate(input, template, magiWorkpaper(), references);
   expect(result.scheduleBLine3.toFixed()).toBe("900");
 });
 

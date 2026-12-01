@@ -98,8 +98,8 @@ lines:
       checks as ordinary rows. Allow only existing ordinary original Form
       1099-DIV Box 1a rows and require known negative Part III answers.
       Successfully build the private Form 8815 candidate from the same current
-      input and its hash-pinned final annual blank. Use the authoritative annual
-      Schedule B result to print gross payer interest on lines 1 and 2, the
+      input, reconciled original Line 9 workpaper, and hash-pinned final annual
+      blank. Use the same validated Schedule B result to print gross payer interest on lines 1 and 2, the
       positive verified Form 8815 line 14 transfer on line 3, and the resulting
       line 2 less line 3 on line 4, including an explicit zero for full exclusion.
       Require exact agreement before writing the native widgets. Preserve the
