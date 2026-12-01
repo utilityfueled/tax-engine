@@ -2,18 +2,27 @@ name: Ohio school stage timing (diagnostic)
 
 on:
   workflow_dispatch:
+    inputs:
+      architecture:
+        description: Linux CPU architecture for both runs of the same Ohio school cases
+        type: choice
+        required: true
+        default: x64
+        options:
+          - x64
+          - arm64
 
 permissions:
   contents: read
 
 concurrency:
-  group: ohio-school-stage-timing
+  group: ${{ inputs.architecture == 'arm64' && 'ohio-school-stage-timing-arm64' || 'ohio-school-stage-timing' }}
   cancel-in-progress: false
 
 jobs:
   profile:
     if: ${{ github.repository == 'utilityfueled/tax-engine' && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.architecture == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     timeout-minutes: 105
     env:
       NEXT_TELEMETRY_DISABLED: '1'
@@ -31,7 +40,11 @@ jobs:
         with:
           python-version: '3.13'
       - name: Verify the timing tooling offline
-        run: node --test tests/scripts/ohio-stage-profile.test.mjs
+        env:
+          EXPECTED_ARCHITECTURE: ${{ inputs.architecture }}
+        run: |
+          node -e "const assert = require('node:assert/strict'); assert.equal(process.platform, 'linux'); assert.equal(process.arch, process.env.EXPECTED_ARCHITECTURE)"
+          node --test tests/scripts/ohio-stage-profile.test.mjs
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:setup
       - run: pnpm --filter @tax-engine/web exec playwright install --with-deps chromium
