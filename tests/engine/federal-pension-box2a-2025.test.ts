@@ -1,6 +1,6 @@
 // Spec: spec/federal/form-1099-r.yaml, 2025-box2a-ordinary, 2025-box2a-survivor, 2025-box2a-early-disability.
 import { expect, it } from "vitest";
-import { calculateFederalTax } from "@/engine/federal.js";
+import { calculateFederalTax } from "@/engine/public-federal-return.js";
 import { calculateForm1099R, getForm1099RTaxabilitySource } from "@/engine/forms/form-1099-r.js";
 import { parseInput } from "@/ingest/loader.js";
 import type { TaxYearInput } from "@/models/inputs.js";
@@ -148,12 +148,36 @@ it.each(scenarios)("holds a dated 2025 Code $code pension with unchecked Box 2b 
   }
 });
 
+it.each(scenarios)("holds dated 2025 Code $code when Box 2a and Box 2b are both unknown", scenario => {
+  for (const employeeContributions of [undefined, "0", "1200"]) {
+    const input = parsed(scenario, { taxableAmountNotDetermined: undefined, employeeContributions });
+    expect(input.form1099R?.[0]?.taxableAmount).toBeUndefined();
+    expect(input.form1099R?.[0]?.taxableAmountNotDetermined).toBeUndefined();
+    expect(() => calculateFederalTax(input)).toThrow(/unknown Box 2b and missing Box 2a/);
+  }
+});
+
+it.each(scenarios)("holds dated 2025 Code $code with unknown IRA or pension classification", scenario => {
+  for (const source of [
+    { taxableAmountNotDetermined: undefined },
+    { taxableAmount: "6000", taxableAmountNotDetermined: false },
+    { taxableAmount: "0", taxableAmountNotDetermined: false },
+    { employeeContributions: "1200", taxableAmountNotDetermined: false },
+    pensionWorksheet(scenario),
+  ]) {
+    const input = parsed(scenario, { ...source, iraSepSimple: undefined });
+    expect(input.form1099R?.[0]?.iraSepSimple).toBeUndefined();
+    expect(() => calculateFederalTax(input)).toThrow(/requires the actual IRA\/SEP\/SIMPLE checkbox/);
+  }
+});
+
 it.each(scenarios)("preserves the historical positive Box 5 exception for Code $code", scenario => {
   const employeeContributions = "1200";
   const unchecked = parsed(scenario, { employeeContributions, taxableAmountNotDetermined: false });
   const result = calculateFederalTax(unchecked);
   expect(line(result, "1040", "5b")).toBe("4800");
   expect(line(result, "1040", "25b")).toBe("125");
+  expect(line(result, "Form 5329", "4")).toBe(scenario.additionalTax);
   expect(() => calculateFederalTax(parsed(scenario, { employeeContributions }))).toThrow(missingWorksheet);
 });
 
@@ -162,15 +186,18 @@ it("preserves the original schema rejection for an incomplete Simplified Method 
     .toThrow("Simplified Method expected payments are required");
 });
 
+function pensionWorksheet(scenario: (typeof scenarios)[number]) {
+  return {
+    simplifiedMethodCostInPlan: scenario.costInPlan,
+    simplifiedMethodAnnuityStartingDate: "2025-01-15",
+    simplifiedMethodPrimaryAnnuitantAgeAtStartingDate: scenario.age,
+    simplifiedMethodPaymentsReceivedThisYear: 12,
+  };
+}
+
 it.each(scenarios)("uses a complete Simplified Method worksheet for dated 2025 Code $code", scenario => {
   for (const taxableAmountNotDetermined of [true, false]) {
-    const input = parsed(scenario, {
-      taxableAmountNotDetermined,
-      simplifiedMethodCostInPlan: scenario.costInPlan,
-      simplifiedMethodAnnuityStartingDate: "2025-01-15",
-      simplifiedMethodPrimaryAnnuitantAgeAtStartingDate: scenario.age,
-      simplifiedMethodPaymentsReceivedThisYear: 12,
-    });
+    const input = parsed(scenario, { ...pensionWorksheet(scenario), taxableAmountNotDetermined });
     const statement = input.form1099R?.[0];
     if (!statement) throw new Error("The parsed pension original is required");
     expect(getForm1099RTaxabilitySource(statement).source).toBe("supported-method");
@@ -182,20 +209,46 @@ it.each(scenarios)("uses a complete Simplified Method worksheet for dated 2025 C
   }
 });
 
+it.each(scenarios)("uses a supported dated Code $code worksheet with unknown Box 2b", scenario => {
+  const input = parsed(scenario, { ...pensionWorksheet(scenario), taxableAmountNotDetermined: undefined });
+  const result = calculateFederalTax(input);
+  // Publication 575 Table 1 gives 360 payments at 35 and 260 at 65. Both worksheets
+  // recover $100 per month or $1,200 in 2025. Form 5329 taxes Code 1's $4,800 at 10%.
+  expect(line(result, "1040", "5a")).toBe("6000");
+  expect(line(result, "1040", "5b")).toBe("4800");
+  expect(line(result, "1040", "25b")).toBe("125");
+  expect(line(result, "Form 5329", "4")).toBe(scenario.additionalTax);
+});
+
+it.each(scenarios)("preserves the documented IRA and actual withholding for dated Code $code", scenario => {
+  const original = { taxableAmount: "6000", taxableAmountNotDetermined: false };
+  const ira = calculateFederalTax(parsed(scenario, { ...original, iraSepSimple: true }));
+  expect(line(ira, "1040", "4b")).toBe("6000");
+  expect(line(ira, "1040", "5b")).toBe("0");
+  expect(line(ira, "1040", "25b")).toBe("125");
+  const pension = calculateFederalTax(parsed(scenario, { ...original, iraSepSimple: false }));
+  expect(line(pension, "1040", "4b")).toBe("0");
+  expect(line(pension, "1040", "5b")).toBe("6000");
+  expect(line(pension, "1040", "25b")).toBe("125");
+});
+
 it.each(["6000", "4800", "0"])("preserves a printed Box 2a amount of %s", taxableAmount => {
-  for (const taxableAmountNotDetermined of [true, false]) {
+  for (const taxableAmountNotDetermined of [true, false, undefined]) {
     const result = calculateFederalTax(parsed(scenarios[1], { taxableAmount, taxableAmountNotDetermined }));
     expect(line(result, "1040", "5b")).toBe(taxableAmount);
     expect(line(result, "1040", "25b")).toBe("125");
   }
 });
 
-it("preserves source-year validation, unknown checkbox facts and the direct worksheet preview", () => {
+it("preserves source-year validation, undated originals and the direct worksheet preview", () => {
   expect(() => calculateFederalTax(parsed(scenarios[1], { taxYear: 2024 }))).toThrow("Form 1099-R source year must match the 2025 return");
   const undated = calculateFederalTax(parsed(scenarios[1], { taxYear: undefined }));
   expect(line(undated, "1040", "5b")).toBe("6000");
-  const checkboxUnknown = calculateFederalTax(parsed(scenarios[1], { taxableAmountNotDetermined: undefined }));
-  expect(line(checkboxUnknown, "1040", "5b")).toBe("6000");
+  for (const scenario of scenarios) {
+    const legacy = calculateFederalTax(parsed(scenario, { taxYear: undefined, iraSepSimple: undefined, taxableAmountNotDetermined: undefined }));
+    expect(line(legacy, "1040", "5b")).toBe("6000");
+    expect(line(legacy, "1040", "25b")).toBe("125");
+  }
   expect(calculateForm1099R(parsed(scenarios[1]).form1099R).pensionTaxable.toString()).toBe("6000");
 });
 

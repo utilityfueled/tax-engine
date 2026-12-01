@@ -249,7 +249,10 @@ describe("2026 original pension source facts", () => {
       const result = calculateFederalTax(TaxYearInputSchema.parse(pensionInput({ taxableAmount })));
       expect(result.pensionDistributionsTaxable.eq(taxableAmount)).toBe(true);
       expect(result.form1099R?.federalWithholding.eq("99.09")).toBe(true);
-      const historical = pensionInput({ taxableAmount, iraSepSimple: undefined, taxableAmountNotDetermined: undefined }, 2025);
+      const omittedCheckboxes = { taxableAmount, iraSepSimple: undefined, taxableAmountNotDetermined: undefined };
+      expect(() => calculateFederalTax(TaxYearInputSchema.parse(pensionInput(omittedCheckboxes, 2025))))
+        .toThrow(/requires the actual IRA\/SEP\/SIMPLE checkbox/);
+      const historical = pensionInput({ ...omittedCheckboxes, taxYear: undefined }, 2025);
       expect(calculateFederalTax(TaxYearInputSchema.parse(historical)).pensionDistributionsTaxable.eq(taxableAmount)).toBe(true);
     }
   });

@@ -484,17 +484,20 @@ export function calculateForm1099R(
     throw new Error(`Form 1099-R source year must match the ${options.taxYear} return`);
   }
   if (options.taxYear === 2025) {
-    const datedDistributions = forms.filter(form => form.taxYear === 2025
-      && form.iraSepSimple === false && d(form.grossDistribution).gt(0));
-    if (datedDistributions.some(form => !form.distributionCode?.trim())) {
+    const datedDistributions = forms.filter(form => form.taxYear === 2025 && d(form.grossDistribution).gt(0));
+    if (datedDistributions.some(form => form.iraSepSimple === undefined && /^[17]$/u.test(form.distributionCode?.trim() ?? ""))) {
+      throw new Error("2025 Form 1099-R Code 1 or 7 requires the actual IRA/SEP/SIMPLE checkbox to determine the return lines");
+    }
+    const datedNonIraDistributions = datedDistributions.filter(form => form.iraSepSimple === false);
+    if (datedNonIraDistributions.some(form => !form.distributionCode?.trim())) {
       throw new Error("2025 Form 1099-R requires the actual Box 7 distribution code");
     }
-    const unresolvedPension = datedDistributions.find(form => {
+    const unresolvedPension = datedNonIraDistributions.find(form => {
       if (form.taxableAmount !== undefined) return false;
       const code = form.distributionCode?.trim();
       const box2b = form.taxableAmountNotDetermined;
       const ordinaryPensionNeedsAmount = (code === "1" || code === "7")
-        && (box2b === true || (box2b === false && !d(form.employeeContributions).gt(0)));
+        && (box2b !== false || !d(form.employeeContributions).gt(0));
       const sourceRequiresKnownAmount = code === "2" || code === "3" || code === "4";
       return (sourceRequiresKnownAmount || ordinaryPensionNeedsAmount)
         && resolveTaxableAmountBeforeQcdSource(form).source === "historical-preview";
@@ -506,6 +509,9 @@ export function calculateForm1099R(
       }
       if (code === "2" || code === "3") {
         throw new Error(`2025 Form 1099-R Code ${code} pension requires the actual Box 2a or a supported taxable-amount worksheet`);
+      }
+      if (unresolvedPension.taxableAmountNotDetermined === undefined) {
+        throw new Error(`2025 Form 1099-R Code ${code} pension with unknown Box 2b and missing Box 2a requires the actual taxable amount or a supported taxable-amount worksheet`);
       }
       throw new Error(unresolvedPension.taxableAmountNotDetermined
         ? "2025 Form 1099-R pension with checked Box 2b and missing Box 2a requires a supported taxable-amount worksheet"

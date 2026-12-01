@@ -177,7 +177,7 @@ it.each(['w2','interest','dividend','retirement'] as const)('denies a withholdin
 it('preserves matching and missing direct-original years',()=>{
  for(const taxYear of [undefined,2025]){
   const taxInput=structuredClone(simpleW2Fixture);taxInput.w2s[0].taxYear=taxYear;
-  taxInput.form1099Int=[{taxYear,payer:'Fictional bank',interestIncome:'1000'}];taxInput.form1099Div=[{taxYear,payer:'Fictional dividend',ordinaryDividends:'1000'}];taxInput.form1099R=[{taxYear,payer:'Fictional pension',grossDistribution:'10000',taxableAmount:'7000',distributionCode:'7',federalWithheld:'0'}];
+  taxInput.form1099Int=[{taxYear,payer:'Fictional bank',interestIncome:'1000'}];taxInput.form1099Div=[{taxYear,payer:'Fictional dividend',ordinaryDividends:'1000'}];taxInput.form1099R=[{taxYear,payer:'Fictional pension',grossDistribution:'10000',taxableAmount:'7000',distributionCode:'7',iraSepSimple:false,federalWithheld:'0'}];
   expect(calculateVerifiedAiAudit(scope,taxInput).entries.find(x=>x.line==='11')?.value).toBe('94000');
  }
 });

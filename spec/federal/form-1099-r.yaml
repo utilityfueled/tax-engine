@@ -307,23 +307,40 @@ lines:
       For an explicitly dated positive 2025 original with a recorded unchecked
       IRA/SEP/SIMPLE box and Code 1 or 7, hold the ordinary federal return if
       Box 2a is missing and the resolver can produce only a historical preview,
-      when Box 2b is checked or when it is explicitly unchecked and no positive
-      Box 5 amount was reported. An unchecked Box 2b alone establishes no amount.
-      Preserve printed Box 2a amounts, including zero, supported Simplified
-      Method worksheets, and supported code-specific treatment. Keep the existing
-      unchecked Box 2b path with positive Box 5, and legacy inputs with an
-      unknown source year or Box 2b answer.
+      when Box 2b is checked or unknown, or when it is explicitly unchecked and
+      no positive Box 5 amount was reported. A positive Box 5 amount alone
+      cannot resolve missing Box 2b. A positive dated standalone Code 1 or 7
+      original needs the actual IRA/SEP/SIMPLE answer to select Form 1040 lines
+      4a/4b or 5a/5b, even when Box 2a or a worksheet is supplied.
+      For Code 1, determine the taxable amount before calculating the early
+      distribution tax. Preserve printed Box 2a amounts (including zero),
+      supported Simplified Method worksheets, the confirmed non-IRA and
+      unchecked Box 2b path with actual positive Box 5, separate documented
+      IRA methods, and undated historical inputs.
     irsRef: >-
       2025 Instructions for Forms 1099-R and 5498, Boxes 2a and 2b, pages 11 and 13
-      (https://www.irs.gov/pub/irs-prior/i1099r--2025.pdf#page=11).
+      (https://www.irs.gov/pub/irs-prior/i1099r--2025.pdf#page=11,
+      https://www.irs.gov/pub/irs-prior/i1099r--2025.pdf#page=13).
+      Box 5 and Table 1 (https://www.irs.gov/pub/irs-prior/i1099r--2025.pdf#page=15,
+      https://www.irs.gov/pub/irs-prior/i1099r--2025.pdf#page=18).
       2025 Form 1040 instructions, lines 5a and 5b, page 28
       (https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf#page=28).
       For a partially taxable pension whose payer left the taxable amount blank,
       use the General Rule or the applicable Simplified Method.
+      The payer generally enters in Box 5 what is recoverable tax free this
+      year; for a total distribution it reports the available recovery without
+      prior-year recoveries. When the taxable amount could not be determined,
+      the payer generally leaves Boxes 2a and 5 blank and checks Box 2b.
+      2025 Form 5329 instructions, Part I and line 1
+      (https://www.irs.gov/pub/irs-prior/i5329--2025.pdf#page=2).
     testRef: "tests/engine/federal-pension-box2a-2025.test.ts::holds a dated 2025 Code $code pension with checked Box 2b and omitted Box 2a"
     testRefs:
       - "tests/engine/federal-pension-box2a-2025.test.ts::holds a dated 2025 Code $code pension with unchecked Box 2b and omitted Box 2a"
       - "tests/engine/federal-pension-box2a-2025.test.ts::preserves the historical positive Box 5 exception for Code $code"
+      - "tests/engine/federal-pension-box2a-2025.test.ts::holds dated 2025 Code $code when Box 2a and Box 2b are both unknown"
+      - "tests/engine/federal-pension-box2a-2025.test.ts::holds dated 2025 Code $code with unknown IRA or pension classification"
+      - "tests/engine/federal-pension-box2a-2025.test.ts::uses a supported dated Code $code worksheet with unknown Box 2b"
+      - "tests/engine/federal-pension-box2a-2025.test.ts::preserves the documented IRA and actual withholding for dated Code $code"
 
   - line: "2025-box2a-survivor"
     description: "Keep a dated non-IRA Code 4 pension's missing taxable amount unresolved"
