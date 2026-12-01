@@ -51,6 +51,10 @@ for (const width of [1280, 390]) test.describe(`Native original prepaid mortgage
     const residencyMonths = control(page, 'Months of U.S. residency'), stateResidency = control(page, 'State residency');
     await expect(residencyMonths).toHaveValue('');
     await expect(stateResidency).toHaveValue('');
+    expect((await saved(page, id)).sectionData['personal-info']?.dependentCountConfirmedForYear).toBeUndefined();
+    await expect(control(page, 'Number of dependents')).toHaveValue('0');
+    await page.getByRole('button', { name: 'Confirm no dependents for 2026', exact: true }).click();
+    await expect.poll(async () => (await saved(page, id)).sectionData['personal-info']?.dependentCountConfirmedForYear).toBe(2026);
     await residencyMonths.fill('12');
     await stateResidency.selectOption('full-year');
     await page.locator('.guided-nav').getByRole('button', { name: 'Continue', exact: true }).click();

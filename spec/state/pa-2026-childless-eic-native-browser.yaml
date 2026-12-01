@@ -10,8 +10,9 @@ lines:
   - line: "original-lifecycle"
     description: "Target facts originate only through visible native controls"
     formula: |
-      Seed unrelated current2026 household/W2/residency/ordinary completion once;
-      never seed child draft/captured originals/review/confirmation. Actual source
+      Seed unrelated current2026 household/W2/residency/ordinary completion once,
+      including the explicit 2026 federal return dependent count of zero.
+      Never seed child draft/captured originals/review/confirmation. Actual source
       capture while unknown and confirmation before recapture must refuse.
       Enter year/reference/two explicit reviewed-none answers through native
       controls. Capture, separately child-confirm, separately parent-confirm.

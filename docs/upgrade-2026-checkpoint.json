@@ -8,7 +8,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "47a1f483711de66f30b6e4f16bb0ed6e901a244d",
+    "latestScopedApplicationCommit": "f228016ece2651166155da80c55f2daa69c37e3c",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -17,30 +17,12 @@
     "latestSpecReferenceEvidenceKey": "activeContinuation.dec01SupplementalSpecReferences",
     "latestOhioTraditionalLevyEvidenceKey": "activeContinuation.dec01TraditionalSchoolGuidedLevy",
     "currentLocalReleaseCheck": {
-      "source": "5571c39bf792b4ea9792e7ab13379abce13b9a08",
+      "source": "f228016ece2651166155da80c55f2daa69c37e3c",
       "status": "running",
+      "path": ".local/upgrade-evidence/dec01-release-verification/f228016ece2651166155da80c55f2daa69c37e3c/frozen-two-workers",
       "workers": 2,
-      "path": ".local/upgrade-evidence/dec01-release-verification/5571c39bf792b4ea9792e7ab13379abce13b9a08/frozen-two-workers",
-      "previousSource": "d7602da8bfaae41aff0a2aaa82bfb611abb1723c",
-      "previousOutcome": "32,464 tests passed in each unit and coverage run, 94 skipped, 89.14% branches. Managed Chromium passed 657 with five existing skips.",
-      "previousLocalCheckDetails": {
-        "source": "d7602da8bfaae41aff0a2aaa82bfb611abb1723c",
-        "path": ".local/upgrade-evidence/dec01-release-verification/d7602da8bfaae41aff0a2aaa82bfb611abb1723c/frozen-two-workers",
-        "status": "passed",
-        "workers": 2,
-        "earlierAttempts": "Two overlapping full runs recorded 17 and 14 five-second timeouts respectively, plus the same missing Ohio support-page disclosure. The missing disclosure was restored at d7602da8b and both unmodified support suites passed all 13 tests. Serial release execution now uses CI's two-worker setting and the existing deadlines.",
-        "previousSource": "a76b44965a37fa4845387033b42321956ae9db46",
-        "previousOutcome": "Unit and coverage each passed 32,462 with 94 existing skips and 89.14% branches. Lint then found one undefined URL reference in the timing test. The corrected revision passed scoped ESLint and all four timing tests.",
-        "supersededTwoWorkerCheck": "At 3783468ee the isolated two-worker unit run reproduced only the missing public support disclosure, with 32,463 passed and 94 existing skips."
-      },
-      "previousAttempt": {
-        "source": "f23280a8b4b4d3d101755b8ac78877572ec782ed",
-        "passed": 32474,
-        "failed": 14,
-        "skipped": 94,
-        "failedSuites": 6,
-        "outcome": "All six identified suites received targeted fixes. The controller stopped before coverage and the volume was ejected."
-      }
+      "latestPassingCombinedEvidenceKey": "activeContinuation.dec01OhioSettlementFullRelease",
+      "previousCompletedRunEvidenceKey": "activeContinuation.dec01FullLocal5571"
     },
     "latestExactBillingPostgresEvidenceKey": "activeContinuation.dec01ExactBillingPostgres",
     "latestOhioEarnedSchoolGuidedDraftEvidenceKey": "activeContinuation.dec01OhioEarnedSchoolGuidedSettlement",
@@ -465,6 +447,123 @@
     ]
   },
   "activeContinuation": {
+    "dec01AnnualHouseholdBrowserRepairs": {
+      "builtFromApplication": "f228016ece2651166155da80c55f2daa69c37e3c",
+      "cause": "Both test households started in 2025 and needed an explicit 2026 dependent answer. The mortgage journey now confirms the saved zero through the actual UI. The PA setup now supplies the current synthetic federal household separately from the childless EIC inventory entered through the UI.",
+      "focusedProductionChromium": {
+        "widths": [
+          1280,
+          390
+        ],
+        "passed": 4,
+        "retries": 0,
+        "deadlineMs": 30000,
+        "productionBuildNode": "26.13.0",
+        "paTestNode": "26.13.1",
+        "mortgageEvidence": ".local/upgrade-evidence/dec01-prepaid-mortgage-browser-regression/chromium-native.log",
+        "paEvidence": ".local/upgrade-evidence/dec01-pa-childless-eic-native-repair.J6lrnOze/browser.json"
+      },
+      "paFocusedTestsPassed": 62,
+      "specRefsPassed": 4,
+      "browserCollection": {
+        "cases": 662,
+        "existingSkips": 5,
+        "sourceClosure": "verified",
+        "requestBudgets": "identical"
+      },
+      "testSources": {
+        "apps/web/tests/mortgage-insurance-prepaid-native.spec.ts": "b00ee32d7f89960d61b6cf83112baf84517393da6d539665c1fe503dfaebe8db",
+        "apps/web/tests/pa-2026-childless-eic-native.spec.ts": "3d581e012bdb8a6fd13045cd87e3616efda6131903647081ec5f0133dff6db53"
+      }
+    },
+    "dec01FullLocal5571": {
+      "source": "5571c39bf792b4ea9792e7ab13379abce13b9a08",
+      "status": "failed-strict-browser",
+      "workers": 2,
+      "path": ".local/upgrade-evidence/dec01-release-verification/5571c39bf792b4ea9792e7ab13379abce13b9a08/frozen-two-workers",
+      "previousSource": "d7602da8bfaae41aff0a2aaa82bfb611abb1723c",
+      "previousOutcome": "32,464 tests passed in each unit and coverage run, 94 skipped, 89.14% branches. Managed Chromium passed 657 with five existing skips.",
+      "previousLocalCheckDetails": {
+        "source": "d7602da8bfaae41aff0a2aaa82bfb611abb1723c",
+        "path": ".local/upgrade-evidence/dec01-release-verification/d7602da8bfaae41aff0a2aaa82bfb611abb1723c/frozen-two-workers",
+        "status": "passed",
+        "workers": 2,
+        "earlierAttempts": "Two overlapping full runs recorded 17 and 14 five-second timeouts respectively, plus the same missing Ohio support-page disclosure. The missing disclosure was restored at d7602da8b and both unmodified support suites passed all 13 tests. Serial release execution now uses CI's two-worker setting and the existing deadlines.",
+        "previousSource": "a76b44965a37fa4845387033b42321956ae9db46",
+        "previousOutcome": "Unit and coverage each passed 32,462 with 94 existing skips and 89.14% branches. Lint then found one undefined URL reference in the timing test. The corrected revision passed scoped ESLint and all four timing tests.",
+        "supersededTwoWorkerCheck": "At 3783468ee the isolated two-worker unit run reproduced only the missing public support disclosure, with 32,463 passed and 94 existing skips."
+      },
+      "previousAttempt": {
+        "source": "f23280a8b4b4d3d101755b8ac78877572ec782ed",
+        "passed": 32474,
+        "failed": 14,
+        "skipped": 94,
+        "failedSuites": 6,
+        "outcome": "All six identified suites received targeted fixes. The controller stopped before coverage and the volume was ejected."
+      },
+      "unitAndCoveragePassedEach": 32489,
+      "skippedEach": 94,
+      "branchPercent": "89.15",
+      "staticChecksPassed": 9,
+      "strictChromium": {
+        "passed": 653,
+        "failed": 4,
+        "skipped": 5,
+        "windowsCompleted": 9,
+        "failures": "Both desktop and mobile for the prepaid mortgage insurance and Pennsylvania 2026 childless EIC browser cases. The local browser and RAM volume closed."
+      },
+      "staticAndFocusedStatus": "passed"
+    },
+    "dec01CombinedRecoveryAndPostgres": {
+      "source": "f228016ece2651166155da80c55f2daa69c37e3c",
+      "authority": "https://www.irs.gov/publications/p525",
+      "originalYears": {
+        "receiptYear": 2026,
+        "actualDeductionYear": 2025
+      },
+      "finiteMethod": "One state income tax recovery, one mortgage lender and fully documented interest from one deduction year. The actual filed Schedule A, prior and current originals, owner, date, amounts and absence of duplicate income must reconcile. Unsupported allocations and contradictory originals remain held.",
+      "independentTechnicalControl": {
+        "standardDeduction": "15750.00",
+        "itemizedTotal": "16950.30",
+        "stateCash": "1500.25",
+        "eligibleStateRecovery": "1000.25",
+        "eligibleMortgageRecovery": "2000.50",
+        "sharedTaxBenefit": "1200.30",
+        "schedule1Line1": "400.10",
+        "schedule1Line8z": "800.20",
+        "additionalSaltCapBoundary": "A $1,800.25 state receipt with $1,000 over the prior SALT limit yields $800.25 on line 1 and $600 on line 8z; at $1,000 state cash, the lines are $0 and $600."
+      },
+      "checks": {
+        "focusedPassed": 139,
+        "specRefs": 15,
+        "typecheck": "passed",
+        "independentParsedFederalAssertions": 19,
+        "separateFocusedRerun": 23,
+        "unmockedPublic2026": "held",
+        "qualifiedHumanDecision": "pending"
+      },
+      "postgres": {
+        "source": "121ccf170da976adedcc8e2518072f968d03062d",
+        "version": "16.16",
+        "node": "26.13.1",
+        "billingPassed": 47,
+        "creditIssuancePassed": 4,
+        "workspacePersistencePassed": 3,
+        "focusedAdditionalCasesFilteredOut": 15,
+        "cleanup": "server stopped, port closed and disposable cluster removed",
+        "liveServiceCalls": 0,
+        "path": ".local/upgrade-evidence/dec01-current-exact-billing-postgres.C2SooUiQ"
+      },
+      "form172PublicationCheck": {
+        "asOf": "2026-12-01",
+        "publicRevision": "December 2024",
+        "result": "The 2026 Form 1045 ATS sample has $5,000 on Form 172 line 16 but no section 1202 exclusion on line 17. It does not resolve lines 21/24 for the retained mixed example; the qualified interpretation remains open.",
+        "irsStatus": "https://www.irs.gov/forms-pubs/about-form-172",
+        "form": "https://www.irs.gov/pub/irs-pdf/f172.pdf",
+        "instructions": "https://www.irs.gov/instructions/i172",
+        "2026Sample": "https://www.irs.gov/pub/irs-efile/ty26-1045-ats-scenario-1.pdf#page=4"
+      }
+    },
     "dec01CliRecoveryExpenseVerification": {
       "date": "2026-12-01",
       "mortgageDirectory": {

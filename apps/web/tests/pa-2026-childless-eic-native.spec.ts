@@ -25,6 +25,8 @@ function originals(s:GuidedFlowState){return TaxYearInputSchema.parse(buildTaxIn
 function sourceInput(s:GuidedFlowState){return {...originals(s),paResidencySources:required(s.sectionData['state-return']?.paResidencySources)};}
 function setup(){
  const g=guidedPAOrdinaryPanelFixture(),f=pa2026OrdinaryDraftFixture();g.state.taxYear=2026;g.state.segmentation.incomeTypes=['w2-wages'];delete g.state.sectionData['income-investments'];g.state.sectionData['state-return']={stateEstimatedPayments:[],additionalStateWithholding:''};
+ // The household's explicit zero dependents is distinct from the EIC inventory entered below.
+ Object.assign(required(g.state.sectionData['personal-info']),{dependentCount:'0',dependents:[],dependentCountConfirmedForYear:2026});
  Object.assign(required(g.state.sectionData['income-w2']).entries[0],{sourceTaxYear:'2026',wages:'50000',socialSecurityWages:'50000',socialSecurityWithheld:'3100',medicareWages:'50000',medicareWithheld:'725',stateWages:'50000',stateWithheld:'1535'});
  const input=originals(g.state);f.input.paResidencySources.wages[0].original=structuredClone(input.w2s[0]);Object.assign(f.input.paResidencySources.wages[0].payroll[0],{grossCompensation:'50000',outsidePAServicesCompensation:'50000'});
  const residency=confirmGuidedPAResidencySources(input,f.input.paResidencySources),current={...input,paResidencySources:residency},facts=confirmGuidedPAOrdinaryReturnFacts(current,f.facts),sources=confirmGuidedPAOrdinaryReturnCompletionSources(current,f.sources,facts);

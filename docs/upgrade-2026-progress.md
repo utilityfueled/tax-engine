@@ -21,7 +21,35 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | All 240 source-first case decisions remain open (160 development, 80 held out). The current blind worksheet is recorded below. Selected-project provider access, comparable runs and independent human outcomes are required before promotion. |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | The last complete local browser run on `d7602da8b` passed 657 cases with five existing skips. Native Linux ARM64 run `46671316876` passed 647 and recorded nine deadlines, with five skips. The 131-case matched ARM64 window reproduced four deadlines in each leg. Both Linux architectures still need qualifying strict browser evidence. |
+| Self-host release | Local `5571c39bf` ran all 662 cases, with 653 passes, five existing skips and four failures across the mortgage insurance and PA childless EIC cases at both widths. Native Linux ARM64 run `46671316876` passed 647 and recorded nine deadlines, with five skips. The 131-case matched ARM64 window reproduced four deadlines in each leg. Both Linux architectures still need qualifying strict browser evidence. |
+
+## December 1 browser household corrections
+
+The 662-case run on `5571c39bf` passed 653, skipped five and failed four.
+Both affected tests had carried a household from 2025 into 2026. The
+mortgage journey now confirms zero dependents through the visible control
+after changing years. Pennsylvania supplies its explicit synthetic 2026
+household before entering the separate EIC inventory. Both journeys then
+passed at 1280px and 390px against a fresh webpack production build with
+30-second deadlines and zero retries. The complete collection still has
+662 cases and the same request bounds.
+
+## December 1 combined recovery and persistence checks
+
+Private calculation `f228016ec` splits the shared 2025 tax benefit for
+a documented state refund and mortgage interest recovered in 2026. It
+requires the filed Schedule A, matched original statements, confirmed
+ownership and payment evidence. Independent technical calculations gave
+$400.10 on Schedule 1 line 1 and $800.20 on line 8z from a $1,200.30
+historical benefit. The 139 focused tests, 15 spec entries, typecheck
+and 19 independent federal-path assertions passed. The unmocked public
+2026 gate remains closed. Qualified human review is outstanding.
+[IRS Publication 525, Worksheets 2 and 2a](https://www.irs.gov/publications/p525)
+
+On published `121ccf170`, PostgreSQL 16.16 passed 47 exact billing checks,
+four credit-issuance checks and three workspace persistence checks. The
+run used a disposable loopback database and synthetic records. It verified
+port closure and database cleanup.
 
 ## December 1 complete CLI input and recovery evidence
 
