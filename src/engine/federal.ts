@@ -4979,6 +4979,9 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
   if (year === 2026 && [childCreditPuertoRico, childCreditForm4563, childCreditPossessionTotal].some(amount => amount?.gt(0))) {
     throw new Error(TERRITORY_DEDUCTION_ALLOCATION_REQUIRED);
   }
+  const selfEmploymentAdditionalMedicareTax = form8959.schedule2TaxComponents2026?.additionalMedicareTaxOnSelfEmployment
+    ?? form8959.lines.find(line => line.line === "13")?.value
+    ?? new Decimal(0);
   const calculateChildCredit = (taxLiability: Decimal) => calculateForm8812({
     taxYear: year,
     filesForm2555: form2555 !== undefined,
@@ -4986,7 +4989,7 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
     payrollTaxes: sum(...input.w2s.map(w2 => d(w2.socialSecurityWithheld).plus(d(w2.medicareWithheld))))
       .plus(form8959.lines.find(line => line.line === "7")?.value ?? new Decimal(0))
       .minus(form8959.lines.find(line => line.line === "22")?.value ?? new Decimal(0))
-      .plus((form8959.lines.find(line => line.line === "13")?.value ?? new Decimal(0)).div(2)),
+      .plus(selfEmploymentAdditionalMedicareTax.div(2)),
     additionalPayrollTaxes: sum(schedSE.deductibleHalf, tipPayroll.tax, form8919?.line13 ?? new Decimal(0)),
     earnedIncomeCredit: eic,
     excessSocialSecurityWithholding: excessSSWithholding,

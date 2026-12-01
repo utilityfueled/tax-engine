@@ -3,7 +3,8 @@ fullName: "Original-bound ordinary railroad compensation with separately reporte
 taxYear: 2026
 reference: "https://www.irs.gov/instructions/i8959"
 notes: |
-  IRS Form4137 lines6-13, Form8959 lines14-18 and23-24, and IRC224.
+  IRS Form 4137 lines 6–13, 2025 Form 8959 lines 14–18 and 23–24,
+  2026 draft Form 8959 lines 8–12 and 23–24, and IRC 224.
   Finite ordinary W2 railroad employees with original compensation and no
   dependents, CT2, corrections, combined excess SocialSecurity/Tier1 withholding,
   Form8919 or unsupported payroll adjustments. Railroad-covered tips stay denied.
@@ -39,5 +40,9 @@ lines:
     testRef: "tests/engine/federal-rrta-tip-payroll.test.ts::retains actual public2026 refusal and year currentness"
   - line: "historical-paper-boundary"
     description: "Retain unavailable RRTA paper qualification before I/O"
-    formula: "Presence of original RRTA payroll sources or calculated RRTA audit lines14-17/23 must reject direct Form8959 mapping before template loading and the public review packet before any Form1040 or output I/O; existing nonRRTA mappings remain unchanged; source calculation is not paper qualification"
+    formula: "Require original-bound review when RRTA source records exist or the 2025 result contains an RRTA-only audit row on lines 14–17 or 23. Direct mapping checks the review before template I/O. Packet export checks the review before any form or output I/O."
     testRef: "tests/pdf/rrta-tip-payroll-export-guard.test.ts::denies original RRTA packet before any public packet output"
+  - line: "draft-audit-classification"
+    description: "Recognize RRTA evidence using the 2026 draft audit lines"
+    formula: "RRTA-only draft rows 8–11 and 23 indicate railroad payroll even when the recorded tax or withholding is zero. Draft rows 14–17 describe self-employment. Direct and packet 2026 PDF exports remain unavailable."
+    testRef: "tests/pdf/rrta-tip-payroll-export-guard.test.ts::distinguishes ordinary 2026 audit rows from retained railroad evidence without authorizing export"

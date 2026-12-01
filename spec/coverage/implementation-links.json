@@ -3,6 +3,26 @@
   "purpose": "Explicit implementation traceability; not legal review, scenario qualification, filing readiness or e-file support.",
   "entries": [
     {
+      "key": "federal/form-8959-2026-audit",
+      "enginePath": "src/engine/forms/form-8959.ts",
+      "testRefs": [
+        "tests/engine/forms/form-8959-2026-audit.test.ts::routes wages and self-employment tax separately and credits withholding once",
+        "tests/engine/forms/form-8959-2026-audit.test.ts::uses an independent RRTA threshold and routes its tax and withholding",
+        "tests/engine/forms/form-8959-2026-audit.test.ts::uses half of the self-employment tax in the three-child payroll worksheet"
+      ],
+      "note": "Draft-only Additional Medicare Tax audit and its federal transfers. Final form and filing qualification remain open."
+    },
+    {
+      "key": "federal/schedule-2-2026-audit",
+      "enginePath": "src/engine/schedules/schedule-2.ts",
+      "testRefs": [
+        "tests/engine/schedules/schedule-2-2026-audit.test.ts::routes each supported 2026 source and reconciles both Part II sections",
+        "tests/engine/schedules/schedule-2-2026-audit.test.ts::transfers Form 8959 wage and self-employment tax separately to Form 1040",
+        "tests/engine/schedules/schedule-2-2026-audit.test.ts::routes household taxes and the two Form 5329 categories independently"
+      ],
+      "note": "Draft Schedule 2 audit for supported tax sources and the transfer to Form 1040. Final form qualification remains open."
+    },
+    {
       "key": "federal/form-8995-a-2026-template",
       "enginePath": "src/engine/forms/form-8995-a.ts",
       "packetPath": "src/pdf/mappings/2026/form-8995-a-candidate.ts",

@@ -1,6 +1,6 @@
 /**
  * Form 8959 — Additional Medicare Tax
- * Spec: spec/federal/form-8959.yaml
+ * Specs: spec/federal/form-8959.yaml and spec/federal/form-8959-2026-audit.yaml
  *
  * 0.9% additional tax on Medicare wages/SE and separately on actual RRTA
  * Medicare compensation. RRTA source method: spec/federal/rrta-tip-payroll.yaml.
@@ -21,9 +21,9 @@ export interface Form8959Result {
   medicareWages: Decimal; // Line 1
   unreportedTips: Decimal; // Line 2
   form8919Wages: Decimal; // Line 3
-  selfEmploymentEarnings: Decimal; // Line 8
+  selfEmploymentEarnings: Decimal; // 2025 line 8, 2026 draft line 13
   totalEarnings: Decimal;
-  threshold: Decimal; // Lines 5 and 9
+  threshold: Decimal; // Filing-status threshold used in each income part
   excessOverThreshold: Decimal;
   additionalMedicareTax: Decimal; // 2025 line 18
   // Line 24: Additional Medicare withholding credited to Form 1040 line 25c
@@ -42,6 +42,7 @@ export function calculateForm8959(
   constants: YearConstants
 ): Form8959Result {
   const audit = new AuditTrail();
+  const draft2026 = input.taxpayer.taxYear === 2026;
   const rrta = calculateRRTAPayrollSources(input, constants);
   if (rrta && !selfEmploymentEarnings.isZero()) throw new Error("RRTA self-employment earnings require a separately supported payroll method.");
   if (rrta && filingStatus !== input.taxpayer.filingStatus) throw new Error("RRTA filing status must match the actual household.");
@@ -72,7 +73,7 @@ export function calculateForm8959(
   audit.record("Form 8959", "3", "Form 8919 wages subject to Medicare tax", form8919Wages,
     "Supported Form 8919 Line 6");
 
-  // Parts I and II have independent tax lines and dollar rounding.
+  // Medicare wages and self-employment have separate tax lines and dollar rounding.
   const effectiveSE = roundDollar(zeroFloor(selfEmploymentEarnings));
   const wageBase = medicareWages.plus(roundDollar(unreportedTips)).plus(roundDollar(form8919Wages));
   const wageExcess = zeroFloor(wageBase.minus(threshold));
@@ -85,27 +86,47 @@ export function calculateForm8959(
     ["5", "Wage threshold", threshold, `${filingStatus} threshold`],
     ["6", "Wages over threshold", wageExcess, "max(0, line 4 - line 5)"],
     ["7", "Additional Medicare Tax on wages", wageTax, "round(line 6 × 0.009)"],
-    ["8", "Self-employment earnings", effectiveSE, "Nonnegative Schedule SE line 6"],
-    ["9", "Self-employment threshold", threshold, `${filingStatus} threshold`],
-    ["10", "Wages reducing SE threshold", wageBase, "Line 4"],
-    ["11", "Remaining SE threshold", remainingSEThreshold, "max(0, line 9 - line 10)"],
-    ["12", "SE earnings over threshold", seExcess, "max(0, line 8 - line 11)"],
-    ["13", "Additional Medicare Tax on self-employment", seTax, "round(line 12 × 0.009)"],
   ] as const) audit.record("Form 8959", line, description, value, formula);
+  const recordSelfEmploymentPart = () => {
+    const [incomeLine, thresholdLine, wagesLine, remainingLine, excessLine, taxLine] =
+      draft2026 ? ["13", "14", "15", "16", "17", "18"] : ["8", "9", "10", "11", "12", "13"];
+    for (const [line, description, value, formula] of [
+      [incomeLine, "Self-employment earnings", effectiveSE, "Nonnegative Schedule SE line 6"],
+      [thresholdLine, "Self-employment threshold", threshold, `${filingStatus} threshold`],
+      [wagesLine, "Wages reducing SE threshold", wageBase, "Line 4"],
+      [remainingLine, "Remaining SE threshold", remainingSEThreshold, `max(0, line ${thresholdLine} - line ${wagesLine})`],
+      [excessLine, "SE earnings over threshold", seExcess, `max(0, line ${incomeLine} - line ${remainingLine})`],
+      [taxLine, "Additional Medicare Tax on self-employment", seTax,
+        `round(line ${excessLine} × 0.009)${draft2026 ? " to Schedule 2 line 11" : ""}`],
+    ] as const) audit.record("Form 8959", line, description, value, formula);
+  };
+
   const rrtaCompensation = rrta ? roundDollar(rrta.medicareCompensation) : new Decimal(0);
   const rrtaExcess = zeroFloor(rrtaCompensation.minus(threshold));
   const rrtaTax = rrta ? roundDollar(rrtaExcess.times(rate)) : new Decimal(0);
   const totalEarnings = wageBase.plus(effectiveSE).plus(rrtaCompensation);
   const excessOverThreshold = wageExcess.plus(seExcess).plus(rrtaExcess);
-  if (rrta) for (const [line,description,value,formula] of [
-    ["14","Original RRTA Medicare compensation",rrtaCompensation,"Rounded actual original W2 Box14 Tier1 Medicare compensation, separately sourced"],
-    ["15","RRTA threshold",threshold,"Actual filing-status threshold; independent of wage and SE compensation"],
-    ["16","RRTA compensation over threshold",rrtaExcess,"max(0, line14-line15)"],
-    ["17","Additional Medicare Tax on RRTA compensation",rrtaTax,"round(line16*.009)"],
-  ] as const) audit.record("Form 8959",line,description,value,formula);
   const additionalMedicareTax = wageTax.plus(seTax).plus(rrtaTax);
-  audit.record("Form 8959", "18", "Additional Medicare Tax", additionalMedicareTax,
-    rrta ? "Lines7+13+17, each separately rounded at .009" : "Lines 7 + 13 (each separately rounded at 0.009); no RRTA compensation supplied");
+  const wageAndRRTATax = wageTax.plus(rrtaTax);
+  if (!draft2026) recordSelfEmploymentPart();
+  if (rrta) {
+    const [compensationLine, thresholdLine, excessLine, taxLine] = draft2026 ? ["8", "9", "10", "11"] : ["14", "15", "16", "17"];
+    for (const [line, description, value, formula] of [
+      [compensationLine, "Original RRTA Medicare compensation", rrtaCompensation,
+        `Rounded actual original W2 Box14${draft2026 ? "a" : ""} Tier1 Medicare compensation, separately sourced`],
+      [thresholdLine, "RRTA threshold", threshold, "Actual filing-status threshold; independent of wage and SE compensation"],
+      [excessLine, "RRTA compensation over threshold", rrtaExcess, `max(0, line${compensationLine}-line${thresholdLine})`],
+      [taxLine, "Additional Medicare Tax on RRTA compensation", rrtaTax, `round(line${excessLine}*.009)`],
+    ] as const) audit.record("Form 8959", line, description, value, formula);
+  }
+  if (draft2026) {
+    audit.record("Form 8959", "12", "Additional Medicare Tax on Medicare wages and RRTA compensation", wageAndRRTATax,
+      "Lines 7 + 11 to Schedule 2 line 17b");
+    recordSelfEmploymentPart();
+  } else {
+    audit.record("Form 8959", "18", "Additional Medicare Tax", additionalMedicareTax,
+      rrta ? "Lines7+13+17, each separately rounded at .009" : "Lines 7 + 13 (each separately rounded at 0.009); no RRTA compensation supplied");
+  }
 
   // Part V: Employers withhold Additional Medicare Tax
   // on wages over $200K regardless of filing status. Credit for excess withholding.
@@ -124,7 +145,8 @@ export function calculateForm8959(
   audit.record("Form 8959", "20", "Medicare wages for withholding reconciliation", roundedMedicareWages, "Rounded sum W-2 box 5");
   audit.record("Form 8959", "21", "Regular Medicare withholding", expectedRegularMedicare, "Line 20 × 1.45%, rounded dollars");
   audit.record("Form 8959", "22", "Additional Medicare withholding on wages", wageWithholdingCredit, "max(0, line 19 - line 21)");
-  if (rrta) audit.record("Form 8959", "23", "Actual RRTA Additional Medicare withholding", rrtaWithholdingCredit, "Rounded actual original W2 Box14 Additional Medicare withholding only");
+  if (rrta) audit.record("Form 8959", "23", "Actual RRTA Additional Medicare withholding", rrtaWithholdingCredit,
+    `Rounded actual original W2 Box14${draft2026 ? "a" : ""} Additional Medicare withholding only`);
   audit.record("Form 8959", "24", "Additional Medicare withholding credit", withholdingCredit, rrta ? "Lines22+23 to Form1040line25c, actual RRTA withholding once" : "Supported non-RRTA line 22 → Form 1040 line 25c");
 
   return {
@@ -138,10 +160,10 @@ export function calculateForm8959(
     additionalMedicareTax,
     withholdingCredit,
     lines: audit.getLines(),
-    ...(input.taxpayer.taxYear === 2026 && {
+    ...(draft2026 && {
       schedule2TaxComponents2026: {
         additionalMedicareTaxOnSelfEmployment: seTax,
-        additionalMedicareTaxOnWagesAndRRTA: wageTax.plus(rrtaTax),
+        additionalMedicareTaxOnWagesAndRRTA: wageAndRRTATax,
       },
     }),
   };

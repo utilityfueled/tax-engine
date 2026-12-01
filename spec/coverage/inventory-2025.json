@@ -7000,6 +7000,31 @@
       ]
     },
     {
+      "key": "federal/form-8959-2026-audit",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-dft/f8959--dft.pdf",
+      "specPath": "spec/federal/form-8959-2026-audit.yaml",
+      "enginePath": "src/engine/forms/form-8959.ts",
+      "packetPath": null,
+      "implementationTestRefs": [
+        "tests/engine/forms/form-8959-2026-audit.test.ts::routes wages and self-employment tax separately and credits withholding once",
+        "tests/engine/forms/form-8959-2026-audit.test.ts::uses an independent RRTA threshold and routes its tax and withholding",
+        "tests/engine/forms/form-8959-2026-audit.test.ts::uses half of the self-employment tax in the three-child payroll worksheet"
+      ],
+      "implementationNote": "Draft-only Additional Medicare Tax audit and its federal transfers. Final form and filing qualification remain open.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/form-8959-review-selection",
       "jurisdiction": "federal",
       "taxYear": 2025,
@@ -13870,6 +13895,31 @@
       "efileBusinessRuleCoverageExists": false,
       "status": "partial",
       "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/schedule-2-2026-audit",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-dft/f1040s2--dft.pdf",
+      "specPath": "spec/federal/schedule-2-2026-audit.yaml",
+      "enginePath": "src/engine/schedules/schedule-2.ts",
+      "packetPath": null,
+      "implementationTestRefs": [
+        "tests/engine/schedules/schedule-2-2026-audit.test.ts::routes each supported 2026 source and reconciles both Part II sections",
+        "tests/engine/schedules/schedule-2-2026-audit.test.ts::transfers Form 8959 wage and self-employment tax separately to Form 1040",
+        "tests/engine/schedules/schedule-2-2026-audit.test.ts::routes household taxes and the two Form 5329 categories independently"
+      ],
+      "implementationNote": "Draft Schedule 2 audit for supported tax sources and the transfer to Form 1040. Final form qualification remains open.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing packet generation or inclusion rule",
         "Missing e-file and business-rule validation coverage"
       ]
     },

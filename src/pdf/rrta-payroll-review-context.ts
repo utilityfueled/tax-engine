@@ -17,7 +17,8 @@ interface Context{original:TaxYearInput;render:TaxYearInput;result:TaxReturnResu
 const contexts=new WeakMap<PreparedRRTAPayrollReview,Context>();
 function fail(message:string):never{throw Error('RRTA review '+message);}
 export function requiresRRTAPayrollReview(input:TaxYearInput,result:TaxReturnResult):boolean{
- return input.rrtaPayrollSources!==undefined||result.form8959?.lines.some(row=>['14','15','16','17','23'].includes(row.line))===true;
+ const railroadLines = result.taxYear === 2026 ? ['8', '9', '10', '11', '23'] : ['14', '15', '16', '17', '23'];
+ return input.rrtaPayrollSources !== undefined || result.form8959?.lines.some(row => railroadLines.includes(row.line)) === true;
 }
 /** Never infer original identity by reconstructing a redacted display packet. */
 export function prepareRRTAPayrollReview(input:TaxYearInput,paperSources?:RRTAPayrollPaperSources):PreparedRRTAPayrollReview{
