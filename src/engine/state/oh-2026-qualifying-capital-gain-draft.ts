@@ -3,6 +3,7 @@ import Decimal from 'decimal.js';
 import { z } from 'zod';
 import type { CalculatedLine } from '@/models/outputs.js';
 import { AuditTrail } from '@/utils/audit.js';
+import { currentLocalCivilDate } from '@/utils/civil-date.js';
 
 // Input bounds keep every sum/product exact at this precision, independently
 // of the caller's Decimal configuration. No division by a repeating units ratio.
@@ -99,7 +100,7 @@ export function calculateOhio2026QualifyingCapitalGainDraft(raw: unknown): Quali
   const p = parsed.data, { sale, recognition, entity, ownership } = p;
   const fiveYearsBefore = `2021${sale.date.slice(4)}`;
   const conflicts = () => incomplete('conflicting-sources');
-  if (!sale.date.startsWith('2026-') || p.asOfDate <= '2026-12-31' || sale.date > p.asOfDate
+  if (!sale.date.startsWith('2026-') || p.asOfDate <= '2026-12-31' || p.asOfDate > currentLocalCivilDate() || sale.date > p.asOfDate
     || recognition.saleDate !== sale.date || !same(sale.ownerReference, p.ownerReference)
     || !same(recognition.ownerReference, p.ownerReference) || !same(ownership.ownerReference, p.ownerReference)
     || !same(recognition.entityReference, sale.entityReference) || !same(ownership.entityReference, sale.entityReference)

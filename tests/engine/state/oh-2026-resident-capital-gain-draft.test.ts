@@ -1,5 +1,5 @@
 // Spec: spec/state/oh-2026-resident-capital-gain-draft.yaml.
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { calculateOhio2026ReturnDraftFromSources } from '@/engine/state/oh-engine.js';
 import { calculateOhio2026QualifyingCapitalGainDraft } from '@/engine/state/oh-2026-qualifying-capital-gain-draft.js';
 import { parseInput } from '@/ingest/loader.js';
@@ -81,6 +81,27 @@ function ventureFixture() {
 }
 
 describe('Ohio2026 source-bound full-year resident A34 dispatcher', () => {
+  beforeEach(() => vi.setSystemTime(new Date(2027, 2, 1, 12)));
+  afterEach(() => vi.useRealTimers());
+
+  it('holds unobserved year-end payroll and completed A34 review through the dispatcher', () => {
+    const { input: taxInput, sources } = fixture();
+    for (const beforeReview of [new Date(2026, 11, 1, 12), new Date(2027, 1, 28, 12)]) {
+      vi.setSystemTime(beforeReview);
+      expect(calculateOhio2026ReturnDraftFromSources({ taxInput, sources })).toMatchObject({
+        sourceStatus: 'incomplete', sourceCommitment: null, federalAgi: null,
+        qualifyingCapitalGainsAndPayrollDeduction: null, incomeTax: null, lines: [],
+      });
+    }
+
+    vi.setSystemTime(new Date(2027, 2, 1, 12));
+    const observed = calculateOhio2026ReturnDraftFromSources({ taxInput, sources });
+    expect(observed.sourceStatus).toBe('admitted-draft');
+    expect(observed.federalAgi?.toFixed()).toBe('450000');
+    expect(observed.qualifyingCapitalGainsAndPayrollDeduction?.toFixed()).toBe('100000');
+    expect(observed.incomeTax?.toFixed()).toBe('2438');
+  });
+
   it.each(['part-year', 'nonresident'] as const)('holds a conflicting primary Ohio equity-sale residency declaration: %s', declaration => {
     const p = fixture();
     p.input.taxpayer.stateResidency = declaration;

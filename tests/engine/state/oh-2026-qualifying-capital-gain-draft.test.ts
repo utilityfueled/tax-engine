@@ -1,5 +1,5 @@
 // Spec: spec/state/oh-2026-qualifying-capital-gain-draft.yaml.
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { calculateOhio2026QualifyingCapitalGainDraft } from '@/engine/state/oh-2026-qualifying-capital-gain-draft.js';
 
 function actual() {
@@ -72,6 +72,23 @@ function at<T>(items: readonly T[], index = 0): T {
 }
 
 describe('Ohio 2026 one-sale qualifying capital gain documentary draft', () => {
+  beforeEach(() => vi.setSystemTime(new Date(2027, 2, 1, 12)));
+  afterEach(() => vi.useRealTimers());
+
+  it('holds future completed IRS gain reviews until the actual review date', () => {
+    for (const [input, deduction] of [[actual(), '100000'], [venture(), '20000']] as const) {
+      vi.setSystemTime(new Date(2027, 1, 28, 12));
+      expect(calculateOhio2026QualifyingCapitalGainDraft(input)).toMatchObject({
+        sourceStatus: 'incomplete', qualifyingGain: null, qualifyingPayroll: null, deduction: null, lines: [],
+      });
+
+      vi.setSystemTime(new Date(2027, 2, 1, 12));
+      const observed = calculateOhio2026QualifyingCapitalGainDraft(input);
+      expect(observed.sourceStatus).toBe('admitted-draft');
+      expect(observed.deduction?.toFixed()).toBe(deduction);
+    }
+  });
+
   it('uses a documented one-million-dollar venture investment with the qualifying payroll cap', () => {
     const input = venture();
     const result = calculateOhio2026QualifyingCapitalGainDraft(input);
