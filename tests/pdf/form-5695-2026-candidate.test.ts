@@ -7,9 +7,12 @@ import { assertPdfExportAllowed, REVIEW_PDF_NOTICE } from "@/pdf/export-policy.j
 import {
   FORM_5695_2026_CANDIDATE as candidate,
   renderPrivateForm56952026CarryforwardReview,
+  renderPrivateForm56952026Schedule3Review,
 } from "@/pdf/mappings/2026/form-5695-candidate.js";
 
 const blank = readFileSync(new URL("../../forms/blank/2026/f5695-draft.pdf", import.meta.url));
+const blankSchedule3 = readFileSync(new URL("../../forms/blank/2026/f1040s3-draft.pdf", import.meta.url));
+const schedule3Line5aField = "topmostSubform[0].Page1[0].f1_07[0]";
 const originals = {
   filedCarryforward: { taxYear: 2025, recordReference: "Synthetic filed Form 5695", line16: "200" },
   limitWorksheet: { taxYear: 2026, recordReference: "Synthetic completed credit-limit worksheet", line3: "3595" },
@@ -81,6 +84,62 @@ describe("Form 5695 draft 2026 review candidate", () => {
       expect(form.getTextField(candidate.fields.line3).getText()).toBe(used);
       expect(form.getTextField(candidate.fields.line4).getText()).toBe(carry);
     }
+  });
+
+  it("renders the same allowed credit on both pinned private review drafts", async () => {
+    const originalSchedule3 = await PDFDocument.load(blankSchedule3);
+    expect(createHash("sha256").update(blankSchedule3).digest("hex"))
+      .toBe("5feb6f8d0f08191a2da153573d195fc354f385e26915b99b57d4588893b7cef0");
+    const originalContents = contents(originalSchedule3);
+    for (const [limit, used, carry] of [["3595", "200", undefined], ["125", "125", "75"], ["0", "0", "200"]] as const) {
+      const rendered = await renderPrivateForm56952026Schedule3Review({
+        ...originals,
+        limitWorksheet: { ...originals.limitWorksheet, line3: limit },
+      }, blank, blankSchedule3);
+      const [form5695, schedule3] = await Promise.all([
+        PDFDocument.load(rendered.bytes), PDFDocument.load(rendered.schedule3),
+      ]);
+      expect(form5695.getForm().getTextField(candidate.fields.line3).getText()).toBe(used);
+      expect(form5695.getForm().getTextField(candidate.fields.line4).getText()).toBe(carry);
+      expect(rendered.schedule3Line5a.toFixed()).toBe(used);
+
+      expect(schedule3.getTitle()).toBe("2026 Schedule 3 (Form 1040)");
+      expect(schedule3.getSubject()).toBe(REVIEW_PDF_NOTICE);
+      expect(schedule3.getPageCount()).toBe(2);
+      const form = schedule3.getForm();
+      const originalForm = originalSchedule3.getForm();
+      expect(form.getFields().map(field => field.getName())).toEqual(originalForm.getFields().map(field => field.getName()));
+      for (const field of originalForm.getFields()) {
+        const name = field.getName();
+        expect(form.getTextField(name).getText()).toBe(name === schedule3Line5aField ? used : undefined);
+      }
+      const [widget] = form.getTextField(schedule3Line5aField).acroField.getWidgets();
+      const { x, y } = widget.getRectangle();
+      expect([x, y]).toEqual([505, 612.5]);
+      const appearance = widget.getAppearances()?.normal;
+      expect(appearance).toBeInstanceOf(PDFRawStream);
+      expect(decoded(appearance as PDFRawStream).toString("ascii")).toContain(Buffer.from(used).toString("hex").toUpperCase());
+      const noticeKey = PDFName.of("TaxEngineReviewNotice");
+      for (const [index, page] of contents(schedule3).entries()) {
+        const notices = page.filter(stream => stream.dict.has(noticeKey));
+        expect(notices).toHaveLength(1);
+        const [notice] = notices;
+        expect(decoded(notice).toString("ascii")).toContain(Buffer.from(REVIEW_PDF_NOTICE).toString("hex").toUpperCase());
+        const draft = page.filter(stream => !stream.dict.has(noticeKey)).map(decoded);
+        expect(draft.slice(1, -1)).toEqual(originalContents[index].map(decoded));
+      }
+    }
+  });
+
+  it("holds the private pair when either template or the confirmed originals fail validation", async () => {
+    const editedSchedule3 = Uint8Array.from(blankSchedule3);
+    editedSchedule3[editedSchedule3.length - 1] ^= 1;
+    await expect(renderPrivateForm56952026Schedule3Review(originals, blank, editedSchedule3))
+      .rejects.toThrow(/unreviewed.*schedule 3.*revision/i);
+    await expect(renderPrivateForm56952026Schedule3Review(originals, blankSchedule3, blankSchedule3))
+      .rejects.toThrow(/unreviewed.*form 5695.*revision/i);
+    await expect(renderPrivateForm56952026Schedule3Review({ ...originals, originalsConfirmed: false }, blank, blankSchedule3))
+      .rejects.toThrow(/confirmed.*records/i);
   });
 
   it("holds missing or inconsistent source and release evidence", async () => {

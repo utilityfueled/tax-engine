@@ -26,6 +26,10 @@ export const FORM_5695_2026_CANDIDATE = Object.freeze({
     line3: formPage + "f1_5[0]",
     line4: formPage + "f1_6[0]",
   }),
+  schedule3: Object.freeze({
+    sha256: "5feb6f8d0f08191a2da153573d195fc354f385e26915b99b57d4588893b7cef0",
+    line5a: formPage + "f1_07[0]",
+  }),
 });
 
 const recordReference = z.string().trim().min(1);
@@ -74,4 +78,22 @@ export async function renderPrivateForm56952026CarryforwardReview(
   }
   await markReviewPdf(document);
   return { bytes: await document.save(), schedule3Line5a: result.residentialCleanEnergyCredit };
+}
+
+export async function renderPrivateForm56952026Schedule3Review(
+  rawOriginals: unknown,
+  form5695Template: Uint8Array,
+  schedule3Template: Uint8Array,
+) {
+  const { schedule3 } = FORM_5695_2026_CANDIDATE;
+  const companionBytes = Uint8Array.from(schedule3Template);
+  if (createHash("sha256").update(companionBytes).digest("hex") !== schedule3.sha256) {
+    throw new Error("Unreviewed Schedule 3 draft template revision.");
+  }
+
+  const review = await renderPrivateForm56952026CarryforwardReview(rawOriginals, Uint8Array.from(form5695Template));
+  const companion = await PDFDocument.load(companionBytes);
+  companion.getForm().getTextField(schedule3.line5a).setText(review.schedule3Line5a.toFixed(0));
+  await markReviewPdf(companion);
+  return { ...review, schedule3: await companion.save() };
 }
