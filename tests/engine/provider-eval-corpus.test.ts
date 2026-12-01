@@ -1,5 +1,6 @@
 import Decimal from "decimal.js";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { AI_TASKS } from "../../packages/engine/src/ai-task-registry";
 import { taxProviderModelEvalFixtures as cases } from "../../packages/engine/src/provider-eval-fixtures";
 
@@ -31,6 +32,16 @@ describe("representative draft evaluation corpus", () => {
       for (const field of Object.values(item.expected.fields)) {
         if (field.kind === "money") expect(new Decimal(field.value).isFinite()).toBe(true);
         if (field.kind === "date") expect(field.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      }
+      const transactions = item.expected.suggestedTransactions;
+      expect(item.version).toBe(transactions === undefined ? 1 : 2);
+      if (transactions !== undefined) {
+        expect(["income-extraction", "expense-categorization"]).toContain(item.task);
+        if (item.expected.disposition === "abstain") expect(transactions).toHaveLength(0);
+        for (const row of transactions) {
+          expect(row.amount).toMatch(/^\d+(?:\.\d{1,2})?$/);
+          if (row.date) expect(z.iso.date().safeParse(row.date).success).toBe(true);
+        }
       }
     }
   });

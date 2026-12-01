@@ -2,9 +2,14 @@ import type { SyntheticEvalRequestContext } from "./provider-eval-request-contex
 import type { AiTask } from "./ai-task-registry";
 import { standaloneProviderEvalScenarios } from "./provider-eval-scenarios";
 
+export interface ProviderEvalSuggestedTransaction {
+  amount: string;
+  date: string;
+}
+
 export interface ProviderEvalFixture {
   id: string;
-  version: 1;
+  version: 1 | 2;
   task: AiTask;
   split: "development" | "held-out";
   taxYear: 2025 | 2026;
@@ -20,6 +25,8 @@ export interface ProviderEvalFixture {
     fields: Record<string, { kind: "money" | "date" | "text"; value: string }>;
     category: string | null;
     engineValues: Record<string, string>;
+    /** Omitted when the source does not determine the exact suggestions. */
+    suggestedTransactions?: ProviderEvalSuggestedTransaction[];
   };
   review: { author: string; status: "pending" | "reviewed"; reviewer: string | null; reviewedAt: string | null };
 }

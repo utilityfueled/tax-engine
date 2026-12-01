@@ -856,7 +856,9 @@ describe("guarded repeated provider executor", () => {
     expect(requests).toHaveLength(4);
     expect(JSON.stringify(requests)).not.toContain("reviewCriteria");
     expect(JSON.stringify(requests)).not.toContain('"expected"');
+    expect(JSON.stringify(requests)).not.toContain("suggestedTransactions");
     expect(result.template.entries).toHaveLength(3);
+    expect(result.template.entries.every(entry => entry.fixtureVersion === 2)).toBe(true);
     expect(result.template.entries.every(entry => entry.independentReview === null)).toBe(true);
     expect(result.bindingBlockers).toEqual([]);
     expect(result.template.entries.every(entry => entry.measurement?.normalizationStatus === "bound")).toBe(true);

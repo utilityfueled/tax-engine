@@ -35,8 +35,10 @@ lines:
       corpus. Both keep the fixture identity, case digest, corpus digest and
       original split. The source packet shows source input, references and
       application context, requested field names and kinds, and requested
-      audit IDs. It omits the draft oracle, reviewer criteria and review
-      metadata. The worksheet contains no reviewer assertions or labels.
+      audit IDs. Document worksheets allow independent amount/date suggestion
+      rows, including an explicit empty selection. The packet omits the draft
+      oracle, reviewer criteria and review metadata. The worksheet contains
+      no reviewer assertions or labels.
       Qualification still requires separately recorded actual human review.
     testRef: "tests/engine/provider-eval-review-packet.test.ts::prepares every frozen case for independent source-first review"
   - line: "review-admission"

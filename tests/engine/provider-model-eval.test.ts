@@ -20,14 +20,16 @@ const syntheticReviewedCorpusDigest = providerEvalDigest(reviewedFixtures("2026-
 function run(fixture: ProviderEvalFixture, profileId = "luna-high", repeat = 1): ProviderModelLiveEvalEntry {
   // Test-only payloads are built from literal test oracles. Never written to a run artifact.
   const applicationOutput = { disposition: fixture.expected.disposition, sourceIds: fixture.sourceIds,
-    label: "Synthetic source", payer: "[organization-1]", documentPeriod: String(fixture.taxYear), summary: "Review the source facts.", suggestions: [],
+    label: "Synthetic source", payer: "[organization-1]", documentPeriod: String(fixture.taxYear), summary: "Review the source facts.",
+    suggestions: (fixture.expected.suggestedTransactions ?? []).map(row => ({ ...row, description: "Self-employment sale",
+      confidence: "low", reason: "Review the source facts.", sourceQuote: fixture.input })),
     facts: Object.entries(fixture.expected.fields).map(([name, field]) => ({ name, kind: field.kind, value: field.value,
       sourceId: fixture.sourceIds[0], sourceQuote: fixture.input })) };
   const validated = validateProviderEvalOutput(fixture, applicationOutput);
   const profile = providerModelCandidates.find(item => item.id === profileId);
   if (!profile) throw new Error("Missing test profile.");
   return {
-    profileId, fixtureId: fixture.id, fixtureVersion: 1, repeat, elapsedMs: 1000,
+    profileId, fixtureId: fixture.id, fixtureVersion: fixture.version, repeat, elapsedMs: 1000,
     applicationSchemaValid: validated.applicationSchemaValid, output: validated.output,
     measurement: { runPurpose: "qualification", planDigest: "0".repeat(64), corpusDigest: syntheticCorpusDigest, reviewedCorpusDigest: syntheticReviewedCorpusDigest,
       fixtureDigest: providerEvalFixtureDigest(fixture), bindingVersion: PROVIDER_EVAL_BINDING_VERSION,

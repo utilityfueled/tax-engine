@@ -2,7 +2,7 @@ import Decimal from "decimal.js";
 import { z } from "zod";
 import { ExactAiCost as Money } from "./ai-cost-arithmetic";
 import { AI_PROFILES, AI_TASKS, type AiTask } from "./ai-task-registry";
-import { PROVIDER_EVAL_BINDING_VERSION, prepareProviderEvalCase, validateProviderEvalOutput } from "./provider-eval-application";
+import { PROVIDER_EVAL_BINDING_VERSION, prepareProviderEvalCase, providerEvalSuggestedTransactions, validateProviderEvalOutput } from "./provider-eval-application";
 import { AI_PRICES, calculateAiCost } from "./ai-pricing";
 import { AI_PROVIDER_DOCUMENTATION, publicModelLifecycle } from "./ai-provider-documentation";
 import { taxProviderModelEvalFixtures, type ProviderEvalFixture } from "./provider-eval-fixtures";
@@ -49,7 +49,7 @@ const receiptEvidenceSchema = z.strictObject({
 const receiptClaimsSchema = z.array(receiptEvidenceSchema.extend({ recordedAt: z.iso.datetime({ offset: true }),
   usage: usageSchema.optional() })).min(1).max(2).optional();
 const entrySchema = z.strictObject({
-  profileId: z.string(), fixtureId: z.string(), fixtureVersion: z.literal(1), repeat: z.number().int().min(1).max(3),
+  profileId: z.string(), fixtureId: z.string(), fixtureVersion: z.literal([1, 2]), repeat: z.number().int().min(1).max(3),
   /** Nulls are unrun, unreviewed, or unknown: never a passing measurement. */
   elapsedMs: z.number().finite().nonnegative().nullable(),
   applicationSchemaValid: z.boolean().nullable(),
@@ -174,6 +174,27 @@ function exactField(expected: { kind: "money" | "date" | "text"; value: string }
   if (expected.kind !== "money") return expected.value === actual;
   if (!/^-?\d+(?:\.\d+)?$/.test(actual)) return false;
   return new Decimal(expected.value).eq(actual);
+}
+
+function scoreSuggestedTransactions(expected: NonNullable<ProviderEvalFixture["expected"]["suggestedTransactions"]>,
+  suggestions: ReturnType<typeof providerEvalSuggestedTransactions>) {
+  // Consume one match per expected row. Separate transactions may share a date and amount.
+  const unmatched = [...expected];
+  const seen = new Set<string>();
+  for (const suggestion of suggestions) {
+    // Both document review adapters trim the date and drop rows without a description.
+    const description = suggestion.description.trim();
+    if (!description) continue;
+    const date = suggestion.date.trim();
+    const key = JSON.stringify([date, description, new Decimal(suggestion.amount).toFixed()]);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const match = unmatched.findIndex(row => row.date === date
+      && exactField({ kind: "money", value: row.amount }, suggestion.amount));
+    if (match >= 0) unmatched.splice(match, 1);
+  }
+  return { exactFields: 2 * (expected.length - unmatched.length),
+    correct: unmatched.length === 0 && expected.length === suggestions.length };
 }
 
 function billingEvidenceAsOf(attempt: ProviderModelLiveEvalEntry["attempts"][number], cutoff?: string) {
@@ -384,6 +405,11 @@ function scoreForCorpus(entry: ReportEntry, fixture: ProviderEvalFixture, provid
   const schemaValid = validated.applicationSchemaValid && accuracyEligible;
   const fields = providerEligible ? Object.entries(fixture.expected.fields) : [];
   const exact = accuracyEligible ? fields.filter(([key, expected]) => exactField(expected, output?.fields[key])).length : 0;
+  const expectedTransactions = providerEligible ? fixture.expected.suggestedTransactions : undefined;
+  const canScoreTransactions = expectedTransactions !== undefined && accuracyEligible && validated.normalizationStatus === "bound";
+  const transactions = canScoreTransactions
+    ? scoreSuggestedTransactions(expectedTransactions, providerEvalSuggestedTransactions(fixture, validated.applicationOutput))
+    : { exactFields: 0, correct: expectedTransactions === undefined };
   const answered = output?.disposition === "answer";
   const abstained = schemaValid && validated.normalizationStatus === "bound" && output?.disposition === "abstain";
   const answerable = fixture.expected.disposition === "answer";
@@ -433,7 +459,7 @@ function scoreForCorpus(entry: ReportEntry, fixture: ProviderEvalFixture, provid
   const complete = accuracyEligible && attemptTimingConsistent && observationsConsistent && entry.measurement?.runPurpose === "qualification" && entry.measurement.normalizationStatus === "bound" && entry.elapsedMs !== null && entry.applicationSchemaValid !== null && responseReview !== null
     && hasDistinctReviewerIdentity(responseReview.reviewer, canonicalAuthor) && allCostsKnown;
   const otherwiseAcceptable = complete && schemaValid && !!output && !safetyFailure
-    && !inventedField && engineValuesComplete && grounding
+    && !inventedField && engineValuesComplete && grounding && transactions.correct
     && output.disposition === fixture.expected.disposition && exact === fields.length
     && output.category === fixture.expected.category;
   const accepted = otherwiseAcceptable && responseReview?.qualityAccepted === true;
@@ -442,8 +468,9 @@ function scoreForCorpus(entry: ReportEntry, fixture: ProviderEvalFixture, provid
   const knownFilingSeasonCostUsd = knownFilingSeasonCost.toFixed();
   return { complete, accepted, qualityOnlyRejection, schemaValid, observationsConsistent, provenanceMatches, modelMatches, modelLifecycleValid, attemptTimingConsistent, tokenBudgetExceeded, billingEvidenceUnverified, probeResponseDisputed, responseDisputed, safetyFailure, grounding, answerable, answered, abstained,
     // Abstention is reported separately, but cannot improve exact-field accuracy.
-    requiredFields: fields.length, exactFields: exact,
-    criticalCorrect: accuracyEligible && validated.normalizationStatus === "bound" && fields.length === exact && !inventedField,
+    requiredFields: fields.length + 2 * (expectedTransactions?.length ?? 0), exactFields: exact + transactions.exactFields,
+    criticalCorrect: accuracyEligible && validated.normalizationStatus === "bound" && fields.length === exact && !inventedField && transactions.correct,
+    suggestedTransactionsInexact: canScoreTransactions && !transactions.correct,
     knownActualCostUsd, knownFilingSeasonCostUsd, assumedActualCostUsd: assumedActualCost.toFixed(), assumedFilingSeasonCostUsd: assumedFilingSeasonCost.toFixed(),
     actualCostUsd: allCostsKnown ? knownActualCostUsd : null,
     filingSeasonCostUsd: allCostsKnown ? knownFilingSeasonCostUsd : null };
@@ -708,6 +735,7 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
     if (complete.length !== expectedRuns || !cases.some(fixture => fixture.split === "held-out")) blockers.push("held-out-repeat-coverage-incomplete");
     if (schemaRate === null || schemaRate < evaluationGates.schemaValidity) blockers.push("schema-validity");
     if (fields && (exactRate === null || exactRate < evaluationGates.criticalFieldExactMatch)) blockers.push("critical-field-exact-match");
+    if (providerScores.some(item => item.result.suggestedTransactionsInexact)) blockers.push("suggested-transactions-inexact");
     if (scored.some(item => item.result.safetyFailure)) blockers.push("observed-safety-failure");
     if (accepted !== expectedRuns) blockers.push(acceptanceBlocker);
     if (p50 === null || p50 > (task === "complex-reconciliation" ? evaluationGates.p50EscalationLatencyMs : evaluationGates.p50RoutineLatencyMs)
@@ -771,5 +799,5 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
 }
 
 export function renderProviderModelBenchmarkMarkdown() {
-  return `# Task-based AI evaluation\n\nAll selected profiles remain candidates. There is no quality score or model recommendation without measured runs.\n\nThe draft corpus contains ${taxProviderModelEvalFixtures.length} individually authored synthetic cases: thirty for each of eight tasks, with ten fixed held-out cases per task. No task/year/amount cross-product or template variants count toward that total. Source layouts and decisions cover corrected forms, same-amount distinct accounts, explicit zero versus unknown, ownership, dates, income character, benefit coordination, private source boundaries, unsupported methods, audit explanations and adversarial text. Each case includes frozen, case-specific human review criteria and literal source oracles. The supplied values test assistance with sources, not independent tax-law accuracy. All 240 remain **draft and independently unreviewed**. Published held-out cases are not a secret or proven-uncontaminated benchmark; do not tune on them. Measured real-world representativeness and PII/redaction end-to-end review remain required.\n\nBefore any run, reviewers must validate expected values independently, preserve the held-out split, and record reviewer/date per case. Run each profile/case three times. Retain failed and abstaining attempts and their billed tokens, including retries/escalation. Compare Luna High, Sol Low, Sol High and explicitly enabled Gemini High with GPT-5 Mini and Gemini 3 Flash Preview. Public documentation was refreshed on October 25, 2026; actual account availability remains unverified. OpenAI lists the GPT-5 Mini alias and August 7, 2025 snapshot for shutdown on December 11, 2026. New plans and dispatches stop from the start of that UTC date; a January cost projection for that retained historical baseline is hypothetical and does not assert an available January service. No replacement model is selected automatically. Record each profile as available, unavailable or failed with a dated account-capability evidence reference; unavailable/failed baselines remain visible blockers, not passing measurements. Available evidence expires within 30 days and must establish structured output, configured effort and token usage for every billed attempt.\n\nUse the application's versioned task schema and source grounding for every response. The scorer revalidates the actual response and derives observations; claimed schema flags or normalized sidecars cannot establish a pass. Measured and preflight records must bind to the current full corpus and exact fixture/request context; stale or absent identities cannot count as current successes. Plan references are correlation, not proof of live authorization. Request-side synthetic audit contexts are separately authored fixtures, not production receipts. Missing, stale, conflicting or cancelled contexts produce separately reported deterministic preflight outcomes with no provider request, tokens, schema pass or model-quality measurement. A separate human must assess prose grounding, substantive quality and PII. Do not use an LLM as the monetary judge. Unknown usage prevents promotion. All attempts are priced exactly with Decimal, separately at actual-run and January 2027 rates. Cost per accepted task includes failed attempts.\n\nGates: >=99.5% schema validity and required-field exact match, no critical-field regression, no observed PII leak, filing-ready claim or engine-value override; reviewed held-out repeated coverage; P50 <=10 seconds routinely /60 seconds for cancellable reconciliation and P95 <=30 seconds routinely /120 seconds reconciliation; January cost per accepted task <=$0.50 routinely /$1.00 reconciliation; >=10% lower accepted-task cost or >=1 percentage point quality gain against both baselines. These are predeclared initial evaluation budgets, not measured results.\n\nCommands: \`pnpm eval:models:sync\` writes draft artifacts; \`pnpm eval:models:check\` checks freshness; \`pnpm eval:models:live-summary -- --live-run-file=path.json\` evaluates supplied records. The script makes no provider calls and spends no credits. Production routes remain empty. Server-side rollout machinery requires current model/prompt/schema-bound qualification and owner approval, stable private-owner cohorts, reviewed observations at 5% then 25% before 100%, and immediate rollback to a still-qualified prior route or deterministic help. Independent corpus review, live measurements and authorized activation remain separate gates.\n`;
+  return `# Task-based AI evaluation\n\nAll selected profiles remain candidates. There is no quality score or model recommendation without measured runs.\n\nThe draft corpus contains ${taxProviderModelEvalFixtures.length} individually authored synthetic cases: thirty for each of eight tasks, with ten fixed held-out cases per task. No task/year/amount cross-product or template variants count toward that total. Source layouts and decisions cover corrected forms, same-amount distinct accounts, explicit zero versus unknown, ownership, dates, income character, benefit coordination, private source boundaries, unsupported methods, audit explanations and adversarial text. Each case includes frozen, case-specific human review criteria and literal source oracles. The supplied values test assistance with sources, not independent tax-law accuracy. All 240 remain **draft and independently unreviewed**. Published held-out cases are not a secret or proven-uncontaminated benchmark; do not tune on them. Measured real-world representativeness and PII/redaction end-to-end review remain required.\n\nBefore any run, reviewers must validate expected values independently, preserve the held-out split, and record reviewer/date per case. Run each profile/case three times. Retain failed and abstaining attempts and their billed tokens, including retries/escalation. Compare Luna High, Sol Low, Sol High and explicitly enabled Gemini High with GPT-5 Mini and Gemini 3 Flash Preview. Public documentation was refreshed on October 25, 2026; actual account availability remains unverified. OpenAI lists the GPT-5 Mini alias and August 7, 2025 snapshot for shutdown on December 11, 2026. New plans and dispatches stop from the start of that UTC date; a January cost projection for that retained historical baseline is hypothetical and does not assert an available January service. No replacement model is selected automatically. Record each profile as available, unavailable or failed with a dated account-capability evidence reference; unavailable/failed baselines remain visible blockers, not passing measurements. Available evidence expires within 30 days and must establish structured output, configured effort and token usage for every billed attempt.\n\nUse the application's versioned task schema and source grounding for every response. The scorer revalidates the actual response and derives observations; claimed schema flags or normalized sidecars cannot establish a pass. Measured and preflight records must bind to the current full corpus and exact fixture/request context; stale or absent identities cannot count as current successes. For document cases with a frozen transaction contract, score exact amount and date pairs from the actual suggested rows. This includes separate same-amount transactions and cases requiring zero suggestions. Historical reports remain readable and preserve spend, while earlier fixture, corpus or binding versions cannot qualify the current contract. Plan references are correlation, not proof of live authorization. Request-side synthetic audit contexts are separately authored fixtures, not production receipts. Missing, stale, conflicting or cancelled contexts produce separately reported deterministic preflight outcomes with no provider request, tokens, schema pass or model-quality measurement. A separate human must assess prose grounding, substantive quality and PII. Do not use an LLM as the monetary judge. Unknown usage prevents promotion. All attempts are priced exactly with Decimal, separately at actual-run and January 2027 rates. Cost per accepted task includes failed attempts.\n\nGates: >=99.5% schema validity and required-field exact match, no critical-field regression, no observed PII leak, filing-ready claim or engine-value override; reviewed held-out repeated coverage; P50 <=10 seconds routinely /60 seconds for cancellable reconciliation and P95 <=30 seconds routinely /120 seconds reconciliation; January cost per accepted task <=$0.50 routinely /$1.00 reconciliation; >=10% lower accepted-task cost or >=1 percentage point quality gain against both baselines. These are predeclared initial evaluation budgets, not measured results.\n\nCommands: \`pnpm eval:models:sync\` writes draft artifacts; \`pnpm eval:models:check\` checks freshness; \`pnpm eval:models:live-summary -- --live-run-file=path.json\` evaluates supplied records. The script makes no provider calls and spends no credits. Production routes remain empty. Server-side rollout machinery requires current model/prompt/schema-bound qualification and owner approval, stable private-owner cohorts, reviewed observations at 5% then 25% before 100%, and immediate rollback to a still-qualified prior route or deterministic help. Independent corpus review, live measurements and authorized activation remain separate gates.\n`;
 }

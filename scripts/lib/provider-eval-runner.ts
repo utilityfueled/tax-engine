@@ -425,7 +425,7 @@ function providerEvalJournalState(plan: ProviderEvalPlan, records: readonly Eval
       if (!fixture) throw new Error("Journal fixture is unknown.");
       const evaluation = resultUsage ? result?.evaluation : null;
       if (evaluation?.blocker) bindingBlockers.add(`${fixture.task}:${evaluation.blocker}`);
-      template.entries.push({ profileId: dispatch.profileId, fixtureId: dispatch.fixtureId, fixtureVersion: 1, repeat: dispatch.repeat,
+      template.entries.push({ profileId: dispatch.profileId, fixtureId: dispatch.fixtureId, fixtureVersion: fixture.version, repeat: dispatch.repeat,
         elapsedMs: reusedResponse ? null : result?.elapsedMs ?? null, applicationSchemaValid: evaluation?.applicationSchemaValid ?? null,
         output: evaluation?.output ?? null, independentReview: null,
         attempts: [{ profileId: dispatch.profileId, startedAt: dispatch.startedAt, usage: exportedUsage, ...observation, ...requestAlias, ...claims,

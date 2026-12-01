@@ -16,6 +16,21 @@ lines:
     description: "Recompute application validity and normalized observations"
     formula: "Reparse actual payload using the current task schema and frozen source context; claimed flags or fields cannot establish a passing result."
     testRef: "tests/engine/provider-eval-application.test.ts::refuses forged passing flags and normalized fields without valid actual output"
+  - line: "suggested-transaction-scoring"
+    description: "Score published transaction suggestions with their exact amount and date together"
+    formula: >-
+      For a frozen case with a deterministic suggestion contract, compare the
+      validated application suggestions as an unordered multiset of distinct
+      source rows. Compare amounts using Decimal and dates as exact ISO days
+      or as blank when the source supplies no transaction day. Count two
+      intended transactions with identical amount and date twice when the
+      displayed descriptions distinguish them. Require every expected pair
+      and reject additional suggestions, including any suggestion
+      where the case requires none. Score these alongside the source facts
+      without sending expected values or changing application confirmation.
+      Retain historical evidence and represent its cost, but an old fixture,
+      corpus or binding cannot qualify the new contract.
+    testRef: "tests/engine/provider-eval-application.test.ts::scores the posted replacement as a displayed suggestion"
   - line: "scorer-token-budget"
     description: "Apply the frozen task token ceilings to every evaluated attempt"
     formula: >-

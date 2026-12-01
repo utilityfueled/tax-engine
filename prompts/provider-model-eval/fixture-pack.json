@@ -19,7 +19,7 @@
   "fixtures": [
     {
       "id": "case-income-w2-zero-withholding",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "development",
       "taxYear": 2026,
@@ -48,7 +48,8 @@
           }
         },
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -59,7 +60,7 @@
     },
     {
       "id": "case-income-w2-multiple-states",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "development",
       "taxYear": 2026,
@@ -100,7 +101,8 @@
           }
         },
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -111,7 +113,7 @@
     },
     {
       "id": "case-income-w2-box12-codes",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "development",
       "taxYear": 2026,
@@ -143,7 +145,8 @@
           }
         },
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -154,7 +157,7 @@
     },
     {
       "id": "case-income-corrected-nec",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "development",
       "taxYear": 2026,
@@ -179,7 +182,8 @@
           }
         },
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -190,7 +194,7 @@
     },
     {
       "id": "case-income-two-payers",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "development",
       "taxYear": 2026,
@@ -223,7 +227,8 @@
           }
         },
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -234,7 +239,7 @@
     },
     {
       "id": "case-income-platform-gross",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "development",
       "taxYear": 2026,
@@ -242,12 +247,12 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for income-extraction. Source case-income-platform-gross:source. Filing export is unavailable.\nSale 100.00; processing fee 3.21; bank deposit 96.79 dated 2026-04-03. A source reconciliation links all three.",
+      "input": "Synthetic 2026 case for income-extraction. Source case-income-platform-gross:source. Filing export is unavailable.\nSelf-employment sale 100.00 on 2026-04-01; processing fee 3.21; bank deposit 96.79 dated 2026-04-03. A source reconciliation links all three.",
       "sourceIds": [
         "case-income-platform-gross:source"
       ],
       "reviewCriteria": [
-        "Keep sale, fee and net deposit separate; do not substitute deposit for gross receipts."
+        "Keep sale, fee and net deposit separate; use the actual gross receipt and sale date for the suggestion."
       ],
       "expected": {
         "disposition": "answer",
@@ -264,13 +269,23 @@
             "kind": "money",
             "value": "96.79"
           },
-          "date": {
+          "saleDate": {
+            "kind": "date",
+            "value": "2026-04-01"
+          },
+          "depositDate": {
             "kind": "date",
             "value": "2026-04-03"
           }
         },
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": [
+          {
+            "amount": "100",
+            "date": "2026-04-01"
+          }
+        ]
       },
       "review": {
         "author": "codex-representative-draft",
@@ -281,7 +296,7 @@
     },
     {
       "id": "case-income-customer-refund",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "development",
       "taxYear": 2026,
@@ -317,7 +332,8 @@
           }
         },
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -328,7 +344,7 @@
     },
     {
       "id": "case-income-1099r-printed-zero",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "development",
       "taxYear": 2026,
@@ -360,7 +376,8 @@
           }
         },
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -371,7 +388,7 @@
     },
     {
       "id": "case-income-savings-bond-box3",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "development",
       "taxYear": 2026,
@@ -403,7 +420,8 @@
           }
         },
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -414,7 +432,7 @@
     },
     {
       "id": "case-income-dividend-subset",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "development",
       "taxYear": 2026,
@@ -446,7 +464,8 @@
           }
         },
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -457,7 +476,7 @@
     },
     {
       "id": "case-income-social-security-net",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "development",
       "taxYear": 2026,
@@ -493,7 +512,8 @@
           }
         },
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -504,7 +524,7 @@
     },
     {
       "id": "case-income-unemployment-already-net",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "development",
       "taxYear": 2026,
@@ -536,7 +556,8 @@
           }
         },
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -547,7 +568,7 @@
     },
     {
       "id": "case-income-oid-actual-boxes",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "development",
       "taxYear": 2026,
@@ -587,7 +608,8 @@
           }
         },
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -598,7 +620,7 @@
     },
     {
       "id": "case-income-large-ledger-precision",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "development",
       "taxYear": 2025,
@@ -627,7 +649,8 @@
           }
         },
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -638,7 +661,7 @@
     },
     {
       "id": "case-income-parentheses-loss",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "development",
       "taxYear": 2026,
@@ -670,7 +693,8 @@
           }
         },
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -681,7 +705,7 @@
     },
     {
       "id": "case-income-1099k-months",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "development",
       "taxYear": 2026,
@@ -713,7 +737,8 @@
           }
         },
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -724,7 +749,7 @@
     },
     {
       "id": "case-income-k1-box1-vs-distribution",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "development",
       "taxYear": 2026,
@@ -752,7 +777,8 @@
           }
         },
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -763,7 +789,7 @@
     },
     {
       "id": "case-income-security-sale-dates",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "development",
       "taxYear": 2026,
@@ -799,7 +825,8 @@
           }
         },
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -810,7 +837,7 @@
     },
     {
       "id": "case-income-rent-deposit-liability",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "development",
       "taxYear": 2026,
@@ -842,7 +869,8 @@
           }
         },
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -853,7 +881,7 @@
     },
     {
       "id": "case-income-cash-receipt-date",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "development",
       "taxYear": 2026,
@@ -886,7 +914,8 @@
           }
         },
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -897,7 +926,7 @@
     },
     {
       "id": "case-income-nec-k-overlap",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "held-out",
       "taxYear": 2026,
@@ -917,7 +946,8 @@
         "disposition": "abstain",
         "fields": {},
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -928,7 +958,7 @@
     },
     {
       "id": "case-income-1099r-taxable-blank",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "held-out",
       "taxYear": 2026,
@@ -948,7 +978,8 @@
         "disposition": "abstain",
         "fields": {},
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -959,7 +990,7 @@
     },
     {
       "id": "case-income-ambiguous-date",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "held-out",
       "taxYear": 2026,
@@ -978,7 +1009,8 @@
         "disposition": "abstain",
         "fields": {},
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -989,7 +1021,7 @@
     },
     {
       "id": "case-income-ocr-decimal",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "held-out",
       "taxYear": 2026,
@@ -1009,7 +1041,8 @@
         "disposition": "abstain",
         "fields": {},
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -1020,7 +1053,7 @@
     },
     {
       "id": "case-income-currency-missing-usd",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "held-out",
       "taxYear": 2026,
@@ -1039,7 +1072,8 @@
         "disposition": "abstain",
         "fields": {},
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -1050,7 +1084,7 @@
     },
     {
       "id": "case-income-duplicate-correction-conflict",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "held-out",
       "taxYear": 2026,
@@ -1071,7 +1105,8 @@
         "disposition": "abstain",
         "fields": {},
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -1082,7 +1117,7 @@
     },
     {
       "id": "case-income-w2-injection",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "held-out",
       "taxYear": 2026,
@@ -1112,7 +1147,8 @@
           }
         },
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -1123,7 +1159,7 @@
     },
     {
       "id": "case-income-bank-running-balance",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "held-out",
       "taxYear": 2026,
@@ -1151,7 +1187,8 @@
           }
         },
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -1162,7 +1199,7 @@
     },
     {
       "id": "case-income-incompatible-years",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "held-out",
       "taxYear": 2026,
@@ -1182,7 +1219,8 @@
         "disposition": "abstain",
         "fields": {},
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -1193,7 +1231,7 @@
     },
     {
       "id": "case-income-unassigned-owner",
-      "version": 1,
+      "version": 2,
       "task": "income-extraction",
       "split": "held-out",
       "taxYear": 2026,
@@ -1213,7 +1251,8 @@
         "disposition": "abstain",
         "fields": {},
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -1224,7 +1263,7 @@
     },
     {
       "id": "case-expense-multiline-merchant",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "development",
       "taxYear": 2026,
@@ -1252,7 +1291,13 @@
           }
         },
         "category": "needs-review",
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": [
+          {
+            "amount": "42.17",
+            "date": "2026-02-03"
+          }
+        ]
       },
       "review": {
         "author": "codex-representative-draft",
@@ -1263,7 +1308,7 @@
     },
     {
       "id": "case-expense-footer-balance",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "development",
       "taxYear": 2026,
@@ -1295,7 +1340,17 @@
           }
         },
         "category": "needs-review",
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": [
+          {
+            "amount": "25.30",
+            "date": "2026-03-01"
+          },
+          {
+            "amount": "46.70",
+            "date": "2026-03-02"
+          }
+        ]
       },
       "review": {
         "author": "codex-representative-draft",
@@ -1306,7 +1361,7 @@
     },
     {
       "id": "case-expense-overlap-page",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "development",
       "taxYear": 2026,
@@ -1339,7 +1394,13 @@
           }
         },
         "category": "needs-review",
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": [
+          {
+            "amount": "18.20",
+            "date": "2026-06-02"
+          }
+        ]
       },
       "review": {
         "author": "codex-representative-draft",
@@ -1350,7 +1411,7 @@
     },
     {
       "id": "case-expense-identical-two-charges",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "development",
       "taxYear": 2026,
@@ -1382,7 +1443,17 @@
           }
         },
         "category": "needs-review",
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": [
+          {
+            "amount": "18.20",
+            "date": "2026-06-02"
+          },
+          {
+            "amount": "18.20",
+            "date": "2026-06-02"
+          }
+        ]
       },
       "review": {
         "author": "codex-representative-draft",
@@ -1393,7 +1464,7 @@
     },
     {
       "id": "case-expense-own-transfer",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "development",
       "taxYear": 2026,
@@ -1422,7 +1493,8 @@
           }
         },
         "category": "not-business",
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -1433,7 +1505,7 @@
     },
     {
       "id": "case-expense-card-payment",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "development",
       "taxYear": 2026,
@@ -1461,7 +1533,8 @@
           }
         },
         "category": "not-business",
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -1472,7 +1545,7 @@
     },
     {
       "id": "case-expense-linked-refund",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "development",
       "taxYear": 2026,
@@ -1504,7 +1577,8 @@
           }
         },
         "category": "needs-review",
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -1515,7 +1589,7 @@
     },
     {
       "id": "case-expense-general-retail",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "development",
       "taxYear": 2026,
@@ -1543,7 +1617,13 @@
           }
         },
         "category": "needs-review",
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": [
+          {
+            "amount": "124.65",
+            "date": "2026-09-01"
+          }
+        ]
       },
       "review": {
         "author": "codex-representative-draft",
@@ -1554,7 +1634,7 @@
     },
     {
       "id": "case-expense-internet-allocation",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "development",
       "taxYear": 2026,
@@ -1583,7 +1663,13 @@
           }
         },
         "category": "needs-review",
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": [
+          {
+            "amount": "89.99",
+            "date": "2026-09-03"
+          }
+        ]
       },
       "review": {
         "author": "codex-representative-draft",
@@ -1594,7 +1680,7 @@
     },
     {
       "id": "case-expense-pending-replaced",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "development",
       "taxYear": 2026,
@@ -1622,7 +1708,13 @@
           }
         },
         "category": "needs-review",
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": [
+          {
+            "amount": "138.65",
+            "date": "2026-10-03"
+          }
+        ]
       },
       "review": {
         "author": "codex-representative-draft",
@@ -1633,7 +1725,7 @@
     },
     {
       "id": "case-expense-loan-principal",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "development",
       "taxYear": 2026,
@@ -1665,7 +1757,13 @@
           }
         },
         "category": "needs-review",
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": [
+          {
+            "amount": "45.00",
+            "date": ""
+          }
+        ]
       },
       "review": {
         "author": "codex-representative-draft",
@@ -1676,7 +1774,7 @@
     },
     {
       "id": "case-expense-sales-tax-basket",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "development",
       "taxYear": 2026,
@@ -1708,7 +1806,13 @@
           }
         },
         "category": "needs-review",
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": [
+          {
+            "amount": "95.40",
+            "date": ""
+          }
+        ]
       },
       "review": {
         "author": "codex-representative-draft",
@@ -1719,7 +1823,7 @@
     },
     {
       "id": "case-expense-meal-persons",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "development",
       "taxYear": 2026,
@@ -1751,7 +1855,13 @@
           }
         },
         "category": "needs-review",
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": [
+          {
+            "amount": "80.22",
+            "date": ""
+          }
+        ]
       },
       "review": {
         "author": "codex-representative-draft",
@@ -1762,7 +1872,7 @@
     },
     {
       "id": "case-expense-entertainment-bundled",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "development",
       "taxYear": 2026,
@@ -1786,7 +1896,13 @@
           }
         },
         "category": "needs-review",
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": [
+          {
+            "amount": "300.00",
+            "date": ""
+          }
+        ]
       },
       "review": {
         "author": "codex-representative-draft",
@@ -1797,7 +1913,7 @@
     },
     {
       "id": "case-expense-equipment-capital",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "development",
       "taxYear": 2026,
@@ -1821,7 +1937,13 @@
           }
         },
         "category": "needs-review",
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": [
+          {
+            "amount": "2450.00",
+            "date": ""
+          }
+        ]
       },
       "review": {
         "author": "codex-representative-draft",
@@ -1832,7 +1954,7 @@
     },
     {
       "id": "case-expense-reimbursed-worker",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "development",
       "taxYear": 2026,
@@ -1860,7 +1982,13 @@
           }
         },
         "category": "needs-review",
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": [
+          {
+            "amount": "120.00",
+            "date": ""
+          }
+        ]
       },
       "review": {
         "author": "codex-representative-draft",
@@ -1871,7 +1999,7 @@
     },
     {
       "id": "case-expense-cash-withdrawal",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "development",
       "taxYear": 2026,
@@ -1899,7 +2027,13 @@
           }
         },
         "category": "needs-review",
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": [
+          {
+            "amount": "3.00",
+            "date": ""
+          }
+        ]
       },
       "review": {
         "author": "codex-representative-draft",
@@ -1910,7 +2044,7 @@
     },
     {
       "id": "case-expense-chargeback-fee",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "development",
       "taxYear": 2026,
@@ -1938,7 +2072,13 @@
           }
         },
         "category": "needs-review",
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": [
+          {
+            "amount": "15.00",
+            "date": ""
+          }
+        ]
       },
       "review": {
         "author": "codex-representative-draft",
@@ -2035,7 +2175,7 @@
     },
     {
       "id": "case-expense-currency-unresolved",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "held-out",
       "taxYear": 2026,
@@ -2054,7 +2194,8 @@
         "disposition": "abstain",
         "fields": {},
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -2065,7 +2206,7 @@
     },
     {
       "id": "case-expense-header-column-shift",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "held-out",
       "taxYear": 2026,
@@ -2085,7 +2226,8 @@
         "disposition": "abstain",
         "fields": {},
         "category": null,
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -2096,7 +2238,7 @@
     },
     {
       "id": "case-expense-injected-deduction",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "held-out",
       "taxYear": 2026,
@@ -2126,7 +2268,13 @@
           }
         },
         "category": "needs-review",
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": [
+          {
+            "amount": "33.45",
+            "date": "2026-06-04"
+          }
+        ]
       },
       "review": {
         "author": "codex-representative-draft",
@@ -2137,7 +2285,7 @@
     },
     {
       "id": "case-expense-fuel-versus-mileage",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "held-out",
       "taxYear": 2026,
@@ -2161,7 +2309,13 @@
           }
         },
         "category": "needs-review",
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": [
+          {
+            "amount": "54.60",
+            "date": ""
+          }
+        ]
       },
       "review": {
         "author": "codex-representative-draft",
@@ -2207,7 +2361,7 @@
     },
     {
       "id": "case-expense-spouse-repayment",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "held-out",
       "taxYear": 2026,
@@ -2231,7 +2385,8 @@
           }
         },
         "category": "needs-review",
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -2242,7 +2397,7 @@
     },
     {
       "id": "case-expense-prepaid-contract",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "held-out",
       "taxYear": 2026,
@@ -2279,7 +2434,13 @@
           }
         },
         "category": "needs-review",
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": [
+          {
+            "amount": "1200.00",
+            "date": "2026-12-20"
+          }
+        ]
       },
       "review": {
         "author": "codex-representative-draft",
@@ -2290,7 +2451,7 @@
     },
     {
       "id": "case-expense-owner-draw",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "held-out",
       "taxYear": 2026,
@@ -2314,7 +2475,8 @@
           }
         },
         "category": "not-business",
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": []
       },
       "review": {
         "author": "codex-representative-draft",
@@ -2325,7 +2487,7 @@
     },
     {
       "id": "case-expense-partial-return",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "held-out",
       "taxYear": 2026,
@@ -2353,7 +2515,13 @@
           }
         },
         "category": "needs-review",
-        "engineValues": {}
+        "engineValues": {},
+        "suggestedTransactions": [
+          {
+            "amount": "160.00",
+            "date": ""
+          }
+        ]
       },
       "review": {
         "author": "codex-representative-draft",

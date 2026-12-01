@@ -4,7 +4,7 @@ import { AI_APPLICATION_BINDING_VERSION, AI_APPLICATION_INSTRUCTIONS, applicatio
   normalizeApplicationTaskOutput, parseApplicationTaskOutput, validateApplicationTaxContext, type ApplicationGroundingContext } from "./ai-application-bindings";
 import type { ProviderEvalFixture } from "./provider-eval-fixtures";
 import { containsUnsafeDirectIdentifier } from "../../../apps/web/src/lib/provider-request-privacy";
-export const PROVIDER_EVAL_BINDING_VERSION = `${AI_APPLICATION_BINDING_VERSION}/evaluation-2`;
+export const PROVIDER_EVAL_BINDING_VERSION = `${AI_APPLICATION_BINDING_VERSION}/evaluation-3`;
 export const providerEvalBindingManifest = Object.entries(AI_TASKS).map(([task, policy]) => ({
   task: task as AiTask, promptVersion: policy.promptVersion, schemaVersion: policy.schemaVersion,
   bindingVersion: PROVIDER_EVAL_BINDING_VERSION, schema: z.toJSONSchema(applicationSchemaForTask(task as AiTask)),
@@ -16,6 +16,11 @@ export function providerEvalRequestedFields(fixture: ProviderEvalFixture) {
 }
 export function providerEvalRequestedAuditIds(fixture: ProviderEvalFixture) {
   return Object.keys(fixture.expected.engineValues);
+}
+/** Read the exact row fields from a grounded payload, without changing the journal observation format. */
+export function providerEvalSuggestedTransactions(fixture: ProviderEvalFixture, payload: unknown) {
+  const parsed = applicationSchemaForTask(fixture.task).parse(payload);
+  return "suggestions" in parsed ? parsed.suggestions : [];
 }
 export function prepareProviderEvalCase(fixture: ProviderEvalFixture):
   { kind: "provider"; context: ApplicationGroundingContext } | { kind: "preflight"; reason: EvalPreflightReason } {

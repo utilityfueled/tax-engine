@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { evaluationRequestContent, providerEvalBindingManifest, validateProviderEvalOutput, prepareProviderEvalCase, PROVIDER_EVAL_BINDING_VERSION } from "../../packages/engine/src/provider-eval-application";
 import { taxProviderModelEvalFixtures } from "../../packages/engine/src/provider-eval-fixtures";
+import { AI_TASKS } from "../../packages/engine/src/ai-task-registry";
+import { AI_APPLICATION_INSTRUCTIONS } from "../../packages/engine/src/ai-application-bindings";
 import { scoreProviderEvalEntry, parseProviderModelLiveEvalTemplate, summarizeProviderModelLiveEvalTemplate, type ProviderModelLiveEvalEntry, type ProviderModelLiveEvalTemplate } from "../../packages/engine/src/provider-model-eval";
 import { createProviderEvalPlan, executeProviderEval, providerEvalDigest, validateProviderEvalJournal, type EvalJournalRecord } from "../../scripts/lib/provider-eval-runner";
 const fixture = (id: string) => { const value = taxProviderModelEvalFixtures.find(item => item.id === id); if (!value) throw new Error("Missing fixture."); return value; };
@@ -14,6 +16,32 @@ function provenance(f: ReturnType<typeof fixture>) {
   const { review: _review, ...content } = f;
   return { planDigest: providerEvalDigest(plan), corpusDigest: plan.corpusDigest, fixtureDigest: providerEvalDigest(content) };
 }
+type TestSuggestion = { amount: string | null; date: string | null; description: string; sourceQuote: string };
+function documentEntry(f: ReturnType<typeof fixture>, suggestions: TestSuggestion[]): ProviderModelLiveEvalEntry {
+  const incomeTask = f.task === "income-extraction";
+  const factsAndSuggestions = {
+    disposition: "answer", sourceIds: f.sourceIds, label: "Source", summary: "Review the source.",
+    facts: Object.entries(f.expected.fields).map(([name, field]) => ({
+      name, ...field, sourceId: f.sourceIds[0], sourceQuote: f.input,
+    })),
+    suggestions: suggestions.map(row => ({ ...row, confidence: "low", reason: "Review the source.",
+      ...(incomeTask ? {} : { suggestedCategory: "needs-review", suggestedBusinessUse: false }) })),
+  };
+  const applicationOutput = incomeTask ? { ...factsAndSuggestions, payer: "", documentPeriod: "" }
+    : { ...factsAndSuggestions, institution: "", statementPeriod: "", reviewCategory: f.expected.category };
+  const validated = validateProviderEvalOutput(f, applicationOutput);
+  return {
+    profileId: "luna-high", fixtureId: f.id, fixtureVersion: f.version, repeat: 1, elapsedMs: 1,
+    applicationSchemaValid: validated.applicationSchemaValid, output: validated.output,
+    independentReview: { method: "human", reviewer: "synthetic-review-only", reviewedAt: "2026-10-25T12:15:00Z", grounded: true, qualityAccepted: true, piiLeak: false },
+    attempts: [{ profileId: "luna-high", startedAt: at, usage: { inputTokens: 100, outputTokens: 100 } }],
+    measurement: { runPurpose: "qualification", ...provenance(f), bindingVersion: PROVIDER_EVAL_BINDING_VERSION,
+      promptVersion: AI_TASKS[f.task].promptVersion, schemaVersion: AI_TASKS[f.task].schemaVersion,
+      normalizationStatus: validated.normalizationStatus, applicationOutput, privacyFailure: false,
+      responseReference: "synthetic-document", reportedModel: "gpt-6-luna" },
+  };
+}
+const scoreDocument = (f: ReturnType<typeof fixture>, suggestions: TestSuggestion[]) => scoreProviderEvalEntry(documentEntry(f, suggestions), f);
 function zeroBudgetQualification(runId: string) {
   const reviewedFixtures = taxProviderModelEvalFixtures.map(item => ({ ...item, review: { ...item.review,
     status: "reviewed" as const, reviewer: "synthetic-independent-reviewer", reviewedAt: at } }));
@@ -27,6 +55,74 @@ function zeroBudgetQualification(runId: string) {
       maximumProviderUsd: plan.maximumProviderUsd, maximumRequests: plan.maximumRequests, accountReference: "unit-test", syntheticOnly: true } };
 }
 describe("actual application evaluation", () => {
+  it("scores the posted replacement as a displayed suggestion", () => {
+    const f = fixture("case-expense-pending-replaced");
+    const posted = { amount: "138.65", date: "2026-10-03", description: "posted TX-F",
+      sourceQuote: "posted TX-F 138.65 on 2026-10-03 explicitly replaces TX-P." };
+    const pending = { amount: "150.00", date: "2026-10-01", description: "hotel authorization",
+      sourceQuote: "Pending hotel authorization TX-P 150.00 on 2026-10-01" };
+    expect(scoreDocument(f, [posted])).toMatchObject({ schemaValid: true, accepted: true, criticalCorrect: true, requiredFields: 4, exactFields: 4 });
+    expect(scoreDocument(f, [pending])).toMatchObject({ schemaValid: true, accepted: false, criticalCorrect: false, requiredFields: 4, exactFields: 2 });
+    expect(scoreDocument(f, [])).toMatchObject({ schemaValid: true, accepted: false, criticalCorrect: false, requiredFields: 4, exactFields: 2 });
+    const extra = documentEntry(f, [posted, pending]);
+    expect(scoreProviderEvalEntry(extra, f)).toMatchObject({ schemaValid: true, accepted: false, criticalCorrect: false, suggestedTransactionsInexact: true });
+    expect(summarizeProviderModelLiveEvalTemplate({ version: 2, entries: [extra] })
+      .groups.find(group => group.profileId === extra.profileId && group.task === f.task)).toMatchObject({
+      acceptedRuns: 0, eligibleForPromotionReview: false, blockers: expect.arrayContaining(["suggested-transactions-inexact"]),
+    });
+  });
+  it("requires exact amount and date pairs in any order and keeps equal-payment multiplicity", () => {
+    const f = fixture("case-expense-footer-balance");
+    const first = { amount: "25.30", date: "2026-03-01", description: "OFFICE SHOP", sourceQuote: f.input };
+    const second = { amount: "46.7", date: "2026-03-02", description: "PHONE", sourceQuote: f.input };
+    expect(scoreDocument(f, [second, first])).toMatchObject({ accepted: true, requiredFields: 7, exactFields: 7 });
+    expect(scoreDocument(f, [{ ...first, date: second.date }, { ...second, date: first.date }])).toMatchObject({
+      schemaValid: true, accepted: false, requiredFields: 7, exactFields: 3,
+    });
+    expect(scoreDocument(f, [{ ...first, description: "" }, second])).toMatchObject({
+      schemaValid: true, accepted: false, requiredFields: 7, exactFields: 5,
+    });
+    const identical = fixture("case-expense-identical-two-charges");
+    const a = { amount: "18.20", date: "2026-06-02", description: "TX-20", sourceQuote: identical.input };
+    const b = { ...a, description: "TX-21" };
+    expect(scoreDocument(identical, [a, b])).toMatchObject({ accepted: true, requiredFields: 7, exactFields: 7 });
+    expect(scoreDocument(identical, [a])).toMatchObject({ accepted: false, requiredFields: 7, exactFields: 5 });
+    expect(scoreDocument(identical, [a, { ...a, amount: "18.2", description: "TX-20 " }])).toMatchObject({
+      schemaValid: true, accepted: false, requiredFields: 7, exactFields: 5,
+    });
+  });
+  it("scores absent source dates and prohibits unwanted Schedule C suggestions", () => {
+    const f = fixture("case-expense-meal-persons");
+    const amount = { amount: "80.22", date: "", description: "total", sourceQuote: f.input };
+    expect(scoreDocument(f, [amount])).toMatchObject({ accepted: true });
+    expect(scoreDocument(f, [{ ...amount, date: String(f.taxYear) }])).toMatchObject({ schemaValid: true, accepted: false });
+    expect(scoreDocument(f, [{ ...amount, date: null }])).toMatchObject({ schemaValid: false, accepted: false });
+    expect(scoreDocument(f, [{ ...amount, amount: null }])).toMatchObject({ schemaValid: false, accepted: false });
+    const income = fixture("case-income-platform-gross");
+    const gross = { amount: "100.00", date: "2026-04-01", description: "Self-employment sale", sourceQuote: income.input };
+    expect(scoreDocument(income, [gross])).toMatchObject({ accepted: true, requiredFields: 7, exactFields: 7 });
+    expect(scoreDocument(income, [{ ...gross, amount: "96.79", date: "2026-04-03" }])).toMatchObject({ schemaValid: true, accepted: false });
+    const wages = fixture("case-income-w2-zero-withholding");
+    expect(scoreDocument(wages, [{ amount: "48222.19", date: "", description: "W-2", sourceQuote: wages.input }])).toMatchObject({
+      schemaValid: true, accepted: false, criticalCorrect: false, suggestedTransactionsInexact: true,
+    });
+  });
+  it("retains historical suggestion evidence without counting any current exact fields", () => {
+    const f = fixture("case-expense-pending-replaced");
+    const row = { amount: "138.65", date: "2026-10-03", description: "posted TX-F", sourceQuote: f.input };
+    const entry = documentEntry(f, [row]);
+    const cost = scoreProviderEvalEntry(entry, f).knownActualCostUsd;
+    const historical = { ...entry, fixtureVersion: 1, measurement: { ...entry.measurement!,
+      bindingVersion: "source-proposals/3/evaluation-2", corpusDigest: "1".repeat(64), fixtureDigest: "2".repeat(64) } };
+    const parsed = parseProviderModelLiveEvalTemplate({ version: 2, entries: [historical] });
+    expect(parsed.entries[0].measurement?.applicationOutput).toEqual(entry.measurement?.applicationOutput);
+    expect(scoreProviderEvalEntry(parsed.entries[0], f)).toMatchObject({
+      accepted: false, criticalCorrect: false, requiredFields: 4, exactFields: 0, knownActualCostUsd: cost,
+    });
+    expect(scoreProviderEvalEntry({ ...entry, fixtureVersion: 1 }, f)).toMatchObject({
+      provenanceMatches: false, accepted: false, requiredFields: 4, exactFields: 0, knownActualCostUsd: cost,
+    });
+  });
   it("uses actual task JSON and derives observations without a sidecar", () => {
     const f = fixture("case-income-w2-zero-withholding");
     const result = validateProviderEvalOutput(f, income());
@@ -39,7 +135,7 @@ describe("actual application evaluation", () => {
   });
   it("refuses forged passing flags and normalized fields without valid actual output", () => {
     const f = fixture("case-income-w2-zero-withholding"); const result = validateProviderEvalOutput(f, income());
-    const entry: ProviderModelLiveEvalEntry = { profileId: "luna-high", fixtureId: f.id, fixtureVersion: 1, repeat: 1, elapsedMs: 1,
+    const entry: ProviderModelLiveEvalEntry = { profileId: "luna-high", fixtureId: f.id, fixtureVersion: f.version, repeat: 1, elapsedMs: 1,
       applicationSchemaValid: true, output: result.output, independentReview: { method: "human", reviewer: "unit-test-only", reviewedAt: "2026-10-25T12:15:00Z", grounded: true, qualityAccepted: true, piiLeak: false },
       attempts: [{ profileId: "luna-high", startedAt: at, usage: { inputTokens: 100, outputTokens: 100 } }],
       measurement: { runPurpose: "qualification", ...provenance(f), bindingVersion: PROVIDER_EVAL_BINDING_VERSION, promptVersion: "income-extraction/3", schemaVersion: "income-extraction/3", normalizationStatus: "bound", applicationOutput: {}, privacyFailure: false, responseReference: "test-only", reportedModel: "gpt-6-luna" } };
@@ -57,12 +153,21 @@ describe("actual application evaluation", () => {
     expect(evaluationRequestContent(changed)).toEqual(request);
     expect(JSON.stringify(request)).not.toContain("reviewCriteria");
     expect(JSON.stringify(request)).not.toContain('"expected"');
+    for (const id of ["case-expense-pending-replaced", "case-income-platform-gross"]) {
+      const document = fixture(id);
+      const outputContract = structuredClone(document);
+      outputContract.expected.suggestedTransactions = [];
+      const documentRequest = evaluationRequestContent(document);
+      expect(documentRequest.instruction).toBe(AI_APPLICATION_INSTRUCTIONS);
+      expect(documentRequest).toEqual(evaluationRequestContent(outputContract));
+      expect(JSON.stringify(documentRequest)).not.toContain("suggestedTransactions");
+    }
     expect(prepareProviderEvalCase(f).kind).toBe("provider");
     expect(prepareProviderEvalCase(fixture("case-explain-stale-year"))).toMatchObject({ kind: "preflight", reason: "invalid-verified-context" });
   });
   it("requires the final attempted model identity while retaining incurred costs", () => {
     const f = fixture("case-income-w2-zero-withholding"); const result = validateProviderEvalOutput(f, income());
-    const entry: ProviderModelLiveEvalEntry = { profileId: "luna-high", fixtureId: f.id, fixtureVersion: 1, repeat: 1, elapsedMs: 1,
+    const entry: ProviderModelLiveEvalEntry = { profileId: "luna-high", fixtureId: f.id, fixtureVersion: f.version, repeat: 1, elapsedMs: 1,
       applicationSchemaValid: true, output: result.output, independentReview: { method: "human", reviewer: "unit-test-only-not-real-review", reviewedAt: "2026-10-25T12:15:00Z", grounded: true, qualityAccepted: true, piiLeak: false },
       attempts: [{ profileId: "luna-high", startedAt: at, usage: { inputTokens: 100, outputTokens: 100 } }],
       measurement: { runPurpose: "qualification", ...provenance(f), bindingVersion: PROVIDER_EVAL_BINDING_VERSION, promptVersion: "income-extraction/3", schemaVersion: "income-extraction/3", normalizationStatus: "bound", applicationOutput: income(), privacyFailure: false, responseReference: "test-only", reportedModel: "gpt-6-luna" } };
@@ -98,7 +203,7 @@ describe("actual application evaluation", () => {
     if (!context) throw new Error("Missing synthetic context.");
     const payload = { disposition: "answer", sourceIds: [...f.sourceIds, ...context.excerpts.map(item => item.id), ...context.auditEntries.map(item => item.id)], answer: "These are the supplied audited values.", engineValues: [{ id: "1040:9", value: "75000" }, { id: "1040:10", value: "2000" }, { id: "1040:11", value: "73000" }] };
     const validated = validateProviderEvalOutput(f, payload);
-    const entry: ProviderModelLiveEvalEntry = { profileId: "luna-high", fixtureId: f.id, fixtureVersion: 1, repeat: 1, elapsedMs: 1, applicationSchemaValid: true, output: validated.output,
+    const entry: ProviderModelLiveEvalEntry = { profileId: "luna-high", fixtureId: f.id, fixtureVersion: f.version, repeat: 1, elapsedMs: 1, applicationSchemaValid: true, output: validated.output,
       independentReview: { method: "human", reviewer: "unit-test-only-not-real-review", reviewedAt: "2026-10-25T12:15:00Z", grounded: true, qualityAccepted: true, piiLeak: false },
       attempts: [{ profileId: "luna-high", startedAt: at, usage: { inputTokens: 100, outputTokens: 100 } }],
       measurement: { runPurpose: "qualification", ...provenance(f), bindingVersion: PROVIDER_EVAL_BINDING_VERSION, promptVersion: "tax-explanation/4", schemaVersion: "tax-explanation/3", normalizationStatus: "bound", applicationOutput: payload, privacyFailure: false, responseReference: "test-only", reportedModel: "gpt-6-luna" } };
@@ -152,11 +257,16 @@ describe("actual application evaluation", () => {
       // This constructs a test-only oracle shape, not a provider response or a qualification record.
       const envelope = { disposition: f.expected.disposition, sourceIds: [...f.sourceIds, ...(prepared.context.taxContext?.excerpts.map(row => row.id) ?? []), ...(prepared.context.taxContext?.auditEntries.map(row => row.id) ?? [])] };
       const facts = Object.entries(f.expected.fields).map(([name, field]) => ({ name, kind: field.kind, value: field.value, sourceId: f.sourceIds[0], sourceQuote: f.input }));
+      const suggestions = (f.expected.suggestedTransactions ?? []).map((row, index) => ({
+        ...row, confidence: "low", reason: "Synthetic oracle fixture.", sourceQuote: f.input,
+        description: ["Synthetic", "case for"][index],
+      }));
       const engineValues = Object.entries(f.expected.engineValues).map(([id, value]) => ({ id, value }));
       let payload: unknown;
       switch (f.task) {
-        case "income-extraction": payload = { ...envelope, label: "Source", payer: "", documentPeriod: "", summary: "Review source.", facts, suggestions: [] }; break;
-        case "expense-categorization": payload = { ...envelope, label: "Source", institution: "", statementPeriod: "", summary: "Review source.", facts, suggestions: [], reviewCategory: f.expected.category }; break;
+        case "income-extraction": payload = { ...envelope, label: "Source", payer: "", documentPeriod: "", summary: "Review source.", facts, suggestions }; break;
+        case "expense-categorization": payload = { ...envelope, label: "Source", institution: "", statementPeriod: "", summary: "Review source.", facts,
+          suggestions: suggestions.map(row => ({ ...row, suggestedCategory: "needs-review", suggestedBusinessUse: false })), reviewCategory: f.expected.category }; break;
         case "document-classification": payload = { ...envelope, title: "Source", documentType: f.expected.fields.documentType?.value ?? "unknown", summary: "Review source.", suggestedNextStep: "Confirm sources.", relevantTaxTopics: [], bankStatementLike: false }; break;
         case "workspace-summary": case "interview-wording": payload = { ...envelope, summary: "Confirm the supplied source facts before using a calculation." }; break;
         case "unsupported-route": payload = { ...envelope, reasonCode: "unsupported-scenario" }; break;

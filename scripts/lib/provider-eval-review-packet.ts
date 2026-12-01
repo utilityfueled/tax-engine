@@ -3,7 +3,7 @@ import { taxProviderModelEvalFixtures } from "../../packages/engine/src/provider
 import { providerEvalCorpusDigest, providerEvalFixtureDigest } from "../../packages/engine/src/provider-eval-provenance";
 
 export function prepareProviderEvalReviewPackets() {
-  const version = 1;
+  const version = 2;
   const corpusDigest = providerEvalCorpusDigest();
   const sources = taxProviderModelEvalFixtures.map(fixture => ({
     id: fixture.id,
@@ -16,14 +16,17 @@ export function prepareProviderEvalReviewPackets() {
     sourceIds: fixture.sourceIds,
     requestedFields: providerEvalRequestedFields(fixture),
     requestedAuditIds: providerEvalRequestedAuditIds(fixture),
+    ...(fixture.task === "income-extraction" || fixture.task === "expense-categorization"
+      ? { suggestionFields: ["amount", "date"] as const } : {}),
     ...(fixture.requestContext ? { requestContext: fixture.requestContext } : {}),
   }));
-  const decisions = sources.map(({ id, fixtureDigest, task, split, taxYear, ruleVersion }) => ({
+  const decisions = sources.map(({ id, fixtureDigest, task, split, taxYear, ruleVersion, suggestionFields }) => ({
     id, fixtureDigest, task, split, taxYear, ruleVersion,
     disposition: null,
     fields: {},
     category: null,
     engineValues: {},
+    ...(suggestionFields ? { suggestedTransactions: null } : {}),
     sourceReferences: [],
     notes: "",
   }));

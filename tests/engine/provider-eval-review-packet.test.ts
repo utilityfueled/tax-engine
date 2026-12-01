@@ -23,6 +23,7 @@ describe("independent provider evaluation review handoff", () => {
       sourceIds: fixture.sourceIds,
       requestedFields: Object.entries(fixture.expected.fields).map(([name, field]) => ({ name, kind: field.kind })),
       requestedAuditIds: Object.keys(fixture.expected.engineValues),
+      ...(fixture.task === "income-extraction" || fixture.task === "expense-categorization" ? { suggestionFields: ["amount", "date"] } : {}),
       ...(fixture.requestContext ? { requestContext: fixture.requestContext } : {}),
     })));
     expect(decisions.cases).toEqual(sources.cases.map(source => ({
@@ -36,6 +37,7 @@ describe("independent provider evaluation review handoff", () => {
       fields: {},
       category: null,
       engineValues: {},
+      ...(source.suggestionFields ? { suggestedTransactions: null } : {}),
       sourceReferences: [],
       notes: "",
     })));
