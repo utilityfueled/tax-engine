@@ -9,6 +9,7 @@
     "latestEducatorPaymentEvidenceKey": "activeContinuation.dec01EducatorObservedPayments",
     "latestOhioConfirmedHeaderPaymentEvidenceKey": "activeContinuation.dec01OhioConfirmedHeaderPayment",
     "latestBrowserAuditBindingEvidenceKey": "activeContinuation.dec01BrowserAuditBinding",
+    "latestManagedFullBrowserEvidenceKey": "activeContinuation.dec01BrowserAuditBinding.exactManagedFullBrowser",
     "latestForm8995APrivateReviewEvidenceKey": "activeContinuation.dec01Form8995APrivateReview",
     "latestQualifiedDividendEvidenceKey": "activeContinuation.dec01QualifiedDividendHoldingRecords",
     "latestExactCoverageEvidenceKey": "activeContinuation.dec01Form8995APrivateReview.exactCoverage",
@@ -425,6 +426,7 @@
       "preflightEvidence": ".local/upgrade-evidence/dec01-oh-header-payment-browser",
       "browserEvidence": ".local/upgrade-evidence/dec01-oh-header-payment-browser-final",
       "exactManagedOhioBrowser": {"passed": 4, "failed": 0, "skipped": 0, "deadlineMs": 30000, "cleanupPassed": true},
+      "exactManagedFullBrowser": {"passed": 656, "failed": 0, "skipped": 5, "batches": 9, "deadlineMs": 30000, "retries": 0, "publicSampleHashes": 15, "cleanupPassed": true, "evidence": ".local/upgrade-evidence/dec01-managed-browser-3c50-full"},
       "githubRuns": {"ci": 46611920940, "web": 46611920660, "docker": 46611920667},
       "vercelBuild": "Canceled by Ignored Build Step",
       "verification": "Current audited hashes and collection match source. Historical replay is still pinned. Browser action counts, ceilings, skips and strict deadlines retain their established values."

@@ -23,6 +23,16 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact application `5f39e49a8` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. The current release still needs strict Linux browser passes and final image evidence. Run `46417534104` reproduced nine strict managed Linux failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. |
 
+## December 1 full managed Chromium run
+
+Exact application and audit revision `3c50e515c` passed 656 cases in nine
+batches with zero failures and five existing skips. It used the production
+webpack build, the unchanged 30-second deadline, zero retries and the 15
+registered public sample documents. The owned server closed and the temporary
+RAM disk was ejected. This is local managed Chromium evidence for that
+revision. [Managed Linux and AMD64 workflow](https://github.com/utilityfueled/tax-engine/actions/runs/46611920660)
+was still queued at the readback, and strict runtime qualification remains open.
+
 ## December 1 observed educator payments
 
 `ef30531bc` checks the paid date against the 2026 return's as-of date in
