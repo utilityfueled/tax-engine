@@ -85,6 +85,41 @@ it('does not infer an absent expense classification as known zero', () => {
 function known<T>(value: T | undefined | null): T { if (value === undefined || value === null) throw new Error('Explicit fictional original missing'); return value; }
 type Packet = ReturnType<typeof ohio2026BusinessDraftFixture>;
 const run = (p: Packet) => calculateOhio2026ReturnDraftFromSources({taxInput:p.input,sources:p.sources});
+const businessSourceDates = [
+  {kind: 'cash receipt', move: (p: Packet, date: string) => { known(p.sources.residencyFacts.businessSources.receiptOriginals[0]).date = date; }},
+  {kind: 'half-SE deduction', move: (p: Packet, date: string) => { known(p.sources.residencyFacts.businessSources.federalDeductionSources[0]).original.date = date; }},
+] as const;
+const observedBusinessStatuses = ['nonresident', 'part_year_resident'] as const;
+
+function observedBusinessFixture(status: typeof observedBusinessStatuses[number]): Packet {
+  vi.setSystemTime(new Date(2026, 11, 1, 12));
+  const packet = ohio2026BusinessDraftFixture('1000000', status);
+  for (const source of businessSourceDates) source.move(packet, '2026-12-01');
+  return packet;
+}
+
+function reopenBusiness(packet: Packet): Packet {
+  return JSON.parse(JSON.stringify(packet)) as Packet;
+}
+
+it.each(observedBusinessStatuses.flatMap(status => businessSourceDates.map(source => ({status, ...source}))))(
+  'holds a future $kind original on reopened $status business drafts',
+  ({status, move}) => {
+    const packet = observedBusinessFixture(status);
+    move(packet, '2026-12-02');
+    expect(() => run(reopenBusiness(packet))).toThrow(/original date is later than the current local observation/);
+  },
+);
+
+it.each(observedBusinessStatuses.map(status => ({status})))('admits same-day originals on reopened $status business drafts', ({status}) => {
+  const result = run(reopenBusiness(observedBusinessFixture(status)));
+  expect(result.federalAgi.toFixed()).toBe('975170');
+  expect(result.ohioApportionedBusinessIncome.toFixed()).toBe('312500');
+  expect(result.residentFederalDeductions.toFixed()).toBe('0');
+  expect(result.incomeTax.toFixed()).toBe('1875');
+  expect(result.filingQualified).toBe(false);
+});
+
 function row(p: Packet) {
   const b=p.sources.residencyFacts.businessSources.facts.businesses[0];
   if(!b) throw new Error('Fictional business missing'); return b;

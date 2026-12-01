@@ -11,6 +11,7 @@ import type { OhioBusinessApportionmentInput } from '@/models/ohio-business-appo
 import { FEDERAL_2026_CONSTANTS } from '@/models/federal-2026-indexed.js';
 import { calculateScheduleC } from '@/engine/schedules/schedule-c.js';
 import { calculateScheduleSE } from '@/engine/schedules/schedule-se.js';
+import { currentLocalCivilDate } from '@/utils/civil-date.js';
 import { calculateOhioBusinessApportionment } from './oh-it-nrc-business.js';
 function stable(value: unknown): unknown {
   if (Decimal.isDecimal(value)) return value.toString();
@@ -25,9 +26,10 @@ function sameSourceMaterial(left: unknown, right: unknown): boolean {
 }
 const identity = (v: string) => v.replace(/\s+/g, '').toLowerCase();
 function fail(message: string): never { throw new Error(`Ohio actual canonical business sources: ${message}`); }
-function actualDate(value: string, year: number): string {
+function actualDate(value: string, year: number, observedThrough: string | undefined): string {
   const parsed = Date.parse(`${value}T00:00:00Z`);
   if (!Number.isFinite(parsed) || new Date(parsed).toISOString().slice(0, 10) !== value || value.slice(0, 4) !== String(year)) fail('actual original date must be valid and in its current year');
+  if (observedThrough !== undefined && value > observedThrough) fail('actual original date is later than the current local observation');
   return value;
 }
 /** Opaque local context: financial projections cannot be supplied or serialized as proof. */
@@ -91,12 +93,13 @@ export function calculateOhioCanonicalBusinessSource(args: { taxInput: TaxYearIn
   if (source.facts.businesses.length !== 1) fail('complete unique current C coverage required');
   const b = source.facts.businesses[0];
   if (!b || b.accountHolder !== 'primary' || b.ownerResidencyStatus !== owner.status || !sameSourceMaterial(b.originalBusiness, c)) fail('current actual C original owner or residency does not reconcile');
+  const observedThrough = args.draft2026 === true ? currentLocalCivilDate() : undefined;
   const seenReceipts = new Set<string>(); const seenDocuments = new Set<string>();
   if (source.receiptOriginals.length !== b.sales.rows.length) fail('every actual invoice original must be covered once');
   for (const row of source.receiptOriginals) {
     const id = identity(row.receiptId), document = identity(row.originalDocumentId);
     if (seenReceipts.has(id) || seenDocuments.has(document) || row.sourceTaxYear !== year) fail('actual receipt source identity or year is duplicated or inconsistent');
-    seenReceipts.add(id); seenDocuments.add(document); actualDate(row.date, year);
+    seenReceipts.add(id); seenDocuments.add(document); actualDate(row.date, year, observedThrough);
     const linked = b.sales.rows.filter(v => identity(v.receiptId) === id);
     if (linked.length !== 1 || !new Decimal(row.grossReceipt).eq(linked[0]?.grossReceipt ?? '-1') || !new Decimal(row.ohioBenefitReceipt).eq(linked[0]?.ohioBenefitReceipt ?? '-1') || row.sourceReference !== linked[0]?.sourceReference) fail('current invoice and actual purchaser-benefit source do not reconcile');
   }
@@ -106,7 +109,7 @@ export function calculateOhioCanonicalBusinessSource(args: { taxInput: TaxYearIn
     const original = row.original, id = identity(row.deductionId), document = identity(original.documentId);
     if (row.sourceTaxYear !== year || original.sourceTaxYear !== year || deductions.has(id) || documents.has(document) || row.sourceReference !== original.sourceReference) fail('actual personal deduction source identity or year is duplicated or inconsistent');
     deductions.add(id); documents.add(document);
-    const date = actualDate(original.date, year);
+    const date = actualDate(original.date, year, observedThrough);
     const periods = owner.periods.filter(p => p.from <= date && date <= p.to);
     if (periods.length !== 1) fail('actual personal deduction date needs unique current domicile coverage');
     const amount = new Decimal(original.amount); half = half.plus(amount);

@@ -15,6 +15,7 @@ sources:
   - https://codes.ohio.gov/ohio-revised-code/section-5747.09
   - https://codes.ohio.gov/ohio-revised-code/section-5747.71
   - https://www.irs.gov/irb/2025-45_IRB
+  - https://www.irs.gov/publications/p538
   - https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/ohio_individual/individual/2025/1040-bundle.pdf
   - https://www.lsc.ohio.gov/assets/legislation/136/hb96/en0/files/hb96-tax-comparison-document-as-enacted-136th-general-assembly.pdf
   - https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/ohio_individual/individual/2025/itnrc-fi.pdf
@@ -23,6 +24,23 @@ lines:
     description: "Complete original admission and current dispatcher integration"
     formula: "Current single primary NR/PY ordinary cash-service C with all34 expense classifications explicitly known zero and actual dated deduction originals; mandatory original-bound no-other-adjustment/A34/credit assertions. Recompute C/SE, exact existing factor rules; unknown is not zero."
     testRef: "tests/engine/state/oh-2026-business-draft.test.ts::dispatches actual current $row.0 $status originals"
+  - line: "source-date-observation"
+    description: "Require observed receipt dates and half-SE deduction source dates"
+    formula: |
+      The dated original for each cash-service receipt or allocable federal
+      half-SE deduction must be a real 2026 date on or before the current
+      local civil date. A future original cannot support actual cash receipts
+      in federal AGI or the domicile allocation of a current deduction.
+      Recheck these dates when reopening the same originals. A source dated
+      on the observation date is admissible. No 2025 source or payment rule
+      changes.
+    sources:
+      - "https://codes.ohio.gov/ohio-revised-code/section-5747.01"
+      - "https://codes.ohio.gov/ohio-revised-code/section-5747.21"
+      - "https://www.irs.gov/publications/p538"
+    testRef: "tests/engine/state/oh-2026-business-draft.test.ts::holds a future $kind original on reopened $status business drafts"
+    testRefs:
+      - "tests/engine/state/oh-2026-business-draft.test.ts::admits same-day originals on reopened $status business drafts"
   - line: "business-tax"
     description: "Enacted2026 business deduction and tax with actual eligibility proof"
     formula: "BID=min(250000,max(0,min(netC,federalAGI))); MAGI=OhioAGI+BID+actual known-zero A34; actual eligible single exemption count; 2026 no-child completed EIC cutoff19540; no-child AGI cutoff proves zero EIC. Single joint credit zero; personal exemption credit statutory threshold. Business tax round(max(0,taxableBusiness-unusedExemptions)*.03)."

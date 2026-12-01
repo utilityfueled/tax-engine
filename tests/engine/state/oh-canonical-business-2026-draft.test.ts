@@ -1,11 +1,18 @@
 /** Spec: spec/state/oh-canonical-business-sources.yaml#draft2026-internal. */
-import { expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { calculateFederalTax } from '@/engine/federal.js';
 import { calculateOhioCanonicalBusinessSource, readOhioCanonicalBusinessSource } from '@/engine/state/oh-business-source.js';
 import { calculateOhio2026Baseline } from '@/engine/state/oh-2026-baseline.js';
 import { calculateOhioITNRC } from '@/engine/state/oh-it-nrc.js';
 import { OHIO_TAX_CONSTANTS, TAX_CONSTANTS } from '@/models/constants.js';
 import { canonicalOhioBusinessFixture, canonicalOhioBusinessExpectations } from '../../fixtures/oh-canonical-business-sources.js';
+
+beforeEach(() => {
+  vi.useFakeTimers({toFake: ['Date']});
+  vi.setSystemTime(new Date(2027, 0, 1, 12));
+});
+afterEach(() => vi.useRealTimers());
+
 const cases = canonicalOhioBusinessExpectations.filter(row => row.year === 2026).flatMap(row => (['nonresident', 'part_year_resident'] as const).map(status => [row.profit, status] as const));
 it.each(cases)('derives actual2026 ordinary business under explicit draft methods with %s %s sources', (profit, status) => {
   const packet = canonicalOhioBusinessFixture(2026, profit, status);

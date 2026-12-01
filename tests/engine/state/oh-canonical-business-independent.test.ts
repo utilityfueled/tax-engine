@@ -1,5 +1,5 @@
 /** Independent controls: spec/state/oh-canonical-business-independent.yaml. */
-import { expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import Decimal from 'decimal.js';
 import { calculateFederalTax } from '@/engine/federal.js';
 import { calculateOhioResidentReturnFromFederal } from '@/engine/state/oh-engine.js';
@@ -9,6 +9,13 @@ import { calculateOhio2026Baseline } from '@/engine/state/oh-2026-baseline.js';
 import { calculateOhioITNRC } from '@/engine/state/oh-it-nrc.js';
 import { OHIO_TAX_CONSTANTS, TAX_CONSTANTS } from '@/models/constants.js';
 import { canonicalOhioBusinessFixture } from '../../fixtures/oh-canonical-business-sources.js';
+
+function observeCompleted2026Originals() {
+  vi.useFakeTimers({toFake: ['Date']});
+  vi.setSystemTime(new Date(2027, 0, 1, 12));
+}
+afterEach(() => vi.useRealTimers());
+
 // Values independently derived with Python Decimal100, never candidate expectation imports.
 const oracle2025 = [
   ['100000','7065','92935','92935','0','31250','0','0','0.0000','0','0'],
@@ -49,6 +56,7 @@ it('factor-once actual raw ledger and AGI cap',()=>{
 });
 const cases2026=oracle2026.flatMap(row=>(['nonresident','part_year_resident'] as const).map(status=>[row[0],status,row] as const));
 it.each(cases2026)('draft-closed source2026 %s %s',(profit,status,row)=>{
+ observeCompleted2026Originals();
  const p=canonicalOhioBusinessFixture(2026,profit,status),before=JSON.stringify(p);
  const v=readOhioCanonicalBusinessSource(calculateOhioCanonicalBusinessSource({taxInput:p.input,residencyFacts:p.facts,draft2026:true}),p.facts,row[2]);
  const base=calculateOhio2026Baseline({taxYear:2026,filingStatus:'single',ohioAdjustedGrossIncome:v.ohioAgi,businessIncomeDeduction:v.worksheet.businessIncomeDeduction,qualifyingCapitalGainsAndPayrollDeduction:'0',taxableBusinessIncome:v.worksheet.businessIncomeBeforeDeductionCap.minus(v.worksheet.businessIncomeDeduction),eligibleExemptions:1,precedingCredits:'0',primaryQualifyingIncome:'0'});
@@ -58,6 +66,7 @@ it.each(cases2026)('draft-closed source2026 %s %s',(profit,status,row)=>{
  expect(base.filingQualified).toBe(false);expect(v.draft2026).toBe(true);expect(TAX_CONSTANTS[2026]).toBeUndefined();expect(OHIO_TAX_CONSTANTS[2026]).toBeUndefined();expect(()=>calculateFederalTax(p.input)).toThrow(/incomplete; calculation is unavailable/);expect(JSON.stringify(p)).toBe(before);
 });
 it('raw-cents-identity exact draft cents are originals',()=>{
+ observeCompleted2026Originals();
  const p=canonicalOhioBusinessFixture(2026,'400000');if(!p.input.scheduleC)throw new Error('Actual C required');
  p.input.scheduleC.grossReceipts='400000.04';b(p).originalBusiness=structuredClone(p.input.scheduleC) as NonNullable<Packet['facts']['businessSources']['facts']['businesses'][number]['originalBusiness']>;
  first(b(p).sales.rows).grossReceipt='400000.04';first(b(p).sales.rows).ohioBenefitReceipt='100000.01';receipt(p).grossReceipt='400000.04';receipt(p).ohioBenefitReceipt='100000.01';rebind(p);
