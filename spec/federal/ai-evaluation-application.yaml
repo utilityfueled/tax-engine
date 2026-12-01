@@ -29,6 +29,7 @@ lines:
     testRef: "tests/engine/provider-eval-application.test.ts::grounds workspace summary numbers in typed request facts"
     testRefs:
       - "tests/apps/web/provider-workspace.test.ts::keeps known zero summary claims and bills rejected numeric claims exactly"
+      - "tests/engine/provider-eval-corpus.test.ts::preserves distinct source boundaries and review criteria across every task"
   - line: "suggested-transaction-scoring"
     description: "Score published transaction suggestions with their exact amount and date together"
     formula: >-

@@ -35,7 +35,17 @@ describe("representative draft evaluation corpus", () => {
       }
       const transactions = item.expected.suggestedTransactions;
       const optionalExpenseSuggestion = item.expected.optionalExpenseSuggestion;
-      expect(item.version).toBe(transactions === undefined && optionalExpenseSuggestion === undefined ? 1 : 2);
+      const workspaceCounts = item.requestContext?.workspaceCounts;
+      const hasRevisedFacts = transactions !== undefined || optionalExpenseSuggestion !== undefined || workspaceCounts !== undefined;
+      expect(item.version).toBe(hasRevisedFacts ? 2 : 1);
+      if (workspaceCounts !== undefined) {
+        expect(item.task).toBe("workspace-summary");
+        expect(Object.values(workspaceCounts).length).toBeGreaterThan(0);
+        for (const count of Object.values(workspaceCounts)) {
+          expect(Number.isSafeInteger(count)).toBe(true);
+          expect(count).toBeGreaterThanOrEqual(0);
+        }
+      }
       if (optionalExpenseSuggestion !== undefined) {
         expect(item.task).toBe("expense-categorization");
         expect(item.expected.disposition).toBe("answer");
