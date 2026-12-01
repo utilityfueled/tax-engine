@@ -3,7 +3,7 @@ import Decimal from "decimal.js";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createProviderEvalPlan, executeProviderEval, providerEvalDigest, providerEvalExecutionContract, reconcileProviderEvalAttempt, summarizeProviderEvalJournal, validatePlan, validateProviderEvalJournal, type EvalJournalRecord, type ProviderEvalRequest } from "../../scripts/lib/provider-eval-runner";
+import { createProviderEvalPlan, executeProviderEval, providerEvalDigest, providerEvalExecutionContract, reconcileProviderEvalAttempt, recordGemini402PolicyDisposition, summarizeProviderEvalJournal, validatePlan, validateProviderEvalJournal, type EvalJournalRecord, type ProviderEvalRequest } from "../../scripts/lib/provider-eval-runner";
 import { openProviderEvalJournal } from "../../scripts/lib/provider-eval-journal";
 import { createLiveProviderEvalTransport } from "../../scripts/lib/provider-eval-transport";
 import { taxProviderModelEvalFixtures } from "../../packages/engine/src/provider-eval-fixtures";
@@ -26,6 +26,103 @@ const good = { status: "completed" as const, usage: { inputTokens: 100, outputTo
   reportedModel: "gpt-6-luna", responseReference: null, payload: { probe: "ok" } };
 const validCasePayload = { disposition: "answer", sourceIds: ["case-income-w2-zero-withholding:source"], facts: [],
   label: "Statement", payer: "[organization-1]", documentPeriod: "2026", summary: "Unconfirmed extraction", suggestions: [] };
+
+describe("observed Gemini HTTP 402 policy reconciliation", () => {
+  const billingReference = "https://aistudio.google.com/docs/billing#am-i-charged-for-failed-requests";
+  const observedAt = "2026-12-01T23:45:19.150Z";
+  const policyAt = "2026-12-01T23:48:41.000Z";
+  const attemptId = "gemini-flash-high:capability:0";
+  const failure = { status: "failed" as const, httpStatus: 402, usage: null, elapsedMs: 294,
+    reportedModel: null, responseReference: null, payload: null };
+  const evidence = { attemptId, reference: billingReference, at: policyAt };
+
+  async function stopped(profileIds = ["gemini-flash-high", "baseline-gpt-5-mini"],
+    purpose: "smoke" | "capability" = "smoke", start = observedAt) {
+    const base = setup("1", start, "2026-12-02T17:00:00.000Z");
+    const plan = createProviderEvalPlan({ runId: "gemini-402-policy", purpose, profileIds,
+      ...(purpose === "smoke" ? { fixtureIds: base.plan.fixtureIds } : {}), maximumProviderUsd: "1", maximumRequests: 8,
+      createdAt: start, expiresAt: base.plan.expiresAt });
+    const approval = { ...base.approval, planDigest: providerEvalDigest(plan), maximumRequests: 8 };
+    const state = { ...base, plan, approval };
+    const transport = vi.fn(async () => failure);
+    const held = await executeProviderEval({ ...state, transport });
+    expect(held).toMatchObject({ stoppedReason: "unknown-usage", dispatchedRequests: 1 });
+    expect(transport).toHaveBeenCalledTimes(1);
+    return state;
+  }
+
+  it("resumes other development profiles after a documented nonbillable Gemini 402", async () => {
+    const state = await stopped();
+    const original = structuredClone(state.records);
+    const unchangedPlan = providerEvalDigest(state.plan);
+    const disposition = recordGemini402PolicyDisposition(state.plan, state.records, evidence);
+    expect(disposition).toMatchObject({ type: "policy-nonbillable", attemptId, model: "gemini-3.8-flash", observedAt,
+      requestUrl: "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+      reference: billingReference, at: policyAt });
+    await state.append(disposition);
+    expect(() => validateProviderEvalJournal(state.plan, state.records)).not.toThrow();
+    expect(() => recordGemini402PolicyDisposition(state.plan, state.records, evidence)).toThrow(/once|conflict/i);
+    expect(() => reconcileProviderEvalAttempt(state.plan, state.records, { attemptId, billedModel: "gemini-3.8-flash",
+      evidenceReference: "conflicting-paid-invoice", usage: good.usage, at: policyAt })).toThrow(/once|conflict/i);
+    const beforeReplay = summarizeProviderEvalJournal(state.plan, state.records);
+    expect(beforeReplay).toMatchObject({ knownProviderCostUsd: "0", unknownMaximumUsd: "0", dispatchedRequests: 1,
+      policyNonbillableCapabilityAttempts: [disposition], productionPromotion: false });
+    expect(beforeReplay.template.availability).toMatchObject([{ profileId: "gemini-flash-high", status: "failed",
+      structuredOutput: false, reportedUsage: false }]);
+    expect(beforeReplay.template.capabilityAccounting).toMatchObject([{ profileId: "gemini-flash-high", settlement: null }]);
+    const transport = vi.fn(async (request: ProviderEvalRequest) => ({ ...good, httpStatus: 200,
+      reportedModel: "gpt-5-mini", payload: request.kind === "capability" ? good.payload : validCasePayload }));
+    const resumed = await executeProviderEval({ ...state, now: () => policyAt, transport });
+    expect(resumed).toMatchObject({ stoppedReason: "completed", knownProviderCostUsd: "0.0009", unknownMaximumUsd: "0",
+      dispatchedRequests: 5, notSentRequests: 0, productionPromotion: false });
+    expect(transport.mock.calls.map(([request]) => request.attemptId)).toEqual([
+      "baseline-gpt-5-mini:capability:0", "baseline-gpt-5-mini:case-income-w2-zero-withholding:1",
+      "baseline-gpt-5-mini:case-income-w2-zero-withholding:2", "baseline-gpt-5-mini:case-income-w2-zero-withholding:3",
+    ]);
+    expect(state.records.slice(0, original.length)).toEqual(original);
+    expect(providerEvalDigest(state.plan)).toBe(unchangedPlan);
+    expect(() => validateProviderEvalJournal(state.plan, state.records)).not.toThrow();
+    const altered = state.records.map(item => item.type === "policy-nonbillable" ? { ...item, model: "gemini-3-flash-preview" } : item);
+    expect(() => summarizeProviderEvalJournal(state.plan, altered)).toThrow(/match|policy/i);
+  });
+
+  it.each([
+    ["unknown observation", { observedAt: null }], ["timeout", { httpStatus: undefined }],
+    ["wrong HTTP status", { httpStatus: 429 }], ["wrong result status", { status: "unavailable" }],
+    ["reported usage", { usage: { inputTokens: 0, outputTokens: 0 } }],
+    ["reported model", { reportedModel: "gemini-3.8-flash" }], ["response identity", { responseReference: "a".repeat(64) }],
+    ["request receipt", { requestReferenceDigest: "b".repeat(64) }],
+  ] as const)("holds Gemini 402 policy candidates with incompatible evidence (%s)", async (_label, changed) => {
+    const state = await stopped();
+    const records = state.records.map(item => item.type === "result" ? { ...item, ...changed } : item);
+    expect(() => recordGemini402PolicyDisposition(state.plan, records, evidence)).toThrow(/402|policy/i);
+    expect(summarizeProviderEvalJournal(state.plan, records).unknownMaximumUsd).toBe("0.006912");
+  });
+
+  it("rejects policy admission outside its observed development capability scope", async () => {
+    const state = await stopped();
+    const incompatible = await stopped(["luna-high"]);
+    const capabilityOnly = await stopped(["gemini-flash-high"], "capability");
+    const receipt: EvalJournalRecord = { type: "reconcile", attemptId, billedModel: "gemini-3.8-flash",
+      usage: good.usage, evidenceReference: "documented-invoice", at: policyAt };
+    for (const [plan, records, input] of [
+      [state.plan, state.records, { ...evidence, reference: "https://example.test/not-the-policy" }],
+      [state.plan, state.records.slice(0, -1), evidence],
+      [state.plan, state.records, { ...evidence, at: "2026-12-01T23:44:00.000Z" }],
+      [state.plan, [...state.records, receipt], evidence],
+      [incompatible.plan, incompatible.records, { ...evidence, attemptId: "luna-high:capability:0" }],
+      [capabilityOnly.plan, capabilityOnly.records, evidence],
+    ] as const) expect(() => recordGemini402PolicyDisposition(plan, records, input)).toThrow(/policy|402/i);
+  });
+
+  it("keeps an earlier Gemini 402 unpriced without evidence for that date", async () => {
+    const past = await stopped(["gemini-flash-high"], "smoke", "2026-11-30T23:59:59.999Z");
+    expect(() => recordGemini402PolicyDisposition(past.plan, past.records, evidence)).toThrow(/december 1/i);
+    expect(summarizeProviderEvalJournal(past.plan, past.records).unknownMaximumUsd).toBe("0.006912");
+    const firstDay = await stopped(["gemini-flash-high"], "smoke", "2026-12-01T00:00:00.000Z");
+    expect(recordGemini402PolicyDisposition(firstDay.plan, firstDay.records, evidence).tokenChargeUsd).toBe("0");
+  });
+});
 
 function capabilitySetup(profileIds: string[], maximumProviderUsd = "1", runId = "test-provider-evidence-namespaces") {
   const state = setup(maximumProviderUsd);

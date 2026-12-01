@@ -50,6 +50,15 @@ export type ProviderEvalTransport = (request: ProviderEvalRequest, signal?: Abor
 type Evaluation = ReturnType<typeof validateProviderEvalOutput>;
 const beforeSendStop = z.enum(["cancelled", "approval-window-closed", "clock-regressed", "model-shutdown", "capability-expired", "price-changed"]);
 const notSentReason = z.templateLiteral([beforeSendStop, "-before-send"]);
+const gemini402BillingReference = "https://aistudio.google.com/docs/billing#am-i-charged-for-failed-requests";
+const gemini402BillingVerifiedFrom = "2026-12-01T00:00:00.000Z";
+const gemini402DispositionSchema = z.strictObject({
+  type: z.literal("policy-nonbillable"), attemptId: z.string(), attemptDigest: z.string().regex(referenceDigestPattern),
+  policy: z.literal("gemini-api-unary-http-402-no-token-charge/1"), reference: z.literal(gemini402BillingReference),
+  provider: z.literal("google"), model: z.string(), method: z.literal("POST"), requestUrl: z.url(),
+  observedAt: instant, at: reconciliationInstant, tokenChargeUsd: z.literal("0"),
+});
+type Gemini402Disposition = z.infer<typeof gemini402DispositionSchema>;
 export type EvalJournalRecord =
   | { type: "start"; planDigest: string; approvalDigest: string }
   | { type: "preflight"; profileId: string; fixtureId: string; repeat: number; reason: "missing-verified-context" | "invalid-verified-context" | "cancelled"; at: string }
@@ -58,6 +67,7 @@ export type EvalJournalRecord =
       elapsedMs: number; observedAt?: string | null; reportedModel: string | null; responseReference: string | null;
       requestReferenceDigest?: string; capabilityPassed: boolean; evaluation: Evaluation | null }
   | { type: "not-sent"; attemptId: string; reason: z.infer<typeof notSentReason> }
+  | Gemini402Disposition
   | { type: "reconcile"; attemptId: string; evidenceReference: string; billedModel?: string; usage: AiTokenUsage; at: string }
   | { type: "reconcile-correction"; attemptId: string; evidenceReference: string; billedModel: string; usage: AiTokenUsage; at: string; supersedesEvidenceDigest: string };
 type Reconciliation = Extract<EvalJournalRecord, { type: "reconcile" | "reconcile-correction" }>;
@@ -280,6 +290,49 @@ function validateReconciliationCorrection(records: readonly EvalJournalRecord[],
   const correctionClaim = claim(correction, providerEvalDigest(reference));
   return legacyCrossProvider ? { attemptId: dispatch.attemptId, original: originalClaim, correction: correctionClaim } : null;
 }
+function gemini402Disposition(plan: ProviderEvalPlan, records: readonly EvalJournalRecord[], input: {
+  attemptId: string; reference: string; at: string;
+}): Gemini402Disposition {
+  const { attemptId, reference, at } = input;
+  const contract = PROVIDER_EVAL_CONTRACT;
+  if (plan.purpose !== "smoke" || requestVersion(plan) !== contract.version || reference !== gemini402BillingReference ||
+    !reconciliationInstant.safeParse(at).success || records[0]?.type !== "start" ||
+    records[0].planDigest !== providerEvalDigest(plan)) {
+    throw new Error("Gemini 402 policy requires the official billing reference and a current development smoke journal.");
+  }
+  const attempt = records.filter(item => "attemptId" in item && item.attemptId === attemptId);
+  if (attempt.length > 2) throw new Error("Record a Gemini 402 policy disposition once and without conflicting evidence.");
+  const [dispatch, result] = attempt;
+  if (dispatch?.type !== "dispatch" || dispatch.kind !== "capability" || result?.type !== "result" ||
+    result.httpStatus !== 402 || result.status !== "failed" || result.reportedModel !== null || result.usage !== null ||
+    result.responseReference !== null || result.requestReferenceDigest !== undefined || result.capabilityPassed ||
+    result.evaluation !== null || !result.observedAt || !withinPlanWindow(plan, result.observedAt) ||
+    !timestampAtOrBefore(dispatch.startedAt, result.observedAt) || !timestampAtOrBefore(result.observedAt, at)) {
+    throw new Error("Gemini 402 policy requires the observed failed capability response without reported usage or receipts.");
+  }
+  if (!timestampAtOrBefore(gemini402BillingVerifiedFrom, result.observedAt)) {
+    throw new Error("Gemini 402 policy evidence was verified December 1, 2026 UTC and cannot settle an earlier response.");
+  }
+  const requested = profile(dispatch.profileId);
+  if (requested.provider !== "google" || records.some(record => {
+    const time = journalEventAt(record);
+    return time && !timestampAtOrBefore(time, at);
+  })) throw new Error("Gemini 402 policy requires a Google request and a current journal timestamp.");
+  return { type: "policy-nonbillable", attemptId,
+    attemptDigest: providerEvalDigest({ dispatch: parseEvalJournalRecord(dispatch), result: parseEvalJournalRecord(result) }),
+    policy: "gemini-api-unary-http-402-no-token-charge/1", reference, provider: requested.provider, model: requested.model,
+    method: contract.method, requestUrl: `${contract.google.endpoint}${encodeURIComponent(requested.model)}${contract.google.methodSuffix}`,
+    observedAt: result.observedAt, at, tokenChargeUsd: "0" };
+}
+
+/** Billing policy evidence is separate from provider-returned usage and receipts. */
+export function recordGemini402PolicyDisposition(plan: ProviderEvalPlan, records: readonly EvalJournalRecord[],
+  input: { attemptId: string; reference: string; at: string }): Gemini402Disposition {
+  validatePlan(plan);
+  validateProviderEvalJournal(plan, records);
+  return gemini402Disposition(plan, records, input);
+}
+
 function providerEvalJournalState(plan: ProviderEvalPlan, records: readonly EvalJournalRecord[]) {
   validatePlan(plan);
   const canonicalResponseIdentity = requestVersion(plan) === PROVIDER_EVAL_CONTRACT.version;
@@ -305,8 +358,17 @@ function providerEvalJournalState(plan: ProviderEvalPlan, records: readonly Eval
   const evidenceByProvider = new Map([...providers].map(provider => [provider, indexEvidenceAttempts(records, provider)]));
   const reusedResponses = reusedDirectResponseAttempts(records);
   const corrections = new Map<string, ReconciliationCorrection>();
+  const policyNonbillable = new Map<string, Gemini402Disposition>();
   const disputedReconciliations = new Map<string, NonNullable<ReturnType<typeof validateReconciliationCorrection>>>();
   for (const [index, record] of records.entries()) {
+    if (record.type === "policy-nonbillable") {
+      const expected = gemini402Disposition(plan, records.slice(0, index), record);
+      if (providerEvalDigest(parseEvalJournalRecord(record)) !== providerEvalDigest(parseEvalJournalRecord(expected)) ||
+        records.slice(index + 1).some(item => "attemptId" in item && item.attemptId === record.attemptId)) {
+        throw new Error("Gemini 402 policy evidence does not match its attempt or conflicts with a settlement.");
+      }
+      policyNonbillable.set(record.attemptId, record);
+    }
     if (record.type !== "reconcile-correction") continue;
     const prefix = records.slice(0, index);
     const dispatch = prefix.find((item): item is Dispatch => item.type === "dispatch" && item.attemptId === record.attemptId);
@@ -367,7 +429,7 @@ function providerEvalJournalState(plan: ProviderEvalPlan, records: readonly Eval
     if (usage) {
       const cost = calculateAiCost(requestedModel, dispatch.startedAt, evalUsageSchema.parse(usage)).providerCostUsd;
       known = known.plus(cost); overrun ||= new Money(cost).gt(dispatch.maximumUsd);
-    } else {
+    } else if (!policyNonbillable.has(dispatch.attemptId)) {
       held = held.plus(dispatch.maximumUsd);
       const assumedUsage = disputed ? null : reconciliation?.usage ?? result?.usage;
       if (assumedUsage) legacyUnverified = legacyUnverified.plus(calculateAiCost(requestedModel, dispatch.startedAt, evalUsageSchema.parse(assumedUsage)).providerCostUsd);
@@ -440,6 +502,7 @@ function providerEvalJournalState(plan: ProviderEvalPlan, records: readonly Eval
   const summary = { template, knownProviderCostUsd: known.toFixed(), unknownMaximumUsd: held.toFixed(), legacyUnverifiedProviderCostUsd: legacyUnverified.toFixed(),
     dispatchedRequests, notSentRequests: notSent.size,
     bindingBlockers: [...bindingBlockers], overrun, productionPromotion: false as const,
+    ...(policyNonbillable.size ? { policyNonbillableCapabilityAttempts: [...policyNonbillable.values()] } : {}),
     ...(disputedReconciliations.size ? { disputedReconciliations: [...disputedReconciliations.values()] } : {}) };
   return { summary, verifiedQualificationProfiles };
 }
@@ -452,6 +515,7 @@ function journalEventAt(record: EvalJournalRecord) {
     case "result": return record.observedAt;
     case "preflight":
     case "reconcile":
+    case "policy-nonbillable":
     case "reconcile-correction": return record.at;
     default: return null;
   }
@@ -603,7 +667,8 @@ export function reconcileProviderEvalAttempt(plan: ProviderEvalPlan, records: re
   const reusedResponse = reusedDirectResponseAttempts(records).has(attemptId);
   if (records.some(item => "attemptId" in item && item.attemptId === attemptId
     && ((item.type === "result" && !reusedResponse && item.usage !== null && matchesProviderEvalModel(requestedModel, item.reportedModel))
-      || item.type === "not-sent" || (supersedesEvidenceReference === undefined && item.type === "reconcile" && item.billedModel !== undefined)))) {
+      || item.type === "not-sent" || item.type === "policy-nonbillable" ||
+      (supersedesEvidenceReference === undefined && item.type === "reconcile" && item.billedModel !== undefined)))) {
     throw new Error("Only an unresolved dispatched attempt may be reconciled once.");
   }
   const evidenceReference = normalizeProviderEvalReference(input.evidenceReference);
@@ -641,6 +706,7 @@ const recordSchema = z.discriminatedUnion("type", [
     httpStatus: evalHttpStatusSchema.optional(), usage: evalUsageSchema.nullable(), elapsedMs: z.number().finite().nonnegative(), observedAt: instant.nullable().optional(), reportedModel: z.string().nullable(),
     responseReference: z.string().nullable(), requestReferenceDigest: z.string().regex(referenceDigestPattern).optional(), capabilityPassed: z.boolean(), evaluation: evaluationSchema.nullable() }),
   z.strictObject({ type: z.literal("not-sent"), attemptId: z.string(), reason: notSentReason }),
+  gemini402DispositionSchema,
   z.strictObject({ type: z.literal("reconcile"), ...reconciliationFields, billedModel: reconciliationFields.billedModel.optional() }),
   z.strictObject({ type: z.literal("reconcile-correction"), ...reconciliationFields, supersedesEvidenceDigest: z.string().regex(/^[a-f0-9]{64}$/u) }),
 ]);

@@ -9,8 +9,10 @@ notes: |
   Capability probes and failed attempts consume the same exact Decimal budget.
   A durable dispatch record precedes each request. Unknown usage retains its full
   maximum and stops, including when the response cannot establish the approved
-  model. Resume never repeats a dispatched attempt. Only authoritative
-  referenced usage reconciliation with a matching billed model closes it. No silent retries or provider switches.
+  model. Resume never repeats a dispatched attempt. Referenced usage
+  reconciliation requires a matching billed model. The narrow Gemini HTTP
+  402 policy disposition below records a zero token charge independently of
+  usage. No silent retries or provider switches.
   Application validation comes from actual versioned schemas, not normalized JSON.
   Unsupported normalization remains a blocker; implemented bindings are revalidated from actual application output.
 lines:
@@ -47,8 +49,32 @@ lines:
       - "tests/engine/provider-eval-runner.test.ts::stops dispatch when a tiny known charge exceeds the approved remainder"
   - line: "uncertain-dispatch"
     description: "Transport ambiguity survives restart without duplicate spend"
-    formula: "Persist dispatch before network; missing usage retains maximum, stops and requires referenced reconciliation; never replay the same attempt ID."
+    formula: "Persist dispatch before network. Missing usage retains the maximum and stops unless independently reconciled or explicitly covered by the Gemini 402 policy disposition. Never replay the same attempt ID."
     testRef: "tests/engine/provider-eval-runner.test.ts::retains unknown usage and never repeats a dispatched request on resume"
+  - line: "gemini-capability-nonbillable-policy"
+    description: "Record the published zero token charge for an observed Gemini capability refusal"
+    formula: >-
+      For a current-contract development smoke only, allow a separate local
+      journal record after an observed failed unary Gemini generateContent
+      capability result with actual HTTP 402, no usage, no reported model,
+      no response identity and no competing receipt. Bind it to the exact
+      dispatch and result, requested model, unary request URL, observation
+      time and the official billing rule covering input and output tokens.
+      Require an observation on or after December 1, 2026 UTC, the date the
+      current official billing language was verified. The policy does not
+      establish charges for earlier observations.
+      A missing observation, timeout, other status, competing evidence or
+      duplicated disposition leaves this route ineligible. Keep the original
+      failed result, dispatch count, null usage and failed capability intact.
+      Release only that dispatch's unknown charge reservation. Resume only
+      genuinely undispatched approved requests under the same plan and approval.
+      Existing journals, qualification calculations and usage gates are unchanged.
+    irsRef: "https://aistudio.google.com/docs/billing#am-i-charged-for-failed-requests; https://aistudio.google.com/docs/billing#prepay"
+    testRef: "tests/engine/provider-eval-runner.test.ts::resumes other development profiles after a documented nonbillable Gemini 402"
+    testRefs:
+      - "tests/engine/provider-eval-runner.test.ts::holds Gemini 402 policy candidates with incompatible evidence (%s)"
+      - "tests/engine/provider-eval-runner.test.ts::keeps an earlier Gemini 402 unpriced without evidence for that date"
+      - "tests/engine/provider-eval-cli.test.ts::appends a Gemini 402 policy disposition without provider access"
   - line: "openai-request-trace"
     description: "Future OpenAI attempts have a private trace before dispatch"
     formula: >-

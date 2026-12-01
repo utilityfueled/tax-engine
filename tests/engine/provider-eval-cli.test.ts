@@ -150,6 +150,53 @@ describe("offline evaluation CLI", () => {
       ]);
     } finally { await rm(directory, { recursive: true, force: true }); }
   });
+  it("appends a Gemini 402 policy disposition without provider access", async () => {
+    const directory = await mkdtemp(path.join(tmpdir(), "ai-eval-gemini-402-"));
+    const planFile = path.join(directory, "plan.json");
+    const journalFile = path.join(directory, "run.jsonl");
+    const outputFile = path.join(directory, "result.json");
+    const at = "2026-12-01T22:00:00.000Z";
+    const plan = createProviderEvalPlan({ runId: "google-policy", purpose: "smoke", profileIds: ["gemini-flash-high"],
+      fixtureIds: ["case-summary-no-documents"], maximumProviderUsd: "1", maximumRequests: 4,
+      createdAt: at, expiresAt: "2026-12-02T17:00:00.000Z" });
+    const approval = { version: 1, planDigest: providerEvalDigest(plan), authorizedBy: "synthetic-only",
+      authorizationReference: "synthetic-only", approvedAt: at, expiresAt: plan.expiresAt,
+      maximumProviderUsd: "1", maximumRequests: 4, accountReference: "synthetic-only", syntheticOnly: true };
+    const invoke = (...args: string[]) => exec(process.execPath, ["--import", "tsx", "scripts/run-provider-eval.ts", ...args,
+      `--plan=${planFile}`, `--journal=${journalFile}`], { env: { PATH: process.env.PATH } });
+    const attemptId = "gemini-flash-high:capability:0";
+    const billingReference = "https://aistudio.google.com/docs/billing#am-i-charged-for-failed-requests";
+    const policy = (reference: string, ...args: string[]) => invoke("reconcile-gemini-402", `--attempt=${attemptId}`, `--reference=${reference}`, ...args);
+    try {
+      await writeFile(planFile, JSON.stringify(plan));
+      const journal = await openProviderEvalJournal(journalFile);
+      try {
+        const held = await executeProviderEval({ plan, approval, ...journal, now: () => at, transport: async () => ({
+          status: "failed", httpStatus: 402, usage: null, elapsedMs: 1, reportedModel: null, responseReference: null, payload: null,
+        }) });
+        expect(held).toMatchObject({ stoppedReason: "unknown-usage", unknownMaximumUsd: "0.006912", dispatchedRequests: 1 });
+      } finally { await journal.close(); }
+      const before = await readFile(journalFile, "utf8");
+      await expect(policy("https://example.test/not-official")).rejects.toMatchObject({ stderr: expect.stringMatching(/official/i) });
+      await expect(policy(billingReference, "--usage=unused.json")).rejects.toMatchObject({ stderr: expect.stringMatching(/only/i) });
+      expect(await readFile(journalFile, "utf8")).toBe(before);
+      const settled = await policy(billingReference);
+      expect(JSON.parse(settled.stdout)).toMatchObject({ liveRequests: 0, policyNonbillableCapabilityAttempt: {
+        type: "policy-nonbillable", attemptId, reference: billingReference, observedAt: at, tokenChargeUsd: "0",
+      } });
+      const after = await readFile(journalFile, "utf8");
+      expect(after.startsWith(before)).toBe(true);
+      expect(JSON.parse(after.slice(before.length)).record).not.toHaveProperty("usage");
+      await expect(policy(billingReference)).rejects.toMatchObject({ stderr: expect.stringMatching(/once/i) });
+      expect(await readFile(journalFile, "utf8")).toBe(after);
+      const report = await invoke("report", `--output=${outputFile}`);
+      expect(JSON.parse(report.stdout)).toMatchObject({ knownProviderCostUsd: "0", unknownMaximumUsd: "0",
+        dispatchedRequests: 1, notSentRequests: 0, productionPromotion: false, policyNonbillableCapabilityAttempts: [{ attemptId }] });
+      expect(JSON.parse(await readFile(outputFile, "utf8"))).toMatchObject({
+        availability: [{ status: "failed", reportedUsage: false }], capabilityAccounting: [{ settlement: null }], entries: [],
+      });
+    } finally { await rm(directory, { recursive: true, force: true }); }
+  });
   it("rejects canonical and inode output aliases before touching the journal", async () => {
     const directory = await mkdtemp(path.join(tmpdir(), "ai-eval-alias-")); const alias = `${directory}-alias`;
     try {
