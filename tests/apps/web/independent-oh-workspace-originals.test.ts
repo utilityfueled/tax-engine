@@ -30,17 +30,22 @@ import {attachSchoolDraft,guidedSchoolDistrictFixture,required} from '../../fixt
 vi.mock('server-only',()=>({}));
 afterEach(()=>vi.restoreAllMocks());
 
-function reopenPageText(bytes: Uint8Array): string[] {
+function reopenPageTexts(documents: readonly Uint8Array[]): string[] {
   const inspectionDirectory = mkdtempSync(join(tmpdir(), 'tax-engine-oh-pdf-inspection-'));
   try {
-    const pdfPath = join(inspectionDirectory, 'review.pdf');
-    writeFileSync(pdfPath, bytes, { mode: 0o600 });
+    const paths = documents.map((bytes, index) => {
+      const pdfPath = join(inspectionDirectory, `review-${index}.pdf`);
+      writeFileSync(pdfPath, bytes, { mode: 0o600 });
+      return pdfPath;
+    });
     const result = execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? 'python3', ['-c', `
 import json, sys
 from pypdf import PdfReader
-reader = PdfReader(sys.argv[1], strict=True)
-print(json.dumps([page.extract_text() for page in reader.pages]))
-`, pdfPath], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 5_000 });
+pages = []
+for path in sys.argv[1:]:
+    pages.extend(page.extract_text() for page in PdfReader(path, strict=True).pages)
+print(json.dumps(pages))
+`, ...paths], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 5_000 });
     return JSON.parse(result) as string[];
   } finally {
     rmSync(inspectionDirectory, { recursive: true, force: true });
@@ -72,11 +77,12 @@ it('Ohio workspace merges generated reference pages without temporary files', as
     const [input, federal, dir, overlay, token, blanks] = args;
     const standalone = await originalFill(input, federal, join(dir, 'standalone-control'), overlay, token, blanks);
     expect(standalone.filledForms.map(path => basename(path))).toEqual(names);
-    for (const path of standalone.filledForms) standalonePages.push(...reopenPageText(await readFile(path)));
+    const standaloneDocuments = await Promise.all(standalone.filledForms.map(path => readFile(path)));
+    standalonePages.push(...reopenPageTexts(standaloneDocuments));
     return packet;
   });
   const output = await buildWorkspaceFilledReturnDownload(stateOriginalsReviewWorkspace(), state);
-  const combined = reopenPageText(output.contents);
+  const combined = reopenPageTexts([output.contents]);
   expect(combined.slice(-standalonePages.length)).toEqual(standalonePages);
   expect(combined.every(page => page.split('FOR REVIEW ONLY - NOT FOR FILING').length === 2)).toBe(true);
   expect(combined.join('\n')).not.toContain(required(state.sectionData['personal-info']).ssn);

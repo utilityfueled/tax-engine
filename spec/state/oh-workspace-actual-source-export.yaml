@@ -32,7 +32,7 @@ lines:
     testRef: "tests/apps/web/independent-oh-workspace-originals.test.ts::Ohio workspace preparation binds the exact original input and federal result"
   - line: "review-reference-page-handoff"
     description: "Merge generated Ohio summaries directly into the workspace review PDF"
-    formula: "The workspace copies generated Ohio reference pages from the current renderer invocation without temporary PDF files. The default standalone renderer still writes those files. Official companions keep their file and source validation path. Reopen the combined packet and the standalone state PDFs with an independent reader and compare ordered page text, review marks, and source-validated output."
+    formula: "The workspace copies generated Ohio reference pages from the current renderer invocation without temporary PDF files. The default standalone renderer still writes those files. Official companions keep their file and source validation path. Reopen each standalone state PDF in input order with the strict independent reader in one subprocess. Reopen the combined packet separately and compare ordered page text, review marks, and source-validated output."
     testRef: "tests/apps/web/independent-oh-workspace-originals.test.ts::Ohio workspace merges generated reference pages without temporary files"
   - line: "strict-saved-ledger"
     description: "Each saved generic estimate matches an original exactly once"
