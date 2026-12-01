@@ -1,9 +1,12 @@
 // Spec: spec/state/oh-2026-business-draft.yaml. Independent literal examples, not engine-derived expectations.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { calculateOhio2026ReturnDraftFromSources } from '@/engine/state/oh-engine.js';
+import { calculateOhioCanonicalBusinessSource, readOhioCanonicalBusinessSource } from '@/engine/state/oh-business-source.js';
 import { calculateFederalTax } from '@/engine/federal.js';
 import { OHIO_TAX_CONSTANTS, TAX_CONSTANTS } from '@/models/constants.js';
+import { OhioCanonicalBusinessSourcesSchema } from '@/models/ohio-canonical-business-sources.js';
 import { ohio2026BusinessDraftFixture, rebindOhio2026BusinessDraft } from '../../fixtures/oh-2026-business-draft.js';
+import { canonicalOhioBusinessFixture } from '../../fixtures/oh-canonical-business-sources.js';
 import { ohioResidentCreditFixture } from '../../fixtures/oh-resident-credit-sources.js';
 import { reciprocalOhioWageFixture } from '../../fixtures/oh-reciprocal-wage-sources.js';
 
@@ -147,6 +150,172 @@ it('admits a zero receipt on the last Ohio domicile day alongside nonresident in
   sales.push(zeroReceipt);
   business.receiptOriginals.push({ ...known(business.receiptOriginals[0]), ...zeroReceipt, date: '2026-06-30', originalDocumentId: 'fictional-zero-receipt-original' });
   expect(run(reopenBusiness(packet)).incomeTax.toFixed()).toBe('1875');
+});
+
+function documentedCashReceipt(invoice: Packet['sources']['residencyFacts']['businessSources']['receiptOriginals'][number], options: {
+  businessSourceId: string; serviceFrom: string; serviceThrough: string; receivedOn: string;
+}) {
+  const { businessSourceId, serviceFrom, serviceThrough, receivedOn } = options;
+  return {
+    businessSourceId, receiptId: invoice.receiptId, invoiceDocumentId: invoice.originalDocumentId,
+    serviceFrom, serviceThrough, serviceDatesFromWorkOriginalConfirmed: true,
+    bankCredit: {
+      documentType: 'direct_bank_credit_record', documentId: `fictional-bank-document-${invoice.receiptId}`,
+      transactionId: `fictional-bank-transfer-${invoice.receiptId}`, sourceReference: `fictional bank original for ${invoice.receiptId}`,
+      remittanceReceiptId: invoice.receiptId,
+      accountHolder: 'primary', sourceTaxYear: 2026, amount: invoice.grossReceipt, firstUnrestrictedOn: receivedOn,
+      finalUnreversedCreditConfirmed: true, noEarlierReceiptOrCollectionAgentConfirmed: true,
+    },
+  };
+}
+
+function documentedCashFixture(mixed = true, status: typeof observedBusinessStatuses[number] = 'part_year_resident') {
+  const packet = observedBusinessFixture(status);
+  const business = packet.sources.residencyFacts.businessSources;
+  const factors = row(packet);
+  const residentInvoice = known(business.receiptOriginals[0]);
+  residentInvoice.date = '2026-06-30';
+  if (mixed) {
+    const nonresidentSale = { ...known(factors.sales.rows[0]), receiptId: 'fictional-july-sale', grossReceipt: '600000', ohioBenefitReceipt: '150000' };
+    factors.sales.rows.push(nonresidentSale);
+    business.receiptOriginals.push({ ...residentInvoice, ...nonresidentSale, date: '2026-07-01', originalDocumentId: 'fictional-july-original' });
+    Object.assign(known(factors.sales.rows[0]), {grossReceipt: '400000', ohioBenefitReceipt: '100000'});
+    Object.assign(residentInvoice, {grossReceipt: '400000', ohioBenefitReceipt: '100000'});
+  }
+  const receipts = [documentedCashReceipt(residentInvoice, {
+    businessSourceId: factors.businessSourceId, serviceFrom: '2026-06-15', serviceThrough: '2026-06-29', receivedOn: '2026-06-30',
+  })];
+  if (mixed) receipts.push(documentedCashReceipt(known(business.receiptOriginals[1]), {
+    businessSourceId: factors.businessSourceId, serviceFrom: '2026-07-01', serviceThrough: '2026-07-01', receivedOn: '2026-07-01',
+  }));
+  const proof = { allPositiveReceiptsIncludedConfirmed: true, receipts };
+  Object.assign(business, {partYearCashReceiptProof: proof});
+  return {packet, proof};
+}
+
+it.each([
+  {label: 'outside Ohio', date: '2026-12-01', amount: '0', line17: '337500', ratio: '0.5345', credit: '11628', tax: '10127'},
+  {label: 'during Ohio domicile', date: '2026-06-30', amount: '24830', line17: '312670', ratio: '0.5688', credit: '12374', tax: '9381'},
+])('allocates mixed documented cash receipts with $label half-SE', ({date, amount, line17, ratio, credit, tax}) => {
+  const {packet} = documentedCashFixture();
+  known(packet.sources.residencyFacts.businessSources.federalDeductionSources[0]).original.date = date;
+  owner(packet).amounts.federalAdjustments.residentAmount = amount;
+  const result = run(reopenBusiness(packet));
+  const line = (form: string, id: string) => result.lines.find(entry => entry.form === form && entry.line === id)?.value.toFixed();
+  expect(result.federalAgi.toFixed()).toBe('975170');
+  expect(result.ohioApportionmentRatio.toFixed()).toBe('0.3125');
+  expect(line('OH-IT-NRC-III', '1:15')).toBe('587500');
+  expect(line('OH-IT-NRC-II', '24')).toBe('337500');
+  expect(line('OH-IT-NRC', '14')).toBe(amount);
+  expect(line('OH-IT-NRC', '17')).toBe(line17);
+  expect(result.nonresidentRatio.toFixed(4)).toBe(ratio);
+  expect(result.nonresidentCredit.toFixed()).toBe(credit);
+  expect(result.incomeTax.toFixed()).toBe(tax);
+  expect(result.amountDue).toBeNull();
+  expect(result.filingQualified).toBe(false);
+});
+
+it('includes the full documented cash receipt on the final Ohio domicile day', () => {
+  const {packet} = documentedCashFixture(false);
+  const result = run(reopenBusiness(packet));
+  expect(result.ohioApportionedBusinessIncome.toFixed()).toBe('1000000');
+  expect(result.nonresidentCredit.toFixed()).toBe('0');
+  expect(result.incomeTax.toFixed()).toBe('21755');
+  expect(result.filingQualified).toBe(false);
+});
+
+it('holds a May invoice date supplied as the date of documented June cash', () => {
+  const {packet} = documentedCashFixture(false);
+  const periods = owner(packet).periods;
+  known(periods[0]).from = '2026-06-01';
+  periods.unshift({from: '2026-01-01', to: '2026-05-31', domicileState: 'VA'});
+  known(packet.sources.residencyFacts.businessSources.receiptOriginals[0]).date = '2026-05-31';
+  expect(() => run(reopenBusiness(packet))).toThrow(/actual receipt date must match the first unrestricted bank credit date/);
+});
+
+it('holds after removing only the bank proof from a reopened Ohio cash receipt', () => {
+  const {packet} = documentedCashFixture(false);
+  const reopened = reopenBusiness(packet);
+  expect(run(reopened).ohioApportionedBusinessIncome.toFixed()).toBe('1000000');
+  Reflect.deleteProperty(reopened.sources.residencyFacts.businessSources, 'partYearCashReceiptProof');
+  expect(() => run(reopenBusiness(reopened))).toThrow(/positive cash receipt during Ohio domicile requires a separate part-year business income allocation/);
+});
+
+it('allocates zero resident income with complete documented July receipts', () => {
+  const {packet, proof} = documentedCashFixture(false);
+  known(packet.sources.residencyFacts.businessSources.receiptOriginals[0]).date = '2026-07-01';
+  const receipt = known(proof.receipts[0]);
+  Object.assign(receipt, {serviceFrom: '2026-07-01', serviceThrough: '2026-07-01'});
+  receipt.bankCredit.firstUnrestrictedOn = '2026-07-01';
+  const result = run(reopenBusiness(packet));
+  expect(result.ohioApportionedBusinessIncome.toFixed()).toBe('312500');
+  expect(result.nonresidentCredit.toFixed()).toBe('19880');
+  expect(result.incomeTax.toFixed()).toBe('1875');
+});
+
+it('rounds the combined resident and nonresident income once', () => {
+  const {packet, proof} = documentedCashFixture();
+  const current = packet.sources.residencyFacts.businessSources.receiptOriginals;
+  const sales = row(packet).sales.rows;
+  for (const [index, amount] of ['400000.55', '599999.45'].entries()) {
+    known(current[index]).grossReceipt = amount;
+    known(sales[index]).grossReceipt = amount;
+    known(proof.receipts[index]).bankCredit.amount = amount;
+  }
+  // $400,000.55 + $599,999.45 × .3125 = $587,500.378125.
+  expect(run(reopenBusiness(packet)).ohioApportionedBusinessIncome.toFixed()).toBe('587500');
+});
+
+type DocumentedCashFixture = ReturnType<typeof documentedCashFixture>;
+const disputedProofs: Array<{label: string; mutate: (fixture: DocumentedCashFixture) => void; error: RegExp}> = [
+  {label: 'incomplete', mutate: ({proof}) => {proof.receipts.pop();}, error: /every positive invoice/},
+  {label: 'competing', mutate: ({proof}) => {proof.receipts.push(structuredClone(known(proof.receipts[0])));}, error: /competing actual bank credits/},
+  {label: 'duplicate transfer', mutate: ({proof}) => {known(proof.receipts[1]).bankCredit.transactionId = ` ${known(proof.receipts[0]).bankCredit.transactionId.toUpperCase()} `;}, error: /independent and unique/},
+  {label: 'invoice reused as bank evidence', mutate: ({proof}) => {known(proof.receipts[0]).bankCredit.documentId = known(proof.receipts[0]).invoiceDocumentId;}, error: /independent and unique/},
+  {label: 'wrong invoice', mutate: ({proof}) => {known(proof.receipts[0]).invoiceDocumentId += '-different';}, error: /does not match/},
+  {label: 'missing original bank remittance', mutate: ({proof}) => {Reflect.deleteProperty(known(proof.receipts[0]).bankCredit, 'remittanceReceiptId');}, error: /complete current documentary packet/},
+  {label: 'wrong remittance invoice despite matching gross', mutate: ({proof}) => {Object.assign(known(proof.receipts[0]).bankCredit, {remittanceReceiptId: known(proof.receipts[1]).receiptId});}, error: /does not match/},
+  {label: 'wrong business', mutate: ({proof}) => {known(proof.receipts[0]).businessSourceId += '-different';}, error: /does not match/},
+  {label: 'wrong gross cents', mutate: ({proof}) => {known(proof.receipts[0]).bankCredit.amount = '399999.99';}, error: /does not match/},
+  {label: 'future', mutate: ({proof}) => {known(proof.receipts[0]).bankCredit.firstUnrestrictedOn = '2026-12-02';}, error: /later than the current local observation/},
+  {label: 'before end of services', mutate: ({proof}) => {known(proof.receipts[0]).serviceThrough = '2026-07-01';}, error: /must precede or coincide/},
+  {label: 'cross-domicile service', mutate: ({proof}) => {known(proof.receipts[1]).serviceFrom = '2026-06-30';}, error: /same unique domicile interval/},
+  {label: 'out of zero-expense scope', mutate: ({packet}) => {known(known(packet.input.scheduleC).expenses).advertising = '0.01'; rebindOhio2026BusinessDraft(packet);}, error: /expense/},
+  {label: 'scalar', mutate: ({proof}) => {Object.assign(proof, {residentIncome: '400000'});}, error: /complete current documentary packet/},
+];
+it.each(disputedProofs)('holds $label documented part-year cash receipt proof', ({mutate, error}) => {
+  const fixture = documentedCashFixture();
+  mutate(fixture);
+  expect(() => run(reopenBusiness(fixture.packet))).toThrow(error);
+});
+
+it('holds part-year cash proof attached to full-year nonresident originals', () => {
+  const {packet} = documentedCashFixture(false, 'nonresident');
+  expect(() => run(reopenBusiness(packet))).toThrow(/only supported for the single part-year 2026 cash draft/);
+});
+
+it('holds documented part-year proof in a 2025 source packet', () => {
+  const {proof} = documentedCashFixture();
+  const business = canonicalOhioBusinessFixture(2025, '1000000', 'part_year_resident').facts.businessSources;
+  expect(OhioCanonicalBusinessSourcesSchema.safeParse(business).success).toBe(true);
+  const result = OhioCanonicalBusinessSourcesSchema.safeParse({...business, partYearCashReceiptProof: proof});
+  expect(result.success ? null : result.error.issues[0]?.path).toEqual(['partYearCashReceiptProof']);
+});
+
+it('binds private documented receipts on reopen and rejects stale or forged canonical context', () => {
+  const {packet, proof} = documentedCashFixture();
+  const first = run(reopenBusiness(packet));
+  const bank = known(proof.receipts[0]).bankCredit;
+  const audit = JSON.stringify(first);
+  for (const privateValue of [bank.sourceReference, bank.documentId, bank.transactionId]) expect(audit).not.toContain(privateValue);
+  const context = calculateOhioCanonicalBusinessSource({taxInput: packet.input, residencyFacts: packet.sources.residencyFacts, draft2026: true});
+  bank.transactionId += '-independent-replacement';
+  const reopened = reopenBusiness(packet);
+  expect(() => readOhioCanonicalBusinessSource(context, reopened.sources.residencyFacts, first.federalAgi)).toThrow(/stale or mismatched/);
+  expect(() => readOhioCanonicalBusinessSource({...context}, reopened.sources.residencyFacts, first.federalAgi)).toThrow(/stale or mismatched/);
+  const next = run(reopened);
+  expect(next.incomeTax.toFixed()).toBe(first.incomeTax.toFixed());
+  expect(next.sourceCommitment).not.toBe(first.sourceCommitment);
 });
 
 function row(p: Packet) {

@@ -13,6 +13,18 @@ export const OhioCanonicalBusinessSourcesSchema = z.object({
     purchaserBenefitSitusingConfirmed: z.literal(true), accountHolder: z.literal('primary'), sourceTaxYear: year,
     date, originalDocumentId: ref, currentUncorrectedNonvoidConfirmed: z.literal(true),
   }).strict()).min(1),
+  partYearCashReceiptProof: z.object({
+    allPositiveReceiptsIncludedConfirmed: z.literal(true),
+    receipts: z.array(z.object({
+      businessSourceId: ref, receiptId: ref, invoiceDocumentId: ref,
+      serviceFrom: date, serviceThrough: date, serviceDatesFromWorkOriginalConfirmed: z.literal(true),
+      bankCredit: z.object({
+        documentType: z.literal('direct_bank_credit_record'), documentId: ref, transactionId: ref, sourceReference: ref, remittanceReceiptId: ref,
+        accountHolder: z.literal('primary'), sourceTaxYear: z.literal(2026), amount: money, firstUnrestrictedOn: date,
+        finalUnreversedCreditConfirmed: z.literal(true), noEarlierReceiptOrCollectionAgentConfirmed: z.literal(true),
+      }).strict(),
+    }).strict()).min(1),
+  }).strict().optional(),
   allFederalDeductionSourcesIncludedConfirmed: z.literal(true),
   federalDeductionSources: z.array(z.object({
     deductionId: ref, accountHolder: z.literal('primary'), sourceTaxYear: year,
@@ -23,5 +35,7 @@ export const OhioCanonicalBusinessSourcesSchema = z.object({
       allUnderlyingDeductionAccrualsIncludedConfirmed: z.literal(true), description: ref,
     }).strict(),
   }).strict()).min(1),
-}).strict();
+}).strict().refine(source => source.taxYear === 2026 || source.partYearCashReceiptProof === undefined, {
+  path: ['partYearCashReceiptProof'], message: 'Documented part-year receipt proof requires tax year 2026',
+});
 export type OhioCanonicalBusinessSources = z.infer<typeof OhioCanonicalBusinessSourcesSchema>;

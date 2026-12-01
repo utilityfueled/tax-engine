@@ -2,11 +2,11 @@
 import Decimal from 'decimal.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
-import type { TaxYearInput } from '@/models/inputs.js';
+import { BusinessExpensesSchema, type TaxYearInput } from '@/models/inputs.js';
 import type { TaxReturnResult } from '@/models/outputs.js';
 import { OhioResidencyFactsSchema, type OhioResidencyFacts } from '@/models/ohio-residency.js';
 import { calculateFederalTax } from '@/engine/federal.js';
-import { OhioCanonicalBusinessSourcesSchema } from '@/models/ohio-canonical-business-sources.js';
+import { OhioCanonicalBusinessSourcesSchema, type OhioCanonicalBusinessSources } from '@/models/ohio-canonical-business-sources.js';
 import type { OhioBusinessApportionmentInput } from '@/models/ohio-business-apportionment.js';
 import { FEDERAL_2026_CONSTANTS } from '@/models/federal-2026-indexed.js';
 import { calculateScheduleC } from '@/engine/schedules/schedule-c.js';
@@ -32,15 +32,76 @@ function actualDate(value: string, year: number, observedThrough: string | undef
   if (observedThrough !== undefined && value > observedThrough) fail('actual original date is later than the current local observation');
   return value;
 }
+type PartYearCashReceiptProof = NonNullable<OhioCanonicalBusinessSources['partYearCashReceiptProof']>;
+interface PositiveInvoice {
+  documentId: string;
+  receivedOn: string;
+  grossReceipt: Decimal;
+  salesRowId: string;
+}
+
+function verifiedOhioResidentReceipts(proof: PartYearCashReceiptProof, args: {
+  businessSourceId: string;
+  invoices: ReadonlyMap<string, PositiveInvoice>;
+  invoiceDocuments: ReadonlySet<string>;
+  periods: OhioResidencyFacts['owners'][number]['periods'];
+  observedThrough: string;
+}): ReadonlySet<string> {
+  const matchedInvoices = new Set<string>();
+  const bankDocuments = new Set<string>();
+  const bankTransfers = new Set<string>();
+  const ohioReceipts = new Set<string>();
+  for (const payment of proof.receipts) {
+    const receiptId = identity(payment.receiptId);
+    const invoice = args.invoices.get(receiptId);
+    const bank = payment.bankCredit;
+    if (!invoice || identity(payment.businessSourceId) !== identity(args.businessSourceId)
+      || identity(payment.invoiceDocumentId) !== invoice.documentId || identity(bank.remittanceReceiptId) !== receiptId
+      || !invoice.grossReceipt.eq(bank.amount)) {
+      fail('actual bank credit does not match a positive current business invoice and gross amount');
+    }
+    if (matchedInvoices.has(receiptId)) fail('competing actual bank credits for a single current invoice');
+    matchedInvoices.add(receiptId);
+    const document = identity(bank.documentId), transfer = identity(bank.transactionId);
+    if (args.invoiceDocuments.has(document) || bankDocuments.has(document) || bankTransfers.has(transfer)) {
+      fail('actual bank credit documents and transfers must be independent and unique');
+    }
+    bankDocuments.add(document);
+    bankTransfers.add(transfer);
+    const receivedOn = actualDate(bank.firstUnrestrictedOn, 2026, args.observedThrough);
+    if (invoice.receivedOn !== receivedOn) fail('actual receipt date must match the first unrestricted bank credit date');
+    const serviceFrom = actualDate(payment.serviceFrom, 2026, args.observedThrough);
+    const serviceThrough = actualDate(payment.serviceThrough, 2026, args.observedThrough);
+    if (serviceFrom > serviceThrough || serviceThrough > receivedOn) {
+      fail('documented service dates must precede or coincide with unrestricted receipt');
+    }
+    const periods = args.periods.filter(period => period.from <= receivedOn && receivedOn <= period.to);
+    const period = periods[0];
+    if (periods.length !== 1 || !period || serviceFrom < period.from) {
+      fail('documented services and unrestricted receipt must fall within the same unique domicile interval');
+    }
+    if (period.domicileState === 'OH') ohioReceipts.add(invoice.salesRowId);
+  }
+  if (matchedInvoices.size !== args.invoices.size) fail('independent actual bank credits must cover every positive invoice');
+  return ohioReceipts;
+}
+
 /** Opaque local context: financial projections cannot be supplied or serialized as proof. */
 export interface OhioCanonicalBusinessContext { readonly methodId: 'ohio-canonical-ordinary-c-v1'; readonly taxYear: number; readonly sourceCommitment: string }
-interface Stored { factsDigest: string; projection: OhioBusinessApportionmentInput; half: string; residentHalf: string; draft2026: boolean }
+interface Stored {
+  factsDigest: string;
+  projection: OhioBusinessApportionmentInput;
+  half: string;
+  residentHalf: string;
+  draft2026: boolean;
+  residentReceiptIds?: ReadonlySet<string>;
+}
 const contexts = new WeakMap<OhioCanonicalBusinessContext, Stored>();
 /** Read/recalculate only a locally prepared context matching the full current packet. */
 export function readOhioCanonicalBusinessSource(context: OhioCanonicalBusinessContext, facts: unknown, federalAgi: Decimal | string | number) {
   const stored = contexts.get(context);
   if (!stored || stored.factsDigest !== digest(facts) || !new Decimal(stored.projection.federalAgi).eq(federalAgi)) fail('current original context is missing stale or mismatched');
-  const worksheet = calculateOhioBusinessApportionment(stored.projection);
+  const worksheet = calculateOhioBusinessApportionment(stored.projection, stored.residentReceiptIds);
   return { worksheet, deductibleHalf: new Decimal(stored.half), residentFederalDeductions: new Decimal(stored.residentHalf), federalAgi: new Decimal(stored.projection.federalAgi),
     ohioAgi: new Decimal(stored.projection.federalAgi).minus(worksheet.businessIncomeDeduction), draft2026: stored.draft2026 };
 }
@@ -95,6 +156,9 @@ export function calculateOhioCanonicalBusinessSource(args: { taxInput: TaxYearIn
   if (!b || b.accountHolder !== 'primary' || b.ownerResidencyStatus !== owner.status || !sameSourceMaterial(b.originalBusiness, c)) fail('current actual C original owner or residency does not reconcile');
   const observedThrough = args.draft2026 === true ? currentLocalCivilDate() : undefined;
   const partYearDraft = args.draft2026 === true && owner.status === 'part_year_resident';
+  const receiptProof = source.partYearCashReceiptProof && {
+    proof: source.partYearCashReceiptProof, positiveInvoices: new Map<string, PositiveInvoice>(),
+  };
   const seenReceipts = new Set<string>(); const seenDocuments = new Set<string>();
   if (source.receiptOriginals.length !== b.sales.rows.length) fail('every actual invoice original must be covered once');
   for (const row of source.receiptOriginals) {
@@ -103,12 +167,30 @@ export function calculateOhioCanonicalBusinessSource(args: { taxInput: TaxYearIn
     seenReceipts.add(id); seenDocuments.add(document);
     const date = actualDate(row.date, year, observedThrough);
     const linked = b.sales.rows.filter(v => identity(v.receiptId) === id);
+    const salesRow = linked[0];
     const grossReceipt = new Decimal(row.grossReceipt);
-    if (linked.length !== 1 || !grossReceipt.eq(linked[0]?.grossReceipt ?? '-1') || !new Decimal(row.ohioBenefitReceipt).eq(linked[0]?.ohioBenefitReceipt ?? '-1') || row.sourceReference !== linked[0]?.sourceReference) fail('current invoice and actual purchaser-benefit source do not reconcile');
+    if (linked.length !== 1 || !salesRow || !grossReceipt.eq(salesRow.grossReceipt) || !new Decimal(row.ohioBenefitReceipt).eq(salesRow.ohioBenefitReceipt) || row.sourceReference !== salesRow.sourceReference) fail('current invoice and actual purchaser-benefit source do not reconcile');
+    if (receiptProof && grossReceipt.gt(0)) receiptProof.positiveInvoices.set(id, {documentId: document, receivedOn: date, grossReceipt, salesRowId: salesRow.receiptId});
     // Draft IT NRC III line 15 includes resident-period business income in full.
-    if (partYearDraft && grossReceipt.gt(0) && owner.periods.some(p => p.domicileState === 'OH' && p.from <= date && date <= p.to)) {
+    if (!receiptProof && partYearDraft && grossReceipt.gt(0) && owner.periods.some(p => p.domicileState === 'OH' && p.from <= date && date <= p.to)) {
       fail('positive cash receipt during Ohio domicile requires a separate part-year business income allocation');
     }
+  }
+  let residentReceiptIds: ReadonlySet<string> | undefined;
+  if (receiptProof) {
+    if (!partYearDraft || observedThrough === undefined || c.accountingMethod !== 'cash' || facts.residentCreditSources || facts.reciprocalWageSources) {
+      fail('documented part-year cash receipts are only supported for the single part-year 2026 cash draft');
+    }
+    const expenses = c.expenses as Record<string, unknown> | undefined;
+    if (!expenses || !BusinessExpensesSchema.strict().safeParse(expenses).success || Object.keys(BusinessExpensesSchema.shape).some(key => {
+      const expense = expenses[key];
+      return typeof expense !== 'string' || !new Decimal(expense).isZero();
+    }) || !cResult.netProfit.eq(cResult.grossReceipts)) {
+      fail('documented part-year cash receipts require all business expenses explicitly known zero');
+    }
+    residentReceiptIds = verifiedOhioResidentReceipts(receiptProof.proof, {
+      businessSourceId: b.businessSourceId, invoices: receiptProof.positiveInvoices, invoiceDocuments: seenDocuments, periods: owner.periods, observedThrough,
+    });
   }
   let half = new Decimal(0), residentHalf = new Decimal(0);
   const deductions = new Set<string>(), documents = new Set<string>();
@@ -131,8 +213,8 @@ export function calculateOhioCanonicalBusinessSource(args: { taxInput: TaxYearIn
     originalBusinesses: [{ businessSourceId: b.businessSourceId, accountHolder: 'primary', ownerResidencyStatus: owner.status as 'nonresident' | 'part_year_resident',
       original: structuredClone(c), netProfit: cResult.netProfit.toFixed(), grossReceipts: cResult.grossReceipts.toFixed(), employeeCompensation: '0', netAnnualRent: '0' }],
   };
-  calculateOhioBusinessApportionment(projection);
+  calculateOhioBusinessApportionment(projection, residentReceiptIds);
   const context: OhioCanonicalBusinessContext = Object.freeze({ methodId: 'ohio-canonical-ordinary-c-v1', taxYear: year, sourceCommitment: digest({ input, facts, projection, draft2026: args.draft2026 === true }) });
-  contexts.set(context, { factsDigest: digest(facts), projection: structuredClone(projection), half: half.toFixed(), residentHalf: residentHalf.toFixed(), draft2026: args.draft2026 === true });
+  contexts.set(context, { factsDigest: digest(facts), projection: structuredClone(projection), half: half.toFixed(), residentHalf: residentHalf.toFixed(), draft2026: args.draft2026 === true, residentReceiptIds });
   return context;
 }

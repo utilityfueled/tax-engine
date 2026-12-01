@@ -43,22 +43,61 @@ lines:
     testRefs:
       - "tests/engine/state/oh-2026-business-draft.test.ts::admits same-day originals on reopened $status business drafts"
   - line: "part-year-business-receipt-coverage"
-    description: "Hold positive resident-period receipts outside the finite business method"
+    description: "Hold resident-period receipts without independent cash receipt evidence"
     formula: |
-      Draft Ohio IT NRC Section III line 15 (2026 booklet page 45)
-      apportions nonresident-period business income and adds separately
-      identified resident-period business income in full. The finite method
-      apportions full-year C profit and requires positive actual receipts to
-      fall outside the confirmed Ohio-resident interval. Hold an actual
-      positive cash receipt dated inside that interval, including its last
-      day. Current receipt originals do not separately document service
-      timing, so return no resident-period credit or tax projection for this
-      case. Nonresident receipt dates and zero-valued originals preserve
-      the existing method. This gate applies only to the 2026 draft.
+      Without a separate complete proof, hold a positive cash receipt with
+      an original dated inside the Ohio domicile interval, including its
+      final day. Preserve the legacy nonresident-date and zero controls.
     testRef: "tests/engine/state/oh-2026-business-draft.test.ts::holds a positive cash receipt on the last Ohio domicile day of a reopened part-year business draft"
     testRefs:
       - "tests/engine/state/oh-2026-business-draft.test.ts::admits a same-date positive cash receipt for a full-year nonresident business draft"
       - "tests/engine/state/oh-2026-business-draft.test.ts::admits a zero receipt on the last Ohio domicile day alongside nonresident income"
+  - line: "part-year-business-receipt-proof"
+    description: "Identify actual resident cash receipts from independent records"
+    formula: |
+      For this single primary 2026 part-year, zero-expense cash service C,
+      link every positive reconciled invoice to one independent direct bank
+      credit original for the primary owner, same year, same business and
+      invoice identifiers, and exact gross cents. The remittance reference
+      printed in the bank original must name that invoice receipt. Require distinct bank
+      record and transfer IDs and first unrestricted date, not statement
+      posting or invoice date, with affirmative final and unreversed credit
+      and no earlier actual or constructive receipt including by an agent.
+      Use the first unrestricted receipt date in the original receipt row
+      and require it to match the separately documented bank receipt date.
+      The actual service dates must precede or coincide with that date, all
+      within one uniquely covered domicile interval and on or before local
+      observation. On reopen, removing only the bank proof from a valid Ohio
+      resident receipt leaves the actual receipt date subject to the original
+      hold. Hold any incomplete, duplicate, competing,
+      or cross-domicile evidence. Reopen and bind the current proof, original
+      receipts and facts, keeping bank identifiers out of audit output.
+    sources:
+      - https://www.irs.gov/publications/p538
+      - https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf
+    testRef: "tests/engine/state/oh-2026-business-draft.test.ts::holds $label documented part-year cash receipt proof"
+    testRefs:
+      - "tests/engine/state/oh-2026-business-draft.test.ts::binds private documented receipts on reopen and rejects stale or forged canonical context"
+      - "tests/engine/state/oh-2026-business-draft.test.ts::holds part-year cash proof attached to full-year nonresident originals"
+      - "tests/engine/state/oh-2026-business-draft.test.ts::holds documented part-year proof in a 2025 source packet"
+      - "tests/engine/state/oh-2026-business-draft.test.ts::holds a May invoice date supplied as the date of documented June cash"
+      - "tests/engine/state/oh-2026-business-draft.test.ts::holds after removing only the bank proof from a reopened Ohio cash receipt"
+  - line: "part-year-nrc-III15"
+    description: "Include the documented Ohio-period receipts in full"
+    formula: |
+      Draft 2026 IT NRC Section III line 15 uses the annual verified factor
+      on C net profit minus the exact resident receipts, then adds those
+      receipts in full and rounds the combined amount once. The reconciled
+      zero-expense business has gross receipts equal to net profit. Keep
+      the applicable business deduction in Section II and keep the
+      independently dated half-SE allocation on Section I line 14 only.
+      Use the ordinary Section I nonresident ratio and tax transfer. No
+      standalone, public, 2025, filing or output qualification changes.
+    testRef: "tests/engine/state/oh-2026-business-draft.test.ts::allocates mixed documented cash receipts with $label half-SE"
+    testRefs:
+      - "tests/engine/state/oh-2026-business-draft.test.ts::includes the full documented cash receipt on the final Ohio domicile day"
+      - "tests/engine/state/oh-2026-business-draft.test.ts::allocates zero resident income with complete documented July receipts"
+      - "tests/engine/state/oh-2026-business-draft.test.ts::rounds the combined resident and nonresident income once"
   - line: "business-tax"
     description: "Enacted2026 business deduction and tax with actual eligibility proof"
     formula: "BID=min(250000,max(0,min(netC,federalAGI))); MAGI=OhioAGI+BID+actual known-zero A34; actual eligible single exemption count; 2026 no-child completed EIC cutoff19540; no-child AGI cutoff proves zero EIC. Single joint credit zero; personal exemption credit statutory threshold. Business tax round(max(0,taxableBusiness-unusedExemptions)*.03)."

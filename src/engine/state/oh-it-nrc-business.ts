@@ -68,8 +68,8 @@ export interface OhioBusinessApportionmentResult {
   lines: CalculatedLine[];
 }
 
-/** Current-source projections must be derived from originals by the integrating adapter. */
-export function calculateOhioBusinessApportionment(raw: unknown): OhioBusinessApportionmentResult {
+/** The canonical adapter may supply receipt IDs from its locally verified 2026 proof. */
+export function calculateOhioBusinessApportionment(raw: unknown, residentReceiptIds: ReadonlySet<string> | undefined = undefined): OhioBusinessApportionmentResult {
   const input = OhioBusinessApportionmentInputSchema.parse(raw);
   if (input.taxYear !== input.facts.taxYear) throw new Error('Actual business source year differs from current return');
   const originals = new Map(input.originalBusinesses.map(b => [b.businessSourceId, b]));
@@ -77,6 +77,11 @@ export function calculateOhioBusinessApportionment(raw: unknown): OhioBusinessAp
   if (originals.size !== input.originalBusinesses.length || sourceIds.size !== input.facts.businesses.length || originals.size !== sourceIds.size) {
     throw new Error('Actual original business coverage must be complete and unique');
   }
+  if (residentReceiptIds && (input.taxYear !== 2026 || input.filingStatus !== 'single' || input.facts.businesses.length !== 1
+    || input.facts.businesses[0]?.ownerResidencyStatus !== 'part_year_resident')) {
+    throw new Error('Documented resident receipts require the single part-year Ohio 2026 business worksheet');
+  }
+  const proofRows = residentReceiptIds && [...residentReceiptIds].sort();
   const audit = new AuditTrail();
   const businesses: OhioBusinessWorksheet[] = [];
   let columnA = zero(); let columnB = zero(); let columnC = zero();
@@ -104,11 +109,17 @@ export function calculateOhioBusinessApportionment(raw: unknown): OhioBusinessAp
     const payroll = pair(b.payroll.ohio, b.payroll.everywhere);
     if (!payroll.everywhere.eq(original.employeeCompensation)) throw new Error('Actual employee payroll does not reconcile with current business sources');
     const receipts = new Set<string>(); let salesOhio = zero(); let salesEverywhere = zero();
+    let residentIncome = zero(), matchedResidentReceipts = 0;
     for (const row of b.sales.rows) {
       if (receipts.has(row.receiptId)) throw new Error('Duplicate actual receipt source');
       receipts.add(row.receiptId);
       const amounts = pair(row.ohioBenefitReceipt, row.grossReceipt);
       salesOhio = salesOhio.plus(amounts.ohio); salesEverywhere = salesEverywhere.plus(amounts.everywhere);
+      if (residentReceiptIds?.has(row.receiptId)) {
+        if (!amounts.everywhere.gt(0)) throw new Error('Documented resident receipt must be positive');
+        residentIncome = residentIncome.plus(amounts.everywhere);
+        matchedResidentReceipts++;
+      }
     }
     if (new Exact(original.grossReceipts).isNegative() || !salesEverywhere.eq(original.grossReceipts)) throw new Error('Complete actual business receipts do not reconcile');
     const propertyRatio = exactRatio(propertyOhio, propertyEverywhere);
@@ -118,6 +129,9 @@ export function calculateOhioBusinessApportionment(raw: unknown): OhioBusinessAp
       .plus(payroll.everywhere.isZero() ? zero() : new Exact('.2'))
       .plus(salesEverywhere.isZero() ? zero() : new Exact('.6'));
     const profit = new Exact(original.netProfit);
+    if (residentReceiptIds && (matchedResidentReceipts !== residentReceiptIds.size || !profit.eq(salesEverywhere))) {
+      throw new Error('Documented resident receipts require current zero-expense business coverage');
+    }
     if (totalWeight.isZero() && !profit.isZero()) throw new Error('Nonzero business income with no actual apportionment factors requires a separate method');
     const propertyWeight = propertyEverywhere.isZero() ? zero() : exactRatio(new Exact('.2'), totalWeight);
     const payrollWeight = payroll.everywhere.isZero() ? zero() : exactRatio(new Exact('.2'), totalWeight);
@@ -133,13 +147,20 @@ export function calculateOhioBusinessApportionment(raw: unknown): OhioBusinessAp
     };
     for (let line = 5; line <= 22; line++) worksheetLines[String(line)] = zero();
     worksheetLines['6'] = profit; worksheetLines['14'] = profit;
-    const ohioIncome = dollar(profit.times(apportionmentRatio));
+    const ohioIncome = dollar(residentReceiptIds
+      ? profit.minus(residentIncome).times(apportionmentRatio).plus(residentIncome)
+      : profit.times(apportionmentRatio));
     worksheetLines['15'] = ohioIncome; worksheetLines['18'] = ohioIncome;
     columnA = columnA.plus(profit); columnC = columnC.plus(ohioIncome);
     // Actual no-adjustment proof is mandatory; zeros are not missing defaults.
     columnB = columnB.plus(worksheetLines['22'] ?? zero());
-    const businessCommitment = commitment(b);
-    for (const [line, value] of Object.entries(worksheetLines)) audit.record('OH-IT-NRC-III', `${index + 1}:${line}`, `Actual ordinary business ${index + 1} worksheet ${line}`, value, 'Actual original source method; see spec/state/oh-it-nrc-business.yaml', { 'Owner': b.accountHolder, 'Business source commitment': businessCommitment });
+    const businessCommitment = commitment(proofRows ? { business: b, residentReceiptIds: proofRows } : b);
+    for (const [line, value] of Object.entries(worksheetLines)) {
+      const formula = proofRows && line === '15'
+        ? 'Apportion nonresident income and add the full documented resident income; rounded once'
+        : 'Actual original source method; see spec/state/oh-it-nrc-business.yaml';
+      audit.record('OH-IT-NRC-III', `${index + 1}:${line}`, `Actual ordinary business ${index + 1} worksheet ${line}`, value, formula, { 'Owner': b.accountHolder, 'Business source commitment': businessCommitment });
+    }
     businesses.push({ accountHolder: b.accountHolder, businessCommitment, propertyRatio, propertyWeight, payrollWeight, salesRatio, salesWeight, apportionmentRatio, worksheetLines });
   }
   const federalAgi = new Exact(input.federalAgi);
@@ -147,7 +168,7 @@ export function calculateOhioBusinessApportionment(raw: unknown): OhioBusinessAp
   const cap = new Exact(input.filingStatus === 'married_filing_separately' ? '125000' : '250000');
   const businessIncomeDeduction = Exact.min(businessIncomeBeforeDeductionCap, cap);
   const ohioBusinessAfterDeduction = columnC.gt(0) ? Exact.max(0, columnC.minus(businessIncomeDeduction)) : columnC;
-  const sourceCommitment = commitment({ methodId: 'ohio-itnrc-ordinary-c-exact-factors-v1', input });
+  const sourceCommitment = commitment({ methodId: 'ohio-itnrc-ordinary-c-exact-factors-v1', input, ...(proofRows ? { residentReceiptIds: proofRows } : {}) });
   for (const [line, value] of [['22A', columnA], ['22B', columnB], ['22C', columnC], ['23', businessIncomeDeduction], ['24', ohioBusinessAfterDeduction]] as const) {
     audit.record('OH-IT-NRC-II', line, `Actual source business total ${line}`, value, 'Source-bound actual business totals and AGI-capped Ohio deduction', { 'State method': 'ohio-itnrc-ordinary-c-exact-factors-v1', 'Tax year': String(input.taxYear), 'Source commitment': sourceCommitment });
   }
