@@ -55,6 +55,27 @@ lines:
       saved evidence through autosave and year or owner edits, requiring fresh
       confirmation when the proof, return year, owner or testing period changes.
     testRef: "tests/guided-interview/guided-savers-credit-2026.test.ts::reopens guided %i historical proof and transfers the exact reduction only to Form 8880"
+  - line: "4, current original proof"
+    description: Bind the sole current-year Form 1099-R to the separate issuer payment record
+    formula: >-
+      On a 2026 single return with a regular Roth IRA contribution, collect
+      the receipt reference, receipt date, amount, issuer EIN and masked
+      account reference for one current traditional IRA payment. Reuse the
+      original Form 1099-R from Retirement income and require a completed
+      current statement for the primary taxpayer. Reconcile the receipt to the
+      statement's actual year, issuer, account and fully taxable Code 7 amount,
+      the actual owner and age, the absence of IRA basis or other distribution
+      treatment, and the actual testing period. Require positive confirmation
+      that this single ordinary receipt is the sole includible distribution in
+      that period. Preserve blank versus verified zero source amounts. Do not
+      infer an original or create a second income statement. Preserve entered
+      evidence across saves and reopen and clear affected confirmations when
+      the linked original, receipt, owner, return year or testing period changes.
+    irsRef: "Final 2026 Form 8880, line 4 instructions (https://www.irs.gov/pub/irs-prior/f8880--2026.pdf#page=2)"
+    testRef: "tests/guided-interview/guided-savers-credit-2026.test.ts::reopens a current IRA receipt and uses the original once in income and on Form 8880"
+    testRefs:
+      - "tests/guided-interview/guided-savers-credit-2026.test.ts::holds stale or unmatched current IRA receipt facts after reopen"
+      - "tests/apps/web/savers-credit-details.test.tsx::collects current receipt facts alongside the entered retirement original"
   - line: "4, historical record collection"
     description: Collect historical proof from each supported distribution row
     formula: >-

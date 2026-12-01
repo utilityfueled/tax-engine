@@ -1,12 +1,14 @@
 import Decimal from "decimal.js";
 import type { z } from "zod";
 import { Form8880AnnualSchema, getForm8880HistoricalIraPaymentYear, readForm8880AnnualSources } from "@/models/form-8880-sources";
+import { Form1099RSchema } from "@/models/inputs";
 import { currentLocalCivilDate, isActualDate } from "@/utils/civil-date";
 import { sumSourceMoney } from "@/utils/sum-source-money";
-import type { AdjustmentData, FilingStatus, GuidedFlowState, RetirementEntryData, W2EntryData } from "./guided-interview-flow";
+import type { AdjustmentData, FilingStatus, GuidedFlowState, RetirementEntryData, StateReturnData, W2EntryData } from "./guided-interview-flow";
 import { parseGuidedCurrency } from "./guided-currency";
 import { hasEnteredAmount } from "./guided-required-facts";
-import { isStartedRetirement } from "./guided-retirement-source-inputs";
+import { retirementFactErrors } from "./guided-retirement-facts";
+import { isStartedRetirement, retirementSourceInput } from "./guided-retirement-source-inputs";
 
 const electiveDeferralFields = ["box12CodeD", "box12CodeE", "box12CodeF", "box12CodeG", "box12CodeH", "box12CodeS", "box12CodeAA", "box12CodeBB", "box12CodeEE"] as const;
 
@@ -16,6 +18,13 @@ export interface GuidedSaversCreditDistribution {
   receivedDate: string;
   amount: string;
   historicalProof?: GuidedSaversHistoricalProof;
+  currentProof?: GuidedSaversCurrentProof;
+}
+
+export interface GuidedSaversCurrentProof {
+  receiptIssuerEin: string;
+  receiptAccountReference: string;
+  sourceFactsConfirmed: boolean | null;
 }
 
 export interface GuidedSaversHistoricalProof {
@@ -58,8 +67,10 @@ export interface GuidedSaversCreditContext {
     | "primaryRothContributions" | "primaryContributions" | "primarySection501c18Contributions" | "primaryCompensation"> | undefined;
   personal: { ssn?: string; dateOfBirth?: string; standardDeductionFacts?: { primaryCanBeClaimedAsDependent?: boolean | null } } | undefined;
   wageEntries: readonly Pick<W2EntryData, typeof electiveDeferralFields[number]>[];
-  retirementEntries: readonly Pick<RetirementEntryData, "grossDistribution">[];
+  retirementEntries: readonly RetirementEntryData[];
+  stateReturn?: StateReturnData;
   hasCurrentRetirementStatements?: boolean;
+  hasIraBasisSources?: boolean;
   hasConflictingIncomeExclusions?: boolean;
 }
 
@@ -92,7 +103,9 @@ export function guidedSaversCreditContext(state: GuidedFlowState): GuidedSaversC
     personal,
     wageEntries: sections["income-w2"]?.entries ?? [],
     retirementEntries,
+    stateReturn: sections["state-return"],
     hasCurrentRetirementStatements: retirementEntries.some(isStartedRetirement),
+    hasIraBasisSources: sections["income-retirement"]?.basisSources !== undefined,
     hasConflictingIncomeExclusions: Boolean(sections.adjustments?.foreignIncome) || hasNonzeroOrUnknownExclusions,
   };
 }
@@ -110,21 +123,27 @@ export const emptyGuidedSaversHistoricalProof: GuidedSaversHistoricalProof = {
   traditionalIraConfirmed: null, iraSepSimple: null, taxableAmountNotDetermined: null, sourceFactsConfirmed: null,
 };
 
-export function guidedSaversHistoricalEvidence(data: GuidedSaversCreditData | undefined) {
+export const emptyGuidedSaversCurrentProof: GuidedSaversCurrentProof = {
+  receiptIssuerEin: "", receiptAccountReference: "", sourceFactsConfirmed: null,
+};
+
+export function guidedSaversDistributionEvidence(data: GuidedSaversCreditData | undefined) {
   if (!data) return undefined;
   const period = data.testingPeriod;
-  if (!Array.isArray(period?.distributions) || !period.distributions.some(row => row.historicalProof !== undefined)) return undefined;
+  if (!Array.isArray(period?.distributions) || !period.distributions.some(row => row.historicalProof !== undefined || row.currentProof !== undefined)) return undefined;
   return { taxYear: data.taxYear, dueDate: period.dueDate, distributions: period.distributions };
 }
 
-export function requireGuidedSaversReview(data: GuidedSaversCreditData, historical = false): GuidedSaversCreditData {
-  if (!historical) return { ...data, sourceFactsConfirmed: null };
+export function requireGuidedSaversReview(data: GuidedSaversCreditData, reconcilePayments = false): GuidedSaversCreditData {
+  if (!reconcilePayments) return { ...data, sourceFactsConfirmed: null };
   return {
     ...data,
     sourceFactsConfirmed: null,
-    testingPeriod: { ...data.testingPeriod, distributionsConfirmed: null, distributions: data.testingPeriod.distributions.map(row => (
-      row.historicalProof ? { ...row, historicalProof: { ...row.historicalProof, sourceFactsConfirmed: null } } : row
-    )) },
+    testingPeriod: { ...data.testingPeriod, distributionsConfirmed: null, distributions: data.testingPeriod.distributions.map(row => ({
+      ...row,
+      ...(row.historicalProof && { historicalProof: { ...row.historicalProof, sourceFactsConfirmed: null } }),
+      ...(row.currentProof && { currentProof: { ...row.currentProof, sourceFactsConfirmed: null } }),
+    })) },
   };
 }
 
@@ -150,7 +169,7 @@ function distributionReduction(period: GuidedSaversCreditData["testingPeriod"], 
       throw new Error("The distribution must have been received during the Form 8880 testing period.");
     }
     if (row.receivedDate > asOfDate) throw new Error("Enter only distributions you have already received for Form 8880.");
-    if (row.receivedDate.startsWith("2026-")) throw new Error("A 2026 distribution needs separate reconciliation with the current return's retirement sources.");
+    if (row.receivedDate.startsWith("2026-") && !row.currentProof) throw new Error("A 2026 distribution needs separate reconciliation with the current return's retirement sources.");
     const amount = actualAmount(row.amount, "distribution amount");
     if (amount.isZero()) throw new Error("Each included distribution requires a positive amount from its actual record.");
     references.add(reference);
@@ -217,6 +236,40 @@ function buildHistoricalProof(period: GuidedSaversCreditData["testingPeriod"]) {
   } } as const;
 }
 
+function buildCurrentProof(period: GuidedSaversCreditData["testingPeriod"], context: GuidedSaversCreditContext) {
+  if (!Array.isArray(period?.distributions) || !period.distributions.some(row => row.currentProof !== undefined)) return undefined;
+  const [row] = period.distributions;
+  const proof = row?.currentProof;
+  if (period.distributions.length !== 1 || !proof || row.historicalProof !== undefined
+    || row.accountHolder !== "primary" || !isActualDate(row.receivedDate) || !row.receivedDate.startsWith("2026-")) {
+    throw new Error("Current IRA proof requires one 2026 payment to the primary taxpayer across the full Form 8880 testing period.");
+  }
+  const payerTin = proof.receiptIssuerEin?.trim();
+  const accountReference = proof.receiptAccountReference?.trim();
+  if (!payerTin || !/^\d{2}-?\d{7}$/.test(payerTin) || !accountReference || proof.sourceFactsConfirmed !== true) {
+    throw new Error("Enter the actual issuer EIN and masked account reference from the 2026 receipt and review both records.");
+  }
+  const entries = context.retirementEntries.filter(isStartedRetirement);
+  const entry = entries[0];
+  if (entries.length !== 1 || !entry || context.hasIraBasisSources) {
+    throw new Error("Current IRA proof requires one original 2026 Form 1099-R in Retirement income and zero nondeductible IRA basis.");
+  }
+  if (Object.keys(retirementFactErrors(entries, true, context.filingStatus, context.taxYear, context.stateReturn)).length) {
+    throw new Error("Complete and confirm the actual original Form 1099-R in Retirement income.");
+  }
+  return {
+    form1099R: Form1099RSchema.parse(retirementSourceInput(entry)),
+    currentYearOrdinaryIraDistribution: {
+      accountType: "traditional-ira",
+      issuerPayment: { sourceReference: row.sourceReference, payerTin, accountReference, receivedDate: row.receivedDate,
+        amount: actualAmount(row.amount, "issuer payment amount").toFixed() },
+      statementReportsThisSinglePaymentConfirmed: true,
+      noLine4ExclusionConfirmed: true,
+      onlyIncludiblePaymentForTestingPeriodConfirmed: true,
+    },
+  } as const;
+}
+
 export function buildGuidedSaversCredit(data: GuidedSaversCreditData | undefined, context: GuidedSaversCreditContext): z.infer<typeof Form8880AnnualSchema> | undefined {
   if (!data) return undefined;
   const { taxYear, filingStatus, iraContributions, personal, wageEntries, retirementEntries, hasConflictingIncomeExclusions } = context;
@@ -227,13 +280,14 @@ export function buildGuidedSaversCredit(data: GuidedSaversCreditData | undefined
   if (historicalProof && context.hasCurrentRetirementStatements) {
     throw new Error("This historical proof requires a return without a current Form 1099-R.");
   }
+  const currentProof = buildCurrentProof(data.testingPeriod, context);
   if (data.sourceFactsConfirmed !== true || data.ordinaryScopeConfirmed !== true || hasConflictingIncomeExclusions) {
     throw new Error("Confirm the actual ordinary Roth IRA facts, including the absence of other qualifying contributions and relevant income exclusions.");
   }
   if (wageEntries.some(entry => electiveDeferralFields.some(field => !parseGuidedCurrency(entry[field]).isZero()))) {
     throw new Error("Employer retirement contributions need separate Form 8880 reconciliation.");
   }
-  if (retirementEntries.some(entry => !parseGuidedCurrency(entry.grossDistribution).isZero())) {
+  if (!currentProof && retirementEntries.some(entry => !parseGuidedCurrency(entry.grossDistribution).isZero())) {
     throw new Error("Reconcile the current return's retirement distributions before completing Form 8880.");
   }
   if (iraContributions?.contributionTaxYear !== "2026" || iraContributions.sourceFactsConfirmed !== true
@@ -274,11 +328,13 @@ export function buildGuidedSaversCredit(data: GuidedSaversCreditData | undefined
       americanSamoaAgiRestoration: "0",
       puertoRicoAgiRestoration: "0",
       ...historicalProof,
+      ...(currentProof && { currentYearOrdinaryIraDistribution: currentProof.currentYearOrdinaryIraDistribution }),
     },
   });
-  if (historicalProof) readForm8880AnnualSources(annual, taxYear, false, false, undefined, {
+  if (historicalProof || currentProof) readForm8880AnnualSources(annual, taxYear, false, false, undefined, {
     taxpayer: { filingStatus, primary: { ssn: personal?.ssn ?? "", dateOfBirth: birthDate } },
     hasCurrentRetirementStatements: context.hasCurrentRetirementStatements ?? retirementEntries.length > 0,
+    ...(currentProof && { form1099R: [currentProof.form1099R] }),
   });
   return annual;
 }

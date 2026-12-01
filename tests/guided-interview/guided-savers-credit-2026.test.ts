@@ -8,7 +8,7 @@ import { buildGuidedSaversCredit, type GuidedSaversCreditContext, type GuidedSav
 import { TaxYearInputSchema } from "@/models/inputs";
 import { d } from "@/utils/decimal";
 import { simpleW2Fixture } from "../fixtures/simple-w2";
-import { completeIraSources, completeW2Entry, startCompleteInterview } from "./complete-facts";
+import { completeIraSources, completeRetirementSource, completeW2Entry, startCompleteInterview } from "./complete-facts";
 
 // Use the existing staged test preview. The actual constants retain their annual guard.
 vi.mock("@/models/constants.js", async (importOriginal) => {
@@ -46,6 +46,16 @@ const historicalRow = {
   },
 };
 
+const currentRetirement = {
+  ...completeRetirementSource, sourceTaxYear: "2026", accountReference: "0042", isIraSepSimple: true,
+  grossDistribution: "500.25", taxableAmount: "500.250", federalWithheld: "0",
+};
+
+const currentRow = {
+  sourceReference: "Current IRA issuer receipt", accountHolder: "primary" as const, receivedDate: "2026-06-30", amount: "500.25",
+  currentProof: { receiptIssuerEin: "123456789", receiptAccountReference: "0042", sourceFactsConfirmed: true },
+};
+
 function guidedSaversInterview(credit: GuidedSaversCreditData) {
   const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null });
   state.taxYear = 2026;
@@ -61,6 +71,13 @@ function historicalInterview(row: GuidedSaversCreditDistribution = historicalRow
   return guidedSaversInterview({
     ...draft, testingPeriod: { ...draft.testingPeriod, distributions: [row, ...otherRows] },
   });
+}
+
+function currentInterview(row: GuidedSaversCreditDistribution = currentRow, entries = [currentRetirement], ...otherRows: GuidedSaversCreditDistribution[]) {
+  const state = historicalInterview(row, ...otherRows);
+  state.segmentation.incomeTypes.push("retirement");
+  state.sectionData["income-retirement"] = { entries };
+  return state;
 }
 
 function reopenHistoricalInterview(state: ReturnType<typeof historicalInterview>) {
@@ -79,6 +96,84 @@ function reopenHistoricalInterview(state: ReturnType<typeof historicalInterview>
   assert.ok(reopened);
   return reopened;
 }
+
+it("reopens a current IRA receipt and uses the original once in income and on Form 8880", () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date(2026, 5, 30, 12));
+    const reopened = reopenHistoricalInterview(currentInterview());
+    expect(reopened.sectionData.credits?.saversCredit?.testingPeriod.distributions).toEqual([currentRow]);
+    expect(reopened.sectionData["income-retirement"]?.entries[0]?.excessContributionEarnings).toBe("0");
+    expect(validateSection(reopened, "income-retirement").status).toBe("complete");
+    expect(validateSection(reopened, "credits").status).toBe("complete");
+    const input = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(reopened));
+    expect(input.form1099R).toHaveLength(1);
+    expect(input.form1099R?.[0]).toMatchObject({ taxYear: 2026, accountReference: "0042", grossDistribution: "500.25", excessContributionEarnings: "0" });
+    expect(input.form8880?.sourceFacts2026?.currentYearOrdinaryIraDistribution?.issuerPayment).toEqual({
+      sourceReference: currentRow.sourceReference, payerTin: "123456789", accountReference: "0042", receivedDate: currentRow.receivedDate, amount: "500.25",
+    });
+    const federal = calculateFederalTax(input, { asOfDate: currentRow.receivedDate });
+    expect(federal.iraDistributionsTaxable.toFixed()).toBe("500.25");
+    expect(federal.agi.toFixed()).toBe("30500.25");
+    expect(federal.form8880?.line4a.toFixed()).toBe("500.25");
+    expect(federal.schedule3?.retirementSavingsCredit.toFixed()).toBe("150");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("holds stale or unmatched current IRA receipt facts after reopen", () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date(2026, 5, 30, 12));
+    for (const input of [
+      currentInterview({ ...currentRow, receivedDate: "2026-07-01" }),
+      currentInterview({ ...currentRow, amount: "500.26" }),
+      currentInterview({ ...currentRow, currentProof: { ...currentRow.currentProof, receiptIssuerEin: "987654321" } }),
+      currentInterview({ ...currentRow, currentProof: { ...currentRow.currentProof, receiptAccountReference: "2200" } }),
+      currentInterview({ ...currentRow, currentProof: { ...currentRow.currentProof, sourceFactsConfirmed: null } }),
+      currentInterview({ ...currentRow, currentProof: undefined }),
+      currentInterview(currentRow, []),
+      currentInterview(currentRow, [{ ...currentRetirement, sourceTaxYear: "2025" }]),
+      currentInterview(currentRow, [{ ...currentRetirement, excessContributionEarnings: "" }]),
+      currentInterview(currentRow, [{ ...currentRetirement, taxableAmountNotDetermined: true }]),
+      currentInterview(currentRow, [currentRetirement, { ...currentRetirement, accountReference: "0043" }]),
+      currentInterview(currentRow, [currentRetirement], historicalRow),
+    ]) {
+      const reopened = reopenHistoricalInterview(input);
+      expect(validateSection(reopened, "credits").status).toBe("partial");
+      expect(buildTaxInputFromGuidedData(reopened)).toBeNull();
+    }
+    const state = reopenHistoricalInterview(currentInterview());
+    const moved = updateSectionData(state, "income-retirement", { entries: [{ ...currentRetirement, accountReference: "0043" }] });
+    const personal = state.sectionData["personal-info"];
+    const credits = state.sectionData.credits;
+    assert.ok(personal);
+    assert.ok(credits?.saversCredit);
+    const changedOwner = updateSectionData(state, "personal-info", { ...personal, dateOfBirth: "1960-01-16" });
+    const changedReceiptRow = { ...currentRow, sourceReference: "Updated current IRA issuer receipt" };
+    const changedReceipt = updateSectionData(state, "credits", {
+      ...credits,
+      saversCredit: { ...credits.saversCredit, testingPeriod: { ...draft.testingPeriod, distributions: [changedReceiptRow] } },
+    });
+    for (const [changed, row] of [
+      [moved, currentRow],
+      [changedOwner, currentRow],
+      [changedReceipt, changedReceiptRow],
+      [setInterviewTaxYear(setInterviewTaxYear(state, 2025), 2026), currentRow],
+    ] as const) {
+      const reopened = reopenHistoricalInterview(changed);
+      expect(reopened.sectionData.credits?.saversCredit).toMatchObject({
+        sourceFactsConfirmed: null,
+        testingPeriod: { distributionsConfirmed: null, distributions: [{ ...row, currentProof: { ...row.currentProof, sourceFactsConfirmed: null } }] },
+      });
+      expect(validateSection(reopened, "credits").status).toBe("partial");
+      expect(buildTaxInputFromGuidedData(reopened)).toBeNull();
+    }
+  } finally {
+    vi.useRealTimers();
+  }
+});
 
 it.each([2024, 2025] as const)("reopens guided %i historical proof and transfers the exact reduction only to Form 8880", taxYear => {
   const row = { ...historicalRow, receivedDate: `${taxYear}-03-05`, historicalProof: { ...historicalRow.historicalProof, originalTaxYear: String(taxYear) } };
@@ -387,7 +482,7 @@ it("requires complete and consistent return-year proof", () => {
     { iraContributions: { ...context.iraContributions, specialContributionRulesRequired: true } },
     { personal: { ...context.personal, dateOfBirth: "1990-02-30" } },
     { hasConflictingIncomeExclusions: true },
-    { wageEntries: [{ box12CodeD: "1" }] }, { retirementEntries: [{ grossDistribution: "1" }] },
+    { wageEntries: [{ box12CodeD: "1" }] }, { retirementEntries: [{ ...emptyRetirementEntry, grossDistribution: "1" }] },
   ]) expect(() => buildGuidedSaversCredit(draft, { ...context, ...changed })).toThrow();
 });
 

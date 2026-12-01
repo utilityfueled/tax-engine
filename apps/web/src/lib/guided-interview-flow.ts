@@ -122,7 +122,7 @@ import { invalidateEditedReitPtpLossSource, reitPtpLossSourceFactErrors, type Gu
 import { invalidateEditedGuidedDirectReitDividend, invalidateGuidedDirectReitDividend, type GuidedDirectReitDividendFacts } from "./guided-direct-reit-dividend";
 import { cardTipStatementFactsChanged, clearCardTipStatementConfirmation, type GuidedCardTipSource } from "./guided-card-tip-source";
 import { invalidateEditedPersonalEvCharger, invalidatePersonalEvChargerSource, personalEvChargerFactError, type GuidedPersonalEvCharger } from "./guided-personal-ev-charger";
-import { guidedSaversCreditContext, guidedSaversCreditFactErrors, guidedSaversHistoricalEvidence, requireGuidedSaversReview, type GuidedSaversCreditData } from "./guided-savers-credit";
+import { guidedSaversCreditContext, guidedSaversCreditFactErrors, guidedSaversDistributionEvidence, requireGuidedSaversReview, type GuidedSaversCreditData } from "./guided-savers-credit";
 import { guidedNiitFactErrors, type NiitSourceData } from "./guided-niit-facts";
 
 import { formatPendingW2SuggestionValueLabel, isOfficialFixtureSourceType } from "@/lib/document-fixture-copy";
@@ -2053,7 +2053,7 @@ export function setInterviewTaxYear(state: GuidedFlowState, taxYear: number | nu
       ...(credits && (requireCareReview || aotcSourcesEntered || llcSourcesEntered || clearStudentLoanEducationDependency || bankInterestSourcesEntered || credits.saversCredit || credits.personalEvCharger || credits.vehicles?.commercialOriginal?.scheduleCLink) ? { credits: { ...credits,
         ...(credits.vehicles?.commercialOriginal?.scheduleCLink ? { vehicles: clearCommercialScheduleCLink(credits.vehicles) } : {}),
         ...(requireCareReview ? { dependentCare: { ...clearGuidedMfsPriorYearCareConfirmation(credits.dependentCare), sourceFactsConfirmed: null } } : {}),
-        ...(credits.saversCredit ? { saversCredit: requireGuidedSaversReview(credits.saversCredit, Boolean(guidedSaversHistoricalEvidence(credits.saversCredit))) } : {}),
+        ...(credits.saversCredit ? { saversCredit: requireGuidedSaversReview(credits.saversCredit, Boolean(guidedSaversDistributionEvidence(credits.saversCredit))) } : {}),
         ...(credits.personalEvCharger ? { personalEvCharger: invalidatePersonalEvChargerSource(credits.personalEvCharger) } : {}),
         ...(education && (aotcSourcesEntered || llcSourcesEntered || clearStudentLoanEducationDependency) ? { education: {
           ...(llcSourcesEntered ? invalidateLlcYearSources(education) : education),
@@ -3145,10 +3145,14 @@ export function updateSectionData(
   const saversSourcesChanged = savedSaversCredit && sourceValuesChanged
     && ["personal-info", "income-w2", "income-self-employment", "income-retirement", "income-social-security", "adjustments", "additional-deductions"].includes(sectionId);
   const previousSaversOwner = state.sectionData["personal-info"];
+  const saversEvidence = guidedSaversDistributionEvidence(savedSaversCredit);
+  const hasCurrentSaversProof = saversEvidence?.distributions.some(row => row.currentProof !== undefined);
   const saversProofChanged = (sectionId === "credits" && credits?.saversCredit
-    && guidedSourceValuesChanged(guidedSaversHistoricalEvidence(credits.saversCredit), guidedSaversHistoricalEvidence(savedSaversCredit)))
-    || (sectionId === "personal-info" && Boolean(guidedSaversHistoricalEvidence(savedSaversCredit))
-      && (previousSaversOwner?.ssn !== nextPersonal?.ssn || previousSaversOwner?.dateOfBirth !== nextPersonal?.dateOfBirth));
+    && guidedSourceValuesChanged(guidedSaversDistributionEvidence(credits.saversCredit), saversEvidence))
+    || (sectionId === "personal-info" && Boolean(saversEvidence)
+      && (previousSaversOwner?.ssn !== nextPersonal?.ssn || previousSaversOwner?.dateOfBirth !== nextPersonal?.dateOfBirth
+        || (hasCurrentSaversProof && guidedSourceValuesChanged(guidedTaxpayerIdentity(previousSaversOwner), guidedTaxpayerIdentity(nextPersonal)))))
+    || (sectionId === "income-retirement" && sourceValuesChanged && hasCurrentSaversProof);
   const saversCreditToReconfirm = (editedSaversDraft || saversSourcesChanged || saversProofChanged) && savedSaversCredit;
   const addedLlcSources = !credits?.education?.llcStudents?.length && !!nextCredits?.education?.llcStudents?.length;
   const adoptionHistoryChanged = sourceValuesChanged && ["personal-info", "income-w2", "income-self-employment", "income-retirement", "income-investments", "income-rental", "income-royalties", "income-social-security", "income-unemployment", "adjustments", "credits", "deductions", "additional-deductions", "other-taxes"].includes(sectionId)
