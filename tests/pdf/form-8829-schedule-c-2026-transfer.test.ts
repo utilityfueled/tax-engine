@@ -1,6 +1,9 @@
 /** Spec: spec/federal/form-8829-schedule-c-2026-transfer.yaml. */
 import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, it } from "vitest";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { assertPdfExportAllowed, PDF_MAPPING_PACKS, REVIEW_PDF_NOTICE } from "@/pdf/export-policy.js";
@@ -34,10 +37,10 @@ const scheduleFields = {
 };
 
 const physicalRead = `
-import io, json, sys
+import json, sys
 from pypdf import PdfReader
 from pypdf.generic import ContentStream
-r = PdfReader(io.BytesIO(sys.stdin.buffer.read()), strict=True)
+r = PdfReader(sys.argv[1], strict=True)
 fields = r.get_fields()
 widgets = {}
 for current in r.pages:
@@ -66,11 +69,18 @@ print(json.dumps(dict(
 `;
 
 function inspect(bytes: Uint8Array) {
-  return JSON.parse(execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? "python3",
-    ["-c", physicalRead], { input: bytes, encoding: "utf8" })) as {
-    subject: string; pages: string[]; xfa: boolean;
-    widgets: Record<string, [value: string, widgetValue: string, appearance: string[]]>;
-  };
+  const directory = mkdtempSync(join(tmpdir(), "tax-form-8829-review-"));
+  try {
+    const path = join(directory, "review.pdf");
+    writeFileSync(path, bytes, { mode: 0o600 });
+    return JSON.parse(execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? "python3",
+      ["-c", physicalRead, path], { encoding: "utf8", timeout: 10_000 })) as {
+      subject: string; pages: string[]; xfa: boolean;
+      widgets: Record<string, [value: string, widgetValue: string, appearance: string[]]>;
+    };
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 }
 
 async function templates() {
