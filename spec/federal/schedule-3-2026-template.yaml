@@ -1,0 +1,75 @@
+form: "Schedule 3 private final-form candidate for 2026"
+fullName: "Additional Credits and Payments, section 1062 transfer review"
+taxYear: 2026
+reference: "https://www.irs.gov/pub/irs-pdf/f1040s3.pdf"
+revision: "Final 2026 blank, Created April 27, 2026"
+references:
+  - "https://www.irs.gov/pub/irs-pdf/f1040.pdf"
+  - "https://www.irs.gov/instructions/i1062"
+  - "https://www.irs.gov/pub/irs-efile/ty26-1040-ats-scenario-13.pdf"
+  - "spec/federal/form-1062.yaml"
+notes: |
+  This candidate reviews only a confirmed section 1062 election on an
+  individual Form 1040 workpaper. A separately completed Form 4136 may
+  supply its aggregate credit. Fuel eligibility, preparation of other
+  credits, the general federal calculation and publication are outside
+  this candidate. The December 1 retrieval still showed 2025 general
+  Form 1040 instructions. Use the final 2026 printed schedule, the Form
+  1062 instructions and the 2026 IRS ATS transfer example for this scope.
+lines:
+  - line: "source"
+    description: "Pin the one-page final blank and the transfer widgets"
+    formula: >-
+      Accept only the final 68,311-byte IRS Schedule 3 blank with SHA-256
+      86c6d0c15c80a287c61cbc01fa9c15690aaa4bec6f4d5a918eef2c3b1703f92c.
+      Preserve the letter-sized page and its 38 logical fields and widgets.
+      Remove active content, leave name and SSN blank, and add a visible
+      review-only notice. Reject the draft, the prior-year form and changed bytes.
+    testRef: "tests/pdf/schedule-3-2026-candidate.test.ts::pins and inspects the final one-page Schedule 3"
+  - line: "1–8"
+    description: "Hold Part I outside this supported election workpaper"
+    formula: >-
+      Require explicit confirmation of no Part I credits and zero Form 1062
+      credit components in both tax determinations. Leave fields blank. The
+      final printed lines 5b and 6e are reserved. Lines 7 and 8 would total
+      lines 6a–6z and lines 1–4 plus 5a and 7 respectively, with line 8
+      transferred to Form 1040 line 20. This candidate makes no Part I transfer.
+    testRef: "tests/pdf/schedule-3-2026-candidate.test.ts::holds changed originals and unsupported credits or payments"
+  - line: "12"
+    description: "Transfer the optional aggregate federal fuel credit"
+    formula: >-
+      If a separately confirmed aggregate Form 4136 for the same 2026
+      return is supplied, use its exact line 17 amount, including known
+      zero. An explicit null means no applicable Form 4136. Do not add
+      underlying business reports a second time or determine eligibility.
+      Leave lines 9–11 and 13a–13d and 13z blank after confirming their absence.
+    testRef: "tests/pdf/schedule-3-2026-candidate.test.ts::distinguishes absent fuel credit from known zero and adds exact cents"
+  - line: "13e"
+    description: "Transfer Form 1062 line 14"
+    formula: >-
+      Use the existing Form 1062 calculation and reconcile its lines 5, 7,
+      13 and 14 with the independently confirmed original for the same
+      calendar-year return. Transfer the exact full line 14 liability,
+      including confirmed zero. The Form 1062 line 15 first installment
+      belongs on Form 1040 line 24b and is outside this schedule.
+    testRef: "tests/pdf/schedule-3-2026-candidate.test.ts::reproduces the IRS ATS scenario 13 transfer and visible review fields"
+  - line: "14"
+    description: "Total the supported other payment"
+    formula: "After confirming every other line 13 payment absent, line 14 equals line 13e."
+    testRef: "tests/pdf/schedule-3-2026-candidate.test.ts::reproduces the IRS ATS scenario 13 transfer and visible review fields"
+  - line: "15"
+    description: "Total the payments and project Form 1040 line 31"
+    formula: >-
+      After confirming other Part II lines absent, add line 12 and line 14
+      with Decimal before rounding displayed fields. Return the exact
+      line 15 amount as the Form 1040 line 31 candidate transfer without
+      populating a parent PDF. IRS ATS scenario 13 prints 1007 on line 12,
+      13621 on lines 13e and 14, and 14628 on line 15 and Form 1040 line 31.
+    testRef: "tests/pdf/schedule-3-2026-candidate.test.ts::reproduces the IRS ATS scenario 13 transfer and visible review fields"
+  - line: "release"
+    description: "Keep the final blank and renderer in private review"
+    formula: >-
+      Hold missing, mismatched and duplicate original references. Keep the
+      new renderer outside the public template registry and export policy;
+      a final blank and the ATS comparison do not qualify 2026 for filing.
+    testRef: "tests/pdf/schedule-3-2026-candidate.test.ts::keeps public 2026 review and filing closed"
