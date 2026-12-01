@@ -68,6 +68,12 @@ alongside `1098.json`. A confirmed short
 year caused by a change of accounting period uses `{"shortTaxYear":true}`.
 The CLI stops because Section 443 annualization is still unavailable.
 
+For a directory estimate, put Form 1099-G originals in `1099-g.json`.
+For a state tax refund, supply the applicable prior-return facts in
+`taxable-refund-worksheet.json` or the itemized recovery records in
+`taxable-state-refund-recoveries.json`. Put current-year Schedule A facts
+in `schedule-a.json` and dated payment records in `adjustments.json`.
+
 ### Useful commands
 
 ```bash
