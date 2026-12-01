@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac } from "node:crypto";
 import { AI_PROFILES, AI_TASKS, type AiProfileId, type AiTask } from "@tax-engine/engine/src/ai-task-registry";
 import { providerEvalCorpusDigest } from "@tax-engine/engine/src/provider-eval-provenance";
-import { timestampAtOrBefore } from "@tax-engine/engine/src/provider-model-eval";
+import { hasDistinctReviewerIdentity, timestampAtOrBefore } from "@tax-engine/engine/src/provider-model-eval";
 import { z } from "zod";
 
 export interface AiQualificationEvidence {
@@ -37,8 +37,6 @@ export function qualifiedAiEvidence(evidence: AiQualificationEvidence | null, ta
   if (!evidence || evidence.task !== task) return false;
   const profile = AI_PROFILES[evidence.profileId];
   const policy = AI_TASKS[task];
-  const author = evidence.author.normalize("NFKC").trim().toLowerCase();
-  const reviewer = evidence.independentReviewer.normalize("NFKC").trim().toLowerCase();
   if (![at, evidence.qualifiedAt, evidence.expiresAt].every(value => qualificationInstant.safeParse(value).success)) return false;
   const time = Date.parse(at);
   if (!Number.isFinite(time) || !timestampAtOrBefore(evidence.qualifiedAt, at) || timestampAtOrBefore(evidence.expiresAt, at)) return false;
@@ -47,7 +45,7 @@ export function qualifiedAiEvidence(evidence: AiQualificationEvidence | null, ta
     && evidence.promptVersion === policy.promptVersion && evidence.schemaVersion === policy.schemaVersion
     && /^[a-f0-9]{64}$/.test(evidence.reportSha256) && evidence.corpusSha256 === currentCorpusSha256
     && !!evidence.accountCapabilityReference.trim() && !!evidence.approvalReference.trim() && !!evidence.approvedBy.trim()
-    && !!reviewer && !!author && reviewer !== author
+    && hasDistinctReviewerIdentity(evidence.independentReviewer, evidence.author)
     && evidence.measuredGates.eligibleForPromotionReview && evidence.measuredGates.blockers.length === 0
     && evidence.measuredGates.reviewedCases >= 200 && evidence.measuredGates.repeatedHeldOut && evidence.measuredGates.januaryPricingIncluded;
 }

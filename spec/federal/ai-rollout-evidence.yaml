@@ -10,10 +10,15 @@ lines:
   - line: "reviewer-independence"
     description: "A spelling variant of the author cannot act as independent reviewer"
     formula: >-
-      Normalize author and reviewer with Unicode NFKC, trim surrounding
-      whitespace and compare case-insensitively. Both identities must remain
-      nonempty and differ. Apply the same gate to current and rollback routes.
+      Compare author and reviewer with the same identity check as the evaluation
+      report. Omit Unicode default-ignorable code points before NFKC, whitespace
+      trimming and case-insensitive comparison. Both comparison identities must
+      remain nonempty and differ. Preserve the stored names. Apply the same gate
+      to current and rollback routes and stage advancement.
     testRef: "tests/apps/web/ai-rollout.test.ts::rejects a normalized self-review in current and rollback evidence"
+    testRefs:
+      - "tests/apps/web/ai-rollout.test.ts::rejects %s in current and rollback reviewer evidence"
+      - "tests/apps/web/ai-rollout.test.ts::preserves a visible international reviewer name through route selection and advancement"
   - line: "qualification-window"
     description: "Actual ISO instants determine whether the evidence is usable"
     formula: >-

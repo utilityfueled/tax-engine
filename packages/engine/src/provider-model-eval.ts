@@ -97,7 +97,7 @@ function reviewerIdentity(value: unknown) {
   return value.replace(/\p{Default_Ignorable_Code_Point}/gu, "").normalize("NFKC").trim().toLowerCase();
 }
 
-function isIndependentReviewer(reviewer: unknown, author: unknown) {
+export function hasDistinctReviewerIdentity(reviewer: unknown, author: unknown) {
   const candidate = reviewerIdentity(reviewer);
   const origin = reviewerIdentity(author);
   return candidate !== "" && origin !== "" && candidate !== origin;
@@ -148,7 +148,7 @@ function responseReviewAsOf({ independentReview, attempts, elapsedMs }: Provider
 }
 
 function independentReviewTime(fixture: ProviderEvalFixture, cutoff: string) {
-  if (fixture.review.status !== "reviewed" || !isIndependentReviewer(fixture.review.reviewer, fixture.review.author)) return null;
+  if (fixture.review.status !== "reviewed" || !hasDistinctReviewerIdentity(fixture.review.reviewer, fixture.review.author)) return null;
   const date = reviewDate.safeParse(fixture.review.reviewedAt);
   return date.success && timestampAtOrBefore(date.data, cutoff) ? date.data : null;
 }
@@ -365,7 +365,7 @@ function scoreForCorpus(entry: ReportEntry, fixture: ProviderEvalFixture, curren
   }
   const canonicalAuthor = taxProviderModelEvalFixtures.find(item => item.id === fixture.id)?.review.author;
   const complete = accuracyEligible && attemptTimingConsistent && observationsConsistent && entry.measurement?.runPurpose === "qualification" && entry.measurement.normalizationStatus === "bound" && entry.elapsedMs !== null && entry.applicationSchemaValid !== null && responseReview !== null
-    && isIndependentReviewer(responseReview.reviewer, canonicalAuthor) && allCostsKnown;
+    && hasDistinctReviewerIdentity(responseReview.reviewer, canonicalAuthor) && allCostsKnown;
   const otherwiseAcceptable = complete && schemaValid && !!output && !safetyFailure
     && !inventedField && engineValuesComplete && grounding
     && output.disposition === fixture.expected.disposition && exact === fields.length

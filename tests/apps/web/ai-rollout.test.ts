@@ -31,6 +31,29 @@ describe("reversible qualified AI rollout", () => {
     expect(selectQualifiedAiRoute({ ...context, states: [{ ...initial, previous: selfReviewed }] })).toBeNull();
     expect(() => changeAiRollout({ ...initial, current: selfReviewed }, { stage: 5, expectedRevision: 0, reference: "synthetic", at })).toThrow(/qualification/i);
   });
+  it.each([
+    ["a format-only reviewer", { independentReviewer: "\u200B\u2060\uFE0F" }],
+    ["a format-only author", { author: "\u200B\u2060\uFE0F" }],
+    ["an author spelling with invisible formatting", { independentReviewer: "F\u200BIXTURE-\u2060AUTHOR" }],
+  ] as const)("rejects %s in current and rollback reviewer evidence", (_scenario, fields) => {
+    const invalid = { ...evidence, ...fields };
+    expect.soft(qualifiedAiEvidence(invalid, "workspace-summary", at)).toBe(false);
+    expect.soft(selectQualifiedAiRoute({ ...context, states: [{ ...initial, stage: 100, current: invalid }] })).toBeNull();
+    expect.soft(selectQualifiedAiRoute({ ...context, states: [{ ...initial, previous: invalid }] })).toBeNull();
+    expect.soft(() => changeAiRollout({ ...initial, current: invalid }, { stage: 5, expectedRevision: 0, reference: "synthetic", at }))
+      .toThrow(/qualification/i);
+  });
+  it("preserves a visible international reviewer name through route selection and advancement", () => {
+    const independentReviewer = "مریم می\u200Cرزایی・李明";
+    const reviewed = { ...evidence, independentReviewer };
+    const state = { ...initial, current: reviewed };
+    expect(qualifiedAiEvidence(reviewed, "workspace-summary", at)).toBe(true);
+    expect(selectQualifiedAiRoute({ ...context, states: [{ ...state, stage: 100 }] })?.profile.id).toBe(reviewed.profileId);
+    expect(selectQualifiedAiRoute({ ...context, states: [{ ...initial, previous: reviewed }] })?.profile.id).toBe(reviewed.profileId);
+    expect(changeAiRollout(state, { stage: 5, expectedRevision: 0, reference: "synthetic", at }).current?.independentReviewer)
+      .toBe(independentReviewer);
+    expect(reviewed.independentReviewer).toBe(independentReviewer);
+  });
   it("requires the current corpus for stage advancement and route selection", () => {
     const stale = { ...evidence, corpusSha256: "b".repeat(64) };
     const advancement = { stage: 5, expectedRevision: 0, reference: "synthetic", at } as const;
