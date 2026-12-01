@@ -13,6 +13,24 @@ PDF cannot substitute for the required human work.
 
 ## What the reviewer would approve
 
+### December 1 Box 1b common-stock holding period
+
+Independently complete 2026 Form 1040 lines 3a and 3b for a single filer
+with $85,000 of wages, $500 of ordinary dividends and $500 reported in
+Box 1b. The taxpayer bought the single domestic common-stock lot July 8,
+the stock went ex-dividend July 16, the taxpayer sold it at break-even
+August 11, and the dividend was paid August 20. The engine counts 34 days,
+expects $0 on line 3a and $500 on line 3b, and computes $35 more regular tax
+than on the otherwise identical qualifying-lot control. Check the 60/61-day
+edge, a December payment whose lot qualifies based on January observations,
+and a confirmed $0.01 related-payment obligation on a qualifying $500 lot.
+Confirm the treatment of the derived amount on Form 4952 and in the AMT
+capital gain worksheet. The automated cohort requires one purchased stock lot
+with no diminished-risk days. Annualized Form 2210 treatment is still open.
+[Draft Form 1040 instructions, example 1](https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=30) ·
+[Form 1099-DIV instructions](https://www.irs.gov/instructions/i1099div) ·
+[Publication 550](https://www.irs.gov/publications/p550).
+
 ### December 1 personal charger credit and printed transfer
 
 For a calendar-year 2026 single filer, work through a new charging port that

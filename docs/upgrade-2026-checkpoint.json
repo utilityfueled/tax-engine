@@ -5,7 +5,9 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "66f6e0a5e89a6523d357a6ebb3cba0daa6d062c9",
+    "latestScopedApplicationCommit": "246aef6d3f31494b2a3e8d9f04ca7e1146dc2f47",
+    "latestQualifiedDividendEvidenceKey": "activeContinuation.dec01QualifiedDividendHoldingRecords",
+    "latestExactCoverageEvidenceKey": "activeContinuation.dec01Form8995CoverageAndForm8829Harness.coverage",
     "latestCombinedLocalEvidenceKey": "activeContinuation.dec01CombinedLocalRelease",
     "latestForm8911And8995ReviewFindingsEvidenceKey": "activeContinuation.dec01Form8911And8995ReviewFindings",
     "latestForm8995PrivateReviewEvidenceKey": "activeContinuation.dec01Form8995MinimumReview",
@@ -53,7 +55,7 @@
     "latestMortgageMonthEvidenceKey": "activeContinuation.nov30ObservedMortgageMonths",
     "latestOhioBankReferenceEvidenceKey": "activeContinuation.nov30OhioDraftBankReference",
     "latestExactAppCoverageEvidenceKey": "activeContinuation.nov30OhioPendingProofSerialization.coverage",
-    "latestExactUnitEvidenceKey": "activeContinuation.nov30OhioWorkspacePdfTestBatch.controlledUnit",
+    "latestExactUnitEvidenceKey": "activeContinuation.dec01QualifiedDividendHoldingRecords.exactGitCheckoutUnit",
     "latestAiRolloutReviewerEvidenceKey": "activeContinuation.nov30AiRolloutReviewerIdentity",
     "latestCurrentIraSaverEvidenceKey": "activeContinuation.nov30CurrentIraSaverCredit",
     "latestOhioFederalResultReviewReuseEvidenceKey": "activeContinuation.nov30OhioFederalResultReviewReuse",
@@ -398,6 +400,27 @@
     ]
   },
   "activeContinuation": {
+    "dec01QualifiedDividendHoldingRecords": {
+      "source": "246aef6d3f31494b2a3e8d9f04ca7e1146dc2f47",
+      "evidence": ".local/upgrade-evidence/dec01-direct-qualified-dividend",
+      "qualifiedHumanReview": "pending",
+      "filingQualified": false,
+      "shortHoldControl": {"observedHoldingDays": 34, "line3a": "0", "line3b": "500", "regularTaxIncrease": "35"},
+      "engineAndGuidedTestsPassed": 19471,
+      "exactGitCheckoutUnit": {"testsPassed": 32377, "testsSkipped": 94, "filesPassed": 2284, "filesSkipped": 8},
+      "checks": ["core, contracts and web type checking", "scoped lint", "spec validation", "exact inventory", "exact unit"],
+      "githubRuns": {"ci": 46605915233, "web": 46605915292, "docker": 46605915183},
+      "vercelBuild": "Canceled by Ignored Build Step",
+      "verification": "One directly purchased domestic common-stock lot. Verified qualification feeds Form 1040 line 3a without changing original Box 1a or 1b. Missing, stale, conflicting, multiple-lot or diminished-risk facts and unreconciled annualized Form 2210 are held."
+    },
+    "dec01Form8995CoverageAndForm8829Harness": {
+      "coverageSource": "f10919a3c645562de9e90f155b618dc8c998b5fb",
+      "evidence": ".local/upgrade-evidence/dec01-form8995",
+      "coverage": {"testsPassed": 32362, "testsSkipped": 94, "branchesPercent": 89.11, "requiredBranchesPercent": 85},
+      "pdfHarnessSource": "79214c14f8dc7e33ea75664ea37bd599875b5169",
+      "unitAfterHarnessChange": {"testsPassed": 32362, "testsSkipped": 94, "filesPassed": 2281, "filesSkipped": 8},
+      "verification": "The plain test on the earlier revision stalled in the Form 8829 pypdf worker. The later harness gives the same PDF to Python through a private file and preserves all original assertions. Its exact plain run passed and the disposable RAM disk was ejected."
+    },
     "dec01Form8911And8995ReviewFindings": {
       "source": "66f6e0a5e89a6523d357a6ebb3cba0daa6d062c9",
       "evidence": ".local/upgrade-evidence/dec01-form8995",

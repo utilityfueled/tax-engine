@@ -16,12 +16,42 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact application `0bee3c1fd` passed 32,356 tests with 94 skips in both the plain and coverage suites. Branch coverage reached 89.11% against the 85% gate. Both builds, repository-wide lint, all type checks and spec checks passed on the preceding combined application `5f39e49a8`. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact application `246aef6d3` passed 32,377 unit tests with 94 existing skips. The prior `f10919a3c` exact coverage run passed 32,362 tests at 89.11% branch coverage against the 85% gate. Both builds, repository-wide lint, all type checks and spec checks passed on `5f39e49a8`. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Final Schedule H instructions match the draft used to build the private candidate. The paired Form 8815 and Schedule B also have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact application `5f39e49a8` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. The current release still needs strict Linux browser passes and final image evidence. Run `46417534104` reproduced nine strict managed Linux failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. |
+
+## December 1 original qualified dividend holding records
+
+`246aef6d3` keeps the reported 2026 Form 1099-DIV amounts and requires actual
+records before treating a positive Box 1b amount as qualified. The current
+method covers one purchased domestic common-stock lot and reconciles year,
+account, owner, amount, holding and payment dates, and any related-payment
+obligation. The IRS short-hold example gives 34 counted days, $0 on draft
+Form 1040 line 3a, and the full $500 on line 3b. In the synthetic control
+with $85,000 of wages, regular tax is $35 higher. An open position needs
+enough observed days. Cases with diminished risk, multiple lots or an
+unreconciled annualized Form 2210 hold. Qualified human review remains open.
+[Draft Form 1040 instructions](https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=30) ·
+[Form 1099-DIV instructions](https://www.irs.gov/instructions/i1099div) ·
+[Publication 550](https://www.irs.gov/publications/p550).
+
+The engine and guided suites passed 19,471 tests. The exact Git checkout
+passed 32,377 unit tests with 94 existing skips. Scoped lint, all three
+type checks and the inventory/spec checks passed. The first exact archive
+attempt lacked Git metadata and the sandbox denied its local TLS listener.
+The same revision passed in a disposable Git checkout with both prerequisites
+available. Vercel recorded `Canceled by Ignored Build Step` for this commit.
+[GitHub CI](https://github.com/utilityfueled/tax-engine/actions/runs/46605915233).
+
+The preceding `f10919a3c` exact coverage run passed 32,362 tests with 94
+skipped at 89.11% branch coverage. A plain run on that revision passed
+32,361 tests before its Form 8829 pypdf worker stalled reading the PDF
+over stdin. `79214c14f` supplies the same bytes through a private temporary
+file with a fixed subprocess deadline. It preserves the four original
+assertions and passed all 32,362 unit tests with 94 existing skips.
 
 ## December 1 form review findings
 
