@@ -22,6 +22,7 @@ import { PAReciprocityDetails } from "./pa-reciprocity-details";
 import { PAOrdinaryReturnDetails } from "./pa-ordinary-return-details";
 import { PAOrdinaryReturnCompletionDetails } from "./pa-ordinary-return-completion-details";
 import { PA2026OrdinaryDraftReview } from "./pa-2026-ordinary-draft-review";
+import { Ohio2026OrdinaryEmploymentDetails } from "./ohio-2026-ordinary-employment-details";
 import { RetroShell } from "@/components/retro-shell";
 import type { GuidedPreviewMetrics } from "@/lib/guided-interview-bridge";
 import {
@@ -189,6 +190,7 @@ export function SectionStateReturn({
   const withholdingEntries = current.additionalStateWithholdingEntries ?? [];
   const actualSourceState = usesDedicatedStatePaymentReceipts(stateCode);
   const ohioSchoolSourceConflict = stateCode === 'OH' && Boolean(current.ohioSchoolDistrict || current.ohioReturnHeaderSources || current.ohioReciprocalWages
+    || (taxYear === 2026 && current.ohio2026OrdinaryEmployment)
     || current.ohioResidency?.businessSources || current.ohioResidency?.residentCreditSources
     || current.ohioResidency?.unemploymentPaymentSource || current.ohioResidency?.unemploymentPaymentSchedule
     || current.ohioResidency?.schoolDistrictStatus === 'no_ohio_taxing_district_residency'
@@ -285,9 +287,13 @@ export function SectionStateReturn({
           {(originalInput?.scheduleC||current.ohioResidency?.businessSources!==undefined)&&<OhioBusinessDetails originalInput={originalInput??null} data={current.ohioResidency?.businessSources} residency={current.ohioResidency}
             onChange={businessSources=>onDataChange({...current,ohioResidency:{...structuredClone(current.ohioResidency??emptyOhioResidencyDraft),businessSources,sourceFactsConfirmed:null}})}/>}
           <OhioResidencyDetails originalInput={originalInput ?? null} data={current.ohioResidency} taxYear={taxYear} filingStatus={filingStatus}
+            reviewOrdinaryAllocations={current.ohio2026OrdinaryEmployment !== undefined}
             onChange={ohioResidency => onDataChange({...current, ohioResidency})} />
           <OhioPaymentDetails originalInput={originalInput ?? null} taxYear={taxYear} data={current.ohioPayments}
             onChange={ohioPayments => onDataChange({...current, ohioPayments})} />
+          {taxYear === 2026 && (current.ohioResidency?.schoolDistrictStatus === 'no_ohio_taxing_district_residency' || current.ohio2026OrdinaryEmployment) &&
+            <Ohio2026OrdinaryEmploymentDetails originalInput={originalInput ?? null} data={current}
+              onChange={ohio2026OrdinaryEmployment => onDataChange({ ...current, ohio2026OrdinaryEmployment })} />}
           <OhioResidentCreditDetails originalInput={originalInput??null} data={current.ohioResidency?.residentCreditSources} residency={current.ohioResidency} payments={current.ohioPayments}
             onChange={residentCreditSources=>onDataChange({...current,ohioResidency:{...structuredClone(current.ohioResidency??emptyOhioResidencyDraft),residentCreditSources}})}/>
           <OhioReturnHeaderDetails originalInput={originalInput??null} taxYear={taxYear} data={current.ohioReturnHeaderSources} ohioResidency={current.ohioResidency} ohioPayments={current.ohioPayments} ohioSchoolDistrict={current.ohioSchoolDistrict} onChange={ohioReturnHeaderSources=>onDataChange({...current,ohioReturnHeaderSources})}/>

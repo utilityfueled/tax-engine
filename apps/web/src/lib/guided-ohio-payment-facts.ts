@@ -49,6 +49,10 @@ export function emptyOhioPaymentRow(): RawFields {
 export function emptyOhioPriorOwner(): RawFields { return { accountHolder: '', name: '', ssn: '' }; }
 function fields(value: unknown): RawFields { return value !== null && typeof value === 'object' && !Array.isArray(value) ? value as RawFields : {}; }
 const moneyKeys = new Set(['amount', 'amountAppliedToTax', 'line10', 'line16', 'electedCreditCarryforward', 'electedAmount', 'availableForThisReturn', 'useTax', 'outgoingCarryforward', 'donations']);
+function normalizePaymentCash(value: string): string {
+    const trimmed = value.trim();
+    return /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(trimmed) ? trimmed.replaceAll(',', '') : value;
+}
 function normalize(value: unknown, key = ''): unknown {
     if (Array.isArray(value))
         return value.map(item => normalize(item));
@@ -56,12 +60,56 @@ function normalize(value: unknown, key = ''): unknown {
         return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, normalize(child, key)]));
     if (key === 'taxYear' && typeof value === 'string')
         return /^\d{4}$/.test(value.trim()) ? Number(value.trim()) : value;
-    if (moneyKeys.has(key) && typeof value === 'string') {
-        const trimmed = value.trim();
-        return /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(trimmed) ? trimmed.replaceAll(',', '') : value;
-    }
+    if (moneyKeys.has(key) && typeof value === 'string') return normalizePaymentCash(value);
     return value;
 }
+function enteredPaymentField(value: unknown): boolean {
+    return value != null && (typeof value !== 'string' || value.trim() !== '');
+}
+function isExplicitPaymentZero(value: unknown): boolean {
+    return typeof value === 'string' && /^0+(?:\.0{1,2})?$/.test(normalizePaymentCash(value));
+}
+/** Inspect retained UI fields before the no-payment projection omits them. */
+export function conflictsWithNoStateBalancePayment(payment: OhioPaymentDraft['remainingTaxPayment'] | undefined): boolean {
+    if (payment?.status !== 'no_remaining_tax') return false;
+    const { date, amountAppliedToTax, accountHolder, original } = payment;
+    if (enteredPaymentField(date) || enteredPaymentField(accountHolder)
+        || (enteredPaymentField(amountAppliedToTax) && !isExplicitPaymentZero(amountAppliedToTax))) return true;
+    if (original == null) return false;
+    if (typeof original !== 'object' || Array.isArray(original)) return enteredPaymentField(original);
+    return Object.entries(original).some(([key, value]) => enteredPaymentField(value) && (key !== 'amount' || !isExplicitPaymentZero(value)));
+}
+
+function hasPriorReturnDetail(value: unknown): boolean {
+    if (Array.isArray(value)) return value.some(hasPriorReturnDetail);
+    if (value && typeof value === 'object') return Object.values(value).some(hasPriorReturnDetail);
+    return enteredPaymentField(value);
+}
+
+/** Check ordinary Ohio originals the general payment projection leaves out. */
+export function assertGuidedOhioOrdinaryPaymentDraft(data: OhioPaymentDraft | undefined): void {
+    if (conflictsWithNoStateBalancePayment(data?.remainingTaxPayment)) {
+        throw new Error('Reconcile the retained IT 1040 balance payment amount or receipt with the no-payment status.');
+    }
+    const prior = data?.priorReturn;
+    if (prior?.status === 'no_return' && Object.entries(prior).some(([key, value]) =>
+        key !== 'status' && key !== 'sourceReference' && hasPriorReturnDetail(value))) {
+        throw new Error('Retained filed Ohio return details conflict with the no-return choice. Choose “An Ohio return was filed” to review or clear the prior return details.');
+    }
+    const credit = data?.priorCreditCarryforward;
+    if (credit?.status === 'none') {
+        const { electedAmount, availableForThisReturn, accountHolder, accountSsn, appliedToThisReturnConfirmed } = credit;
+        if ([electedAmount, availableForThisReturn].some(value => enteredPaymentField(value) && !isExplicitPaymentZero(value)) ||
+            enteredPaymentField(accountHolder) || enteredPaymentField(accountSsn) ||
+            (enteredPaymentField(appliedToThisReturnConfirmed) && appliedToThisReturnConfirmed !== false)) {
+            throw new Error('Retained credit account details conflict with the no-carryforward choice. Choose “Actual prior credit carryforward” to review or clear the credit details.');
+        }
+    }
+    if (data?.currentTiming?.kind === 'expected' && enteredPaymentField(data.currentTiming.filedDate)) {
+        throw new Error('A retained actual filing date conflicts with expected filing. Choose “Already filed” to review or clear the actual date.');
+    }
+}
+
 export function guidedOhioScheduleAPaymentClaim(data: OhioPaymentDraft | undefined, year: number): 'deductible' | 'extension' | undefined {
     if (data?.taxYear !== String(year)) return undefined;
     const positive = (value: unknown) => {

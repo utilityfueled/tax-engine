@@ -1,0 +1,75 @@
+form: "Guided Ohio 2026 ordinary employment originals"
+taxYear: 2026
+notes: |
+  This source-only handoff uses the existing internal Ohio ordinary employee
+  method for supported single and joint returns outside taxing school districts.
+  State calculations, filing forms, previews and filing qualification retain
+  their existing gates. This intake does not change historical returns.
+lines:
+  - line: "entered-employment-originals"
+    description: "Prepare current employer and payroll originals for all three Ohio residency classes"
+    formula: |
+      From the selected Ohio state section, explicitly select each checked
+      current W-2 and record its employer original reference, owner, year,
+      employer name and EIN, regular corporate employment and complete payment
+      history. Record distinct payroll references and IDs, actual physical
+      work state, service start and end, paid day and exact wages for every
+      source row. Blank wages remain unknown and explicitly entered zero is
+      retained. Confirm only against current W-2, domicile and payment records
+      using the existing ordinary source validator. Require actual complete
+      income, Ohio adjustment, EITC, credit and payment inventory answers.
+      For an all-full-year-resident household, use the confirmed complete
+      wage ledger and explicit absence of other originals and adjustments to
+      prepare the corresponding source categories. For a mover or nonresident,
+      reconcile the guided NRC amounts with actual service and domicile.
+    testRef: "tests/apps/web/ohio-2026-ordinary-employment.test.tsx::enters and reopens ordinary 2026 Ohio employment originals for %s"
+    testRefs:
+      - "tests/apps/web/ohio-2026-ordinary-employment.test.tsx::reconciles both actual owners on an ordinary joint return"
+  - line: "ordinary-source-handoff"
+    description: "Validate current saved originals without exposing an unqualified tax result"
+    formula: |
+      Save entries and current confirmation in the normal guided state draft.
+      Replay exact originals without refreshing historical confirmation.
+      Confirm and validate with the existing bounded ordinary wage-only,
+      no-taxing-district method for adults under 65. Keep other source methods
+      separate. Hold corrected or duplicate sources, future or unobserved
+      payroll, unknown amounts, and conflicting other methods or payment facts.
+      Require renewed confirmation after edits to records, their controlling
+      source facts or the selected tax year, keeping entries for review.
+    testRef: "tests/apps/web/ohio-2026-ordinary-employment.test.tsx::holds unconfirmed, conflicting or stale ordinary employment originals"
+  - line: "retain-balance-payment-evidence"
+    description: "Reconcile retained original balance-payment facts before ordinary confirmation and replay"
+    formula: |
+      Before normalizing the 2026 ordinary payment draft, hold a no-remaining-tax
+      choice with a retained payment date, account owner, receipt identity or
+      nonzero or malformed entered amount. Keep blank and explicit zero amounts
+      distinct. Bind the raw payment originals as well as the canonical facts to
+      confirmation so a saved change requires renewed review even if projection
+      would omit it. Preserve the separate school check and the historical paths.
+    testRef: "tests/apps/web/ohio-2026-ordinary-employment.test.tsx::holds retained balance-payment evidence through reconfirmation and reopening"
+  - line: "retain-prior-and-current-payment-originals"
+    description: "Resolve contradictory prior return, carryforward and current filing originals"
+    formula: |
+      Before confirming or replaying the ordinary source handoff, hold filed
+      prior Ohio return details under no prior return, actual carryforward
+      records under no carryforward, and an actual current filing day under
+      expected filing. Keep compatible absent fields and explicit zero credit
+      amounts, and preserve a prior expected filing day after actual filing.
+      Provide the existing branch choices for reviewing or clearing hidden
+      details without changing the ordinary source or historical gate.
+    testRef: "tests/apps/web/ohio-2026-ordinary-employment.test.tsx::reconciles retained %s payment originals after changing branch"
+    testRefs:
+      - "tests/apps/web/ohio-2026-ordinary-employment.test.tsx::retains a former plan after confirming the actual Ohio filing day"
+  - line: "retain-full-year-allocation-originals"
+    description: "Reconcile retained allocations after changing to full-year Ohio residency"
+    formula: |
+      When every owner is full-year resident, check any entered saved NRC
+      amounts against the current actual wage ledger and confirmed absence of
+      nonwage and nonresident Ohio amounts. Blank entries are unknown and do not
+      establish amounts. Hold malformed or conflicting retained originals even
+      though the general full-year projection omits them. Bind the original
+      allocation fields and references to the ordinary confirmation. Show only
+      previously entered allocation rows for ordinary full-year review and let
+      the user correct or explicitly remove them without changing domicile or
+      other entries. Preserve the regular part-year, nonresident and 2025 paths.
+    testRef: "tests/apps/web/ohio-2026-ordinary-employment.test.tsx::reconciles retained allocations after correcting a part-year declaration"

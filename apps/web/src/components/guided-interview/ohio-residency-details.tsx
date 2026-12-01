@@ -34,12 +34,16 @@ function currentAmounts(owner: Owner): NonNullable<Owner['amounts']> {
     if (!owner.amounts) throw new Error('The actual allocation source rows are missing.');
     return owner.amounts;
 }
-export function OhioResidencyDetails({ data, onChange, filingStatus, taxYear, originalInput }: {
+function allocationFieldValue(value: unknown): string {
+    return typeof value === 'string' ? value : '';
+}
+export function OhioResidencyDetails({ data, onChange, filingStatus, taxYear, originalInput, reviewOrdinaryAllocations }: {
     originalInput?: TaxYearInput | null;
     data: OhioResidencyDraft | undefined;
     onChange: (data: OhioResidencyDraft | undefined) => void;
     filingStatus: string | null | undefined;
     taxYear: number | null | undefined;
+    reviewOrdinaryAllocations?: boolean;
 }) {
     const [confirmationError, setConfirmationError] = useState<string | null>(null);
     function edit(change: (copy: OhioResidencyDraft) => void) {
@@ -142,6 +146,10 @@ export function OhioResidencyDetails({ data, onChange, filingStatus, taxYear, or
                 const owner = data.owners.find(row => row.accountHolder === key);
                 if (!owner) return <button key={key} type="button" className="utility-button" onClick={() => edit(copy => { copy.owners.push(emptyOhioResidencyOwner(key)); })}>Add {key} owner domicile source</button>;
                 const amounts = owner.amounts;
+                const retainedCategories = reviewOrdinaryAllocations && taxYear === 2026 && !needsAmounts && amounts
+                    ? ohioNrcCategories.filter(category => Object.values(amounts[category] ?? {}).some(value =>
+                        typeof value === 'string' ? value.trim() !== '' : value != null))
+                    : [];
                 return <fieldset key={key}>
                     <legend>{key} owner actual sources</legend>
                     <TextFact label={`${key} domicile source reference`} value={owner.sourceReference} onChange={value => editOwner(key, row => { row.sourceReference = value; })} />
@@ -175,15 +183,19 @@ export function OhioResidencyDetails({ data, onChange, filingStatus, taxYear, or
                             </button> : reviewScheduleScope ? paymentSelectionFields : singleReceiptFields}
                         </> : <p className="guided-hint">Ohio review requires a supported current 2026 Form 1099-G and complete payment evidence.</p>}
                     </fieldset>}
-                    {needsAmounts && amounts && ohioNrcCategories.filter(category => category !== 'unemployment' || key !== 'primary' || !reviewReceiptScope).map(category => <fieldset key={category}>
+                    {retainedCategories.length > 0 && <p className="guided-hint">Review retained income allocations for full-year residency. Correct the amounts or remove a row that does not apply.</p>}
+                    {amounts && (needsAmounts ? ohioNrcCategories : retainedCategories).filter(category => category !== 'unemployment' || key !== 'primary' || !reviewReceiptScope).map(category => <fieldset key={category}>
                         <legend>{key}: {categoryLabels[category]}</legend>
                         {category === 'unemployment' && key === 'primary' && unemployment && (owner.status === 'part_year_resident' || owner.status === 'nonresident') ? <>
                             <p className="guided-hint">Verified Form 1099-G Box 1: ${unemployment.amount}</p>
                             {owner.status === 'part_year_resident' && paymentSelectionFields}
                         </> : <>
-                            <TextFact label={`${key} ${categoryLabels[category]} original source reference`} value={amounts[category].sourceReference} onChange={value => editOwner(key, row => { currentAmounts(row)[category].sourceReference = value; })} />
-                            {amountFields.map(([field, label]) => <CurrencyField key={field} allowNegative={['capitalGains','rentsRoyalties','otherIncome'].includes(category)} label={`${key} ${categoryLabels[category]}: ${label}`} value={amounts[category][field]} onChange={value => editOwner(key, row => { currentAmounts(row)[category][field] = value; })} />)}
+                            <TextFact label={`${key} ${categoryLabels[category]} original source reference`} value={needsAmounts ? amounts[category].sourceReference : allocationFieldValue(amounts[category].sourceReference)} onChange={value => editOwner(key, row => { currentAmounts(row)[category].sourceReference = value; })} />
+                            {amountFields.map(([field, label]) => <CurrencyField key={field} allowNegative={['capitalGains','rentsRoyalties','otherIncome'].includes(category)} label={`${key} ${categoryLabels[category]}: ${label}`} value={needsAmounts ? amounts[category][field] : allocationFieldValue(amounts[category][field])} onChange={value => editOwner(key, row => { currentAmounts(row)[category][field] = value; })} />)}
                         </>}
+                        {!needsAmounts && <button type="button" className="utility-button" onClick={() => editOwner(key, row => {
+                            currentAmounts(row)[category] = { sourceReference: '', federalAmount: '', residentAmount: '', nonresidentOhioAmount: '' };
+                        })}>Remove retained {key} {categoryLabels[category]} allocation</button>}
                     </fieldset>)}
                     <button type="button" className="utility-button" onClick={() => edit(copy => {
                         copy.owners = copy.owners.filter(row => row.accountHolder !== key);

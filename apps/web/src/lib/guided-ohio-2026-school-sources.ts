@@ -7,7 +7,7 @@ import { Ohio2026SchoolSourcesSchema } from '@/models/ohio-2026-school-sources';
 import { calculateOhio2026SchoolSource, readOhio2026SchoolSource } from '@/engine/state/oh-2026-school-source';
 import { calculateOhio2026ReturnDraftFromSources, calculateOhio2026TraditionalSchoolDraft } from '@/engine/state/oh-engine';
 import { currentLocalCivilDate, isActualDate } from '@/utils/civil-date';
-import { buildGuidedOhioPaymentFacts, type OhioPaymentDraft } from './guided-ohio-payment-facts';
+import { buildGuidedOhioPaymentFacts, conflictsWithNoStateBalancePayment, type OhioPaymentDraft } from './guided-ohio-payment-facts';
 import { emptyOhioResidencyDraft, type OhioResidencyDraft } from './guided-ohio-residency-facts';
 type Answer = boolean | null;
 interface Address {
@@ -260,20 +260,6 @@ export function buildGuidedOhio2026TraditionalSchoolLevy(input: TaxYearInput, dr
 
 function isExplicitZero(value: unknown): boolean {
     return typeof value === 'string' && /^0+(?:\.0{1,2})?$/.test(normalizeOhio2026SchoolCash(value));
-}
-
-function enteredPaymentField(value: unknown): boolean {
-    return value != null && (typeof value !== 'string' || value.trim() !== '');
-}
-
-function conflictsWithNoStateBalancePayment(payment: OhioPaymentDraft['remainingTaxPayment'] | undefined): boolean {
-    if (payment?.status !== 'no_remaining_tax') return false;
-    const { date, amountAppliedToTax, accountHolder, original } = payment;
-    if (enteredPaymentField(date) || enteredPaymentField(accountHolder)
-        || (enteredPaymentField(amountAppliedToTax) && !isExplicitZero(amountAppliedToTax))) return true;
-    if (original == null) return false;
-    if (typeof original !== 'object' || Array.isArray(original)) return enteredPaymentField(original);
-    return Object.entries(original).some(([key, value]) => enteredPaymentField(value) && (key !== 'amount' || !isExplicitZero(value)));
 }
 
 function prepareSchoolSettlement(input: TaxYearInput, draft: Ohio2026SchoolDraft | undefined, statePayments: OhioPaymentDraft | undefined) {
