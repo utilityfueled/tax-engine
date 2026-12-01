@@ -16,12 +16,34 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Exact application `0a2a4b7bd` passed 32,284 tests with 94 skips and reached 89.08% branches against the 85% gate. Both builds, repository-wide lint, all typechecks, spec checks and model artifacts passed. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Exact application `0a2a4b7bd` passed 32,284 tests with 94 skips in both the plain and coverage suites. Branch coverage reached 89.08% against the 85% gate. Both builds, repository-wide lint, all typechecks, spec checks and model artifacts passed. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Final Schedule H instructions match the draft used to build the private candidate. The paired Form 8815 and Schedule B also have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact `c43ba0b6e` passed all 655 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. Both production builds passed on that revision. The latest Linux jobs are queued. Run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. Strict Linux browser passes and final image evidence remain required. |
+| Self-host release | Exact application `0a2a4b7bd` passed all 655 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. Both production builds passed on the same revision. Run `46417534104` reproduced nine strict managed Linux failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. Strict Linux browser passes and final image evidence remain required. |
+
+## December 1 saved-review PDF inspection
+
+The two non-Ohio failures in the matched AMD64 run hit the saved-PDF
+inspector's four-second deadline after the download bytes matched.
+`2af5d16eb` converts each `cm` and `Tm` coordinate to Decimal once. The
+two-matrix regression counted 12 parse-time conversions after the change
+and 36 before it. The saved desktop and mobile PDFs produced identical
+eight-field inspector output. Signed range checks, fractional spans,
+independent parser checks and deadlines retain their existing behavior.
+The bound source audit passed along with 99 focused tests, 33 harness
+checks and 71 independent PDF tests. Both exact Chromium cases passed
+with no skips after the full run released the managed port. The former
+overlapping start exited with an occupied-port error before any case ran.
+The new helper has no matched Linux result. Earlier comparison results
+remain tied to the original helper.
+
+Separately, a local Ohio prototype confirmed a repeated W-2 assertion in
+the pending school-header payment replay. It changed 13 existing
+payment-instrumentation checks through a circular import. The prototype
+was discarded and the original 41 controls passed. The next candidate
+needs to preserve the dependency direction and existing payment checks.
 
 ## December 1 state annual form readback
 
@@ -91,13 +113,15 @@ qualification remain open. [Source register](upgrade-2026-form-source-refresh.js
   harness checks. Independent review passed 40 tests.
   [IRS draft 2026 Form 2441 instructions](https://www.irs.gov/pub/irs-dft/i2441--dft.pdf).
 
-The exact application `0a2a4b7bd` passed 32,284 tests in the coverage run,
-with 94 existing skips and 89.08% branch coverage. Both builds, all
-typechecks, lint, spec/inventory checks, and the model-artifact check
-passed. All four focused Chromium care cases passed, including desktop
-and mobile review exports and reopen. The isolated check volumes closed
-normally. The GitHub workflows were queued at readback. Vercel skipped
-the production build.
+The plain and coverage suites each passed 32,284 tests on exact application
+`0a2a4b7bd`, with 94 existing skips. Branch coverage reached 89.08%. Both
+builds, all typechecks, lint, spec/inventory and the model-artifact check
+passed. The full local managed Chromium run passed 655 cases with five
+existing skips, zero failures and zero retries at 30 seconds per case.
+All 15 official sample hashes matched. The browser server and isolated
+volumes closed normally. The separate focused run passed all four desktop
+and mobile Chromium care cases, including review export and reopen. GitHub's
+Linux workflows were queued at readback. Vercel skipped the production build.
 [GitHub CI](https://github.com/utilityfueled/tax-engine/actions/runs/46578400284) ·
 [GitHub Web](https://github.com/utilityfueled/tax-engine/actions/runs/46578400209) ·
 [GitHub Docker](https://github.com/utilityfueled/tax-engine/actions/runs/46578400291).
