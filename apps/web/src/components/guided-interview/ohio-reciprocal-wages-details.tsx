@@ -6,11 +6,12 @@ import type {OhioPaymentDraft} from '@/lib/guided-ohio-payment-facts';
 import {emptyGuidedOhioReciprocalWages,emptyOhioReciprocalPayroll,copySelectedGuidedOhioReciprocalW2,confirmGuidedOhioReciprocalWages,buildGuidedOhioReciprocalWages,type OhioReciprocalWagesDraft} from '@/lib/guided-oh-reciprocal-wages';
 import {TextFact,BooleanFact} from './fact-fields';
 import {CurrencyField,parseCurrencyInput} from './currency-field';
+import {matchesGuidedOhioReciprocalDisplayObservation} from '@/lib/guided-interview-flow';
 type Path=Array<string|number>;
 function read(value:unknown,path:Path):unknown{let current=value;for(const key of path){if(!current||typeof current!=='object')return undefined;current=Reflect.get(current,key);}return current;}
 function write(value:OhioReciprocalWagesDraft,path:Path,next:unknown){let current:object=value;for(const key of path.slice(0,-1)){const child:unknown=Reflect.get(current,key);if(!child||typeof child!=='object')throw Error('Actual source record is unavailable.');current=child;}const key=path.at(-1);if(key===undefined)throw Error('An actual source field is required.');Reflect.set(current,key,next);}
 const owners=[['primary','Primary taxpayer'],['spouse','Spouse — separate method']]as const;
-export function OhioReciprocalWagesDetails({data,onChange,originalInput,ohioResidency,ohioPayments,taxYear}:{data:OhioReciprocalWagesDraft|undefined;onChange:(draft:OhioReciprocalWagesDraft|undefined)=>void;originalInput:TaxYearInput|null;ohioResidency:OhioResidencyDraft|undefined;ohioPayments:OhioPaymentDraft|undefined;taxYear:number|null|undefined}){
+export function OhioReciprocalWagesDetails({data,onChange,originalInput,ohioResidency,ohioPayments,taxYear,reciprocalDisplayObservation}:{data:OhioReciprocalWagesDraft|undefined;onChange:(draft:OhioReciprocalWagesDraft|undefined)=>void;originalInput:TaxYearInput|null;ohioResidency:OhioResidencyDraft|undefined;ohioPayments:OhioPaymentDraft|undefined;taxYear:number|null|undefined;reciprocalDisplayObservation?:unknown}){
  const[error,setError]=useState<string|null>(null),d=data??emptyGuidedOhioReciprocalWages();
  function edit(path:Path,next:unknown){const copy=structuredClone(d);write(copy,path,next);copy.sourceFactsConfirmed=null;setError(null);onChange(copy);}
  function text(label:string,path:Path,type:'text'|'date'='text'){const v=read(d,path);return <TextFact key={path.join('.')} label={label} type={type} value={typeof v==='string'?v:''} onChange={next=>edit(path,next)}/>;}
@@ -26,7 +27,11 @@ export function OhioReciprocalWagesDetails({data,onChange,originalInput,ohioResi
  }
  function choice(label:string,path:Path,options:ReadonlyArray<readonly[string,string]>){const v=read(d,path);return <label key={path.join('.')} className="guided-field"><span className="guided-field-label">{label}</span><select className="guided-input" value={typeof v==='string'?v:''} onChange={event=>edit(path,event.target.value)}><option value="">Choose from actual records</option>{options.map(([value,title])=><option key={value} value={value}>{title}</option>)}</select></label>;}
  function period(prefix:string,path:Path){return <>{text(`${prefix} period begins`,[...path,'from'],'date')}{text(`${prefix} period ends`,[...path,'to'],'date')}{text(`${prefix} document date`,[...path,'documentDate'],'date')}</>;}
- let confirmed=false;if(data?.sourceFactsConfirmed===true&&originalInput)try{buildGuidedOhioReciprocalWages(originalInput,data,ohioResidency,ohioPayments);confirmed=true;}catch{/* Retained confirmation cannot stand in for current source replay. */}
+ let confirmed=false;
+ if(data?.sourceFactsConfirmed===true&&originalInput){
+  confirmed=matchesGuidedOhioReciprocalDisplayObservation(reciprocalDisplayObservation,originalInput,data,ohioResidency,ohioPayments);
+  if(!confirmed)try{buildGuidedOhioReciprocalWages(originalInput,data,ohioResidency,ohioPayments);confirmed=true;}catch{/* Retained confirmation cannot stand in for current source replay. */}
+ }
  return <section className="guided-card space-y-4" aria-label="Actual Ohio reciprocal employee originals"><h3 className="guided-card-title">Pennsylvania employee reciprocity</h3>
  <p>Use this section if your actual Pennsylvania domicile and ordinary employee originals support an Ohio reciprocal wage deduction. Your mailing address alone does not establish domicile. Enter documentary identities, service periods and payroll records from the originals.</p>
  <p>This method currently supports 2025, a single primary taxpayer domiciled in Pennsylvania all year, and one ordinary corporate employee W2 with complete Ohio payroll and separate Ohio income tax account records. Other income, pass-through owners and special compensation need their separate method.{taxYear!==2025?' The selected year is not qualified for this source method.':''}</p>

@@ -19,3 +19,7 @@ lines:
   - line: "output-isolation"
     formula: 'Caller state and independent returned projection arrays remain unmodified and unaliased; editing an earlier result does not change a subsequent evaluation.'
     testRef: "tests/guided-interview/guided-render-evaluation.test.ts::isolates returned source projections and subsequent evaluations %s"
+  - line: "ohio-reciprocal-status-display"
+    formula: 'After complete current Ohio preview replay of the finite 2025 single Pennsylvania reciprocal wage method, a private display observation may supply the confirmed status text for the matching input, reciprocal draft, Ohio residency draft and Ohio payment draft. The state panel requests the observation only when rendered.'
+    notes: 'Observe only the exact current validated material. Independent navigation, engine, capture, export and filing decisions retain their own validation. Absent, copied, mismatched, or mutated evidence uses full independent status replay.'
+    testRef: "tests/apps/web/oh-reciprocal-wages-guided-details.test.tsx::reuses only matching current reciprocal display validation %s"

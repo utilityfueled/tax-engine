@@ -4315,9 +4315,10 @@ export function clearGuidedFlowState(storage: Storage, target: GuidedFlowStorage
 }
 
 /** Display-only observation. No engine, confirmation, export or storage consumer. */
-const schoolDisplayMint = Symbol('current school display');
+const ohioDisplayMint = Symbol('current Ohio source display');
+type OhioDisplayKind = 'school' | 'reciprocal';
 type DisplayRecord = {object: object; prototype: object | null; keys: string[]; descriptors: PropertyDescriptorMap};
-function schoolDisplayMaterial(roots: unknown[]) {
+function ohioDisplayMaterial(roots: unknown[]) {
   const records: DisplayRecord[] = [], visiting = new Set<object>();
   function read(value: unknown): unknown {
     if (value === undefined) return ['undefined'];
@@ -4356,31 +4357,41 @@ function schoolDisplayMaterial(roots: unknown[]) {
     }};
   } catch { return null; }
 }
-function schoolDisplayOwn(value: unknown, key: string): unknown {
+function ohioDisplayOwn(value: unknown, key: string): unknown {
   try {
     if (typeof value !== 'object' || value === null) return undefined;
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
     return descriptor && 'value' in descriptor ? descriptor.value : undefined;
   } catch { return undefined; }
 }
-class SchoolDisplayObservation {
-  #material: NonNullable<ReturnType<typeof schoolDisplayMaterial>>;
-  constructor(mint: symbol, material: NonNullable<ReturnType<typeof schoolDisplayMaterial>>) {
-    if (mint !== schoolDisplayMint) throw Error('Actual current display observation required');
+class OhioDisplayObservation {
+  #kind: OhioDisplayKind;
+  #material: NonNullable<ReturnType<typeof ohioDisplayMaterial>>;
+  constructor(mint: symbol, kind: OhioDisplayKind, material: NonNullable<ReturnType<typeof ohioDisplayMaterial>>) {
+    if (mint !== ohioDisplayMint) throw Error('Actual current display observation required');
+    this.#kind = kind;
     this.#material = material;
     Object.freeze(this);
   }
-  static matches(observation: unknown, roots: unknown[]): boolean {
-    try { return typeof observation === 'object' && observation !== null && #material in observation && observation.#material.matches(roots); }
+  static matches(observation: unknown, kind: OhioDisplayKind, roots: unknown[]): boolean {
+    try {
+      return typeof observation === 'object' && observation !== null && #material in observation
+        && observation.#kind === kind && observation.#material.matches(roots);
+    }
     catch { return false; }
   }
 }
-Object.freeze(SchoolDisplayObservation);
-Object.freeze(SchoolDisplayObservation.prototype);
+Object.freeze(OhioDisplayObservation);
+Object.freeze(OhioDisplayObservation.prototype);
 /** A display hint can never authorize calculations or capture confirmations. */
 export function matchesGuidedOhioSchoolDisplayObservation(observation: unknown, input: TaxYearInput | null,
   school: OhioSchoolDistrictDraft | undefined, residency: OhioResidencyDraft | undefined, payments: OhioPaymentDraft | undefined): boolean {
-  return SchoolDisplayObservation.matches(observation, [input, school, residency, payments]);
+  return OhioDisplayObservation.matches(observation, 'school', [input, school, residency, payments]);
+}
+
+export function matchesGuidedOhioReciprocalDisplayObservation(observation: unknown, input: TaxYearInput | null,
+  reciprocal: StateReturnData['ohioReciprocalWages'], residency: OhioResidencyDraft | undefined, payments: OhioPaymentDraft | undefined): boolean {
+  return OhioDisplayObservation.matches(observation, 'reciprocal', [input, reciprocal, residency, payments]);
 }
 
 /** One synchronous read of the actual current state. No context survives this call. */
@@ -4402,27 +4413,47 @@ export function evaluateGuidedRenderState(actual: GuidedFlowState) {
   // The same cloned state just passed the school replay. A literal null header
   // cannot pass its confirmation gate, so its visited status is already partial.
   const ohioReturnHeaderPending = state.segmentation.stateCode === "OH" && fresh.schoolReplaySucceeded
-    && schoolDisplayOwn(data?.ohioReturnHeaderSources, "sourceFactsConfirmed") === null;
+    && ohioDisplayOwn(data?.ohioReturnHeaderSources, "sourceFactsConfirmed") === null;
   const projection: CurrentRenderProjection = {stateSourcesValidated: ordinary && fresh.sourceReplaySucceeded, ohioReturnHeaderPending, currentInput: input};
   const analysis = state.phase === "segmentation" ? null : analyzeGuidedRenderUsing(state, section => getVisitedSectionStatusUsing(state, section,
     () => validateSectionUsing(state, section, projection)));
   const originalInput = input === null ? null : structuredClone(input);
   // Unsupported actual accessors receive the unchanged standalone display guard;
   // observation admission never reads a getter a second time after structuredClone.
-  const actualData = schoolDisplayOwn(schoolDisplayOwn(actual, 'sectionData'), 'state-return');
-  const actualSchool = schoolDisplayOwn(actualData, 'ohioSchoolDistrict');
-  const actualResidency = schoolDisplayOwn(actualData, 'ohioResidency');
-  const actualPayments = schoolDisplayOwn(actualData, 'ohioPayments');
-  let schoolDisplayObservation: SchoolDisplayObservation | undefined;
-  if (fresh.schoolReplaySucceeded && originalInput && schoolDisplayOwn(actualSchool, 'sourceFactsConfirmed') === true) {
-    const current = schoolDisplayMaterial([originalInput, actualSchool, actualResidency, actualPayments]);
-    const validated = schoolDisplayMaterial([originalInput, data?.ohioSchoolDistrict, data?.ohioResidency, data?.ohioPayments]);
+  const actualData = ohioDisplayOwn(ohioDisplayOwn(actual, 'sectionData'), 'state-return');
+  const actualSchool = ohioDisplayOwn(actualData, 'ohioSchoolDistrict');
+  const actualResidency = ohioDisplayOwn(actualData, 'ohioResidency');
+  const actualPayments = ohioDisplayOwn(actualData, 'ohioPayments');
+  let schoolDisplayObservation: OhioDisplayObservation | undefined;
+  if (fresh.schoolReplaySucceeded && originalInput && ohioDisplayOwn(actualSchool, 'sourceFactsConfirmed') === true) {
+    const current = ohioDisplayMaterial([originalInput, actualSchool, actualResidency, actualPayments]);
+    const validated = ohioDisplayMaterial([originalInput, data?.ohioSchoolDistrict, data?.ohioResidency, data?.ohioPayments]);
     if (current && validated && current.fingerprint === validated.fingerprint)
-      schoolDisplayObservation = new SchoolDisplayObservation(schoolDisplayMint, current);
+      schoolDisplayObservation = new OhioDisplayObservation(ohioDisplayMint, 'school', current);
   }
   const evaluation = { preview: fresh.preview, analysis: analysis === null ? null : structuredClone(analysis),
     originalInput, ordinaryOriginalInput: paInput === null ? null : structuredClone(paInput) };
   // Deliberately absent from saved/serialized projections and ordinary result iteration.
   if (schoolDisplayObservation) Object.defineProperty(evaluation, 'schoolDisplayObservation', {value: schoolDisplayObservation});
-  return evaluation as typeof evaluation & {readonly schoolDisplayObservation?: SchoolDisplayObservation};
+  if (state.segmentation.stateCode === 'OH' && fresh.sourceReplaySucceeded && input && originalInput
+    && input.taxpayer.taxYear === 2025 && input.taxpayer.filingStatus === 'single'
+    && input.ohioResidency === undefined && input.ohioPayments === undefined && input.ohioSchoolDistrict === undefined
+    && input.ohioReturnHeaderSources === undefined && data?.ohioReciprocalWages?.sourceFactsConfirmed === true
+    && !data.ohioReturnHeaderSources && !data.ohioSchoolDistrict && !data.ohioRetirementCredit
+    && !data.ohioResidency?.businessSources && !data.ohioResidency?.residentCreditSources) {
+    // Only the state panel requests this proof. Compare to the private replay
+    // inputs even when the exposed input or native draft changed before access.
+    Object.defineProperty(evaluation, 'reciprocalDisplayObservation', {get() {
+      const actualReciprocal = ohioDisplayOwn(actualData, 'ohioReciprocalWages');
+      const current = ohioDisplayMaterial([originalInput, actualReciprocal, actualResidency, actualPayments]);
+      const validated = ohioDisplayMaterial([input, data.ohioReciprocalWages, data.ohioResidency, data.ohioPayments]);
+      if (current && validated && current.fingerprint === validated.fingerprint)
+        return new OhioDisplayObservation(ohioDisplayMint, 'reciprocal', current);
+      return undefined;
+    }});
+  }
+  return evaluation as typeof evaluation & {
+    readonly schoolDisplayObservation?: OhioDisplayObservation;
+    readonly reciprocalDisplayObservation?: OhioDisplayObservation;
+  };
 }

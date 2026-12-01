@@ -503,7 +503,7 @@ function SectionContent({
 }: {
   sectionId: InterviewSectionId;
   analysis: GuidedRenderAnalysis;
-  stateProjection: Pick<ReturnType<typeof evaluateGuidedRender>, "originalInput" | "ordinaryOriginalInput" | "schoolDisplayObservation">;
+  stateProjection: Pick<ReturnType<typeof evaluateGuidedRender>, "originalInput" | "ordinaryOriginalInput" | "schoolDisplayObservation" | "reciprocalDisplayObservation">;
   state: GuidedFlowState;
   workspace: ReturnWorkspaceRecord;
   documentCacheWorkspaceId?: string | null;
@@ -815,6 +815,7 @@ function SectionContent({
           originalInput={originalInput}
           ordinaryOriginalInput={stateProjection.ordinaryOriginalInput}
           schoolDisplayObservation={stateProjection.schoolDisplayObservation}
+          reciprocalDisplayObservation={stateProjection.reciprocalDisplayObservation}
           taxYear={state.taxYear}
           filingStatus={state.segmentation.filingStatus ? mapFilingStatus(state.segmentation.filingStatus) : null}
           data={getSectionData(state, "state-return")}
@@ -860,7 +861,7 @@ function InterviewPhase({
 }: {
   state: GuidedFlowState;
   analysis: GuidedRenderAnalysis;
-  stateProjection: Pick<ReturnType<typeof evaluateGuidedRender>, "originalInput" | "ordinaryOriginalInput" | "schoolDisplayObservation">;
+  stateProjection: Pick<ReturnType<typeof evaluateGuidedRender>, "originalInput" | "ordinaryOriginalInput" | "schoolDisplayObservation" | "reciprocalDisplayObservation">;
   guidedPreview: GuidedPreviewMetrics | null;
   guidedPreviewBlockedBy: string | null;
   onStateChange: (next: GuidedFlowState) => void;

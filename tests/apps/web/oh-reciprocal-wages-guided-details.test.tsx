@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 /** Spec: state/oh-reciprocal-wages-guided.yaml. Actual blank-to-confirm entry, not stored JSON injection. */
 import React,{act,useState} from 'react';
-import {expect,it} from 'vitest';
+import {expect,it,vi} from 'vitest';
 import {OhioReciprocalWagesDetails} from '@/components/guided-interview/ohio-reciprocal-wages-details';
 import {buildGuidedOhioReciprocalWages,type OhioReciprocalWagesDraft} from '@/lib/guided-oh-reciprocal-wages';
+import * as reciprocal from '@/lib/guided-oh-reciprocal-wages';
+import {evaluateGuidedRender} from '@/lib/guided-render-evaluation';
 import {calculateFederalTax} from '@/engine/federal';
 import {calculateOhioResidentReturnFromFederal} from '@/index';
 import {mountGuidedPanel} from './guided-panel-dom';
@@ -64,4 +66,41 @@ it.each([['Ohio reciprocal source reference','Actual changed source reference'],
 });
 it('does not confirm without the actual current original input context',async()=>{
  const f=guidedReciprocalWageFixture(),panel=await mountGuidedPanel(<OhioReciprocalWagesDetails originalInput={null} ohioResidency={f.residency} ohioPayments={f.payments} data={f.draft} taxYear={2025} onChange={()=>{throw Error('No source changes without actual current original context');}}/>);try{const buttons=[...panel.container.querySelectorAll('button')].filter(button=>button.textContent===reciprocalConfirmLabel);expect(buttons).toHaveLength(1);expect(required(buttons[0]).disabled).toBe(true);expect(panel.container.textContent).not.toContain('Actual reciprocal wage sources explicitly confirmed.');}finally{await panel.dispose();}
+});
+
+it.each([['refund','2000.60'],['known zero','0']])('reuses only matching current reciprocal display validation %s',async (_cohort,withholding)=>{
+ const f=guidedReciprocalWageFixture('60000.25',withholding);
+ f.state.completedSections=[...new Set([...f.state.completedSections,'state-return' as const])];
+ const replay=vi.spyOn(reciprocal,'buildGuidedOhioReciprocalWages');
+ const evaluation=evaluateGuidedRender(f.state);
+ expect(evaluation.analysis?.sectionStatuses.get('state-return')).toBe('complete');
+ expect(replay).toHaveBeenCalledTimes(2);
+ const observation=evaluation.reciprocalDisplayObservation;
+ expect(Object.keys(evaluation)).not.toContain('reciprocalDisplayObservation');
+ const shared={originalInput:evaluation.originalInput,ohioResidency:f.residency,ohioPayments:f.payments,data:f.draft,taxYear:2025,onChange:()=>{}};
+ const view=(reciprocalDisplayObservation:unknown,props=shared)=><OhioReciprocalWagesDetails {...props} reciprocalDisplayObservation={reciprocalDisplayObservation}/>;
+ replay.mockClear();
+ const panel=await mountGuidedPanel(view(observation));
+ const status=()=>panel.container.querySelector('[role="status"]')?.textContent;
+ function expectConfirmed(){expect(status()).toBe('Actual reciprocal wage sources explicitly confirmed.');}
+ try{
+  expectConfirmed();expect(replay).toHaveBeenCalledTimes(0);
+  for(const unrelated of [undefined,Object.create(Object.getPrototypeOf(observation) as object),structuredClone(observation)]){
+   replay.mockClear();await panel.render(view(unrelated));
+   expectConfirmed();expect(replay).toHaveBeenCalledTimes(1);
+  }
+  replay.mockClear();await panel.render(view(observation,{...shared,ohioPayments:structuredClone(f.payments)}));
+  expectConfirmed();expect(replay).toHaveBeenCalledTimes(1);
+  const changedBeforeRead=evaluateGuidedRender(f.state);
+  required(required(changedBeforeRead.originalInput).w2s[0]).wages='60000.26';
+  expect(changedBeforeRead.reciprocalDisplayObservation).toBeUndefined();
+  const changedDraftBeforeRead=evaluateGuidedRender(f.state);
+  replay.mockClear();f.payments.sourceReference+=' amended';
+  expect(changedDraftBeforeRead.reciprocalDisplayObservation).toBeUndefined();
+  await panel.render(view(observation));
+  expect(status()).toBe('Reciprocal wage sources require current explicit confirmation.');
+  expect(replay).toHaveBeenCalledTimes(1);
+ }finally{
+  replay.mockRestore();await panel.dispose();
+ }
 });
