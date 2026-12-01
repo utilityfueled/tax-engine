@@ -181,6 +181,27 @@ describe("official evaluation transport", () => {
       await expect.soft(transport(request(profileId))).resolves.toMatchObject({ status: "completed", responseReference });
     }
   });
+  it("keeps v4 response body identity separate from request aliases including failures", async () => {
+    const google = { modelVersion: "gemini-3.8-flash", responseId: "synthetic-gemini-body",
+      candidates: [{ finishReason: "STOP", content: { parts: [{ text: '{"probe":"ok"}' }] } }],
+      usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 50 } };
+    const requestReference = "synthetic-request-alias";
+    const headers = { "x-request-id": requestReference };
+    const cases = [
+      ["luna-high", new Response(JSON.stringify(openai), { headers }), "completed", openai.id],
+      ["luna-high", new Response(JSON.stringify({ ...openai, id: " " }), { headers }), "completed", null],
+      ["luna-high", new Response(JSON.stringify({ ...openai, usage: null }), { headers }), "failed", openai.id],
+      ["luna-high", new Response("{", { headers }), "failed", null],
+      ["luna-high", new Response(null, { headers, status: 503 }), "failed", null],
+      ["gemini-flash-high", new Response(JSON.stringify(google), { headers }), "completed", google.responseId],
+      ["gemini-flash-high", new Response(JSON.stringify({ ...google, responseId: undefined }), { headers }), "completed", null],
+    ] as const;
+    for (const [profileId, body, status, responseReference] of cases) {
+      const transport = createLiveProviderEvalTransport({ profileIds: [profileId], apiKeys: { openai: "synthetic", google: "synthetic" }, fetchFn: async () => body });
+      await expect(transport({ ...request(profileId), canonicalResponseIdentity: true })).resolves
+        .toMatchObject({ status, responseReference, requestReference });
+    }
+  });
   it("records unavailable or unknown usage without echoing raw service errors", async () => {
     for (const [payload, status] of [[{ secret: "sensitive provider error" }, 403], [{ ...openai, service_tier: "priority" }, 200], [{ ...openai, usage: { input_tokens: 10, output_tokens: 10, input_tokens_details: { cache_write_tokens: 5 } } }, 200]] as const) {
       const transport = createLiveProviderEvalTransport({ profileIds: ["luna-high"], apiKeys: { openai: "synthetic" }, fetchFn: async () => response(payload, status) });

@@ -51,19 +51,23 @@ export function createLiveProviderEvalTransport(options: { profileIds: string[];
       : { systemInstruction: { parts: [{ text: instructions }] }, contents: [{ role: "user", parts: [{ text: JSON.stringify(request.content) }] }],
         generationConfig: { responseMimeType: contract.google.mimeType, responseJsonSchema: request.jsonSchema,
           maxOutputTokens: request.maxOutputTokens, thinkingConfig: { thinkingLevel: contract.google.thinkingLevel, includeThoughts: contract.google.includeThoughts } } };
-    let responseReference: string | null = null;
+    let bodyReference: string | null = null;
+    let requestReference: string | null = null;
+    const references = () => request.canonicalResponseIdentity
+      ? { responseReference: bodyReference, requestReference }
+      : { responseReference: openai ? requestReference ?? bodyReference : bodyReference ?? requestReference };
     let httpStatus: number | undefined;
     try {
       const response = await (options.fetchFn ?? fetch)(url, { method: contract.method, redirect: contract.redirect, signal,
         headers, body: JSON.stringify(body) });
       httpStatus = evalHttpStatusSchema.safeParse(response.status).data;
-      responseReference = normalizeProviderEvalReference(response.headers.get("x-request-id"));
+      requestReference = normalizeProviderEvalReference(response.headers.get(contract.responseIdentity.requestHeader));
       if (!response.ok) return { status: [401, 403, 404].includes(response.status) ? "unavailable" : "failed", httpStatus, usage: null,
-        elapsedMs: performance.now() - started, reportedModel: null, responseReference, payload: null };
+        elapsedMs: performance.now() - started, reportedModel: null, ...references(), payload: null };
       const payload = await readBounded(response);
       let outputText: string; let usage; let complete: boolean; let reportedModel: string;
       if (openai) {
-        responseReference ??= normalizeProviderEvalReference(openAiBodyReference.safeParse(payload).data?.id);
+        bodyReference = normalizeProviderEvalReference(openAiBodyReference.safeParse(payload).data?.[contract.responseIdentity.openaiBodyField]);
         const envelope = openAiEnvelope.parse(payload);
         if (envelope.service_tier !== undefined && envelope.service_tier !== "default") throw new Error("Unpriced tier.");
         const { input_tokens: inputTokens, output_tokens: outputTokens, total_tokens: totalTokens } = envelope.usage;
@@ -79,17 +83,17 @@ export function createLiveProviderEvalTransport(options: { profileIds: string[];
         if (complete) assertOpenAiVisibleOutputUsage(envelope.usage, outputText);
         reportedModel = envelope.model;
       } else {
-        responseReference = normalizeProviderEvalReference(googleBodyReference.safeParse(payload).data?.responseId) ?? responseReference;
+        bodyReference = normalizeProviderEvalReference(googleBodyReference.safeParse(payload).data?.[contract.responseIdentity.googleBodyField]);
         const envelope = googleEnvelope.parse(payload);
         ({ completed: complete, outputText, usage } = readGeminiTextResponse(envelope));
         reportedModel = envelope.modelVersion;
       }
       let parsedOutput: unknown = null;
       try { parsedOutput = JSON.parse(outputText); } catch { /* Known usage remains billable even when output is invalid. */ }
-      return { status: complete ? "completed" : "incomplete", httpStatus, usage, elapsedMs: performance.now() - started, reportedModel, responseReference, payload: parsedOutput };
+      return { status: complete ? "completed" : "incomplete", httpStatus, usage, elapsedMs: performance.now() - started, reportedModel, ...references(), payload: parsedOutput };
     } catch {
       // Never echo provider bodies, keys, transport errors or partial private-looking output.
-      return { status: "failed", httpStatus, usage: null, elapsedMs: performance.now() - started, reportedModel: null, responseReference, payload: null };
+      return { status: "failed", httpStatus, usage: null, elapsedMs: performance.now() - started, reportedModel: null, ...references(), payload: null };
     }
   };
 }

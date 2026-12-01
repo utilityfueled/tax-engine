@@ -33,7 +33,7 @@ function run(fixture: ProviderEvalFixture, profileId = "luna-high", repeat = 1):
       fixtureDigest: providerEvalFixtureDigest(fixture), bindingVersion: PROVIDER_EVAL_BINDING_VERSION,
       promptVersion: AI_TASKS[fixture.task].promptVersion, schemaVersion: AI_TASKS[fixture.task].schemaVersion,
       normalizationStatus: validated.normalizationStatus, applicationOutput, privacyFailure: false,
-      responseReference: providerEvalDigest(["unit-test-only", profileId, fixture.id, repeat]), reportedModel: profile.model },
+      responseReference: providerEvalDigest(["unit-test-only", profileId, fixture.id, repeat]), responseIdentity: "canonical-body", reportedModel: profile.model },
     independentReview: { method: "human", reviewer: "independent-test-reviewer", reviewedAt: "2026-10-24T12:05:00Z", grounded: true, qualityAccepted: true, piiLeak: false },
     attempts: [{ profileId, startedAt: "2026-10-24T12:00:00Z", usage: { inputTokens: 1000, outputTokens: 1000 } }],
   };
@@ -80,7 +80,7 @@ function boundCapabilities(probes = availability) {
   return {
     availability: dated,
     capabilityAccounting: dated.map(probe => ({ profileId: probe.profileId, startedAt: probe.checkedAt,
-      maximumUsd: "0.01", responseDigest: providerEvalDigest(["unit-test-only-capability", probe.profileId]),
+      maximumUsd: "0.01", responseDigest: providerEvalDigest(["unit-test-only-capability", probe.profileId]), responseIdentity: "canonical-body" as const,
       settlement: { usage: { inputTokens: 1000, outputTokens: 1000 }, recordedAt: probe.observedAt } })),
   } satisfies Pick<ProviderModelLiveEvalTemplate, "availability" | "capabilityAccounting">;
 }
@@ -449,6 +449,17 @@ describe("measured task model evaluation", () => {
     });
     expect(control.productionPromotion).toBe(false);
 
+    const legacyReferences = report({ ...modern, capabilityAccounting: modern.capabilityAccounting
+      .map(probe => probe.profileId === "luna-high" ? { ...probe, responseIdentity: undefined } : probe) });
+    expect(candidate(legacyReferences)).toMatchObject({ ...measured, eligibleForPromotionReview: false, blockers: [blocker] });
+    expect(legacyReferences.capabilityAccounting).toEqual(control.capabilityAccounting);
+    const measurement = entries.find(entry => entry.profileId === "luna-high")?.measurement;
+    if (!measurement) throw new Error("Missing synthetic case measurement.");
+    delete measurement.responseIdentity;
+    expect(candidate(report(modern))).toMatchObject({ ...measured, eligibleForPromotionReview: false,
+      blockers: ["provider-response-evidence-missing-or-reused"] });
+    measurement.responseIdentity = "canonical-body";
+
     for (const profileId of profiles.slice(0, 2)) {
       const missingDigest = report({ ...modern, capabilityAccounting: modern.capabilityAccounting
         .map(probe => probe.profileId === profileId ? { ...probe, responseDigest: undefined } : probe) });
@@ -466,6 +477,40 @@ describe("measured task model evaluation", () => {
     });
     expect(candidate(undated)).toMatchObject({ ...measured, availability: { status: "available" }, blockers: [blocker] });
     expect(undated.capabilityAccounting).toEqual(control.capabilityAccounting);
+  });
+  it("applies provider-scoped request aliases to imported billing evidence at the exact cutoff", () => {
+    const original = run(extraction);
+    const statementDigest = providerEvalDigest("synthetic-request-alias");
+    const receiptAt = "2026-10-24T12:00:01Z";
+    const aliasAt = "2026-10-24T12:00:02.000002Z";
+    if (!original.measurement) throw new Error("Missing synthetic case measurement.");
+    original.measurement.reportedModel = null;
+    original.attempts[0].billingEvidence = { billedModel: "gpt-6-luna", evidenceReference: statementDigest, recordedAt: receiptAt, usageSource: "reconciliation" };
+
+    for (const profileId of ["sol-low", "gemini-flash-high"]) {
+      const probe = availability.find(item => item.profileId === profileId);
+      if (!probe) throw new Error("Missing synthetic probe profile.");
+      const bound = boundCapabilities([{ ...probe, observedAt: aliasAt }]);
+      const replay = run(extraction, profileId);
+      replay.attempts[0].observedAt = aliasAt;
+      replay.attempts[0].requestReferenceDigest = statementDigest;
+      const report = (cutoff: string, source: "case" | "probe") => summarizeProviderModelLiveEvalTemplate({ version: 2,
+        entries: source === "case" ? [original, replay] : [original],
+        availability: bound.availability, capabilityAccounting: bound.capabilityAccounting.map(accounting => ({
+          ...accounting, ...(source === "probe" && { requestReferenceDigest: statementDigest }),
+        })),
+      }, undefined, cutoff).groups.find(group => group.profileId === "luna-high" && group.task === extraction.task);
+
+      for (const source of ["case", "probe"] as const) {
+        expect(report("2026-10-24T12:00:02.000001Z", source)).toMatchObject({ providerCostUsd: "0.0006", assumedProviderCostUsd: "0" });
+        if (profileId === "sol-low") {
+          expect(report(aliasAt, source)).toMatchObject({ providerCostUsd: null, knownProviderCostUsd: "0", assumedProviderCostUsd: "0.0006",
+            blockers: expect.arrayContaining(["attempt-billing-evidence-unverified"]) });
+        } else {
+          expect(report(aliasAt, source)).toMatchObject({ providerCostUsd: "0.0006", assumedProviderCostUsd: "0" });
+        }
+      }
+    }
   });
   it("requires the escalation profile's own dated and unambiguous capability probe", () => {
     const { candidate, candidateEntries } = escalatedIncomeCohort();
@@ -837,6 +882,7 @@ describe("measured task model evaluation", () => {
       } : { ...probe, observedAt: "2026-10-24T00:00:01Z" });
       const capabilityAccounting = probeAvailability.map(probe => ({
         profileId: probe.profileId, startedAt: probe.checkedAt, maximumUsd: "0.01",
+        responseIdentity: "canonical-body" as const,
         responseDigest: probe.profileId === profileId ? responseDigest : providerEvalDigest(["synthetic probe", probe.profileId]),
         settlement: probe.profileId === profileId ? null : {
           usage: { inputTokens: 1000, outputTokens: 1000 }, recordedAt: probe.observedAt,

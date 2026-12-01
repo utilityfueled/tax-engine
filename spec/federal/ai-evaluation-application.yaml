@@ -188,6 +188,34 @@ lines:
     testRef: "tests/engine/provider-eval-runner.test.ts::holds qualification calls without a bound capability response while retaining probe spend"
     testRefs:
       - "tests/engine/provider-eval-runner.test.ts::requires a uniquely owned, dated probe when resuming qualification"
+  - line: "canonical-provider-response-identity"
+    description: "Bind qualification and direct charge ownership to provider response body IDs"
+    formula: >-
+      Pin canonical response identity in approved version 4 execution contracts.
+      Use the OpenAI Responses body id or Gemini generateContent responseId to
+      identify observed results and detect reused direct usage. Retain the
+      separately hashed HTTP request reference as a receipt alias, including
+      transport and body failures. Scope both identities to the same provider.
+      Compare request identities independently from body identities when
+      checking direct usage. A repeated request cannot establish a second
+      charge even when a body identity is missing. Require a body identity for
+      a successful qualification response. Preserve legacy plan digests,
+      diagnostics and reconciliation. Require a new approved plan for
+      qualification execution under a legacy contract. An archival cohort that
+      lacks explicit canonical provenance keeps its measurements and costs but
+      cannot qualify. Apply
+      dated request alias collisions at the inclusive report cutoff. Keep
+      model-bound receipt claims and their usage in v4 exports across a later
+      collision and a later correction. The live ledger holds the disputed
+      charge until corrected. An earlier report establishes ownership of the
+      original receipt from the evidence then visible.
+    testRef: "tests/engine/provider-eval-runner.test.ts::holds a reused provider response body despite fresh request headers"
+    testRefs:
+      - "tests/engine/provider-eval-runner.test.ts::reads and reconciles unchanged legacy contracts while refusing legacy qualification execution"
+      - "tests/engine/provider-eval-transport.test.ts::keeps v4 response body identity separate from request aliases including failures"
+      - "tests/engine/provider-model-eval.test.ts::applies provider-scoped request aliases to imported billing evidence at the exact cutoff"
+      - "tests/engine/provider-eval-runner.test.ts::preserves earlier case and probe receipts when a later request alias collides"
+      - "tests/engine/provider-eval-runner.test.ts::holds repeated direct usage with the same request header and no body identity"
   - line: "response-review-cutoff"
     description: "Independent response review is usable as of its actual timestamp"
     formula: >-

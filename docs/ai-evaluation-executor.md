@@ -142,9 +142,12 @@ node --import tsx scripts/run-provider-eval.ts execute --live-authorized \
 ```
 
 Qualification execution also supplies the same `--reviewed-fixtures` file.
-Repeating the exact execute command resumes; it never repeats a durable dispatch
-ID. Each append is synced before network dispatch. A private single-writer lock,
-one-link regular file and hash chain reject concurrent, modified or torn
+Current qualification execution requires an approved v4 request contract.
+Versions 2 and 3 remain readable and reconcilable. To run qualification after
+an older plan, preserve its journal and obtain approval for a new v4 plan.
+Repeating the exact execute command on a supported plan resumes without
+repeating a durable dispatch ID. Each append is synced before network dispatch.
+A private single-writer lock, one-link regular file and hash chain reject concurrent, modified or torn
 history. Creation also syncs the containing directory. Interrupted/stale locks
 require operator inspection of the recorded host/process and preservation of
 the journal before manual lock removal. Do not delete a paid run to retry it.
@@ -221,6 +224,17 @@ per accepted run at the actual and January rates. Older exports carry unknown
 probe overhead until regenerated from their journals. Regenerated historical
 journals can include an undated cost. A report with a time cutoff keeps its
 maximum separate because the journal lacks a response timestamp.
+
+The v4 contract hashes the provider's response body ID for response ownership.
+The HTTP request ID has a separate hash for support and receipt reconciliation.
+A header-only result can retain reported usage or support a receipt. A
+qualification probe also needs a dated canonical body ID with unique ownership
+in that provider's journal. Reuse of either identifier within a provider holds
+the disputed attempt's maximum until distinct billing evidence settles it. A
+later collision or correction takes effect at its own report cutoff.
+[OpenAI request identifiers](https://developers.openai.com/api/reference/overview#debugging-requests) ·
+[OpenAI Responses object](https://developers.openai.com/api/reference/resources/responses/methods/create) ·
+[Gemini response object](https://aistudio.google.com/api-reference/generate-content).
 
 When a report falls between case attempts, its known cost includes usage
 already observed or authoritatively reconciled by that cutoff. The combined

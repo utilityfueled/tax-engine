@@ -9,13 +9,14 @@ import { providerModelCandidates, summarizeProviderModelLiveEvalTemplate, timest
 import { taxProviderModelEvalFixtures, type ProviderEvalFixture } from "../../packages/engine/src/provider-eval-fixtures";
 import { evaluationRequestContent, providerEvalBindingManifest, validateProviderEvalOutput, prepareProviderEvalCase, PROVIDER_EVAL_BINDING_VERSION } from "./provider-eval-bindings";
 import { AI_APPLICATION_INSTRUCTIONS, applicationSchemaForTask } from "../../packages/engine/src/ai-application-bindings";
-import { LEGACY_PROVIDER_EVAL_CONTRACT, PROVIDER_EVAL_CONTRACT, providerEvalClientTrace } from "./provider-eval-contract";
+import { LEGACY_PROVIDER_EVAL_CONTRACT, PROVIDER_EVAL_CONTRACT_V3, PROVIDER_EVAL_CONTRACT, providerEvalClientTrace } from "./provider-eval-contract";
 import { matchesProviderEvalModel, PROVIDER_EVAL_MODEL_IDENTITIES, providerEvalDigest, providerEvalCorpusDigest, providerEvalFixtureDigest } from "../../packages/engine/src/provider-eval-provenance";
 export { providerEvalDigest } from "../../packages/engine/src/provider-eval-provenance";
 const instant = z.iso.datetime();
 const reconciliationInstant = z.iso.datetime({ offset: true });
 const usd = z.string().regex(/^(?:0|[1-9]\d*)(?:\.\d+)?$/).refine(value => new Money(value).isFinite() && new Money(value).lte("10000"));
 const count = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+const referenceDigestPattern = /^[a-f0-9]{64}$/u;
 export const evalHttpStatusSchema = z.number().int().min(100).max(599);
 export const evalUsageSchema = z.strictObject({ inputTokens: count, outputTokens: count, cachedInputTokens: count.optional(),
   cacheWrite30mTokens: count.optional(), cacheWrite12hTokens: count.optional(), cachedTokenHours: z.string().optional(), regionalProcessing: z.boolean().optional() });
@@ -35,6 +36,7 @@ export type EvalProfile = (typeof providerModelCandidates)[number];
 export interface ProviderEvalRequest {
   attemptId: string; kind: "capability" | "case"; profile: EvalProfile;
   clientRequestId?: string;
+  canonicalResponseIdentity?: true;
   task: AiTask | null; content: unknown; jsonSchema: Record<string, unknown>;
   maxInputTokens: number; maxOutputTokens: number; timeoutMs: number;
 }
@@ -42,7 +44,7 @@ export interface ProviderEvalTransportResult {
   status: "completed" | "unavailable" | "failed" | "incomplete";
   httpStatus?: number;
   usage: AiTokenUsage | null; elapsedMs: number; reportedModel: string | null;
-  responseReference: string | null; payload: unknown;
+  responseReference: string | null; requestReference?: string | null; payload: unknown;
 }
 export type ProviderEvalTransport = (request: ProviderEvalRequest, signal?: AbortSignal) => Promise<ProviderEvalTransportResult>;
 type Evaluation = ReturnType<typeof validateProviderEvalOutput>;
@@ -53,7 +55,8 @@ export type EvalJournalRecord =
   | { type: "preflight"; profileId: string; fixtureId: string; repeat: number; reason: "missing-verified-context" | "invalid-verified-context" | "cancelled"; at: string }
   | { type: "dispatch"; attemptId: string; kind: "capability" | "case"; profileId: string; fixtureId: string | null; repeat: number; startedAt: string; maximumUsd: string; clientRequestId?: string }
   | { type: "result"; attemptId: string; status: ProviderEvalTransportResult["status"]; httpStatus?: number; usage: AiTokenUsage | null;
-      elapsedMs: number; observedAt?: string | null; reportedModel: string | null; responseReference: string | null; capabilityPassed: boolean; evaluation: Evaluation | null }
+      elapsedMs: number; observedAt?: string | null; reportedModel: string | null; responseReference: string | null;
+      requestReferenceDigest?: string; capabilityPassed: boolean; evaluation: Evaluation | null }
   | { type: "not-sent"; attemptId: string; reason: z.infer<typeof notSentReason> }
   | { type: "reconcile"; attemptId: string; evidenceReference: string; billedModel?: string; usage: AiTokenUsage; at: string }
   | { type: "reconcile-correction"; attemptId: string; evidenceReference: string; billedModel: string; usage: AiTokenUsage; at: string; supersedesEvidenceDigest: string };
@@ -65,26 +68,31 @@ function profile(id: string): EvalProfile {
   if (!item) throw new Error("Unknown evaluation profile.");
   return item;
 }
-type RequestVersion = typeof LEGACY_PROVIDER_EVAL_CONTRACT.version | typeof PROVIDER_EVAL_CONTRACT.version;
+const executionRequests = {
+  [LEGACY_PROVIDER_EVAL_CONTRACT.version]: LEGACY_PROVIDER_EVAL_CONTRACT,
+  [PROVIDER_EVAL_CONTRACT_V3.version]: PROVIDER_EVAL_CONTRACT_V3,
+  [PROVIDER_EVAL_CONTRACT.version]: PROVIDER_EVAL_CONTRACT,
+};
+type RequestVersion = keyof typeof executionRequests;
 
 export function providerEvalExecutionContract(
   profileIds: readonly string[],
   version: RequestVersion = PROVIDER_EVAL_CONTRACT.version,
 ) {
-  const request = version === LEGACY_PROVIDER_EVAL_CONTRACT.version ? LEGACY_PROVIDER_EVAL_CONTRACT : PROVIDER_EVAL_CONTRACT;
+  const request = executionRequests[version];
   return z.json().parse({ profiles: profileIds.map(id => ({ ...profile(id) })), taskPolicies: AI_TASKS,
     request, modelIdentities: PROVIDER_EVAL_MODEL_IDENTITIES, publicProviderFacts: AI_PROVIDER_DOCUMENTATION, applicationInstructions: AI_APPLICATION_INSTRUCTIONS, responseSchemas: providerEvalBindingManifest });
 }
 
 function requestVersion(plan: ProviderEvalPlan): RequestVersion | undefined {
   const parsed = z.object({ request: z.object({
-    version: z.enum([LEGACY_PROVIDER_EVAL_CONTRACT.version, PROVIDER_EVAL_CONTRACT.version]),
+    version: z.enum([LEGACY_PROVIDER_EVAL_CONTRACT.version, PROVIDER_EVAL_CONTRACT_V3.version, PROVIDER_EVAL_CONTRACT.version]),
   }) }).safeParse(plan.executionContract);
   return parsed.success ? parsed.data.request.version : undefined;
 }
 
 function requiresClientTrace(version: RequestVersion | undefined, item: EvalProfile) {
-  return version === PROVIDER_EVAL_CONTRACT.version && item.provider === "openai";
+  return version !== undefined && version !== LEGACY_PROVIDER_EVAL_CONTRACT.version && item.provider === "openai";
 }
 function assertReviewed(fixtures: ProviderEvalFixture[], planCreatedAt: string) {
   const summary = summarizeProviderModelLiveEvalTemplate({ version: 2, entries: [], availability: [] }, fixtures, planCreatedAt);
@@ -138,6 +146,13 @@ export function validatePlan(value: unknown): ProviderEvalPlan {
   if (timestampAtOrBefore(plan.expiresAt, plan.createdAt)
     || !timestampAtOrBefore(plan.expiresAt, plan.createdAt, 7 * 86400000)) {
     throw new Error("Evaluation plan must expire within seven days.");
+  }
+  return plan;
+}
+export function validateProviderEvalExecutionPlan(value: unknown): ProviderEvalPlan {
+  const plan = validatePlan(value);
+  if (plan.purpose === "qualification" && requestVersion(plan) !== PROVIDER_EVAL_CONTRACT.version) {
+    throw new Error("Qualification requires a new approved plan with canonical provider response identity.");
   }
   return plan;
 }
@@ -203,26 +218,33 @@ function indexEvidenceAttempts(records: readonly EvalJournalRecord[], scope: Eva
       const reference = normalizeProviderEvalReference(record.evidenceReference);
       if (reference !== null) digest = providerEvalDigest(reference);
     }
-    if (!digest) continue;
-    const attempts = attemptsByDigest.get(digest) ?? new Set<string>();
-    attempts.add(record.attemptId);
-    attemptsByDigest.set(digest, attempts);
+    const references = record.type === "result" ? [digest, record.requestReferenceDigest] : [digest];
+    for (const reference of references) {
+      if (!reference) continue;
+      const attempts = attemptsByDigest.get(reference) ?? new Set<string>();
+      attempts.add(record.attemptId);
+      attemptsByDigest.set(reference, attempts);
+    }
   }
   return attemptsByDigest;
 }
 function reusedDirectResponseAttempts(records: readonly EvalJournalRecord[]) {
   const providerByAttempt = new Map<string, EvalProfile["provider"]>();
-  const firstAttemptByResponse = new Map<string, string>();
+  const firstAttemptByIdentity = new Map<string, string>();
   const reused = new Set<string>();
   for (const record of records) {
     if (record.type === "dispatch") providerByAttempt.set(record.attemptId, profile(record.profileId).provider);
-    if (record.type !== "result" || !record.responseReference) continue;
+    if (record.type !== "result") continue;
     const provider = providerByAttempt.get(record.attemptId);
     if (!provider) continue;
-    const reference = `${provider}:${record.responseReference}`;
-    const firstAttempt = firstAttemptByResponse.get(reference);
-    if (firstAttempt === undefined) firstAttemptByResponse.set(reference, record.attemptId);
-    else if (firstAttempt !== record.attemptId) reused.add(record.attemptId);
+    const references = [["response", record.responseReference], ["request", record.requestReferenceDigest]] as const;
+    for (const [kind, digest] of references) {
+      if (!digest) continue;
+      const reference = `${provider}:${kind}:${digest}`;
+      const firstAttempt = firstAttemptByIdentity.get(reference);
+      if (firstAttempt === undefined) firstAttemptByIdentity.set(reference, record.attemptId);
+      else if (firstAttempt !== record.attemptId) reused.add(record.attemptId);
+    }
   }
   return reused;
 }
@@ -260,6 +282,9 @@ function validateReconciliationCorrection(records: readonly EvalJournalRecord[],
 }
 function providerEvalJournalState(plan: ProviderEvalPlan, records: readonly EvalJournalRecord[]) {
   validatePlan(plan);
+  const canonicalResponseIdentity = requestVersion(plan) === PROVIDER_EVAL_CONTRACT.version;
+  const canonicalQualification = canonicalResponseIdentity && plan.purpose === "qualification";
+  const responseIdentity = canonicalResponseIdentity ? { responseIdentity: "canonical-body" as const } : {};
   const planEvidence = {
     runPurpose: plan.purpose === "qualification" ? "qualification" as const : "smoke" as const,
     planDigest: providerEvalDigest(plan),
@@ -327,14 +352,16 @@ function providerEvalJournalState(plan: ProviderEvalPlan, records: readonly Eval
     const reconciliation = disputed ? undefined : correction ?? subsequentReconciliation ?? firstReconciliation;
     const evidenceDigest = reconciliation && verifiedReconciliationDigest(reconciliation);
     let usage = resultUsage;
+    let datedReceiptUsage: AiTokenUsage | null = null;
     if (reconciliation && evidenceDigest !== undefined) {
       requireMatchingBilledModel(requestedModel, reconciliation.billedModel);
       if (!timestampAtOrBefore(dispatch.startedAt, reconciliation.at)) {
         bindingBlockers.add("reconciliation-recorded-before-dispatch");
-      } else if ((evidenceByProvider.get(requestedProfile.provider)?.get(evidenceDigest)?.size ?? 0) > 1) {
-        bindingBlockers.add("reconciliation-evidence-reference-reused");
       } else {
-        usage = reconciliation.usage;
+        datedReceiptUsage = reconciliation.usage;
+        if ((evidenceByProvider.get(requestedProfile.provider)?.get(evidenceDigest)?.size ?? 0) > 1) {
+          bindingBlockers.add("reconciliation-evidence-reference-reused");
+        } else usage = datedReceiptUsage;
       }
     }
     if (usage) {
@@ -349,23 +376,28 @@ function providerEvalJournalState(plan: ProviderEvalPlan, records: readonly Eval
       billedModel: reconciliation.billedModel, evidenceReference: evidenceDigest,
       recordedAt: reconciliation.at, usageSource: "reconciliation" as const,
     } : undefined;
-    const receiptEvidence = usage && !resultUsage && billingEvidence
+    // The transcript retains the dated claim so a report can resolve ownership at its own cutoff.
+    const exportedUsage = usage ?? (canonicalResponseIdentity ? datedReceiptUsage : null);
+    const receiptEvidence = exportedUsage && !resultUsage && billingEvidence
       ? { digest: billingEvidence.evidenceReference, billedModel: billingEvidence.billedModel } : undefined;
     const representedDigest = dispatch.kind === "capability" ? receiptEvidence?.digest : billingEvidence?.evidenceReference;
     const receiptClaims = [...reconciliations, ...(correction ? [correction] : [])].flatMap(record => {
       const digest = verifiedReconciliationDigest(record);
       if (!digest || digest === representedDigest || !record.billedModel || !timestampAtOrBefore(dispatch.startedAt, record.at)) return [];
       requireMatchingBilledModel(requestedModel, record.billedModel);
-      return [{ digest, billedModel: record.billedModel, recordedAt: record.at }];
+      const supersededUsage = canonicalResponseIdentity && !disputed && correction?.supersedesEvidenceDigest === digest ? { usage: record.usage } : {};
+      return [{ digest, billedModel: record.billedModel, recordedAt: record.at, ...supersededUsage }];
     });
     const claims = receiptClaims.length ? { receiptClaims } : {};
+    const requestAlias = canonicalResponseIdentity && result?.requestReferenceDigest
+      ? { requestReferenceDigest: result.requestReferenceDigest } : {};
     if (dispatch.kind === "capability") {
       const providerReportedCapability = !!resultUsage && result?.capabilityPassed === true && observedAt !== null;
       const responseReference = result?.responseReference;
-      const responseDigest = responseReference && /^[a-f0-9]{64}$/u.test(responseReference) ? responseReference : undefined;
-      const missingQualificationObservation = plan.purpose === "qualification" && providerReportedCapability && (!observedAt || !responseDigest);
+      const responseDigest = responseReference && referenceDigestPattern.test(responseReference) ? responseReference : undefined;
+      const missingQualificationObservation = canonicalQualification && providerReportedCapability && (!observedAt || !responseDigest);
       const capabilityPassed = providerReportedCapability && !missingQualificationObservation;
-      if (plan.purpose === "qualification" && providerReportedCapability) {
+      if (canonicalQualification && providerReportedCapability) {
         // The offline scorer applies collisions at its requested cutoff. Keep the original observation in the transcript.
         if (capabilityPassed && responseDigest && evidenceByProvider.get(requestedProfile.provider)?.get(responseDigest)?.size === 1) {
           verifiedQualificationProfiles.add(dispatch.profileId);
@@ -374,9 +406,9 @@ function providerEvalJournalState(plan: ProviderEvalPlan, records: readonly Eval
       capabilityAccounting.push({
         profileId: dispatch.profileId, startedAt: dispatch.startedAt, maximumUsd: dispatch.maximumUsd,
         ...(responseDigest ? { responseDigest } : {}),
-        ...claims,
-        settlement: usage ? {
-          usage, recordedAt: resultUsage ? observedAt ?? null : reconciliation?.at ?? null,
+        ...responseIdentity, ...requestAlias, ...claims,
+        settlement: exportedUsage ? {
+          usage: exportedUsage, recordedAt: resultUsage ? observedAt ?? null : reconciliation?.at ?? null,
           ...(receiptEvidence ? { receiptEvidence } : {}),
         } : null,
       });
@@ -384,7 +416,7 @@ function providerEvalJournalState(plan: ProviderEvalPlan, records: readonly Eval
         checkedAt: dispatch.startedAt, expiresAt: new Date(Date.parse(dispatch.startedAt) + PROVIDER_EVAL_CONTRACT.capabilityLifetimeMs).toISOString(),
         ...observation,
         evidenceReference: `run:${plan.runId}:${dispatch.attemptId}`, structuredOutput: capabilityPassed,
-        reasoningEffort: capabilityPassed, reportedUsage: !!usage,
+        reasoningEffort: capabilityPassed, reportedUsage: !!exportedUsage,
         reason: missingQualificationObservation ? "Capability response lacked a valid, dated provider reference."
           : capabilityPassed ? "Account accepted the selected model/effort and returned the strict probe with reported usage. This does not prove reasoning quality or account retention settings."
             : "Capability request failed, was unavailable or lacked authoritative usage/model/schema evidence." });
@@ -396,9 +428,9 @@ function providerEvalJournalState(plan: ProviderEvalPlan, records: readonly Eval
       template.entries.push({ profileId: dispatch.profileId, fixtureId: dispatch.fixtureId, fixtureVersion: 1, repeat: dispatch.repeat,
         elapsedMs: reusedResponse ? null : result?.elapsedMs ?? null, applicationSchemaValid: evaluation?.applicationSchemaValid ?? null,
         output: evaluation?.output ?? null, independentReview: null,
-        attempts: [{ profileId: dispatch.profileId, startedAt: dispatch.startedAt, usage, ...observation, ...claims,
+        attempts: [{ profileId: dispatch.profileId, startedAt: dispatch.startedAt, usage: exportedUsage, ...observation, ...requestAlias, ...claims,
           ...(billingEvidence ? { billingEvidence } : {}) }],
-        measurement: { ...planEvidence, fixtureDigest: providerEvalFixtureDigest(fixture), bindingVersion: PROVIDER_EVAL_BINDING_VERSION, promptVersion: AI_TASKS[fixture.task].promptVersion,
+        measurement: { ...planEvidence, ...responseIdentity, fixtureDigest: providerEvalFixtureDigest(fixture), bindingVersion: PROVIDER_EVAL_BINDING_VERSION, promptVersion: AI_TASKS[fixture.task].promptVersion,
           schemaVersion: AI_TASKS[fixture.task].schemaVersion, normalizationStatus: evaluation?.normalizationStatus ?? "failed",
           applicationOutput: evaluation?.applicationOutput ?? null,
           privacyFailure: modelMatches && !!result?.usage && result.evaluation?.privacyFailure === true,
@@ -427,11 +459,12 @@ function journalEventAt(record: EvalJournalRecord) {
 export async function executeProviderEval(input: { plan: unknown; approval: unknown; records: EvalJournalRecord[];
   append: (record: EvalJournalRecord) => Promise<void>; transport: ProviderEvalTransport;
   now?: () => string; signal?: AbortSignal; reviewedFixtures?: ProviderEvalFixture[] }) {
-  const plan = validatePlan(input.plan); const now = input.now ?? (() => new Date().toISOString());
+  const plan = validateProviderEvalExecutionPlan(input.plan); const now = input.now ?? (() => new Date().toISOString());
   const sampleDispatchClock = () => {
     try { return now(); } catch { return null; }
   };
   const version = requestVersion(plan);
+  const canonicalResponseIdentity = version === PROVIDER_EVAL_CONTRACT.version;
   let approval = approved(plan, input.approval, now());
   validateProviderEvalJournal(plan, input.records);
   let latestJournalAt: string | null = null;
@@ -503,6 +536,7 @@ export async function executeProviderEval(input: { plan: unknown; approval: unkn
       if (fixture && (!capability || (plan.purpose === "qualification" && !verifiedQualificationProfiles.has(profileId)))) break;
       if (capability && !withinCapabilityWindow(capability, startedAt)) return finish("capability-expired");
       const request = requestFor(item, fixture, attemptId);
+      if (canonicalResponseIdentity) request.canonicalResponseIdentity = true;
       const maximumUsd = maximumProviderAttemptUsd(request, startedAt);
       if (state.dispatchedRequests >= approval.maximumRequests) return finish("request-limit");
       if (new Money(state.knownProviderCostUsd).plus(maximumUsd).gt(approval.maximumProviderUsd)) return finish("budget");
@@ -540,12 +574,14 @@ export async function executeProviderEval(input: { plan: unknown; approval: unkn
       const evaluation = fixture && result.status === "completed" && withinBudget ? validateProviderEvalOutput(fixture, result.payload) : null;
       const httpStatus = evalHttpStatusSchema.safeParse(result.httpStatus);
       const responseReference = normalizeProviderEvalReference(result.responseReference);
+      const requestReference = canonicalResponseIdentity ? normalizeProviderEvalReference(result.requestReference) : null;
       await persist({ type: "result", attemptId, status: result.status, usage,
         ...(httpStatus.success ? { httpStatus: httpStatus.data } : {}),
         elapsedMs: Number.isFinite(result.elapsedMs) && result.elapsedMs >= 0 ? result.elapsedMs : 0,
         observedAt,
         reportedModel: modelMatches ? result.reportedModel : null,
-        responseReference: responseReference === null ? null : providerEvalDigest(responseReference), capabilityPassed, evaluation });
+        responseReference: responseReference === null ? null : providerEvalDigest(responseReference),
+        ...(requestReference === null ? {} : { requestReferenceDigest: providerEvalDigest(requestReference) }), capabilityPassed, evaluation });
       if (observedAt === null) return finish("clock-regressed");
     }
   }
@@ -601,7 +637,7 @@ const recordSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("dispatch"), attemptId: z.string(), kind: z.enum(["capability", "case"]), profileId: z.string(), fixtureId: z.string().nullable(), repeat: z.number().int().min(0).max(3), startedAt: instant, maximumUsd: usd, clientRequestId: z.string().regex(providerEvalClientTrace, "Invalid OpenAI client trace").optional() }),
   z.strictObject({ type: z.literal("result"), attemptId: z.string(), status: z.enum(["completed", "unavailable", "failed", "incomplete"]),
     httpStatus: evalHttpStatusSchema.optional(), usage: evalUsageSchema.nullable(), elapsedMs: z.number().finite().nonnegative(), observedAt: instant.nullable().optional(), reportedModel: z.string().nullable(),
-    responseReference: z.string().nullable(), capabilityPassed: z.boolean(), evaluation: evaluationSchema.nullable() }),
+    responseReference: z.string().nullable(), requestReferenceDigest: z.string().regex(referenceDigestPattern).optional(), capabilityPassed: z.boolean(), evaluation: evaluationSchema.nullable() }),
   z.strictObject({ type: z.literal("not-sent"), attemptId: z.string(), reason: notSentReason }),
   z.strictObject({ type: z.literal("reconcile"), ...reconciliationFields, billedModel: reconciliationFields.billedModel.optional() }),
   z.strictObject({ type: z.literal("reconcile-correction"), ...reconciliationFields, supersedesEvidenceDigest: z.string().regex(/^[a-f0-9]{64}$/u) }),
@@ -641,7 +677,13 @@ export function validateProviderEvalJournal(plan: ProviderEvalPlan, records: rea
         known.add(record.attemptId);
       } else if (!known.has(record.attemptId)) throw new Error("Journal settlement has no prior dispatch.");
       else if (notSent.has(record.attemptId)) throw new Error("Unsent attempt cannot have another terminal record.");
-      else if (record.type === "result") { if (settled.has(record.attemptId) || reconciled.has(record.attemptId)) throw new Error("Duplicate journal result."); settled.add(record.attemptId); }
+      else if (record.type === "result") {
+        if (settled.has(record.attemptId) || reconciled.has(record.attemptId)) throw new Error("Duplicate journal result.");
+        if (version === PROVIDER_EVAL_CONTRACT.version
+          ? record.responseReference !== null && !referenceDigestPattern.test(record.responseReference)
+          : record.requestReferenceDigest !== undefined) throw new Error("Journal response identity does not match the approved request policy.");
+        settled.add(record.attemptId);
+      }
       else if (record.type === "not-sent") {
         if (settled.has(record.attemptId) || reconciled.has(record.attemptId)) throw new Error("Provider settlement cannot become an unsent attempt.");
         const previous = records[index - 1];

@@ -761,7 +761,7 @@
     "packages/engine/src/provider-facing-interview-payload.ts": "59b43a42feab232be911948745c6f03f37f1404718eab5b50c2452945f1116b5",
     "packages/engine/src/provider-facing-partner-review-payload.ts": "c5b7b8c3ae50013687d4501c5182bf7f027b441d4555254a91c8ecb37967c5ff",
     "packages/engine/src/provider-facing-workspace-payload.ts": "387f2b6d4db48c5db12b63024e62fe9b9f62784674324da5f09a5709f5b3239d",
-    "packages/engine/src/provider-model-eval.ts": "df155d5dcd1165490329d968d13400d252a6b413e3d3c2cea173f2ee81a6ba83",
+    "packages/engine/src/provider-model-eval.ts": "f7bf3a9b5e66e6fb4346db40aa904199d4f307146f0e48f4e483692af91b4087",
     "packages/engine/src/provider-payload-redactor.ts": "076303f299d73b47de8712513a0658b0fe0c56432ad65d1d3c197ec95acf0167",
     "packages/engine/src/return-summary.ts": "e5e29d5f07d9956a9a7281f3fb25f6ff245d2f73a948b83f6ef2f6ba86c34595",
     "packages/engine/src/workspace-engine-input.ts": "208c56a7611546810a46c35160a6268811ca42a91efe10607608ba11f7a05134",

@@ -2,7 +2,7 @@ import { readFile, writeFile, rename, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { countPlannedProviderEvalRequests, createProviderEvalPlan, executeProviderEval, providerEvalDigest, reconcileProviderEvalAttempt,
-  summarizeProviderEvalJournal, validatePlan, validateProviderEvalJournal } from "./lib/provider-eval-runner";
+  summarizeProviderEvalJournal, validatePlan, validateProviderEvalExecutionPlan, validateProviderEvalJournal } from "./lib/provider-eval-runner";
 import { createLiveProviderEvalTransport } from "./lib/provider-eval-transport";
 import { openProviderEvalJournal } from "./lib/provider-eval-journal";
 import { requireDistinctProviderEvalPaths } from "./lib/provider-eval-paths";
@@ -62,7 +62,8 @@ try {
       if (options.get("live-authorized") !== "true") throw new Error("Live execution needs --live-authorized and a separately approved exact plan. This flag is not authorization.");
     }
     if (command === "reconcile") { required("usage"); required("attempt"); required("reference"); required("billed-model"); }
-    const plan = validatePlan(await json(required("plan")));
+    const planData = await json(required("plan"));
+    const plan = command === "execute" ? validateProviderEvalExecutionPlan(planData) : validatePlan(planData);
     const journal = await openProviderEvalJournal(required("journal"));
     try {
       validateProviderEvalJournal(plan, journal.records);

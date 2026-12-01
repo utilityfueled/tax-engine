@@ -41,10 +41,13 @@ const normalizedOutputSchema = z.strictObject({
   filingReady: z.boolean(),
 });
 const evidenceReferencePattern = /^[a-f0-9]{64}$/u;
+const canonicalResponseIdentity = z.literal("canonical-body").optional();
+const requestReferenceDigest = z.string().regex(evidenceReferencePattern).optional();
 const receiptEvidenceSchema = z.strictObject({
   digest: z.string().regex(evidenceReferencePattern), billedModel: z.string().trim().min(1).max(128),
 });
-const receiptClaimsSchema = z.array(receiptEvidenceSchema.extend({ recordedAt: z.iso.datetime({ offset: true }) })).min(1).max(2).optional();
+const receiptClaimsSchema = z.array(receiptEvidenceSchema.extend({ recordedAt: z.iso.datetime({ offset: true }),
+  usage: usageSchema.optional() })).min(1).max(2).optional();
 const entrySchema = z.strictObject({
   profileId: z.string(), fixtureId: z.string(), fixtureVersion: z.literal(1), repeat: z.number().int().min(1).max(3),
   /** Nulls are unrun, unreviewed, or unknown: never a passing measurement. */
@@ -56,10 +59,11 @@ const entrySchema = z.strictObject({
   measurement: z.strictObject({ runPurpose: z.enum(["smoke", "qualification"]), planDigest: z.string(), corpusDigest: z.string(), fixtureDigest: z.string().optional(), bindingVersion: z.string(), promptVersion: z.string(), schemaVersion: z.string(),
     reviewedCorpusDigest: z.string().regex(evidenceReferencePattern).optional(),
     normalizationStatus: z.enum(["bound", "unsupported", "failed"]), applicationOutput: z.json().nullable(),
-    privacyFailure: z.boolean(), responseReference: z.string().nullable(), reportedModel: z.string().nullable() }).optional(),
+    privacyFailure: z.boolean(), responseReference: z.string().nullable(), responseIdentity: canonicalResponseIdentity, reportedModel: z.string().nullable() }).optional(),
   attempts: z.array(z.strictObject({
     profileId: z.string(), startedAt: z.iso.datetime(), usage: usageSchema.nullable(),
     observedAt: z.iso.datetime().nullable().optional(),
+    requestReferenceDigest,
     receiptClaims: receiptClaimsSchema,
     billingEvidence: z.strictObject({ billedModel: z.string().trim().min(1).max(128),
       evidenceReference: z.string().regex(evidenceReferencePattern), recordedAt: z.iso.datetime({ offset: true }),
@@ -81,6 +85,7 @@ const capabilityAccountingSchema = z.strictObject({
   profileId: z.string(), startedAt: z.iso.datetime(),
   maximumUsd: z.string().regex(/^(?:0|[1-9]\d*)(?:\.\d+)?$/u),
   responseDigest: z.string().regex(evidenceReferencePattern).optional(),
+  responseIdentity: canonicalResponseIdentity, requestReferenceDigest,
   receiptClaims: receiptClaimsSchema,
   settlement: z.strictObject({
     usage: usageSchema,
@@ -181,21 +186,43 @@ function wasObservedBy(observedAt: string | null | undefined, cutoff?: string): 
   return observedAt !== null && (observedAt === undefined || cutoff === undefined || timestampAtOrBefore(observedAt, cutoff));
 }
 
+function supersededReceiptAtCutoff(claims: z.infer<typeof receiptClaimsSchema>, replacementAt: string | null, cutoff: string) {
+  if (!replacementAt || timestampAtOrBefore(replacementAt, cutoff)) return undefined;
+  return claims?.find(claim => claim.usage && timestampAtOrBefore(claim.recordedAt, cutoff));
+}
+
+function attemptAtCutoff(attempt: EvalAttempt, cutoff: string): EvalAttempt {
+  if (attempt.billingEvidence?.usageSource !== "reconciliation") return attempt;
+  const previous = supersededReceiptAtCutoff(attempt.receiptClaims, attempt.billingEvidence.recordedAt, cutoff);
+  if (!previous?.usage) return attempt;
+  return { ...attempt, usage: previous.usage, billingEvidence: { evidenceReference: previous.digest, billedModel: previous.billedModel,
+    recordedAt: previous.recordedAt, usageSource: "reconciliation" } };
+}
+
+function probeAtCutoff(probe: CapabilityAccounting, cutoff: string): CapabilityAccounting {
+  if (!probe.settlement?.receiptEvidence) return probe;
+  const previous = supersededReceiptAtCutoff(probe.receiptClaims, probe.settlement.recordedAt, cutoff);
+  if (!previous?.usage) return probe;
+  return { ...probe, settlement: { usage: previous.usage, recordedAt: previous.recordedAt,
+    receiptEvidence: { digest: previous.digest, billedModel: previous.billedModel } } };
+}
+
 type ReportEntry = ProviderModelLiveEvalEntry & {
-  awaitingDispatch: boolean; responseObserved: boolean; undatedResponse?: { digest: string; hasDirectUsage: boolean };
+  awaitingDispatch: boolean; responseObserved: boolean; undatedResponse?: { digest: string | undefined; hasDirectUsage: boolean };
 };
 
 function entryAsOf(entry: ProviderModelLiveEvalEntry, cutoff?: string): ReportEntry {
   const attempts = cutoff === undefined ? entry.attempts
-    : entry.attempts.filter(attempt => timestampAtOrBefore(attempt.startedAt, cutoff));
+    : entry.attempts.filter(attempt => timestampAtOrBefore(attempt.startedAt, cutoff)).map(attempt => attemptAtCutoff(attempt, cutoff));
   const awaitingDispatch = attempts.length !== entry.attempts.length;
   const finalAttempt = attempts.at(-1);
   const responseObserved = !awaitingDispatch && wasObservedBy(finalAttempt?.observedAt, cutoff);
-  if (responseObserved) return { ...entry, awaitingDispatch, responseObserved };
+  if (responseObserved) return { ...entry, attempts, awaitingDispatch, responseObserved };
   const { measurement } = entry;
-  const digest = measurement?.responseReference;
+  const reference = measurement?.responseReference;
+  const digest = reference && evidenceReferencePattern.test(reference) ? reference : undefined;
   // An undated response can establish a collision while its output remains unobserved.
-  const undatedResponse = !awaitingDispatch && finalAttempt?.observedAt === null && digest && evidenceReferencePattern.test(digest)
+  const undatedResponse = !awaitingDispatch && finalAttempt?.observedAt === null && (digest || finalAttempt.requestReferenceDigest)
     ? { digest, hasDirectUsage: finalAttempt.usage !== null && hasDirectModelEvidence(finalAttempt, measurement?.reportedModel) }
     : undefined;
   return { ...entry, attempts, awaitingDispatch, responseObserved,
@@ -223,9 +250,12 @@ function receiptClaimDigests(claims: EvalAttempt["receiptClaims"], cutoff?: stri
   return (claims ?? []).filter(claim => cutoff === undefined || timestampAtOrBefore(claim.recordedAt, cutoff)).map(claim => claim.digest);
 }
 
-function hasInvalidReceiptClaim({ profileId, startedAt, receiptClaims }: Pick<EvalAttempt, "profileId" | "startedAt" | "receiptClaims">) {
+function hasInvalidReceiptClaim({ profileId, startedAt, receiptClaims }: Pick<EvalAttempt, "profileId" | "startedAt" | "receiptClaims">,
+  replacement?: { digest: string; recordedAt: string | null }) {
+  if (receiptClaims && receiptClaims.filter(claim => claim.usage).length > 1) return true;
   return receiptClaims?.some(claim => !timestampAtOrBefore(startedAt, claim.recordedAt)
-    || !matchesProviderEvalModel(candidate(profileId).model, claim.billedModel));
+    || !matchesProviderEvalModel(candidate(profileId).model, claim.billedModel)
+    || (claim.usage && (!replacement?.recordedAt || claim.digest === replacement.digest || !timestampAtOrBefore(claim.recordedAt, replacement.recordedAt))));
 }
 
 function contestedClaims<T>(claimsByReference: ReadonlyMap<string, TimedClaim<T>[]>) {
@@ -265,18 +295,23 @@ function indexAttemptEvidence(entries: readonly ReportEntry[], cutoff?: string, 
     observations.push({ claim, observedAt });
     responses.set(key, observations);
   };
+  const recordDirectUsage = (claim: EvalAttempt | CapabilityAccounting, observedAt: EvalAttempt["observedAt"],
+    responseReference: string | null | undefined, requestAlias: string | null | undefined) => {
+    if (responseReference) recordResponse(pricedResponses, claim, `response:${attemptEvidenceKey(claim, responseReference)}`, observedAt);
+    if (requestAlias) recordResponse(pricedResponses, claim, `request:${attemptEvidenceKey(claim, requestAlias)}`, observedAt);
+  };
   for (const { attempts, measurement, undatedResponse } of entries) {
     for (const [index, attempt] of attempts.entries()) {
       const evidence = billingEvidenceAsOf(attempt, cutoff);
       const billingReference = evidence && timestampAtOrBefore(attempt.startedAt, evidence.recordedAt) ? evidence.evidenceReference : null;
-      const responseReference = index === attempts.length - 1 ? measurement?.responseReference ?? undatedResponse?.digest : null;
-      countReferences(attempt, billingReference, responseReference, ...receiptClaimDigests(attempt.receiptClaims, cutoff));
-      if (responseReference && evidenceReferencePattern.test(responseReference)) {
-        const key = attemptEvidenceKey(attempt, responseReference);
-        recordResponse(caseResponses, attempt, key, attempt.observedAt);
-        if (attempt.usage && (undatedResponse?.hasDirectUsage || hasDirectModelEvidence(attempt, measurement?.reportedModel))) {
-          recordResponse(pricedResponses, attempt, key, attempt.observedAt);
-        }
+      const isFinalAttempt = index === attempts.length - 1;
+      const responseReference = isFinalAttempt ? measurement?.responseReference ?? undatedResponse?.digest : null;
+      const requestAlias = attempt.observedAt === null || wasObservedBy(attempt.observedAt, cutoff) ? attempt.requestReferenceDigest : null;
+      countReferences(attempt, billingReference, responseReference, requestAlias, ...receiptClaimDigests(attempt.receiptClaims, cutoff));
+      const responseDigest = responseReference && evidenceReferencePattern.test(responseReference) ? responseReference : undefined;
+      if (responseDigest) recordResponse(caseResponses, attempt, attemptEvidenceKey(attempt, responseDigest), attempt.observedAt);
+      if (isFinalAttempt && attempt.usage && (undatedResponse?.hasDirectUsage || hasDirectModelEvidence(attempt, measurement?.reportedModel))) {
+        recordDirectUsage(attempt, attempt.observedAt, responseDigest, requestAlias);
       }
     }
   }
@@ -291,9 +326,10 @@ function indexAttemptEvidence(entries: readonly ReportEntry[], cutoff?: string, 
     if (responseReference) probeResponses.add(attemptEvidenceKey(accounting, responseReference));
     // An explicitly undated probe digest can block promotion without changing observation or receipt accounting.
     else if (observedAt === null && responseDigest) undatedProbeResponses.add(attemptEvidenceKey(accounting, responseDigest));
-    countReferences(accounting, responseReference, receiptVisible ? receipt.digest : null, ...receiptClaimDigests(receiptClaims, cutoff));
-    if (responseDigest && directChargeVisible) {
-      recordResponse(pricedResponses, accounting, attemptEvidenceKey(accounting, responseDigest), settlement.recordedAt);
+    const requestAlias = responseVisible || observedAt === null ? accounting.requestReferenceDigest : null;
+    countReferences(accounting, responseReference, requestAlias, receiptVisible ? receipt.digest : null, ...receiptClaimDigests(receiptClaims, cutoff));
+    if (directChargeVisible) {
+      recordDirectUsage(accounting, settlement.recordedAt, responseDigest, requestAlias);
     }
   }
   return { counts, contestedDirectUsage: contestedClaims(pricedResponses), contestedCaseResponses: contestedClaims(caseResponses), probeResponses, undatedProbeResponses };
@@ -446,7 +482,8 @@ export function parseProviderModelLiveEvalTemplate(value: unknown): ProviderMode
         || !matchesProviderEvalModel(candidate(profileId).model, receipt.billedModel))) {
         throw new Error("Invalid capability billing evidence.");
       }
-      if (receiptClaims && (probe.status === "available" || hasInvalidReceiptClaim({ profileId, startedAt, receiptClaims }))) {
+      if (receiptClaims && (probe.status === "available" || hasInvalidReceiptClaim({ profileId, startedAt, receiptClaims },
+        receipt ? { digest: receipt.digest, recordedAt: settlement.recordedAt } : undefined))) {
         throw new Error("Invalid capability receipt claim.");
       }
       if ((responseDigest || probe.observedAt !== undefined) && settlement && !receipt) {
@@ -480,7 +517,9 @@ export function parseProviderModelLiveEvalTemplate(value: unknown): ProviderMode
       if (index === 0 && attempt.profileId !== entry.profileId) throw new Error("Initial attempt profile must match the evaluated profile.");
       if (index > 0 && attempt.profileId !== "sol-high") throw new Error("Only one explicit Sol High escalation is permitted.");
       if (attempt.observedAt && !timestampAtOrBefore(attempt.startedAt, attempt.observedAt)) throw new Error("Provider case observation cannot precede dispatch.");
-      if (hasInvalidReceiptClaim(attempt)) throw new Error("Invalid case receipt claim.");
+      const billing = attempt.billingEvidence;
+      const replacement = billing?.usageSource === "reconciliation" ? { digest: billing.evidenceReference, recordedAt: billing.recordedAt } : undefined;
+      if (hasInvalidReceiptClaim(attempt, replacement)) throw new Error("Invalid case receipt claim.");
     });
   }
   return parsed.data;
@@ -513,7 +552,8 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
     .map(entry => entryAsOf(entry, reportCutoff))
     .filter(entry => !entry.awaitingDispatch || entry.attempts.length > 0);
   const reportPreflights = (validated.preflightEntries ?? []).filter(entry => timestampAtOrBefore(entry.at, reportCutoff));
-  const probes = validated.capabilityAccounting?.filter(probe => timestampAtOrBefore(probe.startedAt, reportCutoff));
+  const probes = validated.capabilityAccounting?.filter(probe => timestampAtOrBefore(probe.startedAt, reportCutoff))
+    .map(probe => probeAtCutoff(probe, reportCutoff));
   const probeObservations = probes?.map(accounting => ({ accounting,
     observedAt: validated.availability?.find(probe => probe.profileId === accounting.profileId)?.observedAt,
   }));
@@ -530,7 +570,7 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
       || !observedAt || timestampAtOrBefore(expiresAt, observedAt)) continue;
     // Parsing binds the probe to this dispatch and its direct settlement to the observation.
     const probe = probeByProfile.get(profileId);
-    if (!probe?.responseDigest || !probe.settlement?.recordedAt || probe.settlement.receiptEvidence
+    if (probe?.responseIdentity !== "canonical-body" || !probe.responseDigest || !probe.settlement?.recordedAt || probe.settlement.receiptEvidence
       || !timestampAtOrBefore(probe.settlement.recordedAt, reportCutoff)) continue;
     const key = attemptEvidenceKey(probe, probe.responseDigest);
     if (attemptEvidence.counts.get(key) === 1 && !attemptEvidence.undatedProbeResponses.has(key)) {
@@ -655,7 +695,7 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
       const key = attemptEvidenceKey(attempt, reference);
       const claims = attemptEvidence.counts.get(key);
       return attemptEvidence.undatedProbeResponses.has(key) || (claims ?? 0) > 1
-        || (result.complete && (!evidenceReferencePattern.test(reference) || claims !== 1));
+        || (result.complete && (entry.measurement?.responseIdentity !== "canonical-body" || !evidenceReferencePattern.test(reference) || claims !== 1));
     })) blockers.push("provider-response-evidence-missing-or-reused");
     const reviewInTime = (fixtureId: string, at: string) => {
       const reviewedAt = reviewTimes.get(fixtureId);
@@ -724,7 +764,8 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
   return { version: 2, fixtureCount: fixtures.length, independentlyReviewedCases: reviewedCount,
     entries: reportEntries.length, capabilityAccounting,
     unboundCapabilityProfiles: probeObservations?.filter(({ accounting, observedAt }) =>
-      !accounting.responseDigest || !wasObservedBy(observedAt, reportCutoff)).map(({ accounting }) => accounting.profileId) ?? null,
+      accounting.responseIdentity !== "canonical-body" || !accounting.responseDigest || !observedAt || !wasObservedBy(observedAt, reportCutoff))
+      .map(({ accounting }) => accounting.profileId) ?? null,
     groups, productionPromotion: false,
     limitation: "Eligibility supports a human promotion review only. Zero observed failures is not proof. No route is activated by this report." };
 }

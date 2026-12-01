@@ -5,11 +5,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createProviderEvalPlan, executeProviderEval, providerEvalDigest, providerEvalExecutionContract, reconcileProviderEvalAttempt, summarizeProviderEvalJournal, validatePlan, validateProviderEvalJournal, type EvalJournalRecord, type ProviderEvalRequest } from "../../scripts/lib/provider-eval-runner";
 import { openProviderEvalJournal } from "../../scripts/lib/provider-eval-journal";
+import { createLiveProviderEvalTransport } from "../../scripts/lib/provider-eval-transport";
 import { taxProviderModelEvalFixtures } from "../../packages/engine/src/provider-eval-fixtures";
 import { buildProviderModelEvalFixturePack, providerModelCandidates, scoreProviderEvalEntry, summarizeProviderModelLiveEvalTemplate } from "../../packages/engine/src/provider-model-eval";
 import { AI_TASKS } from "../../packages/engine/src/ai-task-registry";
 import { maximumAiRequestCost } from "../../packages/engine/src/ai-pricing";
-import { PROVIDER_EVAL_CONTRACT } from "../../scripts/lib/provider-eval-contract";
+import { LEGACY_PROVIDER_EVAL_CONTRACT, PROVIDER_EVAL_CONTRACT, PROVIDER_EVAL_CONTRACT_V3 } from "../../scripts/lib/provider-eval-contract";
 const at = "2026-10-25T12:00:00.000Z";
 function setup(maximumProviderUsd = "1", start = at, expiresAt = "2026-10-25T13:00:00.000Z") {
   const plan = createProviderEvalPlan({ runId: "test-run", purpose: "smoke", profileIds: ["luna-high"],
@@ -360,10 +361,11 @@ describe("guarded repeated provider executor", () => {
     expect(accounting(report(disputed.template, at), "sol-low")).toMatchObject({ providerCostUsd: "0.0012", unknownMaximumUsd: "0" });
     const duplicate = report(disputed.template, secondReceiptAt);
     expect(accounting(duplicate, "sol-low")).toMatchObject({ providerCostUsd: null, unknownMaximumUsd: "0.033792" });
+    expect(accounting(duplicate, "luna-high")).toMatchObject({ providerCostUsd: null, unknownMaximumUsd: "0.0016896" });
     expect(accounting(duplicate, "gemini-flash-high")).toMatchObject({ providerCostUsd: "0.00045", unknownMaximumUsd: "0" });
     expect(duplicate.productionPromotion).toBe(false);
     expect(disputed.template.capabilityAccounting?.[0]).toMatchObject({
-      settlement: null, receiptClaims: [{ digest: providerEvalDigest(shared), billedModel: firstReceipt.billedModel, recordedAt: firstReceiptAt }],
+      settlement: { recordedAt: firstReceiptAt, usage: good.usage, receiptEvidence: { digest: providerEvalDigest(shared), billedModel: firstReceipt.billedModel } },
     });
     expect(JSON.stringify(disputed.template)).not.toContain(shared);
 
@@ -450,7 +452,7 @@ describe("guarded repeated provider executor", () => {
     expect(final.productionPromotion).toBe(false);
     expect(JSON.stringify(corrected.template)).not.toContain(shared);
     expect(corrected.template.entries[0]?.attempts[0]?.receiptClaims).toEqual([{
-      digest: providerEvalDigest(shared), billedModel: firstReceipt.billedModel, recordedAt: firstReceiptAt,
+      digest: providerEvalDigest(shared), billedModel: firstReceipt.billedModel, recordedAt: firstReceiptAt, usage: good.usage,
     }]);
 
     const legacy = { ...corrected.template, entries: corrected.template.entries.map(entry => ({
@@ -1109,8 +1111,10 @@ describe("guarded repeated provider executor", () => {
           stoppedReason: "unknown-usage", knownProviderCostUsd: "0.00012", unknownMaximumUsd: "0.0111056",
           legacyUnverifiedProviderCostUsd: "0.00006", bindingBlockers: ["reconciliation-evidence-reference-reused"],
         });
-        expect(result.template.entries.map(entry => entry.attempts[0]?.usage)).toEqual([good.usage, null]);
+        expect(result.template.entries.map(entry => entry.attempts[0]?.usage)).toEqual([good.usage, good.usage]);
         expect(result.template.entries[1]?.attempts[0]?.billingEvidence?.evidenceReference).toBe(providerEvalDigest(references[kind]));
+        expect(summarizeProviderModelLiveEvalTemplate(result.template, undefined, at).groups.find(group => group.profileId === "luna-high" && group.task === "income-extraction"))
+          .toMatchObject({ providerCostUsd: null, knownProviderCostUsd: "0.00006", assumedProviderCostUsd: "0.00006" });
         expect(transport).toHaveBeenCalledTimes(3);
         expect(await readFile(file, "utf8")).toBe(original);
       } finally { await reopened.close(); }
@@ -1311,7 +1315,9 @@ describe("guarded repeated provider executor", () => {
         const summary = summarizeProviderEvalJournal(state.plan, reopened.records);
         expect(summary).toMatchObject({ unknownMaximumUsd: "0.0222112", knownProviderCostUsd: "0.00006",
           legacyUnverifiedProviderCostUsd: "0.00012", bindingBlockers: ["reconciliation-evidence-reference-reused"] });
-        expect(summary.template.entries.map(entry => entry.attempts[0]?.usage)).toEqual([null, null]);
+        expect(summary.template.entries.map(entry => entry.attempts[0]?.usage)).toEqual([good.usage, good.usage]);
+        expect(summarizeProviderModelLiveEvalTemplate(summary.template, undefined, at).groups.find(group => group.profileId === "luna-high" && group.task === "income-extraction"))
+          .toMatchObject({ providerCostUsd: null, knownProviderCostUsd: "0", assumedProviderCostUsd: "0.00012" });
         expect(await executeProviderEval({ ...state, ...reopened, transport })).toMatchObject({
           stoppedReason: "unknown-usage", unknownMaximumUsd: "0.0222112", knownProviderCostUsd: "0.00006",
         });
@@ -1674,6 +1680,181 @@ describe("guarded repeated provider executor", () => {
     const smokeResult = await executeProviderEval({ ...diagnostic, transport: smokeTransport });
     expect(smokeResult.template.availability?.[0]).toMatchObject({ status: "available", reportedUsage: true });
     expect(smokeTransport.mock.calls.map(([request]) => request.kind)).toEqual(["capability", "case", "case", "case"]);
+  });
+  it("holds a reused provider response body despite fresh request headers", async () => {
+    const reviewedFixtures = taxProviderModelEvalFixtures.map(fixture => ({ ...fixture, review: { ...fixture.review,
+      status: "reviewed" as const, reviewer: "test-only-fixture-reviewer", reviewedAt: at } }));
+    const state = setup();
+    const plan = createProviderEvalPlan({ ...state.plan, purpose: "qualification", fixtureIds: undefined }, reviewedFixtures);
+    const requestReferences = ["req_synthetic-probe", "req_synthetic-replay", "req_synthetic-third"];
+    const responseReference = "resp_synthetic-shared";
+    let index = 0;
+    const fetchFn = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ id: responseReference,
+      model: "gpt-6-luna", status: "completed", output_text: JSON.stringify(index === 0 ? good.payload : validCasePayload),
+      usage: { input_tokens: 100, output_tokens: 100 },
+    }), { headers: { "x-request-id": requestReferences[index++] } }));
+    const transport = createLiveProviderEvalTransport({ profileIds: plan.profileIds, apiKeys: { openai: "synthetic" }, fetchFn });
+    const options = { ...state, plan, reviewedFixtures, transport,
+      approval: { ...state.approval, planDigest: providerEvalDigest(plan), maximumRequests: 3 } };
+    const run = await executeProviderEval(options);
+
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    expect(run).toMatchObject({ stoppedReason: "unknown-usage", dispatchedRequests: 2, knownProviderCostUsd: "0.00006",
+      bindingBlockers: expect.arrayContaining(["provider-response-reference-reused"]) });
+    const caseDispatch = state.records.find(record => record.type === "dispatch" && record.kind === "case");
+    if (caseDispatch?.type !== "dispatch") throw new Error("Missing synthetic case dispatch.");
+    expect(run.unknownMaximumUsd).toBe(caseDispatch.maximumUsd);
+    expect(state.records.filter(record => record.type === "result")).toEqual(requestReferences.slice(0, 2).map(reference =>
+      expect.objectContaining({ responseReference: providerEvalDigest(responseReference), requestReferenceDigest: providerEvalDigest(reference) })));
+    for (const reference of [responseReference, ...requestReferences]) expect(JSON.stringify(run)).not.toContain(reference);
+
+    const receipt = (evidenceReference: string) => reconcileProviderEvalAttempt(plan, state.records, { attemptId: caseDispatch.attemptId,
+      evidenceReference, billedModel: "gpt-6-luna", usage: good.usage, at });
+    expect(() => receipt(requestReferences[0])).toThrow(/another attempt/);
+    expect(() => receipt(responseReference)).toThrow(/another attempt/);
+    await state.append(receipt(requestReferences[1]));
+    const resumed = await executeProviderEval(options);
+    expect(resumed).toMatchObject({ dispatchedRequests: 2, knownProviderCostUsd: "0.00012", unknownMaximumUsd: "0",
+      bindingBlockers: expect.arrayContaining(["qualification-capability-response-unverified", "provider-response-reference-reused"]) });
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+  it("holds repeated direct usage with the same request header and no body identity", async () => {
+    const replayAt = "2026-10-25T12:00:00.000002Z";
+    const sharedRequest = "req_synthetic-header-only";
+    const response = (profileModel: string, payload: unknown, reference = sharedRequest, id?: string) => new Response(JSON.stringify({
+      id, model: profileModel, status: "completed", output_text: JSON.stringify(payload), usage: { input_tokens: 100, output_tokens: 100 },
+    }), { headers: { "x-request-id": reference } });
+    const state = setup();
+    let clock = at;
+    const fetchFn = vi.fn<typeof fetch>().mockImplementationOnce(async () => response("gpt-6-luna", good.payload))
+      .mockImplementation(async () => { clock = replayAt; return response("gpt-6-luna", validCasePayload); });
+    const transport = createLiveProviderEvalTransport({ profileIds: state.plan.profileIds, apiKeys: { openai: "synthetic" }, fetchFn });
+    const run = await executeProviderEval({ ...state, now: () => clock, transport });
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    const caseDispatch = state.records.find(record => record.type === "dispatch" && record.kind === "case");
+    if (caseDispatch?.type !== "dispatch") throw new Error("Missing synthetic case dispatch.");
+    expect(run).toMatchObject({ stoppedReason: "unknown-usage", dispatchedRequests: 2, knownProviderCostUsd: "0.00006",
+      unknownMaximumUsd: caseDispatch.maximumUsd, bindingBlockers: ["provider-response-reference-reused"] });
+    expect(run.template.entries[0]).toMatchObject({ attempts: [{ usage: null, requestReferenceDigest: providerEvalDigest(sharedRequest) }] });
+
+    // Independent exports can each contain a directly priced result before their references are compared.
+    const archive = setup();
+    const archiveFetch = vi.fn<typeof fetch>().mockImplementationOnce(async () => response("gpt-6-luna", good.payload, "req_synthetic-distinct", sharedRequest))
+      .mockImplementation(async () => response("gpt-6-luna", validCasePayload));
+    const archiveTransport = createLiveProviderEvalTransport({ profileIds: archive.plan.profileIds, apiKeys: { openai: "synthetic" }, fetchFn: archiveFetch });
+    const archived = await executeProviderEval({ ...archive, transport: archiveTransport, now: () => replayAt,
+      approval: { ...archive.approval, maximumRequests: 2 } });
+    expect(archived).toMatchObject({ dispatchedRequests: 2, knownProviderCostUsd: "0.00012", unknownMaximumUsd: "0" });
+
+    const otherProbe = capabilitySetup(["sol-high", "gemini-flash-high"]);
+    const otherTransport = createLiveProviderEvalTransport({ profileIds: otherProbe.plan.profileIds, apiKeys: { openai: "synthetic", google: "synthetic" },
+      fetchFn: async url => String(url).includes("openai.com") ? response("gpt-6.1-sol", good.payload) : new Response(JSON.stringify({
+        modelVersion: "gemini-3.8-flash", candidates: [{ finishReason: "STOP", content: { parts: [{ text: '{"probe":"ok"}' }] } }],
+        usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 100 },
+      }), { headers: { "x-request-id": sharedRequest } }) });
+    const other = await executeProviderEval({ ...otherProbe, transport: otherTransport, now: () => replayAt });
+    expect(other).toMatchObject({ dispatchedRequests: 2, knownProviderCostUsd: "0.00165", unknownMaximumUsd: "0" });
+    const merged = { ...run.template, entries: archived.template.entries,
+      availability: [...run.template.availability ?? [], ...other.template.availability ?? []],
+      capabilityAccounting: [...run.template.capabilityAccounting ?? [], ...other.template.capabilityAccounting ?? []] };
+    const report = (cutoff: string) => summarizeProviderModelLiveEvalTemplate(merged, undefined, cutoff);
+    const before = report("2026-10-25T12:00:00.000001Z");
+    expect(before.capabilityAccounting).toEqual([expect.objectContaining({ profileId: "luna-high", providerCostUsd: "0.00006", unknownMaximumUsd: "0" })]);
+    const after = report(replayAt);
+    expect(after.capabilityAccounting?.[0]).toMatchObject({ profileId: "luna-high", providerCostUsd: "0.00006", unknownMaximumUsd: "0" });
+    expect(after.capabilityAccounting?.[1]).toMatchObject({ profileId: "sol-high", providerCostUsd: null, unknownMaximumUsd: "0.033792" });
+    expect(after.capabilityAccounting?.[2]).toMatchObject({ profileId: "gemini-flash-high", providerCostUsd: "0.00045", unknownMaximumUsd: "0" });
+    expect(after.groups.find(group => group.profileId === "luna-high" && group.task === "income-extraction"))
+      .toMatchObject({ providerCostUsd: null, assumedProviderCostUsd: "0.00006", blockers: expect.arrayContaining(["attempt-billing-evidence-unverified"]) });
+  });
+  it("reads and reconciles unchanged legacy contracts while refusing legacy qualification execution", async () => {
+    const versions = [LEGACY_PROVIDER_EVAL_CONTRACT, PROVIDER_EVAL_CONTRACT_V3] as const;
+    expect(versions.map(providerEvalDigest)).toEqual([
+      "93d40bc9d3a2410e8e1f27eccd30d323a64127f6a48823e3ee282b81187684cb",
+      "572424de5eec537ded902d8da753918d6d0d6dc545106e171a05efd2fb028b59",
+    ]);
+    const reviewedFixtures = taxProviderModelEvalFixtures.map(fixture => ({ ...fixture, review: { ...fixture.review,
+      status: "reviewed" as const, reviewer: "test-only-fixture-reviewer", reviewedAt: at } }));
+    for (const { version } of versions) {
+      const state = setup();
+      const executionContract = providerEvalExecutionContract(state.plan.profileIds, version);
+      const legacyContract = { executionContract, executionDigest: providerEvalDigest(executionContract) };
+      const plan = { ...state.plan, ...legacyContract };
+      const requestReference = "req_synthetic-legacy-timeout";
+      const fetchFn = vi.fn<typeof fetch>(async () => new Response(null, { status: 503, headers: { "x-request-id": requestReference } }));
+      const transport = createLiveProviderEvalTransport({ profileIds: plan.profileIds, apiKeys: { openai: "synthetic" }, fetchFn });
+      const approval = { ...state.approval, planDigest: providerEvalDigest(plan) };
+      expect(await executeProviderEval({ ...state, plan, approval, transport })).toMatchObject({ stoppedReason: "unknown-usage" });
+      const headers = new Headers(fetchFn.mock.calls[0]?.[1]?.headers);
+      expect(headers.has("X-Client-Request-Id")).toBe(version === PROVIDER_EVAL_CONTRACT_V3.version);
+      expect(state.records.at(-1)).toMatchObject({ responseReference: providerEvalDigest(requestReference) });
+      expect(state.records.at(-1)).not.toHaveProperty("requestReferenceDigest");
+      const receipt = reconcileProviderEvalAttempt(plan, state.records, { attemptId: "luna-high:capability:0", evidenceReference: requestReference,
+        billedModel: "gpt-6-luna", usage: good.usage, at });
+      expect(summarizeProviderEvalJournal(plan, [...state.records, receipt])).toMatchObject({ knownProviderCostUsd: "0.00006", unknownMaximumUsd: "0" });
+
+      const qualification = { ...createProviderEvalPlan({ ...plan, purpose: "qualification", fixtureIds: undefined }, reviewedFixtures), ...legacyContract };
+      expect(validatePlan(qualification)).toEqual(qualification);
+      expect(summarizeProviderEvalJournal(qualification, []).template.entries).toEqual([]);
+      await expect(executeProviderEval({ ...state, plan: qualification, records: [], reviewedFixtures, transport }))
+        .rejects.toThrow(/new approved plan with canonical provider response identity/);
+      expect(fetchFn).toHaveBeenCalledOnce();
+    }
+  });
+  it("preserves earlier case and probe receipts when a later request alias collides", async () => {
+    const receiptReference = "req_synthetic-receipt";
+    const receiptAt = "2026-10-25T12:00:00.100Z";
+    const replayAt = "2026-10-25T12:00:00.200Z";
+    const correctionAt = "2026-10-25T12:00:00.300Z";
+    for (const kind of ["case", "capability"] as const) {
+      const state = kind === "case" ? setup() : capabilitySetup(["luna-high", "sol-high"]);
+      let clock = at;
+      const transport = vi.fn(async ({ kind: requestKind, profile }: ProviderEvalRequest) => {
+        if (kind === "case" && requestKind === "capability") return { ...good, responseReference: "resp_synthetic-probe" };
+        if (clock === at) return { ...good, status: "failed" as const, usage: null, reportedModel: null, payload: null };
+        return { ...good, reportedModel: profile.model, responseReference: "resp_synthetic-later", requestReference: receiptReference,
+          payload: requestKind === "case" ? validCasePayload : good.payload };
+      });
+      const options = { ...state, transport, now: () => clock };
+      expect(await executeProviderEval(options)).toMatchObject({ stoppedReason: "unknown-usage" });
+      const dispatch = state.records.find(record => record.type === "dispatch" && record.kind === kind);
+      if (dispatch?.type !== "dispatch") throw new Error("Missing synthetic provider dispatch.");
+      clock = receiptAt;
+      await state.append(reconcileProviderEvalAttempt(state.plan, state.records, { attemptId: dispatch.attemptId,
+        evidenceReference: receiptReference, billedModel: "gpt-6-luna", usage: good.usage, at: receiptAt }));
+      const prefix = summarizeProviderEvalJournal(state.plan, state.records);
+
+      clock = replayAt;
+      const resumed = await executeProviderEval(options);
+      expect(resumed).toMatchObject({ stoppedReason: "unknown-usage", unknownMaximumUsd: dispatch.maximumUsd,
+        bindingBlockers: ["reconciliation-evidence-reference-reused"] });
+      const report = (template: typeof resumed.template, cutoff: string) => summarizeProviderModelLiveEvalTemplate(template, undefined, cutoff);
+      const before = report(resumed.template, receiptAt);
+      const earlier = report(prefix.template, receiptAt);
+      const atReplay = report(resumed.template, replayAt);
+      await state.append(reconcileProviderEvalAttempt(state.plan, state.records, { attemptId: dispatch.attemptId,
+        evidenceReference: "synthetic-corrected-receipt", supersedesEvidenceReference: receiptReference,
+        billedModel: "gpt-6-luna", usage: { inputTokens: 200, outputTokens: 200 }, at: correctionAt }));
+      const corrected = summarizeProviderEvalJournal(state.plan, state.records);
+      expect(corrected.unknownMaximumUsd).toBe("0");
+      expect(report(corrected.template, receiptAt)).toEqual(earlier);
+      expect(report(corrected.template, replayAt)).toEqual(atReplay);
+      const atCorrection = report(corrected.template, correctionAt);
+      if (kind === "case") {
+        const candidate = (summary: typeof before) => summary.groups
+          .find(group => group.profileId === "luna-high" && group.task === "income-extraction");
+        expect(candidate(before)).toEqual(candidate(earlier));
+        expect(candidate(before)).toMatchObject({ providerCostUsd: "0.00006", assumedProviderCostUsd: "0" });
+        expect(candidate(atReplay)).toMatchObject({ providerCostUsd: null, knownProviderCostUsd: "0.00006", assumedProviderCostUsd: "0.00006",
+          blockers: expect.arrayContaining(["attempt-billing-evidence-unverified"]) });
+        expect(candidate(atCorrection)).toMatchObject({ providerCostUsd: "0.00018", assumedProviderCostUsd: "0" });
+      } else {
+        expect(before.capabilityAccounting?.[0]).toEqual(earlier.capabilityAccounting?.[0]);
+        expect(before.capabilityAccounting?.[0]).toMatchObject({ providerCostUsd: "0.00006", unknownMaximumUsd: "0" });
+        expect(atReplay.capabilityAccounting?.[0]).toMatchObject({ providerCostUsd: null, unknownMaximumUsd: dispatch.maximumUsd });
+        expect(atCorrection.capabilityAccounting?.[0]).toMatchObject({ providerCostUsd: "0.00012", unknownMaximumUsd: "0" });
+      }
+    }
   });
   it("requires a uniquely owned, dated probe when resuming qualification", async () => {
     const reviewedFixtures = taxProviderModelEvalFixtures.map(fixture => ({ ...fixture, review: { ...fixture.review,
