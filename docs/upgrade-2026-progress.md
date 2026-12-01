@@ -23,6 +23,18 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Application `58799fbb4` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. ARM64 run `46636589233` on `ce4a0ded2` passed image import, recovery and source-bound scan steps, then reported 645 browser passes, five skips and the same 11 Ohio timeouts as `46626620364`. ARM64 run `46648746819` on `bdb0646a4` awaited the runner. Final runtime image qualification remains open. |
 
+## December 1 Ohio state and school account settlement
+
+The guided interview at `a76b44965` can now reproduce separate Ohio state
+and school balances for a full-year resident with ordinary W-2 wages in an
+earned-income school district. One synthetic return produced $932 state tax
+and a $68 refund, plus $625 school tax and a $0 school refund. Each account
+keeps its own statement date. A school settlement requires an actual account
+observation on or after January 1, 2027. The private source review remains
+available before then. All 221 focused tests and a separate 52-test review
+passed. Final forms and independent tax review are still required for filing.
+[Guided Ohio spec](../spec/state/oh-2026-school-native.yaml).
+
 ## December 1 private Form 1040 settlement
 
 The private 2026 Form 1040 settlement candidate at `d6e4a6bc0` checks original

@@ -8,7 +8,8 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "d6e4a6bc0bbd6e523e4010d1183acce87069661e",
+    "latestScopedApplicationCommit": "a76b44965a37fa4845387033b42321956ae9db46",
+    "latestOhioEarnedSchoolGuidedDraftEvidenceKey": "activeContinuation.dec01OhioEarnedSchoolGuidedSettlement",
     "latestPrivate1040SettlementEvidenceKey": "activeContinuation.dec01Private1040Settlement",
     "latestGuidedRefundReceiptCutoffEvidenceKey": "activeContinuation.dec01GuidedRefundReceiptCutoff",
     "latestAiBoundCapabilityEvidenceKey": "activeContinuation.dec01BoundCapabilityQualification",
@@ -430,6 +431,16 @@
     ]
   },
   "activeContinuation": {
+    "dec01OhioEarnedSchoolGuidedSettlement": {
+      "source": "a76b44965a37fa4845387033b42321956ae9db46",
+      "spec": "spec/state/oh-2026-school-native.yaml",
+      "authority": "https://codes.ohio.gov/ohio-revised-code/section-5748.01",
+      "scope": "Private guided draft for one full-year resident with ordinary W-2 wages in an earned-income school district. Each account retains its own observation date. The school account must have been observed on or after January 1, 2027. Confirmation checks the underlying payroll, Finder and account records against the observation dates.",
+      "syntheticUsd": { "stateTax": "932", "stateRefund": "68", "schoolTax": "625", "schoolRefund": "0" },
+      "verified": { "focusedTests": 221, "focusedFiles": 7, "independentTests": 52, "specRefs": 7, "auditedBrowserPaths": 2175, "webTypes": "passed", "scopedLint": "passed", "inventory": "passed" },
+      "githubRuns": { "ci": 46674292240, "web": 46674292234, "docker": 46674292127 },
+      "filingQualified": false
+    },
     "dec01Private1040Settlement": {
       "source": "d6e4a6bc0bbd6e523e4010d1183acce87069661e",
       "spec": "spec/federal/form-1040-2026-settlement-draft.yaml",
