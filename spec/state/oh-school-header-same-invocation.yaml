@@ -59,6 +59,16 @@ lines:
     description: Keep both canonical reads of a supplied Schedule A preliminary result
     formula: Only the pending-header adapter owns its result. The preliminary callback path retains both reads and rejects a result that changes between them.
     testRef: "tests/guided-interview/oh-school-header-same-invocation.test.ts::rejects a changing Schedule A preliminary result even with the same object identity"
+  - line: "owned-school-residency-parse"
+    description: Reuse the parsed Ohio residency packet within the owned pending school adapter
+    formula: >-
+      When the pending-header adapter owns the exact immutable input and federal
+      calculation, carry the successfully parsed current residency packet to
+      school validation if the original is the same canonical object. The
+      school still applies its own eligibility, original snapshot, owner, and
+      calendar checks and produces identical amounts and source digests.
+      Standalone, unsupported, and unowned calls parse independently.
+    testRef: "tests/guided-interview/oh-school-header-same-invocation.test.ts::preserves complete school adapter output and standalone validation %s"
   - line: "pending-header-school-fallback"
     description: Preserve admission order and method proof during pending guided rendering
     formula: >-

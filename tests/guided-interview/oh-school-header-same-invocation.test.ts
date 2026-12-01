@@ -16,6 +16,7 @@ import { buildSectionRoute, validateSection } from '@/lib/guided-interview-flow'
 import *as bridge from '@/lib/guided-interview-bridge';
 import {TaxYearInputSchema}from '@/models/inputs';
 import { OhioReturnHeaderSourcesSchema } from '@/models/ohio-return-header-sources';
+import { OhioResidencyFactsSchema } from '@/models/ohio-residency';
 import {schoolPyHeaderPacket,schoolPyPaperCases}from '../fixtures/oh-school-district-part-year-official-review';
 import {guidedSchoolDistrictFixture,enteredSchoolDraft}from '../fixtures/guided-oh-school-district-complete';
 import {confirmGuidedW2StateLocalSources}from '@/lib/guided-w2-state-local-facts';
@@ -168,19 +169,23 @@ test.each([0, 1] as const)('preserves complete school adapter output and standal
  });
  const payments = vi.spyOn(ohioPaymentSource, 'buildOhioPaymentSource');
  const w2Rows = vi.spyOn(w2StateLocal, 'calculateW2StateLocalSources');
+ const residencyParse = vi.spyOn(OhioResidencyFactsSchema, 'safeParse');
  try {
   try {
    withPendingOhioSchoolAdapterInvocation(canonical, () => undefined);
   } finally { adapter.mockRestore(); }
   const captured = required(owned);
   expect(payments).toHaveBeenCalledTimes(1);
+  expect(residencyParse.mock.calls.filter(([raw]) => raw === captured.args[0].ohioResidency)).toHaveLength(1);
   // Includes the federal calculation in addition to the Ohio adapter.
   expect.soft(w2Rows).toHaveBeenCalledTimes(2);
 
   payments.mockClear();
   w2Rows.mockClear();
+  residencyParse.mockClear();
   const standalone = original(captured.args[0], captured.args[1], captured.args[2]);
   expect(payments).toHaveBeenCalledTimes(2);
+  expect(residencyParse.mock.calls.filter(([raw]) => raw === captured.args[0].ohioResidency)).toHaveLength(2);
   expect.soft(w2Rows).toHaveBeenCalledTimes(4);
   expect(JSON.stringify(captured.result)).toBe(JSON.stringify(standalone));
   expect(captured.result.paymentSourceDigest).toBe(standalone.paymentSourceDigest);
@@ -207,6 +212,7 @@ test.each([0, 1] as const)('preserves complete school adapter output and standal
  } finally {
   payments.mockRestore();
   w2Rows.mockRestore();
+  residencyParse.mockRestore();
  }
 });
 

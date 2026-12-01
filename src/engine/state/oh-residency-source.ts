@@ -238,7 +238,10 @@ export function buildOhioResidencySource(
     const fresh = readOhioCurrentFederalCalculation(input, currentFederal) ?? calculateFederalTax(input);
     if (ownsOhioPendingFederalResult(input, result, currentFederal)) {
         JSON.stringify(stable(redactReviewIdentifiers(fresh)));
-        if (schoolSourceHandoff?.w2.input === input) schoolSourceHandoff.reviewedFederal = fresh;
+        if (schoolSourceHandoff?.w2.input === input) {
+            schoolSourceHandoff.reviewedFederal = fresh;
+            if (raw === input.ohioResidency) schoolSourceHandoff.residency = { original: input.ohioResidency, facts };
+        }
     } else {
         assertCurrentOhioFederalResult(fresh, result);
     }

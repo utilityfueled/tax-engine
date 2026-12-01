@@ -6,7 +6,7 @@ import { calculateFederalTax } from '@/engine/federal.js';
 import { calculateW2StateLocalSources, type W2StateLocalSourcesResult } from '@/engine/forms/w2-state-local.js';
 import type { TaxYearInput } from '@/models/inputs.js';
 import type { CalculatedLine, TaxReturnResult } from '@/models/outputs.js';
-import { OhioResidencyFactsSchema } from '@/models/ohio-residency.js';
+import { OhioResidencyFactsSchema, type OhioResidencyFacts } from '@/models/ohio-residency.js';
 import { OhioSchoolDistrictFactsSchema } from '@/models/ohio-school-district.js';
 import { redactReviewIdentifiers } from '@/pdf/redact-review-identifiers.js';
 import { AuditTrail } from '@/utils/audit.js';
@@ -66,6 +66,7 @@ export interface OhioSchoolSourceHandoff {
     readonly rows: readonly (W2StateLocalSourcesResult | undefined)[];
   };
   reviewedFederal?: TaxReturnResult;
+  residency?: { original: TaxYearInput['ohioResidency']; facts: OhioResidencyFacts };
   payment?: {
     original: TaxYearInput['ohioPayments'];
     projection: ReturnType<typeof buildOhioPaymentSource>;
@@ -119,9 +120,13 @@ export function buildOhioSchoolDistrictSource(
   if (birth > '2025-12-31' || birth <= '1960-12-31') fail('actual age65/senior or invalid birth date needs its separate cohort');
   const original = sourceOriginals(input);
   if (!sameSourceMaterial(facts.originalFederalSources, original)) fail('current private original snapshot is missing or changed');
-  const residency = OhioResidencyFactsSchema.safeParse(input.ohioResidency);
-  if (!residency.success || !input.ohioPayments) fail('independent actual Ohio residency and IT1040 payment sources are required');
-  const resident = residency.data;
+  const ownsPending = ownsOhioPendingFederalResult(input, federal, currentFederal);
+  const currentSource = ownsPending && sourceHandoff?.w2.input === input ? sourceHandoff : undefined;
+  const knownResidency = currentSource?.residency;
+  const resident = knownResidency && knownResidency.original === input.ohioResidency
+    ? knownResidency.facts
+    : OhioResidencyFactsSchema.safeParse(input.ohioResidency).data;
+  if (!resident || !input.ohioPayments) fail('independent actual Ohio residency and IT1040 payment sources are required');
   if (resident.taxYear !== 2025 || resident.schoolDistrictStatus !== 'actual_district_sources_required'
       || resident.allFederalSourcesIncludedConfirmed !== true || resident.noBusinessIncomeConfirmed !== true
       || !sameSourceMaterial(resident.originalFederalSources, original)) fail('current actual Ohio full-residency source confirmation/snapshot differs');
@@ -154,10 +159,8 @@ export function buildOhioSchoolDistrictSource(
   if (input.form4797 !== undefined || input.form6781 !== undefined) fail('the finite ordinaryW2-only source method does not support other income/local originals');
   if (input.scheduleC || input.scheduleF || input.form4137 || input.form8919 || input.form4137ByOwner || input.form2555 || input.foreignTaxElection) fail('business/SE or special wage originals need their separate source method');
   if (!input.w2s.length || facts.w2Sources.length !== input.w2s.length) fail('complete actual W2 coverage is required');
-  const ownsPending = ownsOhioPendingFederalResult(input, federal, currentFederal);
   // Spec: state/oh-school-header-same-invocation.yaml#owned-school-w2-row-replay.
   // The same immutable input fixes the original packet at each W-2 index.
-  const currentSource = ownsPending && sourceHandoff?.w2.input === input ? sourceHandoff : undefined;
   const currentW2Rows = currentSource?.w2.rows;
   let actualWages = new Exact(0), stateWithholding = new Exact(0), schoolWithholding = new Exact(0);
   const coveredW2s = new Set<number>();
