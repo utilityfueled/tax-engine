@@ -170,6 +170,26 @@ test.each([0, 1] as const)('preserves complete school adapter output and standal
  const payments = vi.spyOn(ohioPaymentSource, 'buildOhioPaymentSource');
  const w2Rows = vi.spyOn(w2StateLocal, 'calculateW2StateLocalSources');
  const residencyParse = vi.spyOn(OhioResidencyFactsSchema, 'safeParse');
+ const originalSchool = school.buildOhioSchoolDistrictSource;
+ const snapshotWrites: number[] = [];
+ const schoolBuild = vi.spyOn(school, 'buildOhioSchoolDistrictSource').mockImplementation((...args) => {
+  let comparableSnapshots = 0;
+  const stringify = JSON.stringify;
+  const capture = vi.spyOn(JSON, 'stringify').mockImplementation((...params) => {
+   const value = params[0];
+   if (value && typeof value === 'object' && Object.hasOwn(value, 'taxpayer') && Object.hasOwn(value, 'w2s')
+     && !Object.hasOwn(value, 'ohioSchoolDistrict') && !Object.hasOwn(value, 'ohioResidency')) {
+    comparableSnapshots += 1;
+   }
+   return Reflect.apply(stringify, JSON, params);
+  });
+  try {
+   return originalSchool(...args);
+  } finally {
+   capture.mockRestore();
+   snapshotWrites.push(comparableSnapshots);
+  }
+ });
  try {
   try {
    withPendingOhioSchoolAdapterInvocation(canonical, () => undefined);
@@ -209,7 +229,9 @@ test.each([0, 1] as const)('preserves complete school adapter output and standal
   expect(payments).toHaveBeenCalledTimes(2);
   expect.soft(w2Rows).toHaveBeenCalledTimes(5);
   expect(canonical).toEqual(before);
+  expect(snapshotWrites).toEqual([4, 6, 6, 4, 6]);
  } finally {
+  schoolBuild.mockRestore();
   payments.mockRestore();
   w2Rows.mockRestore();
   residencyParse.mockRestore();

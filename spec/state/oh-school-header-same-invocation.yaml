@@ -65,9 +65,11 @@ lines:
       When the pending-header adapter owns the exact immutable input and federal
       calculation, carry the successfully parsed current residency packet to
       school validation if the original is the same canonical object. The
-      school still applies its own eligibility, original snapshot, owner, and
-      calendar checks and produces identical amounts and source digests.
-      Standalone, unsupported, and unowned calls parse independently.
+      residency adapter first checks the complete original federal snapshot.
+      School validation can consume that same snapshot check alongside the
+      parsed facts. It still checks its own source snapshot, eligibility,
+      owner, and calendar and produces identical amounts and source digests.
+      Standalone, unsupported, and unowned calls parse and compare independently.
     testRef: "tests/guided-interview/oh-school-header-same-invocation.test.ts::preserves complete school adapter output and standalone validation %s"
   - line: "pending-header-school-fallback"
     description: Preserve admission order and method proof during pending guided rendering

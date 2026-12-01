@@ -1,5 +1,5 @@
 import { buildOhioResidentCreditSource, type OhioResidentCreditSourceContext } from './oh-resident-credit-source.js';
-import { buildOhioSchoolDistrictSource, type OhioSchoolDistrictSourceProjection, type OhioSchoolSourceHandoff } from './oh-sd-100-sources.js';
+import { buildOhioSchoolDistrictSource, ohioOriginalFederalSources, type OhioSchoolDistrictSourceProjection, type OhioSchoolSourceHandoff } from './oh-sd-100-sources.js';
 import { ownsOhioPendingFederalResult, readOhioCurrentFederalCalculation, type OhioCurrentFederalCalculation } from './oh-source-adapter-invocation.js';
 /** Spec: state/oh-input-adapter.yaml#actual-owner-residency-nrc-source. */
 import Decimal from 'decimal.js';
@@ -75,10 +75,6 @@ export function sameOhioFederalAdapterMaterial(left: TaxReturnResult, right: Tax
         'schedule1', 'scheduleB', 'scheduleC', 'scheduleF', 'form2441', 'form8815',
     ] as const satisfies ReadonlyArray<keyof TaxReturnResult>;
     return fields.every(field => sameSourceMaterial(left[field], right[field]));
-}
-function withoutFacts(input: TaxYearInput) {
-    const { ohioResidency: _, ohioPayments: _payments, ohioSchoolDistrict: _school, ohioReturnHeaderSources: _header, scheduleBPartThree: _scheduleB, ...source } = input as TaxYearInput & { ohioResidency?: unknown; ohioPayments?:unknown };
-    return source;
 }
 export interface OhioUnemploymentReceipt {
     sourceReference: string;
@@ -232,7 +228,7 @@ export function buildOhioResidencySource(
     const facts = parsed.data;
     if (facts.taxYear !== input.taxpayer.taxYear || result.taxYear !== input.taxpayer.taxYear || result.filingStatus !== input.taxpayer.filingStatus)
         fail('current year or filing status contradicts originals');
-    if (!facts.originalFederalSources || !sameSourceMaterial(facts.originalFederalSources, withoutFacts(input))) {
+    if (!facts.originalFederalSources || !sameSourceMaterial(facts.originalFederalSources, ohioOriginalFederalSources(input))) {
         fail('current private federal original source snapshot is missing or changed');
     }
     const fresh = readOhioCurrentFederalCalculation(input, currentFederal) ?? calculateFederalTax(input);
@@ -261,7 +257,7 @@ export function buildOhioResidencySource(
         if (ohio.otherStateTaxes !== undefined || ohio.residentCredit !== undefined)
             fail('actual resident-credit sources reject caller credit or other-state tax rows');
         const residentCreditSource = buildOhioResidentCreditSource(input, result, facts);
-        return { facts, sourceDigest: digest({ input: withoutFacts(input), facts }), residentCreditSource, ...(schoolDistrictSource ? {schoolDistrictSource} : {}) };
+        return { facts, sourceDigest: digest({ input: ohioOriginalFederalSources(input), facts }), residentCreditSource, ...(schoolDistrictSource ? {schoolDistrictSource} : {}) };
     }
     if ((ohio.otherStateTaxes?.length ?? 0) || ohio.residentCredit !== undefined) {
         fail('resident-period same-income credit linkage requires actual separate sources');
@@ -272,7 +268,7 @@ export function buildOhioResidencySource(
         if (!adjustments.line14_totalAdditions.isZero() || !adjustments.line47_totalDeductions.isZero())
             fail('reciprocal wages cannot override or suppress other actual state adjustments');
         const { context: reciprocalWageSource, paymentSource: reciprocalPaymentSource } = calculateOhioReciprocalWageSourceWithPayment(input, result, facts);
-        return {facts, sourceDigest:digest({input:withoutFacts(input),facts}), reciprocalWageSource, reciprocalPaymentSource, ...(schoolDistrictSource ? {schoolDistrictSource} : {})};
+        return {facts, sourceDigest:digest({input:ohioOriginalFederalSources(input),facts}), reciprocalWageSource, reciprocalPaymentSource, ...(schoolDistrictSource ? {schoolDistrictSource} : {})};
     }
     const businessSource = facts.businessSources ? calculateOhioCanonicalBusinessSource({taxInput:input,federalResult:result,residencyFacts:facts}) : undefined;
     const business = businessSource ? readOhioCanonicalBusinessSource(businessSource,facts,result.agi) : undefined;
@@ -328,5 +324,5 @@ export function buildOhioResidencySource(
         // Full-resident-only packets still need their timelines validated.
         calculateOhioITNRC({ taxYear: ohio.taxYear, filingStatus: ohio.filingStatus, federalAgi: ohio.federalAgi, ohioAgi: business?.ohioAgi ?? ohio.federalAgi, taxRemainingBeforeResidencyCredits: '0', residencyFacts: facts, businessSource });
     }
-    return { facts, sourceDigest: digest({ input: withoutFacts(input), facts }), ...(schoolDistrictSource ? {schoolDistrictSource} : {}), ...(businessSource && business ? {businessSource,canonicalQualifyingBusinessIncome:business.worksheet.businessIncomeBeforeDeductionCap} : {}) };
+    return { facts, sourceDigest: digest({ input: ohioOriginalFederalSources(input), facts }), ...(schoolDistrictSource ? {schoolDistrictSource} : {}), ...(businessSource && business ? {businessSource,canonicalQualifyingBusinessIncome:business.worksheet.businessIncomeBeforeDeductionCap} : {}) };
 }

@@ -31,7 +31,7 @@ function digest(value: unknown): string { return bytesToHex(sha256(new TextEncod
 function sameSourceMaterial(left: unknown, right: unknown): boolean {
   return JSON.stringify(stable(left)) === JSON.stringify(stable(right));
 }
-function sourceOriginals(input: TaxYearInput) {
+export function ohioOriginalFederalSources(input: TaxYearInput) {
   const { ohioResidency: _r, ohioPayments: _p, ohioSchoolDistrict: _s, ohioReturnHeaderSources: _header, scheduleBPartThree: _scheduleB, ...original } = input;
   return original;
 }
@@ -118,18 +118,19 @@ export function buildOhioSchoolDistrictSource(
       || actualSsn(sourceOwner.ssn) !== actualSsn(person.ssn) || sourceOwner.dateOfBirth !== person.dateOfBirth) fail('current owner identity or birth date differs from actual originals');
   const birth = actualDate(sourceOwner.dateOfBirth);
   if (birth > '2025-12-31' || birth <= '1960-12-31') fail('actual age65/senior or invalid birth date needs its separate cohort');
-  const original = sourceOriginals(input);
+  const original = ohioOriginalFederalSources(input);
   if (!sameSourceMaterial(facts.originalFederalSources, original)) fail('current private original snapshot is missing or changed');
   const ownsPending = ownsOhioPendingFederalResult(input, federal, currentFederal);
   const currentSource = ownsPending && sourceHandoff?.w2.input === input ? sourceHandoff : undefined;
   const knownResidency = currentSource?.residency;
-  const resident = knownResidency && knownResidency.original === input.ohioResidency
-    ? knownResidency.facts
-    : OhioResidencyFactsSchema.safeParse(input.ohioResidency).data;
+  // The residency adapter already compared these facts to the same frozen originals.
+  const verifiedResidency = knownResidency && knownResidency.original === input.ohioResidency
+    ? knownResidency.facts : undefined;
+  const resident = verifiedResidency ?? OhioResidencyFactsSchema.safeParse(input.ohioResidency).data;
   if (!resident || !input.ohioPayments) fail('independent actual Ohio residency and IT1040 payment sources are required');
   if (resident.taxYear !== 2025 || resident.schoolDistrictStatus !== 'actual_district_sources_required'
       || resident.allFederalSourcesIncludedConfirmed !== true || resident.noBusinessIncomeConfirmed !== true
-      || !sameSourceMaterial(resident.originalFederalSources, original)) fail('current actual Ohio full-residency source confirmation/snapshot differs');
+      || (!verifiedResidency && !sameSourceMaterial(resident.originalFederalSources, original))) fail('current actual Ohio full-residency source confirmation/snapshot differs');
   const owner = resident.owners[0], partYear = facts.partYearWageSources;
   if (resident.owners.length !== 1 || !owner || owner.accountHolder !== 'primary'
       || owner.status !== (partYear ? 'part_year_resident' : 'full_year_resident')) fail('actual source method must match the primary Ohio residency status');
