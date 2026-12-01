@@ -334,14 +334,19 @@ test('diagnostic source pins refresh without changing original budgets or collec
  assert.equal(adoption.caseCount,1);
  assert.deepEqual(adoption.requestSourceLines,[]);
  assert.deepEqual(Object.values(adoption.bounds),[0,0,0,0]);
+ const school=audit.files['oh-2026-school-native.spec.ts'];
+ assert.equal(school.caseCount,3);
+ assert.equal(Object.hasOwn(school,'requestSourceLines'),false);
+ assert.deepEqual(Object.values(school.bounds),[0,0,0,0]);
  const historicalAudit={...audit,files:{...preAdoptionFiles,
+  'oh-2026-school-native.spec.ts':{...school,caseCount:2},
   'complete-local-lifecycle.spec.ts':{...lifecycle,caseCount:2,requestSourceLines:[110,197,204,242]},
   'deductions-credits.spec.ts':{...deductions,caseCount:35},
   'workspace-upload.spec.ts':{...upload,caseCount:30},
  }};
  assert.equal(sha(JSON.stringify(project(historicalAudit,['sourceHashes']))),'f0b4f93c11260d72e39ea769b87028195048a765ef647e02fb316c1938312198');
- assert.equal(cases.currentFullCaseCount,661);
- assert.equal(cases.currentFullCollectionSha256,'f184ee7dc72a2967de5176b86bc9dcbd7e2c5578dff601e2cf9081d2217dd20c');
+ assert.equal(cases.currentFullCaseCount,662);
+ assert.equal(cases.currentFullCollectionSha256,'d186bf7030f5cb0dee7d608322c28ee0629c365370672f89343d3b36e1e42de0');
  const previousCases={...cases,currentFullCaseCount:657,currentFullCollectionSha256:'c486b270fbc2136a6f6b11c3b0ae1c64c8e03107dc34fc5c77ed7f90aa355525'};
  assert.equal(sha(JSON.stringify(project(previousCases,['auditSha256','targetSourceSha256']))),'f5b67f03b7c03f5b92635aa2cb2725d0fdf04006509a0dab81f104580657d1bb');
  // The full-batch pin refers to its historical 655-case source selection.

@@ -695,7 +695,7 @@
     "apps/web/tests/net-operating-loss-joint-pools.spec.ts": "e85896e0c9308e65e5d952dc65aafaf969ac441c22dc8565621528ad07666cb4",
     "apps/web/tests/nonitemized-allowable-carry.spec.ts": "627ba70e722585bcb2a63a5fb33ca2905a97c266e70e5111587697a4f2195744",
     "apps/web/tests/nonitemized-charity.spec.ts": "e6bf6cf2018f325ad8135891d42619bd37696ec3e2f4acbb9a3b6dabfdc8b244",
-    "apps/web/tests/oh-2026-school-native.spec.ts": "5ece43d0a270c76e7764a6da3606b3c19ffdf426869963f20f057a4b74403a5c",
+    "apps/web/tests/oh-2026-school-native.spec.ts": "388a98856c41571c353b7ad5a87a99eb40d5732b72379648c159771f255c1324",
     "apps/web/tests/oh-business-native.spec.ts": "f2fd8513b115935a140efb26f4729d550c5f63a58385b07ad593e87e3545957e",
     "apps/web/tests/oh-business-part-year-native.spec.ts": "044ad8d1d5c3d8f2b2911bd22d937eb801fa7a7b80c5d27dc6cf9dfb76199f84",
     "apps/web/tests/oh-reciprocal-native.spec.ts": "51f47f64f4b4597f0adf63efa38abdd93f82412c2455b07304e8f4511619577a",
@@ -4232,7 +4232,7 @@
       "skippedTitles": []
     },
     "oh-2026-school-native.spec.ts": {
-      "caseCount": 2,
+      "caseCount": 3,
       "bounds": {
         "filled-return": 0,
         "provider": 0,

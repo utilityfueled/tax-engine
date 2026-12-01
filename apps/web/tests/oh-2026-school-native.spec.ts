@@ -1,9 +1,10 @@
-// Spec: spec/state/oh-2026-school-native-browser.yaml. Prospective source journeys only.
+// Spec: spec/state/oh-2026-school-native-browser.yaml.
 import { expect, test, type Page } from '@playwright/test';
 import { ohioSchoolBrowserFixture, ohioSchoolBrowserAnswers, ohioSchoolBrowserReference, ohioSchoolBrowserPrivateMarkers, ohioSchoolBrowserContainsPrivateOriginal } from '../../../tests/fixtures/oh-2026-school-native-browser';
-import { buildSectionRoute, type GuidedFlowState } from '../src/lib/guided-interview-flow';
+import { enteredOhio2026SchoolDraft, enteredOhio2026SchoolSettlement } from '../../../tests/fixtures/guided-oh-2026-school-native';
+import { buildSectionRoute, emptyStateReturnData, type GuidedFlowState } from '../src/lib/guided-interview-flow';
 import { buildTaxInputFromGuidedData } from '../src/lib/guided-interview-bridge';
-import { buildGuidedOhio2026SchoolSource } from '../src/lib/guided-ohio-2026-school-sources';
+import { buildGuidedOhio2026SchoolSource, captureGuidedOhio2026SchoolOriginals, confirmGuidedOhio2026SchoolSource } from '../src/lib/guided-ohio-2026-school-sources';
 import { TaxYearInputSchema } from '../../../src/models/inputs';
 import { calculateFederalTax } from '../../../src/engine/federal';
 import { assertPdfExportAllowed, PDF_MAPPING_PACKS } from '../../../src/pdf/export-policy';
@@ -99,5 +100,114 @@ for (const width of [1280, 390]) test.describe(`Actual2026 earned-school origina
     expect(ohioSchoolBrowserPrivateMarkers.length).toBeGreaterThan(0); expect(requests.some(request => ohioSchoolBrowserContainsPrivateOriginal(request.url) || ohioSchoolBrowserContainsPrivateOriginal(request.body))).toBe(false);
     expect(requests.some(request => new URL(request.url).hostname === 'tax.ohio.gov')).toBe(false); expect(downloads).toEqual([]); expect(errors).toEqual([]);
     await info.attach('school-source-request-counts.json', { body: JSON.stringify(counts), contentType: 'application/json' });
+  });
+});
+
+test.describe('Actual2026 earned-school settlement', () => {
+  test.use({ timezoneId: 'America/New_York' });
+
+  test('reopens separately confirmed Ohio and school settlements and holds changed or unobserved originals', async ({ page }) => {
+    const protectedRequests: string[] = [];
+    page.on('request', request => {
+      const path = new URL(request.url()).pathname;
+      if (scopes.some(([, pattern]) => pattern.test(path))) protectedRequests.push(path);
+    });
+    await page.clock.setFixedTime(new Date('2027-03-01T12:00:00-05:00'));
+    await page.goto('/returns/new');
+    await expect(page).toHaveURL(/\/returns\/(?!new(?:[/?#]|$))[a-z0-9-]+/iu);
+    const id = required(new URL(page.url()).pathname.split('/').at(-1));
+    await expect.poll(() => page.evaluate(id => Boolean(JSON.parse(localStorage.getItem('tax-engine.return-workspaces.v1') ?? '{}').workspaces?.[id]), id)).toBe(true);
+    const { state, original } = ohioSchoolBrowserFixture();
+    const route = buildSectionRoute(state.segmentation), index = route.findIndex(section => section.id === 'state-return');
+    expect(index).toBeGreaterThanOrEqual(0);
+    state.phase = 'interview';
+    state.currentSectionIndex = index;
+    state.completedSections = route.slice(0, index).map(section => section.id);
+    // Resume after school source intake. Both account packets and confirmations start absent.
+    const schoolOriginals = confirmGuidedOhio2026SchoolSource(original,
+      captureGuidedOhio2026SchoolOriginals(original, enteredOhio2026SchoolDraft()), '2027-02-27');
+    state.sectionData['state-return'] = { ...emptyStateReturnData, ohio2026SchoolSources: schoolOriginals };
+    await page.evaluate(({ id, state }) => {
+      localStorage.setItem(`tax-engine:guided-mode:${id}`, 'true');
+      localStorage.setItem(`tax-engine.guided-flow-state.v1:${id}`, JSON.stringify(state));
+    }, { id, state });
+    await page.reload();
+
+    const ohio = page.getByRole('region', { name: 'Ohio actual payment sources', exact: true });
+    const school = page.getByRole('region', { name: '2026 earned school source projection', exact: true });
+    const amounts = school.getByRole('status', { name: 'Ohio state and school draft amounts', exact: true });
+    const confirmSettlement = school.getByRole('button', { name: 'Confirm 2026 school settlement originals', exact: true });
+    await expect(school.getByText(currentText, { exact: true })).toBeVisible();
+    await expect(ohio.getByText('Ohio payment sources need explicit confirmation.', { exact: true })).toBeVisible();
+
+    for (const [label, value] of [
+      ['Ohio payment source year', '2026'], ['Ohio payment records source reference', 'PRIVATE-IT1040-account'],
+      ['These records cover the complete calendar tax year', 'true'], ['All payments and account credits are included', 'true'],
+      ['Current return is original or amended', 'original'], ['Current filing extension records', 'none'], ['Current payment extension records', 'none'],
+      ['Farming or fishing income in these actual records', 'known_none'], ['Military or disaster relief affecting these tax payments', 'known_none'],
+      ['Prior-year Ohio return history', 'no_return'], ['Prior return history source reference', 'PRIVATE-IT1040-prior-return'],
+      ['Prior credit carryforward account records', 'none'], ['Prior credit account source reference', 'PRIVATE-IT1040-prior-credit'],
+      ['Records as-of date', '2027-02-28'], ['Current return filing timing', 'expected'], ['Expected current return filing date', '2027-04-15'],
+      ['Remaining-tax payment records', 'no_remaining_tax'], ['Remaining-tax payment source reference', 'PRIVATE-IT1040-no-balance-payment'],
+      ['These remaining-tax payment facts match current records', 'true'], ['Use-tax and refund-election source reference', 'PRIVATE-IT1040-elections'],
+      ['Actual use tax', '0'], ['Actual outgoing credit carryforward election', '0'], ['Actual donation election', '0'],
+    ]) await enter(page, label, value);
+    await ohio.getByRole('button', { name: 'Confirm actual Ohio payment sources', exact: true }).click();
+    await expect(ohio.getByText('Ohio payment sources explicitly confirmed.', { exact: true })).toBeVisible();
+    // The actual guided state transition holds the school review when Ohio payment records change.
+    await expect(school.getByText('2026 school source confirmation is missing, stale or incomplete.', { exact: true })).toBeVisible();
+    await school.getByRole('button', { name: confirmName, exact: true }).click();
+    await expect(school.getByText(currentText, { exact: true })).toBeVisible();
+
+    const actual = enteredOhio2026SchoolSettlement();
+    const observationLabel = '2026 SD 100 account observation date';
+    const accountLabel = '2026 SD 100 account reference';
+    await school.getByRole('button', { name: 'Add 2026 school settlement originals', exact: true }).click();
+    for (const [label, value] of [
+      ['2026 school settlement review reference', actual.sourceReference], ['Actual records show no qualifying EIC children', 'true'],
+      ['Actual records show no other Ohio credit sources', 'true'], ['No tax was paid to another state on Ohio resident income', 'true'],
+      ['Actual records show no other Ohio payments or refundable credits', 'true'], ['2026 SD 100 payment review reference', actual.paymentReference],
+      ['Complete SD 100 payment history confirms withholding only, no prior school return or credit, no balance payment, and a regular original return without extensions', 'true'],
+      [accountLabel, actual.accountReference], ['2026 SD 100 account name', actual.accountName], ['2026 SD 100 account SSN', actual.accountSsn],
+      ['SD 100 actual account tax year', actual.taxYear], ['2026 SD 100 account district code', actual.districtCode], ['Actual SD 100 account record is complete', 'true'],
+      ['2026 SD 100 estimated payments credited', actual.estimatedPaymentsCredited], ['2026 SD 100 prior credit applied', actual.priorCreditApplied],
+      ['2026 SD 100 balance payment credited', actual.balancePaymentCredited], ['2026 SD 100 no prior return record reference', actual.noPriorReturnReference],
+      ['2026 SD 100 no prior credit record reference', actual.noPriorCreditReference], ['2026 SD 100 no balance payment record reference', actual.noRemainingPaymentReference],
+      ['2026 SD 100 filing status', actual.filingKind], ['2026 SD 100 planned or actual filing date', actual.filingDate],
+      ['2026 SD 100 refund election reference', actual.refundReference], ['2026 SD 100 refund applied to next year', actual.outgoingCarryforward],
+      ['Actual SD 100 whole-dollar reporting election confirmed', 'true'],
+    ]) await enter(page, label, value);
+    for (const unobserved of ['2026-12-31', '2027-03-02']) {
+      await enter(page, observationLabel, unobserved);
+      await confirmSettlement.click();
+      await expect(school.getByRole('alert')).toContainText('The SD 100 observation must be on or after January 1, 2027 and on or before the current local day.');
+      await expect(amounts).toHaveCount(0);
+    }
+    await enter(page, observationLabel, actual.asOfDate);
+    await expect(amounts).toHaveCount(0);
+    await confirmSettlement.click();
+    const stateAmounts = 'Ohio account observed 2027-02-28. Ohio income tax $932. Withholding $1000. Calculated refund $68.';
+    const schoolAmounts = 'School account observed 2027-03-01. School district tax $625. Withholding $625. Calculated refund $0.';
+    await expect(amounts.getByText(stateAmounts, { exact: true })).toBeVisible();
+    await expect(amounts.getByText(schoolAmounts, { exact: true })).toBeVisible();
+    const confirmed = (await saved(page, id)).sectionData['state-return'];
+    expect(confirmed?.ohio2026SchoolSources?.settlement?.confirmation).toBeTruthy();
+
+    await page.goto('/');
+    await page.goto(`/returns/${id}`);
+    await expect(amounts.getByText(stateAmounts, { exact: true })).toBeVisible();
+    await expect(amounts.getByText(schoolAmounts, { exact: true })).toBeVisible();
+    await expect(control(page, accountLabel)).toHaveValue(actual.accountReference);
+    await enter(page, accountLabel, 'PRIVATE-SD100-same-cash-replacement-account');
+    await expect(amounts).toHaveCount(0);
+    await expect(school.getByText(currentText, { exact: true })).toBeVisible();
+    const changed = (await saved(page, id)).sectionData['state-return'];
+    expect(changed?.ohio2026SchoolSources?.settlement?.confirmation).toBeUndefined();
+    expect(changed?.ohio2026SchoolSources?.confirmedSourceFacts).toEqual(schoolOriginals.confirmedSourceFacts);
+    expect(changed?.ohioPayments).toEqual(confirmed?.ohioPayments);
+    await confirmSettlement.click();
+    await expect(amounts.getByText(stateAmounts, { exact: true })).toBeVisible();
+    await expect(amounts.getByText(schoolAmounts, { exact: true })).toBeVisible();
+    expect(protectedRequests).toEqual([]);
   });
 });

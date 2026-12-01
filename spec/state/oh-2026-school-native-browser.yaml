@@ -1,11 +1,11 @@
 form: "OH2026-earned-school-native-browser"
 taxYear: 2026
-status: "prospective-browser-source-only"
+status: "browser-sources-and-nonfiling-draft"
 reference: "https://codes.ohio.gov/ohio-revised-code/section-5748.01"
 notes: |
-  Two prospective desktop/mobile journeys. Existing finite single-primary,
-  under65 full-year earned-district original-source cohort only. Original30s,
-  zero retries, four protected request bounds0; no full2026 return or paper.
+  Desktop and mobile source-intake journeys and one desktop settlement journey.
+  Existing finite single-primary, under65 full-year earned-district cohort only.
+  Original30s, zero retries, four protected request bounds0; no full2026 return or paper.
 lines:
   - line: "visible-original-intake"
     description: "Enter actual independent school originals through native controls"
@@ -27,3 +27,7 @@ lines:
     description: "Keep local facts private and final-year output unavailable"
     formula: "All4 protected request scopes remain0, formatted/compact syntheticSSN/EIN and every private original-reference prefix absent from request URL/body, no Finder submission, console/page errors, downloads or horizontal overflow. Exact entered facts survive reopen; actual public2026 calculation and review/filing mapping still refuse."
     testRef: "apps/web/tests/oh-2026-school-native.spec.ts::collects current original school facts visibly without inventing a2026 settlement"
+  - line: "separate-observed-settlement"
+    description: "Confirm and reopen distinct IT 1040 and SD 100 draft settlements"
+    formula: "Reopen a synthetic workspace with the school source review already completed. Enter and confirm both independent account packets through native controls using a fixed March 1, 2027 local day. The SD 100 observation cannot precede January 1, 2027 or follow the current local day. IT 1040 observed February 28 shows tax932, withholding1000 and refund68; SD 100 observed March 1 shows tax625, withholding625 and refund0. Reopening retains both accounts; editing the SD 100 original reference with identical amounts holds the draft until explicit confirmation and preserves both original source reviews."
+    testRef: "apps/web/tests/oh-2026-school-native.spec.ts::reopens separately confirmed Ohio and school settlements and holds changed or unobserved originals"
