@@ -4,7 +4,8 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { decodePDFRawStream, PDFBool, PDFCheckBox, PDFName, PDFRawStream, PDFStream, PDFTextField } from "pdf-lib";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
+import { calculateFederalTax } from "@/engine/federal.js";
 import { calculateScheduleB } from "@/engine/schedules/schedule-b.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { assertPdfExportAllowed, PDF_MAPPING_PACKS, REVIEW_PDF_NOTICE } from "@/pdf/export-policy.js";
@@ -14,8 +15,15 @@ import { assertReviewTemplateBytes, REVIEW_TEMPLATE_PACKS } from "@/pdf/template
 import { simpleW2Fixture } from "../fixtures/simple-w2.js";
 
 const blank = new URL("../../forms/blank/2026/f1040sb.pdf", import.meta.url);
+const bondBlank = new URL("../../forms/blank/2026/f8815.pdf", import.meta.url);
 const page1 = "topmostSubform[0].Page1[0].";
 const mapper = () => import("@/pdf/mappings/2026/schedule-b-candidate.js");
+
+vi.mock("@/models/constants.js", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/models/constants.js")>();
+  const { FEDERAL_2026_CONSTANTS } = await import("@/models/federal-2026-indexed.js");
+  return { ...original, getConstants: (year: number) => year === 2026 ? FEDERAL_2026_CONSTANTS : original.getConstants(year) };
+});
 
 function ordinaryOriginals(interest = ["1125.25", "475.24"], dividends = ["820.80", "780.80"]) {
   const { firstName, lastName } = simpleW2Fixture.taxpayer.primary;
@@ -38,6 +46,38 @@ function ordinaryOriginals(interest = ["1125.25", "475.24"], dividends = ["820.8
   const sources = { taxYear: 2026, calendarYearReturnConfirmed: true, completeIncomeInventoryConfirmed: true,
     ordinaryDomesticSourcesConfirmed: true, originals };
   return { input, sources };
+}
+
+function bondOriginals({ wages = "103300", tuition = "6500", dividends = [] as string[] } = {}) {
+  const { input: ordinary, sources } = ordinaryOriginals(["1500"], dividends);
+  const [interestOriginal, ...dividendOriginals] = sources.originals;
+  const { ordinaryOnlyConfirmed, ...identity } = interestOriginal;
+  const original = { ...identity, form: "1099-int" as const, box1: "0", box3: "1500", treasuryOnlyConfirmed: ordinaryOnlyConfirmed };
+  const owner = ordinary.taxpayer.primary;
+  const birth = "1980-01-01";
+  const input = TaxYearInputSchema.parse({
+    ...ordinary,
+    taxpayer: { ...ordinary.taxpayer, primary: { ...owner, dateOfBirth: birth } },
+    w2s: [{ ...ordinary.w2s[0], taxYear: 2026, wages, federalWithheld: "16000" }],
+    form1099Int: [{ ...ordinary.form1099Int[0], interestIncome: "0", usSavingsBondInterest: "1500" }],
+    savingsBondRedemptions: [{
+      sourceId: "Private Redemption", bondIdentifier: "Private Bond", proceeds: "8000", bondType: "series_i",
+      issueDate: "2010-01-01", redemptionDate: "2026-06-15", registeredOwner: "taxpayer", ownershipConfirmed: true,
+      ownerDateOfBirth: birth, faceValue: "6500", priorYearInterestReported: "0",
+    }],
+    form8815: {
+      sourceFactsConfirmed: true, currentStatementReconciliationConfirmed: true, priorYearInterestIncludedInCurrentStatements: "0",
+      americanSamoaIncomeExclusion: "0", puertoRicoIncomeExclusion: "0", royaltyInterestAdjustment: "0",
+      educationExpenses: [{
+        sourceId: "Private Tuition Receipt", beneficiaryName: `${owner.firstName} ${owner.lastName}`, beneficiaryTaxId: owner.ssn,
+        relationship: "taxpayer", institutionName: "Fictional College", institutionAddress: "1 College Rd, Seattle, WA 98101",
+        expenseType: "tuition_and_required_fees", paidTaxYear: 2026, amountPaid: tuition, qualificationConfirmed: true,
+        coordinationConfirmed: true, directInstitutionBenefits: "0", educationCreditExpenses: "0",
+        taxFreeDistributionExpenses: "0", beneficiaryBenefits: "500",
+      }],
+    },
+  });
+  return { input, sources: { ...sources, originals: [original, ...dividendOriginals] }, original, dividendOriginals };
 }
 
 it("pins the final bytes and checks the printed year and destinations", async () => {
@@ -230,4 +270,126 @@ it("holds rounded display conflicts nonrequired schedules and overflow", async (
   const tooMany = [ordinaryOriginals(Array(15).fill("110"), []), ordinaryOriginals([], Array(16).fill("110"))];
   for (const scenario of tooMany) await expect(fillScheduleB2026OrdinaryCandidate(scenario.input, scenario.sources, bytes))
     .rejects.toThrow(/capacity|overflow/i);
+});
+
+it("reopens line 3 and line 4 from the same eligible Form 8815 and Schedule B originals", async () => {
+  const { fillScheduleB2026Form8815CompanionCandidate } = await mapper();
+  const [bytes, form8815Bytes] = await Promise.all([readFile(blank), readFile(bondBlank)]);
+  const scenarios = [
+    { setup: { wages: "101698.40", dividends: ["820.80", "780.80"] }, exclusion: "900", net: "600", dividends: "1602" },
+    { setup: { wages: "100300", tuition: "8500" }, exclusion: "1500", net: "0", dividends: "" },
+  ];
+  for (const { setup, exclusion, net, dividends } of scenarios) {
+    const { input, sources } = bondOriginals(setup);
+    // With $104,800 MAGI, $1,500 × .750 × (1 - .200) = $900.
+    // The zero-net control has full expense coverage and no MAGI reduction.
+    const federal = calculateFederalTax(input);
+    expect(federal.form8815?.excludableSavingsBondInterest.toFixed()).toBe(exclusion);
+    expect(federal.scheduleB?.taxableInterest.toFixed()).toBe(net);
+    const { scheduleB, form8815 } = await fillScheduleB2026Form8815CompanionCandidate(input, {
+      ...sources, originals: [...sources.originals].reverse(),
+    }, bytes, form8815Bytes);
+    const saved = await loadPdfDocumentQuietly(await scheduleB.save());
+    const savedCompanion = await loadPdfDocumentQuietly(await form8815.save());
+    expect(savedCompanion.getSubject()).toBe(REVIEW_PDF_NOTICE);
+    expect(savedCompanion.getForm().getTextField(page1 + "f1_23[0]").getText()).toBe(exclusion);
+    expect(saved.getPageCount()).toBe(1);
+    expect(saved.getSubject()).toBe(REVIEW_PDF_NOTICE);
+    const form = saved.getForm();
+    const expected = new Map([[3, "Interest payer 1"], [4, "1500"], [31, "1500"], [32, exclusion], [33, net], [64, dividends]]);
+    if (dividends) {
+      expected.set(34, "Dividend payer 1");
+      expected.set(35, "821");
+      expected.set(36, "Dividend payer 2");
+      expected.set(37, "781");
+    }
+    for (const [index, name] of candidate.nativeTextFields.entries()) {
+      const field = form.getTextField(name);
+      const value = expected.get(index + 1) ?? "";
+      expect(field.getText() ?? "").toBe(value);
+      if (!value) continue;
+      const appearance = saved.context.lookup(field.acroField.getWidgets()[0].getAppearances()?.normal);
+      expect(appearance).toBeInstanceOf(PDFRawStream);
+      if (appearance instanceof PDFRawStream) expect(Buffer.from(decodePDFRawStream(appearance).decode()).toString("ascii"))
+        .toContain(`<${Buffer.from(value, "ascii").toString("hex").toUpperCase()}> Tj`);
+    }
+    expect(candidate.nativeCheckboxFields.map(name => form.getCheckBox(name).isChecked())).toEqual([false, true, false, false, false, true]);
+  }
+});
+
+it("holds mismatched Form 8815 companion sources and templates", async () => {
+  const { fillScheduleB2026Form8815CompanionCandidate: fill, fillScheduleB2026OrdinaryCandidate } = await mapper();
+  const [bytes, form8815Bytes] = await Promise.all([readFile(blank), readFile(bondBlank)]);
+  const { input, sources, original, dividendOriginals } = bondOriginals({ dividends: ["100.00"] });
+  const inventories = [
+    [{ ...original, box3: "1499.99" }, ...dividendOriginals],
+    [{ ...original, box1: "1" }, ...dividendOriginals],
+    [{ ...original, treasuryOnlyConfirmed: false }, ...dividendOriginals],
+    [{ ...original, accountReference: "Wrong account with equal income" }, ...dividendOriginals],
+    [{ ...original, corrected: true }, ...dividendOriginals],
+    [{ ...original, recipient: { ...original.recipient, ssnLast4: "6790" } }, ...dividendOriginals],
+    [original, { ...dividendOriginals[0], accountReference: "Forged dividend account" }],
+    [original, ...dividendOriginals, original],
+    dividendOriginals,
+  ];
+  for (const originals of inventories) {
+    await expect(fill(input, { ...sources, originals }, bytes, form8815Bytes)).rejects.toThrow(/Schedule B/);
+  }
+  await expect(fill(input, { ...sources, scheduleBLine3: "900" }, bytes, form8815Bytes)).rejects.toThrow(/Schedule B/);
+  await expect(fill(input, sources, bytes, bytes)).rejects.toThrow(/Form 8815.*revision/iu);
+  await expect(fill(input, sources, form8815Bytes, form8815Bytes)).rejects.toThrow(/Schedule B.*revision/iu);
+  await expect(fill({ ...input, form8815: undefined }, sources, bytes, form8815Bytes)).rejects.toThrow(/Form 8815/);
+  const originalWithPriorReporting = { ...input.savingsBondRedemptions[0], priorYearInterestReported: "1" };
+  await expect(fill({ ...input, savingsBondRedemptions: [originalWithPriorReporting] }, sources, bytes, form8815Bytes))
+    .rejects.toThrow(/Form 8815/);
+  await expect(fill({ ...input, scheduleBPartThree: undefined }, sources, bytes, form8815Bytes)).rejects.toThrow(/foreign/i);
+  const { sources: ordinarySources } = ordinaryOriginals(["1500"], ["100.00"]);
+  await expect(fillScheduleB2026OrdinaryCandidate(input, ordinarySources, bytes)).rejects.toThrow(/unsupported|ordinary/i);
+});
+
+it("keeps both companion documents bound to the return captured before awaiting", async () => {
+  const { fillScheduleB2026Form8815CompanionCandidate: fill } = await mapper();
+  const [bytes, form8815Bytes] = await Promise.all([readFile(blank), readFile(bondBlank)]);
+  const { input, sources, original } = bondOriginals();
+  const expense = input.form8815?.educationExpenses?.[0];
+  if (!expense) throw new Error("Missing synthetic tuition expense");
+
+  const pending = fill(input, sources, bytes, form8815Bytes);
+  input.w2s[0].wages = "100300";
+  expense.amountPaid = "8500";
+  original.box3 = "1";
+  expect(calculateFederalTax(input).scheduleB?.savingsBondExclusion.toFixed()).toBe("1500");
+
+  const { scheduleB, form8815 } = await pending;
+  expect(form8815.getForm().getTextField(page1 + "f1_23[0]").getText()).toBe("900");
+  expect(scheduleB.getForm().getTextField(candidate.nativeTextFields[31]).getText()).toBe("900");
+  expect(scheduleB.getForm().getTextField(candidate.nativeTextFields[32]).getText()).toBe("600");
+});
+
+it("holds copied private Schedule B original identifiers in Form 8815 text", async () => {
+  const { fillScheduleB2026Form8815CompanionCandidate: fill } = await mapper();
+  const [bytes, form8815Bytes] = await Promise.all([readFile(blank), readFile(bondBlank)]);
+  const { input, sources, original, dividendOriginals } = bondOriginals({ wages: "103100", dividends: ["100", "100"] });
+  const [firstDividend, secondDividend] = dividendOriginals;
+  const expense = input.form8815?.educationExpenses?.[0];
+  if (!expense) throw new Error("Missing synthetic tuition expense");
+
+  const copiedIdentifiers = [
+    ["Treasury source reference", original.sourceReference],
+    ["first dividend source reference", firstDividend.sourceReference.toLowerCase()],
+    ["second dividend source reference", secondDividend.sourceReference],
+    ["distinct dividend account", secondDividend.accountReference],
+    ["distinct dividend payer TIN", `${secondDividend.payerTin.slice(0, 2)}-${secondDividend.payerTin.slice(2)}`],
+  ];
+  for (const [label, copied] of copiedIdentifiers) {
+    expense.institutionName = `Fictional College ${copied}`;
+    await expect.soft(fill(input, sources, bytes, form8815Bytes).then(() => "paired documents returned"), label)
+      .rejects.toThrow(/Form 8815.*private identifier/i);
+  }
+
+  expense.institutionName = "Fictional College";
+  const { scheduleB, form8815 } = await fill(input, sources, bytes, form8815Bytes);
+  expect(form8815.getForm().getTextField(page1 + "f1_23[0]").getText()).toBe("900");
+  expect(scheduleB.getForm().getTextField(candidate.nativeTextFields[31]).getText()).toBe("900");
+  expect(scheduleB.getForm().getTextField(candidate.nativeTextFields[32]).getText()).toBe("600");
 });

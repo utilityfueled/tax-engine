@@ -10,12 +10,14 @@ sources:
   - "https://www.irs.gov/forms-pubs/about-schedule-b-form-1040"
   - "https://www.irs.gov/forms-instructions-and-publications?find=1040&items_per_page=25&order=posted_date&page=0&sort=desc"
   - "https://www.irs.gov/pub/irs-pdf/i1040sb.pdf"
+  - "https://www.irs.gov/pub/irs-pdf/f8815.pdf"
   - "https://www.govinfo.gov/content/pkg/CFR-2025-title26-vol20/pdf/CFR-2025-title26-vol20-sec301-6102-1.pdf"
 notes: |
   The final blank and annual instructions support a disabled standalone
-  review candidate for one ordinary domestic return cohort. The annual Form
-  1040 companion and independent qualification remain open. The existing tax
-  engine and public PDFs have no dependency on this candidate.
+  review candidate for ordinary domestic returns and a separate private
+  companion for the supported Form 8815 cohort. The annual Form 1040 companion
+  and independent qualification remain open. The existing tax engine and public
+  PDFs have no dependency on this candidate.
 lines:
   - line: "revision-and-layout"
     description: "Pin the exact current and annual archive blank"
@@ -84,6 +86,39 @@ lines:
       Leave the conditional FBAR follow-up boxes and both country fields blank.
       Hold unknown or affirmative answers and contradictory supporting facts.
     testRef: "tests/pdf/schedule-b-2026-candidate.test.ts::holds unsupported amounts methods and foreign account or trust facts"
+  - line: "1-4-form-8815-companion"
+    description: "Bind the eligible Treasury redemption to the same return and both pinned annual forms"
+    formula: >-
+      Use the separate private companion for one supported Form 8815 redemption
+      with one original 2026 Form 1099-INT. Require an independently transcribed
+      zero Box 1 and positive whole-dollar Box 3 for that Treasury statement,
+      with a Treasury-only source confirmation. Match the statement year,
+      original status, recipient, full payer TIN, actual account, payer name,
+      exact amount and complete inventory through the same strict identity
+      checks as ordinary rows. Allow only existing ordinary original Form
+      1099-DIV Box 1a rows and require known negative Part III answers.
+      Successfully build the private Form 8815 candidate from the same current
+      input and its hash-pinned final annual blank. Use the authoritative annual
+      Schedule B result to print gross payer interest on lines 1 and 2, the
+      positive verified Form 8815 line 14 transfer on line 3, and the resulting
+      line 2 less line 3 on line 4, including an explicit zero for full exclusion.
+      Require exact agreement before writing the native widgets. Preserve the
+      displayed dollar reconciliation, private payer labels, and review notice.
+      Return both source-bound review documents from the same private call.
+      Capture the parsed return before asynchronous document operations so that
+      later caller edits cannot change either transfer.
+      Before either document loads, collect the private source reference, full
+      payer TIN and complete account identifier from each verified Treasury and
+      dividend original. Use them only to guard Form 8815 display text. Hold the
+      pair if a verified private identifier occurs in that text.
+      Hold wrong blank bytes, changed or unsupported originals, prior-interest
+      adjustments and unsupported expense or bond methods. The ordinary
+      standalone path continues to reject positive Treasury interest.
+    testRef: "tests/pdf/schedule-b-2026-candidate.test.ts::reopens line 3 and line 4 from the same eligible Form 8815 and Schedule B originals"
+    testRefs:
+      - "tests/pdf/schedule-b-2026-candidate.test.ts::holds mismatched Form 8815 companion sources and templates"
+      - "tests/pdf/schedule-b-2026-candidate.test.ts::keeps both companion documents bound to the return captured before awaiting"
+      - "tests/pdf/schedule-b-2026-candidate.test.ts::holds copied private Schedule B original identifiers in Form 8815 text"
   - line: "closed-exports"
     description: "Preserve all qualification gates"
     formula: >-
