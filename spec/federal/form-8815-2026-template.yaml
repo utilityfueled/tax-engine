@@ -1,0 +1,85 @@
+form: "Form 8815 final 2026 physical candidate"
+fullName: "Exclusion of Interest From Series EE and I U.S. Savings Bonds Issued After 1989"
+taxYear: 2026
+reference: "https://www.irs.gov/pub/irs-prior/f8815--2026.pdf"
+revision: "Created 5/7/26"
+postedAt: "2026-11-30"
+retrievedAt: "2026-12-01T02:53Z"
+notes: |
+  This standalone internal review candidate covers one qualified Treasury bond
+  redemption and one qualified tuition expense for the living single calendar-year
+  taxpayer. The annual archive and current IRS endpoint returned the same
+  62,835-byte one-page form. Use the final form face, the annual calculator's
+  existing Form 8815 source reconciliation and Schedule B result, IRS Publication
+  970 chapter 9, and 26 USC 135. Independent review, annual Schedule B physical
+  qualification, packet wiring, public export, and filing remain separate.
+lines:
+  - line: "revision-and-layout"
+    description: "Verify the exact official page and reopen its review fields"
+    formula: >-
+      Require SHA-256 d4d100ec4c5e18b5ecb5f0b185965a18a158a4d2da64c377dd2c40d344964419
+      and verify the 23 native text widgets and their coordinates. Keep SSN and
+      private source identifiers out of the PDF, including copies embedded
+      in names and institution text. Hold matching household tax IDs and
+      Treasury payer TINs even with different common digit separators, and
+      hold matching bond, account, redemption and tuition record identifiers.
+      Confirm filled values and
+      appearance streams reopen, the review notice persists, and legacy XFA
+      is removed from the copied review document.
+    testRef: "tests/pdf/form-8815-2026-candidate.test.ts::pins the final IRS blank and every native widget"
+  - line: "line-1-native-text"
+    description: "Protect the native single-line name and institution components"
+    formula: >-
+      Reject line breaks and control characters in each taxpayer name
+      component, the beneficiary name, institution name, and institution
+      address before composing the widgets. Add only the intended separator
+      between the institution name and address. Reject any displayed
+      occurrence of a known private identifier without changing the originals.
+      Unrelated street numbers and postal codes can be copied.
+    testRef: "tests/pdf/form-8815-2026-candidate.test.ts::holds multiline components and copied private identifiers before writing widgets"
+  - line: "1"
+    description: "Print the reconciled taxpayer, institution and address in one native row"
+    formula: >-
+      Use the actual current single-filer household, one confirmed, coordinated
+      current-year tuition expense for the taxpayer, and one eligible
+      taxpayer-owned original electronic Series EE or Series I redemption. Require
+      complete original source facts and one current primary Form 1099-INT with
+      Box 3 exactly matching that redemption's current interest. Hold reissues,
+      prior-year reported interest, Section 25A expense or tax-free distribution
+      coordination, short years, decedents and conflicting source facts. The
+      institution name and address each fit on one line of the native field.
+    testRef: "tests/pdf/form-8815-2026-candidate.test.ts::holds unknown, mismatched or unsupported review sources"
+  - line: "2-6"
+    description: "Project actual expenses, educational benefits, proceeds and interest"
+    formula: >-
+      Project line 2 after the existing expense coordination, line 3 compensated
+      by nontaxable beneficiary benefits, line 4 as their difference, line 5 as
+      actual qualified redemption proceeds and line 6 as current interest.
+      Hold stopped forms and unsupported original scopes. Preserve whole-dollar
+      output and use the canonical annual calculation for all tax amounts.
+    testRef: "tests/pdf/form-8815-2026-candidate.test.ts::reopens the projected annual lines and reconciles Schedule B"
+  - line: "7-8"
+    description: "Project the exact expense fraction and preliminary exclusion"
+    formula: >-
+      Use the lesser of line 4 divided by line 5 or 1.000, followed by line 6
+      times the fraction. Split the exact three-place fraction into integer
+      and fractional native widgets on either side of the printed point.
+      Hold cases where three places would change the underlying fraction.
+    testRef: "tests/pdf/form-8815-2026-candidate.test.ts::reopens the projected annual lines and reconciles Schedule B"
+  - line: "9-14"
+    description: "Apply the 2026 single-filer phase-out and verify the Schedule B transfer"
+    formula: >-
+      Project the canonical modified AGI and $101,800 threshold. Hold the
+      printed stop at $116,800. Show the signed line 9 minus line 10 on line 11.
+      When positive, divide by $15,000 and split the exact three-place
+      fraction into the line 12 widgets. Project line 8 multiplied by line 12.
+      When line 11 is zero or less, leave line 12 blank and print -0- on line 13.
+      The canonical line 8 minus line 13 must be positive and match Schedule B
+      line 3. Return that transfer value for offline verification.
+    testRef: "tests/pdf/form-8815-2026-candidate.test.ts::reopens the projected annual lines and reconciles Schedule B"
+  - line: "closed-exports"
+    description: "Hold public review and filing availability"
+    formula: >-
+      Keep this candidate and exact annual blank outside both the public
+      review registry and filing export. Leave the 2025 reference route in place.
+    testRef: "tests/pdf/form-8815-2026-candidate.test.ts::keeps final candidate bytes outside review and filing registration"
