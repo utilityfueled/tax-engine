@@ -16,7 +16,8 @@ function provenance(f: ReturnType<typeof fixture>) {
   const { review: _review, ...content } = f;
   return { planDigest: providerEvalDigest(plan), corpusDigest: plan.corpusDigest, fixtureDigest: providerEvalDigest(content) };
 }
-type TestSuggestion = { amount: string | null; date: string | null; description: string; sourceQuote: string };
+type TestSuggestion = { amount: string | null; date: string | null; description: string; sourceQuote: string;
+  suggestedCategory?: string; suggestedBusinessUse?: boolean };
 function documentEntry(f: ReturnType<typeof fixture>, suggestions: TestSuggestion[]): ProviderModelLiveEvalEntry {
   const incomeTask = f.task === "income-extraction";
   const factsAndSuggestions = {
@@ -24,8 +25,8 @@ function documentEntry(f: ReturnType<typeof fixture>, suggestions: TestSuggestio
     facts: Object.entries(f.expected.fields).map(([name, field]) => ({
       name, ...field, sourceId: f.sourceIds[0], sourceQuote: f.input,
     })),
-    suggestions: suggestions.map(row => ({ ...row, confidence: "low", reason: "Review the source.",
-      ...(incomeTask ? {} : { suggestedCategory: "needs-review", suggestedBusinessUse: false }) })),
+    suggestions: suggestions.map(row => ({ ...(incomeTask ? {} : { suggestedCategory: "needs-review", suggestedBusinessUse: false }),
+      ...row, confidence: "low", reason: "Review the source." })),
   };
   const applicationOutput = incomeTask ? { ...factsAndSuggestions, payer: "", documentPeriod: "" }
     : { ...factsAndSuggestions, institution: "", statementPeriod: "", reviewCategory: f.expected.category };
@@ -107,6 +108,20 @@ describe("actual application evaluation", () => {
       schemaValid: true, accepted: false, criticalCorrect: false, suggestedTransactionsInexact: true,
     });
   });
+  it.each([
+    ["case-expense-charity-personal", "75.00", "Donation", "not-business", "needs-review"],
+    ["case-expense-two-businesses", "240.00", "Shared subscription", "needs-review", "not-business"],
+  ])("accepts zero or one source-supported review row for %s", (id, amount, description, suggestedCategory, wrongCategory) => {
+    const f = fixture(id);
+    const row = { amount, date: "", description, sourceQuote: f.input, suggestedCategory };
+    const expected = { accepted: true, criticalCorrect: true, suggestedTransactionsInexact: false, requiredFields: 1, exactFields: 1 };
+    expect(scoreDocument(f, [])).toMatchObject(expected);
+    expect(scoreDocument(f, [row])).toMatchObject(expected);
+    for (const rows of [[{ ...row, suggestedCategory: wrongCategory }], [{ ...row, suggestedBusinessUse: true }],
+      [{ ...row, date: String(f.taxYear) }], [row, { ...row, description: "Synthetic" }], [{ ...row, amount: String(f.taxYear) }]]) {
+      expect(scoreDocument(f, rows)).toMatchObject({ schemaValid: true, accepted: false, criticalCorrect: false, suggestedTransactionsInexact: true });
+    }
+  });
   it("retains historical suggestion evidence without counting any current exact fields", () => {
     const f = fixture("case-expense-pending-replaced");
     const row = { amount: "138.65", date: "2026-10-03", description: "posted TX-F", sourceQuote: f.input };
@@ -153,14 +168,16 @@ describe("actual application evaluation", () => {
     expect(evaluationRequestContent(changed)).toEqual(request);
     expect(JSON.stringify(request)).not.toContain("reviewCriteria");
     expect(JSON.stringify(request)).not.toContain('"expected"');
-    for (const id of ["case-expense-pending-replaced", "case-income-platform-gross"]) {
+    for (const id of ["case-expense-pending-replaced", "case-income-platform-gross", "case-expense-two-businesses"]) {
       const document = fixture(id);
       const outputContract = structuredClone(document);
       outputContract.expected.suggestedTransactions = [];
+      delete outputContract.expected.optionalExpenseSuggestion;
       const documentRequest = evaluationRequestContent(document);
       expect(documentRequest.instruction).toBe(AI_APPLICATION_INSTRUCTIONS);
       expect(documentRequest).toEqual(evaluationRequestContent(outputContract));
       expect(JSON.stringify(documentRequest)).not.toContain("suggestedTransactions");
+      expect(JSON.stringify(documentRequest)).not.toContain("optionalExpenseSuggestion");
     }
     expect(prepareProviderEvalCase(f).kind).toBe("provider");
     expect(prepareProviderEvalCase(fixture("case-explain-stale-year"))).toMatchObject({ kind: "preflight", reason: "invalid-verified-context" });

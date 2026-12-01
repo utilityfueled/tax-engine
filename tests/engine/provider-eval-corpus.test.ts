@@ -34,7 +34,16 @@ describe("representative draft evaluation corpus", () => {
         if (field.kind === "date") expect(field.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       }
       const transactions = item.expected.suggestedTransactions;
-      expect(item.version).toBe(transactions === undefined ? 1 : 2);
+      const optionalExpenseSuggestion = item.expected.optionalExpenseSuggestion;
+      expect(item.version).toBe(transactions === undefined && optionalExpenseSuggestion === undefined ? 1 : 2);
+      if (optionalExpenseSuggestion !== undefined) {
+        expect(item.task).toBe("expense-categorization");
+        expect(item.expected.disposition).toBe("answer");
+        expect(transactions).toBeUndefined();
+        expect(["not-business", "needs-review"]).toContain(item.expected.category);
+        expect(optionalExpenseSuggestion.amount).toMatch(/^\d+(?:\.\d{1,2})?$/);
+        if (optionalExpenseSuggestion.date) expect(z.iso.date().safeParse(optionalExpenseSuggestion.date).success).toBe(true);
+      }
       if (transactions !== undefined) {
         expect(["income-extraction", "expense-categorization"]).toContain(item.task);
         if (item.expected.disposition === "abstain") expect(transactions).toHaveLength(0);

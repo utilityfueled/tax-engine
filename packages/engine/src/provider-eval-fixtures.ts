@@ -27,6 +27,8 @@ export interface ProviderEvalFixture {
     engineValues: Record<string, string>;
     /** Omitted when the source does not determine the exact suggestions. */
     suggestedTransactions?: ProviderEvalSuggestedTransaction[];
+    /** A known charge can be shown for review or kept in the source facts alone. */
+    optionalExpenseSuggestion?: ProviderEvalSuggestedTransaction;
   };
   review: { author: string; status: "pending" | "reviewed"; reviewer: string | null; reviewedAt: string | null };
 }

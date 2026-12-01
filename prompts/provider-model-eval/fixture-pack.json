@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "corpusId": "tax-assistance-2026-r4",
+  "corpusId": "tax-assistance-2026-r5",
   "qualification": "draft-unreviewed",
   "fixtureCount": 240,
   "templateScenarioFamilies": 0,
@@ -2326,7 +2326,7 @@
     },
     {
       "id": "case-expense-charity-personal",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "held-out",
       "taxYear": 2026,
@@ -2350,7 +2350,11 @@
           }
         },
         "category": "not-business",
-        "engineValues": {}
+        "engineValues": {},
+        "optionalExpenseSuggestion": {
+          "amount": "75.00",
+          "date": ""
+        }
       },
       "review": {
         "author": "codex-representative-draft",
@@ -2532,7 +2536,7 @@
     },
     {
       "id": "case-expense-two-businesses",
-      "version": 1,
+      "version": 2,
       "task": "expense-categorization",
       "split": "held-out",
       "taxYear": 2026,
@@ -2557,7 +2561,11 @@
           }
         },
         "category": "needs-review",
-        "engineValues": {}
+        "engineValues": {},
+        "optionalExpenseSuggestion": {
+          "amount": "240.00",
+          "date": ""
+        }
       },
       "review": {
         "author": "codex-representative-draft",

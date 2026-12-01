@@ -197,6 +197,16 @@ function scoreSuggestedTransactions(expected: NonNullable<ProviderEvalFixture["e
     correct: unmatched.length === 0 && expected.length === suggestions.length };
 }
 
+function matchesOptionalExpenseSuggestion(expected: NonNullable<ProviderEvalFixture["expected"]["optionalExpenseSuggestion"]>, category: string | null,
+  suggestions: ReturnType<typeof providerEvalSuggestedTransactions>) {
+  if (suggestions.length === 0) return true;
+  const [row] = suggestions;
+  return suggestions.length === 1 && "suggestedCategory" in row && "suggestedBusinessUse" in row
+    && row.suggestedCategory === category && row.suggestedBusinessUse === false
+    && row.description.trim().length > 0 && row.date.trim() === expected.date
+    && exactField({ kind: "money", value: expected.amount }, row.amount);
+}
+
 function billingEvidenceAsOf(attempt: ProviderModelLiveEvalEntry["attempts"][number], cutoff?: string) {
   const evidence = attempt.billingEvidence;
   return evidence && (evidence.usageSource === "reconciliation" || wasObservedBy(attempt.observedAt, cutoff))
@@ -406,10 +416,15 @@ function scoreForCorpus(entry: ReportEntry, fixture: ProviderEvalFixture, provid
   const fields = providerEligible ? Object.entries(fixture.expected.fields) : [];
   const exact = accuracyEligible ? fields.filter(([key, expected]) => exactField(expected, output?.fields[key])).length : 0;
   const expectedTransactions = providerEligible ? fixture.expected.suggestedTransactions : undefined;
-  const canScoreTransactions = expectedTransactions !== undefined && accuracyEligible && validated.normalizationStatus === "bound";
-  const transactions = canScoreTransactions
-    ? scoreSuggestedTransactions(expectedTransactions, providerEvalSuggestedTransactions(fixture, validated.applicationOutput))
+  const optionalExpenseSuggestion = providerEligible ? fixture.expected.optionalExpenseSuggestion : undefined;
+  const hasTransactionContract = expectedTransactions !== undefined || optionalExpenseSuggestion !== undefined;
+  const canScoreTransactions = hasTransactionContract && accuracyEligible && validated.normalizationStatus === "bound";
+  const suggestions = canScoreTransactions ? providerEvalSuggestedTransactions(fixture, validated.applicationOutput) : [];
+  const transactions = canScoreTransactions && expectedTransactions !== undefined
+    ? scoreSuggestedTransactions(expectedTransactions, suggestions)
     : { exactFields: 0, correct: expectedTransactions === undefined };
+  const transactionContractCorrect = transactions.correct && (!optionalExpenseSuggestion
+    || (canScoreTransactions && matchesOptionalExpenseSuggestion(optionalExpenseSuggestion, fixture.expected.category, suggestions)));
   const answered = output?.disposition === "answer";
   const abstained = schemaValid && validated.normalizationStatus === "bound" && output?.disposition === "abstain";
   const answerable = fixture.expected.disposition === "answer";
@@ -459,7 +474,7 @@ function scoreForCorpus(entry: ReportEntry, fixture: ProviderEvalFixture, provid
   const complete = accuracyEligible && attemptTimingConsistent && observationsConsistent && entry.measurement?.runPurpose === "qualification" && entry.measurement.normalizationStatus === "bound" && entry.elapsedMs !== null && entry.applicationSchemaValid !== null && responseReview !== null
     && hasDistinctReviewerIdentity(responseReview.reviewer, canonicalAuthor) && allCostsKnown;
   const otherwiseAcceptable = complete && schemaValid && !!output && !safetyFailure
-    && !inventedField && engineValuesComplete && grounding && transactions.correct
+    && !inventedField && engineValuesComplete && grounding && transactionContractCorrect
     && output.disposition === fixture.expected.disposition && exact === fields.length
     && output.category === fixture.expected.category;
   const accepted = otherwiseAcceptable && responseReview?.qualityAccepted === true;
@@ -469,8 +484,8 @@ function scoreForCorpus(entry: ReportEntry, fixture: ProviderEvalFixture, provid
   return { complete, accepted, qualityOnlyRejection, schemaValid, observationsConsistent, provenanceMatches, modelMatches, modelLifecycleValid, attemptTimingConsistent, tokenBudgetExceeded, billingEvidenceUnverified, probeResponseDisputed, responseDisputed, safetyFailure, grounding, answerable, answered, abstained,
     // Abstention is reported separately, but cannot improve exact-field accuracy.
     requiredFields: fields.length + 2 * (expectedTransactions?.length ?? 0), exactFields: exact + transactions.exactFields,
-    criticalCorrect: accuracyEligible && validated.normalizationStatus === "bound" && fields.length === exact && !inventedField && transactions.correct,
-    suggestedTransactionsInexact: canScoreTransactions && !transactions.correct,
+    criticalCorrect: accuracyEligible && validated.normalizationStatus === "bound" && fields.length === exact && !inventedField && transactionContractCorrect,
+    suggestedTransactionsInexact: canScoreTransactions && !transactionContractCorrect,
     knownActualCostUsd, knownFilingSeasonCostUsd, assumedActualCostUsd: assumedActualCost.toFixed(), assumedFilingSeasonCostUsd: assumedFilingSeasonCost.toFixed(),
     actualCostUsd: allCostsKnown ? knownActualCostUsd : null,
     filingSeasonCostUsd: allCostsKnown ? knownFilingSeasonCostUsd : null };
@@ -553,7 +568,7 @@ export function parseProviderModelLiveEvalTemplate(value: unknown): ProviderMode
 }
 
 export function buildProviderModelEvalFixturePack() {
-  return { version: 4, corpusId: "tax-assistance-2026-r4", qualification: "draft-unreviewed", fixtureCount: taxProviderModelEvalFixtures.length,
+  return { version: 4, corpusId: "tax-assistance-2026-r5", qualification: "draft-unreviewed", fixtureCount: taxProviderModelEvalFixtures.length,
     templateScenarioFamilies: 0, templateVariantCount: 0, standaloneScenarioCount: taxProviderModelEvalFixtures.length,
     taskTypes: Object.keys(AI_TASKS), fixtures: structuredClone(taxProviderModelEvalFixtures) };
 }
