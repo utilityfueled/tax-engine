@@ -353,6 +353,55 @@ test('keeps header proof binding and independent replay for unsupported canonica
  } finally { calculate.mockRestore(); }
 });
 
+test.each([0, 1] as const)('captures owned pending proof material only when read %s', which => {
+ const state = ohio(which);
+ const route = buildSectionRoute(state.segmentation);
+ state.currentSectionIndex = route.findIndex(section => section.id === 'state-return');
+ state.completedSections = route.slice(0, state.currentSectionIndex).map(section => section.id);
+ required(state.sectionData['state-return']).ohioReturnHeaderSources = emptyOhioReturnHeaderDraft();
+ const { canonical } = schoolPyHeaderPacket(required(schoolPyPaperCases[which]));
+ const fresh = federal.calculateFederalTax(canonical);
+ const method = withOhioSchoolAdapterInvocation(canonical, fresh, proof => readOhioSchoolAdapterMethod(canonical, fresh, proof));
+ const changed = structuredClone(canonical);
+ changed.taxpayer.primary.firstName += ' changed';
+ const stale = { ...fresh, agi: fresh.agi.plus(1) };
+ const writes: string[] = [];
+ const stringify = JSON.stringify;
+ const capture = vi.spyOn(JSON, 'stringify').mockImplementation((...args) => {
+  const value = args[0];
+  if (Array.isArray(value) && value[0] === 'object' && Array.isArray(value[1])) {
+   const keys = value[1].map(([key]: [string, unknown]) => key);
+   if (keys.includes('taxpayer') && keys.includes('ohioSchoolDistrict')) writes.push('input');
+   if (keys.includes('filingStatus') && keys.includes('agi')) writes.push('federal');
+  }
+  return Reflect.apply(stringify, JSON, args);
+ });
+ try {
+  const pending = evaluateGuidedRender(state);
+  expect(pending.preview.metrics).toMatchObject({ agi: '60000', state: null });
+  expect(pending.schoolDisplayObservation).toBeDefined();
+  expect.soft(writes).toEqual([]);
+  writes.length = 0;
+
+  const expired = withPendingOhioSchoolAdapterInvocation(canonical, proof => {
+   expect.soft(writes).toEqual([]);
+   expect(readOhioSchoolAdapterMethod(canonical, fresh, {} as OhioSourceAdapterInvocation)).toBeUndefined();
+   expect(readOhioSchoolAdapterMethod(canonical, fresh, proof)).toEqual(method);
+   expect(writes).toEqual(['federal', 'input', 'federal', 'input']);
+   expect(readOhioSchoolAdapterMethod(changed, fresh, proof)).toBeUndefined();
+   expect(readOhioSchoolAdapterMethod(canonical, stale, proof)).toBeUndefined();
+   expect(readOhioSchoolAdapterMethod(canonical, fresh, proof)).toEqual(method);
+   expect(writes).toHaveLength(10);
+   return proof;
+  });
+  expect(method).toEqual({ method: 'oh-2025-sd100-part-year-payroll-sources-v1' });
+  expect(readOhioSchoolAdapterMethod(canonical, fresh, expired)).toBeUndefined();
+  expect(writes).toHaveLength(10);
+ } finally {
+  capture.mockRestore();
+ }
+});
+
 test('rejects a changing Schedule A preliminary result even with the same object identity', () => {
  const { canonical } = schoolPyHeaderPacket();
  let reads = 0;

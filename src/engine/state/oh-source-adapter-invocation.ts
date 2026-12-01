@@ -8,7 +8,7 @@ import {exactOhioSchoolArithmetic} from './oh-sd-100-sources.js';
 const brand=Symbol('completed current Ohio school adapter');
 export interface OhioSourceAdapterInvocation{readonly [brand]:true}
 const active=new WeakMap<OhioSourceAdapterInvocation,{
-  material:{input:string;federal:string};
+  readMaterial:()=>ReturnType<typeof material>|null;
   method:string|undefined;
   ownsHeaderInput?:boolean;
   standalonePreview?:ReturnType<typeof buildOhioResidentReturnInput>;
@@ -180,7 +180,7 @@ export function readConfirmedOhioSchoolHeaderMethod(input: TaxYearInput, proof: 
   const current = proof && active.get(proof);
   if (!current?.ownsHeaderInput) return undefined;
   try {
-    return current.material.input === canonicalMaterial(input) ? { method: current.method } : undefined;
+    return current.readMaterial()?.input === canonicalMaterial(input) ? { method: current.method } : undefined;
   } catch {
     return undefined;
   }
@@ -205,7 +205,8 @@ export function consumeOhioStandaloneSchoolPreviewAdapter(
   const current = active.get(proof);
   if (!current?.standalonePreview) return undefined;
   try {
-    if (!matchesMaterial(current.material, input, federal)) return undefined;
+    const captured = current.readMaterial();
+    if (!captured || !matchesMaterial(captured, input, federal)) return undefined;
   } catch {
     return undefined;
   }
@@ -229,8 +230,18 @@ function withCompletedSchoolAdapter<T>(
  const proof=Object.freeze({[brand]:true as const});
  // Unsupported serialization cannot introduce an earlier error or authorize reuse.
  try {
+   // Only this producer owns both the deeply immutable input and the fresh result.
+   const defer = ownsOhioPendingFederalResult(input, federal, options.currentFederal);
+   let captured: ReturnType<typeof material> | null | undefined = defer ? undefined : material(input, federal);
    active.set(proof, {
-     material: material(input, federal),
+     readMaterial() {
+       if (captured === undefined) {
+         // An unsuccessful or reentrant capture cannot authorize reuse.
+         captured = null;
+         captured = material(input, federal);
+       }
+       return captured;
+     },
      method: adapted.schoolDistrictSource?.methodVersion,
      ownsHeaderInput: options.ownsHeaderInput,
      ...(options.standalonePreview && adapted.schoolDistrictSource ? { standalonePreview: adapted } : {}),
@@ -242,6 +253,9 @@ function withCompletedSchoolAdapter<T>(
 export function readOhioSchoolAdapterMethod(input:TaxYearInput,federal:TaxReturnResult,proof:OhioSourceAdapterInvocation|undefined):{method:string|undefined}|undefined{
  const current=proof&&active.get(proof);
  if(!current)return undefined;
- try{if(!matchesMaterial(current.material,input,federal))return undefined;}catch{return undefined;}
+ try {
+   const captured = current.readMaterial();
+   if (!captured || !matchesMaterial(captured, input, federal)) return undefined;
+ } catch { return undefined; }
  return {method:current.method};
 }

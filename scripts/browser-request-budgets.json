@@ -1186,7 +1186,7 @@
     "src/engine/state/oh-sd-100-resident-income.ts": "b6fffdab7ca9dd6243e1146e128973fa8a6c91887ce1edcbcfd675cfdff0b7c8",
     "src/engine/state/oh-sd-100-sources.ts": "de59287e98b2bcd954dd0fcaac59b07ee7eefe04b178773f7531da83fa5e80d0",
     "src/engine/state/oh-sd-100.ts": "fe91369e4c0479eef788087e9db0ef5b55b4113570dbd89fd12630e75c427603",
-    "src/engine/state/oh-source-adapter-invocation.ts": "eca165629789aec8f7eb0ff770411fe2447f9d44083a39861397815c45813def",
+    "src/engine/state/oh-source-adapter-invocation.ts": "1af31eb16f3ce72b9d2d788b4c17a66a0c55e664b384a8c93afda96dc19b3426",
     "src/engine/state/pa-2026-farmer-estimated-tax.ts": "0cbbd6fbff032a52ca7b510efd30842967c84cae8df2b9718dee3e521562f57e",
     "src/engine/state/pa-2026-ordinary-dependencies.ts": "9935a72e9df16b52e6a29ab99b66ec48dae2fe3b0ea3e77e64c183d0b6938516",
     "src/engine/state/pa-2026-ordinary-estimated-tax.ts": "27094a10ce4b223fbde56039cf6ce6641c22f2572db21d5d638913585991dced",
