@@ -62,8 +62,17 @@
       "printedCreation": "5/8/26",
       "trackedPath": "forms/blank/2026/f1040sh.pdf"
     },
+    "finalInstructions": {
+      "postedOn": "2026-11-30",
+      "urls": ["https://www.irs.gov/pub/irs-pdf/i1040sh.pdf", "https://www.irs.gov/pub/irs-prior/i1040sh--2026.pdf"],
+      "sha256": "e373143feb9b4021335a87d9f07a5194af90ffb2cb4bbe4c84140d782d6ee9fc",
+      "bytes": 295991,
+      "pages": 11,
+      "normalizedBodySha256": "2c3ec786755fa42ee32e30538cf6de6f59829016b5d9a909f86ae2d9241a0d14",
+      "bodyComparedToDraft": "Identical on all 11 pages after removing the draft cover, draft watermark and IRS proof header marks and normalizing whitespace.",
+      "independentEvidence": ".local/upgrade-evidence/schedule-h-independent.MY417d"
+    },
     "remaining": [
-      "Final 2026 Schedule H instructions",
       "Final 2026 parent Schedule 2 and Form 1040 integration",
       "Qualified independent tax review"
     ],
