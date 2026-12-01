@@ -29,8 +29,11 @@ notes: |
   lock SHA-256 is 4a30d16012713f30ef5a88f71dd4b52923448452b97fc7290ac9f505ed8e1376.
   The separately reviewed advisory remediation 498a4dc0d updates Sentry's
   glob to 14.0.6 and its related dependencies, and sets ESLint's and Execa's
-  cross-spawn to 7.1.0. Bind current lock SHA-256
+  cross-spawn to 7.1.0. Its historical lock SHA-256 is
   68037b4bee955bc1da0034b677dd0c2d3376d980dee17a15438cb9817fff8262.
+  Commit 15320e6c2 updates three lint-tool overrides to the existing
+  minimatch 11.0.10. Bind current lock SHA-256
+  1dab448530175146b5543e9d36587ad75ceffe8ee62e31ff0b3f0c65f8411aa1.
   Future dependency changes require their own source review and exact successor.
   The November 11 Node security update includes high-severity HTTP/2 and TLS
   fixes and upgrades bundled Undici to 8.12.4. The November 24 image refresh
