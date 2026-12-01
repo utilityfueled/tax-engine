@@ -1933,3 +1933,21 @@ originals establish ownership, age at issue, current-year qualification and
 expense coordination. [Final 2026 Form 8815](https://www.irs.gov/pub/irs-prior/f8815--2026.pdf) ·
 [IRS Publication 970, Education Savings Bond Program](https://www.irs.gov/publications/p970) ·
 [IRC §135](https://uscode.house.gov/view.xhtml?req=granuleid:USC-prelim-title26-section135&num=0&edition=prelim).
+
+## November 30 Form 8829 and Schedule C renter transfers
+
+A calendar-year single filer uses 150 of 1,500 square feet continuously,
+regularly and exclusively for one cash-basis business. The filer rents the
+home and pays $3,000 rent and $600 utilities for the year, with no direct
+business-use expense, adjustments, prior carryovers or depreciation. The
+single Form 1099-NEC accounts for all business receipts. Determine the
+allowed deduction and any carryforward once with $100 of receipts and
+again with $1,000. Confirm Schedule C lines 29–31 and Form 8829 lines 8,
+23, 24, 36 and 43 against both official 2026 forms.
+
+For the rounding control, independently calculate the indirect allocation
+for 166,666,667 of 1,000,000,000 square feet and $999,999,999,997 in
+whole-dollar rent. Determine how the instructions’ percentage precision
+and whole-dollar rules affect both physical forms and the transfer.
+[Final Form 8829](https://www.irs.gov/pub/irs-prior/f8829--2026.pdf) ·
+[Final Schedule C](https://www.irs.gov/pub/irs-prior/f1040sc--2026.pdf).

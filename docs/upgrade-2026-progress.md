@@ -16,12 +16,91 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Coverage on `95acb69f2` passed 32,206 tests and reached 89.05% branches against the 85% gate. The separate full unit run on `90c25970b` passed 32,192 tests. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Coverage on `f581f4cff` passed 32,228 tests with 94 skips and reached 89.05% branches against the 85% gate. The documented application revision `c43ba0b6e` passed 408 scoped tests and repository-wide lint, typechecks and spec checks. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. The final 2026 Schedule H and paired Form 8815 and Schedule B blanks have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Exact `c7640bc0c` passed all 655 runnable local Chromium cases with five existing skips. The new managed and container Linux jobs are queued. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Strict Linux browser passes and final image evidence remain required. |
+| Self-host release | Exact `c43ba0b6e` passed all 10 focused local managed Ohio Chromium cases with a 30-second deadline and zero retries. Earlier exact `c7640bc0c` passed all 655 runnable local cases with five existing skips. The latest Linux jobs are queued. Run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. Strict Linux browser passes and final image evidence remain required. |
+
+## November 30 Ohio school preview serialization
+
+`c43ba0b6e` defers proof serialization for the producer-owned immutable
+pending school preview until a live consumer asks for it. Full source
+validation runs before the handoff. The first live read still verifies
+the exact original snapshot and fresh federal result. The consumer
+reuses the captured proof within the invocation, and the scope closes on
+return. The eager paths continue to protect inputs owned by callers.
+
+Two regressions failed against the old producer. Across 47 local replays
+of each of two school fixtures, unused proof serializations fell from
+94 to zero. The live-read control still matched all 47 methods per
+fixture. The wider peer checks passed 267 tests. The tracked-only
+package passed 205 state tests, 60 diagnostic tests, typecheck, lint and
+spec/inventory verification. This measures serialization work. Strict
+Linux browser timing qualification remains open.
+
+Evidence `.local/upgrade-evidence/dec01-oh-school-pending-proof-package`.
+
+The exact combined application revision passed 408 tests across 13 suites,
+the root, contract and web typechecks, full lint, 10,575 spec lines with
+zero broken references, inventory verification and model artifact sync.
+Cleanup passed. Evidence `.local/upgrade-evidence/dec01-c43-exact-consolidated`.
+The public GitHub runs were queued when checked.
+[Web](https://github.com/utilityfueled/tax-engine/actions/runs/46569520801) ·
+[CI](https://github.com/utilityfueled/tax-engine/actions/runs/46569521055) ·
+[Docker](https://github.com/utilityfueled/tax-engine/actions/runs/46569521102).
+GitHub also recorded Vercel's `Canceled by Ignored Build Step` status for
+this application push.
+
+The unchanged managed harness on exact `c43ba0b6e` built the production
+bundle, passed all 10 focused Ohio Chromium cases with the 30-second
+deadlines and zero retries, and shut down cleanly. There were zero skips
+and zero failures. The initial tracked-only copy lacked the required
+download directory, so the successful run used the 15 hash-verified
+official public samples. Evidence
+`.local/upgrade-evidence/dec01-oh-guided-managed-complete-fixtures`.
+This is a local managed run. Linux and restored container checks are open.
+
+## November 30 official filing release check
+
+- The IRS posted draft 2026 Form 1040 on September 17 and draft
+  instructions on November 24. The live final PDFs identify tax year 2025.
+  [IRS draft index](https://www.irs.gov/draft-tax-forms?find=1040&items_per_page=200&order=posted_date&sort=asc) ·
+  [Current Form 1040](https://www.irs.gov/pub/irs-pdf/f1040.pdf) ·
+  [Current instructions](https://www.irs.gov/pub/irs-pdf/i1040gi.pdf).
+- Pennsylvania's official page still links the 2025 PA-40 packet, which
+  covers all three residency statuses. The reviewer found no final 2026
+  PA-40, PA-40 IN or applicable Schedule NRH packet.
+  [Pennsylvania Department of Revenue](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax).
+- Ohio announced draft 2026 forms on November 6 and draft instructions on
+  November 13. The draft booklet says it is subject to change until
+  January 2027. The final IT 1040 and IT NRC listings still show 2025.
+  [Ohio release archive](https://tax.ohio.gov/individual/resources/individualincome) ·
+  [2026 draft booklet](https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf) ·
+  [IT NRC](https://tax.ohio.gov/individual/file-now/IT-NRC-Forms).
+
+## November 30 final Form 8829 and Schedule C transfer pair
+
+`0b1478799` admits a private full-year cash-basis renter case whose Form
+1099-NEC and renter originals match the same Schedule C input. Both
+official final 2026 blanks matched the current and annual IRS endpoints.
+Reopened native values and appearances confirmed Schedule C line 29 to
+Form 8829 line 8 and Form 8829 line 36 back to Schedule C lines 30 and 31.
+The capped case produced $100 allowed, $0 net and $260 carryforward. The
+uncapped case produced $360 allowed, $640 net and $0 carryforward.
+Independent engineering review reproduced a false half-dollar tie. The
+renter renderer now holds the mismatched amount on both paths, and
+reopened neighboring cases and a true midpoint agree with exact
+arithmetic. The tracked-only package passed 75 focused tests, 60
+diagnostic harness tests, typecheck, lint and spec/inventory verification.
+A separate engineering rerun passed all 20 physical PDF tests. The
+independent human reviewer packet now includes these cases. Neither PDF
+has been registered for public review or filing.
+
+Evidence `.local/upgrade-evidence/dec01-form-8829-schedule-c-transfer-package`.
+[Final Form 8829](https://www.irs.gov/pub/irs-prior/f8829--2026.pdf) ·
+[Final Schedule C](https://www.irs.gov/pub/irs-prior/f1040sc--2026.pdf).
 
 ## November 30 Ohio document chronology, offline billing and recovery
 
@@ -50,11 +129,16 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 - An initial full coverage run on `e56eb308e` returned `ENOSPC` in 43 suites
   while writing Vite cache files to the Mac’s temporary directory. The run
   reported 31,843 passing tests and 94 skips before exiting nonzero. The
-  latest passing coverage remains recorded under the earlier source.
+  repeat on `f581f4cff` moved both the working checkout and Vite cache to
+  RAM. All 32,228 runnable tests passed with 94 existing skips and 89.05%
+  branch coverage against the 85% gate. Cleanup passed. The coverage run
+  predates the renter transfer pair and Ohio school serialization changes.
 - The evidence is under `dec01-ai-case-receipt-history-package`,
   `dec01-oh-reciprocal-document-observation-package`,
-  `dec01-form-8815-standalone-recovery-direct` and
-  `dec01-form-8815-integrated-full-coverage` in `.local/upgrade-evidence/`.
+  `dec01-form-8815-standalone-recovery-direct`,
+  `dec01-form-8815-integrated-full-coverage` and
+  `dec01-oh-verified-observation-integrated-full-coverage`
+  in `.local/upgrade-evidence/`.
 
 ## November 30 final Form 8815
 

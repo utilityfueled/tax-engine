@@ -5,13 +5,16 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "f581f4cff5c5adbc5eea10dd503720e1381be94f",
+    "latestScopedApplicationCommit": "c43ba0b6e18e7510fd93b6394a6f36deb6d7d3a7",
+    "latestOhioPendingProofEvidenceKey": "activeContinuation.nov30OhioPendingProofSerialization",
+    "latestOfficialFilingReleaseEvidenceKey": "activeContinuation.nov30OfficialFilingReleases",
+    "latestForm8829ScheduleCTransferEvidenceKey": "activeContinuation.nov30Form8829ScheduleCTransfer",
     "latestOhioReciprocalObservationEvidenceKey": "activeContinuation.nov30OhioReciprocalObservation",
     "latestAiCaseReceiptHistoryEvidenceKey": "activeContinuation.nov30AiCaseReceiptHistory",
     "latestStandaloneRecoveryEvidenceKey": "activeContinuation.nov30Form8815StandaloneRecovery",
     "latestForm8815PhysicalEvidenceKey": "activeContinuation.nov30FinalForm8815Physical",
     "latestScheduleBForm8815CompanionEvidenceKey": "activeContinuation.nov30ScheduleBForm8815Companion",
-    "latestIntegratedScopedEvidenceKey": "activeContinuation.nov30IntegratedStateAiFederal",
+    "latestIntegratedScopedEvidenceKey": "activeContinuation.nov30OhioPendingProofSerialization.integrated",
     "latestOhioResidencySnapshotEvidenceKey": "activeContinuation.nov30OhioVerifiedResidencySnapshot",
     "latestAiProbeReceiptEvidenceKey": "activeContinuation.nov30CrossRunProbeReceiptClaims",
     "latestPaPresenceWagesEvidenceKey": "activeContinuation.nov30PaOrdinaryPresenceWages",
@@ -20,7 +23,7 @@
     "latestGeminiReceiptEvidenceKey": "activeContinuation.nov30GeminiResponseReceipts",
     "latestMortgageMonthEvidenceKey": "activeContinuation.nov30ObservedMortgageMonths",
     "latestOhioBankReferenceEvidenceKey": "activeContinuation.nov30OhioDraftBankReference",
-    "latestExactAppCoverageEvidenceKey": "activeContinuation.nov30IntegratedOhioMortgageGemini.coverage",
+    "latestExactAppCoverageEvidenceKey": "activeContinuation.nov30OhioReciprocalObservation.coverage",
     "latestExactUnitEvidenceKey": "activeContinuation.nov30OhioWorkspacePdfTestBatch.controlledUnit",
     "latestAiRolloutReviewerEvidenceKey": "activeContinuation.nov30AiRolloutReviewerIdentity",
     "latestCurrentIraSaverEvidenceKey": "activeContinuation.nov30CurrentIraSaverCredit",
@@ -367,6 +370,73 @@
     ]
   },
   "activeContinuation": {
+    "nov30OfficialFilingReleases": {
+      "observedOn": "2026-11-30",
+      "federal": {
+        "sources": ["https://www.irs.gov/draft-tax-forms?find=1040&items_per_page=200&order=posted_date&sort=asc", "https://www.irs.gov/pub/irs-pdf/f1040.pdf", "https://www.irs.gov/pub/irs-pdf/i1040gi.pdf"],
+        "verification": "The IRS posted draft 2026 Form 1040 on September 17 and draft instructions on November 24. The official final PDFs list tax year 2025."
+      },
+      "pennsylvania": {
+        "sources": ["https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax"],
+        "verification": "The state page links 2025 PA-40. No final 2026 PA-40, PA-40 IN or applicable Schedule NRH packet located."
+      },
+      "ohio": {
+        "sources": ["https://tax.ohio.gov/individual/resources/individualincome", "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf", "https://tax.ohio.gov/individual/file-now/IT-NRC-Forms"],
+        "verification": "November 6 forms and November 13 instructions are drafts. The draft booklet says subject to change until January 2027. The official final IT 1040 and IT NRC listings show 2025."
+      }
+    },
+    "nov30OhioPendingProofSerialization": {
+      "source": "c43ba0b6e18e7510fd93b6394a6f36deb6d7d3a7",
+      "evidence": ".local/upgrade-evidence/dec01-oh-school-pending-proof-package",
+      "unusedProofSerializationsBefore": 94,
+      "unusedProofSerializationsAfter": 0,
+      "localReplaysPerFixture": 47,
+      "peerTestsPassed": 267,
+      "exactScopedTestsPassed": 205,
+      "diagnosticHarnessTestsPassed": 60,
+      "verification": "Typecheck, lint and spec/inventory checks passed. Independent engineering review confirmed the exact owned pending input/result binding and live scope. The count is local proof workload. Strict Linux browser timing qualification is open.",
+      "localManagedBrowser": {
+        "source": "c43ba0b6e18e7510fd93b6394a6f36deb6d7d3a7",
+        "evidence": ".local/upgrade-evidence/dec01-oh-guided-managed-complete-fixtures",
+        "casesPassed": 10,
+        "casesFailed": 0,
+        "casesSkipped": 0,
+        "originalDeadlineMs": 30000,
+        "retries": 0,
+        "sampleHashesMatched": 15,
+        "exit": 0,
+        "cleanupExit": 0
+      },
+      "integrated": {
+        "source": "c43ba0b6e18e7510fd93b6394a6f36deb6d7d3a7",
+        "evidence": ".local/upgrade-evidence/dec01-c43-exact-consolidated",
+        "suitesPassed": 13,
+        "testsPassed": 408,
+        "specLines": 10575,
+        "brokenTestReferences": 0,
+        "checksExit": 0,
+        "cleanupExit": 0,
+        "verification": "Root, contract and web typechecks, full lint, spec/inventory and provider model artifact checks passed.",
+        "remoteRuns": {
+          "web": 46569520801,
+          "ci": 46569521055,
+          "docker": 46569521102,
+          "observedState": "queued",
+          "vercel": "Canceled by Ignored Build Step"
+        }
+      }
+    },
+    "nov30Form8829ScheduleCTransfer": {
+      "source": "0b1478799a91ade22d89d660888784865fa0a4bd",
+      "evidence": ".local/upgrade-evidence/dec01-form-8829-schedule-c-transfer-package",
+      "officialForm8829Sha256": "b2b1a269a18d254818ed084f1796223b94c4ea731d81dc2cd9bebd03f9e49c24",
+      "officialScheduleCSha256": "cc44e7d1150e54d991835814c1191f60a32617730ca9e50e6f532b51293a86b4",
+      "nativeTransfers": ["Schedule C 29 to Form 8829 8", "Form 8829 36 to Schedule C 30 then 31"],
+      "exactScopedTestsPassed": 75,
+      "diagnosticHarnessTestsPassed": 60,
+      "independentEngineeringPdfTestsPassed": 20,
+      "verification": "Typecheck, lint and spec/inventory checks passed. Exact allocation holds the false half-dollar tie. Native adjacent and midpoint controls passed. Private candidate; human tax review and filing qualification are open."
+    },
     "nov30OhioReciprocalObservation": {
       "source": "f581f4cff5c5adbc5eea10dd503720e1381be94f",
       "officialSource": "https://codes.ohio.gov/ohio-revised-code/section-5747.05",
@@ -375,7 +445,17 @@
       "peerTestsPassed": 272,
       "exactScopedTestsPassed": 196,
       "diagnosticHarnessTestsPassed": 60,
-      "verification": "Typecheck, lint and spec/inventory checks passed. The hold applies to documents after the earlier of the submitted as-of and current local date."
+      "verification": "Typecheck, lint and spec/inventory checks passed. The hold applies to documents after the earlier of the submitted as-of and current local date.",
+      "coverage": {
+        "source": "f581f4cff5c5adbc5eea10dd503720e1381be94f",
+        "evidence": ".local/upgrade-evidence/dec01-oh-verified-observation-integrated-full-coverage",
+        "testsPassed": 32228,
+        "testsSkipped": 94,
+        "branchCoveragePct": 89.05,
+        "branchGatePct": 85,
+        "exit": 0,
+        "cleanupExit": 0
+      }
     },
     "nov30AiCaseReceiptHistory": {
       "source": "6cb877e127cf984112e1f0844511bfcbe0c31bde",
