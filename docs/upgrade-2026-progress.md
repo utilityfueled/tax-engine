@@ -23,6 +23,17 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Local `5571c39bf` ran all 662 cases, with 653 passes, five existing skips and four failures across the mortgage insurance and PA childless EIC cases at both widths. Native Linux ARM64 run `46671316876` passed 647 and recorded nine deadlines, with five skips. The 131-case matched ARM64 window reproduced four deadlines in each leg. Both Linux architectures still need qualifying strict browser evidence. |
 
+## December 1 minimatch update
+
+The registry began reporting a high-severity advisory for the three
+existing lint-tool overrides of minimatch 11.0.3. They now use 11.0.10,
+already present for glob. Strict frozen installation passed both fresh
+and offline. The registry reported zero findings across 550 full and
+457 production dependencies. All 80 ordinary matching assertions and
+76 focused tests passed. The maintainer advisory was published at
+18:00 UTC. [Advisory](https://github.com/advisories/GHSA-cf2h-pxjq-68xw) ·
+[Maintainer release](https://github.com/isaacs/minimatch/releases/tag/v11.0.10)
+
 ## December 1 Linux execution and release checks
 
 On `48b302f77`, the full unit and coverage runs each passed 32,506 tests

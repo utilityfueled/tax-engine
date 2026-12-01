@@ -64,7 +64,7 @@
     "latestStrictBrowserAuditEvidenceKey": "activeContinuation.dec01StrictBrowserAuditRefresh",
     "latestDraftForm8959AuditEvidenceKey": "activeContinuation.dec01DraftForm8959Audit",
     "latestAnnualForm8959CompatibilityEvidenceKey": "activeContinuation.dec01AnnualForm8959Compatibility",
-    "latestDependencyAdvisoryEvidenceKey": "activeContinuation.dec01GlobCrossSpawnRefresh",
+    "latestDependencyAdvisoryEvidenceKey": "activeContinuation.dec01MinimatchPatch",
     "latestSchedule2AuditEvidenceKey": "activeContinuation.dec01Schedule2Audit",
     "latestNativeArm64ObservedEvidenceKey": "activeContinuation.dec01EarlierArm64Browser",
     "latestFederalExtensionApplicationEvidenceKey": "activeContinuation.dec01FederalExtensionApplication",
@@ -471,11 +471,37 @@
       "Native ARM64 run 46671316876 recorded 647 passes, five skips and nine deadlines. Managed ARM64 run 46692829965 repeated all four targeted deadlines in each 131-case leg. Completed header edits took 4.75–5.52 seconds in aggregate per case, including 0.89–0.94 seconds in the adapter. The matched x64 diagnostic is run 46672708455. Strict Linux browser passes and final image qualification remain open.",
       "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
       "Assign independent human AI-case reviewers, preserve the held-out labeled corpus, obtain selected Google project access and collect comparable provider runs before any promotion.",
-      "Resolve or assign each applicable final-image advisory with an owner and expiry before release. December 1 npm audits returned zero findings across 552 full and 457 production dependencies in the frozen checkout.",
+      "Resolve or assign each applicable final-image advisory with an owner and expiry before release. After the December 1 minimatch update, npm audits returned zero findings across 550 full and 457 production dependencies in the fixed frozen tree.",
       "Hosted cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open."
     ]
   },
   "activeContinuation": {
+    "dec01MinimatchPatch": {
+      "advisory": "GHSA-cf2h-pxjq-68xw",
+      "advisoryPublishedUtc": "2026-12-01T18:00:15Z",
+      "source": "https://github.com/advisories/GHSA-cf2h-pxjq-68xw",
+      "release": "https://github.com/isaacs/minimatch/releases/tag/v11.0.10",
+      "observed": "The registry returned zero earlier, then one high finding for the existing 11.0.3 overrides during the exact 030515b61 frozen check.",
+      "affectedParents": [
+        "eslint@10.13.0",
+        "@eslint/config-array@0.23.5",
+        "@typescript-eslint/typescript-estree@8.72.0"
+      ],
+      "fixedVersion": "11.0.10",
+      "reason": "Already resolved by glob@14.0.6 and above the minimum patched 11.0.7.",
+      "lockSha256": "1dab448530175146b5543e9d36587ad75ceffe8ee62e31ff0b3f0c65f8411aa1",
+      "node": "26.13.1",
+      "freshAndOfflineStrictFrozenInstalls": "passed",
+      "ordinaryMatchingAssertions": 80,
+      "focusedTestsPassed": 76,
+      "scopedLint": "passed",
+      "publicRegistryAudit": {
+        "fullDependencies": 550,
+        "productionDependencies": 457,
+        "findingsEach": 0
+      },
+      "evidence": ".local/upgrade-evidence/dec01-minimatch-11-0-10"
+    },
     "dec01LinuxOhioBrowserAndFormRefresh": {
       "linuxRenderer": {
         "source": "f228016ece2651166155da80c55f2daa69c37e3c",

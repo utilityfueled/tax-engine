@@ -13,10 +13,10 @@ overrides:
   # Both installed consumers already allow the patched cross-spawn release.
   'eslint>cross-spawn': 7.1.0
   'execa@5.1.1>cross-spawn': 7.1.0
-  # Lint tooling still allows minimatch 10; 11.0.3 carries the advisory fix.
-  'eslint>minimatch': 11.0.3
-  '@eslint/config-array>minimatch': 11.0.3
-  '@typescript-eslint/typescript-estree>minimatch': 11.0.3
+  # Keep the lint-only overrides on the same patched minimatch release as glob.
+  'eslint>minimatch': 11.0.10
+  '@eslint/config-array>minimatch': 11.0.10
+  '@typescript-eslint/typescript-estree>minimatch': 11.0.10
 
 # Keep pdf-lib pinned; retain the original compression bytes and fallback.
 patchedDependencies:
