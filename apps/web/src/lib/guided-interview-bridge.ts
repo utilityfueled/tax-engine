@@ -639,7 +639,8 @@ function buildSocialSecurityElectionInput(data: SocialSecurityData | undefined) 
 
 export function buildUnemploymentInputs(data: UnemploymentData | undefined, context?: { taxYear?: number | null; filingStatus?: FilingStatus | null; personalInfo?: PersonalInfoData; stateData?: StateReturnData; deductions?: DeductionData; stateCode?: string | null; socialSecurity?: SocialSecurityData }) {
   assertKnownFacts(unemploymentFactErrors(data, context?.filingStatus, context?.taxYear, context?.personalInfo, context?.stateData, context?.deductions, context?.stateCode, context?.socialSecurity));
-  return buildGovernmentPaymentSourceRecords(unemploymentEntries(data).filter(isStartedUnemployment));
+  const singleYearRefundWorksheet = data?.taxRefund !== undefined && data.refundRecoveries === undefined;
+  return buildGovernmentPaymentSourceRecords(unemploymentEntries(data).filter(isStartedUnemployment), singleYearRefundWorksheet);
 }
 
 // ── Rental property (Schedule E) converter ─────────────────────────────────

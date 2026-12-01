@@ -770,6 +770,7 @@ export const Form1099GSchema = z.preprocess((value) => {
   stateOrLocalTaxRefund: optionalDecimal, // Box 2 (OH and generic path)
   refundTaxYear: z.number().optional(), // Box 3: state return year, not necessarily the payment year
   refundExpenseTaxYear: z.number().int().min(1900).optional(), // Actual year the refunded tax was paid/deducted
+  refundReceivedDate: z.string().optional(), // Actual receipt, credit, or offset date for the single-year worksheet.
   /** Actual complete dated payment basis for one income-tax refund; no inferred Box3 payment year. */
   refundPaymentBasis: z.object({
     sourceReference: z.string().optional(), sourceFactsConfirmed: z.boolean().optional(),

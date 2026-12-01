@@ -23,6 +23,7 @@ export interface UnemploymentEntryData {
   stateOrLocalTaxRefund?: string;
   refundTaxYear?: string;
   refundExpenseTaxYear?: string;
+  refundReceivedDate?: string;
   refundPaymentBasis?: GuidedRefundPaymentBasisData;
   rtaaPayments?: string;
   taxableGrants?: string;

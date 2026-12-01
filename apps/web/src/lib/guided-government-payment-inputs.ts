@@ -13,7 +13,7 @@ function money(value: string | undefined, label: string): string | undefined {
 
 /** Source conversion only. The caller validates ownership and canonical worksheets. */
 const hasPriorRepayment = (entry: UnemploymentEntryData) => { try { return parseGuidedCurrency(entry.priorYearRepaid).gt(0); } catch { return false; } };
-export function buildGovernmentPaymentSourceRecords(entries: UnemploymentEntryData[]) {
+export function buildGovernmentPaymentSourceRecords(entries: UnemploymentEntryData[], includeSingleYearRefundDates = false) {
   return entries.map((entry, index) => Form1099GSchema.parse({
     // Result-local audit IDs are distinct from actual statement identity below.
     // Rows are rebuilt with each calculation; no taxpayer ID enters the audit key.
@@ -26,6 +26,8 @@ export function buildGovernmentPaymentSourceRecords(entries: UnemploymentEntryDa
     stateOrLocalTaxRefund: money(entry.stateOrLocalTaxRefund, "Box 2 refund"),
     ...(entry.refundTaxYear?.trim() ? { refundTaxYear: Number(entry.refundTaxYear) } : {}),
     ...(entry.refundExpenseTaxYear?.trim() ? { refundExpenseTaxYear: Number(entry.refundExpenseTaxYear) } : {}),
+    ...(includeSingleYearRefundDates && entry.sourceTaxYear === "2026" && !entry.refundPaymentBasis && entry.refundReceivedDate
+      ? { refundReceivedDate: entry.refundReceivedDate } : {}),
     ...(entry.refundPaymentBasis ? {refundPaymentBasis:buildGuidedRefundPaymentBasis(entry.refundPaymentBasis)} : {}),
     rtaaPayments: money(entry.rtaaPayments, "Box 5 RTAA"), taxableGrants: money(entry.taxableGrants, "Box 6 taxable grants"),
     grantIncomeCategory: entry.grantIncomeCategory || undefined, agriculturePayments: money(entry.agriculturePayments, "Box 7 agriculture"),

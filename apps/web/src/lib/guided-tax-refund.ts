@@ -1,5 +1,7 @@
 import { TaxableRefundWorksheetSchema, type TaxableRefundWorksheetInput } from '@/models/inputs';
+import { allows2026AnnualRefundOriginal } from '@/engine/forms/form-1099-g';
 import { calculateTaxableRefundWorksheet } from '@/engine/forms/taxable-refund-worksheet';
+import { currentLocalCivilDate, isActualDate } from '@/utils/civil-date';
 import { parseGuidedCurrency } from './guided-currency';
 import { amountError, hasEnteredAmount } from './guided-required-facts';
 import { guidedSourceValuesChanged } from './guided-source-confirmation';
@@ -10,6 +12,7 @@ export interface GuidedRefundSource {
   payer: string; payerTin: string; accountReference: string; accountHolder: string;
   recipientTaxIdLast4: string; sourceTaxYear: string; amount: string;
   refundTaxYear: string; refundExpenseTaxYear: string;
+  refundReceivedDate?: string;
 }
 export interface GuidedTaxRefundData {
   sourceTaxYear?: string; sourceReference?: string; sourceFactsConfirmed?: boolean | null;
@@ -63,9 +66,18 @@ export function captureGuidedRefundSources(entries: UnemploymentEntryData[]): Gu
     const box3=year(source.refundTaxYear,'original Box 3 year');
     year(source.refundExpenseTaxYear,'actual expense year');
     if (![2025,2026].includes(receipt) || box3<1900 || box3>receipt) throw new Error('Reconcile the actual refund statement years.');
+    const refundReceivedDate = entry.refundReceivedDate;
+    if (receipt === 2026) {
+      const today = currentLocalCivilDate();
+      const observedDate = refundReceivedDate && isActualDate(refundReceivedDate)
+        && refundReceivedDate.startsWith('2026-') && refundReceivedDate <= today;
+      const confirmedAnnualOriginal = !refundReceivedDate && allows2026AnnualRefundOriginal(today)
+        && entry.sourceFormRevision === '2026-12' && entry.sourceFactsConfirmed === true && entry.actualReceiptConfirmed === true;
+      if (!observedDate && !confirmedAnnualOriginal) throw new Error('Enter the actual 2026 refund receipt date on or before today.');
+    }
     const key=JSON.stringify([source.payerTin,source.accountReference.toLowerCase(),source.accountHolder,source.sourceTaxYear]);
     if (keys.has(key)) throw new Error('Reconcile duplicate original refund statements.'); keys.add(key);
-    return [source];
+    return [receipt === 2026 && refundReceivedDate ? { ...source, refundReceivedDate } : source];
   }).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
 }
 

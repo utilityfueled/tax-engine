@@ -11,7 +11,9 @@ function Fact({ label, value, onChange }: { label: string; value: boolean | null
 function Text({ label, value, onChange }: { label: string; value: string | undefined; onChange: (value: string) => void }) {
   return <label className="guided-field"><span className="guided-field-label">{label}</span><input className="guided-input" value={value ?? ""} onChange={event => onChange(event.target.value)} /></label>;
 }
-export function GovernmentPaymentSourceFields({ entry, onChange }: { entry: UnemploymentEntryData; onChange: (change: Partial<UnemploymentEntryData>) => void }) {
+export function GovernmentPaymentSourceFields({ entry, collectSingleYearRefundDate, onChange }: {
+  entry: UnemploymentEntryData; collectSingleYearRefundDate: boolean; onChange: (change: Partial<UnemploymentEntryData>) => void;
+}) {
   return <>
     <Text label="Actual government payer" value={entry.payer} onChange={payer => onChange({ payer })} />
     <Text label="Government payer TIN" value={entry.payerTin} onChange={payerTin => onChange({ payerTin })} />
@@ -47,6 +49,14 @@ export function GovernmentPaymentSourceFields({ entry, onChange }: { entry: Unem
     <label className="guided-field"><span className="guided-field-label">Actual taxable grant classification</span><select className="guided-input" value={entry.grantIncomeCategory ?? ""} onChange={event => onChange({ grantIncomeCategory: event.target.value as UnemploymentEntryData["grantIncomeCategory"] })}><option value="">Choose if a taxable grant is reported</option><option value="nonbusiness">Nonbusiness taxable grant</option><option value="business">Business grant — separate worksheet</option><option value="farm">Farm grant — separate worksheet</option></select></label>
     <Text label="Actual tax year of the Box 2 refund, when any" value={entry.refundTaxYear} onChange={refundTaxYear => onChange({ refundTaxYear })} />
     <Text label="Actual year refunded taxes were paid and deducted" value={entry.refundExpenseTaxYear} onChange={refundExpenseTaxYear => onChange({ refundExpenseTaxYear })} />
+    {collectSingleYearRefundDate && entry.sourceTaxYear === "2026" && !entry.refundPaymentBasis
+      && parseGuidedCurrencySafe(entry.stateOrLocalTaxRefund) && <label className="guided-field">
+      <span className="guided-field-label">Actual Box 2 refund, credit or offset date</span>
+      <input type="date" className="guided-input" value={entry.refundReceivedDate ?? ""}
+        onChange={event => onChange({ refundReceivedDate: event.target.value })} />
+      <span className="guided-field-hint">Use the date for the full Box 2 amount from the receipt or account record.
+        A confirmed annual statement can establish the amount for a full-year calculation after 2026 ends.</span>
+    </label>}
     <Fact label="Is Box 8 checked for a trade or business refund?" value={entry.tradeOrBusinessRefund} onChange={tradeOrBusinessRefund => onChange({ tradeOrBusinessRefund })} />
     {(entry.sourceTaxYear === "2026" || entry.sourceFormRevision === "2026-12" || entry.familyLeaveBenefits != null) && <>
       <CurrencyField label="Family leave benefits (2026 Box 10)" value={entry.familyLeaveBenefits ?? ""} onChange={familyLeaveBenefits => onChange({ familyLeaveBenefits })} required />

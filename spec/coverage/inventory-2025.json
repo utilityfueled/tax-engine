@@ -9786,7 +9786,7 @@
       "key": "federal/guided-tax-refund",
       "jurisdiction": "federal",
       "taxYear": 2025,
-      "sourceAuthority": "https://www.irs.gov/instructions/i1040gi; https://www.irs.gov/publications/p525",
+      "sourceAuthority": "https://www.irs.gov/instructions/i1040gi; https://www.irs.gov/publications/p525; https://www.irs.gov/instructions/i1099g",
       "specPath": "spec/federal/guided-tax-refund.yaml",
       "enginePath": null,
       "packetPath": null,

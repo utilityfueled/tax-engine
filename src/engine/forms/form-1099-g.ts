@@ -57,18 +57,39 @@ function text(value: string | undefined, label: string): string {
   return value.trim();
 }
 
-/** Spec: spec/federal/taxable-state-refund-recoveries.yaml#2026-observed-receipt. */
+const refundYearEnd2026 = "2026-12-31";
+
+export function allows2026AnnualRefundOriginal(today: string, asOfDate = today): boolean {
+  return today > refundYearEnd2026 && isActualDate(asOfDate) && asOfDate >= refundYearEnd2026 && asOfDate <= today;
+}
+
+/** Specs: taxable-state-refund-recoveries.yaml#2026-observed-receipt and guided-tax-refund.yaml#2026_observed_single_year_receipt. */
 export function assertObserved2026StateTaxRefundDates(
   forms: Form1099G[] | undefined,
   today: string,
   asOfDate = today,
+  requireSingleYearDates = false,
 ): void {
-  const bases = forms?.flatMap(({ refundPaymentBasis }) => refundPaymentBasis ? [refundPaymentBasis] : []);
-  if (!bases?.length) return;
+  const dates = forms?.flatMap(form => {
+    const scalarDate = form.refundReceivedDate;
+    if (form.refundPaymentBasis) {
+      const basisDate = form.refundPaymentBasis.receivedDate;
+      if (scalarDate && basisDate && scalarDate !== basisDate) throw new Error("Conflicting state tax refund receipt dates.");
+      return [basisDate];
+    }
+    if (requireSingleYearDates && Decimal.max(form.stateOrLocalTaxRefund ?? 0, form.stateLocalIncomeTaxRefund ?? 0).gt(0)) {
+      if (!scalarDate && allows2026AnnualRefundOriginal(today, asOfDate) && form.taxYear === 2026
+        && form.sourceFormRevision === "2026-12" && form.sourceFactsComplete === true
+        && form.sourceFactsConfirmed === true && form.actualReceiptConfirmed === true) return [];
+      return [scalarDate];
+    }
+    return [];
+  });
+  if (!dates?.length) return;
   if (!isActualDate(asOfDate) || asOfDate > today) {
     throw new Error("State tax refunds require a valid calculation as-of date on or before today.");
   }
-  if (bases.some(({ receivedDate }) =>
+  if (dates.some(receivedDate =>
     !receivedDate || !isActualDate(receivedDate) || !receivedDate.startsWith("2026-") || receivedDate > asOfDate)) {
     throw new Error("Enter the actual state tax refund receipt date in 2026 on or before the calculation as-of date.");
   }

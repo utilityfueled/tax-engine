@@ -1,6 +1,6 @@
 form: "Guided historical income-tax refund sources"
 taxYear: 2025
-reference: https://www.irs.gov/instructions/i1040gi; https://www.irs.gov/publications/p525
+reference: https://www.irs.gov/instructions/i1040gi; https://www.irs.gov/publications/p525; https://www.irs.gov/instructions/i1099g
 lines:
   - line: "original_sources"
     description: Preserve original refunds and separate tax-return versus payment years
@@ -34,6 +34,26 @@ lines:
     description: Actual2025 SALT MAGI is required for a2026 receipt
     formula: collect actual source2026 and deduction2025 without opening the full2026 calculation gate; validate the source worksheet using the historical2025 limit
     testRef: "tests/guided-interview/guided-tax-refund.test.ts::preserves next-year historical MAGI and distinct expense years"
+  - line: "2026_observed_single_year_receipt"
+    description: Establish the actual date of each positive 2026 single-year refund, credit or offset
+    formula: "Retain the original civil date for the full Box 2 amount as part of each confirmed source. For an open year or a cutoff before year end, require a valid date on or before the cutoff. Admit receipts on the cutoff and retain the exact Box 2 amount. Reject conflicting single-year and dated payment-basis dates if both are supplied."
+    note: |
+      Publication 525 assigns the recovery to the year it was received. The Form
+      1099-G instructions identify the Box 2 amount and the year it is for in
+      Box 3. The specific date comes from the actual receipt or account record
+      for in-year application calculations. A known zero needs no receipt date.
+      The 2025 worksheet and dated payment-year collection keep their existing
+      source contracts.
+    testRef: "tests/guided-interview/guided-tax-refund.test.ts::requires an observed 2026 receipt for the single-year worksheet"
+  - line: "2026_closed_year_annual_original"
+    description: Recognize the annual amount from an actual confirmed original after the receipt year ends
+    formula: "After December 31, 2026, a positive refund without the exact day may use an actual confirmed 2026 payer statement if the selected as-of date covers the entire year. Hold any supplied invalid or conflicting date and never fill in a date."
+    note: The Form 1099-G instructions designate the December 2026 revision for furnishing annual 2026 recipient statements. This exception uses that revision and leaves the existing dated-original source checks in place.
+    testRef: "tests/guided-interview/guided-tax-refund.test.ts::uses a confirmed 2026 annual original after the year closes"
+  - line: "2026_single_year_receipt_control"
+    description: Collect the 2026 single-year receipt date from original records
+    formula: "A positive refund shows an initially empty date control. Captured dates remain tied to the original statement. Changing or clearing the date revokes confirmation."
+    testRef: "tests/apps/web/tax-refund-source-interactions.test.tsx::collects and reconfirms the actual 2026 refund receipt date"
   - line: "confirmation"
     description: Reconfirm changed sources and household facts
     formula: substantive worksheet, original statement, household or other-recovery edits revoke source confirmation; no confirmation is inferred

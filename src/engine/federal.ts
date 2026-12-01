@@ -551,7 +551,8 @@ function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: s
   assertFederalPaymentSources(input, context?.asOfDate);
   assertObservedCharitableSources(input, context?.asOfDate);
   if (input.taxpayer.taxYear === 2026 && input.form1099G?.length) {
-    assertObserved2026StateTaxRefundDates(input.form1099G, currentLocalCivilDate(), context?.asOfDate);
+    const singleYearRefundWorksheet = input.taxableRefundWorksheet !== undefined && input.taxableStateRefundRecoveries === undefined;
+    assertObserved2026StateTaxRefundDates(input.form1099G, currentLocalCivilDate(), context?.asOfDate, singleYearRefundWorksheet);
   }
   const cashFarmReceipts = input.scheduleF?.agriculturalPaymentSources?.payments;
   if (input.taxpayer.taxYear === 2026 && input.scheduleF?.accountingMethod === "cash" && cashFarmReceipts?.length) {
