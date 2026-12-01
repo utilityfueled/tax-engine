@@ -61,6 +61,29 @@ describe("2026 dependent-care facts integration",()=>{
   it("preserves an explicitly zero spouse income",()=>{
     expect(calculateFederalTax(make({...known,spouseEarnedIncome:"0"})).form2441?.credit.toString()).toBe("0");
   });
+  it("replays the 2026 surviving-spouse choice against the observed household death", () => {
+    const replay = (choice?: boolean, spouseDeathDate: string | null = "2026-05-30", asOfDate = "2026-05-30") => {
+      const input = make({ ...known, expenses: "3000", qualifyingIndividuals: 1, primaryEarnedIncome: "50000",
+        spouseEarnedIncome: "0", receivedBenefits: false, useDeceasedSpouseEarnedIncome: choice });
+      input.standardDeductionFacts = { ...input.standardDeductionFacts, spouseDeathDate };
+      return calculatePublicFederalTax(parseInput(JSON.parse(JSON.stringify(input))), { asOfDate });
+    };
+    const omission = replay(false);
+    expect.soft(omission.form2441?.lines.find(line => line.line === "5")?.value.toFixed()).toBe("50000");
+    expect.soft(omission.schedule3?.childDependentCareCredit.toFixed()).toBe("1050");
+    expect.soft(replay(false, "2026-05-30", "2026-05-31").form2441?.credit.toFixed()).toBe("1050");
+    expect.soft(replay(true).form2441?.credit.toFixed()).toBe("0");
+    expect.soft(replay(undefined, null).form2441?.credit.toFixed()).toBe("0");
+    expect.soft(() => replay()).toThrow(/surviving spouse.*choice/i);
+    expect.soft(() => replay(false, null)).toThrow(/surviving spouse.*joint return/i);
+    const separate = make({ ...known, useDeceasedSpouseEarnedIncome: false });
+    separate.taxpayer.filingStatus = "married_filing_separately";
+    separate.standardDeductionFacts = { ...separate.standardDeductionFacts, spouseItemizes: false,
+      claimSpouseAdditionalDeduction: false, spouseDeathDate: "2026-05-30" };
+    expect.soft(() => calculatePublicFederalTax(parseInput(JSON.parse(JSON.stringify(separate))), { asOfDate: "2026-05-30" }))
+      .toThrow(/surviving spouse.*joint return/i);
+    expect(() => replay(false, "2026-05-30", "2026-05-29")).toThrow(/death date.*as-of/i);
+  });
   it("requires actual taxpayer income rather than a combined wage inference",()=>{
     const {primaryEarnedIncome,...rest}=known;
     expect(()=>calculateFederalTax(make(rest))).toThrow(/primary.*earned income/i);

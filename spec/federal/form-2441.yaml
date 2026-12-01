@@ -120,9 +120,25 @@ lines:
     testRef: "tests/engine/forms/form-2441.test.ts::Form 2441 Line 4 - earned income limit applied"
 
   - line: "5"
-    description: "Separate spouse earned income for MFJ; otherwise line 4"
-    formula: "Actual spouse worksheet income for MFJ; line 4 for other filing statuses. Historical combined-income adapters are explicitly unverified and cannot populate individual-income PDF fields."
+    description: "Applicable second earned-income limit"
+    formula: "Actual spouse worksheet income for MFJ unless the confirmed 2026 surviving-primary-spouse election omits it; line 4 for other filing statuses. Historical combined-income adapters are explicitly unverified and cannot populate individual-income PDF fields."
     testRef: "tests/engine/forms/form-2441-audit-source.test.ts::care audit preserves separate earned incomes and tentative credit"
+  - line: "5-surviving-spouse-2026"
+    description: "Use the actual election for a surviving primary filer on a joint return"
+    formula: >-
+      On a 2026 joint return with a surviving primary filer and an observed
+      spouse death during that same year, require an explicit choice when
+      there are eligible current care expenses. If the taxpayer chooses to
+      omit the deceased spouse's earned income, repeat line 4 on line 5;
+      otherwise require and use the actual spouse worksheet amount, including
+      explicit zero. If supplied, keep the actual omitted amount in the
+      audit inputs. A choice must match the actual filing and death facts.
+      This is a Part II choice and does not supply or change Part III amounts.
+    sources:
+      - "26 CFR §1.21-2(b)(2), https://www.ecfr.gov/current/title-26/section-1.21-2"
+      - "IRS Publication 503, Earned Income Limit, Surviving spouse, https://www.irs.gov/publications/p503"
+      - "Draft 2026 Form 2441 instructions, Lines 4 and 5, https://www.irs.gov/pub/irs-dft/i2441--dft.pdf#page=5"
+    testRef: "tests/engine/forms/form-2441-audit-source.test.ts::uses only the surviving filer earnings when the 2026 Part II choice omits deceased spouse income"
   - line: "guided-earned-income-originals"
     description: "Require current payroll or business sources for the completed Part II worksheet"
     formula: "If original payroll entries or business facts change, revoke confirmation and retain the entered worksheet. An EIC-only election edit does not change the original payroll entries."
@@ -317,5 +333,9 @@ validation2026:
 
   - line: "2026-federal-facts"
     description: "Federal integration preserves actual per-spouse earned income and exclusions"
-    formula: "For 2026 require explicit taxpayer earned income, spouse earned income for joint returns, excluded dependent-care benefits and eligibility. Forward return year and filing status. Never use combined household wages as either spouse's limit; explicit zero is preserved. Legacy 2025 omission retains the historical adapter path."
+    formula: "For 2026 require explicit taxpayer earned income, applicable spouse earned income for joint returns, excluded dependent-care benefits and eligibility. Bind the 2026 surviving-spouse choice to the same return's observed household death facts and surviving primary filer. Never use combined household wages as either spouse's limit; explicit zero is preserved. Legacy 2025 omission retains the historical adapter path."
     testRef: "tests/engine/federal-care-2026.test.ts::2026 dependent-care facts integration"
+  - line: "2026-federal-surviving-spouse-election"
+    description: "Retain the actual Part II choice through validated return replay"
+    formula: "Preserve both explicit answers through the validated return contract. A date after the calculation as-of date, an inapplicable filing status, and a conflicting household death record cannot authorize the election. An omitted choice cannot qualify a current credit under the surviving-spouse method."
+    testRef: "tests/engine/federal-care-2026.test.ts::replays the 2026 surviving-spouse choice against the observed household death"

@@ -27,6 +27,10 @@ export interface Form2441Input {
   mfsLivingApart?: DependentCare["mfsLivingApart"];
   /** Separately determined spouse earned income; never combined household income. */
   spouseEarnedIncome?: Decimal;
+  /** A surviving primary filer whose spouse died during the observed return year. */
+  primarySurvivingSpouse?: boolean;
+  /** Actual Part II election, independent of any Part III worksheet inputs. */
+  useDeceasedSpouseEarnedIncome?: boolean;
   /** Qualifying person, provider, work-related and residence requirements confirmed. */
   eligibilityConfirmed?: boolean;
   /** Completed credit-limit worksheet, after foreign tax credit. */
@@ -107,6 +111,12 @@ export function calculateForm2441(input: Form2441Input): Form2441Result {
   const audit = new AuditTrail();
   const taxYear = input.taxYear ?? 2025;
   if (taxYear !== 2025 && taxYear !== 2026) throw new Error("Unsupported Form 2441 tax year");
+  const joint = input.filingStatus === "married_filing_jointly";
+  const survivingSpouse = taxYear === 2026 && joint && input.primarySurvivingSpouse === true;
+  if (input.useDeceasedSpouseEarnedIncome !== undefined && !survivingSpouse) {
+    throw new Error("Form 2441 surviving spouse choice requires a 2026 joint return with an actual spouse death and surviving primary filer");
+  }
+  const omitDeceasedSpouseIncome = survivingSpouse && input.useDeceasedSpouseEarnedIncome === false;
   if (input.dependentCareBenefits !== undefined && input.filingStatus === undefined) throw new Error("Form 2441 Part III handoff requires the actual filing status");
   const benefitsResult = input.dependentCareBenefits !== undefined && input.filingStatus !== undefined
     ? calculateForm2441Benefits({ taxYear, filingStatus: input.filingStatus, facts: input.dependentCareBenefits }) : undefined;
@@ -114,7 +124,7 @@ export function calculateForm2441(input: Form2441Input): Form2441Result {
   if (input.priorYearExpenseCredit !== undefined && (!input.priorYearExpenseCredit.isFinite() || input.priorYearExpenseCredit.isNegative())) throw new Error("Form 2441 prior-year expense credit must be finite and nonnegative");
   if (taxYear === 2026 && (!input.filingStatus || input.eligibilityConfirmed === undefined ||
     (input.excludedDependentCareBenefits === undefined && benefitsResult === undefined) ||
-    (input.filingStatus === "married_filing_jointly" && input.spouseEarnedIncome === undefined))) {
+    (joint && !omitDeceasedSpouseIncome && input.spouseEarnedIncome === undefined))) {
     throw new Error("2026 Form 2441 requires confirmed eligibility, filing status, excluded benefits and separate spouse earned income");
   }
   if ([input.careExpenses, input.earnedIncome, input.agi, ...(input.spouseEarnedIncome === undefined ? [] : [input.spouseEarnedIncome])].some((amount) => !amount.isFinite()) || input.careExpenses.isNegative()) {
@@ -154,19 +164,24 @@ export function calculateForm2441(input: Form2441Input): Form2441Result {
   const qualifyingExpenses = benefitsResult
     ? (eligible ? benefitsResult.qualifyingCreditExpenses : new Decimal(0))
     : min(zeroFloor(input.careExpenses.minus(benefits)), expenseLimit);
+  if (survivingSpouse && qualifyingExpenses.gt(0) && input.useDeceasedSpouseEarnedIncome === undefined) {
+    throw new Error("Form 2441 requires the actual surviving spouse choice for current care expenses");
+  }
   audit.record("Form 2441", "3", "Qualifying expenses", qualifyingExpenses,
     benefitsResult ? "Validated Part III line 31, subject to separate credit eligibility; no second benefit subtraction"
       : `min(max(0, gross expenses ${input.careExpenses} - excluded benefits ${benefits}), reduced cap ${expenseLimit})`);
 
-  // Printed lines 4/5 preserve the two source worksheet amounts. The limit is line 6.
+  // Lines 4 and 5 show the applicable worksheet income. The limit is line 6.
   const taxpayerLimit = zeroFloor(input.earnedIncome);
-  const spouseLimit = input.filingStatus === "married_filing_jointly" && input.spouseEarnedIncome !== undefined
-    ? zeroFloor(input.spouseEarnedIncome) : taxpayerLimit;
+  const separateEarnedIncome = joint && !omitDeceasedSpouseIncome ? input.spouseEarnedIncome : undefined;
+  const secondEarnedIncome = separateEarnedIncome ?? input.earnedIncome;
+  const spouseLimit = zeroFloor(secondEarnedIncome);
   const earnedIncomeLimit = Decimal.min(qualifyingExpenses, taxpayerLimit, spouseLimit);
   audit.record("Form 2441", "4", "Taxpayer earned income", input.earnedIncome, "Taxpayer worksheet income; source verification recorded separately");
-  audit.record("Form 2441", "5", "Spouse or repeated taxpayer earned income",
-    input.filingStatus === "married_filing_jointly" && input.spouseEarnedIncome !== undefined ? input.spouseEarnedIncome : input.earnedIncome,
-    "Separate spouse worksheet income for a joint return; otherwise line 4");
+  audit.record("Form 2441", "5", "Spouse or repeated taxpayer earned income", secondEarnedIncome,
+    omitDeceasedSpouseIncome ? "Repeat line 4 under the actual surviving spouse election (26 CFR 1.21-2(b)(2))"
+      : "Separate spouse worksheet income for a joint return; otherwise line 4",
+    omitDeceasedSpouseIncome ? { "Actual deceased spouse earned income": input.spouseEarnedIncome ?? "Unknown" } : undefined);
   audit.record("Form 2441", "6", "Earned income limit", earnedIncomeLimit,
     `min(expenses, taxpayer income ${taxpayerLimit}, spouse limit ${spouseLimit})`);
   audit.record("Form 2441", "7", "Adjusted gross income", input.agi, "Form 1040 line 11a");
@@ -182,7 +197,6 @@ export function calculateForm2441(input: Form2441Input): Form2441Result {
     (taxYear === 2026 ? new Decimal("0.50") : BASE_PERCENTAGE)
       .minus(reductionSteps.times(PERCENTAGE_REDUCTION_STEP)),
   );
-  const joint = input.filingStatus === "married_filing_jointly";
   const secondStageSteps = taxYear === 2026
     ? zeroFloor(input.agi.minus(joint ? "150000" : "75000")).dividedBy(joint ? "4000" : "2000").ceil()
     : new Decimal(0);

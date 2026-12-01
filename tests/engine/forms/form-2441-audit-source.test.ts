@@ -68,4 +68,22 @@ describe("Form2441 source audit", () => {
     const values = Object.fromEntries(result.lines.map(line => [line.line, line.value.toString()]));
     expect(values).toMatchObject({ "4": "-0.75", "5": "100", "6": "0", "7": "-10", "9a": "0", "11": "0" });
   });
+
+  it("uses only the surviving filer earnings when the 2026 Part II choice omits deceased spouse income", () => {
+    const joint = { ...source({ taxYear: 2026, careExpenses: d("3000"), qualifyingIndividuals: 1,
+      earnedIncome: d("50000"), spouseEarnedIncome: d("0"), agi: d("50000"),
+      priorYearExpenseCredit: d("0"), taxLiabilityLimit: d("5000") }), primarySurvivingSpouse: true };
+    const omit = calculateForm2441({ ...joint, useDeceasedSpouseEarnedIncome: false });
+    const line5 = omit.lines.find(line => line.line === "5");
+    expect.soft(line5?.value.toFixed()).toBe("50000");
+    expect.soft(line5?.inputs?.["Actual deceased spouse earned income"]?.toString()).toBe("0");
+    expect.soft(omit.credit.toFixed()).toBe("1050");
+    expect.soft(calculateForm2441({ ...joint, useDeceasedSpouseEarnedIncome: true }).credit.toFixed()).toBe("0");
+    expect.soft(() => calculateForm2441(joint)).toThrow(/surviving spouse.*choice/i);
+    expect.soft(() => calculateForm2441({ ...joint, primarySurvivingSpouse: false, useDeceasedSpouseEarnedIncome: false }))
+      .toThrow(/surviving spouse.*joint return/i);
+    expect.soft(() => calculateForm2441({ ...joint, spouseEarnedIncome: undefined, useDeceasedSpouseEarnedIncome: true }))
+      .toThrow(/spouse earned income/i);
+    expect(calculateForm2441({ ...joint, spouseEarnedIncome: undefined, useDeceasedSpouseEarnedIncome: false }).credit.toFixed()).toBe("1050");
+  });
 });

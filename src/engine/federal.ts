@@ -4585,6 +4585,16 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
   // ── Form 2441: Dependent Care Credit ────────────────────
   let dependentCareCredit = new Decimal(0);
   let form2441: ReturnType<typeof calculateForm2441> | undefined;
+  const spouseDeathDate = input.standardDeductionFacts?.spouseDeathDate;
+  const spouseBirthDate = input.taxpayer.spouse?.dateOfBirth;
+  const primarySurvivingSpouse = year === 2026 && filingStatus === "married_filing_jointly"
+    && input.standardDeductionFacts?.primaryDeathDate === null
+    && spouseDeathDate?.startsWith(`${year}-`) === true
+    && spouseBirthDate !== undefined && isActualDate(spouseBirthDate) && spouseDeathDate >= spouseBirthDate;
+  const useDeceasedSpouseEarnedIncome = input.dependentCare?.useDeceasedSpouseEarnedIncome;
+  if (useDeceasedSpouseEarnedIncome !== undefined && !primarySurvivingSpouse) {
+    throw new Error("Form 2441 surviving spouse choice requires a 2026 joint return with an actual spouse death and surviving primary filer");
+  }
   if (input.dependentCare && (filingStatus !== "married_filing_separately"
     || hasForm2441MfsException(input.dependentCare, input.dependentCareBenefits)
     || (year === 2026 && input.dependentCare.mfsPriorYearExpenseEligibilityConfirmed === true))) {
@@ -4630,8 +4640,11 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
       eligibilityConfirmed: input.dependentCare.eligibilityConfirmed,
       priorYearExpenseCredit: input.dependentCare.priorYearExpenseCredit === undefined ? undefined : d(input.dependentCare.priorYearExpenseCredit),
       mfsPriorYearExpenseEligibilityConfirmed: year === 2026 ? input.dependentCare.mfsPriorYearExpenseEligibilityConfirmed : undefined,
+      primarySurvivingSpouse,
+      useDeceasedSpouseEarnedIncome,
       earnedIncomeFactsVerified: input.dependentCare.primaryEarnedIncome !== undefined
-        && (filingStatus !== "married_filing_jointly" || input.dependentCare.spouseEarnedIncome !== undefined),
+        && (filingStatus !== "married_filing_jointly" || input.dependentCare.spouseEarnedIncome !== undefined
+          || (primarySurvivingSpouse && useDeceasedSpouseEarnedIncome === false)),
       spouseEarnedIncome: input.dependentCare.spouseEarnedIncome === undefined ? undefined : d(input.dependentCare.spouseEarnedIncome),
       excludedDependentCareBenefits: excludedCareBenefits,
       taxLiabilityLimit: zeroFloor(taxBeforeCredits.minus(foreignTaxCredit)),

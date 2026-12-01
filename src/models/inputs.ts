@@ -3349,6 +3349,8 @@ export const DependentCareSchema = z.object({
   /** Earned income after applicable exclusions, SE adjustments and substantiated deemed monthly income. */
   primaryEarnedIncome: optionalDecimalInput,
   spouseEarnedIncome: optionalDecimalInput,
+  /** Actual 2026 Part II choice on a joint return after the spouse's death. */
+  useDeceasedSpouseEarnedIncome: z.boolean().optional(),
   /** Section 129 amount already determined excludable using Form 2441 Part III; unknown is not zero. */
   excludedDependentCareBenefits: optionalDecimalInput,
   eligibilityConfirmed: z.boolean().optional(),
