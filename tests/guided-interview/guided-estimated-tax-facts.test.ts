@@ -66,6 +66,26 @@ it("binds 2026 dated applied payments to the actual separate prior returns", () 
   expect(() => validate([valid[0], { ...valid[1], priorReturnOwner: undefined }])).toThrow(/dated.*prior return/i);
   expect(() => validate([valid[0], { ...valid[1], date: "2026-04-15" }])).not.toThrow();
 });
+it("holds explicitly owned prior refunds when federal safe-harbor filing history stays unknown", () => {
+  const state = startCompleteInterview({ filingStatus: "mfj", incomeTypes: [], lifeEvents: [], stateCode: null });
+  state.taxYear = 2026;
+  const current = buildTaxInputFromGuidedData(state);
+  const originals = [
+    { sourceTaxYear: 2025, amount: "1000.01", type: "federal", priorReturnOwner: "primary" },
+    { sourceTaxYear: 2025, amount: "1000.01", type: "federal", priorReturnOwner: "spouse" },
+  ];
+  const form2210 = {
+    priorYearTaxStatus: "return-filed", priorYearFullYear: true, priorYearTaxComputationConfirmed: true,
+    priorYearTaxForForm2210: "8000", priorYearAgiForForm2210: "85000",
+  };
+  const validate = (priorYearAppliedCredits: readonly object[], priorYearJointReturn?: boolean) => assertFederalPaymentSources(
+    TaxYearInputSchema.parse({ ...current, adjustments: { priorYearAppliedCredits }, form2210: { ...form2210, priorYearJointReturn } }),
+    "2026-11-30",
+  );
+  expect(() => validate(originals)).toThrow(/confirm.*prior-return ownership.*filing history/i);
+  expect(() => validate(originals, false)).not.toThrow();
+  expect(() => validate([{ ...originals[0], priorReturnOwner: undefined }])).not.toThrow();
+});
 it("preserves actual prior history and known zero without creating missing facts", () => {
   expect(buildEstimatedTaxFacts(undefined, 2025)).toBeUndefined();
   const payments = { ...emptyPaymentData, estimatedTaxFacts: facts() };

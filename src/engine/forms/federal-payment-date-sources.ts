@@ -38,9 +38,13 @@ export function unresolvedFederalAppliedCreditIndices(
 export function assertFederalPriorReturnOwnerHistory(
   credit: ObservedPriorReturnCredit,
   priorYearJointReturn: boolean | null | undefined,
+  comparesFiledPriorReturn = false,
 ): void {
-  if (credit.amount.gt(0) && credit.priorReturnOwner && typeof priorYearJointReturn === "boolean"
-    && priorYearJointReturn !== (credit.priorReturnOwner === "joint")) {
+  if (!credit.amount.gt(0) || !credit.priorReturnOwner) return;
+  const historyConflicts = typeof priorYearJointReturn === "boolean"
+    ? priorYearJointReturn !== (credit.priorReturnOwner === "joint")
+    : comparesFiledPriorReturn;
+  if (historyConflicts) {
     throw new Error("Confirm that the prior-return ownership agrees with the prior filing history before applying the federal credit.");
   }
 }
@@ -218,7 +222,11 @@ export function assertFederalPaymentSources(
     if (unresolved.length) {
       throw new Error("Entries may duplicate the same prior-year federal applied credit. Use one credit or confirm each spouse's separate prior return on a joint return.");
     }
-    for (const credit of appliedCredits) assertFederalPriorReturnOwnerHistory(credit, input.form2210?.priorYearJointReturn);
+    const history = input.form2210;
+    const comparesFiledPriorReturn = history?.priorYearTaxStatus === "return-filed" || history?.priorYearTaxStatus === "no-tax-liability";
+    for (const credit of appliedCredits) {
+      assertFederalPriorReturnOwnerHistory(credit, history?.priorYearJointReturn, comparesFiledPriorReturn);
+    }
     assertOwnedDatedPriorReturnCredits(appliedCredits, input.form2210?.priorYearCreditPayments);
   }
 }

@@ -10,7 +10,10 @@ lines:
       A 2026 current joint return may combine actual positive credits from
       separate preceding returns. A recorded prior joint return cannot be
       the original for those separate credits, and a recorded separate return
-      cannot support a credit explicitly identified as joint. Preserve the
+      cannot support a credit explicitly identified as joint. When Form
+      2210 uses a filed prior return for comparison, require confirmed
+      joint-or-separate status with an explicit owner. An absent answer
+      cannot suppress the filing-status-change reason. Preserve the
       selected prior return owner on the dated payment. Verify exact dated
       totals for each confirmed prior return independently before Form 2210
       can change safe harbor or penalty. Equal dollars and dates from two
@@ -19,6 +22,8 @@ lines:
       an explicit return owner.
     irsRef: "2026 IRS Publication 505, Credit an Overpayment; Form 2210 Instructions, Line 8 joint filing safe harbor"
     testRef: "tests/guided-interview/guided-estimated-tax-facts.test.ts::binds 2026 dated applied payments to the actual separate prior returns"
+    testRefs:
+      - "tests/guided-interview/guided-estimated-tax-facts.test.ts::holds explicitly owned prior refunds when federal safe-harbor filing history stays unknown"
   - line: "actual-history"
     description: "Preserve actual source year and prior-return eligibility"
     formula: "Require actual matching source year, reference, confirmation, method and applicable prior-year status/full-year/tax/AGI/residence/joint facts. Collect prior-year tax before the high-income110% multiplier; the canonical calculation applies it once. No return does not create a prior-year zero tax. Explicit known zero and negative actual prior AGI remain exact."
