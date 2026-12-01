@@ -24,6 +24,63 @@ jq '.resume | {application: .latestScopedApplicationCommit, verification: (.curr
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Mac Chromium passed 657 of 662 cases with five existing skips and zero failures on `030515b61`. Four Ohio and three encrypted recovery journeys also passed against a natively built ARM64 production image on `dc31077fe`. Previous native ARM64 coverage had nine browser deadlines. Both native release architectures still require qualifying results. |
 
+## December 1 mixed-occupation tips and state source references
+
+On `7f34b22b5`, a 2026 W-2 or Form 1099-NEC with both a qualifying occupation
+and code 000 requires separately documented amounts for a mixed-source claim.
+Form 4137 also reconciles tips already reported to the employer before
+allowing separately documented unreported tips. A changed or removed
+statement invalidates its saved allocation. The focused tests passed 133
+cases. Independent technical checks covered joint returns, multiple
+originals, exact cents, retained business receipts and QBI. The human
+review packet includes the mixed-employment and self-employment cases.
+[IRS W-2 instructions](https://www.irs.gov/instructions/iw2w3) ·
+[IRS Form 1099 instructions](https://www.irs.gov/instructions/i1099mec) ·
+[Treasury Decision 10044](https://www.irs.gov/irb/2026-18_IRB).
+
+The Ohio review PDF change in `84b58222e` reduced measured download time
+by 181–199 ms across two fixtures, with matching text, page images, mapped
+fields and notices. The Ohio support page in `acc626c9e` now describes the
+ordinary payroll intake and its output limits for all three residencies.
+The Pennsylvania specification in `316a8cd7e` corrects the deferred
+compensation reference to Form 1099-MISC Box 15. All 276 Pennsylvania
+orchestrator tests and 1,321 Pennsylvania spec references passed.
+[IRS 2025 Form 1099 instructions](https://www.irs.gov/pub/irs-prior/i1099mec--2025.pdf) ·
+[IRS December 2026 Form 1099 instructions](https://www.irs.gov/instructions/i1099mec).
+
+## December 1 native ARM64 upgrade and recovery
+
+On Linux ARM64, the Node 24 image from `d32cb8cf3` upgraded to the Node 26
+image from `f6b10c41a`, rolled back, and upgraded again. The draft facts
+and original PDF digest matched at all four stops. An encrypted backup
+restored to a fresh browser profile and workspace after deletion. The
+restored workspace could also be deleted.
+
+On the same candidate, 653 of 662 strict browser cases passed, five were
+skipped and four failed. Two Ohio desktop school-return cases reached 30
+seconds after checking the review PDF. Two RRTA cases could not load
+pypdf in the Python inspection subprocess. The successor rehearsal uses
+an isolated Python environment with the required package installed.
+
+## December 1 Ohio employer and payroll originals
+
+On `6749cb4d4`, the guided Ohio interview records the employer, the matching
+W-2 and each dated payroll period for full-year residents, part-year
+residents and nonresidents. The supported private handoff covers single and
+joint ordinary wage returns outside taxing school districts. After a change
+of residency or payment status, taxpayers can inspect and correct conflicting
+saved entries before confirming. The focused tests passed 278 cases. A final
+19-case run also covered reopening and removing a malformed saved allocation
+while retaining the domicile history. Independent technical review passed
+all 11 mounted intake tests. A separate frozen production build passed all
+six desktop and mobile browser journeys across the three residencies. Each
+saved confirmation reopened and advanced to the next section. The same six
+journeys also passed on the native ARM64 release image. The synthetic
+browser date was March 2, 2027. Full unit and coverage runs each passed
+32,534 tests with 96 skips. Branch coverage was 89.18%. The protected
+Preview build passed its source and local release checks before submission.
+Filing qualification remains open.
+
 ## December 1 PostgreSQL settlement and workspace persistence
 
 All 24 selected tests on `5fb44c3fe` ran against PostgreSQL 16.16. They

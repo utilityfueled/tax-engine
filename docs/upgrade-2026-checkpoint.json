@@ -1,5 +1,7 @@
 {
   "resume": {
+    "latestMixedTipEvidenceKey": "activeContinuation.dec01MixedOccupationTipIntake",
+    "latestGuidedOhioEmploymentEvidenceKey": "activeContinuation.dec01OhioGuidedEmployment",
     "latestDependencyVerificationEvidenceKey": "activeContinuation.dec01TerserDependencySuccessor",
     "latestHostedAiBillingEvidenceKey": "activeContinuation.dec01HostedAiReservationReplay",
     "latestDatedRetirementEvidenceKey": "activeContinuation.dec01DatedRetirementOriginals",
@@ -7,11 +9,11 @@
     "asOf": "2026-12-01",
     "branch": "main",
     "latestLeadFormPublicationEvidenceKey": "activeContinuation.dec01LeadFormIndependentReadback",
-    "latestSelfHostLifecycleEvidenceKey": "activeContinuation.dec01NativeOciBuildAndJourneys",
+    "latestSelfHostLifecycleEvidenceKey": "activeContinuation.dec01NativeF6bLifecycle",
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "5fb44c3fe5125062c0227f9e5dd0f47555995a09",
+    "latestScopedApplicationCommit": "316a8cd7e0ffa57e9a63cc1ede0b368f737f0797",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -20,30 +22,17 @@
     "latestSpecReferenceEvidenceKey": "activeContinuation.dec01SupplementalSpecReferences",
     "latestOhioTraditionalLevyEvidenceKey": "activeContinuation.dec01TraditionalSchoolGuidedLevy",
     "currentLocalReleaseCheck": {
-      "source": "f6b10c41a0b1e7c0a1164b5485d6766466e61922",
-      "status": "Frozen install, plain unit and both registry scopes passed. Coverage, static and managed browser verification are in progress.",
+      "source": "316a8cd7e0ffa57e9a63cc1ede0b368f737f0797",
       "workers": 2,
-      "path": ".local/upgrade-evidence/dec01-release-verification/f6b10c41a0b1e7c0a1164b5485d6766466e61922/frozen-parallel-checks",
-      "previousCompletedRunEvidenceKey": "activeContinuation.dec01CompleteLocal59e4",
-      "latestPassingCombinedEvidenceKey": "activeContinuation.dec01CompleteLocal59e4",
-      "independentBrowserRun": "15320e6c2 completed all nine Mac Chromium windows, 657 passes, five skips, zero failures. Its controller returned 1 for the superseded lock assertion. On 59e4ed644 the corrected full unit suite passed 32506 tests with 94 skipped.",
+      "status": "Full frozen verification in progress. The preceding Ohio source passed both full unit and coverage, static and database checks and was submitted for protected Preview.",
+      "path": ".local/upgrade-evidence/dec01-release-verification/316a8cd7e0ffa57e9a63cc1ede0b368f737f0797/frozen-parallel-checks",
+      "precedingSource": "6749cb4d471eb192d4ab63415cbb1c1865fbf6aa",
+      "lastPassingCombinedEvidenceKey": "activeContinuation.dec01CompleteLocal59e4",
       "publicRuns": {
-        "source": "f6b10c41a0b1e7c0a1164b5485d6766466e61922",
-        "ci": 46743107903,
-        "web": 46743108902,
-        "docker": 46743107842,
-        "statusAtObservation": "queued",
-        "precedingNativeArm64Recovery": {
-          "source": "15320e6c222dc9eaa6b9db8a40c659ccb6819939",
-          "run": 46732007588,
-          "statusAtObservation": "queued"
-        }
-      },
-      "unit": {
-        "passed": 32522,
-        "skipped": 96,
-        "filesPassed": 2294,
-        "filesSkipped": 8
+        "ci": 46757280905,
+        "web": 46757280761,
+        "docker": 46757280728,
+        "statusAtObservation": "queued"
       }
     },
     "latestExactBillingPostgresEvidenceKey": "activeContinuation.dec01FinalOrdinaryPostgres",
@@ -469,6 +458,198 @@
     ]
   },
   "activeContinuation": {
+    "dec01PublicOhioAndPennsylvaniaSources": {
+      "ohioSupportCommit": "acc626c9e",
+      "ohioSupportChecks": 25,
+      "ohioSupport": "2026 private ordinary employer and payroll intake for all three residencies, no public ordinary estimate or review PDF.",
+      "paSpecCommit": "316a8cd7e",
+      "paCheckCount": 276,
+      "paSpecRefs": 1321,
+      "paSource": "Form 1099-MISC Box 15 nonqualified deferred compensation; 2026 Box 14 is overtime included in Box 3. Existing PA code reads the named deferred compensation field.",
+      "references": [
+        "https://www.irs.gov/pub/irs-prior/i1099mec--2025.pdf",
+        "https://www.irs.gov/instructions/i1099mec"
+      ]
+    },
+    "dec01OhioOfficialReviewParser": {
+      "commit": "84b58222e",
+      "change": "Select pdf-lib Medium parsing only after Ohio official source SHA matches.",
+      "meanFullDownloadMs": {
+        "refund100": {
+          "old": "758.55",
+          "new": "577.46"
+        },
+        "covered": {
+          "old": "913.04",
+          "new": "714.12"
+        }
+      },
+      "pairsPerFixture": 7,
+      "parity": [
+        "31 pages",
+        "165 mapped cells",
+        "22 statuses",
+        "exact extracted text",
+        "four official-page raster hashes",
+        "redaction and review notices"
+      ],
+      "independentParseBenchPairs": 8,
+      "sourceEvidence": ".local/upgrade-evidence/dec01-ohio-pdf-phase-replay/result-medium-product.json",
+      "nativeDeadlineResolved": false
+    },
+    "dec01MixedOccupationTipIntake": {
+      "commit": "7f34b22b5",
+      "taxYear": 2026,
+      "sources": [
+        "https://www.irs.gov/instructions/iw2w3",
+        "https://www.irs.gov/instructions/i1099mec",
+        "https://www.irs.gov/irb/2026-18_IRB",
+        "https://www.irs.gov/pub/irs-prior/f4137--2026.pdf"
+      ],
+      "checks": [
+        "Reproduced full $500 mixed W-2 overclaim and $500.25 mixed NEC claim.",
+        "The guide and canonical engine bound each allocation to the original and required exact cents.",
+        "Form 4137 overlapping amounts held; independent $18 retained. Known missing TP/code data does not restore a previously reported amount.",
+        "Source removal, multiple owners, retained business gross, QBI and historical 2025 verified."
+      ],
+      "focusedTests": 133,
+      "independentTechnicalReview": true,
+      "humanQualification": "pending",
+      "sourceEvidence": ".local/upgrade-evidence/dec01-w2-mixed-tip-originals"
+    },
+    "dec01NativeF6bLifecycle": {
+      "source": "f6b10c41a0b1e7c0a1164b5485d6766466e61922",
+      "previousSourcePrefix": "d32cb8cf3",
+      "platform": "linux/arm64",
+      "verifiedPhases": 4,
+      "positiveAuthenticatedRecovery": {
+        "authenticated": {
+          "status": "PASS_AUTHENTICATED_RECOVERY_ORIGINALS",
+          "format": "tax-engine-encrypted-recovery",
+          "files": 1
+        },
+        "encryptedArchiveSha256": "4f2bf789172103a721f4c55dcaa3d40d61f528bb97c95b3d30f1b7f781bc3429",
+        "originalSha256": "6fbb79f8b89aaa62fa5202f96bb9748fd9ce8f0faf6859c82e79e58251ea3538",
+        "freshProfile": true,
+        "newLocalWorkspace": true,
+        "deletedAndReopened": true
+      },
+      "cleanupExit": 0,
+      "evidencePath": ".local/upgrade-evidence/dec01-fedora-private-native.9MJ49H61/release-final/f6b/upgrade",
+      "strictBrowser": {
+        "planned": 662,
+        "passed": 653,
+        "skipped": 5,
+        "failed": 4,
+        "causes": [
+          "Two desktop part-year Ohio school workflows reached the 30-second deadline after the review PDF checks.",
+          "Two RRTA review inspection subprocesses used Python isolated mode, excluding the harness PYTHONPATH. The successor requires an actual pypdf 6.10.0 venv."
+        ],
+        "strictTestRoot": ".local/upgrade-evidence/dec01-fedora-private-native.9MJ49H61/release-final/f6b/strict"
+      }
+    },
+    "dec01DecemberPublicX64Readback": {
+      "observedOn": "2026-12-01",
+      "source": "6749cb4d471eb192d4ab63415cbb1c1865fbf6aa",
+      "ciRun": 46749096373,
+      "webRun": 46749096303,
+      "dockerRun": 46749096360,
+      "jobsQueuedAtObservation": 11,
+      "historical": {
+        "sourcePrefix": "0a2a4b7bd",
+        "webRun": 46578400209,
+        "artifactId": 15541047202,
+        "target": "GitHub-hosted x86-64 Linux",
+        "composeUpgradeRecoveryRollback": "passed",
+        "containerStrict": {
+          "passed": 651,
+          "failed": 4
+        },
+        "sourceStrict": {
+          "passed": 653,
+          "failed": 2
+        },
+        "observation": "Ohio reciprocal and part-year school cases reached the existing 30-second deadline. Older Web runs began after roughly 16 hours in queue."
+      },
+      "currentReleaseQualified": false
+    },
+    "dec01OhioGuidedEmployment": {
+      "source": "6749cb4d471eb192d4ab63415cbb1c1865fbf6aa",
+      "spec": "spec/state/guided-ohio-2026-ordinary-employment.yaml",
+      "scope": "Private employer and payroll handoff from 2026 guided Ohio, ordinary single and joint wages outside taxing school districts.",
+      "residencies": [
+        "full_year_resident",
+        "part_year_resident",
+        "nonresident"
+      ],
+      "controls": [
+        "Explicit owner, W-2, EIN, service and payment periods and wage amounts",
+        "Stale sources and contradictory retained allocations, prior return, carryforward or payment records require correction",
+        "Current domicile and other rows survive explicit correction",
+        "Saved source originals reopen; zero and unknown remain distinct"
+      ],
+      "focusedTests": 278,
+      "finalResidencyTests": 19,
+      "independentMountedTests": 11,
+      "scopeChecks": [
+        "root, contracts and web typechecks",
+        "scoped lint",
+        "full spec and inventory",
+        "browser source audit covering 2182 files"
+      ],
+      "branch": "main",
+      "publicFilingQualified": false,
+      "evidencePath": ".local/upgrade-evidence/dec01-ohio-ordinary-employment",
+      "pendingOrdinaryRehearsals": [
+        "Protected Preview same-browser payroll reopen and sanitized PostgreSQL shell lifecycle",
+        "Full source release and native positive backup/recovery"
+      ],
+      "exactMacBrowser": {
+        "source": "6749cb4d471eb192d4ab63415cbb1c1865fbf6aa",
+        "buildId": "EICUs9l_dM3Vz9AFZGTiO",
+        "passed": 6,
+        "widths": [
+          "1280 desktop",
+          "Pixel 7 mobile"
+        ],
+        "residencies": [
+          "full_year_resident",
+          "part_year_resident",
+          "nonresident"
+        ],
+        "confirmedOriginalsReopened": true,
+        "continuedAfterReload": true,
+        "paidRequests": 0,
+        "syntheticCivilDate": "2027-03-02",
+        "selfHost": true,
+        "volumeEjected": true,
+        "path": ".local/upgrade-evidence/dec01-ordinary-ohio-browser/mac-journey.u5QXivyY"
+      },
+      "nativeArm64Browser": {
+        "source": "6749cb4d471eb192d4ab63415cbb1c1865fbf6aa",
+        "image": "sha256:a4aca54ae7b8febe1884ac86f40488377b908f03ba3ef016a988415f7f8bad20",
+        "buildId": "Y0pYLjkTODfSfa98W1Xzb",
+        "passed": 6,
+        "originalsPerCase": 2,
+        "savedAndReopened": true,
+        "continued": true,
+        "paidRequests": 0,
+        "syntheticCivilDate": "2027-03-02",
+        "path": ".local/upgrade-evidence/dec01-fedora-private-native.9MJ49H61/release-final/successor/probe"
+      },
+      "globalChecks": {
+        "unitPassed": 32534,
+        "coveragePassed": 32534,
+        "skippedEach": 96,
+        "branchCovered": 103994,
+        "branchTotal": 116609,
+        "branchPercent": "89.18",
+        "staticChecksPassed": 9,
+        "postgresLedgerPerLane": 44,
+        "scope": "6749cb4d4",
+        "preview": "Protected staging build submitted and source verified; live workspace lifecycle pending."
+      }
+    },
     "dec01ActualCreditLedgerF6b": {
       "source": "f6b10c41a0b1e7c0a1164b5485d6766466e61922",
       "postgres": "16.16",
