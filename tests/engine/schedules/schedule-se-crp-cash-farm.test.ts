@@ -1,5 +1,5 @@
 // Spec: spec/federal/schedule-se-crp-cash-farm.yaml.
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { calculateFederalTax } from "@/engine/federal.js";
 import { calculateScheduleSE } from "@/engine/schedules/schedule-se.js";
 import { getConstants } from "@/models/constants.js";
@@ -9,9 +9,22 @@ import { complexMFJFixture, simpleW2Fixture } from "../../fixtures/simple-w2.js"
 import { healthFacts } from "../../fixtures/form7206.js";
 import { annualFarmBenefit, cashFarmPayments, farmPayment } from "../../fixtures/schedule-se-crp.js";
 
+vi.mock("@/models/constants.js", async importOriginal => {
+  const actual = await importOriginal<typeof import("@/models/constants.js")>();
+  const { FEDERAL_2026_CONSTANTS } = await import("@/models/federal-2026-indexed.js");
+  return { ...actual, getConstants: (year: number) => year === 2026 ? FEDERAL_2026_CONSTANTS : actual.getConstants(year) };
+});
+
 const single = (scheduleF: unknown, extra = {}) => TaxYearInputSchema.parse({
   ...simpleW2Fixture, w2s: [], formSSA1099: [annualFarmBenefit()], scheduleF, ...extra,
 });
+
+const box7Statement = { payer: "Synthetic USDA agency", payerTin: "12-3456789", accountHolder: "primary",
+  sourceId: "usda-7", accountReference: "synthetic USDA statement", taxYear: 2025, sourceFormRevision: "2024-03",
+  sourceFactsConfirmed: true, actualReceiptConfirmed: true, additionalWorksheetRequired: false,
+  programType: "other-government", unemploymentCompensation: "0", federalWithheld: "35.00", stateOrLocalTaxRefund: "0",
+  rtaaPayments: "0", taxableGrants: "0", agriculturePayments: "2400.25", marketGain: "0", tradeOrBusinessRefund: false,
+  currentYearRepaid: "0", priorYearRepaid: "0", unrecoveredAfterTaxContributions: "0", stateTaxReporting: "none", stateWithheld: "0" };
 
 it("requires actual dated receipts and benefit facts that reconcile to the taxable total", () => {
   const receipt = farmPayment("crp-a", "1000");
@@ -128,12 +141,7 @@ it("distinguishes the special $434 attachment threshold from the ordinary $400 e
 });
 
 it("reconciles Box 7 originals to the farm ledger before calculating the return", () => {
-  const statement = { payer: "Synthetic USDA agency", payerTin: "12-3456789", accountHolder: "primary",
-    sourceId: "usda-7", accountReference: "synthetic USDA statement", taxYear: 2025, sourceFormRevision: "2024-03",
-    sourceFactsConfirmed: true, actualReceiptConfirmed: true, additionalWorksheetRequired: false,
-    programType: "other-government", unemploymentCompensation: "0", federalWithheld: "35.00", stateOrLocalTaxRefund: "0",
-    rtaaPayments: "0", taxableGrants: "0", agriculturePayments: "2400.25", marketGain: "0", tradeOrBusinessRefund: false,
-    currentYearRepaid: "0", priorYearRepaid: "0", unrecoveredAfterTaxContributions: "0", stateTaxReporting: "none", stateWithheld: "0" };
+  const statement = box7Statement;
   const receipts = [farmPayment("payment-1", "900.10"), farmPayment("payment-2", "1500.15", "2025-07-31")]
     .map(receipt => ({ ...receipt, form1099GSourceId: statement.sourceId }));
   const farm = { ...cashFarmPayments("2400.25", receipts), salesOfProductsRaised: "3200" };
@@ -163,4 +171,36 @@ it("reconciles Box 7 originals to the farm ledger before calculating the return"
   expect(separate.form1099G?.federalWithheld.toFixed()).toBe("37.03");
   expect(() => calculateFederalTax(single(separateFarm, { form1099G: [firstStatement,
     { ...secondStatement, accountReference: firstStatement.accountReference }] }))).toThrow(/duplicate|corrected/i);
+});
+
+// Spec: spec/federal/schedule-se-crp-cash-farm.yaml#2026-observed-cash-farm-receipts.
+it("holds cash-method 2026 Box 7 receipts until observed", () => {
+  vi.setSystemTime(new Date(2026, 6, 31, 12));
+  try {
+    const receipts = [farmPayment("payment-1", "900.10", "2026-04-02"), farmPayment("payment-2", "1500.15", "2026-07-31")]
+      .map(receipt => ({ ...receipt, form1099GSourceId: box7Statement.sourceId }));
+    const farm = cashFarmPayments("2400.25", receipts);
+    const input = single({ ...farm, salesOfProductsRaised: "3200",
+      agriculturalPaymentSources: { ...farm.agriculturalPaymentSources, sourceTaxYear: 2026 } }, {
+      taxpayer: { ...simpleW2Fixture.taxpayer, taxYear: 2026,
+        primary: { ...simpleW2Fixture.taxpayer.primary, employmentValidSsnIssuedByDueDate: false } },
+      formSSA1099: [annualFarmBenefit("primary", 2026)],
+      socialSecurityFacts: { puertoRicoIncomeExclusion: "0", americanSamoaIncomeExclusion: "0", sourceFactsConfirmed: true },
+      form1099G: [{ ...box7Statement, taxYear: 2026, sourceFormRevision: "2026-12", familyLeaveBenefits: "0" }],
+    });
+    const before = structuredClone(input);
+    expect(() => calculateFederalTax(input, { asOfDate: "2026-07-30" })).toThrow(/cash-farm receipt.*as-of date/i);
+    expect(() => calculateFederalTax(input, { asOfDate: "2026-08-01" })).toThrow(/cash-farm.*valid.*as-of date/i);
+    expect(() => calculateFederalTax(input, { asOfDate: "2026-07-32" })).toThrow(/cash-farm.*valid.*as-of date/i);
+    const result = calculateFederalTax(input, { asOfDate: "2026-07-31" });
+    expect(result.scheduleF?.netFarmProfit.toFixed(2)).toBe("5600.25");
+    expect(result.schedule1?.farmIncome.toFixed(2)).toBe("5600.25");
+    expect(result.form1099G?.federalWithheld.toFixed(2)).toBe("35.00");
+    expect(result.scheduleSE?.excludedCashFarmCrp?.toFixed(2)).toBe("2400.25");
+    expect(input).toEqual(before);
+    vi.setSystemTime(new Date(2026, 6, 30, 12));
+    expect(() => calculateFederalTax(input)).toThrow(/cash-farm receipt.*as-of date/i);
+  } finally {
+    vi.useRealTimers();
+  }
 });

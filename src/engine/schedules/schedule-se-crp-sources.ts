@@ -1,6 +1,7 @@
 /** Cash farm taxable program payments. Spec: spec/federal/schedule-se-crp-cash-farm.yaml. */
 import type Decimal from "decimal.js";
 import type { TaxYearInput } from "@/models/inputs.js";
+import { isActualDate } from "@/utils/civil-date.js";
 import { d } from "@/utils/decimal.js";
 
 export type CashFarmSourceInput = Pick<TaxYearInput, "scheduleF" | "formSSA1099" | "form1099G"> & {
@@ -8,6 +9,22 @@ export type CashFarmSourceInput = Pick<TaxYearInput, "scheduleF" | "formSSA1099"
     spouse?: Pick<NonNullable<TaxYearInput["taxpayer"]["spouse"]>, "ssn">;
   };
 };
+
+/** Spec: spec/federal/schedule-se-crp-cash-farm.yaml#2026-observed-cash-farm-receipts. */
+export function assertObserved2026CashFarmReceiptDates(
+  receipts: readonly { receivedDate?: string }[],
+  today: string,
+  asOfDate = today,
+): void {
+  if (!receipts.length) return;
+  if (!isActualDate(asOfDate) || asOfDate > today) {
+    throw new Error("Cash-farm receipts require a valid calculation as-of date on or before today.");
+  }
+  if (receipts.some(({ receivedDate }) =>
+    !receivedDate || !isActualDate(receivedDate) || !receivedDate.startsWith("2026-") || receivedDate > asOfDate)) {
+    throw new Error("Enter each actual cash-farm receipt date in 2026 on or before the calculation as-of date.");
+  }
+}
 
 export function resolveCashFarmCrp(input: CashFarmSourceInput) {
   const farm = input.scheduleF;

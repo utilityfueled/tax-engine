@@ -1,7 +1,8 @@
 import Decimal from "decimal.js";
+import { assertObserved2026CashFarmReceiptDates } from "@/engine/schedules/schedule-se-crp-sources";
 import { ScheduleFInputSchema, type TaxYearInput } from "@/models/inputs";
 import { parseGuidedCurrency } from "./guided-currency";
-import { amountError, isActualDate } from "./guided-required-facts";
+import { amountError, currentLocalCivilDate, isActualDate } from "./guided-required-facts";
 import { isStartedSocialSecurity, socialSecurityEntries, socialSecurityFactErrors } from "./guided-social-security-facts";
 import type { FilingStatus, PersonalInfoData, SocialSecurityData } from "./guided-interview-flow";
 
@@ -100,6 +101,7 @@ export function buildGuidedCashFarm(
   }
   if (data.sourceFactsConfirmed !== true) throw new Error("Check the cash-farm facts against the original records after the last edit.");
   if (!data.receipts?.length) throw new Error("Enter each actual dated USDA receipt.");
+  if (taxYear === 2026) assertObserved2026CashFarmReceiptDates(data.receipts, currentLocalCivilDate());
 
   const payments = data.receipts.map((receipt, index) => {
     if (receipt.program !== "ordinary-taxable-usda" && receipt.program !== "crp-annual-rental") {

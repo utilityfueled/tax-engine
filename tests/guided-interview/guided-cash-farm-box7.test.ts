@@ -1,5 +1,5 @@
 // Spec: spec/federal/guided-government-payment-worksheets.yaml, cash-farm-box7.
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { calculateFederalTax } from "@/engine/federal";
 import { calculateForm1099G } from "@/engine/forms/form-1099-g";
 import { calculateScheduleF } from "@/engine/schedules/schedule-f";
@@ -82,6 +82,28 @@ it("blocks incomplete conflicting out-of-scope and edited farm originals", () =>
   const edited = updateSectionData(state, "income-unemployment", { ...data, cashFarm: { ...farm, seeds: "100.53" } });
   expect(edited.sectionData["income-unemployment"]?.cashFarm?.sourceFactsConfirmed).toBeNull();
   expect(buildTaxInputFromGuidedData(edited)).toBeNull();
+});
+
+// Spec: spec/federal/guided-government-payment-worksheets.yaml#cash-farm-box7-observed-receipts.
+it("keeps unobserved 2026 cash-farm receipts in the guided draft", () => {
+  vi.setSystemTime(new Date(2026, 8, 9, 12));
+  try {
+    const { state, farm } = originals();
+    const saved = JSON.parse(JSON.stringify(state)) as typeof state;
+    expect(validateSection(saved, "income-unemployment").fieldErrors["government-source-worksheet"])
+      .toEqual(expect.stringMatching(/cash-farm receipt.*as-of date/i));
+    expect(buildTaxInputFromGuidedData(saved)).toBeNull();
+    expect(saved.sectionData["income-unemployment"]?.cashFarm?.receipts).toEqual(farm.receipts);
+
+    vi.setSystemTime(new Date(2026, 8, 10, 12));
+    expect(validateSection(saved, "income-unemployment").fieldErrors).toEqual({});
+    const canonical = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(saved));
+    expect(canonical.scheduleF?.agriculturalPaymentSources?.payments.map(row => row.receivedDate))
+      .toEqual(farm.receipts.map(row => row.receivedDate));
+    expect(canonical.scheduleF?.agriculturalProgramPayments).toBe("1000.41");
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 function crpOriginals() {

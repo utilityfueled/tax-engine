@@ -202,6 +202,7 @@ import { calculateForm8814Election } from "./forms/form-8814-election.js";
 import { calculateForm8814IncomeCharacter } from "./forms/form-8814-income-character.js";
 import { calculateForm6251BondSources } from "./forms/form-6251-bond-sources.js";
 import { calculateScheduleF } from "./schedules/schedule-f.js";
+import { assertObserved2026CashFarmReceiptDates } from "./schedules/schedule-se-crp-sources.js";
 import { calculateForm461 } from "./forms/form-461.js";
 import type { AggregatedForm8814 } from "./forms/form-8814.js";
 import { calculateForm1099Q } from "./forms/form-1099-q.js";
@@ -551,6 +552,10 @@ function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: s
   assertObservedCharitableSources(input, context?.asOfDate);
   if (input.taxpayer.taxYear === 2026 && input.form1099G?.length) {
     assertObserved2026StateTaxRefundDates(input.form1099G, currentLocalCivilDate(), context?.asOfDate);
+  }
+  const cashFarmReceipts = input.scheduleF?.agriculturalPaymentSources?.payments;
+  if (input.taxpayer.taxYear === 2026 && input.scheduleF?.accountingMethod === "cash" && cashFarmReceipts?.length) {
+    assertObserved2026CashFarmReceiptDates(cashFarmReceipts, currentLocalCivilDate(), context?.asOfDate);
   }
   // Validate retained actual row packets even when Schedule A is not selected.
   input.w2s.forEach((w2, index) => {
