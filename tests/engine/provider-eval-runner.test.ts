@@ -384,6 +384,80 @@ describe("guarded repeated provider executor", () => {
     expect(correctedProbe.availability?.[0]).toMatchObject({ status: "failed", structuredOutput: false });
     expect(JSON.stringify(correctedProbe)).not.toContain(replacement);
   });
+  it("keeps superseded case receipts contested across exported runs", async () => {
+    const historical = setup();
+    const independent = capabilitySetup(["gemini-flash-high", "sol-low"], "1", "independent-case-receipt");
+    const fixtureId = "case-income-w2-zero-withholding";
+    const shared = "synthetic-superseded-case-receipt";
+    const firstReceiptAt = "2026-10-25T12:00:01.000001Z";
+    const secondReceiptAt = "2026-10-25T12:00:01.000002Z";
+    const firstCorrectionAt = "2026-10-25T12:00:01.000003Z";
+    const lastCorrectionAt = "2026-10-25T12:00:01.000004Z";
+    const transport = async ({ kind }: ProviderEvalRequest) => {
+      if (kind === "case") throw new Error("Synthetic case timeout.");
+      return good;
+    };
+    const receipt = (repeat: number, recordedAt: string) => ({
+      attemptId: `luna-high:${fixtureId}:${repeat}`, evidenceReference: shared, billedModel: "gpt-6-luna", usage: good.usage, at: recordedAt,
+    });
+    const firstReceipt = receipt(1, firstReceiptAt);
+    const secondReceipt = receipt(2, secondReceiptAt);
+    await executeProviderEval({ ...historical, transport });
+    await historical.append(reconcileProviderEvalAttempt(historical.plan, historical.records, firstReceipt));
+    await executeProviderEval({ ...historical, transport, now: () => firstReceiptAt });
+    // Replay an archived collision, then correct both attempts with different references.
+    await historical.append({ type: "reconcile", ...secondReceipt });
+    const disputed = summarizeProviderEvalJournal(historical.plan, historical.records);
+    for (const [previous, evidenceReference, at] of [
+      [firstReceipt, "synthetic-distinct-first-case", firstCorrectionAt],
+      [secondReceipt, "synthetic-distinct-second-case", lastCorrectionAt],
+    ] as const) {
+      await historical.append(reconcileProviderEvalAttempt(historical.plan, historical.records, {
+        ...previous, evidenceReference, at, supersedesEvidenceReference: shared,
+      }));
+    }
+    validateProviderEvalJournal(historical.plan, historical.records);
+    const corrected = summarizeProviderEvalJournal(historical.plan, historical.records);
+    expect(corrected).toMatchObject({ knownProviderCostUsd: "0.00018", unknownMaximumUsd: "0", bindingBlockers: [] });
+
+    await executeProviderEval({ ...independent, transport: async ({ profile }) => ({
+      ...good, reportedModel: profile.model,
+      ...(profile.provider === "google" ? { responseReference: shared } : { usage: null }),
+    }) });
+    await independent.append(reconcileProviderEvalAttempt(independent.plan, independent.records, {
+      attemptId: "sol-low:capability:0", evidenceReference: shared, billedModel: "gpt-6.1-sol", usage: good.usage, at,
+    }));
+    const other = summarizeProviderEvalJournal(independent.plan, independent.records).template;
+    const report = (source: typeof other, cutoff: string) => summarizeProviderModelLiveEvalTemplate({
+      ...source, availability: [...source.availability ?? [], ...other.availability ?? []],
+      capabilityAccounting: [...source.capabilityAccounting ?? [], ...other.capabilityAccounting ?? []],
+    }, undefined, cutoff);
+    const probe = (result: ReturnType<typeof report>, profileId: string) =>
+      result.capabilityAccounting?.find(row => row.profileId === profileId);
+    const caseGroup = (result: ReturnType<typeof report>) =>
+      result.groups.find(row => row.profileId === "luna-high" && row.task === "income-extraction");
+    const hold = { providerCostUsd: null, unknownMaximumUsd: "0.033792" };
+
+    expect(probe(report(disputed.template, secondReceiptAt), "sol-low")).toMatchObject(hold);
+    expect(probe(report(corrected.template, at), "sol-low")).toMatchObject({ providerCostUsd: "0.0012", unknownMaximumUsd: "0" });
+    expect(probe(report(corrected.template, firstReceiptAt), "sol-low")).toMatchObject(hold);
+    expect(caseGroup(report(corrected.template, secondReceiptAt))).toMatchObject({ knownProviderCostUsd: "0" });
+    expect(caseGroup(report(corrected.template, firstCorrectionAt))).toMatchObject({ knownProviderCostUsd: "0.00006" });
+    const final = report(corrected.template, lastCorrectionAt);
+    expect(probe(final, "sol-low")).toMatchObject(hold);
+    expect(probe(final, "gemini-flash-high")).toMatchObject({ providerCostUsd: "0.00045", unknownMaximumUsd: "0" });
+    expect(caseGroup(final)).toMatchObject({ knownProviderCostUsd: "0.00012", completedRuns: 0, acceptedRuns: 0 });
+    expect(final.productionPromotion).toBe(false);
+    expect(JSON.stringify(corrected.template)).not.toContain(shared);
+    expect(corrected.template.entries[0]?.attempts[0]?.receiptClaims).toEqual([{
+      digest: providerEvalDigest(shared), billedModel: firstReceipt.billedModel, recordedAt: firstReceiptAt,
+    }]);
+
+    const legacy = { ...corrected.template, entries: corrected.template.entries.map(entry => ({
+      ...entry, attempts: entry.attempts.map(({ receiptClaims: _claims, ...attempt }) => attempt),
+    })) };
+    expect(caseGroup(report(legacy, lastCorrectionAt))).toMatchObject({ knownProviderCostUsd: "0.00012" });
+  });
   it("reports directly measured probe costs only after observing the response", async () => {
     const state = setup();
     const observedAt = "2026-10-25T12:00:05.000Z";

@@ -187,8 +187,9 @@ lines:
       normalized reference unused within that provider, a matching billed
       model, exact reported usage, and a timestamp
       at or after the targeted receipt. Allow an earlier legacy unverified
-      receipt. Preserve all records and retain the prior reference in the
-      collision index. Settle only the corrected attempt using the new usage,
+      receipt. Preserve all records and retain the prior reference in both the
+      journal collision index and exported collision evidence from its original
+      receipt time. Settle only the corrected attempt using the new usage,
       retain other unresolved holds and never treat cost as response evidence.
       If an archived correction is valid only under the former global
       namespace, keep the journal readable, report both claimed charges
@@ -310,8 +311,8 @@ lines:
       Export optional SHA-256 probe response and reconciled receipt digests from
       the journal with the existing observation and settlement times. Keep raw
       references private and never create evidence for an unobserved result.
-      Preserve dated model-bound probe receipt claims even when their charge
-      is held or the receipt was superseded. Count these digests for collision
+      Preserve dated model-bound probe and case receipt claims even when their
+      charge is held or the receipt was superseded. Count these digests for collision
       detection only, once per attempt and within the same provider, starting
       at each receipt's timestamp. Keep their usage and cost out of the
       submitted accounting and do not treat them as capability observations.
@@ -335,6 +336,7 @@ lines:
       - "tests/engine/provider-model-eval.test.ts::prices only a distinct verified probe receipt without restoring capability"
       - "tests/engine/provider-model-eval.test.ts::restores case spend alone when a separate receipt follows a disputed probe response"
       - "tests/engine/provider-eval-runner.test.ts::preserves dated held and superseded probe receipts across exported runs"
+      - "tests/engine/provider-eval-runner.test.ts::keeps superseded case receipts contested across exported runs"
   - line: "provider-result-observation-cutoff"
     description: "Report direct provider evidence once its result has been observed"
     formula: >-

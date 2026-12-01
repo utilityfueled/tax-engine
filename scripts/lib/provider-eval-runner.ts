@@ -344,21 +344,27 @@ export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: re
       const assumedUsage = disputed ? null : reconciliation?.usage ?? result?.usage;
       if (assumedUsage) legacyUnverified = legacyUnverified.plus(calculateAiCost(requestedModel, dispatch.startedAt, evalUsageSchema.parse(assumedUsage)).providerCostUsd);
     }
+    const billingEvidence = reconciliation?.billedModel !== undefined && evidenceDigest !== undefined ? {
+      billedModel: reconciliation.billedModel, evidenceReference: evidenceDigest,
+      recordedAt: reconciliation.at, usageSource: "reconciliation" as const,
+    } : undefined;
+    const receiptEvidence = usage && !resultUsage && billingEvidence
+      ? { digest: billingEvidence.evidenceReference, billedModel: billingEvidence.billedModel } : undefined;
+    const representedDigest = dispatch.kind === "capability" ? receiptEvidence?.digest : billingEvidence?.evidenceReference;
+    const receiptClaims = [...reconciliations, ...(correction ? [correction] : [])].flatMap(record => {
+      const digest = verifiedReconciliationDigest(record);
+      if (!digest || digest === representedDigest || !record.billedModel || !timestampAtOrBefore(dispatch.startedAt, record.at)) return [];
+      requireMatchingBilledModel(requestedModel, record.billedModel);
+      return [{ digest, billedModel: record.billedModel, recordedAt: record.at }];
+    });
+    const claims = receiptClaims.length ? { receiptClaims } : {};
     if (dispatch.kind === "capability") {
       const capabilityPassed = !!resultUsage && result?.capabilityPassed === true && observedAt !== null;
       const responseDigest = result?.responseReference;
-      const receiptEvidence = usage && !resultUsage && evidenceDigest && reconciliation?.billedModel
-        ? { digest: evidenceDigest, billedModel: reconciliation.billedModel } : undefined;
-      const receiptClaims = [...reconciliations, ...(correction ? [correction] : [])].flatMap(record => {
-        const digest = verifiedReconciliationDigest(record);
-        if (!digest || digest === receiptEvidence?.digest || !record.billedModel || !timestampAtOrBefore(dispatch.startedAt, record.at)) return [];
-        requireMatchingBilledModel(requestedModel, record.billedModel);
-        return [{ digest, billedModel: record.billedModel, recordedAt: record.at }];
-      });
       capabilityAccounting.push({
         profileId: dispatch.profileId, startedAt: dispatch.startedAt, maximumUsd: dispatch.maximumUsd,
         ...(responseDigest && /^[a-f0-9]{64}$/u.test(responseDigest) ? { responseDigest } : {}),
-        ...(receiptClaims.length ? { receiptClaims } : {}),
+        ...claims,
         settlement: usage ? {
           usage, recordedAt: resultUsage ? observedAt ?? null : reconciliation?.at ?? null,
           ...(receiptEvidence ? { receiptEvidence } : {}),
@@ -378,11 +384,8 @@ export function summarizeProviderEvalJournal(plan: ProviderEvalPlan, records: re
       template.entries.push({ profileId: dispatch.profileId, fixtureId: dispatch.fixtureId, fixtureVersion: 1, repeat: dispatch.repeat,
         elapsedMs: reusedResponse ? null : result?.elapsedMs ?? null, applicationSchemaValid: evaluation?.applicationSchemaValid ?? null,
         output: evaluation?.output ?? null, independentReview: null,
-        attempts: [{ profileId: dispatch.profileId, startedAt: dispatch.startedAt, usage, ...observation,
-          ...(reconciliation?.billedModel === undefined || evidenceDigest === undefined ? {} : { billingEvidence: {
-            billedModel: reconciliation.billedModel, evidenceReference: evidenceDigest,
-            recordedAt: reconciliation.at, usageSource: "reconciliation" as const,
-          } }) }],
+        attempts: [{ profileId: dispatch.profileId, startedAt: dispatch.startedAt, usage, ...observation, ...claims,
+          ...(billingEvidence ? { billingEvidence } : {}) }],
         measurement: { ...planEvidence, fixtureDigest: providerEvalFixtureDigest(fixture), bindingVersion: PROVIDER_EVAL_BINDING_VERSION, promptVersion: AI_TASKS[fixture.task].promptVersion,
           schemaVersion: AI_TASKS[fixture.task].schemaVersion, normalizationStatus: evaluation?.normalizationStatus ?? "failed",
           applicationOutput: evaluation?.applicationOutput ?? null,
