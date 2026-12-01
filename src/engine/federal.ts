@@ -218,7 +218,7 @@ import { calculateMarketplaceNonspecifiedStop } from "./forms/marketplace-nonspe
 import { calculateScheduleJ } from "./forms/schedule-j.js";
 import { calculateForm8915F, type Form8915FResult } from "./forms/form-8915-f.js";
 import { calculateTaxableRefundWorksheet, type TaxableRefundWorksheetResult } from "./forms/taxable-refund-worksheet.js";
-import {calculateTaxableStateRefundRecoveries, type TaxableStateRefundRecoveriesResult} from "./forms/taxable-state-refund-recoveries.js";
+import {assertObservedCombinedMortgageRecovery, assertSeparateScalarRefundRecoveries, calculateTaxableStateRefundRecoveries, type TaxableStateRefundRecoveriesResult} from "./forms/taxable-state-refund-recoveries.js";
 import { assertObservedStudentLoanOriginations, calculateStudentLoanInterestDeduction, linkStudentLoanPaymentDates } from "./forms/student-loan-interest.js";
 import { calculateNetOperatingLossReturn, type NetOperatingLossReturnResult, type NolIncomeContext, type NolAlternativeIncomeContext } from "./forms/net-operating-loss-return.js";
 import { calculateQbiEblNol } from "./forms/qbi-ebl-nol.js";
@@ -554,6 +554,7 @@ function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: s
     const singleYearRefundWorksheet = input.taxableRefundWorksheet !== undefined && input.taxableStateRefundRecoveries === undefined;
     assertObserved2026StateTaxRefundDates(input.form1099G, currentLocalCivilDate(), context?.asOfDate, singleYearRefundWorksheet);
   }
+  assertObservedCombinedMortgageRecovery(input, context?.asOfDate);
   const cashFarmReceipts = input.scheduleF?.agriculturalPaymentSources?.payments;
   if (input.taxpayer.taxYear === 2026 && input.scheduleF?.accountingMethod === "cash" && cashFarmReceipts?.length) {
     assertObserved2026CashFarmReceiptDates(cashFarmReceipts, currentLocalCivilDate(), context?.asOfDate);
@@ -2404,6 +2405,7 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
     }
     : input;
 
+  assertSeparateScalarRefundRecoveries(input);
   const form1099G = calculateForm1099G(input.form1099G ?? [], year, filingStatus, input);
   if (form1099G.sources.some(source => source.accountHolder === "spouse") && !input.taxpayer.spouse) {
     throw new Error("Government spouse sources require actual joint-return spouse facts");
@@ -2634,6 +2636,10 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
 
   const mortgageSourceResult = calculateHomeMortgageInterest(input);
   const mortgageInterestRecovery = mortgageSourceResult.additionalTaxableInterestRecovery;
+  if (taxableStateRefundRecoveriesResult?.taxableMortgageRecovery !== undefined
+    && !taxableStateRefundRecoveriesResult.taxableMortgageRecovery.eq(mortgageInterestRecovery)) {
+    throw new Error("Combined recovery must reconcile to the normal Schedule 1 mortgage interest transfer.");
+  }
   const nolCapitalLossModification = nol?.modified ? zeroFloor(capitalGainLoss.negated()) : d("0");
   // Section172(d)(2)(A)/(B): restore excluded gains before limiting capital
   // losses. The exclusion can overlap the already restored current loss; only

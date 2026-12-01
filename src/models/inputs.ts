@@ -755,6 +755,7 @@ export const Form1099GSchema = z.preprocess((value) => {
 }, z.object({
   payer: z.string(),
   payerTin: z.string().optional(), // Payer TIN shown on the recipient copy; required for IL Schedule IL-WIT Column B auto-attachment
+  recipientSsn: z.string().optional(), // Actual original recipient SSN when required by the combined recovery worksheet
   accountHolder: z.enum(["primary", "spouse"]).optional(), // Local owner tag for taxpayer vs spouse attribution on shared returns
   sourceId: z.string().optional(),
   accountReference: z.string().optional(),
@@ -5438,6 +5439,27 @@ export const TaxableStateRefundYearSchema = z.object({
   priorYearDeceased: z.boolean().optional(), priorYearMandatoryItemization: z.boolean().optional(),
   communityPropertyAllocationRequired: z.boolean().optional(),
 }).strict();
+const CombinedMortgageRecoverySchema = z.object({
+  allItemizedRecoveriesConfirmed: z.literal(true),
+  noDuplicateOtherIncomeConfirmed: z.literal(true),
+  originalLenderStatementsConfirmed: z.literal(true),
+  stateSourceId: z.string().min(1),
+  mortgageRecoverySourceId: z.string().min(1),
+  filedScheduleA: z.object({
+    sourceReference: z.string().min(1), filedOn: z.iso.date(), taxYear: z.literal(2025), primarySsn: z.string().min(1),
+    originalConfirmed: z.literal(true), soleFullyDeductedLoanConfirmed: z.literal(true),
+    line8a: decimal, line8b: decimal, line8c: decimal,
+  }).strict(),
+  priorForm1098: Form1098Schema,
+  priorForm1098RecipientSsn: z.string().min(1),
+  currentForm1098: Form1098Schema,
+  currentForm1098RecipientSsn: z.string().min(1),
+  lenderReceipt: z.object({
+    sourceReference: z.string().min(1), sourceFactsConfirmed: z.literal(true), date: z.iso.date(),
+    interestPaidTaxYear: z.literal(2025), primarySsn: z.string().min(1), lender: z.string().min(1),
+    loanAccountReference: z.string().min(1), amount: decimal,
+  }).strict(),
+}).strict();
 export const TaxableStateRefundRecoveriesSchema = z.object({
   methodVersion: z.literal("state-income-tax-recoveries-v1").optional(),
   sourceTaxYear: z.number().int().optional(), sourceReference: z.string().optional(),
@@ -5445,6 +5467,7 @@ export const TaxableStateRefundRecoveriesSchema = z.object({
   originalTaxpayer: TaxpayerSchema.optional(),
   sourceOriginals: z.array(z.object({sourceId: z.string().optional(), original: Form1099GSchema.optional()}).strict()).optional(),
   years: z.array(TaxableStateRefundYearSchema).optional(),
+  combinedMortgageRecovery: CombinedMortgageRecoverySchema.optional(),
 }).strict();
 export type TaxableStateRefundRecoveriesInput = z.infer<typeof TaxableStateRefundRecoveriesSchema>;
 export type TaxableStateRefundYearInput = z.infer<typeof TaxableStateRefundYearSchema>;
