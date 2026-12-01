@@ -1,6 +1,7 @@
 "use client";
 import type {SeparateStatePreviewMetrics} from "@/lib/guided-interview-bridge";
 import {PASeparateReturnPreview} from "@/components/pa-separate-return-preview";
+import {PAMinimumRefundNotice} from "@/components/pa-minimum-refund-notice";
 
 import { useEffect, useRef, useState } from "react";
 import Decimal from "decimal.js";
@@ -13,6 +14,7 @@ export interface RefundTickerPreviewData {
   filingState?: string;
   metrics: WorkspaceEnginePreview["metrics"];
   stateMetrics?: WorkspaceEnginePreview["stateMetrics"];
+  paNonpayableRefund?: string;
   separateStateReturns?:SeparateStatePreviewMetrics;
 }
 
@@ -623,6 +625,7 @@ export function RefundTicker({
             </>
           )}
         </div>
+        {!collapsed && <PAMinimumRefundNotice requestedRefund={activePreview.paNonpayableRefund} />}
         {!collapsed && breakdownOpen ? (
           <div id="standalone-ticker-breakdown" className="guided-ticker-breakdown" role="region" aria-label="Tax breakdown details" aria-live="polite">
             {activePreview.stateMetrics ? (

@@ -1,6 +1,7 @@
 "use client";
 import {isSeparateStatePreview} from '@/lib/guided-interview-bridge';
 import {PASeparateReturnPreview} from '@/components/pa-separate-return-preview';
+import {PAMinimumRefundNotice} from '@/components/pa-minimum-refund-notice';
 import {PAMarriedOrdinaryDetails} from './pa-married-ordinary-details';
 import {ZeroIncomeMiscDetails} from './zero-income-misc-details';
 
@@ -231,7 +232,7 @@ export function SectionStateReturn({
               label={stateMetrics.schoolDistrict?"Ohio IT1040 Payments":"State Payments"}
               value={formatCurrency(stateMetrics.stateWithholding)}
             />
-            <StateSummaryRow
+            {stateMetrics.paNonpayableRefund === undefined && <StateSummaryRow
               label={stateMetrics.schoolDistrict ? (stateRefund.gt(0) ? "Ohio IT1040 Refund" : stateOwed.gt(0) ? "Ohio IT1040 Balance Due" : "Ohio IT1040 Result") : (stateRefund.gt(0) ? "State Refund" : stateOwed.gt(0) ? "State Balance Due" : "State Result")}
               value={
                 stateRefund.gt(0)
@@ -241,7 +242,8 @@ export function SectionStateReturn({
                     : "—"
               }
               highlight={stateRefund.gt(0) ? "positive" : stateOwed.gt(0) ? "negative" : undefined}
-            />
+            />}
+            <PAMinimumRefundNotice requestedRefund={stateMetrics.paNonpayableRefund} />
           </div>
         ) : (
           <div className="guided-badge-row" style={{ marginTop: "16px", marginBottom: "16px" }}>

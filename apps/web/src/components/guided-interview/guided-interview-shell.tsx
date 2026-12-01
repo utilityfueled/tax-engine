@@ -1,6 +1,7 @@
 "use client";
 import {isSeparateStatePreview} from '@/lib/guided-interview-bridge';
 import {PASeparateReturnPreview} from '@/components/pa-separate-return-preview';
+import {PAMinimumRefundNotice} from '@/components/pa-minimum-refund-notice';
 import { buildGuidedW2SourceContext } from "@/lib/guided-interview-bridge";
 
 import { SectionRoyaltyIncome } from "./section-royalty-income";
@@ -437,6 +438,7 @@ function RefundTicker({
           )}
         </div>
 
+        {!collapsed && <PAMinimumRefundNotice requestedRefund={stateMetrics?.paNonpayableRefund} />}
         {hasMetrics && !collapsed && breakdownOpen && (
           <div className="guided-ticker-breakdown">
             {computeBreakdownRows(metrics).map((row, i, arr) => {
@@ -468,14 +470,14 @@ function RefundTicker({
                   <span className="guided-ticker-breakdown-label">State Payments</span>
                   <span className="guided-ticker-breakdown-value">{formatTickerCurrency(stateMetrics.stateWithholding)}</span>
                 </div>
-                <div className={`guided-ticker-breakdown-row guided-ticker-breakdown-result ${stateRefund.gt(0) ? "guided-ticker-breakdown-refund" : stateOwed.gt(0) ? "guided-ticker-breakdown-owed" : ""}`}>
+                {stateMetrics.paNonpayableRefund === undefined && <div className={`guided-ticker-breakdown-row guided-ticker-breakdown-result ${stateRefund.gt(0) ? "guided-ticker-breakdown-refund" : stateOwed.gt(0) ? "guided-ticker-breakdown-owed" : ""}`}>
                   <span className="guided-ticker-breakdown-label">
                     State {stateRefund.gt(0) ? "Refund" : stateOwed.gt(0) ? "Balance Due" : "Result"}
                   </span>
                   <span className="guided-ticker-breakdown-value">
                     {stateRefund.gt(0) ? formatTickerCurrency(stateMetrics.stateRefund) : stateOwed.gt(0) ? formatTickerCurrency(stateMetrics.stateAmountOwed) : "—"}
                   </span>
-                </div>
+                </div>}
               </>
             )}
           </div>
@@ -1177,6 +1179,7 @@ function CompletionSummaryContent({
 
       <RetroShell title="Summary" eyebrow="REVIEW">
         {separateMetrics&&<PASeparateReturnPreview metrics={separateMetrics}/>}
+        <PAMinimumRefundNotice requestedRefund={stateMetrics?.paNonpayableRefund} />
         <div className="guided-ticker-grid">
           {hasMetrics && (
             <div className={`guided-ticker-item guided-ticker-item-hero ${stateMetrics ? (netResult.gt(0) ? "guided-ticker-positive" : netResult.lt(0) ? "guided-ticker-negative" : "") : (refund.gt(0) ? "guided-ticker-positive" : owed.gt(0) ? "guided-ticker-negative" : "")}`}>

@@ -1,6 +1,7 @@
 "use client";
 import {isSeparateStatePreview} from '@/lib/guided-interview-bridge';
 import {PASeparateReturnPreview} from '@/components/pa-separate-return-preview';
+import {PAMinimumRefundNotice} from '@/components/pa-minimum-refund-notice';
 
 import { isStartedNec, sumKnownBusinessAmounts } from "@/lib/guided-business-facts";
 import { professionalWageringDraftSchema, readGuidedProfessionalWagering, readProfessionalWageringAmount } from "@/lib/guided-professional-wagering";
@@ -570,7 +571,7 @@ function StateReturnSummary({
             <span className="guided-review-label">{stateMetrics.schoolDistrict ? "Ohio IT1040 tax" : "State tax"}</span>
             <span className="guided-review-value">{formatCurrency(stateMetrics.stateTax)}</span>
           </div>
-          <div className="guided-review-row">
+          {stateMetrics.paNonpayableRefund === undefined && <div className="guided-review-row">
             <span className="guided-review-label">
               {stateMetrics.schoolDistrict ? (stateRefund.gt(0) ? "Ohio IT1040 refund" : stateOwed.gt(0) ? "Ohio IT1040 balance due" : "Ohio IT1040 result") : (stateRefund.gt(0) ? "State refund" : stateOwed.gt(0) ? "State balance due" : "State result")}
             </span>
@@ -581,7 +582,8 @@ function StateReturnSummary({
                     ? formatCurrency(stateMetrics.stateAmountOwed)
                   : "—"}
             </span>
-          </div>
+          </div>}
+          <PAMinimumRefundNotice requestedRefund={stateMetrics.paNonpayableRefund} />
         </>
       )}
       {stateMetrics?.schoolDistrict&&<section aria-label="School district final review"><h4>SD100 — {stateMetrics.schoolDistrict.districtName} ({stateMetrics.schoolDistrict.districtCode})</h4><p>2025 earned-income district result; these payments are separate from IT1040. A calculated refund is not received cash.</p>

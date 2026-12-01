@@ -494,6 +494,7 @@ export function ReturnWorkspaceScreen({
           amountOwed: guidedPreview.amountOwed
         },
         separateStateReturns:isSeparateStatePreview(guidedPreview.state)?guidedPreview.state:undefined,
+        paNonpayableRefund: isSeparateStatePreview(guidedPreview.state) ? undefined : guidedPreview.state?.paNonpayableRefund,
         stateMetrics: guidedPreview.state&&!isSeparateStatePreview(guidedPreview.state)
           ? {
               stateCode: guidedPreview.state.stateCode,

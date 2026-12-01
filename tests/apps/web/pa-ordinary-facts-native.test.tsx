@@ -3,16 +3,21 @@
 import React, { useState } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { PAOrdinaryReturnDetails } from '@/components/guided-interview/pa-ordinary-return-details';
+import { SectionReview } from '@/components/guided-interview/section-review';
+import { SectionStateReturn } from '@/components/guided-interview/section-state-return';
+import { RefundTicker } from '@/components/refund-ticker';
 import { buildGuidedPAOrdinaryReturnFacts, confirmGuidedPAOrdinaryReturnFacts } from '@/lib/guided-pa-ordinary-return-facts';
 import { confirmGuidedPAOrdinaryReturnCompletionSources } from '@/lib/guided-pa-ordinary-return-completion';
 import { confirmGuidedPAResidencySources } from '@/lib/guided-pa-residency-facts';
-import { buildTaxInputFromGuidedData } from '@/lib/guided-interview-bridge';
+import { confirmGuidedPAMarriedOrdinarySources } from '@/lib/guided-pa-married-ordinary-sources';
+import { buildTaxInputFromGuidedData, isSeparateStatePreview } from '@/lib/guided-interview-bridge';
 import { computeGuidedPreviewOutcome } from '@/lib/guided-preview-compute';
 import { calculatePA2026OrdinaryDraft, calculatePAOrdinaryReturn } from '@/engine/state/pa-ordinary-return.js';
 import { calculatePAOrdinaryReturnFacts } from '@/engine/state/pa-ordinary-return-facts.js';
 import { PAOrdinaryReturnFactsSchema, PA_SP_OTHER_LINES, type PAOrdinaryReturnFacts } from '@/models/pa-ordinary-return-facts.js';
 import { TaxYearInputSchema, type TaxYearInput } from '@/models/inputs.js';
 import { guidedPAOrdinaryPanelFixture, required } from '../../fixtures/guided-pa-ordinary-panels';
+import { guidedPAMarriedNativeFixture } from '../../fixtures/guided-pa-married-native';
 import { paOrdinaryReturnFixture, paOrdinaryReturnRefundFixture } from '../../fixtures/pa-ordinary-return';
 import { paNonchildHouseholdFixture } from '../../fixtures/pa-nonchild-dependent-household';
 import { paOrdinaryInvestmentFixture } from '../../fixtures/pa-ordinary-investment-sources';
@@ -23,6 +28,11 @@ import { mountGuidedPanel } from './guided-panel-dom';
 afterEach(() => vi.useRealTimers());
 type Panel = Awaited<ReturnType<typeof mountGuidedPanel>>;
 const confirm = 'Confirm all actual PA return sources after the last edit';
+const minimumRefundNotice = 'You requested a $1 Pennsylvania cash refund on PA-40 line 30. Pennsylvania will not issue a cash refund on this $1 overpayment. The estimated payable Pennsylvania refund is $0.';
+
+function hasMinimumRefundNotice(container: HTMLElement): boolean {
+  return [...container.querySelectorAll('p')].some(paragraph => paragraph.textContent === minimumRefundNotice);
+}
 
 async function mount(input: TaxYearInput, initial?: PAOrdinaryReturnFacts) {
   let saved = initial;
@@ -164,6 +174,112 @@ it('Guided ordinary review reports the reconciled cash refund after elections', 
   const unconfirmed = computeGuidedPreviewOutcome(state);
   expect(unconfirmed.metrics?.state ?? null).toBeNull();
   expect(reviewedRefunds).toEqual(['700', '0']);
+});
+
+it.each([['resident', 1539], ['part_year', 799], ['nonresident', 184]] as const)(
+  'Guided ordinary %s review discloses a one-dollar refund election below the issuance minimum', async (status, tax) => {
+    const {state, data, facts, sources, sourceInput} = guidedPAOrdinaryPanelFixture(status);
+    const w2 = required(required(state.sectionData['income-w2']).entries[0]);
+    const cases = [
+      {overpayment: 0, refund: '0', credit: '0', donations: [], previewRefund: '0', disclosed: undefined},
+      {overpayment: 1, refund: '0', credit: '1', donations: [], previewRefund: '0', disclosed: undefined},
+      {overpayment: 1, refund: '0', credit: '0', donations: [{code: 'A', amount: '1'}], previewRefund: '0', disclosed: undefined},
+      {overpayment: 2, refund: '2', credit: '0', donations: [], previewRefund: '2', disclosed: undefined},
+      {overpayment: 2, refund: '1', credit: '1', donations: [], previewRefund: '1', disclosed: undefined},
+      {overpayment: 1, refund: '1', credit: '0', donations: [], previewRefund: '0', disclosed: '1'},
+    ];
+    for (const election of cases) {
+      w2.stateWithheld = String(tax + election.overpayment);
+      const federal = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(state));
+      data.paResidencySources = confirmGuidedPAResidencySources(federal, sourceInput.paResidencySources);
+      const input = {...federal, paResidencySources: data.paResidencySources};
+      data.paOrdinaryReturnCompletionSources = confirmGuidedPAOrdinaryReturnCompletionSources(input, sources);
+      data.paOrdinaryReturnFacts = confirmGuidedPAOrdinaryReturnFacts(input, {
+        ...facts, disposition: {
+          ...facts.disposition, kind: election.overpayment === 0 ? 'no_overpayment' : 'allocation',
+          refundRequested: election.refund, nextYearCreditRequested: election.credit, donations: election.donations,
+        },
+      });
+      const calculated = calculatePAOrdinaryReturn(input, data.paOrdinaryReturnFacts, data.paOrdinaryReturnCompletionSources);
+      expect(calculated.pa40.netOverpayment.toFixed()).toBe(String(election.overpayment));
+      expect(calculated.refundDisposition.refund.toFixed()).toBe(election.refund);
+      expect(calculated.refundDisposition.nextYearCredit.toFixed()).toBe(election.credit);
+      expect(calculated.refundDisposition.donations.map(({code, amount}) => ({code, amount: amount.toFixed()}))).toEqual(election.donations);
+
+      const reopened = JSON.parse(JSON.stringify(state)) as typeof state;
+      const {metrics, blockedBy} = computeGuidedPreviewOutcome(reopened);
+      expect(blockedBy).toBeNull();
+      expect(metrics?.state).toMatchObject({stateCode: 'PA', stateTax: String(tax), stateAmountOwed: '0'});
+      expect.soft(metrics?.state).toMatchObject({stateRefund: election.previewRefund});
+      if (election.disclosed) {
+        expect.soft(metrics?.state).toMatchObject({paNonpayableRefund: election.disclosed});
+      } else {
+        expect(metrics?.state).not.toHaveProperty('paNonpayableRefund');
+      }
+      if (election.refund !== '1') continue;
+
+      const statePanel = await mountGuidedPanel(<SectionStateReturn stateCode="PA" taxYear={2025} data={reopened.sectionData['state-return']} guidedPreview={metrics} onDataChange={() => {}} />);
+      const finalReview = await mountGuidedPanel(<SectionReview state={reopened} preview={metrics} onJumpToSection={() => {}} />);
+      try {
+        if (election.disclosed) {
+          expect.soft(hasMinimumRefundNotice(statePanel.container)).toBe(true);
+          expect.soft(hasMinimumRefundNotice(finalReview.container)).toBe(true);
+          expect.soft([...statePanel.container.querySelectorAll('.guided-ticker-breakdown-label')].map(label => label.textContent)).not.toContain('State Refund');
+          expect.soft([...finalReview.container.querySelectorAll('.guided-review-label')].map(label => label.textContent)).not.toContain('State refund');
+        } else {
+          expect.soft(statePanel.container.textContent).not.toContain('The estimated payable Pennsylvania refund is $0.');
+          expect.soft(finalReview.container.textContent).not.toContain('The estimated payable Pennsylvania refund is $0.');
+        }
+      } finally {
+        await finalReview.dispose();
+        await statePanel.dispose();
+      }
+    }
+  },
+);
+
+it.each(['J', 'M'] as const)('Guided married %s review applies the issuance minimum to the return with the cash election', async (mode) => {
+  const {state, sources} = guidedPAMarriedNativeFixture(mode, mode === 'J' ? 'cents' : 'whole');
+  if (mode === 'M') {
+    required(required(state.sectionData['income-w2']).entries[0]).stateWithheld = '1536';
+    required(sources.dispositions[0]).refundRequested = '1';
+    const input = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(state));
+    required(state.sectionData['state-return']).paMarriedOrdinarySources = confirmGuidedPAMarriedOrdinarySources(input, sources);
+  }
+  const {metrics, blockedBy} = computeGuidedPreviewOutcome(state);
+  expect(blockedBy).toBeNull();
+  const {state: stateMetrics, ...federal} = required(metrics);
+  const preview = required(stateMetrics);
+  const data = {filingStatus: 'married_filing_jointly', taxYear: 2025, metrics: federal};
+  if (isSeparateStatePreview(preview)) {
+    expect(mode).toBe('M');
+    expect(preview.returns).toMatchObject([
+      {accountHolder: 'primary', stateRefund: '0', paNonpayableRefund: '1'},
+      {accountHolder: 'spouse', stateRefund: '0'},
+    ]);
+    expect(preview.returns[1]).not.toHaveProperty('paNonpayableRefund');
+    const ticker = await mountGuidedPanel(<RefundTicker enginePreview={null} fallbackPreview={{...data, separateStateReturns: preview}} />);
+    try {
+      const primary = required(ticker.container.querySelector<HTMLElement>('[aria-label="Primary PA return"]'));
+      const spouse = required(ticker.container.querySelector<HTMLElement>('[aria-label="Spouse PA return"]'));
+      expect(hasMinimumRefundNotice(primary)).toBe(true);
+      expect(hasMinimumRefundNotice(spouse)).toBe(false);
+    } finally { await ticker.dispose(); }
+  } else {
+    expect(mode).toBe('J');
+    expect(preview).toMatchObject({stateCode: 'PA', stateRefund: '0', paNonpayableRefund: '1'});
+    const ticker = await mountGuidedPanel(<RefundTicker enginePreview={null} fallbackPreview={{
+      ...data, paNonpayableRefund: preview.paNonpayableRefund, stateMetrics: {
+        stateCode: 'PA', stateTax: preview.stateTax, totalPayments: preview.stateWithholding,
+        refund: preview.stateRefund, amountOwed: preview.stateAmountOwed,
+      },
+    }} />);
+    try {
+      await ticker.click('Expand Ticker');
+      expect(hasMinimumRefundNotice(ticker.container)).toBe(true);
+      expect(ticker.container.textContent).toContain('PA Result$0');
+    } finally { await ticker.dispose(); }
+  }
 });
 
 it('Native payment originals keep installments separate from a prior election', async () => {

@@ -1279,13 +1279,15 @@ export interface SingleStatePreviewMetrics {
   stateName: string;
   stateTax: string;
   stateRefund: string;
+  /** Requested PA-40 line 30 amount when the 2025 refund minimum prevents issuance. */
+  paNonpayableRefund?: string;
   stateAmountOwed: string;
   stateWithholding: string;
 }
 
 export interface SeparateStatePreviewMetrics{
  kind:'separate-returns';stateCode:string;stateName:string;
- returns:Array<{accountHolder:'primary'|'spouse';displayName?:string;filingChoice:'M';stateTax:string;stateRefund:string;stateAmountOwed:string;stateWithholding:string}>;
+ returns:Array<{accountHolder:'primary'|'spouse';displayName?:string;filingChoice:'M';stateTax:string;stateRefund:string;paNonpayableRefund?:string;stateAmountOwed:string;stateWithholding:string}>;
 }
 export type StatePreviewMetrics=SingleStatePreviewMetrics|SeparateStatePreviewMetrics;
 export function isSeparateStatePreview(value:StatePreviewMetrics|null|undefined):value is SeparateStatePreviewMetrics{return value?.kind==='separate-returns';}

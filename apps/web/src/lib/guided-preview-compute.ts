@@ -54,7 +54,18 @@ function decimalToString(val: { toString(): string }): string {
   return val.toString();
 }
 
-type StatePreviewResult = Pick<GenericStateReturnResult, "stateCode" | "stateName" | "stateTax" | "refund" | "balanceDue" | "totalPayments"> & {schoolDistrict?:SchoolDistrictPreviewMetrics};
+type StatePreviewResult = Pick<GenericStateReturnResult, "stateCode" | "stateName" | "stateTax" | "refund" | "balanceDue" | "totalPayments"> & {
+  schoolDistrict?: SchoolDistrictPreviewMetrics;
+  paNonpayableRefund?: string;
+};
+
+function projectPennsylvaniaRefund(taxYear: number, overpayment: Decimal, requestedRefund: Decimal): Pick<StatePreviewResult, 'refund' | 'paNonpayableRefund'> {
+  // The 2025 PA-40 Line 29 instructions give a $1 minimum-issuance rule.
+  if (taxYear === 2025 && overpayment.lte(1) && requestedRefund.gt(0)) {
+    return {refund: new Decimal(0), paNonpayableRefund: requestedRefund.toFixed()};
+  }
+  return {refund: requestedRefund};
+}
 
 function extractStateMetrics(stateResult: StatePreviewResult): StatePreviewMetrics {
   return {
@@ -65,6 +76,7 @@ function extractStateMetrics(stateResult: StatePreviewResult): StatePreviewMetri
     stateAmountOwed: decimalToString(stateResult.balanceDue),
     stateWithholding: decimalToString(stateResult.totalPayments),
     ...(stateResult.schoolDistrict?{schoolDistrict:stateResult.schoolDistrict}: {}),
+    ...(stateResult.paNonpayableRefund === undefined ? {} : {paNonpayableRefund: stateResult.paNonpayableRefund}),
   };
 }
 
@@ -340,28 +352,32 @@ function runGuidedPreview(state: GuidedFlowState | null | undefined, onBlocked: 
                 returns: married.returns.map(row => {
                   if (row.accountHolder === 'joint') throw Error('Actual M return owner must remain separate');
                   const owner = row.accountHolder === 'primary' ? taxInput.taxpayer.primary : taxInput.taxpayer.spouse;
+                  const {refund, paNonpayableRefund} = projectPennsylvaniaRefund(married.taxYear, row.pa40.netOverpayment, row.refundDisposition.refund);
                   return {
                     accountHolder: row.accountHolder, displayName: owner?.firstName + ' ' + owner?.lastName, filingChoice: 'M',
-                    stateTax: row.pa40.taxLiability.toString(), stateRefund: row.refundDisposition.refund.toString(),
+                    stateTax: row.pa40.taxLiability.toString(), stateRefund: refund.toFixed(),
                     stateAmountOwed: row.pa40.totalAmountDue.toString(), stateWithholding: row.pa40.totalPayments.toString(),
+                    ...(paNonpayableRefund === undefined ? {} : {paNonpayableRefund}),
                   };
                 }),
               };
             } else {
               const row = married.returns[0];
               stateResult = {
-                stateCode, stateName: 'Pennsylvania', stateTax: row.pa40.netTaxLiability, refund: row.refundDisposition.refund,
+                stateCode, stateName: 'Pennsylvania', stateTax: row.pa40.netTaxLiability,
                 balanceDue: row.pa40.totalAmountDue, totalPayments: row.pa40.totalPayments,
+                ...projectPennsylvaniaRefund(married.taxYear, row.pa40.netOverpayment, row.refundDisposition.refund),
               };
             }
           } else {
             const currentOriginals = buildGuidedStateOriginals(taxInput, state);
-            const { pa40, refundDisposition } = calculatePAOrdinaryReturn(
+            const { taxYear, pa40, refundDisposition } = calculatePAOrdinaryReturn(
               currentOriginals, currentOriginals.paOrdinaryReturnFacts, currentOriginals.paOrdinaryReturnCompletionSources,
             );
             stateResult = {
-              stateCode, stateName: 'Pennsylvania', stateTax: pa40.netTaxLiability, refund: refundDisposition.refund,
+              stateCode, stateName: 'Pennsylvania', stateTax: pa40.netTaxLiability,
               balanceDue: pa40.totalAmountDue, totalPayments: pa40.totalPayments,
+              ...projectPennsylvaniaRefund(taxYear, pa40.netOverpayment, refundDisposition.refund),
             };
           }
         } else if (stateCode === "OH" && renderEvaluation && (

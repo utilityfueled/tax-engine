@@ -21,6 +21,26 @@ lines:
     sources:
       - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf#page=24"
     testRef: "tests/apps/web/pa-ordinary-facts-native.test.tsx::Guided ordinary review reports the reconciled cash refund after elections"
+  - line: "guided-refund-minimum"
+    formula: >-
+      For a confirmed 2025 Pennsylvania return with an overpayment of $1 or
+      less on line 29 and a positive cash election on line 30, show the
+      exact cash request, explain the Department's non-issuance for this
+      overpayment, and explicitly show an estimated payable Pennsylvania
+      refund of $0. Exclude the request from combined refund estimates.
+      Preserve the original election and both reported PA-40 lines. A zero
+      overpayment, an overpayment fully allocated to credit or donation, and
+      a $2 overpayment do not show this disclosure. Section 346 describes the
+      general refund and credit rules without a dollar minimum. The 2025
+      Line 29 instructions support the disclosure for a $1 total overpayment.
+      The cited authorities do not explicitly address a $1 cash request out of
+      a larger overpayment. Apply this to all three residency categories.
+    sources:
+      - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf#page=24"
+      - "https://www.legis.state.pa.us/WU01/LI/LI/US/HTM/1971/0/0002..HTM#19710002u346s"
+    testRef: "tests/apps/web/pa-ordinary-facts-native.test.tsx::Guided ordinary %s review discloses a one-dollar refund election below the issuance minimum"
+    testRefs:
+      - "tests/apps/web/pa-ordinary-facts-native.test.tsx::Guided married %s review applies the issuance minimum to the return with the cash election"
   - line: "payments"
     formula: "Two distinct Q1 receipts 125.39 and 70.62 total 196.01. A separate 37 elected credit requires a filed 2024 return, its original election and a matching 2025 account credit. A no-return history, mismatched account, erased amount or duplicate confirmation number cannot confirm."
     testRef: "tests/apps/web/pa-ordinary-facts-native.test.tsx::Native payment originals keep installments separate from a prior election"
