@@ -115,6 +115,12 @@ export function calculateTaxableStateRefundRecoveries(input:TaxYearInput):Taxabl
     const facts=packet.years.find(facts=>facts.priorTaxYear===priorYear);
     if(!facts) throw new Error("Refund historical deduction-year facts are missing.");
     historicalFacts(input,facts);
+    if (year === 2026 && facts.priorYearItemized && facts.priorYearStateLocalTaxElection === "income"
+      && rows.some(row => row.amount.gt(0))
+      && input.mortgageInterestWorksheet?.priorYearInterestRecoveries.some(recovery =>
+        recovery.originTaxYear === priorYear && new Decimal(recovery.refundReceived).gt(0))) {
+      throw new Error("The state income tax and mortgage interest refunds require a combined historical recovery allocation.");
+    }
     const basisTotal=forms.reduce((total,form)=>total.plus((form.refundPaymentBasis?.payments??[]).filter(payment=>payment.datePaid?.startsWith(`${priorYear}-`)).reduce((subtotal,payment)=>subtotal.plus(money(payment.amount)),new Decimal(0))),new Decimal(0));
     if(basisTotal.gt(money(facts.priorYearStateLocalTaxesPaid))) throw new Error("Refund payment basis exceeds actual historical income-tax payments.");
     const worksheet=calculateTaxableRefundWorksheet(rows.map(row=>({stateLocalIncomeTaxRefund:row.amount.toString(),refundTaxYear:row.refundTaxYear,refundExpenseTaxYear:priorYear})),TaxableRefundWorksheetSchema.parse(facts),year);

@@ -18,12 +18,46 @@ it('shares same-origin capacity and keeps different-year capacities separate', (
 import { TaxYearInputSchema, type TaxYearInput } from '@/models/inputs.js';
 import { calculateTaxableStateRefundRecoveries } from '@/engine/forms/taxable-state-refund-recoveries.js';
 import { calculateStateLocalIncomeTaxDeduction } from '@/engine/forms/state-local-income-tax-deduction.js';
+import { calculateHomeMortgageInterest } from '@/engine/forms/home-mortgage-interest.js';
 const recalculate = (input: TaxYearInput) => calculateTaxableStateRefundRecoveries(TaxYearInputSchema.parse(input));
 function refresh(input: TaxYearInput): TaxYearInput {
     required(input.taxableStateRefundRecoveries).originalTaxpayer = structuredClone(input.taxpayer);
     required(input.taxableStateRefundRecoveries).sourceOriginals = (input.form1099G ?? []).map(form => ({ sourceId: form.sourceId, original: structuredClone(form) }));
     return input;
 }
+it('holds a positive mortgage recovery from the same historical deduction year', () => {
+    const stateRefund = refundSource(2026, 'state-refund', '120.25', [refundPayment('state-payment', '2025-01-15', '4000')]);
+    const years = [refundYearFacts(2025, {
+        priorYearItemizedTotal: '15900.50',
+        priorYearOtherItemizedDeductions: '11900.50',
+        priorYearTaxableIncome: '44099.50',
+    })];
+    const withMortgageRecovery = (originTaxYear: number, amount: string) => TaxYearInputSchema.parse({
+        ...refundInput(2026, [stateRefund], years),
+        form1098: [{
+            sourceId: 'mortgage-statement', taxYear: 2026, lender: 'Synthetic mortgage servicer',
+            mortgageOriginationDate: '2020-01-01', mortgageInterestReceived: '0',
+            outstandingMortgagePrincipal: '0', refundOfOverpaidInterest: amount, pointsPaid: '0',
+        }],
+        mortgageInterestWorksheet: {
+            sourceTaxYear: 2026, sourceReference: 'Fictional closed-loan refund statement',
+            sourceFactsConfirmed: true, allHomeDebtIncluded: true, loans: [],
+            priorYearInterestRecoveries: [{
+                sourceId: 'mortgage-refund', form1098SourceId: 'mortgage-statement', originTaxYear,
+                refundReceived: amount, taxableRecovery: amount, alreadyIncludedInOtherIncome: '0',
+                taxBenefitWorksheetReference: 'Fictional mortgage recovery worksheet', taxBenefitWorksheetConfirmed: true,
+            }],
+        },
+    });
+    const otherYear = withMortgageRecovery(2024, '100.25');
+    expect(calculateHomeMortgageInterest(otherYear).taxableInterestRecovery.toFixed(2)).toBe('100.25');
+    expect(recalculate(otherYear).taxableRefund.toFixed(2)).toBe('120.25');
+    expect(recalculate(withMortgageRecovery(2025, '0')).taxableRefund.toFixed(2)).toBe('120.25');
+
+    const sameYear = withMortgageRecovery(2025, '100.25');
+    expect(calculateHomeMortgageInterest(sameYear).taxableInterestRecovery.toFixed(2)).toBe('100.25');
+    expect(() => recalculate(sameYear)).toThrow(/combined.*historical recovery allocation/i);
+});
 it('rejects stale originals unknown payments and unsupported prior-return eligibility', () => {
     const variants: Array<(input: TaxYearInput) => void> = [
         input => { required(required(input.form1099G)[0]).accountReference = 'samecash new statement'; },
