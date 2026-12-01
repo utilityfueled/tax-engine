@@ -1,5 +1,6 @@
 /** Disabled final 2026 Form 8829 physical candidate. Spec: spec/federal/form-8829-2026-template.yaml. */
 import { createHash } from "node:crypto";
+import Decimal from "decimal.js";
 import { StandardFonts, rgb, type PDFDocument } from "pdf-lib";
 import { calculateForm8829 } from "@/engine/forms/form-8829.js";
 import { Form8829Schema, type Form8829Input } from "@/models/inputs.js";
@@ -133,12 +134,11 @@ const ownedHomeMoneyLines = [
 ] as const;
 const wholeDollarAmount = /^\d{1,12}(?:\.0{1,2})?$/;
 const percentageFontSize = 9;
+// The sum of two 12-digit expenses times a safe-integer area, then doubled, fits in 30 digits.
+const RenterAllocationDecimal = Decimal.clone({ precision: 32 });
 
-/** Project the confirmed ordinary renter case for internal review. */
-export async function fillForm8829RenterReviewCandidate(
-  sources: Form8829RenterReviewSources,
-  template: Uint8Array,
-): Promise<PDFDocument> {
+/** Validate and materialize the admitted renter expense originals. */
+export function buildForm8829RenterReviewInput(sources: Form8829RenterReviewSources): Form8829Input {
   const { taxYear } = FORM_8829_2026_CANDIDATE;
   const { floorArea, scheduleCLine29, rent, utilities } = sources;
   const { businessSquareFeet, totalSquareFeet } = floorArea;
@@ -156,13 +156,20 @@ export async function fillForm8829RenterReviewCandidate(
     || scheduleCLine29.allGrossIncomeFromBusinessUseOfHomeConfirmed !== true || !scheduleCLine29.incomeSourceNote?.trim()) {
     throw new Error("Form 8829 line 8 requires a source note confirming one Schedule C business uses the home and all its gross income is from that use.");
   }
-  const input = Form8829Schema.parse({
+  return Form8829Schema.parse({
     areaUsedForBusiness: businessSquareFeet,
     totalAreaOfHome: totalSquareFeet,
     grossIncomeLimit: scheduleCLine29.amount,
     indirectExpenses: { rent: rent.amount, utilities: utilities.amount },
   });
-  return renderForm8829ReviewCandidate(input, template, "renter");
+}
+
+/** Project the confirmed ordinary renter case for internal review. */
+export async function fillForm8829RenterReviewCandidate(
+  sources: Form8829RenterReviewSources,
+  template: Uint8Array,
+): Promise<PDFDocument> {
+  return renderForm8829ReviewCandidate(buildForm8829RenterReviewInput(sources), template, "renter");
 }
 
 /** Project one confirmed prior-use owned home for internal review. */
@@ -180,6 +187,16 @@ async function renderForm8829ReviewCandidate(
     throw new Error("Unreviewed Form 8829 template revision.");
   }
   const result = calculateForm8829(input);
+  if (mode === "renter") {
+    const rent = new RenterAllocationDecimal(input.indirectExpenses?.rent ?? "0");
+    const denominator = new RenterAllocationDecimal(input.totalAreaOfHome);
+    const numerator = rent.plus(input.indirectExpenses?.utilities ?? "0").times(input.areaUsedForBusiness);
+    // Floor (2n + d) / (2d) for one nonnegative half-up rounding without a rounded ratio.
+    const exactLine24 = numerator.times(2).plus(denominator).divToInt(denominator.times(2));
+    if (!result.line24.eq(exactLine24)) {
+      throw new Error("Form 8829 renter line 24 does not reconcile to exact whole-dollar rounding.");
+    }
+  }
   const percentage = result.line7.times(100).toFixed();
   const [whole, fractional = ""] = percentage.split(".");
   const displayedNumerator = BigInt(whole + fractional);

@@ -1,0 +1,65 @@
+form: "Form 8829 and Schedule C final 2026 renter transfer"
+fullName: "Expenses for Business Use of Your Home and Profit or Loss From Business"
+taxYear: 2026
+reference: "https://www.irs.gov/pub/irs-prior/f8829--2026.pdf"
+notes: |
+  Internal paired numeric review of one ordinary cash-basis sole proprietorship
+  operated from one rented home during the full year. The final Schedule C
+  companion is at https://www.irs.gov/pub/irs-prior/f1040sc--2026.pdf. Both
+  current IRS and annual endpoints match the pinned 78,882-byte Form 8829
+  (b2b1a269a18d254818ed084f1796223b94c4ea731d81dc2cd9bebd03f9e49c24)
+  and 119,172-byte Schedule C
+  (cc44e7d1150e54d991835814c1191f60a32617730ca9e50e6f532b51293a86b4).
+  This verifies two attachment transfers. It does not populate the business
+  header or establish public review or filing qualification.
+lines:
+  - line: "original-business-and-rental-sources"
+    description: "Bind the receipt and actual renter amounts to the same 2026 return"
+    formula: >-
+      Require the original recipient, known payer identifier, name, Form 1099-NEC
+      Box 1a and year to match the sole retained primary statement and canonical
+      business. Require confirmed complete business receipts, no separate
+      business expenses, and the supported whole-dollar renter originals. Hold
+      a different business or year, income or expense adjustments, conflicting
+      actual home expense facts, a simplified claim, and other business receipts
+      and expense methods. Match rent, utilities and area to the retained
+      Schedule C Form 8829 input. Explicit zero expense adjustments may coexist
+      with the same supported facts.
+    testRef: "tests/pdf/form-8829-schedule-c-2026-transfer.test.ts::holds incomplete, stale or unsupported business and rental originals"
+  - line: "Schedule C 29 to Form 8829 8"
+    description: "Run the actual expense limit from the same-return tentative profit"
+    formula: >-
+      Use the fresh canonical Schedule C lines 1 through 7 and 28. Line 29 is
+      line 7 less line 28 and becomes Form 8829 line 8 when this single business
+      has no prescribed adjustments. Compare the original workpaper amount and
+      any retained limit with that exact result. Require the same number on
+      both native fields. A larger unsupported line 8 is never substituted.
+    testRef: "tests/pdf/form-8829-schedule-c-2026-transfer.test.ts::reopens both final transfers and verifies the limited and unrestricted deductions"
+  - line: "Form 8829 24 exact renter allocation"
+    description: "Check the whole-dollar indirect expense allocation against the original area and expenses"
+    formula: >-
+      Multiply the sum of the original whole-dollar rent and utilities by
+      the exact business area divided by the total home area. Round once
+      to the nearest dollar, with a true half dollar rounding up. Hold the
+      renter candidate and its Schedule C companion if canonical line 24
+      differs, even if the downstream transfer agrees. A rounded intermediate
+      must never certify an incorrect allowance or net profit.
+    testRef: "tests/pdf/form-8829-schedule-c-2026-transfer.test.ts::holds a false half-dollar tie and reopens exact neighboring deductions and net profit"
+  - line: "Form 8829 36 to Schedule C 30 and 31"
+    description: "Return the allowed renter expense to the same Schedule C"
+    formula: >-
+      Reuse the existing renter worksheet and its exact area percentage.
+      Use the canonical Form 8829 line 36 as Schedule C line 30 and show
+      Schedule C line 31 as line 29 less line 30. Preserve Form 8829 line 43
+      for the income-limited case. Leave the alternative simplified square
+      footage fields blank. Verify both pairs of values and native
+      appearances after saving with an independent PDF reader.
+    testRef: "tests/pdf/form-8829-schedule-c-2026-transfer.test.ts::reopens both final transfers and verifies the limited and unrestricted deductions"
+  - line: "private-notices-and-gates"
+    description: "Limit the documents to marked internal numeric review"
+    formula: >-
+      Reject altered or swapped blanks. Reopen the separate documents with
+      notices on every page and without legacy XFA. Keep household, payer,
+      business, receipt and source references out of the documents. Preserve
+      annual review registration and filing gates.
+    testRef: "tests/pdf/form-8829-schedule-c-2026-transfer.test.ts::holds unpinned blanks and keeps the numeric pair out of export registration"
