@@ -16,12 +16,12 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Both full test runs on `bdb0646a4` passed 32,440 tests with 94 existing skips. Branch coverage reached 89.12% against the 85% gate. All nine static checks and both npm audit scopes passed. Qualify each final runtime image with its SBOM and advisory dispositions. |
+| Baseline and advisories | Both full test runs on `58799fbb4` passed 32,444 tests with 94 existing skips. Branch coverage reached 89.12% against the 85% gate. All nine static checks and both npm audit scopes passed. Qualify each final runtime image with its SBOM and advisory dispositions. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Final Schedule H instructions match the draft used to build the private candidate. The paired Form 8815 and Schedule B also have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Application `bdb0646a4` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. ARM64 run `46636589233` on `ce4a0ded2` passed image import, recovery and source-bound scan steps, then reported 645 browser passes, five skips and the same 11 Ohio timeouts as `46626620364`. ARM64 run `46648746819` on `bdb0646a4` awaited the runner. Final runtime image qualification remains open. |
+| Self-host release | Application `58799fbb4` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. ARM64 run `46636589233` on `ce4a0ded2` passed image import, recovery and source-bound scan steps, then reported 645 browser passes, five skips and the same 11 Ohio timeouts as `46626620364`. ARM64 run `46648746819` on `bdb0646a4` awaited the runner. Final runtime image qualification remains open. |
 
 ## December 1 native ARM64 repeatability
 
@@ -62,6 +62,13 @@ existing rules. All 254 focused tests passed, along with type checking, scoped
 spec validation, the inventory and artifact checks. No live provider calls
 were made. The follow-up review reproduced an OpenAI response-identity gap
 between the request-troubleshooting header and the response object ID.
+
+The complete frozen local run on `58799fbb4` passed both unit runs, all nine
+static checks, both npm audits and all nine managed Chromium batches. It
+recorded 32,444 unit passes, 94 existing skips, 89.12% branch coverage and
+656 browser passes with five existing skips. The browser run kept two workers,
+zero retries and the 30-second deadline. The owned runtime and temporary
+volume closed cleanly. Repeating the suite at `d38258f23` is in progress.
 
 The public Luna, Sol and Gemini Flash catalogs confirm the configured standard
 rates. The GPT-5 Mini snapshot and alias are still scheduled to shut down

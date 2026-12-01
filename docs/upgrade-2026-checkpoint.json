@@ -37,7 +37,7 @@
     "latestQualifiedDividendEvidenceKey": "activeContinuation.dec01QualifiedDividendHoldingRecords",
     "latestExactCoverageEvidenceKey": "activeContinuation.dec01Form8959PhysicalDrafts.finalReleaseRerun.coverage",
     "latestFrozenReleaseAttemptEvidenceKey": "activeContinuation.dec01FrozenReleaseAttempt",
-    "latestCombinedLocalEvidenceKey": "activeContinuation.dec01Form8959PhysicalDrafts.finalReleaseRerun",
+    "latestCombinedLocalEvidenceKey": "activeContinuation.dec01BoundCapabilityQualification.combinedLocal",
     "latestForm8911And8995ReviewFindingsEvidenceKey": "activeContinuation.dec01Form8911And8995ReviewFindings",
     "latestForm8995PrivateReviewEvidenceKey": "activeContinuation.dec01Form8995MinimumReview",
     "latestForm8911PrivateReviewEvidenceKey": "activeContinuation.dec01Form8911PersonalReview",
@@ -454,6 +454,14 @@
       "verification": {"focusedTests": 254, "testFiles": 12, "scopedSpecEntries": 27, "typecheck": "passed", "inventory": "passed", "generatedEvalArtifacts": "passed", "diffCheck": "passed"},
       "independentEngineeringReview": "Offline cutoff and runner dispatch controls passed. Separate response identity gap reproduced with an injected successful OpenAI body reused under distinct request headers.",
       "combinedLocalLogDir": ".local/upgrade-evidence/dec01-release-verification/58799fbb4a8043d89ba2db91372de50ad0857c4c/frozen",
+      "combinedLocal": {
+        "source": "58799fbb4a8043d89ba2db91372de50ad0857c4c",
+        "unitAndCoverage": {"passedEach": 32444, "skippedEach": 94, "branchPercent": 89.12, "requiredPercent": 85},
+        "staticChecksPassed": 9,
+        "npmAudits": {"fullDependencies": 552, "productionDependencies": 457, "findingsEach": 0},
+        "managedChromium": {"passed": 656, "skipped": 5, "failed": 0, "batches": 9, "workers": 2, "retries": 0, "deadlineMs": 30000, "ownedRuntimeCleanup": "passed", "summarySha256": "ee608db07391ac7aa01906647127093ae8969bf211a2b57b12d584c5691fec74", "cleanupSha256": "26948c55d994c788df33611fd85fb160640ee417541d235076f1fba11d79eb5a"},
+        "frozenSourceAndVolumeCleanup": "passed"
+      },
       "publicCatalogCheckedOn": "2026-12-01",
       "liveProviderRequests": 0,
       "promotionAuthorized": false
