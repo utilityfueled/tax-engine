@@ -1,0 +1,33 @@
+form: "Guided 2026 separate adoption carryforward"
+fullName: "Enter an original 2025 single-filer adoption balance in Credits"
+taxYear: 2026
+irsReference: "https://www.irs.gov/pub/irs-prior/i8839--2025.pdf"
+notes: |
+  Uses the bounded canonical method in form-8839-mfs-carryforward-2026.yaml.
+  The filer enters what the filed 2025 return and corrected worksheet show.
+  The prior taxpayer and child TINs come from that source; they are compared with
+  the actual current primary and identified historical child. Leave the spouse
+  and current adoption credit and benefit methods outside this claim.
+  A special-needs determination for the finalized 2025 adoption does not
+  activate a 2026 employer-benefit worksheet in this carryforward-only method.
+lines:
+  - line: "intake"
+    description: "Collect distinct original return, balance and current absence confirmations"
+    formula: "Show the option on a 2026 separate return. Capture the actual date and source reference, two prior TINs and six amounts from the filed return and corrected worksheet, with separate single-filing and corrected-balance confirmations. Derive historical child usage from filed child lines 3 and 6 without asking for it twice. Preserve known zero separately from blank. Exclude claimed current expenses, benefits, competing history and any nonzero Code T."
+    testRef: "tests/apps/web/adoption-prior-benefit-interactions.test.tsx::collects a separate adoption carryforward and clears only affected proof confirmations"
+  - line: "reopen"
+    description: "Reopen and transfer the owned carryforward through the public calculation"
+    formula: "Retain entered amounts, date, owner, historical child and confirmations on reopen. Build the canonical source only after the dates, identities and worksheet amounts agree. The verified balance remains nonrefundable and transfers once."
+    testRef: "tests/guided-interview/guided-adoption-mfs-carryforward-2026.test.ts::reopens the exact original worksheet and applies its nonrefundable balance once"
+  - line: "edits"
+    description: "Invalidate affected confirmations without removing originals"
+    formula: "Original source, amount, child, owner and W-2 changes require rechecking their affected proof. Changing the selected year clears proof confirmations and retains entered drafts. Unsupported year/status, future original filing date and missing or conflicting facts hold the bridge."
+    testRef: "tests/guided-interview/guided-adoption-mfs-carryforward-2026.test.ts::holds changed and conflicting originals while preserving the entered proof"
+  - line: "retained-generic-history"
+    description: "Replace a retained generic carryforward with verified original facts"
+    formula: "Keep prior generic rows visible and hold the new method while they exist. After the user removes those rows and verifies the original worksheet, preserve the old generic reconciliation answer in the saved draft and omit it from this method's admission and canonical input. The normal method continues using the generic answer."
+    testRef: "tests/guided-interview/guided-adoption-mfs-carryforward-2026.test.ts::uses the verified worksheet after the filer removes old generic carryforward rows"
+  - line: "clear-competing-drafts"
+    description: "Let the filer remove original-method conflicts in Credits"
+    formula: "Keep controls for explicitly removing any saved generic carryforward rows and clearing a saved employer-benefit worksheet amount. Explain that the current employer-benefit worksheet is outside the carryforward-only method. Preserve the usual employer-benefit instructions and controls in the normal method."
+    testRef: "tests/apps/web/adoption-prior-benefit-interactions.test.tsx::lets a separate filer clear retained generic carryforward and employer worksheet entries"

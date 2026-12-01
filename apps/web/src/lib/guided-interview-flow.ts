@@ -111,7 +111,7 @@ import type { GuidedIraBasisData, GuidedIraBasisContext } from "./guided-ira-bas
 import { guidedCommercialScheduleCContext, reviewCommercialScheduleCLink } from "./guided-commercial-vehicle-schedule-c";
 import { reopenCommercialVehicleWorkpaper, reviewCommercialVehicleWorkpaper } from "./guided-commercial-vehicle-workpaper";
 import { commercialVehicleOriginalFactError, vehicleFactErrors, type VehicleCreditData } from "./guided-vehicle-facts";
-import { adoptionFactErrors, type AdoptionCreditData } from "./guided-adoption-facts";
+import { adoptionFactErrors, clearMfsAdoptionCarryforwardConfirmations, invalidateEditedMfsAdoptionCarryforward, type AdoptionCreditData } from "./guided-adoption-facts";
 import { invalidateAdoptionHistories } from "./guided-adoption-prior-benefits";
 import { educationOriginalValues } from "./guided-coverdell-bank-interest";
 import { educationDistributionSourcesChanged, educationDistributionFactErrors, guidedEducationDistributionContext, invalidateEducationPeriodSources, type EducationDistributionData } from "./guided-education-distributions";
@@ -2053,8 +2053,9 @@ export function setInterviewTaxYear(state: GuidedFlowState, taxYear: number | nu
           } } : {}),
         },
       } : {}),
-      ...(credits && (requireCareReview || aotcSourcesEntered || llcSourcesEntered || clearStudentLoanEducationDependency || bankInterestSourcesEntered || credits.saversCredit || credits.personalEvCharger || credits.vehicles?.commercialOriginal?.scheduleCLink) ? { credits: { ...credits,
+      ...(credits && (requireCareReview || aotcSourcesEntered || llcSourcesEntered || clearStudentLoanEducationDependency || bankInterestSourcesEntered || credits.saversCredit || credits.personalEvCharger || credits.vehicles?.commercialOriginal?.scheduleCLink || credits.adoption?.mfsCarryforward2026) ? { credits: { ...credits,
         ...(credits.vehicles?.commercialOriginal?.scheduleCLink ? { vehicles: clearCommercialScheduleCLink(credits.vehicles) } : {}),
+        ...(credits.adoption?.mfsCarryforward2026 ? { adoption: clearMfsAdoptionCarryforwardConfirmations(credits.adoption) } : {}),
         ...(requireCareReview ? { dependentCare: {
           ...clearGuidedCareSurvivingSpouseChoice(clearGuidedMfsPriorYearCareConfirmation(credits.dependentCare)), sourceFactsConfirmed: null,
         } } : {}),
@@ -3162,6 +3163,19 @@ export function updateSectionData(
   const addedLlcSources = !credits?.education?.llcStudents?.length && !!nextCredits?.education?.llcStudents?.length;
   const adoptionHistoryChanged = sourceValuesChanged && ["personal-info", "income-w2", "income-self-employment", "income-retirement", "income-investments", "income-rental", "income-royalties", "income-social-security", "income-unemployment", "adjustments", "credits", "deductions", "additional-deductions", "other-taxes"].includes(sectionId)
     && nextCredits?.adoption?.children.some(child => child.priorYearForeignBenefitHistory) ? nextCredits?.adoption : undefined;
+  const separateAdoption = nextCredits?.adoption;
+  let revisedSeparateAdoption: AdoptionCreditData | undefined;
+  if (separateAdoption?.mfsCarryforward2026) {
+    if (sectionId === "credits") {
+      const revised = invalidateEditedMfsAdoptionCarryforward(credits?.adoption, separateAdoption);
+      if (revised !== separateAdoption) revisedSeparateAdoption = revised;
+    } else if (sectionId === "personal-info" && (guidedSourceValuesChanged(guidedTaxpayerIdentity(formerPersonal), guidedTaxpayerIdentity(nextPersonal))
+      || formerPersonal?.spouse?.ssn !== nextPersonal?.spouse?.ssn)) {
+      revisedSeparateAdoption = clearMfsAdoptionCarryforwardConfirmations(separateAdoption);
+    } else if (sectionId === "income-w2" && sourceValuesChanged) {
+      revisedSeparateAdoption = clearMfsAdoptionCarryforwardConfirmations(separateAdoption, true);
+    }
+  }
   const minimumTaxCreditSourcesChanged = sourceValuesChanged && ["personal-info", "credits"].includes(sectionId) && nextCredits?.minimumTaxCredit;
   const premiumTaxCreditSourcesChanged = sourceValuesChanged && ["personal-info", "income-w2", "income-self-employment", "income-retirement", "income-investments", "income-rental", "income-royalties", "income-social-security", "income-unemployment", "adjustments", "credits", "additional-deductions"].includes(sectionId) && nextCredits?.premiumTaxCredit;
   const educationSourcesChanged = !!nextCredits?.educationDistributions && (
@@ -3412,11 +3426,12 @@ export function updateSectionData(
         ...(studentLoanWorksheetYearChanged ? { studentLoanFacts: invalidateStudentLoanYearFacts(nextStudentLoanFacts) }
           : studentLoanSourcesChanged ? { studentLoanFacts: { ...studentLoanSourcesChanged, sourceFactsConfirmed: null } } : {}),
         ...(foreignIncomeSourcesChanged ? { foreignIncome: { ...foreignIncomeSourcesChanged, sourceFactsConfirmed: null } } : {}), ...(healthSourcesChanged ? { healthInsuranceFacts: invalidateHealthInsuranceSources(healthSourcesChanged) } : {}), ...(iraSourcesChanged ? { iraContributions: { ...iraSourcesChanged, sourceFactsConfirmed: null } } : {}), ...(hsaSourcesToReview ? { hsaAccounts: hsaSourcesToReview } : {}), ...(educatorSourcesChanged ? { educatorExpenseSources: educatorSourcesChanged.map(source => ({ ...source, sourceFactsConfirmed: null })) } : {}) } } : {}),
-      ...((careEarnedIncomeChanged || carePriorYearSourceChanged || careSurvivingSpouseSourcesChanged || benefitSourcesChanged || educationSourcesChanged || bondSourcesChanged || premiumTaxCreditSourcesChanged || minimumTaxCreditSourcesChanged || adoptionHistoryChanged || saversCreditToReconfirm || aotcClaimantIdentityChanged || chargerOwnerChanged) && nextCredits ? { credits: { ...nextCredits,
+      ...((careEarnedIncomeChanged || carePriorYearSourceChanged || careSurvivingSpouseSourcesChanged || benefitSourcesChanged || educationSourcesChanged || bondSourcesChanged || premiumTaxCreditSourcesChanged || minimumTaxCreditSourcesChanged || adoptionHistoryChanged || revisedSeparateAdoption || saversCreditToReconfirm || aotcClaimantIdentityChanged || chargerOwnerChanged) && nextCredits ? { credits: { ...nextCredits,
         ...(aotcClaimantIdentityChanged ? { education: { ...nextCredits.education, aotcClaimantFactsTaxYear: undefined } } : {}),
         ...(chargerOwnerChanged ? { personalEvCharger: invalidatePersonalEvChargerSource(charger) } : {}),
         ...(saversCreditToReconfirm ? { saversCredit: requireGuidedSaversReview(saversCreditToReconfirm, Boolean(saversProofChanged)) } : {}),
-        ...(adoptionHistoryChanged ? { adoption: invalidateAdoptionHistories(adoptionHistoryChanged) } : {}),
+        ...(adoptionHistoryChanged ? { adoption: invalidateAdoptionHistories(revisedSeparateAdoption ?? adoptionHistoryChanged) }
+          : revisedSeparateAdoption ? { adoption: revisedSeparateAdoption } : {}),
         ...(minimumTaxCreditSourcesChanged ? { minimumTaxCredit: { ...minimumTaxCreditSourcesChanged, sourceFactsConfirmed: null } } : {}),
         ...(careEarnedIncomeChanged || carePriorYearSourceChanged || careSurvivingSpouseSourcesChanged ? {
           dependentCare: {

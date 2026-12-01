@@ -4,7 +4,103 @@ import React, { act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it } from 'vitest';
 import { AdoptionSourceDetails } from '@/components/guided-interview/adoption-source-details';
+import { SectionCredits } from '@/components/guided-interview/section-credits';
 import type { AdoptionCreditData } from '@/lib/guided-adoption-facts';
+import { emptyCreditsData } from '@/lib/guided-interview-flow';
+
+it('collects a separate adoption carryforward and clears only affected proof confirmations', async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const element = document.createElement('div'); document.body.appendChild(element);
+  const root = createRoot(element);
+  let latest: AdoptionCreditData = { children: [] };
+  function Harness({ taxYear = 2026 }: { taxYear?: number }) {
+    const [data, setData] = useState(latest);
+    return <SectionCredits data={{ ...emptyCreditsData, adoption: data }} taxYear={taxYear} filingStatus="mfs" hasDependents={false}
+      onDataChange={next => { if (next.adoption) { latest = next.adoption; setData(next.adoption); } }} />;
+  }
+  async function change(label: string, value: string) {
+    const input = [...element.querySelectorAll('label')].find(node => node.querySelector('.guided-field-label')?.textContent === label)?.querySelector('input,select');
+    if (!input) throw new Error(`Missing ${label}`);
+    await act(async () => {
+      const isSelect = input.tagName === 'SELECT';
+      Object.getOwnPropertyDescriptor(isSelect ? HTMLSelectElement.prototype : HTMLInputElement.prototype, 'value')?.set?.call(input, value);
+      input.dispatchEvent(new Event(isSelect ? 'change' : 'input', { bubbles: true }));
+    });
+  }
+  try {
+    await act(async () => root.render(<Harness taxYear={2025} />));
+    expect(element.textContent).not.toContain('Add 2025 adoption credit carryforward for a separate return');
+    await act(async () => root.render(<Harness />));
+    const start = [...element.querySelectorAll('button')].find(node => node.textContent === 'Add 2025 adoption credit carryforward for a separate return');
+    if (!start) throw new Error('Missing separate adoption carryforward method');
+    await act(async () => start.click());
+    expect(latest.mfsCarryforward2026?.priorTaxpayerTin).toBeUndefined();
+    expect(latest.mfsCarryforward2026?.filedForm8839Line18).toBeUndefined();
+    await change('Actual filing date of the 2025 return', '2026-04-10');
+    await change('Taxpayer TIN on the filed 2025 return', '111-22-3333');
+    await change('2025 Form 8839 line 18 credit used', '0.00');
+    await change('Do the records confirm no current adoption credit or employer adoption benefits?', 'true');
+    await change('Does the filed 2025 return show Single status and these original identities?', 'true');
+    await change('Do the entered balances reconcile to the corrected 2025 carryforward worksheet?', 'true');
+    expect(latest.mfsCarryforward2026).toMatchObject({ priorReturnFiledOn: '2026-04-10', priorTaxpayerTin: '111-22-3333',
+      filedForm8839Line18: '0.00', filedSingleReturnConfirmed: true, correctedCarryforwardReconciled: true });
+    await change('2025 Form 8839 line 18 credit used', '10.25');
+    expect(latest.mfsCarryforward2026).toMatchObject({ filedForm8839Line18: '10.25', filedSingleReturnConfirmed: true, correctedCarryforwardReconciled: null });
+    await change('Taxpayer TIN on the filed 2025 return', '123-45-6789');
+    expect(latest.mfsCarryforward2026).toMatchObject({ filedForm8839Line18: '10.25', priorTaxpayerTin: '123-45-6789', filedSingleReturnConfirmed: null,
+      noCurrentAdoptionCreditOrBenefitsConfirmed: true });
+  } finally { await act(async () => root.unmount()); element.remove(); }
+});
+
+it('lets a separate filer clear retained generic carryforward and employer worksheet entries', async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const element = document.createElement('div');
+  document.body.appendChild(element);
+  const root = createRoot(element);
+  const oldRows = [{ originTaxYear: '2024', amount: '12.00' }, { originTaxYear: '2025', amount: '2280' }];
+  let latest: AdoptionCreditData = {
+    children: [], mfsCarryforward2026: { correctedCarryforwardReconciled: true },
+    carryforwards: oldRows, carryforwardReconciled2025: false, exclusionMagi: '0.00',
+  };
+  function Harness() {
+    const [data, setData] = useState(latest);
+    return <AdoptionSourceDetails data={data} taxYear={2026} filingStatus="mfs"
+      onChange={next => { latest = next; setData(next); }} />;
+  }
+  const employerWorksheetField = () => [...element.querySelectorAll('label')].find(node =>
+    node.querySelector('.guided-field-label')?.textContent === 'Employer-benefit exclusion MAGI from the actual worksheet')?.querySelector('input');
+  const removeButton = (index: number) => [...element.querySelectorAll('button')].find(node =>
+    node.textContent === `Remove adoption carryforward ${index}`);
+  try {
+    await act(async () => root.render(<Harness />));
+    expect(latest.carryforwards).toEqual(oldRows);
+    expect(removeButton(2)).toBeDefined();
+    await act(async () => removeButton(1)?.click());
+    expect(latest.carryforwards).toEqual([oldRows[1]]);
+    await act(async () => removeButton(1)?.click());
+    expect(latest.carryforwards).toEqual([]);
+    expect(latest.carryforwardReconciled2025).toBe(false);
+    expect(latest.mfsCarryforward2026).toEqual({ correctedCarryforwardReconciled: true });
+    expect(element.textContent).not.toContain('Do carryforwards reconcile to the corrected 2025 refundable-credit worksheet?');
+    const field = employerWorksheetField();
+    expect(field?.value).toBe('0.00');
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, '');
+      field?.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(latest.exclusionMagi).toBe('');
+    expect(employerWorksheetField()).toBeUndefined();
+    const ordinaryHint = 'The employer-benefit exclusion MAGI is required when benefits or an eligible special-needs plan are present.';
+    expect(element.textContent).not.toContain(ordinaryHint);
+    await act(async () => root.render(<AdoptionSourceDetails data={{ children: [{}] }} taxYear={2026} filingStatus="single" onChange={() => {}} />));
+    expect(employerWorksheetField()?.value).toBe('');
+    expect(element.textContent).toContain(ordinaryHint);
+  } finally {
+    await act(async () => root.unmount());
+    element.remove();
+  }
+});
+
 it('collects actual adoption history without defaulting source facts', async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const element = document.createElement('div'); document.body.appendChild(element); const root = createRoot(element);
