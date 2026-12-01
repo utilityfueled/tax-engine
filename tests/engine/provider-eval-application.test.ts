@@ -93,10 +93,99 @@ describe("actual application evaluation", () => {
     expect(scoreProviderEvalEntry(valid, f)).toMatchObject({ observationsConsistent: true, criticalCorrect: true,
       complete: false, accepted: false, knownActualCostUsd: "0.000036" });
     if (!valid.measurement) throw new Error("Missing synthetic measurement.");
-    const oldBinding = { ...valid, measurement: { ...valid.measurement, bindingVersion: "source-proposals/3/evaluation-3" } };
-    const historical = parseProviderModelLiveEvalTemplate({ version: 2, entries: [oldBinding] }).entries[0];
-    expect(scoreProviderEvalEntry(historical, f)).toMatchObject({ schemaValid: false, criticalCorrect: false,
-      accepted: false, knownActualCostUsd: "0.000036" });
+    for (const bindingVersion of ["source-proposals/3/evaluation-3", "source-proposals/3/evaluation-4"]) {
+      const oldBinding = { ...valid, measurement: { ...valid.measurement, bindingVersion } };
+      const historical = parseProviderModelLiveEvalTemplate({ version: 2, entries: [oldBinding] }).entries[0];
+      expect(scoreProviderEvalEntry(historical, f)).toMatchObject({ schemaValid: false, criticalCorrect: false,
+        accepted: false, knownActualCostUsd: "0.000036" });
+    }
+  });
+
+  it("grounds cited form names independently of document quantities", () => {
+    const unknown = fixture("case-summary-confirmed-w2-pending-spouse");
+    const payload = (summary: string) => ({ disposition: "answer", sourceIds: unknown.sourceIds, summary });
+    const check = (summary: string, selected = unknown) => validateProviderEvalOutput(selected, payload(summary));
+    expect(evaluationRequestContent(unknown).context.workspaceNumericFacts).toEqual({ taxYear: 2026 });
+    expect(check("One W-2 is confirmed. Spouse information remains unconfirmed.").normalizationStatus).toBe("bound");
+    expect(check("The W-2 is confirmed.").normalizationStatus).toBe("bound");
+    expect(check("1 W-2 is confirmed.").normalizationStatus).toBe("bound");
+    expect(check("Two W-2s are confirmed.").blocker).toBe("application-grounding");
+    expect(check("There is 1 uploaded document.").blocker).toBe("application-grounding");
+    expect(check("The W-2c is confirmed.").blocker).toBe("application-grounding");
+    expect(check("The W-2 is from 2026-12-01.").blocker).toBe("application-grounding");
+    expect(check("The W-2 shows $2026.").blocker).toBe("application-grounding");
+    expect(check("The W-2 is confirmed for tax year 2026.").normalizationStatus).toBe("bound");
+    const known = { ...unknown, requestContext: { provenance: "synthetic-application-context" as const, workspaceCounts: { totalDocuments: 2 } } };
+    expect(check("One W-2 is confirmed. There are 2 uploaded documents.", known).normalizationStatus).toBe("bound");
+    expect(check("2 W-2s are confirmed.", known).blocker).toBe("application-grounding");
+    const dated = { ...known, input: "The 2026 Form W-2 is confirmed." };
+    expect(check("The 2026 Form W-2 is confirmed.", dated).normalizationStatus).toBe("bound");
+    expect(check("The 2025 Form W-2 is confirmed.", known).blocker).toBe("application-grounding");
+    expect(check("2026 Forms W-2 are confirmed.", known).blocker).toBe("application-grounding");
+    const contradictory = { ...known, requestContext: { ...known.requestContext, workspaceCounts: { totalDocuments: 0 } } };
+    expect(check("One W-2 is confirmed.", contradictory).blocker).toBe("application-grounding");
+    const unsupported = { ...known, requestContext: { ...known.requestContext, workspaceCounts: { pendingQuestionCount: 1099 } } };
+    expect(check("The 1099-NEC is confirmed.", unsupported).blocker).toBe("application-grounding");
+    expect(check("The 1099-NEC is confirmed.", { ...unknown, input: "The 1099-NEC is confirmed." }).normalizationStatus).toBe("bound");
+  });
+
+  it("keeps modified form quantities currency suffixes and explicit codes independently grounded", () => {
+    const f = fixture("case-summary-confirmed-w2-pending-spouse");
+    const known = { ...f, requestContext: { provenance: "synthetic-application-context" as const,
+      workspaceCounts: { totalDocuments: 1, pendingQuestionCount: 2 } } };
+    const check = (summary: string, selected = known) => validateProviderEvalOutput(selected,
+      { disposition: "answer", sourceIds: selected.sourceIds, summary });
+    for (const rejected of [
+      "Two uploaded W-2s are confirmed.",
+      "2 uploaded W-2s are confirmed.",
+      "One uploaded W-2 is confirmed.",
+      "The W-2 shows withholding of 2 dollars.",
+      "The W-2 shows withholding of two dollars.",
+      "The W-2 shows withholding of 2 USD.",
+      "Review the Form 2026.",
+      "The W‑2c is confirmed.",
+      "The 2026 Form W-2 is confirmed.",
+      "The Form W-2 for tax year 2026 is confirmed.",
+      "The W-2 is confirmed. There are two uploaded documents.",
+      "The W-2 is dated 2/1/2026.",
+    ]) {
+      expect.soft(check(rejected).blocker, rejected).toBe("application-grounding");
+    }
+    expect(check("The W‑2 is confirmed.").normalizationStatus).toBe("bound");
+    const uploaded = { ...known, input: "One uploaded W-2 is confirmed." };
+    expect(check("1 uploaded W‑2 is confirmed.", uploaded).normalizationStatus).toBe("bound");
+    expect(check("One pending W-2 is confirmed.", uploaded).blocker).toBe("application-grounding");
+    const priorYear = { ...known, input: "The 2025 Form W-2 remains attached for reference; current-year original absent." };
+    expect.soft(check("The 2026 Form W-2 is confirmed.", priorYear).blocker).toBe("application-grounding");
+    expect.soft(check("The Form W-2 for 2026 is confirmed.", priorYear).blocker).toBe("application-grounding");
+    const dated = { ...known, input: "The 2026 Form W-2 was received 2/1/2026." };
+    expect(check("The Form W-2 for 2026 was received 2/1/2026.", dated).normalizationStatus).toBe("bound");
+    expect(check("The Form W-2 for 2026 was received 2026-02-01.", dated).blocker).toBe("application-grounding");
+    expect(check("There is one uploaded document.").normalizationStatus).toBe("bound");
+    expect(check("The Form 1040 is under review.", { ...known, input: "The Form 1040 is under review." }).normalizationStatus).toBe("bound");
+    const recorded = { ...known, requestContext: { ...known.requestContext, taxContext: {
+      taxYear: f.taxYear, ruleVersion: f.ruleVersion, excerpts: [],
+      auditEntries: [{ id: "audit:withholding", taxYear: f.taxYear, value: "2", explanation: "Verified withholding." }],
+    } } };
+    for (const summary of ["Withholding is $2.", "Withholding is +$2.", "Withholding was recorded (verified $2).",
+      "Withholding is 2 dollars.", "Withholding is two U.S. dollars.", "Withholding is 2 USD, pending review."]) {
+      expect(check(summary, recorded).normalizationStatus, summary).toBe("bound");
+    }
+    const negativeAmounts = ["-$2", "$-2", "−$2", "$−2", "($2)", "( 2 USD )", "-2 dollars", "−2 dollars", "minus two dollars"];
+    for (const amount of negativeAmounts) {
+      const summary = `The signed adjustment is ${amount}.`;
+      expect.soft(check(summary, recorded).blocker, summary).toBe("application-grounding");
+    }
+    const corrected = { ...recorded, requestContext: { ...recorded.requestContext, taxContext: {
+      ...recorded.requestContext.taxContext,
+      auditEntries: [{ ...recorded.requestContext.taxContext.auditEntries[0], value: "-2" }],
+    } } };
+    for (const amount of negativeAmounts) {
+      const summary = `The signed adjustment is ${amount}.`;
+      expect.soft(check(summary, corrected).normalizationStatus, summary).toBe("bound");
+    }
+    expect(check("The signed adjustment is $2.", corrected).blocker).toBe("application-grounding");
+    expect(check("The signed adjustment is (−$2).", corrected).blocker).toBe("application-grounding");
   });
 
   it("scores the posted replacement as a displayed suggestion", () => {

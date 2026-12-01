@@ -13,6 +13,11 @@ absence from model training. The executor sends source input, source references,
 requested field names/types and the actual application schema. It never sends
 golden values or reviewer criteria.
 
+The workspace-summary scorer in `source-proposals/3/evaluation-5` checks
+form names, their counts and years against cited source records. It checks
+currency amounts and signs against verified audit values. Earlier response
+and cost records retain the scoring version used for their original runs.
+
 ## Offline preparation
 
 Use the Node version pinned in `.node-version`. No provider key is needed to create

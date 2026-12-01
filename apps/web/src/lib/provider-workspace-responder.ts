@@ -143,12 +143,13 @@ export function createProviderWorkspaceResponder(dependencies: ProviderWorkspace
     if (taxContext && taxContext.taxYear !== request.workspace.returnSummary.targetTaxYear) throw new Error("Verified tax context does not match the workspace year.");
     const permittedSources = new Set(["workspace:status", "workspace:questions", "workspace:routes",
       ...(taxContext?.excerpts.map(entry => entry.id) ?? []), ...(taxContext?.auditEntries.map(entry => entry.id) ?? [])]);
-    const redactedText = JSON.stringify({ taxYear: request.workspace.returnSummary.targetTaxYear,
-      status: { sourceId: "workspace:status", totalDocuments: fallback.totalDocuments, readyForRecompute: fallback.readyForRecompute },
-      questions: { sourceId: "workspace:questions", pendingCount: fallback.pendingQuestionCount,
-        prompts: request.workspace.seededReturn.interviewQuestions.filter(question => question.status === "pending").map(question => question.prompt) },
-      unsupportedRoutes: { sourceId: "workspace:routes",
-        routes: request.unsupportedRoutes.map(({ title, description, reasons }) => ({ title, description, reasons })) },
+    const status = { sourceId: "workspace:status", totalDocuments: fallback.totalDocuments, readyForRecompute: fallback.readyForRecompute };
+    const questions = { sourceId: "workspace:questions", pendingCount: fallback.pendingQuestionCount,
+      prompts: request.workspace.seededReturn.interviewQuestions.filter(question => question.status === "pending").map(question => question.prompt) };
+    const unsupportedRoutes = { sourceId: "workspace:routes",
+      routes: request.unsupportedRoutes.map(({ title, description, reasons }) => ({ title, description, reasons })) };
+    const sources = [status, questions, unsupportedRoutes].map(section => ({ id: section.sourceId, text: JSON.stringify(section) }));
+    const redactedText = JSON.stringify({ taxYear: request.workspace.returnSummary.targetTaxYear, status, questions, unsupportedRoutes,
       question: request.question ?? null, assistantContext: request.assistantContext ?? null });
     const schema: z.ZodType<z.infer<typeof summarySchema> | z.infer<typeof helpSchema>> = request.task === "workspace-summary" ? summarySchema : helpSchema;
     const result = await executeAiTask({ task: request.task === "workspace-summary" ? "workspace-summary" : "tax-explanation",
@@ -156,7 +157,7 @@ export function createProviderWorkspaceResponder(dependencies: ProviderWorkspace
       instructions: `${AI_APPLICATION_INSTRUCTIONS} Describe the supplied workflow state or explain the verified audit values. Include sourceIds for every claim. Preserve all audit values exactly. Never describe a return as ready to download or file. Return source IDs, not invented links.`,
       validateGrounding(value) {
         parseApplicationTaskOutput(request.task === "workspace-summary" ? "workspace-summary" : "tax-explanation", value, {
-          sources: ["workspace:status", "workspace:questions", "workspace:routes"].map(id => ({ id, text: redactedText })), taxContext,
+          sources, taxContext,
         });
         if (value.sourceIds.some(id => !permittedSources.has(id))) throw new Error("Unverified source citation.");
         const text = "summary" in value ? value.summary : value.answer;
@@ -170,9 +171,11 @@ export function createProviderWorkspaceResponder(dependencies: ProviderWorkspace
             if (!original || !/^-?\d+(?:\.\d+)?$/.test(entry.value) || !new Decimal(original.value).eq(entry.value)) throw new Error("Engine value override.");
           }
         }
+        const citedSummarySources = "summary" in value
+          ? sources.filter(source => value.sourceIds.includes(source.id)).map(source => source.text) : undefined;
         validateWorkspaceNumericClaims(text, { taxYear: request.workspace.returnSummary.targetTaxYear,
           totalDocuments: fallback.totalDocuments, pendingQuestionCount: fallback.pendingQuestionCount,
-          unsupportedRouteCount: request.unsupportedRoutes.length }, taxContext);
+          unsupportedRouteCount: request.unsupportedRoutes.length }, taxContext, citedSummarySources);
       },
     }, { ...execution, ...accounting, apiKeys: execution.apiKeys ?? {
       google: env.GEMINI_API_KEY ?? env.GOOGLE_API_KEY, openai: env.OPENAI_API_KEY ?? env.MODEL_PROVIDER_API_KEY,

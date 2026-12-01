@@ -30,6 +30,35 @@ lines:
     testRefs:
       - "tests/apps/web/provider-workspace.test.ts::keeps known zero summary claims and bills rejected numeric claims exactly"
       - "tests/engine/provider-eval-corpus.test.ts::preserves distinct source boundaries and review criteria across every task"
+  - line: "workspace-summary-form-identifiers"
+    description: "Ground IRS form names separately from workspace quantities"
+    formula: >-
+      Preserve a recognized form name containing digits when the cited request
+      source contains that form name, allowing standard hyphen typography.
+      An explicit form quantity, including
+      one separated by upload or confirmation descriptors, requires cited
+      evidence for the same quantity and stated subset and cannot exceed a
+      known workspace inventory. A numeric code after Form or Schedule must
+      identify a recognized form even when it equals the workspace year.
+      A year immediately before or after the named form needs the same
+      form-year reference in a cited source. The workspace year alone supplies
+      no form year. An explicit numeric calendar date needs the same date
+      notation in a cited source. Dollar and USD amounts require a verified
+      audit value with the same sign, whether the currency precedes or
+      follows the amount. Accept ASCII and Unicode minus signs and recognize
+      parentheses around a standalone currency amount as an accounting
+      negative. A written-out total for uploaded documents follows
+      the same typed inventory check as a digit-based total. Form-specific
+      evidence cannot fill an unknown workspace total or establish a different
+      form, count, date or amount.
+      Keep cited request sections separate from unverified context. Preserve
+      privacy checks and the accounting of accepted and rejected responses.
+      Version the changed evaluation binding prospectively and keep older
+      costs attributable to their original evidence.
+    testRef: "tests/engine/provider-eval-application.test.ts::grounds cited form names independently of document quantities"
+    testRefs:
+      - "tests/apps/web/provider-workspace.test.ts::grounds form names in the cited workspace summary sections"
+      - "tests/engine/provider-eval-application.test.ts::keeps modified form quantities currency suffixes and explicit codes independently grounded"
   - line: "suggested-transaction-scoring"
     description: "Score published transaction suggestions with their exact amount and date together"
     formula: >-

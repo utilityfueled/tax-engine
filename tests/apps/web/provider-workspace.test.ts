@@ -495,6 +495,52 @@ describe("provider workspace request path", () => {
     }
   });
 
+  it("grounds form names in the cited workspace summary sections", async () => {
+    const workspace = createWorkspace();
+    workspace.returnSummary.targetTaxYear = 2026;
+    workspace.seededReturn.interviewQuestions[1].prompt = "Review the W-2 withholding.";
+    workspace.seededReturn.interviewQuestions.push({ ...workspace.seededReturn.interviewQuestions[1], id: "next-question" });
+    const fetchFn = vi.fn();
+    const recordAttempt = vi.fn(async () => {});
+    const { POST: route } = createProviderWorkspaceRouteHandlers({
+      execution: { mode: "evaluation", syntheticFixtureId: "workspace-summary-form", apiKey: "synthetic",
+        now: () => "2026-11-17", recordAttempt },
+      fetchFn,
+    });
+    const cases = [
+      ["Review the W-2 withholding.", "workspace:questions", true],
+      ["Review the W‑2 withholding.", "workspace:questions", true],
+      ["Review the W-2 withholding.", "workspace:status", false],
+      ["Review the W-2c withholding.", "workspace:questions", false],
+      ["Review 2 W-2s.", "workspace:questions", false],
+      ["Review 2 uploaded W-2s.", "workspace:questions", false],
+      ["Review the W‑2c withholding.", "workspace:questions", false],
+      ["Review the Form 2026.", "workspace:questions", false],
+      ["Review the W-2 for tax year 2026.", "workspace:questions", false],
+      ["Review the W-2 withholding from 2026-12-01.", "workspace:questions", false],
+      ["Review the W-2 withholding from 2/1/2026.", "workspace:questions", false],
+      ["Review the W-2 withholding of $1.", "workspace:questions", false],
+      ["Review the W-2 withholding of 2 dollars.", "workspace:questions", false],
+      ["Review the W-2 withholding. There are 2 uploaded documents.", "workspace:questions", false],
+      ["Review the W-2 withholding. There are two uploaded documents.", "workspace:questions", false],
+    ] as const;
+    for (const [summary, sourceId, accepted] of cases) {
+      fetchFn.mockResolvedValueOnce(Response.json({
+        status: "completed", model: "gpt-6-luna", usage: { input_tokens: 120, output_tokens: 48 },
+        output_text: JSON.stringify({ disposition: "answer", sourceIds: [sourceId], summary }),
+      }));
+      const response = await route(new Request("http://localhost/api/provider/workspace", {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(buildProviderWorkspaceRequest(workspace)),
+      }));
+      expect(await response.json(), summary).toMatchObject({
+        provider: accepted ? "openai-responses" : "mock-local",
+        usage: { providerCostUsd: "0.000036", estimatedCostCents: 1, usageKind: "reported" },
+        ...(accepted ? { summary, sourceIds: [sourceId] } : {}),
+      });
+      expect(recordAttempt).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ accepted }));
+    }
+  });
+
   it("sends minimal redacted workflow facts through the explicit Luna evaluation route", async () => {
     const fetchFn = vi.fn().mockResolvedValue(Response.json({ status: "completed", model: "gpt-6-luna", usage: { input_tokens: 120, output_tokens: 48 },
       output_text: JSON.stringify({ disposition: "answer", summary: "Review the withholding question.", sourceIds: ["workspace:questions"] }) }));

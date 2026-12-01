@@ -5,7 +5,7 @@ import { AI_APPLICATION_BINDING_VERSION, AI_APPLICATION_INSTRUCTIONS, applicatio
   type ApplicationGroundingContext } from "./ai-application-bindings";
 import type { ProviderEvalFixture } from "./provider-eval-fixtures";
 import { containsUnsafeDirectIdentifier } from "../../../apps/web/src/lib/provider-request-privacy";
-export const PROVIDER_EVAL_BINDING_VERSION = `${AI_APPLICATION_BINDING_VERSION}/evaluation-4`;
+export const PROVIDER_EVAL_BINDING_VERSION = `${AI_APPLICATION_BINDING_VERSION}/evaluation-5`;
 export const providerEvalBindingManifest = Object.entries(AI_TASKS).map(([task, policy]) => ({
   task: task as AiTask, promptVersion: policy.promptVersion, schemaVersion: policy.schemaVersion,
   bindingVersion: PROVIDER_EVAL_BINDING_VERSION, schema: z.toJSONSchema(applicationSchemaForTask(task as AiTask)),
@@ -66,7 +66,8 @@ export function validateProviderEvalOutput(fixture: ProviderEvalFixture, payload
   try {
     const accepted = parseApplicationTaskOutput(fixture.task, parsed.data, prepared.context);
     if (prepared.context.workspaceNumericFacts && "summary" in accepted) {
-      validateWorkspaceNumericClaims(accepted.summary, prepared.context.workspaceNumericFacts, prepared.context.taxContext);
+      const citedSources = prepared.context.sources.filter(source => accepted.sourceIds.includes(source.id)).map(source => source.text);
+      validateWorkspaceNumericClaims(accepted.summary, prepared.context.workspaceNumericFacts, prepared.context.taxContext, citedSources);
     }
     return { output: normalizeApplicationTaskOutput(fixture.task, accepted), applicationOutput,
       applicationSchemaValid: true, normalizationStatus: "bound" as const, privacyFailure: false, blocker: null };
