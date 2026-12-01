@@ -23,6 +23,47 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact application `ffef0e989` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. The current release still needs strict Linux browser passes and final image evidence. Run `46417534104` reproduced nine strict managed Linux failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. |
 
+## December 1 observed cash farm program receipts
+
+`fff051462` keeps a 2026 cash-method Box 7 program payment out of the
+guided and federal calculation until the documented receipt date. In the
+synthetic federal case, the July 30 report holds the July 31 receipt. A
+July 31 report preserves $5,600.25 in Schedule F net profit, $35 of
+withholding, and the $2,400.25 CRP exclusion from self-employment income.
+The rule applies to the existing actual payment ledger. Constructive-receipt
+facts beyond that ledger still require separate review.
+[IRS Publication 225](https://www.irs.gov/publications/p225) ·
+[2026 draft Schedule F instructions](https://www.irs.gov/pub/irs-dft/i1040sf--dft.pdf).
+
+Both regressions failed before the fix. The scoped run passed 59 tests,
+all 20 referenced specs, core and web types, and lint with zero errors.
+Independent engineering review confirmed the existing Box 7 and CRP
+amount calculations are preserved. The combined inventory and all 10,650
+spec references validated, and Vercel skipped the production build.
+[Exact Web workflow](https://github.com/utilityfueled/tax-engine/actions/runs/46623846320).
+
+## December 1 observed state refunds and Ohio resident credit
+
+`e407ad7db` holds a dated Form 1099-G Box 2 refund until its actual
+receipt date in a 2026 calculation and guided capture. In the synthetic
+federal case, September 19 holds the claim and September 20 admits it
+with $900 in taxable recovery and $50,900 AGI. The guide keeps the actual
+receipt dates and reconciles the received refund by payment year. The
+two new regressions initially failed. The focused runs passed 70 tests,
+core and web type checks, and all 23 referenced specs.
+[IRS Publication 525](https://www.irs.gov/publications/p525).
+
+`0092addf7` calculates federal once in each guided Ohio resident-credit
+confirmation or replay, down from twice. The two synthetic cases retained
+Ohio refunds of $677 and $678. The existing public adapter still runs its
+own independent calculation and rejects stale supplied results. Four
+work-bound assertions initially failed. The focused checks passed 119
+tests and all 1,009 Ohio spec references. Exact local Chromium passed all
+four Ohio resident-credit cases at desktop and mobile widths, with no skips,
+the unchanged 30-second deadline, and clean shutdown. The matching strict
+Linux workflow remained queued. Vercel skipped both production builds.
+[Exact Ohio Web workflow](https://github.com/utilityfueled/tax-engine/actions/runs/46623082219).
+
 ## December 1 official federal and state publication recheck
 
 All 60 registered publication endpoints matched their earlier December 1
@@ -32,7 +73,7 @@ checks verified the draft Schedule 2 and Form 8995-A and confirmed that
 the 2026 annual Form 8995-A endpoint remains unavailable. The current
 IRS Form 1040 and Schedule 2 print 2025. The Pennsylvania 2026 return and
 instruction URLs tested remain unavailable and the Ohio 2026 booklet
-retains its draft revision. The filing gates remain open.
+retains its draft revision. Filing qualification remains incomplete.
 [Source register and receipt hashes](upgrade-2026-form-source-refresh.json#december1PublicationReadback).
 
 ## December 1 combined local verification

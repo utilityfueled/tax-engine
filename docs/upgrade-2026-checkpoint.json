@@ -5,7 +5,10 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "ffef0e989da29f15a510b7e57bd26f4ef76f218f",
+    "latestScopedApplicationCommit": "fff05146251006cca5fae7a97f7bab6cdc87ccfb",
+    "latestCashFarmObservedReceiptEvidenceKey": "activeContinuation.dec01ObservedCashFarmReceipt",
+    "latestObservedStateRefundEvidenceKey": "activeContinuation.dec01ObservedStateRefundReceipt",
+    "latestOhioResidentCreditEvidenceKey": "activeContinuation.dec01OhioResidentCreditSingleFederal",
     "latestMedicalReceiptEvidenceKey": "activeContinuation.dec01MedicalReceiptReimbursement",
     "latestReciprocalDisplayEvidenceKey": "activeContinuation.dec01OhioReciprocalDisplayReplay",
     "latestEducatorPaymentEvidenceKey": "activeContinuation.dec01EducatorObservedPayments",
@@ -407,6 +410,34 @@
     ]
   },
   "activeContinuation": {
+    "dec01ObservedCashFarmReceipt": {
+      "source": "fff05146251006cca5fae7a97f7bab6cdc87ccfb",
+      "authority": ["https://www.irs.gov/publications/p225", "https://www.irs.gov/pub/irs-dft/i1040sf--dft.pdf"],
+      "redRegressions": 2,
+      "sameDayFederalDollars": {"scheduleFNetProfit": "5600.25", "withholding": "35.00", "excludedCrpForSelfEmployment": "2400.25"},
+      "localChecks": {"focusedPassed": 59, "scopedReferences": 20, "allReferences": 10650, "typeChecksPassed": true, "inventoryPassed": true, "browserSourceAuditPassed": true, "independentEngineeringReviewPassed": true},
+      "githubRuns": {"ci": 46623846057, "web": 46623846320, "docker": 46623846025},
+      "vercelBuild": "Canceled by Ignored Build Step"
+    },
+    "dec01ObservedStateRefundReceipt": {
+      "source": "e407ad7db1938263b4463b4960aa0c783a1e0771",
+      "authority": "https://www.irs.gov/publications/p525",
+      "redRegressions": 2,
+      "sameDayFederalDollars": {"taxableStateRefund": "900.00", "agi": "50900.00"},
+      "localChecks": {"focusedPassed": 70, "references": 23, "typeChecksPassed": true, "stagedBrowserAuditPassed": true},
+      "vercelBuild": "Canceled by Ignored Build Step"
+    },
+    "dec01OhioResidentCreditSingleFederal": {
+      "source": "0092addf79e1a0d065bd4b0d5a1f216955f885ab",
+      "redWorkBoundAssertions": 4,
+      "federalCallsBeforeAfter": [2, 1],
+      "syntheticOhioRefunds": ["677.00", "678.00"],
+      "localChecks": {"focusedPassed": 119, "ohioSpecReferences": 1009, "lintPassed": true, "browserSourceAuditPassed": true},
+      "managedBrowser": {"passed": 4, "failed": 0, "skipped": 0, "deadlineMs": 30000, "cleanupPassed": true, "evidence": ".local/upgrade-evidence/dec01-release-verification/0092addf79e1a0d065bd4b0d5a1f216955f885ab/browser-oh-resident-credit"},
+      "githubRuns": {"ci": 46623072891, "web": 46623082219, "docker": 46623072763},
+      "strictLinuxTiming": "queued at readback",
+      "vercelBuild": "Canceled by Ignored Build Step"
+    },
     "dec01CombinedReciprocalMedicalRelease": {
       "source": "ffef0e989da29f15a510b7e57bd26f4ef76f218f",
       "node": "26.13.1",
