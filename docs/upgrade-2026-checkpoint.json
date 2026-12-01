@@ -8,7 +8,8 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "310100a111964b29caa28dd72d2d10c7fa6e0dd1",
+    "latestScopedApplicationCommit": "d38258f236de807ed3181065539c2ccc16859726",
+    "latestGuidedRefundReceiptCutoffEvidenceKey": "activeContinuation.dec01GuidedRefundReceiptCutoff",
     "latestAiBoundCapabilityEvidenceKey": "activeContinuation.dec01BoundCapabilityQualification",
     "latestAiCanonicalProviderEvidenceKey": "activeContinuation.dec01CanonicalProviderIdentity",
     "latestForm8959PhysicalEvidenceKey": "activeContinuation.dec01Form8959PhysicalDrafts",
@@ -428,6 +429,15 @@
     ]
   },
   "activeContinuation": {
+    "dec01GuidedRefundReceiptCutoff": {
+      "source": "d38258f236de807ed3181065539c2ccc16859726",
+      "authorities": ["https://www.irs.gov/publications/p525", "https://www.irs.gov/instructions/i1099g", "https://www.irs.gov/pub/irs-pdf/f1099g.pdf"],
+      "scope": "2026 guided single-year state refund provenance. Earlier cutoffs need actual receipt, credit or offset date. A confirmed December 2026 annual statement can support a full-year cutoff after year close. The 2026 aggregate rule and final-form filing gates remain in force.",
+      "verification": {"node": "26.13.1", "focusedTests": 67, "focusedTestFiles": 10, "independentFocusedTests": 47, "auditedBrowserPaths": 2174, "inventory": "passed", "typecheckAndWeb": "passed", "diffCheck": "passed"},
+      "syntheticExactRefundUsd": "1000.25",
+      "combinedLocalLogDir": ".local/upgrade-evidence/dec01-release-verification/d38258f236de807ed3181065539c2ccc16859726/frozen",
+      "filingQualified": false
+    },
     "dec01CanonicalProviderIdentity": {
       "source": "310100a111964b29caa28dd72d2d10c7fa6e0dd1",
       "requestContract": "provider-eval-request/4",

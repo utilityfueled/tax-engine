@@ -38,6 +38,20 @@ paired measurement requires a Linux shell or VM that can accept the overlay.
 [Timing artifact](https://github.com/utilityfueled/tax-engine/actions/runs/46636589233/artifacts/15493497474) ·
 [Archive receipt](https://github.com/utilityfueled/tax-engine/actions/runs/46636589233/artifacts/15494211048).
 
+## December 1 guided 2026 refund receipt cutoff
+
+`d38258f23` requires the actual receipt, credit or offset date when a 2026
+guided single-year refund is evaluated during the year or at an earlier
+historical cutoff. A confirmed calendar-year 2026 statement on the December
+2026 revision supports a full-year cutoff after the year closes. A supplied
+date must be valid, and contradictory dates block. The synthetic 2026 refund
+preserved $1,000.25 and both the 2025 and mixed-year controls passed. All 67
+focused tests and an independent 47-test selection passed on Node 26.13.1.
+The exact-source combined verification is queued behind the earlier local
+browser run. [IRS Publication 525](https://www.irs.gov/publications/p525) ·
+[Form 1099-G instructions](https://www.irs.gov/instructions/i1099g) ·
+[Guided spec](../spec/federal/guided-tax-refund.yaml).
+
 ## December 1 dated provider capability evidence
 
 `58799fbb4` requires a dated, directly settled, distinctly identified probe
