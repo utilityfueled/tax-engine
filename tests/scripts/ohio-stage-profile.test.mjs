@@ -80,6 +80,7 @@ test('checks phase completion and limits the baseline to existing timing', () =>
   assert.throws(() => projectCase(row([start]), true), /no complete header timing/);
   assert.equal(projectCase(row([], 'timedOut'), true).headerEntryStarted, false);
   assert.throws(() => projectCase(row([start, end]), true), /no stage receipt/);
+  assert.throws(() => projectCase(row([start, end, prefix + '[1,0,0,0,0,0,0]']), true), /no adapter calls/);
   assert.throws(() => projectCase(row([start, end, prefix + '[1,4,31.5,3,22,1,2]']), false));
 });
 

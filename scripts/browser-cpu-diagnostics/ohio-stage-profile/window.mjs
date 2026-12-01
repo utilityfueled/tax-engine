@@ -71,6 +71,8 @@ export function projectCase(row, instrumented) {
   assert(stage?.coverage !== 'complete' || headerEnd);
   assert(!instrumented || !headerEnd || attempt.status === 'timedOut' || stage?.coverage === 'complete',
     'Completed instrumented header has no stage receipt');
+  assert(!instrumented || attempt.status !== 'passed' || stage.adapterCalls > 0,
+    'Passing instrumented case recorded no adapter calls');
   return {
     id: row.id, status: attempt.status, durationMs: attempt.duration,
     headerEntryStarted: headerStarted, headerEntryMs: headerEnd ? Number(headerEnd.split(' ').at(-1)) : null,
