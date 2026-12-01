@@ -8,12 +8,14 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "8b228bf7edca80f97999b9912be8a0a470fa81a7",
+    "latestScopedApplicationCommit": "d7602da8bfaae41aff0a2aaa82bfb611abb1723c",
     "latestOhioTraditionalLevyEvidenceKey": "activeContinuation.dec01TraditionalSchoolGuidedLevy",
     "currentLocalReleaseCheck": {
-      "source": "3783468eedc8cd1cb6948054cc8c5dfbafa0c091",
-      "path": ".local/upgrade-evidence/dec01-release-verification/3783468eedc8cd1cb6948054cc8c5dfbafa0c091/frozen",
-      "status": "running",
+      "source": "d7602da8bfaae41aff0a2aaa82bfb611abb1723c",
+      "path": ".local/upgrade-evidence/dec01-release-verification/d7602da8bfaae41aff0a2aaa82bfb611abb1723c/frozen-two-workers",
+      "status": "scheduled",
+      "workers": 2,
+      "earlierAttempts": "Two overlapping full runs recorded 17 and 14 five-second timeouts respectively, plus the same missing Ohio support-page disclosure. The missing disclosure was restored at d7602da8b and both unmodified support suites passed all 13 tests. Serial release execution now uses CI's two-worker setting and the existing deadlines.",
       "previousSource": "a76b44965a37fa4845387033b42321956ae9db46",
       "previousOutcome": "Unit and coverage each passed 32,462 with 94 existing skips and 89.14% branches. Lint then found one undefined URL reference in the timing test. The corrected revision passed scoped ESLint and all four timing tests."
     },
@@ -461,6 +463,7 @@
       "verified": { "focusedTests": 226, "focusedFiles": 8, "independentFocusedTests": 62, "specRefs": 9, "webTypes": "passed", "scopedLintErrors": 0, "existingScopedLintWarnings": 1 },
       "independentRecheck": "The actual saved-workspace updater preserves the traditional levy on a separate IT 1040 payment edit and suspends it on inconsistent residency.",
       "chromiumReadback": "On the production build served locally, a synthetic taxpayer entered and confirmed Talawanda 0909 records, reopened the $479 levy on $47,850 school-taxable income, edited only the separate state payment reference, and reopened the intact school confirmation.",
+      "localRecovery": { "source": "c55170381900e3e08dc79aef145888d67d58e51d", "chromiumCases": 2, "directRoundTrips": 2, "adjacentTestsPassed": 49, "outcome": "Encrypted download restored into a new local workspace. Earned accounts kept both dates and both payment histories. Traditional levy and its separate state account survived reload. The first earned run reached a timeout during cold compilation before case entry; the warm rerun passed." },
       "filingQualified": false
     },
     "dec01OhioEarnedSchoolGuidedSettlement": {

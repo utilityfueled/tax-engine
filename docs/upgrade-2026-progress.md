@@ -53,6 +53,19 @@ coverage mode, with 94 existing skips and 89.14% branch coverage. Global
 lint found an unimported Node URL constructor in the timing test.
 `3783468ee` fixes it. All four timing tests and scoped ESLint passed.
 
+Two overlapping runs also found a missing support-page disclosure and
+recorded 17 and 14 five-second timeouts. At `d7602da8b` the Ohio page
+again names district rate, resident compensation and withholding alongside
+the new levy and balance previews. Both existing disclosure suites passed
+all 13 tests. The next complete run uses CI's two-worker limit.
+
+On `c55170381`, both Ohio examples survived encrypted backup download,
+restore into a fresh local workspace and another reload. The earned example
+retained the two statement dates and payment histories. The traditional
+example retained its March 3 school confirmation and March 2 state payment
+record. Two direct round-trips and 49 related tests also passed. One cold
+browser attempt timed out during compilation before entering the case.
+
 ## December 1 PostgreSQL billing verification
 
 All 47 tests in the AI ledger, storage-mode and credit-checkout reconciliation
