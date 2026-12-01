@@ -57,6 +57,15 @@ Account access and human review remain open. [Luna](https://developers.openai.co
 [OpenAI lifecycle](https://developers.openai.com/api/docs/deprecations) ·
 [Gemini pricing](https://aistudio.google.com/docs/pricing#gemini-3.8-flash).
 
+`310100a11` binds qualification to request contract v4. The provider body ID
+identifies the response, and a separately hashed request ID supports receipt
+matching. Repeated bodies under fresh headers and repeated headers without
+a body ID both hold disputed usage. An independent replay verified the exact
+original cost, later hold and corrected cost at their respective cutoffs.
+Versions 2 and 3 remain readable and reconcilable. All 260 focused tests
+passed, along with type checking, spec validation and generated artifact
+checks. [Executor contract](ai-evaluation-executor.md).
+
 ## December 1 official publication and self-host lifecycle readback
 
 An independent check of 25 official URLs returned 15 PDFs and 10 HTTP 404s.

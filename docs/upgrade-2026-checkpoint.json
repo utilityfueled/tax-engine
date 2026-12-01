@@ -8,8 +8,9 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "58799fbb4a8043d89ba2db91372de50ad0857c4c",
+    "latestScopedApplicationCommit": "310100a111964b29caa28dd72d2d10c7fa6e0dd1",
     "latestAiBoundCapabilityEvidenceKey": "activeContinuation.dec01BoundCapabilityQualification",
+    "latestAiCanonicalProviderEvidenceKey": "activeContinuation.dec01CanonicalProviderIdentity",
     "latestForm8959PhysicalEvidenceKey": "activeContinuation.dec01Form8959PhysicalDrafts",
     "latestAiUndatedProbeEvidenceKey": "activeContinuation.dec01UndatedProbeReplay",
     "latestStrictBrowserAuditEvidenceKey": "activeContinuation.dec01StrictBrowserAuditRefresh",
@@ -427,6 +428,16 @@
     ]
   },
   "activeContinuation": {
+    "dec01CanonicalProviderIdentity": {
+      "source": "310100a111964b29caa28dd72d2d10c7fa6e0dd1",
+      "requestContract": "provider-eval-request/4",
+      "olderContracts": "v2 and v3 report and reconcile remain supported; newly approved qualification requires v4",
+      "verification": {"focusedTests": 260, "testFiles": 12, "scopedSpecEntries": 28, "typecheck": "passed", "generatedEvalArtifacts": "passed", "diffCheck": "passed"},
+      "independentReceiptChronology": {"originalBoundUsd": "0.00006", "caseDisputedMaximumUsd": "0.0111056", "capabilityDisputedMaximumUsd": "0.0016896", "replacementUsd": "0.00012", "reserveAfterCorrectionUsd": "0", "earlierFullReportsMatch": true},
+      "syntheticCases": ["replayed body with new request headers", "replayed header without a body ID", "provider-scoped receipt alias and correction", "v2/v3 report and reconciliation"],
+      "liveProviderRequests": 0,
+      "promotionAuthorized": false
+    },
     "dec01BoundCapabilityQualification": {
       "source": "58799fbb4a8043d89ba2db91372de50ad0857c4c",
       "spec": "spec/federal/ai-evaluation-application.yaml",
