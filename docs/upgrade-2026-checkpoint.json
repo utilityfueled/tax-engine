@@ -5,7 +5,11 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "2235b2a78407134b60373478af65ccdac96ffd87",
+    "latestScopedApplicationCommit": "95acb69f2340c8e2213a47f434e5e078f1fe035f",
+    "latestOhioResidencyReplayEvidenceKey": "activeContinuation.nov30OhioOwnedResidencyReplay",
+    "latestGeminiReceiptEvidenceKey": "activeContinuation.nov30GeminiResponseReceipts",
+    "latestMortgageMonthEvidenceKey": "activeContinuation.nov30ObservedMortgageMonths",
+    "latestOhioBankReferenceEvidenceKey": "activeContinuation.nov30OhioDraftBankReference",
     "latestExactAppCoverageEvidenceKey": "activeContinuation.nov30IntegratedIraAndRolloutGitCheckout.coverage",
     "latestExactUnitEvidenceKey": "activeContinuation.nov30OhioWorkspacePdfTestBatch.controlledUnit",
     "latestAiRolloutReviewerEvidenceKey": "activeContinuation.nov30AiRolloutReviewerIdentity",
@@ -353,6 +357,43 @@
     ]
   },
   "activeContinuation": {
+    "nov30OhioOwnedResidencyReplay": {
+      "source": "4680814c2270165e848baf9542aab1a707ed77f6",
+      "evidence": ".local/upgrade-evidence/dec01-oh-owned-residency-parse-package",
+      "verification": "Two duplicate-parse regressions reproduced before implementation. All 194 exact scoped tests and 60 audit tests passed. Separate engineering review passed 144 tests. Reuse requires the exact frozen input and its internally owned pending-header federal result.",
+      "browser": {
+        "evidence": ".local/upgrade-evidence/dec01-current-oh-latest-browser.H1pgtH8x",
+        "run": "Local production-mode Chromium, Ohio desktop and mobile",
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "matchedSampleHashes": 15,
+        "cleanup": "Isolated volume ejected normally."
+      }
+    },
+    "nov30GeminiResponseReceipts": {
+      "source": "cf08df740f2447bcc5b83a92d05c8083aeb6513a",
+      "evidence": [
+        ".local/upgrade-evidence/dec01-gemini-receipt-package",
+        ".local/upgrade-evidence/nov30-gemini-hosted-receipt"
+      ],
+      "officialSource": "https://aistudio.google.com/api-reference/generate-content#Resource:GenerateContentResponse",
+      "verification": "117 adapter, transport and ledger tests passed with disposable PostgreSQL 16.14. Synthetic repeated and reconciled receipts produced one $0.00873 provider charge and one retail cent and preserved the duplicate holds. The exact tracked overlay passed 64 tests with 33 PostgreSQL-dependent skips and passed web types, lint, spec and the 60 audit tests. Model artifacts are synchronized. Live provider and promotion evidence remain open."
+    },
+    "nov30ObservedMortgageMonths": {
+      "source": "23ed3b0d747f6abc9208fdf4e81d09aa4e7df3f5",
+      "evidence": ".local/upgrade-evidence/dec01-mortgage-monthly-observations-package",
+      "officialSources": [
+        "https://www.irs.gov/publications/p936",
+        "https://www.ecfr.gov/current/title-26/section-1.163-10T"
+      ],
+      "verification": "Positive pre-origination balances and months that have yet to end as of the observation are held. A confirmed zero in an otherwise qualified month remains eligible for the denominator. The agent suite passed 141 cases. The exact tracked overlay passed 27 cases, root and web types, lint, spec and the 60 audit tests."
+    },
+    "nov30OhioDraftBankReference": {
+      "source": "95acb69f2340c8e2213a47f434e5e078f1fe035f",
+      "evidence": ".local/upgrade-evidence/dec01-oh-bank-account-masks-package",
+      "verification": "Six masked-reference acceptance regressions reproduced through reopened private drafts. All 177 exact focused tests passed across bank interest, combined dividends and the Treasury control. Also passed typecheck, scoped lint, spec and 60 audit tests. The supported private draft paths cover full-year, part-year and nonresident Ohio."
+    },
     "nov30OhioWorkspacePdfTestBatch": {
       "source": "90c25970b6ce1cd878adf175f87a1d798e7b8e28",
       "evidence": ".local/upgrade-evidence/dec01-oh-workspace-pdf-validation-package",

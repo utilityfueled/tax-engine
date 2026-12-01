@@ -23,6 +23,34 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact `c7640bc0c` passed all 655 runnable local Chromium cases with five existing skips. The new managed and container Linux jobs are queued. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Strict Linux browser passes and final image evidence remain required. |
 
+## November 30 Ohio replay, mortgage sources and Gemini receipts
+
+- `4680814c2` reuses parsed Ohio residency for the same frozen input and
+  internally owned federal result during pending school-district replay.
+  All 194 exact scoped tests and six local Chromium cases passed across
+  desktop and mobile. All 15 sample document hashes matched and the test
+  volume ejected normally. Linux verification remains open.
+- `cf08df740` uses the Gemini response identifier to deduplicate hosted
+  settlement and reconciliation. A disposable PostgreSQL 16.14 test suite
+  passed 117 tests. The synthetic repeated receipt posted one `$0.00873`
+  provider charge and one retail cent. Duplicate reservations kept their
+  previously held amounts. The tracked overlay passed 64 tests with 33
+  PostgreSQL-dependent skips. Model artifacts, web types and lint passed.
+  [Gemini response schema](https://aistudio.google.com/api-reference/generate-content#Resource:GenerateContentResponse).
+- `23ed3b0d7` holds positive monthly mortgage balances before origination
+  and months that have yet to end as of the observation date. A confirmed
+  zero in an otherwise qualified month counts toward the average. The agent
+  suite passed 141 tests and the exact tracked overlay passed 27, with root
+  and web types and scoped lint.
+  [IRS Publication 936](https://www.irs.gov/publications/p936) ·
+  [26 CFR §1.163-10T(h)(3)(ii)](https://www.ecfr.gov/current/title-26/section-1.163-10T).
+- `95acb69f2` holds repeated masked bank account references after reopening
+  private Ohio drafts for all three residency statuses. The 177 exact
+  focused tests include combined dividend drafts, full account references
+  and the separate Treasury coupon controls. Typecheck and scoped lint
+  passed. Spec, inventory and the 60-case browser source audit passed for
+  each of these four changes.
+
 ## November 30 outbound Pennsylvania investment sources and AI evidence
 
 - Strict local Chromium on `c7640bc0c` passed 655 runnable cases across
