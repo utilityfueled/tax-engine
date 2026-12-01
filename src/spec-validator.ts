@@ -17,6 +17,15 @@ export interface SpecLine {
   line: string;
   description: string;
   testRef?: string | null;
+  testRefs?: string[];
+}
+
+export function declaredTestRefs(line: SpecLine): string[] {
+  const additional = line.testRefs;
+  if (additional !== undefined && (!Array.isArray(additional) || additional.some(ref => typeof ref !== "string"))) {
+    throw new Error(`Expected testRefs to be a list of test references on spec line ${line.line}`);
+  }
+  return [...new Set([...(line.testRef ? [line.testRef] : []), ...(additional ?? [])])];
 }
 
 export interface SpecFile {
@@ -218,18 +227,6 @@ export function buildSpecCoverageReport(
       totalLines++;
       if (line.testRef) {
         coveredLines++;
-        if (shouldValidateRefs) {
-          const result = validateTestRef(line.testRef);
-          if (!result.valid) {
-            brokenTestRefs.push({
-              filePath,
-              form: spec.form,
-              line: line.line,
-              testRef: line.testRef,
-              reason: result.reason,
-            });
-          }
-        }
       } else {
         uncoveredLines.push({
           filePath,
@@ -237,6 +234,14 @@ export function buildSpecCoverageReport(
           line: line.line,
           description: line.description,
         });
+      }
+      if (shouldValidateRefs) {
+        for (const testRef of declaredTestRefs(line)) {
+          const result = validateTestRef(testRef);
+          if (!result.valid) {
+            brokenTestRefs.push({ filePath, form: spec.form, line: line.line, testRef, reason: result.reason });
+          }
+        }
       }
     }
   }

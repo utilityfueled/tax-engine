@@ -247,7 +247,7 @@ lines:
     testRef: "tests/engine/forms/form-8995-a.test.ts::Form 8995-A Part IV - aggregation elections"
     testRefs:
       - "tests/engine/forms/form-8995-a.test.ts::aggregation rejects a component name shared by multiple source records"
-      - "tests/engine/federal.test.ts::Form 8995-A checks aggregation names against original zero-QBI sources"
+      - "tests/engine/federal.test.ts::Form 8995-A checks aggregation names against original zero-QBI sources (%j)"
 
   # ═══════════════════════════════════════════════════════════
   # REIT Dividends and Qualified PTP Income

@@ -5,3 +5,12 @@ lines:
     description: "Require the complete literal title for a TypeScript spec reference"
     formula: "A TypeScript reference resolves only when a test, suite, or parameterized test declares the exact title. Parameterized titles include their format placeholders. A shortened title or a mention in a comment does not resolve."
     testRef: "tests/spec/spec-validator.test.ts::requires the complete literal TypeScript title including parameter placeholders"
+  - line: "supplementalTestReferences"
+    description: "Check every additional regression linked to a spec line"
+    formula: |
+      Count a line once when its primary test reference is present. Validate
+      that reference and every entry in its optional testRefs list, including
+      when an additional reference is the only one that fails. Additional
+      references cannot replace a missing primary reference. Inventory test
+      coverage and explicit implementation links use the same declared tests.
+    testRef: "tests/spec/spec-validator.test.ts::checks every supplemental reference while counting each line once"

@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "fs";
 import { basename, dirname, extname, join, relative, resolve } from "path";
 import { parse } from "yaml";
-import { collectSpecFilePaths, loadSpecs, validateTestRef } from "../src/spec-validator.js";
+import { collectSpecFilePaths, declaredTestRefs, loadSpecs, validateTestRef } from "../src/spec-validator.js";
 import { validateImplementationLinks, type CoverageImplementationLink } from "./lib/coverage-implementation-links.js";
 
 interface CoverageInventoryEntry {
@@ -213,7 +213,7 @@ function inferSpecTestCoverage(specPath: string) {
       return false;
     }
 
-    return validateTestRef(line.testRef).valid;
+    return declaredTestRefs(line).every(reference => validateTestRef(reference).valid);
   });
 }
 
@@ -374,7 +374,7 @@ function main() {
     JSON.parse(readFileSync(resolve(projectRoot, "spec/coverage/implementation-links.json"), "utf8")),
     {
       specTestRefs: new Map(loadSpecs(specPaths).map(({ filePath, spec }) => [
-        specKey(filePath), new Set(spec.lines.flatMap(line => line.testRef ? [line.testRef] : [])),
+        specKey(filePath), new Set(spec.lines.flatMap(declaredTestRefs)),
       ])),
       isFile: path => existsSync(resolve(projectRoot, path)) && statSync(resolve(projectRoot, path)).isFile(),
       validTestRef: reference => validateTestRef(reference).valid,

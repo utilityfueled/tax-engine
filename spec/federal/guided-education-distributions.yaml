@@ -83,7 +83,7 @@ lines:
     testRef: "tests/guided-interview/guided-education-distributions.test.ts::reconciles a 2026 primary 529 rollover with actual IRA contributions"
     testRefs:
       - "tests/guided-interview/guided-education-distributions.test.ts::holds a lower 529 total when IRA contribution timing remains unresolved"
-      - "tests/guided-interview/guided-education-distributions.test.ts::holds a lower 529 total when the asserted primary beneficiary tax ID is missing or different"
+      - "tests/guided-interview/guided-education-distributions.test.ts::holds a lower 529 total when the asserted primary beneficiary tax ID is missing or different (%s)"
       - "tests/guided-interview/guided-education-distributions.test.ts::keeps the 529 source rules when the beneficiary and recipient are both outside the return"
   - line: "source-invalidation"
     description: "Reconfirm changed source coordination"

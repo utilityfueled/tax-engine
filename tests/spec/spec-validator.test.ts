@@ -167,6 +167,36 @@ describe("testRef validation", () => {
     expect(result).toEqual({ valid: false, reason: "bad-format" });
   });
 
+  it("checks every supplemental reference while counting each line once", () => {
+    const primary = "tests/spec/spec-validator.test.ts::rejects a testRef with no :: separator";
+    const missing = "tests/spec/spec-validator.test.ts::absent supplemental regression";
+    const lines = [
+      { line: "1", description: "linked", testRef: primary, testRefs: [primary, missing] },
+      { line: "2", description: "missing primary", testRefs: ["malformed"] },
+    ];
+    const spec = { filePath: "example.yaml", spec: { form: "Example", lines } };
+    const report = buildSpecCoverageReport([spec]);
+    expect(report.totalLines).toBe(2);
+    expect(report.coveredLines).toBe(1);
+    expect(report.uncoveredLines.map(line => line.line)).toEqual(["2"]);
+    expect(report.brokenTestRefs.map(ref => [ref.line, ref.testRef, ref.reason])).toEqual([
+      ["1", missing, "test-not-found"],
+      ["2", "malformed", "bad-format"],
+    ]);
+  });
+
+  it.each(['"one reference"', '[42]'])("rejects malformed supplemental reference lists from YAML (%s)", (value) => {
+    const fixture = join(makeTempSpecTree(), "state", "malformed-list.yaml");
+    writeFileSync(fixture, [
+      "form: Example",
+      "lines:",
+      "  - line: detail",
+      "    description: Example",
+      `    testRefs: ${value}`,
+    ].join("\n"));
+    expect(() => buildSpecCoverageReport(loadSpecs([fixture]))).toThrow("Expected testRefs to be a list of test references on spec line detail");
+  });
+
   it("reports broken testRefs in coverage report", () => {
     const tempDir = makeTempSpecTree();
     writeFileSync(
