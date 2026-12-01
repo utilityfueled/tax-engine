@@ -22,7 +22,7 @@ import { roundDollar } from "@/utils/decimal.js";
 import {readPA2026GovernmentUnemployment,type PA2026GovernmentUnemploymentContext} from './pa-2026-unemployment-source.js';
 import { AuditTrail } from "@/utils/audit.js";
 import { calculatePAReciprocalCompensation } from "./pa-reciprocity.js";
-import { getPASchoolDistrictName, matchesPASchoolDistrictName } from "./pa-school-district-catalog.js";
+import { matchesPublishedPASchoolDistrict } from "./pa-school-district-catalog.js";
 import {calculatePAScheduleA,type PAScheduleAResult} from "./pa-schedule-a.js";
 import {calculatePAScheduleB,type PAScheduleBResult} from "./pa-schedule-b.js";
 import type { CalculatedLine } from "@/models/outputs.js";
@@ -146,11 +146,8 @@ function deriveResidency(source: PAResidencySources, year: number) {
   if (!/^[A-Z]{2}$/.test(r.dec31PrincipalResidenceState)) return error("actual December31 principal-residence state is required");
   if (r.dec31PrincipalResidenceState === "PA") {
     if (!/^\d{5}$/.test(r.schoolDistrictCode) || r.schoolDistrictCode === "99999" || !r.schoolDistrictName.trim()) return error("actual December31 PA school district source is required");
-    if (year === 2026) {
-      const publishedName = getPASchoolDistrictName(r.schoolDistrictCode);
-      if (publishedName === undefined || !matchesPASchoolDistrictName(r.schoolDistrictName, publishedName)) {
-        return error("reconcile the December 31 school district code and name with the published Pennsylvania directory");
-      }
+    if ((year === 2025 || year === 2026) && !matchesPublishedPASchoolDistrict(r.schoolDistrictCode, r.schoolDistrictName)) {
+      return error("reconcile the December 31 school district code and name with the published Pennsylvania directory");
     }
   } else if (r.schoolDistrictCode !== "99999") return error("actual outside-PA December31 principal residence uses instructed school code99999");
   const residentPeriods = derived === "resident" ? [{ from: first, through: last }] : derived === "nonresident" ? [] : periods.filter((_, i) => r.domicilePeriods[i].state === "PA");

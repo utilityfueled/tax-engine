@@ -2,6 +2,7 @@
 import Decimal from 'decimal.js';
 import {calculatePAMarriedPriorHistory} from './pa-married-prior-history.js';
 import {calculatePAMarriedResidencySources} from './pa-married-residency-sources.js';
+import {matchesPublishedPASchoolDistrict} from './pa-school-district-catalog.js';
 import {sha256} from '@noble/hashes/sha2.js';
 import {bytesToHex} from '@noble/hashes/utils.js';
 import {PAMarriedOrdinarySourcesSchema,type PAMarriedOrdinarySources} from '@/models/pa-married-ordinary-sources.js';
@@ -89,12 +90,19 @@ export function calculatePAMarriedOrdinaryReturnWithFederal(input:TaxYearInput,r
   if(mode==='J'&&(row.individualSupportDhsLiability!==false||row.individualCourtObligation!==false))return fail('actual support/DHS/court liability requires separate PA returns');
   const r=row.residency;ref(r.sourceReference);
   if(!residency&&(r.factsConfirmed!==true||r.domicileState!=='PA'||day(r.domicileFrom)!==start||day(r.domicileThrough)!==end||day(r.paAbodeFrom)!==start||day(r.paAbodeThrough)!==end||r.actualDaysInPA===null||r.actualDaysInPA<=30||r.actualDaysInPA>daysInYear||!/^\d{5}$/u.test(r.dec31SchoolDistrictCode)||r.dec31SchoolDistrictCode==='99999'||!r.dec31SchoolDistrictName.trim()))return fail('actual full-year PA domicile/abode/day/school sources are incomplete; mixed residency needs its successor');
+  if (y === 2025 && !residency && !matchesPublishedPASchoolDistrict(r.dec31SchoolDistrictCode, r.dec31SchoolDistrictName)) {
+   fail(`reconcile the December 31 school district code and name for the ${tag} owner with the published Pennsylvania directory`);
+  }
   const pay=row.payments;ref(pay.sourceReference);ref(pay.priorReturnSourceReference);
   if(sources.paymentSources===undefined&&(pay.allCurrentPaymentsReviewedConfirmed!==true||pay.estimatedPaymentsStatus!=='known_none'||pay.extensionPaymentsStatus!=='known_none'||pay.priorCreditStatus!=='known_none'||pay.originalReceipts.length||!['no_return','not_used','actual_return'].includes(pay.priorReturnStatus)))return fail('actual complete payment history unknown or requires original account/transfer successor');
   owners.set(tag,row);
  }
  const primary=owners.get('primary'),spouse=owners.get('spouse');if(!primary||!spouse)return fail('both actual owner source packets required');
- if(mode==='J'&&(primary.residency.dec31SchoolDistrictCode!==spouse.residency.dec31SchoolDistrictCode||normalized(primary.residency.dec31SchoolDistrictName)!==normalized(spouse.residency.dec31SchoolDistrictName)))return fail('cohabiting original joint household school sources disagree');
+ if (mode === 'J') {
+  const sameCode = primary.residency.dec31SchoolDistrictCode === spouse.residency.dec31SchoolDistrictCode;
+  const sameName = y === 2025 || normalized(primary.residency.dec31SchoolDistrictName) === normalized(spouse.residency.dec31SchoolDistrictName);
+  if (!sameCode || !sameName) return fail('cohabiting original joint household school sources disagree');
+ }
  const coverage=sources.coverage;ref(coverage.sourceReference);
  for(const [key,value] of Object.entries(coverage))if(key.endsWith('Confirmed')&&!['allDependentSourcesKnownNoneConfirmed','allCareExpensesAndEmployerBenefitsKnownNoneConfirmed'].includes(key)&&value!==true)return fail('actual complete income/expense/credit/worldwide source review is unknown');
  const localNames=new Set<string>();if(!coverage.localJurisdictions.length)return fail('actual local residence/work obligations are missing');for(const local of coverage.localJurisdictions){ref(local.name);ref(local.sourceReference);const id=normalized(local.name);if(local.separateReturnRequired!==true||localNames.has(id))return fail('actual separate local obligation is unknown or duplicate');localNames.add(id);}

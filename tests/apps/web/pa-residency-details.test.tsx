@@ -9,9 +9,11 @@ import type { PAResidencySources } from "@/models/pa-residency.js";
 import { mountGuidedPanel } from "./guided-panel-dom";
 // Spec: spec/state/pa-residency-sources.yaml guide-ui.
 
-it("PA2026 residency guide reconciles a saved district name against the published code", async () => {
-  const { input } = pa2026OrdinaryDraftFixture("part_year");
-  const saved = structuredClone(input.paResidencySources);
+it.each([2025, 2026])("PA%s residency guide reconciles a saved district name against the published code", async year => {
+  const current = paOrdinaryResidencyFixture("part_year");
+  const next = pa2026OrdinaryDraftFixture("part_year");
+  const input = year === 2025 ? current.input : next.input;
+  const saved = structuredClone(year === 2025 ? current.sources : next.input.paResidencySources);
   saved.residency.schoolDistrictName = "Gettysburg Area";
   let latest = saved;
   function Harness() {

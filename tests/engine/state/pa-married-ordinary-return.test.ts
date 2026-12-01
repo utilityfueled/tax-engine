@@ -7,6 +7,25 @@ import {paMarriedOrdinaryFixture,marriedOriginals} from '../../fixtures/pa-marri
 import {paOrdinaryReturnFixture} from '../../fixtures/pa-ordinary-return.js';
 function fixture(mode:'J'|'M'='J'){return paMarriedOrdinaryFixture(mode);}
 function refresh(f:ReturnType<typeof fixture>){f.sources.originalFederalSources=marriedOriginals(f.input);}
+it.each(['J', 'M'] as const)('PA2025 married %s full-year composition requires matched school districts', mode => {
+ const {input, sources} = fixture(mode);
+ for (const {residency} of sources.owners) residency.dec31SchoolDistrictName = 'Reading';
+ expect.soft(() => calculatePAMarriedOrdinaryReturn(input, sources)).toThrow(/December 31 school district.*published/i);
+
+ Object.assign(sources.owners[0].residency, {dec31SchoolDistrictCode: '46730', dec31SchoolDistrictName: 'Spring - Ford Area'});
+ Object.assign(sources.owners[1].residency, {dec31SchoolDistrictCode: '46730', dec31SchoolDistrictName: 'spring–ford area school district'});
+ const result = calculatePAMarriedOrdinaryReturn(input, sources);
+ expect(result.returns.map(row => row.schoolDistrictCode)).toEqual(mode === 'J' ? ['46730'] : ['46730', '46730']);
+ expect(result.returns[0].schoolDistrictName).toBe('Spring - Ford Area');
+
+ Object.assign(sources.owners[1].residency, {dec31SchoolDistrictCode: '06700', dec31SchoolDistrictName: 'Reading'});
+ if (mode === 'J') {
+  expect(() => calculatePAMarriedOrdinaryReturn(input, sources)).toThrow(/joint household school sources disagree/i);
+ } else {
+  expect(calculatePAMarriedOrdinaryReturn(input, sources).returns.map(row => row.schoolDistrictCode)).toEqual(['46730', '06700']);
+ }
+});
+
 it('PA married ordinary derives joint and actual separate owner returns',()=>{
  const j=fixture();const joint=calculatePAMarriedOrdinaryReturn(j.input,j.sources);expect(joint.filingMode).toBe('J');expect(joint.returns.map(r=>r.accountHolder)).toEqual(['joint']);expect(joint.returns[0].pa40.taxLiability.toString()).toBe('2456');expect(joint.returns[0].pa40.stateWithholding.toString()).toBe('2456');expect(joint.returns[0].pa40.netOverpayment.toString()).toBe('0');expect(joint.returns[0].scheduleSP.filingCategory).toBe('married');
  const m=fixture('M');const separate=calculatePAMarriedOrdinaryReturn(m.input,m.sources);expect(separate.returns.map(r=>r.accountHolder)).toEqual(['primary','spouse']);expect(separate.returns.map(r=>r.pa40.taxLiability.toString())).toEqual(['1535','921']);expect(separate.returns.map(r=>r.pa40.compensation.toString())).toEqual(['50000','30000']);expect(separate.returns.map(r=>r.scheduleSP.eligibilityIncome.toString())).toEqual(['80000','80000']);expect(separate.returns.map(r=>r.pa40.taxDue.toString())).toEqual(['0','0']);expect(separate.readiness.filingEligible).toBe(false);

@@ -8,6 +8,24 @@ import {preparePAMarriedReturnReview,resolvePAMarriedReturnReview} from '@/pdf/p
 import {PAMarriedOrdinarySourcesSchema} from '@/models/pa-married-ordinary-sources.js';
 import {calculatePAReturn} from '@/engine/state/pa-orchestrator.js';
 describe('PA married actual separate residency sources',()=>{
+ it('PA2025 detailed married composition checks the actual school facts of each owner', () => {
+  const {input, sources} = paMarriedMixedResidencyFixture('part_year');
+  for (const {residency} of sources.residencySources.owners) {
+   const original = residency.schoolDistrictName;
+   residency.schoolDistrictName = 'Reading';
+   expect.soft(() => calculatePAMarriedOrdinaryReturn(input, sources)).toThrow(/December 31 school district.*published/i);
+   residency.schoolDistrictName = original;
+  }
+  const older = structuredClone(sources.owners.map(owner => owner.residency));
+  const result = calculatePAMarriedOrdinaryReturn(input, sources);
+  expect(result.returns.map(row => row.schoolDistrictCode)).toEqual(['02745', '02745']);
+  expect(sources.owners.map(owner => owner.residency)).toEqual(older);
+
+  const nonresident = paMarriedMixedResidencyFixture();
+  const outside = calculatePAMarriedOrdinaryReturn(nonresident.input, nonresident.sources);
+  expect(outside.returns.map(row => row.schoolDistrictCode)).toEqual(['02745', '99999']);
+ });
+
  it('retains actual federal MFJ while taxing only original nonresident PA payroll',()=>{
   const f=paMarriedMixedResidencyFixture(),before=structuredClone(f),r=calculatePAMarriedOrdinaryReturn(f.input,f.sources);
   expect(r.federal.filingStatus).toBe('married_filing_jointly');expect(r.federal.adjustedGrossIncome.toString()).toBe('80000');

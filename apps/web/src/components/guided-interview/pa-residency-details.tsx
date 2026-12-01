@@ -78,9 +78,10 @@ export function PAResidencyDetails({ originalInput, data, onChange }: {
   const update = (patch: Partial<PAResidencySources>) => { setMessage(""); onChange(updateGuidedPAResidencySources(current, patch)); };
   const residency = current.residency;
   const updateResidency = (patch: Partial<typeof residency>) => update({ residency: { ...residency, ...patch } });
-  const is2026 = (originalInput?.taxpayer.taxYear ?? current.sourceTaxYear) === 2026;
+  const taxYear = originalInput?.taxpayer.taxYear ?? current.sourceTaxYear;
+  const is2026 = taxYear === 2026;
   const hasTwo2026DomicilePeriods = is2026 && residency.domicilePeriods.length === 2;
-  const showSchoolDistrictLookup = is2026 && residency.dec31PrincipalResidenceState === "PA";
+  const showSchoolDistrictLookup = (taxYear === 2025 || is2026) && residency.dec31PrincipalResidenceState === "PA";
   const publishedDistrictName = showSchoolDistrictLookup ? getPASchoolDistrictName(residency.schoolDistrictCode) : undefined;
   const [firstDomicile, secondDomicile] = residency.domicilePeriods;
   const showOutboundTaxResidence = hasTwo2026DomicilePeriods && residency.status === "nonresident"

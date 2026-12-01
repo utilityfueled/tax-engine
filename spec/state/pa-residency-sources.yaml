@@ -31,6 +31,34 @@ lines:
       full outside-abode and <=30 PA days facts; statutory residency requires
       actual PA permanent abode and >183 PA days, not presence alone.
     testRef: "tests/engine/state/pa-residency-sources.test.ts::PA actual residency sources - derives all three ordinary residency classes"
+  - line: "december-31-school-district-2025"
+    description: "Match the 2025 PA-40 school code and name to the published December 31 district"
+    formula: |
+      Match confirmed Pennsylvania principal-residence district facts in the
+      ordinary, married full-year and married detailed-residency methods to
+      the 2025 PA-40 county table. Pages 46 and 47 contain 597 district rows
+      and 500 distinct codes. Every distinct code and its name match the
+      existing directory. The repeated Spring - Ford Area and Spring-Ford
+      Area entries both use code 46730. Accept differences in case, spacing,
+      punctuation and the generic School District suffix that the directory
+      matcher already normalizes. Each joint spouse must supply a matching
+      pair, and both spouses must have the same code. Preserve the entered
+      name, outside-Pennsylvania code 99999 and intentionally unknown legacy
+      summary fields in the detailed married method. Guided confirmation,
+      saved-source replay, direct composition and official review use the
+      same validation. The guide offers the published name for the entered
+      code without inferring district from mailing address or domicile.
+    sources:
+      - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf#page=5"
+      - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf#page=46"
+      - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf#page=47"
+    testRef: "tests/engine/state/pa-ordinary-return.test.ts::PA2025 %s composer and paper hold a contradictory school district"
+    testRefs:
+      - "tests/engine/state/pa-ordinary-return.test.ts::PA2025 preserves published school district aliases and outside code 99999"
+      - "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2025 rejects an unlisted school district on confirmation and saved replay"
+      - "tests/engine/state/pa-married-ordinary-return.test.ts::PA2025 married %s full-year composition requires matched school districts"
+      - "tests/engine/state/pa-married-residency-sources.test.ts::PA2025 detailed married composition checks the actual school facts of each owner"
+      - "tests/apps/web/pa-residency-details.test.tsx::PA%s residency guide reconciles a saved district name against the published code"
   - line: "december-31-school-district-2026"
     description: "Match the December 31 Pennsylvania residence district to the published tax code"
     formula: |
@@ -42,7 +70,7 @@ lines:
       typographic punctuation and the generic School District suffix without
       inferring a district from mailing address or domicile. Allow the owner
       to select the published name in the guide. Preserve outside-Pennsylvania
-      residence code 99999 and historical matching behavior.
+      residence code 99999.
     sources:
       - "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/school-district-personal-income-tax/school-district-codes"
       - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/taxtypes/pit/documents/school_codes.pdf"

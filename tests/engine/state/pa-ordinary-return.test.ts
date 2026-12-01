@@ -11,6 +11,31 @@ import {preparePAOrdinaryReturnReview} from '@/pdf/pa-ordinary-return-review-con
 // The annual source fixtures include fictional year-end payroll.
 beforeEach(() => vi.setSystemTime(new Date(2027, 3, 16, 12)));
 afterEach(() => vi.useRealTimers());
+
+it.each(['resident', 'part_year'] as const)('PA2025 %s composer and paper hold a contradictory school district', status => {
+ const {input, facts, sources} = paOrdinaryReturnFixture(status);
+ const district = input.paResidencySources.residency;
+ Object.assign(input, {paOrdinaryReturnFacts: facts, paOrdinaryReturnCompletionSources: sources});
+ for (const [code, name] of [['02745', 'Reading'], ['99998', 'Pittsburgh']]) {
+  district.schoolDistrictCode = code;
+  district.schoolDistrictName = name;
+  expect.soft(() => calculatePAOrdinaryReturn(input, facts, sources)).toThrow(/December 31 school district.*published/i);
+  expect.soft(() => preparePAOrdinaryReturnReview(input)).toThrow(/December 31 school district.*published/i);
+ }
+});
+
+it('PA2025 preserves published school district aliases and outside code 99999', () => {
+ const partYear = paOrdinaryReturnFixture('part_year');
+ for (const name of ['Spring - Ford Area', 'Spring-Ford Area', ' spring – ford area school district ']) {
+  Object.assign(partYear.input.paResidencySources.residency, {schoolDistrictCode: '46730', schoolDistrictName: name});
+  expect(calculatePAOrdinaryReturn(partYear.input, partYear.facts, partYear.sources).schoolDistrictCode).toBe('46730');
+  expect(partYear.input.paResidencySources.residency.schoolDistrictName).toBe(name);
+ }
+ const nonresident = paOrdinaryReturnFixture('nonresident');
+ nonresident.input.paResidencySources.residency.schoolDistrictName = '';
+ expect(calculatePAOrdinaryReturn(nonresident.input, nonresident.facts, nonresident.sources).schoolDistrictCode).toBe('99999');
+});
+
 function partnershipNrk1Fixture() {
  const f = paOrdinaryReturnFixture('nonresident');
  const taxpayer = f.input.taxpayer.primary;

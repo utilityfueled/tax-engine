@@ -65,12 +65,14 @@ it.each([
  expect(result.readiness.filingEligible).toBe(false);
 });
 
-it('PA2025 retains the historical December 31 school district source check', () => {
+it('PA2025 rejects an unlisted school district on confirmation and saved replay', () => {
  const {input} = paOrdinaryReturnFixture('resident', 2025);
  input.paResidencySources.residency.schoolDistrictCode = '00000';
- const confirmed = confirmGuidedPAResidencySources(input, input.paResidencySources);
- const saved = buildGuidedPAResidencySources(input, JSON.parse(JSON.stringify(confirmed)));
- expect(calculatePAResidencySources(input, saved).schoolDistrictCode).toBe('00000');
+ const saved = JSON.parse(JSON.stringify(input.paResidencySources));
+ const contradiction = /December 31 school district.*published/i;
+ expect(() => confirmGuidedPAResidencySources(input, input.paResidencySources)).toThrow(contradiction);
+ expect(() => buildGuidedPAResidencySources(input, saved)).toThrow(contradiction);
+ expect(() => calculatePAResidencySources(input, saved)).toThrow(contradiction);
 });
 
 function paDomiciliaryOutsideHomeFixture() {

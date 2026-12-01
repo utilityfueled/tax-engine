@@ -3,6 +3,9 @@
  * verified November 29, 2026. The county table repeats districts that span
  * counties. Its 597 published rows map to 500 distinct codes.
  * https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/taxtypes/pit/documents/school_codes.pdf
+ * The 2025 PA-40 instructions, pp. 46–47, list the same 597 rows and 500
+ * code/name pairs. Both printed variants of Spring-Ford Area (46730) match
+ * after normalizing hyphen spacing.
  */
 
 export const PA_SCHOOL_DISTRICT_LOOKUP_URL =
@@ -525,4 +528,9 @@ function normalizeName(name: string): string {
 
 export function matchesPASchoolDistrictName(name: string, publishedName: string): boolean {
   return normalizeName(name) === normalizeName(publishedName);
+}
+
+export function matchesPublishedPASchoolDistrict(code: string, name: string): boolean {
+  const publishedName = getPASchoolDistrictName(code);
+  return publishedName !== undefined && matchesPASchoolDistrictName(name, publishedName);
 }

@@ -2,6 +2,7 @@
 import {PAMarriedResidencySourcesSchema} from '@/models/pa-married-residency-sources.js';
 import type {PAMarriedOrdinarySources} from '@/models/pa-married-ordinary-sources.js';
 import type {TaxYearInput} from '@/models/inputs.js';
+import {matchesPublishedPASchoolDistrict} from './pa-school-district-catalog.js';
 type Owner='primary'|'spouse';
 type Period={from:string;through:string};
 export interface PAMarriedResidencyProof{
@@ -60,8 +61,12 @@ export function calculatePAMarriedResidencySources(input:TaxYearInput,sources:PA
   }
   if(r.status!==status)fail('claimed residency contradicts the actual complete calendar');
   if(!/^[A-Z]{2}$/u.test(r.dec31PrincipalResidenceState))fail('actual December31 principal residence state required');
-  if(r.dec31PrincipalResidenceState==='PA'){if(!/^\d{5}$/u.test(r.schoolDistrictCode)||r.schoolDistrictCode==='99999'||!r.schoolDistrictName.trim())fail('actual December31 PA school district proof required');}
-  else if(r.schoolDistrictCode!=='99999'||!r.schoolDistrictName.trim())fail('actual outside December31 school code99999 and description required');
+  if (r.dec31PrincipalResidenceState === 'PA') {
+   if (!/^\d{5}$/u.test(r.schoolDistrictCode) || r.schoolDistrictCode === '99999' || !r.schoolDistrictName.trim()) fail('actual December31 PA school district proof required');
+   if (y === 2025 && !matchesPublishedPASchoolDistrict(r.schoolDistrictCode, r.schoolDistrictName)) {
+    fail(`reconcile the December 31 school district code and name for the ${tag} owner with the published Pennsylvania directory`);
+   }
+  } else if (r.schoolDistrictCode !== '99999' || !r.schoolDistrictName.trim()) fail('actual outside December31 school code99999 and description required');
   output.set(tag,{status,domicilePeriods:r.domicilePeriods.map(({state,from,through,daysInPA})=>({state,from,through,daysInPA:daysInPA??fail('actual physical presence days required')})),residentPeriods:status==='resident'?[{from:y+'-01-01',through:y+'-12-31'}]:status==='nonresident'?[]:r.domicilePeriods.filter(p=>p.state==='PA').map(({from,through})=>({from,through})),schoolDistrictCode:r.schoolDistrictCode,schoolDistrictName:r.schoolDistrictName});
  }
  if(!output.has('primary')||!output.has('spouse')||[...output.values()].filter(r=>r.status==='resident').length!==1)fail('finite mixed method requires exactly one actual full-year PA resident');
