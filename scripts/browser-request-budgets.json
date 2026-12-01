@@ -552,6 +552,7 @@
     "apps/web/tests/form-172-charitable-origin.spec.ts": "f8fc9a7bb224acbd3cfd1c3ed52fb948a5af5ce649292199537ecaee6699e5e4",
     "apps/web/tests/form-172-operating-k1.spec.ts": "d18bd9df7990b884271f4e01489e0fadb74d6bf5ec898ac1a0d563e81ebcc3c6",
     "apps/web/tests/future-year-sample-upload.spec.ts": "fe98c38bacdf4b6d3c55c63013b72e8157c2e53aa97ef77464dc1684e48c1011",
+    "apps/web/tests/guided-adoption-mfs-carryforward.spec.ts": "01037fd95f83a213e953e33a49f85fed140e43b3f299103604f746dc986bdac0",
     "apps/web/tests/guided-adoption-prior-benefits.spec.ts": "1ad82e40593e790431b59eb8fd3fe8a321088965f7c339b96aa2b4d9eed797bd",
     "apps/web/tests/guided-all-foreign-capital-loss.spec.ts": "550fe39414a0dbeb6cbfaffcbcac771647be419a75d17bab3dd9cc7833cc242a",
     "apps/web/tests/guided-annual-cash-fixture.ts": "fe16a20bad3fdbc4f17d975ce27b9d65506d4974588d74f1344c4b343ebe744e",
@@ -2524,6 +2525,18 @@
       },
       "requestSourceLines": [],
       "reviewBasis": "No filled-return URL/download action/helper in this spec; source search and helper inventory retained",
+      "skippedTitles": []
+    },
+    "guided-adoption-mfs-carryforward.spec.ts": {
+      "caseCount": 1,
+      "bounds": {
+        "filled-return": 0,
+        "provider": 0,
+        "business-expense-analysis": 0,
+        "self-employment-income-analysis": 0
+      },
+      "requestSourceLines": [],
+      "reviewBasis": "Local draft entry and reload only. The audited test asserts zero metered route attempts and replays the worksheet in process.",
       "skippedTitles": []
     },
     "guided-adoption-prior-benefits.spec.ts": {
