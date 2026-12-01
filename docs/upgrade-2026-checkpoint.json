@@ -4,11 +4,11 @@
     "asOf": "2026-12-01",
     "branch": "main",
     "latestLeadFormPublicationEvidenceKey": "activeContinuation.dec01LeadFormIndependentReadback",
-    "latestSelfHostLifecycleEvidenceKey": "activeContinuation.dec01CrossRuntimeUnseededLifecycle",
+    "latestSelfHostLifecycleEvidenceKey": "activeContinuation.dec01LinuxLocalLifecycle15320",
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "f228016ece2651166155da80c55f2daa69c37e3c",
+    "latestScopedApplicationCommit": "991a8342ef7687cead03a67b025d9b8ab6944796",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -17,40 +17,21 @@
     "latestSpecReferenceEvidenceKey": "activeContinuation.dec01SupplementalSpecReferences",
     "latestOhioTraditionalLevyEvidenceKey": "activeContinuation.dec01TraditionalSchoolGuidedLevy",
     "currentLocalReleaseCheck": {
-      "source": "48b302f77d6ff80b3d3423923fbbbfe52dfe4f02",
-      "status": "stopped-at-lint",
-      "path": ".local/upgrade-evidence/dec01-release-verification/48b302f77d6ff80b3d3423923fbbbfe52dfe4f02/frozen-two-workers-volume-tmp",
+      "source": "59e4ed644bbfc90f9b42e3d3eb68ed5d1bea22c6",
+      "status": "running",
       "workers": 2,
-      "previousCompletedRunEvidenceKey": "activeContinuation.dec01FullLocal5571",
+      "path": ".local/upgrade-evidence/dec01-release-verification/59e4ed644bbfc90f9b42e3d3eb68ed5d1bea22c6/frozen-parallel-checks",
+      "previousCompletedRunEvidenceKey": "activeContinuation.dec01CompleteUnitCoverage48b3",
       "latestPassingCombinedEvidenceKey": "activeContinuation.dec01OhioSettlementFullRelease",
-      "interveningLocalRuns": [
-        {
-          "source": "f228016ece2651166155da80c55f2daa69c37e3c",
-          "result": "The unit run passed 32,346, failed 19 and skipped 94. Six other suites failed collection. The failing PDF and cache operations reported ENOSPC in the Mac system temporary directory. The owned volume was ejected."
-        },
-        {
-          "source": "48b302f77d6ff80b3d3423923fbbbfe52dfe4f02",
-          "result": "The first unit process was retired due to the preceding storage failure. Its volume ejected on a normal retry after workers exited. The replacement uses its own RAM volume for the complete source checkout and for test temporary files."
-        }
-      ],
-      "verified": {
-        "unitAndCoveragePassedEach": 32506,
-        "skippedEach": 94,
-        "branchesCovered": 103781,
-        "branchesTotal": 116394,
-        "branchPercent": "89.16",
-        "staticPassed": [
-          "typecheck",
-          "typecheck:contracts",
-          "typecheck:web",
-          "spec:validate",
-          "spec:inventory:check",
-          "eval:models:check",
-          "build"
-        ],
-        "lint": "Two no-undef errors in optional Node-only diagnostics. URL and structuredClone were then made explicit. All nine tooling tests passed and full lint returned zero errors (12,309 pre-existing warnings).",
-        "browserStarted": false,
-        "volumeEjected": true
+      "independentBrowserRun": "030515b61 completed 662 Mac Chromium cases in nine windows, five skipped, zero failures. Public job identifiers below are for their stated source.",
+      "publicRuns": {
+        "source": "15320e6c222dc9eaa6b9db8a40c659ccb6819939",
+        "ci": 46731381999,
+        "docker": 46731382163,
+        "web": 46731382095,
+        "nativeArm64Recovery": 46732007588,
+        "statusAtDispatch": "queued",
+        "productionBuild": "Canceled by Ignored Build Step"
       }
     },
     "latestExactBillingPostgresEvidenceKey": "activeContinuation.dec01ExactBillingPostgres",
@@ -476,6 +457,82 @@
     ]
   },
   "activeContinuation": {
+    "dec01LockContractAndOhioSourceIntake": {
+      "lockContract": "59e4ed644bbfc90f9b42e3d3eb68ed5d1bea22c6",
+      "lockSha256": "1dab448530175146b5543e9d36587ad75ceffe8ee62e31ff0b3f0c65f8411aa1",
+      "before": "15320e6c2 unit: 32505 passed, 94 skipped and one stale lock assertion failed. Both the active spec and exact test now reference the reviewed lock. All ten focused runtime tests passed.",
+      "cli": {
+        "source": "2810fe7fa97c04c08853cca54790904dc19dea4d",
+        "tests": "Null W-2 file accepted before fix. All 15 ingest tests, typecheck, and 62 federal spec lines checked. CLI smoke confirmed null exits 1 before printing an estimate and [] exits 0. Ten optional source-list filenames covered.",
+        "evidence": ".local/upgrade-evidence/dec01-cli-input"
+      },
+      "ohio": {
+        "source": "991a8342ef7687cead03a67b025d9b8ab6944796",
+        "tests": "Full-year 2026 resident who reported no Ohio taxing school district can now answer the two required federal-source and business-source questions. New regression failed before fix; 188 focused tests passed including yes, no, unknown, reopen and 2025 compatibility. Web typecheck, lint of changed files, spec validation, inventory and verification of 2180 browser sources passed.",
+        "evidence": ".local/upgrade-evidence/dec01-ohio-full-year-confirmations.iWddaSF6"
+      },
+      "completedMacBrowser": {
+        "source": "030515b610e90a8fbd0ad7534e9d70bebf5aa4f5",
+        "cases": 662,
+        "passed": 657,
+        "skipped": 5,
+        "failed": 0,
+        "windows": 9,
+        "cleanup": true
+      }
+    },
+    "dec01LinuxLocalLifecycle15320": {
+      "source": "15320e6c222dc9eaa6b9db8a40c659ccb6819939",
+      "runtime": "ARM64 Linux Node/Next, Chromium and pypdf using the macOS-compiled standalone bundle",
+      "buildId": "sRsDU8JT3_u13zG518ap5",
+      "portableSha256": "11abda4f62236960a8785ce2be8d30446ca4eff4d0bb0aaab30eb5720d5197a8",
+      "seconds": [
+        "9.230",
+        "9.104",
+        "10.607"
+      ],
+      "testCases": "Desktop keyboard, mobile keyboard and mobile touch. Each ingested the W-2 sample, calculated $885, checked three 12-page review PDFs, restored the original upload from encrypted backup and deleted the workspaces.",
+      "sourceChecks": "15 source PDFs and 307 immutable compiled files matched. Six newly generated WebP cache files caused the additional whole-tree comparison to exit 1. Guest storage, container and listener cleanup verified.",
+      "evidence": ".local/upgrade-evidence/dec01-linux-local-lifecycle.WrqFhFwD",
+      "remaining": "Qualify the native build and final released image on both architectures."
+    },
+    "dec01CompleteUnitCoverage48b3": {
+      "source": "48b302f77d6ff80b3d3423923fbbbfe52dfe4f02",
+      "status": "stopped-at-lint",
+      "path": ".local/upgrade-evidence/dec01-release-verification/48b302f77d6ff80b3d3423923fbbbfe52dfe4f02/frozen-two-workers-volume-tmp",
+      "workers": 2,
+      "previousCompletedRunEvidenceKey": "activeContinuation.dec01FullLocal5571",
+      "latestPassingCombinedEvidenceKey": "activeContinuation.dec01OhioSettlementFullRelease",
+      "interveningLocalRuns": [
+        {
+          "source": "f228016ece2651166155da80c55f2daa69c37e3c",
+          "result": "The unit run passed 32,346, failed 19 and skipped 94. Six other suites failed collection. The failing PDF and cache operations reported ENOSPC in the Mac system temporary directory. The owned volume was ejected."
+        },
+        {
+          "source": "48b302f77d6ff80b3d3423923fbbbfe52dfe4f02",
+          "result": "The first unit process was retired due to the preceding storage failure. Its volume ejected on a normal retry after workers exited. The replacement uses its own RAM volume for the complete source checkout and for test temporary files."
+        }
+      ],
+      "verified": {
+        "unitAndCoveragePassedEach": 32506,
+        "skippedEach": 94,
+        "branchesCovered": 103781,
+        "branchesTotal": 116394,
+        "branchPercent": "89.16",
+        "staticPassed": [
+          "typecheck",
+          "typecheck:contracts",
+          "typecheck:web",
+          "spec:validate",
+          "spec:inventory:check",
+          "eval:models:check",
+          "build"
+        ],
+        "lint": "Two no-undef errors in optional Node-only diagnostics. URL and structuredClone were then made explicit. All nine tooling tests passed and full lint returned zero errors (12,309 pre-existing warnings).",
+        "browserStarted": false,
+        "volumeEjected": true
+      }
+    },
     "dec01MinimatchPatch": {
       "advisory": "GHSA-cf2h-pxjq-68xw",
       "advisoryPublishedUtc": "2026-12-01T18:00:15Z",

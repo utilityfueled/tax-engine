@@ -6,22 +6,41 @@ Use the `resume` object in the [checkpoint](upgrade-2026-checkpoint.json) for
 the latest application revision, exact-source runs and open dependencies. The
 [execution brief](upgrade-2026-execution-brief.md) defines completion.
 
-To resume, start with the branch, the active checklist below and these two
-checkpoint fields. Open older evidence by the key for the package under review.
+To resume, read the active checklist and the small checkpoint selection below.
+The verification path contains the current run's stage results. Open older
+evidence by key when a particular package needs investigation.
 
 ```sh
 git status --short --branch --untracked-files=no
-jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, remaining}' docs/upgrade-2026-checkpoint.json
+jq '.resume | {application: .latestScopedApplicationCommit, verification: (.currentLocalReleaseCheck | {source, status, path}), latestCombinedLocalEvidenceKey, remaining}' docs/upgrade-2026-checkpoint.json
 ```
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | Frozen application source `5571c39bf` passed 32,489 tests in both unit and coverage mode, with 94 existing skips. Branch coverage was 89.15% against 85%. All nine static checks and both npm audit scopes passed. Final runtime image qualification remains open. |
+| Baseline and advisories | On `48b302f77`, unit and coverage each passed 32,506 tests with 94 skips and 89.16% branch coverage. On the patched dependency lock, both registry audit scopes returned zero findings. The native release image still requires qualification. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Final Schedule H instructions match the draft used to build the private candidate. The paired Form 8815 and Schedule B also have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | All 240 source-first case decisions remain open (160 development, 80 held out). The current blind worksheet is recorded below. Selected-project provider access, comparable runs and independent human outcomes are required before promotion. |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Local `5571c39bf` ran all 662 cases, with 653 passes, five existing skips and four failures across the mortgage insurance and PA childless EIC cases at both widths. Native Linux ARM64 run `46671316876` passed 647 and recorded nine deadlines, with five skips. The 131-case matched ARM64 window reproduced four deadlines in each leg. Both Linux architectures still need qualifying strict browser evidence. |
+| Self-host release | Mac Chromium passed 657 of 662 cases with five existing skips and zero failures on `030515b61`. Four Ohio journeys and three backup/restore journeys passed with Linux ARM64 server and browser using Mac-built bundles. Previous native ARM64 coverage had nine browser deadlines. Both native release architectures still require qualifying results. |
+
+## December 1 source intake and recovery
+
+- `2810fe7fa` rejects JSON null in ten optional source-list files. A malformed
+  W-2 file previously counted as no wages. All 15 ingest tests passed, and the
+  CLI rejected null before printing an estimate while accepting an empty array.
+- `991a8342e` exposes the two federal-source and business-income confirmations
+  to 2026 full-year Ohio residents who report no taxing school district. The
+  missing controls were reproduced. All 188 focused tests passed, including
+  unknown, negative and affirmative answers and reopening the draft.
+- `59e4ed644` updates the exact Node lock assertion and its spec after the
+  reviewed minimatch change. All ten runtime contract tests passed.
+- A Linux ARM64 server and browser completed three self-hosted W-2 and
+  encrypted recovery journeys on the `15320e6c2` Mac-built bundle. Desktop
+  keyboard, mobile keyboard and mobile touch took 9.230, 9.104 and 10.607
+  seconds. All 307 canonical immutable files matched. The extra whole-tree
+  check found six newly created WebP cache files and exited 1. Container,
+  store and listener cleanup passed. Native OCI qualification remains open.
 
 ## December 1 minimatch update
 
