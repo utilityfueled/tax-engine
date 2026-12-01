@@ -1,0 +1,47 @@
+form: "Form 8839 MFS Carryforward 2026"
+fullName: "Single-origin 2025 adoption credit carryforward on a 2026 separate return"
+taxYear: 2026
+irsReference: "https://uscode.house.gov/us/usc/119-120/t26/s23/"
+notes: |
+  IRC 23(b)(2)(A) determines the current credit phaseout without regard to
+  subsection (c). Section 23(c) limits carryforward use to remaining tax and
+  five succeeding years. IRS IRM 4.19.15.5.5, revised March 30, 2026, and the
+  final 2025 Form 8839 instructions under Married Persons Not Filing Jointly
+  expressly permit a prior credit on a separate return when the origin filer
+  was unmarried or filed jointly. This method covers a single unmarried
+  original filer, one identified domestic 2025 finalized adoption, and sole
+  2025 credit origin. The child's birth year must be 2025 or earlier so the
+  documented adoption could have become final in 2025. Joint-origin allocation
+  needs its own source method.
+  The draft 2026 line 3 instructions use the last filed form's child lines 3
+  plus 6. The final 2025 Form 8839 sets that child's maximum at $17,280 and
+  limits refundable credit to $5,000 in line 11b. A positive nonrefundable
+  line 14 therefore requires at least line 14 plus $5,000 on pre-phaseout
+  line 6. This checks consistency of original values without recalculating
+  prior MAGI.
+  The IRS correction FAQ applies prior-year carryforward refundability only
+  in 2025. Use the corrected original record when determining the 2025 balance.
+  This spec covers calculation source admission and transfers. Physical form
+  revision qualification and filing availability remain separate gates.
+  https://www.irs.gov/irm/part4/irm_04-019-015r
+  https://www.irs.gov/pub/irs-prior/i8839--2025.pdf
+  https://www.irs.gov/pub/irs-prior/f8839--2025.pdf
+  https://www.irs.gov/pub/irs-dft/i8839--dft.pdf
+  https://www.irs.gov/faqs/questions-and-answers-about-adoption-tax-credit-carryforward
+lines:
+  - line: "prior-source"
+    description: "Verify the filed single-origin record and current owner"
+    formula: "Bind the confirmed 2025 filed single return to the primary taxpayer and historical child TIN. A current spouse's credit cannot enter this method. Require a filing date in 2026 no later than the calculation date, which cannot be after today, and confirmed absence of earlier carryforward, current adoption claims and employer benefits. The historical child credit equals the sum of filed lines 3 and 6, capped at $17,280; filed line 6 is at least filed line 14 plus $5,000. Require corrected 2025 worksheet lines 20 and 23 to equal filed line 14 less line 18, with a positive balance. Reject a competing carryforward summary, child, current expense or benefit. A nonzero Code T on any current W-2 conflicts even if the sum of multiple W-2 amounts is zero. Hold positive separate-return carryforward summaries without the original facts."
+    testRef: "tests/engine/federal-adoption-mfs-carryforward-2026.test.ts::holds conflicting filing history and current adoption claims"
+  - line: "15-18"
+    description: "Use the documented nonrefundable balance against remaining tax"
+    formula: "Carry the proved 2025 balance to Part II independently of current MAGI. A separate filer has zero current adoption credit and exclusion under this method. Credit the smaller of that balance and the computed remaining nonrefundable tax liability on Schedule 3; Form 1040 refundable adoption credit is zero. Carry the unused amount with the original 2025 vintage."
+    testRef: "tests/engine/federal-adoption-mfs-carryforward-2026.test.ts::uses the actual 2025 credit on a 2026 separate return without applying the current MAGI phaseout"
+  - line: "carryforward"
+    description: "Preserve unused credit at the original vintage"
+    formula: "Use remaining nonrefundable tax of zero or a positive amount up to the proved balance; carry the rest under original year 2025. The 2026 method applies only to the supported filed record."
+    testRef: "tests/engine/federal-adoption-mfs-carryforward-2026.test.ts::limits the credit to tax and preserves the original carryforward vintage"
+  - line: "direct-limit"
+    description: "Require the current liability limit at calculation"
+    formula: "A direct 2026 calculation requires an actual remaining tax limit, including an explicit zero. A zero limit preserves the full original balance."
+    testRef: "tests/engine/federal-adoption-mfs-carryforward-2026.test.ts::requires a known tax limit even in the direct worksheet"

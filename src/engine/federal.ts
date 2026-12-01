@@ -1189,7 +1189,8 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
     ? calculateForm8839({
       ...input.form8839,
       taxYear: year, filingStatus, agi: creditAgi, taxLiabilityLimit,
-      asOfDate: input.form8839.singleDomesticAttempt2026 ? today : adoptionObservationDate,
+      asOfDate: input.form8839.singleDomesticAttempt2026 ? today
+        : adoptionObservationDate ?? (input.form8839.mfsCarryforward2026 ? today : undefined),
       sourceTaxpayer: input.taxpayer,
       form2555Source: form2555,
       foreignEarnedIncomeExclusion: form2555 ? form2555IncomeReduction : d(input.form8839.foreignEarnedIncomeExclusion),
@@ -1205,6 +1206,9 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
   const reportedAdoptionBenefits = sum(...input.w2s.map(w2 => d(w2.box12CodeT)));
   if (input.form8839?.singleDomesticAttempt2026 && input.w2s.some(w2 => !d(w2.box12CodeT).isZero())) {
     throw new Error("The domestic attempt cannot be combined with Form W-2 Box 12 Code T adoption benefits.");
+  }
+  if (input.form8839?.mfsCarryforward2026 && input.w2s.some(w2 => !d(w2.box12CodeT).isZero())) {
+    throw new Error("The separate adoption carryforward cannot be combined with current W-2 adoption benefits (Box 12 Code T).");
   }
   if (reportedAdoptionBenefits.gt(0) && !input.form8839) throw new Error("Reported W-2 adoption benefits require actual Form 8839 facts");
   if (reportedAdoptionBenefits.gt(0) && input.form8839 && !reportedAdoptionBenefits.eq(sum(...input.form8839.children.map(child => d(child.employerBenefits))))) {

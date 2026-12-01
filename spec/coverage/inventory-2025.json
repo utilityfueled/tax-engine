@@ -6366,6 +6366,26 @@
       ]
     },
     {
+      "key": "federal/form-8839-mfs-carryforward-2026",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://uscode.house.gov/us/usc/119-120/t26/s23/",
+      "specPath": "spec/federal/form-8839-mfs-carryforward-2026.yaml",
+      "enginePath": null,
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": false,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing engine implementation",
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/form-8839-other-adopter-history",
       "jurisdiction": "federal",
       "taxYear": 2026,

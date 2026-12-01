@@ -3,11 +3,11 @@ import { resolveForm2555WorksheetAddback } from "@/engine/forms/form-2555-worksh
 /** Form 8839 — spec/federal/form-8839.yaml. Decimal, year-aware, per-child limits. */
 import Decimal from "decimal.js";
 import type { FilingStatus } from "@/models/constants.js";
-import { Form8839SingleDomesticAttempt2026Schema, type Form8839Child, type Form8839SingleDomesticAttempt2026 } from "@/models/inputs.js";
+import { Form8839MfsCarryforward2026Schema, Form8839SingleDomesticAttempt2026Schema, type Form8839Child, type Form8839MfsCarryforward2026, type Form8839SingleDomesticAttempt2026 } from "@/models/inputs.js";
 import type { CalculatedLine } from "@/models/outputs.js";
 import { d, sum, roundDollar, zeroFloor } from "@/utils/decimal.js";
 import { AuditTrail } from "@/utils/audit.js";
-import { isActualDate } from "@/utils/civil-date.js";
+import { currentLocalCivilDate, isActualDate } from "@/utils/civil-date.js";
 import { form8839ExpenseAgeError, isForm8839ExpenseClaimYear } from "./form-8839-expense-eligibility.js";
 import { resolveForm8839PriorBenefits, type AdoptionSourceTaxpayer } from "./form-8839-prior-benefits.js";
 
@@ -19,7 +19,8 @@ export interface Form8839Params {
   /** Civil observation date for actual replay or the documented domestic attempt. */
   asOfDate?: string;
   singleDomesticAttempt2026?: Form8839SingleDomesticAttempt2026;
-  /** Original return identities used only for actual historical benefit binding. */
+  mfsCarryforward2026?: Form8839MfsCarryforward2026;
+  /** Original return identities used for actual historical adoption source binding. */
   sourceTaxpayer?: AdoptionSourceTaxpayer;
   filingStatus: FilingStatus;
   agi: Decimal;
@@ -45,6 +46,57 @@ export interface Form8839Params {
     phaseOutRange: Decimal;
     refundablePerChild?: Decimal;
   };
+}
+
+function resolveMfsCarryforward(params: Form8839Params, taxYear: number): Decimal | undefined {
+  const source = params.mfsCarryforward2026;
+  const separate2026 = taxYear === 2026 && params.filingStatus === "married_filing_separately";
+  if (source === undefined) {
+    if (separate2026 && params.carryforwards?.some(row => row.amount.gt(0))) {
+      throw new Error("2026 separate adoption carryforward requires the original filing history.");
+    }
+    return undefined;
+  }
+  if (!separate2026 || params.eligibilityConfirmed !== true || params.carryforwardReconciled2025 === false
+    || params.singleDomesticAttempt2026 !== undefined || params.carryforwards?.length || params.exclusionMagi !== undefined) {
+    throw new Error("The adoption carryforward proof requires an eligible 2026 separate return without competing adoption claims.");
+  }
+  const parsed = Form8839MfsCarryforward2026Schema.safeParse(source);
+  if (!parsed.success) throw new Error("Enter the actual 2025 single filing and corrected Form 8839 adoption carryforward worksheet.");
+  const facts = parsed.data;
+  if (!params.asOfDate || !isActualDate(params.asOfDate) || params.asOfDate > currentLocalCivilDate() || facts.priorReturnFiledOn > params.asOfDate) {
+    throw new Error("The 2025 adoption return must have been filed on or before the actual observation date.");
+  }
+  const tin = (value: string | undefined) => value?.replaceAll("-", "");
+  const owner = tin(params.sourceTaxpayer?.primary.ssn);
+  const priorOwner = tin(facts.priorTaxpayerTin);
+  const priorChild = tin(facts.priorChildTin);
+  const spouse = tin(params.sourceTaxpayer?.spouse?.ssn);
+  if (!owner || owner !== priorOwner || owner === spouse || priorChild === owner || priorChild === spouse) {
+    throw new Error("The filed adoption credit must belong to the current taxpayer and identify a distinct historical child.");
+  }
+  const child = params.children[0];
+  if (params.children.length !== 1 || !child || tin(child.childIdentifyingNumber) !== priorChild
+    || !child.childFirstName?.trim() || !child.childLastName?.trim() || child.childBirthYear === undefined
+    || child.isForeignAdoption !== false || child.adoptionFinalizedYear !== 2025 || child.adoptionBecameFinal !== true
+    || child.expensesByYear?.length !== 0 || child.qualifiedExpenses === undefined || !d(child.qualifiedExpenses).isZero()
+    || child.employerBenefits === undefined || !d(child.employerBenefits).isZero()
+    || !d(child.priorYearForeignBenefits).isZero() || child.priorYearForeignBenefitHistory !== undefined) {
+    throw new Error("The adoption carryforward requires one matching historical child with no current adoption expenses or benefits.");
+  }
+  const available = d(facts.filedForm8839Line14);
+  const filedChildCredit = d(facts.filedChildLine6);
+  const historicalChildCredit = d(facts.filedChildLine3).plus(filedChildCredit);
+  // The single 2025 child used the full $5,000 refundable amount before there was a positive line 14.
+  if (child.priorYearCreditsClaimed === undefined || !historicalChildCredit.eq(child.priorYearCreditsClaimed)
+    || historicalChildCredit.gt("17280") || filedChildCredit.lt(available.plus("5000"))) {
+    throw new Error("Reconcile the historical child adoption credit with filed 2025 Form 8839 child lines 3 and 6.");
+  }
+  const carry = available.minus(d(facts.filedForm8839Line18));
+  if (!carry.gt(0) || !carry.eq(facts.correctedWorksheetLine20) || !carry.eq(facts.correctedWorksheetLine23)) {
+    throw new Error("Reconcile the filed 2025 adoption amounts with the positive corrected carryforward worksheet balance.");
+  }
+  return carry;
 }
 export interface Form8839ChildResult {
   childName: string;
@@ -140,7 +192,9 @@ export function calculateForm8839(params: Form8839Params): Form8839Result {
     if (!value.isFinite() || value.isNegative()) throw new Error(`Invalid adoption ${label}`);
     return value;
   };
-  const eligible = params.eligibilityConfirmed !== false && filingStatus !== "married_filing_separately";
+  const currentCreditEligible = params.eligibilityConfirmed !== false && filingStatus !== "married_filing_separately";
+  const mfsCarryforward = resolveMfsCarryforward(params, taxYear);
+  const eligible = currentCreditEligible || mfsCarryforward !== undefined;
   const audit = new AuditTrail();
   const maxCredit = nonnegative(constants.maxCreditPerChild, "maximum");
   const refundableCap = nonnegative(constants.refundablePerChild ?? new Decimal(taxYear === 2025 ? "5000" : "5120"), "refundable cap");
@@ -223,7 +277,7 @@ export function calculateForm8839(params: Form8839Params): Form8839Result {
         paymentYears?.add(entry.year);
         const amount = nonnegative(d(entry.amount), "expense amount");
         if (!isForm8839ExpenseClaimYear(entry.year, taxYear, finalYear, child.isForeignAdoption)) continue;
-        if (taxYear === 2026 && eligible && !special && attempt === undefined && amount.gt(0)) {
+        if (taxYear === 2026 && currentCreditEligible && !special && attempt === undefined && amount.gt(0)) {
           const ageError = form8839ExpenseAgeError(entry.year, child.childBirthYear, finalYear ?? taxYear, entry.incapableOfSelfCareWhenPaid);
           if (ageError) throw new Error(ageError);
         }
@@ -234,7 +288,7 @@ export function calculateForm8839(params: Form8839Params): Form8839Result {
     const remainingCredit = zeroFloor(maxCredit.minus(priorCredits));
     const exclusionLimit = childHistoryWorksheet ? Decimal.min(benefits, priorBenefitSources[index]?.agreedExclusionLimit ?? maxCredit) : maxCredit;
     const remainingExclusion = zeroFloor(exclusionLimit.minus(priorExclusions));
-    const claimAllowed = eligible && !(child.isForeignAdoption && !finalized);
+    const claimAllowed = currentCreditEligible && !(child.isForeignAdoption && !finalized);
     const tentativeCredit = claimAllowed ? Decimal.min(special ? maxCredit : expenses, maxCredit) : ZERO;
     const netCredit = claimAllowed ? Decimal.min(special ? remainingCredit : expenses, remainingCredit) : ZERO;
     // Credit and exclusion have independent lifetime limits. Expenses are already unreimbursed.
@@ -278,6 +332,11 @@ export function calculateForm8839(params: Form8839Params): Form8839Result {
   const currentNonrefundable = adoptionCredit.minus(refundableAdoptionCredit);
   const vintages = new Map<number, Decimal>();
   let expiredCarryforward = ZERO;
+  if (mfsCarryforward !== undefined) {
+    vintages.set(2025, mfsCarryforward);
+    audit.record("Form 8839", "mfs-prior-source", "Original separate-return carryforward", mfsCarryforward,
+      "Corrected 2025 worksheet lines 20 and 23 from the taxpayer's original single return");
+  }
   for (const carry of params.carryforwards ?? []) {
     const amount = roundDollar(nonnegative(carry.amount, "carryforward"));
     if (!Number.isInteger(carry.originTaxYear) || carry.originTaxYear >= taxYear || carry.originTaxYear < 1900) throw new Error("Invalid adoption carryforward origin year");

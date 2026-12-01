@@ -4918,7 +4918,7 @@ export type Form8615Input = z.infer<typeof Form8615Schema>;
  * Form 8839 — Qualified Adoption Expenses (IRC §23, §137)
  *
  * Per-child inputs for the adoption credit (Part II) and employer-provided
- * adoption benefit exclusion (Part III). MFS filers are ineligible.
+ * adoption benefit exclusion (Part III).
  */
 export const Form8839ChildSchema = z.preprocess(sourceFactPresence(["isSpecialNeeds", "isForeignAdoption", "employerBenefits", "priorYearCreditsClaimed", "priorYearExclusionsClaimed"]), z.object({
   sourceFactsComplete: z.boolean().optional(),
@@ -4971,6 +4971,25 @@ export const Form8839SingleDomesticAttempt2026Schema = z.strictObject({
   path: ["closedUnsuccessfullyOn"],
 });
 
+const adoptionPrintedDollars = nonnegativeDollarsAndCents.refine(value => d(value).isInteger(), "Enter the actual whole-dollar worksheet amount");
+export const Form8839MfsCarryforward2026Schema = z.strictObject({
+  priorTaxYear: z.literal(2025),
+  priorFilingStatus: z.literal("single"),
+  priorReturnReference: z.string().trim().min(1).max(250),
+  priorReturnFiledOn: z.iso.date().refine(date => date.startsWith("2026-")),
+  priorTaxpayerTin: z.string().regex(/^\d{3}-?\d{2}-?\d{4}$/),
+  priorChildTin: z.string().regex(/^\d{3}-?\d{2}-?\d{4}$/),
+  filedChildLine3: adoptionPrintedDollars,
+  filedChildLine6: adoptionPrintedDollars,
+  filedForm8839Line14: adoptionPrintedDollars,
+  filedForm8839Line18: adoptionPrintedDollars,
+  correctedWorksheetLine20: adoptionPrintedDollars,
+  correctedWorksheetLine23: adoptionPrintedDollars,
+  filedReturnAndCorrectedWorksheetConfirmed: z.literal(true),
+  noPre2025CarryforwardConfirmed: z.literal(true),
+  noCurrentAdoptionCreditOrBenefitsConfirmed: z.literal(true),
+});
+
 export const Form8839Schema = z.object({
   eligibilityConfirmed: z.boolean().optional(),
   possessionIncomeExclusion: optionalDecimalInput,
@@ -4979,6 +4998,7 @@ export const Form8839Schema = z.object({
   carryforwardReconciled2025: z.boolean().optional(),
   children: z.array(Form8839ChildSchema),
   singleDomesticAttempt2026: Form8839SingleDomesticAttempt2026Schema.optional(),
+  mfsCarryforward2026: Form8839MfsCarryforward2026Schema.optional(),
   /** Foreign earned income exclusion amount (Form 2555) for MAGI computation */
   foreignEarnedIncomeExclusion: optionalDecimal,
   /** Foreign housing exclusion amount (Form 2555) for MAGI computation */
@@ -4993,6 +5013,7 @@ export const Form8839Schema = z.object({
 export type Form8839Child = z.infer<typeof Form8839ChildSchema>;
 export type Form8839Input = z.infer<typeof Form8839Schema>;
 export type Form8839SingleDomesticAttempt2026 = z.infer<typeof Form8839SingleDomesticAttempt2026Schema>;
+export type Form8839MfsCarryforward2026 = z.infer<typeof Form8839MfsCarryforward2026Schema>;
 
 /**
  * Form 3800 — General Business Credit
