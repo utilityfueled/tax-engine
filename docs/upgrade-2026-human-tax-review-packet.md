@@ -474,6 +474,29 @@ confirm how each can support the deduction.
 [IRS Form W-2](https://www.irs.gov/pub/irs-prior/fw2--2026.pdf) ·
 [IRS Form 1099-NEC](https://www.irs.gov/pub/irs-prior/f1099nec--2026.pdf#page=5).
 
+For the following fictional returns, record the deductible amount before
+whole-dollar rounding and identify the source for each part. Assume a single
+taxpayer with a valid SSN, income below the phaseout threshold, voluntary
+cash tips, and no other claims or specified service trade or business.
+
+- An employee's W-2 shows $500 in Box 12, code TP, and codes `000` and `102`
+  in Box 14b. Contemporaneous records attribute $250 to each occupation.
+  Form 4137 shows $518 received from the same employer's customers and $500
+  already reported to that employer. The additional $18 came from the
+  qualifying occupation in the same month as the reported tips. Identify
+  any overlap between the records. Repeat with the allocation record
+  missing, and state what the unreported-tip record alone establishes.
+- A sole proprietor's Form 1099-NEC shows $500.25 of cash tips in Box 1b
+  and codes `000` and `102` in Box 1c. Daily records attribute $299.25
+  to the qualifying occupation and $201 to the other occupation. Compare
+  two otherwise identical returns where the trade's net income before
+  the tips deduction is $1,000 or $220. Identify any additional tax
+  facts needed to apply the self-employed limit.
+
+[IRS 2026 W-2 instructions](https://www.irs.gov/instructions/iw2w3) ·
+[IRS December 2026 Forms 1099-MISC and 1099-NEC instructions](https://www.irs.gov/instructions/i1099mec) ·
+[Treasury Decision 10044](https://www.irs.gov/irb/2026-18_IRB).
+
 ### 2026 Pennsylvania prior annual return observation
 
 Compare a calendar-year 2025 PA-40 shown as filed on December 31, 2025 with
