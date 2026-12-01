@@ -1,0 +1,40 @@
+form: "Form 8911 and Schedule A (Form 8911)"
+fullName: "Private 2026 review of one personal electric vehicle charging port"
+taxYear: 2026
+reviewStatus: "independent-review-pending"
+retrievedAt: "2026-12-01"
+irsReference: "https://www.irs.gov/instructions/i8911"
+notes: |
+  The IRS specifies the December 2025 revision of Form 8911 and its Schedule A
+  for tax years beginning in 2025 or later. Pin the official parent and
+  attachment separately under 2026. The 2026 Schedule 3 companion is the
+  April 27, 2026 draft. Preserve its draft cover and marks.
+  This private candidate covers one confirmed primary-owned personal-use port,
+  with an original construction start date, a confirmed absence of a permit
+  or certification number, and confirmed regular tax, preceding credits and
+  tentative minimum tax from the 2026 return and Form 6251. The original
+  location and description are reconciled to the source before review.
+  Applicant identity and the installation address or coordinates are redacted.
+  Hold nonqualifying service dates, tracts and no-credit starts or stops;
+  there is no public retrieval or filing registration.
+lines:
+  - line: "Schedule A 2a, 4-10 and 17-21"
+    description: "Map the one directly sourced personal-use port"
+    formula: |
+      Render the confirmed charging port type and the recorded construction
+      and service dates. Verify construction precedes or equals operation,
+      and operation occurred on or before the observation date and June 30,
+      2026. Mark the verified eligible tract and main home responses. Enter
+      zero business use and zero business basis, then show the accepted net
+      cost and 30% limited to $1,000. Compute using the original exact cents,
+      then print dollar amounts rounded to the nearest dollar.
+    testRef: "tests/pdf/form-8911-2026-candidate.test.ts::maps the separate IRS attachment and the limited credit on the printed transfer"
+  - line: "Form 8911 Item A and lines 4-10; Schedule 3 line 6j"
+    description: "Render the personal credit and transfer to the 2026 draft"
+    formula: |
+      Item A is one. Copy the same Schedule A line 21 amount to Form 8911
+      line 4. Use the source-confirmed 2026 Form 1040, Schedule 2, prior
+      credits, and Form 6251 in the Form 8911 calculation. Transfer the
+      resulting positive line 10 to Schedule 3 line 6j. A zero credit yields
+      no claim packet. All three template hashes are required.
+    testRef: "tests/pdf/form-8911-2026-candidate.test.ts::holds incomplete originals, excluded property, no claim and unfamiliar templates"
