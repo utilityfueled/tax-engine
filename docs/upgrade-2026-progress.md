@@ -23,6 +23,18 @@ jq '.resume | {latestScopedApplicationCommit, latestCombinedLocalEvidenceKey, re
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Application `58799fbb4` passed all 656 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. ARM64 run `46636589233` on `ce4a0ded2` passed image import, recovery and source-bound scan steps, then reported 645 browser passes, five skips and the same 11 Ohio timeouts as `46626620364`. ARM64 run `46648746819` on `bdb0646a4` awaited the runner. Final runtime image qualification remains open. |
 
+## December 1 private Form 1040 settlement
+
+The private 2026 Form 1040 settlement candidate at `d6e4a6bc0` checks original
+employee and employer identities and the W-2 amounts for one ordinary single
+filer. Against the pinned August 19 IRS draft, $2,023 of tax produced a $177
+refund, a $23 balance due and an even settlement in three synthetic cases.
+The PDF omits identifiers and has a review notice on each page. All 87
+focused tests passed, including a separate five-test physical PDF readback.
+The final annual form and independent tax review remain outstanding.
+[Private settlement spec](../spec/federal/form-1040-2026-settlement-draft.yaml) ·
+[IRS draft](https://www.irs.gov/pub/irs-dft/f1040--dft.pdf).
+
 ## December 1 native ARM64 repeatability
 
 Run `46636589233` on `ce4a0ded2` completed all nine strict browser batches

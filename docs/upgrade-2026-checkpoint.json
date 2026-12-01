@@ -8,7 +8,8 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "d38258f236de807ed3181065539c2ccc16859726",
+    "latestScopedApplicationCommit": "d6e4a6bc0bbd6e523e4010d1183acce87069661e",
+    "latestPrivate1040SettlementEvidenceKey": "activeContinuation.dec01Private1040Settlement",
     "latestGuidedRefundReceiptCutoffEvidenceKey": "activeContinuation.dec01GuidedRefundReceiptCutoff",
     "latestAiBoundCapabilityEvidenceKey": "activeContinuation.dec01BoundCapabilityQualification",
     "latestAiCanonicalProviderEvidenceKey": "activeContinuation.dec01CanonicalProviderIdentity",
@@ -429,6 +430,16 @@
     ]
   },
   "activeContinuation": {
+    "dec01Private1040Settlement": {
+      "source": "d6e4a6bc0bbd6e523e4010d1183acce87069661e",
+      "spec": "spec/federal/form-1040-2026-settlement-draft.yaml",
+      "irsDraft": "https://www.irs.gov/pub/irs-dft/f1040--dft.pdf",
+      "blankSha256": "e044e765ace334c76bda7910bd3193fc813c7789d06340124359b885c98d58d0",
+      "verified": {"focusedTests": 87, "focusedFiles": 6, "independentFocusedTests": 5, "typecheck": "passed", "lint": "passed", "specRefs": 4},
+      "syntheticUsd": {"ordinaryTax": "2023", "refund": "177", "balanceDue": "23", "even": "0"},
+      "scope": "Private physical draft for an ordinary single-filer W-2, verified employee and employer originals, zero covered credits, and no section 1062 election or transfer.",
+      "filingQualified": false
+    },
     "dec01GuidedRefundReceiptCutoff": {
       "source": "d38258f236de807ed3181065539c2ccc16859726",
       "arm64ReleaseRun": {"run": 46671316876, "source": "adde9d12ad0fd28bf53aef7588ef277c2b09e0d3", "applicationDiff": "Only the upgrade checkpoint and progress files differ from d38258f23.", "statusAtDispatch": "pending", "qualified": false},
