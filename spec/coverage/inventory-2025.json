@@ -2863,7 +2863,7 @@
       "key": "federal/form-1040-2026-settlement-draft",
       "jurisdiction": "federal",
       "taxYear": 2026,
-      "sourceAuthority": "https://www.irs.gov/pub/irs-dft/f1040--dft.pdf",
+      "sourceAuthority": "https://www.irs.gov/pub/irs-prior/f1040--2026.pdf",
       "specPath": "spec/federal/form-1040-2026-settlement-draft.yaml",
       "enginePath": null,
       "packetPath": null,
@@ -7053,8 +7053,8 @@
       "enginePath": "src/engine/forms/form-8959.ts",
       "packetPath": "src/pdf/mappings/2026/form-8959-candidate.ts",
       "implementationTestRefs": [
-        "tests/pdf/form-8959-2026-candidate.test.ts::pins the two official drafts and identifies the printed transfer widgets",
-        "tests/pdf/form-8959-2026-candidate.test.ts::renders distinct wage and self-employment transfers on both saved private drafts",
+        "tests/pdf/form-8959-2026-candidate.test.ts::pins the official draft child and final parent and identifies the printed transfer widgets",
+        "tests/pdf/form-8959-2026-candidate.test.ts::renders distinct wage and self-employment transfers on both saved private copies",
         "tests/pdf/form-8959-2026-candidate.test.ts::rejects missing or conflicting originals and unsupported sources",
         "tests/pdf/form-8959-2026-candidate.test.ts::binds the completed Schedule SE line to the confirmed Form 1099-NEC return",
         "tests/pdf/form-8959-2026-candidate.test.ts::rejects either unreviewed blank and keeps public PDF exports gated"
@@ -13847,6 +13847,26 @@
       ]
     },
     {
+      "key": "federal/schedule-1-2026-template",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-pdf/f1040s1.pdf",
+      "specPath": "spec/federal/schedule-1-2026-template.yaml",
+      "enginePath": null,
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": false,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing engine implementation",
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/schedule-1-a",
       "jurisdiction": "federal",
       "taxYear": 2026,
@@ -13968,7 +13988,7 @@
       "key": "federal/schedule-2-2026-audit",
       "jurisdiction": "federal",
       "taxYear": 2026,
-      "sourceAuthority": "https://www.irs.gov/pub/irs-dft/f1040s2--dft.pdf",
+      "sourceAuthority": "https://www.irs.gov/pub/irs-prior/f1040s2--2026.pdf",
       "specPath": "spec/federal/schedule-2-2026-audit.yaml",
       "enginePath": "src/engine/schedules/schedule-2.ts",
       "packetPath": null,
@@ -14024,6 +14044,26 @@
       "efileBusinessRuleCoverageExists": false,
       "status": "partial",
       "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/schedule-3-2026-template",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-pdf/f1040s3.pdf",
+      "specPath": "spec/federal/schedule-3-2026-template.yaml",
+      "enginePath": null,
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": false,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing engine implementation",
+        "Missing packet generation or inclusion rule",
         "Missing e-file and business-rule validation coverage"
       ]
     },
