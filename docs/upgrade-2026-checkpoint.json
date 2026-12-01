@@ -5,7 +5,11 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "e19f634c2526e8b763dd58035203836536e0afd0",
+    "latestScopedApplicationCommit": "8429fec54bec156401f7ad8d36e300b9b61db94c",
+    "latestScheduleHFinalBlankEvidenceKey": "activeContinuation.nov30ScheduleHFinalBlank",
+    "latestDependentCareProviderEvidenceKey": "activeContinuation.nov30DependentCareProvider",
+    "latestPaMinimumRefundEvidenceKey": "activeContinuation.nov30PaMinimumRefundPreview",
+    "latestManagedLinuxWorkflowEvidenceKey": "activeContinuation.nov30StrictManagedLinuxDefaults",
     "latestPaRequestedRefundEvidenceKey": "activeContinuation.nov30PaRequestedRefundPreview",
     "latestAiSyntheticRoundTripEvidenceKey": "activeContinuation.nov30AiSyntheticRoundTrip",
     "latestOhioEarnedIncomeCreditEvidenceKey": "activeContinuation.nov30OhioEarnedIncomeCreditDraft",
@@ -338,6 +342,50 @@
     ]
   },
   "activeContinuation": {
+    "nov30ScheduleHFinalBlank": {
+      "auditSource": "e2076ac39de58335a613e9c0a80a415e8b4c82d7",
+      "source": "50e47d3b5ad5122c3171fafdd7bcb94e5e86ea14",
+      "officialSources": "docs/upgrade-2026-form-source-refresh.json#latestScheduleHFinalReadback",
+      "auditEvidence": ".local/upgrade-evidence/dec01-schedule-h-audit-package",
+      "candidateEvidence": ".local/upgrade-evidence/dec01-schedule-h-physical-package",
+      "verification": "70 focused audit cases and 104 focused attachment cases passed, including the published Mary Brown example and physical widget/page checks. 2025 and undated audit entries and public 2026 readiness stay as before.",
+      "remaining": "Independent human tax qualification, final 2026 instructions and parent Schedule 2 mapping. Section B, more complex payroll facts, and standalone attachment stay unsupported by this candidate."
+    },
+    "nov30DependentCareProvider": {
+      "source": "9e153200708159a241ede713ebac5c92a157cafa",
+      "evidence": ".local/upgrade-evidence/dec01-dependent-care-provider-package",
+      "verification": "144 focused tests, both typechecks and 60 harness checks passed on the tracked overlay. Current credit or Part III positive claims with a known paid dependent are held for reconciliation.",
+      "authority": [
+        "https://uscode.house.gov/us/usc/t26/s21/",
+        "https://uscode.house.gov/us/usc/t26/s129/",
+        "https://www.irs.gov/pub/irs-dft/i2441--dft.pdf"
+      ]
+    },
+    "nov30PaMinimumRefundPreview": {
+      "source": "8429fec54bec156401f7ad8d36e300b9b61db94c",
+      "evidence": ".local/upgrade-evidence/dec01-pa-minimum-refund-package",
+      "verification": "166 focused tests, web types, 10543 spec refs, 2152 source pins, and 60 harness checks passed on the tracked overlay. Reopened nine synthetic official PA-40 outputs.",
+      "authority": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf#page=24",
+      "remaining": "The source clearly addresses a $1 total overpayment. Obtain a professional disposition for a $1 request carved out of a larger gross overpayment. No 2026 projection or filing qualification from the 2025 source.",
+      "remoteWorkflowRuns": {
+        "web": 46548686042,
+        "ci": 46548685860,
+        "docker": 46548685866,
+        "observedStatus": "queued",
+        "vercel": "Canceled by Ignored Build Step"
+      }
+    },
+    "nov30StrictManagedLinuxDefaults": {
+      "source": "7d55321e90403303fc6c965d4f3d37825c443f55",
+      "verification": "60 Node harness checks, scoped lint and actionlint passed; regular managed CI uses the same 30-second deadline, default two workers, zero retries and trace retention as the container job.",
+      "remoteWorkflowRuns": {
+        "web": 46546527204,
+        "ci": 46546527254,
+        "docker": 46546527253,
+        "observedStatus": "queued",
+        "vercel": "Canceled by Ignored Build Step"
+      }
+    },
     "nov30MainExactLocalChecks": {
       "source": "e19f634c2526e8b763dd58035203836536e0afd0",
       "evidence": [".local/upgrade-evidence/dec01-main-full.93dCKnUa", ".local/upgrade-evidence/dec01-pa-refund-static.LQEsptur", ".local/upgrade-evidence/dec01-pa-guided-requested-refund"],

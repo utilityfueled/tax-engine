@@ -17,13 +17,53 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Package | Remaining release evidence |
 | --- | --- |
 | Baseline and advisories | Exact `e19f634c2` passed 32,136 tests in each full run and reached 89.01% branch coverage against the 85% gate. Qualify each final runtime image with its SBOM and advisory dispositions. |
-| Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Obtain qualified independent review and final form qualification, including the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
+| Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. The final 2026 Schedule H blank now has a review candidate. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | Obtain independent human case labels and comparable evidence for the selected routes. Google project access remains unavailable for the optional Gemini route. Keep promotion gated on the published quality, spend and latency thresholds. See the [external actions ledger](upgrade-2026-external-actions.md). |
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact `e19f634c2` passed all 655 runnable local Chromium cases with five existing skips. The new managed and container Linux jobs are queued. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Strict Linux browser passes and final image evidence remain required. |
 
-## November 30 exact local checks for the current application
+## November 30 Schedule H, Form 2441 and Pennsylvania preview
+
+- `e2076ac39` points the positive 2026 Schedule H line 8 or 26 audit at
+  Schedule 2 line 17a. The scoped overlay passed 70 tests.
+  `50e47d3b5` binds the final two-page federal blank and all 72 PDF widgets.
+  The physically verified 2026 attachment candidate covers withholding,
+  Social Security and Medicare, and confirmed uncomplicated single-state
+  FUTA. Section B, standalone use and incomplete source facts remain held.
+  It passed 104 focused tests including the published Mary Brown example.
+  Across 60 official endpoint checks, 30 available PDFs and 28 missing
+  endpoints were unchanged. The current and annual Schedule H endpoints
+  now return identical 2026 bytes. The final Schedule H instructions and
+  annual Schedule 2 transfer still require qualification.
+  [Final Schedule H](https://www.irs.gov/pub/irs-prior/f1040sh--2026.pdf) ·
+  [Draft instructions](https://www.irs.gov/pub/irs-dft/i1040sh--dft.pdf#page=7) ·
+  [Draft Schedule 2](https://www.irs.gov/pub/irs-dft/f1040s2--dft.pdf#page=3).
+- `9e1532007` holds a positive current Form 2441 credit or benefit claim
+  when a paid provider can be identified as a dependent on the return.
+  It asks for allocation and reconciliation if another provider is also
+  present. The standard individual TIN positions may have zero, one or
+  both hyphens. The tracked overlay passed 144 focused tests and both
+  typechecks. [26 U.S.C. §21](https://uscode.house.gov/us/usc/t26/s21/) ·
+  [26 U.S.C. §129](https://uscode.house.gov/us/usc/t26/s129/) ·
+  [Draft Form 2441 instructions](https://www.irs.gov/pub/irs-dft/i2441--dft.pdf).
+- `8429fec54` preserves a positive 2025 Pennsylvania line 30 election on a
+  $1 total overpayment and shows the estimated payable cash refund of $0.
+  This applies across the three residency types and for each separate
+  return. The overlay passed 166 focused tests including the printable
+  PA-40 suites, web types, 10,543 spec references and 2,152 browser source
+  pins. A separate check reopened nine synthetic official PDFs. Apply
+  professional review to a $1 cash election split from a larger gross
+  overpayment before extending the rule.
+  [2025 PA-40 instructions, lines 29–30](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf#page=24).
+- `7d55321e9` aligns the managed Linux workflow with the runtime job's
+  30-second browser deadlines, two default workers, zero retries and
+  retained failure traces. The workflow lint and all 60 harness checks
+  passed. The newest integrated [Linux workflow](https://github.com/utilityfueled/tax-engine/actions/runs/46548686042)
+  was queued at readback. Vercel reported that the ignored build step
+  canceled the automatic build.
+
+## November 30 exact local checks for the preceding application
 
 The tracked archive of `e19f634c2` passed 32,136 unit tests in both the full
 unit and coverage runs, with 93 existing skips. Branch coverage was 89.01%

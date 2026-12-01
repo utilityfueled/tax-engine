@@ -1,4 +1,35 @@
 {
+  "latestScheduleHFinalReadback": {
+    "previous": "latestAnnualEndpointReadback",
+    "currentObservedAt": "2026-12-01T00:35:49.152624+00:00",
+    "annualObservedAt": "2026-12-01T00:35:51.545646+00:00",
+    "sample": {
+      "httpsResponses": 60,
+      "unchangedPdfs": 30,
+      "unchangedUnavailable": 28,
+      "changed": 2
+    },
+    "receipt": ".local/upgrade-evidence/dec01-annual-forms.p8ase43r/receipt.json",
+    "receiptSha256": "da97c3c1e0808bd2ea917b36caacbf31c0c30afe784596757d3e317c14c5c5b4",
+    "finalBlank": {
+      "taxYear": 2026,
+      "urls": [
+        "https://www.irs.gov/pub/irs-pdf/f1040sh.pdf",
+        "https://www.irs.gov/pub/irs-prior/f1040sh--2026.pdf"
+      ],
+      "sha256": "c973eae618b95f5fa15364c51c81d72af497c9f84ea83c08e812c670fcdf2a1e",
+      "bytes": 100323,
+      "pages": 2,
+      "printedCreation": "5/8/26",
+      "trackedPath": "forms/blank/2026/f1040sh.pdf"
+    },
+    "remaining": [
+      "Final 2026 Schedule H instructions",
+      "Final 2026 parent Schedule 2 and Form 1040 integration",
+      "Qualified independent tax review"
+    ],
+    "filingQualified": false
+  },
   "latestForm5329PartIXReadback": {
     "observedAt": "2026-11-30T08:33:00Z",
     "finalBlank": {

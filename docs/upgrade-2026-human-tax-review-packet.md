@@ -1821,3 +1821,36 @@ if both rows carry the same receipt reference, including differences in
 letter case, spacing or Unicode width. Confirm sourcing for this domicile
 timeline and the treatment of corrected or replaced agency records.
 [Ohio Revised Code §5747.20](https://codes.ohio.gov/ohio-revised-code/section-5747.20)
+
+## November 30 Schedule H, Form 2441 and Pennsylvania refund follow-ups
+
+**2026 Schedule H attachment.** At engineering revision `50e47d3b5`, derive
+the tax and transfer for the IRS's Mary Brown example. Confirm that line 9 No
+sends line 8 to Schedule 2 line 17a. Then work a case with $7,000 in capped
+FUTA wages and $378 in timely payments to one state on the same wage base,
+with no credit reduction. Confirm the conditions for Section A, what the
+employer enters on lines 14–16, and the resulting line 26 transfer when
+line 27 is Yes. Repeat for an assigned zero experience rate and explain the
+entry on line 14. Review the final annual instructions when published.
+[Final Schedule H](https://www.irs.gov/pub/irs-prior/f1040sh--2026.pdf) ·
+[Draft Schedule H instructions](https://www.irs.gov/pub/irs-dft/i1040sh--dft.pdf).
+
+**Form 2441 paid provider.** At engineering revision `9e1532007`, assume
+a taxpayer claims an adult as a dependent and pays that person $2,000 to
+care for a qualifying child while the taxpayer works. Compare that amount
+with independently documented eligible payments to an unrelated provider.
+Determine the eligible expenses for both Part II and Part III and which
+expense records must be reconciled before either benefit can be calculated.
+[26 U.S.C. §21(e)(6)(A)](https://uscode.house.gov/us/usc/t26/s21/) ·
+[26 U.S.C. §129(c)(1)](https://uscode.house.gov/us/usc/t26/s129/) ·
+[Draft 2026 Form 2441 instructions](https://www.irs.gov/pub/irs-dft/i2441--dft.pdf).
+
+**2025 Pennsylvania cash refund.** At engineering revision `8429fec54`,
+compare $1 on PA-40 line 29 with $1 requested on line 30 to $2 on line 29
+with $1 requested on line 30 and $1 elected to the next year's account.
+The preview shows $0 estimated cash payable for the first case. For the
+second, determine whether the cash request or the gross overpayment controls
+the issuance decision and identify published instructions or agency evidence.
+Repeat for each taxpayer if spouses submit separate returns.
+[2025 PA-40 instructions, lines 29–30](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf#page=24) ·
+[Pennsylvania Tax Reform Code §346](https://www.legis.state.pa.us/WU01/LI/LI/US/HTM/1971/0/0002..HTM#19710002u346s).
