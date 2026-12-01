@@ -8,7 +8,16 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "a76b44965a37fa4845387033b42321956ae9db46",
+    "latestScopedApplicationCommit": "8b228bf7edca80f97999b9912be8a0a470fa81a7",
+    "latestOhioTraditionalLevyEvidenceKey": "activeContinuation.dec01TraditionalSchoolGuidedLevy",
+    "currentLocalReleaseCheck": {
+      "source": "3783468eedc8cd1cb6948054cc8c5dfbafa0c091",
+      "path": ".local/upgrade-evidence/dec01-release-verification/3783468eedc8cd1cb6948054cc8c5dfbafa0c091/frozen",
+      "status": "running",
+      "previousSource": "a76b44965a37fa4845387033b42321956ae9db46",
+      "previousOutcome": "Unit and coverage each passed 32,462 with 94 existing skips and 89.14% branches. Lint then found one undefined URL reference in the timing test. The corrected revision passed scoped ESLint and all four timing tests."
+    },
+    "latestExactBillingPostgresEvidenceKey": "activeContinuation.dec01ExactBillingPostgres",
     "latestOhioEarnedSchoolGuidedDraftEvidenceKey": "activeContinuation.dec01OhioEarnedSchoolGuidedSettlement",
     "latestPrivate1040SettlementEvidenceKey": "activeContinuation.dec01Private1040Settlement",
     "latestGuidedRefundReceiptCutoffEvidenceKey": "activeContinuation.dec01GuidedRefundReceiptCutoff",
@@ -431,7 +440,32 @@
     ]
   },
   "activeContinuation": {
+    "dec01ExactBillingPostgres": {
+      "sourceCheckedAgainst": "a76b44965a37fa4845387033b42321956ae9db46",
+      "scope": "Focused local accounting on a new loopback-only cluster. Synthetic checkout and settlement, exact-cost and retail rounding, shared historical credits, duplicate receipts, held attempts and refunds.",
+      "postgresVersionNum": 160016,
+      "node": "26.13.1",
+      "passed": 47,
+      "skipped": 0,
+      "files": ["tests/apps/web/hosted-ai-ledger.test.ts", "tests/apps/web/hosted-ai-storage-mode.test.ts", "tests/apps/web/hosted-ai-credit-checkout-reconciliation.test.ts"],
+      "serverStopped": true,
+      "providerCalls": 0,
+      "realTransactions": 0
+    },
+    "dec01TraditionalSchoolGuidedLevy": {
+      "source": "8b228bf7edca80f97999b9912be8a0a470fa81a7",
+      "scope": "Full-year single ordinary wage taxpayer in a traditional district. Requires actual annual levy, original payroll, domicile, Finder and whole-dollar election. The private result ends before credits and settlement.",
+      "sourceSpec": "spec/state/oh-2026-traditional-school-draft.yaml",
+      "guidedSpec": "spec/state/oh-2026-school-native.yaml",
+      "syntheticUsd": { "schoolTaxableIncome": "47850", "levyBeforeCredits": "479" },
+      "verified": { "focusedTests": 226, "focusedFiles": 8, "independentFocusedTests": 62, "specRefs": 9, "webTypes": "passed", "scopedLintErrors": 0, "existingScopedLintWarnings": 1 },
+      "independentRecheck": "The actual saved-workspace updater preserves the traditional levy on a separate IT 1040 payment edit and suspends it on inconsistent residency.",
+      "chromiumReadback": "On the production build served locally, a synthetic taxpayer entered and confirmed Talawanda 0909 records, reopened the $479 levy on $47,850 school-taxable income, edited only the separate state payment reference, and reopened the intact school confirmation.",
+      "filingQualified": false
+    },
     "dec01OhioEarnedSchoolGuidedSettlement": {
+      "browserTestCommit": "fdd0e1de3021496ccce8b42096f22c951dd4af27",
+      "browser": { "focusedPassed": 3, "workers": 2, "retries": 0, "deadlineMs": 30000, "newCaseId": "a5e484940ef452c16542-fb317364d2db8ccf0929", "auditedCollectionCount": 662, "existingCasesPreserved": 661, "unchangedTimingWindowCases": 131 },
       "source": "a76b44965a37fa4845387033b42321956ae9db46",
       "spec": "spec/state/oh-2026-school-native.yaml",
       "authority": "https://codes.ohio.gov/ohio-revised-code/section-5748.01",

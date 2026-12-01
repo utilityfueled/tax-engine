@@ -35,6 +35,33 @@ available before then. All 221 focused tests and a separate 52-test review
 passed. Final forms and independent tax review are still required for filing.
 [Guided Ohio spec](../spec/state/oh-2026-school-native.yaml).
 
+At `fdd0e1de3` Chromium enters the two accounts, verifies both balances,
+reopens the return and requires reconfirmation after a same-amount edit to
+the school account reference. All three cases passed on the `a76b44965` and
+`8b228bf7e` production builds served locally. The new case brings the
+audited collection to 662 and preserves the original 131-case Ohio timing window.
+
+The same guided interview at `8b228bf7e` can show a traditional district's
+levy before credits. The Talawanda CSD fixture has $47,850 in school-taxable
+income and a $479 levy. A separate state payment edit keeps that result
+available. Conflicting residency suspends it. All 226 focused tests and a
+separate 62-test review passed. The final SD 100 and independent tax review
+are outstanding. [Traditional district spec and authorities](../spec/state/oh-2026-traditional-school-draft.yaml).
+
+The complete suite on `a76b44965` passed 32,462 tests each in unit and
+coverage mode, with 94 existing skips and 89.14% branch coverage. Global
+lint found an unimported Node URL constructor in the timing test.
+`3783468ee` fixes it. All four timing tests and scoped ESLint passed.
+
+## December 1 PostgreSQL billing verification
+
+All 47 tests in the AI ledger, storage-mode and credit-checkout reconciliation
+suites passed with a fresh local PostgreSQL 16.16 cluster and Node 26.13.1.
+They exercised concurrent receipts, exact provider cost, minimum retail
+charges, holds, refunds and synthetic checkout reconciliation. The server
+stopped after the run. Live provider evaluation and hosted qualification
+remain separate release gates.
+
 ## December 1 private Form 1040 settlement
 
 The private 2026 Form 1040 settlement candidate at `d6e4a6bc0` checks original
