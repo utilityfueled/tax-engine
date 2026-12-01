@@ -98,6 +98,29 @@ protecting receipt references. All 31 focused tests passed. `96f0d7925`
 pins the Node runtime source contract to the independently reviewed lock
 digest. All 10 focused tests and 10 spec references passed under Node 26.13.1.
 
+`23670109e` limits the new Form 8959 split amounts to 2026. Comparisons
+against `18cba9989` found that those fields were the only changes in 38
+historical Ohio payloads. The repair restores all 38 byte for byte, with
+the existing assertions and hashes. All 328 focused tests, typecheck, and
+10,677 spec references passed. Both full runs on `23670109e` passed all
+32,426 runnable tests with 94 existing skips and 89.12% branch coverage.
+The frozen install, npm audits, three type checks, spec validation and
+official browser sample hashes passed. The controller stopped before the
+build and browser checks because the generated inventory was missing the
+new Schedule 2 entry.
+
+`cbc8bd714` aligns the 2026 Form 8959 audit with the printed draft and
+registers both draft tax audits in the coverage inventory. The Form 8812
+payroll worksheet now reads half the typed self-employment tax instead of
+reading the renumbered income line. The regression reproduced the wrong
+$19,427 payroll total and verified $14,851. The RRTA review helper now
+recognizes draft railroad rows even when the recorded tax is zero and
+keeps ordinary wages on their existing path. The 193 audit and historical
+tests, 51 RRTA guard checks, all 10,705 spec references and the inventory
+check passed. The final 2026 forms and filing qualification remain open.
+[Draft Form 8959](https://www.irs.gov/pub/irs-dft/f8959--dft.pdf) ·
+[Draft instructions](https://www.irs.gov/pub/irs-dft/i8959--dft.pdf).
+
 ## December 1 AI replay metrics and private Schedule 3 review
 
 `c3535ea5e` excludes repeated provider response evidence from quality and

@@ -5,7 +5,9 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "96f0d792593218ed8df1ae03f0a713bb2363e0ba",
+    "latestScopedApplicationCommit": "cbc8bd71475c4fc75984d68b5023f8a81985eb04",
+    "latestDraftForm8959AuditEvidenceKey": "activeContinuation.dec01DraftForm8959Audit",
+    "latestAnnualForm8959CompatibilityEvidenceKey": "activeContinuation.dec01AnnualForm8959Compatibility",
     "latestDependencyAdvisoryEvidenceKey": "activeContinuation.dec01GlobCrossSpawnRefresh",
     "latestSchedule2AuditEvidenceKey": "activeContinuation.dec01Schedule2Audit",
     "latestNativeArm64ObservedEvidenceKey": "activeContinuation.dec01EarlierArm64Browser",
@@ -24,7 +26,7 @@
     "latestManagedFullBrowserEvidenceKey": "activeContinuation.dec01EducationTransferAndOhioReview.managedBrowser",
     "latestForm8995APrivateReviewEvidenceKey": "activeContinuation.dec01Form8995APrivateReview",
     "latestQualifiedDividendEvidenceKey": "activeContinuation.dec01QualifiedDividendHoldingRecords",
-    "latestExactCoverageEvidenceKey": "activeContinuation.dec01ScheduleHParentAndUndatedReplay.coverage",
+    "latestExactCoverageEvidenceKey": "activeContinuation.dec01AnnualForm8959Compatibility.releaseRerun.coverage",
     "latestFrozenReleaseAttemptEvidenceKey": "activeContinuation.dec01FrozenReleaseAttempt",
     "latestCombinedLocalEvidenceKey": "activeContinuation.dec01EducationTransferAndOhioReview",
     "latestForm8911And8995ReviewFindingsEvidenceKey": "activeContinuation.dec01Form8911And8995ReviewFindings",
@@ -418,6 +420,31 @@
     ]
   },
   "activeContinuation": {
+    "dec01DraftForm8959Audit": {
+      "source": "cbc8bd71475c4fc75984d68b5023f8a81985eb04",
+      "sources": ["https://www.irs.gov/pub/irs-dft/f8959--dft.pdf", "https://www.irs.gov/pub/irs-dft/i8959--dft.pdf", "https://www.irs.gov/pub/irs-dft/i1040s8--dft.pdf"],
+      "formsRegisterKey": "december1Form8959DraftAudit",
+      "focused": {"auditAndHistorical": 193, "independentReview": 217, "railroadExportGuard": 51, "specReferences": 10705, "inventory": "passed"},
+      "regression": {"schedule8812Line21WithObsoleteLineLookup": "19427", "schedule8812Line21Correct": "14851", "zeroTaxRailroadClassificationVerified": true},
+      "releaseRerun": {"statusAtObservation": "running", "evidence": ".local/upgrade-evidence/dec01-release-verification/cbc8bd71475c4fc75984d68b5023f8a81985eb04/frozen"},
+      "filingQualified": false
+    },
+    "dec01AnnualForm8959Compatibility": {
+      "source": "23670109ef3b0f1f35ef264602088376d8d96814",
+      "focusedPassed": 328,
+      "specReferences": 10677,
+      "comparison": {"before": "18cba9989", "regression": "498a4dc0d", "payloadsByteIdenticalAfterFix": 38, "oldAssertionsPreserved": true, "evidenceSha256": "333dc020205e9035dcc2644e0b736e11c936e6e86539e24c80634564ed586b6f"},
+      "scope": "Restore the exact historical Form 8959 result shape and expose typed split amounts to the 2026 Schedule 2 calculation only.",
+      "releaseRerun": {
+        "evidence": ".local/upgrade-evidence/dec01-release-verification/23670109ef3b0f1f35ef264602088376d8d96814/frozen",
+        "controller": ".local/upgrade-evidence/dec01-final-release-rerun/verify.sh",
+        "statusAtObservation": "stopped at stale generated coverage inventory",
+        "unit": {"passed": 32426, "failed": 0, "skipped": 94, "logSha256": "05d4a27c7bdc23f4afe3ffcceb5c6baedf0fd9f7e9dff9c3b0ab316d0e2599cd"},
+        "coverage": {"passed": 32426, "failed": 0, "skipped": 94, "branchPercent": 89.12, "branchThreshold": 85, "logSha256": "89c6d06bf1e4ad263cb167a59d9e4369631f460e9524ac53090ec3904ba54bc3"},
+        "staticPassed": ["typecheck", "typecheck:contracts", "typecheck:web", "spec:validate"],
+        "githubRuns": {"ci": 46644885318, "web": 46644884949}
+      }
+    },
     "dec01FrozenReleaseAttempt": {
       "source": "498a4dc0d44ee9b5f7cc14abab5b7be4205966f5",
       "frozenInstall": "passed",

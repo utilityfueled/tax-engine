@@ -1,4 +1,15 @@
 {
+  "december1Form8959DraftAudit": {
+    "checkedOn": "2026-12-01 America/New_York",
+    "mappingSource": "cbc8bd71475c4fc75984d68b5023f8a81985eb04",
+    "draftForm": "https://www.irs.gov/pub/irs-dft/f8959--dft.pdf",
+    "draftInstructions": "https://www.irs.gov/pub/irs-dft/i8959--dft.pdf",
+    "annualForm": {"url": "https://www.irs.gov/pub/irs-prior/f8959--2026.pdf", "httpStatus": 404},
+    "annualInstructions": {"url": "https://www.irs.gov/pub/irs-prior/i8959--2026.pdf", "httpStatus": 404},
+    "currentFormAndInstructionsPrintedYear": 2025,
+    "draftTransfers": {"12": "Schedule 2 line 17b", "18": "Schedule 2 line 11", "24": "Form 1040 line 25c"},
+    "filingQualified": false
+  },
   "latestScheduleHParentDraftReview": {
     "checkedOn": "2026-12-01 America/New_York",
     "mappingSource": "a8b71c68b8075e9aadf9751ea1aaae05661d68d5",
