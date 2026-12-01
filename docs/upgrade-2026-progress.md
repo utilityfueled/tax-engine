@@ -23,6 +23,31 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact `5a4c7808a` passed all 655 runnable local Chromium cases with five existing skips. Newer managed and container Linux jobs are queued. Earlier Linux run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. The focused legs reproduced the same six failures on one runner. Strict Linux browser passes and final image evidence remain required. |
 
+## November 30 Pennsylvania refund preview
+
+Commit `e19f634c2` displays the reconciled cash refund in the guided review.
+A $1,000 overpayment with $200 carried forward and $100 donated displays
+$700. When the entire overpayment is allocated elsewhere, it displays $0.
+Unconfirmed elections still withhold the result. Tax, payments, balance due,
+married calculations and the PA-40 mapping retain their existing behavior.
+The two regression cases failed before the change. All 99 focused tests,
+including the married return and printable form suites, now pass. The
+tracked candidate passed web types, inventory, 10,534 spec references, 2,150
+source pins and 24 Node harness cases. The exact committed archive then
+passed all three typechecks, both builds and the AI artifact sync check.
+Independent engineering review verified the ordinary display, zero cash
+election, and existing married and PDF paths. [PA-40 instructions, lines 29–36](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf#page=24).
+
+## November 30 synthetic AI evaluation replay
+
+Commit `b2d2a7937` runs one synthetic development fixture for each of eight
+tasks three times through the evaluation executor, journal export and scorer.
+The test checks exact simulated $0.0015 accounting across 24 case responses
+and one capability response, unchanged journal bytes on replay and zero real
+network requests. It preserves zero independent reviews and disabled promotion.
+166 focused tests across six files, scoped lint and artifact sync passed. The fixture covers
+the evaluation pipeline and leaves provider comparison and human labels open.
+
 ## November 30 full local Chromium run
 
 The tracked archive of `5a4c7808a` passed 655 Chromium cases with five existing
@@ -54,6 +79,7 @@ passed all three typechecks, scoped lint, 10,533 spec references, tracked
 inventory validation, and all 2,150 browser source pins. The exact overlay
 passed 24 Node harness cases and 82 Vitest cases after making the historical
 Git object store available to the test that checks frozen source revisions.
+The exact committed archive passed 32,134 unit tests with 93 existing skips.
 Independent engineering reviews checked the statutory ordering and dependency
 admission. Human tax review and final Ohio forms are required for qualification.
 

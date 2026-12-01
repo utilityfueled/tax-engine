@@ -5,7 +5,9 @@
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "9c4b1c2d3fb6db85c7840d457a1af65bc8be9f39",
+    "latestScopedApplicationCommit": "e19f634c2526e8b763dd58035203836536e0afd0",
+    "latestPaRequestedRefundEvidenceKey": "activeContinuation.nov30PaRequestedRefundPreview",
+    "latestAiSyntheticRoundTripEvidenceKey": "activeContinuation.nov30AiSyntheticRoundTrip",
     "latestOhioEarnedIncomeCreditEvidenceKey": "activeContinuation.nov30OhioEarnedIncomeCreditDraft",
     "latestHistoricalRefundStatusEvidenceKey": "activeContinuation.nov30HistoricalRefundStatus",
     "latestSocialSecuritySampleEditionEvidenceKey": "activeContinuation.nov30SocialSecuritySampleEdition",
@@ -336,6 +338,20 @@
     ]
   },
   "activeContinuation": {
+    "nov30PaRequestedRefundPreview": {
+      "source": "e19f634c2526e8b763dd58035203836536e0afd0",
+      "scope": "Display the elected PA cash refund from the complete ordinary return in guided review. Verify split disposition, zero cash if fully allocated elsewhere, and missing evidence.",
+      "authority": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf#page=24",
+      "evidence": [".local/upgrade-evidence/dec01-pa-guided-refund-9c4b1c2d3", ".local/upgrade-evidence/dec01-pa-guided-requested-refund", ".local/upgrade-evidence/dec01-pa-refund-static.LQEsptur"],
+      "verification": "Two regressions failed before the fix. All 99 focused cases passed, including married and physical PA-40 cases. Three typechecks, both builds, scoped lint, inventory, 10534 spec references, 2150 source pins, 24 harness cases and AI artifact sync passed. Independent engineering review found no blocker.",
+      "remoteWorkflowRuns": {"web": 46541276251, "ci": 46541276274, "docker": 46541276226, "observedStatus": "queued", "vercel": "Canceled by Ignored Build Step"}
+    },
+    "nov30AiSyntheticRoundTrip": {
+      "source": "b2d2a79378f5a19433c5d8ad4d82d248eb0f10cd",
+      "scope": "One development case for each of eight tasks, three repeats through the actual executor and durable journal with mocked transport. Export and score 24 answers plus the capability probe cost. Replay performs no further dispatch.",
+      "verification": "166 scoped tests across six files and lint passed. Simulated total is exactly 0.0015 USD, network calls are zero, independent reviews are zero, and promotion is false. Actual provider and signed-review evidence are still required.",
+      "remoteWorkflowRuns": {"web": 46541043594, "ci": 46541043625, "docker": 46541043556, "observedStatus": "queued", "vercel": "Canceled by Ignored Build Step"}
+    },
     "nov30LoanDateFullManagedBrowser": {
       "source": "5a4c7808a5c22d592d13b8175a28e78af67f6232",
       "evidence": ".local/upgrade-evidence/nov30-full-browser-ram.ErmGrxrk",
@@ -348,6 +364,7 @@
       "scope": "Private ordinary Ohio 2026 draft for a single employee with one qualifying dependent child and actual federal EIC. Calculate the 30% state credit before the residency allocation. Apply the scoped method to all three residency types and require confirmation of no dependency release.",
       "authority": ["https://codes.ohio.gov/ohio-revised-code/section-5747.71", "https://codes.ohio.gov/ohio-revised-code/section-5747.98", "https://uscode.house.gov/us/usc/t26/s152/", "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf#page=15", "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf#page=35"],
       "evidence": ".local/upgrade-evidence/dec01-oh-2026-eic-employee-5bf4f92e8",
+      "exactUnit": {"passed": 32134, "skipped": 93, "exit": 0, "evidence": ".local/upgrade-evidence/dec01-oh-eic-full.wwpNAfVb"},
       "verification": "855 scoped tests, 24 exact overlay Node cases, 82 exact overlay Vitest cases, three typechecks, lint, tracked inventory, 10533 spec references and 2150 browser source pins passed. Independent engineering reviewers confirmed ordering and dependency eligibility. Qualified human tax review and the final 2026 Ohio forms are open.",
       "remoteWorkflowRuns": {"web": 46539958772, "ci": 46539958619, "docker": 46539958587, "observedStatus": "queued", "vercel": "Canceled by Ignored Build Step"}
     },
