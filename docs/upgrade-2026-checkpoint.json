@@ -1,13 +1,14 @@
 {
   "resume": {
     "aiSourceFirstCaseReviewEvidenceKey": "activeContinuation.nov27AiSourceFirstCaseReview",
-    "asOf": "2026-11-30",
+    "asOf": "2026-12-01",
     "branch": "main",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
     "latestScopedApplicationCommit": "0a2a4b7bdf6927f23761142fc805b6dd11396826",
     "latestForm2441EmployerFurnishedEvidenceKey": "activeContinuation.nov30Form2441EmployerFurnished",
     "latestFinalScheduleHInstructionsEvidenceKey": "activeContinuation.nov30FinalScheduleHInstructions",
+    "latestStateAnnualReadbackEvidenceKey": "activeContinuation.dec01StateAnnualReadback",
     "latestIraCode7ReceiptEvidenceKey": "activeContinuation.nov30IraCode7Receipt",
     "latestAiProbeAccountingEvidenceKey": "activeContinuation.nov30AiProbeAccounting",
     "latestPennsylvaniaW2ReplayEvidenceKey": "activeContinuation.nov30PaW2DocumentReference",
@@ -382,6 +383,14 @@
     ]
   },
   "activeContinuation": {
+    "dec01StateAnnualReadback": {
+      "formSources": "docs/upgrade-2026-form-source-refresh.json#latestStateMainReturnDiscovery",
+      "receipt": ".local/upgrade-evidence/state-annual-direct.WQSOEX/receipt.json",
+      "sha256": "9cc6e1e52687e45af23e129222aaff7c9843b36871f11736e884f520653ebf66",
+      "requests": 31,
+      "latestVerifiedAnnualYear": { "pennsylvania": 2025, "ohio": 2025 },
+      "verification": "Independent readback verified the prior-year official PDFs and the current Ohio draft and Pennsylvania estimated-payment instructions. No final 2026 annual return was verified. The year-derived candidate URLs returned 404 and Ohio HTML indexes were available only through indexed agency copies. Filing qualification remains open."
+    },
     "nov30Exact0a2aApplicationChecks": {
       "source": "0a2a4b7bdf6927f23761142fc805b6dd11396826",
       "staticEvidence": ".local/upgrade-evidence/dec01-0a2a-static-checks",

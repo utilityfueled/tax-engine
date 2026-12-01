@@ -1,21 +1,30 @@
 {
   "latestStateMainReturnDiscovery": {
-    "checkedOn": "2026-11-30 America/New_York",
+    "checkedOn": "2026-12-01 America/New_York",
     "pennsylvania": {
       "latestVerifiedFinalYear": 2025,
       "missing2026": ["PA-40", "PA-40 annual instructions"],
-      "observation": "The official filing page still links 2025 materials. The 2026 REV-413(I) covers estimated payment deadlines and does not supply the annual return.",
+      "observation": "The official filing page still links 2025 materials. The linked 2025 PA-40 and annual instructions returned 200. Their year-derived 2026 addresses returned 404. The 2026 REV-413(I) returned 200 and covers estimated payments.",
       "filingPage": "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax"
     },
     "ohio": {
       "latestVerifiedFinalYear": 2025,
       "missing2026": ["IT 1040", "annual IT 1040 instructions", "IT NRC", "IT RC"],
-      "observation": "The 2026 booklet is marked draft and subject to change until January 2027. Its nonresident and resident credit instructions are draft as well.",
+      "observation": "The 2025 IT 1040 bundle, IT NRC and IT RC flat and fill-in PDFs and annual booklet returned 200. Corresponding year-derived 2026 endpoints returned 404. The 2026 booklet returned 200 and is marked draft and subject to change until January 2027, including its nonresident and resident credit instructions.",
       "alerts": "https://tax.ohio.gov/individual/resources/individualincome",
+      "formsIndex": "https://tax.ohio.gov/home/forms?search_query=2025",
       "draftInstructions": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf",
       "nonresidentCreditIndex": "https://tax.ohio.gov/individual/file-now/IT-NRC-Forms"
     },
-    "evidenceBoundary": "An independent search of the official publication surfaces found no final 2026 PDFs above. The search did not refresh direct origin HTTP status or qualify a final blank or map."
+    "directReadback": {
+      "observedAt": "2026-12-01T00:00:33.469782-05:00",
+      "requests": 31,
+      "http200": 14,
+      "http404": 17,
+      "receipt": ".local/upgrade-evidence/state-annual-direct.WQSOEX/receipt.json",
+      "sha256": "9cc6e1e52687e45af23e129222aaff7c9843b36871f11736e884f520653ebf66"
+    },
+    "evidenceBoundary": "The independent search did not verify a final 2026 annual PDF for either state. Ohio index requests returned 404 directly, so its publication check used indexed agency copies and exact official asset-host downloads. A 404 establishes availability only at the tested address. Final blanks and maps are unqualified."
   },
   "latestForm8880CurrentIraReadback": {
     "taxYear": 2026,

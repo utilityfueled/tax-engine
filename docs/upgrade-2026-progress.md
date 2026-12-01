@@ -23,6 +23,18 @@ jq '.resume | {latestScopedApplicationCommit, remaining}' docs/upgrade-2026-chec
 | Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
 | Self-host release | Exact `c43ba0b6e` passed all 655 runnable local managed Chromium cases with a 30-second deadline, zero retries and five existing skips. Both production builds passed on that revision. The latest Linux jobs are queued. Run `46417534104` reproduced nine strict managed failures and 16 strict AMD64 runtime failures, including all 11 from the ARM64 run. Strict Linux browser passes and final image evidence remain required. |
 
+## December 1 state annual form readback
+
+The independent publication and direct PDF checks still verify 2025 as the
+latest annual filing year found for Pennsylvania and Ohio. Both 2025 PA-40
+PDFs and the Ohio 2025 IT 1040 bundle, IT NRC, IT RC and booklet downloaded.
+The corresponding 2026 candidate addresses returned 404. The 2026 PA
+estimated-payment instructions and Ohio draft booklet downloaded. The Ohio
+draft is marked subject to change until January 2027. The check relied on
+indexed agency copies for the Ohio HTML indexes. These observations apply
+to the publication surfaces checked. Final blank, mapping and transfer
+qualification remain open. [Source register](upgrade-2026-form-source-refresh.json).
+
 ## November 30 final Schedule H instructions, Pennsylvania originals and retirement receipts
 
 - In `beab8ca5e`, the candidate now cites the final 2026 Schedule H
