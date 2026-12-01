@@ -7,8 +7,8 @@
       "enginePath": "src/engine/forms/form-8959.ts",
       "packetPath": "src/pdf/mappings/2026/form-8959-candidate.ts",
       "testRefs": [
-        "tests/pdf/form-8959-2026-candidate.test.ts::pins the two official drafts and identifies the printed transfer widgets",
-        "tests/pdf/form-8959-2026-candidate.test.ts::renders distinct wage and self-employment transfers on both saved private drafts",
+        "tests/pdf/form-8959-2026-candidate.test.ts::pins the official draft child and final parent and identifies the printed transfer widgets",
+        "tests/pdf/form-8959-2026-candidate.test.ts::renders distinct wage and self-employment transfers on both saved private copies",
         "tests/pdf/form-8959-2026-candidate.test.ts::rejects missing or conflicting originals and unsupported sources",
         "tests/pdf/form-8959-2026-candidate.test.ts::binds the completed Schedule SE line to the confirmed Form 1099-NEC return",
         "tests/pdf/form-8959-2026-candidate.test.ts::rejects either unreviewed blank and keeps public PDF exports gated"
