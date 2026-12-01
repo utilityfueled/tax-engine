@@ -17,12 +17,62 @@ jq '.resume | {application: .latestScopedApplicationCommit, verification: (.curr
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | On `59e4ed644`, 32,506 tests passed in each unit and coverage run with 94 skips and 89.16% branch coverage; all static checks and 657 of 662 browser cases passed with five skips. The later Terser release returned zero findings in both registry scopes. The current run and image qualification are tracked in the checkpoint. |
+| Baseline and advisories | On `8f178b398`, unit and coverage each passed 32,553 tests with 96 skips. Branch coverage was 89.18%. Both registry audits reported zero findings (550 full and 457 production dependencies). Final public Linux x86-64 CI and runtime advisory dispositions remain open. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Final Schedule H instructions match the draft used to build the private candidate. The paired Form 8815 and Schedule B also have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
-| AI routing and evaluation | All 240 source-first case decisions remain open (160 development, 80 held out). The current blind worksheet is recorded below. Selected-project provider access, comparable runs and independent human outcomes are required before promotion. |
-| Hosted qualification | Cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open. |
-| Self-host release | Mac Chromium passed 657 of 662 cases with five existing skips and zero failures on `030515b61`. Four Ohio and three encrypted recovery journeys also passed against a natively built ARM64 production image on `dc31077fe`. Previous native ARM64 coverage had nine browser deadlines. Both native release architectures still require qualifying results. |
+| AI routing and evaluation | The approved two-case development run settled 14 requests for $0.00356460. Independent human decisions are still needed for the 160 development and 80 held-out cases. The configured Preview Google key returned both model listings. Comparable generation runs and human reviews remain open before promotion. |
+| Hosted qualification | Protected Preview on `6749cb4d4` passed all three ordinary Ohio payroll cohorts, cross-version save/reopen/delete, and desktop and mobile upload-to-review-PDF journeys. Independent security review and the deferred security rehearsals remain open. |
+| Self-host release | On `8f178b398`, Mac and native ARM64 each passed 657 strict browser cases with five expected skips. ARM64 also passed the desktop, mobile and touch W-2 journeys, upgrade, rollback, re-upgrade and encrypted backup restoration. The exact runtime image produced a 2,868-component CycloneDX inventory. |
+
+## December 1 current Preview database restore
+
+On `8f178b398`, PostgreSQL 18.7 rolled back and restored 19 synthetic rows
+across 11 tables in a new Preview namespace. The 51-entry native archive
+preserved exact fractional-dollar charges, paired receipt IDs and the three
+new indexes. Running the current ledger migration twice after restoration
+left the catalog unchanged. Cleanup removed the namespace and temporary
+files, closed all owned database sessions, and verified the outside catalog.
+
+## December 1 workspace summaries and billing
+
+The journal fix in `3af8c2a46` preserved the first paid result and resumed
+the same approved plan through all 14 requests. Both model profiles passed
+the checker on the explicit-zero workspace. Five answers about a confirmed
+W-2 were held because the old checker mistook the form identifier for an
+unsupported number. The correction in `8f178b398` accepted all 12 retained
+responses in a separate offline replay. No human grades were assigned.
+[Comparison and exact costs](upgrade-2026-workspace-development-comparison.md).
+
+## December 1 directory estimates and hosted return recovery
+
+The CLI now reads Form 1099-G originals and their refund records from a
+per-form directory. Previously, the same directory could produce an estimate
+that omitted unemployment income and withholding. The fix in `2a82dc3ea`
+passed 38 focused tests. A separate CLI run confirmed $50,300 AGI for a
+$400 refund split across four equal tax payments, three in the preceding
+year. Changing just the current payment date stopped the estimate.
+[IRS Form 1099-G instructions](https://www.irs.gov/instructions/i1099g) ·
+[IRS Publication 525](https://www.irs.gov/publications/p525).
+
+Protected Preview `6749cb4d4` passed guided Ohio payroll entry, save and
+reopen for full-year, part-year and nonresident synthetic returns. Each
+used two original payroll rows. A separate return could be saved and
+reopened on both the preceding Preview and this revision. Each workspace
+was deleted and its absence verified.
+
+On that Preview, desktop and emulated Pixel 7 users attached the official
+blank 2025 W-2, entered $52,000 in fictional wages and $5,000 in withholding,
+and reopened the original document and confirmed facts. Both downloaded a
+12-page review PDF showing the $885 estimated refund. The mobile run
+advanced using Tab and Enter. Both verified deletion, signed out, and made
+zero provider requests. The desktop proof retains three prior harness
+failures and the successful cleanup for each. Filing remains gated.
+
+On Linux ARM64, the same `6749cb4d4` source passed all 657 applicable
+strict browser cases across nine batches, with five expected skips and
+zero failures. The runtime image inventory contained 2,868 components.
+The Mac run passed the same browser suite and both full unit and coverage runs.
+The combined revision and final CLI revision have separate release records.
 
 ## December 1 mixed-occupation tips and state source references
 
@@ -157,7 +207,7 @@ provider. The checkpoint records the exact-source release runs separately.
   tests passed. The new source-first packet retains 160 development and
   80 held-out cases, all awaiting human decisions. Its files and hashes are
   recorded under `activeContinuation.dec01WorkspaceDocumentCount` in the
-  checkpoint. The evaluation binding is `source-proposals/3/evaluation-4`.
+  checkpoint. That run used evaluation binding `source-proposals/3/evaluation-4`.
 - Three unanswered cases covering combined state-tax and mortgage-interest
   recoveries were added for qualified review in `5ccb75b40`.
   [Tax review packet](upgrade-2026-human-tax-review-packet.md#december-1-state-tax-and-mortgage-interest-refunded-in-the-same-year)

@@ -1,5 +1,13 @@
 {
   "resume": {
+    "exactPreviewMigrationRestoreEvidenceKey": "activeContinuation.dec01PersistentPreviewSchema8f",
+    "latestCompletedArmBrowserEvidenceKey": "activeContinuation.dec01ActualNative316aBrowser",
+    "currentGoogleCatalogEvidenceKey": "activeContinuation.dec01ActualPreviewGoogleCatalog",
+    "latestAiJournalRoundtripEvidenceKey": "activeContinuation.dec01DurablePaidJournalResume",
+    "latestWorkspaceComparisonEvidenceKey": "activeContinuation.dec01ActualWorkspaceDevelopment",
+    "latestAccountCatalogEvidenceKey": "activeContinuation.dec01ActualPreviewOpenAiCatalog",
+    "latestPublicLinuxReadbackEvidenceKey": "activeContinuation.dec01HostedLinuxQueueReadback",
+    "ordinaryHostedQualificationEvidenceKey": "activeContinuation.dec01OrdinaryHosted6749",
     "latestMixedTipEvidenceKey": "activeContinuation.dec01MixedOccupationTipIntake",
     "latestGuidedOhioEmploymentEvidenceKey": "activeContinuation.dec01OhioGuidedEmployment",
     "latestDependencyVerificationEvidenceKey": "activeContinuation.dec01TerserDependencySuccessor",
@@ -13,7 +21,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "316a8cd7e0ffa57e9a63cc1ede0b368f737f0797",
+    "latestScopedApplicationCommit": "8f178b3981b30ecf85f9ea7a39ac3009d04124ae",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -22,18 +30,12 @@
     "latestSpecReferenceEvidenceKey": "activeContinuation.dec01SupplementalSpecReferences",
     "latestOhioTraditionalLevyEvidenceKey": "activeContinuation.dec01TraditionalSchoolGuidedLevy",
     "currentLocalReleaseCheck": {
-      "source": "316a8cd7e0ffa57e9a63cc1ede0b368f737f0797",
+      "source": "8f178b3981b30ecf85f9ea7a39ac3009d04124ae",
       "workers": 2,
-      "status": "Full frozen verification in progress. The preceding Ohio source passed both full unit and coverage, static and database checks and was submitted for protected Preview.",
-      "path": ".local/upgrade-evidence/dec01-release-verification/316a8cd7e0ffa57e9a63cc1ede0b368f737f0797/frozen-parallel-checks",
-      "precedingSource": "6749cb4d471eb192d4ab63415cbb1c1865fbf6aa",
-      "lastPassingCombinedEvidenceKey": "activeContinuation.dec01CompleteLocal59e4",
-      "publicRuns": {
-        "ci": 46757280905,
-        "web": 46757280761,
-        "docker": 46757280728,
-        "statusAtObservation": "queued"
-      }
+      "status": "Passed both full Mac test lanes, static checks, audits, strict browser suite and cleanup.",
+      "path": ".local/upgrade-evidence/dec01-release-verification/8f178b3981b30ecf85f9ea7a39ac3009d04124ae/frozen-parallel-checks",
+      "precedingSource": "2a82dc3eabaa55a2e6774913c02760c31ecfed10",
+      "lastPassingCombinedEvidenceKey": "activeContinuation.dec01CompleteMac8f"
     },
     "latestExactBillingPostgresEvidenceKey": "activeContinuation.dec01FinalOrdinaryPostgres",
     "latestOhioEarnedSchoolGuidedDraftEvidenceKey": "activeContinuation.dec01OhioEarnedSchoolGuidedSettlement",
@@ -48,7 +50,7 @@
     "latestAnnualForm8959CompatibilityEvidenceKey": "activeContinuation.dec01AnnualForm8959Compatibility",
     "latestDependencyAdvisoryEvidenceKey": "activeContinuation.dec01MinimatchPatch",
     "latestSchedule2AuditEvidenceKey": "activeContinuation.dec01Schedule2Audit",
-    "latestNativeArm64ObservedEvidenceKey": "activeContinuation.dec01EarlierArm64Browser",
+    "latestNativeArm64ObservedEvidenceKey": "activeContinuation.dec01NativeArm64Release8f",
     "latestFederalExtensionApplicationEvidenceKey": "activeContinuation.dec01FederalExtensionApplication",
     "latestScheduleHParentAndUndatedReplayEvidenceKey": "activeContinuation.dec01ScheduleHParentAndUndatedReplay",
     "latestAiReplayAndSchedule3EvidenceKey": "activeContinuation.dec01AiReplayAndSchedule3",
@@ -66,7 +68,7 @@
     "latestQualifiedDividendEvidenceKey": "activeContinuation.dec01QualifiedDividendHoldingRecords",
     "latestExactCoverageEvidenceKey": "activeContinuation.dec01Form8959PhysicalDrafts.finalReleaseRerun.coverage",
     "latestFrozenReleaseAttemptEvidenceKey": "activeContinuation.dec01FrozenReleaseAttempt",
-    "latestCombinedLocalEvidenceKey": "activeContinuation.dec01CompleteLocal59e4",
+    "latestCombinedLocalEvidenceKey": "activeContinuation.dec01CompleteMac8f",
     "latestForm8911And8995ReviewFindingsEvidenceKey": "activeContinuation.dec01Form8911And8995ReviewFindings",
     "latestForm8995PrivateReviewEvidenceKey": "activeContinuation.dec01Form8995MinimumReview",
     "latestForm8911PrivateReviewEvidenceKey": "activeContinuation.dec01Form8911PersonalReview",
@@ -450,14 +452,496 @@
     "rrtaTimingEvidenceKey": "activeContinuation.nov24RRTALinuxComparison",
     "unitCoverageEvidenceKey": "activeContinuation.nov30ConsolidatedTaxAndAiVerification",
     "remaining": [
-      "Native ARM64 run 46671316876 recorded 647 passes, five skips and nine deadlines. Managed ARM64 run 46692829965 repeated all four targeted deadlines in each 131-case leg. Completed header edits took 4.75–5.52 seconds in aggregate per case, including 0.89–0.94 seconds in the adapter. The matched x64 diagnostic is run 46672708455. Strict Linux browser passes and final image qualification remain open.",
+      "The exact 8f178b398 Mac and native ARM64 browser suites each passed 657 cases with five expected skips. Obtain final public Linux x86-64 CI, image and browser evidence. The earlier 2fb4db3f9 x86-64 image and recovery checks passed, while its strict browser run timed out.",
       "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
-      "Assign independent human AI-case reviewers, preserve the held-out labeled corpus, obtain selected Google project access and collect comparable provider runs before any promotion.",
+      "Assign independent human AI case and response reviewers and preserve the 160 development/80 held-out partition. The configured Preview Google credential returned both generation-capable model listings on December 1. Actual cross-provider comparisons and held-out qualification still require their own approved plans and results. Keep promotion disabled.",
       "Resolve or assign each applicable final-image advisory with an owner and expiry before release. After the December 1 Terser 5.51.3 update, npm audits returned zero findings across 550 full and 457 production dependencies in the fixed frozen tree.",
       "Hosted cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open."
     ]
   },
   "activeContinuation": {
+    "dec01NativeArm64Release8f": {
+      "source": "8f178b3981b30ecf85f9ea7a39ac3009d04124ae",
+      "platform": "linux/arm64",
+      "imageId": "sha256:a1c516a3a5e100346ceac2bae2245cf170b15c6f524cfa040a5bb109f68251a2",
+      "suite": {
+        "passed": 657,
+        "expectedSkips": 5,
+        "failed": 0,
+        "workers": 2,
+        "retries": 0,
+        "deadlineMs": 30000
+      },
+      "ordinary2025": [
+        "desktop",
+        "mobile",
+        "mobile with touch"
+      ],
+      "recovery": "Actual previous image, upgrade, rollback and re-upgrade. Restored an authenticated encrypted backup into a fresh browser profile and verified cleanup of both synthetic workspaces.",
+      "inventory": {
+        "format": "CycloneDX",
+        "components": 2868,
+        "sha256": "0ba9b9ab60103beeab6fade9d3db698613b9eba02d11ca5c24943b34131b949f"
+      },
+      "guestCleanup": "Verified normal guest shutdown and removal of the owned RAM disk.",
+      "receipts": {
+        "build": {
+          "file": ".local/upgrade-evidence/dec01-fedora-private-native.9MJ49H61/release-final/corrected/build/release-smoke.log",
+          "sha256": "3ca9f5e1b893f1d4075f4c0ea5b64cf35eefa4ac89029ea31cb39c7e96f445e9"
+        },
+        "strict": {
+          "file": ".local/upgrade-evidence/dec01-fedora-private-native.9MJ49H61/release-final/corrected/strict/case-summary.json",
+          "sha256": "50883d28d2180521f71be3bee3f27507c8367ddd1dfbef7e57acaaedbbfac295"
+        },
+        "ordinaryWorkflows": {
+          "file": ".local/upgrade-evidence/dec01-fedora-private-native.9MJ49H61/release-final/corrected/strict/unseeded-2025-by-viewport.json",
+          "sha256": "0b4eb52ac7c198fdd915cbb0769005639741275468d72baa2e4e07dce3bb86a7"
+        },
+        "rollbackAndRestore": {
+          "file": ".local/upgrade-evidence/dec01-fedora-private-native.9MJ49H61/release-final/corrected/upgrade/upgrade-probe.log",
+          "sha256": "c1cae993c2c23d3ab241ebe45dc5ffc383631a8e9314b190095bfc5c28c9af6c"
+        },
+        "inventory": {
+          "file": ".local/upgrade-evidence/dec01-fedora-private-native.9MJ49H61/release-final/corrected/inventory/summary.json",
+          "sha256": "78e742d87f5704d12946a2ed68c41f89c7368b89959ed9165a4de7e02373a594"
+        },
+        "cleanup": {
+          "file": ".local/upgrade-evidence/dec01-fedora-private-native.9MJ49H61/cleanup-confirmed.log",
+          "sha256": "0d8b7390e6f3d8afa31042a2ff025ae34377efa870cd9f8bb3f36d1e35a5035f"
+        }
+      }
+    },
+    "dec01CompleteMac8f": {
+      "source": "8f178b3981b30ecf85f9ea7a39ac3009d04124ae",
+      "unitAndCoverage": {
+        "passedEach": 32553,
+        "skippedEach": 96,
+        "branchPercent": "89.18",
+        "branchCovered": 104266,
+        "branchTotal": 116906,
+        "branchGatePercent": 85,
+        "workers": 2
+      },
+      "staticChecksPassed": 9,
+      "npmAudits": {
+        "fullDependencies": 550,
+        "productionDependencies": 457,
+        "findingsEach": 0
+      },
+      "managedChromium": {
+        "passed": 657,
+        "skipped": 5,
+        "failed": 0,
+        "batches": 9,
+        "workers": 2,
+        "retries": 0,
+        "deadlineMs": 30000,
+        "ownedRuntimeCleanup": "passed",
+        "receiptSha256": {
+          "summary": "8570819137cf68cc486da56055939686ee00d23e7115acf03ab1f51e07abd350",
+          "cleanup": "499f7de9697a0a3374d5502ff364ba6421b1e889c10d539d0f8cea324cb454e1",
+          "build": "239c4c5b16fbf67afdef618fae0a2e1c5c7c427c085dc2616a3101c227c00a06"
+        }
+      },
+      "frozenSourceAndVolumeCleanup": "passed",
+      "receipt": {
+        "file": ".local/upgrade-evidence/dec01-release-verification/8f178b3981b30ecf85f9ea7a39ac3009d04124ae/frozen-parallel-checks/validated-release.json",
+        "sha256": "1f31c68fc9f4532483198f30b632dd1899b2e7b40844a44056034486c268e839"
+      }
+    },
+    "dec01PersistentPreviewSchema8f": {
+      "source": "8f178b3981b30ecf85f9ea7a39ac3009d04124ae",
+      "result": "pass",
+      "postgresVersionNum": 180007,
+      "tables": 11,
+      "syntheticRows": 19,
+      "archiveTocEntries": 51,
+      "archiveSha256": "9a0b095fa9e7de7ae1b6a16a58862036729dfb336801dee3f8089fe5388b6d2d",
+      "restoredCatalogSha256": "708574d7fd4f490bfee23069ad63654607a88614326a573560113719dc015ef9",
+      "exactSettledProviderUsd": "0.0000006",
+      "pairedReceiptIdsAndReferenceNormalizationRestored": true,
+      "catalogAndDataRestored": true,
+      "currentLedgerMigrationReappliedTwice": true,
+      "fixtureNamespaceAbsent": true,
+      "outsideCatalogUnchanged": true,
+      "ownedSessionsRemaining": 0,
+      "ownedTemporaryFilesRemoved": true,
+      "privateAggregateSha256": "45a25ddd18430d2abcf09760b90408fdc9d948d5ddd272a8e1e3f8286d5e8531",
+      "receiptSha256": "9d75483ada33e6cb47fd47983b89bd8dd594e052a03b2c409a712a69f5881e4b",
+      "launchSha256": "2e8ee8bd4298cae17d6a84b5face53fce7bbc5efa17f038c1e234a72fe8552ba",
+      "scope": "One newly isolated synthetic namespace on the persistent protected Preview database. No production or app activation rollback."
+    },
+    "dec01ActualNative316aBrowser": {
+      "source": "316a8cd7e0ffa57e9a63cc1ede0b368f737f0797",
+      "imageSha256": "855b2fa42f8cf4a765e68916dd207776a33521716fc74676ead7062472af713c",
+      "platform": "Actual Linux ARM64",
+      "node": "26.13.1",
+      "strict": {
+        "status": "PASS",
+        "error": null,
+        "cleanup": true,
+        "batchesCompleted": 9,
+        "caseCount": 662,
+        "failed": 0,
+        "skipped": 5
+      },
+      "strictArchiveSha256": "47b1c66bcc581b684c9a2d00c2dc4be6ac5ef422012a9da250e7c6166302dc5d",
+      "complete2025Journeys": [
+        "1280px desktop",
+        "390px mobile",
+        "390px touch mobile"
+      ],
+      "viewportProofSha256": "8255ac116cf55cb1269a5fd12746c332e8a3f6fd19820374b282dcf0989e782e",
+      "actualUploadConfirmEstimateReviewPdfReopenDelete": true,
+      "paidRequests": 0,
+      "lifecycle": {
+        "sequence": [
+          "d32cb8cf3",
+          "316a8cd7e",
+          "d32cb8cf3",
+          "316a8cd7e"
+        ],
+        "actualContainerReplacements": true,
+        "originalAndFactsRetained": true,
+        "encryptedBackupRestoredInFreshBrowser": true,
+        "bothWorkspacesDeleted": true,
+        "receiptSha256": "c479058caf8435fcc04ad23fedc081d0fe020d3400d3327dd67f9ad61faa7a0b"
+      },
+      "inventory": {
+        "components": 2868,
+        "cycloneDxSpec": "1.7",
+        "sha256": "80fdc66785fed7b91af9f877b33bd859aaa84dff5e9c894f8dfe3845e1d50690"
+      }
+    },
+    "dec01CliSourcePinRun": {
+      "sourcePrefix": "2a82dc3ea",
+      "originalBrowserExit": 1,
+      "sourceAuditFailureReproduced": true,
+      "fixedIn": "c5358123f",
+      "candidatePreviewSubmitted": false
+    },
+    "dec01CompleteMac316a": {
+      "source": "316a8cd7e0ffa57e9a63cc1ede0b368f737f0797",
+      "unitAndCoverage": {
+        "passedEach": 32546,
+        "skippedEach": 96,
+        "branchPercent": "89.19",
+        "branchCovered": 104178,
+        "branchTotal": 116803,
+        "branchGatePercent": 85,
+        "workers": 2
+      },
+      "staticChecksPassed": 9,
+      "npmAudits": {
+        "fullDependencies": 550,
+        "productionDependencies": 457,
+        "findingsEach": 0
+      },
+      "managedChromium": {
+        "passed": 657,
+        "skipped": 5,
+        "failed": 0,
+        "batches": 9,
+        "workers": 2,
+        "retries": 0,
+        "deadlineMs": 30000,
+        "ownedRuntimeCleanup": "passed",
+        "receiptSha256": {
+          "summary": "8570819137cf68cc486da56055939686ee00d23e7115acf03ab1f51e07abd350",
+          "cleanup": "df01ef40cb79def45be118c1555c89596f65d701b2be3ded3ef3413c55304b2b",
+          "build": "239c4c5b16fbf67afdef618fae0a2e1c5c7c427c085dc2616a3101c227c00a06"
+        }
+      },
+      "frozenSourceAndVolumeCleanup": "passed",
+      "actualPostgresSettlementCasesPerLane": 44,
+      "postgresVersion": "16.16"
+    },
+    "dec01ActualPreviewGoogleCatalog": {
+      "observedAt": "2026-12-01T22:55:48.764009+00:00",
+      "previewCredentialAvailable": true,
+      "catalog": {
+        "gemini-3.8-flash": {
+          "httpStatus": 200,
+          "modelIdMatches": true,
+          "generateContentMethodListed": true
+        },
+        "gemini-3-flash-preview": {
+          "httpStatus": 200,
+          "modelIdMatches": true,
+          "generateContentMethodListed": true
+        }
+      },
+      "generationRequests": 0,
+      "scope": "existing protected tax-engine Preview",
+      "generationQualityVerified": false,
+      "billingProjectIdentityIndependentlyVerified": false,
+      "officialSource": "https://aistudio.google.com/api-reference/models"
+    },
+    "dec01VerifiedCliBrowserSourcePin": {
+      "initialSource": "2a82dc3eabaa55a2e6774913c02760c31ecfed10",
+      "fixCommit": "c5358123f7d8656f4abd039c3877216713c61950",
+      "initialFrozenBrowserSourceAudit": "Changed/new source requires action-count review",
+      "changedRuntimeSource": "src/ingest/loader.ts",
+      "actionChange": "Local file reads for government payment originals and their refund history. No browser interactions or network requests were added. Source fingerprint and dependent artifact digest refreshed; all evidence thresholds preserved.",
+      "initialPreviewSubmitted": false
+    },
+    "dec01DurablePaidJournalResume": {
+      "commit": "3af8c2a468e9d45e5530ccf6ae114130ef94cc10",
+      "initialReceipt": "One successful $0.00002980 probe was written before HTTP-status/usage key order stopped the run.",
+      "red": "Real all-task disk round trip and separate storage-callback mutation case both failed.",
+      "green": "116 runner, CLI, transport and journal tests passed. Independent 98 runner/CLI checks and separate exact-v4 fixture passed. Reopening preserved the first three original journal rows byte-for-byte.",
+      "duplicateResends": 0
+    },
+    "dec01ActualWorkspaceDevelopment": {
+      "planDigest": "1801473a1a6a305831b2ce338abf7f85e1ad7a8ce778f412ee0d70acca0ee98a",
+      "source": "2a82dc3eabaa55a2e6774913c02760c31ecfed10",
+      "binding": "source-proposals/3/evaluation-4",
+      "journalCorrectionAppliedAfterFirstSettledProbe": true,
+      "journalSha256": "e474fea1aa0cbc6e10a71ee5c7a8c2a061b9c1fd567b88ae0c6ce83d8e360068",
+      "normalizedResultsSha256": "86e74145c15f15f4a2e566bbaae59e3d5925583bbf7cb430d8fa6b3de19393b9",
+      "status": "completed",
+      "dispatched": 14,
+      "directlyMetered": 14,
+      "repeatedDispatchIds": 0,
+      "knownProviderUsd": "0.00356460",
+      "unknownMaximumUsd": "0",
+      "priorKnownCalls": 183,
+      "knownCallsNow": 197,
+      "priorKnownUsd": "0.27285490",
+      "knownUsageNowUsd": "0.27641950",
+      "priorConservativeBoundUsd": "0.47348230",
+      "previousExposurePlusKnownNewCostUsd": "0.47704690",
+      "highWaterReservationUsd": "0.97348230",
+      "cases": {
+        "case-summary-no-documents": {
+          "bound": 6
+        },
+        "case-summary-confirmed-w2-pending-spouse": {
+          "failed": 5,
+          "bound": 1
+        }
+      },
+      "independentHumanReview": false,
+      "promotion": false,
+      "independentEngineeringReview": "Rebuilt exact model/token costs, 29-row hash chain, consent window, 14 unique dispatch IDs and provider references. No duplicate charge.",
+      "perProfile": [
+        {
+          "model": "gpt-6-luna",
+          "inputTokens": 3976,
+          "outputTokens": 1618,
+          "knownUsd": "0.00120660"
+        },
+        {
+          "model": "gpt-5-mini-2025-08-07",
+          "inputTokens": 3976,
+          "outputTokens": 682,
+          "knownUsd": "0.00235800"
+        }
+      ],
+      "groundingCorrectionCommit": "8f178b3981b30ecf85f9ea7a39ac3009d04124ae",
+      "retrospectiveDiagnostic": {
+        "binding": "source-proposals/3/evaluation-5",
+        "unchangedRetainedOutputs": 12,
+        "bound": 12,
+        "held": 0,
+        "newPaidCalls": 0,
+        "qualification": false,
+        "receiptSha256": "5019d86c54008aeb0cd09bcc7cc43c8a31246124e876032e7d3e2788ca6e4f45"
+      },
+      "humanGradedCases": 0,
+      "modelPromotion": false
+    },
+    "dec01ActualPreviewOpenAiCatalog": {
+      "observedAt": "2026-12-01T22:39:33.553001+00:00",
+      "service": "Existing protected Preview, project on matched usage export",
+      "officialEndpoint": "https://api.openai.com/v1/models",
+      "httpStatus": 200,
+      "returnedProjectMatchesUsageExport": true,
+      "modelsListed": [
+        "gpt-6-luna",
+        "gpt-6.1-sol",
+        "gpt-5-mini",
+        "gpt-5-mini-2025-08-07"
+      ],
+      "generationRequests": 0,
+      "chargedRequests": 0,
+      "qualification": false,
+      "lastSettledScope": "November 17 receipts: 183 known metered calls/$0.27285490; conservative cumulative exposure $0.47348230."
+    },
+    "dec01HostedLinuxQueueReadback": {
+      "observedAt": "2026-12-01T22:27Z",
+      "combinedSource": "316a8cd7e0ffa57e9a63cc1ede0b368f737f0797",
+      "combinedPublicJobs": {
+        "queued": 11,
+        "assigned": 0,
+        "steps": 0,
+        "ci": 46757280905,
+        "web": 46757280761,
+        "docker": 46757280728
+      },
+      "armProfile": {
+        "source": "4393654d9c136454134705ecde19168d12838c72",
+        "run": 46715372023,
+        "runnerLabel": "ubuntu-24.04-arm",
+        "assigned": false
+      },
+      "priorX64": {
+        "source": "2fb4db3f9a3e04581157279080a193e35c3fb9ab",
+        "webRun": 46583090466,
+        "appBuild": true,
+        "candidateSmoke": true,
+        "composeUpgradeAndRecovery": true,
+        "archiveReadback": true,
+        "sourceBrowserTimeouts": 11,
+        "containerBrowserTimeouts": 9,
+        "partYearSchoolTimeoutsEach": 4,
+        "deadlineMs": 30000
+      },
+      "nextX64": {
+        "source": "93238122448d7a2ffd60ee426c587ac37118e251",
+        "dockerRunPassed": 46584789441,
+        "webRun": 46584789443,
+        "composeRecoveryPassed": true,
+        "browserPendingAtObservation": true
+      }
+    },
+    "dec01MixedTipLocalBrowser": {
+      "source": "316a8cd7e0ffa57e9a63cc1ede0b368f737f0797",
+      "nextBuild": "MoezCmyUi9Y2tezDOYXUq",
+      "prerequisites": "Synthetic original W-2, 1099-NEC and 4137 employer records supplied by fixture. Allocations entered with actual Chromium controls.",
+      "supportedW2": "299.25",
+      "additionalUnreportedCashTips": "18.00",
+      "supportedNec": "149.25",
+      "overlapHeld": "317.26",
+      "correctedOverlap": "317.25",
+      "worksheetTotal": "466.50",
+      "roundedDeduction": "467",
+      "reconfirmedAndReopened": true,
+      "ordinaryKeyboardContinued": true,
+      "full2026ReturnHeld": true
+    },
+    "dec01DirectoryGovernmentPayments": {
+      "source": "2a82dc3eabaa55a2e6774913c02760c31ecfed10",
+      "spec": "spec/federal/form-1040.yaml#complete-cli-input-file",
+      "officialSources": [
+        "https://www.irs.gov/instructions/i1099g",
+        "https://www.irs.gov/publications/p525"
+      ],
+      "red": "Two failing tests reproduced lost Form 1099-G originals and refund history.",
+      "verification": "38 focused tests passed; full specification, inventory and root typecheck passed. Separate CLI checks returned $50,300 with matched dated payments, $50,000 for explicit zero, rejected the mismatched payment date, and kept the public full 2026 return held."
+    },
+    "dec01OrdinaryHosted6749": {
+      "source": "6749cb4d471eb192d4ab63415cbb1c1865fbf6aa",
+      "environment": "Protected Vercel Preview, test billing, synthetic workspaces",
+      "ohioPayroll": {
+        "cohorts": [
+          "part-year desktop",
+          "full-year mobile",
+          "nonresident desktop"
+        ],
+        "originalsPerCase": 2,
+        "allThreeSavedAndReopened": true,
+        "allThreeDeletedAndSignedOut": true,
+        "paidRequests": 0,
+        "receiptHashes": [
+          "dd615bef7cfaa263c66757fe53743f08ca9d43cacf8471413aa85fe922bdf208",
+          "ed294af84732cec1721e7abb05d1cb5f9604d72b0c00c3725cffe2028b968b62",
+          "8084fd00122c8179ab5721aa30e139d63f5b8887b7278de95e26774bc5b19c70"
+        ]
+      },
+      "sameActorCrossRevision": {
+        "previousSourcePrefix": "cf43e9ea6",
+        "checks": {
+          "createdOnOld": true,
+          "deletedExactRevision": true,
+          "fixtureAbsentOnBoth": true,
+          "freshAbsence": true,
+          "reopenedOnNew": true,
+          "reopenedOnOld": true,
+          "sameAuthorizedActor": true,
+          "savedOnNew": true,
+          "savedOnOld": true,
+          "separateSessions": true,
+          "signedOutNew": true,
+          "signedOutOld": true
+        }
+      },
+      "w2Review2025": {
+        "profiles": [
+          "1280px desktop",
+          "412px emulated Pixel 7 touch and keyboard"
+        ],
+        "manuallyEnteredWages": "52000",
+        "manuallyEnteredWithholding": "5000",
+        "estimatedRefund": "885",
+        "reviewPages": 12,
+        "blankMonetaryFieldsInitiallyEmpty": true,
+        "sameBrowserReopenedOriginal": true,
+        "exactFixtureDeletionVerifiedBoth": true,
+        "providerRequests": 0,
+        "receiptHashes": [
+          "e765805cbb27c2a1cdc8157f979a096558fd76a7b4acbe8c85ef418927d9c893",
+          "50a1cd79187d5f6dda0e325d3389f7a9a463a232824c1611deb746e59f7a3ac8"
+        ],
+        "priorDesktopHarnessAttempts": 3,
+        "priorAttemptCleanupVerified": true
+      },
+      "filingQualified": false
+    },
+    "dec01Validated6749MacAndArm": {
+      "source": "6749cb4d471eb192d4ab63415cbb1c1865fbf6aa",
+      "mac": {
+        "source": "6749cb4d471eb192d4ab63415cbb1c1865fbf6aa",
+        "unitAndCoverage": {
+          "passedEach": 32534,
+          "skippedEach": 96,
+          "branchPercent": "89.18",
+          "branchCovered": 103994,
+          "branchTotal": 116609,
+          "branchGatePercent": 85,
+          "workers": 2
+        },
+        "staticChecksPassed": 9,
+        "npmAudits": {
+          "fullDependencies": 550,
+          "productionDependencies": 457,
+          "findingsEach": 0
+        },
+        "managedChromium": {
+          "passed": 657,
+          "skipped": 5,
+          "failed": 0,
+          "batches": 9,
+          "workers": 2,
+          "retries": 0,
+          "deadlineMs": 30000,
+          "ownedRuntimeCleanup": "passed",
+          "receiptSha256": {
+            "summary": "8570819137cf68cc486da56055939686ee00d23e7115acf03ab1f51e07abd350",
+            "cleanup": "be2827077205599a80a40d0f362fa804370df32239626564e2399319cad98589",
+            "build": "239c4c5b16fbf67afdef618fae0a2e1c5c7c427c085dc2616a3101c227c00a06"
+          }
+        },
+        "frozenSourceAndVolumeCleanup": "passed"
+      },
+      "arm": {
+        "image": "sha256:a4aca54ae7b8febe1884ac86f40488377b908f03ba3ef016a988415f7f8bad20",
+        "browser": {
+          "status": "PASS",
+          "error": null,
+          "cleanup": true,
+          "batchesCompleted": 9,
+          "caseCount": 662,
+          "failed": 0,
+          "skipped": 5
+        },
+        "browserReceiptSha256": "8570819137cf68cc486da56055939686ee00d23e7115acf03ab1f51e07abd350",
+        "cycloneDxVersion": "1.7",
+        "components": 2868,
+        "inventorySha256": "72dc53207c79f7780a6e88a9966031e17e68843f2b3d5c43ca875bd453fd93d9"
+      },
+      "fullApplicationQualified": false
+    },
     "dec01PublicOhioAndPennsylvaniaSources": {
       "ohioSupportCommit": "acc626c9e",
       "ohioSupportChecks": 25,
