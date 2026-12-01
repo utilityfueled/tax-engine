@@ -19,7 +19,7 @@ notes: |
                              federal Box 1 plus PA-taxable pre-tax deferrals
                              (W-2 Box 12 codes D/E/F/G/H/S)
                              + taxable early employer-plan 1099-R distributions
-                             + 1099-MISC Box 14 nonqualified deferred compensation
+                             + 1099-MISC Box 15 nonqualified deferred compensation
     Class 2 — Interest: 1099-INT Box 1 + K-1 Box 5
                         + taxable early IRA/SEP/SIMPLE 1099-R distributions
                         + taxable Coverdell ESA distributions
@@ -373,7 +373,7 @@ lines:
   - line: "map-compensation"
     description: "Map W-2 wages to PA Class 1 compensation"
     formula: |
-      Sum resident compensation from every W-2, plus any 1099-MISC Box 14
+      Sum resident compensation from every W-2, plus any 1099-MISC Box 15
       nonqualified deferred compensation distributions:
         - if the W-2 is tagged as active-duty military compensation earned
           outside Pennsylvania, exclude the wage amount from Class 1
@@ -395,7 +395,7 @@ lines:
       whether paid during employment or retirement, to the extent the
       distribution is not a previously taxed contribution recovered on the
       PA-40 W-2 Reconciliation Worksheet. This iteration supports the
-      directly reported federal Form 1099-MISC Box 14 amount.
+      directly reported federal Form 1099-MISC Box 15 amount.
       Active-duty military compensation earned outside Pennsylvania is not
       taxable compensation for a Pennsylvania resident and is therefore
       excluded from Line 1a. The excluded wages still count as Schedule SP
@@ -407,6 +407,11 @@ lines:
           "also be required to file a Pennsylvania tax return"
         - PA-40 instructions Line 1a: use the PA-taxable compensation amount
           reported on the W-2 when available
+        - 2025 Instructions for Forms 1099-MISC and 1099-NEC, Form 1099-MISC
+          Box 15, https://www.irs.gov/pub/irs-prior/i1099mec--2025.pdf
+        - December 2026 Instructions for Forms 1099-MISC and 1099-NEC, Form
+          1099-MISC Box 15 (nonqualified deferred compensation) and Box 14
+          (overtime already included in Box 3), https://www.irs.gov/instructions/i1099mec
         - 2025 PA-40 Instructions, Line 1a overview: "distributions from
           nonqualified deferred compensation plans"
         - 2025 PA-40 Instructions, Non-Qualified Deferred Compensation
@@ -420,8 +425,8 @@ lines:
           PA return increases Schedule SP eligibility income unless it is
           combat pay or hazardous duty pay
     edgeCases:
-      - "1099-MISC Box 14 nonqualified deferred compensation increases Class 1 compensation"
-      - "1099-MISC rents/royalties remain in Class 6 while Box 14 stays in Class 1"
+      - "1099-MISC Box 15 nonqualified deferred compensation increases Class 1 compensation"
+      - "1099-MISC rents/royalties remain in Class 6 while Box 15 stays in Class 1"
       - "Resident active-duty military wages earned outside PA are excluded from Class 1"
       - "Excluded active-duty military wages still increase Schedule SP eligibility income"
       - "Excluded combat-pay or hazardous-duty active-duty wages stay out of automatic Schedule SP eligibility income"
