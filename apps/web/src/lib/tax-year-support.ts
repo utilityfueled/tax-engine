@@ -8,7 +8,7 @@ const guidedSourceDescriptions2026 = [
   ],
   [
     "Ohio",
-    "For supported single full-year employees, the guided return previews earned-income school district records or the traditional school district levy before credits. The earned-income district draft can also show separate state and school balances after an actual SD 100 account observation in 2027 or later.",
+    "For supported full-year employee cases, confirm earned-income school district sources in the guided return and preview the district rate, resident compensation and school withholding. A single filer can review separate state and school balances after an actual SD 100 account observation in 2027 or later. For a single filer in a traditional district, the guided return previews the traditional school district levy before credits.",
     "IT 1040 draft methods under review for full-year resident, part-year resident and nonresident returns, including selected ordinary wage, bank-interest and ordinary dividend scenarios. IT NRC draft credit work covers selected part-year and nonresident cases.",
   ],
   ["New York"],
