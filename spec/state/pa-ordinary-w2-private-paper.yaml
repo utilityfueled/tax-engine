@@ -342,10 +342,15 @@ lines:
       (pa-ordinary-schedule-a-fields.ts, pa-schedule-a-inclusion.ts) that the
       review renderers re-export, so the paper path never reaches fs, path,
       node:crypto or node:util. A static and dynamic import walk from the
-      panel and from the saved packet fails on any Node builtin.
+      panel and from the saved packet fails on any Node builtin. A packaged
+      build serves only the blanks next.config.ts traces into that route
+      (outputFileTracingIncludes), so every blank rehearsalBlankFile admits
+      must be traced and must exist, and every traced blank must exist (the
+      PA Schedule C blank was admitted before it was traced, fixed in 9dde64c5).
     testRef: "tests/apps/web/pa-paper-client-import-boundary.test.ts::the private PA-40 paper path from %s reaches no Node builtin"
     testRefs:
       - "tests/apps/web/pa-paper-client-import-boundary.test.ts::the import walk detects a Node builtin behind the PA review renderer"
+      - "tests/apps/web/paper-rehearsal-blank-tracing.test.ts::traces every blank the paper rehearsal route admits into the packaged route bundle"
   - line: "w2-rows-beside-the-pa-row"
     description: Print the PA-40 from a W-2 whose other printed rows do not change line 1a, matching every printed row to its confirmed row
     formula: >-
