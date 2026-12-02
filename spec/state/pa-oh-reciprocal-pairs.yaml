@@ -641,15 +641,15 @@ lines:
       passphrase with nothing written, restore on a new device, reopen, and
       recalculate. Expected amounts are the cohort's own hand-derived values:
       (a) PA inbound mover, two W-2s in either entry order: PA tax 737,
-      withheld 737; self-host papers 1a 24000, 12 737, 13 737, 28 0.
+      withheld 737; both adapters print 1a 24000, 12 737, 13 737, 28 0.
       (b) Ohio New York nonresident: review packet prints NY, 14040, .8000,
       1497, 1198, 299, 350, 51. (c) SD 100 Hillsdale LSD 0302 earned income
       .0125: 80,000 x 1.25% = 1,000, withheld 1,100, refund 100. (d) PA local
       Cheltenham: 30,000 x 1.5% = 450, withheld 475, refund 25. (e) 1B: PA tax
-      1842, due 1919; Ohio refund 2001. 2B: PA refund 1075; self-host papers
+      1842, due 1919; Ohio refund 2001. 2B: PA refund 1075; both adapters print
       1a 0, 13/29/30 1075. Every restored original has the same SHA-256.
-      The hosted shell renames documents, so the private paper path cannot
-      select a hosted Copy B (characterized, reported).
+      The hosted shell uses numbered document labels. Its private paper path
+      selects the original by ID and verifies the bytes from the browser cache.
     testRef: "tests/apps/web/state-cohort-encrypted-recovery.test.ts::(a) PA inbound mover with two W-2s restores the same return (NY W-2 entered first: %s)"
     testRefs:
       - "tests/apps/web/state-cohort-encrypted-recovery.test.ts::(b) Ohio New York nonresident restores the same IT 1040 and IT NRC review packet"
@@ -657,4 +657,4 @@ lines:
       - "tests/apps/web/state-cohort-encrypted-recovery.test.ts::(d) PA local Cheltenham return from the guided section restores the same Act 32 final return"
       - "tests/apps/web/state-cohort-encrypted-recovery.test.ts::(e) 1B pair: the PA-40 and the Ohio nonresident refund return restore to the same amounts"
       - "tests/apps/web/state-cohort-encrypted-recovery.test.ts::(e) 2B: the Ohio resident PA-40 refund claim restores the same return and the uploaded W-2"
-      - "tests/apps/web/state-cohort-encrypted-recovery.test.ts::hosted: the private paper path cannot select an uploaded Copy B from the hosted shell"
+      - "tests/apps/web/state-cohort-encrypted-recovery.test.ts::selects the two browser-held W-2s behind private hosted document labels"

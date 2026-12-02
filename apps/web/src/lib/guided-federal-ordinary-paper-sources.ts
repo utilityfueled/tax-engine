@@ -1,3 +1,4 @@
+import { isCanonicalHostedDocumentId } from "./hosted-document-identity";
 import { EmployerHsaFacts, type PersonalHsaDepositDraft } from "@/engine/forms/ordinary-employer-hsa";
 import { calculateOrdinaryW2WithEmployerHsa, digestOrdinaryEmployerHsaSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedEmployerPension, readGuidedEmployerPension, type GuidedEmployerPension } from "./guided-employer-pension";
@@ -187,7 +188,9 @@ export function guidedFederalOrdinaryMainHome(state: GuidedFlowState): boolean |
 
 export function federalOrdinaryW2CopyBDocuments(workspace: ReturnWorkspaceRecord, year: number | null | undefined) {
   return workspace.documents.filter(document => !document.id.startsWith("guided:") && !document.matchedFixtureId
-    && document.taxYear === year && document.kind === "w2" && /\.pdf$/i.test(document.name));
+    && document.taxYear === year && document.kind === "w2"
+    && (/\.pdf$/i.test(document.name) || (document.size > 0 && isCanonicalHostedDocumentId(document.id)
+      && /^Document [1-9]\d*$/u.test(document.name))));
 }
 
 /** Reuses the browser's existing original-document reader, without any provider or server request. */

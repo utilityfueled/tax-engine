@@ -78,3 +78,12 @@ lines:
       The amount reportable can differ when adequate tip records support it.
     irsRef: "https://www.irs.gov/faqs/interest-dividends-other-types-of-income/tips"
     testRef: "tests/apps/web/ordinary-w2-original-identity.test.ts::checks printed Box 8 before accepting or reopening a wage-only return"
+  - line: "hosted-copy-b-selection"
+    description: "Select the browser-held W-2 when the saved return has a private document label"
+    formula: |
+      A same-year uploaded W-2 may be selected by its canonical hosted document ID
+      when the server has replaced the filename with a numbered document label.
+      Keep guided summaries and fixtures ineligible. Confirm the original PDF
+      from the workspace-scoped browser cache, match the taxpayer, employer and
+      payroll boxes, and recheck its digest on reopen and after encrypted recovery.
+    testRef: "tests/apps/web/state-cohort-encrypted-recovery.test.ts::selects the two browser-held W-2s behind private hosted document labels"

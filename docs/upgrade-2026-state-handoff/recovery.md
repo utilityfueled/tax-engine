@@ -21,14 +21,14 @@ Hosted production could not be run. `next start` in hosted mode refuses to boot 
 
 | Lane | Cohort | Self-host | Hosted | Verified after restore |
 |---|---|---|---|---|
-| PA | Inbound mover with two W-2s (NY job to July 11, Harrisburg from July 15), both entry orders | Pass | Pass | PA tax 737, withheld 737; private PA-40 1a 24000, 12 737, 13 737, 28 0 (self-host) |
+| PA | Inbound mover with two W-2s (NY job to July 11, Harrisburg from July 15), both entry orders | Pass | Pass | PA tax 737, withheld 737; private PA-40 1a 24000, 12 737, 13 737, 28 0 (both storage adapters) |
 | Ohio | New York nonresident with Ohio wages | Pass | Pass | IT NRC printed NY, 14040, .8000, 1497, 1198, 299, 350, 51 |
 | Ohio | SD 100, Hillsdale 0302 at 1.25% | Pass | Pass | 80,000 x 1.25% = 1,000; withholding 1,100; refund 100 |
 | Local | PA local EIT, Cheltenham | Pass | Pass | Tax 450, withholding 475, refund 25 |
 | Cross | 1B, PA resident with Ohio withheld in error | Pass | Pass | PA tax 1842, due 1919; Ohio tax 0, withholding 2001, refund 2001 |
-| Cross | 2B, Ohio resident with PA withheld in error | Pass | Pass | PA 1a 0, line 13 1075, refund 1075; private PA-40 papers 13, 29, 30 1075 (self-host) |
+| Cross | 2B, Ohio resident with PA withheld in error | Pass | Pass | PA 1a 0, line 13 1075, refund 1075; private PA-40 papers 13, 29, 30 1075 (both storage adapters) |
 
-Hosted limitation, characterized by a test: the private paper paths cannot select an uploaded Copy B from the hosted shell, because the shell renames documents "Document N" (`hosted-privacy.ts:141`) and the paper path requires `.pdf` names (`guided-federal-ordinary-paper-sources.ts:172`). Hosted cohorts are verified at the interview and calculation level only.
+The integration recovery tests verify the Pennsylvania mover and reciprocal refund papers on both storage adapters. Numbered hosted document labels resolve to the originals in the account-scoped browser cache, including after an encrypted restore.
 
 ## Browser journeys
 
@@ -45,7 +45,7 @@ Desktop is 1280x900 and phone is 390x844. "Keyboard" reaches every control with 
 What each journey reads back:
 - 1B: Ohio refund records entered in the browser; PA tax $1,842 and $1,919 due in the summary and review; after reload and a fresh visit, the confirmed records and the Schedule of Adjustments line 14 60000. The panel tells the taxpayer to file the Schedule of Ohio Withholding and copies of the W-2s with the Ohio IT 1040 (Ohio 2025 booklet pages 5 and 17). In keyboard mode, the PA residency and return facts stay confirmed after tab traversal.
 - 2B: the reciprocity proof entered in the browser; both packets confirmed; PA refund $1,075; saved and reopened.
-- PA mover: both Copy B PDFs uploaded through "Upload W-2 PDF", chosen in the federal paper details, confirmed, reloaded (both attachment SHA-256s kept), then in advanced mode the private PA-40 is prepared and downloaded. Text read back with pdfjs: EXAMPLE and 111223333 on page 1, P period 07/15 and 12/31; lines 1a, 1c, 9, 11 24000; 12 737; 13 737; 24 737; 25, 28, 29 0; a compensation statement listing both employers with NOT PA COMPENSATION. Both downloaded W-2s are byte-identical to the uploads in either entry order. Hosted is skipped: the hosted rehearsal needs a Vercel preview with its own actor (`private-paper-rehearsal.ts`), and the hosted shell cannot select an uploaded Copy B.
+- PA mover: both Copy B PDFs uploaded through "Upload W-2 PDF", chosen in the federal paper details, confirmed, reloaded (both attachment SHA-256s kept), then in advanced mode the private PA-40 is prepared and downloaded. Text read back with pdfjs: EXAMPLE and 111223333 on page 1, P period 07/15 and 12/31; lines 1a, 1c, 9, 11 24000; 12 737; 13 737; 24 737; 25, 28, 29 0; a compensation statement listing both employers with NOT PA COMPENSATION. Both downloaded W-2s are byte-identical to the uploads in either entry order. Hosted is skipped: the hosted rehearsal needs a Vercel preview with its own actor (`private-paper-rehearsal.ts`).
 - Ohio mover: saved and reopened with residency and header unchanged; the review PDF from the Return Bundle includes IT 1040, IT NRC, Schedule of Credits and Schedule of Withholding, without SD 100. Text read back with pypdf: the taxpayer's last name and no SSN; VA, 2503, FRAN, 07 01 25; 36600, 24400, .4000, 1244, 498, 746, 800, 54.
 
 Defects found and their status:
