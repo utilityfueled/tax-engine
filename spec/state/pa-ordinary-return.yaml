@@ -202,16 +202,40 @@ lines:
     testRefs:
       - "tests/apps/web/pa-nonresident-home-state-warning.test.ts::PA completion keeps the credit method warning for %s"
   - line: "elective-deferral-compensation"
-    description: "Count W-2 Box 12 elective deferrals as PA compensation"
+    description: "Count W-2 Box 12 elective deferrals as PA compensation and settle each neighbouring Box 12 code"
     formula: |
-      PA-40 IN 2025 page 12, "Contributions": "The contributions you make to your
-      employer's sponsored retirement plan are PA-taxable compensation, even if your
-      contributions are not taxable for federal purposes or included in the state
-      wages shown on your W-2." Box 12 codes D, E, F, G, H and S are admitted when
-      Box 5 Medicare wages equal Box 1 plus those deferrals exactly; the payroll ledger
-      then reconciles to Box 1 plus deferrals. Hand-derived: Box 1 77,000.00 + code D
-      3,000.00 = 80,000.00 = Boxes 5 and 16; with 120 interest, 80,120 x 3.07% =
-      2,459.684 -> 2,460. Any other Box 1 to Box 5 difference rejects.
-    testRef: "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA ordinary counts a 401k elective deferral as compensation for %s"
+      PA-40 IN 2025 (rev 04-25) page 12, "Contributions": "The contributions you make
+      to your employer's sponsored retirement plan are PA-taxable compensation, even if
+      your contributions are not taxable for federal purposes or included in the state
+      wages shown on your W-2." PA PIT Guide, Gross Compensation chapter (pa.gov, read
+      2026-12-02), "Contributions to a Retirement Plan": "Employee contributions to any
+      retirement plan are always taxable as compensation"; "Employee Contributions -
+      Taxable": 401(k) and 403(b) cash or deferred contributions are "not excludable
+      from the employee's Pennsylvania income."
+      Codes D (401(k)), E (403(b)), F (SARSEP), G (457(b)) and S (SIMPLE) are left
+      out of Box 1 and included in Box 5 (General Instructions for Forms W-2 and W-3,
+      box 1 and box 12). They are admitted when Box 5 equals Box 1 plus those
+      deferrals exactly; PA compensation is then Box 1 plus the deferrals, the payroll
+      ledger reconciles to that amount, and Box 16 must equal the payroll's PA
+      compensation, so Box 16 below Box 1 plus the deferrals holds. A W-2 RW is not
+      required when Box 5 equals Box 16 (PA-40 IN 2025 page 11 item 6 requires it only
+      when Box 5 exceeds Box 16). Codes H (501(c)(18)(D)), AA and BB (designated Roth)
+      are already in Box 1 and are admitted with no adjustment; a code H amount
+      treated as outside Box 1 fails reconciliation and holds. Code W (HSA) holds with
+      its own message until a PA HSA contribution method exists. Code DD is not taxable
+      and the W-2 source model has no DD field, so it cannot reach PA compensation.
+      Hand-derived: resident Box 1 77,000.00 + 3,000.00 = 80,000.00, with 120 interest
+      80,120 x 3.07% = 2,459.684 -> 2,460; PA-to-NC mover 29,500.00 + 2,000.00 =
+      31,500.00, x 3.07% = 967.05 -> 967; DE commuter 42,000.00 + 3,000.00 = 45,000.00,
+      x 3.07% = 1,381.50 -> 1,382. Private paper for a deferral W-2 holds at the
+      identified federal paper step, which refuses any Box 12 amount.
+    irsRef: "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf; https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation; https://www.irs.gov/instructions/iw2w3"
+    testRef: "tests/engine/state/pa-elective-deferrals.test.ts::PA ordinary %s return counts a Box 12 %s elective deferral as compensation for %s"
     testRefs:
+      - "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA ordinary counts a 401k elective deferral as compensation for %s"
       - "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA ordinary rejects deferrals that do not explain the Box 1 to Box 5 difference"
+      - "tests/engine/state/pa-elective-deferrals.test.ts::PA ordinary admits Box 12 %s already reflected in Box 1 without an adjustment for %s"
+      - "tests/engine/state/pa-elective-deferrals.test.ts::PA ordinary holds a code H deferral treated as if it were outside Box 1"
+      - "tests/engine/state/pa-elective-deferrals.test.ts::PA ordinary holds %s"
+      - "tests/engine/state/pa-elective-deferrals.test.ts::PA ordinary carries no code DD amount and refuses an unmodeled DD key"
+      - "tests/apps/web/pa-private-w2-paper-residency.test.ts::holds a 401k deferral W-2 at the identified federal paper step"

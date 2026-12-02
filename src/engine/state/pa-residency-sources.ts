@@ -389,11 +389,14 @@ function amount(value: unknown): Decimal {
   for (const row of source.wages) {
     if (row.ordinaryCashCompensationOnlyConfirmed !== true || !row.payroll.length) return error("actual ordinary cash payroll and PA/federal compensation facts required");
     const w2 = input.w2s[row.originalIndex as number];
-    for (const key of ["box12CodeW", "box12CodeP", "box12CodeT", "box10DependentCareBenefits", "allocatedTips"] as const) if (w2[key] !== undefined && !amount(w2[key]).isZero()) return error("retained nonordinary PA/federal wage adjustment requires its actual source method");
+    if (w2.box12CodeW !== undefined && !amount(w2.box12CodeW).isZero()) return error("W-2 Box 12 code W health savings account contributions require their PA HSA contribution source method");
+    for (const key of ["box12CodeP", "box12CodeT", "box10DependentCareBenefits", "allocatedTips"] as const) if (w2[key] !== undefined && !amount(w2[key]).isZero()) return error("retained nonordinary PA/federal wage adjustment requires its actual source method");
     // PA-40 IN 2025 page 12: employee contributions to an employer-sponsored retirement plan are PA compensation
-    // even when excluded from federal wages. Box 12 codes D, E, F, G, H and S are such elective deferrals; Medicare
+    // even when excluded from federal wages. Box 12 codes D, E, F, G and S are deferrals left out of Box 1; Medicare
     // wages (Box 5) include them, so Box 5 must equal Box 1 plus the deferrals for nothing else to be unexplained.
-    const electiveDeferrals = (["box12CodeD", "box12CodeE", "box12CodeF", "box12CodeG", "box12CodeH", "box12CodeS"] as const)
+    // Codes H, AA, BB and EE are already in Box 1 and code DD is not wages (2026 General Instructions for Forms
+    // W-2 and W-3, box 12 codes), so none of them changes PA compensation.
+    const electiveDeferrals = (["box12CodeD", "box12CodeE", "box12CodeF", "box12CodeG", "box12CodeS"] as const)
       .reduce((sum, key) => w2[key] === undefined ? sum : sum.plus(amount(w2[key])), new Money(0));
     const paCompensationBasis = amount(w2.wages).plus(electiveDeferrals);
     if (electiveDeferrals.gt(0) && !amount(w2.medicareWages).eq(paCompensationBasis)) return error("elective deferrals require Box 5 Medicare wages equal to Box 1 plus the Box 12 deferrals; other differences require their actual source method");
