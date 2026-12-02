@@ -156,6 +156,7 @@ async function renderPaperForm({ paper, name, template, jointSpouse, withholding
     if (paper.taxYear === 2026) form.getCheckBox(pg(1, "c1_12[0]")).check();
   }
   form.getCheckBox(pg(1, "c1_10[1]")).check(); // Digital assets: No.
+  if (result.scheduleDNotRequired) form.getCheckBox(pg(1, paper.taxYear === 2025 ? "c1_43[0]" : "c1_45[0]")).check();
   if (paper.taxYear === 2026) form.getCheckBox(pg(1, "c1_11[0]")).check(); // Taxpayer work authorization: Yes.
   if (result.primaryClaimedAsDependent) form.getCheckBox(pg(2, "c2_1[0]")).check();
   if (primaryAgeBox) form.getCheckBox(pg(2, "c2_5[0]")).check();
@@ -338,7 +339,7 @@ export async function prepareOrdinaryQualifiedDividendPaperPacket(input: WagePap
   const employeeCopyB = await originalAttachment(paper.originalW2, input.copyB);
   const dividendWorksheet = result.dividendWorksheet?.length
     ? await renderQualifiedDividendWorksheet(paper.taxYear, checked.name + " " + paper.lastName, result.dividendWorksheet) : undefined;
-  const scheduleB = await renderOrdinaryDividendScheduleB(input.sources, checked.name + " " + paper.lastName, paper.ssn, result.lines["3b"]!, input.scheduleBTemplate, result.lines["2b"]);
+  const scheduleB = await renderOrdinaryDividendScheduleB(input.sources, checked.name + " " + paper.lastName, paper.ssn, result.lines["3b"], input.scheduleBTemplate, result.lines["2b"]);
   return {...await renderPaperForm(checked, result, input.refundElection), employeeCopyB, dividendWorksheet, scheduleB};
 }
 

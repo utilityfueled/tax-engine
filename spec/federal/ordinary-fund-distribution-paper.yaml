@@ -1,0 +1,16 @@
+form: "Ordinary domestic fund distribution on the identified paper Form 1040"
+fullName: "Form 1040 lines 7a and 7b and retained Qualified Dividends and Capital Gain Tax Worksheet"
+taxYear: 2026
+irsReference: "https://www.irs.gov/instructions/i1040gi"
+reviewStatus: "independent-review-pending"
+notes: |
+  The 2025 control uses the final instructions. The 2026 official blank is
+  final, but its annual instructions and tax table are provisional.
+lines:
+  - line: "7a, 7b, 16"
+    formula: |
+      Print the rounded Box 2a capital gain on line 7a. When the engine has
+      verified Exception 1, check Schedule D not required on line 7b, leaving
+      the separate child's gain box empty. Transfer the retained worksheet's
+      final tax to line 16. A fund distribution alone does not trigger Schedule B.
+    testRef: "tests/pdf/ordinary-fund-distribution-paper.test.ts::prints the domestic fund distribution and retains its preferential tax worksheet"
