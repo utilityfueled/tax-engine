@@ -2,7 +2,7 @@ import {readFile} from "node:fs/promises";
 import {printedRows} from "../../pdf/printed-page-text";
 import {PDFDocument} from "pdf-lib";
 import {ensureWorkspace} from "@/lib/workspace-storage";
-import {calculateOrdinaryW2WithSideBusiness} from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import {calculateOrdinaryW2WithSideBusiness, digestOrdinarySideBusinessSources} from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import {prepareSavedOrdinarySideBusinessPacket} from "@/lib/saved-ordinary-side-business-paper";
 // Spec: spec/federal/ordinary-w2-side-business.yaml
 import { expect, it } from "vitest";
@@ -27,9 +27,11 @@ function interview(year: 2025 | 2026) {
   } as SelfEmploymentSectionData;
   return state;
 }
-function entered(year:2025|2026) {
+function entered(year:2025|2026, grossReceipts="6000", withholding="3000") {
   const state = interview(year);
-  expect(buildTaxInputFromGuidedData(state)?.scheduleC?.grossReceipts).toBe("6000");
+  state.sectionData["income-self-employment"]!.necEntries[0].nonemployeeCompensation = grossReceipts;
+  state.sectionData["income-w2"]!.entries[0].federalWithheld = withholding;
+  expect(buildTaxInputFromGuidedData(state)?.scheduleC?.grossReceipts).toBe(grossReceipts);
   const draft = {...ordinaryW2PaperFacts(year), ordinaryReturnConfirmed:null, sideBusiness: {
     necReference:"Original design client 1099-NEC",recipientSsn:"111-22-3333",ledgerReference:"Business receipts and expense ledger",
     supplyDate:year+"-02-12",suppliesReference:"Paper and ink receipt",suppliesPaid:"1000",receiptsReconciled:true,otherItemsExcluded:true,
@@ -65,4 +67,63 @@ it("prepares both annual side business packets and checks the actual Form 8995 i
   state.sectionData["income-self-employment"]!.expenses.supplies="1001";
   expect(prepareGuidedFederalSideBusinessReturn(state)).toBeNull();
  }
+});
+
+it("holds a current business loss and prior losses outside the profitable single-business packet", () => {
+  for (const year of [2025, 2026] as const) {
+    const state = entered(year);
+    const {sources, workpaper} = prepareGuidedFederalSideBusinessReturn(state)!;
+    const records = sources.sideBusiness;
+    const loss = {
+      ...sources,
+      sideBusiness: {
+        business: {...records.business, grossReceipts: "800"},
+        nec: {...records.nec, nonemployeeCompensation: "800"},
+      },
+    };
+    const lossProof = {...workpaper, canonicalInputSha256: digestOrdinarySideBusinessSources(loss)};
+    expect(() => calculateOrdinaryW2WithSideBusiness(loss, lossProof, "2026-12-02")).toThrow(/profit.*Schedule SE/);
+
+    for (const carryover of ["priorYearQBILoss", "priorYearActiveQBILoss", "priorYearReitPtpLoss"]) {
+      expect(() => digestOrdinarySideBusinessSources({...sources, [carryover]: "-100"})).toThrow();
+    }
+    state.sectionData["income-self-employment"]!.businessFacts!.priorYearUnallowedLoss = "100";
+    expect(buildTaxInputFromGuidedData(state)?.scheduleC).toBeUndefined();
+    expect(prepareGuidedFederalSideBusinessReturn(state)).toBeNull();
+  }
+});
+
+
+it("reconciles the printed QBI floor and zero carryovers on either side of the active income threshold", async () => {
+  for (const year of [2025, 2026] as const) {
+    const annual = async (id: string) => readFile(`forms/blank/${year}/${id}.pdf`);
+    const [template, schedule1, schedule2, scheduleC, scheduleSE, form8995] = await Promise.all(
+      ["f1040", "f1040s1", "f1040s2", "f1040sc", "f1040sse", year === 2025 ? "f8995" : "f8995-draft"].map(annual));
+    for (const [receipts, qbi] of [["2075", "999"], ["2076", "1000"]]) {
+      const state = entered(year, receipts, "2000");
+      const candidate = prepareGuidedFederalSideBusinessReturn(state)!;
+      const result = calculateOrdinaryW2WithSideBusiness(candidate.sources, candidate.workpaper, "2026-12-02");
+      const expected = year === 2026 && qbi === "1000" ? "400" : "200";
+      expect(result.form8995.qbiAmounts.map(v => v.toFixed())).toEqual([qbi]);
+      expect(result.form8995.qbiDeduction.toFixed()).toBe(expected);
+      expect(result.form8995.qbiLossCarryforward.toFixed()).toBe("0");
+      expect(result.form8995.reitPtpLossCarryforward.toFixed()).toBe("0");
+      const workspace = ensureWorkspace({getItem:() => null,setItem(){},removeItem(){}} as unknown as Storage, "threshold-"+year);
+      workspace.returnSummary.targetTaxYear = year;
+      workspace.documents = [];
+      const packet = await prepareSavedOrdinarySideBusinessPacket({state,workspace,cacheWorkspaceId:null,observedThrough:"2026-12-02",
+        template,businessTemplates:{schedule1,schedule2,scheduleC,scheduleSE,form8995}});
+      const [sheet] = await printedRows(packet.form8995, [year === 2025 ? 1 : 2]);
+      const sheetCell = (left: number, bottom: number) => sheet.filter(i => /^\d+$/.test(i.str.trim()) && i.transform[4] >= left
+        && i.transform[4] < 576 && i.transform[5] >= bottom && i.transform[5] < bottom+12).map(i=>i.str.trim()).join("");
+      expect(sheetCell(482,552)).toBe(qbi);
+      expect(sheetCell(504,year===2025?216:240.5)).toBe(expected);
+      expect(sheetCell(506,year===2025?204:228.5)).toBe("0");
+      expect(sheetCell(506,year===2025?180:204.5)).toBe("0");
+      if (year===2026) expect(sheetCell(504,264.5)).toBe(qbi==="1000"?"400":"0");
+      const [page] = await printedRows(packet.form1040,[2]);
+      expect(page.some(i => i.str.trim()===expected && i.transform[4]>=504 &&
+        Math.abs(i.transform[5]-(year===2025?672:660.5)-3)<6)).toBe(true);
+    }
+  }
 });
