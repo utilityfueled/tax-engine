@@ -93,7 +93,7 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
   return (
     <section aria-label="Private Pennsylvania paper return">
       <h3>2025 Pennsylvania PA-40</h3>
-      <p>Prepare the two-page state return and original W-2 for a single, full-year Pennsylvania resident.</p>
+      <p>Prepare the two-page state return and original W-2 for a single filer who was a full-year resident, part-year resident or nonresident of Pennsylvania.</p>
       {!current ? <p role="status">In State Return, confirm your account information through today and your expected filing date.</p> :
         <fieldset disabled={pending}>
           <legend>Confirm your Pennsylvania print details</legend>
