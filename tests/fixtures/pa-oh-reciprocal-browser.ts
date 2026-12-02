@@ -69,6 +69,19 @@ export function paResidentOhioRefundBrowserState() {
   return atStateReturn(state);
 }
 
+/** 1B with the Ohio refund records already confirmed (the state the browser journey ends in), for save, backup and restore checks. */
+export function paResidentOhioRefundConfirmedState() {
+  const w2 = needed(paResidentOhioCommuter2025().pa.input.w2s[0], 'fixture W-2');
+  const { state, person, base } = guidedW2State(w2, { addressLine1: '611 Fictional Source Lane', city: 'Pittsburgh', state: 'PA', zip: '15201' });
+  const pa = paResidentFromOriginals(federalOriginals(base), { remainingTax: '1842', otherState: 'ohio_reciprocal_refund' });
+  const residency = confirmGuidedPAResidencySources(base, pa.input.paResidencySources);
+  const current = { ...base, paResidencySources: residency };
+  const facts = confirmGuidedPAOrdinaryReturnFacts(current, pa.facts, person);
+  state.sectionData['state-return'] = { stateEstimatedPayments: [], additionalStateWithholding: '', paResidencySources: residency, paOrdinaryReturnFacts: facts,
+    paOrdinaryReturnCompletionSources: confirmGuidedPAOrdinaryReturnCompletionSources(current, pa.sources, facts) };
+  return atStateReturn(state);
+}
+
 /** 2B: an Ohio resident whose PA employer withheld PA tax (1074.50); the PA reciprocity refund proof is entered in the browser. */
 export function ohioResidentPARefundBrowserState() {
   const w2 = needed(ohioResidentPennsylvaniaCommuter2025().pa.input.w2s[0], 'fixture W-2');
