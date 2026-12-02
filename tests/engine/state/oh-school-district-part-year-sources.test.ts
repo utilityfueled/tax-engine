@@ -234,11 +234,12 @@ describe('OH PY SD native source lifecycle',()=>{
 
 
 describe('OH PY SD physical omission boundary',()=>{
- it('OH PY SD omits unqualified physical projection before any IO',async()=>{
+ // Adversarial F2: the unqualified projection holds with its reason before any IO instead of returning [].
+ it('OH PY SD holds an unqualified physical projection with a reason before any IO',async()=>{
   const input=schoolDistrictPartYearFixture(),federal=calculateFederalTax(input),context=prepareOhioResidencyReview(input,federal),safe=redactReviewIdentifiers(input),before=structuredClone(input);
   const root=await mkdtemp(join(tmpdir(),'oh-py-sd-no-template-')),templates=join(root,'forbidden-template-root'),output=join(root,'forbidden-output');
   try{expect(await readdir(root)).toEqual([]);await expect(access(templates)).rejects.toThrow();await expect(access(output)).rejects.toThrow();
-   expect(await fillOhioSchoolDistrictOfficialReview(safe,federal,output,{},context,templates)).toEqual([]);
+   await expect(fillOhioSchoolDistrictOfficialReview(safe,federal,output,{},context,templates)).rejects.toThrow('Ohio school official review held: a part-year return needs the confirmed Ohio return header sources');
    expect(await readdir(root)).toEqual([]);await expect(access(templates)).rejects.toThrow();await expect(access(output)).rejects.toThrow();expect(input).toEqual(before);
   }finally{await rm(root,{recursive:true,force:true});}
  });

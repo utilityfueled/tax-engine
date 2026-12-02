@@ -57,8 +57,8 @@ lines:
     testRef: "tests/engine/state/oh-school-district-part-year-sources.test.ts::OH PY SD native confirms complete current originals and rejects stale reads"
   - line: "physical-boundary"
     description: "Preserve full-year mapper without false365-day PY output"
-    formula: "Complete actual new PY packet produces no old full-year official SD files and no template/output I/O; old full-year source controls remain unchanged; no guessed paper dates or header"
-    testRef: "tests/engine/state/oh-school-district-part-year-sources.test.ts::OH PY SD omits unqualified physical projection before any IO"
+    formula: "Complete actual new PY packet produces no old full-year official SD files and no template/output I/O (amended for adversarial F2: it holds with a stated reason rather than returning []); old full-year source controls remain unchanged; no guessed paper dates or header"
+    testRef: "tests/engine/state/oh-school-district-part-year-sources.test.ts::OH PY SD holds an unqualified physical projection with a reason before any IO"
 
   - line: specific-resident-MAGI-replay
     description: "Replay specifically identified resident MAGI without a scalar override"
@@ -72,16 +72,16 @@ lines:
 
   - line: physical-source-validation-order
     description: "PY omission follows current original validation, never bypasses stale source checks"
-    formula: "Actual complete PY payroll projection returns no official SD companion before template read, mkdir, write or document load; stale actual source still rejects before these effects. Old full-year path unchanged."
-    testRef: "tests/engine/state/oh-school-district-part-year-sources.test.ts::OH PY SD omits unqualified physical projection before any IO"
+    formula: "Actual complete PY payroll projection holds with a stated reason (adversarial F2; it formerly returned no official SD companion silently) before template read, mkdir, write or document load; stale actual source still rejects before these effects. Old full-year path unchanged."
+    testRef: "tests/engine/state/oh-school-district-part-year-sources.test.ts::OH PY SD holds an unqualified physical projection with a reason before any IO"
 
 
 
 
   - line: physical-negative-filesystem-invariants
     description: "Actual forbidden template path and untouched output boundary replace ineffective native module counters"
-    formula: "No actual template directory exists; the pre-guard mapper genuinely fails ENOENT. A valid omitted packet must return[] with missing template/output directories still absent and its temporary root empty; stale packet must reject with the same invariants. Real source order separately establishes the guard before all template/output functions. Earlier mocking counters are not independent filesystem instrumentation evidence."
-    testRef: "tests/engine/state/oh-school-district-part-year-sources.test.ts::OH PY SD omits unqualified physical projection before any IO"
+    formula: "No actual template directory exists; the pre-guard mapper genuinely fails ENOENT. A valid unqualified packet must hold with its stated reason (adversarial F2; formerly return[]) with missing template/output directories still absent and its temporary root empty; stale packet must reject with the same invariants. Real source order separately establishes the guard before all template/output functions. Earlier mocking counters are not independent filesystem instrumentation evidence."
+    testRef: "tests/engine/state/oh-school-district-part-year-sources.test.ts::OH PY SD holds an unqualified physical projection with a reason before any IO"
 
   - line: finite-no-municipal-py-boundary
     description: "New part-year family does not silently inherit the older full-year municipal-composition method"

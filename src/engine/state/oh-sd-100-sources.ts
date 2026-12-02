@@ -231,7 +231,12 @@ export function buildOhioSchoolDistrictSource(
       if (declared.classification === 'municipal') {
         if (partYear) fail('actual part-year municipal originals require their separately supported composition');
         const municipalCode = localName.match(/^(R\d{3,4})(?:\b|$)/)?.[1];
-        if (!municipalCode || !declared.municipalityCode || normalized(declared.municipalityCode) !== municipalCode || declared.districtCode !== undefined) fail('actual municipal local row classification contradicts its original');
+        // Spec: state/oh-sd-100-district-register.yaml#municipal-city-name (adversarial F5). The SD 100 ignores city income
+        // tax rows (booklet p.57 lists only school district withholding). A row printing the city name, declared with that
+        // name, is municipal when it names no school district (no four-digit code, no SD/LSD/CSD/EVSD/PSD/JVSD word).
+        const cityName = !municipalCode && declared.municipalityCode !== undefined && normalized(declared.municipalityCode) === localName
+          && !/\d{4}|\b(?:SD|LSD|CSD|EVSD|PSD|JVSD|SCHOOL)\b/u.test(localName);
+        if ((!municipalCode && !cityName) || !declared.municipalityCode || (municipalCode !== undefined && normalized(declared.municipalityCode) !== municipalCode) || declared.districtCode !== undefined) fail('actual municipal local row classification contradicts its original');
       } else if (declared.classification === 'school_district') {
         // Spec: state/oh-sd-100-district-register.yaml#non-taxing-erroneous-withholding.
         // The W-2 row names the withholding district only; residence comes from the calendar.

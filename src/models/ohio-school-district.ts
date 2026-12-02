@@ -61,6 +61,8 @@ export const OhioSchoolDistrictFactsSchema = z.object({
     lookup: z.object({ sourceReference: reference, taxYear: z.number().int(), lookupDate: date,
       originalAddress: address, districtCode: district, districtName: reference, officialResultMatchedConfirmed: z.literal(true),
     }).strict(),
+    /** Spec: state/oh-sd-100-district-register.yaml#county. The county lived in for the majority of the year (SD 100 page 1). */
+    county: z.object({ sourceReference: reference, countyName: reference }).strict().optional(),
   }).strict(),
   income: z.object({ sourceReference: reference, ordinaryCompensationOnlyConfirmed: z.literal(true),
     noSelfEmploymentIncomeConfirmed: z.literal(true), allOtherIncomeSourcesCheckedConfirmed: z.literal(true),
