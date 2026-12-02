@@ -3,7 +3,7 @@ import Decimal from "decimal.js";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createProviderEvalPlan, executeProviderEval, providerEvalDigest, providerEvalExecutionContract, reconcileProviderEvalAttempt, recordGemini402PolicyDisposition, recordGeminiHttpRefusalPolicyDisposition, summarizeProviderEvalJournal, validatePlan, validateProviderEvalJournal, type EvalJournalRecord, type ProviderEvalRequest } from "../../scripts/lib/provider-eval-runner";
+import { createProviderEvalPlan, executeProviderEval, providerEvalDigest, providerEvalExecutionContract, reconcileProviderEvalAttempt, recordGemini402PolicyDisposition, recordGeminiHttpRefusalPolicyDisposition, summarizeProviderEvalJournal, validatePlan, validateProviderEvalJournal, type EvalJournalRecord, type ProviderEvalRequest, type ProviderEvalTransport } from "../../scripts/lib/provider-eval-runner";
 import { openProviderEvalJournal } from "../../scripts/lib/provider-eval-journal";
 import { createLiveProviderEvalTransport } from "../../scripts/lib/provider-eval-transport";
 import { taxProviderModelEvalFixtures } from "../../packages/engine/src/provider-eval-fixtures";
@@ -2142,4 +2142,29 @@ describe("guarded repeated provider executor", () => {
     expect(() => validatePlan({ ...plan, executionDigest: "old-timeout-or-output-budget" })).toThrow();
     expect(AI_TASKS["income-extraction"].maxOutputTokens).toBe(8192);
   });
+});
+
+it("preserves historical Gemini W-2 requests and uses a compact generation schema for new plans", async () => {
+  const id = "baseline-gemini-3-flash-preview";
+  const state = setup();
+  for (const version of ["provider-eval-request/4", "provider-eval-request/5"] as const) {
+    const executionContract = providerEvalExecutionContract([id], version);
+    const plan = { ...state.plan, profileIds: [id], executionContract, executionDigest: providerEvalDigest(executionContract) };
+    const approval = { ...state.approval, planDigest: providerEvalDigest(plan) };
+    const records: EvalJournalRecord[] = [];
+    const transport = vi.fn<ProviderEvalTransport>(async request => ({
+      ...good, reportedModel: "gemini-3-flash-preview",
+      responseReference: `synthetic-${request.attemptId}`, payload: request.kind === "capability" ? { probe: "ok" } : validCasePayload,
+    }));
+    await executeProviderEval({ ...state, plan, approval, records, append: async r => { records.push(r); }, transport });
+    const request = transport.mock.calls.find(([req]) => req.kind === "case")?.[0];
+    if (!request) throw new Error("Expected a synthetic W-2 request");
+    if (version === "provider-eval-request/5") expect(executionContract).toHaveProperty("googleIncomeGenerationSchema", request.jsonSchema);
+    else expect(executionContract).not.toHaveProperty("googleIncomeGenerationSchema");
+    const json = JSON.stringify(request.jsonSchema);
+    expect(json.includes('"maxItems":150')).toBe(version === "provider-eval-request/4");
+    expect(json.includes('"pattern":')).toBe(version === "provider-eval-request/4");
+    expect(json).toContain('"additionalProperties":false');
+    expect(json).toContain('"suggestions"');
+  }
 });

@@ -686,3 +686,22 @@ describe("task-based candidate AI adapter", () => {
     expect(JSON.parse(deps.fetchFn.mock.calls[0][1].body)).toMatchObject({ max_output_tokens: 16384, reasoning: { effort: "high" } });
   });
 });
+
+it("validates Gemini income fields against the full local schema and bills a rejected result once", async () => {
+  const income = z.strictObject({ amounts: z.array(z.string().regex(/^\d+(?:\.\d{1,2})?$/u)).max(100) });
+  const response = {
+    modelVersion: "gemini-3.8-flash",
+    candidates: [{ finishReason: "STOP", content: { parts: [{ text: '{"amounts":["0.001"]}' }] } }],
+    usageMetadata: geminiUsage,
+  };
+  const deps = { ...execution(), provider: "google" as const, recordAttempt: vi.fn() };
+  deps.fetchFn.mockResolvedValue(Response.json(response));
+  const context = { ...request(), task: "income-extraction" as const, schema: income };
+  const result = await executeAiTask(context, deps);
+  const posted = JSON.parse(deps.fetchFn.mock.calls[0][1].body);
+  expect(posted.generationConfig.responseJsonSchema.properties.amounts).toEqual({ type: "array", items: { type: "string" } });
+  expect(result).toMatchObject({ accepted: false, value: null });
+  expect(deps.recordAttempt).toHaveBeenCalledTimes(1);
+  expect(deps.recordAttempt.mock.calls[0][1]).toMatchObject({ accepted: false, usage: { inputTokens: 1000, outputTokens: 1000 } });
+  expect(context.validateGrounding).not.toHaveBeenCalled();
+});

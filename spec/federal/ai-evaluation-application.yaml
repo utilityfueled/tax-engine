@@ -427,3 +427,15 @@ lines:
     testRef: "tests/engine/provider-model-eval.test.ts::compares the exact inclusive ten percent cost benefit across adjacent token charges"
     testRefs:
       - "tests/engine/provider-model-eval.test.ts::uses each cohort's accepted count in the exact cost benefit comparison"
+  - line: "gemini-income-wire-schema"
+    description: "Bound Google income extraction using the application contract after generation"
+    formula: >-
+      Gemini's constrained decoder expands maxItems for structured item arrays.
+      For income extraction, send the original object layout, required fields,
+      enumerations and item types. Omit regexes and large upper repetition counts
+      from the generation schema. Verify each returned value against the original
+      application schema and source evidence before accepting it. Bind the wire
+      projection to new paid comparison plans. Replaying a historical plan retains
+      its original wire schema and response accounting.
+    irsRef: "https://aistudio.google.com/docs/structured-output#simplifying-complex-schemas"
+    testRef: "tests/engine/provider-eval-runner.test.ts::preserves historical Gemini W-2 requests and uses a compact generation schema for new plans"

@@ -1,3 +1,4 @@
+import { geminiGenerationSchema } from "../../packages/engine/src/ai-gemini-generation-schema";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { ExactAiCost as Money } from "../../packages/engine/src/ai-cost-arithmetic";
@@ -9,7 +10,7 @@ import { providerModelCandidates, summarizeProviderModelLiveEvalTemplate, timest
 import { taxProviderModelEvalFixtures, type ProviderEvalFixture } from "../../packages/engine/src/provider-eval-fixtures";
 import { evaluationRequestContent, providerEvalBindingManifest, validateProviderEvalOutput, prepareProviderEvalCase, PROVIDER_EVAL_BINDING_VERSION } from "./provider-eval-bindings";
 import { AI_APPLICATION_INSTRUCTIONS, applicationSchemaForTask } from "../../packages/engine/src/ai-application-bindings";
-import { LEGACY_PROVIDER_EVAL_CONTRACT, PROVIDER_EVAL_CONTRACT_V3, PROVIDER_EVAL_CONTRACT, providerEvalClientTrace } from "./provider-eval-contract";
+import { LEGACY_PROVIDER_EVAL_CONTRACT, PROVIDER_EVAL_CONTRACT_V3, PROVIDER_EVAL_CONTRACT_V4, PROVIDER_EVAL_CONTRACT, providerEvalClientTrace } from "./provider-eval-contract";
 import { matchesProviderEvalModel, PROVIDER_EVAL_MODEL_IDENTITIES, providerEvalDigest, providerEvalCorpusDigest, providerEvalFixtureDigest } from "../../packages/engine/src/provider-eval-provenance";
 export { providerEvalDigest } from "../../packages/engine/src/provider-eval-provenance";
 const instant = z.iso.datetime();
@@ -88,6 +89,7 @@ function profile(id: string): EvalProfile {
 const executionRequests = {
   [LEGACY_PROVIDER_EVAL_CONTRACT.version]: LEGACY_PROVIDER_EVAL_CONTRACT,
   [PROVIDER_EVAL_CONTRACT_V3.version]: PROVIDER_EVAL_CONTRACT_V3,
+  [PROVIDER_EVAL_CONTRACT_V4.version]: PROVIDER_EVAL_CONTRACT_V4,
   [PROVIDER_EVAL_CONTRACT.version]: PROVIDER_EVAL_CONTRACT,
 };
 type RequestVersion = keyof typeof executionRequests;
@@ -98,14 +100,20 @@ export function providerEvalExecutionContract(
 ) {
   const request = executionRequests[version];
   return z.json().parse({ profiles: profileIds.map(id => ({ ...profile(id) })), taskPolicies: AI_TASKS,
-    request, modelIdentities: PROVIDER_EVAL_MODEL_IDENTITIES, publicProviderFacts: AI_PROVIDER_DOCUMENTATION, applicationInstructions: AI_APPLICATION_INSTRUCTIONS, responseSchemas: providerEvalBindingManifest });
+    request, ...(version === PROVIDER_EVAL_CONTRACT.version && profileIds.some(id => profile(id).provider === "google")
+      ? { googleIncomeGenerationSchema: geminiGenerationSchema("income-extraction", z.toJSONSchema(applicationSchemaForTask("income-extraction"))) } : {}),
+    modelIdentities: PROVIDER_EVAL_MODEL_IDENTITIES, publicProviderFacts: AI_PROVIDER_DOCUMENTATION, applicationInstructions: AI_APPLICATION_INSTRUCTIONS, responseSchemas: providerEvalBindingManifest });
 }
 
 function requestVersion(plan: ProviderEvalPlan): RequestVersion | undefined {
   const parsed = z.object({ request: z.object({
-    version: z.enum([LEGACY_PROVIDER_EVAL_CONTRACT.version, PROVIDER_EVAL_CONTRACT_V3.version, PROVIDER_EVAL_CONTRACT.version]),
+    version: z.enum([LEGACY_PROVIDER_EVAL_CONTRACT.version, PROVIDER_EVAL_CONTRACT_V3.version, PROVIDER_EVAL_CONTRACT_V4.version, PROVIDER_EVAL_CONTRACT.version]),
   }) }).safeParse(plan.executionContract);
   return parsed.success ? parsed.data.request.version : undefined;
+}
+
+function hasCanonicalResponseIdentity(version: RequestVersion | undefined) {
+  return version === PROVIDER_EVAL_CONTRACT_V4.version || version === PROVIDER_EVAL_CONTRACT.version;
 }
 
 function requiresClientTrace(version: RequestVersion | undefined, item: EvalProfile) {
@@ -195,11 +203,13 @@ function approved(plan: ProviderEvalPlan, value: unknown, at: string): ProviderE
   }
   return approval;
 }
-function requestFor(item: EvalProfile, fixture: ProviderEvalFixture | undefined, attemptId: string): ProviderEvalRequest {
+function requestFor(item: EvalProfile, fixture: ProviderEvalFixture | undefined, attemptId: string, version: RequestVersion | undefined): ProviderEvalRequest {
   const policy = fixture ? AI_TASKS[fixture.task] : null;
   const capability = PROVIDER_EVAL_CONTRACT.capability;
   const content = fixture ? evaluationRequestContent(fixture) : { instruction: capability.instruction, probe: "ok" };
-  const jsonSchema = fixture ? z.toJSONSchema(applicationSchemaForTask(fixture.task)) : capability.jsonSchema;
+  const applicationSchema = fixture ? z.toJSONSchema(applicationSchemaForTask(fixture.task)) : capability.jsonSchema;
+  const jsonSchema = item.provider === "google" && version === PROVIDER_EVAL_CONTRACT.version
+    ? geminiGenerationSchema(fixture?.task ?? null, applicationSchema) : applicationSchema;
   const maxInputTokens = policy?.maxInputTokens ?? capability.maxInputTokens;
   if (new TextEncoder().encode(JSON.stringify(content) + JSON.stringify(jsonSchema) + PROVIDER_EVAL_CONTRACT.safetyInstructions).byteLength
     + PROVIDER_EVAL_CONTRACT.framingTokenAllowance > maxInputTokens) throw new Error("Evaluation input exceeds conservative token bound.");
@@ -302,7 +312,7 @@ function geminiPolicyDisposition(plan: ProviderEvalPlan, records: readonly EvalJ
   policy: GeminiPolicyDisposition["policy"]): GeminiPolicyDisposition {
   const { attemptId, reference, at } = input;
   const contract = PROVIDER_EVAL_CONTRACT;
-  if (plan.purpose !== "smoke" || requestVersion(plan) !== contract.version || reference !== geminiBillingReference ||
+  if (plan.purpose !== "smoke" || !hasCanonicalResponseIdentity(requestVersion(plan)) || reference !== geminiBillingReference ||
     !reconciliationInstant.safeParse(at).success || records[0]?.type !== "start" ||
     records[0].planDigest !== providerEvalDigest(plan)) {
     throw new Error("Gemini HTTP error policy requires the official billing reference and a current development smoke journal.");
@@ -355,7 +365,7 @@ export function recordGeminiHttpRefusalPolicyDisposition(plan: ProviderEvalPlan,
 
 function providerEvalJournalState(plan: ProviderEvalPlan, records: readonly EvalJournalRecord[]) {
   validatePlan(plan);
-  const canonicalResponseIdentity = requestVersion(plan) === PROVIDER_EVAL_CONTRACT.version;
+  const canonicalResponseIdentity = hasCanonicalResponseIdentity(requestVersion(plan));
   const canonicalQualification = canonicalResponseIdentity && plan.purpose === "qualification";
   const responseIdentity = canonicalResponseIdentity ? { responseIdentity: "canonical-body" as const } : {};
   const planEvidence = {
@@ -551,7 +561,7 @@ export async function executeProviderEval(input: { plan: unknown; approval: unkn
     try { return now(); } catch { return null; }
   };
   const version = requestVersion(plan);
-  const canonicalResponseIdentity = version === PROVIDER_EVAL_CONTRACT.version;
+  const canonicalResponseIdentity = hasCanonicalResponseIdentity(version);
   let approval = approved(plan, input.approval, now());
   validateProviderEvalJournal(plan, input.records);
   let latestJournalAt: string | null = null;
@@ -624,7 +634,7 @@ export async function executeProviderEval(input: { plan: unknown; approval: unkn
       const capability = fixture ? state.template.availability?.find(evidence => evidence.profileId === profileId && evidence.status === "available") : undefined;
       if (fixture && (!capability || (plan.purpose === "qualification" && !verifiedQualificationProfiles.has(profileId)))) break;
       if (capability && !withinCapabilityWindow(capability, startedAt)) return finish("capability-expired");
-      const request = requestFor(item, fixture, attemptId);
+      const request = requestFor(item, fixture, attemptId, version);
       if (canonicalResponseIdentity) request.canonicalResponseIdentity = true;
       const maximumUsd = maximumProviderAttemptUsd(request, startedAt);
       if (state.dispatchedRequests >= approval.maximumRequests) return finish("request-limit");
@@ -764,13 +774,13 @@ export function validateProviderEvalJournal(plan: ProviderEvalPlan, records: rea
           throw new Error("Journal client trace does not match the approved request policy.");
         }
         if (trace) clientTraces.add(trace);
-        if (record.maximumUsd !== maximumProviderAttemptUsd(requestFor(item, fixture, record.attemptId), record.startedAt)) throw new Error("Journal maximum does not match the priced request.");
+        if (record.maximumUsd !== maximumProviderAttemptUsd(requestFor(item, fixture, record.attemptId, version), record.startedAt)) throw new Error("Journal maximum does not match the priced request.");
         known.add(record.attemptId);
       } else if (!known.has(record.attemptId)) throw new Error("Journal settlement has no prior dispatch.");
       else if (notSent.has(record.attemptId)) throw new Error("Unsent attempt cannot have another terminal record.");
       else if (record.type === "result") {
         if (settled.has(record.attemptId) || reconciled.has(record.attemptId)) throw new Error("Duplicate journal result.");
-        if (version === PROVIDER_EVAL_CONTRACT.version
+        if (hasCanonicalResponseIdentity(version)
           ? record.responseReference !== null && !referenceDigestPattern.test(record.responseReference)
           : record.requestReferenceDigest !== undefined) throw new Error("Journal response identity does not match the approved request policy.");
         settled.add(record.attemptId);

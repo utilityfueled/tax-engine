@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { calculateAiCost, getAiPrice, maximumAiRequestCost, type AiTokenUsage } from "@tax-engine/engine/src/ai-pricing";
+import { geminiGenerationSchema } from "@tax-engine/engine/src/ai-gemini-generation-schema";
 import { geminiTextResponseSchema, readGeminiTextResponse } from "@tax-engine/engine/src/ai-gemini-text-response";
 import { assertOpenAiVisibleOutputUsage, openAiUsageSchema } from "@tax-engine/engine/src/ai-openai-usage";
 import { resolveCandidateAiRoute, type AiProvider, type AiTask, type AiProfileId } from "@tax-engine/engine/src/ai-task-registry";
@@ -137,7 +138,8 @@ export async function executeAiTask<T>(request: AiTaskRequest<T>, execution: AiT
     schemaVersion: policy.schemaVersion, documentText: request.redactedText, taxContext: request.taxContext ?? null });
   const instructions = `${safetyInstructions} ${request.instructions}`;
   if (containsUnsafeDirectIdentifier(input) || containsUnsafeDirectIdentifier(instructions)) throw new Error("AI input contains direct identifiers.");
-  const jsonSchema = z.toJSONSchema(request.schema);
+  const applicationSchema = z.toJSONSchema(request.schema);
+  const jsonSchema = profile.provider === "google" ? geminiGenerationSchema(request.task, applicationSchema) : applicationSchema;
   // UTF-8 bytes are a conservative bound, avoiding the old characters/4 underestimate.
   // Include schema and instructions, plus room for provider framing tokens.
   if (new TextEncoder().encode(input + instructions + JSON.stringify(jsonSchema)).byteLength + 1024 > policy.maxInputTokens) {

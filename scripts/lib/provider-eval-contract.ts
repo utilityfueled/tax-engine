@@ -1,3 +1,5 @@
+import { GEMINI_INCOME_GENERATION_SCHEMA } from "../../packages/engine/src/ai-gemini-generation-schema";
+
 /** Keep the historical contract byte-equivalent for existing plan and journal reads. */
 export const LEGACY_PROVIDER_EVAL_CONTRACT = Object.freeze({
   version: "provider-eval-request/2",
@@ -28,12 +30,17 @@ export const PROVIDER_EVAL_CONTRACT_V3 = Object.freeze({
   },
 } as const);
 
-/** Actual request constants are shared by planning, framing and transport. */
-export const PROVIDER_EVAL_CONTRACT = Object.freeze({
+/** Historical canonical-response contract, with the full application schema on the wire. */
+export const PROVIDER_EVAL_CONTRACT_V4 = Object.freeze({
   ...PROVIDER_EVAL_CONTRACT_V3,
   version: "provider-eval-request/4",
   responseIdentity: { openaiBodyField: "id", googleBodyField: "responseId", requestHeader: "x-request-id",
     qualification: "canonical-body", receiptAliases: "provider-scoped" },
+} as const);
+
+export const PROVIDER_EVAL_CONTRACT = Object.freeze({
+  ...PROVIDER_EVAL_CONTRACT_V4, version: "provider-eval-request/5",
+  google: { ...PROVIDER_EVAL_CONTRACT_V4.google, incomeGenerationSchema: GEMINI_INCOME_GENERATION_SCHEMA },
 } as const);
 
 export const providerEvalClientTrace = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
