@@ -3,14 +3,14 @@
     "commonReturnEvidence": "activeContinuation.dec02CommonPaperReturns",
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
     "nextCommonReturns": [
-      "Verify the single W-2 and married savings returns, original downloads after reopening, and sign-out on the additional approved protected Preview.",
-      "Independent review of the common federal pension, IRA, HSA and child-care returns.",
-      "PA and OH resident, part-year and nonresident returns on Claude PR #14 when ready."
+      "Verify a hosted final-table build. The independent reviewer and final 2026 general instructions remain outstanding.",
+      "Complete identified PA pension and Social Security returns and verify state packets on protected hosting.",
+      "Verify the integrated public Linux release and obtain independent review for each enabled cohort."
     ],
     "currentMilestone": "dec01SingleW2OrdinaryPaper",
     "latestLiveDevelopmentComparisonEvidenceKey": "activeContinuation.dec01FundedDevelopmentComparison48",
     "latestAnnualFormBatchEvidenceKey": "activeContinuation.dec01IrsFinal1040Batch",
-    "latestOrdinaryHostedPreviewEvidenceKey": "activeContinuation.dec01OrdinaryHosted8f",
+    "latestOrdinaryHostedPreviewEvidenceKey": "activeContinuation.dec02ProtectedSingleAndJoint",
     "exactPreviewMigrationRestoreEvidenceKey": "activeContinuation.dec01PersistentPreviewSchema8f",
     "latestCompletedArmBrowserEvidenceKey": "activeContinuation.dec01ActualNative316aBrowser",
     "currentGoogleCatalogEvidenceKey": "activeContinuation.dec01ActualPreviewGoogleCatalog",
@@ -470,7 +470,21 @@
     ]
   },
   "activeContinuation": {
+    "dec02ProtectedSingleAndJoint": {
+      "source": "08b6349e3",
+      "result": "Four single W-2 and married savings sessions on one protected Preview. Both years passed 28 actual fresh/reopened downloads, four sign-outs and exact cleanup. The 2026 table on that deployed build was provisional.",
+      "receipt": ".local/upgrade-evidence/dec02-protected-w2-joint-successor/protected-paper-outcomes.json"
+    },
     "dec02CommonPaperReturns": {
+      "nativeFinalTableSingle": {
+        "source": "313c61ee2",
+        "result": "ARM64 Compose. $35,000 wages and $2,000 withheld. Actual 1040 and original W-2 before and after restarting web and PostgreSQL. 2025 $2,075 tax/$75 due and 2026 final published table $2,023/$23.",
+        "receipt": ".local/upgrade-evidence/dec02-native-final-table-single-w2/summary.json"
+      },
+      "penaltyOnlyCD": {
+        "source": "3b7c7a0eb",
+        "result": "Two annual self-hosted browser journeys and twelve verified downloads. With no interest and a $20.50 early withdrawal penalty, Schedule 1 prints $21, AGI is $34,979 and the balances due are $69 (2025) and $17 (2026)."
+      },
       "mac08b": {
         "source": "08b6349e386273ad51d7549b68ebc82963cae56e",
         "receipt": ".local/upgrade-evidence/dec01-release-verification/08b6349e386273ad51d7549b68ebc82963cae56e/frozen-app-checks",
@@ -660,11 +674,12 @@
         "ohInstructions": "https://tax.ohio.gov/individual/file-now/individual-and-school-district-income-tax-instructions",
         "ohRates": "https://tax.ohio.gov/individual/who-must-file/whats-new"
       },
-      "status": "Draft PR #14 at e03ceac5c on December 2. Its trial merge into c38c25afb produced b56d98f9d without conflicts. All 87 selected state tests passed across the initial run and fixture rerun. Earlier findings and the final handoff are still tracked.",
+      "status": "Merged at be7671de7 from 8734ce35e; 113 selected state tests passed. Ohio mover and resident exact/$1 settlements verified (56f3d229a, 6319cc2cf). Verified encrypted recovery of two-W-2 PA mover and PA reciprocal claim on both adapters (7b501ac36).",
       "reviewNotes": [
         "https://github.com/utilityfueled/tax-engine/pull/14#issuecomment-7338612430",
         "https://github.com/utilityfueled/tax-engine/pull/14#issuecomment-7338736500"
-      ]
+      ],
+      "finalHandoff": "docs/upgrade-2026-state-integration-handoff.md"
     },
     "dec02Frozen5e09Result": {
       "source": "5e09ad5dfeb1e5b0abed8f7b15ec9a89f0aed975",
