@@ -1,4 +1,4 @@
-/** Spec: state/pa-local-eit-final-return.yaml#review-pdf. One identified review page per municipality return.
+/** Spec: state/pa-local-eit-final-return.yaml#review-pdf, #review-pdf-continuation. One identified review per municipality return, continued onto further pages when the worksheet rows do not fit.
  * Not the collector's form and not for filing; the official CLGS-32-1 is a flat (non-fillable) document.
  */
 import { createHash } from 'node:crypto';
@@ -62,10 +62,19 @@ export async function fillPALocalEITFinalReturnReview(input: TaxYearInput, outpu
   const doc = await PDFDocument.create();
   const regular = await doc.embedFont(StandardFonts.Helvetica), bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const person = input.taxpayer.primary;
+  // Spec #review-pdf-continuation: rows never go below the footer band (markReviewPdf draws it at y 3-18 on every page);
+  // a return that does not fit continues on further pages, each with a "continued" heading.
+  const bottom = 40;
   for (const r of result.returns) {
-    const page = doc.addPage([612, 792]);
-    let y = 750;
+    let page = doc.addPage([612, 792]), y = 750, continuation = 0;
     const write = (value: string, size = 10, font = regular, x = 48) => { page.drawText(value, { x, y, size, font, color: rgb(0, 0, 0) }); y -= size + 5; };
+    const room = (height: number, heading: string) => {
+      if (y - height >= bottom) return;
+      continuation += 1;
+      page = doc.addPage([612, 792]); y = 750;
+      write(`${result.taxYear} PA local EIT review - ${r.municipality} (PSD ${r.psdCode}) continued, page ${continuation + 1}`, 12, bold);
+      write(`${heading} (continued)`, 11, bold);
+    };
     write(`${result.taxYear} Pennsylvania Local Earned Income Tax Return - review copy`, 14, bold);
     write('Line structure of DCED CLGS-32-1 (04/2024). File the collector\'s own form; this page is not that form.', 9);
     y -= 4;
@@ -87,9 +96,14 @@ export async function fillPALocalEITFinalReturnReview(input: TaxYearInput, outpu
       y -= 15;
     }
     y -= 6;
-    write('Line 10 worksheet and W-2 local rows (Boxes 18-20)', 11, bold);
-    for (const row of [...r.w2Rows, ...(spouse?.w2Rows ?? [])]) {
-      write(`W-2 ${row.w2Index + 1} row ${row.printedRow}: ${row.classification}${row.workPsdCode ? ` work PSD ${row.workPsdCode}` : ''}  wages ${row.localWages.toFixed(2)}  withheld ${row.withheld.toFixed(2)}`, 9);
+    const worksheet = 'Line 10 worksheet and W-2 local rows (Boxes 18-20)';
+    room(16 + 28, worksheet);
+    write(worksheet, 11, bold);
+    const rows = [...r.w2Rows.map(row => ({ row, owner: '' })), ...(spouse?.w2Rows ?? []).map(row => ({ row, owner: 'Spouse ' }))];
+    for (const { row, owner } of rows) {
+      // A row and its worksheet line stay together.
+      room(row.classification === 'act32_eit' ? 28 : 14, worksheet);
+      write(`${owner}W-2 ${row.w2Index + 1} row ${row.printedRow}: ${row.classification}${row.workPsdCode ? ` work PSD ${row.workPsdCode}` : ''}  wages ${row.localWages.toFixed(2)}  withheld ${row.withheld.toFixed(2)}`, 9);
       if (row.classification === 'act32_eit') write(`   prorated wages ${row.proratedWages.toFixed(2)}  prorated withheld ${row.proratedWithheld.toFixed(2)}  disallowed ${row.disallowed.toFixed(2)}  allowed ${row.allowed.toFixed(2)}`, 9);
     }
   }
