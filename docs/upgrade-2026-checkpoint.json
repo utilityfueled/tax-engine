@@ -31,7 +31,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "1b67490f9",
+    "latestScopedApplicationCommit": "5e6abb0df",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -40,11 +40,11 @@
     "latestSpecReferenceEvidenceKey": "activeContinuation.dec01SupplementalSpecReferences",
     "latestOhioTraditionalLevyEvidenceKey": "activeContinuation.dec01TraditionalSchoolGuidedLevy",
     "currentLocalReleaseCheck": {
-      "source": "98e606e83d8c53e05faed6e3ff85b7571e1148a9",
-      "status": "Mac release passed on 98e606e83. Unit and coverage each passed 32,783 tests with 96 expected skips. Branch coverage was 88.89%. Both independent PostgreSQL runs passed 44 checks. Both dependency audits found zero advisories. Chromium passed 659 of 664 cases with five expected skips. All 21 exit receipts are zero and scratch cleanup passed. This source predates the corrected 2026 deduction placement and homeowner work.",
-      "path": ".local/upgrade-evidence/dec01-release-verification/98e606e83d8c53e05faed6e3ff85b7571e1148a9/frozen-app-checks",
+      "source": "d65ff231da7d26a5ae2b54b79329813e0574ab97",
+      "status": "Mac release passed, including corrected 2026 deductions and payment-voucher templates. Unit and coverage each passed 32,814 tests with 96 skips and 88.85% branch coverage. Two independent PostgreSQL ledgers passed 44 checks each. Both dependency audits found zero advisories. Chromium passed 659 of 664 cases with five skips and clean teardown. All 21 exit receipts are zero. Later HSA, pension, educator refund and line 36 changes are under separate verification.",
+      "path": ".local/upgrade-evidence/dec01-release-verification/d65ff231da7d26a5ae2b54b79329813e0574ab97/frozen-app-checks",
       "workers": 2,
-      "lastPassingCombinedEvidenceKey": "activeContinuation.dec02CommonPaperReturns.mac98e6"
+      "lastPassingCombinedEvidenceKey": "activeContinuation.dec02CommonPaperReturns.macD65"
     },
     "latestExactBillingPostgresEvidenceKey": "activeContinuation.dec01FinalOrdinaryPostgres",
     "latestOhioEarnedSchoolGuidedDraftEvidenceKey": "activeContinuation.dec01OhioEarnedSchoolGuidedSettlement",
@@ -470,6 +470,11 @@
   },
   "activeContinuation": {
     "dec02CommonPaperReturns": {
+      "fullOverpaymentCredit": {"verifiedSource": "5e6abb0df02c788d0ad9cb926d768689e7fd003e", "proof": "Self-host full election for the following estimated tax year, 425 for 2025 and provisional 477 for 2026, before and after reopening. Line 36 carries the confirmed amount; refund, bank cells, account type and balance are blank. The funding choice is entered again after reopening. No payment or filing.", "receipt": ".local/upgrade-evidence/dec02-w2-credit-elect-browser/verified-credit-elect-downloads.json"},
+      "employerOnlyHsa": {"verifiedSource": "8c36e4e1488bb108d4b405ff01fcb1b3bc3ecfba", "proof": "Single employee under 55, full-year self-only coverage, W-2 Code W 900.35, zero own contributions or distributions. Identified Form 8889 shows 900 employer contribution, 3400/3500 remaining limit and zero personal deduction, 1040 shows 2075 tax/75 due for 2025 and provisional 2023 tax/23 due for 2026. Both years reopened with identical original W-2. Final 2026 8889 instructions, 1040 instructions and table and independent review are open.", "receipt": ".local/upgrade-evidence/dec02-employer-hsa/download-printed-receipt.json"},
+      "macD65": {"verifiedSource": "d65ff231da7d26a5ae2b54b79329813e0574ab97", "receipt": ".local/upgrade-evidence/dec01-release-verification/d65ff231da7d26a5ae2b54b79329813e0574ab97/frozen-app-checks", "previewAdmission": ".local/upgrade-evidence/dec02-d65ff-preview-admission/terminal-admission.json", "hostedStatus": "Frozen source admitted locally. Hosted W-2 remains unverified pending a READY test-billing Preview and authorized synthetic taxpayer grant."},
+      "twoEmployerRefund": {"verifiedSource": "2580f8971c641451e41211318de285612f38f1b5", "proof": "Two separate W-2 originals, $35,001 rounded wages and $2,500 withholding. The actual 2025 Form 1040 shows a $425 refund and provisional 2026 shows $477. Initial and reopened each required correct employee copies and new direct deposit details.", "distribution": "Optimized private self-host. Public hosted and independent filing review remain open.", "receipt": ".local/upgrade-evidence/dec02-two-employer-refund/verified-refund-downloads.json"},
+      "educatorRefund": {"verifiedSource": "3f2bc9f1694fab67ad89aa0cef241c03e006d9f0", "proof": "Single teacher, $35,000 wages, $2,500 withheld and $410.25 of supported expenses. The 2025 1040 and Schedule 1 show a $300 deduction and $461 refund. The provisional 2026 copies show $350 and $519. Reopened with fresh deposit details and both original W-2 files matched.", "distribution": "Optimized private self-host. Public hosted and independent filing review remain open.", "receipt": ".local/upgrade-evidence/dec02-educator-refund/verified-refund-downloads.json"},
       "employerPension": {"verifiedSource": "1b67490f90fbdbfde474e9d93c8bf27b98eb3c61", "cohort": "Single worker under 65, one W-2 and one fully taxable employer pension, after age 59½.", "proof": "Optimized self-host browser twice downloaded the 1040 and both original Copy Bs in each year. Printed wages 35000, taxable pension 10000, withholding 2200 + 1000 = 3200. Final 2025 tax 3275 and 75 due. Provisional 2026 tax 3223 and 23 due. Hosted and independent filing review remain open.", "receipt": ".local/upgrade-evidence/dec02-ordinary-employer-pension/printed-pension-receipt.json"},
       "composeFromSource": {"source": "8ea950aabbd3877a9f40a6e1ef8c7d9108d3144a", "image": "sha256:aa200022d5ed7ba222c5821997a3d70688b52d7b1e9d818c18b0652df9c4d19a", "scope": "Clean native ARM64 Docker/Compose pnpm self-host:up build. UID 1001, read-only root; web and PostgreSQL healthy. Private blank returned 404 in stock mode. With explicit local-only configuration, both services restarted between original/reopened W-2 filings each year. 8 downloads, 108 printed field checks, 38 checkbox checks and 36 independent annual line checks. pnpm self-host:down retained the database volume. Taxpayer return lived in browser storage. Disposable guest and resources removed.", "receipt": ".local/upgrade-evidence/dec02-compose-w2-8ea950aab/native-8ea950aab-uszsuD0s/release-rehearsal.json"},
       "finalTableControl": {"source": "84fe587f0dcfda3353ee1033c6adecfe7826f5a1", "scope": "Final 2025 Instructions for Form 1040 pp. 68\u201379 and Publication 1040 pp. 2\u201313 matched all 2062 boundaries and 8248 tax amounts. A changed dollar and a shifted continuous boundary both failed verification. Final 2026 inputs and independent tax review pending.", "receipt": ".local/upgrade-evidence/dec02-annual-tax-table-verifier/final-2025-receipt.json", "humanReviewMaterials": ".local/upgrade-evidence/dec02-single-w2-independent-review/single-w2-review.zip"},
