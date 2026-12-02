@@ -131,10 +131,20 @@ export async function fillOhioSchoolDistrictOfficialReview(
   const residence = lookupOhio2025RegisteredDistrict(facts.residence.lookup.districtCode);
   const withheldFor = declared.districtCode === undefined ? undefined : lookupOhio2025RegisteredDistrict(declared.districtCode);
   const detail = sd.districtDetails[0];
+  // Spec: state/oh-sd-100-district-register.yaml#in-ohio-move. The one taxing district of the move calendar.
+  const schedule = source.residencySchedule;
+  const moveTaxing = schedule?.filter(row => row.district.taxing).map(row => row.district);
+  if (schedule && (schedule.length !== 2 || schedule[1]?.district.code !== residence?.code || (moveTaxing?.length ?? 0) > 1)) throw new Error('Ohio school official move schedule differs from its actual source cohort.');
+  const columnDistrict = schedule ? moveTaxing?.[0] : residence?.taxing ? residence : undefined;
   if (!residence || !withheldFor?.taxing || (partYear && residence.code !== '0302')
-      || (residence.taxing ? sd.districtDetails.length !== 1 || !detail || detail.districtNumber !== residence.code || detail.taxType !== residence.taxType || !detail.rate.eq(residence.rate)
+      || (columnDistrict?.taxing ? sd.districtDetails.length !== 1 || !detail || detail.districtNumber !== columnDistrict.code || detail.taxType !== columnDistrict.taxType || !detail.rate.eq(columnDistrict.rate)
         : sd.districtDetails.length !== 0))
     throw new Error('Ohio school official district result differs from its actual source cohort.');
+  // The form's own residency script truncates days/365 to four places.
+  const formFactor = (days: number) => new Decimal(days).div(365).toDecimalPlaces(4, Decimal.ROUND_DOWN).toFixed(4).replace(/^0(?=\.)/, '');
+  const monthDay = (value: string) => value.slice(5);
+  const moveRows = schedule ? { SD_NUM0: schedule[0]?.district.code ?? '', RES_END0: monthDay(schedule[0]?.through ?? ''), day0: String(schedule[0]?.residentDays ?? ''), res_factor0: formFactor(schedule[0]?.residentDays ?? 0),
+    SD_NUM1A: schedule[1]?.district.code ?? '', RES_START1: monthDay(schedule[1]?.from ?? ''), RES_END1: monthDay(schedule[1]?.through ?? ''), day1: String(schedule[1]?.residentDays ?? ''), res_factor1: formFactor(schedule[1]?.residentDays ?? 0) } : undefined;
   const display = redactReviewIdentifiers(original), primary = display.taxpayer.primary, address = display.taxpayer.address;
   const doc = await loadOfficialSource(resolveReviewTemplateDirectory(blankFormsDir,input.taxpayer.taxYear));
   // Pinned2025 source COLA37 incorrectly allows4chars; the official table's
@@ -151,6 +161,7 @@ export async function fillOhioSchoolDistrictOfficialReview(
     ZIP:address.zip, SD_NUM0:residence.code, RES_END0:partYear?'07-31':'12-31', day0:partYear?'212':'365',
     res_factor0:partYear?'.5808':source.residentIncome.residencyFactor.toFixed(4),
     ...(partYear?{COUNTY:header?.header.ohioCounty??'',SD_NUM1A:'9999',RES_START1:'08-01',RES_END1:'12-31',day1:'153',res_factor1:'.4191'}:{}),
+    ...(moveRows ?? {}),
   })) text(doc, name, value);
   const skipAmountDue = sd.line15_netPayments.gt(sd.line10_totalLiability);
   for (const line of sd.lines) {
@@ -177,7 +188,7 @@ export async function fillOhioSchoolDistrictOfficialReview(
   })) text(doc, name, value);
   await doc.getForm().updateFieldAppearances(await doc.embedFont(StandardFonts.Helvetica));
   selectActualStatus(doc, 'CHK_FILING_STATUS', '1'); selectActualStatus(doc, 'PRIMARY_CHK0', '1');
-  if(partYear)selectActualStatus(doc,'PRIMARY_CHK1','1');
+  if(partYear||schedule)selectActualStatus(doc,'PRIMARY_CHK1','1');
   doc.getForm().flatten({ updateFieldAppearances: false });
   doc.catalog.delete(PDFName.of('AcroForm')); doc.catalog.delete(PDFName.of('Names'));
   for (const page of doc.getPages()) { page.node.delete(PDFName.of('Annots')); page.node.delete(PDFName.of('AA')); }

@@ -29,3 +29,33 @@ export const crestlineEarned = () => ohioDistrictCohortFixture({
   residence: { code: '1704', name: 'Crestline EVSD', city: 'Crestline', zip: '44827' }, withheldFor: { code: '1704', locality: '1704' }, withheld: '250' });
 export const woosterNonTaxingErroneous = () => ohioDistrictCohortFixture({
   residence: { code: '8510', name: 'Wooster CSD', city: 'Wooster', zip: '44691' }, withheldFor: { code: '0302', locality: 'HILLSDALE LSD 0302' }, withheld: '1100' });
+
+type District = { code: string; name: string; city: string; zip: string };
+/** Spec: state/oh-sd-100-district-register.yaml#in-ohio-move. One move on `through`+1 between two Ohio homes. */
+export function ohioInStateMoveFixture({ prior, current, through, withheldFor, withheld }: { prior: District; current: District; through: string; withheldFor: Cohort['withheldFor']; withheld: string }): SchoolDistrictFixtureInput {
+  const input = ohioDistrictCohortFixture({ residence: current, withheldFor, withheld });
+  const sd = input.ohioSchoolDistrict, currentPeriod = sd.residence.periods[0];
+  if (!currentPeriod) throw new Error('Fictional current home period missing');
+  const next = new Date(Date.parse(`${through}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  const priorAddress = { street: `${prior.code} Fictional Earlier Home Lane`, city: prior.city, state: 'OH', zip: prior.zip };
+  sd.residence.periods = [
+    { from: '2025-01-01', through, districtCode: prior.code, sourceReference: 'PRIVATE-ACTUAL-EARLIER-HOME-RECORD' },
+    { ...currentPeriod, from: next, through: '2025-12-31', districtCode: current.code },
+  ];
+  Object.assign(sd, { inOhioMove: {
+    method: 'residency_factor_proration', sourceReference: 'PRIVATE-ACTUAL-MOVE-RECORDS', specificIdentificationUnavailableConfirmed: true,
+    priorHome: { sourceReference: 'PRIVATE-ACTUAL-EARLIER-LEASE', from: '2025-01-01', through, originalAddress: priorAddress,
+      lookup: { ...structuredClone(sd.residence.lookup), sourceReference: 'PRIVATE-ACTUAL-EARLIER-LOOKUP', originalAddress: structuredClone(priorAddress), districtCode: prior.code, districtName: prior.name } },
+  } });
+  bindSchoolDistrictFixture(input);
+  return input;
+}
+const hillsdale: District = { code: '0302', name: 'Hillsdale LSD', city: 'Jeromesville', zip: '44840' };
+const wooster: District = { code: '8510', name: 'Wooster CSD', city: 'Wooster', zip: '44691' };
+const talawanda: District = { code: '0909', name: 'Talawanda CSD', city: 'Oxford', zip: '45056' };
+export const hillsdaleToWooster = () => ohioInStateMoveFixture({ prior: hillsdale, current: wooster, through: '2025-07-31',
+  withheldFor: { code: '0302', locality: 'HILLSDALE LSD 0302' }, withheld: '1000' });
+export const woosterToTalawanda = () => ohioInStateMoveFixture({ prior: wooster, current: talawanda, through: '2025-03-31',
+  withheldFor: { code: '0909', locality: 'TALAWANDA CSD 0909' }, withheld: '600' });
+export const hillsdaleToTalawanda = () => ohioInStateMoveFixture({ prior: hillsdale, current: talawanda, through: '2025-07-31',
+  withheldFor: { code: '0302', locality: 'HILLSDALE LSD 0302' }, withheld: '1000' });
