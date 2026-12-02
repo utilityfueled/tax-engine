@@ -31,6 +31,27 @@ lines:
       evidence govern any user-facing release.
     irsRef: "https://www.irs.gov/pub/irs-prior/f1040--2026.pdf; https://www.irs.gov/pub/irs-prior/f1040--2025.pdf; https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
     testRef: "tests/pdf/ordinary-w2-paper-1040.test.ts::prints the identified taxpayer and the complete wage-to-balance calculation on both official pages"
+  - line: "separate-paper-copy-b"
+    description: "Prepare the two-page Form 1040 when the taxpayer will attach their confirmed physical Copy B"
+    formula: >-
+      Require an explicit separate-paper election, a confirmed employee Copy B
+      reference, and the same year, taxpayer identity, W-2 amounts, official blank
+      and original-bound workpaper as the uploaded path. Print only the two Form
+      1040 pages and identify the separately attached Copy B in the private
+      result. The taxpayer must sign and date the printout and attach their own
+      employee Copy B. Leave the public filing qualification and uploaded Copy B
+      byte requirements in force.
+    irsRef: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf#page=67"
+    testRef: "tests/pdf/ordinary-w2-paper-1040.test.ts::prints the same two official pages for the confirmed separate paper Copy B"
+  - line: "reopened-separate-paper-inputs"
+    description: "Prepare the specimen from a confirmed and reopened manual W-2 interview"
+    formula: >-
+      Read the saved paper confirmation and revalidate it against the current
+      guided facts and workspace year. Require the physical Copy B election and
+      reconcile any workspace originals before rendering. The browser file
+      cache and uploaded document bytes are unnecessary for this branch.
+    irsRef: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf#page=67"
+    testRef: "tests/apps/web/saved-ordinary-w2-paper-packet.test.ts::binds the private specimen to the exact reopened manual return"
   - line: "reopened-paper-inputs"
     description: "Bind the reopened interview to its retained original W-2 in the same return"
     formula: >-

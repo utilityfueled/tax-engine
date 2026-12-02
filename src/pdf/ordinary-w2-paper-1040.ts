@@ -23,11 +23,22 @@ const paperFacts = z.object({
   occupation: text, usMainHomeMoreThanHalfYear: z.boolean(), workAuthorizedAtFiling: z.boolean().optional(),
   digitalAssetAnswer: z.literal(false), presidentialElectionFund: z.boolean(), thirdPartyDesignee: z.literal(false),
   ipPinAssigned: z.literal(false), selfPrepared: z.literal(true),
-  originalW2: z.object({
-    sourceTaxYear: year, sourceReference: text, employeeSsn: z.string().regex(/^\d{9}$/u),
-    employerEin: z.string().regex(/^\d{9}$/u), employerName: text, box1Wages: money,
-    box2FederalWithholding: money, copyBConfirmed: z.literal(true), copyBDelivery: z.literal("uploaded-original"),
+});
+const originalW2Facts = z.object({
+  sourceTaxYear: year, sourceReference: text, employeeSsn: z.string().regex(/^\d{9}$/u),
+  employerEin: z.string().regex(/^\d{9}$/u), employerName: text, box1Wages: money,
+  box2FederalWithholding: money, copyBConfirmed: z.literal(true),
+});
+const uploadedCopyB = paperFacts.extend({
+  originalW2: originalW2Facts.extend({
+    copyBDelivery: z.literal("uploaded-original"),
     copyBDocumentId: text, copyBDocumentSha256: z.string().regex(/^[a-f0-9]{64}$/u),
+  }),
+});
+const separateCopyB = paperFacts.extend({
+  originalW2: originalW2Facts.extend({
+    copyBDelivery: z.literal("separate-paper"),
+    copyBDocumentId: z.never().optional(), copyBDocumentSha256: z.never().optional(),
   }),
 });
 const sourceIdentity = z.object({ taxpayer: TaxpayerSchema, w2: W2Schema });
@@ -48,18 +59,19 @@ const annualCells = {
 } as const;
 const wageCells = { "1a": "f1_47", "1z": "f1_57", "9": "f1_73", "10": "f1_74", "11a": "f1_75" } as const;
 
-export interface OrdinaryW2PaperPacketInput {
+export interface OrdinaryW2PaperFormInput {
   readonly sources: unknown;
   readonly workpaper: unknown;
   readonly paper: unknown;
   readonly template: Uint8Array;
-  readonly copyB: Uint8Array;
   readonly observedThrough: string;
 }
 
-/** The shipped filing registry controls public delivery. This function has no network or disk access. */
-export async function prepareOrdinaryW2PaperPacket(input: OrdinaryW2PaperPacketInput) {
-  const paper = paperFacts.parse(input.paper);
+export interface OrdinaryW2PaperPacketInput extends OrdinaryW2PaperFormInput {
+  readonly copyB: Uint8Array;
+}
+
+function checkPaperForm(input: OrdinaryW2PaperFormInput, paper: z.infer<typeof uploadedCopyB> | z.infer<typeof separateCopyB>) {
   const { taxpayer, w2 } = sourceIdentity.parse(input.sources);
   const workpaper = workpaperIdentity.parse(input.workpaper);
   const name = [paper.firstName, paper.middleInitial].filter(Boolean).join(" ");
@@ -75,17 +87,16 @@ export async function prepareOrdinaryW2PaperPacket(input: OrdinaryW2PaperPacketI
       || (["street", "apt", "city", "state", "zip"] as const).some(k => normalized(paper[k] ?? "") !== normalized(address[k] ?? ""))) {
     throw new Error("Paper return facts must match the taxpayer, dated W-2 original and confirmed workpaper.");
   }
-  // Copy buffers before verification so later writes cannot change the packet.
   const template = Uint8Array.from(input.template);
-  const employeeCopyB = Uint8Array.from(input.copyB);
   if (bytesToHex(sha256(template)) !== blanks[paper.taxYear]) throw new Error("Unexpected Form 1040 revision.");
-  if (bytesToHex(sha256(employeeCopyB)) !== original.copyBDocumentSha256) throw new Error("The confirmed W-2 Copy B has changed.");
-  const originalDocument = await PDFDocument.load(employeeCopyB);
-  if (originalDocument.getPageCount() !== 1) throw new Error("Choose the single employee Copy B page confirmed for this workpaper.");
   const result = calculateOrdinaryW2Form1040(input.sources, input.workpaper, input.observedThrough);
   if (result.lines["34"] !== undefined || d(result.lines["37"] ?? "0").gte(1000)) {
     throw new Error("This paper return requires separate refund or estimated-payment instructions.");
   }
+  return { paper, name, template, result };
+}
+
+async function renderPaperForm({ paper, name, template, result }: ReturnType<typeof checkPaperForm>) {
   const doc = await PDFDocument.load(template);
   removeTrustedTemplateLegacyFormData(doc);
   const form = doc.getForm();
@@ -121,5 +132,23 @@ export async function prepareOrdinaryW2PaperPacket(input: OrdinaryW2PaperPacketI
     }
   }
   await flattenForm(form, { requireCurrentAppearances: true });
-  return { form1040: await doc.save(), employeeCopyB, lines: result.lines, authority: result.authority };
+  return { form1040: await doc.save(), lines: result.lines, authority: result.authority };
+}
+
+/** Prepare the private specimen for a taxpayer who will attach their own physical Copy B. */
+export async function prepareOrdinaryW2PaperSpecimen(input: OrdinaryW2PaperFormInput) {
+  const paper = separateCopyB.parse(input.paper);
+  const checked = checkPaperForm(input, paper);
+  return { ...await renderPaperForm(checked), copyBDelivery: paper.originalW2.copyBDelivery };
+}
+
+/** Prepare the private Form 1040 and the verified, unchanged employee Copy B. */
+export async function prepareOrdinaryW2PaperPacket(input: OrdinaryW2PaperPacketInput) {
+  const paper = uploadedCopyB.parse(input.paper);
+  const checked = checkPaperForm(input, paper);
+  const employeeCopyB = Uint8Array.from(input.copyB);
+  if (bytesToHex(sha256(employeeCopyB)) !== paper.originalW2.copyBDocumentSha256) throw new Error("The confirmed W-2 Copy B has changed.");
+  const originalDocument = await PDFDocument.load(employeeCopyB);
+  if (originalDocument.getPageCount() !== 1) throw new Error("Choose the single employee Copy B page confirmed for this workpaper.");
+  return { ...await renderPaperForm(checked), employeeCopyB };
 }

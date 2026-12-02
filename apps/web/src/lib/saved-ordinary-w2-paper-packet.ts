@@ -1,22 +1,40 @@
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
-import { prepareOrdinaryW2PaperPacket } from "@/pdf/ordinary-w2-paper-1040.js";
+import { prepareOrdinaryW2PaperPacket, prepareOrdinaryW2PaperSpecimen } from "@/pdf/ordinary-w2-paper-1040.js";
 import { prepareGuidedFederalOrdinaryPaperReturn } from "./guided-federal-ordinary-paper-sources";
 import { workspaceMatchesOrdinaryW2Original } from "./ordinary-w2-workspace-original";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { getCachedWorkspaceDocumentFile } from "./workspace-document-file-cache";
 
-/** Prepare the physical acceptance specimen from the reopened interview and its original local file. */
-export async function prepareSavedOrdinaryW2PaperPacket(input: {
+interface SavedOrdinaryW2PaperInput {
   state: GuidedFlowState;
   workspace: ReturnWorkspaceRecord;
-  cacheWorkspaceId: string;
   template: Uint8Array;
   observedThrough: string;
-}) {
+}
+
+function requireConfirmedPaperReturn(input: SavedOrdinaryW2PaperInput) {
   const confirmed = prepareGuidedFederalOrdinaryPaperReturn(input.state);
   if (!confirmed || confirmed.paper.taxYear !== input.workspace.returnSummary.targetTaxYear) {
     throw new Error("Confirm the current return's federal paper details before preparing its Form 1040.");
   }
+  return confirmed;
+}
+
+/** Prepare the Form 1040 for the taxpayer to sign, date and attach their physical Copy B. */
+export async function prepareSavedOrdinaryW2PaperSpecimen(input: SavedOrdinaryW2PaperInput) {
+  const confirmed = requireConfirmedPaperReturn(input);
+  if (confirmed.paper.originalW2.copyBDelivery !== "separate-paper") {
+    throw new Error("Confirm the separate paper Copy B you will attach to your signed Form 1040.");
+  }
+  if (!workspaceMatchesOrdinaryW2Original(input.workspace, confirmed.paper)) {
+    throw new Error("Reconcile the workspace documents with the confirmed separate paper Copy B.");
+  }
+  return prepareOrdinaryW2PaperSpecimen({ ...confirmed, template: input.template, observedThrough: input.observedThrough });
+}
+
+/** Prepare the physical acceptance specimen from the reopened interview and its original local file. */
+export async function prepareSavedOrdinaryW2PaperPacket(input: SavedOrdinaryW2PaperInput & { cacheWorkspaceId: string }) {
+  const confirmed = requireConfirmedPaperReturn(input);
   const original = confirmed.paper.originalW2;
   if (original.copyBDelivery !== "uploaded-original" || !input.cacheWorkspaceId ||
       !workspaceMatchesOrdinaryW2Original(input.workspace, confirmed.paper)) {

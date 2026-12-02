@@ -82,6 +82,38 @@ describe.each([2025, 2026] as const)("complete ordinary paper form %i", taxYear 
     expect(packet.lines["37"]).toBe(taxYear === 2025 ? "75" : "23");
     expect(Object.keys(QUALIFIED_FILING_SCENARIOS)).toHaveLength(0);
   });
+
+  it("prints the same two official pages for the confirmed separate paper Copy B", async () => {
+    const { prepareOrdinaryW2PaperPacket, prepareOrdinaryW2PaperSpecimen } = await import("@/pdf/ordinary-w2-paper-1040.js");
+    const inputs = await papers(taxYear);
+    const combined = await prepareOrdinaryW2PaperPacket(inputs);
+    const { copyB: _copyB, paper, ...sourceInputs } = inputs;
+    const { copyBDocumentId: _id, copyBDocumentSha256: _digest, ...original } = paper.originalW2;
+    const separate = { ...paper, originalW2: { ...original, copyBDelivery: "separate-paper" } };
+    const run = (overrides: Partial<Parameters<typeof prepareOrdinaryW2PaperSpecimen>[0]> = {}) =>
+      prepareOrdinaryW2PaperSpecimen({ ...sourceInputs, paper: separate, ...overrides });
+    const specimen = await run();
+    const pdf = await PDFDocument.load(specimen.form1040);
+    expect(pdf.getPageCount()).toBe(2);
+    expect(pdf.getForm().getFields()).toHaveLength(0);
+    async function printedPageDigests(form1040: Uint8Array) {
+      const pages = await printedRows(form1040, [1, 2]);
+      return pages.map(page => createHash("sha256")
+        .update(JSON.stringify(page.map(({ str, transform }) => ({ str, transform })))).digest("hex"));
+    }
+    expect(await printedPageDigests(specimen.form1040)).toEqual(await printedPageDigests(combined.form1040));
+    expect(specimen).toMatchObject({ copyBDelivery: "separate-paper", lines: combined.lines, authority: combined.authority });
+    expect(specimen).not.toHaveProperty("employeeCopyB");
+    expect(Object.keys(QUALIFIED_FILING_SCENARIOS)).toHaveLength(0);
+
+    await expect(run({ paper })).rejects.toThrow();
+    await expect(run({ paper: { ...separate, originalW2: { ...separate.originalW2, copyBConfirmed: false } } })).rejects.toThrow();
+    await expect(run({ paper: { ...separate, originalW2: { ...separate.originalW2, copyBDocumentId: "retained-upload" } } })).rejects.toThrow();
+    await expect(run({ paper: { ...separate, originalW2: { ...separate.originalW2, box2FederalWithholding: "2000.01" } } })).rejects.toThrow("facts must match");
+    await expect(run({ workpaper: { ...inputs.workpaper, originalW2: { ...inputs.workpaper.originalW2, sourceReference: "different Copy B" } } }))
+      .rejects.toThrow("facts must match");
+    await expect(prepareOrdinaryW2PaperPacket({ ...inputs, paper: separate })).rejects.toThrow();
+  });
 });
 
 
