@@ -25,18 +25,18 @@ Verified environment: macOS worktree `tax-engine-claude-lanes/local`, Node 26.13
 | Harrisburg (2%) resident, two employers, Box 16 60,000, Box 18 40,000 + 19,500, LST row | 2025 | PA local | Engine | L1 60000; L9 1200; L10 1190; L16 10 | 5e74e48d | As above |
 | Upper Darby (1% from 2026-01-01) resident, Box 19 600 | 2026 | PA local, provisional | Engine | L9 600; L10 600; L16 0 | 5e74e48d | 2026 forms |
 | PA ordinary fixture re-pointed to Cheltenham (PA-40 plus Act 32 in one packet) | 2025 | PA resident and PA local | PA-40 review packet plus local review page via `fillReturn` | PA-40 compensation 50000, PA withholding 1539; local L9 750, L10 500, L19 250 | 5e74e48d | As above |
-| Reviewer A1 Norristown (461002, 2.1%), Upper Merion work site | 2025, 2026 | PA local | Engine | L1 64383; L9 1352; L10 1352; L14 0; L16 0 | this package | As above |
-| Reviewer A2 Cheltenham then Abington, Box 19 759.50 | 2025 | PA local, part year | Engine | Cheltenham L9 441, L10 380, due 61; Abington L9 294, L10 380, refund 86 | this package | Berkheimer single-F-1 versus per-municipality format |
-| Reviewer A3 Upper Moreland (1%) Philadelphia worker, Box 20 "PHILA" | 2025, 2026 | PA local | Engine | L9 768; L12 768; L14 0 | this package | As above |
-| Reviewer A4 Whitemarsh (1.25%), Allentown (NR 1.28%) plus Box 16 ≠ Box 18 | 2025, 2026 | PA local | Engine | L1 69890; L9 874; L10 799 (8.59 disallowed); L16 75 | this package | As above |
+| Reviewer A1 Norristown (461002, 2.1%), Upper Merion work site | 2025, 2026 | PA local | Engine | L1 64383; L9 1352; L10 1352; L14 0; L16 0 | 71315a51 | As above |
+| Reviewer A2 Cheltenham then Abington, Box 19 759.50 | 2025 | PA local, part year | Engine | Cheltenham L9 441, L10 380, due 61; Abington L9 294, L10 380, refund 86 | 71315a51 | Berkheimer single-F-1 versus per-municipality format |
+| Reviewer A3 Upper Moreland (1%) Philadelphia worker, Box 20 "PHILA" | 2025, 2026 | PA local | Engine | L9 768; L12 768; L14 0 | 71315a51 | As above |
+| Reviewer A4 Whitemarsh (1.25%), Allentown (NR 1.28%) plus Box 16 ≠ Box 18 | 2025, 2026 | PA local | Engine | L1 69890; L9 874; L10 799 (8.59 disallowed); L16 75 | 71315a51 | As above |
 | Avery School, Talawanda CSD 0909 (traditional 1%), Box 19 800 | 2025 | OH full year | SD 100 review pages 1-3, SD withholding schedule | L5 77850; L22/23 77850; L6 779; L11 800; L21 refund 21 | 810ddaae | Ohio filing gates; IT 1040 header school number |
 | Same, Crestline EVSD 1704 (earned 0.25%), Box 19 250 | 2025 | OH full year | SD 100 review, SD WH | L7 200; L11 250; refund 50 | 810ddaae | Same |
 | Same, Wooster CSD 8510 (non-taxing), Hillsdale 0302 withholding 1100 | 2025 | OH full year | SD 100 review (no page-3 column), SD WH with 0302 | L6-L10 0; L11 1100; refund 1100 | 810ddaae | Same |
 | Same, Hillsdale 0302 Jan 1-Jul 31 then Wooster 8510 (proration) | 2025 | OH full year, in-Ohio move | SD 100 review with two residency rows | 0302 212 days .5808; L29/33 46464; L7 581; L11 1000; refund 419 | 1807a072 | Specific identification for in-Ohio moves not offered |
 | Same, Wooster 8510 Jan 1-Mar 31 then Talawanda 0909 | 2025 | OH full year, in-Ohio move | SD 100 review | 0909 275 days .7534; L22 58652; L6 587; L11 600; refund 13 | 1807a072 | Same |
-| Reviewer B1 Wyoming CSD 3122 (traditional 1.25%), Box 19 822.18 | 2025 | OH full year | Engine | L5 66300; L6 829; L11 822; L16 7 | this package | W-2 wages with cents are not admitted by the Ohio IT 1040 source path (test uses whole-dollar Box 1) |
-| Reviewer B3 Worthington 2516 (non-taxing), Big Walnut 2101 withholding 445.67 | 2025 | OH full year | Engine | L5 59680; L11 446; refund 446 | this package | Same |
-| Reviewer B4a Wyoming 3122 then Cincinnati 3101 | 2025 | OH full year, in-Ohio move | Engine | Proration L22 37951; L6 474; L11 466; L16 8 | this package | Specific identification (reviewer: 477 / 11 due) |
+| Reviewer B1 Wyoming CSD 3122 (traditional 1.25%), Box 19 822.18 | 2025 | OH full year | Engine | L5 66300; L6 829; L11 822; L16 7 | 71315a51 | W-2 wages with cents are not admitted by the Ohio IT 1040 source path (test uses whole-dollar Box 1) |
+| Reviewer B3 Worthington 2516 (non-taxing), Big Walnut 2101 withholding 445.67 | 2025 | OH full year | Engine | L5 59680; L11 446; refund 446 | 71315a51 | Same |
+| Reviewer B4a Wyoming 3122 then Cincinnati 3101 | 2025 | OH full year, in-Ohio move | Engine | Proration L22 37951; L6 474; L11 466; L16 8 | 71315a51 | Specific identification (reviewer: 477 / 11 due) |
 
 Changed behavior: full-year Ohio school withholding with cents is now rounded half-up per W-2 row (booklet p.5) instead of rejected. Two earlier rejection cases were turned into positive tests: `oh-sd-100-sources.test.ts` (1100.49 → line 11 1100) and `oh-sd-100-independent.test.ts` (1100.50 → line 11 1101). The part-year specific-payroll method still requires whole dollars.
 
