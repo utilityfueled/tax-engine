@@ -45,3 +45,14 @@ it('drafts 2026 returns with two employers for a full-year resident and a mover'
   expect(money(draft(resident2026TwoEmployers))).toEqual({ agi: '50200', exemptions: '2150', tax: '937', ratio: '0.0000', credit: '0', incomeTax: '937', withholding: '950', due: '0', refund: '13' });
   expect(money(draft(mover2026IntoTwoEmployers))).toEqual({ agi: '61000', exemptions: '2150', tax: '1234', ratio: '0.4000', credit: '494', incomeTax: '740', withholding: '800', due: '0', refund: '60' });
 });
+
+// Spec state/oh-official-review-hold.yaml#other-state-box16: NJ includes 403(b) deferrals in its box 16, so it exceeds box 1.
+it('drafts the 2026 New Jersey mover whose box 16 includes a 403(b) deferral', () => {
+  const newJersey: Ohio2026MoverShape = { ...mover2026Into, ohioWages: '34000', rows: [], service: [], box12: { box12CodeE: '3000' },
+    periods: [{ from: '2026-01-01', to: '2026-06-30', domicileState: 'NJ' }, { from: '2026-07-01', to: '2026-12-31', domicileState: 'OH' }],
+    employers: [
+      { wages: '27000', rows: [{ state: 'NJ', wages: '30000', withheld: '900' }], service: [{ from: '2026-01-01', to: '2026-06-30', serviceState: 'NJ', wages: '27000' }] },
+      { wages: '34000', rows: [{ state: 'OH', wages: '34000', withheld: '800' }], service: [{ from: '2026-07-01', to: '2026-12-31', serviceState: 'OH', wages: '34000' }] },
+    ] };
+  expect(money(draft(newJersey))).toEqual({ agi: '61000', exemptions: '2150', tax: '1234', ratio: '0.4426', credit: '546', incomeTax: '688', withholding: '800', due: '0', refund: '112' });
+});

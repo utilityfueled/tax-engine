@@ -24,3 +24,17 @@ it('rejects a Schedule C beside a confirmed no-business-income inventory', () =>
   expect(() => calculateOhioResidentReturnFromFederal({ taxInput: input, federalResult: calculateFederalTax(input) }))
     .toThrow(/confirmed no business income conflicts with the Schedule C or Schedule F/);
 });
+
+// Spec line other-business-originals: the same confirmation hold for the business originals the school district source names.
+const otherBusiness: Array<[string, (input: ReturnType<typeof ohioMoverFixture>) => void, RegExp]> = [
+  ['a 1099-NEC', input => { input.form1099Nec = [{ payer: 'FICTIONAL CLIENT', accountHolder: 'primary', nonemployeeCompensation: '4000' } as NonNullable<typeof input.form1099Nec>[number]]; }, /conflicts with the 1099-NEC originals/],
+  ['a 1099-K', input => { input.form1099K = [{ pse: 'FICTIONAL PAYMENTS', accountHolder: 'primary', grossAmount: '4000' } as NonNullable<typeof input.form1099K>[number]]; }, /conflicts with the 1099-K originals/],
+  ['a Schedule K-1', input => { input.scheduleK1 = [{ partnershipName: 'FICTIONAL PARTNERS', partnershipEIN: '90-7000999', accountHolder: 'primary', ordinaryIncome: '10000' } as NonNullable<typeof input.scheduleK1>[number]]; }, /conflicts with the Schedule K-1 originals/],
+  ['business crypto mining', input => { input.cryptoIncome = { isMiningBusiness: true, isStakingBusiness: false, nftTransactions: [] } as unknown as NonNullable<typeof input.cryptoIncome>; }, /conflicts with the business crypto activity originals/],
+];
+it.each(otherBusiness)('rejects %s beside a confirmed no-business-income inventory', (_label, add, message) => {
+  const input = ohioMoverFixture(resident), federal = calculateFederalTax(input);
+  add(input);
+  expect(input.ohioResidency.noBusinessIncomeConfirmed).toBe(true);
+  expect(() => calculateOhioResidentReturnFromFederal({ taxInput: input, federalResult: federal })).toThrow(message);
+});

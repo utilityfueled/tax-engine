@@ -8,7 +8,7 @@ import { assertPdfExportAllowed, markReviewPdf } from "../../export-policy.js";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { mkdir, readFile, writeFile } from "fs/promises";
-import { join } from "path";
+import { basename, join } from "path";
 import {
   PDFDocument,
   StandardFonts,
@@ -50,6 +50,11 @@ const WARNING_COLOR = rgb(0.62, 0.19, 0.14);
 
 export interface OhioReferencePacketResult {
   filledForms: string[];
+  /**
+   * Spec state/oh-official-review-hold.yaml: set whenever the packet has no IT 1040 review page.
+   * It names the specific rule that kept the official pages out, so a packet never loses them silently.
+   */
+  officialReviewHold?: string;
   /** Generated summaries keyed by their packet path for this invocation. */
   referenceDocuments?: ReadonlyMap<string, PDFDocument>;
 }
@@ -269,17 +274,22 @@ export function fillOhioOrdinaryOfficialReview(
   overlay: OhioOverlayInput, context?: PreparedOhioResidencyReview,
   blankFormsDir = join('forms','blank'),
 ): Promise<string[]> {
-  return renderOhioOrdinaryOfficialReview(input, federal, outputDir, overlay, context, blankFormsDir);
+  return renderOhioOrdinaryOfficialReview(input, federal, outputDir, overlay, context, blankFormsDir).then(outcome=>outcome.files);
 }
+
+/** Either the printed pages, or no pages and the specific reason (never an empty list without one). */
+type OhioOrdinaryReviewOutcome={files:string[];hold?:undefined}|{files:[];hold:string};
+const held=(reason:string):OhioOrdinaryReviewOutcome=>({files:[],hold:reason});
 
 async function renderOhioOrdinaryOfficialReview(
   input: TaxYearInput, federal: TaxReturnResult, outputDir: string,
   overlay: OhioOverlayInput, context: PreparedOhioResidencyReview | undefined,
   blankFormsDir: string,
   packetCalculation?: OhioReciprocalPacketCalculation,
-): Promise<string[]> {
+): Promise<OhioOrdinaryReviewOutcome> {
   assertPdfExportAllowed(input.taxpayer.taxYear,federal.taxYear);
-  if(!input.ohioResidency||!input.ohioPayments||Object.keys(overlay).length)return [];
+  if(!input.ohioResidency||!input.ohioPayments)return held('the Ohio residency and payment confirmations are not complete');
+  if(Object.keys(overlay).length)return held('caller-supplied Ohio amounts replace the confirmed sources');
   const original=resolveOhioResidencyReview(input,federal,context);
   // Recheck current sources at the same boundary even when the packet has already
   // calculated this exact return. Only the packet can supply its own calculation.
@@ -295,9 +305,10 @@ async function renderOhioOrdinaryOfficialReview(
   // A saved interview with an untouched deductions section carries an all-zero Schedule A; nothing on it can reach Ohio.
   const allZero=(value:unknown):boolean=>value===undefined||value===null||value===false||value===''||(typeof value==='string'&&/^-?0*(?:\.0*)?$/.test(value.trim()))||
     (Array.isArray(value)?value.every(allZero):typeof value==='object'&&Object.values(value).every(allZero));
-  if(Object.entries(original).some(([key,value])=>key!=='scheduleBPartThree'&&key!=='form1099Int'&&key!=='form1099R'&&key!=='formSSA1099'&&key!=='scheduleC'&&!(key==='scheduleA'&&allZero(value))&&/^(?:form|schedule)/.test(key)&&value!==undefined&&value!==null&&(!Array.isArray(value)||value.length>0))||
-    original.royaltyPropertySources||(original.rentalProperties?.length??0)>0||original.cryptoIncome||original.netOperatingLoss||original.adjustments||
-    original.ohioResidency?.businessSources)return [];
+  const otherOriginal=Object.entries(original).find(([key,value])=>key!=='scheduleBPartThree'&&key!=='form1099Int'&&key!=='form1099R'&&key!=='formSSA1099'&&key!=='scheduleC'&&!(key==='scheduleA'&&allZero(value))&&/^(?:form|schedule)/.test(key)&&value!==undefined&&value!==null&&(!Array.isArray(value)||value.length>0))?.[0]??
+    (original.royaltyPropertySources?'royaltyPropertySources':(original.rentalProperties?.length??0)>0?'rentalProperties':original.cryptoIncome?'cryptoIncome':original.netOperatingLoss?'netOperatingLoss':original.adjustments?'adjustments':undefined);
+  if(otherOriginal)return held(`the ${otherOriginal} entries are outside the W-2, interest, pension, Social Security and resident Schedule C method`);
+  if(original.ohioResidency?.businessSources)return held('IT NRC business apportionment sources print on the business review method');
   const owner=original.ohioResidency?.owners[0],nrc=result.nonresidentCreditResult;
   // Spec state/oh-ordinary-multiple-w2-official-review.yaml: Schedule of Withholding Part B prints seven W-2 rows.
   const w2s=original.w2s,w2Wages=w2s.reduce((sum,item)=>sum.plus(d(item.wages)),d(0));
@@ -306,16 +317,19 @@ async function renderOhioOrdinaryOfficialReview(
   const zeroOrAbsent=(...values:Array<string|undefined>)=>values.every(value=>value===undefined||d(value).isZero());
   const interestForms=original.form1099Int??[],pensionForms=original.form1099R??[];
   if(interestForms.some(form=>form.taxYear!==2025||form.accountHolder!=='primary'||!d(form.interestIncome).gt(0)||!zeroOrAbsent(form.earlyWithdrawalPenalty,form.usSavingsBondInterest,
-    form.federalWithheld,form.foreignTaxPaid,form.taxExemptInterest,form.privateActivityBondInterest,form.stateWithheld,form.paDirectObligationInterest)))return [];
+    form.federalWithheld,form.foreignTaxPaid,form.taxExemptInterest,form.privateActivityBondInterest,form.stateWithheld,form.paDirectObligationInterest)))
+    return held('a 1099-INT has boxes other than box 1 bank interest, or is not the primary taxpayer\'s 2025 statement');
   // Spec state/oh-pension-nonresident-official-review.yaml: part-year residents and nonreciprocal nonresidents
   // also admit the pension; IT NRC line 11 column B carries only payments received while an Ohio resident.
   if(pensionForms.length>1||pensionForms.some(form=>(reciprocal&&owner?.status!=='full_year_resident')||form.taxYear!==2025||form.accountHolder!=='primary'||form.distributionCode!=='7'||
     form.iraSepSimple!==false||form.taxableAmount===undefined||!d(form.taxableAmount).eq(form.grossDistribution)||form.taxableAmountNotDetermined===true||
-    (!zeroOrAbsent(form.stateWithheld)&&form.state!=='OH')||!zeroOrAbsent(form.localTaxWithheld,form.rothConversionAmount,form.qualifiedCharitableDistribution,form.capitalGainIncluded)))return [];
+    (!zeroOrAbsent(form.stateWithheld)&&form.state!=='OH')||!zeroOrAbsent(form.localTaxWithheld,form.rothConversionAmount,form.qualifiedCharitableDistribution,form.capitalGainIncluded)))
+    return held('the 1099-R is not one fully taxable code 7 non-IRA pension of the primary taxpayer');
   // Spec state/oh-retiree-social-security-official-review.yaml: primary SSA-1099s of full-year residents; the
   // taxable benefits in federal AGI are deducted on Schedule of Adjustments line 16.
   const ssaForms=original.formSSA1099??[];
-  if(ssaForms.some(form=>owner?.status!=='full_year_resident'||(form.sourceTaxYear!==undefined&&form.sourceTaxYear!==2025)||(form.accountHolder??'primary')!=='primary'||!d(form.netBenefits).gt(0)))return [];
+  if(ssaForms.some(form=>owner?.status!=='full_year_resident'||(form.sourceTaxYear!==undefined&&form.sourceTaxYear!==2025)||(form.accountHolder??'primary')!=='primary'||!d(form.netBenefits).gt(0)))
+    return held('Social Security benefits print only for a primary full-year resident');
   const taxableBenefits=ssaForms.length?federal.socialSecurityBenefitsTaxable:d(0);
   const interestTotal=interestForms.reduce((sum,form)=>sum.plus(d(form.interestIncome)),d(0)),pensionTotal=pensionForms.reduce((sum,form)=>sum.plus(d(form.grossDistribution)),d(0));
   const resident=owner?.status==='full_year_resident',partYear=owner?.status==='part_year_resident';
@@ -323,46 +337,67 @@ async function renderOhioOrdinaryOfficialReview(
   // a part-year mover needs its separately confirmed majority-year Ohio residence header.
   const otherState=resident?undefined:owner?.periods.find(period=>period.domicileState!=='OH')?.domicileState;
   const fullYearDomicile=resident?'OH':reciprocal?'PA':otherState;
-  if(partYear&&(reciprocal||!original.ohioReturnHeaderSources))return [];
-  if(!resident&&!reciprocal&&(!otherState||!isOhioNonreciprocalOtherState(otherState)))return [];
+  if(partYear&&reciprocal)return held('a part-year resident with reciprocal-state wages needs the separate reciprocal mover method');
+  if(partYear&&!original.ohioReturnHeaderSources)return held('the part-year resident has no confirmed Ohio return header (majority-year school district and county)');
+  if(!resident&&!reciprocal&&(!otherState||!isOhioNonreciprocalOtherState(otherState)))return held('the other domicile state is outside the nonreciprocal nonresident method');
   // Spec state/oh-joint-dependents-official-review.yaml: joint returns need both spouses as full-year residents;
   // dependents (Schedule of Dependents page 1, seven rows) print only for full-year residents.
   const spouseOwner=original.ohioResidency?.owners[1];
   const joint=original.taxpayer.filingStatus==='married_filing_jointly'&&original.taxpayer.spouse!==undefined&&resident&&!reciprocal&&
     spouseOwner?.accountHolder==='spouse'&&spouseOwner.status==='full_year_resident'&&isDeepStrictEqual(spouseOwner.periods,owner?.periods);
   const dependents=original.taxpayer.dependents;
-  if((original.taxpayer.filingStatus!=='single'||original.taxpayer.spouse)&&!joint)return [];
-  if(dependents.length>7||(dependents.length>0&&!resident))return [];
+  if((original.taxpayer.filingStatus!=='single'||original.taxpayer.spouse)&&!joint)return held('the filing status is outside single or married filing jointly with both spouses full-year residents');
+  if(dependents.length>7)return held('more than seven dependents need a continuation Schedule of Dependents');
+  if(dependents.length>0&&!resident)return held('dependents print only for full-year residents');
   // Spec state/oh-schedule-c-resident-official-review.yaml: one primary Schedule C of a single full-year resident
   // (no apportionment sources); federal adjustments are only the deductible half of self-employment tax.
   const scheduleC=original.scheduleC;
   if(scheduleC&&(!resident||joint||reciprocal||(scheduleC.accountHolder??'primary')!=='primary'||original.ohioResidency?.noBusinessIncomeConfirmed!==false||
-    !federal.scheduleC||!federal.scheduleSE))return [];
+    !federal.scheduleC||!federal.scheduleSE))return held('the Schedule C is outside the single full-year resident method with a confirmed business');
   const businessProfit=scheduleC&&federal.scheduleC?federal.scheduleC.netProfit:d(0);
   const halfSelfEmploymentTax=scheduleC&&federal.scheduleSE?federal.scheduleSE.deductibleHalf:d(0);
   const retirementOnly=w2s.length===0&&resident&&(pensionForms.length>0||ssaForms.length>0||scheduleC!==undefined);
-  if((w2s.length<1&&!retirementOnly)||w2s.length>(reciprocal?1:7)||w2s.some(item=>(item.accountHolder!=='primary'&&!(joint&&item.accountHolder==='spouse'))||item.stateLocalSources===undefined)||
-    original.ohioResidency?.owners.length!==(joint?2:1)||owner?.accountHolder!=='primary'||(!resident&&!partYear&&owner.status!=='nonresident')||
-    (!partYear&&(owner.periods.length!==1||owner.periods[0]?.from!=='2025-01-01'||owner.periods[0]?.to!=='2025-12-31'||owner.periods[0]?.domicileState!==fullYearDomicile))||
-    original.ohioSchoolDistrict||!nrc||nrc.fullResidentOnly!==resident||!federal.agi.eq(w2Wages.plus(interestTotal).plus(pensionTotal).plus(taxableBenefits).plus(businessProfit).minus(halfSelfEmploymentTax))||!federal.adjustmentsToIncome.eq(halfSelfEmploymentTax)||
-    !result.scheduleOfAdjustments.line14_totalAdditions.isZero()||
-    (reciprocal?(!result.scheduleOfAdjustments.line14_reciprocityWages.eq(adapted.federalAgi)||!result.scheduleOfAdjustments.line47_totalDeductions.eq(adapted.federalAgi)):!result.scheduleOfAdjustments.line47_totalDeductions.eq(roundDollar(taxableBenefits).plus(result.scheduleOfAdjustments.line15_businessIncomeDeduction))||
-      (!scheduleC&&!result.scheduleOfAdjustments.line15_businessIncomeDeduction.isZero())||!result.scheduleOfAdjustments.line17_socialSecurityDeduction.eq(roundDollar(taxableBenefits)))||
-    // The reciprocal method keeps its own nominal credit arithmetic; ordinary returns admit only lines 2 and 4 besides the NRC.
-    (reciprocal?!result.scheduleOfCredits.line40_totalNonrefundableCredits.eq(nrc.line20):
-      result.scheduleOfCredits.lines.some(line=>/^\d+$/.test(line.line)&&!['1','2','4','10','11','37','38','40',...(joint?['12','36']:[])].includes(line.line)&&!line.value.isZero())||
-      !result.scheduleOfCredits.line40_totalNonrefundableCredits.eq(nrc.line20.plus(result.scheduleOfCredits.line10_totalFirstBatch).plus(result.scheduleOfCredits.line36_totalSecondBatch)))||!result.it1040.line16_refundableCredits.isZero()||
-    !result.it1040.line11_underpaymentPenalty.isZero()||!result.it1040.line12_useTax.isZero()||!result.it1040.line15_estimatedPayments.eq((original.ohioPayments?.paymentRows??[]).reduce((sum,row)=>sum.plus(row.kind==='estimated'?d(row.amount):d(0)),d(0)))||
-    (original.ohioPayments?.paymentRows??[]).some(row=>row.kind!=='estimated'||row.accountHolder!=='primary')||
-    !result.it1040.line18_amendedPriorOverpayment.isZero()||!result.it1040.line21_latePaymentInterest.isZero()||
-    !result.it1040.line24_creditCarryforward.isZero()||!result.it1040.line25_donations.isZero()||result.it1040.line3_ohioAgi.isNegative())return [];
+  if((w2s.length<1&&!retirementOnly)||w2s.length>(reciprocal?1:7))return held(w2s.length>7?'more than seven W-2s need a continuation Schedule of Withholding':'the W-2 count is outside the method');
+  if(w2s.some(item=>(item.accountHolder!=='primary'&&!(joint&&item.accountHolder==='spouse'))||item.stateLocalSources===undefined))return held('a W-2 is not the primary taxpayer\'s (or the spouse\'s on a joint return) with confirmed state rows');
+  if(original.ohioResidency?.owners.length!==(joint?2:1)||owner?.accountHolder!=='primary'||(!resident&&!partYear&&owner.status!=='nonresident')||
+    (!partYear&&(owner.periods.length!==1||owner.periods[0]?.from!=='2025-01-01'||owner.periods[0]?.to!=='2025-12-31'||owner.periods[0]?.domicileState!==fullYearDomicile)))
+    return held('the residency owners or periods are outside one full-year or part-year primary period set');
+  if(original.ohioSchoolDistrict)return held('the school district packet does not print IT 1040 review pages yet');
+  if(!nrc||nrc.fullResidentOnly!==resident)return held('the IT NRC result disagrees with the residency status');
+  if(!federal.agi.eq(w2Wages.plus(interestTotal).plus(pensionTotal).plus(taxableBenefits).plus(businessProfit).minus(halfSelfEmploymentTax)))
+    return held('federal AGI includes income other than the W-2, interest, pension, Social Security and Schedule C sources');
+  if(!federal.adjustmentsToIncome.eq(halfSelfEmploymentTax))return held('federal adjustments other than the deductible half of self-employment tax are outside the method');
+  if(!result.scheduleOfAdjustments.line14_totalAdditions.isZero())return held('Schedule of Adjustments additions are outside the method');
+  if(reciprocal?(!result.scheduleOfAdjustments.line14_reciprocityWages.eq(adapted.federalAgi)||!result.scheduleOfAdjustments.line47_totalDeductions.eq(adapted.federalAgi)):!result.scheduleOfAdjustments.line47_totalDeductions.eq(roundDollar(taxableBenefits).plus(result.scheduleOfAdjustments.line15_businessIncomeDeduction))||
+      (!scheduleC&&!result.scheduleOfAdjustments.line15_businessIncomeDeduction.isZero())||!result.scheduleOfAdjustments.line17_socialSecurityDeduction.eq(roundDollar(taxableBenefits)))
+    return held('Schedule of Adjustments deductions other than Social Security, the business income deduction or reciprocal wages are outside the method');
+  // Spec state/oh-official-review-hold.yaml#exemption-credit: line 9 (exemption credit) is admitted; every other
+  // nonzero credit line outside the list holds by name, on the reciprocal method too.
+  const otherCredit=result.scheduleOfCredits.lines.find(line=>/^\d+$/.test(line.line)&&!['1','2','4','9','10','11','37','38','40',...(joint?['12','36']:[])].includes(line.line)&&!line.value.isZero());
+  if(otherCredit)return held(`Schedule of Credits line ${otherCredit.line} (${otherCredit.description}) is outside the method`);
+  if(!result.it1040.line16_refundableCredits.isZero())return held('refundable credits are outside the method');
+  if(!result.it1040.line11_underpaymentPenalty.isZero())return held('an interest penalty (IT/SD 2210) is outside the method');
+  if(!result.it1040.line12_useTax.isZero())return held('use tax is outside the method');
+  if((original.ohioPayments?.paymentRows??[]).some(row=>row.kind!=='estimated'||row.accountHolder!=='primary')||!result.it1040.line15_estimatedPayments.eq((original.ohioPayments?.paymentRows??[]).reduce((sum,row)=>sum.plus(row.kind==='estimated'?d(row.amount):d(0)),d(0))))
+    return held('Ohio payment rows other than the primary taxpayer\'s estimated payments are outside the method');
+  if(!result.it1040.line18_amendedPriorOverpayment.isZero()||!result.it1040.line21_latePaymentInterest.isZero()||!result.it1040.line24_creditCarryforward.isZero()||!result.it1040.line25_donations.isZero())
+    return held('amended-return amounts, late-payment interest, a credit carryforward or donations are outside the method');
+  if(result.it1040.line3_ohioAgi.isNegative())return held('a negative Ohio AGI is outside the method');
   const statements=w2s.map((item,index)=>{const sources=calculateW2StateLocalSources(original,index,item.stateLocalSources);return{w2:item,sources,oh:sources.stateRows.filter(row=>row.state==='OH')};});
   // Part B (lines 10-15) is completed only by part-year residents; its only admitted source is resident-period interest.
   if([nrc.line2,nrc.line3,nrc.line4,nrc.line5,nrc.line6,nrc.line7,nrc.line8].some(value=>!value.isZero())||
-    (!resident&&([nrc.line12,nrc.line13,nrc.line14].some(value=>!value.isZero())||nrc.line10.gt(roundDollar(interestTotal))||nrc.line11.gt(roundDollar(pensionTotal))||(!partYear&&!nrc.line11.isZero()))))return [];
+    (!resident&&([nrc.line12,nrc.line13,nrc.line14].some(value=>!value.isZero())||nrc.line10.gt(roundDollar(interestTotal))||nrc.line11.gt(roundDollar(pensionTotal))||(!partYear&&!nrc.line11.isZero()))))
+    return held('IT NRC Part A or Part B amounts other than wages, interest and the pension are outside the method');
   // Other-state withholding on the actual domicile-state row is not an Ohio payment and never prints here.
-  if(statements.some(({sources,oh})=>oh.length>1||sources.localRows.length||!sources.stateRows.every(row=>row.state==='OH'||(reciprocal?row.state==='PA':row.state===otherState||row.withheld.isZero())))||
-    (!retirementOnly&&!statements.some(({oh})=>oh.length===1)))return [];
+  if(statements.some(({oh})=>oh.length>1))return held('a W-2 has more than one Ohio state row');
+  if(statements.some(({sources})=>sources.localRows.length))return held('W-2 local rows (boxes 18-20) print on the school district or municipal method');
+  if(statements.some(({sources})=>!sources.stateRows.every(row=>row.state==='OH'||(reciprocal?row.state==='PA':row.state===otherState||row.withheld.isZero()))))
+    return held('a W-2 has withholding for a state other than Ohio or the domicile state, which needs the resident credit method');
+  // Spec state/oh-official-review-hold.yaml#resident-w2-rows: a full-year resident reports federal AGI on line 1 whatever
+  // box 16 says, and Schedule W lists only statements with Ohio withholding (2025 Schedule of Withholding, page 1), so a
+  // resident W-2 with no Ohio row, or an Ohio box 16 that differs from box 1, prints. Part-year and nonresident returns
+  // still need an Ohio row, because IT NRC line 1 column B starts from it.
+  if(!resident&&!retirementOnly&&!statements.some(({oh})=>oh.length===1))return held('a part-year or nonresident return needs a W-2 with an Ohio row');
   // Each Schedule W row prints whole dollars; their sum must be the IT 1040 line 14 total.
   const withholdingRows=statements.flatMap(({w2,oh})=>oh.filter(row=>row.withheld.gt(0)).map(row=>({w2,row})));
   const pensionRows=pensionForms.filter(form=>d(form.stateWithheld??'0').gt(0));
@@ -373,25 +408,31 @@ async function renderOhioOrdinaryOfficialReview(
   // Hold with a message rather than silently dropping every official page.
   if(!result.it1040.line14_ohioWithholding.eq(printedWithholding))
     throw new Error('Ohio official review: Schedule of Withholding rows do not total IT 1040 line 14');
-  if(resident&&(!original.ohioReturnHeaderSources||original.ohioResidency?.residentCreditSources||result.residentCredit||
-    original.standardDeductionFacts?.primaryCanBeClaimedAsDependent!==false||(joint&&(original.standardDeductionFacts.spouseCanBeClaimedAsDependent!==false||original.standardDeductionFacts.spouseDeathDate))||
-    original.standardDeductionFacts.primaryDeathDate||statements.some(({w2,sources,oh})=>sources.stateRows.length!==1||!oh[0]?.wages.eq(w2.wages))))return [];
+  if(resident&&!original.ohioReturnHeaderSources)return held('the full-year resident has no confirmed Ohio return header (school district and county)');
+  if(resident&&(original.ohioResidency?.residentCreditSources||result.residentCredit))return held('resident credit returns print on the resident credit method');
+  if(resident&&(original.standardDeductionFacts?.primaryCanBeClaimedAsDependent!==false||(joint&&original.standardDeductionFacts.spouseCanBeClaimedAsDependent!==false)))
+    return held('the dependent-claim confirmation for the taxpayer or spouse is missing or yes');
+  if(resident&&(original.standardDeductionFacts?.primaryDeathDate||(joint&&original.standardDeductionFacts?.spouseDeathDate)))return held('a deceased taxpayer or spouse is outside the method');
   const residentHeader=resident||partYear?calculateOhioReturnHeaderSource(original,original.ohioReturnHeaderSources):undefined;
-  if(partYear&&residentHeader?.methodVersion!=='oh-2025-py-ordinary-header-v1')return [];
+  if(partYear&&residentHeader?.methodVersion!=='oh-2025-py-ordinary-header-v1')return held('the part-year header is not the ordinary majority-year header method');
   const ohioPeriod=partYear?owner.periods.find(period=>period.domicileState==='OH'):undefined;
   if(partYear&&!ohioPeriod)throw new Error('Actual Ohio residence dates required.');
   // Schedule W lists only statements with actual Ohio withholding; raw cents
   // remain source facts even when the reported whole-dollar total rounds to zero.
   const includeWithholding=withholdingRows.length>0||pensionRows.length>0;
-  const includeCredits=!resident||!result.scheduleOfCredits.line40_totalNonrefundableCredits.isZero();
   // Printed Credits40 sums nominal lines10/36/38/39 and transfers to IT1040L9.
-  // Canonical applied credits remain capped by tax; they are never mutated here.
-  const printedCreditTotal=reciprocal?result.scheduleOfCredits.line10_totalFirstBatch
+  // Spec state/oh-official-review-hold.yaml#line40-nominal: Schedule of Credits line 40 adds lines 10, 36, 38 and 39
+  // (no limit by the tax) and IT 1040 line 10 is line 8c minus line 9, not below zero. The engine's line 40 is that
+  // same sum, so the printed page and the engine agree; any disagreement holds.
+  const printedCreditTotal=result.scheduleOfCredits.line10_totalFirstBatch
     .plus(result.scheduleOfCredits.line36_totalSecondBatch)
     .plus(result.scheduleOfCredits.line38_nonresidentCredit)
-    .plus(result.scheduleOfCredits.line39_residentCredit):undefined;
-  if(printedCreditTotal!==undefined&&!result.it1040.line10_taxAfterCredits.eq(zeroFloor(result.it1040.line8c_totalTax.minus(printedCreditTotal))))
+    .plus(result.scheduleOfCredits.line39_residentCredit);
+  if(!printedCreditTotal.eq(result.scheduleOfCredits.line40_totalNonrefundableCredits)||!printedCreditTotal.eq(result.it1040.line9_nonrefundableCredits))
+    return held('Schedule of Credits line 40 does not equal lines 10, 36, 38 and 39 and IT 1040 line 9');
+  if(!result.it1040.line10_taxAfterCredits.eq(zeroFloor(result.it1040.line8c_totalTax.minus(printedCreditTotal))))
     throw new Error('Ohio printed review credit arithmetic disagrees with canonical tax.');
+  const includeCredits=!resident||!printedCreditTotal.isZero();
   const sourceDirectory=resolveReviewTemplateDirectory(blankFormsDir,input.taxpayer.taxYear);
   const display=redactReviewIdentifiers(original),bundle=await loadExact(sourceDirectory,'oh-it1040-bundle.pdf',bundleHash,13);
   const nrcDoc=resident?undefined:await loadExact(sourceDirectory,'oh-it-nrc.pdf',nrcHash,3);
@@ -415,14 +456,14 @@ async function renderOhioOrdinaryOfficialReview(
   }
   if(residentHeader&&address.apt?.trim())text(bundle,'ADDRESS2',address.apt.trim().toUpperCase());
   const skipsAmountDue=result.it1040.line19_netPayments.gt(result.it1040.line13_totalLiability);
-  for(const line of result.it1040.lines){const name=itFields[line.line];if(name&&!(skipsAmountDue&&['20','21','22'].includes(line.line)))text(bundle,name,line.value.toFixed(0));}
+  // Booklet printed page 16: with no additions or deductions, leave line 2a or 2b blank. Printed page 14: without a
+  // donation, enter nothing on lines 25a-g (they are never written here; donations hold above).
+  for(const line of result.it1040.lines){const name=itFields[line.line];
+    if(name&&!(skipsAmountDue&&['20','21','22'].includes(line.line))&&!(['2a','2b'].includes(line.line)&&line.value.isZero()))text(bundle,name,line.value.toFixed(0));}
   text(bundle,'L7a',result.it1040.line7_taxableNonbusinessIncome.toFixed(0));
-  for(const name of ['L25A','L25B','L25C','L25D','L25E','L25F','L25G'])text(bundle,name,'0');
   if(includeCredits)for(const line of result.scheduleOfCredits.lines){if(/^\d+$/.test(line.line))text(bundle,`SchedC_L${line.line}`,line.value.toFixed(0));}
-  if(printedCreditTotal!==undefined){
-    text(bundle,'SchedC_L40',printedCreditTotal.toFixed(0));
-    text(bundle,'L9',printedCreditTotal.toFixed(0));
-  }
+  text(bundle,'SchedC_L40',printedCreditTotal.toFixed(0));
+  text(bundle,'L9',printedCreditTotal.toFixed(0));
   if(scheduleC){
     // Booklet printed pages 26-27: recompute the printed IT BUS Part 1-3 lines and hold on any disagreement.
     const it=result.it1040,line10=roundDollar(businessProfit),line11=min(line10,it.line1_federalAgi),line12=d(250000);
@@ -476,7 +517,7 @@ async function renderOhioOrdinaryOfficialReview(
     await markReviewPdf(clean);prepared.push({path:join(outputDir,plan.name),bytes:await clean.save()});
   }
   await mkdir(outputDir,{recursive:true});for(const file of prepared)await writeFile(file.path,file.bytes);
-  return prepared.map(file=>file.path);
+  return {files:prepared.map(file=>file.path)};
 }
 
 export async function fillOhioReferenceForms(
@@ -689,13 +730,22 @@ export async function fillOhioReferenceForms(
 
   // The ordinary physical review omits school packets. Use the prior canonical
   // calculation to skip its replay when the school renderer will check the input.
+  let ordinaryHold: string | undefined = 'the school district packet does not print IT 1040 review pages yet';
   if (!original.ohioSchoolDistrict || !taxInput.ohioSchoolDistrict) {
-    filledForms.push(...await renderOhioOrdinaryOfficialReview(
+    const ordinary = await renderOhioOrdinaryOfficialReview(
       taxInput, federalResult, outputDir, overlay, reviewContext, blankFormsDir, reciprocalPacketCalculation,
-    ));
+    );
+    filledForms.push(...ordinary.files);
+    ordinaryHold = ordinary.hold;
   }
   filledForms.push(...await fillOhioSchoolDistrictOfficialReview(taxInput,federalResult,outputDir,overlay,reviewContext,blankFormsDir));
   if (residentCreditOfficialReview) filledForms.push(...await fillOhioResidentCreditOfficialReview(residentCreditOfficialReview,outputDir,blankFormsDir));
   if (stagedBusinessReview) filledForms.push(...await writeOhioBusinessOfficialReview(stagedBusinessReview,outputDir));
-  return referenceDocuments ? { filledForms, referenceDocuments } : { filledForms };
+  // Spec state/oh-official-review-hold.yaml#structural: a packet without the IT 1040 review page always says why.
+  const officialReviewHold = filledForms.some(file => basename(file) === 'oh-it-1040-review.pdf')
+    ? undefined
+    : `Ohio official review pages not printed: ${stagedBusinessReview
+      ? 'the business review prints the IT NRC and schedules but not the IT 1040 for a part-year resident without the confirmed Ohio return header'
+      : ordinaryHold ?? 'no official review method admitted this return'}.`;
+  return { filledForms, ...(referenceDocuments ? { referenceDocuments } : {}), ...(officialReviewHold ? { officialReviewHold } : {}) };
 }

@@ -756,6 +756,7 @@ export async function buildWorkspaceFilledReturnDownload(
     });
     const filledForms = [...fillResult.filledForms];
     let ohioReferenceDocuments: ReadonlyMap<string, PDFDocument> | undefined;
+    let ohioOfficialReviewHold: string | undefined;
 
     if (stateCode === "OH") {
       const ohioReferencePacket = await fillOhioReferenceForms(
@@ -769,6 +770,7 @@ export async function buildWorkspaceFilledReturnDownload(
       );
       filledForms.push(...ohioReferencePacket.filledForms);
       ohioReferenceDocuments = ohioReferencePacket.referenceDocuments;
+      ohioOfficialReviewHold = ohioReferencePacket.officialReviewHold;
     }
 
     const includedForms = filledForms.map((path) => basename(path));
@@ -795,6 +797,8 @@ export async function buildWorkspaceFilledReturnDownload(
       `E-file and business-rule validation: ${readiness.businessRuleValidation}.`,
     );
     packetSummary.missingBullets.push(...readiness.findings);
+    // Spec state/oh-official-review-hold.yaml#structural: the packet names why the Ohio IT 1040 review pages are missing.
+    if (ohioOfficialReviewHold) packetSummary.missingBullets.push(ohioOfficialReviewHold);
     const cover = await buildReturnSummaryCoverPage(packetSummary);
     const mergedPdf = await mergeReviewPdf(cover, filledForms, ohioReferenceDocuments);
     const yearToken = workspace.returnSummary.targetTaxYear?.toString() ?? "draft";

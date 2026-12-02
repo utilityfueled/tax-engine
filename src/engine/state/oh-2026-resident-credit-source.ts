@@ -1,4 +1,5 @@
 /** Spec: state/oh-2026-resident-credit-draft.yaml. Never computes a Virginia return. */
+import { ohioEmployeeEntityHold } from './oh-employee-entity.js';
 import Decimal from 'decimal.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
@@ -51,6 +52,8 @@ export function calculateOhio2026ResidentCreditSource(taxInput:TaxYearInput,raw:
  if(next!==date('2027-01-01')||!wages.eq(w2.wages)||!virginia.eq(va.wages.toFixed()))fail('actual complete service payroll/W2 wage allocation differs');
  for(const category of ohioNrcCategories){const a=owner.amounts?.[category];if(!a||!new D(a.federalAmount).eq(category==='wages'?wages:0)||!new D(a.residentAmount).eq(category==='wages'?wages:0)||!new D(a.nonresidentOhioAmount).isZero())fail('same income must be fully included once in actual Ohio resident AGI; no NRC overlap');}
  const entity=source.employerEntityOriginal,entityDate=date(entity.documentDate);
+ // Spec state/oh-employee-entity.yaml: any employer form; a 20%-or-more pass-through owner holds.
+ {const hold=ohioEmployeeEntityHold(entity,'ordinary');if(hold)fail(hold);}
  if(normalize(entity.employerName)!==normalize(w2.employer.name)||tin(entity.employerTin)!==tin(w2.employer.ein)||entityDate<date('2026-01-01'))fail('actual ordinary corporate employer original differs');
  if(entityDate>latestObservation)fail('actual employer original date is later than the current or confirmed observation');
  const filed=source.filedReturn,account=source.completedAccount;

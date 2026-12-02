@@ -1494,7 +1494,9 @@ describe("Ohio Input Adapter → Full Return Pipeline", () => {
     // But tax is $0, so credits are capped at $0
     expect(result.scheduleOfCredits.line2_retirementIncomeCredit.toNumber()).toBe(200);
     expect(result.scheduleOfCredits.line4_seniorCitizenCredit.toNumber()).toBe(50);
-    expect(result.scheduleOfCredits.line40_totalNonrefundableCredits.toNumber()).toBe(0); // capped at $0 tax
+    // Line 40 is the printed sum (retirement 200 + senior 50 + exemption credit 2 x $20); IT 1040 line 10 floors at 0.
+    expect(result.scheduleOfCredits.line40_totalNonrefundableCredits.toNumber()).toBe(290);
+    expect(result.it1040.line10_taxAfterCredits.toNumber()).toBe(0);
   });
 
   it("auto-derived school district locality codes feed SD 100 without a manual overlay", () => {

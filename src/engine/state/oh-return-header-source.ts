@@ -12,7 +12,7 @@ import {buildOhioPaymentSource} from './oh-payment-source.js';
 import {buildOhioResidentCreditSource} from './oh-resident-credit-source.js';
 import {calculateOhioCanonicalBusinessSource} from './oh-business-source.js';
 import {lookupOhioSchoolDistrictMetadata,lookupOhioSchoolDistrictNumberByName} from './oh-school-district-lookup.js';
-import {d} from '@/utils/decimal.js';
+import {d,min} from '@/utils/decimal.js';
 const columbusHeaderRow={county:'FRANKLIN',district:'2503',printedPage:50};
 const akronHeaderRow={county:'SUMMIT',district:'7701',printedPage:49};
 const hillsdaleHeaderRow={county:'ASHLAND',district:'0302',printedPage:51};
@@ -160,7 +160,9 @@ function partYearOrdinaryResidentDays(context:TaxYearInput,facts:ParsedResidency
   for(const row of w2.stateLocalSources.stateRows){
    if(row.state==='OH')continue;
    if(row.state!==other.domicileState)return fail('W-2 state rows must name only Ohio and the other actual domicile state');
-   otherStateWages=otherStateWages.plus(d(row.wages));
+   // Spec state/oh-official-review-hold.yaml#other-state-box16: another state's box 16 can exceed box 1 (NJ adds
+   // 403(b) and 457 deferrals), but one W-2 never carries more than its box 1 of federal wages into the overlap test.
+   otherStateWages=otherStateWages.plus(min(d(row.wages),d(w2.wages)));
   }
  }
  const resident=d(owner.amounts?.wages.residentAmount??'0');

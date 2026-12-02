@@ -1,6 +1,6 @@
 /** Spec: state/oh-2026-return-draft.yaml#pa-part-year-reciprocal-sources. */
 import { z } from 'zod';
-import { Ohio2026OrdinarySourcesSchema } from './ohio-2026-return-draft.js';
+import { Ohio2026OrdinarySourcesSchema, Ohio2026ReciprocalEmployerEntitySchema } from './ohio-2026-return-draft.js';
 import { OhioReciprocalWageSourcesSchema } from './ohio-reciprocal-wage-sources.js';
 
 export const OHIO_2026_PA_PART_YEAR_RECIPROCAL_METHOD = 'oh-2026-pa-part-year-reciprocal-employee-draft-v1';
@@ -17,6 +17,7 @@ const payrollRow = OhioReciprocalWageSourcesSchema.shape.payrollRows.element.ext
 const partYearReciprocalWageSources = OhioReciprocalWageSourcesSchema.omit({ domicileOriginal: true }).extend({
   sourceTaxYear: z.literal(2026),
   domicileOriginals: z.array(domicilePeriodOriginal).length(2),
+  employerEntityOriginal: Ohio2026ReciprocalEmployerEntitySchema,
   payrollRows: z.array(payrollRow).min(2).max(366),
 });
 

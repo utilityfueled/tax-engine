@@ -1,4 +1,5 @@
 /** Spec: state/oh-2026-return-draft.yaml, pa-reciprocal-*; no federal-result fabrication. */
+import { ohioEmployeeEntityHold } from './oh-employee-entity.js';
 import Decimal from 'decimal.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
@@ -51,12 +52,24 @@ export function readOhio2026ReciprocalWageSource(context: Ohio2026ReciprocalWage
   if (!stored || stored.sourceCommitment !== digest({ input, sources: raw })) fail('current original context is missing stale or forged');
   return stored.partYearExclusion;
 }
+/** Spec state/oh-employee-entity.yaml: any employer form; a 20%-or-more pass-through owner is not line 14 compensation. */
+function reciprocalEntity(entity: { entityType: string; notPassThroughOrPEOConfirmed?: true; notPEOConfirmed?: true; employeeOwnership?: 'not_owner' | 'owner_below_20_percent' | 'owner_20_percent_or_more' }) {
+  if (entity.entityType === 'pass_through_20_percent_owner') fail('compensation of a 20 percent or more owner of a pass-through employer is not reciprocity compensation on Schedule of Adjustments line 14 and needs the pass-through owner method');
+  if (entity.entityType === 'c_corporation') { if (entity.notPassThroughOrPEOConfirmed !== true && entity.notPEOConfirmed !== true) fail('confirm that the C corporation W2 employer is not a PEO'); return; }
+  const hold = ohioEmployeeEntityHold(entity, 'reciprocal');
+  if (hold) fail(hold);
+}
+/** Spec state/pa-oh-reciprocal-pairs.yaml#ohio-row-only-2025 (2026 too): PA box 16 is box 1 plus the D, E, G and S deferrals. */
+const paCompensation = (w2: TaxYearInput['w2s'][number]) => (['box12CodeD', 'box12CodeE', 'box12CodeG', 'box12CodeS'] as const)
+  .reduce((sum, key) => sum.plus(cash(w2[key] ?? '0')), cash(w2.wages));
 export function calculateOhio2026ReciprocalWageSource(taxInput: TaxYearInput, raw: unknown): Ohio2026ReciprocalWageContext {
   const { scheduleBPartThree: _disclosure, ...input } = taxInput;
   const parsed = Ohio2026PaReciprocalSourcesSchema.safeParse(raw);
   if (!parsed.success) fail('complete confirmed current reciprocal originals required');
   const source = parsed.data.reciprocalWageSources;
   const facts = input.ohioResidency, person = input.taxpayer.primary, owner = facts?.owners[0], w2 = input.w2s[0];
+  // Spec state/oh-employee-entity.yaml#second-w2-message: name the missing allocation instead of the residency cohort.
+  if (input.w2s.length > 1) fail('a second W-2 (another employer, or pay for work outside Ohio) needs the IT NRC allocation of non-Ohio income, which this 2026 reciprocal method does not carry; it admits one W-2 for Ohio work');
   if (input.taxpayer.taxYear !== 2026 || input.taxpayer.filingStatus !== 'single' || input.taxpayer.spouse || facts?.taxYear !== 2026
     || facts.owners.length !== 1 || owner?.accountHolder !== 'primary' || owner.status !== 'nonresident' || input.w2s.length !== 1 || !w2
     || w2.taxYear !== 2026 || w2.accountHolder !== 'primary' || source.accountHolder !== 'primary') fail('only current2026 single primary PA employee cohort available');
@@ -66,7 +79,8 @@ export function calculateOhio2026ReciprocalWageSource(taxInput: TaxYearInput, ra
   if (owner.periods.length !== 1 || owner.periods[0]?.from !== '2026-01-01' || owner.periods[0]?.to !== '2026-12-31' || owner.periods[0]?.domicileState !== 'PA'
     || domicile.domicileState !== 'PA' || domicile.accountHolder !== 'primary' || services.accountHolder !== 'primary'
     || identity(domicile.name) !== identity(`${person.firstName} ${person.lastName}`) || tin(domicile.ssn) !== tin(person.ssn)
-    || entity.entityType !== 'c_corporation' || identity(entity.employerName) !== identity(w2.employer.name)) fail('actual full-year PA domicile and ordinary corporate employer required');
+    || identity(entity.employerName) !== identity(w2.employer.name)) fail('actual full-year PA domicile and the W-2 employer original required');
+  reciprocalEntity(entity);
   const latestObservation = latestDocumentObservation(input);
   for (const original of [domicile, entity, services]) {
     if (original.sourceTaxYear !== 2026 || original.from !== '2026-01-01' || original.to !== '2026-12-31'
@@ -78,7 +92,7 @@ export function calculateOhio2026ReciprocalWageSource(taxInput: TaxYearInput, ra
   const ohioRows = actual.stateRows.filter(row => row.state === 'OH'), paRows = actual.stateRows.filter(row => row.state === 'PA');
   const [ohio] = ohioRows, [pennsylvania] = paRows;
   if (ohioRows.length !== 1 || !ohio || paRows.length > 1 || actual.stateRows.length !== ohioRows.length + paRows.length || actual.localRows.length || !ohio.wages.eq(w2.wages)
-    || (pennsylvania && (!pennsylvania.wages.eq(w2.wages) || pennsylvania.withheld.decimalPlaces() > 2))) fail('finite actual OH wage row, at most one full-wage PA row and no local reporting required');
+    || (pennsylvania && (!pennsylvania.wages.eq(paCompensation(w2)) || pennsylvania.withheld.decimalPlaces() > 2))) fail('finite actual OH wage row equal to Box 1, at most one PA row equal to Box 1 plus the Box 12 D, E, G and S elective deferrals, and no local reporting required');
   const employment = parsed.data.employmentOriginals[0];
   if (parsed.data.employmentOriginals.length !== 1 || !employment || employment.serviceRows.length !== source.payrollRows.length) fail('complete matching ordinary and reciprocal payroll inventories required');
   const payroll = [...source.payrollRows].sort((a, b) => a.servicePeriodFrom.localeCompare(b.servicePeriodFrom));
@@ -142,7 +156,8 @@ export function calculateOhio2026PartYearPaReciprocalWageSource(taxInput: TaxYea
   }
 
   const { employerEntityOriginal: entity, serviceOriginal: services } = source;
-  if (entity.entityType !== 'c_corporation' || identity(entity.employerName) !== identity(w2.employer.name) || services.accountHolder !== 'primary')
+  reciprocalEntity(entity);
+  if (identity(entity.employerName) !== identity(w2.employer.name) || services.accountHolder !== 'primary')
     fail('ordinary current corporate employer and employee services required');
   for (const original of [entity, services]) {
     if (original.sourceTaxYear !== 2026 || original.from !== '2026-01-01' || original.to !== '2026-12-31'
@@ -172,7 +187,7 @@ export function calculateOhio2026PartYearPaReciprocalWageSource(taxInput: TaxYea
       || from !== next || through < from || row.servicePeriodTo > '2026-12-31' || paid < through || row.paymentDate > '2026-12-31')
       fail('actual complete dated payroll with Ohio services, owner and employer required');
     const period = periods.find(p => row.servicePeriodFrom >= p.from && row.servicePeriodTo <= p.to && row.paymentDate <= p.to);
-    if (!period) fail('actual reciprocal service or payment crosses confirmed domicile periods');
+    if (!period) fail('compensation whose service or payment crosses a move from or to a reciprocity state (IN, KY, MI, PA, WV) needs its separate reciprocal timing method (Schedule of Adjustments line 14 follows where the pay was earned)');
     const amount = cash(row.wages), paTax = cash(row.pennsylvaniaWithheld);
     if (!corresponding || corresponding.from !== row.servicePeriodFrom || corresponding.to !== row.servicePeriodTo
       || corresponding.paymentDate !== row.paymentDate || corresponding.serviceState !== 'OH' || !cash(corresponding.wages).eq(amount))

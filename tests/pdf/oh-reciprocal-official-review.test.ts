@@ -237,8 +237,9 @@ it.each(cases)('actual reciprocal paper nominal credit arithmetic preserves appl
  const p=reciprocalOfficialReviewFixture(c),before=JSON.stringify(p),federal=calculateFederalTax(p.input),oh=canonical(p),resultBefore=JSON.stringify(oh),context=prepareOhioResidencyReview(p.input);
  expect(oh.scheduleOfCredits.line9_exemptionCredit.toString()).toBe('20');
  expect(oh.scheduleOfCredits.line10_totalFirstBatch.toString()).toBe('20');
- expect(oh.scheduleOfCredits.line40_totalNonrefundableCredits.toString()).toBe('0');
- expect(oh.it1040.line9_nonrefundableCredits.toString()).toBe('0');
+ // Spec oh-official-review-hold.yaml#line40-nominal: the engine and the printed page both carry the nominal 20.
+ expect(oh.scheduleOfCredits.line40_totalNonrefundableCredits.toString()).toBe('20');
+ expect(oh.it1040.line9_nonrefundableCredits.toString()).toBe('20');
  expect(oh.it1040.line10_taxAfterCredits.toString()).toBe('0');
  const{output,cleanup}=await outputDirectory('nominal-arithmetic-'+c.name);
  try{
