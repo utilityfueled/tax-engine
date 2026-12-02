@@ -45,3 +45,14 @@ lines:
     testRef: "tests/apps/web/ordinary-w2-original-payroll.test.ts::reconciles each payroll code independently against the printed annual Copy B"
     testRefs:
       - "tests/apps/web/ordinary-w2-saver-credit.test.ts::reopens a saver credit only when the original W-2 carries the claimed contribution"
+  - line: "copy-b-uncollected-tax"
+    description: "Reconcile printed Box 12 amounts that require additional employment tax."
+    formula: |
+      Codes A and B report uncollected tax on tips. Codes M and N report
+      uncollected tax on group-term life insurance. A positive amount requires
+      Schedule 2. The ordinary one-W-2 paper path assumes no additional tax,
+      so stop when any of these codes carries a positive amount on the
+      original, including on reopening an earlier saved confirmation.
+      Informational Code DD on the same statement does not remove that tax.
+    irsRef: "https://www.irs.gov/instructions/iw2w3"
+    testRef: "tests/apps/web/ordinary-w2-original-payroll.test.ts::holds a wage-only return when the original reports uncollected employment tax"

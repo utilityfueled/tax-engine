@@ -35,6 +35,11 @@ export function matchesFederalW2Original(
 }
 
 function checkPrintedPayrollCodes(actual: PrintedCopyB, payroll: W2EntryData) {
+  const uncollectedTax = actual.box12Entries?.find(entry =>
+    ["A", "B", "M", "N"].includes(entry.code) && parseGuidedCurrency(entry.amount).gt(0));
+  if (uncollectedTax) {
+    throw new Error(`Box 12 Code ${uncollectedTax.code} reports uncollected employment tax. Include it on Schedule 2 before preparing your Form 1040.`);
+  }
   for (const code of ["D", "AA", "TT"] as const) {
     const entries = actual.box12Entries?.filter(entry => entry.code === code);
     const entered = parseGuidedCurrency(payroll[`box12Code${code}`]);

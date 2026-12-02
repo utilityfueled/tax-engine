@@ -1,6 +1,6 @@
 /** Spec: spec/federal/guided-ordinary-w2-paper-sources.yaml. */
 import assert from "node:assert/strict";
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { inspectGuidedFederalOrdinaryW2Attachment } from "@/lib/guided-federal-ordinary-paper-sources";
 import { cacheWorkspaceDocumentFiles, deleteCachedWorkspaceDocumentFiles } from "@/lib/workspace-document-file-cache";
 import { createWorkspaceRecord, ingestFilesIntoWorkspace } from "@/lib/workspace-storage";
@@ -35,5 +35,24 @@ for (const year of [2025, 2026] as const) {
     } finally {
       await deleteCachedWorkspaceDocumentFiles(workspace.id);
     }
+  });
+}
+
+for (const year of [2025, 2026] as const) {
+  describe.each(["A", "B", "M", "N"])(`${year} Copy B code %s`, code => {
+    it("holds a wage-only return when the original reports uncollected employment tax", async () => {
+      const state = ordinaryW2Interview(year);
+      const bytes = await ordinaryW2CopyB(year, { box12: [["DD", "6000.00"], [code, "23.01"]] });
+      const file = new File([bytes], "employee-w2.pdf", { type: "application/pdf" });
+      const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord(`tax-${year}-${code}`), await prepareUploadableFiles([file]));
+      const documentId = workspace.documents[0].id;
+      await cacheWorkspaceDocumentFiles(workspace.id, [{ documentId, file }]);
+      try {
+        await expect(inspectGuidedFederalOrdinaryW2Attachment(state, workspace, workspace.id, documentId))
+          .rejects.toThrow(new RegExp(`Code ${code}.*Schedule 2`));
+      } finally {
+        await deleteCachedWorkspaceDocumentFiles(workspace.id);
+      }
+    });
   });
 }
