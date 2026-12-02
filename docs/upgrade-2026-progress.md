@@ -21,6 +21,8 @@ The packaged Linux ARM64 app at `f2796a34b` also passed all four actual
 downloads and the original-file, printed-field and checkbox checks. With
 $2,500 withheld, the optimized local app printed a $425 refund for 2025 and
 a provisional $477 for 2026. Reopening required fresh bank details.
+A fresh browser restored the encrypted backup for each year and reproduced
+the identified Form 1040 and the byte-identical original W-2.
 The protected Preview download, final 2026 instructions and tax table,
 and independent filing review remain open.
 [IRS instructions](https://www.irs.gov/pub/irs-pdf/i1040gi.pdf) ·
@@ -32,11 +34,27 @@ deduction and $139 due. The provisional 2026 counterparts show $350 and $81.
 A single full-year Pennsylvania wage earner with $35,000 in state wages and
 $1,074.50 withheld can prepare both pages of the private 2025 PA-40 and
 the original W-2. Both the printed tax and withholding are $1,075.
-A full-year Ohio wage earner's 2025 IT 1040 and Schedule W review shows $522 tax,
-$600 withheld and a $78 requested refund. The Ohio review copy redacts
-identifiers. All three requested residency categories remain in scope for both states.
+The December Pennsylvania example includes a $5 late-filing minimum and $5 due.
+A full-year Ohio wage earner with a timely original 2025 refund return can
+download the identified IT 1040 and Schedule W from a reopened local interview.
+They show $522 tax, $600 withheld and a $78 refund by mail. The taxpayer
+attaches the employer’s state Copy 2. The April 1 control exercised the complete blank interview for an expected
+April 15 filing, including its four printed pages. A late original refund is
+a separate verification.
 
-[Claude’s overnight assignment](upgrade-2026-claude-overnight.md) covers the remaining PA and Ohio returns, including local taxes, school districts and cross-state households. Codex owns the first full-year wage controls, federal returns and shared release work, and will review and merge Claude’s completed PR.
+On the optimized self-host, a single taxpayer with two employers can confirm
+both original W-2s, save, reopen and download both unchanged copies and their
+Form 1040. The 2025 form shows $35,001 combined wages, $2,000 withheld, $2,075
+tax and $75 due. The provisional 2026 balance is $23. A single taxpayer with
+one W-2 and $250.49 of domestic bank interest prints $250 on line 2b, $2,105
+tax and $105 due in the 2025 control. The provisional 2026 balance is $53.
+A joint household with two wages and no dependents reopened both original
+W-2s and its identified return. With $70,000 of wages and $4,000 withheld,
+the printed 2025 tax is $4,146 and the balance is $146. Provisional 2026 tax
+is $4,043 and the balance is $43. The [checkpoint](upgrade-2026-checkpoint.json)
+records commits and receipt locations.
+
+[Claude’s overnight assignment](upgrade-2026-claude-overnight.md) covers the remaining PA and Ohio returns, including local taxes, school districts and cross-state households. Codex owns the first full-year wage controls, federal returns and shared release work, and will review and merge Claude’s completed [PR #14](https://github.com/utilityfueled/tax-engine/pull/14).
 
 To resume, read the active checklist and the small checkpoint selection below.
 The verification path contains the current run's stage results. Open older

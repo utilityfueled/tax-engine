@@ -7,7 +7,7 @@ import { QUALIFIED_FILING_SCENARIOS } from "@/pdf/filing-registry.js";
 import { createHash } from "node:crypto";
 
 import { ordinaryClassroomSupplies } from "../fixtures/ordinary-classroom-supplies.js";
-import { digestOrdinaryW2EducatorForm1040Sources } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { digestTwoOrdinaryW2Form1040Sources, digestOrdinaryW2EducatorForm1040Sources } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { printedRows } from "./printed-page-text.js";
 
 const taxpayerSsn = "123456789";
@@ -45,6 +45,52 @@ async function papers(taxYear: 2025 | 2026, federalWithheld = "2000") {
 }
 
 describe.each([2025, 2026] as const)("complete ordinary paper form %i", taxYear => {
+  it("prints combined wage and withholding totals while preserving each employer attachment", async () => {
+    const { prepareTwoOrdinaryW2PaperPacket } = await import("@/pdf/ordinary-w2-paper-1040.js");
+    const base = await papers(taxYear);
+    const first = { ...base.sources.w2, wages: "15000.25", federalWithheld: "899.25", medicareWages: "15000.25",
+      medicareWithheld: "217.50", socialSecurityWages: "15000.25", socialSecurityWithheld: "930.02" };
+    const second = { ...first, employer: { name: "Second Shop", ein: "20-0011122" }, wages: "20000.25", federalWithheld: "1100.25",
+      medicareWages: "20000.25", medicareWithheld: "290", socialSecurityWages: "20000.25", socialSecurityWithheld: "1240.02" };
+    const { taxpayer, standardDeductionFacts } = base.sources;
+    const sources = { taxpayer, standardDeductionFacts, w2s: [first, second] };
+    const { originalW2, onlyOrdinaryWagesAndWithholdingConfirmed, ...common } = base.workpaper;
+    const workpaper = { ...common, onlyTwoOrdinaryW2sAndWithholdingConfirmed: onlyOrdinaryWagesAndWithholdingConfirmed,
+      canonicalInputSha256: digestTwoOrdinaryW2Form1040Sources(sources),
+      originalW2s: sources.w2s.map((record, i) => ({ ...originalW2, sourceReference: `employer-${i}`, record })) };
+    const makeAttachment = async (record: typeof first) => {
+      const pdf = await PDFDocument.create();
+      pdf.addPage().drawText([String(taxYear), "Copy B", taxpayerSsn, record.employer.ein, record.wages, record.federalWithheld].join(" "));
+      return pdf.save();
+    };
+    const copyBs = await Promise.all([makeAttachment(first), makeAttachment(second)]);
+    const { originalW2: paperOriginal, ...identity } = base.paper;
+    const originalW2s = sources.w2s.map((record, i) => ({
+      ...paperOriginal, sourceReference: workpaper.originalW2s[i].sourceReference,
+      employerEin: record.employer.ein.replace("-", ""), employerName: record.employer.name,
+      box1Wages: record.wages, box2FederalWithholding: record.federalWithheld,
+      copyBDocumentId: `copy-${i}`, copyBDocumentSha256: createHash("sha256").update(copyBs[i]).digest("hex"),
+    }));
+    const args = { ...base, sources, workpaper, paper: { ...identity, originalW2s }, copyBs };
+    const packet = await prepareTwoOrdinaryW2PaperPacket(args);
+    expect(packet.employeeCopyBs).toEqual(copyBs);
+    const [front, back] = await printedRows(packet.form1040, [1, 2]);
+    const final = taxYear === 2025;
+    for (const [rows, amount, left, bottom] of [
+      [front, "35001", 504, 330], [back, "2000", 410, final ? 504 : 468],
+      [back, final ? "2075" : "2023", 504, final ? 624 : 612], [back, final ? "75" : "23", 504, final ? 228 : 198],
+    ] as const) {
+      expect(rows.filter(({ str, transform: [, , , , x, y] }) => str === amount && x >= left && x < left + 72 && y >= bottom && y < bottom + 12)).toHaveLength(1);
+    }
+    const physical = { ...originalW2s[1], copyBDelivery: "separate-paper", copyBDocumentId: undefined, copyBDocumentSha256: undefined };
+    expect((await prepareTwoOrdinaryW2PaperPacket({ ...args, paper: { ...identity, originalW2s: [originalW2s[0], physical] },
+      copyBs: [copyBs[0], undefined] })).employeeCopyBs).toEqual([copyBs[0], undefined]);
+    await expect(prepareTwoOrdinaryW2PaperPacket({ ...args, copyBs: [copyBs[1], copyBs[0]] })).rejects.toThrow("changed");
+    await expect(prepareTwoOrdinaryW2PaperPacket({ ...args, paper: { ...identity, originalW2s: [
+      originalW2s[0], { ...originalW2s[1], copyBDocumentSha256: originalW2s[0].copyBDocumentSha256 },
+    ] } })).rejects.toThrow("distinct");
+  });
+
   it("prints the identified taxpayer and the complete wage-to-balance calculation on both official pages", async () => {
     const { prepareOrdinaryW2PaperPacket } = await import("@/pdf/ordinary-w2-paper-1040.js");
     const inputs = await papers(taxYear);

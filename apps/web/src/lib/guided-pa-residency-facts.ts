@@ -2,7 +2,7 @@ import type { TaxYearInput } from "@/models/inputs";
 import { PAResidencySourcesSchema, type PAOrdinaryNrk1Source, type PAResidencySources } from "@/models/pa-residency";
 import { calculatePAResidencySources } from "@/engine/state/pa-residency-sources";
 import { validateGuidedPAUnionDues } from "@/engine/state/pa-guided-union-dues";
-import { parseGuidedCurrency } from "./guided-currency";
+import { parseGuidedCurrency, ungroupGuidedSourceAmount } from "./guided-currency";
 
 export function emptyGuidedPAOrdinaryNrk1Source(): PAOrdinaryNrk1Source {
   return {
@@ -79,7 +79,16 @@ export function confirmGuidedPAResidencySources(input: TaxYearInput, draft: unkn
       statements:data.brokerageSources.statements.map(row=>({...row,original:row.originalIndex===null?undefined:structuredClone(input.form1099B[row.originalIndex]),transactions:row.transactions.map(transaction=>({...transaction,originalTransaction:row.originalIndex===null||transaction.transactionIndex===null?undefined:structuredClone(input.form1099B[row.originalIndex]?.transactions[transaction.transactionIndex])}))})),
       withholdingOriginals:data.brokerageSources.withholdingOriginals.map(row=>({...row,original:row.originalIndex===null?undefined:structuredClone((row.form==='1099-B'?input.form1099B:row.form==='1099-DIV'?input.form1099Div:input.form1099Int)[row.originalIndex])})),
     }}),
-    wages: data.wages.map(row => ({ ...row, original: row.originalIndex === null ? undefined : structuredClone(input.w2s[row.originalIndex]) })),
+    wages: data.wages.map(row => ({
+      ...row,
+      original: row.originalIndex === null ? undefined : structuredClone(input.w2s[row.originalIndex]),
+      payroll: row.payroll.map(period => ({
+        ...period,
+        grossCompensation: ungroupGuidedSourceAmount(period.grossCompensation),
+        paServicesCompensation: ungroupGuidedSourceAmount(period.paServicesCompensation),
+        outsidePAServicesCompensation: ungroupGuidedSourceAmount(period.outsidePAServicesCompensation),
+      })),
+    })),
     interest: data.interest.map(row => ({ ...row, original: row.originalIndex === null ? undefined : structuredClone(input.form1099Int[row.originalIndex]) })),
     ...(data.dividends===undefined?{}:{dividends:data.dividends.map(row=>({...row,original:row.originalIndex===null?undefined:structuredClone(input.form1099Div[row.originalIndex])}))}),
     ...(data.businesses===undefined?{}:{businesses:data.businesses.map(row=>({...row,originalScheduleC:input.scheduleC===undefined?undefined:structuredClone(input.scheduleC),necOriginals:row.necOriginals.map(original=>({...original,original:original.originalIndex===null?undefined:structuredClone(input.form1099Nec[original.originalIndex])}))}))}),

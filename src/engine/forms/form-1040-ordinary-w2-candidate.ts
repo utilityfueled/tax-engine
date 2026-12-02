@@ -1,12 +1,13 @@
-/** Specs: form-1040-ordinary-w2-candidate.yaml and form-1040-ordinary-w2-educator-candidate.yaml. */
+/** Source-bound Form 1040 workpapers for ordinary wages, bank interest and classroom expenses. */
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { z } from "zod";
 import { getConstants } from "@/models/constants.js";
 import { FEDERAL_2026_CONSTANTS, FEDERAL_2026_INDEXED } from "@/models/federal-2026-indexed.js";
 import { DependentSchema, EducatorExpenseSourceSchema, StandardDeductionFactsSchema, TaxpayerSchema, TaxYearInputSchema, W2Schema } from "@/models/inputs.js";
+import { OrdinaryBankInterestSchema } from "@/models/ordinary-bank-interest.js";
 import { isActualDate } from "@/utils/civil-date.js";
-import { d, roundDollar, zeroFloor } from "@/utils/decimal.js";
+import { d, roundDollar, sumStrings, zeroFloor } from "@/utils/decimal.js";
 import { calculateRegularIncomeTax, regularIncomeTaxSource, type RegularIncomeTaxSource } from "@/utils/tax-math.js";
 import { calculateEducatorExpensesDeduction } from "./educator-expenses.js";
 import { calculateForm8959 } from "./form-8959.js";
@@ -58,6 +59,25 @@ const workpaperSchema = z.strictObject({
   fullRefundRequested: z.boolean(),
 });
 
+const twoEmployerW2 = ordinaryW2Schema.extend({ socialSecurityWages: dollarsAndCents, socialSecurityWithheld: dollarsAndCents });
+const twoW2Sources = sourcesSchema.omit({ w2: true }).extend({ w2s: z.tuple([twoEmployerW2, twoEmployerW2]) });
+const employerOriginal = workpaperSchema.shape.originalW2.extend({ record: twoEmployerW2 });
+const twoW2Workpaper = workpaperSchema.omit({ originalW2: true, onlyOrdinaryWagesAndWithholdingConfirmed: true }).extend({
+  originalW2s: z.tuple([employerOriginal, employerOriginal]),
+  onlyTwoOrdinaryW2sAndWithholdingConfirmed: z.literal(true),
+});
+
+const jointWageSources = sourcesSchema.omit({ w2: true }).extend({
+  w2s: z.array(twoEmployerW2).min(1).max(2),
+  standardDeductionFacts: sourcesSchema.shape.standardDeductionFacts.extend({
+    spouseBlind: z.literal(false), spouseCanBeClaimedAsDependent: z.literal(false), spouseDeathDate: z.null(),
+  }),
+});
+const jointWageWorkpaper = workpaperSchema.omit({ originalW2: true, onlyOrdinaryWagesAndWithholdingConfirmed: true }).extend({
+  originalW2s: z.array(employerOriginal).min(1).max(2), jointWagesOnlyConfirmed: z.literal(true),
+  bothSpousesAgreeToFile: z.literal(true),
+});
+
 const classroomSchool = EducatorExpenseSourceSchema.shape.schools.unwrap().element.strict().extend({
   role: z.literal("teacher"), level: z.literal("k12"), schoolEligible: z.literal(true),
 });
@@ -79,12 +99,19 @@ const educatorWorkpaperSchema = workpaperSchema.omit({ onlyOrdinaryWagesAndWithh
   originalEducatorExpense: z.strictObject({ sourceReference: reference, taxpayerSsn: ssn, record: educatorExpenseSchema }),
 });
 
+const bankSourcesSchema = sourcesSchema.extend({bankInterest: OrdinaryBankInterestSchema});
+const bankWorkpaperSchema = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdingConfirmed: true}).extend({
+  onlyWagesAndDomesticBankInterestConfirmed: z.literal(true),
+  noScheduleBTriggersConfirmed: z.literal(true),
+  originalInterest: z.strictObject({ sourceReference: reference, taxpayerSsn: ssn, record: OrdinaryBankInterestSchema }),
+});
+
 export type OrdinaryW2Form1040Sources = z.input<typeof sourcesSchema>;
 export type OrdinaryW2Form1040Workpaper = z.input<typeof workpaperSchema>;
 export type OrdinaryW2EducatorForm1040Sources = z.input<typeof educatorSourcesSchema>;
 export type OrdinaryW2EducatorForm1040Workpaper = z.input<typeof educatorWorkpaperSchema>;
 type OrdinaryW2Form1040Line =
-  | "1a" | "1z" | "8" | "9" | "10" | "11a" | "11b" | "12e" | "14" | "15" | "16" | "17" | "18" | "21" | "22" | "23"
+  | "1a" | "1z" | "2b" | "8" | "9" | "10" | "11a" | "11b" | "12e" | "14" | "15" | "16" | "17" | "18" | "21" | "22" | "23"
   | "24" | "24a" | "24b" | "24c" | "25a" | "25b" | "25c" | "25d" | "26" | "27a" | "28" | "29" | "30" | "31"
   | "32" | "32a" | "32b" | "32c" | "33" | "34" | "35a" | "37";
 export interface OrdinaryW2Form1040Result {
@@ -123,7 +150,7 @@ function readEducatorSources(rawSources: unknown) {
   return sources.data;
 }
 
-function sourceDigest(sources: z.output<typeof sourcesSchema>): string {
+function sourceDigest(sources: z.output<typeof sourcesSchema> | z.output<typeof twoW2Sources> | z.output<typeof jointWageSources>): string {
   return bytesToHex(sha256(new TextEncoder().encode(JSON.stringify(sources))));
 }
 
@@ -135,6 +162,73 @@ export function digestOrdinaryW2Form1040Sources(rawSources: unknown): string {
 /** Bind both the W-2 and educator evidence before preparing the paired calculation. */
 export function digestOrdinaryW2EducatorForm1040Sources(rawSources: unknown): string {
   return sourceDigest(readEducatorSources(rawSources));
+}
+
+export function digestBankInterestForm1040Sources(rawSources: unknown): string {
+  return sourceDigest(bankSourcesSchema.parse(rawSources));
+}
+
+export function calculateOrdinaryW2WithBankInterest(rawSources: unknown, rawWorkpaper: unknown, observedThrough: string): OrdinaryW2Form1040Result {
+  const sources = bankSourcesSchema.parse(rawSources);
+  const originals = bankWorkpaperSchema.parse(rawWorkpaper);
+  const record = originals.originalInterest;
+  if (record.sourceReference === originals.originalW2.sourceReference ||
+      record.taxpayerSsn !== sources.taxpayer.primary.ssn.replaceAll("-", "") ||
+      sources.bankInterest.taxYear !== originals.taxYear || JSON.stringify(record.record) !== JSON.stringify(sources.bankInterest)) {
+    throw new Error("Reconcile the bank statement with the actual taxpayer, year and interest source.");
+  }
+  return projectOrdinaryW2(sources, originals, observedThrough, undefined, d(sources.bankInterest.interestIncome));
+}
+
+export function digestTwoOrdinaryW2Form1040Sources(rawSources: unknown): string {
+  return sourceDigest(twoW2Sources.parse(rawSources));
+}
+
+export function calculateTwoOrdinaryW2Form1040(rawSources: unknown, rawWorkpaper: unknown, observedThrough: string): OrdinaryW2Form1040Result {
+  const sources = twoW2Sources.parse(rawSources);
+  const originals = twoW2Workpaper.parse(rawWorkpaper);
+  const [first, second] = sources.w2s;
+  if (ein.parse(first.employer.ein) === ein.parse(second.employer.ein) ||
+      originals.originalW2s[0].sourceReference === originals.originalW2s[1].sourceReference) {
+    throw new Error("Reconcile separate W-2 originals from two different employers.");
+  }
+  const constants = originals.taxYear === 2025 ? getConstants(2025) : FEDERAL_2026_CONSTANTS;
+  const employeeRate = constants.selfEmploymentTax.socialSecurityRate.div(2);
+  const maximum = constants.selfEmploymentTax.socialSecurityWageBase.mul(employeeRate);
+  if (d(first.socialSecurityWithheld).plus(second.socialSecurityWithheld).gt(maximum) ||
+      sources.w2s.some(w2 => d(w2.socialSecurityWages).gt(constants.selfEmploymentTax.socialSecurityWageBase) ||
+        d(w2.socialSecurityWithheld).gt(d(w2.socialSecurityWages).mul(employeeRate).toDecimalPlaces(2)))) {
+    throw new Error("Review excess Social Security withholding before preparing this return.");
+  }
+  return projectOrdinaryW2(sources, originals, observedThrough);
+}
+
+export function digestJointWageSources(raw: unknown) {
+  return sourceDigest(jointWageSources.parse(raw));
+}
+
+export function calculateJointOrdinaryWageForm1040(rawSources: unknown, rawWorkpaper: unknown, observedThrough: string) {
+  const sources = jointWageSources.parse(rawSources);
+  const originals = jointWageWorkpaper.parse(rawWorkpaper);
+  const { taxpayer, w2s } = sources;
+  const spouse = taxpayer.spouse;
+  if (taxpayer.filingStatus !== "married_filing_jointly" || !spouse || !ssn.safeParse(spouse.ssn).success ||
+      ssn.parse(taxpayer.primary.ssn) === ssn.parse(spouse.ssn) || w2s.length !== originals.originalW2s.length ||
+      new Set(w2s.map(w2 => w2.accountHolder)).size !== w2s.length ||
+      new Set(originals.originalW2s.map(w2 => w2.sourceReference)).size !== w2s.length) {
+    throw new Error("Confirm both spouses and a distinct W-2 for each wage earner.");
+  }
+  const constants = originals.taxYear === 2025 ? getConstants(2025) : FEDERAL_2026_CONSTANTS;
+  const employeeRate = constants.selfEmploymentTax.socialSecurityRate.div(2);
+  if ([taxpayer.primary, spouse].some(person => !isActualDate(person.dateOfBirth) ||
+      person.dateOfBirth > observedThrough || person.dateOfBirth > `${originals.taxYear-18}-12-31` ||
+      person.dateOfBirth <= `${originals.taxYear-64}-01-01`) ||
+      w2s.some(w2 => d(w2.socialSecurityWages).gt(constants.selfEmploymentTax.socialSecurityWageBase) ||
+        d(w2.socialSecurityWithheld).gt(d(w2.socialSecurityWages).mul(employeeRate).toDecimalPlaces(2)) ||
+        d(w2.federalWithheld).gt(w2.wages))) {
+    throw new Error("Review both spouses’ dates of birth and each original payroll statement.");
+  }
+  return projectOrdinaryW2(sources, originals, observedThrough, undefined, undefined, true);
 }
 
 function hasSpecialPayroll(w2: z.output<typeof ordinaryW2Schema>): boolean {
@@ -166,20 +260,25 @@ export function calculateOrdinaryW2Form1040WithEducatorExpense(
 }
 
 function projectOrdinaryW2(
-  sources: z.output<typeof sourcesSchema>,
-  originals: Pick<z.output<typeof workpaperSchema>, "taxYear" | "canonicalInputSha256" | "originalW2" | "fullRefundRequested">,
+  sources: z.output<typeof sourcesSchema> | z.output<typeof twoW2Sources> | z.output<typeof jointWageSources>,
+  originals: Pick<z.output<typeof workpaperSchema>, "taxYear" | "canonicalInputSha256" | "fullRefundRequested"> &
+    (Pick<z.output<typeof workpaperSchema>, "originalW2"> | Pick<z.output<typeof jointWageWorkpaper>, "originalW2s">),
   observedThrough: string,
   educator?: {
     source: z.output<typeof educatorExpenseSchema>;
     original: z.output<typeof educatorWorkpaperSchema>["originalEducatorExpense"];
   },
+  bankInterest?: ReturnType<typeof d>,
+  joint = false,
 ): OrdinaryW2Form1040Result & { lines: { readonly "10": string } } {
-  const { taxpayer, standardDeductionFacts, w2 } = sources;
+  const { taxpayer, standardDeductionFacts } = sources;
+  const w2s = "w2s" in sources ? sources.w2s : [sources.w2];
+  const statements = "originalW2s" in originals ? originals.originalW2s : [originals.originalW2];
   const { taxYear } = originals;
   if (originals.canonicalInputSha256 !== sourceDigest(sources)) {
     throw new Error("Form 1040 workpaper does not match the current source facts.");
   }
-  if (taxpayer.taxYear !== taxYear || taxpayer.filingStatus !== "single" || taxpayer.spouse ||
+  if (taxpayer.taxYear !== taxYear || (joint ? taxpayer.filingStatus !== "married_filing_jointly" || !taxpayer.spouse : taxpayer.filingStatus !== "single" || taxpayer.spouse) ||
       standardDeductionFacts.primaryDeathDate !== null || standardDeductionFacts.primaryBlind !== false ||
       standardDeductionFacts.primaryCanBeClaimedAsDependent !== false || standardDeductionFacts.shortTaxYear !== false ||
       standardDeductionFacts.nonresidentAlien !== false || standardDeductionFacts.dualStatusAlien !== false) {
@@ -191,28 +290,36 @@ function projectOrdinaryW2(
     throw new Error("Form 1040 requires an actual birth date by the observation date and tax-year end.");
   }
   const employeeId = ssn.safeParse(primary.ssn);
-  const employerId = ein.safeParse(w2.employer.ein);
-  const { sourceTaxYear, originalEmployee, record: originalW2 } = originals.originalW2;
-  const originalEmployerId = ein.safeParse(originalW2.employer.ein);
-  if (sourceTaxYear !== taxYear || w2.taxYear !== taxYear || originalW2.taxYear !== taxYear ||
-      w2.accountHolder !== "primary" || originalW2.accountHolder !== "primary" ||
-      !employeeId.success || employeeId.data !== originalEmployee.ssn ||
-      normalizeName(primary.firstName) !== normalizeName(originalEmployee.firstName) ||
-      normalizeName(primary.lastName) !== normalizeName(originalEmployee.lastName) ||
-      !employerId.success || !originalEmployerId.success || employerId.data !== originalEmployerId.data ||
-      !normalizeName(w2.employer.name) || normalizeName(w2.employer.name) !== normalizeName(originalW2.employer.name) ||
-      w2FederalEconomicIdentity(w2, taxYear) !== w2FederalEconomicIdentity(originalW2, taxYear)) {
-    throw new Error("Form 1040 requires the original W-2 employee, employer, year, and federal boxes to match.");
+  if (!employeeId.success) throw new Error("Form 1040 requires the original W-2 employee SSN.");
+  for (const [index, w2] of w2s.entries()) {
+    const owner = joint && w2.accountHolder === "spouse" ? taxpayer.spouse : primary;
+    const recipientSsn = ssn.safeParse(owner?.ssn);
+    const employerId = ein.safeParse(w2.employer.ein);
+    const { sourceTaxYear, originalEmployee, record: originalW2 } = statements[index];
+    const originalEmployerId = ein.safeParse(originalW2.employer.ein);
+    if (sourceTaxYear !== taxYear || w2.taxYear !== taxYear || originalW2.taxYear !== taxYear ||
+        (!joint && w2.accountHolder !== "primary") || !["primary","spouse"].includes(w2.accountHolder ?? "") ||
+        originalW2.accountHolder !== w2.accountHolder || !owner || !recipientSsn.success || recipientSsn.data !== originalEmployee.ssn ||
+        normalizeName(owner.firstName) !== normalizeName(originalEmployee.firstName) ||
+        normalizeName(owner.lastName) !== normalizeName(originalEmployee.lastName) ||
+        !employerId.success || !originalEmployerId.success || employerId.data !== originalEmployerId.data ||
+        !normalizeName(w2.employer.name) || normalizeName(w2.employer.name) !== normalizeName(originalW2.employer.name) ||
+        w2FederalEconomicIdentity(w2, taxYear) !== w2FederalEconomicIdentity(originalW2, taxYear)) {
+      throw new Error("Form 1040 requires the original W-2 employee, employer, year, and federal boxes to match.");
+    }
+    if (hasSpecialPayroll(w2) || hasSpecialPayroll(originalW2)) throw new Error("Form 1040 requires ordinary W-2 boxes and exact original amounts.");
   }
-  if (hasSpecialPayroll(w2) || hasSpecialPayroll(originalW2)) throw new Error("Form 1040 requires ordinary W-2 boxes and exact original amounts.");
 
   const constants = taxYear === 2025 ? getConstants(taxYear) : FEDERAL_2026_CONSTANTS;
-  const wages = d(w2.wages);
-  const withholding = d(w2.federalWithheld);
+  const wages = sumStrings(...w2s.map(w2 => w2.wages));
+  const withholding = sumStrings(...w2s.map(w2 => w2.federalWithheld));
+  const medicareWages = sumStrings(...w2s.map(w2 => w2.medicareWages));
   // Final 2025 Publication 596 sets the first ineligible childless Single amount.
-  const childlessEicEnd = taxYear === 2025 ? d("19104") : FEDERAL_2026_INDEXED.eitc.completedPhaseOutSingleHoH[0];
-  if (wages.lt(childlessEicEnd) || wages.gt(constants.amt.exemption.single) || withholding.gt(wages) ||
-      d(w2.medicareWages).gt(constants.additionalMedicareTax.threshold.single)) {
+  const childlessEicEnd = joint
+    ? taxYear === 2025 ? d("26214") : FEDERAL_2026_INDEXED.eitc.completedPhaseOutMFJ[0]
+    : taxYear === 2025 ? d("19104") : FEDERAL_2026_INDEXED.eitc.completedPhaseOutSingleHoH[0];
+  if (wages.lt(childlessEicEnd) || wages.plus(bankInterest ?? 0).gt(constants.amt.exemption[taxpayer.filingStatus]) || withholding.gt(wages) ||
+      medicareWages.gt(constants.additionalMedicareTax.threshold[taxpayer.filingStatus])) {
     throw new Error("Form 1040 sources are outside the bounded ordinary wage range.");
   }
   const standard = calculateStandardDeduction({ taxpayer, facts: standardDeductionFacts, constants });
@@ -220,7 +327,7 @@ function projectOrdinaryW2(
     throw new Error("Form 1040 requires eligibility for the ordinary base standard deduction.");
   }
   const ordinaryInput = TaxYearInputSchema.safeParse({
-    taxpayer, standardDeductionFacts, w2s: [w2],
+    taxpayer, standardDeductionFacts, w2s,
     ...(educator ? { adjustments: { educatorExpenseSources: [educator.source] } } : {}),
   });
   if (!ordinaryInput.success) throw new Error("Form 1040 requires valid original payroll data.");
@@ -233,7 +340,7 @@ function projectOrdinaryW2(
   if (educator) {
     const { source, original } = educator;
     if (source.taxYear !== taxYear || original.taxpayerSsn !== employeeId.data ||
-        original.sourceReference === originals.originalW2.sourceReference || JSON.stringify(source) !== JSON.stringify(original.record)) {
+        original.sourceReference === statements[0].sourceReference || JSON.stringify(source) !== JSON.stringify(original.record)) {
       throw new Error("Form 1040 requires a distinct educator original for the same taxpayer, year and actual record.");
     }
     if (source.expenses.some(({ datePaid }) => !isActualDate(datePaid) || !datePaid.startsWith(`${taxYear}-`) || datePaid > observedThrough)) {
@@ -250,7 +357,9 @@ function projectOrdinaryW2(
     }
   }
   const reportedWages = roundDollar(wages);
-  const agi = reportedWages.minus(adjustment);
+  const reportedInterest = roundDollar(bankInterest ?? d(0));
+  const totalIncome = reportedWages.plus(reportedInterest);
+  const agi = totalIncome.minus(adjustment);
   const taxable = zeroFloor(agi.minus(standard.standardDeduction));
   const tax = roundDollar(calculateRegularIncomeTax(taxable, taxpayer.filingStatus, constants));
   const payments = roundDollar(withholding);
@@ -264,7 +373,8 @@ function projectOrdinaryW2(
     taxYear,
     authority: { annualInstructions: taxYear === 2025 ? "final" : "awaiting-final", taxTable: regularIncomeTaxSource(constants) },
     lines: {
-      "1a": income, "1z": income, ...(educator ? { "8": "0" } : {}), "9": income,
+      "1a": income, "1z": income, ...(educator ? { "8": "0" } : {}),
+      ...(bankInterest ? { "2b": reportedInterest.toFixed() } : {}), "9": totalIncome.toFixed(),
       "10": adjustment.toFixed(), "11a": agi.toFixed(), "11b": agi.toFixed(),
       "12e": deduction, "14": deduction, "15": taxable.toFixed(), "16": assessed, "17": "0", "18": assessed,
       "21": "0", "22": assessed, "23": "0",

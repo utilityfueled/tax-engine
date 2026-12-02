@@ -1,0 +1,39 @@
+form: Ohio IT 1040 and Schedule of Ohio Withholding for a full-year single resident
+taxYear: 2025
+reference: https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf
+notes: |
+  Final booklet pp. 5, 15–18 and the official 2025 Schedule of Withholding part B.
+  Select IT 1040 pages 1–2 and Schedule W pages 1–2 from the 13-page state bundle,
+  SHA-256 4e6432e23df3bf181a8e9d7ee5d5bb7e2e96a6a21dd65fa39c625fb8a7e2f57c.
+  The original paper Copy 2 is held by the filer and must accompany the signed return.
+  A paper refund is sent to the mailing address on IT 1040. No bank details.
+  Keep statewide public filing and all 2026 release gates closed.
+lines:
+  - line: "IT1040-1-7"
+    description: Confirm the single primary Ohio resident, actual county, non-taxing school district and one exemption.
+    formula: Federal AGI plus additions less deductions is Ohio AGI. One exemption reduces Ohio income tax base. No business income. For wages 35000, additions and deductions 0, exemption 2400, lines 5 and 7 are 32600.
+    testRef: "tests/pdf/oh-ordinary-w2-private-paper.test.ts::prints the identified IT 1040 and Schedule W in their original cells"
+  - line: "IT1040-7a-26"
+    description: Use canonical state lines, including the page two taxable base, liability, payments and mailed refund.
+    formula: For taxable base 32600, round 342 plus 0.0275 times (32600 minus 26050) to 522. Lines 8a, 8c, 10 and 13 are 522. Lines 14, 17 and 19 are 600. Skip amended line 18 and due lines 20–22. Lines 23 and 26 are 78 when no carryforward, donations or other payments apply.
+    testRef: "tests/pdf/oh-ordinary-w2-private-paper.test.ts::prints the identified IT 1040 and Schedule W in their original cells"
+  - line: "W-A-B"
+    description: Print primary SSN on each official page, taxpayer name, confirmed mailing address and telephone where labeled.
+    formula: Compare an independently transcribed original 2025 state Copy 2 against the confirmed taxpayer, employer and source W-2. Print P, the nine-digit EIN, rounded boxes 1 and 2, first eight digits of the Ohio employer ID preserving leading zeroes, and rounded Ohio boxes 16 and 17. Part A transfers box 17 to IT 1040 line 14.
+    testRef: "tests/pdf/oh-ordinary-w2-private-paper.test.ts::prints the identified IT 1040 and Schedule W in their original cells"
+  - line: "source-replay"
+    description: Require a matching original federal/state source, actual separate state attachment, primary identity, paper check address and contact.
+    formula: Reject missing or inconsistent original evidence, including a mismatched ninth state ID digit or a sub-dollar disagreement with a printed box. Rebuild federal, Ohio domicile, tax account and Finder evidence before printing.
+    testRef: "tests/pdf/oh-ordinary-w2-private-paper.test.ts::holds unmatched or incomplete Ohio state copies"
+  - line: "saved-return"
+    description: Rebuild the current taxpayer, federal Copy B, employer and actual Ohio state originals from the reopened return before printing.
+    formula: Compare a separate actual W-2 Copy 2 and locally confirmed mailing contact, render the four identified forms and disclose that the taxpayer must include Copy 2 with the signed return.
+    testRef: "tests/apps/web/saved-ohio-w2-paper-packet.test.ts::prints the Ohio refund from a reopened interview with separate physical Copy 2"
+  - line: "private-template"
+    description: Send only the exact final 2025 state blank to the private paper workspace.
+    formula: Resolve the 2025 bundle through the existing gated blank service. A public context or a 2026 request cannot retrieve the Ohio blank.
+    testRef: "tests/apps/web/private-paper-rehearsal-blank.test.ts::delivers the final Ohio bundle only in the private 2025 rehearsal"
+  - line: "resident-interview"
+    description: Let a 2025 full-year resident in a verified non-taxing district answer the income coverage and business-income questions required for the return header.
+    formula: Show the two original-source questions when non-taxing district residency has been selected; preserve unknown until the taxpayer answers. Reconfirm the residence, tax account and header after changes.
+    testRef: "tests/apps/web/oh-private-residency-controls.test.tsx::asks the full-year resident for the actual source confirmations needed by the paper return"

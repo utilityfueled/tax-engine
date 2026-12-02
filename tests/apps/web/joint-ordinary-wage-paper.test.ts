@@ -1,0 +1,78 @@
+/** Spec: spec/federal/form-1040-joint-ordinary-wages.yaml. */
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { expect, it } from "vitest";
+import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
+import { confirmJointWagePaperDraft, prepareGuidedJointWageReturn } from "@/lib/guided-joint-wage-paper";
+import { prepareSavedJointWagePacket } from "@/lib/saved-joint-wage-paper";
+import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
+import { prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
+import { createWorkspaceRecord } from "@/lib/workspace-storage";
+import { printedRows, type PrintedItem } from "../../pdf/printed-page-text";
+
+function jointCase(year: 2025 | 2026) {
+  const state = ordinaryW2Interview(year);
+  state.segmentation.filingStatus = "mfj";
+  const personal = state.sectionData["personal-info"];
+  const wages = state.sectionData["income-w2"];
+  assert.ok(personal?.standardDeductionFacts && wages);
+  personal.spouse = { firstName: "Casey", lastName: "River", ssn: "234-56-7888", dateOfBirth: "1983-01-01",
+    usResidencyMonths: "12", employmentValidSsnIssuedByDueDate: true };
+  personal.livedWithSpouseAtAnyTimeDuringYear = true;
+  Object.assign(personal.standardDeductionFacts, { spouseBlind: false, spouseCanBeClaimedAsDependent: false, spouseDeceased: false });
+  const first = wages.entries[0];
+  Object.assign(first, { wages: "35000", federalWithheld: "2000", accountHolder: "primary" });
+  wages.entries.push({ ...first, accountHolder: "spouse", employerName: "River Storage", employerEin: "23-4567800" });
+  const base = ordinaryW2PaperFacts(year);
+  const draft = { ...base, secondW2: { copyBDelivery: "separate-paper" as const, copyBDocumentId: "", sourceReference: "Casey W2",
+      employeeFirstName: "Casey", employeeMiddleInitial: "J", employeeLastName: "River", employeeSsn: "234-56-7888", copyBConfirmed: true },
+    jointWages: { spouseMiddleInitial: "J", spouseOccupation: "Teacher", bothAgreeToFile: true, onlyWagesConfirmed: true,
+      spouseCampaignFund: false, spouseMainHome: true, spouseIpPin: false, spouseDigitalAssets: false, spouseWorkAuthorized: year === 2026 ? true : null } };
+  return { state, draft };
+}
+
+it("requires separate original W-2 ownership and each spouse’s filing choices", () => {
+  const { state, draft } = jointCase(2026);
+  state.federalOrdinaryPaperDraft = confirmJointWagePaperDraft(state, draft);
+  expect(prepareGuidedFederalOrdinaryPaperReturn(state)).toBeNull();
+  expect(prepareGuidedJointWageReturn(state)).toBeTruthy();
+  for (const patch of [{ bothAgreeToFile: false }, { spouseIpPin: true }, { spouseCampaignFund: null },
+    { spouseDigitalAssets: true }, { spouseOccupation: "" }, { spouseWorkAuthorized: null }]) {
+    expect(() => confirmJointWagePaperDraft(state, { ...draft, jointWages: { ...draft.jointWages, ...patch } })).toThrow();
+  }
+  const wages = state.sectionData["income-w2"];
+  assert.ok(wages);
+  wages.entries[1].accountHolder = "primary";
+  expect(prepareGuidedJointWageReturn(state)).toBeNull();
+  expect(() => confirmJointWagePaperDraft(state, draft)).toThrow();
+  wages.entries.splice(1);
+  Object.assign(wages.entries[0], { wages: "70000", federalWithheld: "4000" });
+  const one = { ...draft, secondW2: undefined };
+  expect(confirmJointWagePaperDraft(state, one).confirmation).toBeTruthy();
+});
+
+function printed(items: PrintedItem[], x: number, y: number, right = 576) {
+  return items.filter(item => item.transform[4] >= x && item.transform[4] < right && item.transform[5] >= y && item.transform[5] < y+14)
+    .map(item => item.str.trim()).join("");
+}
+
+it("prints both joint-return identities and their occupations after reopen", async () => {
+  for (const year of [2025, 2026] as const) {
+    const { state, draft } = jointCase(year);
+    state.federalOrdinaryPaperDraft = confirmJointWagePaperDraft(state, draft);
+    const reopened = parseGuidedFlowState(JSON.stringify(state));
+    assert.ok(reopened);
+    const workspace = createWorkspaceRecord("joint-wages");
+    workspace.returnSummary.targetTaxYear = year;
+    const packet = await prepareSavedJointWagePacket({ state: reopened, workspace, cacheWorkspaceId: null,
+      template: await readFile(`forms/blank/${year}/f1040.pdf`), observedThrough: "2026-12-02" });
+    const [front, back] = await printedRows(packet.form1040, [1,2]);
+    expect(printed(front,36,660,251)).toBe("Casey J");
+    expect(printed(front,253,660,468)).toBe("River");
+    expect(printed(front,469,660)).toBe("234567888");
+    expect(printed(front,504,330)).toBe("70000");
+    expect(printed(back,504,year === 2025 ? 624 : 612)).toBe(year === 2025 ? "4146" : "4043");
+    expect(printed(back,504,year === 2025 ? 228 : 198)).toBe(year === 2025 ? "146" : "43");
+    expect(printed(back,year === 2025 ? 325 : 310.6,year === 2025 ? 96 : 90,417)).toBe("Teacher");
+  }
+});
