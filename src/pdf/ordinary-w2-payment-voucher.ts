@@ -25,8 +25,12 @@ export interface PaperInstrument {
   amount: string;
 }
 
-/** The caller supplies the same identity and line 37 as the prepared single-filer paper copy. */
-export async function renderSingleWagePaymentVoucher(template: Uint8Array, identity: SingleWageVoucherIdentity,
+export type WageVoucherIdentity = SingleWageVoucherIdentity & {
+  spouse?: Pick<SingleWageVoucherIdentity, "firstName" | "middleInitial" | "lastName" | "ssn">;
+};
+
+/** Use the identity, filer order and line 37 from the prepared paper Form 1040. */
+export async function renderWagePaymentVoucher(template: Uint8Array, identity: WageVoucherIdentity,
   amountOwed: string, instrument: PaperInstrument) {
   const year = identity.taxYear;
   const amount = confirmedVoucherPaymentAmount({ taxYear: year, returnForm: "1040", returnAmountOwed: amountOwed,
@@ -42,6 +46,11 @@ export async function renderSingleWagePaymentVoucher(template: Uint8Array, ident
   write(fields.checkOrMoneyOrderAmount, amount);
   write(fields.primaryFirstNameAndMiddleInitial, [identity.firstName, identity.middleInitial].filter(Boolean).join(" "));
   write(fields.primaryLastName, identity.lastName);
+  if (identity.spouse) {
+    write(fields.spouseTaxpayerId, identity.spouse.ssn);
+    write(fields.spouseFirstNameAndMiddleInitial, [identity.spouse.firstName, identity.spouse.middleInitial].filter(Boolean).join(" "));
+    write(fields.spouseLastName, identity.spouse.lastName);
+  }
   write(fields.streetAddress, identity.street);
   if (identity.apt) write(fields.apartment, identity.apt);
   write(fields.city, identity.city);
@@ -50,3 +59,5 @@ export async function renderSingleWagePaymentVoucher(template: Uint8Array, ident
   await flattenForm(doc.getForm(), { requireCurrentAppearances: true });
   return doc.save();
 }
+
+export { renderWagePaymentVoucher as renderSingleWagePaymentVoucher };

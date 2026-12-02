@@ -213,7 +213,7 @@ export async function executeAiTask<T>(request: AiTaskRequest<T>, execution: AiT
     completed = envelope.status === "completed" && !envelope.output?.some(item => item.content?.some(part => part.type === "refusal"));
     outputText = envelope.output_text ?? envelope.output?.flatMap(item => item.type === "message"
       ? item.content?.filter(part => part.type === "output_text").map(part => part.text ?? "") ?? [] : []).join("") ?? "";
-    if (completed) assertOpenAiVisibleOutputUsage(envelope.usage, outputText);
+    assertOpenAiVisibleOutputUsage(envelope.usage, outputText);
     const details = envelope.usage.input_tokens_details;
     // No explicit cache breakpoints are requested. Unexpected writes still require exact duration charges.
     const writes = details?.cache_write_tokens_details;

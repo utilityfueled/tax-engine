@@ -167,9 +167,10 @@ lines:
       - "tests/apps/web/ai-task-adapter.test.ts::holds OpenAI usage for an unpriced reported service tier"
       - "tests/engine/provider-eval-transport.test.ts::holds OpenAI evaluation usage for an unpriced reported service tier"
   - line: "visible-output-usage"
-    description: "Reconcile completed generated text with the reported output tokens"
+    description: "Reconcile complete and partial generated text with the reported output tokens"
     formula: >-
-      When a response completes with nonblank generated text, its reported
+      When a response includes nonblank generated text, including partial output
+      from a request that reached its token limit, its reported
       counts cannot establish zero tokens for that text. For OpenAI, hold
       the usage when the output count is zero or the reported reasoning
       count equals the full output count. For Gemini, reasoning tokens are
@@ -177,12 +178,13 @@ lines:
       count. An omitted OpenAI reasoning count with positive output is not
       contradictory. In either transport, leave contradictory usage unknown
       without settling or retrying and retain the available provider reference
-      for reconciliation. Preserve known usage for refusals, prompt blocks,
+      for reconciliation. Incomplete answers with consistent counts retain their
+      known billable usage. Preserve consistent usage for refusals, prompt blocks,
       and responses with no generated text.
     irsRef: "https://developers.openai.com/api/reference/resources/responses/methods/create; https://aistudio.google.com/api-reference/generate-content"
-    testRef: "tests/apps/web/ai-task-adapter.test.ts::holds completed provider text with provably zero visible output tokens"
+    testRef: "tests/apps/web/ai-task-adapter.test.ts::holds complete and partial provider text with provably zero visible output tokens"
     testRefs:
-      - "tests/engine/provider-eval-transport.test.ts::holds completed evaluation text with provably zero visible output tokens"
+      - "tests/engine/provider-eval-transport.test.ts::holds complete and partial evaluation text with provably zero visible output tokens"
       - "tests/apps/web/ai-task-adapter.test.ts::preserves consistent usage when reported visible output is permitted"
       - "tests/engine/provider-eval-transport.test.ts::preserves consistent evaluation usage when reported visible output is permitted"
   - line: "gemini-rejected-usage"

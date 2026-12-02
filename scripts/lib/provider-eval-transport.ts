@@ -80,7 +80,7 @@ export function createLiveProviderEvalTransport(options: { profileIds: string[];
           cachedInputTokens: details?.cached_tokens ?? 0, cacheWrite30mTokens: writes?.ttl_30m_tokens ?? 0, cacheWrite12hTokens: writes?.ttl_12h_tokens ?? 0 });
         complete = envelope.status === "completed" && !envelope.output?.some(item => item.content?.some(part => part.type === "refusal"));
         outputText = envelope.output_text ?? envelope.output?.flatMap(item => item.type === "message" ? item.content?.filter(part => part.type === "output_text").map(part => part.text ?? "") ?? [] : []).join("") ?? "";
-        if (complete) assertOpenAiVisibleOutputUsage(envelope.usage, outputText);
+        assertOpenAiVisibleOutputUsage(envelope.usage, outputText);
         reportedModel = envelope.model;
       } else {
         bodyReference = normalizeProviderEvalReference(googleBodyReference.safeParse(payload).data?.[contract.responseIdentity.googleBodyField]);
