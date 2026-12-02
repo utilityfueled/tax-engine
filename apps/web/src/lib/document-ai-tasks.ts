@@ -1,7 +1,8 @@
 import "server-only";
 import type { AiTask } from "@tax-engine/engine/src/ai-task-registry";
 import { executeAiTask, type AiTaskExecution } from "./ai-task-adapter";
-import { AI_APPLICATION_INSTRUCTIONS, applicationSchemaForTask, parseApplicationTaskOutput,
+import { applicationInstructionsForTask } from "@tax-engine/engine/src/ai-interview-instructions";
+import { applicationSchemaForTask, parseApplicationTaskOutput,
   validateApplicationSuggestions } from "@tax-engine/engine/src/ai-application-bindings";
 
 export type DocumentAiTask = Extract<AiTask, "document-classification" | "income-extraction" | "expense-categorization" | "workspace-summary" | "interview-wording">;
@@ -15,7 +16,7 @@ export function createDocumentAiExecutor(execution: AiTaskExecution = { mode: "p
   return async (task, prompt, redactedText) => {
     const context = { sources: [{ id: "document:1", text: redactedText }] };
     const result = await executeAiTask({ task, redactedText: JSON.stringify(context), schema: applicationSchemaForTask(task),
-      instructions: `${prompt}\n${AI_APPLICATION_INSTRUCTIONS}`,
+      instructions: `${prompt}\n${applicationInstructionsForTask(task)}`,
       validateGrounding(value) {
         parseApplicationTaskOutput(task, value, context);
       },

@@ -9,9 +9,6 @@ import type { GuidedFlowState } from '@/lib/guided-interview-flow';
 import { confirmGuidedOhioPaymentFacts } from '@/lib/guided-ohio-payment-facts';
 import { confirmGuidedOhioResidencyFacts } from '@/lib/guided-ohio-residency-facts';
 import { confirmGuidedPALocalEITSources, emptyGuidedPALocalEITDraft, guidedPALocalEITRowsFromW2s } from '@/lib/guided-pa-local-eit-sources';
-import { confirmGuidedPAOrdinaryReturnCompletionSources } from '@/lib/guided-pa-ordinary-return-completion';
-import { confirmGuidedPAOrdinaryReturnFacts } from '@/lib/guided-pa-ordinary-return-facts';
-import { confirmGuidedPAResidencySources } from '@/lib/guided-pa-residency-facts';
 import { confirmTwoEmployerPaperDraft, inspectTwoEmployerOriginal } from '@/lib/guided-two-employer-paper';
 import { W2_SOURCE_BOX12_FIELDS } from '@/lib/guided-w2-facts';
 import { confirmGuidedW2StateLocalSources } from '@/lib/guided-w2-state-local-facts';
@@ -21,14 +18,14 @@ import { hostedDocumentCacheId } from '@/lib/hosted-workspace-browser-state';
 import { cacheWorkspaceDocumentFiles } from '@/lib/workspace-document-file-cache';
 import { createWorkspaceRecord, ingestFilesIntoWorkspace, ingestHostedDocumentFiles } from '@/lib/workspace-storage';
 import { TaxYearInputSchema } from '@/models/inputs';
-import { blankTemplate, drawOriginalW2, enterGuidedW2, paperPrint, type FictionalW2 } from '../apps/web/pa-private-paper-sources';
+import { blankTemplate, drawOriginalW2, paperPrint, type FictionalW2 } from '../apps/web/pa-private-paper-sources';
 import { completeW2Entry, startCompleteInterview } from '../guided-interview/complete-facts';
-import { ordinaryW2Interview, ordinaryW2PaperFacts } from '../guided-interview/ordinary-w2-paper';
+import { ordinaryW2PaperFacts } from '../guided-interview/ordinary-w2-paper';
 import { guidedPAW2Complete } from './guided-pa-w2-complete';
 import { guidedReciprocalWageFixture } from './guided-oh-reciprocal-wages-complete';
 import { guidedSchoolDistrictFixture } from './guided-oh-school-district-complete';
 import { newYorkNonresident, ohioMoverFixture } from './oh-mover-official-review';
-import { paMoverNonresidentFixture } from './pa-ordinary-movers-nonresidents';
+import { paInboundMoverTwoW2Interview } from './pa-mover-two-w2';
 import { paResidentOhioRefundConfirmedState } from './pa-oh-reciprocal-browser';
 
 export const needed = <T,>(value: T | null | undefined, what = 'source'): T => {
@@ -64,48 +61,9 @@ const fictionalCopyB = (w: Partial<FictionalW2> & Pick<FictionalW2, 'box1' | 'st
   employer: 'Synthetic Recovery Employer', ein: '12-3456789', employerAddress: '1 Fictional Payroll Way', street: '1 Fictional Home St',
   cityLine: 'Fictional City', box2: '0.00', box4: '0.00', box6: '0.00', stateId: 'FICTIONAL-ID', ...w }, name);
 
-// (a) From tests/apps/web/pa-private-two-w2-paper.test.ts (preparedTwoW2, mover shape): a NY job ended July 11, the July 15 move
-// into Harrisburg, a PA job from July 21. Hand-derived there: PA-40 1a 24000; 24,000 x 3.07% = 736.80 -> 737 on line 12; line 13 737.
-const harrisburg = { street: '41 Fictional Market Street', city: 'Harrisburg', state: 'PA', zip: '17101' };
-const moverW2s: [FictionalW2, FictionalW2] = [
-  { employer: 'Synthetic Keystone Employer', ein: '12-3456789', employerAddress: '100 Payroll Ave, Harrisburg PA 17101', street: harrisburg.street,
-    cityLine: 'Harrisburg PA 17101', box1: '24000.00', box2: '1500.00', box4: '1488.00', box6: '348.00', state: 'PA', stateId: '00000001', box16: '24000.00', box17: '736.80' },
-  { employer: 'Synthetic Hudson Analytics', ein: '13-0000101', employerAddress: '250 Fictional W 34th St, New York NY 10119', street: harrisburg.street,
-    cityLine: 'Harrisburg PA 17101', box1: '15000.00', box2: '900.00', box4: '930.00', box6: '217.50', state: 'NY', stateId: '13000010', box16: '15000.00', box17: '0.00' },
-];
-const moverPayroll = [
-  { paidOn: '2025-12-31', serviceFrom: '2025-07-21', serviceThrough: '2025-12-31', pa: '24000.00', outside: '0' },
-  { paidOn: '2025-07-11', serviceFrom: '2025-01-01', serviceThrough: '2025-07-11', pa: '0', outside: '15000.00' },
-];
-
+// (a) tests/fixtures/pa-mover-two-w2.ts (hand-derived: PA-40 1a 24000, line 12 737, line 13 737).
 export async function paInboundMoverTwoW2(workspaceId: string, reversed = false, adapter: Adapter = 'self-host') {
-  const [first, second] = reversed ? [moverW2s[1], moverW2s[0]] : moverW2s;
-  const rows = reversed ? [moverPayroll[1], moverPayroll[0]] : moverPayroll;
-  const state = ordinaryW2Interview(2025);
-  state.segmentation.stateCode = 'PA';
-  const person = needed(state.sectionData['personal-info']);
-  Object.assign(person, { addressLine1: harrisburg.street, addressLine2: '', city: harrisburg.city, state: harrisburg.state, zip: harrisburg.zip });
-  enterGuidedW2(state, 0, first);
-  enterGuidedW2(state, 1, second);
-  const base = TaxYearInputSchema.parse(needed(buildTaxInputFromGuidedData(state)));
-  const { input: fixture, facts, sources } = paMoverNonresidentFixture('inbound', 2025);
-  facts.timing.asOfDate = '2026-04-10';
-  const [row] = fixture.paResidencySources.wages;
-  fixture.paResidencySources.wages = rows.map((p, originalIndex) => ({ ...needed(row), originalIndex,
-    sourceReference: `Fictional W-2 ${originalIndex + 1} original`, payroll: [{ sourceReference: `Fictional payroll register ${originalIndex + 1}`,
-      paidOn: p.paidOn, serviceFrom: p.serviceFrom, serviceThrough: p.serviceThrough, grossCompensation: originalIndex ? second.box1 : first.box1,
-      paServicesCompensation: p.pa, outsidePAServicesCompensation: p.outside }] }));
-  const paResidencySources = confirmGuidedPAResidencySources(base, fixture.paResidencySources);
-  const current = { ...base, paResidencySources };
-  const paOrdinaryReturnFacts = confirmGuidedPAOrdinaryReturnFacts(current, facts, person);
-  const t = base.taxpayer.primary;
-  const [jurisdiction] = sources.otherStateTaxes.jurisdictions;
-  const paOrdinaryReturnCompletionSources = confirmGuidedPAOrdinaryReturnCompletionSources(current, {
-    ...sources, otherStateTaxes: { ...sources.otherStateTaxes, status: 'none_paid', jurisdictions: [{ ...needed(jurisdiction), state: 'NY',
-      accountName: `${t.firstName} ${t.lastName}`, accountSsn: t.ssn, completeThroughDate: '2026-04-10', taxPaid: '0', incomeTaxWithheld: '0' }] },
-  }, paOrdinaryReturnFacts);
-  state.sectionData['state-return'] = { stateEstimatedPayments: [], additionalStateWithholding: '', paResidencySources, paOrdinaryReturnFacts, paOrdinaryReturnCompletionSources };
-  const originals = await Promise.all([first, second].map((w, i) => drawOriginalW2(w, `Fictional-mover-${i + 1}-2025-W-2.pdf`)));
+  const { state, originals } = await paInboundMoverTwoW2Interview(reversed);
   const { workspace, cacheWorkspaceId } = await ingestOriginals(workspaceId, 2025, originals, adapter);
   // The private paper drafts select the uploaded Copy B by its local PDF name, which the hosted shell does not keep
   // (see the hosted Copy B test in tests/apps/web/state-cohort-encrypted-recovery.test.ts); hosted keeps the interview only.

@@ -20,7 +20,7 @@ export async function renderOrdinaryBankInterestScheduleB(raw: unknown, name: st
     name, ssn, answers:scheduleBPartThree, template});
 }
 
-export function renderOrdinaryDividendScheduleB(raw: unknown, name: string, ssn: string, line3b: string, template?: Uint8Array, line2b?: string) {
+export function renderOrdinaryDividendScheduleB(raw: unknown, name: string, ssn: string, line3b?: string, template?: Uint8Array, line2b?: string) {
   const {dividend, bankInterest, scheduleBPartThree} = z.object({dividend: OrdinaryQualifiedDividendSchema,
     bankInterest: OrdinaryBankInterestSchema.optional(), scheduleBPartThree: DomesticScheduleBAnswersSchema.optional()}).parse(raw);
   return renderDomesticScheduleB({year:dividend.taxYear, dividends:{payer:dividend.payer, reported:dividend.ordinaryDividends, transfer:line3b},

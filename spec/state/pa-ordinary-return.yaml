@@ -251,6 +251,30 @@ lines:
       - "tests/apps/web/pa-engine-cohorts-saved-round-trip.test.ts::PA 2026 Schedule C draft gives the same lines after the State Return packets are saved and reopened"
       - "tests/apps/web/pa-engine-cohorts-saved-round-trip.test.ts::PA 2026 wage-only balance due draft gives the same lines after the State Return packets are saved and reopened"
       - "tests/apps/web/pa-engine-cohorts-saved-round-trip.test.ts::PA 2026 married joint draft gives the same lines after the State Return packet is saved and reopened"
+  - line: "currency-regroup-keeps-confirmation"
+    description: Tabbing through a confirmed amount without typing keeps the saved original and its confirmation
+    formula: >-
+      The grouped-money field shows 60000.25 as 60,000.25 and reports the
+      regrouped text when focus leaves it. A change that only adds or removes
+      thousands separators (the same amount once commas are stripped) is not
+      an edit: the PA panels drop it, so the saved original stays as entered,
+      the panel writes nothing, and no source confirmation is cleared. A real
+      edit still clears the confirmation.
+    testRef: "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::PA residency panel keeps a confirmed payroll amount and its confirmation when tabbed through"
+    testRefs:
+      - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::PA completion panel keeps a confirmed other-state tax amount and its confirmation when tabbed through"
+      - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::PA resident credit panel keeps confirmed amounts and its packet when tabbed through"
+      - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::PA reciprocity panel keeps a confirmed PA withholding and both confirmations when tabbed through"
+      - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::PA return facts panel keeps confirmed payment amounts and the confirmation when tabbed through"
+      - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::PA care panel keeps confirmed care amounts and the confirmation when tabbed through"
+      - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::PA OID panel keeps confirmed 1099-OID amounts when tabbed through"
+      - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::401(k) plan record used by the PA paper keeps its confirmed total deferrals when tabbed through"
+      - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::PA rental expense panel keeps confirmed PA amounts when tabbed through"
+      - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::PA 2026 estimate review panel keeps a confirmed maximum expected wage when tabbed through"
+      - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::PA digital refund panel keeps confirmed filed-return amounts when tabbed through"
+      - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::PA reciprocal Ohio refund panel keeps confirmed Ohio amounts when tabbed through"
+      - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::PA union dues panel keeps a confirmed receipt amount when tabbed through"
+      - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::PA royalty filed originals panel keeps confirmed filed federal amounts when tabbed through"
   - line: "nonresident-home-state-payment-boundaries"
     description: Hold nonresident payment histories outside the finite home-state method
     formula: >-

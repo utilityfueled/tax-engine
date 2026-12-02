@@ -1,6 +1,6 @@
 "use client";
 import { paRentalAmountFields, paRentalWorksheetQuestions, type PARentalIncomeExpensesData } from "@/lib/guided-pa-rental-facts";
-import { CurrencyField } from "./currency-field";
+import { CurrencyField } from "./source-currency-field";
 import { BooleanFact, TextFact } from "./fact-fields";
 
 export function PARentalExpenseDetails({ value, onChange }: { value?: PARentalIncomeExpensesData; onChange: (patch: PARentalIncomeExpensesData) => void }) {

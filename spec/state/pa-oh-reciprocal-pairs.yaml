@@ -489,6 +489,20 @@ lines:
       residency panel already does for payroll amounts; the stored value is
       1074.50.
     testRef: "tests/apps/web/oh-resident-pa-refund-2025-guided.test.tsx::accepts the PA withholding as the currency field displays it after blur (1,074.50)"
+  - line: "guided-2b-grouped-payroll"
+    description: "The 2B reciprocity proof confirms when the PA payroll amounts are displayed grouped after blur"
+    formula: |
+      Found by the keyboard-only 2B journey: focusing and leaving a PA payroll
+      amount shows 35000 as 35,000 and saves that text (CurrencyField blur).
+      The residency confirmation ungroups payroll (35,000 -> 35000), but the
+      reciprocity confirmation copied each employee segment's actual payroll
+      row from the unconfirmed, still grouped residency data, so the two no
+      longer matched and confirmation refused with "actual employee, legal
+      withholding, earning-period and nondeferred sources required". The
+      segment's actual payroll now carries the same ungrouped amounts the
+      residency confirmation stores: gross 35000, PA services 35000, outside
+      PA 0, and the PA-40 refund stays 1,075.
+    testRef: "tests/apps/web/oh-resident-pa-refund-2025-guided.test.tsx::confirms the reciprocity proof when the PA payroll amounts are displayed grouped after blur (35,000)"
   - line: "browser-1b-2025"
     description: "Browser journey: PA resident's Ohio refund records (1B) through the ordinary UI"
     formula: |
@@ -512,6 +526,57 @@ lines:
       summary shows $1,075 (line 13 and refund, pair-2b-2025); Review shows
       the PA card; reload and reopen keep both packets identical.
     testRef: "apps/web/tests/pa-oh-reciprocal-2b-refund.spec.ts::enters the PA reciprocity refund proof, confirms, reviews, saves and reopens"
+  - line: "browser-keyboard-2025"
+    description: "Keyboard-only pass of the 1B and 2B journeys, and the PA currency-field focus defect it found"
+    formula: |
+      The 1B and 2B journeys at 1280px with Tab or Shift+Tab to reach each
+      control, Enter on buttons, typed text and select typeahead; no click,
+      fill or assigned focus (apps/web/tests/helpers/journey-actor.ts). Same
+      amounts as browser-1b-2025 ($1,842 tax, $1,919 due) and browser-2b-2025
+      ($1,075 refund). Found: tabbing past a confirmed PA payroll amount, with
+      no typing, saves 60000.25 as 60,000.25 and clears the PA residency
+      confirmation (CurrencyField blur reformat, currency-field.tsx:78-82, and
+      pa-residency-details.tsx:58). Assigned to the PA lane and held as
+      test.fixme; the 1B keyboard journey reconfirms the reopened packets as a
+      keyboard user would and records which. The 2B side of the same grouping
+      is fixed here (guided-2b-grouped-payroll).
+    testRef: "apps/web/tests/pa-oh-reciprocal-1b-refund.spec.ts::enters the Ohio refund records, confirms, reviews, saves and reopens"
+    testRefs:
+      - "apps/web/tests/pa-oh-reciprocal-2b-refund.spec.ts::enters the PA reciprocity refund proof, confirms, reviews, saves and reopens"
+      - "apps/web/tests/pa-oh-reciprocal-keyboard-focus.spec.ts::tabbing past a confirmed PA payroll amount keeps the amount and the confirmation"
+  - line: "browser-pa-mover-paper-2025"
+    description: "Browser journey: PA inbound mover with two W-2s, private PA-40 download, in both entry orders"
+    formula: |
+      2025 PA part-year resident (moved into Harrisburg July 15): NY W-2
+      $15,000 (work through July 11, not PA compensation) and PA W-2 $24,000
+      (from July 21, PA withheld 736.80), entered PA first and NY first. Both
+      original Copy B PDFs are uploaded in W-2 Income, chosen in the federal
+      paper details, confirmed, saved and reopened; the private PA-40 is then
+      prepared and downloaded at 1280px and 390px on a self-host localhost
+      server with TAX_ENGINE_PRIVATE_PAPER_REHEARSAL=1. Printed text read
+      back: EXAMPLE and 111223333 on page 1 with the P period 07/15 and 12/31;
+      lines 1a, 1c, 9 and 11 24000; 24,000 x 3.07% = 736.80 -> 737 on line 12;
+      line 13 737; lines 24 737, 25 0, 28 0, 29 0; the compensation statement
+      lists both employers with the NY wages as NOT PA COMPENSATION. Both
+      downloaded W-2s are byte-identical to the uploads in either order.
+      Hosted is skipped: the hosted rehearsal needs a Vercel preview actor and
+      the hosted shell renames uploads, so no Copy B can be chosen.
+    testRef: "apps/web/tests/pa-mover-two-w2-paper.spec.ts::uploads both originals, confirms the federal paper sources, reopens and downloads the private PA-40"
+  - line: "browser-oh-mover-review-2025"
+    description: "Browser journey: Ohio mover into Columbus, saved, reopened and review PDF downloaded"
+    formula: |
+      The Ohio lane's mover-in cohort (spec/state/oh-mover-nonresident-official-review.yaml
+      mover-in-values): VA to OH on July 1, 2025; one W-2, federal wages
+      $61,000, VA row $24,400, OH row $36,600 with $800 Ohio withholding. The
+      confirmed guided return is saved and reopened in the browser (residency
+      and header unchanged), then the review PDF is downloaded from the Return
+      Bundle at 1280px and 390px. Printed text read back with pypdf: the
+      taxpayer's last name and no SSN; IT 1040, IT NRC, Schedule of Credits and
+      Schedule of Withholding included, no SD 100; VA, 2503, FRAN, 07 01 25;
+      36600, 24400, .4000; tax $342 + 0.0275 x $32,800 = $1,244; IT NRC line 20
+      round($1,244 x .4000) = $498; tax after credits $746; withholding $800;
+      refund $54.
+    testRef: "apps/web/tests/oh-mover-into-ohio-review.spec.ts::saves, reopens and downloads the Ohio part-year review PDF"
   - line: "recovery-2025"
     description: "Encrypted backup, wipe and restore of one saved return per state lane, self-host and hosted adapters"
     formula: |

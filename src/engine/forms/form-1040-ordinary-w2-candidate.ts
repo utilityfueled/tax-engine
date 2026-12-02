@@ -14,7 +14,7 @@ import { FEDERAL_2026_CONSTANTS, FEDERAL_2026_INDEXED } from "@/models/federal-2
 import { DependentSchema, EducatorExpenseSourceSchema, StandardDeductionFactsSchema, TaxpayerSchema, TaxYearInputSchema, W2Schema } from "@/models/inputs.js";
 import { DomesticScheduleBAnswersSchema, OrdinaryBankInterestSchema, exceedsScheduleBIncomeThreshold } from "@/models/ordinary-bank-interest.js";
 import { isActualDate } from "@/utils/civil-date.js";
-import { OrdinaryQualifiedDividendSchema } from "@/models/ordinary-qualified-dividend.js";
+import { CapitalDistributionExceptionSchema, OrdinaryQualifiedDividendSchema } from "@/models/ordinary-qualified-dividend.js";
 import { resolveDirectQualifiedDividend } from "../qualified-dividend-source.js";
 import { d, roundDollar, sumStrings, zeroFloor } from "@/utils/decimal.js";
 import { calculateCapitalGainsTax, calculateRegularIncomeTax, regularIncomeTaxSource, type RegularIncomeTaxSource } from "@/utils/tax-math.js";
@@ -232,7 +232,7 @@ const dividendEvidence = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdingCo
 });
 const interestEvidence = z.strictObject({sourceReference:reference, taxpayerSsn:ssn, record:OrdinaryBankInterestSchema});
 const dividendOriginals = z.union([
-  dividendEvidence.extend({onlyDomesticDividendsAndWagesConfirmed:z.literal(true)}),
+  dividendEvidence.extend({onlyDomesticDividendsAndWagesConfirmed:z.literal(true), capitalDistributionException:CapitalDistributionExceptionSchema.optional()}),
   dividendEvidence.extend({onlyDomesticInterestDividendsAndWagesConfirmed:z.literal(true),
     noOtherScheduleBTriggersConfirmed:z.literal(true), originalInterest:interestEvidence}),
 ]).refine(proof => d(proof.originalDividend.record.qualifiedDividends).isZero() || proof.holdingPeriodAndNoRelatedPaymentsConfirmed === true,
@@ -274,12 +274,13 @@ export type OrdinaryW2Form1040Workpaper = z.input<typeof ordinaryWageWorkpaper>;
 export type OrdinaryW2EducatorForm1040Sources = z.input<typeof educatorSourcesSchema>;
 export type OrdinaryW2EducatorForm1040Workpaper = z.input<typeof educatorWorkpaperSchema>;
 type OrdinaryW2Form1040Line =
-  | "4b" | "5b" | "6a" | "6b" | "12f" | "13a" | "13b"
+  | "7a" | "4b" | "5b" | "6a" | "6b" | "12f" | "13a" | "13b"
   | "1a" | "1z" | "2b" | "3a" | "3b" | "8" | "9" | "10" | "11a" | "11b" | "12e" | "14" | "15" | "16" | "17" | "18" | "19" | "20" | "21" | "22" | "23"
   | "24" | "24a" | "24b" | "24c" | "25a" | "25b" | "25c" | "25d" | "26" | "27a" | "28" | "29" | "30" | "31"
   | "32" | "32a" | "32b" | "32c" | "33" | "34" | "35a" | "36" | "37";
 export interface OrdinaryW2Form1040Result {
   primaryClaimedAsDependent?: true;
+  scheduleDNotRequired?: true;
   taxYear: 2025 | 2026;
   authority: {
     annualInstructions: "final" | "awaiting-final";
@@ -353,10 +354,17 @@ export function calculateOrdinaryW2WithQualifiedDividends(raw: unknown, original
   if (row.taxYear !== workpaper.taxYear || proof.sourceReference !== row.originalStatementReference ||
       proof.sourceReference === workpaper.originalW2.sourceReference || proof.taxpayerSsn !== sources.taxpayer.primary.ssn.replaceAll("-", "") ||
       JSON.stringify(proof.record) !== JSON.stringify(row)) throw new Error("Reconcile the original dividend statement with the taxpayer and year.");
+  const gain = d(row.totalCapitalGainDistributions);
+  const exception = "capitalDistributionException" in workpaper && workpaper.capitalDistributionException;
+  if (gain.gt(0) !== Boolean(exception) || (exception && (bank || exception.statementRecipientLastFour !== proof.taxpayerSsn.slice(-4)))) {
+    throw new Error("Review the original fund distribution, all capital gains and losses, and the opportunity fund deferral decision.");
+  }
   const qualified = resolveDirectQualifiedDividend(row,{taxYear:row.taxYear, filingStatus:"single",spousePresent:false,asOfDate:observedThrough}).amount;
   if (!qualified.eq(row.qualifiedDividends)) throw new Error("Check the original qualified dividend and lot records.");
-  const result = projectOrdinaryW2(sources, workpaper, observedThrough, {dividend:{ordinary:d(row.ordinaryDividends),qualified}, bankInterest:bank && d(bank.interestIncome)});
-  return result;
+  const result = projectOrdinaryW2(sources, workpaper, observedThrough, {
+    dividend: {ordinary: d(row.ordinaryDividends), qualified, gain}, bankInterest: bank && d(bank.interestIncome),
+  });
+  return {...result, ...(exception ? {scheduleDNotRequired: true as const} : {})};
 }
 
 export function digestBankInterestForm1040Sources(rawSources: unknown): string {
@@ -794,7 +802,7 @@ function projectOrdinaryW2(
     overtime?: ReturnType<typeof d>;
     studentLoan?: ReturnType<typeof d>;
     educator?: { source: z.output<typeof educatorExpenseSchema>; original: z.output<typeof educatorWorkpaperSchema>["originalEducatorExpense"] };
-    dividend?: {ordinary:ReturnType<typeof d>; qualified:ReturnType<typeof d>};
+    dividend?: {ordinary:ReturnType<typeof d>; qualified:ReturnType<typeof d>; gain:ReturnType<typeof d>};
     bankInterest?: ReturnType<typeof d>;
     allowEarnedIncomeCredit?: boolean;
     traditionalDeferral?: boolean;
@@ -853,7 +861,7 @@ function projectOrdinaryW2(
   const childlessEicEnd = joint
     ? taxYear === 2025 ? d("26214") : FEDERAL_2026_INDEXED.eitc.completedPhaseOutMFJ[0]
     : taxYear === 2025 ? d("19104") : FEDERAL_2026_INDEXED.eitc.completedPhaseOutSingleHoH[0];
-  if ((!claimedStudent && !allowEarnedIncomeCredit && wages.lt(childlessEicEnd)) || (!minimumTax && wages.plus(pension?.taxable ?? 0).plus(retirement?.taxable ?? 0).plus(bankInterest ?? 0).plus(dividend?.ordinary ?? 0).plus(government?.taxableUnemployment ?? 0).gt(constants.amt.exemption[taxpayer.filingStatus])) || withholding.gt(wages) ||
+  if ((!claimedStudent && !allowEarnedIncomeCredit && wages.lt(childlessEicEnd)) || (!minimumTax && wages.plus(pension?.taxable ?? 0).plus(retirement?.taxable ?? 0).plus(bankInterest ?? 0).plus(dividend?.ordinary ?? 0).plus(dividend?.gain ?? 0).plus(government?.taxableUnemployment ?? 0).gt(constants.amt.exemption[taxpayer.filingStatus])) || withholding.gt(wages) ||
       medicareWages.gt(constants.additionalMedicareTax.threshold[taxpayer.filingStatus])) {
     throw new Error("Form 1040 sources are outside the bounded ordinary wage range.");
   }
@@ -894,7 +902,8 @@ function projectOrdinaryW2(
   const reportedWages = roundDollar(wages);
   const reportedInterest = roundDollar(bankInterest ?? d(0));
   const benefits = roundDollar(government?.taxableUnemployment ?? d(0));
-  const totalIncome = reportedWages.plus(pension?.taxable ?? 0).plus(retirement?.taxable ?? 0).plus(reportedInterest).plus(benefits).plus(roundDollar(d(dividend?.ordinary)));
+  const reportedGain = roundDollar(d(dividend?.gain));
+  const totalIncome = reportedWages.plus(pension?.taxable ?? 0).plus(retirement?.taxable ?? 0).plus(reportedInterest).plus(benefits).plus(roundDollar(d(dividend?.ordinary))).plus(reportedGain);
   const agi = totalIncome.minus(adjustment);
   const schedule1A = overtime ?? senior;
   if (itemized && itemized.lte(standard.standardDeduction)) {
@@ -903,7 +912,7 @@ function projectOrdinaryW2(
   const deductionUsed = itemized ?? standard.standardDeduction;
   const totalDeductions = deductionUsed.plus(schedule1A ?? 0).plus(cashGift ?? 0);
   const taxable = zeroFloor(agi.minus(totalDeductions));
-  const capital = dividend && calculateCapitalGainsTax(taxable, dividend.qualified, d(0), taxpayer.filingStatus, constants);
+  const capital = dividend && calculateCapitalGainsTax(taxable, dividend.qualified, reportedGain, taxpayer.filingStatus, constants);
   const tax = roundDollar(capital?.tax ?? calculateRegularIncomeTax(taxable, taxpayer.filingStatus, constants));
   if (minimumTax) checkOrdinaryW2MinimumTax(taxYear, agi, standard.standardDeduction, tax);
   const payrollPaid = roundDollar(withholding);
@@ -924,6 +933,7 @@ function projectOrdinaryW2(
     lines: {
       "1a": income, "1z": income, ...(educator || government || studentLoan || personalHsa ? { "8": benefits.toFixed() } : {}),
       ...(dividend ? { "3a": roundDollar(dividend.qualified).toFixed(), "3b": roundDollar(dividend.ordinary).toFixed() } : {}),
+      ...(dividend?.gain.gt(0) ? { "7a": reportedGain.toFixed() } : {}),
       ...(bankInterest ? { "2b": reportedInterest.toFixed() } : {}),
       ...(pension?.ira ? { "4b": pension.taxable.toFixed() } : pension ? { "5b": pension.taxable.toFixed() } : {}),
       ...(retirement ? {"6a":retirement.total.toFixed(),"6b":retirement.taxable.toFixed()} : {}), "9": totalIncome.toFixed(),

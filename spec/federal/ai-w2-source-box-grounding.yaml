@@ -1,0 +1,26 @@
+form: "AI-W2-Source-Box-Grounding"
+fullName: "Source evidence for ordinary W-2 federal wage and withholding proposals"
+taxYear: 2026
+irsReference: "IRS Form W-2, Copy B, boxes 1 and 2 (https://www.irs.gov/pub/irs-pdf/fw2.pdf)"
+notes: |
+  The 2025 and 2026 employee copies label box 1 Wages, tips, other compensation
+  and box 2 Federal income tax withheld. Known proposals on an identified W-2
+  require the taxpayer's literal cell evidence. Unreadable or ambiguous cells can
+  remain unknown. These are unconfirmed income-extraction proposals.
+lines:
+  - line: "box-and-value"
+    description: "Bind the wage or withholding proposal to its unique printed cell"
+    formula: "Require the literal quote to contain its field anchor and the entire printed amount. Compare exact Decimal values. A bare amount, box label number, another box or another form cannot supply the fact."
+    testRef: "tests/engine/ai-w2-source-box-grounding.test.ts::requires the named W-2 box and its printed amount in the quoted evidence"
+  - line: "zero-and-unknown"
+    description: "Distinguish printed zero from unknown withholding"
+    formula: "Accept explicit zero in box 2. Missing, blank, malformed, duplicated or conflicting source cells cannot ground known amounts. A null proposal stays null."
+    testRef: "tests/engine/ai-w2-source-box-grounding.test.ts::keeps printed withholding zero distinct from a blank or ambiguous cell"
+  - line: "federal-wages"
+    description: "Recognize the explicitly labeled federal wages row of an ordinary W-2"
+    formula: "Accept a single identified W-2 with an explicit federal wages row; state wages and code 12 amounts do not supply its value. Existing state and retirement fields retain their separate contracts."
+    testRef: "tests/engine/ai-w2-source-box-grounding.test.ts::binds the federal wage label independently of state rows"
+  - line: "document-adapter"
+    description: "Enforce the same cell identity at the document application boundary"
+    formula: "A mismatched wage extracted by the synthetic document adapter is rejected and its single attempt is recorded; a correct withholding quote returns the proposal for review."
+    testRef: "tests/apps/web/document-ai-w2-source-box.test.ts::enforces W-2 source boxes through the document adapter and records each observation once"
