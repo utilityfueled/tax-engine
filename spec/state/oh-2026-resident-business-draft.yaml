@@ -94,3 +94,11 @@ lines:
     description: "The draft never qualifies for filing and keeps private references out of the result"
     formula: "calculationStatus incomplete, reviewStatus independent-review-pending, filingQualified false; no SSN, last name or source reference in the serialized result; the inputs are not mutated."
     testRef: "tests/engine/state/oh-2026-resident-business-draft.test.ts::keeps the resident business draft non-filing and private"
+  - line: "withholding-whole-dollars"
+    description: "The no-balance-due test compares the tax with the Ohio withholding as line 14 prints it"
+    formula: |
+      Reviewer hold-only item. The source projection already rounds the summed Ohio W-2 withholding (oh-2026-ordinary-source.ts,
+      roundDollar(withholding)), and the draft now rounds again at the comparison so the test reads the printed line 14.
+      Under-the-cap example, tax 872: withholding 871.60 -> 872, refund 0, no balance due; 871.40 -> 871, one dollar short, holds
+      (a 2026 balance due needs the unpublished IT/SD 2210 method).
+    testRef: "tests/engine/state/oh-2026-resident-business-draft.test.ts::compares Ohio withholding %s to the tax the way line 14 prints it"

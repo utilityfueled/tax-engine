@@ -628,14 +628,16 @@ export function determineBothSpousesQualifyingIncome(
 ): boolean {
   if (filingStatus !== "married_filing_jointly") return false;
 
+  // Spec: state/oh-whole-dollar-thresholds.yaml#joint-qualifying-income. 2025 figures are whole dollars before the $500 test.
+  const figure = (value: Decimal | string | number | undefined) => taxYear === 2025 ? roundDollar(d(value)) : d(value);
   if (
     primaryQualifyingIncome !== undefined ||
     spouseQualifyingIncome !== undefined
   ) {
     const threshold = new Decimal(500);
     return (
-      d(primaryQualifyingIncome).greaterThanOrEqualTo(threshold) &&
-      d(spouseQualifyingIncome).greaterThanOrEqualTo(threshold)
+      figure(primaryQualifyingIncome).greaterThanOrEqualTo(threshold) &&
+      figure(spouseQualifyingIncome).greaterThanOrEqualTo(threshold)
     );
   }
 
@@ -655,8 +657,8 @@ export function determineBothSpousesQualifyingIncome(
 
   const threshold = new Decimal(500);
   return (
-    derived.primary.greaterThanOrEqualTo(threshold) &&
-    derived.spouse.greaterThanOrEqualTo(threshold)
+    figure(derived.primary).greaterThanOrEqualTo(threshold) &&
+    figure(derived.spouse).greaterThanOrEqualTo(threshold)
   );
 }
 
@@ -901,12 +903,16 @@ export function buildOhioResidentReturnInput(
       ? overlay.sdWithholdingOverride
       : extractSchoolDistrictWithholding(w2s, form1099Rs);
 
+  // Spec: state/oh-whole-dollar-thresholds.yaml#retirement-income. Table 2 bands are whole dollars ("$5,001 - $8,000") and
+  // booklet p.5 says "Round all figures to the nearest dollar": the 2025 eligible 1099-R amounts are summed with cents and
+  // rounded once (the federal line 5b rule), less the whole-dollar Schedule of Adjustments line 34 deduction.
+  const wholeDollars2025 = (value: Decimal) => federalResult.taxYear === 2025 ? roundDollar(value) : value;
   const retirementIncome =
     overlay.retirementIncomeOverride !== undefined
-      ? overlay.retirementIncomeOverride
+      ? wholeDollars2025(d(overlay.retirementIncomeOverride))
       : Decimal.max(
-          extractRetirementIncome(form1099Rs).minus(
-            d(overlay.uniformedServicesRetirement),
+          wholeDollars2025(extractRetirementIncome(form1099Rs)).minus(
+            wholeDollars2025(d(overlay.uniformedServicesRetirement)),
           ),
           new Decimal(0),
         );

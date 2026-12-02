@@ -211,6 +211,24 @@ For human review (recorded, not changed):
 - IT NRC pages 2-3 (Sections II and III) are not printed. They are for business income apportionment; the booklet's "Include all necessary schedules and worksheets" (p.5) does not require blank pages for a wage-only filer, but ODT has not said so expressly.
 - The 2026 drafts (resident Schedule C, retiree, household) rest on statute and the 2026 draft booklet; no final 2026 Ohio form exists.
 
+## Pre-merge review fixes (2026-12-02)
+
+- Blur regroup (19102cb4): `apps/web/src/components/guided-interview/ohio-currency-field.tsx` saves the regroup before
+  confirmation (Codex's `oh-business-native` pins `'10,000'`) and drops it once confirmed; the PA wrapper is unchanged.
+  All ten Ohio native browser specs pass with `--retries=0`, each on a fresh production server.
+- The 36 digest failures at 18916b33 were Codex's 92ac0b27 (2025 EIC audit wording); 8734ce35 restored the wording on main.
+- D1 (8f8ffb77, spec `state/oh-whole-dollar-thresholds.yaml`): the 2025 Table 2 tier used cents retirement income
+  (8,000.40 took 200). Retirement income is now the cents sum of eligible 1099-Rs rounded once (the federal line 5b
+  rule) less the rounded line 34 deduction. The sweep made each 2025 Schedule of Adjustments line a rounded figure, so MAGI
+  is whole for every band. It also rounds qualifying business income before the cap and each spouse's qualifying income
+  before the $500 test, and lump sum worksheet lines 1 and 3 before Table 2. Before the fix, 22 of the 23 new tests failed;
+  the two-pension 2,499.50 + 2,500.50 case already passed and stays as a guard against rounding each 1099-R first. No
+  predecessor digest changed. The 2026 business draft's withholding comparison was already on the rounded line 14
+  (the projection rounds it); the explicit rounding and the 871.60 / 871.40 test pin it.
+- Not changed: Lump sum worksheet line 5 (multiple x credit) can be fractional for some Table 1 multiples. It is not a
+  band edge and prints rounded. For a return with both IRA and non-IRA 1099-Rs, the Ohio total is rounded once and can
+  differ by $1 from printed federal lines 4b + 5b.
+
 ## Final verification, round four (2026-12-02, Node 26.13.1, tree 6639366f after merging claude/2026-state-returns e03ceac5)
 
 - `pnpm typecheck` and `pnpm typecheck:web`: exit 0. `pnpm build:web`: exit 0 (at 44ad4a76, before the merge; the merge touched no Ohio or guided-interview source).
