@@ -51,3 +51,16 @@ lines:
       public whole-return and filing gates still require qualification.
     irsRef: "https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=4; https://www.irs.gov/pub/irs-dft/p1040--dft.pdf#page=5"
     testRef: "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::pairs Schedule 1 and Form 1040 for an actual K–12 teacher in both years"
+  - line: "paired-paper"
+    description: "Print a single teacher's complete 1040 and Schedule 1 from the same receipt and payroll workpapers"
+    formula: >-
+      Fill the named taxpayer and SSN on Schedule 1, the educator deduction
+      on line 11, and total adjustments on line 26. Print the same adjustment
+      on Form 1040 line 10 and recompute AGI, taxable income, tax and the
+      balance due. Use the final official annual blanks for both forms.
+      For a confirmed physical Copy B, leave it for the taxpayer to attach.
+      For an uploaded original, require its unchanged hash and include the
+      original. Classroom receipts remain taxpayer records. Preserve the
+      annual-instructions qualification on both forms.
+    irsRef: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf; https://www.irs.gov/pub/irs-prior/f1040s1--2026.pdf"
+    testRef: "tests/pdf/ordinary-w2-paper-1040.test.ts::prints the teacher's actual Schedule 1 deduction and the resulting Form 1040 balance"

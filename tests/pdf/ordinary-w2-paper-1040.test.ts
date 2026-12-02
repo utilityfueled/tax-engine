@@ -6,14 +6,16 @@ import { StandardDeductionFactsSchema, TaxpayerSchema, W2Schema } from "@/models
 import { QUALIFIED_FILING_SCENARIOS } from "@/pdf/filing-registry.js";
 import { createHash } from "node:crypto";
 
+import { ordinaryClassroomSupplies } from "../fixtures/ordinary-classroom-supplies.js";
+import { digestOrdinaryW2EducatorForm1040Sources } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { printedRows } from "./printed-page-text.js";
 
 const taxpayerSsn = "123456789";
 const federalId = "123456780";
 const name = { firstName: "Fictional J", lastName: "Example", ssn: taxpayerSsn };
-async function papers(taxYear: 2025 | 2026) {
+async function papers(taxYear: 2025 | 2026, federalWithheld = "2000") {
   const w2 = W2Schema.parse({ taxYear, accountHolder: "primary", employer: { name: "Fictional Workshop", ein: "12-3456780" },
-    wages: "35000", federalWithheld: "2000", medicareWages: "35000", medicareWithheld: "507.50" });
+    wages: "35000", federalWithheld, medicareWages: "35000", medicareWithheld: "507.50" });
   const taxpayer = TaxpayerSchema.parse({ taxYear, filingStatus: "single", primary: { ...name, dateOfBirth: "1980-01-01" },
     address: { street: "10 Sample St", city: "Harrisburg", state: "PA", zip: "17101" } });
   const standardDeductionFacts = StandardDeductionFactsSchema.parse({ primaryBlind: false, primaryCanBeClaimedAsDependent: false,
@@ -29,14 +31,14 @@ async function papers(taxYear: 2025 | 2026) {
     coveredCredits: { eic: "0", actc: "0", americanOpportunity: "0", adoption: "0" }, fullRefundRequested: true };
   const copy = await PDFDocument.create();
   const copyPage = copy.addPage();
-  copyPage.drawText(`Synthetic Form W-2 Copy B, ${taxYear}: Fictional J Example, 35000 wages, 2000 withholding`);
+  copyPage.drawText(`Synthetic Form W-2 Copy B, ${taxYear}: Fictional J Example, 35000 wages, ${federalWithheld} withholding`);
   const copyB = await copy.save();
   const paper = { taxYear, firstName: "Fictional", middleInitial: "J", lastName: name.lastName, ssn: taxpayerSsn,
     street: "10 Sample St", city: "Harrisburg", state: "PA", zip: "17101", occupation: "Teacher",
     usMainHomeMoreThanHalfYear: true, ...(taxYear === 2026 ? { workAuthorizedAtFiling: true } : {}), digitalAssetAnswer: false,
     presidentialElectionFund: false, thirdPartyDesignee: false, ipPinAssigned: false, selfPrepared: true,
     originalW2: { ...originalW2, employeeSsn: taxpayerSsn, employerEin: federalId, employerName: w2.employer.name,
-      box1Wages: "35000.00", box2FederalWithholding: "2000.00", copyBConfirmed: true,
+      box1Wages: "35000.00", box2FederalWithholding: federalWithheld, copyBConfirmed: true,
       copyBDelivery: "uploaded-original", copyBDocumentId: "original-w2", copyBDocumentSha256: digest(copyB) } };
   const template = await readFile(new URL(`../../forms/blank/${taxYear}/f1040.pdf`, import.meta.url));
   return { sources, workpaper, paper, template, copyB, observedThrough: "2026-12-01" };
@@ -126,4 +128,38 @@ it("requires the same confirmed original, taxpayer and annual blank", async () =
   await expect(run({ paper: { ...inputs.paper, ssn: "123456788" } })).rejects.toThrow("facts must match");
   await expect(run({ paper: { ...inputs.paper, originalW2: { ...inputs.paper.originalW2, box1Wages: "35000.01" } } })).rejects.toThrow("facts must match");
   await expect(run({ paper: { ...inputs.paper, ipPinAssigned: true } })).rejects.toThrow();
+});
+
+it("prints the teacher's actual Schedule 1 deduction and the resulting Form 1040 balance", async () => {
+  const { prepareOrdinaryEducatorPaperPacket } = await import("@/pdf/ordinary-w2-paper-1040.js");
+  for (const year of [2025, 2026] as const) {
+    const initial = await papers(year, "1900.49");
+    const educatorExpenseSource = ordinaryClassroomSupplies(year);
+    const sources = { ...initial.sources, educatorExpenseSource };
+    const { onlyOrdinaryWagesAndWithholdingConfirmed: _ordinary, ...originals } = initial.workpaper;
+    const workpaper = { ...originals, canonicalInputSha256: digestOrdinaryW2EducatorForm1040Sources(sources),
+      onlyOrdinaryWagesWithholdingAndEducatorExpenseConfirmed: true,
+      originalEducatorExpense: { sourceReference: "Classroom receipts", taxpayerSsn, record: educatorExpenseSource } };
+    const schedule1Template = await readFile(new URL(`../../forms/blank/${year}/f1040s1.pdf`, import.meta.url));
+    const input = { ...initial, sources, workpaper, schedule1Template };
+    const physical = await prepareOrdinaryEducatorPaperPacket(input);
+    const [income, settlement] = await printedRows(physical.form1040, [1, 2]);
+    const [scheduleHeader, adjustments] = await printedRows(physical.schedule1, [1, 2]);
+    const final = year === 2025;
+    const value = final ? "300" : "350";
+    const cell = (rows: typeof income, x: number, y: number, width: number) => rows
+      .filter(({ transform: [, , , , px, py] }) => px >= x && px < x + width && py >= y && py < y + 12)
+      .map(item => item.str).join("").replaceAll(/\s/gu, "");
+    expect(cell(scheduleHeader, 36, 684, 408)).toBe("FictionalJExample");
+    expect(cell(scheduleHeader, 446, 684, 130)).toBe(taxpayerSsn);
+    expect(cell(adjustments, 504, 720, 72)).toBe(value);
+    expect(cell(adjustments, 504, 240, 72)).toBe(value);
+    expect(cell(income, 504, 42, 72)).toBe(value);
+    expect(cell(income, 504, 30, 72)).toBe(final ? "34700" : "34650");
+    expect(cell(settlement, 504, final ? 636 : 624, 72)).toBe(final ? "18950" : "18550");
+    expect(cell(settlement, 504, final ? 624 : 612, 72)).toBe(final ? "2039" : "1981");
+    expect(cell(settlement, 504, final ? 228 : 198, 72)).toBe(final ? "139" : "81");
+    expect(physical.employeeCopyB).toEqual(initial.copyB);
+    await expect(prepareOrdinaryEducatorPaperPacket({ ...input, schedule1Template: initial.template })).rejects.toThrow("Schedule 1 revision");
+  }
 });

@@ -1,3 +1,4 @@
+import { ordinaryClassroomSupplies } from "../../fixtures/ordinary-classroom-supplies.js";
 /** Spec: spec/federal/form-1040-ordinary-w2-candidate.yaml. */
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -177,17 +178,7 @@ describe("Ordinary single W-2 Form 1040", () => {
 function educatorSources(taxYear: 2025 | 2026) {
   return {
     ...sources(taxYear, "1900.49"),
-    educatorExpenseSource: {
-      taxYear, accountHolder: "primary", schoolYear: `${taxYear - 1}-${taxYear}`, sourceFactsConfirmed: true,
-      schools: [{ name: "Example Grade School", role: "teacher", level: "k12", schoolEligible: true, hoursWorked: "1000" }],
-      expenses: [{
-        sourceId: "School supply receipt 1", datePaid: `${taxYear}-02-11`, description: "Classroom teaching supplies", category: "classroom",
-        amount: "410.25", ordinaryAndNecessary: true, qualifyingUse: true, healthOrPhysicalEducation: false,
-        deductedElsewhere: false, itemizedReimbursements: "0.00", itemizedTaxFreeFunding: "0.00",
-      }],
-      reimbursementsNotInWages: "0.00", excludedSavingsBondInterest: "0.00",
-      nontaxableQualifiedTuitionProgramAmount: "0.00", nontaxableCoverdellEarnings: "0.00",
-    },
+    educatorExpenseSource: ordinaryClassroomSupplies(taxYear),
   };
 }
 
