@@ -471,15 +471,59 @@ lines:
       35,000/600.00; row 2 PA 35,000/1,074.50): N oval, school district
       99999; lines 1a, 1c, 9, 11, 12 = 0; line 13 = 1,074.50 -> 1,075 (whole
       dollar, half up); line 24 1,075; line 25 0; line 28 0; line 29 1,075;
-      line 30 1,075 refund. The W-2 photocopy is in the packet; the filed Ohio
-      return copy and the statement of Ohio residence are listed for the
-      taxpayer to add (the product cannot produce the filed return). The
+      line 30 1,075 refund. The W-2 photocopy and the statement of Ohio
+      residence (paper-2b-residency-statement) are in the packet; the filed
+      Ohio return copy is listed for the taxpayer to add (the product cannot
+      produce the filed return). The
       Copy B reader reads the home-state row only for that state's confirmed
       reciprocal claim, in either printed order. Rejections: a printed Ohio
       row that differs from the confirmed row; a claim that is not a
       full-year nonresident's single W-2 fully excluded with complete refund
       support (for example refund not requested).
     testRef: "tests/apps/web/pa-private-reciprocal-refund-paper.test.ts::prints the Ohio resident's PA-40 refund claim: line 1a 0, line 13 the PA withholding, lines 29 and 30 the refund, the N oval"
+  - line: "paper-2b-residency-statement"
+    description: "The 2B private PA-40 packet prints the statement that the taxpayer is a resident of the reciprocal state"
+    reference: "PA-40 IN 2025 page 11, Resident of a Reciprocal State Filing for a Refund (2025_pa-40in.pdf sha256 e8996504a4302a65055e697ba6301a3e41a411a4802645a5fc5f653f7538c172)"
+    formula: |
+      PA-40 IN 2025 page 11 (verbatim): "You must submit a legible photocopy of
+      your Form W-2, a copy of the resident income tax return that you filed
+      with your resident state (without the supporting forms and schedules),
+      and a statement explaining that you are a resident of a reciprocal
+      state." Found by an independent print inspection at 4cc5e07e: the packet
+      printed only the PA-40 and W-2 and left the statement to the taxpayer,
+      although every fact in it is confirmed. The packet now adds one statement
+      page after the PA-40 pages, built only from confirmed facts: name and SSN
+      (EXAMPLE, the fixture SSN), tax year 2025, the mailing address (100
+      EXAMPLE AVENUE APT 12B, YOUNGSTOWN, OH 44503), residence in Ohio, a
+      reciprocal state, for all of 2025 (01/01/2025 through 12/31/2025, the one
+      confirmed Ohio domicile period) and no Pennsylvania residence, the
+      employer and EIN, Line 1a $0, and the PA tax withheld $1,074.50 claimed
+      on Line 13 as $1,075. The statement is listed as provided; the copy of
+      the filed Ohio return stays the taxpayer's own. Rejection: the statement
+      prints only when the one confirmed domicile period is the reciprocal
+      state for all of 2025 (the confirmed reciprocity sources already refuse
+      other domiciles; the statement checks again before stating it).
+    testRef: "tests/apps/web/pa-private-reciprocal-refund-paper.test.ts::prints the statement that the Ohio resident is a resident of a reciprocal state after the PA-40 pages"
+    testRefs:
+      - "tests/apps/web/pa-private-reciprocal-refund-paper.test.ts::refuses the reciprocal residency statement when the Ohio domicile period does not cover all of 2025"
+  - line: "guided-1b-ohio-attachments"
+    description: "The 1B Ohio refund records tell the PA resident what Ohio requires with the IT 1040 that claims the refund"
+    reference: "Ohio 2025 IT 1040 booklet (it1040-booklet.pdf sha256 931b21e7484ba96e561cf2346d8a7d2a8005bd990724b5903c9a90acede5f50e), printed pages 5, 17 and 20"
+    formula: |
+      The product records the PA resident's Ohio refund claim (1B) but does not
+      prepare the Ohio IT 1040 for it; the taxpayer files it. Booklet printed
+      page 5 (verbatim): "Include verification for withholding and credits.
+      When claiming withholding, include the proper withholding schedule(s) as
+      well as copies of your wage and income statements." Printed page 17,
+      Schedule of Ohio Withholding: "Complete this schedule if you are
+      reporting an amount on line 14 of the IT 1040. Enter only income
+      statements (W-2, W-2G, 1099) reporting Ohio income tax withheld."
+      Printed page 20, Schedule of Adjustments line 14 (Reciprocity Wages)
+      requires no attachment of its own. Checked at 4cc5e07e: neither the
+      records panel nor the review said so. The Ohio refund records panel now
+      states it: complete the Schedule of Ohio Withholding and include copies
+      of the W-2s that show the Ohio tax withheld with that IT 1040.
+    testRef: "tests/apps/web/pa-oh-1b-ohio-attachments.test.tsx::tells the PA resident to include the Schedule of Ohio Withholding and the W-2 copies with the Ohio IT 1040"
   - line: "guided-2b-grouped-amount"
     description: "The 2B PA withholding is accepted as the currency field displays it after blur"
     formula: |

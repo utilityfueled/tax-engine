@@ -40,6 +40,7 @@ export function PAReciprocalOhioRefundDetails({ originalInput, ordinaryFacts, da
   const status = message?.kind === 'error' ? message.text : stale || (current ? (message?.text ?? 'Ohio refund records confirmed.') : 'Ohio refund records need confirmation.');
   return <fieldset aria-label="Ohio tax withheld in error"><legend>Ohio tax withheld from reciprocal wages</legend>
     <p className="guided-hint">Pennsylvania has a reciprocal agreement with Ohio for employee pay. Ohio refunds Ohio tax withheld from a Pennsylvania resident's wages; it is not Pennsylvania withholding and not a resident credit. Record each W-2 with an Ohio row, including one whose employer withheld no Ohio tax, and the Ohio IT 1040 you file to claim the refund.</p>
+    <p className="guided-hint">With the Ohio IT 1040 that claims the refund, complete the Schedule of Ohio Withholding and include copies of the W-2s that show the Ohio tax withheld (Ohio 2025 IT 1040 instructions, pages 5 and 17).</p>
     <Year label="Ohio refund records tax year" value={d.sourceTaxYear} onChange={sourceTaxYear => update({ sourceTaxYear })} />
     <TextFact label="Ohio refund records reference" value={d.sourceReference} onChange={sourceReference => update({ sourceReference })} />
     {d.originals.map((proof, index) => {

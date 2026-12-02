@@ -53,6 +53,8 @@ for (const { viewport, mode } of journeys) test.describe(`PA resident Ohio refun
     expect([traversed.paResidencySources?.sourceFactsConfirmed, traversed.paOrdinaryReturnFacts?.sourceFactsConfirmed]).toEqual([true, true]);
     await actor.press(page.getByRole('button', { name: 'Confirm Ohio refund records', exact: true }));
     await expect(region.first()).toContainText('Ohio refund records confirmed.');
+    // guided-1b-ohio-attachments: Ohio 2025 IT 1040 booklet pages 5 and 17.
+    await expect(region.first()).toContainText('complete the Schedule of Ohio Withholding and include copies of the W-2s that show the Ohio tax withheld');
     await actor.press(page.getByRole('button', { name: 'Confirm actual PA completion sources after the last edit', exact: true }));
     await expect.poll(async () => (await completion(page, id)).sourceFactsConfirmed).toBe(true);
     const confirmed = await completion(page, id);

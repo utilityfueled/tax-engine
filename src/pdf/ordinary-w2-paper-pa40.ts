@@ -13,6 +13,7 @@ import { PA_40_FIELDS as fields, preparePA40OfficialWidget, selectPA40OfficialWi
 import { removeTrustedTemplateLegacyFormData } from "./trusted-review-template-cleanup.js";
 import { fillPAW2ReconciliationWorksheet, reconcilePAW2 } from "./pa-w2-rw-paper.js";
 import { preparePACompensationStatement } from "./pa-compensation-statement-paper.js";
+import { prepareReciprocalResidencyStatement } from "./reciprocal-residency-statement-paper.js";
 import { shouldIncludePAScheduleAReferenceSummary } from "./mappings/2025/pa-schedule-a-inclusion.js";
 import { fillPAScheduleAPaper, PA_NONRESIDENCY_PERIOD_INTEREST } from "./pa-schedule-a-paper.js";
 import { fillPAScheduleCPaper } from "./pa-schedule-c-paper.js";
@@ -437,6 +438,17 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
     compensationStatement = { rows: rows.map(row => ({ payor: row.payor, includedOnLine1a: row.includedOnLine1a.toFixed(2) })),
       total: wages.toFixed(2), line1a: pa.compensation.toFixed(0) };
   }
+  if (reciprocal) {
+    // PA-40 IN 2025 page 11: "a statement explaining that you are a resident of a reciprocal state", from confirmed facts only.
+    const [w2] = input.w2s;
+    if (!w2) throw new Error(reciprocalRefundOnly);
+    const statement = await prepareReciprocalResidencyStatement({ name: `${text(name.lastName)}, ${text(primary.firstName)}${suffix ? ` ${suffix}` : ""}`,
+      ssn: primary.ssn.replaceAll("-", ""), address: text(`${[address.street, address.apt?.trim()].filter(Boolean).join(" ")}, ${address.city}, ${address.state} ${address.zip}`),
+      homeStateName: reciprocalStateNames.get(reciprocal.state) ?? reciprocal.state, homeState: reciprocal.state, domicilePeriods: residence.residency.domicilePeriods,
+      employer: { name: text(w2.employer.name), ein: w2.employer.ein.replaceAll("-", "") }, paWithheld: reciprocal.withheld, line13: d(lines["13"] ?? "0") });
+    const [page] = await print.copyPages(statement, [0]);
+    print.addPage(page);
+  }
   const wageStatements = paperOrder(statementRows.map((row, index) => ({ ...row, statement: statements[index] })))
     .flatMap(row => row.statement ? [row.statement.wageStatement] : []);
   return { pa40: await print.save(), wageStatement: wageStatements[0] ?? args.wageStatement, wageStatements, lines, residency, taxpayerSignatureRequired: true as const,
@@ -447,12 +459,12 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
     ...(reciprocal ? { reciprocalRefund: reciprocalRefundAttachments(reciprocal.state) } : {}) };
 }
 
-/** PA-40 IN 2025 page 11: the W-2 photocopy is in this packet; the filed home-state return and the residency statement are the taxpayer's own. */
+/** PA-40 IN 2025 page 11: the W-2 photocopy and the residency statement are in this packet; the filed home-state return is the taxpayer's own. */
 function reciprocalRefundAttachments(state: string) {
   const home = reciprocalStateNames.get(state) ?? state;
   return { state, source: "PA-40 IN 2025 page 11, Resident of a Reciprocal State Filing for a Refund", attachments: [
     { document: "Legible photocopy of Form W-2", provided: true },
     { document: `Copy of the 2025 ${home} resident income tax return you filed, without its supporting forms and schedules`, provided: false },
-    { document: `Statement explaining that you are a resident of ${home}, a reciprocal state`, provided: false },
+    { document: `Statement explaining that you are a resident of ${home}, a reciprocal state`, provided: true },
   ] };
 }
