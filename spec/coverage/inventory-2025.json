@@ -13139,6 +13139,27 @@
       ]
     },
     {
+      "key": "federal/ordinary-retirement-benefits",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": null,
+      "specPath": null,
+      "enginePath": "src/engine/forms/ordinary-retirement-benefits.ts",
+      "packetPath": null,
+      "specExists": false,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": false,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing spec coverage",
+        "Missing packet generation or inclusion rule",
+        "Missing complete spec-linked regression coverage",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/ordinary-w2-alternative-minimum-tax-check",
       "jurisdiction": "federal",
       "taxYear": 2026,
@@ -13493,6 +13514,28 @@
         "tests/apps/web/ordinary-w2-side-business.test.ts::holds a current business loss and prior losses outside the profitable single-business packet"
       ],
       "implementationNote": "Carries one cash business from its original receipts to Schedules C, SE, 1 and 2, Form 8995 and the annual Form 1040.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-w2-social-security",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": "IRS Publication 915 (2025 and 2026), Social Security Benefits Worksheet; 2025 Form 1040 instructions, lines 6a, 6b and 25b.",
+      "specPath": "spec/federal/ordinary-w2-social-security.yaml",
+      "enginePath": "src/engine/forms/ordinary-retirement-benefits.ts",
+      "packetPath": "src/pdf/ordinary-retirement-benefits-worksheet.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-w2-social-security.test.ts::retains original retirement benefit boxes and reconciles the worksheet and senior deductions"
+      ],
+      "implementationNote": "Reconciles a single original SSA-1099 with the recipient and prints the annual Social Security benefit worksheet alongside Form 1040.",
       "specExists": true,
       "engineExists": true,
       "packetGenerationExists": true,
