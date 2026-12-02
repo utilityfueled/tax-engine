@@ -1,4 +1,7 @@
 /** Spec: spec/federal/ordinary-w2-employer-pension.yaml */
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { OrdinaryW2FilingSummary } from "@/components/ordinary-w2-filing-summary";
 import { readFile } from "node:fs/promises";
 import { expect, it } from "vitest";
 import { completeRetirementSource } from "../../guided-interview/complete-facts";
@@ -36,6 +39,35 @@ it("reports a checked fully taxable employer pension once on the filing copy", a
     for(const [line,value] of [["15",year===2025?"29250":"28900"],["16",year===2025?"3275":"3223"],["25d","3200"],["37",year===2025?"75":"23"]]) expect(printed1040Amount(back,line)).toBe(value);
     expect(packet.pensionCopyBDelivery).toBe("separate-paper");
   }
+});
+
+it("shows both withholding sources, their total and the pension attachment after reopening", () => {
+  const {state, draft} = pension(2025);
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, draft);
+  const reopened = parseGuidedFlowState(JSON.stringify(state))!;
+  const workspace = createWorkspaceRecord("reopened-pension");
+  workspace.returnSummary.targetTaxYear = 2025;
+  const html = renderToStaticMarkup(createElement(OrdinaryW2FilingSummary, {state: reopened, workspace}));
+  expect(html).toContain("W-2 withholding · line 25a</dt><dd>$2200");
+  expect(html).toContain("Pension withholding · line 25b</dt><dd>$1000");
+  expect(html).toContain("Total withholding · line 25d</dt><dd>$3200");
+  expect(html).toContain("Form 1099-R Copy B");
+});
+
+it.each([
+  ["0", "not-required", false],
+  ["0.20", "separate-paper", true],
+] as const)("uses actual withholding of %s to determine the attachment", (withheld, delivery, attach) => {
+  const {state, draft} = pension(2025);
+  state.sectionData["income-retirement"]!.entries[0].federalWithheld = withheld;
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
+    ...draft, pension: {...draft.pension, copyBDelivery: delivery},
+  });
+  const workspace = createWorkspaceRecord("small-withholding");
+  workspace.returnSummary.targetTaxYear = 2025;
+  const html = renderToStaticMarkup(createElement(OrdinaryW2FilingSummary, {state, workspace}));
+  expect(html).toContain("Pension withholding · line 25b</dt><dd>$0");
+  expect(html.includes("Form 1099-R Copy B")).toBe(attach);
 });
 
 it("requires matched recipient, dated pension, fully taxable records and the required original", () => {

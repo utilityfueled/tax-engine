@@ -101,6 +101,8 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
   if (!summary) return null;
   const lines = summary.result?.lines;
   const refundableFamily = Boolean(summary.headHousehold && lines?.["28"] && lines["28"] !== "0");
+  const statementWithholding = summary.pension ? "Pension withholding" : summary.government ? "Form 1099-G withholding"
+    : lines?.["6a"] !== undefined ? "Benefit withholding" : undefined;
   const annualHold = state.taxYear === 2026;
   const method = summary.result?.authority.regularTaxMethod === "computation-worksheet" ? "tax computation worksheet" : "tax table";
   return (
@@ -111,11 +113,11 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
           <p>{annualHold ? `Estimated amounts using the draft 2026 IRS ${method}.` : `Amounts using the final 2025 IRS ${method}.`}</p>
           <dl className="fact-list">
             <div><dt>Wages · line 1a</dt><dd>${lines["1a"]}</dd></div>
-            {summary.pension && <><div><dt>Taxable pension · line 5b</dt><dd>${lines["5b"]}</dd></div><div><dt>Pension withholding · line 25b</dt><dd>${lines["25b"]}</dd></div></>}
+            {summary.pension && <div><dt>Taxable pension · line 5b</dt><dd>${lines["5b"]}</dd></div>}
             {summary.homeowner && <div><dt>Itemized deductions · line 12e</dt><dd>${lines["12e"]}</dd></div>}
             {lines["12f"] !== undefined && <div><dt>Cash gift deduction · line 12f</dt><dd>${lines["12f"]}</dd></div>}
             {summary.result?.primaryClaimedAsDependent && <div><dt>Dependent standard deduction · line 12e</dt><dd>${lines["12e"]}</dd></div>}
-            {lines["6a"] && <><div><dt>Social Security benefits · line 6a</dt><dd>${lines["6a"]}</dd></div><div><dt>Taxable benefits · line 6b</dt><dd>${lines["6b"]}</dd></div><div><dt>Benefit withholding · line 25b</dt><dd>${lines["25b"]}</dd></div></>}
+            {lines["6a"] && <><div><dt>Social Security benefits · line 6a</dt><dd>${lines["6a"]}</dd></div><div><dt>Taxable benefits · line 6b</dt><dd>${lines["6b"]}</dd></div></>}
             {summary.business && <><div><dt>Business profit · Schedule C line 31</dt><dd>${lines["8"]}</dd></div><div><dt>Qualified business income deduction</dt><dd>${lines[state.taxYear===2025?"13a":"13b"]}</dd></div><div><dt>Self-employment tax · Schedule SE line 12</dt><dd>${lines["23"]}</dd></div></>}
             {summary.government && <div><dt>Unemployment compensation · Schedule 1 line 7 and Form 1040 line 8</dt><dd>${lines["8"]}</dd></div>}
             {lines["3a"] && <>
@@ -138,15 +140,17 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
               <div><dt>Retirement savings contributions credit · Schedule 3 and Form 1040 line 20</dt><dd>${lines["20"]}</dd></div>
               <div><dt>Total tax after credits · line {annualHold ? "24c" : "24"}</dt><dd>${lines[annualHold ? "24c" : "24"]}</dd></div>
             </>}
-            <div><dt>Federal withholding · line 25a</dt><dd>${lines["25a"]}</dd></div>
-            {summary.government && <>
-              <div><dt>Form 1099-G withholding · line 25b</dt><dd>${lines["25b"]}</dd></div>
+            <div><dt>W-2 withholding · line 25a</dt><dd>${lines["25a"]}</dd></div>
+            {statementWithholding && <>
+              <div><dt>{statementWithholding} · line 25b</dt><dd>${lines["25b"]}</dd></div>
               <div><dt>Total withholding · line 25d</dt><dd>${lines["25d"]}</dd></div>
             </>}
             {lines["34"] ? <div><dt>Overpayment · line 34</dt><dd>${lines["34"]}</dd></div>
               : <div><dt>Amount due · line 37</dt><dd>${lines["37"] ?? "0"}</dd></div>}
           </dl>
           {(summary.childlessEic || refundableFamily) && <p>{annualHold ? "The 2026 EIC table and Schedule 3-A are drafts. The final annual instructions, EIC table and Schedule 3-A must be verified before filing." : "The earned income credit uses the final 2025 IRS EIC table."}</p>}
+          {summary.pension && state.federalOrdinaryPaperDraft?.pension?.copyBDelivery !== "not-required" &&
+            <p>Attach the payer’s Form 1099-R Copy B showing federal income tax withheld.</p>}
           <p>{summary.saver ? "Attach Schedule 3, Form 8880 and the W-2 Copy B to the signed Form 1040. Keep the credit limit worksheet with your records." : refundableFamily ? "Sign and date Form 1040. Attach Schedule EIC, Schedule 8812, your W-2 Copy B and any applicable Schedule 3-A." : summary.headHousehold ? "Sign and date Form 1040 and attach Schedule 8812 and your W-2 Copy B." : summary.joint ? "Both spouses must sign and date the printed Form 1040. Attach each employee Copy B." : summary.two ? "Keep both employers’ confirmed W-2 Copy B originals to attach to your signed return." : summary.delivery === "separate-paper" ? "Keep your paper W-2 Copy B to attach to your signed return." : "Keep the confirmed W-2 Copy B with your return."}</p>
         </>
       ) : <p>{summary.message}</p>}
