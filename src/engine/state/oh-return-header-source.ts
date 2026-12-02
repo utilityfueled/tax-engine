@@ -145,8 +145,9 @@ function partYearOrdinaryResidentDays(context:TaxYearInput,facts:ParsedResidency
  if(first.from!=='2025-01-01'||second.to!=='2025-12-31'||date(second.from)-date(first.to)!==86400000||(first.domicileState==='OH')===(second.domicileState==='OH'))
   return fail('this part-year ordinary header supports one move into or out of Ohio covering all of 2025');
  const ohio=first.domicileState==='OH'?first:second,other=ohio===first?second:first;
- if(OHIO_RECIPROCAL_STATES.has(other.domicileState))return fail('a move to or from a reciprocal state requires the separate reciprocal method');
- if(!isOhioNonreciprocalOtherState(other.domicileState))return fail('the other domicile state must be a recognized US state or DC');
+ // Spec state/oh-mover-reciprocity.yaml: the header (district and county of the Ohio majority residence) does not depend on
+ // the other state; a reciprocity-state period's Ohio pay is deducted on Schedule of Adjustments line 14 by the engine.
+ if(!OHIO_RECIPROCAL_STATES.has(other.domicileState)&&!isOhioNonreciprocalOtherState(other.domicileState))return fail('the other domicile state must be a recognized US state or DC');
  const ohioDays=(date(ohio.to)-date(ohio.from))/86400000+1;
  // Printed15: district and county follow the majority-year residence; a minority Ohio period leaves no Ohio majority residence.
  if(ohioDays*2<=365)return fail('an Ohio residence for a minority of the year needs separate review of the IT 1040 school district and county instructions');

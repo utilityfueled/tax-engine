@@ -25,10 +25,17 @@ it('Ohio part-year ordinary header accepts 183 Ohio days and rejects 182', () =>
   expect(() => calculateOhioReturnHeaderSource(held, held.ohioReturnHeaderSources)).toThrow(/minority of the year.*school district and county/i);
 });
 
-const held: Array<[string, () => ReturnType<typeof ohioMoverWithHeader>, RegExp]> = [
-  ['a move to a reciprocal state', () => ohioMoverWithHeader({ ...moverOutOfOhio,
+it('Ohio part-year ordinary header accepts a move to a reciprocity state (spec oh-mover-reciprocity.yaml)', () => {
+  // The header is the Ohio majority-residence district and county; the engine deducts any reciprocal-period Ohio pay on
+  // Schedule of Adjustments line 14.
+  const input = ohioMoverWithHeader({ ...moverOutOfOhio,
     periods: [{ from: '2025-01-01', to: '2025-07-31', domicileState: 'OH' }, { from: '2025-08-01', to: '2025-12-31', domicileState: 'IN' }],
-    rows: [{ state: 'OH', wages: '37290', withheld: '700' }, { state: 'IN', wages: '24860', withheld: '1000' }] }), /reciprocal/i],
+    rows: [{ state: 'OH', wages: '37290', withheld: '700' }, { state: 'IN', wages: '24860', withheld: '1000' }] });
+  const result = calculateOhioReturnHeaderSource(input, input.ohioReturnHeaderSources);
+  expect([result.header.residency, result.residentDays]).toEqual(['part_year_resident', 212]);
+});
+
+const held: Array<[string, () => ReturnType<typeof ohioMoverWithHeader>, RegExp]> = [
   ['an unrecognized other-state code', () => ohioMoverWithHeader({ ...moverOutOfOhio,
     periods: [{ from: '2025-01-01', to: '2025-07-31', domicileState: 'OH' }, { from: '2025-08-01', to: '2025-12-31', domicileState: 'ZZ' }],
     rows: [{ state: 'OH', wages: '37290', withheld: '700' }] }), /recognized US state/i],
