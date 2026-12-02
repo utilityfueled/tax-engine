@@ -10,14 +10,27 @@ enables filing, and Opus review is not a qualified human signoff.
 
 | Taxpayer | Year | State and residency | Forms actually produced | Printed amounts | Verified environment | Commit | Remaining filing dependency |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| _Rows are added as each cohort is verified._ | | | | | | | |
+| See the per-lane files below; each has one row per taxpayer. | | | | | | | |
 
 ## Blocked cases
 
 | Case | Exact dependency | Owner |
 | --- | --- | --- |
-| _None recorded yet._ | | |
+| See the "Blocked cases" table in each per-lane file. | | |
 
 ## Shared integration changes for Codex
 
 _None recorded yet._
+
+## Per-lane handoff files
+
+- [Pennsylvania](upgrade-2026-state-handoff/pa.md)
+- [Ohio](upgrade-2026-state-handoff/oh.md)
+- [PA local and Ohio school district](upgrade-2026-state-handoff/local.md)
+- [PA/OH reciprocity](upgrade-2026-state-handoff/cross.md)
+
+Status on December 2, 2026: first rounds of all four lanes and the
+Pennsylvania second round are merged. Second rounds for Ohio, local and
+cross-state were in progress on local branches `claude/lane-oh`,
+`claude/lane-local` and `claude/lane-cross` and are not yet merged or
+verified. The PR is still a draft.
