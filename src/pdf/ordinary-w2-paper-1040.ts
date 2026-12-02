@@ -3,10 +3,11 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { PDFDocument } from "pdf-lib";
 import { z } from "zod";
-import { calculateOrdinaryW2Form1040WithSaverCredit, calculateOrdinaryW2WithUnemployment, calculateHeadOfHouseholdChildForm1040, calculateJointTwoChildForm1040, calculateJointFamilyForm1040, calculateJointOrdinaryWageForm1040, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense, type OrdinaryW2Form1040Result } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { calculateOrdinaryW2WithChildlessEic, calculateOrdinaryW2Form1040WithSaverCredit, calculateOrdinaryW2WithUnemployment, calculateHeadOfHouseholdChildForm1040, calculateJointTwoChildForm1040, calculateJointFamilyForm1040, calculateJointOrdinaryWageForm1040, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense, type OrdinaryW2Form1040Result } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { TaxpayerSchema, W2Schema } from "@/models/inputs.js";
 import { d } from "@/utils/decimal.js";
 import { renderOrdinaryBankInterestScheduleB } from "./ordinary-bank-interest-schedule-b.js";
+import { renderOrdinaryChildlessEicSchedule3A } from "./ordinary-childless-eic-schedule-3a.js";
 import { renderOrdinaryW2SaverCreditAttachments } from "./ordinary-w2-saver-credit-paper.js";
 import { renderOrdinarySchedule1 } from "./single-educator-schedule-1.js";
 import { readOrdinaryW2RefundElection, type OrdinaryW2RefundElection } from "./ordinary-w2-refund-election.js";
@@ -158,6 +159,11 @@ async function renderPaperForm({ paper, name, template, jointSpouse }: ReturnTyp
       const amount = result.lines[line as keyof typeof result.lines];
       if (amount !== undefined) write(pg(page, field + "[0]"), amount);
     }
+  }
+  const eic = result.lines["27a"];
+  if (eic && d(eic).gt(0)) {
+    write(pg(2, paper.taxYear === 2025 ? "f2_23[0]" : "f2_26[0]"), eic);
+    if (paper.taxYear === 2026) write(pg(2, "f2_32[0]"), result.lines["32b"]!);
   }
   const form1099Withholding = result.lines["25b"];
   if (form1099Withholding && d(form1099Withholding).gt(0)) {
@@ -325,6 +331,18 @@ async function schedule1PaperPacket(input: Schedule1PaperInput, calculation: Par
     originalAttachment(paper.originalW2, input.copyB),
   ]);
   return { ...return1040, schedule1, employeeCopyB, copyBDelivery: paper.originalW2.copyBDelivery };
+}
+
+export async function prepareOrdinaryW2ChildlessEicPaperPacket(input: WagePaperFormInput & { schedule3ATemplate?: Uint8Array; copyB?: Uint8Array }) {
+  const paper = z.union([uploadedCopyB, separateCopyB]).parse(input.paper);
+  if (!paper.usMainHomeMoreThanHalfYear) throw new Error("The paper home answer must agree with the EIC main-home records.");
+  const checked = checkPaperForm(input, paper);
+  const { form1040, schedule3A: calculated } = calculateOrdinaryW2WithChildlessEic(input.sources, input.workpaper, input.observedThrough);
+  const [return1040, employeeCopyB, schedule3A] = await Promise.all([
+    renderPaperForm(checked, form1040, input.refundElection), originalAttachment(paper.originalW2, input.copyB),
+    calculated ? renderOrdinaryChildlessEicSchedule3A(input.schedule3ATemplate, [checked.name, paper.lastName].join(" "), paper.ssn, calculated) : undefined,
+  ]);
+  return { ...return1040, employeeCopyB, schedule3A, copyBDelivery: paper.originalW2.copyBDelivery };
 }
 
 export async function prepareOrdinaryW2SaverCreditPaperPacket(input: WagePaperFormInput & {

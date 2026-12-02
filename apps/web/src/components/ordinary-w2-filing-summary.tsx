@@ -2,6 +2,7 @@
 
 import { calculateGuidedJointReturn, hasHouseholdWagePaperFacts, prepareGuidedJointWageReturn } from "@/lib/guided-joint-wage-paper";
 import { hasTwoEmployerPaperFacts, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
+import { hasGuidedChildlessEicPaperFacts } from "@/lib/guided-childless-eic-paper";
 import { hasGuidedSaverCreditPaperFacts } from "@/lib/guided-single-w2-saver-credit";
 import { hasGuidedBankInterestPaperFacts } from "@/lib/guided-bank-interest-paper";
 import { hasGuidedUnemploymentPaperFacts } from "@/lib/guided-unemployment-paper";
@@ -10,10 +11,10 @@ import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-
 import { useMemo } from "react";
 import type { GuidedFlowState } from "@/lib/guided-interview-flow";
 import {
-  prepareGuidedFederalSaverCreditReturn, prepareGuidedFederalUnemploymentReturn, canCollectGuidedFederalOrdinaryPaperSources,
+  prepareGuidedFederalChildlessEicReturn, prepareGuidedFederalSaverCreditReturn, prepareGuidedFederalUnemploymentReturn, canCollectGuidedFederalOrdinaryPaperSources,
   prepareGuidedFederalBankInterestReturn, prepareGuidedFederalOrdinaryPaperReturn, hasGuidedEducatorPaperFacts, prepareGuidedFederalEducatorPaperReturn,
 } from "@/lib/guided-federal-ordinary-paper-sources";
-import { calculateOrdinaryW2Form1040WithSaverCredit, calculateOrdinaryW2WithUnemployment, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { calculateOrdinaryW2WithChildlessEic, calculateOrdinaryW2Form1040WithSaverCredit, calculateOrdinaryW2WithUnemployment, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
 
 export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlowState; workspace: ReturnWorkspaceRecord }) {
@@ -32,11 +33,13 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
         return { message: "Review both original W-2s and the federal paper return details." };
       }
     }
+    const childlessEic = hasGuidedChildlessEicPaperFacts(state);
     const saver = hasGuidedSaverCreditPaperFacts(state);
     const educator = hasGuidedEducatorPaperFacts(state);
     const bank = hasGuidedBankInterestPaperFacts(state);
     const government = hasGuidedUnemploymentPaperFacts(state);
-    const inputs = saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : educator ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
+    const inputs = childlessEic ? prepareGuidedFederalChildlessEicReturn(state) : saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : educator ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
+    if (!inputs && childlessEic) return { message: "Confirm your EIC claimant records, IRS history through your preparation date and federal wage records for the childless earned income credit." };
     if (!inputs && saver) {
       const year = state.taxYear!;
       return { message: currentLocalCivilDate() < `${year + 1}-04-15`
@@ -51,11 +54,12 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
     }
     try {
       const observedThrough = currentLocalCivilDate();
-      const result = saver ? calculateOrdinaryW2Form1040WithSaverCredit(inputs.sources, inputs.workpaper, observedThrough).form1040
+      const result = childlessEic ? calculateOrdinaryW2WithChildlessEic(inputs.sources, inputs.workpaper, observedThrough).form1040
+        : saver ? calculateOrdinaryW2Form1040WithSaverCredit(inputs.sources, inputs.workpaper, observedThrough).form1040
         : government ? calculateOrdinaryW2WithUnemployment(inputs.sources, inputs.workpaper, observedThrough).form1040
         : bank ? calculateOrdinaryW2WithBankInterest(inputs.sources, inputs.workpaper, observedThrough) : educator ? calculateOrdinaryW2Form1040WithEducatorExpense(inputs.sources, inputs.workpaper, observedThrough).form1040
         : calculateOrdinaryW2Form1040(inputs.sources, inputs.workpaper, observedThrough);
-      return { result, educator, bank, government, saver, delivery: inputs.paper.originalW2.copyBDelivery };
+      return { result, educator, bank, government, saver, childlessEic, delivery: inputs.paper.originalW2.copyBDelivery };
     } catch {
       return { message: "Your confirmed facts require a calculation beyond the single-W-2 paper return." };
     }
@@ -79,6 +83,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
             {summary.educator && <div><dt>Educator expenses · Schedule 1 line 26 and Form 1040 line 10</dt><dd>${lines["10"]}</dd></div>}
             {lines["19"] && <div><dt>Child tax credit · Schedule 8812 and line 19</dt><dd>${lines["19"]}</dd></div>}
             <div><dt>Tax · line 16</dt><dd>${lines["16"]}</dd></div>
+            {summary.childlessEic && <div><dt>Earned income credit · line 27a</dt><dd>${lines["27a"]}</dd></div>}
             {summary.saver && <>
               <div><dt>Retirement savings contributions credit · Schedule 3 and Form 1040 line 20</dt><dd>${lines["20"]}</dd></div>
               <div><dt>Total tax after credits · line {annualHold ? "24c" : "24"}</dt><dd>${lines[annualHold ? "24c" : "24"]}</dd></div>
@@ -91,6 +96,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
             {lines["34"] ? <div><dt>Overpayment · line 34</dt><dd>${lines["34"]}</dd></div>
               : <div><dt>Amount due · line 37</dt><dd>${lines["37"] ?? "0"}</dd></div>}
           </dl>
+          {summary.childlessEic && <p>{annualHold ? "The 2026 EIC table and Schedule 3-A are drafts. The final annual instructions, EIC table and Schedule 3-A must be verified before filing." : "The childless credit uses the final 2025 IRS EIC table. Attach your W-2 Copy B to the signed Form 1040."}</p>}
           <p>{summary.saver ? "Attach Schedule 3, Form 8880 and the W-2 Copy B to the signed Form 1040. Keep the credit limit worksheet with your records." : summary.headHousehold ? "Sign and date Form 1040 and attach Schedule 8812 and your W-2 Copy B." : summary.joint ? "Both spouses must sign and date the printed Form 1040. Attach each employee Copy B." : summary.two ? "Keep both employers’ confirmed W-2 Copy B originals to attach to your signed return." : summary.delivery === "separate-paper" ? "Keep your paper W-2 Copy B to attach to your signed return." : "Keep the confirmed W-2 Copy B with your return."}</p>
         </>
       ) : <p>{summary.message}</p>}

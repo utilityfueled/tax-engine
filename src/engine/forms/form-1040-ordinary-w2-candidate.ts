@@ -16,6 +16,7 @@ import { calculateForm8812 } from "./form-8812.js";
 import { Traditional401kWorkpaperSchema, verifyOrdinaryW2TraditionalDeferral } from "./ordinary-w2-traditional-401k.js";
 import { calculateForm8880, saverCreditRateAtIncome } from "./form-8880.js";
 import { calculateForm8959 } from "./form-8959.js";
+import { ChildlessEicPaperSources, calculateOrdinaryChildlessEic } from "./ordinary-w2-childless-eic.js";
 import { calculateStandardDeduction } from "./standard-deduction.js";
 import { w2FederalEconomicIdentity } from "./w2-state-local.js";
 
@@ -426,6 +427,33 @@ export function calculateOrdinaryW2Form1040(rawSources: unknown, rawWorkpaper: u
   return projectOrdinaryW2(sources, workpaper.data, observedThrough, { traditionalDeferral: Boolean(traditional401k) });
 }
 
+const childlessEicSources = sourcesSchema.extend({ eic: ChildlessEicPaperSources });
+const childlessEicWorkpaper = workpaperSchema.omit({ noOtherTaxDeductionsCreditsOrPaymentsConfirmed: true, coveredCredits: true })
+  .extend({ onlyCreditIsChildlessEicConfirmed: z.literal(true) });
+
+export function digestOrdinaryChildlessEicSources(raw: unknown) {
+  return sourceDigest(childlessEicSources.parse(raw));
+}
+
+export function calculateOrdinaryW2WithChildlessEic(rawSources: unknown, rawWorkpaper: unknown, observedThrough: string) {
+  const sources = childlessEicSources.parse(rawSources);
+  const originals = childlessEicWorkpaper.parse(rawWorkpaper);
+  const base = projectOrdinaryW2(sources, originals, observedThrough, { childlessEic: true });
+  const assessed = base.lines["24"] ?? base.lines["24a"]!;
+  const { credit, schedule3A } = calculateOrdinaryChildlessEic({
+    taxYear: originals.taxYear, taxpayer: sources.taxpayer, standardDeductionFacts: sources.standardDeductionFacts,
+    wages: sources.w2.wages, assessedTax: assessed, evidence: sources.eic, observedThrough,
+  });
+  const netCredit = schedule3A?.form1040Line32c ?? credit;
+  const paid = d(base.lines["25d"]!).plus(netCredit);
+  const balance = d(assessed).minus(paid);
+  const refund = balance.isNegative() ? balance.negated().toFixed() : undefined;
+  const form1040 = { ...base, lines: { ...base.lines, "27a": credit.toFixed(),
+    ...(originals.taxYear === 2025 ? { "32": credit.toFixed() } : { "32a": credit.toFixed(), "32b": schedule3A!.form1040Line32b!.toFixed(), "32c": netCredit.toFixed() }),
+    "33": paid.toFixed(), "34": refund, "35a": originals.fullRefundRequested ? refund : undefined, "37": balance.gt(0) ? balance.toFixed() : undefined } };
+  return { form1040, schedule3A };
+}
+
 const saverWorkpaper = workpaperSchema.omit({ noOtherTaxDeductionsCreditsOrPaymentsConfirmed: true }).extend({
   noOtherItemsExceptSaverCreditConfirmed: z.literal(true),
   traditional401k: Traditional401kWorkpaperSchema,
@@ -487,9 +515,10 @@ function projectOrdinaryW2(
   originals: Pick<z.output<typeof workpaperSchema>, "taxYear" | "canonicalInputSha256" | "fullRefundRequested"> &
     (Pick<z.output<typeof workpaperSchema>, "originalW2"> | Pick<z.output<typeof jointWageWorkpaper>, "originalW2s">),
   observedThrough: string,
-  { educator, bankInterest, traditionalDeferral = false, joint = false, headOfHousehold = false, government }: {
+  { educator, bankInterest, childlessEic = false, traditionalDeferral = false, joint = false, headOfHousehold = false, government }: {
     educator?: { source: z.output<typeof educatorExpenseSchema>; original: z.output<typeof educatorWorkpaperSchema>["originalEducatorExpense"] };
     bankInterest?: ReturnType<typeof d>;
+    childlessEic?: boolean;
     traditionalDeferral?: boolean;
     joint?: boolean;
     headOfHousehold?: boolean;
@@ -543,7 +572,7 @@ function projectOrdinaryW2(
   const childlessEicEnd = joint
     ? taxYear === 2025 ? d("26214") : FEDERAL_2026_INDEXED.eitc.completedPhaseOutMFJ[0]
     : taxYear === 2025 ? d("19104") : FEDERAL_2026_INDEXED.eitc.completedPhaseOutSingleHoH[0];
-  if (wages.lt(childlessEicEnd) || wages.plus(bankInterest ?? 0).plus(government?.taxableUnemployment ?? 0).gt(constants.amt.exemption[taxpayer.filingStatus]) || withholding.gt(wages) ||
+  if ((!childlessEic && wages.lt(childlessEicEnd)) || wages.plus(bankInterest ?? 0).plus(government?.taxableUnemployment ?? 0).gt(constants.amt.exemption[taxpayer.filingStatus]) || withholding.gt(wages) ||
       medicareWages.gt(constants.additionalMedicareTax.threshold[taxpayer.filingStatus])) {
     throw new Error("Form 1040 sources are outside the bounded ordinary wage range.");
   }
