@@ -4,7 +4,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, StandardFonts, rgb, type PDFFont } from 'pdf-lib';
 import { calculatePALocalEITFinalReturns, type PALocalEITFinalReturn, type PALocalEITFinalReturnsResult } from '@/engine/state/pa-local-eit-final-return.js';
 import type { TaxYearInput } from '@/models/inputs.js';
 import { assertPdfExportAllowed, markReviewPdf } from './export-policy.js';
@@ -65,9 +65,32 @@ export async function fillPALocalEITFinalReturnReview(input: TaxYearInput, outpu
   // Spec #review-pdf-continuation: rows never go below the footer band (markReviewPdf draws it at y 3-18 on every page);
   // a return that does not fit continues on further pages, each with a "continued" heading.
   const bottom = 40;
+  // Spec #review-pdf-wrap (finding P-1): every line wraps inside the 36-point right margin; a word wider than the line
+  // (a long hyphenated name) breaks by characters.
+  const right = 612 - 36;
+  const wrap = (value: string, size: number, font: PDFFont, x: number): string[] => {
+    const width = right - x, fits = (text: string) => font.widthOfTextAtSize(text, size) <= width, lines: string[] = [];
+    let line = '';
+    for (const word of value.split(/(?<= )/u)) {
+      if (fits(line + word.trimEnd())) { line += word; continue; }
+      if (line.trim()) lines.push(line.trimEnd());
+      let rest = word;
+      while (!fits(rest.trimEnd())) {
+        let cut = rest.length - 1;
+        while (cut > 1 && !fits(rest.slice(0, cut))) cut -= 1;
+        lines.push(rest.slice(0, cut)); rest = rest.slice(cut);
+      }
+      line = rest;
+    }
+    if (line.trim() || !lines.length) lines.push(line.trimEnd());
+    return lines;
+  };
   for (const r of result.returns) {
     let page = doc.addPage([612, 792]), y = 750, continuation = 0;
-    const write = (value: string, size = 10, font = regular, x = 48) => { page.drawText(value, { x, y, size, font, color: rgb(0, 0, 0) }); y -= size + 5; };
+    const write = (value: string, size = 10, font = regular, x = 48) => {
+      for (const line of wrap(value, size, font, x)) { page.drawText(line, { x, y, size, font, color: rgb(0, 0, 0) }); y -= size + 5; }
+    };
+    const height = (value: string, size = 10, font = regular, x = 48) => wrap(value, size, font, x).length * (size + 5);
     const room = (height: number, heading: string) => {
       if (y - height >= bottom) return;
       continuation += 1;
@@ -87,12 +110,14 @@ export async function fillPALocalEITFinalReturnReview(input: TaxYearInput, outpu
     write(`Collector: ${r.collector ?? 'NOT NAMED IN THE REGISTER - CONFIRM WITH THE TAX COLLECTION DISTRICT'}`);
     write(`Dates living at this address: ${r.from} to ${r.through}   Months: ${r.months}   Resident rate: ${r.residentRate.times(100).toString()}%`);
     y -= 6;
-    if (spouse) { page.drawText('Taxpayer', { x: 440, y, size: 9, font: bold }); page.drawText('Spouse', { x: 520, y, size: 9, font: bold }); y -= 13; }
+    // Amounts are right-aligned to their column edge so a long amount never runs past the margin.
+    const atRight = (text: string, edge: number, size: number) => page.drawText(text, { x: edge - bold.widthOfTextAtSize(text, size), y, size, font: bold });
+    const [first, second] = spouse ? [490, right] : [right, right];
+    if (spouse) { atRight('Taxpayer', first, 9); atRight('Spouse', second, 9); y -= 13; }
     for (const [key, label] of labels) {
-      const value = r[key];
       page.drawText(label, { x: 48, y, size: 10, font: regular });
-      page.drawText(value.toFixed(0), { x: spouse ? 440 : 470, y, size: 10, font: bold });
-      if (spouse) page.drawText(spouse[key].toFixed(0), { x: 520, y, size: 10, font: bold });
+      atRight(r[key].toFixed(0), first, 10);
+      if (spouse) atRight(spouse[key].toFixed(0), second, 10);
       y -= 15;
     }
     y -= 6;
@@ -102,9 +127,11 @@ export async function fillPALocalEITFinalReturnReview(input: TaxYearInput, outpu
     const rows = [...r.w2Rows.map(row => ({ row, owner: '' })), ...(spouse?.w2Rows ?? []).map(row => ({ row, owner: 'Spouse ' }))];
     for (const { row, owner } of rows) {
       // A row and its worksheet line stay together.
-      room(row.classification === 'act32_eit' ? 28 : 14, worksheet);
-      write(`${owner}W-2 ${row.w2Index + 1} row ${row.printedRow}: ${row.classification}${row.workPsdCode ? ` work PSD ${row.workPsdCode}` : ''}  wages ${row.localWages.toFixed(2)}  withheld ${row.withheld.toFixed(2)}`, 9);
-      if (row.classification === 'act32_eit') write(`   prorated wages ${row.proratedWages.toFixed(2)}  prorated withheld ${row.proratedWithheld.toFixed(2)}  disallowed ${row.disallowed.toFixed(2)}  allowed ${row.allowed.toFixed(2)}`, 9);
+      const head = `${owner}W-2 ${row.w2Index + 1} row ${row.printedRow}: ${row.classification}${row.workPsdCode ? ` work PSD ${row.workPsdCode}` : ''}  wages ${row.localWages.toFixed(2)}  withheld ${row.withheld.toFixed(2)}`;
+      const detail = row.classification === 'act32_eit' ? `   prorated wages ${row.proratedWages.toFixed(2)}  prorated withheld ${row.proratedWithheld.toFixed(2)}  disallowed ${row.disallowed.toFixed(2)}  allowed ${row.allowed.toFixed(2)}` : '';
+      room(height(head, 9) + (detail ? height(detail, 9) : 0), worksheet);
+      write(head, 9);
+      if (detail) write(detail, 9);
     }
   }
   doc.setTitle('Pennsylvania local earned income tax review'); doc.setAuthor('Tax Engine'); doc.setCreator('Tax Engine'); doc.setProducer('Tax Engine');

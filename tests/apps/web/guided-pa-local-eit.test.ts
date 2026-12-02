@@ -53,6 +53,17 @@ describe('PA local EIT guided interview', () => {
     }
   });
 
+  // Pre-merge finding D1: money comparisons are Decimal; 90071992547409.93 and .94 are the same IEEE double.
+  it('PA local guided Box 19 90071992547409.93 differs from .94', () => {
+    expect(Number('90071992547409.93')).toBe(Number('90071992547409.94'));
+    const { input } = guidedPAW2Complete('PA', { ...local, withheld: '90071992547409.93' });
+    const draft = cheltenhamDraft(input);
+    draft.w2LocalRows[0].box19 = '90071992547409.94';
+    expect(() => confirmGuidedPALocalEITSources(input, draft)).toThrow(/Box 19 differs/);
+    draft.w2LocalRows[0].box19 = '90,071,992,547,409.93';
+    expect(() => confirmGuidedPALocalEITSources(input, draft)).not.toThrow(/Box 19 differs/);
+  });
+
   it('PA local guided section confirms, saves, reopens and previews the Act 32 return', () => {
     const f = withLocal();
     const saved = JSON.stringify(f.state);
