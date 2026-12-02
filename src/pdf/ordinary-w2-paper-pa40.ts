@@ -280,13 +280,17 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   // Schedule A (PA-40 A 04-25) page 1: no amounts on Lines 2 through 15 means no Schedule A; there is no dollar threshold.
   const scheduleA = result.scheduleA;
   const scheduleARequired = shouldIncludePAScheduleAReferenceSummary(scheduleA, residence.residency.status);
-  if (input.form1099Int.length > 1 || (pa.interest.gt(0) && (input.form1099Int.length !== 1 || !pa.interest.eq(scheduleA.line16)))) {
+  if (input.form1099Int.length > 1 || (input.form1099Int.length === 0 ? pa.interest.gt(0) : !pa.interest.eq(scheduleA.line16))) {
     throw new Error("This Pennsylvania paper return prints interest from one bank statement only.");
   }
-  if (scheduleARequired && ([scheduleA.line2, scheduleA.line3, scheduleA.line5, scheduleA.line6, scheduleA.line7, scheduleA.line11, scheduleA.line12,
-    scheduleA.line13, scheduleA.line14, scheduleA.line15].some(value => !value.isZero()) || scheduleA.additionAdjustments.length
+  // Line 7 (PA-40 A IN p.4): the one statement's U.S. Treasury interest (Box 3), admitted by the PA engine for a full-year
+  // 2025 resident only. Any other Line 7 amount (for example OID from U.S. obligations) has no printed source here.
+  const statementTreasuryInterest = roundDollar(d(input.form1099Int[0]?.usSavingsBondInterest || "0"));
+  if (scheduleARequired && ([scheduleA.line2, scheduleA.line3, scheduleA.line5, scheduleA.line6, scheduleA.line11, scheduleA.line12,
+    scheduleA.line13, scheduleA.line14, scheduleA.line15].some(value => !value.isZero()) || !scheduleA.line7.eq(statementTreasuryInterest)
+    || scheduleA.additionAdjustments.length
     || scheduleA.reductionAdjustments.some(row => row.description.toUpperCase() !== PA_NONRESIDENCY_PERIOD_INTEREST))) {
-    throw new Error("This PA Schedule A adjustment is not printed here. Only interest earned while a nonresident (Line 8) is supported.");
+    throw new Error("This PA Schedule A adjustment is not printed here. Only U.S. Treasury interest from the one statement (Line 7) and interest earned while a nonresident (Line 8) are supported.");
   }
   if (scheduleARequired && !args.scheduleATemplate) throw new Error("This return requires PA Schedule A. Provide the official 2025 PA Schedule A to prepare these papers.");
   // PA-40 Line 4 is PA Schedule C Line 39 (PA-40 C page 1). Printed for a full-year resident's one profitable cash service

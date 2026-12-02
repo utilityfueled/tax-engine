@@ -211,12 +211,13 @@ export function taxpayer6Spec(y: number, variant: '6A' | '6B' | '6C', codeD = '3
 
 /** Taxpayer 6C's TreasuryDirect statement entered as its own 1099-INT with Box 3 only. */
 export function withTreasuryDirectBox3(f: Fixture, box3: string) {
-  const {input} = f, residency = input.paResidencySources, y = input.taxpayer.taxYear;
+  const {input} = f, residency = input.paResidencySources;
   const original = {...structuredClone(input.form1099Int[0]), payer: 'TreasuryDirect', payerTin: '53-0000113', accountReference: 'fictional-treasury-bills',
     interestIncome: '0', usSavingsBondInterest: box3};
   input.form1099Int.push(original);
+  // Box 3 is not Box 1 bank interest, so it has no dated Box 1 credits (PA Schedule A Line 7 takes the whole Box 3 for a resident).
   residency.interest.push({...structuredClone(residency.interest[0]), originalIndex: 1, sourceReference: 'Fictional TreasuryDirect original', original: structuredClone(original),
-    credits: [{creditedOn: md(y, '12-31'), amount: box3, sourceReference: 'Fictional Treasury bill maturity credit'}]});
+    credits: []});
   return rebindPAMover(f);
 }
 

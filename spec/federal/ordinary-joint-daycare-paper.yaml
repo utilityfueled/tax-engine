@@ -1,0 +1,22 @@
+form: "Form 2441, Schedule 3, Schedule 8812 and Form 1040"
+taxYears: [2025, 2026]
+irsReference: "https://www.irs.gov/instructions/i2441"
+references:
+  - "https://www.irs.gov/pub/irs-prior/f2441--2025.pdf"
+  - "https://www.irs.gov/credits-deductions/individuals/child-and-dependent-care-credit-information"
+  - "https://www.irs.gov/pub/irs-dft/f2441--dft.pdf"
+  - "https://www.irs.gov/instructions/i1040s8"
+scope: "Two working spouses filing jointly with one ordinary W-2 each, one qualifying child under 13 throughout paid care, and a directly paid eligible US daycare center. The care enables both spouses to work or look for work. Each spouse uses actual earned income. No benefits, deemed earnings, prior-year payments, other income or other credits except full nonrefundable child tax credit. Final 2025 control and provisional 2026 annual packet."
+lines:
+  - line: "Form 2441 Part I line 1 and Part II line 2"
+    formula: "Reconcile the eligible center's EIN, address and total paid with the receipt and qualifying child's identity. Services and payment must be in-year and observed. The full qualifying expense precedes the cap. Leave A and B and Part III blank for employed spouses without employer benefits."
+    testRef: "tests/apps/web/ordinary-joint-daycare.test.ts::reconciles each spouse's W-2 before applying the care credit"
+  - line: "Form 2441 lines 3–11"
+    formula: "Line 3 caps the one child's expense at $3,000. Lines 4 and 5 separately report the primary and spouse earned income from their own W-2, regardless of document order. Line 6 is the smallest of lines 3–5; line 7 is joint AGI. With $78,000 and $2,000 wages and $3,600 paid, line 6 is $2,000. At $80,000 AGI line 8 is 20% (2025) and 35% (2026). Line 9a multiplies lines 6 and 8; 9b is zero, 9c equals 9a. Line 10 is Form 1040 line 18 with no foreign credit; line 11 limits the care credit to line 10."
+    testRef: "tests/apps/web/ordinary-joint-daycare.test.ts::reconciles each spouse's W-2 before applying the care credit"
+    testRefs:
+      - "tests/engine/forms/ordinary-joint-daycare.test.ts::uses each wage owner's earned income independent of W-2 order"
+      - "tests/engine/forms/ordinary-joint-daycare.test.ts::requires both wage originals, one matched child, a separate direct-payment receipt and zero benefits"
+  - line: "Schedule 3 lines 2 and 8, Schedule 8812 line 13, Form 1040 lines 19–25 and 33–37"
+    formula: "Carry the $400 (2025) or $700 (provisional 2026) to Schedule 3 and Form 1040 line 20. Subtract the care credit from the Schedule 8812 tax limit before applying the $2,200 child credit. The annual tax before credits is $5,346 (2025) or $5,243 (provisional 2026). Remaining tax of $2,746 or $2,343 compared with $2,200 withheld produces a $546 or $143 balance due, respectively. Retain both original W-2s with the return."
+    testRef: "tests/apps/web/ordinary-joint-daycare.test.ts::reconciles each spouse's W-2 before applying the care credit"

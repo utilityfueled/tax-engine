@@ -514,14 +514,23 @@ function amount(value: unknown): Decimal {
     }
     compensation = compensation.plus(included.minus(reciprocalExcluded)).plus(perDiem?.rawAdditionalPACompensation ?? 0); excludedCompensation = excludedCompensation.plus(excluded); excludedReciprocalCompensation = excludedReciprocalCompensation.plus(reciprocalExcluded);
   }
+  let treasuryInterest = new Money(0);
   for (const row of source.interest) {
-    if (row.ordinaryPersonalBankInterestConfirmed !== true || !row.credits.length) return error("actual nonbusiness bank-interest classification and dated credit ledger required");
     const original = input.form1099Int[row.originalIndex as number];
+    // PA-40 A (EX) IN 04-25 p.4: U.S. Treasury interest (Box 3) is on Schedule A Line 1 and deducted on Line 7. A full-year
+    // 2025 resident has no period allocation to make, so the whole Box 3 goes on Line 7; it needs no dated Box 1 credits.
+    const box3 = original?.usSavingsBondInterest === undefined ? new Money(0) : amount(original.usSavingsBondInterest);
+    if (box3.gt(0) && (year !== 2025 || residency.status !== "resident")) {
+      return error("U.S. Treasury interest (Form 1099-INT Box 3) is printed on PA Schedule A Line 7 only for a full-year 2025 resident");
+    }
+    const box3Only = box3.gt(0) && amount(original?.interestIncome ?? "0").isZero();
+    if (row.ordinaryPersonalBankInterestConfirmed !== true || (!row.credits.length && !box3Only)) return error("actual nonbusiness bank-interest classification and dated credit ledger required");
+    treasuryInterest = treasuryInterest.plus(box3);
     if (year === 2026 && original.stateWithheld !== undefined
       && amount(original.stateWithheld).gt(0) && !isUSStateOrTerritoryCode(original.state ?? "")) {
       return error("reconcile positive Form 1099-INT Box 17 withholding with its original Box 15 state using a valid uppercase code");
     }
-    for (const key of ["earlyWithdrawalPenalty", "usSavingsBondInterest", "taxExemptInterest", "privateActivityBondInterest", "paDirectObligationInterest"] as const) if (original[key] !== undefined && !amount(original[key]).isZero()) return error("nonordinary interest boxes require their actual PA class/basis method");
+    for (const key of ["earlyWithdrawalPenalty", "taxExemptInterest", "privateActivityBondInterest", "paDirectObligationInterest"] as const) if (original[key] !== undefined && !amount(original[key]).isZero()) return error("nonordinary interest boxes require their actual PA class/basis method");
     let gross = new Money(0); const references = new Set<string>();
     for (const credit of row.credits) {
       const creditReference = sourceReferenceKey(credit.sourceReference, year);
@@ -577,7 +586,7 @@ function amount(value: unknown): Decimal {
   }
   const oidSources=projectedOID===undefined?undefined:calculatePAOrdinaryOIDSources(projectedInput,projectedOID,residency.residentPeriods.map(p=>({from:new Date(p.from*86400000).toISOString().slice(0,10),through:new Date(p.through*86400000).toISOString().slice(0,10)})));
   if(oidSources){interest=interest.plus(oidSources.taxableInterest);excludedInterest=excludedInterest.plus(oidSources.excludedNonresidentInterest);}
-  const governmentInterest=oidSources?.worldwideExemptInterest??new Money(0);
+  const governmentInterest=(oidSources?.worldwideExemptInterest??new Money(0)).plus(treasuryInterest);
   const scheduleA=calculatePAScheduleA({taxYear:year,federalInterestIncome:interest.plus(excludedInterest).plus(governmentInterest),usGovernmentInterest:governmentInterest,reductionAdjustments:excludedInterest.gt(0)?[{description:"Non-Residency Period Interest",amount:excludedInterest}]:[]});
   const scheduleB=calculatePAScheduleB({taxYear:year,federalDividendIncome:ordinaryDividends,capitalGainDistributions:capitalDistributions,reductionAdjustments:excludedNonPADividends.gt(0)?[{description:"Non-Residency Period Ordinary and Capital Gain Distributions",amount:excludedNonPADividends}]:[]});
   const publicScheduleB:PAScheduleBResult={...scheduleB,

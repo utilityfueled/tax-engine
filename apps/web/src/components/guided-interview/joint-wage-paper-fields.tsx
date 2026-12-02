@@ -1,4 +1,5 @@
 import type { JointChildDraft, JointWageDraft } from "@/lib/guided-joint-wage-paper";
+import { DaycarePaperFields } from "./daycare-paper-fields";
 import { BooleanFact, TextFact } from "./fact-fields";
 
 export function JointWagePaperFields({ value, year, childrenNames, bankInterest = false, onChange }: {
@@ -28,6 +29,8 @@ export function JointWagePaperFields({ value, year, childrenNames, bankInterest 
       facts.jointWagesAndInterestOnlyConfirmed != null || facts.noOtherScheduleBTriggersConfirmed != null) &&
       <button type="button" className="utility-button" onClick={()=>edit({bankStatementReference:undefined,bankRecipientName:undefined,
         bankRecipientLastFour:undefined,jointWagesAndInterestOnlyConfirmed:undefined,noOtherScheduleBTriggersConfirmed:undefined})}>Clear prior joint bank answers</button>}
+    {facts.daycare && (bankInterest || childrenNames.length !== 1) &&
+      <button type="button" onClick={() => edit({ daycare: undefined })}>Remove daycare payment records</button>}
     {bankInterest ? <>
       <TextFact label="Reference for the original household Form 1099-INT" value={facts.bankStatementReference ?? ""}
         onChange={bankStatementReference => edit({bankStatementReference,onlyWagesConfirmed:null,jointWagesAndInterestOnlyConfirmed:null})}/>
@@ -47,7 +50,14 @@ export function JointWagePaperFields({ value, year, childrenNames, bankInterest 
       <fieldset className="guided-fieldset"><legend>Dependent 2 · {childrenNames[1]}</legend>
         <ChildPaperFields child={facts.secondChild ?? {}} updateChild={patch => edit({ secondChild: { ...facts.secondChild, ...patch } })} joint twoChildren second />
       </fieldset>
-    </> : childrenNames.length === 1 ? <ChildPaperFields child={child} updateChild={updateChild} joint /> : <BooleanFact label="We reviewed both spouses’ records. The W-2s entered here are all our income. We have no dependents, adjustments, credits, additional taxes or other federal payments."
+    </> : childrenNames.length === 1 ? <>
+      {facts.daycare
+        ? <button type="button" onClick={() => edit({ daycare: undefined })}>Remove daycare payment records</button>
+        : <button type="button" onClick={() => edit({ daycare: {}, onlyWagesConfirmed: undefined,
+            child: { ...child, ordinaryWagesAndChildCreditOnly: undefined } })}>Add daycare payment records</button>}
+      {facts.daycare && <DaycarePaperFields receipt={facts.daycare} joint onChange={daycare => edit({ daycare })} />}
+      <ChildPaperFields child={child} updateChild={updateChild} joint refundable={Boolean(facts.daycare)} />
+    </> : <BooleanFact label="We reviewed both spouses’ records. The W-2s entered here are all our income. We have no dependents, adjustments, credits, additional taxes or other federal payments."
       value={facts.onlyWagesConfirmed} onChange={onlyWagesConfirmed => edit({ onlyWagesConfirmed })} />}
     <p>Both spouses must sign and date the printed joint return.</p>
   </fieldset>;
