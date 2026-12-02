@@ -1,3 +1,4 @@
+import { SCHEDULE_D_FIELDS } from "./mappings/schedule-d-fields.js";
 import { renderDaycareAttachments } from "./ordinary-family-daycare.js";
 import { calculateOrdinaryW2WithEmployerHsa } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { renderEmployerHsaForm } from "./ordinary-employer-hsa-paper.js";
@@ -22,7 +23,7 @@ import { TaxpayerSchema, W2Schema } from "@/models/inputs.js";
 import { d } from "@/utils/decimal.js";
 import { renderQualifiedDividendWorksheet } from "./ordinary-qualified-dividend-worksheet.js";
 import { calculateJointWagesWithBankInterest } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
-import { calculateOrdinaryW2WithQualifiedDividends } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { calculateOrdinaryW2WithQualifiedDividends, calculateOrdinaryW2WithStockSale } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { renderOrdinaryBankInterestScheduleB, renderOrdinaryDividendScheduleB } from "./ordinary-bank-interest-schedule-b.js";
 import { calculateOrdinaryW2WithSeniorDeduction, calculateOrdinaryW2WithOvertime } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { renderEnhancedSeniorSchedule1A, renderQualifiedOvertimeSchedule1A } from "./ordinary-qualified-overtime-schedule-1a.js";
@@ -352,6 +353,44 @@ async function renderJointPacket(input: WagePaperFormInput & { copyBs: readonly 
     return verifiedCopyB(bytes, original.copyBDocumentSha256);
   }));
   return { ...await renderPaperForm(checked[0], result, input.refundElection, childRecords), employeeCopyBs };
+}
+
+const coveredStockScheduleDHashes = {
+  2025: "90564c8b7e49280363612639b804d113ebedb516c2e87c70649f29c844da1d2e",
+  2026: "0df9af0711964b3198ea04bb0037b29d6afa85578a671553daed46251630b5f1",
+};
+
+export async function prepareCoveredStockSalePaperPacket(input: WagePaperFormInput & { copyB?: Uint8Array; scheduleDTemplate?: Uint8Array }) {
+  const paper = z.union([uploadedCopyB, separateCopyB]).parse(input.paper);
+  const checked = checkPaperForm(input, paper);
+  const { form1040, scheduleD } = calculateOrdinaryW2WithStockSale(input.sources, input.workpaper, input.observedThrough);
+  if (!input.scheduleDTemplate || bytesToHex(sha256(input.scheduleDTemplate)) !== coveredStockScheduleDHashes[paper.taxYear]) {
+    throw new Error("Load the verified annual Schedule D for the covered stock sale.");
+  }
+  const reportedGain = d(scheduleD.gain).gt(0);
+  const worksheetRows = form1040.dividendWorksheet;
+  if (reportedGain && !worksheetRows?.length) throw new Error("The capital gain tax worksheet is required for this return.");
+  const doc = await PDFDocument.load(input.scheduleDTemplate);
+  removeTrustedTemplateLegacyFormData(doc);
+  const write = await officialPaperTextWriter(doc);
+  const fields = SCHEDULE_D_FIELDS;
+  const name = checked.name + " " + paper.lastName;
+  write(fields.name, name);
+  write(fields.ssn, paper.ssn);
+  write(fields.line8aProceeds, scheduleD.proceeds);
+  write(fields.line8aCostBasis, scheduleD.costBasis);
+  write(fields.line8aGainLoss, scheduleD.gain);
+  write(fields.line15, scheduleD.gain);
+  write(fields.line16, scheduleD.gain);
+  const form = doc.getForm();
+  form.getCheckBox(fields.qofDispositionNo).check();
+  for (const field of reportedGain ? [fields.line17Yes, fields.line20Yes] : [fields.line22No]) form.getCheckBox(field).check();
+  await flattenForm(form, { requireCurrentAppearances: true });
+  const [packet, employeeCopyB, dividendWorksheet, scheduleBytes] = await Promise.all([
+    renderPaperForm(checked, form1040, input.refundElection), originalAttachment(paper.originalW2, input.copyB),
+    worksheetRows?.length ? renderQualifiedDividendWorksheet(paper.taxYear, name, worksheetRows) : undefined, doc.save(),
+  ]);
+  return { ...packet, employeeCopyB, dividendWorksheet, scheduleD: scheduleBytes };
 }
 
 export async function prepareOrdinaryQualifiedDividendPaperPacket(input: WagePaperFormInput & {copyB?: Uint8Array; scheduleBTemplate?: Uint8Array}) {

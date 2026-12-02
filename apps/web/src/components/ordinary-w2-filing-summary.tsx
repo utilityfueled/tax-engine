@@ -22,6 +22,9 @@ import { hasGuidedSeniorPaperFacts } from "@/lib/guided-senior-paper";
 import { hasGuidedOvertimePaperFacts } from "@/lib/guided-overtime-paper";
 import { hasGuidedChildlessEicPaperFacts } from "@/lib/guided-childless-eic-paper";
 import { hasGuidedSaverCreditPaperFacts } from "@/lib/guided-single-w2-saver-credit";
+import { hasGuidedCoveredStockSale } from "@/lib/guided-covered-stock-sale";
+import { prepareGuidedCoveredStockSaleReturn } from "@/lib/guided-federal-ordinary-paper-sources";
+import { calculateOrdinaryW2WithStockSale } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedQualifiedDividendPaperFacts } from "@/lib/guided-qualified-dividend-paper";
 import { hasJointBankInterestPaperFacts, hasGuidedBankInterestPaperFacts, hasGuidedCombinedInvestmentPaperFacts } from "@/lib/guided-bank-interest-paper";
 import { hasGuidedUnemploymentPaperFacts } from "@/lib/guided-unemployment-paper";
@@ -65,13 +68,15 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
     const business = hasGuidedSideBusinessPaperFacts(state);
     const loan = hasGuidedStudentLoanPaperFacts(state);
     const educator = hasGuidedEducatorPaperFacts(state);
+    const stockSale = hasGuidedCoveredStockSale(state);
     const dividend = hasGuidedQualifiedDividendPaperFacts(state);
     const bank = hasGuidedBankInterestPaperFacts(state);
     const government = hasGuidedUnemploymentPaperFacts(state);
-    const inputs = hsa ? prepareGuidedEmployerHsaReturn(state) : pension ? prepareGuidedEmployerPensionReturn(state) : homeowner ? prepareGuidedFederalHomeownerReturn(state) : cashGift ? prepareGuidedFederalCashGiftReturn(state) : retirement ? prepareGuidedFederalSocialSecurityReturn(state) : senior ? prepareGuidedFederalSeniorReturn(state) : overtime ? prepareGuidedFederalOvertimeReturn(state) : childlessEic ? prepareGuidedFederalChildlessEicReturn(state) : saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : dividend ? prepareGuidedFederalQualifiedDividendReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : business ? prepareGuidedFederalSideBusinessReturn(state) : loan ? prepareGuidedFederalStudentLoanReturn(state) : educator ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
+    const inputs = hsa ? prepareGuidedEmployerHsaReturn(state) : pension ? prepareGuidedEmployerPensionReturn(state) : homeowner ? prepareGuidedFederalHomeownerReturn(state) : cashGift ? prepareGuidedFederalCashGiftReturn(state) : retirement ? prepareGuidedFederalSocialSecurityReturn(state) : senior ? prepareGuidedFederalSeniorReturn(state) : overtime ? prepareGuidedFederalOvertimeReturn(state) : childlessEic ? prepareGuidedFederalChildlessEicReturn(state) : saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : stockSale ? prepareGuidedCoveredStockSaleReturn(state) : dividend ? prepareGuidedFederalQualifiedDividendReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : business ? prepareGuidedFederalSideBusinessReturn(state) : loan ? prepareGuidedFederalStudentLoanReturn(state) : educator ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
     if (!inputs && pension) return { message: "Confirm the original W-2, Form 1099-R and retirement account records in the guided interview." };
     if (!inputs && homeowner) return { message: "Review your Form 1098 and itemized deductions. Confirm sole ownership and assessment, payment with your own funds, and the original W-2 payroll amounts in federal paper return details." };
     if (!inputs && cashGift) return { message: "Confirm the cash payment, donor, qualifying recipient and W-2 before preparing the return." };
+    if (!inputs && stockSale) return { message: "Check the original W-2, Form 1099-B and direct reporting answers for Schedule D." };
     if (!inputs && senior) return { message: "Confirm your age, Social Security and income records to prepare the enhanced senior deduction." };
     if (!inputs && overtime) return { message: "Confirm the employer’s FLSA premium and original W-2 before preparing Schedule 1-A." };
     if (!inputs && childlessEic) return { message: "Confirm your EIC claimant records, IRS history through your preparation date and federal wage records for the childless earned income credit." };
@@ -94,9 +99,10 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
         : childlessEic ? calculateOrdinaryW2WithChildlessEic(inputs.sources, inputs.workpaper, observedThrough).form1040
         : saver ? calculateOrdinaryW2Form1040WithSaverCredit(inputs.sources, inputs.workpaper, observedThrough).form1040
         : government ? calculateOrdinaryW2WithUnemployment(inputs.sources, inputs.workpaper, observedThrough).form1040
+        : stockSale ? calculateOrdinaryW2WithStockSale(inputs.sources, inputs.workpaper, observedThrough).form1040
         : dividend ? calculateOrdinaryW2WithQualifiedDividends(inputs.sources, inputs.workpaper, observedThrough) : bank ? calculateOrdinaryW2WithBankInterest(inputs.sources, inputs.workpaper, observedThrough) : business ? calculateOrdinaryW2WithSideBusiness(inputs.sources,inputs.workpaper,observedThrough).form1040 : loan ? calculateOrdinaryW2WithStudentLoan(inputs.sources, inputs.workpaper, observedThrough).form1040 : educator ? calculateOrdinaryW2Form1040WithEducatorExpense(inputs.sources, inputs.workpaper, observedThrough).form1040
         : calculateOrdinaryW2Form1040(inputs.sources, inputs.workpaper, observedThrough);
-      return { result, hsa, pension, homeowner, business, loan, senior, overtime, educator, bank, government, saver, childlessEic, delivery: inputs.paper.originalW2.copyBDelivery };
+      return { result, hsa, pension, homeowner, stockSale, business, loan, senior, overtime, educator, bank, government, saver, childlessEic, delivery: inputs.paper.originalW2.copyBDelivery };
     } catch {
       return { message: "Your confirmed facts require a calculation beyond the single-W-2 paper return." };
     }
@@ -114,7 +120,8 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
       <h3>Federal Form 1040</h3>
       {lines ? (
         <>
-          <p>{annualHold ? `Estimated amounts using the draft 2026 IRS ${method}.` : `Amounts using the final 2025 IRS ${method}.`}</p>
+          <p>{annualHold ? `Estimated amounts using the final 2026 IRS ${method}.` : `Amounts using the final 2025 IRS ${method}.`}</p>
+          {summary.stockSale && lines["7a"] !== "0" && <p>Line 16 uses the Qualified Dividends and Capital Gain Tax Worksheet.</p>}
           <dl className="fact-list">
             <div><dt>Wages · line 1a</dt><dd>${lines["1a"]}</dd></div>
             {ira && <div><dt>Taxable IRA distribution · line 4b</dt><dd>${lines["4b"]}</dd></div>}
@@ -125,6 +132,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
             {lines["6a"] && <><div><dt>Social Security benefits · line 6a</dt><dd>${lines["6a"]}</dd></div><div><dt>Taxable benefits · line 6b</dt><dd>${lines["6b"]}</dd></div></>}
             {summary.business && <><div><dt>Business profit · Schedule C line 31</dt><dd>${lines["8"]}</dd></div><div><dt>Qualified business income deduction</dt><dd>${lines[state.taxYear===2025?"13a":"13b"]}</dd></div><div><dt>Self-employment tax · Schedule SE line 12</dt><dd>${lines["23"]}</dd></div></>}
             {summary.government && <div><dt>Unemployment compensation · Schedule 1 line 7 and Form 1040 line 8</dt><dd>${lines["8"]}</dd></div>}
+            {summary.stockSale && <div><dt>Long-term capital gain · Schedule D and Form 1040 line 7a</dt><dd>${lines["7a"]}</dd></div>}
             {lines["3a"] && <>
               <div><dt>Qualified dividends · line 3a</dt><dd>${lines["3a"]}</dd></div>
               <div><dt>Ordinary dividends · line 3b</dt><dd>${lines["3b"]}</dd></div>
@@ -156,14 +164,15 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
             {lines["34"] ? <div><dt>Overpayment · line 34</dt><dd>${lines["34"]}</dd></div>
               : <div><dt>Amount due · line 37</dt><dd>${lines["37"] ?? "0"}</dd></div>}
           </dl>
-          {(summary.childlessEic || refundableFamily) && <p>{annualHold ? "The 2026 EIC table and Schedule 3-A are drafts. The final annual instructions, EIC table and Schedule 3-A must be verified before filing." : "The earned income credit uses the final 2025 IRS EIC table."}</p>}
+          {(summary.childlessEic || refundableFamily) && <p>{annualHold ? "The IRS has published the 2026 EIC table. Filing still requires the final annual instructions and verification of any required Schedule 3-A." : "The earned income credit uses the final 2025 IRS EIC table."}</p>}
           {summary.pension && state.federalOrdinaryPaperDraft?.pension?.copyBDelivery !== "not-required" &&
             <p>Attach the payer’s Form 1099-R Copy B showing federal income tax withheld.</p>}
-          <p>{summary.saver ? "Attach Schedule 3, Form 8880 and the W-2 Copy B to the signed Form 1040. Keep the credit limit worksheet with your records." : summary.daycare && summary.joint ? "Both spouses must sign and date Form 1040. Attach Form 2441, Schedule 3, Schedule 8812 and both original W-2 Copies B." : summary.daycare ? "Sign and date Form 1040. Attach Schedule 3, Form 2441, Schedule 8812 and the original W-2 Copy B." : refundableFamily ? "Sign and date Form 1040. Attach Schedule EIC, Schedule 8812, your W-2 Copy B and any applicable Schedule 3-A." : summary.headHousehold ? "Sign and date Form 1040 and attach Schedule 8812 and your W-2 Copy B." : summary.jointScheduleB ? "Both spouses must sign and date Form 1040. Attach Schedule B and each employee Copy B." : summary.joint ? "Both spouses must sign and date the printed Form 1040. Attach each employee Copy B." : summary.two ? "Keep both employers’ confirmed W-2 Copy B originals to attach to your signed return." : summary.delivery === "separate-paper" ? "Keep your paper W-2 Copy B to attach to your signed return." : "Keep the confirmed W-2 Copy B with your return."}</p>
+          <p>{summary.stockSale ? "Attach Schedule D and your original W-2 Copy B to Form 1040. Keep the brokerage statement and any capital gain tax worksheet with your records." : summary.saver ? "Attach Schedule 3, Form 8880 and the W-2 Copy B to the signed Form 1040. Keep the credit limit worksheet with your records." : summary.daycare && summary.joint ? "Both spouses must sign and date Form 1040. Attach Form 2441, Schedule 3, Schedule 8812 and both original W-2 Copies B." : summary.daycare ? "Sign and date Form 1040. Attach Schedule 3, Form 2441, Schedule 8812 and the original W-2 Copy B." : refundableFamily ? "Sign and date Form 1040. Attach Schedule EIC, Schedule 8812, your W-2 Copy B and any applicable Schedule 3-A." : summary.headHousehold ? "Sign and date Form 1040 and attach Schedule 8812 and your W-2 Copy B." : summary.jointScheduleB ? "Both spouses must sign and date Form 1040. Attach Schedule B and each employee Copy B." : summary.joint ? "Both spouses must sign and date the printed Form 1040. Attach each employee Copy B." : summary.two ? "Keep both employers’ confirmed W-2 Copy B originals to attach to your signed return." : summary.delivery === "separate-paper" ? "Keep your paper W-2 Copy B to attach to your signed return." : "Keep the confirmed W-2 Copy B with your return."}</p>
         </>
       ) : <p>{summary.message}</p>}
+      {annualHold && summary.stockSale && <p>The 2026 Schedule D is a draft. The final schedule is required for filing.</p>}
       <p>{annualHold
-        ? "A filing copy is unavailable until the final 2026 IRS Form 1040 instructions and tax table have been verified and this return has passed independent filing review."
+        ? "A filing copy is unavailable until the final 2026 Form 1040 instructions are verified and this return passes independent filing review."
         : "A filing copy is unavailable until this return has passed independent filing review."}</p>
     </section>
   );

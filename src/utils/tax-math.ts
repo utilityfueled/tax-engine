@@ -37,16 +37,15 @@ export function calculateUnroundedTaxFromBrackets(
 type OrdinaryTaxConstants = Pick<YearConstants, "taxYear" | "taxBrackets">;
 export type RegularIncomeTaxSource = "final-year-tax-table" | "draft-year-tax-table";
 
-/** A final table and a draft table have different source status. */
+/** Provenance of the ordinary income-tax table for this computation. */
 export function regularIncomeTaxSource(constants: OrdinaryTaxConstants): RegularIncomeTaxSource {
-  if ([2022, 2023, 2024, 2025].includes(constants.taxYear)) return "final-year-tax-table";
-  if (constants.taxYear === 2026) return "draft-year-tax-table";
+  if ([2022, 2023, 2024, 2025, 2026].includes(constants.taxYear)) return "final-year-tax-table";
   throw new Error(`Federal tax table is unavailable for year ${constants.taxYear}`);
 }
 
 /**
  * Form 1040 line 16 and ordinary-tax worksheet steps. The interval arithmetic
- * matches every independently extracted final 2022–2025 and draft 2026 cell.
+ * matches every independently extracted final 2022–2026 cell.
  * Spec: spec/federal/tax-table.yaml.
  */
 export function calculateRegularIncomeTax(

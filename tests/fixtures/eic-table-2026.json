@@ -1,8 +1,8 @@
 {
-  "source": "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=54",
-  "revision": "2026-11-24 draft",
-  "printedPages": [53, 64],
-  "crosscheckedAgainst": "https://www.irs.gov/pub/irs-dft/p1040--dft.pdf#page=17",
+  "source": "https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=16",
+  "sourceSha256": "c2d2ddd8a3f7a6b4cf7d77b468ff69931e3ef134d855335580e61095b78fe0e9",
+  "revision": "Final 2026 Publication 1040, retrieved December 2, 2026",
+  "printedPages": [16, 27],
   "columns": ["lowerInclusive", "upperExclusive", "nonjoint0", "nonjoint1", "nonjoint2", "nonjoint3", "joint0", "joint1", "joint2", "joint3"],
   "partialIntervals": [
     {"lower":"19500","cutoff":"19540","column":0,"credit":"2"},

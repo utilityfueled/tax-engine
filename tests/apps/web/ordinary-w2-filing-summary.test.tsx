@@ -29,7 +29,7 @@ it("reconciles the reopened return to the original W-2 before showing its tax an
     for (const amount of ["35000", "2000", ...(year === 2025 ? ["2075", "75"] : ["2023", "23"])]) {
       expect(html).toContain(`<dd>$${amount}</dd>`);
     }
-    expect(html).toContain(year === 2025 ? "final 2025 IRS tax table" : "draft 2026 IRS tax table");
+    expect(html).toContain(`final ${year} IRS tax table`);
     expect(html).toContain("filing copy is unavailable");
     expect(html).not.toContain("111223333");
     const prepared = prepareGuidedFederalOrdinaryPaperReturn(state);

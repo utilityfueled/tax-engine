@@ -1,5 +1,14 @@
 # EIC table and statutory ceiling correction
 
+## December 2, 2026 final publication
+
+Final Publication 1040 reproduces all 1,405 EIC intervals and 11,240 credit cells on printed pages 16–27. Its eight footnotes give the last eligible amount for each combination of filing status and child count. Eligible married-filing-separately claimants use the nonjoint columns alongside single filers, heads of household and qualifying surviving spouses. On pages 14–15, all 21 tax computation bands agree with the stored income bounds, multiplication factors, and subtraction amounts to the cent. Section B covers joint filers and qualifying surviving spouses. [IRS Publication 1040](https://www.irs.gov/pub/irs-pdf/p1040.pdf)
+
+Run `python scripts/verify-2026-eic-and-computation-tables.py /path/to/p1040.pdf` with the repository's Python test dependencies. The verified annual PDF has SHA-256 `c2d2ddd8a3f7a6b4cf7d77b468ff69931e3ef134d855335580e61095b78fe0e9`. The EIC and computational worksheet values match the previous fixtures. Final Form 1040 instructions and independent filing qualification remain separate gates.
+
+## Earlier verification
+
+
 The previous credit calculation subtracted the phase-out reduction from the
 taxpayer's phase-in credit. IRC 32(a)(2) instead limits that credit by the maximum
 credit less the phase-out reduction. A claimant with $1,000 earned income,

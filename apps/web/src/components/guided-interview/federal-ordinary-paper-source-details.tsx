@@ -1,5 +1,7 @@
 "use client";
 
+import { CoveredStockSalePaperFields } from "./covered-stock-sale-paper-fields";
+import { hasGuidedCoveredStockSale } from "@/lib/guided-covered-stock-sale";
 import { OrdinaryWithholdingReview } from "./ordinary-withholding-review";
 import { OrdinaryHsaDepositFields } from "./ordinary-hsa-deposit-fields";
 import { hasGuidedEmployerHsa } from "@/lib/guided-federal-ordinary-paper-sources";
@@ -150,6 +152,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
     <section className="guided-form-section" aria-label="Federal paper return details">
       {hasFundGain && !combinedInvestments && draft.combinedFundBankRecipientLastFour && <button className="utility-button" type="button"
         onClick={() => edit({combinedFundBankRecipientLastFour:undefined,combinedInvestmentReturnConfirmed:null})}>Clear prior bank statement confirmation</button>}
+      {draft.coveredStockSale && !hasGuidedCoveredStockSale(state) && <button type="button" className="utility-button" onClick={() => edit({ coveredStockSale: undefined })}>Clear prior stock sale answers</button>}
       {exception && !hasFundGain && <button className="utility-button" type="button"
         onClick={() => edit({capitalDistributionException:undefined,dividendReturnConfirmed:null,combinedFundBankRecipientLastFour:undefined})}>Clear prior fund capital gain answers</button>}
       <h2>Federal paper return details</h2>
@@ -193,6 +196,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
               </>              : hasGuidedUnemploymentPaperFacts(state) ? <BooleanFact
                 label="I checked my government Form 1099-G against the payer, recipient, benefits and withholding in Government Payments. This W-2 and those benefits are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
                 value={draft.governmentReturnConfirmed ?? null} onChange={governmentReturnConfirmed => edit({ governmentReturnConfirmed })} />
+              : hasGuidedCoveredStockSale(state) ? <CoveredStockSalePaperFields value={draft.coveredStockSale} onChange={coveredStockSale => edit({ coveredStockSale })} />
               : hasGuidedQualifiedDividendPaperFacts(state) ? <>
               <p className="guided-hint">If taxable interest or ordinary dividends exceed $1,500, answer the annual foreign account and trust questions for Schedule B on this review screen.</p>
               <TextFact label="Reference for your original Form 1099-DIV" value={draft.dividendStatementReference ?? ""}

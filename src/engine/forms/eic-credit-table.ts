@@ -1,4 +1,4 @@
-/** Final 2025 and draft 2026 EIC tables. Spec: spec/federal/eic-credit-table.yaml. */
+/** Final 2025 and 2026 EIC tables. Spec: spec/federal/eic-credit-table.yaml. */
 import Decimal from "decimal.js";
 import type { FilingStatus, YearConstants } from "@/models/constants.js";
 import { FEDERAL_2026_INDEXED } from "@/models/federal-2026-indexed.js";
@@ -11,13 +11,13 @@ export function calculateEicCreditTable(params: {
   qualifyingChildren: number;
   lookup: "earned" | "agi";
 }, constants: YearConstants) {
-  const draft2026 = constants.taxYear === 2026;
-  if (constants.taxYear !== 2025 && !draft2026) throw new Error("An EIC table is available for final 2025 and draft 2026 calculations only.");
+  const year2026 = constants.taxYear === 2026;
+  if (constants.taxYear !== 2025 && !year2026) throw new Error("An EIC table is available for 2025 and 2026 calculations only.");
   if (!params.income.isFinite() || !Number.isInteger(params.qualifyingChildren) || params.qualifyingChildren < 0) throw new Error("EIC table needs finite actual income and a whole nonnegative child count.");
   const children = Math.min(params.qualifyingChildren, 3);
   const joint = params.filingStatus === "married_filing_jointly";
   const indexed2026 = FEDERAL_2026_INDEXED.eitc;
-  const limit = draft2026
+  const limit = year2026
     ? (joint ? indexed2026.completedPhaseOutMFJ : indexed2026.completedPhaseOutSingleHoH)[children]
     : d((joint ? ["26214", "57554", "64430", "68675"] : ["19104", "50434", "57310", "61555"])[children]);
   const income = roundDollar(params.income);
@@ -36,15 +36,14 @@ export function calculateEicCreditTable(params: {
     const phaseIn = upper.gt(earnedCeiling) ? maximum : rules.creditRate[children].times(midpoint);
     const reduction = lower.gte(phaseOutStart) ? rules.phaseOutRate[children].times(Decimal.max(0, midpoint.minus(phaseOutStart))) : d(0);
     credit = roundDollar(Decimal.max(0, Decimal.min(phaseIn, maximum.minus(reduction))));
-    audit.record("EIC Table", `${params.lookup}:interval`, draft2026 ? "Draft 2026 EIC income interval" : "Published2025 income interval", midpoint,
-      draft2026 ? "Draft 2026 table interval with the printed partial-interval cutoff"
-        : "Final2025 table interval; last eligible interval ends at the published limit", {
+    audit.record("EIC Table", `${params.lookup}:interval`, `Published ${constants.taxYear} EIC income interval`, midpoint,
+      "The last eligible interval ends at the published cutoff", {
         "Lower inclusive": Decimal.max(1, lower), "Upper exclusive": upper,
         "Published maximum": maximum, "Column": `${joint ? "Joint" : "Nonjoint"}, ${children} children`,
       });
   }
-  audit.record("EIC Table", `${params.lookup}:credit`, draft2026 ? "Draft 2026 EIC table amount" : "Published2025 EIC table amount", credit,
-    draft2026 ? "November 24 draft Form 1040 instructions, including the partial-interval footnotes. Retain exact source income."
+  audit.record("EIC Table", `${params.lookup}:credit`, `Published ${constants.taxYear} EIC table amount`, credit,
+    year2026 ? "Final 2026 Publication 1040, pages 16–27, including the partial-interval footnotes. Original income retained."
       : "Final2025 Pub596 table, including partial-row footnotes; source amount retained", {
       "Original income": params.income, "Whole-dollar lookup income": income, "Income limit": limit,
     });

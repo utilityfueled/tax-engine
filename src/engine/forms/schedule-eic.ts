@@ -2,9 +2,8 @@
  * Earned Income Credit (EIC) — EIC Worksheet from Form 1040 Instructions.
  * Spec: spec/federal/schedule-eic.yaml
  *
- * Uses the final2025 Pub596 table and worksheet, retaining the statutory
- * IRC32(a) intermediates. Isolated2026 uses its own indexed statutory values
- * while the final table and public readiness remain unqualified.
+ * Uses the annual published EIC table for 2025 and 2026 and retains the
+ * statutory IRC 32(a) intermediates.
  *
  * Schedule EIC itself is the qualifying-child attachment. This module implements
  * the credit calculation (the EIC Worksheet in the 1040 instructions).
@@ -146,8 +145,8 @@ export function calculateEic(input: EicInput, constants: YearConstants): EicResu
   const rawMaximum = creditRate.times(earnedIncomeAmount);
   const rawCredit = Decimal.max(ZERO, Decimal.min(phaseInCredit, rawMaximum.minus(phaseOutReduction)));
   let credit = roundDollar(rawCredit);
-  const usesDraft2026Table = constants.taxYear === 2026;
-  if (constants.taxYear === 2025 || usesDraft2026Table) {
+  const usesPublishedTable = constants.taxYear === 2025 || constants.taxYear === 2026;
+  if (usesPublishedTable) {
     const earned = calculateEicCreditTable({ income: input.earnedIncome, filingStatus: input.filingStatus, qualifyingChildren: input.qualifyingChildren, lookup: "earned" }, constants);
     const agi = calculateEicCreditTable({ income: phaseOutIncome, filingStatus: input.filingStatus, qualifyingChildren: input.qualifyingChildren, lookup: "agi" }, constants);
     credit = Decimal.min(earned.credit, agi.credit);
@@ -204,8 +203,7 @@ export function calculateEic(input: EicInput, constants: YearConstants): EicResu
     });
 
   audit.record("EIC", "27a", "Earned Income Credit", credit,
-    usesDraft2026Table ? "Smaller of the earned-income and applicable AGI amounts from the 2026 draft EIC table"
-      : constants.taxYear === 2025 ? "Smaller of the final2025 earned-income and applicable AGI table amounts"
+    usesPublishedTable ? `Smaller of the earned-income and applicable AGI amounts from the final ${constants.taxYear} EIC table`
         : `Isolated statutory result: roundDollar(max(0,min($${phaseInCredit},$${rawMaximum} − $${phaseOutReduction}))); final table unqualified`,
     {
       "Filing status": input.filingStatus,

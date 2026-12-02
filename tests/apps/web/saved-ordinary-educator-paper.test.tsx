@@ -63,7 +63,7 @@ it("reopens the teacher's original sources and displays the resulting Schedule 1
     const summary = renderToStaticMarkup(<OrdinaryW2FilingSummary state={state} workspace={workspace} />);
     expect(summary).toContain("Schedule 1");
     for (const amount of (year === 2025 ? ["300", "2039", "139"] : ["350", "1981", "81"])) expect(summary).toContain(`<dd>$${amount}</dd>`);
-    expect(summary).toContain(year === 2025 ? "final 2025 IRS tax table" : "draft 2026 IRS tax table");
+    expect(summary).toContain(`final ${year} IRS tax table`);
     expect(summary).not.toContain("111223333");
     expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, educatorReturnConfirmed: false })).toThrow();
     expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, educatorWorksheetReference: draft.sourceReference })).toThrow();
@@ -131,6 +131,7 @@ it("uses the educator adjustment for the private refund election and printed set
     const reopened = required(loadGuidedFlowState(storage, workspace.id));
     const refund = year === 2025 ? "461" : "519";
     const copy = renderToStaticMarkup(<PrivateFederalPaperCopy state={reopened} workspace={workspace} cacheWorkspaceId={workspace.id} />);
+    if (year === 2026) expect(copy).toContain("The 2026 IRS tax table is final. Final Form 1040 instructions are pending.");
     expect(copy).toContain(`Direct deposit of your full $${refund} refund`);
     const [template, schedule1Template] = await Promise.all(["f1040.pdf", "f1040s1.pdf"].map(file => readFile(`forms/blank/${year}/${file}`)));
     const input = { state: reopened, workspace, template, schedule1Template, observedThrough: "2026-12-02", cacheWorkspaceId: workspace.id };

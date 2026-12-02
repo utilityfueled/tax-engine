@@ -18,7 +18,12 @@ August 28 draft Publication 1040. Its SHA-256 is
 `afb147e72e8d437ed967025e6fc1071f70c3349ae48ab4f90ebe3e60014c4169`.
 The pypdf layout and PDF.js coordinate extractions agreed on every cell.
 See `docs/upgrade-2026-draft-federal-tables-work.md` for the source PDF hash
-and extraction evidence. The final 2026 table fixture is pending publication.
+and extraction evidence. The final 2026 Publication 1040 (PDF SHA-256
+`c2d2ddd8a3f7a6b4cf7d77b468ff69931e3ef134d855335580e61095b78fe0e9`)
+was retrieved December 2. Printed pages 2–13 were independently extracted
+from the final PDF into `2026.json`. All 2,062 bands and 8,248 amounts match
+the retained draft. The final Form 1040 instructions are still needed for
+the paired-source reconciliation before filing review.
 
 The computation worksheet fixture records the income bounds, multiplication rate
 and subtraction amount printed in sections A through D. The first row includes
@@ -31,4 +36,6 @@ is inclusive. Section B also applies to qualifying surviving spouses.
 | 2026 draft, retrieved December 2 | [85](https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=85) | [15–16](https://www.irs.gov/pub/irs-dft/p1040--dft.pdf#page=15) |
 
 The two PDFs agreed on all 20 bands in 2025 and all 21 in the 2026 draft.
-Final 2026 filing review requires checking the final annual PDFs.
+Final 2026 Publication 1040, printed pages 14–15, also matches all 21 bands,
+including the exact cents to subtract. The final annual Form 1040 instructions
+remain outstanding.

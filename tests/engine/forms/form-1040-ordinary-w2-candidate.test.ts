@@ -233,7 +233,7 @@ describe("Ordinary single W-2 Form 1040", () => {
     const ordinary = calculateOrdinaryW2Form1040(current, workpaper(current), observed);
     expect(ordinary).toEqual({
       taxYear: 2026,
-      authority: { annualInstructions: "awaiting-final", taxTable: "draft-year-tax-table" },
+      authority: { annualInstructions: "awaiting-final", taxTable: "final-year-tax-table" },
       lines: {
         "1a": "35000", "1z": "35000", "9": "35000", "10": "0", "11a": "35000", "11b": "35000",
         "12e": "16100", "14": "16100", "15": "18900", "16": "2023", "17": "0", "18": "2023",
@@ -346,7 +346,7 @@ describe("Ordinary single W-2 with classroom educator expenses", () => {
   it("pairs Schedule 1 and Form 1040 for an actual K–12 teacher in both years", () => {
     for (const [year, adjustment, agi, taxable, tax, balance, annualInstructions, taxTable] of [
       [2025, "300", "34700", "18950", "2039", "139", "final", "final-year-tax-table"],
-      [2026, "350", "34650", "18550", "1981", "81", "awaiting-final", "draft-year-tax-table"],
+      [2026, "350", "34650", "18550", "1981", "81", "awaiting-final", "final-year-tax-table"],
     ] as const) {
       const current = educatorSources(year);
       const { form1040, schedule1 } = calculateOrdinaryW2Form1040WithEducatorExpense(current, educatorWorkpaper(current), observed);

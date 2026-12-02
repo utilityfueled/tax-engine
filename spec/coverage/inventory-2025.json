@@ -2202,7 +2202,7 @@
     {
       "key": "federal/eic-credit-table",
       "jurisdiction": "federal",
-      "taxYear": 2025,
+      "taxYear": null,
       "sourceAuthority": "https://www.irs.gov/publications/p596",
       "specPath": "spec/federal/eic-credit-table.yaml",
       "enginePath": "src/engine/forms/eic-credit-table.ts",
@@ -13194,6 +13194,26 @@
       "efileBusinessRuleCoverageExists": false,
       "status": "partial",
       "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-covered-stock-sale",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": "https://www.irs.gov/instructions/i1040sd",
+      "specPath": "spec/federal/ordinary-covered-stock-sale.yaml",
+      "enginePath": null,
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": false,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing engine implementation",
+        "Missing packet generation or inclusion rule",
         "Missing e-file and business-rule validation coverage"
       ]
     },

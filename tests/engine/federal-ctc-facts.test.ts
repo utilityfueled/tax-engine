@@ -34,7 +34,7 @@ describe("Schedule 8812 actual identity and payroll facts",()=>{
   it("excludes a known ineligible child's CTC without inventing ODC",()=>{
     expect(calculateFederalTax(fixture({dependents:[{...child,ctcSsnEligible:false}]})).childTaxCredit.toString()).toBe("0");
   });
-  it("uses the draft tax table to split the credit with one valid SSN and two timely joint filer TINs", () => {
+  it("uses the final tax table to split the credit with one valid SSN and two timely joint filer TINs", () => {
     const result = calculateFederalTax(fixture({
       filingStatus: "married_filing_jointly",
       primary: {
