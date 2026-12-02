@@ -1,0 +1,53 @@
+"use client";
+
+import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
+import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
+import { useMemo } from "react";
+import type { GuidedFlowState } from "@/lib/guided-interview-flow";
+import {
+  canCollectGuidedFederalOrdinaryPaperSources,
+  prepareGuidedFederalOrdinaryPaperReturn,
+} from "@/lib/guided-federal-ordinary-paper-sources";
+import { calculateOrdinaryW2Form1040 } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { currentLocalCivilDate } from "@/utils/civil-date.js";
+
+export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlowState; workspace: ReturnWorkspaceRecord }) {
+  const summary = useMemo(() => {
+    if (!canCollectGuidedFederalOrdinaryPaperSources(state)) return null;
+    const inputs = prepareGuidedFederalOrdinaryPaperReturn(state);
+    if (!inputs) return { message: "Confirm your W-2 and federal paper return details in the guided interview." };
+    if (!workspaceMatchesOrdinaryW2Original(workspace, inputs.paper)) {
+      return { message: "Reconcile the documents in this workspace with the single W-2 you confirmed." };
+    }
+    try {
+      const result = calculateOrdinaryW2Form1040(inputs.sources, inputs.workpaper, currentLocalCivilDate());
+      return { result, delivery: inputs.paper.originalW2.copyBDelivery };
+    } catch {
+      return { message: "Your confirmed facts require a calculation beyond the single-W-2 paper return." };
+    }
+  }, [state, workspace]);
+  if (!summary) return null;
+  const lines = summary.result?.lines;
+  const annualHold = state.taxYear === 2026;
+  return (
+    <section aria-label="Federal paper filing copy">
+      <h3>Federal Form 1040</h3>
+      {lines ? (
+        <>
+          <p>{annualHold ? "Estimated amounts using the draft 2026 IRS tax table." : "Amounts using the final 2025 IRS tax table."}</p>
+          <dl className="fact-list">
+            <div><dt>Wages · line 1a</dt><dd>${lines["1a"]}</dd></div>
+            <div><dt>Tax · line 16</dt><dd>${lines["16"]}</dd></div>
+            <div><dt>Federal withholding · line 25a</dt><dd>${lines["25a"]}</dd></div>
+            {lines["34"] ? <div><dt>Overpayment · line 34</dt><dd>${lines["34"]}</dd></div>
+              : <div><dt>Amount due · line 37</dt><dd>${lines["37"] ?? "0"}</dd></div>}
+          </dl>
+          <p>{summary.delivery === "separate-paper" ? "Keep your paper W-2 Copy B to attach to your signed return." : "Keep the confirmed W-2 Copy B with your return."}</p>
+        </>
+      ) : <p>{summary.message}</p>}
+      <p>{annualHold
+        ? "A filing copy is unavailable until the final 2026 IRS Form 1040 instructions and tax table have been verified and this return has passed independent filing review."
+        : "A filing copy is unavailable until this return has passed independent filing review."}</p>
+    </section>
+  );
+}

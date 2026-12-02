@@ -1,0 +1,47 @@
+// @vitest-environment jsdom
+/** Spec: spec/federal/ordinary-w2-paper-1040.yaml. */
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, it } from "vitest";
+import type { WorkspaceDocumentRecord } from "@tax-engine/contracts";
+import { OrdinaryW2FilingSummary } from "@/components/ordinary-w2-filing-summary";
+import { ensureWorkspace } from "@/lib/workspace-storage";
+import { confirmGuidedFederalOrdinaryPaperDraft, prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
+import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
+import { loadGuidedFlowState, saveGuidedFlowState } from "@/lib/guided-interview-flow";
+import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
+
+const original: WorkspaceDocumentRecord = {
+  id: "uploaded-original", taxYear: 2025, name: "employee.pdf", size: 1, uploadedAt: "2025-01-01",
+  kind: "w2", coverage: "supported", label: "W-2", notes: "", matchedFixtureId: null, seededFactIds: [],
+};
+
+it("reconciles the reopened return to the original W-2 before showing its tax and settlement", () => {
+  for (const year of [2025, 2026] as const) {
+    const state = ordinaryW2Interview(year);
+    const workspace = ensureWorkspace(localStorage, `saved-paper-${year}`);
+    workspace.returnSummary.targetTaxYear = year;
+    const render = () => renderToStaticMarkup(<OrdinaryW2FilingSummary state={loadGuidedFlowState(localStorage, workspace.id) ?? state} workspace={workspace} />);
+    expect(render()).toContain("Confirm your W-2");
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, ordinaryW2PaperFacts(year));
+    expect(saveGuidedFlowState(localStorage, workspace.id, state)).toBe(true);
+    const html = render();
+    for (const amount of ["35000", "2000", ...(year === 2025 ? ["2075", "75"] : ["2023", "23"])]) {
+      expect(html).toContain(`<dd>$${amount}</dd>`);
+    }
+    expect(html).toContain(year === 2025 ? "final 2025 IRS tax table" : "draft 2026 IRS tax table");
+    expect(html).toContain("filing copy is unavailable");
+    expect(html).not.toContain("111223333");
+    const prepared = prepareGuidedFederalOrdinaryPaperReturn(state);
+    if (!prepared) throw new Error("Expected confirmed federal inputs");
+    const uploaded = { ...original, taxYear: year };
+    const attached = { ...prepared.paper, originalW2: { ...prepared.paper.originalW2, copyBDelivery: "uploaded-original" as const,
+      copyBDocumentId: uploaded.id, copyBDocumentSha256: "0".repeat(64) } };
+    workspace.documents = [uploaded];
+    expect(render()).toContain("Reconcile the documents");
+    expect(render()).not.toContain("<dd>");
+    expect(workspaceMatchesOrdinaryW2Original(workspace, attached)).toBe(true);
+    workspace.documents = [uploaded, { ...uploaded, id: "second-wage-statement" }];
+    expect(workspaceMatchesOrdinaryW2Original(workspace, attached)).toBe(false);
+  }
+});

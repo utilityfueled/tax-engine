@@ -13,6 +13,7 @@ import { StateReturnPanel } from "@/components/confidence-tier";
 import { DeploymentModePanel } from "@/components/deployment-mode-panel";
 import { GuidedInterviewShell } from "@/components/guided-interview/guided-interview-shell";
 import { ReturnHelpDock } from "@/components/return-help-dock";
+import { OrdinaryW2FilingSummary } from "@/components/ordinary-w2-filing-summary";
 import { RefundTicker } from "@/components/refund-ticker";
 import type { RefundTickerPreviewData } from "@/components/refund-ticker";
 import { RetroShell } from "@/components/retro-shell";
@@ -47,7 +48,7 @@ import {
 } from "@/lib/guided-interview-flow";
 import { TaxYearInputSchema } from "@/models/inputs";
 import { buildTaxInputFromGuidedData, mapFilingStatus } from "@/lib/guided-interview-bridge";
-import { withoutPrivateShortAccountingPeriod } from "@/lib/guided-standard-deduction-facts";
+import { guidedFlowForReviewPdfRequest } from "@/lib/guided-federal-ordinary-paper-sources";
 import { createLocalWorkspaceDraftRead, reconcileWorkspaceGuidedState } from "@/lib/workspace-guided-state";
 import { computeGuidedPreview } from "@/lib/guided-preview-compute";
 import { getInterviewQuestionUiHint } from "@/lib/interview-question-ui";
@@ -920,13 +921,7 @@ export function ReturnWorkspaceScreen({
     setFilledReturnPending(true);
 
     try {
-      const guidedFlowState = persistedGuidedFlowState && {
-        ...persistedGuidedFlowState,
-        sectionData: {
-          ...persistedGuidedFlowState.sectionData,
-          "personal-info": withoutPrivateShortAccountingPeriod(persistedGuidedFlowState.sectionData["personal-info"])
-        }
-      };
+      const guidedFlowState = guidedFlowForReviewPdfRequest(persistedGuidedFlowState);
       const response = await fetch("/api/workspace/filled-return", {
         method: "POST",
         headers: {
@@ -1380,6 +1375,8 @@ export function ReturnWorkspaceScreen({
               <strong>{filingPackDownload.filingPack.manifest.localOnly ? "yes" : "no"}</strong>
             </article>
           </div>
+          {persistedGuidedFlowState && persistedGuidedFlowState.taxYear === workspace.returnSummary.targetTaxYear
+            ? <OrdinaryW2FilingSummary state={persistedGuidedFlowState} workspace={workspace} /> : null}
           {persistedGuidedFlowState ? (
             <p className="answer-note">The JSON summary does not include your private guided answers. Use the encrypted recovery backup to save and restore those answers and original files.</p>
           ) : null}

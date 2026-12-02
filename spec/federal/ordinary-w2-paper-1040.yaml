@@ -31,3 +31,15 @@ lines:
       evidence govern any user-facing release.
     irsRef: "https://www.irs.gov/pub/irs-prior/f1040--2026.pdf; https://www.irs.gov/pub/irs-prior/f1040--2025.pdf; https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
     testRef: "tests/pdf/ordinary-w2-paper-1040.test.ts::prints the identified taxpayer and the complete wage-to-balance calculation on both official pages"
+  - line: "reopened-paper-inputs"
+    description: "Bind the reopened interview to its retained original W-2 in the same return"
+    formula: >-
+      Recheck the return year, dated confirmed sources and original document hash
+      after a save, reopen or restore. For an uploaded Copy B there must be one
+      actual upload and it must be the confirmed same-year original. If the
+      taxpayer will attach their own paper Copy B, require no other unreconciled
+      uploads. Keep both original files and all identifying details on the device.
+      Display the calculated W-2 wages, withholding, tax and settlement with the
+      tax table revision and any outstanding filing qualification.
+    irsRef: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+    testRef: "tests/apps/web/ordinary-w2-filing-summary.test.tsx::reconciles the reopened return to the original W-2 before showing its tax and settlement"

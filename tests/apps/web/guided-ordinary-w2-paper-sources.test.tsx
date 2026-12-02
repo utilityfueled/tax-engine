@@ -7,7 +7,7 @@ import {
   clearGuidedFlowState, loadGuidedFlowState, saveGuidedFlowState, updateSectionData,
 } from "@/lib/guided-interview-flow";
 import {
-  confirmGuidedFederalOrdinaryPaperDraft, emptyGuidedFederalOrdinaryPaperDraft,
+  confirmGuidedFederalOrdinaryPaperDraft,
   guidedFlowForReviewPdfRequest, prepareGuidedFederalOrdinaryPaperReturn, readGuidedFederalOrdinaryPaperSources,
 } from "@/lib/guided-federal-ordinary-paper-sources";
 import { advanceHostedGuidedDraft, clearHostedWorkspaceBrowserState, hostedGuidedDraftId } from "@/lib/hosted-workspace-browser-state";
@@ -16,7 +16,7 @@ import { ensureWorkspace } from "@/lib/workspace-storage";
 import { buildProviderInterviewAssistRequest } from "@/lib/provider-interview-request";
 import { GuidedInterviewShell } from "@/components/guided-interview/guided-interview-shell";
 import { ReturnWorkspaceScreen } from "@/components/return-workspace-screen";
-import { completeW2Entry, startCompleteInterview } from "../../guided-interview/complete-facts";
+import { ordinaryW2Interview as fixture, ordinaryW2PaperFacts as paperFacts } from "../../guided-interview/ordinary-w2-paper";
 import { mountGuidedPanel } from "./guided-panel-dom";
 
 vi.mock("next/link", () => ({ default: (props: ComponentProps<"a">) => <a {...props} /> }));
@@ -26,30 +26,8 @@ function needed<T>(value: T | null | undefined): T {
   return value;
 }
 
-const fixture = (year: 2025 | 2026) => {
-  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null }, year);
-  const person = needed(state.sectionData["personal-info"]);
-  Object.assign(person, { middleName: "Anne", addressLine2: "12B", spouse: undefined, livedWithSpouseAtAnyTimeDuringYear: undefined });
-  state.sectionData["income-w2"] = { entries: [{
-    ...completeW2Entry, sourceTaxYear: String(year), wages: "35000.22", federalWithheld: "2000.19",
-    socialSecurityWages: "35000.22", socialSecurityWithheld: "2170.01", medicareWages: "35000.22", medicareWithheld: "507.50",
-  }] };
-  return state;
-};
-
-function paperFacts(year: 2025 | 2026) {
-  return {
-    ...emptyGuidedFederalOrdinaryPaperDraft(), copyBDelivery: "separate-paper" as const,
-    sourceReference: "Private synthetic Copy B", employeeFirstName: "Jordan", employeeMiddleInitial: "A",
-    employeeLastName: "Example", employeeSsn: "111-22-3333", copyBConfirmed: true,
-    occupation: "Private synthetic job", usMainHomeMoreThanHalfYear: true,
-    workAuthorizedAtFiling: year === 2026 ? true : null,
-    digitalAssetAnswer: false, presidentialElectionFund: true, thirdPartyDesignee: false,
-    ipPinAssigned: false, selfPrepared: true, ordinaryReturnConfirmed: true,
-  };
-}
-
 const originalElementScroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollTo");
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
