@@ -1,0 +1,9 @@
+form: "Hosted account navigation"
+scope: "A signed-in taxpayer can open and reopen a return without requesting sign-out. An explicit Sign Out action ends the current session."
+lines:
+  - line: "intentional sign-out"
+    formula: "Render the signed-in navigation with a button. Rendering, focusing or hovering must leave the session alone. Activation sends one same-origin POST to the existing sign-out handler. Return to the account sign-in view after a successful response."
+    testRef: "tests/apps/web/hosted-account-sign-out.test.tsx::only posts sign-out after the signed-in taxpayer activates the control"
+  - line: "recoverable sign-out failure"
+    formula: "A failed sign-out leaves the taxpayer on the current page, shows an error, and makes the button available to retry."
+    testRef: "tests/apps/web/hosted-account-sign-out.test.tsx::keeps the signed-in navigation usable after a failed sign-out"
