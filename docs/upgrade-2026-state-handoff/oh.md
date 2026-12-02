@@ -42,6 +42,8 @@ Verified environment:
 | Resident with two Ohio employers ($30,000 + $20,200) | 2026 | OH full-year | Internal draft | taxable 48050; tax 937; withheld 950; refund 13 | fbc622ff | Same |
 | Mover with separate VA and Ohio employers | 2026 | OH part-year | Internal draft | 740 tax; refund 60 | fbc622ff | Same |
 | Mover, NY nonresident and resident with box 12 D/E/G/S/AA/BB | 2026 | All three | Internal draft | Unchanged: 740/60, 297/53, 937/13 | b8e2fc43 | Same |
+| TP5 married filing jointly, two dependents, both spouses' W-2s (and boundary variants B80000, B80001, HIGH) | 2025 | OH full-year | Review IT 1040 with spouse header, Schedule of Dependents, Schedule of Credits (joint filing credit), Schedule W rows for both spouses; saved interview round trip | TP5: exemption 7600, tax 2155, joint credit 108, 2047, due 307. B80000: 8600, 1589, 159, 1430, due 105. B80001: 7600, 1617, 162, 1455, due 130. HIGH: 17782, 650 cap, 17132, refund 268 | 44e20f3d | Filing gates |
+| TP7 retiree with pension and Social Security | 2025 | OH full-year | Review IT 1040, Schedule of Adjustments (line 16 Social Security), Schedule of Credits, Schedule W; saved interview round trip | Reviewer TP7: L2b 24480, L3 52138, tax 1000, credits 250, 750, due 210 | fcb6a7a1 | Filing gates |
 | TP8: W-2 plus Schedule C, full-year resident (and TP8 above the $250,000 BID cap) | 2025 | OH full-year | Review IT 1040, Schedule of Adjustments, IT BUS, Schedule of Withholding, printed line by line; three held neighbors | Reviewer amounts (L2b 68412 BID, 47585, 882, refund 23; high case L8b 661, refund 39) | 653c3d0c | Filing gates |
 | TP4: two W-2s, exemption credit | 2025 | OH full-year | Review IT 1040, Schedule of Credits, Schedule W (were silently dropped before) | Tax 363; exemption credit 20; after credits 343; withheld 297; due 46; 2a, 2b and 25a-g blank | 8cc0d503 | Same |
 | Seven W-2s at the exemption-credit threshold | 2025 | OH full-year | Same | Tax 451; credit 20; 431; withheld 350; due 81 | 8cc0d503 | Same |
@@ -62,7 +64,6 @@ Verified environment:
 |---|---|---|---|
 | Part-year Ohio residence for a minority of the year (182 days or fewer) | 2025 | Header rejects: "an Ohio residence for a minority of the year needs separate review of the IT 1040 school district and county instructions" | Booklet printed page 15 asks for the district and county of the majority-year residence, which is outside Ohio. ODT guidance or a separate method is needed |
 | Move to or from PA, IN, KY, MI or WV | 2025, 2026 | Rejected and routed to the reciprocal method | Cross-state lane |
-| Married filing jointly (with or without dependents), Social Security | 2025 | Engine amounts match the independent reviewer. Only reference summaries print; the header method and official renderer are single-primary only | Spouse header fields, Schedule J dependents, the joint filing credit qualifying-income statement, the Schedule of Adjustments and resident IT BUS pages in the official renderer and the header method |
 | Pension for a part-year or nonresident filer | 2025 | Residency source: "actual pensions needs a separately qualified original classification" | Pension allocation method |
 | Box 8 tax-exempt interest | 2025 | "Ohio tax-exempt interest requires an actual issuer allocation" | Issuer allocation facts |
 | Early (code 1) or IRA distributions | 2025 | Reference summaries only | Early-distribution and IRA classification on the review path |
@@ -125,9 +126,32 @@ The reviewer's worksheet is `scratchpad/reviewers/oh/expected.md`, prepared from
 | TP6 interest | Match: 890, due 25 | Not admitted (interest with a balance) |
 | TP7 pension plus Social Security | Match: L2b 24480, L3 52138, 1000, credits 250, 750, due 210. Needs an owner other-income allocation | Not admitted |
 | TP8 W-2 plus Schedule C | Match: L2b 68412 (BID), 47585, 882, refund 23. The reviewer also exposed the unenforced no-business confirmation, fixed in 8de40d00 | Not admitted |
-| TP8 above the $250,000 BID cap | Match: L8b 661 (3%), refund 39 | Not run; inferred not admitted |
+| TP8 above the $250,000 BID cap | Match: L8b 661 (3%), refund 39; official pages print line by line (653c3d0c, `tests/pdf/oh-schedule-c-resident-official-review.test.ts`, TP8-HIGH) | Not admitted (2026 resident Schedule C; see round three) |
 
 The reviewer said ODT had published no 2026 forms, including a draft. The draft booklet URL above does exist, so the reviewer is wrong on that point. Neither side used the draft's figures.
+
+## Output-hash baselines regenerated for the line 40 change (32a02638), for review
+
+The single responsible field is the Schedule of Credits line 40 audit record (`OH-SCHEDULE-CREDITS` line "40"): its
+formula text changed from "min(Line 1, Line 10 + Line 36 + Line 38 + Line 39)" to "Line 10 + Line 36 + Line 38 + Line
+39 (IT 1040 line 10 floors line 8c minus this at zero)" and its "Line 1 (cap)" input was removed. In two cohorts
+(`reciprocal-refund`, `reciprocal-known-zero`) the line 40 value itself also changed, 0 to 20 (the exemption credit at
+zero tax), and with it IT 1040 line 9 (0 to 20); IT 1040 line 10 is 0 either way. Check performed before regenerating:
+with the old audit text restored and the new value, every listed digest matched its old baseline except those two
+cohorts.
+
+- `tests/engine/state/oh-source-material-equality.test.ts`: july100k, july400k, nr100k, nr400k,
+  ordinary-full_year_resident, ordinary-nonresident, ordinary-part_year_resident, py100k, py400k, reciprocal-known-zero
+  (value), reciprocal-refund (value), resident-credit, school-full-year, school-part-year.
+- `tests/engine/state/oh-school-source-material-equality.test.ts`: base, estimates, outgoing, prior, zero-withholding,
+  municipal-first, part-year-header-refund100, part-year-header-covered.
+- `tests/engine/state/oh-school-source-same-invocation.test.ts`: full-base, full-estimates, full-outgoing, full-prior,
+  full-zero-withholding, full-municipal-first, part-year-600, part-year-500, balance-unpaid, balance-expected_payment,
+  balance-actual_payment, full-nonzero-IT-elections, full-independent-IT-estimates, and the predecessor-bytes digest in
+  "preserves complete predecessor bytes for full-independent-IT-estimates".
+- `tests/engine/state/oh-resident-credit-validation-cost.test.ts`: the three resident-credit projection rows
+  (`ohioResidentCreditFixture()`, `ohioResidentCreditFixture('60000.50', '1000.50')`,
+  `ohioResidentCreditTransactionsFixture()`).
 
 ## Final verification (2026-12-02, Node 26.13.1, tree 38ae12c4)
 

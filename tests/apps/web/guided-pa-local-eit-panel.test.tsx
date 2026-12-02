@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /** Spec: state/pa-local-eit-final-return.yaml#guided-interview. Native controls and real React state; no handler mocks.
- * Fictional Cheltenham (460301, 1.5%) resident, Abington work site: line 9 450, line 10 475, refund 25.
+ * Fictional Cheltenham (460301, 1.5%) resident, Abington work site: line 9 450, line 10 475, a 50 estimated payment on line 11
+ * (spec #guided-payments), line 13 525, refund 75.
  */
 import React, { useState } from 'react';
 import { expect, it } from 'vitest';
@@ -53,7 +54,7 @@ it('PA local guided panel collects the register municipality, dates and Boxes 18
       'I have no business net profits or losses (Schedule C, F, 1099-NEC, K-1)': 'true',
       'I paid no out-of-state local tax and claim no Act 172 credit': 'true',
       'Collector account reference': 'Fictional collector account',
-      'I made no local estimated payments and have no prior-year local credit': 'true',
+      'I listed every local payment and credit from the collector account': 'true',
       'If I overpaid': 'refund',
       'Return status': 'expected',
       'Filing date': '2026-04-15',
@@ -65,13 +66,29 @@ it('PA local guided panel collects the register municipality, dates and Boxes 18
     await dom.click('Confirm local earned income tax records');
     expect(dom.container.textContent).toContain('Box 19 differs from the W-2 entered in Wages');
     await dom.change(`${w2} Box 19 local tax withheld`, '475.00');
+    // Spec #guided-payments: the payments question unanswered is unknown, not none.
+    await dom.click('Confirm local earned income tax records');
+    expect(draft()?.sourceFactsConfirmed).toBeNull();
+    expect(dom.container.textContent).toContain('unknown is not none');
+    await dom.change('Local estimated payments or prior-year credit', 'some');
+    await dom.click('Add estimated payment');
+    for (const [label, value] of Object.entries({
+      'Estimated payment 1 municipality': '460301',
+      'Estimated payment 1 date': '2025-04-15',
+      'Estimated payment 1 confirmation or check number': 'Fictional EST-1',
+    })) await dom.change(label, value);
+    await dom.click('Confirm local earned income tax records');
+    expect(dom.container.textContent).toContain('Estimated payment 1 amount is unknown');
+    await dom.change('Estimated payment 1 amount', '50');
     await dom.click('Confirm local earned income tax records');
     expect(draft()?.sourceFactsConfirmed).toBe(true);
+    expect(draft()?.payments).toMatchObject({ status: 'some', estimatedPayments: [{ psdCode: '460301', date: '2025-04-15', amount: '50', confirmationNumber: 'Fictional EST-1' }] });
     const review = dom.container.querySelector('[aria-label="Local return CHELTENHAM TWP"]')?.textContent ?? '';
     expect(review).toContain('File with Berkheimer Tax Administrator');
     expect(review).toMatch(/Local tax \(line 9\)\$450/);
     expect(review).toMatch(/Allowed withholding \(line 10\)\$475/);
-    expect(review).toMatch(/Refund \(line 14\)\$25/);
+    expect(review).toMatch(/Total payments and credits \(line 13\)\$525/);
+    expect(review).toMatch(/Refund \(line 14\)\$75/);
     // Save and reopen through the saved guided-state parser, then the review page.
     const reopened = parseGuidedFlowState(JSON.stringify(latest));
     if (!reopened) throw new Error('Saved guided state must reopen');
@@ -79,7 +96,7 @@ it('PA local guided panel collects the register municipality, dates and Boxes 18
     const page = dom.container.querySelector('[aria-label="Local earned income tax final review"]')?.textContent ?? '';
     expect(page).toContain('CHELTENHAM TWP (460301), 2025-01-01 through 2025-12-31 — Berkheimer Tax Administrator');
     expect(page).toMatch(/Local tax\$450/);
-    expect(page).toMatch(/Local refund\$25/);
+    expect(page).toMatch(/Local refund\$75/);
   } finally {
     await dom.dispose();
   }

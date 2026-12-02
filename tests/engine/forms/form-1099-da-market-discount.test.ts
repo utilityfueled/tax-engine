@@ -148,7 +148,9 @@ it('carries actual corporate interest and capital once into Ohio federal AGI wit
     businessIncomeDeduction: '0', exemptionAmount: '0', districts: earned
       ? [{ districtNumber: '0404', wages: '85000', netSelfEmployment: '0' }]
       : [{ districtNumber: '2501' }] });
-  expect(school(federal.agi, false).line3_magi.minus(school(base.agi, false).line3_magi).toFixed()).toBe('200.02');
+  // SD 100 lines are whole dollars: 2025 Ohio IT 1040 / SD 100 booklet p.5 "Round all figures to the nearest dollar", and
+  // MAGI starts from Ohio AGI (IT 1040, line 3). Line 3 is 85,200 - 85,000 = 200 (federal AGI 85,200.02 vs 85,000).
+  expect(school(federal.agi, false).line3_magi.minus(school(base.agi, false).line3_magi).toFixed()).toBe('200');
   expect(school(federal.agi, true).line7_earnedIncomeTax.eq(school(base.agi, true).line7_earnedIncomeTax)).toBe(true);
 });
 

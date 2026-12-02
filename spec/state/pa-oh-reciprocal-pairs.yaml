@@ -367,11 +367,9 @@ lines:
       not a PEO. Rejections: a 20%-or-more owner of a pass-through employer
       (line 14 exception); a pass-through employer with no ownership fact; an
       owner of a government or tax-exempt employer; a C corporation without
-      the PEO confirmation. 2026 (Ohio lane, 32a02638, spec
-      state/oh-employee-entity.yaml): the Ohio employee methods now admit any
-      employer form; a 20%-or-more pass-through owner is held with the line 14
-      message, and a pass-through employer without the ownership and PEO
-      facts is refused.
+      the PEO confirmation. The 2026 Ohio employee methods admit the
+      same employer forms and hold a 20%-or-more pass-through owner (Ohio
+      lane, spec state/oh-employee-entity.yaml).
     testRef: "tests/engine/state/pa-oh-adversarial-triage.test.ts::admits an ordinary employee of an LLC taxed as a partnership, and of a government employer, on the 1B refund claim"
     testRefs:
       - "tests/engine/state/pa-oh-adversarial-triage.test.ts::rejects a 20%-or-more owner of a pass-through employer and an employer without ownership or PEO facts"
@@ -387,10 +385,9 @@ lines:
       When a PA row is printed it is PA compensation, Box 1 plus the Box 12 D,
       E, G and S deferrals (PA-40 IN, line 1a): with Box 12 D 3000.00 the PA
       row is 63000.25 and Ohio is unchanged; a PA row of 60000.25 beside that
-      deferral is refused. 2026 (Ohio lane, 32a02638): the Ohio reciprocal
-      method now admits a PA row at Box 1 plus deferrals; W-2 Box 1 75000,
-      Box 12 D 3000, PA row 78000 / 2394.60, OH 1000 gives federal AGI 75000,
-      Ohio AGI 0, tax 0, refund 1000.
+      deferral is refused. The 2026 Ohio reciprocal method admits a PA
+      row of Box 1 plus those deferrals (Ohio lane, spec
+      state/oh-employee-entity.yaml).
     testRef: "tests/engine/state/pa-oh-adversarial-triage.test.ts::computes both returns from a W-2 that prints only the Ohio row"
     testRefs:
       - "tests/engine/state/pa-oh-adversarial-triage.test.ts::reads a printed PA row as PA compensation: Box 1 plus Box 12 elective deferrals"
