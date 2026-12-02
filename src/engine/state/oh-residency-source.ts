@@ -295,6 +295,10 @@ export function buildOhioResidencySource(
             add(b.accountHolder, 'interestDividends', d(b.interestIncome).plus(d(b.usSavingsBondInterest)));
         for (const b of input.form1099Div ?? [])
             add(b.accountHolder, 'interestDividends', d(b.ordinaryDividends));
+        // Spec: state/oh-pension-nonresident-official-review.yaml. IT NRC line 11 (booklet printed page 36):
+        // each 1099-R's federal taxable amount belongs to its owner's pensions category.
+        for (const r of input.form1099R ?? [])
+            add(r.accountHolder, 'pensions', d(r.taxableAmount ?? '0'));
         const unemployment = ordinaryUnemployment(input, fresh, facts);
         if (unemployment.gt(0)) add('primary', 'unemployment', unemployment);
         if(business) add('primary','federalAdjustments',business.deductibleHalf);

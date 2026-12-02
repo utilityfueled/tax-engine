@@ -26,7 +26,7 @@ export interface OhioMoverShape {
   /** Box 1 bank interest and the part credited while domiciled in Ohio. */
   interest?: { amount: string; residentAmount: string; taxExempt?: string };
   /** One code 7 non-IRA pension paid on account of retirement. */
-  pension?: { gross: string; federalWithheld: string; ohioWithheld: string; code?: string };
+  pension?: { gross: string; federalWithheld: string; ohioWithheld: string; code?: string; residentAmount?: string };
   dateOfBirth?: string;
   /** Box 12 amounts printed on the first W-2 (box 1 already excludes any elective deferral). */
   box12?: Partial<Record<'box12CodeD' | 'box12CodeE' | 'box12CodeG' | 'box12CodeAA' | 'box12CodeBB' | 'box12CodeW', string>>;
@@ -96,7 +96,7 @@ export function ohioMoverFixture(shape: OhioMoverShape) {
   const owner = input.ohioResidency.owners[0];
   if (!owner) throw new Error('Fictional actual owner required');
   if (shape.interest) Object.assign(owner.amounts.interestDividends, { federalAmount: shape.interest.amount, residentAmount: shape.interest.residentAmount, nonresidentOhioAmount: '0' });
-  if (shape.pension) Object.assign(owner.amounts.pensions, { federalAmount: shape.pension.gross, residentAmount: shape.pension.gross, nonresidentOhioAmount: '0' });
+  if (shape.pension) Object.assign(owner.amounts.pensions, { federalAmount: shape.pension.gross, residentAmount: shape.pension.residentAmount ?? shape.pension.gross, nonresidentOhioAmount: '0' });
   owner.status = shape.status;
   owner.periods = structuredClone(shape.periods);
   Object.assign(owner.amounts.wages, { federalAmount: shape.wages, residentAmount: shape.residentWages, nonresidentOhioAmount: shape.nonresidentOhioWages });

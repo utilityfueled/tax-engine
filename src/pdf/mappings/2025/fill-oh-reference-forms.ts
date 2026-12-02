@@ -307,7 +307,9 @@ async function renderOhioOrdinaryOfficialReview(
   const interestForms=original.form1099Int??[],pensionForms=original.form1099R??[];
   if(interestForms.some(form=>form.taxYear!==2025||form.accountHolder!=='primary'||!d(form.interestIncome).gt(0)||!zeroOrAbsent(form.earlyWithdrawalPenalty,form.usSavingsBondInterest,
     form.federalWithheld,form.foreignTaxPaid,form.taxExemptInterest,form.privateActivityBondInterest,form.stateWithheld,form.paDirectObligationInterest)))return [];
-  if(pensionForms.length>1||pensionForms.some(form=>owner?.status!=='full_year_resident'||form.taxYear!==2025||form.accountHolder!=='primary'||form.distributionCode!=='7'||
+  // Spec state/oh-pension-nonresident-official-review.yaml: part-year residents and nonreciprocal nonresidents
+  // also admit the pension; IT NRC line 11 column B carries only payments received while an Ohio resident.
+  if(pensionForms.length>1||pensionForms.some(form=>(reciprocal&&owner?.status!=='full_year_resident')||form.taxYear!==2025||form.accountHolder!=='primary'||form.distributionCode!=='7'||
     form.iraSepSimple!==false||form.taxableAmount===undefined||!d(form.taxableAmount).eq(form.grossDistribution)||form.taxableAmountNotDetermined===true||
     (!zeroOrAbsent(form.stateWithheld)&&form.state!=='OH')||!zeroOrAbsent(form.localTaxWithheld,form.rothConversionAmount,form.qualifiedCharitableDistribution,form.capitalGainIncluded)))return [];
   // Spec state/oh-retiree-social-security-official-review.yaml: primary SSA-1099s of full-year residents; the
@@ -348,7 +350,7 @@ async function renderOhioOrdinaryOfficialReview(
   const statements=w2s.map((item,index)=>{const sources=calculateW2StateLocalSources(original,index,item.stateLocalSources);return{w2:item,sources,oh:sources.stateRows.filter(row=>row.state==='OH')};});
   // Part B (lines 10-15) is completed only by part-year residents; its only admitted source is resident-period interest.
   if([nrc.line2,nrc.line3,nrc.line4,nrc.line5,nrc.line6,nrc.line7,nrc.line8].some(value=>!value.isZero())||
-    (!resident&&([nrc.line11,nrc.line12,nrc.line13,nrc.line14].some(value=>!value.isZero())||nrc.line10.gt(roundDollar(interestTotal)))))return [];
+    (!resident&&([nrc.line12,nrc.line13,nrc.line14].some(value=>!value.isZero())||nrc.line10.gt(roundDollar(interestTotal))||nrc.line11.gt(roundDollar(pensionTotal))||(!partYear&&!nrc.line11.isZero()))))return [];
   // Other-state withholding on the actual domicile-state row is not an Ohio payment and never prints here.
   if(statements.some(({sources,oh})=>oh.length>1||sources.localRows.length||!sources.stateRows.every(row=>row.state==='OH'||(reciprocal?row.state==='PA':row.state===otherState||row.withheld.isZero())))||
     (!retirementOnly&&!statements.some(({oh})=>oh.length===1)))return [];
@@ -434,7 +436,7 @@ async function renderOhioOrdinaryOfficialReview(
     for(const[name,value]of Object.entries({PS:'P',GROSS:roundDollar(d(form.grossDistribution)).toFixed(0),DIST:form.distributionCode??'',FITW:roundDollar(d(form.federalWithheld??'0')).toFixed(0),OHTW:roundDollar(d(form.stateWithheld??'0')).toFixed(0)}))text(bundle,line+name,value);}
   const nrcDate=(value:string)=>`${value.slice(5,7)} ${value.slice(8,10)} ${value.slice(2,4)}`;
   if(nrcDoc&&ohioPeriod)for(const[name,value]of Object.entries({'prim-start':nrcDate(ohioPeriod.from),'prim-end':nrcDate(ohioPeriod.to),
-    '10a':roundDollar(interestTotal).toFixed(0),'10b':nrc.line10.toFixed(0),'11a':'0','11b':'0','12a':'0','12b':'0','13a':'0','13b':'0','14a':'0','14b':'0','15b':nrc.line15.toFixed(0)}))text(nrcDoc,name,value);
+    '10a':roundDollar(interestTotal).toFixed(0),'10b':nrc.line10.toFixed(0),'11a':roundDollar(pensionTotal).toFixed(0),'11b':nrc.line11.toFixed(0),'12a':'0','12b':'0','13a':'0','13b':'0','14a':'0','14b':'0','15b':nrc.line15.toFixed(0)}))text(nrcDoc,name,value);
   if(nrcDoc)for(const[name,value]of Object.entries({'1a':roundDollar(federal.totalWages).toFixed(0),'1b':nrc.line1.toFixed(0),'2a':'0','2b':'0','3a':'0','3b':'0','4a':'0','4b':'0','5b':'0','6b':'0','7b':'0','8b':'0','9b':nrc.line9.toFixed(0),'16b':nrc.line16.toFixed(0),'17b':nrc.line17.toFixed(0),'18b':nrc.line18.toFixed(0),'19':nrc.line19.toFixed(4).replace(/^0\./,'.'),'20':nrc.line20.toFixed(0)}))text(nrcDoc,name,value);
   await bundle.getForm().updateFieldAppearances(await bundle.embedFont(StandardFonts.Helvetica));
   if(nrcDoc)await nrcDoc.getForm().updateFieldAppearances(await nrcDoc.embedFont(StandardFonts.Helvetica));
