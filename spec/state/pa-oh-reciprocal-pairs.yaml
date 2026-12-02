@@ -488,6 +488,20 @@ lines:
       residency panel already does for payroll amounts; the stored value is
       1074.50.
     testRef: "tests/apps/web/oh-resident-pa-refund-2025-guided.test.tsx::accepts the PA withholding as the currency field displays it after blur (1,074.50)"
+  - line: "guided-2b-grouped-payroll"
+    description: "The 2B reciprocity proof confirms when the PA payroll amounts are displayed grouped after blur"
+    formula: |
+      Found by the keyboard-only 2B journey: focusing and leaving a PA payroll
+      amount shows 35000 as 35,000 and saves that text (CurrencyField blur).
+      The residency confirmation ungroups payroll (35,000 -> 35000), but the
+      reciprocity confirmation copied each employee segment's actual payroll
+      row from the unconfirmed, still grouped residency data, so the two no
+      longer matched and confirmation refused with "actual employee, legal
+      withholding, earning-period and nondeferred sources required". The
+      segment's actual payroll now carries the same ungrouped amounts the
+      residency confirmation stores: gross 35000, PA services 35000, outside
+      PA 0, and the PA-40 refund stays 1,075.
+    testRef: "tests/apps/web/oh-resident-pa-refund-2025-guided.test.tsx::confirms the reciprocity proof when the PA payroll amounts are displayed grouped after blur (35,000)"
   - line: "browser-1b-2025"
     description: "Browser journey: PA resident's Ohio refund records (1B) through the ordinary UI"
     formula: |
@@ -511,6 +525,24 @@ lines:
       summary shows $1,075 (line 13 and refund, pair-2b-2025); Review shows
       the PA card; reload and reopen keep both packets identical.
     testRef: "apps/web/tests/pa-oh-reciprocal-2b-refund.spec.ts::enters the PA reciprocity refund proof, confirms, reviews, saves and reopens"
+  - line: "browser-keyboard-2025"
+    description: "Keyboard-only pass of the 1B and 2B journeys, and the PA currency-field focus defect it found"
+    formula: |
+      The 1B and 2B journeys at 1280px with Tab or Shift+Tab to reach each
+      control, Enter on buttons, typed text and select typeahead; no click,
+      fill or assigned focus (apps/web/tests/helpers/journey-actor.ts). Same
+      amounts as browser-1b-2025 ($1,842 tax, $1,919 due) and browser-2b-2025
+      ($1,075 refund). Found: tabbing past a confirmed PA payroll amount, with
+      no typing, saves 60000.25 as 60,000.25 and clears the PA residency
+      confirmation (CurrencyField blur reformat, currency-field.tsx:78-82, and
+      pa-residency-details.tsx:58). Assigned to the PA lane and held as
+      test.fixme; the 1B keyboard journey reconfirms the reopened packets as a
+      keyboard user would and records which. The 2B side of the same grouping
+      is fixed here (guided-2b-grouped-payroll).
+    testRef: "apps/web/tests/pa-oh-reciprocal-1b-refund.spec.ts::enters the Ohio refund records, confirms, reviews, saves and reopens"
+    testRefs:
+      - "apps/web/tests/pa-oh-reciprocal-2b-refund.spec.ts::enters the PA reciprocity refund proof, confirms, reviews, saves and reopens"
+      - "apps/web/tests/pa-oh-reciprocal-keyboard-focus.spec.ts::tabbing past a confirmed PA payroll amount keeps the amount and the confirmation"
   - line: "recovery-2025"
     description: "Encrypted backup, wipe and restore of one saved return per state lane, self-host and hosted adapters"
     formula: |

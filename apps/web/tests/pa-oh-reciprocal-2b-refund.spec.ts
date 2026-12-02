@@ -1,24 +1,18 @@
 // Spec: spec/state/pa-oh-reciprocal-pairs.yaml browser-2b-2025. An Ohio resident whose PA employer withheld PA tax (1,074.50)
 // enters the PA reciprocity refund proof in the ordinary PA panel, confirms both packets, reviews, saves and reopens.
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import type { GuidedFlowState } from '../src/lib/guided-interview-flow';
+import { journeyActor, type JourneyActor, type JourneyMode } from './helpers/journey-actor';
+import { distribution, savedGuidedState, seedGuidedState, startGuidedReturn } from './helpers/journey-distribution';
 import { ohioResidentPARefundBrowserState } from '../../../tests/fixtures/pa-oh-reciprocal-browser';
 
 const required = <T,>(value: T | null | undefined): T => { if (value == null) throw new Error('Fictional source required'); return value; };
 function control(page: Page, label: string): Locator { return page.locator('label').filter({ has: page.getByText(label, { exact: true }) }).locator('input,select'); }
-async function enter(page: Page, label: string, value: string) {
-  const field = control(page, label);
-  if (await field.evaluate(node => node.tagName) === 'SELECT') await field.selectOption(value);
-  else { await field.fill(value); await field.press('Tab'); }
-}
-async function saved(page: Page, id: string): Promise<GuidedFlowState> {
-  return page.evaluate(id => { const value = localStorage.getItem(`tax-engine.guided-flow-state.v1:${id}`); if (!value) throw Error('Saved guided state required'); return JSON.parse(value) as GuidedFlowState; }, id);
-}
-const stateReturn = async (page: Page, id: string) => required((await saved(page, id)).sectionData['state-return']);
-async function clickProgress(page: Page, name: RegExp) {
-  const target = page.locator('.guided-progress-step').filter({ hasText: name });
-  await target.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'center' }));
-  await target.click();
+const stateReturn = async (page: Page, id: string) => required((await savedGuidedState(page, id)).sectionData['state-return']);
+async function clickProgress(page: Page, actor: JourneyActor, name: RegExp) {
+  const step = page.locator('.guided-progress-step').filter({ hasText: name });
+  const target = await step.evaluate(node => node.tagName === 'BUTTON') ? step : step.getByRole('button').first();
+  if (actor.mode === 'pointer') await target.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'center' }));
+  await actor.press(target);
 }
 function paSummary(page: Page) { return page.locator('.guided-section-transition .guided-ticker-breakdown').filter({ has: page.getByText('Pennsylvania (PA)', { exact: true }) }); }
 
@@ -42,31 +36,33 @@ const proof = [
   ['Employee segment 1: Actual employee is a shareholder-employee (required for Ohio PA S corporation)', 'false'],
 ] as const;
 
-for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) test.describe(`Ohio resident PA refund (2B) at ${viewport.width}px`, () => {
+const journeys: Array<{ viewport: { width: number; height: number }; mode: JourneyMode }> = [
+  { viewport: { width: 1280, height: 900 }, mode: 'pointer' }, { viewport: { width: 390, height: 844 }, mode: 'pointer' },
+  { viewport: { width: 1280, height: 900 }, mode: 'keyboard' },
+];
+
+for (const { viewport, mode } of journeys) test.describe(`Ohio resident PA refund (2B) at ${viewport.width}px${mode === 'keyboard' ? ', keyboard only' : ''} (${distribution})`, () => {
   test('enters the PA reciprocity refund proof, confirms, reviews, saves and reopens', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-03-02T12:00:00'));
     await page.setViewportSize(viewport);
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto('/returns/new');
-    await expect(page).toHaveURL(/\/returns\/(?!new(?:[/?#]|$))[a-z0-9-]+(?:\?create=1)?$/i);
-    const id = required(new URL(page.url()).pathname.split('/').at(-1));
-    await expect.poll(() => page.evaluate(id => Boolean(JSON.parse(localStorage.getItem('tax-engine.return-workspaces.v1') ?? '{}').workspaces?.[id]), id)).toBe(true);
-    const state = ohioResidentPARefundBrowserState();
-    await page.evaluate(({ id, state }) => { localStorage.setItem(`tax-engine:guided-mode:${id}`, 'true'); localStorage.setItem(`tax-engine.guided-flow-state.v1:${id}`, JSON.stringify(state)); }, { id, state });
-    await page.reload();
+    test.info().annotations.push({ type: 'distribution', description: distribution }, { type: 'input', description: mode });
+    const actor = journeyActor(page, mode);
+    const id = await startGuidedReturn(page);
+    await seedGuidedState(page, id, ohioResidentPARefundBrowserState());
 
-    await page.getByRole('button', { name: 'Add reciprocal employee sources', exact: true }).click();
-    await page.getByRole('button', { name: 'Add covered reciprocal W-2 original', exact: true }).click();
-    await page.getByRole('button', { name: 'Add actual reciprocal employee segment', exact: true }).click();
-    for (const [label, value] of proof) await enter(page, label, value);
-    await page.getByRole('button', { name: 'Confirm both actual PA and reciprocal source packets', exact: true }).click();
+    await actor.press(page.getByRole('button', { name: 'Add reciprocal employee sources', exact: true }));
+    await actor.press(page.getByRole('button', { name: 'Add covered reciprocal W-2 original', exact: true }));
+    await actor.press(page.getByRole('button', { name: 'Add actual reciprocal employee segment', exact: true }));
+    for (const [label, value] of proof) await actor.enter(control(page, label), value);
+    await actor.press(page.getByRole('button', { name: 'Confirm both actual PA and reciprocal source packets', exact: true }));
     await expect(page.getByText('Both actual source packets confirmed after the last edit.', { exact: true })).toBeVisible();
     await expect.poll(async () => (await stateReturn(page, id)).paReciprocitySources?.sourceFactsConfirmed).toBe(true);
     // Confirming the residency and reciprocity packets reopens the dependent return facts and completion records; reconfirm them in order.
-    await page.getByRole('button', { name: 'Confirm all actual PA return sources after the last edit', exact: true }).click();
+    await actor.press(page.getByRole('button', { name: 'Confirm all actual PA return sources after the last edit', exact: true }));
     await expect.poll(async () => (await stateReturn(page, id)).paOrdinaryReturnFacts?.sourceFactsConfirmed).toBe(true);
-    await page.getByRole('button', { name: 'Confirm actual PA completion sources after the last edit', exact: true }).click();
+    await actor.press(page.getByRole('button', { name: 'Confirm actual PA completion sources after the last edit', exact: true }));
     await expect.poll(async () => (await stateReturn(page, id)).paOrdinaryReturnCompletionSources?.sourceFactsConfirmed).toBe(true);
     const confirmed = await stateReturn(page, id);
     expect(confirmed.paResidencySources?.sourceFactsConfirmed).toBe(true);
@@ -76,13 +72,13 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     await expect(summary).toHaveCount(1);
     await expect(summary).toContainText('$1,075');
 
-    await page.locator('.guided-nav').getByRole('button', { name: 'Continue', exact: true }).click();
-    await clickProgress(page, /^Review & Summary$/);
+    await actor.press(page.locator('.guided-nav').getByRole('button', { name: 'Continue', exact: true }));
+    await clickProgress(page, actor, /^Review & Summary$/);
     const review = page.locator('.guided-review-card').filter({ has: page.getByText('Pennsylvania (PA)', { exact: true }) });
     await expect(review).toHaveCount(1);
     await expect(review).toContainText('$1,075');
 
-    await clickProgress(page, /^State Return$/);
+    await clickProgress(page, actor, /^State Return$/);
     await page.reload();
     expect((await stateReturn(page, id)).paReciprocitySources).toEqual(confirmed.paReciprocitySources);
     await expect(control(page, 'Original 1 actual PA withholding, including known zero')).toHaveValue('1074.50');
@@ -92,5 +88,6 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     expect([reopened.paResidencySources, reopened.paReciprocitySources]).toEqual([confirmed.paResidencySources, confirmed.paReciprocitySources]);
     await expect(paSummary(page)).toContainText('$1,075');
     expect(errors).toEqual([]);
+    if (mode === 'keyboard') test.info().annotations.push({ type: 'tab-presses', description: String(actor.tabs) });
   });
 });
