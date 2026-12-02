@@ -343,8 +343,8 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
       || Object.entries(adjustment ?? {}).some(([key, value]) => key !== "educatorExpenseSources" && meaningful(value)))) {
     throw new Error("Confirm one current educator worksheet, its original receipts and the other federal paper answers.");
   }
-  const daycare = headOfHousehold && Boolean(draft.household?.daycare);
-  const employeeDaycare = daycare && input?.dependentCare?.receivedBenefits === true && Boolean(input.dependentCareBenefits);
+  const daycare = headOfHousehold && Boolean(draft.household?.daycare) || joint && Boolean(draft.jointWages?.daycare);
+  const employeeDaycare = headOfHousehold && daycare && input?.dependentCare?.receivedBenefits === true && Boolean(input.dependentCareBenefits);
   if (!input || input.w2s?.length !== expectedCount || Object.entries(input).some(([key, value]) =>
       !ordinaryInputKeys.has(key) && !(employerHsa && (key === "form8889ByOwner" || key === "form5329HsaByOwner")) && !(pension && key === "form1099R") && !(homeowner && ["scheduleA","form1098","mortgageInterestWorksheet"].includes(key)) && !(cashGift && key === "donations") && !(retirement && (key === "formSSA1099" || key === "socialSecurityFacts")) && !(businessMode && ["form1099Nec","scheduleC"].includes(key)) && !(studentLoan && (key === "form1098E" || key === "studentLoanInterestFacts")) && !((senior || overtime) && key === "schedule1A") && !(educator && key === "adjustments") && !(dividend && (key === "form1099Div" || key === "scheduleBPartThree")) && !((bankInterest || joint && hasJointBankInterestPaperFacts(state)) && (key === "form1099Int" || key === "scheduleBPartThree"))
       && !(daycare && key === "dependentCare") && !(employeeDaycare && key === "dependentCareBenefits")

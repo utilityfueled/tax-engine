@@ -1,4 +1,4 @@
-import { OrdinaryDaycareFacts, DaycareReceipt, DaycareEmployeeBenefits, calculateOrdinaryDaycare } from "./ordinary-daycare.js";
+import { JointDaycareFacts, OrdinaryDaycareFacts, DaycareReceipt, DaycareEmployeeBenefits, calculateOrdinaryDaycare } from "./ordinary-daycare.js";
 import { EmployerHsaFacts, calculateEmployerHsa } from "./ordinary-employer-hsa.js";
 import { calculateOrdinaryEmployerPension, PensionEvidence, PensionStatement } from "./ordinary-employer-pension.js";
 import { calculateOrdinaryHomeowner, HomeownerRecords, HomeownerEvidence } from "./ordinary-w2-homeowner.js";
@@ -129,6 +129,9 @@ const jointFamilyWorkpaper = jointWageWorkpaper.omit({
     fullTimeStudent: z.boolean(), permanentlyDisabled: z.boolean(),
   }),
 });
+
+const jointDaycareSources = jointFamilySources.extend({w2s: z.tuple([twoEmployerW2, twoEmployerW2]), dependentCare: JointDaycareFacts});
+const jointDaycareWorkpaper = jointFamilyWorkpaper.omit({ordinaryWagesAndChildCreditOnly:true}).extend({daycareReceipt: DaycareReceipt});
 
 const jointTwoChildSources = jointFamilySources.extend({
   taxpayer: TaxpayerSchema.strict().safeExtend({ dependents: z.tuple([DependentSchema.strict(), DependentSchema.strict()]) }),
@@ -524,9 +527,13 @@ export function digestJointFamilySources(raw: unknown) {
   return sourceDigest(jointFamilySources.parse(raw));
 }
 
+export function digestJointDaycareSources(raw: unknown) {
+  return sourceDigest(jointDaycareSources.parse(raw));
+}
+
 export function calculateJointFamilyForm1040(rawSources: unknown, rawWorkpaper: unknown, observedThrough: string) {
-  const sources = jointFamilySources.parse(rawSources);
-  const originals = jointFamilyWorkpaper.parse(rawWorkpaper);
+  const sources = z.union([jointDaycareSources, jointFamilySources]).parse(rawSources);
+  const originals = "dependentCare" in sources ? jointDaycareWorkpaper.parse(rawWorkpaper) : jointFamilyWorkpaper.parse(rawWorkpaper);
   checkJointOriginals(sources, originals, observedThrough);
   return calculateFamilyCredit(sources, originals, observedThrough);
 }
@@ -573,8 +580,8 @@ export function calculateHeadOfHouseholdChildForm1040(rawSources: unknown, rawWo
   return calculateFamilyCredit(sources, originals, observedThrough);
 }
 
-function calculateFamilyCredit(sources: z.output<typeof jointFamilySources> | z.output<typeof jointTwoChildSources> | z.output<typeof headHouseholdSources> | z.output<typeof refundableHeadSources> | z.output<typeof daycareSources>,
-  originals: z.output<typeof jointFamilyWorkpaper> | z.output<typeof jointTwoChildWorkpaper> | z.output<typeof headHouseholdWorkpaper> | z.output<typeof refundableHeadWorkpaper> | z.output<typeof daycareWorkpaper>, observedThrough: string) {
+function calculateFamilyCredit(sources: z.output<typeof jointDaycareSources> | z.output<typeof jointFamilySources> | z.output<typeof jointTwoChildSources> | z.output<typeof headHouseholdSources> | z.output<typeof refundableHeadSources> | z.output<typeof daycareSources>,
+  originals: z.output<typeof jointDaycareWorkpaper> | z.output<typeof jointFamilyWorkpaper> | z.output<typeof jointTwoChildWorkpaper> | z.output<typeof headHouseholdWorkpaper> | z.output<typeof refundableHeadWorkpaper> | z.output<typeof daycareWorkpaper>, observedThrough: string) {
   const joint = sources.taxpayer.filingStatus === "married_filing_jointly";
   const { taxYear } = originals;
   const childRecords = "secondChildRecord" in originals ? [originals.childRecord, originals.secondChildRecord] : [originals.childRecord];
@@ -607,9 +614,11 @@ function calculateFamilyCredit(sources: z.output<typeof jointFamilySources> | z.
   const tax = d(regular.lines["18"]!);
   const constants = taxYear === 2025 ? getConstants(taxYear) : FEDERAL_2026_CONSTANTS;
   const daycare = "dependentCare" in sources && "daycareReceipt" in originals
-    ? calculateOrdinaryDaycare({ source: sources.dependentCare, benefits:sources.dependentCareBenefits, box10:w2s[0].box10DependentCareBenefits, receipt: originals.daycareReceipt, year: taxYear, observedThrough,
-        child: originals.childRecord, wages, agi, tax, otherReferences: [originals.originalW2s[0].sourceReference,
-          originals.homeRecord.sourceReference, originals.childRecord.sourceReference] }) : undefined;
+    ? calculateOrdinaryDaycare({ source: sources.dependentCare, benefits:"dependentCareBenefits" in sources ? sources.dependentCareBenefits : undefined, box10:w2s[0].box10DependentCareBenefits, receipt: originals.daycareReceipt, year: taxYear, observedThrough,
+        child: originals.childRecord, wages: d(w2s.find(w2 => w2.accountHolder === "primary")?.wages),
+        spouseWages: joint ? d(w2s.find(w2 => w2.accountHolder === "spouse")?.wages) : undefined, agi, tax,
+        otherReferences: [...originals.originalW2s.map(w2 => w2.sourceReference), originals.childRecord.sourceReference,
+          ...("homeRecord" in originals ? [originals.homeRecord.sourceReference] : [])] }) : undefined;
   const taxAfterCare = tax.minus(daycare?.calculation.credit ?? 0);
   const schedule8812 = calculateForm8812({ taxYear, qualifyingChildren: childRecords.length, otherDependents: 0, agi, adjustedGrossIncome: agi,
     puertoRicoExcludedIncome: d(0), foreignExcludedIncome: d(0), form4563ExcludedIncome: d(0),
