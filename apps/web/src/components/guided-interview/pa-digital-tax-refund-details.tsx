@@ -4,7 +4,8 @@ import type{TaxYearInput}from '@/models/inputs';
 import type{PADigitalTaxRefundSources}from '@/models/pa-digital-tax-refund-sources';
 import {emptyGuidedPADigitalTaxRefundSources,emptyPADigitalRefundApplication,emptyPADigitalRefundStatement,updateGuidedPADigitalTaxRefundSources,draftGuidedPADigitalTaxRefundSources,confirmGuidedPADigitalTaxRefundSources,assertGuidedPADigitalTaxRefundPair,type GuidedPADigitalTaxRefundSources}from '@/lib/guided-pa-digital-tax-refund-sources';
 import {BooleanFact,TextFact}from './fact-fields';
-import {CurrencyField,parseCurrencyInput}from './currency-field';
+import { parseCurrencyInput } from './currency-field';
+import { CurrencyField } from './source-currency-field';
 type Identity={sourceTaxYear:number|null;accountName:string;accountSsn:string;state:string;sourceReference:string};
 type Field<T>=[keyof T&string,string,'text'|'date'|'money'|'answer'];
 function Fields<T extends object>({label,data,fields,onChange}:{label:string;data:T;fields:ReadonlyArray<Field<T>>;onChange:(patch:Partial<T>)=>void}){return <>{fields.map(([key,title,kind])=>{const value=data[key],change=(v:unknown)=>onChange({[key]:v}as Partial<T>),name=label+' '+title;return kind==='answer'?<BooleanFact key={key} label={name} value={typeof value==='boolean'?value:null} onChange={change}/>:kind==='money'?<CurrencyField key={key} label={name} value={typeof value==='string'?value:''} onChange={v=>change(parseCurrencyInput(v))}/>:<TextFact key={key} label={name} value={typeof value==='string'?value:''} type={kind==='date'?'date':'text'} onChange={change}/>;})}</>;}

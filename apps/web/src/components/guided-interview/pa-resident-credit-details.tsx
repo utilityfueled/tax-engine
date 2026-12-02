@@ -5,7 +5,8 @@ import type {PAResidentCreditSources} from '@/models/pa-resident-credit-sources'
 import {PAResidencySourcesSchema} from '@/models/pa-residency';
 import {emptyGuidedPAResidentCreditSources,emptyPAResidentCreditClaim,emptyPAResidentCreditWage,emptyPAResidentCreditPayment,emptyPAResidentCreditRefund,emptyPAResidentCreditNonpaymentCredit,updateGuidedPAResidentCreditSources,confirmGuidedPAResidentCreditSources,assertGuidedPAResidentCreditPair,type GuidedPAResidentCreditSources,type PAResidentCreditClaimDraft} from '@/lib/guided-pa-resident-credit-sources';
 import {BooleanFact,TextFact} from './fact-fields';
-import {CurrencyField,parseCurrencyInput} from './currency-field';
+import { parseCurrencyInput } from './currency-field';
+import { CurrencyField } from './source-currency-field';
 type Identity={sourceTaxYear:number|null;accountName:string;accountSsn:string;state:string;sourceReference:string};
 function Year({label,value,onChange}:{label:string;value:number|null;onChange:(v:number|null)=>void}){return <label className="guided-field"><span className="guided-field-label">{label}</span><input className="guided-input" type="number" step="1" value={value===null?'':value} onChange={e=>onChange(e.target.value===''?null:Number(e.target.value))}/></label>;}
 function Select<T extends string>({label,value,options,onChange}:{label:string;value:T;options:Array<[T,string]>;onChange:(v:T)=>void}){return <label className="guided-field"><span className="guided-field-label">{label}</span><select className="guided-input" value={value} onChange={e=>onChange(e.target.value as T)}><option value="">Choose from actual records</option>{options.map(([v,text])=><option key={v} value={v}>{text}</option>)}</select></label>;}

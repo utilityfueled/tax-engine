@@ -157,6 +157,22 @@ Closing round (after main 9dde64c5, merged at 1569a0fa):
 - d7036444: `tests/apps/web/paper-rehearsal-blank-tracing.test.ts` checks every blank `rehearsalBlankFile` admits against next.config.ts `outputFileTracingIncludes` and the files on disk. It fails on 9dde64c5^ (PA Schedule C admitted, not traced); no other admitted blank was untraced.
 - 1dca3d3a: code W employer HSA contributions excluded from PA compensation (72 P.S. 7303(a.6)); PA paper through main's employer HSA step. A personal deposit, which needs Schedule O, holds.
 - Rechecked by running at 1569a0fa: married plus Schedule SP and two bank statements still hold at main's federal steps; interest above $1,500 with Schedule A prints.
+- 26a836ee: the handoff rewrite above, and test timeouts removed. These files run alone at vitest's default 5 s (load average 49 to 63, slowest test 2,269 ms): `pa-private-w2-paper-residency`, `pa-private-two-w2-paper`, `pa-private-w2-paper-packet`, `pa-private-schedule-c-paper`, `pa-private-bank-interest-paper`, `pa-engine-cohorts-saved-round-trip` and `paper-rehearsal-blank-tracing`.
+- 38738140: keyboard defect reported by the cross-state lane. Tabbing through a confirmed PA amount without typing let CurrencyField regroup it (60000.25 became 60,000.25), which cleared `sourceFactsConfirmed`. The fix leaves CurrencyField unchanged. `apps/web/src/components/guided-interview/source-currency-field.tsx` wraps it and drops a change that only adds or removes thousands separators; a real edit still clears the confirmation. The new spec entry is `currency-regroup-keeps-confirmation` (`pa-ordinary-return.yaml`).
+  - `tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx` has one jsdom test per PA panel (14) asserting no write and an unchanged saved draft. Without the fix, 11 fail. The three that already guarded are the return facts, care and 2026 estimate review panels.
+  - The OID and 401(k) plan panels are shared with federal; the 401(k) regroup also cleared the federal paper draft confirmation.
+  - `pa-local-eit-details` and the PA W-2 paper panel have no reformat-on-blur input.
+- ad13023b: merged claude/2026-state-returns (4cc5e07e).
+- 95cd3a22: the tracing guard caught that main's Ohio part-year paper admits `forms/blank/2025/oh-it-nrc.pdf` without tracing it, so next.config.ts now traces it. The packaged route's `.nft.json` lists it after `pnpm build:web`.
+- Browser, run at 95cd3a22: the cross-state lane's `apps/web/tests/pa-oh-reciprocal-keyboard-focus.spec.ts` is not in this tree; it exists only on claude/lane-cross, with its helpers. It was copied in temporarily with `test.fixme` changed to `test` and run with `--retries=0` against the standalone server (Docker layout) on its own port: 1 passed. Nothing from it was committed.
+- Timing at 95cd3a22, each file alone at the default 5 s (load average about 11). The coordinator's slow files all pass, slowest test shown:
+
+  | File | Tests | Slowest |
+  |---|---|---|
+  | `pa-married-workspace-review` | 14 | 1,514 ms |
+  | `pa-state-packet` | 7 | 1,932 ms |
+  | `pa-married-mixed-residency-paper` | 12 | 2,168 ms |
+  | `workspace-cod-empty-nol-foreign` | 10 | 2,214 ms |
 
 The adversarial review was in `scratchpad/adv/pa/findings.md` (private). Each item was run with the reviewer's inputs before any change. Every regression below was checked to fail without its fix (stash and rerun).
 

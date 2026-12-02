@@ -7,7 +7,7 @@ import type { PAResidencySources } from '@/models/pa-residency';
 import { confirmGuidedPAResidencySources, updateGuidedPAResidencySources } from '@/lib/guided-pa-residency-facts';
 import { applyUnionDuesReceiptEligibility, createGuidedPAUnionDues, documentedUnionDuesCalendarRange, emptyGuidedPAUnionDuesReceipt, prepareGuidedPAUnionDues } from '@/lib/guided-pa-union-dues';
 import { isGuidedPAUnionDues, unionDuesWageSource } from '@/engine/state/pa-guided-union-dues';
-import { CurrencyField } from './currency-field';
+import { CurrencyField } from './source-currency-field';
 import { BooleanFact, TextFact } from './fact-fields';
 
 type Employer = PAOrdinaryEmployeeSources['employers'][number];

@@ -4,7 +4,7 @@ import type { TaxYearInput } from "@/models/inputs";
 import type { PAReciprocitySources } from "@/models/pa-reciprocity";
 import type { PAResidencySources } from "@/models/pa-residency";
 import { BooleanFact, TextFact } from "./fact-fields";
-import { CurrencyField } from "./currency-field";
+import { CurrencyField } from "./source-currency-field";
 import { emptyGuidedPAReciprocitySources, updateGuidedPAReciprocitySources, confirmGuidedPAReciprocitySources } from "@/lib/guided-pa-reciprocity-facts";
 function NumberFact({label,value,onChange}:{label:string;value:number|null;onChange:(value:number|null)=>void}){
  return <label className="guided-field"><span className="guided-field-label">{label}</span><input className="guided-input" type="number" step="1" value={value===null?"":value} onChange={e=>onChange(e.target.value===""?null:Number(e.target.value))}/></label>;

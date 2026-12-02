@@ -11,7 +11,8 @@ import {PADigitalTaxRefundDetails} from './pa-digital-tax-refund-details';
 import {PAReciprocalOhioRefundDetails} from './pa-reciprocal-ohio-refund-details';
 import {PA2026EstimateReviewDetails} from './pa-2026-estimate-review-details';
 import {BooleanFact,TextFact} from './fact-fields';
-import {CurrencyField,parseCurrencyInput} from './currency-field';
+import { parseCurrencyInput } from './currency-field';
+import { CurrencyField } from './source-currency-field';
 type Sources=GuidedPAOrdinaryReturnCompletionSources;
 function YearFact({label,value,onChange}:{label:string;value:number|null;onChange:(value:number|null)=>void}){return <label className="guided-field"><span className="guided-field-label">{label}</span><input className="guided-input" type="number" step="1" value={value===null?'':value} onChange={event=>onChange(event.target.value===''?null:Number(event.target.value))}/></label>;}
 function StatusFact<T extends string>({label,value,options,onChange}:{label:string;value:T;options:Array<[T,string]>;onChange:(value:T)=>void}){return <label className="guided-field"><span className="guided-field-label">{label}</span><select className="guided-input" value={value} onChange={event=>onChange(event.target.value as T)}>{options.map(([key,text])=><option key={key} value={key}>{text}</option>)}</select></label>;}
