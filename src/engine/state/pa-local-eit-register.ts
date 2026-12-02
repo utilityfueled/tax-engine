@@ -76,3 +76,22 @@ export function lookupPALocalEITRegister(taxYear: number, psdCode: string): PALo
   return Object.freeze({ taxYear, psdCode: code, county, municipality, schoolDistrict, residentRate: percent(resident),
     nonresidentRate: percent(nonresident), municipalLowIncomeExemption: new Decimal(lie), collector, taxCollectionDistrict: tcd });
 }
+
+/** Every qualified register row for the year, for choosing a residence or work location from the register only. */
+export function listPALocalEITRegister(taxYear: number): PALocalEITRegisterRow[] {
+  if (taxYear !== 2025 && taxYear !== 2026) return [];
+  return byYear[taxYear].map(row => lookupPALocalEITRegister(taxYear, row[0])).filter((row): row is PALocalEITRegisterRow => row !== undefined);
+}
+
+/**
+ * Who to contact for a PSD code outside the qualified register. The first two PSD digits are the county; the
+ * register rows of that county name its collector and tax collection district. Otherwise DCED's register names it.
+ */
+export function paLocalEITCollectorToContact(taxYear: number, psdCode: string): string {
+  if (psdCode === PHILADELPHIA_PSD_CODE) return 'the Philadelphia Department of Revenue (Philadelphia is outside Act 32)';
+  const county = /^\d{6}$/u.test(psdCode) ? listPALocalEITRegister(taxYear).filter(row => row.psdCode.slice(0, 2) === psdCode.slice(0, 2)) : [];
+  const named = [...new Set(county.map(row => row.collector && `${row.collector} (${row.taxCollectionDistrict})`).filter((name): name is string => Boolean(name)))];
+  return named.length
+    ? named.join(' or ')
+    : 'the tax collector named for this PSD code in the DCED Official EIT Register (https://apps.dced.pa.gov/munstats-public/FindLocalTax.aspx)';
+}
