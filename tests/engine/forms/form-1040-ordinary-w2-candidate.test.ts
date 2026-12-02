@@ -1,3 +1,4 @@
+import { ordinaryGovernmentUnemployment } from "../../fixtures/ordinary-government-unemployment.js";
 import { ordinaryClassroomSupplies } from "../../fixtures/ordinary-classroom-supplies.js";
 /** Spec: spec/federal/form-1040-ordinary-w2-candidate.yaml. */
 import { createHash } from "node:crypto";
@@ -7,6 +8,7 @@ import { calculateFederalTax } from "@/engine/federal.js";
 import {
   calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense,
   calculateTwoOrdinaryW2Form1040, digestTwoOrdinaryW2Form1040Sources,
+  calculateOrdinaryW2WithUnemployment, digestOrdinaryUnemploymentSources,
   digestOrdinaryW2EducatorForm1040Sources, digestOrdinaryW2Form1040Sources,
 } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { StandardDeductionFactsSchema, TaxpayerSchema, TaxYearInputSchema, W2Schema } from "@/models/inputs.js";
@@ -56,6 +58,28 @@ function workpaper(current: ReturnType<typeof sources>, fullRefundRequested = fa
 }
 
 describe("Ordinary single W-2 Form 1040", () => {
+  it("transfers government unemployment and its withholding to separate printed lines", () => {
+    for (const taxYear of [2025, 2026] as const) {
+      const payroll = sources(taxYear, "2000.00");
+      const unemployment = ordinaryGovernmentUnemployment(taxYear);
+      const current = { ...payroll, unemployment };
+      const { onlyOrdinaryWagesAndWithholdingConfirmed, ...proof } = workpaper(payroll);
+      const originalGovernment = { sourceReference: "Original state recipient statement", taxpayerSsn: "123456789", record: unemployment };
+      const work = { ...proof, canonicalInputSha256: digestOrdinaryUnemploymentSources(current), originalGovernment,
+        onlyWagesAndGovernmentUnemploymentConfirmed: onlyOrdinaryWagesAndWithholdingConfirmed };
+      const { form1040, schedule1 } = calculateOrdinaryW2WithUnemployment(current, work, observed);
+      expect(schedule1.lines).toMatchObject({ "7": "2500", "10": "2500", "26": "0" });
+      expect(form1040.lines).toMatchObject({ "1a": "35000", "8": "2500", "9": "37500", "25a": "2000", "25b": "250", "25d": "2250",
+        "15": taxYear === 2025 ? "21750" : "21400", "16": taxYear === 2025 ? "2375" : "2323", "37": taxYear === 2025 ? "125" : "73" });
+      expect(() => calculateOrdinaryW2WithUnemployment(current, { ...work, originalGovernment: {
+        ...originalGovernment, taxpayerSsn: "234567890",
+      } }, observed)).toThrow();
+      for (const extra of [{ currentYearRepaid: "100" }, { taxableGrants: "1" }, { additionalWorksheetRequired: true },
+        { federalWithheld: undefined }, { familyLeaveBenefits: "35" }, { stateTaxReporting: "single" }]) {
+        expect(() => digestOrdinaryUnemploymentSources({ ...current, unemployment: { ...unemployment, ...extra } })).toThrow();
+      }
+    }
+  });
   it("adds two original wage and withholding amounts before rounding each line", () => {
     for (const taxYear of [2025, 2026] as const) {
       const base = sources(taxYear, "899.25");

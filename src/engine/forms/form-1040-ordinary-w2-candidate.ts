@@ -10,6 +10,8 @@ import { isActualDate } from "@/utils/civil-date.js";
 import { d, roundDollar, sumStrings, zeroFloor } from "@/utils/decimal.js";
 import { calculateRegularIncomeTax, regularIncomeTaxSource, type RegularIncomeTaxSource } from "@/utils/tax-math.js";
 import { calculateEducatorExpensesDeduction } from "./educator-expenses.js";
+import { calculateForm1099G } from "./form-1099-g.js";
+import { Form1099GSchema } from "@/models/inputs.js";
 import { calculateForm8959 } from "./form-8959.js";
 import { calculateStandardDeduction } from "./standard-deduction.js";
 import { w2FederalEconomicIdentity } from "./w2-state-local.js";
@@ -106,6 +108,24 @@ const bankWorkpaperSchema = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdin
   originalInterest: z.strictObject({ sourceReference: reference, taxpayerSsn: ssn, record: OrdinaryBankInterestSchema }),
 });
 
+const unemploymentStatement = z.strictObject({
+  sourceId: reference, accountReference: reference, payer: reference, payerTin: ein,
+  taxYear: supportedYear, sourceFormRevision: z.enum(["2024-03", "2026-12"]), accountHolder: z.literal("primary"),
+  sourceFactsComplete: z.literal(true).optional(), sourceFactsConfirmed: z.literal(true),
+  actualReceiptConfirmed: z.literal(true), additionalWorksheetRequired: z.literal(false), programType: z.literal("government-unemployment"),
+  unemploymentCompensation: dollarsAndCents.refine(value => d(value).gt(0)), federalWithheld: dollarsAndCents,
+  stateOrLocalTaxRefund: originalZero, stateLocalIncomeTaxRefund: originalZero.optional(), rtaaPayments: originalZero,
+  taxableGrants: originalZero, agriculturePayments: originalZero, marketGain: originalZero, familyLeaveBenefits: originalZero.optional(),
+  tradeOrBusinessRefund: z.literal(false), currentYearRepaid: originalZero, priorYearRepaid: originalZero,
+  unrecoveredAfterTaxContributions: originalZero, stateTaxReporting: z.literal("none"), stateWithheld: originalZero,
+}).refine(s => s.taxYear === 2025 ? s.sourceFormRevision === "2024-03" && s.familyLeaveBenefits === undefined
+  : s.sourceFormRevision === "2026-12" && s.familyLeaveBenefits !== undefined);
+const unemploymentSources = sourcesSchema.extend({ unemployment: unemploymentStatement });
+const unemploymentWorkpaper = workpaperSchema.omit({ onlyOrdinaryWagesAndWithholdingConfirmed: true }).extend({
+  onlyWagesAndGovernmentUnemploymentConfirmed: z.literal(true),
+  originalGovernment: z.strictObject({ sourceReference: reference, taxpayerSsn: ssn, record: unemploymentStatement }),
+});
+
 export type OrdinaryW2Form1040Sources = z.input<typeof sourcesSchema>;
 export type OrdinaryW2Form1040Workpaper = z.input<typeof workpaperSchema>;
 export type OrdinaryW2EducatorForm1040Sources = z.input<typeof educatorSourcesSchema>;
@@ -177,7 +197,27 @@ export function calculateOrdinaryW2WithBankInterest(rawSources: unknown, rawWork
       sources.bankInterest.taxYear !== originals.taxYear || JSON.stringify(record.record) !== JSON.stringify(sources.bankInterest)) {
     throw new Error("Reconcile the bank statement with the actual taxpayer, year and interest source.");
   }
-  return projectOrdinaryW2(sources, originals, observedThrough, undefined, d(sources.bankInterest.interestIncome));
+  return projectOrdinaryW2(sources, originals, observedThrough, { bankInterest: d(sources.bankInterest.interestIncome) });
+}
+
+export function digestOrdinaryUnemploymentSources(raw: unknown): string {
+  return sourceDigest(unemploymentSources.parse(raw));
+}
+
+export function calculateOrdinaryW2WithUnemployment(rawSources: unknown, rawWorkpaper: unknown, observedThrough: string) {
+  const sources = unemploymentSources.parse(rawSources);
+  const work = unemploymentWorkpaper.parse(rawWorkpaper);
+  const original = work.originalGovernment;
+  if (work.taxYear !== sources.unemployment.taxYear || original.taxpayerSsn !== sources.taxpayer.primary.ssn.replaceAll("-", "") ||
+      original.sourceReference === work.originalW2.sourceReference || JSON.stringify(original.record) !== JSON.stringify(sources.unemployment)) {
+    throw new Error("Reconcile the original government unemployment statement with the taxpayer, year and confirmed payment.");
+  }
+  const government = calculateForm1099G([Form1099GSchema.parse(sources.unemployment)], work.taxYear, "single");
+  if (!government.sourceFactsVerified || !government.taxableUnemployment.eq(sources.unemployment.unemploymentCompensation) ||
+      government.federalWithheld.gt(government.taxableUnemployment)) throw new Error("Review government benefits and withholding before preparing this return.");
+  const form1040 = projectOrdinaryW2(sources, work, observedThrough, { government });
+  const benefits = roundDollar(government.taxableUnemployment).toFixed();
+  return { form1040, schedule1: { lines: { "7": benefits, "9": "0", "10": benefits, "11": "0", "25": "0", "26": "0" } } };
 }
 
 export function digestTwoOrdinaryW2Form1040Sources(rawSources: unknown): string {
@@ -228,7 +268,7 @@ export function calculateJointOrdinaryWageForm1040(rawSources: unknown, rawWorkp
         d(w2.federalWithheld).gt(w2.wages))) {
     throw new Error("Review both spouses’ dates of birth and each original payroll statement.");
   }
-  return projectOrdinaryW2(sources, originals, observedThrough, undefined, undefined, true);
+  return projectOrdinaryW2(sources, originals, observedThrough, { joint: true });
 }
 
 function hasSpecialPayroll(w2: z.output<typeof ordinaryW2Schema>): boolean {
@@ -251,10 +291,9 @@ export function calculateOrdinaryW2Form1040WithEducatorExpense(
   const sources = readEducatorSources(rawSources);
   const workpaper = educatorWorkpaperSchema.safeParse(rawWorkpaper);
   if (!workpaper.success) throw new Error("Form 1040 requires confirmed educator and payroll originals and zero other credits.");
-  const form1040 = projectOrdinaryW2(sources, workpaper.data, observedThrough, {
-    source: sources.educatorExpenseSource,
-    original: workpaper.data.originalEducatorExpense,
-  });
+  const form1040 = projectOrdinaryW2(sources, workpaper.data, observedThrough, { educator: {
+    source: sources.educatorExpenseSource, original: workpaper.data.originalEducatorExpense,
+  } });
   const adjustment = form1040.lines["10"];
   return { form1040, schedule1: { lines: { "9": "0", "10": "0", "11": adjustment, "25": "0", "26": adjustment } } };
 }
@@ -264,12 +303,12 @@ function projectOrdinaryW2(
   originals: Pick<z.output<typeof workpaperSchema>, "taxYear" | "canonicalInputSha256" | "fullRefundRequested"> &
     (Pick<z.output<typeof workpaperSchema>, "originalW2"> | Pick<z.output<typeof jointWageWorkpaper>, "originalW2s">),
   observedThrough: string,
-  educator?: {
-    source: z.output<typeof educatorExpenseSchema>;
-    original: z.output<typeof educatorWorkpaperSchema>["originalEducatorExpense"];
-  },
-  bankInterest?: ReturnType<typeof d>,
-  joint = false,
+  { educator, bankInterest, joint = false, government }: {
+    educator?: { source: z.output<typeof educatorExpenseSchema>; original: z.output<typeof educatorWorkpaperSchema>["originalEducatorExpense"] };
+    bankInterest?: ReturnType<typeof d>;
+    joint?: boolean;
+    government?: Pick<ReturnType<typeof calculateForm1099G>, "taxableUnemployment" | "federalWithheld">;
+  } = {},
 ): OrdinaryW2Form1040Result & { lines: { readonly "10": string } } {
   const { taxpayer, standardDeductionFacts } = sources;
   const w2s = "w2s" in sources ? sources.w2s : [sources.w2];
@@ -318,7 +357,7 @@ function projectOrdinaryW2(
   const childlessEicEnd = joint
     ? taxYear === 2025 ? d("26214") : FEDERAL_2026_INDEXED.eitc.completedPhaseOutMFJ[0]
     : taxYear === 2025 ? d("19104") : FEDERAL_2026_INDEXED.eitc.completedPhaseOutSingleHoH[0];
-  if (wages.lt(childlessEicEnd) || wages.plus(bankInterest ?? 0).gt(constants.amt.exemption[taxpayer.filingStatus]) || withholding.gt(wages) ||
+  if (wages.lt(childlessEicEnd) || wages.plus(bankInterest ?? 0).plus(government?.taxableUnemployment ?? 0).gt(constants.amt.exemption[taxpayer.filingStatus]) || withholding.gt(wages) ||
       medicareWages.gt(constants.additionalMedicareTax.threshold[taxpayer.filingStatus])) {
     throw new Error("Form 1040 sources are outside the bounded ordinary wage range.");
   }
@@ -358,11 +397,14 @@ function projectOrdinaryW2(
   }
   const reportedWages = roundDollar(wages);
   const reportedInterest = roundDollar(bankInterest ?? d(0));
-  const totalIncome = reportedWages.plus(reportedInterest);
+  const benefits = roundDollar(government?.taxableUnemployment ?? d(0));
+  const totalIncome = reportedWages.plus(reportedInterest).plus(benefits);
   const agi = totalIncome.minus(adjustment);
   const taxable = zeroFloor(agi.minus(standard.standardDeduction));
   const tax = roundDollar(calculateRegularIncomeTax(taxable, taxpayer.filingStatus, constants));
-  const payments = roundDollar(withholding);
+  const payrollPaid = roundDollar(withholding);
+  const benefitsPaid = roundDollar(government?.federalWithheld ?? d(0));
+  const payments = payrollPaid.plus(benefitsPaid);
   const overpayment = payments.gt(tax) ? payments.minus(tax).toFixed() : undefined;
   const owing = tax.gt(payments) ? tax.minus(payments).toFixed() : undefined;
   const income = reportedWages.toFixed();
@@ -373,13 +415,13 @@ function projectOrdinaryW2(
     taxYear,
     authority: { annualInstructions: taxYear === 2025 ? "final" : "awaiting-final", taxTable: regularIncomeTaxSource(constants) },
     lines: {
-      "1a": income, "1z": income, ...(educator ? { "8": "0" } : {}),
+      "1a": income, "1z": income, ...(educator || government ? { "8": benefits.toFixed() } : {}),
       ...(bankInterest ? { "2b": reportedInterest.toFixed() } : {}), "9": totalIncome.toFixed(),
       "10": adjustment.toFixed(), "11a": agi.toFixed(), "11b": agi.toFixed(),
       "12e": deduction, "14": deduction, "15": taxable.toFixed(), "16": assessed, "17": "0", "18": assessed,
       "21": "0", "22": assessed, "23": "0",
       ...(taxYear === 2025 ? { "24": assessed, "32": "0" } : { "24a": assessed, "24b": "0", "24c": assessed, "32a": "0", "32b": "0", "32c": "0" }),
-      "25a": paid, "25b": "0", "25c": "0", "25d": paid, "26": "0", "27a": "0", "28": "0", "29": "0", "30": "0", "31": "0",
+      "25a": payrollPaid.toFixed(), "25b": benefitsPaid.toFixed(), "25c": "0", "25d": paid, "26": "0", "27a": "0", "28": "0", "29": "0", "30": "0", "31": "0",
       "33": paid, "34": overpayment, "35a": originals.fullRefundRequested ? overpayment : undefined, "37": owing,
     },
   };

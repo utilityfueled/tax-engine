@@ -3,10 +3,10 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { PDFDocument } from "pdf-lib";
 import { z } from "zod";
-import { calculateJointOrdinaryWageForm1040, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense, type OrdinaryW2Form1040Result } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { calculateOrdinaryW2WithUnemployment, calculateJointOrdinaryWageForm1040, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense, type OrdinaryW2Form1040Result } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { TaxpayerSchema, W2Schema } from "@/models/inputs.js";
 import { d } from "@/utils/decimal.js";
-import { renderSingleEducatorSchedule1 } from "./single-educator-schedule-1.js";
+import { renderOrdinarySchedule1 } from "./single-educator-schedule-1.js";
 import { readOrdinaryW2RefundElection, type OrdinaryW2RefundElection } from "./ordinary-w2-refund-election.js";
 import { officialPaperTextWriter } from "./official-paper-text.js";
 import { flattenForm } from "./flatten-form.js";
@@ -140,6 +140,10 @@ async function renderPaperForm({ paper, name, template, jointSpouse }: ReturnTyp
       if (amount !== undefined) write(pg(page, field + "[0]"), amount);
     }
   }
+  const form1099Withholding = result.lines["25b"];
+  if (form1099Withholding && d(form1099Withholding).gt(0)) {
+    write(pg(2, paper.taxYear === 2025 ? "f2_18[0]" : "f2_21[0]"), form1099Withholding);
+  }
   if (refund) {
     const final2025 = paper.taxYear === 2025;
     write(pg(2, final2025 ? "RoutingNo[0].f2_32[0]" : "RoutingNo[0].f2_37[0]"), refund.routingNumber);
@@ -241,35 +245,37 @@ export async function prepareOrdinaryBankInterestPaperPacket(input: WagePaperFor
   const paper = z.union([uploadedCopyB, separateCopyB]).parse(input.paper);
   const checked = checkPaperForm(input, paper);
   const result = calculateOrdinaryW2WithBankInterest(input.sources, input.workpaper, input.observedThrough);
-  const original = paper.originalW2;
-  let employeeCopyB: Uint8Array | undefined;
-  if (original.copyBDelivery === "uploaded-original") {
-    if (!input.copyB) throw new Error("The confirmed W-2 Copy B is missing.");
-    employeeCopyB = await verifiedCopyB(input.copyB, original.copyBDocumentSha256);
-  } else if (input.copyB) {
-    throw new Error("Attach the separately confirmed paper Copy B.");
-  }
+  const employeeCopyB = await originalAttachment(paper.originalW2, input.copyB);
   return { ...await renderPaperForm(checked, result, input.refundElection), employeeCopyB };
 }
 
-/** Complete private 1040 and Schedule 1 for a teacher with one W-2 and dated classroom receipts. */
-export async function prepareOrdinaryEducatorPaperPacket(input: OrdinaryW2PaperFormInput & {
-  schedule1Template: Uint8Array; copyB?: Uint8Array;
-}) {
+async function originalAttachment(original: z.infer<typeof paperOriginal>, bytes?: Uint8Array) {
+  if (original.copyBDelivery === "uploaded-original") {
+    if (!bytes) throw new Error("The confirmed W-2 Copy B is missing.");
+    return verifiedCopyB(bytes, original.copyBDocumentSha256);
+  }
+  if (bytes) throw new Error("Attach the separately confirmed paper Copy B.");
+  return undefined;
+}
+
+type Schedule1PaperInput = WagePaperFormInput & { schedule1Template: Uint8Array; copyB?: Uint8Array };
+
+async function schedule1PaperPacket(input: Schedule1PaperInput, calculation: Parameters<typeof renderOrdinarySchedule1>[4]) {
   const paper = z.union([uploadedCopyB, separateCopyB]).parse(input.paper);
   const checked = checkPaperForm(input, paper);
-  const calculation = calculateOrdinaryW2Form1040WithEducatorExpense(input.sources, input.workpaper, input.observedThrough);
-  const original = paper.originalW2;
-  let employeeCopyB: Uint8Array | undefined;
-  if (original.copyBDelivery === "uploaded-original") {
-    if (!input.copyB) throw new Error("The confirmed W-2 Copy B is missing.");
-    employeeCopyB = await verifiedCopyB(input.copyB, original.copyBDocumentSha256);
-  } else if (input.copyB) {
-    throw new Error("This return calls for the separately confirmed paper Copy B.");
-  }
-  const [return1040, schedule1] = await Promise.all([
-    renderPaperForm(checked, calculation.form1040),
-    renderSingleEducatorSchedule1(input.schedule1Template, paper.taxYear, [checked.name, paper.lastName].join(" "), paper.ssn, calculation),
+  const [return1040, schedule1, employeeCopyB] = await Promise.all([
+    renderPaperForm(checked, calculation.form1040, input.refundElection),
+    renderOrdinarySchedule1(input.schedule1Template, paper.taxYear, [checked.name, paper.lastName].join(" "), paper.ssn, calculation),
+    originalAttachment(paper.originalW2, input.copyB),
   ]);
-  return { ...return1040, schedule1, employeeCopyB, copyBDelivery: original.copyBDelivery };
+  return { ...return1040, schedule1, employeeCopyB, copyBDelivery: paper.originalW2.copyBDelivery };
+}
+
+export async function prepareOrdinaryUnemploymentPaperPacket(input: Schedule1PaperInput) {
+  return schedule1PaperPacket(input, calculateOrdinaryW2WithUnemployment(input.sources, input.workpaper, input.observedThrough));
+}
+
+/** Complete private 1040 and Schedule 1 for a teacher with one W-2 and dated classroom receipts. */
+export async function prepareOrdinaryEducatorPaperPacket(input: Schedule1PaperInput) {
+  return schedule1PaperPacket(input, calculateOrdinaryW2Form1040WithEducatorExpense(input.sources, input.workpaper, input.observedThrough));
 }
