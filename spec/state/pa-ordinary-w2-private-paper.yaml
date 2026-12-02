@@ -246,3 +246,38 @@ lines:
       (a federal file, outside this lane). The official PA Schedule C blank was
       not added to forms/blank.
     testRef: "tests/apps/web/pa-private-schedule-c-paper.test.ts::holds the %s Pennsylvania paper return at the identified federal paper step"
+  - line: "married-schedule-sp-held"
+    description: "Hold the private PA-40 J with Schedule SP and the federal Form 1040 copy until the federal joint paper step admits the family"
+    formula: |
+      Held, not printed. MFJ full-year residents, two dependent children, one
+      spouse's W-2. Schedule SP (PA-40 SP 2025): married eligibility income
+      limit 13,000 + 9,500 per dependent = 32,000 for two children, 10 percent
+      less forgiveness per 250 above it. Hand-derived: 33,124.60 -> 33,125
+      (50 percent band 33,001 to 33,250); 33,125 x 3.07% = 1,016.9375 -> 1,017;
+      50 percent = 508.5 -> 509. 34,250.49 -> 34,250 (10 percent band); 1,051 x
+      10% = 105.1 -> 105. 34,250.50 -> 34,251, above 34,250, no Schedule SP.
+      The married engine matches these values
+      (tests/engine/state/pa-independent-reviewer-taxpayers.test.ts 5A to 5C).
+      Attachment rule, PA-40 IN 04-25 page 37 (SHA-256
+      e8996504...c172): "If claiming an adult child, an adopted child, a
+      foster child or a child with a different last name than yours, you must
+      include a copy of Pages 1 and 2 of your 2025 federal income tax return",
+      and "Nonresident and part-year resident taxpayers who file paper copies of
+      the PA-40 must also include a copy of Pages 1 and 2 of their federal
+      income tax return along with their completed PA Schedule SP". The
+      residents' own same-surname children need no federal copy for Schedule SP
+      alone. The family's positive federal EIC makes the Working Pennsylvanians
+      Tax Credit apply (spec/state/pa-working-pennsylvanians-tax-credit.yaml:
+      DOR FAQ 4256 needs the federal return; FAQ 4255 says DOR adds WPTC during
+      processing, not on the 2025 paper PA-40), and the engine raises
+      filed-federal1040-copy-required-for-department-processing. The identified
+      federal joint paper step admits at most one child and only when wages are
+      at least 57,554 (no EIC). Two children stop at "Check About You and
+      deductions for a single adult under 65, no dependents and the ordinary
+      standard deduction."; one child below 57,554 stops at "Review the one-child
+      EIC when income falls below the annual filing-status limit.". The saved PA
+      packet then rejects, and the paper PA-40 core prints only filing status 1
+      (single). Dependency: a federal joint paper step with two children and
+      EIC (federal files, outside this lane), then a married PA paper path built
+      on the married engine.
+    testRef: "tests/apps/web/pa-private-married-sp-paper.test.ts::holds the married joint %s return at the identified federal joint paper step"
