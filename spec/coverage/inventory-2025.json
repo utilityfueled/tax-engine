@@ -19924,6 +19924,25 @@
       ]
     },
     {
+      "key": "state/oh-2026-sd100-draft",
+      "jurisdiction": "state",
+      "taxYear": 2026,
+      "sourceAuthority": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/sd100bundle-draft.pdf",
+      "specPath": "spec/state/oh-2026-sd100-draft.yaml",
+      "enginePath": "src/engine/state/oh-2026-sd100-draft.ts",
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "state/oh-2026-traditional-school-draft",
       "jurisdiction": "state",
       "taxYear": 2026,
