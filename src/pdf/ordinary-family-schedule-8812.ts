@@ -14,9 +14,9 @@ const partI = { "1": "f1_3", "2a": "f1_4", "2b": "f1_5", "2c": "f1_6", "2d": "f1
   "4": "f1_9", "5": "f1_10", "6": "Line6ReadOrder[0].f1_11", "7": "f1_12", "8": "f1_13", "9": "f1_14",
   "10": "f1_15", "11": "f1_16", "12": "f1_17", "13": "f1_18", "14": "f1_19" };
 
-export async function renderOrdinaryFamilySchedule8812(template: Uint8Array, year: 2025 | 2026, names: string, ssn: string, schedule: Form8812Result) {
-  if (bytesToHex(sha256(template)) !== blanks[year] || !schedule.unusedCTC.isZero() || !schedule.nonrefundableCTC.gt(0)) {
-    throw new Error("Confirm the annual Schedule 8812 and the full nonrefundable child credit.");
+export async function renderOrdinaryFamilySchedule8812(template: Uint8Array, year: 2025 | 2026, names: string, ssn: string, schedule: Form8812Result, refundable = false) {
+  if (bytesToHex(sha256(template)) !== blanks[year] || (refundable ? !schedule.actc.gt(0) : !schedule.unusedCTC.isZero() || !schedule.nonrefundableCTC.gt(0))) {
+    throw new Error("Confirm the annual Schedule 8812 and the calculated child credit.");
   }
   const doc = await PDFDocument.load(template);
   removeTrustedTemplateLegacyFormData(doc);
@@ -30,6 +30,18 @@ export async function renderOrdinaryFamilySchedule8812(template: Uint8Array, yea
     write(p(field), entry.value.toFixed());
   }
   doc.getForm().getCheckBox("topmostSubform[0].Page1[0].c1_1[1]").check();
+  if (refundable) {
+    const amounts = { "16a": "f2_2", "16b": "f2_4", "17": "f2_5", "18a": "f2_6", "19": "f2_8", "20": "f2_9", "27": "f2_16" };
+    const page = "topmostSubform[0].Page2[0].";
+    for (const [line, field] of Object.entries(amounts)) {
+      const row = schedule.lines.find(row => row.line === line);
+      if (!row) throw new Error("Missing calculated additional child tax credit line.");
+      write(page + field + "[0]", row.value.toFixed());
+    }
+    write(page + "f2_3[0]", "1");
+    doc.getForm().getCheckBox(page + "c2_1[1]").check();
+    doc.getForm().getCheckBox(page + "c2_2[0]").check();
+  }
   await flattenForm(doc.getForm(), { requireCurrentAppearances: true });
   return doc.save();
 }

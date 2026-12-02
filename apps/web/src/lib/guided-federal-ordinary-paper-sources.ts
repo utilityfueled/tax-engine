@@ -241,7 +241,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
       !ordinaryInputKeys.has(key) && !((senior || overtime) && key === "schedule1A") && !(educator && key === "adjustments") && !(dividend && (key === "form1099Div" || key === "scheduleBPartThree")) && !(bankInterest && (key === "form1099Int" || key === "scheduleBPartThree"))
       && !(government && key === "form1099G") && meaningful(value))
     || Object.values(input.childTaxCredit ?? {}).some(meaningful)
-    || Object.entries(input.eic ?? {}).some(([key, value]) => !["claimantEligibility", "primaryIsFullTimeStudent"].includes(key) && !(eic && key === "disallowanceSources") && meaningful(value))) {
+    || Object.entries(input.eic ?? {}).some(([key, value]) => !["claimantEligibility", "primaryIsFullTimeStudent"].includes(key) && !((eic || headOfHousehold && draft.household?.refundableChild) && key === "disallowanceSources") && meaningful(value))) {
     throw new Error("Reconcile the guided federal sources. This path supports wages, withholding and the standard deduction only.");
   }
   const { stateLocalSources: _stateLocalSources, ...federalW2 } = input.w2s[employerIndex ?? 0];

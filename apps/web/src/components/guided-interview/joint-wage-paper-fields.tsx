@@ -37,8 +37,8 @@ export function JointWagePaperFields({ value, year, childrenNames, onChange }: {
   </fieldset>;
 }
 
-export function ChildPaperFields({ child, updateChild, joint, twoChildren = false, second = false }: {
-  child: JointChildDraft; updateChild: (patch: Partial<JointChildDraft>) => void; joint: boolean; twoChildren?: boolean; second?: boolean;
+export function ChildPaperFields({ child, updateChild, joint, twoChildren = false, second = false, refundable = false }: {
+  child: JointChildDraft; updateChild: (patch: Partial<JointChildDraft>) => void; joint: boolean; twoChildren?: boolean; second?: boolean; refundable?: boolean;
 }) {
   return <>
       <TextFact label="Record used to confirm the child’s identity, birth date and residence" value={child.sourceReference ?? ""}
@@ -57,7 +57,7 @@ export function ChildPaperFields({ child, updateChild, joint, twoChildren = fals
         value={child.fullTimeStudent} onChange={fullTimeStudent => updateChild({ fullTimeStudent })} />
       <BooleanFact label="Was this child permanently and totally disabled?"
         value={child.permanentlyDisabled} onChange={permanentlyDisabled => updateChild({ permanentlyDisabled })} />
-      {!second && <BooleanFact label={twoChildren ? "These W-2s are all our income. We claim both children listed here and the standard deduction. We have no other adjustments, credits, taxes, elections or payments." : joint ? "These W-2s are all our income. We claim only this child and the standard deduction. We have no other adjustments, credits, taxes, elections or payments." : "My W-2 is all my income. I claim this child and the standard deduction, with no other adjustments, credits, taxes, elections or payments."}
+      {!second && !refundable && <BooleanFact label={twoChildren ? "These W-2s are all our income. We claim both children listed here and the standard deduction. We have no other adjustments, credits, taxes, elections or payments." : joint ? "These W-2s are all our income. We claim only this child and the standard deduction. We have no other adjustments, credits, taxes, elections or payments." : "My W-2 is all my income. I claim this child and the standard deduction, with no other adjustments, credits, taxes, elections or payments."}
         value={child.ordinaryWagesAndChildCreditOnly} onChange={ordinaryWagesAndChildCreditOnly => updateChild({ ordinaryWagesAndChildCreditOnly })} />}
   </>;
 }

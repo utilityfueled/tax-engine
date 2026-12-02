@@ -14,6 +14,7 @@ import { calculateCapitalGainsTax, calculateRegularIncomeTax, regularIncomeTaxSo
 import { calculateEducatorExpensesDeduction } from "./educator-expenses.js";
 import { calculateForm1099G } from "./form-1099-g.js";
 import { Form1099GSchema } from "@/models/inputs.js";
+import { RefundableChildSources, calculateRefundableChildEic } from "./ordinary-refundable-child.js";
 import { calculateForm8812 } from "./form-8812.js";
 import { Traditional401kWorkpaperSchema, verifyOrdinaryW2TraditionalDeferral } from "./ordinary-w2-traditional-401k.js";
 import { calculateForm8880, saverCreditRateAtIncome } from "./form-8880.js";
@@ -116,6 +117,10 @@ const headHouseholdWorkpaper = jointFamilyWorkpaper.omit({ bothSpousesAgreeToFil
   originalW2s: z.tuple([employerOriginal]),
   homeRecord: z.strictObject({ sourceReference: reference, unmarriedAtYearEnd: z.literal(true), totalCost: dollarsAndCents, paidByTaxpayer: dollarsAndCents }),
 });
+const refundableHeadSources = headHouseholdSources.extend({ refundableChild: RefundableChildSources });
+const refundableHeadWorkpaper = headHouseholdWorkpaper.omit({ ordinaryWagesAndChildCreditOnly: true, coveredCredits: true })
+  .extend({ onlyWagesAndRefundableFamilyCreditsConfirmed: z.literal(true) });
+
 type ProjectedWageSources = z.output<typeof sourcesSchema> | z.output<typeof twoW2Sources> | z.output<typeof jointWageSources> | z.output<typeof headHouseholdSources>;
 
 const classroomSchool = EducatorExpenseSourceSchema.shape.schools.unwrap().element.strict().extend({
@@ -374,9 +379,13 @@ export function digestHeadOfHouseholdChildSources(raw: unknown) {
   return sourceDigest(headHouseholdSources.parse(raw));
 }
 
+export function digestRefundableHeadHouseholdSources(raw: unknown) {
+  return sourceDigest(refundableHeadSources.parse(raw));
+}
+
 export function calculateHeadOfHouseholdChildForm1040(rawSources: unknown, rawWorkpaper: unknown, observedThrough: string) {
-  const sources = headHouseholdSources.parse(rawSources);
-  const originals = headHouseholdWorkpaper.parse(rawWorkpaper);
+  const sources = z.union([refundableHeadSources, headHouseholdSources]).parse(rawSources);
+  const originals = "refundableChild" in sources ? refundableHeadWorkpaper.parse(rawWorkpaper) : headHouseholdWorkpaper.parse(rawWorkpaper);
   const { homeRecord: home } = originals;
   const { taxpayer } = sources;
   const total = d(home.totalCost);
@@ -393,8 +402,8 @@ export function calculateHeadOfHouseholdChildForm1040(rawSources: unknown, rawWo
   return calculateFamilyCredit(sources, originals, observedThrough);
 }
 
-function calculateFamilyCredit(sources: z.output<typeof jointFamilySources> | z.output<typeof jointTwoChildSources> | z.output<typeof headHouseholdSources>,
-  originals: z.output<typeof jointFamilyWorkpaper> | z.output<typeof jointTwoChildWorkpaper> | z.output<typeof headHouseholdWorkpaper>, observedThrough: string) {
+function calculateFamilyCredit(sources: z.output<typeof jointFamilySources> | z.output<typeof jointTwoChildSources> | z.output<typeof headHouseholdSources> | z.output<typeof refundableHeadSources>,
+  originals: z.output<typeof jointFamilyWorkpaper> | z.output<typeof jointTwoChildWorkpaper> | z.output<typeof headHouseholdWorkpaper> | z.output<typeof refundableHeadWorkpaper>, observedThrough: string) {
   const joint = sources.taxpayer.filingStatus === "married_filing_jointly";
   const { taxYear } = originals;
   const childRecords = "secondChildRecord" in originals ? [originals.childRecord, originals.secondChildRecord] : [originals.childRecord];
@@ -418,25 +427,32 @@ function calculateFamilyCredit(sources: z.output<typeof jointFamilySources> | z.
   const wages = sumStrings(...w2s.map(w2 => w2.wages));
   const eicLimit = joint ? taxYear === 2025 ? (childRecords.length === 2 ? "64430" : "57554") : FEDERAL_2026_INDEXED.eitc.completedPhaseOutMFJ[childRecords.length]
     : taxYear === 2025 ? "50434" : FEDERAL_2026_INDEXED.eitc.completedPhaseOutSingleHoH[1];
-  if (wages.lt(eicLimit)) {
+  const refundable = "refundableChild" in sources ? sources.refundableChild : undefined;
+  if (!refundable && wages.lt(eicLimit)) {
     throw new Error("Review the EIC when income falls below the annual filing-status limit.");
   }
-  const regular = projectOrdinaryW2(sources, originals, observedThrough, { joint, headOfHousehold: !joint });
+  const regular = projectOrdinaryW2(sources, originals, observedThrough, { joint, headOfHousehold: !joint, allowEarnedIncomeCredit: Boolean(refundable) });
   const agi = d(regular.lines["11b"]!);
   const tax = d(regular.lines["18"]!);
   const constants = taxYear === 2025 ? getConstants(taxYear) : FEDERAL_2026_CONSTANTS;
   const schedule8812 = calculateForm8812({ taxYear, qualifyingChildren: childRecords.length, otherDependents: 0, agi, adjustedGrossIncome: agi,
     puertoRicoExcludedIncome: d(0), foreignExcludedIncome: d(0), form4563ExcludedIncome: d(0),
-    earnedIncome: wages, filingStatus: taxpayer.filingStatus, taxLiability: tax }, constants);
-  if (schedule8812.unusedCTC.gt(0) || schedule8812.actc.gt(0)) throw new Error("Review the family's refundable child credit.");
+    earnedIncome: refundable ? agi : wages, filingStatus: taxpayer.filingStatus, taxLiability: tax }, constants);
+  if (!refundable && (schedule8812.unusedCTC.gt(0) || schedule8812.actc.gt(0))) throw new Error("Review the family's refundable child credit.");
   const credit = schedule8812.nonrefundableCTC.toFixed();
   const assessed = tax.minus(credit);
-  const payments = d(regular.lines["33"]!);
+  const familyCredits = refundable && calculateRefundableChildEic({ year: taxYear, taxpayer, standardDeductionFacts: sources.standardDeductionFacts,
+    sources: refundable, wages: agi, assessed, actc: schedule8812.actc, observedThrough });
+  const totalCredits = familyCredits ? familyCredits.credit.plus(schedule8812.actc) : d(0);
+  const payments = d(regular.lines["33"]!).plus(familyCredits?.schedule3A?.form1040Line32c ?? totalCredits);
   const refund = payments.gt(assessed) ? payments.minus(assessed).toFixed() : undefined;
   const form1040 = { ...regular, lines: { ...regular.lines, "19": credit, "21": credit, "22": assessed.toFixed(),
     ...(taxYear === 2025 ? { "24": assessed.toFixed() } : { "24a": assessed.toFixed(), "24c": assessed.toFixed() }),
+    ...(familyCredits ? { "27a": familyCredits.credit.toFixed(), "28": schedule8812.actc.toFixed(),
+      ...(familyCredits.schedule3A ? { "32a": totalCredits.toFixed(), "32b": familyCredits.schedule3A.form1040Line32b!.toFixed(), "32c": familyCredits.schedule3A.form1040Line32c!.toFixed() } : { "32": totalCredits.toFixed() }),
+      "33": payments.toFixed() } : {}),
     "34": refund, "35a": originals.fullRefundRequested ? refund : undefined, "37": assessed.gt(payments) ? assessed.minus(payments).toFixed() : undefined } };
-  return { form1040, schedule8812, childRecords };
+  return { form1040, schedule8812, childRecords, familyCredits };
 }
 
 function hasSpecialPayroll(w2: z.output<typeof ordinaryW2Schema>, traditionalDeferral = false, overtime = false): boolean {
@@ -511,7 +527,7 @@ export function digestOrdinaryChildlessEicSources(raw: unknown) {
 export function calculateOrdinaryW2WithChildlessEic(rawSources: unknown, rawWorkpaper: unknown, observedThrough: string) {
   const sources = childlessEicSources.parse(rawSources);
   const originals = childlessEicWorkpaper.parse(rawWorkpaper);
-  const base = projectOrdinaryW2(sources, originals, observedThrough, { childlessEic: true });
+  const base = projectOrdinaryW2(sources, originals, observedThrough, { allowEarnedIncomeCredit: true });
   const assessed = base.lines["24"] ?? base.lines["24a"]!;
   const { credit, schedule3A } = calculateOrdinaryChildlessEic({
     taxYear: originals.taxYear, taxpayer: sources.taxpayer, standardDeductionFacts: sources.standardDeductionFacts,
@@ -588,13 +604,13 @@ function projectOrdinaryW2(
   originals: Pick<z.output<typeof workpaperSchema>, "taxYear" | "canonicalInputSha256" | "fullRefundRequested"> &
     (Pick<z.output<typeof workpaperSchema>, "originalW2"> | Pick<z.output<typeof jointWageWorkpaper>, "originalW2s">),
   observedThrough: string,
-  { senior, overtime, educator, bankInterest, dividend, childlessEic = false, traditionalDeferral = false, minimumTax, joint = false, headOfHousehold = false, government }: {
+  { senior, overtime, educator, bankInterest, dividend, allowEarnedIncomeCredit = false, traditionalDeferral = false, minimumTax, joint = false, headOfHousehold = false, government }: {
     senior?: ReturnType<typeof d>;
     overtime?: ReturnType<typeof d>;
     educator?: { source: z.output<typeof educatorExpenseSchema>; original: z.output<typeof educatorWorkpaperSchema>["originalEducatorExpense"] };
     dividend?: {ordinary:ReturnType<typeof d>; qualified:ReturnType<typeof d>};
     bankInterest?: ReturnType<typeof d>;
-    childlessEic?: boolean;
+    allowEarnedIncomeCredit?: boolean;
     traditionalDeferral?: boolean;
     minimumTax?: z.output<typeof OrdinaryW2MinimumTaxSchema>;
     joint?: boolean;
@@ -649,7 +665,7 @@ function projectOrdinaryW2(
   const childlessEicEnd = joint
     ? taxYear === 2025 ? d("26214") : FEDERAL_2026_INDEXED.eitc.completedPhaseOutMFJ[0]
     : taxYear === 2025 ? d("19104") : FEDERAL_2026_INDEXED.eitc.completedPhaseOutSingleHoH[0];
-  if ((!childlessEic && wages.lt(childlessEicEnd)) || (!minimumTax && wages.plus(bankInterest ?? 0).plus(dividend?.ordinary ?? 0).plus(government?.taxableUnemployment ?? 0).gt(constants.amt.exemption[taxpayer.filingStatus])) || withholding.gt(wages) ||
+  if ((!allowEarnedIncomeCredit && wages.lt(childlessEicEnd)) || (!minimumTax && wages.plus(bankInterest ?? 0).plus(dividend?.ordinary ?? 0).plus(government?.taxableUnemployment ?? 0).gt(constants.amt.exemption[taxpayer.filingStatus])) || withholding.gt(wages) ||
       medicareWages.gt(constants.additionalMedicareTax.threshold[taxpayer.filingStatus])) {
     throw new Error("Form 1040 sources are outside the bounded ordinary wage range.");
   }

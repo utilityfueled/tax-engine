@@ -15,6 +15,7 @@ import { renderOrdinaryChildlessEicSchedule3A } from "./ordinary-childless-eic-s
 import { renderOrdinaryW2SaverCreditAttachments } from "./ordinary-w2-saver-credit-paper.js";
 import { renderOrdinarySchedule1 } from "./single-educator-schedule-1.js";
 import { readOrdinaryW2RefundElection, type OrdinaryW2RefundElection } from "./ordinary-w2-refund-election.js";
+import { renderOrdinaryFamilyScheduleEic } from "./ordinary-family-schedule-eic.js";
 import { renderOrdinaryFamilySchedule8812 } from "./ordinary-family-schedule-8812.js";
 import { officialPaperTextWriter } from "./official-paper-text.js";
 import { flattenForm } from "./flatten-form.js";
@@ -170,6 +171,8 @@ async function renderPaperForm({ paper, name, template, jointSpouse }: ReturnTyp
     write(pg(2, paper.taxYear === 2025 ? "f2_23[0]" : "f2_26[0]"), eic);
     if (paper.taxYear === 2026) write(pg(2, "f2_32[0]"), result.lines["32b"]!);
   }
+  const actc = result.lines["28"];
+  if (actc && d(actc).gt(0)) write(pg(2, paper.taxYear === 2025 ? "f2_24[0]" : "f2_27[0]"), actc);
   const form1099Withholding = result.lines["25b"];
   if (form1099Withholding && d(form1099Withholding).gt(0)) {
     write(pg(2, paper.taxYear === 2025 ? "f2_18[0]" : "f2_21[0]"), form1099Withholding);
@@ -265,9 +268,9 @@ export async function prepareJointFamilyPaperPacket(input: WagePaperFormInput & 
 }
 
 export async function prepareHeadOfHouseholdChildPacket(input: WagePaperFormInput & {
-  copyBs: readonly (Uint8Array | undefined)[]; schedule8812Template: Uint8Array;
+  copyBs: readonly (Uint8Array | undefined)[]; schedule8812Template: Uint8Array; scheduleEicTemplate?: Uint8Array; schedule3ATemplate?: Uint8Array;
 }) {
-  const { form1040, schedule8812, childRecords } = calculateHeadOfHouseholdChildForm1040(input.sources, input.workpaper, input.observedThrough);
+  const { form1040, schedule8812, childRecords, familyCredits } = calculateHeadOfHouseholdChildForm1040(input.sources, input.workpaper, input.observedThrough);
   const { taxpayer, w2s: [w2] } = z.object({ taxpayer: TaxpayerSchema, w2s: z.tuple([W2Schema]) }).parse(input.sources);
   const { originalW2s: [proof] } = z.object({ originalW2s: z.tuple([workpaperIdentity.shape.originalW2]) }).parse(input.workpaper);
   const { originalW2s: [originalW2], ...identity } = paperFacts.extend({ spouse: z.never().optional(), originalW2s: z.tuple([paperOriginal]) }).parse(input.paper);
@@ -276,9 +279,13 @@ export async function prepareHeadOfHouseholdChildPacket(input: WagePaperFormInpu
   const bytes = input.copyBs[0];
   if ((originalW2.copyBDelivery === "uploaded-original") !== Boolean(bytes)) throw new Error("Reconcile the wage statement attachment.");
   const copy = bytes && originalW2.copyBDelivery === "uploaded-original" ? await verifiedCopyB(bytes, originalW2.copyBDocumentSha256) : undefined;
-  const schedule = await renderOrdinaryFamilySchedule8812(input.schedule8812Template, form1040.taxYear,
-    `${taxpayer.primary.firstName} ${taxpayer.primary.lastName}`, identity.ssn, schedule8812);
-  return { ...await renderPaperForm(checked, form1040, input.refundElection, childRecords), employeeCopyBs: [copy], schedule8812: schedule };
+  const name = checked.name + " " + identity.lastName;
+  const [schedule, scheduleEic, schedule3A] = await Promise.all([
+    renderOrdinaryFamilySchedule8812(input.schedule8812Template, form1040.taxYear, name, identity.ssn, schedule8812, Boolean(familyCredits)),
+    familyCredits && renderOrdinaryFamilyScheduleEic(input.scheduleEicTemplate, form1040.taxYear, name, identity.ssn, childRecords[0], familyCredits.months),
+    familyCredits?.schedule3A && renderOrdinaryChildlessEicSchedule3A(input.schedule3ATemplate, name, identity.ssn, familyCredits.schedule3A),
+  ]);
+  return { ...await renderPaperForm(checked, form1040, input.refundElection, childRecords), employeeCopyBs: [copy], schedule8812: schedule, scheduleEic, schedule3A };
 }
 
 async function renderJointPacket(input: WagePaperFormInput & { copyBs: readonly (Uint8Array | undefined)[] }, result: OrdinaryW2Form1040Result,

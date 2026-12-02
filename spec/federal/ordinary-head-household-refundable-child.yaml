@@ -1,0 +1,22 @@
+form: "Head of household Form 1040, Schedule EIC, Schedule 8812 and annual refundable-credit settlement"
+taxYear: 2026
+irsReference: "https://www.irs.gov/pub/irs-prior/p596--2025.pdf"
+notes: |
+  One unmarried parent previously verified as head of household, one ordinary W-2, one under-17 son or daughter, both with timely employment-valid SSNs.
+  Use actual birth and residency records, an undisputed claim, a complete dated IRS history for EIC, no child-credit disallowance, no investment income, combat pay, foreign income or Form 2555.
+  The child lived in the parent's US home for the documented period. No overlapping absences, special residency methods, death, birth in the tax year, competing claimants or other dependents.
+  Final 2025 Publication 596, Form 1040, Schedule EIC and Schedule 8812. For 2026 use the final annual Schedule EIC and Schedule 8812 blanks, draft EIC and tax tables and draft Schedule 3-A.
+lines:
+  - line: "Schedule EIC lines 1–6 and Form 1040 line 27a"
+    description: "Qualifying child and earned income credit"
+    formula: "Reconcile complete year-specific child identity, relationship, birth, timely SSN and time spent in the US with the sole actual claimant. For a child aged under 17 and younger than the parent, skip lines 4a and 4b. Print actual relationship and full months on line 6 (7 when more than half the year but less than 7 months). Use the final 2025 or draft 2026 EIC table one-child nonjoint column. At 30000 wages and AGI the [30000,30050) row gives 3261 or provisional 3447."
+    testRef: "tests/engine/forms/head-household-child.test.ts::reconciles one child's earned income and additional child tax credits"
+  - line: "Schedule 8812 Parts I, II-A and II-C to Form 1040 lines 19 and 28"
+    description: "Used and unused child tax credit"
+    formula: "Line 1 AGI; 2a–d zero; 3 = AGI; 4 = 1; 5 = 2200; 6–7 = 0; 8 = 2200; 9 = 200000 for HOH; 10–11 = 0; 12 = 2200; 13 = tax less zero earlier credits; 14 = smaller of 12 and 13. 16a = 12 minus 14; 16b = one child times 1700; 17 = smaller of 16a and 16b; 18a = eligible earned wages; 18b no combat pay; 19 = 18a minus 2500; 20 = round(19 times .15). Check Yes for income above 2500 and No for the 5100 branch. Skip Part II-B. Line 27 = smaller of 17 and 20. At 30000, annual regular tax and nonrefundable CTC are 638/588. ACTC is 1562/1612."
+    irsRef: "https://www.irs.gov/pub/irs-prior/i1040s8--2025.pdf"
+    testRef: "tests/engine/forms/head-household-child.test.ts::reconciles one child's earned income and additional child tax credits"
+  - line: "Form 1040 lines 24, 25a, 27a, 28, 32–35a and 2026 Schedule 3-A"
+    description: "Refundable credits and full refund"
+    formula: "Total tax is zero after the nonrefundable credit. At 1000 federal withholding, 2025 line 32 = 3261 + 1562 = 4823, and 33/34/35a = 5823. Provisional 2026 line 32a = 3447 + 1612 = 5059. Require original 2026 return, citizenship and affirmative benefit election. Schedule 3-A 1a/1b carry EIC/ACTC; line 2 = 5059; 3/4/5 zero; 6 = 5059; 7 yes; 8 = 0. Form 1040 lines 32b/32c = 0/5059; 33/34/35a = 6059."
+    testRef: "tests/engine/forms/head-household-child.test.ts::reconciles one child's earned income and additional child tax credits"

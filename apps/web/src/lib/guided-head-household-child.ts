@@ -1,9 +1,19 @@
-import { digestHeadOfHouseholdChildSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import { currentLocalCivilDate } from "@/utils/civil-date";
+import { RefundableChildSources, type RefundableChildAnswers } from "@/engine/forms/ordinary-refundable-child";
+import type { z } from "zod";
+import { buildTaxInputFromGuidedData } from "./guided-interview-bridge";
+import { digestHeadOfHouseholdChildSources, digestRefundableHeadHouseholdSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { collectHeadHouseholdOriginal, type GuidedFederalOrdinaryPaperDraft } from "./guided-federal-ordinary-paper-sources";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import type { JointChildDraft } from "./guided-joint-wage-paper";
 
+type Answers = z.input<typeof RefundableChildAnswers>;
+export type RefundableChildDraft = { [K in keyof Answers]?: Answers[K] extends string ? string : boolean | null } & {
+  onlyWagesAndRefundableFamilyCreditsConfirmed?: boolean | null;
+};
+
 export interface HeadHouseholdDraft {
+  refundableChild?: RefundableChildDraft;
   sourceReference?: string; totalCost?: string; paidByTaxpayer?: string; unmarriedAtYearEnd?: boolean | null; child?: JointChildDraft;
 }
 
@@ -20,14 +30,24 @@ export function headHouseholdPaperInputs(state: GuidedFlowState, draft: GuidedFe
   }
   const row = collectHeadHouseholdOriginal(state, draft);
   const { w2, ...base } = row.sources;
-  const sources = { ...base, w2s: [w2] };
+  const { child: _child, refundableChild, ...homeRecord } = household;
+  const { onlyWagesAndRefundableFamilyCreditsConfirmed, ...answers } = refundableChild ?? {};
+  const inputEic = refundableChild ? buildTaxInputFromGuidedData(state)?.eic : undefined;
+  const evidence = refundableChild && RefundableChildSources.safeParse({ claimantEligibility: inputEic?.claimantEligibility,
+    disallowanceSources: inputEic?.disallowanceSources, answers });
+  if (evidence && (!evidence.success || evidence.data.disallowanceSources.preparationAsOfDate !== currentLocalCivilDate())) {
+    throw new Error("Complete the current IRS history and claimant records in About You and confirm your child's income and residence records.");
+  }
+  const sources = { ...base, w2s: [w2], ...(evidence?.success ? { refundableChild: evidence.data } : {}) };
   const { originalW2, noQualifyingEicChildConfirmed: _noChild, onlyOrdinaryWagesAndWithholdingConfirmed: _wagesOnly,
     noOtherTaxDeductionsCreditsOrPaymentsConfirmed: _noCredits, ...common } = row.workpaper;
   const { originalW2: copyB, ...identity } = row.paper;
-  const { child: _child, ...homeRecord } = household;
+
   if (!identity.usMainHomeMoreThanHalfYear) throw new Error("Confirm the shared U.S. main home.");
-  const workpaper = { ...common, originalW2s: [originalW2], canonicalInputSha256: digestHeadOfHouseholdChildSources(sources), homeRecord,
-    ordinaryWagesAndChildCreditOnly: facts.ordinaryWagesAndChildCreditOnly, childRecord: {
+  const { coveredCredits, ...originals } = common;
+  const scope = refundableChild ? { onlyWagesAndRefundableFamilyCreditsConfirmed, canonicalInputSha256: digestRefundableHeadHouseholdSources(sources) }
+    : { coveredCredits, ordinaryWagesAndChildCreditOnly: facts.ordinaryWagesAndChildCreditOnly, canonicalInputSha256: digestHeadOfHouseholdChildSources(sources) };
+  const workpaper = { ...originals, ...scope, originalW2s: [originalW2], homeRecord, childRecord: {
       sourceTaxYear: state.taxYear, sourceReference: facts.sourceReference, firstName: child.firstName, lastName: child.lastName,
       ssn: child.ssn, dateOfBirth: child.dateOfBirth, relationship: facts.relationship, sharedUsHomeConfirmed: facts.sharedUsHomeConfirmed,
       dependencyTestsConfirmed: facts.dependencyTestsConfirmed, noForm8862Required: facts.noForm8862Required,

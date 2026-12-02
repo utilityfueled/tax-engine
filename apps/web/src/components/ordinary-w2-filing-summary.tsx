@@ -76,6 +76,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
   }, [state, workspace]);
   if (!summary) return null;
   const lines = summary.result?.lines;
+  const refundableFamily = Boolean(summary.headHousehold && lines?.["28"] && lines["28"] !== "0");
   const annualHold = state.taxYear === 2026;
   const method = summary.result?.authority.regularTaxMethod === "computation-worksheet" ? "tax computation worksheet" : "tax table";
   return (
@@ -100,7 +101,8 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
             {summary.educator && <div><dt>Educator expenses · Schedule 1 line 26 and Form 1040 line 10</dt><dd>${lines["10"]}</dd></div>}
             {lines["19"] && <div><dt>Child tax credit · Schedule 8812 and line 19</dt><dd>${lines["19"]}</dd></div>}
             <div><dt>Tax · line 16</dt><dd>${lines["16"]}</dd></div>
-            {summary.childlessEic && <div><dt>Earned income credit · line 27a</dt><dd>${lines["27a"]}</dd></div>}
+            {refundableFamily && <div><dt>Additional child tax credit · line 28</dt><dd>${lines["28"]}</dd></div>}
+            {(summary.childlessEic || refundableFamily) && <div><dt>Earned income credit · line 27a</dt><dd>${lines["27a"]}</dd></div>}
             {summary.saver && <>
               <div><dt>Retirement savings contributions credit · Schedule 3 and Form 1040 line 20</dt><dd>${lines["20"]}</dd></div>
               <div><dt>Total tax after credits · line {annualHold ? "24c" : "24"}</dt><dd>${lines[annualHold ? "24c" : "24"]}</dd></div>
@@ -113,8 +115,8 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
             {lines["34"] ? <div><dt>Overpayment · line 34</dt><dd>${lines["34"]}</dd></div>
               : <div><dt>Amount due · line 37</dt><dd>${lines["37"] ?? "0"}</dd></div>}
           </dl>
-          {summary.childlessEic && <p>{annualHold ? "The 2026 EIC table and Schedule 3-A are drafts. The final annual instructions, EIC table and Schedule 3-A must be verified before filing." : "The childless credit uses the final 2025 IRS EIC table. Attach your W-2 Copy B to the signed Form 1040."}</p>}
-          <p>{summary.saver ? "Attach Schedule 3, Form 8880 and the W-2 Copy B to the signed Form 1040. Keep the credit limit worksheet with your records." : summary.headHousehold ? "Sign and date Form 1040 and attach Schedule 8812 and your W-2 Copy B." : summary.joint ? "Both spouses must sign and date the printed Form 1040. Attach each employee Copy B." : summary.two ? "Keep both employers’ confirmed W-2 Copy B originals to attach to your signed return." : summary.delivery === "separate-paper" ? "Keep your paper W-2 Copy B to attach to your signed return." : "Keep the confirmed W-2 Copy B with your return."}</p>
+          {(summary.childlessEic || refundableFamily) && <p>{annualHold ? "The 2026 EIC table and Schedule 3-A are drafts. The final annual instructions, EIC table and Schedule 3-A must be verified before filing." : "The earned income credit uses the final 2025 IRS EIC table."}</p>}
+          <p>{summary.saver ? "Attach Schedule 3, Form 8880 and the W-2 Copy B to the signed Form 1040. Keep the credit limit worksheet with your records." : refundableFamily ? "Sign and date Form 1040. Attach Schedule EIC, Schedule 8812, your W-2 Copy B and any applicable Schedule 3-A." : summary.headHousehold ? "Sign and date Form 1040 and attach Schedule 8812 and your W-2 Copy B." : summary.joint ? "Both spouses must sign and date the printed Form 1040. Attach each employee Copy B." : summary.two ? "Keep both employers’ confirmed W-2 Copy B originals to attach to your signed return." : summary.delivery === "separate-paper" ? "Keep your paper W-2 Copy B to attach to your signed return." : "Keep the confirmed W-2 Copy B with your return."}</p>
         </>
       ) : <p>{summary.message}</p>}
       <p>{annualHold
