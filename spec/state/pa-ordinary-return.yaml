@@ -188,3 +188,15 @@ lines:
     testRefs:
       - "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA retirement exclusion holds a 2026 pension until a 2026 method is qualified"
       - "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA 2026 draft holds a %s for the %s shape"
+  - line: "nonresident-home-state-payment-guidance"
+    description: "Do not tell a nonresident commuter that home-state tax needs a PA credit method"
+    formula: |
+      PA-40 IN 2025 Line 22: the resident credit is for PA residents (and part-year
+      residents for their resident period). A full-year nonresident's tax paid to the
+      home state earns no PA credit, so once every positive other-state account is a
+      domicile state of a full-year nonresident, the completion step records the tax and
+      shows no "credit source method required" warning. A third-state account or a
+      part-year return keeps the warning.
+    testRef: "tests/apps/web/pa-nonresident-home-state-warning.test.ts::PA completion does not ask a nonresident commuter for a credit method for home-state tax"
+    testRefs:
+      - "tests/apps/web/pa-nonresident-home-state-warning.test.ts::PA completion keeps the credit method warning for %s"
