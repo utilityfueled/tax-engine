@@ -409,3 +409,30 @@ lines:
     testRef: "tests/engine/state/pa-oh-adversarial-triage.test.ts::F5: 2026 mover whose Ohio-period paycheck is paid after the move date"
     testRefs:
       - "tests/engine/state/pa-oh-adversarial-triage.test.ts::F6: bank interest on the 2026 Ohio-resident PA refund draft and on the 2025 PA-resident Ohio refund claim"
+  - line: "part-year-precedence"
+    description: "When the PA lane's outside-period account and the Ohio prior-home method both apply"
+    formula: |
+      Ohio-to-PA mover on July 15: an Ohio-only W-2 of 15,000.00 for 1/1-7/11
+      paid 7/11 (Ohio withheld 650.00, Ohio tax kept 600.00) and a PA job from
+      7/21 of 24,000.00 (PA withheld 736.80). Both methods give no Schedule
+      G-L credit (G-L 03-24 p.3: only tax on income also subject to PA tax).
+      The outside-period account is used: it is stricter (each W-2 shows only
+      that state's row; pay earned and paid in its period) and reports the
+      account. 1a 24,000; 24,000 x 3.07% = 736.80 -> 737; line 13 737; line 22
+      0; due 0. A single W-2 printing OH and PA rows (mover-2025-work-moves-
+      to-pa) stays on the prior-home method: 1a 24,860, tax 763, line 22 0,
+      Ohio tax paid 766 recorded.
+    testRef: "tests/engine/state/pa-oh-part-year-precedence.test.ts::uses the outside-period account when the Ohio W-2 has only its Ohio row, earned and paid before the move"
+    testRefs:
+      - "tests/engine/state/pa-oh-part-year-precedence.test.ts::keeps the prior-home method for one W-2 that prints both OH and PA rows (job moves to PA with the home)"
+  - line: "mover-pay-after-move"
+    description: "PA side of adversarial F5, run: pay for one residency period received in the other"
+    formula: |
+      PA-to-Ohio mover (domicile PA to 6/30, Ohio from 7/1) whose services
+      1/1-6/30 are paid 7/3: the PA reciprocity method rejects cross-period
+      payroll (pa-reciprocity.ts). The 2026 Ohio-to-PA mover whose Ohio-period
+      paycheck is paid 7/3: the PA residency sources reject it as cross-period.
+      Both need a timing method (held, with the Ohio side's rejection).
+    testRef: "tests/engine/state/pa-oh-part-year-precedence.test.ts::pa-reciprocity: a PA-to-Ohio mover whose last PA-period paycheck is paid three days after the move"
+    testRefs:
+      - "tests/engine/state/pa-oh-part-year-precedence.test.ts::pa-residency-sources: the 2026 Ohio-to-PA mover whose Ohio-period paycheck is paid after the July 1 move"
