@@ -209,7 +209,9 @@ export function buildOhioSchoolDistrictSource(
         if (!withheldFor || !withheldFor.taxing || declared.municipalityCode !== undefined
             || (partYear && withheldFor.code !== '0302')
             || !printedLocalityIdentifiesOhio2025District(withheldFor, localName)) fail('actual local school district row does not identify the selected district');
-        schoolWithholding = schoolWithholding.plus(money(actual.withheld, 'school local withholding', true));
+        // Spec: state/oh-sd-100-district-register.yaml#withholding-cents. Booklet p.5/p.57: each Schedule of
+        // School District Withholding amount is rounded to the nearest dollar before line 11 sums them.
+        schoolWithholding = schoolWithholding.plus(money(actual.withheld, 'school local withholding', partYear !== undefined).toDecimalPlaces(0, Decimal.ROUND_HALF_UP));
       } else fail('unresolved actual local row classification needs its separate method');
     }
   }
@@ -454,7 +456,8 @@ export function buildOhioSchoolDistrictSource(
   // Spec: state/oh-sd-100-remaining-balance.yaml. This original return's
   // remittance is not a payment with a PREVIOUS original/amended return (line12).
   const payoff = p.remainingTaxPayment;
-  if (move && payoff.status !== 'no_remaining_tax') fail('a balance payment for an in-Ohio move return needs its separate column-A district payment method');
+  // Booklet p.58: a balance payment for several districts uses the first column-A district number.
+  const paymentDistrictCode = move ? moveEntries?.[0]?.districtNumber : lookup.districtCode;
   const balance = new Exact(sd.line16_taxDue.toString());
   const accountSettlement = account.currentOriginalReturnPaymentCredited === undefined ? undefined
     : money(account.currentOriginalReturnPaymentCredited, 'current original SD balance credited', true);
@@ -468,7 +471,7 @@ export function buildOhioSchoolDistrictSource(
     if (payoff.status === 'actual_payment') {
       const paidOn = actualDate(payoff.date), receipt = payoff.original;
       if (timing.kind !== 'filed' || paidOn !== valued || paidOn > asOf || paidOn > '2026-04-15'
-          || actualDate(receipt.date) !== paidOn || receipt.taxYear !== 2025 || receipt.districtCode !== lookup.districtCode
+          || actualDate(receipt.date) !== paidOn || receipt.taxYear !== 2025 || receipt.districtCode !== paymentDistrictCode
           || normalized(receipt.accountName) !== normalized(`${person.firstName} ${person.lastName}`)
           || actualSsn(receipt.accountSsn) !== actualSsn(person.ssn)) fail('actual current-original SD payment owner/year/district/date contradicts sources');
       settled = money(payoff.amountAppliedToTax, 'actual remaining SD tax paid', true);

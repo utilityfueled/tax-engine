@@ -113,9 +113,12 @@ export function calculatePALocalEITFinalReturns(input: TaxYearInput, raw: unknow
       if (row.classification === 'act32_eit') {
         const work = row.workPsdCode === undefined ? undefined : lookupPALocalEITRegister(year, row.workPsdCode);
         if (!work || row.workPsdCode === PHILADELPHIA_PSD_CODE) fail('an Act 32 row needs a verified work-location PSD code');
-        if (!printed.includes(work.psdCode) && printed !== work.municipality) fail('the printed locality does not identify the declared work location');
+        // Box 20 content is not prescribed: employers print the work or the resident PSD (or name).
+        // The disallowance uses the separately declared work location; the printed row must name one of them.
+        const named = [work, ...residences.map(r => r.row)];
+        if (!named.some(row => printed.includes(row.psdCode) || printed === row.municipality)) fail('the printed locality does not identify the declared work location or a residence');
       } else if (row.classification === 'philadelphia_wage_tax') {
-        if (row.workPsdCode !== undefined || !(printed.includes('PHILADELPHIA') || printed.includes(PHILADELPHIA_PSD_CODE))) fail('a Philadelphia wage tax row must print Philadelphia');
+        if (row.workPsdCode !== undefined || !(/\bPHILA(?:DELPHIA)?\b/u.test(printed) || printed.includes(PHILADELPHIA_PSD_CODE))) fail('a Philadelphia wage tax row must print Philadelphia');
       } else if (row.workPsdCode !== undefined || !/\bLST\b|LOCAL SERVICES/u.test(printed)) fail('a Local Services Tax row must print LST');
       rows.push({ w2Index: index, printedRow: local.printedRow, classification: row.classification, workPsdCode: row.workPsdCode ?? null,
         localWages: new Exact(local.wages.toString()), withheld: new Exact(local.withheld.toString()) });

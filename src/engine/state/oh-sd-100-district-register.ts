@@ -24,6 +24,12 @@ const rows: readonly Ohio2025RegisteredDistrict[] = Object.freeze([
   { code: '8510', name: 'Wooster CSD', taxing: false },
   { code: '2516', name: 'Worthington CSD', taxing: false },
   { code: '2503', name: 'Columbus CSD', taxing: false },
+  // Rows added for the independent reviewer cross-check (same 2025 table and booklet list).
+  { code: '0502', name: 'Athens CSD', taxing: true, taxType: 'earned_income', rate: new Decimal('0.0100') },
+  { code: '2101', name: 'Big Walnut LSD', taxing: true, taxType: 'traditional', rate: new Decimal('0.0075') },
+  { code: '2301', name: 'Amanda-Clearcreek LSD', taxing: true, taxType: 'earned_income', rate: new Decimal('0.0200') },
+  { code: '2907', name: 'Yellow Springs EVSD', taxing: true, taxType: 'traditional', rate: new Decimal('0.0200') },
+  { code: '3101', name: 'Cincinnati PSD', taxing: false },
 ]);
 
 const normalized = (value: string) => value.normalize('NFKC').trim().replace(/\s+/g, ' ').toUpperCase();
@@ -54,7 +60,7 @@ export function printedLocalityIdentifiesOhio2025District(row: Ohio2025Registere
   // Same rule the finite Hillsdale method already applied: exactly one printed
   // four-digit code equal to the row, or the official name without a code.
   if (codes.length > 0) return codes.length === 1 && codes[0] === row.code;
-  const name = normalized(row.name), suffix = name.match(/\s(LSD|CSD|EVSD)$/)?.[1] ?? '';
+  const name = normalized(row.name), suffix = name.match(/\s(LSD|CSD|EVSD|PSD)$/)?.[1] ?? '';
   const shortName = name.slice(0, name.length - suffix.length).trim();
   return new RegExp(`^(?:SD\\s+)?${shortName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s+(?:${suffix}|LOCAL)$`).test(text);
 }

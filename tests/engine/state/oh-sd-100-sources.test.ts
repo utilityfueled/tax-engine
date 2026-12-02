@@ -339,7 +339,6 @@ describe('OH SD helper', () => {
     ['missing actual W2 owner', f => { delete schoolW2(f).accountHolder; }, /owner/i],
     ['missing actual W2 year', f => { delete schoolW2(f).taxYear; }, /year/i],
     ['unknown local money', f => { firstLocal(f).withheld = ''; }, /amount|money|withheld|source/i],
-    ['fractional printed-boundary method', f => { firstLocal(f).withheld = '1100.49'; schoolW2(f).localTaxWithheld = '1100.49'; }, /round|whole|cent|printed|method/i],
     ['duplicated economic original', f => { f.w2s.push(structuredClone(schoolW2(f))); f.ohioSchoolDistrict.w2Sources.push({ ...structuredClone(firstCoverage(f)), w2Index: 1 }); }, /duplic|original|W2/i],
   ];
   it.each(sourceCases)('OH SD helper rejects unknown or contradictory actual source %s', async (_label, mutate, message, doBind) => {
@@ -347,6 +346,15 @@ describe('OH SD helper', () => {
     mutate(input);
     if (doBind !== false && _label !== 'missing current snapshot') bindSchoolDistrictFixture(input);
     await rejectSource(input, message);
+  });
+  // Spec: state/oh-sd-100-district-register.yaml#withholding-cents. Booklet p.5 rounds each school withholding row
+  // to the nearest dollar, so full-year Box 19 cents are no longer a separate method.
+  it('OH SD helper rounds full-year school withholding cents to the nearest dollar', () => {
+    const input = schoolDistrictSourcesFixture();
+    firstLocal(input).withheld = '1100.49';
+    schoolW2(input).localTaxWithheld = '1100.49';
+    bindSchoolDistrictFixture(input);
+    expect(sdResult(input).line11_sdWithholding.toString()).toBe('1100');
   });
   it.each(['form1099Int', 'form1099Div', 'form1099B', 'form1099DA', 'form1099Nec', 'form1099Misc', 'form1099G', 'form1099OID', 'formW2G', 'form1099K', 'form1099R', 'form1099C', 'form1099SA', 'form1099Q', 'formSSA1099', 'formRRB1099', 'scheduleK1', 'scheduleK1Form1041'] as const)('OH SD helper rejects a hidden nonW2 current original %s', async key => {
       const input = schoolDistrictSourcesFixture();

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { calculatePALocalEITFinalReturns, type PALocalEITFinalReturn } from '@/engine/state/pa-local-eit-final-return.js';
 import { lookupPALocalEITRegister } from '@/engine/state/pa-local-eit-register.js';
+import { TaxYearInputSchema } from '@/models/inputs.js';
 import { abingtonToCheltenham, bindPALocalW2s, cheltenhamFullYear, cheltenhamPhiladelphia, harrisburgTwoEmployers,
   lowerMerionHarrisburg, upperDarby2026, type PALocalFixture } from '../../fixtures/pa-local-eit-final-return.js';
 
@@ -83,6 +84,16 @@ describe('PA local final returns', () => {
     expect([r?.line11, r?.line13, r?.line14, r?.line15].map(v => v?.toFixed(0))).toEqual(['100', '1050', '0', '150']);
   });
 
+  // No guided-interview section exists for the Act 32 return yet; this is the persisted TaxYearInput shape only.
+  it.each([['Cheltenham', () => cheltenhamFullYear()], ['mover', abingtonToCheltenham], ['Philadelphia', cheltenhamPhiladelphia], ['two employers', harrisburgTwoEmployers], ['Upper Darby 2026', upperDarby2026]] as const)(
+    'PA local return survives a saved input JSON round trip: %s', (_label, build) => {
+      const f = build(), input = { ...f.input, paLocalEITSources: f.sources };
+      const reopened = TaxYearInputSchema.parse(JSON.parse(JSON.stringify(input)));
+      expect(reopened.paLocalEITSources).toEqual(f.sources);
+      const before = calculatePALocalEITFinalReturns(input, input.paLocalEITSources), after = calculatePALocalEITFinalReturns(reopened, reopened.paLocalEITSources);
+      expect(after.returns.map(lines).map(text)).toEqual(before.returns.map(lines).map(text));
+    });
+
   const rejections: Array<[string, () => PALocalFixture, RegExp]> = [
     ['a Philadelphia residence', () => { const f = cheltenhamFullYear(); Object.assign(f.sources.residence.periods[0] ?? {}, { psdCode: '510101', municipalityName: 'PHILADELPHIA CITY' }); return f; }, /outside Act 32/],
     ['an unverified PSD code', () => { const f = cheltenhamFullYear(); Object.assign(f.sources.residence.periods[0] ?? {}, { psdCode: '361001', municipalityName: 'LANCASTER CITY' }); return f; }, /not in the verified 2025 register/],
@@ -91,7 +102,7 @@ describe('PA local final returns', () => {
     ['an unclassified local row', () => { const f = harrisburgTwoEmployers(); f.sources.w2LocalRows.pop(); return f; }, /needs a classification/],
     ['a duplicate classification', () => { const f = cheltenhamFullYear(); const row = f.sources.w2LocalRows[0]; if (row) f.sources.w2LocalRows.push({ ...row }); return f; }, /duplicate local row/],
     ['an Act 32 row without a registered work PSD', () => { const f = cheltenhamFullYear(); delete f.sources.w2LocalRows[0]?.workPsdCode; return f; }, /verified work-location PSD/],
-    ['a printed locality naming another work location', () => { const f = cheltenhamFullYear(); const row = f.sources.w2LocalRows[0]; if (row) row.workPsdCode = '220401'; return f; }, /does not identify the declared work location/],
+    ['a printed locality naming neither the work location nor a residence', () => { const f = lowerMerionHarrisburg(); const row = f.sources.w2LocalRows[0]; if (row) row.workPsdCode = '461801'; return f; }, /does not identify the declared work location or a residence/],
     ['wages reported to another state', () => { const f = cheltenhamFullYear(); const row = f.input.w2s[0]?.stateLocalSources?.stateRows[0]; if (row) row.state = 'NJ'; const w = f.input.w2s[0]; if (w) w.state = 'NJ'; bindPALocalW2s(f.input); return f; }, /another state/],
     ['a spouse W-2', () => { const f = cheltenhamFullYear(); const w = f.input.w2s[0]; if (w) w.accountHolder = 'spouse'; return f; }, /spouse/],
     ['an unconfirmed income scope', () => { const f = cheltenhamFullYear(); Object.assign(f.sources.income, { noNetProfitsOrLossesConfirmed: null }); return f; }, /complete confirmed actual local sources/],

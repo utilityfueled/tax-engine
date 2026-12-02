@@ -126,7 +126,7 @@ export async function fillOhioSchoolDistrictOfficialReview(
     if (!/^\d{8,9}$/.test(actual)) throw new Error('Ohio school official review needs the actual eight or nine digit employer Ohio ID.');
     ohioId = actual.slice(0, 8);
   }
-  if (!sd.line11_sdWithholding.eq(local.withheld)) throw new Error('Ohio school official local withholding differs from fresh return.');
+  if (!sd.line11_sdWithholding.eq(roundDollar(d(local.withheld)))) throw new Error('Ohio school official local withholding differs from fresh return.');
   // Spec: state/oh-sd-100-district-register.yaml#official-review-output.
   const residence = lookupOhio2025RegisteredDistrict(facts.residence.lookup.districtCode);
   const withheldFor = declared.districtCode === undefined ? undefined : lookupOhio2025RegisteredDistrict(declared.districtCode);

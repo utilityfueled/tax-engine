@@ -40,14 +40,22 @@ const both: Raw[] = [
   ['220401', 'DAUPHIN', 'HARRISBURG CITY', 'HARRISBURG CITY S D', '2', '1', '0', 'Keystone Collections Group', 'DAUPHIN TAX COLLECTION DISTRICT'],
   ['220102', 'DAUPHIN', 'LOWER PAXTON TWP', 'CENTRAL DAUPHIN S D', '2', '1', '0', 'Keystone Collections Group', 'DAUPHIN TAX COLLECTION DISTRICT'],
   ['140407', 'CENTRE', 'STATE COLLEGE BORO', 'STATE COLLEGE AREA S D', '2.25', '1', '0', 'Centre Tax Agency', 'CENTRE TAX COLLECTION DISTRICT'],
+  // Rows added for the independent reviewer cross-check; identical in all three exports.
+  ['461002', 'MONTGOMERY', 'NORRISTOWN BORO', 'NORRISTOWN AREA S D', '2.1', '1', '0', 'Berkheimer Tax Administrator', 'MONTGOMERY TAX COLLECTION DISTRICT'],
+  ['461801', 'MONTGOMERY', 'UPPER DUBLIN TWP', 'UPPER DUBLIN S D', '1', '1', '0', 'Berkheimer Tax Administrator', 'MONTGOMERY TAX COLLECTION DISTRICT'],
+  ['462001', 'MONTGOMERY', 'UPPER MORELAND TWP', 'UPPER MORELAND TWP S D', '1', '1', '4000', 'Berkheimer Tax Administrator', 'MONTGOMERY TAX COLLECTION DISTRICT'],
+  ['460403', 'MONTGOMERY', 'WHITEMARSH TWP', 'COLONIAL S D', '1.25', '1', '0', 'Berkheimer Tax Administrator', 'MONTGOMERY TAX COLLECTION DISTRICT'],
+  ['390101', 'LEHIGH', 'ALLENTOWN CITY', 'ALLENTOWN CITY S D', '1.975', '1.28', '0', 'Berkheimer Tax Administrator', 'LEHIGH TAX COLLECTION DISTRICT'],
 ];
 const byYear: Record<2025 | 2026, Raw[]> = {
   2025: [...both,
-    // The January 2025 export names no collector; the July 2025 export names Berkheimer.
+    // The January 2025 exports name no collector for Lower or Upper Merion; the July 2025 exports name Berkheimer.
     ['460701', 'MONTGOMERY', 'LOWER MERION TWP', 'LOWER MERION S D', '0', '0', '0', 'Berkheimer Tax Administrator', 'MONTGOMERY TAX COLLECTION DISTRICT'],
+    ['461902', 'MONTGOMERY', 'UPPER MERION TWP', 'UPPER MERION AREA S D', '0', '0', '0', 'Berkheimer Tax Administrator', 'MONTGOMERY TAX COLLECTION DISTRICT'],
     ['231303', 'DELAWARE', 'UPPER DARBY TWP', 'UPPER DARBY S D', '0', '0', '0', 'Keystone Collections Group', 'DELAWARE TAX COLLECTION DISTRICT']],
   2026: [...both,
     ['460701', 'MONTGOMERY', 'LOWER MERION TWP', 'LOWER MERION S D', '0', '0', '0', null, 'MONTGOMERY TAX COLLECTION DISTRICT'],
+    ['461902', 'MONTGOMERY', 'UPPER MERION TWP', 'UPPER MERION AREA S D', '0', '0', '0', null, 'MONTGOMERY TAX COLLECTION DISTRICT'],
     ['231303', 'DELAWARE', 'UPPER DARBY TWP', 'UPPER DARBY S D', '1', '1', '12000', 'Keystone Collections Group', 'DELAWARE TAX COLLECTION DISTRICT']],
 };
 
