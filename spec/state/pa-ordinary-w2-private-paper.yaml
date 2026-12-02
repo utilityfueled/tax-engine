@@ -53,3 +53,71 @@ lines:
       does not execute or confirm any payment. Hold stale dates, additional
       penalties or tax, and any other or unknown payment method.
     testRef: "tests/apps/web/pa-private-w2-paper-packet.test.ts::prints the late filing minimum only with current timing and confirmed separate payment"
+  - line: "guided-original-amounts"
+    description: "Confirm payroll and W-2 amounts after ordinary field formatting"
+    formula: |
+      The interview may group thousands when the taxpayer leaves a money field.
+      Confirm Box 16 and Box 17 and actual payroll allocations at their original
+      precision. Preserve unknown amounts and reject malformed grouping.
+    testRef: "tests/apps/web/pa-private-w2-paper-packet.test.ts::accepts normally formatted guided W-2 and payroll money and rejects malformed originals"
+  - line: "part-year-and-nonresident-physical"
+    description: "Print the P or N residency oval, PA residency dates and December 31 school code for one-W-2 movers and commuters"
+    formula: |
+      Final 2025 PA-40 instructions, page 6 (PA-40 IN 2025, SHA-256
+      e8996504a4302a65055e697ba6301a3e41a411a4802645a5fc5f653f7538c172):
+      fill the P oval for anyone who moved into or out of Pennsylvania during
+      2025 and the N oval for a full-year nonresident. The official form
+      prints the P residency period as "___/___/2025 to ___/___/2025"; enter
+      the confirmed Pennsylvania domicile period as MM/DD in the two official
+      five-character fields. A nonresident or part-year resident who did not
+      live in Pennsylvania on December 31 enters school code 99999 and no
+      district name; an inbound mover enters the December 31 district. The
+      calculated residency must equal the confirmed records. Admit only one
+      W-2 whose Box 1, Box 5 and PA Box 16 agree (all wages PA-taxable), so no
+      PA-40 W-2 RW (PA-40 W-2 RW 09-25, SHA-256
+      9caa71974bbc0bcc7fbd7850942c952c3ffeab7b29476b7e973997f2e1137aa9) applies,
+      and no Schedule SP credit, so no federal return copy applies (PA-40 IN
+      Schedule SP instructions). Hand-derived: inbound NY-to-PA July 15 mover,
+      $24,000.00 and $736.80 withheld: P, 07/15 to 12/31, school 22275, lines
+      1a/1c/9/11 24000 and 12/13/24 737; outbound PA-to-NC June 15 mover,
+      $31,500.00 and $967.05: P, 01/01 to 06/14, 99999, 31500 and 967; NY
+      commuter with an actual NY tax account, $52,000.00 and $1,596.40: N,
+      99999, 52000 and 1596. Lines 25, 28 and 29 print 0.
+    testRef: "tests/apps/web/pa-private-w2-paper-residency.test.ts::prints the confirmed %s residency, wages and even settlement on the private 2025 PA-40"
+  - line: "w2-reconciliation-hold"
+    description: "Hold paper W-2s that need the PA-40 W-2 Reconciliation Worksheet"
+    formula: |
+      PA-40 W-2 RW instructions (09-25) require the worksheet when Medicare
+      wages exceed PA Box 16 without enough information on the W-2. A mover
+      whose single W-2 includes pre-move outside-PA wages (Box 1 or Box 5 above
+      Box 16) is held with a specific message until the worksheet is prepared.
+      Contradictory residency status or December 31 school code also hold.
+    testRef: "tests/apps/web/pa-private-w2-paper-residency.test.ts::holds a part-year W-2 whose Pennsylvania wages need the W-2 Reconciliation Worksheet"
+    testRefs:
+      - "tests/apps/web/pa-private-w2-paper-residency.test.ts::holds contradictory residency and school district records on the private PA-40"
+  - line: "timely-balance-and-refund"
+    description: "Print a timely balance due paid separately through myPATH, or an overpayment allocated to refund and 2026 credit"
+    formula: |
+      PA-40 IN pages 23-24 (PA-40 IN 2025, SHA-256
+      e8996504a4302a65055e697ba6301a3e41a411a4802645a5fc5f653f7538c172):
+      Line 26 is Lines 12 and 25 less Line 24 when positive, Line 28 adds
+      Lines 26 and 27, and Line 29 is Line 24 less Lines 12, 25 and 27. Lines
+      30 and 31 split Line 29 between a refund check and a 2026 estimated
+      credit. Withholding is rounded once to whole dollars (50 cents up).
+      Hand-derived: inbound mover with $600.50 withheld prints 13 601, 24 601,
+      26 136 and 28 136 and requires the taxpayer's separate myPATH payment;
+      outbound mover with $1,100.00 withheld prints 29 133, 30 100 and 31 33;
+      NY commuter with $1,668.49 withheld prints 13 1668, 29 72 and 30 72.
+      A balance of $1.00 or less needs no payment with the return (page 24),
+      so $736.40 withheld prints 13 736, 26 1 and 28 1 with no payment. The
+      department does not issue refunds of $1.00 or less, so a $1 refund holds
+      with a message to apply it as a 2026 credit. Refund donations on Lines
+      32-36, a balance without the confirmed separate payment, and late
+      returns with tax due or an overpayment hold. The private paper panel asks
+      for the separate balance payment only when the confirmed remaining
+      payment exceeds $1.
+    testRef: "tests/apps/web/pa-private-w2-paper-residency.test.ts::prints the %s settlement on the private 2025 PA-40"
+    testRefs:
+      - "tests/apps/web/pa-private-w2-paper-residency.test.ts::holds %s on the private 2025 PA-40"
+      - "tests/apps/web/pa-private-w2-paper-copy-balance.test.tsx::asks for the separate myPATH balance payment before preparing the private PA-40"
+      - "tests/apps/web/pa-private-w2-paper-copy-balance.test.tsx::omits the payment confirmation for a one-dollar or no balance"

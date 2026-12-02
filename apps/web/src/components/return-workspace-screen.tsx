@@ -414,6 +414,7 @@ function resolveDownloadFileName(
 }
 
 const PrivateFederalPaperCopy = dynamic(() => import("./private-federal-paper-copy").then(module => module.PrivateFederalPaperCopy));
+const OhioW2PaperCopy = dynamic(() => import("./ohio-w2-paper-copy").then(module => module.OhioW2PaperCopy));
 const PennsylvaniaW2PaperCopy = dynamic(() => import("./pennsylvania-w2-paper-copy").then(module => module.PennsylvaniaW2PaperCopy));
 
 export function ReturnWorkspaceScreen({
@@ -1385,6 +1386,8 @@ export function ReturnWorkspaceScreen({
             ? <OrdinaryW2FilingSummary state={persistedGuidedFlowState} workspace={workspace} /> : null}
           {privatePaperRehearsal && persistedGuidedFlowState && persistedGuidedFlowState.taxYear === workspace.returnSummary.targetTaxYear && <>
             <PrivateFederalPaperCopy state={persistedGuidedFlowState} workspace={workspace} cacheWorkspaceId={documentCacheWorkspaceId} />
+            {persistedGuidedFlowState.taxYear === 2025 && persistedGuidedFlowState.segmentation.stateCode === "OH" && <OhioW2PaperCopy
+              state={persistedGuidedFlowState} workspace={workspace} cacheWorkspaceId={documentCacheWorkspaceId} />}
             {persistedGuidedFlowState.taxYear === 2025 && <PennsylvaniaW2PaperCopy state={persistedGuidedFlowState} workspace={workspace}
               cacheWorkspaceId={documentCacheWorkspaceId} templateURL="/api/workspace/paper-rehearsal-blank?year=2025&form=pa-40" />}
           </>}

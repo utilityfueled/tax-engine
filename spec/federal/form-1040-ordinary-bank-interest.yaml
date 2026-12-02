@@ -1,0 +1,35 @@
+form: "Form 1040"
+fullName: "Single wage earner with one domestic bank Form 1099-INT"
+taxYear: 2026
+irsReference: "https://www.irs.gov/pub/irs-prior/i1040sb--2026.pdf"
+reviewStatus: "independent-review-pending"
+notes: |
+  Use final 2025 Form 1040 instructions and the Single tax table. For 2026 the
+  Schedule B instructions are final, but Form 1040 instructions and the tax table
+  remain provisional. Preserve the separate private filing-copy qualification.
+lines:
+  - line: "2b"
+    description: "Transfer the one domestic bank's full taxable Box 1 interest"
+    formula: |
+      Require a single taxpayer with one ordinary W-2, standard deduction, one
+      same-year primary-owner domestic bank Form 1099-INT and no other taxable
+      income. Require a checked original, zero other reportable boxes and no
+      nominee, seller-financed mortgage, accrued bond interest, reduced OID,
+      bond premium, savings-bond exclusion, foreign account or foreign trust
+      Schedule B trigger. Apply the $1,500 threshold to the exact cents before
+      IRS whole-dollar rounding. Omit Schedule B only within this scope.
+    irsRef: "https://www.irs.gov/pub/irs-prior/i1040sb--2025.pdf; https://www.irs.gov/pub/irs-prior/i1040sb--2026.pdf"
+    testRef: "tests/apps/web/ordinary-bank-interest-paper.test.ts::binds bank statement facts and holds every unsupported source"
+  - line: "9, 11a-b, 15, 16, 25a, 33, 34-37"
+    description: "Add printed taxable interest to printed wages and recompute tax and settlement"
+    formula: |
+      With $35,000 wages, $250.49 bank interest and $2,000 W-2 withholding,
+      print $250 on line 2b and $35,250 total income and AGI. The final 2025
+      standard deduction of $15,750 produces taxable income of $19,500,
+      tax of $2,105 and balance due of $105. Provisional 2026 taxable income
+      is $19,150, tax $2,053 and balance due $53. Preserve the original wages
+      and withholding, identity and separate Copy B. Recheck the saved sources
+      after reopening and use the actual annual Form 1040. Keep the wage-only
+      calculation and its workspace export strict.
+    irsRef: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf; https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf"
+    testRef: "tests/apps/web/ordinary-bank-interest-paper.test.ts::prints bank interest on the annual identified Form 1040"

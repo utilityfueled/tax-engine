@@ -1,0 +1,36 @@
+form: "Form 1040"
+fullName: "Married couple filing jointly with ordinary W-2 wages and no dependents"
+taxYear: 2026
+irsReference: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+reviewStatus: "independent-review-pending"
+notes: |
+  Both spouses must sign and date their return. The bounded joint path supports
+  one or two current W-2s, at most one per spouse, a complete domestic address,
+  two identifiable living adults under 65, no dependents or other federal facts.
+  Both agree to file jointly and neither needs a nonresident-spouse election.
+  A second employer for the same spouse, additional Medicare tax, excess payroll
+  withholding or possible childless EIC requires a different calculation.
+lines:
+  - line: "Header, filing status, digital assets, signatures"
+    description: "Identify both spouses and preserve each spouse's actual filing choices."
+    formula: |
+      Print names, middle initials, SSNs, joint filing status, both occupations
+      and separate presidential campaign fund choices. Check main U.S. home only
+      if both meet the more-than-half-year condition. Require both persons'
+      2026 work authorization answers, no IP PIN for either, no designee and a
+      negative digital asset answer for both. Leave both signatures and dates
+      available for handwritten completion. Retain each W-2 Copy B for attachment.
+    irsRef: "https://www.irs.gov/pub/irs-prior/f1040--2025.pdf; https://www.irs.gov/pub/irs-pdf/f1040.pdf"
+    testRef: "tests/apps/web/joint-ordinary-wage-paper.test.ts::prints both joint-return identities and their occupations after reopen"
+  - line: "1a, 1z, 9, 11a, 11b, 12e, 14, 15, 16, 18, 22, 24, 25a, 25d, 33, 34–37"
+    description: "Combine cents before rounding wages and withholding on their respective lines."
+    formula: |
+      Use the joint standard deduction and Married filing jointly tax table.
+      For $70,000 total wages and $4,000 federal withholding, 2025 taxable income
+      is $38,500, tax $4,146, balance $146. The provisional 2026 table gives
+      $37,800 taxable, $4,043 tax, $43 due. Hold if a childless EIC may apply
+      (wages below $26,214 in 2025 or $26,820 in 2026) or other taxes are indicated.
+      Check the employee name and SSN against the stated owner's identity, never
+      against a combined household identity or an assumed recipient.
+    irsRef: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf; https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf"
+    testRef: "tests/apps/web/joint-ordinary-wage-paper.test.ts::requires separate original W-2 ownership and each spouse’s filing choices"
