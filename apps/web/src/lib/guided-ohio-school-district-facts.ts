@@ -29,12 +29,19 @@ export interface SchoolPartYearPayrollDraft{
  stateRows:SchoolPartYearStateDraft[];schoolReporting:{status:string;districtCode?:string;wages?:string;withheld?:string};
 }
 export interface SchoolPartYearWageDraft{method:string;sourceReference:string;allOriginalPayrollIncludedConfirmed:Confirmation;residenceOriginals:SchoolPartYearHomeDraft[];payrollOriginals:SchoolPartYearPayrollDraft[]}
+/** Spec #guided-new-controls. Method-specific fields are dropped from the packet for the other method. */
+export interface SchoolPayCheckDraft{sourceReference:string;payrollId:string;w2Index:number|null;employer:{name:string;ein:string};paidOn:string;grossWages:string}
+export interface SchoolInOhioMoveDraft{method:string;sourceReference:string;allOriginalPayrollIncludedConfirmed?:Confirmation;specificIdentificationUnavailableConfirmed?:Confirmation;
+ priorHome:{sourceReference:string;from:string;through:string;originalAddress:SourceAddress;lookup:{sourceReference:string;taxYear:string|number;lookupDate:string;originalAddress:SourceAddress;districtCode:string;districtName:string;officialResultMatchedConfirmed:Confirmation}};
+ payrollOriginals?:SchoolPayCheckDraft[]}
 export interface OhioSchoolDistrictDraft{
  partYearWageSources?:SchoolPartYearWageDraft;
+ inOhioMove?:SchoolInOhioMoveDraft;
+ spouse?:{accountHolder:string;originalTaxpayer:SourceIdentity;sourceReference:string;sameResidenceCalendarConfirmed:Confirmation};
  taxYear:string;sourceReference:string;sourceFactsConfirmed:Confirmation;originalFederalSources?:Record<string,unknown>;
  owner:{accountHolder:string;originalTaxpayer:SourceIdentity};
- residence:{sourceReference:string;originalAddress:SourceAddress;periods:SchoolPeriodDraft[];lookup:{sourceReference:string;taxYear:string;lookupDate:string;originalAddress:SourceAddress;districtCode:string;districtName:string;officialResultMatchedConfirmed:Confirmation}};
- income:{sourceReference:string;ordinaryCompensationOnlyConfirmed:Confirmation;noSelfEmploymentIncomeConfirmed:Confirmation;allOtherIncomeSourcesCheckedConfirmed:Confirmation;noSpecialWageAdjustmentsConfirmed:Confirmation};
+ residence:{sourceReference:string;originalAddress:SourceAddress;periods:SchoolPeriodDraft[];county?:{sourceReference:string;countyName:string};lookup:{sourceReference:string;taxYear:string;lookupDate:string;originalAddress:SourceAddress;districtCode:string;districtName:string;officialResultMatchedConfirmed:Confirmation}};
+ income:{sourceReference:string;ordinaryCompensationOnlyConfirmed:Confirmation;noSelfEmploymentIncomeConfirmed:Confirmation;allOtherIncomeSourcesCheckedConfirmed:Confirmation;noSpecialWageAdjustmentsConfirmed:Confirmation;ordinaryInterest1099IntConfirmed?:Confirmation;retirement1099RCodeSevenConfirmed?:Confirmation};
  w2Sources:SchoolW2Draft[];
  payments:{sourceReference:string;allCurrentAndPriorPaymentsIncludedConfirmed:Confirmation;withholdingTreatment:string;paymentRows:SchoolReceiptDraft[];
   account:{sourceReference:string;accountName:string;accountSsn:string;taxYear:string;returnType:string;asOfDate:string;completeAccountConfirmed:Confirmation;estimatedPaymentsCredited:string;priorCreditApplied:string;currentOriginalReturnPaymentCredited?:string};
@@ -64,6 +71,9 @@ export function emptySchoolPartYearHome():SchoolPartYearHomeDraft{return{sourceR
 export function emptySchoolPartYearState():SchoolPartYearStateDraft{return{state:'',wages:'',withheld:''};}
 export function emptySchoolPartYearPayroll():SchoolPartYearPayrollDraft{return{sourceReference:'',payrollId:'',w2Index:null,accountHolder:'',taxYear:'',originalTaxpayer:{firstName:'',lastName:'',ssn:'',dateOfBirth:''},employer:{name:'',ein:''},paidOn:'',serviceFrom:'',serviceThrough:'',serviceState:'',noOhioServicesOutsideOhioConfirmed:null,grossWages:'',federalWithheld:'',stateRows:[],schoolReporting:{status:''}};}
 export function emptySchoolPartYearWages():SchoolPartYearWageDraft{return{method:'',sourceReference:'',allOriginalPayrollIncludedConfirmed:null,residenceOriginals:[],payrollOriginals:[]};}
+export function emptySchoolInOhioMove():SchoolInOhioMoveDraft{return{method:'',sourceReference:'',priorHome:{sourceReference:'',from:'',through:'',originalAddress:address(),lookup:{sourceReference:'',taxYear:'',lookupDate:'',originalAddress:address(),districtCode:'',districtName:'',officialResultMatchedConfirmed:null}},payrollOriginals:[]};}
+export function emptySchoolPayCheck():SchoolPayCheckDraft{return{sourceReference:'',payrollId:'',w2Index:null,employer:{name:'',ein:''},paidOn:'',grossWages:''};}
+export function emptySchoolSpouse():NonNullable<OhioSchoolDistrictDraft['spouse']>{return{accountHolder:'spouse',originalTaxpayer:{firstName:'',lastName:'',ssn:'',dateOfBirth:''},sourceReference:'',sameResidenceCalendarConfirmed:null};}
 export function emptySchoolPeriod():SchoolPeriodDraft{return{from:'',through:'',districtCode:'',sourceReference:''};}
 export function emptySchoolLocalRow():SchoolLocalRowDraft{return{printedRow:null,sourceReference:'',classification:'',districtCode:'',municipalityCode:''};}
 export function emptySchoolW2():SchoolW2Draft{return{w2Index:null,sourceReference:'',box14SchoolDistrictReporting:{status:'',sourceReference:''},localRows:[]};}
@@ -94,6 +104,28 @@ function checkDraftStructure(d:OhioSchoolDistrictDraft):void{
   for(const row of py.payrollOriginals){record(row,'part-year original payroll');record(row.originalTaxpayer,'part-year payroll owner');record(row.employer,'part-year payroll employer');record(row.schoolReporting,'part-year payroll school reporting');if(!Array.isArray(row.stateRows))fail('actual part-year payroll state rows are incomplete');for(const state of row.stateRows)record(state,'part-year payroll state row');}
  }
 
+}
+/** Spec #guided-new-controls. Unanswered optional confirmations are omitted, never sent as false. */
+function optionalConfirmations(income:OhioSchoolDistrictDraft['income']){
+ const copy:Record<string,unknown>={...income};
+ for(const key of ['ordinaryInterest1099IntConfirmed','retirement1099RCodeSevenConfirmed'])if(copy[key]===null||copy[key]===undefined)delete copy[key];
+ return copy;
+}
+/** A blank county question is omitted (the SD 100 box stays blank); a partly entered one is sent and validated. */
+function countyPacket(residence:OhioSchoolDistrictDraft['residence']){
+ const {county,...rest}=residence;
+ return county&&(county.countyName?.trim()||county.sourceReference?.trim())?{...rest,county}:rest;
+}
+function movePacket(d:SchoolInOhioMoveDraft){
+ const {payrollOriginals,allOriginalPayrollIncludedConfirmed,specificIdentificationUnavailableConfirmed,...common}=structuredClone(d);
+ const lookup=common.priorHome.lookup;
+ const priorHome={...common.priorHome,originalAddress:actualAddress(common.priorHome.originalAddress),lookup:{...lookup,taxYear:typeof lookup.taxYear==='number'?lookup.taxYear:year(lookup.taxYear),originalAddress:actualAddress(lookup.originalAddress)}};
+ if(d.method==='residency_factor_proration'){
+  if(hasReported(payrollOriginals)||allOriginalPayrollIncludedConfirmed!=null)fail('retained pay records contradict residency proration; remove them or choose dated pay records');
+  return{...common,priorHome,specificIdentificationUnavailableConfirmed};
+ }
+ if(specificIdentificationUnavailableConfirmed!=null)fail('the pay-records-unavailable answer contradicts dated pay records; reconcile the move method');
+ return{...common,priorHome,allOriginalPayrollIncludedConfirmed,payrollOriginals:(payrollOriginals??[]).map(row=>({...row,grossWages:normalizeSchoolCurrency(row.grossWages)}))};
 }
 function partYearPacket(d:SchoolPartYearWageDraft){
  return{...structuredClone(d),residenceOriginals:d.residenceOriginals.map(home=>({...home,originalAddress:actualAddress(home.originalAddress)})),
@@ -131,7 +163,8 @@ function originalPacket(d:OhioSchoolDistrictDraft):unknown{
  if(prior.status==='no_return'&&hasReported(priorDetails))fail('retained filed prior-return details contradict no-return; review or explicitly remove those details');
  if(carry.status==='none'&&hasReported(carryDetails))fail('retained prior credit details contradict no-credit; review or explicitly remove those details');
  if(timing.kind==='expected'&&timing.filedDate?.trim()||timing.kind==='filed'&&timing.expectedDate?.trim())fail('retained actual filed and expected timing records conflict; reconcile the separate endpoint records');
- const raw={...structuredClone(d),...(d.partYearWageSources?{partYearWageSources:partYearPacket(d.partYearWageSources)}:{}),taxYear:year(d.taxYear),residence:{...d.residence,originalAddress:actualAddress(d.residence.originalAddress),lookup:{...d.residence.lookup,taxYear:year(d.residence.lookup.taxYear),originalAddress:actualAddress(d.residence.lookup.originalAddress)}},
+ const raw={...structuredClone(d),...(d.partYearWageSources?{partYearWageSources:partYearPacket(d.partYearWageSources)}:{}),...(d.inOhioMove?{inOhioMove:movePacket(d.inOhioMove)}:{}),
+  income:optionalConfirmations(d.income),taxYear:year(d.taxYear),residence:{...countyPacket(d.residence),originalAddress:actualAddress(d.residence.originalAddress),lookup:{...d.residence.lookup,taxYear:year(d.residence.lookup.taxYear),originalAddress:actualAddress(d.residence.lookup.originalAddress)}},
   w2Sources:d.w2Sources.map(row=>({...row,localRows:row.localRows.map(local=>({...local,...(!local.districtCode?.trim()?{districtCode:undefined}:{}),...(!local.municipalityCode?.trim()?{municipalityCode:undefined}:{})}))})),
   payments:{...p,remainingTaxPayment:remainingPacket(p.remainingTaxPayment),paymentRows:p.paymentRows.map(row=>({...row,taxYear:year(row.taxYear),amount:normalizeSchoolCurrency(row.amount),original:{...row.original,taxYear:year(row.original.taxYear),amount:normalizeSchoolCurrency(row.original.amount)}})),account:{...p.account,taxYear:year(p.account.taxYear),estimatedPaymentsCredited:normalizeSchoolCurrency(p.account.estimatedPaymentsCredited),priorCreditApplied:normalizeSchoolCurrency(p.account.priorCreditApplied),...(p.account.currentOriginalReturnPaymentCredited!==undefined?{currentOriginalReturnPaymentCredited:normalizeSchoolCurrency(p.account.currentOriginalReturnPaymentCredited)}:{})},
    priorReturn:prior.status==='no_return'?{status:prior.status,sourceReference:prior.sourceReference}:{...prior,taxYear:year(prior.taxYear??''),line8:normalizeSchoolCurrency(prior.line8??''),line19:normalizeSchoolCurrency(prior.line19??''),electedCreditCarryforward:normalizeSchoolCurrency(prior.electedCreditCarryforward??'')},

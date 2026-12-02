@@ -5,7 +5,7 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { preparePennsylvaniaW2PaperPacket, type OrdinaryPennsylvaniaPaperIdentity, type PennsylvaniaPaperW2Statement } from "@/pdf/ordinary-w2-paper-pa40.js";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
-import { prepareGuidedFederalBankInterestReturn, prepareGuidedFederalSideBusinessReturn, readGuidedFederalOrdinaryPaperSources } from "./guided-federal-ordinary-paper-sources";
+import { prepareGuidedEmployerHsaReturn, prepareGuidedFederalBankInterestReturn, prepareGuidedFederalSideBusinessReturn, readGuidedFederalOrdinaryPaperSources } from "./guided-federal-ordinary-paper-sources";
 import { buildTaxInputFromGuidedData } from "./guided-interview-bridge";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { buildGuidedStateOriginals } from "./guided-state-engine-inputs";
@@ -35,6 +35,13 @@ function confirmedOriginals(state: GuidedFlowState, workspace: ReturnWorkspaceRe
   if (interest) {
     return { taxYear: interest.paper.taxYear, occupation: interest.paper.occupation, originals: [interest.paper.originalW2] as ConfirmedOriginal[],
       inWorkspace: workspaceMatchesOrdinaryW2Original(workspace, interest.paper) };
+  }
+  // One W-2 with an employer HSA contribution (code W) confirmed through the identified federal Form 8889 step. The PA
+  // engine excludes code W only when the Form 8889 reconciles it (72 P.S. 7303(a.6)); a personal deposit holds for Schedule O.
+  const hsa = prepareGuidedEmployerHsaReturn(state);
+  if (hsa) {
+    return { taxYear: hsa.paper.taxYear, occupation: hsa.paper.occupation, originals: [hsa.paper.originalW2] as ConfirmedOriginal[],
+      inWorkspace: workspaceMatchesOrdinaryW2Original(workspace, hsa.paper) };
   }
   const two = prepareGuidedTwoEmployerPaperReturn(state);
   if (!two) return null;
@@ -83,7 +90,10 @@ export async function prepareSavedPennsylvaniaW2PaperPacket(args: {
     // Read Box 5 above Box 16 for any W-2 so the builder gives its own W-2 RW message (adversarial review item 9).
     const paWages = w2?.stateLocalSources?.stateRows.find(row => row.state === "PA")?.wages ?? w2?.stateWages ?? "0";
     const medicareAboveStateWages = new Decimal(w2?.medicareWages ?? "0").gt(paWages);
-    const original = pennsylvaniaRow ? await inspectPennsylvaniaW2PaperOriginal(file, { medicareAboveStateWages }).catch(() => null) : null;
+    // A reciprocal-state resident's refund claim may print the home-state row first and the PA row second.
+    const reciprocalState = input.paReciprocitySources?.segments.find(segment => segment.originalIndex === index)?.reciprocalState;
+    const original = pennsylvaniaRow ? await inspectPennsylvaniaW2PaperOriginal(file, { medicareAboveStateWages, ...(reciprocalState ? { reciprocalState } : {}) })
+      .catch(() => null) : null;
     if (pennsylvaniaRow && !original) throw new Error("Use the complete printed W-2 with its single Pennsylvania wages and withholding row.");
     statements.push({ original, wageStatement, wageStatementSha256: source.copyBDocumentSha256 });
   }

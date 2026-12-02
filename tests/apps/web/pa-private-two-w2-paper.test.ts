@@ -184,7 +184,7 @@ it.each(["resident", "mover", "commuter"] as const)("prints the %s two W-2 PA-40
   } finally {
     await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }
-}, 30_000);
+});
 
 // A resident's out-of-state W-2 is still PA compensation and needs the W-2 RW and a resident credit
 // (PA-40 IN page 10, items 7 and 9), which this paper path does not prepare.
@@ -225,7 +225,7 @@ it.each([false, true])("prints the mover with pre-move New York withholding and 
   } finally {
     await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }
-}, 30_000);
+});
 
 it("holds two W-2s when one needs the W-2 Reconciliation Worksheet", async () => {
   const { preparePennsylvaniaW2PaperPacket } = await import("@/pdf/ordinary-w2-paper-pa40.js");
@@ -260,36 +260,31 @@ it("keeps the 2026 two W-2 Pennsylvania return unprinted", async () => {
 
 // Entry order must not matter (PR #14 review). The July 15 mover's NY job ($15,000, ended July 11) entered before the
 // PA job ($24,000 from July 21) still prints 1a 24000, the same compensation statement and both originals, PA first.
+// The entered order is rendered by "prints the %s two W-2 PA-40 with once-rounded totals"; this test renders only the
+// reversed order (one render, inside the default deadline) and checks it against the same hand-derived values.
 it.each(["mover", "resident", "commuter"] as const)("prints the same %s two W-2 PA-40 whichever W-2 is entered first", async shape => {
   const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
-  const remaining = shape === "resident" ? { remaining: "1" } : {};
-  const packets = [];
-  for (const reversed of [false, true]) {
-    const prepared = await preparedTwoW2(shape, { ...remaining, reversed });
-    try {
-      const packet = await prepareSavedPennsylvaniaW2PaperPacket(prepared);
-      const [, , statement] = await printedRows(packet.pa40, [1, 2, 3]);
-      packets.push({ packet, originals: prepared.originals, statement: statement.map(item => item.str).join(" ") });
-    } finally {
-      await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  const want = expected[shape];
+  const prepared = await preparedTwoW2(shape, { ...(shape === "resident" ? { remaining: "1" } : {}), reversed: true });
+  try {
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket(prepared);
+    expect(packet.lines).toEqual({ "1a": want.comp, "1c": want.comp, "9": want.comp, "11": want.comp, ...want.lines });
+    expect(packet.payment).toEqual({ kind: "none", amountDue: want.lines["28"] });
+    const [, , statement] = await printedRows(packet.pa40, [1, 2, 3]);
+    const text = statement.map(item => item.str).join(" ");
+    for (const value of want.statement) expect(text).toContain(value);
+    expect(new Set(packet.wageStatements.map(bytes => bytesToHex(sha256(bytes)))))
+      .toEqual(new Set(prepared.originals.map(bytes => bytesToHex(sha256(bytes)))));
+    if (shape === "mover") {
+      // Entered NY first, so the PA original (entered second) is attached first; the statement lists PA, then NY at $0.00.
+      expect(packet.wageStatements).toEqual([prepared.originals[1], prepared.originals[0]]);
+      expect(packet.compensationStatement?.rows.map(row => row.includedOnLine1a)).toEqual(["24000.00", "0.00"]);
+      expect(packet.compensationStatement?.line1a).toBe("24000");
     }
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }
-  const [entered, reversed] = packets;
-  if (!entered || !reversed) throw new Error("two packets expected");
-  expect(reversed.packet.lines).toEqual(entered.packet.lines);
-  expect(reversed.packet.lines["1a"]).toBe(expected[shape].comp);
-  expect(reversed.packet.payment).toEqual(entered.packet.payment);
-  for (const value of expected[shape].statement) expect(reversed.statement).toContain(value);
-  expect(new Set(reversed.packet.wageStatements.map(bytes => bytesToHex(sha256(bytes)))))
-    .toEqual(new Set(reversed.originals.map(bytes => bytesToHex(sha256(bytes)))));
-  if (shape === "mover") {
-    expect(reversed.statement).toBe(entered.statement);
-    // Each run draws its own Copy Bs; the PA original is attached first either way.
-    expect(entered.packet.wageStatements).toEqual(entered.originals);
-    expect(reversed.packet.wageStatements).toEqual([reversed.originals[1], reversed.originals[0]]);
-    expect(reversed.packet.compensationStatement).toEqual(entered.packet.compensationStatement);
-  }
-}, 60_000);
+});
 
 // Adversarial review item 4. A NY commuter (PA W-2 52,000.40, 1,596.40 withheld; NY tax paid 2,510) also had a NY weekend
 // job: Box 1 = Box 16 (NY row) 6,000.00, NY withheld 0.00, paid Dec 20 for Jun 1 to Dec 20, no PA services. PA taxes a
@@ -313,7 +308,7 @@ it("prints a NY commuter's PA-40 with a second NY-only W-2 listed as not PA comp
   } finally {
     await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }
-}, 30_000);
+});
 
 
 // Adversarial review item 9: through the saved interview, the second commuter W-2 (Box 1 = Box 5 9,250.40, PA Box 16
@@ -328,4 +323,4 @@ it("gives the saved two W-2 commuter the W-2 Reconciliation Worksheet message wh
   } finally {
     await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }
-}, 30_000);
+});
