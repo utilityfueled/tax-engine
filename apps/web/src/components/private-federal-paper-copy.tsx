@@ -173,7 +173,8 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
       } else if (hsa) {
         const { prepareSavedEmployerHsaPacket } = await import("@/lib/saved-employer-hsa-paper");
         const hsaTemplate = await loadAnnualBlank(year,"f8889");
-        const packet = await prepareSavedEmployerHsaPacket({...input,hsaTemplate,refundElection,cacheWorkspaceId});
+        const schedule1Template = state.federalOrdinaryPaperDraft?.personalHsaDeposit ? await loadAnnualBlank(year,"f1040s1") : undefined;
+        const packet = await prepareSavedEmployerHsaPacket({...input,hsaTemplate,schedule1Template,refundElection,cacheWorkspaceId});
         setCopy({state, workspace, cacheWorkspaceId, ...packet});
       } else if (pension) {
         const { prepareSavedEmployerPensionPacket } = await import("@/lib/saved-employer-pension-paper");

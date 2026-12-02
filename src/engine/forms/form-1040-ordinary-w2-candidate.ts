@@ -170,8 +170,14 @@ export function digestOrdinaryEmployerHsaSources(raw: unknown) {
 }
 export function calculateOrdinaryW2WithEmployerHsa(raw: unknown, original: unknown, observedThrough: string) {
   const sources = employerHsaSources.parse(raw), workpaper = employerHsaWorkpaper.parse(original);
-  const form8889 = calculateEmployerHsa(sources.taxpayer, sources.w2, sources.employerHsa);
-  return { form1040: projectOrdinaryW2(sources, workpaper, observedThrough, { employerHsa: true }), form8889 };
+  if (sources.employerHsa.personalDeposit?.reference === workpaper.originalW2.sourceReference) {
+    throw new Error("Use the personal HSA deposit record separately from the employer W-2.");
+  }
+  const form8889 = calculateEmployerHsa(sources.taxpayer, sources.w2, sources.employerHsa, observedThrough);
+  const personalHsa = form8889.line13.gt(0) ? roundDollar(form8889.line13) : undefined;
+  const form1040 = projectOrdinaryW2(sources, workpaper, observedThrough, { employerHsa: true, personalHsa });
+  const schedule1 = personalHsa && {lines: {"9":"0","10":"0","11":"0","13":personalHsa.toFixed(0),"25":"0","26":personalHsa.toFixed(0)}};
+  return {form1040, form8889, schedule1};
 }
 
 const studentLoanSources = sourcesSchema.extend({ studentLoan: z.strictObject({ facts: loanWorksheet, form: loanStatement }) });
@@ -762,8 +768,9 @@ function projectOrdinaryW2(
   originals: Pick<z.output<typeof workpaperSchema>, "taxYear" | "canonicalInputSha256" | "fullRefundRequested"> &
     (Pick<z.output<typeof workpaperSchema>, "originalW2"> | Pick<z.output<typeof jointWageWorkpaper>, "originalW2s">),
   observedThrough: string,
-  { employerHsa = false, claimedStudent = false, senior, pension, retirement, cashGift, itemized, overtime, educator, studentLoan, bankInterest, dividend, allowEarnedIncomeCredit = false, traditionalDeferral = false, minimumTax, joint = false, headOfHousehold = false, government }: {
+  { employerHsa = false, personalHsa, claimedStudent = false, senior, pension, retirement, cashGift, itemized, overtime, educator, studentLoan, bankInterest, dividend, allowEarnedIncomeCredit = false, traditionalDeferral = false, minimumTax, joint = false, headOfHousehold = false, government }: {
     employerHsa?: boolean;
+    personalHsa?: ReturnType<typeof d>;
     claimedStudent?: boolean;
     cashGift?: ReturnType<typeof d>;
     itemized?: ReturnType<typeof d>;
@@ -850,7 +857,7 @@ function projectOrdinaryW2(
     throw new Error("Form 1040 does not cover additional Medicare tax or withholding.");
   }
 
-  let adjustment = studentLoan ?? d(0);
+  let adjustment = personalHsa ?? studentLoan ?? d(0);
   if (educator) {
     const { source, original } = educator;
     if (source.taxYear !== taxYear || original.taxpayerSsn !== employeeId.data ||
@@ -901,7 +908,7 @@ function projectOrdinaryW2(
     },
     ...(capital ? {dividendWorksheet:capital.lines} : {}),
     lines: {
-      "1a": income, "1z": income, ...(educator || government || studentLoan ? { "8": benefits.toFixed() } : {}),
+      "1a": income, "1z": income, ...(educator || government || studentLoan || personalHsa ? { "8": benefits.toFixed() } : {}),
       ...(dividend ? { "3a": roundDollar(dividend.qualified).toFixed(), "3b": roundDollar(dividend.ordinary).toFixed() } : {}),
       ...(bankInterest ? { "2b": reportedInterest.toFixed() } : {}),
       ...(pension ? { "5b": pension.taxable.toFixed() } : {}),

@@ -1,4 +1,4 @@
-import { EmployerHsaFacts } from "@/engine/forms/ordinary-employer-hsa";
+import { EmployerHsaFacts, type PersonalHsaDepositDraft } from "@/engine/forms/ordinary-employer-hsa";
 import { calculateOrdinaryW2WithEmployerHsa, digestOrdinaryEmployerHsaSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedEmployerPension, readGuidedEmployerPension, type GuidedEmployerPension } from "./guided-employer-pension";
 import { digestOrdinaryEmployerPensionSources, calculateOrdinaryW2WithEmployerPension } from "@/engine/forms/form-1040-ordinary-w2-candidate";
@@ -90,6 +90,7 @@ export interface GuidedFederalOrdinaryPaperDraft {
   bankInterestReturnConfirmed?: boolean | null;
   noScheduleBTriggersConfirmed?: boolean | null;
   sideBusiness?: Partial<Record<keyof z.input<typeof SideBusinessProof>,string | boolean | null>>;
+  personalHsaDeposit?: PersonalHsaDepositDraft;
   hsaReturnConfirmed?: boolean | null;
   studentLoanReturnConfirmed?: boolean | null;
   educatorWorksheetReference?: string;
@@ -288,8 +289,9 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   }
   const business = businessMode && input?.scheduleC ? SideBusinessRecords.parse(JSON.parse(JSON.stringify({business:input.scheduleC,nec:input.form1099Nec[0]}))) : undefined;
   const hsaMode = hasGuidedEmployerHsa(state);
+  if (!hsaMode && draft.personalHsaDeposit) throw new Error("Reconcile the personal HSA deposit with the selected HSA account.");
   const hsaAccounts = state.sectionData.adjustments?.hsaAccounts;
-  const employerHsa = hsaMode && hsaAccounts?.length === 1 ? EmployerHsaFacts.parse(hsaAccounts[0]) : undefined;
+  const employerHsa = hsaMode && hsaAccounts?.length === 1 ? EmployerHsaFacts.parse({...hsaAccounts[0], ...(draft.personalHsaDeposit ? {personalDeposit: draft.personalHsaDeposit} : {})}) : undefined;
   if (hsaMode && (!employerHsa || !input?.form8889ByOwner?.primary || !input.form5329HsaByOwner?.primary ||
       draft.hsaReturnConfirmed !== true || state.segmentation.lifeEvents.some(event => event !== "hsa-contributions") ||
       state.segmentation.incomeTypes.length !== 1 || state.segmentation.incomeTypes[0] !== "w2-wages" ||

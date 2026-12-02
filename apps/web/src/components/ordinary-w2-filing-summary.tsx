@@ -96,7 +96,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
         : government ? calculateOrdinaryW2WithUnemployment(inputs.sources, inputs.workpaper, observedThrough).form1040
         : dividend ? calculateOrdinaryW2WithQualifiedDividends(inputs.sources, inputs.workpaper, observedThrough) : bank ? calculateOrdinaryW2WithBankInterest(inputs.sources, inputs.workpaper, observedThrough) : business ? calculateOrdinaryW2WithSideBusiness(inputs.sources,inputs.workpaper,observedThrough).form1040 : loan ? calculateOrdinaryW2WithStudentLoan(inputs.sources, inputs.workpaper, observedThrough).form1040 : educator ? calculateOrdinaryW2Form1040WithEducatorExpense(inputs.sources, inputs.workpaper, observedThrough).form1040
         : calculateOrdinaryW2Form1040(inputs.sources, inputs.workpaper, observedThrough);
-      return { result, pension, homeowner, business, loan, senior, overtime, educator, bank, government, saver, childlessEic, delivery: inputs.paper.originalW2.copyBDelivery };
+      return { result, hsa, pension, homeowner, business, loan, senior, overtime, educator, bank, government, saver, childlessEic, delivery: inputs.paper.originalW2.copyBDelivery };
     } catch {
       return { message: "Your confirmed facts require a calculation beyond the single-W-2 paper return." };
     }
@@ -134,6 +134,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
             {summary.senior && <div><dt>Enhanced senior deduction · Schedule 1-A</dt><dd>${lines["13b"] ?? lines["13a"]}</dd></div>}
             {summary.overtime && <div><dt>Qualified overtime · Schedule 1-A</dt><dd>${lines["13b"] ?? lines["13a"]}</dd></div>}
             {summary.loan && <div><dt>Student loan interest · Schedule 1 line 21 and Form 1040 line 10</dt><dd>${lines["10"]}</dd></div>}
+            {summary.hsa && lines["10"] && lines["10"] !== "0" && <div><dt>HSA deduction · Schedule 1 line 13</dt><dd>${lines["10"]}</dd></div>}
             {summary.educator && <div><dt>Educator expenses · Schedule 1 line 26 and Form 1040 line 10</dt><dd>${lines["10"]}</dd></div>}
             {lines["19"] && <div><dt>Child tax credit · Schedule 8812 and line 19</dt><dd>${lines["19"]}</dd></div>}
             <div><dt>Tax · line 16</dt><dd>${lines["16"]}</dd></div>

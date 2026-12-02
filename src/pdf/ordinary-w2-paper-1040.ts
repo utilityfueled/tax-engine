@@ -498,14 +498,20 @@ export async function prepareOrdinaryEmployerPensionPacket(input: WagePaperFormI
     pensionCopyBDelivery: pensionEvidence.copyBDelivery };
 }
 
-export async function prepareEmployerHsaPacket(input: WagePaperFormInput & { hsaTemplate: Uint8Array; copyB?: Uint8Array }) {
+export async function prepareEmployerHsaPacket(input: WagePaperFormInput & { hsaTemplate: Uint8Array; schedule1Template?: Uint8Array; copyB?: Uint8Array }) {
   const paper = z.union([uploadedCopyB, separateCopyB]).parse(input.paper);
   const checked = checkPaperForm(input, paper);
   const result = calculateOrdinaryW2WithEmployerHsa(input.sources, input.workpaper, input.observedThrough);
+  let schedule1: Uint8Array | undefined;
+  if (result.schedule1) {
+    if (!input.schedule1Template) throw new Error("A personal HSA deduction requires the annual Schedule 1 blank.");
+    schedule1 = await renderOrdinarySchedule1(input.schedule1Template,paper.taxYear,checked.name + " " + paper.lastName,paper.ssn,
+      {form1040:result.form1040,schedule1:result.schedule1});
+  }
   const [federal, form8889, employeeCopyB] = await Promise.all([
     renderPaperForm(checked,result.form1040,input.refundElection),
     renderEmployerHsaForm(paper.taxYear,input.hsaTemplate,checked.name + " " + paper.lastName,paper.ssn,result.form8889),
     originalAttachment(paper.originalW2,input.copyB),
   ]);
-  return { ...federal, form8889, employeeCopyB };
+  return { ...federal, form8889, schedule1, employeeCopyB };
 }

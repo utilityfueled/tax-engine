@@ -8,7 +8,7 @@ import { getCachedWorkspaceDocumentFile } from "./workspace-document-file-cache"
 
 export async function prepareSavedEmployerHsaPacket(input: {
   state: GuidedFlowState; workspace: ReturnWorkspaceRecord; cacheWorkspaceId: string | null;
-  template: Uint8Array; hsaTemplate: Uint8Array; observedThrough: string; refundElection?: OrdinaryW2RefundElection;
+  template: Uint8Array; hsaTemplate: Uint8Array; schedule1Template?: Uint8Array; observedThrough: string; refundElection?: OrdinaryW2RefundElection;
 }) {
   const confirmed = prepareGuidedEmployerHsaReturn(input.state);
   if (!confirmed || !workspaceMatchesOrdinaryW2Original(input.workspace, confirmed.paper)) {
@@ -21,7 +21,7 @@ export async function prepareSavedEmployerHsaPacket(input: {
     if (!file) throw new Error("Restore the original employee Copy B in this browser before preparing the forms.");
     copyB = new Uint8Array(await file.arrayBuffer());
   }
-  return prepareEmployerHsaPacket({ ...confirmed, template: input.template, hsaTemplate: input.hsaTemplate,
+  return prepareEmployerHsaPacket({ ...confirmed, template: input.template, hsaTemplate: input.hsaTemplate, schedule1Template:input.schedule1Template,
     workpaper: { ...confirmed.workpaper, fullRefundRequested: Boolean(input.refundElection) },
     observedThrough: input.observedThrough, refundElection: input.refundElection, copyB });
 }

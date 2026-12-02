@@ -14,3 +14,8 @@ lines:
     formula: "Within the annual HSA contribution limit, preserve W-2 Boxes 1 and 2. The employer contribution produces no separate adjustment to income. Identify the beneficiary on Form 8889 and retain the employer's W-2 Copy B for attachment."
     irsRef: "https://www.irs.gov/pub/irs-prior/i8889--2025.pdf"
     testRef: "tests/apps/web/ordinary-w2-employer-hsa.test.ts::prepares both annual returns from the reopened employer HSA facts"
+  - line: "Personal HSA deposit, Schedule 1 lines 13 and 26, Form 1040 line 10"
+    description: "Separate after-tax personal deposit on the custodian's dated record"
+    formula: "Reconcile the owner's SSN, designated contribution year, original deposit date, and after-tax cash amount. Exclude employer and cafeteria-plan salary reductions, rollovers, and prior-year deposits from Form 8889 line 2. Reject contributions exceeding the available annual limit before rounding. The deductible amount on Form 8889 line 13 transfers once to Schedule 1 lines 13 and 26, then Form 1040 line 10. With $35,000 wages, $2,000 withheld, a $900.35 Code W and a $1,000.25 personal deposit, 2025 tax is $1,955 and the refund is $45."
+    irsRef: "https://www.irs.gov/instructions/i8889"
+    testRef: "tests/apps/web/ordinary-w2-personal-hsa.test.ts::transfers the verified personal deposit only and retains both HSA contribution sources"
