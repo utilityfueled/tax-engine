@@ -8,7 +8,7 @@ import { currentLocalCivilDate } from "@/utils/civil-date";
 import { TaxpayerSchema, W2Schema } from "@/models/inputs";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import { parseGuidedCurrency } from "./guided-currency";
-import { buildTaxInputFromGuidedData } from "./guided-interview-bridge";
+import { buildDependents, buildTaxInputFromGuidedData } from "./guided-interview-bridge";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { guidedSourceValuesSnapshot } from "./guided-source-confirmation";
 import { withoutPrivateShortAccountingPeriod } from "./guided-standard-deduction-facts";
@@ -159,8 +159,9 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   }
   const personal = state.sectionData["personal-info"];
   const standard = personal?.standardDeductionFacts;
-  if (!personal || personal.dependentCount !== "0" || personal.dependents?.length
-    || (taxYear === 2026 && personal.dependentCountConfirmedForYear !== 2026)
+  const family = joint && personal?.dependentCount === "1";
+  if (!personal || personal.dependentCount !== (family ? "1" : "0") || (personal.dependents?.length ?? 0) !== (family ? 1 : 0)
+    || (!family && taxYear === 2026 && personal.dependentCountConfirmedForYear !== 2026)
     || standard?.primaryBlind !== false || standard.primaryCanBeClaimedAsDependent !== false
     || standard.primaryDeceased !== false || standard.nonresidentAlien !== false || standard.dualStatusAlien !== false
     || standard.shortTaxYear !== false || standard.primaryDeathDate?.trim()
@@ -328,7 +329,7 @@ function payrollInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaper
         tinIssuedByDueDate: personal?.tinIssuedByDueDate ?? undefined,
       },
       address: { street: paper.street, apt: paper.apt, city: paper.city, state: paper.state, zip: paper.zip },
-      dependents: [],
+      dependents: joint ? buildDependents(personal?.dependentCount, personal?.dependents) : [],
     }),
     standardDeductionFacts: {
       primaryBlind: primary?.primaryBlind ?? undefined, primaryCanBeClaimedAsDependent: primary?.primaryCanBeClaimedAsDependent ?? undefined,
@@ -338,7 +339,7 @@ function payrollInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaper
     w2: record,
   };
   const workpaper: OrdinaryW2Form1040Workpaper = {
-    taxYear: paper.taxYear, canonicalInputSha256: digestOrdinaryW2Form1040Sources(sources),
+    taxYear: paper.taxYear, canonicalInputSha256: joint ? "" : digestOrdinaryW2Form1040Sources(sources),
     originalW2: { originalEmployee, sourceReference, sourceTaxYear, record },
     settlementWorkpaperReference: sourceReference,
     reconciledCurrentYearOriginalsConfirmed: true, onlyOrdinaryWagesAndWithholdingConfirmed: true,

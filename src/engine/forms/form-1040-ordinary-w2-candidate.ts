@@ -12,6 +12,7 @@ import { calculateRegularIncomeTax, regularIncomeTaxSource, type RegularIncomeTa
 import { calculateEducatorExpensesDeduction } from "./educator-expenses.js";
 import { calculateForm1099G } from "./form-1099-g.js";
 import { Form1099GSchema } from "@/models/inputs.js";
+import { calculateForm8812 } from "./form-8812.js";
 import { calculateForm8959 } from "./form-8959.js";
 import { calculateStandardDeduction } from "./standard-deduction.js";
 import { w2FederalEconomicIdentity } from "./w2-state-local.js";
@@ -80,6 +81,21 @@ const jointWageWorkpaper = workpaperSchema.omit({ originalW2: true, onlyOrdinary
   bothSpousesAgreeToFile: z.literal(true),
 });
 
+const jointFamilySources = jointWageSources.extend({
+  taxpayer: TaxpayerSchema.strict().safeExtend({ dependents: z.tuple([DependentSchema.strict()]) }),
+});
+const jointFamilyWorkpaper = jointWageWorkpaper.omit({
+  jointWagesOnlyConfirmed: true, noQualifyingEicChildConfirmed: true, noOtherTaxDeductionsCreditsOrPaymentsConfirmed: true,
+}).extend({
+  ordinaryWagesAndChildCreditOnly: z.literal(true),
+  childRecord: z.strictObject({
+    sourceTaxYear: supportedYear, sourceReference: reference, firstName: reference, lastName: reference,
+    ssn, dateOfBirth: reference, relationship: z.enum(["Son", "Daughter"]),
+    sharedUsHomeConfirmed: z.literal(true), dependencyTestsConfirmed: z.literal(true), noForm8862Required: z.literal(true),
+    fullTimeStudent: z.boolean(), permanentlyDisabled: z.boolean(),
+  }),
+});
+
 const classroomSchool = EducatorExpenseSourceSchema.shape.schools.unwrap().element.strict().extend({
   role: z.literal("teacher"), level: z.literal("k12"), schoolEligible: z.literal(true),
 });
@@ -131,7 +147,7 @@ export type OrdinaryW2Form1040Workpaper = z.input<typeof workpaperSchema>;
 export type OrdinaryW2EducatorForm1040Sources = z.input<typeof educatorSourcesSchema>;
 export type OrdinaryW2EducatorForm1040Workpaper = z.input<typeof educatorWorkpaperSchema>;
 type OrdinaryW2Form1040Line =
-  | "1a" | "1z" | "2b" | "8" | "9" | "10" | "11a" | "11b" | "12e" | "14" | "15" | "16" | "17" | "18" | "21" | "22" | "23"
+  | "1a" | "1z" | "2b" | "8" | "9" | "10" | "11a" | "11b" | "12e" | "14" | "15" | "16" | "17" | "18" | "19" | "21" | "22" | "23"
   | "24" | "24a" | "24b" | "24c" | "25a" | "25b" | "25c" | "25d" | "26" | "27a" | "28" | "29" | "30" | "31"
   | "32" | "32a" | "32b" | "32c" | "33" | "34" | "35a" | "37";
 export interface OrdinaryW2Form1040Result {
@@ -250,6 +266,11 @@ export function digestJointWageSources(raw: unknown) {
 export function calculateJointOrdinaryWageForm1040(rawSources: unknown, rawWorkpaper: unknown, observedThrough: string) {
   const sources = jointWageSources.parse(rawSources);
   const originals = jointWageWorkpaper.parse(rawWorkpaper);
+  checkJointOriginals(sources, originals, observedThrough);
+  return projectOrdinaryW2(sources, originals, observedThrough, { joint: true });
+}
+
+function checkJointOriginals(sources: z.output<typeof jointWageSources>, originals: Pick<z.output<typeof jointWageWorkpaper>, "taxYear" | "originalW2s">, observedThrough: string) {
   const { taxpayer, w2s } = sources;
   const spouse = taxpayer.spouse;
   if (taxpayer.filingStatus !== "married_filing_jointly" || !spouse || !ssn.safeParse(spouse.ssn).success ||
@@ -268,7 +289,48 @@ export function calculateJointOrdinaryWageForm1040(rawSources: unknown, rawWorkp
         d(w2.federalWithheld).gt(w2.wages))) {
     throw new Error("Review both spouses’ dates of birth and each original payroll statement.");
   }
-  return projectOrdinaryW2(sources, originals, observedThrough, { joint: true });
+}
+
+export function digestJointFamilySources(raw: unknown) {
+  return sourceDigest(jointFamilySources.parse(raw));
+}
+
+export function calculateJointFamilyForm1040(rawSources: unknown, rawWorkpaper: unknown, observedThrough: string) {
+  const sources = jointFamilySources.parse(rawSources);
+  const originals = jointFamilyWorkpaper.parse(rawWorkpaper);
+  checkJointOriginals(sources, originals, observedThrough);
+  const { childRecord: record, taxYear } = originals;
+  const { taxpayer, w2s } = sources;
+  const child = taxpayer.dependents[0];
+  if (!taxpayer.primary.employmentValidSsnIssuedByDueDate || !taxpayer.spouse?.employmentValidSsnIssuedByDueDate ||
+      record.sourceTaxYear !== taxYear || originals.originalW2s.some(w => w.sourceReference === record.sourceReference) ||
+      ssn.parse(child.ssn) !== record.ssn || [taxpayer.primary, taxpayer.spouse].some(person => ssn.parse(person.ssn) === record.ssn) ||
+      normalizeName(child.firstName) !== normalizeName(record.firstName) || normalizeName(child.lastName) !== normalizeName(record.lastName) ||
+      child.relationship !== "child" || child.dateOfBirth !== record.dateOfBirth || !isActualDate(child.dateOfBirth) ||
+      child.dateOfBirth <= `${taxYear-17}-12-31` || child.dateOfBirth > observedThrough || child.dateOfBirth > `${taxYear}-12-31` ||
+      child.monthsLivedWithYou <= 6 || !child.qualifiesForCTC || !child.ctcSsnEligible || child.qualifiesForODC || !child.qualifiesForEIC) {
+    throw new Error("Reconcile each family member’s timely SSN and the qualifying child's age, identity, relationship and residency.");
+  }
+  const wages = sumStrings(...w2s.map(w2 => w2.wages));
+  if (wages.lt(taxYear === 2025 ? "57554" : FEDERAL_2026_INDEXED.eitc.completedPhaseOutMFJ[1])) {
+    throw new Error("Review the one-child EIC when income falls below the annual joint limit.");
+  }
+  const regular = projectOrdinaryW2(sources, originals, observedThrough, { joint: true });
+  const agi = d(regular.lines["11b"]!);
+  const tax = d(regular.lines["18"]!);
+  const constants = taxYear === 2025 ? getConstants(taxYear) : FEDERAL_2026_CONSTANTS;
+  const schedule8812 = calculateForm8812({ taxYear, qualifyingChildren: 1, otherDependents: 0, agi, adjustedGrossIncome: agi,
+    puertoRicoExcludedIncome: d(0), foreignExcludedIncome: d(0), form4563ExcludedIncome: d(0),
+    earnedIncome: wages, filingStatus: taxpayer.filingStatus, taxLiability: tax }, constants);
+  if (schedule8812.unusedCTC.gt(0) || schedule8812.actc.gt(0)) throw new Error("Review the family's refundable child credit.");
+  const credit = schedule8812.nonrefundableCTC.toFixed();
+  const assessed = tax.minus(credit);
+  const payments = d(regular.lines["33"]!);
+  const refund = payments.gt(assessed) ? payments.minus(assessed).toFixed() : undefined;
+  const form1040 = { ...regular, lines: { ...regular.lines, "19": credit, "21": credit, "22": assessed.toFixed(),
+    ...(taxYear === 2025 ? { "24": assessed.toFixed() } : { "24a": assessed.toFixed(), "24c": assessed.toFixed() }),
+    "34": refund, "35a": originals.fullRefundRequested ? refund : undefined, "37": assessed.gt(payments) ? assessed.minus(payments).toFixed() : undefined } };
+  return { form1040, schedule8812, childRecord: record };
 }
 
 function hasSpecialPayroll(w2: z.output<typeof ordinaryW2Schema>): boolean {
