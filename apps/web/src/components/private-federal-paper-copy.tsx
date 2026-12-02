@@ -4,6 +4,10 @@ import { useEffect, useState } from "react";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import type { GuidedFlowState } from "@/lib/guided-interview-flow";
 import { hasGuidedEducatorPaperFacts, prepareGuidedFederalEducatorPaperReturn, prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
+import { calculateOrdinaryW2Form1040 } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import type { OrdinaryW2RefundElection } from "@/pdf/ordinary-w2-refund-election.js";
+import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
+import { PrivateW2RefundElection } from "./private-w2-refund-election";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
 
 interface Props {
@@ -34,12 +38,21 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
   const [copy, setCopy] = useState<(Props & { form1040: Uint8Array; schedule1?: Uint8Array; employeeCopyB?: Uint8Array }) | null>(null);
   const teacher = hasGuidedEducatorPaperFacts(state);
   const confirmed = teacher ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
-  if (!confirmed || confirmed.paper.taxYear !== workspace.returnSummary.targetTaxYear) return null;
+  if (!confirmed || !workspaceMatchesOrdinaryW2Original(workspace, confirmed.paper)) return null;
   const year = confirmed.paper.taxYear;
   const separate = confirmed.paper.originalW2.copyBDelivery === "separate-paper";
   const current = copy?.state === state && copy.workspace === workspace && copy.cacheWorkspaceId === cacheWorkspaceId ? copy : null;
 
-  async function prepare() {
+  let refundAmount: string | undefined;
+  if (!teacher) {
+    try {
+      refundAmount = calculateOrdinaryW2Form1040(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).lines["34"];
+    } catch {
+      return null;
+    }
+  }
+
+  async function prepare(refundElection?: OrdinaryW2RefundElection) {
     setPending(true);
     setCopy(null);
     setError("");
@@ -53,8 +66,8 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
         setCopy({ state, workspace, cacheWorkspaceId, ...packet });
       } else {
         const { prepareSavedOrdinaryW2PaperPacket, prepareSavedOrdinaryW2PaperSpecimen } = await import("@/lib/saved-ordinary-w2-paper-packet");
-        const packet = separate ? await prepareSavedOrdinaryW2PaperSpecimen(input)
-          : await prepareSavedOrdinaryW2PaperPacket({ ...input, cacheWorkspaceId: cacheWorkspaceId ?? "" });
+        const packet = separate ? await prepareSavedOrdinaryW2PaperSpecimen({ ...input, refundElection })
+          : await prepareSavedOrdinaryW2PaperPacket({ ...input, refundElection, cacheWorkspaceId: cacheWorkspaceId ?? "" });
         setCopy({ state, workspace, cacheWorkspaceId, ...packet });
       }
     } catch {
@@ -68,7 +81,10 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
     <h3>Private paper rehearsal</h3>
     <p>{year === 2026 ? "The 2026 tax table is provisional. Use these copies only to check this test return."
       : "Use these copies to verify the printed 2025 test return. Independent filing review is pending."}</p>
-    <button type="button" disabled={pending} onClick={prepare}>{pending ? "Preparing forms…" : "Prepare federal paper copies"}</button>
+    {refundAmount
+      ? <PrivateW2RefundElection key={JSON.stringify([workspace.id, state.federalOrdinaryPaperDraft?.confirmation, refundAmount])}
+          year={year} refundAmount={refundAmount} pending={pending} onPrepare={prepare} onEdit={() => { setCopy(null); setError(""); }} />
+      : <button type="button" disabled={pending} onClick={() => void prepare()}>{pending ? "Preparing forms…" : "Prepare federal paper copies"}</button>}
     {error && <p role="alert">{error}</p>}
     {current && <ul>
       <li><Download bytes={current.form1040} name={`form-1040-${year}.pdf`} label="Download Form 1040" /></li>

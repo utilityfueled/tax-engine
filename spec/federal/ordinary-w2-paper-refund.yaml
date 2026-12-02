@@ -1,0 +1,53 @@
+form: "Form 1040, single W-2 direct-deposit refund"
+taxYear: 2026
+reviewStatus: "private-acceptance-only"
+irsReference: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf#page=62"
+notes: >-
+  Use final 2025 instructions and the final printed yearly blanks. The
+  2026 control remains provisional pending final annual instructions and table.
+lines:
+  - line: "34, 35a and 36"
+    description: "Refund the entire confirmed wage overpayment"
+    formula: >-
+      Subtract total tax from total payments using the bounded single-W-2
+      calculation and its annual tax table. Require a positive overpayment
+      and the current taxpayer's explicit full refund election for that same
+      year and computed amount. Print it on lines 34 and 35a. With no estimated
+      tax application, leave line 36 empty. Keep the Form 8888 box empty.
+      A different refund, lack of confirmation, a balance due or exact payment
+      cannot use a deposit election. Existing nonrefund exports remain available.
+    irsRef: "https://www.irs.gov/instructions/i1040gi; https://www.irs.gov/pub/irs-prior/f1040--2026.pdf#page=2"
+    testRef: "tests/apps/web/ordinary-w2-paper-refund.test.ts::prints both full refund amounts and one deposit instruction on the reopened annual Form 1040"
+    testRefs:
+      - "tests/apps/web/ordinary-w2-paper-refund.test.ts::retains the verified uploaded Copy B when a saved W-2 return requests a full refund"
+  - line: "35b, 35c, 35d"
+    description: "One US deposit-eligible account in the taxpayer's name"
+    formula: >-
+      Require the routing and account numbers checked against the institution's
+      direct-deposit instructions, one checking or savings selection, and
+      confirmation that fewer than three federal tax refunds have already been
+      deposited for the year to this account. The nine-digit routing number
+      begins with 01 through 12 or 21 through 32 and passes the ABA checksum.
+      The account number has at most 17 letters, digits and hyphens. Preserve
+      case, leading zeroes and hyphens. Print each character in its annual box
+      starting from the left and check just the confirmed account type.
+    irsRef: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf#page=63"
+    testRef: "tests/apps/web/ordinary-w2-paper-refund.test.ts::holds unconfirmed stale and invalid deposit elections before emitting private papers"
+  - line: "private election"
+    description: "Enter and confirm bank details only when preparing the local paper copy"
+    formula: >-
+      Collect the bank details in transient local controls scoped to the return.
+      Any edit clears the confirmation and previous download. Clear the entries
+      on preparation and require fresh entry after reopening. The downloaded
+      full 1040 contains the bank particulars. Do not put them in saved interview
+      data, backups, network requests, AI payloads, audit logs or error messages.
+    testRef: "tests/apps/web/private-w2-refund-election.test.tsx::clears bank entries on preparation and requires reconfirmation after editing"
+  - line: "saved workspace refund preparation"
+    description: "Generate the complete refund copy through the workspace's private download control"
+    formula: >-
+      For a confirmed ordinary wage return with a positive overpayment, show the
+      precise refund and collect the transient election before preparing the
+      local PDF. Reopening or changing the original replaces the bank controls.
+      Redo the election before creating another copy after reopening. Keep
+      the existing teacher and nonrefund controls and the public release gates.
+    testRef: "tests/apps/web/private-w2-refund-election.test.tsx::shows the transient deposit election for a confirmed wage overpayment in the private download panel"

@@ -7,6 +7,7 @@ import { calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExp
 import { TaxpayerSchema, W2Schema } from "@/models/inputs.js";
 import { d } from "@/utils/decimal.js";
 import { renderSingleEducatorSchedule1 } from "./single-educator-schedule-1.js";
+import { readOrdinaryW2RefundElection, type OrdinaryW2RefundElection } from "./ordinary-w2-refund-election.js";
 import { officialPaperTextWriter } from "./official-paper-text.js";
 import { flattenForm } from "./flatten-form.js";
 import { removeTrustedTemplateLegacyFormData } from "./trusted-review-template-cleanup.js";
@@ -51,12 +52,12 @@ const annualCells = {
   2025: {
     "11b": "f2_01", "12e": "f2_02", "14": "f2_05", "15": "f2_06", "16": "f2_08", "18": "f2_10",
     "21": "f2_13", "22": "f2_14", "24": "f2_16", "25a": "f2_17", "25d": "f2_20",
-    "32": "f2_28", "33": "f2_29", "37": "f2_35",
+    "32": "f2_28", "33": "f2_29", "34": "f2_30", "35a": "f2_31", "37": "f2_35",
   },
   2026: {
     "11b": "f2_01", "12e": "f2_02", "14": "f2_06", "15": "f2_07", "16": "f2_09", "18": "f2_11",
     "21": "f2_14", "22": "f2_15", "24a": "f2_17", "24c": "f2_19", "25a": "Line25_ReadOrder[0].f2_20",
-    "25d": "f2_23", "32a": "Line31-32_ReadOrder[0].f2_31", "32c": "f2_33", "33": "f2_34", "37": "f2_40",
+    "25d": "f2_23", "32a": "Line31-32_ReadOrder[0].f2_31", "32c": "f2_33", "33": "f2_34", "34": "f2_35", "35a": "f2_36", "37": "f2_40",
   },
 } as const;
 const wageCells = { "1a": "f1_47", "1z": "f1_57", "8": "f1_72", "9": "f1_73", "10": "f1_74", "11a": "f1_75" } as const;
@@ -69,7 +70,9 @@ export interface OrdinaryW2PaperFormInput {
   readonly observedThrough: string;
 }
 
-export interface OrdinaryW2PaperPacketInput extends OrdinaryW2PaperFormInput {
+type WagePaperFormInput = OrdinaryW2PaperFormInput & { readonly refundElection?: OrdinaryW2RefundElection };
+
+export interface OrdinaryW2PaperPacketInput extends WagePaperFormInput {
   readonly copyB: Uint8Array;
 }
 
@@ -95,8 +98,11 @@ function checkPaperForm(input: OrdinaryW2PaperFormInput, paper: z.infer<typeof u
   return { paper, name, template };
 }
 
-async function renderPaperForm({ paper, name, template }: ReturnType<typeof checkPaperForm>, result: OrdinaryW2Form1040Result) {
-  if (result.lines["34"] !== undefined || d(result.lines["37"] ?? "0").gte(1000)) {
+async function renderPaperForm({ paper, name, template }: ReturnType<typeof checkPaperForm>,
+  result: OrdinaryW2Form1040Result, refundElection?: OrdinaryW2RefundElection) {
+  const refund = refundElection === undefined ? undefined
+    : readOrdinaryW2RefundElection(refundElection, paper.taxYear, result.lines["35a"]);
+  if ((result.lines["34"] !== undefined && !refund) || d(result.lines["37"] ?? "0").gte(1000)) {
     throw new Error("This paper return requires separate refund or estimated-payment instructions.");
   }
   const doc = await PDFDocument.load(template);
@@ -121,16 +127,23 @@ async function renderPaperForm({ paper, name, template }: ReturnType<typeof chec
       if (amount !== undefined) write(pg(page, field + "[0]"), amount);
     }
   }
+  if (refund) {
+    const final2025 = paper.taxYear === 2025;
+    write(pg(2, final2025 ? "RoutingNo[0].f2_32[0]" : "RoutingNo[0].f2_37[0]"), refund.routingNumber);
+    write(pg(2, final2025 ? "AccountNo[0].f2_33[0]" : "AccountNo[0].f2_38[0]"), refund.accountNumber);
+    const accountTypeBox = final2025 ? "c2_16" : "c2_15";
+    form.getCheckBox(pg(2, accountTypeBox + (refund.accountType === "checking" ? "[0]" : "[1]"))).check();
+  }
   await flattenForm(form, { requireCurrentAppearances: true });
   return { form1040: await doc.save(), lines: result.lines, authority: result.authority };
 }
 
 /** Prepare the private specimen for a taxpayer who will attach their own physical Copy B. */
-export async function prepareOrdinaryW2PaperSpecimen(input: OrdinaryW2PaperFormInput) {
+export async function prepareOrdinaryW2PaperSpecimen(input: WagePaperFormInput) {
   const paper = separateCopyB.parse(input.paper);
   const checked = checkPaperForm(input, paper);
   const result = calculateOrdinaryW2Form1040(input.sources, input.workpaper, input.observedThrough);
-  return { ...await renderPaperForm(checked, result), copyBDelivery: paper.originalW2.copyBDelivery };
+  return { ...await renderPaperForm(checked, result, input.refundElection), copyBDelivery: paper.originalW2.copyBDelivery };
 }
 
 /** Prepare the private Form 1040 and the verified, unchanged employee Copy B. */
@@ -139,7 +152,7 @@ export async function prepareOrdinaryW2PaperPacket(input: OrdinaryW2PaperPacketI
   const checked = checkPaperForm(input, paper);
   const result = calculateOrdinaryW2Form1040(input.sources, input.workpaper, input.observedThrough);
   const employeeCopyB = await verifiedCopyB(input.copyB, paper.originalW2.copyBDocumentSha256);
-  return { ...await renderPaperForm(checked, result), employeeCopyB };
+  return { ...await renderPaperForm(checked, result, input.refundElection), employeeCopyB };
 }
 
 async function verifiedCopyB(bytes: Uint8Array, expectedSha256: string) {

@@ -1,0 +1,122 @@
+/** Spec: spec/federal/ordinary-w2-paper-refund.yaml. Synthetic bank data only. */
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { expect, it } from "vitest";
+import { PDFDocument } from "pdf-lib";
+import { confirmGuidedFederalOrdinaryPaperDraft } from "@/lib/guided-federal-ordinary-paper-sources";
+import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
+import { cacheWorkspaceDocumentFiles, deleteCachedWorkspaceDocumentFiles } from "@/lib/workspace-document-file-cache";
+import { prepareSavedOrdinaryW2PaperPacket, prepareSavedOrdinaryW2PaperSpecimen } from "@/lib/saved-ordinary-w2-paper-packet";
+import { createWorkspaceRecord } from "@/lib/workspace-storage";
+import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
+import { printedRows, type PrintedItem } from "../../pdf/printed-page-text";
+
+async function refundCase(year: 2025 | 2026, withheld = "2500.00") {
+  const state = ordinaryW2Interview(year);
+  const payroll = state.sectionData["income-w2"]?.entries[0];
+  if (!payroll) throw new Error("Missing test W-2");
+  payroll.federalWithheld = withheld;
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, ordinaryW2PaperFacts(year));
+  const reopened = parseGuidedFlowState(JSON.stringify(state));
+  if (!reopened) throw new Error("Missing saved return");
+  const workspace = createWorkspaceRecord("ordinary-refund");
+  workspace.returnSummary.targetTaxYear = year;
+  return { state: reopened, workspace, template: await readFile(`forms/blank/${year}/f1040.pdf`), observedThrough: "2026-12-02" };
+}
+
+function election(taxYear: 2025 | 2026) {
+  return { taxYear, refundAmount: taxYear === 2025 ? "425" : "477", routingNumber: "021000021",
+    accountNumber: "00a1-B234", accountType: "checking" as const, confirmed: true as const };
+}
+
+function cell(rows: PrintedItem[], x: number, y: number, width: number, height = 12) {
+  return rows.filter(({ transform: [, , , , px, py] }) => px >= x && px < x + width && py >= y && py < y + height)
+    .map(item => item.str).join("").replaceAll(/\s/gu, "");
+}
+
+it("prints both full refund amounts and one deposit instruction on the reopened annual Form 1040", async () => {
+  for (const year of [2025, 2026] as const) {
+    const input = await refundCase(year);
+    for (const accountType of ["checking", "savings"] as const) {
+      const refundElection = { ...election(year), accountType,
+        ...(accountType === "savings" ? { accountNumber: "001a-5678901B3456" } : {}) };
+      const packet = await prepareSavedOrdinaryW2PaperSpecimen({ ...input, refundElection });
+      expect(packet.lines).toMatchObject({ "1a": "35000", "16": year === 2025 ? "2075" : "2023",
+        "25a": "2500", "34": refundElection.refundAmount, "35a": refundElection.refundAmount });
+      expect(packet.authority.annualInstructions).toBe(year === 2025 ? "final" : "awaiting-final");
+      expect((await PDFDocument.load(packet.form1040)).getForm().getFields()).toHaveLength(0);
+      const [rows] = await printedRows(packet.form1040, [2]);
+      const final = year === 2025;
+      expect(cell(rows, 504, final ? 300 : 258, 72)).toBe(refundElection.refundAmount);
+      expect(cell(rows, 504, final ? 288 : 246, 72)).toBe(refundElection.refundAmount);
+      expect(cell(rows, 180, final ? 276 : 234, 130)).toBe(refundElection.routingNumber);
+      expect(cell(rows, 180, final ? 265 : 223, 245)).toBe(refundElection.accountNumber);
+      const checked: number[] = JSON.parse(execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? "python3", ["-c",
+        `import io,json,sys
+from pypdf import PdfReader
+marks=[]
+def visit(text,cm,tm,font,size):
+    if "✔" in text and abs(cm[5]-float(sys.argv[1]))<0.02 and 375<cm[4]<445:
+        marks.append(round(cm[4]))
+PdfReader(io.BytesIO(sys.stdin.buffer.read())).pages[1].extract_text(visitor_text=visit)
+print(json.dumps(marks))`, final ? "278.001" : "236"], { input: packet.form1040, encoding: "utf8" }));
+      expect(checked).toEqual([accountType === "checking" ? 377 : 435]);
+      for (const [value, y] of [[refundElection.routingNumber, final ? 276 : 234], [refundElection.accountNumber, final ? 265 : 223]] as const) {
+        const width = final ? 14.4 : (value === refundElection.routingNumber ? 127.6 / 9 : 242.8 / 17);
+        const x = final ? 180 : 181;
+        for (const [index, character] of [...value].entries()) {
+          expect(cell(rows, x + width * index, y, width)).toBe(character);
+        }
+      }
+      expect(cell(rows, 466, final ? 289 : 247, 10)).toBe("");
+      expect(cell(rows, 411, final ? 252 : 210, 70)).toBe("");
+      expect(cell(rows, 504, final ? 228 : 198, 72)).toBe("");
+      expect(JSON.stringify(input.state)).not.toContain(refundElection.accountNumber);
+      expect(JSON.stringify(packet.lines)).not.toContain(refundElection.routingNumber);
+    }
+  }
+});
+
+it("holds unconfirmed stale and invalid deposit elections before emitting private papers", async () => {
+  const input = await refundCase(2025);
+  const valid = election(2025);
+  await expect(prepareSavedOrdinaryW2PaperSpecimen(input)).rejects.toThrow(/refund/i);
+  for (const patch of [{ taxYear: 2026 }, { refundAmount: "424" }, { confirmed: false }, { accountType: "other" },
+    { routingNumber: "130000004" }, { routingNumber: "021000020" }, { routingNumber: "02100002" },
+    { accountNumber: "" }, { accountNumber: "---" }, { accountNumber: "a".repeat(18) }, { accountNumber: "12 00" }]) {
+    await expect(prepareSavedOrdinaryW2PaperSpecimen({ ...input, refundElection: { ...valid, ...patch } } as Parameters<typeof prepareSavedOrdinaryW2PaperSpecimen>[0]))
+      .rejects.toThrow(/refund|deposit|routing|account/i);
+  }
+  for (const withheld of ["2075", "2000"]) {
+    await expect(prepareSavedOrdinaryW2PaperSpecimen({ ...await refundCase(2025, withheld), refundElection: valid })).rejects.toThrow(/refund|overpayment/i);
+  }
+});
+
+it("retains the verified uploaded Copy B when a saved W-2 return requests a full refund", async () => {
+  const input = await refundCase(2025);
+  const documentId = "refund-copy-b";
+  const doc = await PDFDocument.create();
+  doc.addPage().drawText("Synthetic retained W-2 Copy B");
+  const original = Uint8Array.from(await doc.save());
+  const file = new File([original], "employee-copy-b.pdf", { type: "application/pdf" });
+  const { workspace, state } = input;
+  workspace.documents = [{ id: documentId, name: file.name, size: file.size, uploadedAt: "2026-01-02", taxYear: 2025,
+    kind: "w2", coverage: "supported", label: "W-2", notes: "", matchedFixtureId: null, seededFactIds: [] }];
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, { ...ordinaryW2PaperFacts(2025),
+    sourceReference: "workspace-copy-b:" + documentId, copyBDelivery: "uploaded-original", copyBDocumentId: documentId },
+  { documentId, sha256: createHash("sha256").update(original).digest("hex") });
+  const reopened = parseGuidedFlowState(JSON.stringify(state));
+  if (!reopened) throw new Error("Missing saved upload");
+  const request = { ...input, state: reopened, cacheWorkspaceId: workspace.id, refundElection: election(2025) };
+  try {
+    await cacheWorkspaceDocumentFiles(workspace.id, [{ documentId, file }]);
+    const packet = await prepareSavedOrdinaryW2PaperPacket(request);
+    expect(packet.employeeCopyB).toEqual(original);
+    expect(packet.lines["35a"]).toBe("425");
+    await deleteCachedWorkspaceDocumentFiles(workspace.id);
+    await expect(prepareSavedOrdinaryW2PaperPacket(request)).rejects.toThrow(/restore/i);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(workspace.id);
+  }
+});
