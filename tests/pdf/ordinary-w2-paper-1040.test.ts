@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 
 import { ordinaryGovernmentUnemployment } from "../fixtures/ordinary-government-unemployment.js";
 import { ordinaryClassroomSupplies } from "../fixtures/ordinary-classroom-supplies.js";
-import { digestOrdinaryUnemploymentSources, digestTwoOrdinaryW2Form1040Sources, digestOrdinaryW2EducatorForm1040Sources } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { digestOrdinaryW2Form1040Sources, digestOrdinaryUnemploymentSources, digestTwoOrdinaryW2Form1040Sources, digestOrdinaryW2EducatorForm1040Sources } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { printedRows } from "./printed-page-text.js";
 
 const taxpayerSsn = "123456789";
@@ -46,6 +46,71 @@ async function papers(taxYear: 2025 | 2026, federalWithheld = "2000") {
 }
 
 describe.each([2025, 2026] as const)("complete ordinary paper form %i", taxYear => {
+  it("prints the Saver's Credit through Form 1040 line 20 and the confirmed refund with both identified filing attachments", async () => {
+    const { prepareOrdinaryW2SaverCreditPaperPacket } = await import("@/pdf/ordinary-w2-paper-1040.js");
+    const base = await papers(taxYear);
+    const w2 = { ...base.sources.w2, box12CodeD: "1000", socialSecurityWages: "36000", socialSecurityWithheld: "2232",
+      medicareWages: "36000", medicareWithheld: "522" };
+    const sources = { ...base.sources, w2 };
+    const { noOtherTaxDeductionsCreditsOrPaymentsConfirmed: _none, ...originals } = base.workpaper;
+    const workpaper = { ...originals, canonicalInputSha256: digestOrdinaryW2Form1040Sources(sources),
+      originalW2: { ...originals.originalW2, record: w2 }, noOtherItemsExceptSaverCreditConfirmed: true,
+      traditional401k: { plan: "traditional-non-simple-401k", planSourceReference: "Plan annual statement",
+        totalElectiveDeferrals: "1000", onlyPlanConfirmed: true, noExcessOrCorrectiveDistributionsConfirmed: true },
+      saverCredit: { sourceReference: "Distribution and eligibility records", notFullTimeStudentConfirmed: true,
+        noOtherRetirementOrAbleContributionsConfirmed: true, noAgiRestorationsConfirmed: true, noCountableRecentDistributionsConfirmed: true,
+        ordinaryUnextendedDueDateConfirmed: true, distributionRecordsFrom: `${taxYear - 2}-01-01`, distributionRecordsThrough: `${taxYear + 1}-04-14` } };
+    const employerCopy = await PDFDocument.create();
+    employerCopy.addPage().drawText(`Fictional J Example, W-2 Copy B ${taxYear}; SSN ${taxpayerSsn}; Box 1 35000; Box 2 2000; Box 12 D 1000`);
+    const copyB = await employerCopy.save();
+    const paper = { ...base.paper, originalW2: { ...base.paper.originalW2, copyBDocumentSha256: createHash("sha256").update(copyB).digest("hex") } };
+    const final = taxYear === 2025;
+    const refundAmount = final ? "25" : "77";
+    const refundElection = { taxYear, refundAmount, routingNumber: "021000021", accountNumber: "001234567",
+      accountType: "checking" as const, confirmed: true as const };
+    const args = { ...base, observedThrough: `${taxYear + 1}-04-15`, sources, workpaper, copyB, paper, refundElection,
+      schedule3Template: await readFile(`forms/blank/${taxYear}/f1040s3.pdf`), form8880Template: await readFile(`forms/blank/${taxYear}/f8880.pdf`) };
+    const packet = await prepareOrdinaryW2SaverCreditPaperPacket(args);
+    expect(packet.copyBDelivery).toBe("uploaded-original");
+    expect(packet.authority.annualInstructions).toBe(final ? "final" : "awaiting-final");
+    expect(packet.employeeCopyB).toEqual(copyB);
+    expect(packet.lines).toMatchObject({ "1a": "35000", "16": final ? "2075" : "2023", "20": "100", "21": "100",
+      [final ? "24" : "24c"]: final ? "1975" : "1923", "25a": "2000", "34": refundAmount, "35a": refundAmount });
+    const [[front, back], [schedule], [saver], [worksheet]] = await Promise.all([printedRows(packet.form1040, [1, 2]),
+      printedRows(packet.schedule3, [1]), printedRows(packet.form8880, [1]), printedRows(packet.creditLimitWorksheet, [1])]);
+    function cell(rows: typeof back, x: number, y: number, width = 72, height = 12) {
+      return rows.filter(({transform: [,,,, px, py]}) => px >= x && px < x + width && py >= y && py < y + height)
+        .map(({str}) => str).join("").replaceAll(/\s/gu, "");
+    }
+    expect(cell(front, 504, 330)).toBe("35000");
+    expect(cell(back, 504, final ? 624 : 612)).toBe(final ? "2075" : "2023");
+    expect(cell(back, 504, final ? 576 : 564)).toBe("100"); // Form 1040 line 20
+    expect(cell(back, 504, final ? 528 : 492)).toBe(final ? "1975" : "1923");
+    expect(cell(back, 410, final ? 504 : 468)).toBe("2000");
+    expect(cell(back, 504, final ? 300 : 258)).toBe(refundAmount);
+    expect(cell(back, 504, final ? 288 : 246)).toBe(refundAmount);
+    expect(cell(back, 180, final ? 276 : 234, 131)).toBe(refundElection.routingNumber);
+    expect(cell(back, 180, final ? 265 : 223, 245)).toBe(refundElection.accountNumber);
+    expect(cell(back, 504, final ? 228 : 198)).toBe(""); // Form 1040 line 37
+    for (const page of [schedule, saver]) {
+      expect(cell(page, 36, 684, 409, 14)).toBe("FictionalJExample");
+      expect(cell(page, 447, 684, 129, 14)).toBe(taxpayerSsn);
+    }
+    expect(cell(schedule, 504, 624)).toBe("100");
+    expect(cell(schedule, 504, 372)).toBe("100");
+    expect(cell(saver, 432, 564, 71)).toBe("1000");
+    expect(cell(saver, 504, 216)).toBe("100");
+    expect(cell(worksheet, 518, 77)).toBe(final ? "2075" : "2023");
+    for (const page of [packet.schedule3, packet.form8880, packet.creditLimitWorksheet]) {
+      expect((await PDFDocument.load(page)).getPageCount()).toBe(1);
+    }
+    await expect(prepareOrdinaryW2SaverCreditPaperPacket({ ...args, refundElection: undefined })).rejects.toThrow(/refund|bank/i);
+    await expect(prepareOrdinaryW2SaverCreditPaperPacket({ ...args, refundElection: { ...refundElection, refundAmount: "1" } })).rejects.toThrow(/refund/i);
+    await expect(prepareOrdinaryW2SaverCreditPaperPacket({ ...args, copyB: base.copyB })).rejects.toThrow(/digest|original|Copy B/i);
+    await expect(prepareOrdinaryW2SaverCreditPaperPacket({ ...args, workpaper: { ...workpaper,
+      traditional401k: { ...workpaper.traditional401k, totalElectiveDeferrals: "999" } } })).rejects.toThrow(/deferral/i);
+    await expect(prepareOrdinaryW2SaverCreditPaperPacket({ ...args, observedThrough: `${taxYear + 1}-04-13` })).rejects.toThrow(/distributions/i);
+  });
   it("prints unemployment and both withholding sources on Form 1040 and Schedule 1", async () => {
     const { prepareOrdinaryUnemploymentPaperPacket } = await import("@/pdf/ordinary-w2-paper-1040.js");
     const base = await papers(taxYear);
