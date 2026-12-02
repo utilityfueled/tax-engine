@@ -5,15 +5,15 @@ irsReference: "https://www.irs.gov/pub/irs-prior/i1040sb--2026.pdf"
 reviewStatus: "independent-review-pending"
 notes: |
   Use final 2025 Form 1040 instructions and the Single tax table. For 2026 the
-  Schedule B instructions are final, but Form 1040 instructions and the tax table
-  remain provisional. Preserve the separate private filing-copy qualification.
+  Schedule B instructions and tax table are final. The final annual Form 1040
+  instructions and independent review are still required. Preserve the separate private filing-copy qualification.
 lines:
   - line: "2b"
     description: "Transfer the one domestic bank's full taxable Box 1 interest"
     formula: |
       Require a single taxpayer with one ordinary W-2, standard deduction, one
       same-year primary-owner domestic bank Form 1099-INT and no other taxable
-      income. Require a checked original, zero other reportable boxes and no
+      income. Require a checked original, zero other reportable boxes except separately supported Box 2 or Box 3 and no
       nominee, seller-financed mortgage, accrued bond interest, reduced OID,
       bond premium, savings-bond exclusion, foreign account or foreign trust
       Schedule B trigger. Apply the $1,500 threshold to the exact cents before
@@ -33,3 +33,20 @@ lines:
       calculation and its workspace export strict.
     irsRef: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf; https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf"
     testRef: "tests/apps/web/ordinary-bank-interest-paper.test.ts::prints bank interest on the annual identified Form 1040"
+  - line: "Schedule 1 Part II lines 18 and 26; Form 1040 lines 2b, 9, 10, 11a-b and 15"
+    description: "Report the gross interest and deduct the full penalty for early withdrawal of a bank time deposit"
+    formula: |
+      Match the taxpayer to one annual domestic bank CD Form 1099-INT. Confirm
+      the original's Box 1 gross taxable interest and that its positive Box 2
+      is the penalty for early withdrawal of the time deposit. Report all of
+      Box 1 on line 2b. Apply the exact $1,500 Schedule B threshold before
+      rounding gross interest or deducting the penalty. Report all of Box 2
+      on Schedule 1 line 18, even if it exceeds Box 1. Transfer line 26 to
+      Form 1040 line 10, then subtract from gross income on line 9. Independently
+      round each reported amount. For $35,000 wages, $2,000 withheld, Box 1
+      $1,500.01 and Box 2 $1,520.50, attach Schedule B and Schedule 1, print
+      $36,500 total income, $1,521 adjustment and $34,979 AGI. The final Single
+      tables give $2,069 tax in 2025 and $2,017 in 2026. A zero Box 2 alone
+      requires no Schedule 1. Other source and filing-copy gates still apply.
+    irsRef: "https://www.irs.gov/publications/p550; https://www.irs.gov/instructions/i1099int; https://www.irs.gov/pub/irs-prior/f1040s1--2025.pdf; https://www.irs.gov/pub/irs-pdf/f1040s1.pdf"
+    testRef: "tests/apps/web/ordinary-bank-interest-paper.test.ts::prints the full CD penalty on Schedule 1 and preserves gross interest"

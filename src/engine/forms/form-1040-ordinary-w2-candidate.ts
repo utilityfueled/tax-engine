@@ -13,7 +13,7 @@ import { getConstants } from "@/models/constants.js";
 import { FEDERAL_2026_CONSTANTS, FEDERAL_2026_INDEXED } from "@/models/federal-2026-indexed.js";
 import { DependentSchema, EducatorExpenseSourceSchema, StandardDeductionFactsSchema, TaxpayerSchema, TaxYearInputSchema, W2Schema } from "@/models/inputs.js";
 import {
-  DomesticScheduleBAnswersSchema, JointOrdinaryBankInterestSchema, OrdinaryBankInterestSchema,
+  BankCdPenaltyReportingSchema, DomesticScheduleBAnswersSchema, JointOrdinaryBankInterestSchema, OrdinaryBankInterestSchema,
   SingleFilerBankInterestSchema, TreasuryInterestReportingSchema, exceedsScheduleBIncomeThreshold, taxableStatementInterest,
 } from "@/models/ordinary-bank-interest.js";
 import { isActualDate } from "@/utils/civil-date.js";
@@ -283,6 +283,7 @@ const bankWorkpaperSchema = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdin
   noOtherScheduleBTriggersConfirmed: z.literal(true).optional(),
   originalInterest: interestEvidence.extend({record: SingleFilerBankInterestSchema}),
   treasuryInterest: TreasuryInterestReportingSchema.optional(),
+  cdPenalty: BankCdPenaltyReportingSchema.optional(),
 });
 
 const unemploymentStatement = z.strictObject({
@@ -462,11 +463,16 @@ export function digestBankInterestForm1040Sources(rawSources: unknown): string {
   return sourceDigest(bankSourcesSchema.parse(rawSources));
 }
 
-export function calculateOrdinaryW2WithBankInterest(rawSources: unknown, rawWorkpaper: unknown, observedThrough: string): OrdinaryW2Form1040Result {
+export function calculateOrdinaryW2WithBankInterest(rawSources: unknown, rawWorkpaper: unknown, observedThrough: string) {
   const sources = bankSourcesSchema.parse(rawSources);
   const originals = bankWorkpaperSchema.parse(rawWorkpaper);
   const record = originals.originalInterest;
   const taxableInterest = taxableStatementInterest(sources.bankInterest);
+  const penalty = d(sources.bankInterest.earlyWithdrawalPenalty);
+  if (penalty.gt(0) !== Boolean(originals.cdPenalty) || (originals.cdPenalty &&
+      originals.cdPenalty.recipientTinLastFour !== sources.taxpayer.primary.ssn.slice(-4))) {
+    throw new Error("Confirm the recipient and the bank CD early withdrawal penalty on the original Form 1099-INT Box 2.");
+  }
   const hasTreasuryInterest = d(sources.bankInterest.usSavingsBondInterest).gt(0);
   if (hasTreasuryInterest !== Boolean(originals.treasuryInterest) || (originals.treasuryInterest &&
       originals.treasuryInterest.recipientTinLastFour !== sources.taxpayer.primary.ssn.slice(-4))) {
@@ -482,7 +488,12 @@ export function calculateOrdinaryW2WithBankInterest(rawSources: unknown, rawWork
       sources.bankInterest.taxYear !== originals.taxYear || JSON.stringify(record.record) !== JSON.stringify(sources.bankInterest)) {
     throw new Error("Reconcile the bank statement with the actual taxpayer, year and interest source.");
   }
-  return projectOrdinaryW2(sources, originals, observedThrough, { bankInterest: taxableInterest });
+  const form1040 = projectOrdinaryW2(sources, originals, observedThrough, {
+    bankInterest: taxableInterest, earlyWithdrawalPenalty: penalty.gt(0) ? roundDollar(penalty) : undefined,
+  });
+  const adjustment = form1040.lines["10"];
+  const schedule1 = penalty.gt(0) ? { lines: { "9": "0", "10": "0", "11": "0", "18": adjustment, "25": "0", "26": adjustment } } : undefined;
+  return { ...form1040, schedule1 };
 }
 
 export function digestOrdinaryUnemploymentSources(raw: unknown): string {
@@ -921,7 +932,7 @@ function projectOrdinaryW2(
   originals: Pick<z.output<typeof workpaperSchema>, "taxYear" | "canonicalInputSha256" | "fullRefundRequested"> &
     (Pick<z.output<typeof workpaperSchema>, "originalW2"> | Pick<z.output<typeof jointWageWorkpaper>, "originalW2s">),
   observedThrough: string,
-  { employeeDaycare = false, employerHsa = false, personalHsa, claimedStudent = false, senior, pension, retirement, cashGift, itemized, overtime, educator, studentLoan, bankInterest, dividend, longTermCapitalGain, allowEarnedIncomeCredit = false, traditionalDeferral = false, minimumTax, joint = false, headOfHousehold = false, government }: {
+  { employeeDaycare = false, employerHsa = false, personalHsa, claimedStudent = false, senior, pension, retirement, cashGift, itemized, overtime, educator, studentLoan, bankInterest, earlyWithdrawalPenalty, dividend, longTermCapitalGain, allowEarnedIncomeCredit = false, traditionalDeferral = false, minimumTax, joint = false, headOfHousehold = false, government }: {
     employeeDaycare?: boolean;
     employerHsa?: boolean;
     personalHsa?: ReturnType<typeof d>;
@@ -937,6 +948,7 @@ function projectOrdinaryW2(
     dividend?: {ordinary:ReturnType<typeof d>; qualified:ReturnType<typeof d>};
     longTermCapitalGain?: ReturnType<typeof d>;
     bankInterest?: ReturnType<typeof d>;
+    earlyWithdrawalPenalty?: ReturnType<typeof d>;
     allowEarnedIncomeCredit?: boolean;
     traditionalDeferral?: boolean;
     minimumTax?: z.output<typeof OrdinaryW2MinimumTaxSchema>;
@@ -1012,7 +1024,7 @@ function projectOrdinaryW2(
     throw new Error("Form 1040 does not cover additional Medicare tax or withholding.");
   }
 
-  let adjustment = personalHsa ?? studentLoan ?? d(0);
+  let adjustment = personalHsa ?? studentLoan ?? earlyWithdrawalPenalty ?? d(0);
   if (educator) {
     const { source, original } = educator;
     if (source.taxYear !== taxYear || original.taxpayerSsn !== employeeId.data ||
@@ -1065,7 +1077,7 @@ function projectOrdinaryW2(
     },
     ...(capital ? {dividendWorksheet:capital.lines} : {}),
     lines: {
-      "1a": income, "1z": income, ...(educator || government || studentLoan || personalHsa ? { "8": benefits.toFixed() } : {}),
+      "1a": income, "1z": income, ...(educator || government || studentLoan || personalHsa || earlyWithdrawalPenalty ? { "8": benefits.toFixed() } : {}),
       ...(dividend ? { "3a": roundDollar(dividend.qualified).toFixed(), "3b": roundDollar(dividend.ordinary).toFixed() } : {}),
       ...(longTermCapitalGain?.gt(0) ? { "7a": reportedGain.toFixed() } : {}),
       ...(bankInterest ? { "2b": reportedInterest.toFixed() } : {}),

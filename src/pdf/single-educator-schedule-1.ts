@@ -12,13 +12,14 @@ const blanks = {
 };
 
 export async function renderOrdinarySchedule1(
-  input: Uint8Array, year: 2025 | 2026, name: string, ssn: string, result: OrdinaryW2EducatorForm1040Result & { schedule1: { lines: { "7"?: string; "13"?: string; "21"?: string } } },
+  input: Uint8Array, year: 2025 | 2026, name: string, ssn: string, result: OrdinaryW2EducatorForm1040Result & { schedule1: { lines: { "7"?: string; "13"?: string; "18"?: string; "21"?: string } } },
 ) {
   const template = Uint8Array.from(input);
   if (bytesToHex(sha256(template)) !== blanks[year]) throw new Error("Unexpected Schedule 1 revision.");
   const lines = result.schedule1.lines;
-  const adjustment = lines["13"] ?? lines["21"];
-  if (lines["13"] !== undefined && lines["21"] !== undefined) throw new Error("This paper return supports one adjustment source.");
+  const adjustments = [lines["13"], lines["18"], lines["21"]].filter(value => value !== undefined);
+  const [adjustment] = adjustments;
+  if (adjustments.length > 1) throw new Error("This paper return supports one adjustment source.");
   if (result.form1040.taxYear !== year || lines["10"] !== result.form1040.lines["8"] ||
       (lines["7"] !== undefined && lines["7"] !== lines["10"]) || (adjustment !== undefined ? lines["11"] !== "0" || adjustment !== lines["26"] : lines["11"] !== lines["26"]) || lines["26"] !== result.form1040.lines["10"]) {
     throw new Error("The Schedule 1 and Form 1040 transfers must agree.");
@@ -28,6 +29,7 @@ export async function renderOrdinarySchedule1(
   const write = await officialPaperTextWriter(document);
   if (lines["7"] !== undefined) write("topmostSubform[0].Page1[0].f1_12[0]", lines["7"]);
   if (lines["13"] !== undefined) write("topmostSubform[0].Page2[0].f2_03[0]", lines["13"]);
+  if (lines["18"] !== undefined) write("topmostSubform[0].Page2[0].f2_08[0]", lines["18"]);
   if (lines["21"] !== undefined) write("topmostSubform[0].Page2[0].f2_13[0]", lines["21"]);
   for (const [page, field, value] of [
     [1, "f1_01", name], [1, "f1_02", ssn], [1, "f1_37", lines["9"]], [1, "f1_38", lines["10"]],

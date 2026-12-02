@@ -139,6 +139,9 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const hasTreasuryInterest = hasGuidedBankInterestPaperFacts(state) && state.sectionData["income-investments"]?.interestEntries?.some(
     entry => parseGuidedDisplayAmount(entry.usSavingsBondInterest).gt(0));
   const treasury = draft.treasuryInterest;
+  const hasCdPenalty = hasGuidedBankInterestPaperFacts(state) && state.sectionData["income-investments"]?.interestEntries?.some(
+    entry => parseGuidedDisplayAmount(entry.earlyWithdrawalPenalty).gt(0));
+  const cd = draft.cdPenalty;
   const hasQualifiedDividend = state.sectionData["income-investments"]?.dividendEntries?.some(
     entry => parseGuidedDisplayAmount(entry.qualifiedDividends).gt(0));
   const hasFundGain = hasGuidedQualifiedDividendPaperFacts(state) && state.sectionData["income-investments"]?.dividendEntries?.some(
@@ -249,7 +252,17 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                   value={treasury?.entireBox3TaxableThisYear} onChange={entireBox3TaxableThisYear =>
                     edit({treasuryInterest:{...treasury,entireBox3TaxableThisYear}, bankInterestReturnConfirmed:null})} />
               </>}
-              <BooleanFact label={hasTreasuryInterest
+              {hasCdPenalty && <>
+                <TextFact label="Last four digits of the recipient TIN on the Form 1099-INT with the Box 2 penalty"
+                  value={cd?.recipientTinLastFour ?? ""} onChange={recipientTinLastFour =>
+                    edit({cdPenalty:{...cd, recipientTinLastFour}, bankInterestReturnConfirmed:null})} />
+                <BooleanFact label="My bank charged the Box 2 penalty for withdrawing money early from my certificate of deposit."
+                  value={cd?.bankTimeDepositConfirmed} onChange={bankTimeDepositConfirmed =>
+                    edit({cdPenalty:{...cd, bankTimeDepositConfirmed}, bankInterestReturnConfirmed:null})} />
+              </>}
+              <BooleanFact label={hasCdPenalty
+                ? "I checked my Form 1099-INT. Box 1 shows the gross interest and Box 2 shows my only adjustment. All other boxes are empty or zero. This interest and my W-2 are my only income. I have no dependents, credits, additional taxes or other federal payments."
+                : hasTreasuryInterest
                 ? "I checked Boxes 1 and 3 on my Form 1099-INT. All other boxes are empty or zero. My only income is these amounts and my W-2 wages. I have no dependents, adjustments, credits, additional taxes or other federal payments."
                 : "I checked my domestic bank statement. Box 1 is my only interest, all other boxes are empty or zero, and this W-2 and bank interest are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."}
                 value={draft.bankInterestReturnConfirmed ?? null} onChange={bankInterestReturnConfirmed => edit({ bankInterestReturnConfirmed })} />

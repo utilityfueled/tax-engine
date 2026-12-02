@@ -176,7 +176,7 @@ async function renderPaperForm({ paper, name, template, jointSpouse, withholding
       if (amount === undefined) continue;
       if (line === "23" && (!amount || amount === "0")) continue;
       if (["25b", "27a", "28"].includes(line) && (!amount || !d(amount).gt(0))) continue;
-      write(ordinary1040WidgetName(page, field), line === "7a" && amount.startsWith("-") ? `(${amount.slice(1)})` : amount);
+      write(ordinary1040WidgetName(page, field), amount.startsWith("-") ? `(${amount.slice(1)})` : amount);
     }
   }
   if (refund) {
@@ -407,13 +407,17 @@ export async function prepareOrdinaryQualifiedDividendPaperPacket(input: WagePap
   return {...await renderPaperForm(checked, result, input.refundElection), employeeCopyB, dividendWorksheet, scheduleB};
 }
 
-export async function prepareOrdinaryBankInterestPaperPacket(input: WagePaperFormInput & { copyB?: Uint8Array; scheduleBTemplate?: Uint8Array }) {
+export async function prepareOrdinaryBankInterestPaperPacket(input: WagePaperFormInput & { copyB?: Uint8Array; scheduleBTemplate?: Uint8Array; schedule1Template?: Uint8Array }) {
   const paper = z.union([uploadedCopyB, separateCopyB]).parse(input.paper);
   const checked = checkPaperForm(input, paper);
   const result = calculateOrdinaryW2WithBankInterest(input.sources, input.workpaper, input.observedThrough);
   const employeeCopyB = await originalAttachment(paper.originalW2, input.copyB);
-  const scheduleB = await renderOrdinaryBankInterestScheduleB(input.sources, checked.name + " " + paper.lastName, paper.ssn, result.lines["2b"]!, input.scheduleBTemplate);
-  return { ...await renderPaperForm(checked, result, input.refundElection), employeeCopyB, scheduleB };
+  const name = [checked.name, paper.lastName].join(" ");
+  if (result.schedule1 && !input.schedule1Template) throw new Error("Restore the official annual Schedule 1 for the bank CD penalty.");
+  const schedule1 = result.schedule1 && input.schedule1Template
+    ? await renderOrdinarySchedule1(input.schedule1Template, paper.taxYear, name, paper.ssn, {form1040: result, schedule1: result.schedule1}) : undefined;
+  const scheduleB = await renderOrdinaryBankInterestScheduleB(input.sources, name, paper.ssn, result.lines["2b"]!, input.scheduleBTemplate);
+  return { ...await renderPaperForm(checked, result, input.refundElection), employeeCopyB, scheduleB, schedule1 };
 }
 
 async function originalAttachment(original: z.infer<typeof paperOriginal>, bytes?: Uint8Array) {

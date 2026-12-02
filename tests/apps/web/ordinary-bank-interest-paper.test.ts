@@ -204,3 +204,85 @@ it("requires actual annual foreign account and trust answers above the threshold
     expect(()=>confirmGuidedFederalOrdinaryPaperDraft(state,draft)).toThrow();
   }
 });
+
+describe.each([2025, 2026] as const)("Bank time deposit for %i", year => {
+  it("preserves a negative AGI and never applies the penalty to gross bank interest", async () => {
+    const { state, record, draft } = interestCase(year, "1000");
+    record.earlyWithdrawalPenalty = "36500";
+    const cdPenalty = { recipientTinLastFour: "3333", bankTimeDepositConfirmed: true };
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, cdPenalty });
+    const workspace = createWorkspaceRecord("negative-cd-agi");
+    workspace.returnSummary.targetTaxYear = year;
+    const packet = await prepareSavedBankInterestPaperPacket({
+      state, workspace, cacheWorkspaceId: null, observedThrough: "2026-12-02",
+      template: await readFile(`forms/blank/${year}/f1040.pdf`),
+      schedule1Template: await readFile(`forms/blank/${year}/f1040s1.pdf`),
+      refundElection: { taxYear: year, refundAmount: "2000", accountType: "checking",
+        routingNumber: "021000021", accountNumber: "000000001", confirmed: true },
+    });
+    const [front, back] = await printedRows(packet.form1040, [1, 2]);
+    expect(cell(front, 504, 210)).toBe("1000");
+    expect(cell(front, 504, 30)).toBe("(500)");
+    expect(cell(back, 504, 744)).toBe("(500)");
+    expect(cell(back, 504, year === 2025 ? 636 : 624)).toBe("0");
+    expect(cell(back, 504, year === 2025 ? 288 : 246)).toBe("2000");
+    expect(packet.scheduleB).toBeUndefined();
+  });
+
+  it("prints the full CD penalty on Schedule 1 and preserves gross interest", async () => {
+    for (const [box1, box2, deduction, needsB] of [
+      ["1500.01", "1520.50", "1521", true], ["1500.00", "300.49", "300", false],
+      ["1500.00", "0.49", "0", false],
+    ] as const) {
+      const { state, record, draft } = interestCase(year, box1);
+      record.earlyWithdrawalPenalty = box2;
+      record.accountReference = "CD-271";
+      state.sectionData.review = { ...state.sectionData.review, scheduleBPartThreeByYear: {
+        [year]: { hasForeignAccounts: false, hasForeignTrust: false },
+      } };
+      const cdPenalty = { recipientTinLastFour: "3333", bankTimeDepositConfirmed: true };
+      for (const invalid of [undefined, { ...cdPenalty, recipientTinLastFour: "0000" },
+        { ...cdPenalty, bankTimeDepositConfirmed: false }]) {
+        expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, cdPenalty: invalid })).toThrow(/Box 2/);
+      }
+      state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, cdPenalty });
+      const restored = parseGuidedFlowState(JSON.stringify(state));
+      assert.ok(restored);
+      const prepared = prepareGuidedFederalBankInterestReturn(restored);
+      assert.ok(prepared);
+      expect(() => calculateOrdinaryW2WithBankInterest(prepared.sources,
+        { ...prepared.workpaper, cdPenalty: undefined }, "2026-12-02")).toThrow(/Box 2/);
+      const workspace = createWorkspaceRecord("cd-penalty");
+      workspace.returnSummary.targetTaxYear = year;
+      const args = { state: restored, workspace, cacheWorkspaceId: null, observedThrough: "2026-12-02",
+        template: await readFile(`forms/blank/${year}/f1040.pdf`),
+        scheduleBTemplate: needsB ? await readFile(`forms/blank/${year}/f1040sb.pdf`) : undefined };
+      await expect(prepareSavedBankInterestPaperPacket(args)).rejects.toThrow(/Schedule 1/);
+      const packet = await prepareSavedBankInterestPaperPacket({ ...args,
+        schedule1Template: await readFile(`forms/blank/${year}/f1040s1.pdf`) });
+      assert.ok(packet.schedule1);
+      const [front, back] = await printedRows(packet.form1040, [1, 2]);
+      const [identification, adjustments] = await printedRows(packet.schedule1, [1, 2]);
+      expect(identification.some(item => item.str === prepared.paper.ssn)).toBe(true);
+      for (const line of ["18", "26"]) {
+        const marker = adjustments.find(item => item.str.trim() === line && item.transform[4] >= 480 && item.transform[4] < 500);
+        assert.ok(marker);
+        expect(cell(adjustments, 500, marker.transform[5] - 3)).toBe(deduction);
+      }
+      expect(cell(front, 504, 210)).toBe("1500");
+      expect(cell(front, 504, 54)).toBe("36500");
+      expect(cell(front, 504, 42)).toBe(deduction);
+      expect(Boolean(packet.scheduleB)).toBe(needsB);
+      if (needsB) {
+        expect(cell(front, 504, 30)).toBe("34979");
+        expect(cell(back, 504, year === 2025 ? 636 : 624)).toBe(year === 2025 ? "19229" : "18879");
+        expect(cell(back, 504, year === 2025 ? 624 : 612)).toBe(year === 2025 ? "2069" : "2017");
+        expect(cell(back, 504, year === 2025 ? 228 : 198)).toBe(year === 2025 ? "69" : "17");
+      }
+      const original = restored.sectionData["income-investments"]?.interestEntries[0];
+      assert.ok(original);
+      original.earlyWithdrawalPenalty = "0";
+      expect(prepareGuidedFederalBankInterestReturn(restored)).toBeNull();
+    }
+  });
+});

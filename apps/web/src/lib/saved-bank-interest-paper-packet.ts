@@ -8,7 +8,7 @@ import { readSingleW2CopyB } from "./verified-federal-w2-original";
 
 export async function prepareSavedBankInterestPaperPacket(input: {
   state: GuidedFlowState; workspace: ReturnWorkspaceRecord; cacheWorkspaceId: string | null;
-  template: Uint8Array; scheduleBTemplate?: Uint8Array; refundElection?: OrdinaryW2RefundElection; observedThrough: string;
+  template: Uint8Array; scheduleBTemplate?: Uint8Array; schedule1Template?: Uint8Array; refundElection?: OrdinaryW2RefundElection; observedThrough: string;
 }) {
   const confirmed = prepareGuidedFederalBankInterestReturn(input.state);
   if (!confirmed || !workspaceMatchesOrdinaryW2Original(input.workspace, confirmed.paper)) {
@@ -21,7 +21,7 @@ export async function prepareSavedBankInterestPaperPacket(input: {
     if (!file) throw new Error("Restore the original employee Copy B in this browser before preparing the packet.");
     copyB = new Uint8Array(await file.arrayBuffer());
   }
-  return prepareOrdinaryBankInterestPaperPacket({ ...confirmed, template: input.template, scheduleBTemplate: input.scheduleBTemplate,
+  return prepareOrdinaryBankInterestPaperPacket({ ...confirmed, template: input.template, scheduleBTemplate: input.scheduleBTemplate, schedule1Template: input.schedule1Template,
     workpaper: { ...confirmed.workpaper, fullRefundRequested: Boolean(input.refundElection) },
     refundElection: input.refundElection, observedThrough: input.observedThrough, copyB });
 }
