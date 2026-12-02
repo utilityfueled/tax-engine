@@ -3,6 +3,26 @@
   "purpose": "Explicit implementation traceability; not legal review, scenario qualification, filing readiness or e-file support.",
   "entries": [
     {
+      "key": "federal/form-1040-ordinary-bank-interest",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-bank-interest-paper.test.ts::binds bank statement facts and holds every unsupported source",
+        "tests/apps/web/ordinary-bank-interest-paper.test.ts::prints bank interest on the annual identified Form 1040"
+      ],
+      "note": "Private single W-2 and domestic bank interest return with no Schedule B trigger."
+    },
+    {
+      "key": "federal/form-1040-two-ordinary-w2-paper",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::adds two original wage and withholding amounts before rounding each line",
+        "tests/pdf/ordinary-w2-paper-1040.test.ts::prints combined wage and withholding totals while preserving each employer attachment"
+      ],
+      "note": "Private identified Form 1040 with two reconciled wage statements from different employers."
+    },
+    {
       "key": "federal/form-8959-2026-template",
       "enginePath": "src/engine/forms/form-8959.ts",
       "packetPath": "src/pdf/mappings/2026/form-8959-candidate.ts",
@@ -24,6 +44,18 @@
         "tests/engine/forms/form-8959-2026-audit.test.ts::uses half of the self-employment tax in the three-child payroll worksheet"
       ],
       "note": "Draft-only Additional Medicare Tax audit and its federal transfers. Final form and filing qualification remain open."
+    },
+    {
+      "key": "federal/ordinary-w2-paper-refund",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-w2-paper-refund.test.ts::prints both full refund amounts and one deposit instruction on the reopened annual Form 1040",
+        "tests/apps/web/ordinary-w2-paper-refund.test.ts::holds unconfirmed stale and invalid deposit elections before emitting private papers",
+        "tests/apps/web/private-w2-refund-election.test.tsx::clears bank entries on preparation and requires reconfirmation after editing",
+        "tests/apps/web/private-w2-refund-election.test.tsx::shows the transient deposit election for a confirmed wage overpayment in the private download panel"
+      ],
+      "note": "Single wage return with a freshly confirmed direct deposit election."
     },
     {
       "key": "federal/schedule-2-2026-audit",
@@ -1772,6 +1804,19 @@
         "tests/engine/state/oh-2026-resident-credit-draft.test.ts::binds current originals privately and preserves historical and filing gates"
       ],
       "note": "Links the enacted-law 2026 Ohio resident-credit draft calculation and its own-spec actual-original settlement/binding regressions. Composition separately requires oh-2026-resident-credit-source.ts and oh-2026-ordinary-source.ts; the historical worksheet rounding continuity remains provisional. No final 2026 form, packet, complete 2026 return, legal review or filing qualification is claimed."
+    },
+    {
+      "key": "state/oh-ordinary-w2-private-paper",
+      "enginePath": "src/engine/state/oh-engine.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-oh1040.ts",
+      "testRefs": [
+        "tests/pdf/oh-ordinary-w2-private-paper.test.ts::prints the identified IT 1040 and Schedule W in their original cells",
+        "tests/pdf/oh-ordinary-w2-private-paper.test.ts::holds unmatched or incomplete Ohio state copies",
+        "tests/apps/web/saved-ohio-w2-paper-packet.test.ts::prints the Ohio refund from a reopened interview with separate physical Copy 2",
+        "tests/apps/web/private-paper-rehearsal-blank.test.ts::delivers the final Ohio bundle only in the private 2025 rehearsal",
+        "tests/apps/web/oh-private-residency-controls.test.tsx::asks the full-year resident for the actual source confirmations needed by the paper return"
+      ],
+      "note": "Private full-year Ohio resident refund with paper IT 1040, Schedule W and a separately held state Copy 2."
     },
     {
       "key": "state/oh-sd-100-federal-schedule-a",
