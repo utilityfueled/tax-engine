@@ -9,7 +9,8 @@ import {
   type GuidedPAReciprocalOhioRefundSources,
 } from '@/lib/guided-pa-reciprocal-ohio-refund';
 import { BooleanFact, TextFact } from './fact-fields';
-import { CurrencyField, parseCurrencyInput } from './currency-field';
+import { parseCurrencyInput } from './currency-field';
+import { CurrencyField } from './source-currency-field';
 
 type Claim = GuidedPAReciprocalOhioRefundSources['ohioRefundClaim'];
 function Year({ label, value, onChange }: { label: string; value: number | null; onChange: (value: number | null) => void }) {

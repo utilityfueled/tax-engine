@@ -1,0 +1,57 @@
+form: "Ohio IT 1040 identified paper return for part-year residents and nonresidents (IT NRC added)"
+fullName: "2025 Ohio identified paper return from a saved interview: mover into Ohio, mover out of Ohio, New York nonresident"
+taxYear: 2025
+reference: "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+sources:
+  - "2025 IT 1040 booklet printed page 5 (assembly order), 15 (residency status, school district 9999 for nonresidents), 35-36 (IT NRC)"
+  - "forms/blank/2025/oh-it1040-bundle.pdf SHA-256 4e6432e2...f57c; forms/blank/2025/oh-it-nrc.pdf SHA-256 7e2f8355...9c52"
+notes: |
+  Retrieved 2026-12-02. Additive to Codex's resident paper path (spec state/oh-ordinary-w2-private-paper.yaml,
+  src/pdf/ordinary-w2-paper-oh1040.ts, unchanged): src/pdf/ordinary-w2-paper-oh1040-mover.ts prints the same bundle pages
+  (IT 1040, Schedule of Credits, Schedule of Withholding) with the residency status (2 part-year, 3 nonresident), the other
+  state of residence, and the IT NRC Section I page with the Ohio residence dates (MM DD YY), in the booklet's assembly
+  order (IT 1040, schedules, then the IT NRC). The saved-interview entry point (apps/web/src/lib/saved-ohio-w2-paper-packet.ts)
+  dispatches to it when the saved Ohio residency is part-year or nonresident, and needs the IT NRC blank.
+  Admitted: 2025 single, one to seven W-2s, wages only; one Ohio period and one other-state period, or a full year in one
+  other state; the other state must be a recognized nonreciprocal state; each W-2 has one Ohio row (it may be below box 1)
+  and only the other domicile state's row besides; Schedule of Credits lines 9 and 38 only; refund, or a balance of at
+  most $500 paid with the return. Everything else holds with a named message, including a reciprocity state (its line 14
+  method is on the review path only), a balance above $500 (IT/SD 2210), interest, pensions and business income.
+  IT NRC pages (checked 2026-12-02 against the 2025 booklet): printed page 5, "Include all necessary schedules and
+  worksheets."; printed page 36, Section II: "List every sole proprietorship or pass-through entity in which you held an
+  ownership interest during the tax year."; printed page 37, Section III: "Complete a separate Section III for each sole
+  proprietorship or pass-through entity having property, payroll, and/or sales in Ohio." A wage-only filer has no entity to
+  list and no Section III to complete, so pages 2 and 3 are not necessary and the packet includes only page 1 (Section I).
+  The booklet has no sentence that says to include a blank IT NRC page; the form's own page 2 text ("Report each business
+  from which the taxpayer received business income or loss") likewise has nothing to report.
+  Spec #two-employers: a W-2 from an employer in the other state with no Ohio row has no Ohio Copy 2; only W-2s with an
+  Ohio row are entered and listed on Schedule W, and a W-2 without one may show only the other state's rows.
+lines:
+  - line: "mover-in"
+    description: "Mover into Ohio (VA to Ohio 7/1): IT 1040, Credits, Withholding and IT NRC from a saved interview"
+    formula: "Line 1 61,000; exemption 2,150; line 5 58,850; tax 1,244; IT NRC 1b 36,600, line 18 24,400, .4000, credit 498; tax 746; withholding 800; refund 54."
+    testRef: "tests/apps/web/saved-ohio-mover-paper-packet.test.ts::prints the identified part-year return for a move into Ohio from a saved interview"
+  - line: "mover-out"
+    description: "Mover out of Ohio (Ohio to NC 8/1) with a balance due of 66"
+    formula: "Line 1 62,150; exemption 2,150; line 5 60,000; tax 1,276; IT NRC 1b 37,290, line 18 24,860, .4000, credit 510; tax 766; withholding 700; lines 20 and 22 66."
+    testRef: "tests/apps/web/saved-ohio-mover-paper-packet.test.ts::prints the identified part-year return for a move out of Ohio with a balance due"
+  - line: "ny-nonresident"
+    description: "New York nonresident with Ohio-service wages: school district 9999, status 3"
+    formula: "Line 1 70,200; exemption 2,150; line 5 68,050; tax 1,497; IT NRC 1b 14,040, line 18 56,160, .8000, credit 1,198; tax 299; withholding 350; refund 51."
+    testRef: "tests/apps/web/saved-ohio-mover-paper-packet.test.ts::prints the identified nonresident return for a New York resident with Ohio-service wages"
+  - line: "reciprocity-hold"
+    description: "A move to a reciprocity state is refused on this paper path"
+    formula: "Ohio to Indiana 8/1 throws '... not a reciprocity state ...'."
+    testRef: "tests/apps/web/saved-ohio-mover-paper-packet.test.ts::refuses a move to a reciprocity state on the identified mover paper"
+  - line: "nrc-blank"
+    description: "The private paper form fetches the exact 2025 IT NRC blank"
+    formula: "rehearsalBlankFile('2025','oh-it-nrc') = ['2025','oh-it-nrc.pdf']; 2026 null."
+    testRef: "tests/apps/web/saved-ohio-mover-paper-packet.test.ts::serves the exact 2025 IT NRC blank to the private paper form"
+  - line: "nrc-pages"
+    description: "Only IT NRC page 1 (Section I) for wage-only filers: 7 pages in all"
+    formula: "Booklet p.5 'Include all necessary schedules and worksheets.'; p.36-37 Sections II and III only for entities. Packet = IT 1040 (2), Credits (2), Schedule W (2), IT NRC page 1."
+    testRef: "tests/apps/web/saved-ohio-mover-paper-packet.test.ts::prints the identified part-year return for a move into Ohio from a saved interview"
+  - line: "two-employers"
+    description: "Saved mover interview with a Virginia employer (no Ohio row) and a Columbus employer"
+    formula: "Line 1 24,400 + 36,600 = 61,000; tax 1,244; IT NRC .4000, 498; 746; withholding 800 (Columbus W-2 only); refund 54; Schedule W row 1 only. Entering the VA W-2 as an Ohio Copy 2 holds."
+    testRef: "tests/apps/web/saved-ohio-mover-paper-packet.test.ts::prints the identified part-year return for a mover with a Virginia employer and a Columbus employer from a saved interview"

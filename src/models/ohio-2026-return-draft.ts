@@ -224,6 +224,8 @@ export const Ohio2026PaReciprocalSourcesSchema = Ohio2026OrdinarySourcesSchema.o
     sourceTaxYear: z.literal(2026), payrollRows: OhioReciprocalWageSourcesSchema.shape.payrollRows.max(366),
     employerEntityOriginal: Ohio2026ReciprocalEmployerEntitySchema,
   }),
+  /** Spec state/oh-pa-reciprocal-bank-interest.yaml: one ordinary bank account beside the reciprocal wages. */
+  bankInterestOriginal: Ohio2026BankInterestEmployeeSourcesSchema.shape.bankInterestOriginal.optional(),
 }).strict();
 
 /** Distinct paid Virginia originals; incompatible no-other-tax confirmations cannot coexist. */

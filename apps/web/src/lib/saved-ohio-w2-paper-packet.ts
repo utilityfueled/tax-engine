@@ -3,6 +3,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { prepareOhioW2PaperPacket, type OhioW2PaperDetails } from "@/pdf/ordinary-w2-paper-oh1040.js";
+import { isOhioMoverPaperReturn, prepareOhioMoverW2PaperPacket } from "@/pdf/ordinary-w2-paper-oh1040-mover.js";
 import { readGuidedFederalOrdinaryPaperSources } from "./guided-federal-ordinary-paper-sources";
 import { buildTaxInputFromGuidedData } from "./guided-interview-bridge";
 import type { GuidedFlowState } from "./guided-interview-flow";
@@ -16,6 +17,8 @@ import { currentLocalCivilDate } from "@/utils/civil-date.js";
 export async function prepareSavedOhioW2PaperPacket(args: {
   state: GuidedFlowState; workspace: ReturnWorkspaceRecord; cacheWorkspaceId: string | null;
   paper: OhioW2PaperDetails; template: Uint8Array; observedThrough?: string;
+  /** The exact 2025 IT NRC, needed only for a part-year or nonresident return (spec state/oh-mover-paper.yaml). */
+  nrcTemplate?: Uint8Array;
 }) {
   const { state, workspace } = args;
   const sources = readGuidedFederalOrdinaryPaperSources(state);
@@ -47,6 +50,11 @@ export async function prepareSavedOhioW2PaperPacket(args: {
         throw new Error("Restore the original employee W-2 confirmed in this workspace.");
       }
     }
+  }
+  // Spec state/oh-mover-paper.yaml#saved-reopened: a part-year or nonresident return adds the IT NRC page.
+  if (isOhioMoverPaperReturn(input)) {
+    if (!args.nrcTemplate) throw new Error("The Ohio IT NRC form is needed for a part-year or nonresident return.");
+    return prepareOhioMoverW2PaperPacket({ input, paper, template, nrcTemplate: Uint8Array.from(args.nrcTemplate) });
   }
   return prepareOhioW2PaperPacket({ input, paper, template });
 }

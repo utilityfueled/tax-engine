@@ -8,7 +8,8 @@ import {WORKSPACE_STORAGE_KEY}from '@/lib/workspace-storage';
 import {loadGuidedFlowState}from '@/lib/guided-interview-flow';
 import {SectionRoyaltyIncome}from './section-royalty-income';
 import {BooleanFact,TextFact}from './fact-fields';
-import {CurrencyField,parseCurrencyInput}from './currency-field';
+import { parseCurrencyInput } from './currency-field';
+import { CurrencyField } from './source-currency-field';
 type Field<T>=[keyof T&string,string,'text'|'date'|'money'|'answer'];
 export function MIFields<T extends object>({label,data,fields,onChange}:{label:string;data:T;fields:ReadonlyArray<Field<T>>;onChange:(patch:Partial<T>)=>void}){return <>{fields.map(([key,title,kind])=>{const value=data[key],change=(v:unknown)=>onChange({[key]:v}as Partial<T>),name=label+' '+title;return kind==='answer'?<BooleanFact key={key} label={name} value={typeof value==='boolean'?value:null} onChange={change}/>:kind==='money'?<CurrencyField key={key} label={name} value={typeof value==='string'?value:''} onChange={v=>change(parseCurrencyInput(v))}/>:<TextFact key={key} label={name} value={typeof value==='string'?value:''} type={kind==='date'?'date':'text'} onChange={change}/>;})}</>;}
 export function MIYear({label,value,onChange}:{label:string;value:number|null;onChange:(value:number|null)=>void}){return <label className="guided-field"><span className="guided-field-label">{label}</span><input className="guided-input" type="number" step="1" value={value===null?'':value} onChange={e=>onChange(e.target.value===''?null:Number(e.target.value))}/></label>;}

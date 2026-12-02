@@ -30,7 +30,7 @@ function day(value:string):number {
 export interface OhioReciprocalWageContext {readonly methodId:'ohio-2025-pa-employee-reciprocity-v1';readonly sourceCommitment:string}
 const paymentProjectionKeys = ['paymentSourceDigest','residencySourceDigest','paymentMethodVersion','paymentTiming','paymentTaxCoverage','paymentDatedSource','priorYearTaxLiability','priorYearTimelyFiled','estimatedPaymentSchedule','computeUnderpaymentPenalty'] as const;
 const zeroCashKeys = ['useTax','refundableCredits','donations','creditCarryforward','latePaymentInterest','amendedPriorOverpayment','underpaymentPenalty','refundableHistoricPreservationCredit','refundableJobCreationCredit','passThroughEntityCredit','refundableMotionPictureCredit','filmTheaterCapitalImprovementCredit','ventureCapitalCredit','estimatedPayments'] as const;
-interface Stored {factsDigest:string;federalAgi:string;withholding:string;derivedFacts:OhioResidencyFacts;paymentProjectionDigest:string}
+interface Stored {factsDigest:string;federalAgi:string;deduction:string;withholding:string;derivedFacts:OhioResidencyFacts;paymentProjectionDigest:string}
 const contexts=new WeakMap<OhioReciprocalWageContext,Stored>();
 export function readOhioReciprocalWageSource(context:OhioReciprocalWageContext,facts:OhioResidencyFacts,federalAgi:Decimal|string|number,projection?:OhioResidentReturnInput){
   const stored=contexts.get(context);
@@ -48,7 +48,7 @@ export function readOhioReciprocalWageSource(context:OhioReciprocalWageContext,f
       if(!amount.isFinite()||!amount.isZero())fail('actual finite cash projection differs from current original zero/no-claim facts');
     }
   }
-  return {federalAgi:new Decimal(stored.federalAgi),deduction:new Decimal(stored.federalAgi),withholding:new Decimal(stored.withholding),nrcFacts:structuredClone(stored.derivedFacts)};
+  return {federalAgi:new Decimal(stored.federalAgi),deduction:new Decimal(stored.deduction),withholding:new Decimal(stored.withholding),nrcFacts:structuredClone(stored.derivedFacts)};
 }
 /** Finite primary single full-year PA employee method. Other cohorts remain guarded. */
 export function calculateOhioReciprocalWageSource(input:TaxYearInput,result:TaxReturnResult,facts:OhioResidencyFacts):OhioReciprocalWageContext {
@@ -81,11 +81,19 @@ export function calculateOhioReciprocalWageSourceWithPayment(taxInput:TaxYearInp
   if(facts.businessSources||facts.allFederalSourcesIncludedConfirmed!==true||facts.noBusinessIncomeConfirmed!==true)fail('complete nonbusiness income inventory required');
   if(source.sourceTaxYear!==2025||source.accountHolder!=='primary')fail('current2025 primary employee source required');
   if(digest(source.originalTaxpayer)!==digest({firstName:person.firstName,lastName:person.lastName,ssn:person.ssn}))fail('current actual full W2 owner year or identity differs');
-  // Spec state/oh-employee-entity.yaml#bank-interest-reciprocal: name the missing combination.
-  if((input.form1099Int?.length??0)>0)fail('bank interest (1099-INT) beside the 2025 PA reciprocal wage claim needs the combined bank-interest method, which is not built for this method');
-  const nonwageArrays=['form1099Int','form1099Div','form1099B','form1099DA','form1099Nec','form1099Misc','form1099G','form1099OID','formW2G','form1099K','form1099C','form1099Q','form1099R','form1099SA','formSSA1099','formRRB1099','scheduleK1','scheduleK1Form1041','rentalProperties','homeSales','form6252','form8814','form8824','savingsBondRedemptions'] as const;
+  // Spec state/oh-pa-reciprocal-bank-interest.yaml#reciprocal-2025-bank-interest: ordinary bank interest (Form 1099-INT box 1
+  // only) of a PA domiciliary stays in Ohio AGI after line 14 (which takes compensation only, booklet p.20) and is not
+  // allocable to Ohio (R.C. 5747.20(B)(6)), so the IT NRC credits all of it.
+  const interestForms=input.form1099Int??[];
+  for(const form of interestForms){
+    if(form.taxYear!==2025||form.accountHolder!=='primary'||!new Decimal(form.interestIncome).isFinite()||new Decimal(form.interestIncome).isNegative()
+      ||(['earlyWithdrawalPenalty','usSavingsBondInterest','federalWithheld','foreignTaxPaid','taxExemptInterest','privateActivityBondInterest','stateWithheld'] as const).some(key=>!new Decimal(form[key]??'0').isZero()))
+      fail('a 1099-INT on the 2025 PA reciprocal claim admits Box 1 bank interest only (savings bond, tax-exempt and other boxes need their own Ohio methods)');
+  }
+  const interest=interestForms.reduce((sum,form)=>sum.plus(form.interestIncome),new Decimal(0));
+  const nonwageArrays=['form1099Div','form1099B','form1099DA','form1099Nec','form1099Misc','form1099G','form1099OID','formW2G','form1099K','form1099C','form1099Q','form1099R','form1099SA','formSSA1099','formRRB1099','scheduleK1','scheduleK1Form1041','rentalProperties','homeSales','form6252','form8814','form8824','savingsBondRedemptions'] as const;
   if(nonwageArrays.some(key=>(input[key]?.length??0)>0)||input.scheduleC||input.scheduleF||input.netOperatingLoss||input.form172||input.cryptoIncome||input.form4797||input.form6781||input.form4137||input.form8919||input.socialSecurityLumpSumElection||input.royaltyPropertySources||input.adjustments)fail('retained other income originals need their separate source composition even when zero or cancelling');
-  if(Object.entries(input).some(([key,value])=>/^(?:form|schedule)/.test(key)&&value!==undefined&&value!==null&&(!Array.isArray(value)||value.length>0)))fail('other retained form or schedule originals require separate composition');
+  if(Object.entries(input).some(([key,value])=>/^(?:form|schedule)/.test(key)&&key!=='form1099Int'&&value!==undefined&&value!==null&&(!Array.isArray(value)||value.length>0)))fail('other retained form or schedule originals require separate composition');
   const domicile=source.domicileOriginal;
   const periods=owner.periods;
   if(domicile.sourceTaxYear!==2025||domicile.accountHolder!=='primary'||domicile.domicileState!=='PA')fail('actual primary ordinary corporation and reciprocal domicile proof required');
@@ -143,16 +151,19 @@ export function calculateOhioReciprocalWageSourceWithPayment(taxInput:TaxYearInp
     if(next!==day('2026-01-01')||!employerWages.eq(w2.wages)||!employerWages.eq(services.totalCompensation)||!employerWithheld.eq(ohio.withheld.toFixed()))fail('complete actual payroll wages and withholding do not reconcile original W2');
     wages=wages.plus(employerWages);withheld=withheld.plus(employerWithheld);boxOne=boxOne.plus(w2.wages);
   }
-  if(!result.totalIncome.eq(boxOne)||!result.totalWages.eq(boxOne)||!result.agi.eq(boxOne)||!result.adjustmentsToIncome.isZero())fail('actual complete federal wage and adjustment totals differ');
-  for(const category of ohioNrcCategories){const amount=owner.amounts?.[category];if(!amount||!new D(amount.federalAmount).eq(category==='wages'?wages:0)||!new D(amount.residentAmount).isZero()||!new D(amount.nonresidentOhioAmount).eq(category==='wages'?wages:0))fail('actual raw owner income and Ohio services allocation differs');}
+  if(!result.totalIncome.eq(boxOne.plus(interest))||!result.totalWages.eq(boxOne)||!result.agi.eq(boxOne.plus(interest))||!result.adjustmentsToIncome.isZero())fail('actual complete federal wage and adjustment totals differ');
+  if(!new D(owner.amounts?.interestDividends.federalAmount??'0').eq(interest))fail('bank interest (1099-INT) on the 2025 PA reciprocal claim must be listed in the owner interest and dividend category (federal amount Box 1, no Ohio amount)');
+  for(const category of ohioNrcCategories){const amount=owner.amounts?.[category];if(!amount||!new D(amount.federalAmount).eq(category==='wages'?wages:category==='interestDividends'?interest:0)||!new D(amount.residentAmount).isZero()||!new D(amount.nonresidentOhioAmount).eq(category==='wages'?wages:0))fail('actual raw owner income and Ohio services allocation differs');}
   if((owner.stateAdditions?.length??0)||(owner.stateDeductions?.length??0))fail('other actual state adjustment originals require separate classification');
-  const reported=wages.toDecimalPlaces(0,D.ROUND_HALF_UP).toFixed(0),reportedWithholding=withheld.toDecimalPlaces(0,D.ROUND_HALF_UP).toFixed(0);
+  // IT 1040 line 1 is federal AGI rounded once; line 14 is the Ohio compensation rounded to the dollar.
+  const reported=new D(result.agi.toString()).toDecimalPlaces(0,D.ROUND_HALF_UP).toFixed(0),deduction=wages.toDecimalPlaces(0,D.ROUND_HALF_UP).toFixed(0);
+  const reportedWithholding=withheld.toDecimalPlaces(0,D.ROUND_HALF_UP).toFixed(0);
   // Check raw source allocations first. Only the local NRC view excludes the
   // compensation already deducted on official2025 ScheduleAdjustments line14.
   calculateOhioITNRC({taxYear:2025,filingStatus:'single',federalAgi:reported,ohioAgi:reported,taxRemainingBeforeResidencyCredits:'0',residencyFacts:facts});
   const derived=structuredClone(facts),derivedOwner=derived.owners[0];if(!derivedOwner?.amounts)fail('actual owner allocation required');
   derivedOwner.amounts.wages.nonresidentOhioAmount='0';
-  calculateOhioITNRC({taxYear:2025,filingStatus:'single',federalAgi:reported,ohioAgi:'0',taxRemainingBeforeResidencyCredits:'0',residencyFacts:derived});
+  calculateOhioITNRC({taxYear:2025,filingStatus:'single',federalAgi:reported,ohioAgi:new D(reported).minus(deduction).toFixed(0),taxRemainingBeforeResidencyCredits:'0',residencyFacts:derived});
   const context:OhioReciprocalWageContext=Object.freeze({methodId:'ohio-2025-pa-employee-reciprocity-v1',sourceCommitment:digest({input,facts})});
   // Derive the accepted projection exclusively from already validated originals.
   // No caller-provided projection can bind/rebind or authorize a context.
@@ -165,6 +176,6 @@ export function calculateOhioReciprocalWageSourceWithPayment(taxInput:TaxYearInp
     priorYearTaxLiability:payments.priorYearTaxLiability,priorYearTimelyFiled:payments.priorYearTimelyFiled,
     estimatedPaymentSchedule:payments.estimatedPaymentSchedule,computeUnderpaymentPenalty:true,
   };
-  contexts.set(context,{factsDigest:digest(facts),federalAgi:reported,withholding:reportedWithholding,derivedFacts:derived,paymentProjectionDigest:digest(paymentProjection)});
+  contexts.set(context,{factsDigest:digest(facts),federalAgi:reported,deduction,withholding:reportedWithholding,derivedFacts:derived,paymentProjectionDigest:digest(paymentProjection)});
   return { context, paymentSource: { original: paymentOriginal, projection: payments } };
 }

@@ -315,8 +315,15 @@ describe('Scenario 5, 2025: Ohio-to-PA mover on August 1 with one employer (Ohio
   it('2025: the job stays in Ohio after the move', () => {
     // Work location (stated fact): Ohio worksite all year; the home moves to PA on 8/1 and Ohio withholding continues.
     const ohio = ohioToPennsylvaniaMover2025('workStaysInOhio');
-    expect(() => ohio2025(ohio)).toThrow('Ohio actual residency sources: actual reciprocal-period Ohio compensation requires its separate exemption allocation sources');
-    // Ohio by hand (blocked above): line 14 24860, Ohio AGI 37290, exemption 2400, tax 585, withholding 1200, refund 615.
+    // Ohio by hand (Ohio lane, spec state/oh-mover-reciprocity.yaml): Schedule of Adjustments line 14 24860 (booklet p.20,
+    // Ohio pay earned while a PA resident); Ohio AGI 62150 - 24860 = 37290; exemption 2400; taxable 34890;
+    // tax 342 + 0.0275 x 8840 = 585.10 -> 585; IT NRC column B leaves out line 14 pay (p.35), so line 18 is 0 and no
+    // credit; withholding 1200; refund 615.
+    const ohioResult = ohio2025(ohio);
+    expect([ohioResult.it1040.line1_federalAgi, ohioResult.scheduleOfAdjustments.line14_reciprocityWages, ohioResult.it1040.line3_ohioAgi,
+      ohioResult.it1040.line4_exemptions, ohioResult.it1040.line5_ohioTaxableIncome, ohioResult.it1040.line8c_totalTax,
+      ohioResult.nonresidentCreditResult?.line18, ohioResult.nonresidentCreditResult?.line20, ohioResult.it1040.line14_ohioWithholding,
+      ohioResult.it1040.line26_refund].map(value => value?.toFixed())).toEqual(['62150', '24860', '37290', '2400', '34890', '585', '0', '0', '1200', '615']);
     const pa = paOhioToPennsylvaniaMover2025(federalOriginals(ohio), 'workStaysInOhio', { refund: '615', taxPaid: '585', withheld: '1200' });
     const paResult = pa2025(pa);
     expect(paResult.pa40.compensation.toFixed()).toBe('24860');

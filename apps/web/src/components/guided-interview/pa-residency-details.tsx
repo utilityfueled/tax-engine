@@ -5,7 +5,7 @@ import type { PAOrdinaryNrk1Source, PAResidencySources } from "@/models/pa-resid
 import type { PAOrdinaryDividendSource } from "@/models/pa-ordinary-investment-sources";
 import { getPASchoolDistrictName, matchesPASchoolDistrictName, PA_SCHOOL_DISTRICT_LOOKUP_URL } from "@/engine/state/pa-school-district-catalog";
 import { BooleanFact, TextFact } from "./fact-fields";
-import { CurrencyField } from "./currency-field";
+import { CurrencyField } from "./source-currency-field";
 import { PAUnionDuesDetails } from "./pa-union-dues-details";
 import { confirmGuidedPAResidencySources, emptyGuidedPAOrdinaryNrk1Source, emptyGuidedPAResidencySources, updateGuidedPAResidencySources } from "@/lib/guided-pa-residency-facts";
 import { emptyGuidedPADividendSource, emptyGuidedPADividendCredit, updateGuidedPADividendSource } from "@/lib/guided-pa-dividend-sources";

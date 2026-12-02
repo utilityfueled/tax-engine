@@ -275,11 +275,20 @@ describe('Reviewer taxpayers 1, 2, 3 and 5 with Box 12 D admitted on both sides'
       .toEqual(['36675', '1072', '616']);
   });
 
-  it('keeps reviewer taxpayer 5 blocked in 2025 for the reciprocal period, not for Box 12 D', () => {
+  it('calculates reviewer taxpayer 5 in 2025 with line 14 for the PA period, with and without Box 12 D', () => {
     // Taxpayer 5: Ohio home through 7/11, PA from 7/12, Youngstown job all year; Box 1 74,880, Box 12 D 3,000, OH row 74,880 / 1,688.12.
     const build = reviewerTaxpayer5Ohio;
     for (const box12 of [{ box12CodeD: '3000' }, {}]) {
-      expect(() => ohio2025(build(box12))).toThrow('Ohio actual residency sources: actual reciprocal-period Ohio compensation requires its separate exemption allocation sources');
+      // Ohio lane (spec state/oh-mover-reciprocity.yaml), by hand: line 1 75,234; line 14 = Ohio pay earned while a PA
+      // resident 36,675.38 -> 36,675 (booklet p.20); Ohio AGI 38,559; exemption 2,400; taxable 36,159; tax 342 + 0.0275 x
+      // 10,109 = 620.00 -> 620; IT NRC line 17 38,333 (Ohio-period wages and interest), line 18 226, ratio 226 / 38,559 =
+      // .0058 (four places, truncated), credit 620 x .0058 = 3.60 -> 4; tax 616; withholding 1,688; refund 1,072 (reviewer: line 14 36,675, line 10 616,
+      // line 26 1,072).
+      const o = ohio2025(build(box12));
+      expect([o.it1040.line1_federalAgi, o.scheduleOfAdjustments.line14_reciprocityWages, o.it1040.line3_ohioAgi, o.it1040.line4_exemptions,
+        o.it1040.line5_ohioTaxableIncome, o.it1040.line8c_totalTax, o.nonresidentCreditResult?.line17, o.nonresidentCreditResult?.line18,
+        o.nonresidentCreditResult?.line20, o.it1040.line10_taxAfterCredits, o.it1040.line14_ohioWithholding, o.it1040.line26_refund].map(value => value?.toFixed()))
+        .toEqual(['75234', '36675', '38559', '2400', '36159', '620', '38333', '226', '4', '616', '1688', '1072']);
     }
   });
 

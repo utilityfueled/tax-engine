@@ -191,10 +191,13 @@ describe('F5 and F6: honest refusals that need other lanes', () => {
     const refund = ohioResidentPennsylvaniaCommuter2026();
     refund.input.form1099Int = [bank];
     rebindOhio2026Ordinary(refund as unknown as Parameters<typeof rebindOhio2026Ordinary>[0]);
-    expect(() => ohio2026(refund)).toThrow('bank interest (1099-INT) beside the PA reciprocal or PA withholding refund method needs the combined bank-interest method');
+    // Ohio lane (spec state/oh-pa-reciprocal-bank-interest.yaml): the combined method is built; without the bank-interest
+    // original (Form 1099-INT boxes and dated credits) it still holds by name.
+    expect(() => ohio2026(refund)).toThrow('bank interest (1099-INT) beside the PA reciprocal or PA withholding refund method needs its bank-interest original');
     const { ohio } = paResidentOhioCommuter2025();
     ohio.input.form1099Int = [{ ...bank, taxYear: 2025, state: 'PA' }];
     rebindReciprocalOuter(ohio);
-    expect(() => ohio2025(ohio.input)).toThrow('bank interest (1099-INT) beside the 2025 PA reciprocal wage claim needs the combined bank-interest method');
+    // The 2025 claim now admits Box 1 bank interest listed in the owner interest category; this packet leaves it out.
+    expect(() => ohio2025(ohio.input)).toThrow('bank interest (1099-INT) on the 2025 PA reciprocal claim must be listed in the owner interest and dividend category');
   });
 });

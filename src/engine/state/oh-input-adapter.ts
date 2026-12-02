@@ -1022,7 +1022,9 @@ export function buildOhioResidentReturnInput(
   const adapted:OhioResidentReturnInput = {
     taxYear: federalResult.taxYear,
     filingStatus,
-    federalAgi: federalResult.agi,
+    // Spec: state/oh-cents-source-rounding.yaml#every-path. IT 1040 line 1 is federal AGI rounded once on every 2025 path
+    // (booklet p.5 "Round all figures to the nearest dollar"), so the calculation, not only the print, uses whole dollars.
+    federalAgi: federalResult.taxYear === 2025 ? roundDollar(federalResult.agi) : federalResult.agi,
     exemptions,
 
     // Schedule of Adjustments: Additions
