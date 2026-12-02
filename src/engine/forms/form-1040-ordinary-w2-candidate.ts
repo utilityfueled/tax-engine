@@ -456,7 +456,7 @@ function calculateFamilyCredit(sources: z.output<typeof jointFamilySources> | z.
 }
 
 function hasSpecialPayroll(w2: z.output<typeof ordinaryW2Schema>, traditionalDeferral = false, overtime = false): boolean {
-  return specialW2Boxes.some(box => !(overtime && box === "box12CodeTT") && !(traditionalDeferral && box === "box12CodeD") && w2[box] !== undefined && !originalZero.safeParse(w2[box]).success) ||
+  return specialW2Boxes.some(box => !(overtime && box === "box12CodeTT") && !(traditionalDeferral && (box === "box12CodeD" || box === "box12CodeAA")) && w2[box] !== undefined && !originalZero.safeParse(w2[box]).success) ||
     Boolean(w2.treasuryTippedOccupationCodes?.length || w2.militaryService);
 }
 
@@ -467,7 +467,7 @@ export function calculateOrdinaryW2Form1040(rawSources: unknown, rawWorkpaper: u
   if (!workpaper.success) throw new Error("Form 1040 requires confirmed originals and each covered credit to equal zero.");
   const { taxYear, originalW2, traditional401k } = workpaper.data;
   if (traditional401k) {
-    verifyOrdinaryW2TraditionalDeferral(taxYear, sources.w2.box12CodeD, originalW2.sourceReference, traditional401k);
+    verifyOrdinaryW2TraditionalDeferral(taxYear, sources.w2.wages, sources.w2.box12CodeD, sources.w2.box12CodeAA, originalW2.sourceReference, traditional401k);
     if (!saverCreditRateAtIncome("single", roundDollar(d(sources.w2.wages)), taxYear).isZero()) {
       throw new Error("Review eligibility and actual contributions on Form 8880 before preparing this return.");
     }
@@ -554,7 +554,7 @@ const saverWorkpaper = workpaperSchema.omit({ noOtherTaxDeductionsCreditsOrPayme
   }),
 });
 
-/** One W-2, a traditional elective deferral and Form 8880 as the sole credit. */
+/** One W-2, employee 401(k) deferrals and Form 8880 as the sole credit. */
 export function calculateOrdinaryW2Form1040WithSaverCredit(rawSources: unknown, rawWorkpaper: unknown, observedThrough: string) {
   const sources = readSources(rawSources);
   const originals = saverWorkpaper.parse(rawWorkpaper);
@@ -564,7 +564,7 @@ export function calculateOrdinaryW2Form1040WithSaverCredit(rawSources: unknown, 
       !isActualDate(observedThrough) || observedThrough < `${taxYear + 1}-04-15`) {
     throw new Error("Review all countable distributions before the ordinary return due date, including the two preceding years.");
   }
-  verifyOrdinaryW2TraditionalDeferral(taxYear, sources.w2.box12CodeD, originalW2.sourceReference, traditional401k);
+  verifyOrdinaryW2TraditionalDeferral(taxYear, sources.w2.wages, sources.w2.box12CodeD, sources.w2.box12CodeAA, originalW2.sourceReference, traditional401k);
   const base = projectOrdinaryW2(sources, originals, observedThrough, { traditionalDeferral: true });
   const regularTax = d(base.lines["18"]!);
   const form8880 = calculateForm8880({

@@ -21,7 +21,7 @@ export function hasGuidedSaverCreditPaperFacts(state: GuidedFlowState): boolean 
   const w2 = wages[0];
   if (!isSingleWagePlanReturn(state, wages.length) || !w2 || (state.taxYear !== 2025 && state.taxYear !== 2026)) return false;
   try {
-    return parseGuidedCurrency(w2.box12CodeD).gt(0)
+    return parseGuidedCurrency(w2.box12CodeD).plus(parseGuidedCurrency(w2.box12CodeAA)).gt(0)
       && saverCreditRateAtIncome("single", roundDollar(parseGuidedCurrency(w2.wages)), state.taxYear).gt(0);
   } catch {
     return false;

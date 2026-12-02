@@ -173,7 +173,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
           </div>
           {needsSingleWageMinimumTaxCheck(state, payroll.length, payroll[0]?.wages) &&
             <OrdinaryMinimumTaxPaperFields value={draft.minimumTax} onChange={minimumTax => edit({ minimumTax })} />}
-          {((isSingleWagePlanReturn(state, payroll.length) && payroll[0]?.box12CodeD?.trim() && !/^0+(?:\.0+)?$/u.test(payroll[0].box12CodeD.trim())) || draft.traditional401k) &&
+          {((isSingleWagePlanReturn(state, payroll.length) && [payroll[0]?.box12CodeD, payroll[0]?.box12CodeAA].some(amount => amount?.trim() && !/^0+(?:\.0+)?$/u.test(amount.trim()))) || draft.traditional401k) &&
             <Traditional401kPaperFields value={draft.traditional401k} onChange={traditional401k => edit({ traditional401k })} />}
           {(senior || draft.seniorEvidence) && <OrdinarySeniorPaperFields value={draft.seniorEvidence} onChange={seniorEvidence => edit({ seniorEvidence })} />}
           {(overtime || draft.overtimePayroll) && state.taxYear && <OrdinaryOvertimePaperFields year={state.taxYear} value={draft.overtimePayroll}

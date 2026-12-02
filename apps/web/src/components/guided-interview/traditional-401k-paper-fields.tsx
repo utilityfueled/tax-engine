@@ -10,12 +10,13 @@ export function Traditional401kPaperFields({ value = {}, onChange }: {
 }) {
   const edit = (patch: Partial<GuidedTraditional401kDraft>) => onChange({ ...value, ...patch });
   return <fieldset className="guided-card">
-    <legend>Box 12 Code D retirement plan</legend>
+    <legend>Employer 401(k) plan</legend>
     <label className="guided-field">
       <span className="guided-field-label">Plan type in your employer’s records</span>
       <select className="guided-input" value={value.plan ?? ""} onChange={event => edit({ plan: event.target.value as GuidedTraditional401kDraft["plan"] })}>
         <option value="">Choose the plan type</option>
         <option value="traditional-non-simple-401k">Traditional 401(k), other than a SIMPLE 401(k)</option>
+        <option value="non-simple-401k-with-designated-roth">401(k) with designated Roth contributions, other than a SIMPLE 401(k)</option>
         <option value="other">SIMPLE 401(k), another plan or unknown</option>
       </select>
     </label>

@@ -247,13 +247,13 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   const { stateLocalSources: _stateLocalSources, ...federalW2 } = input.w2s[employerIndex ?? 0];
   const record = W2Schema.parse({ ...federalW2, accountHolder: joint ? federalW2.accountHolder : "primary" });
   const minimumTax = readSingleWageMinimumTax(state, originals.length, record.wages, draft.minimumTax);
-  const traditional401k = readTraditional401kPlan(state, originals.length, record.box12CodeD, draft.traditional401k);
+  const traditional401k = readTraditional401kPlan(state, originals.length, record.box12CodeD, record.box12CodeAA, draft.traditional401k);
   const eligibleCredit = Boolean(traditional401k) && hasGuidedSaverCreditPaperFacts(state);
   if (eligibleCredit && (!draft.saverCredit || draft.noOtherItemsExceptSaverCreditConfirmed !== true || input.eic?.primaryIsFullTimeStudent === true)) {
     throw new Error("Complete the retirement savings credit questions, including your student status and distribution records.");
   }
   if (!eligibleCredit && draft.saverCredit) throw new Error("Review the saved retirement savings credit details against the current wages and contributions.");
-  if (record.treasuryTippedOccupationCodes?.length || specialBoxes.some(key => !(overtime && key === "box12CodeTT") && !(traditional401k && key === "box12CodeD") && meaningful(record[key]))) {
+  if (record.treasuryTippedOccupationCodes?.length || specialBoxes.some(key => !(overtime && key === "box12CodeTT") && !(traditional401k && (key === "box12CodeD" || key === "box12CodeAA")) && meaningful(record[key]))) {
     throw new Error("Use a separate return path for W-2 tips, benefits or other reportable payroll adjustments.");
   }
   if (record.employer.ein.replaceAll("-", "") === "000000000" || new Decimal(record.wages).lte(0)

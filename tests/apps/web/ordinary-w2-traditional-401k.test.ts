@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { expect, it } from "vitest";
+import Decimal from "decimal.js";
 import { confirmGuidedFederalOrdinaryPaperDraft, guidedFlowForReviewPdfRequest, prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
 import { prepareSavedOrdinaryW2PaperSpecimen } from "@/lib/saved-ordinary-w2-paper-packet";
@@ -57,4 +58,34 @@ it("holds incomplete plan records and taxpayers who need a different retirement 
   entry.box12CodeAA = "0";
   Object.assign(entry, { wages: "39500", socialSecurityWages: "42500", socialSecurityWithheld: "2635", medicareWages: "42500", medicareWithheld: "616.25" });
   expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, draft)).toThrow();
+});
+
+it("reopens designated Roth wages and reconciles both kinds of elective deferrals", async () => {
+  for (const year of [2025, 2026] as const) {
+    for (const [pretax, roth] of [["0", "3000.00"], ["1000.49", "1999.51"]]) {
+      const { state, draft, entry } = employee(year);
+      const fica = new Decimal("55000").plus(pretax);
+      Object.assign(entry, { box12CodeD: pretax, box12CodeAA: roth, socialSecurityWages: fica.toFixed(2),
+        socialSecurityWithheld: fica.times("0.062").toFixed(2), medicareWages: fica.toFixed(2), medicareWithheld: fica.times("0.0145").toFixed(2) });
+      const withRoth = { ...draft, traditional401k: { ...draft.traditional401k, plan: "non-simple-401k-with-designated-roth" as const } };
+      state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, withRoth);
+      const reopened = parseGuidedFlowState(JSON.stringify(state));
+      assert.ok(reopened);
+      const inputs = prepareGuidedFederalOrdinaryPaperReturn(reopened);
+      assert.ok(inputs);
+      expect(new Decimal(inputs.sources.w2.box12CodeAA).eq(roth)).toBe(true);
+      const workspace = createWorkspaceRecord("synthetic-single-roth-wages");
+      workspace.returnSummary.targetTaxYear = year;
+      const result = await prepareSavedOrdinaryW2PaperSpecimen({ state: reopened, workspace, observedThrough: "2026-12-02",
+        template: await readFile(`forms/blank/${year}/f1040.pdf`) });
+      expect(result.lines).toMatchObject({ "1a": "55000", "10": "0", "16": year === 2025 ? "4475" : "4423", "37": year === 2025 ? "75" : "23" });
+      entry.box12CodeD = year === 2025 ? "22500.01" : "23500.01";
+      entry.box12CodeAA = "1000";
+      const excess = new Decimal(entry.box12CodeD).plus(entry.box12CodeAA).toFixed(2);
+      expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...withRoth, traditional401k: { ...withRoth.traditional401k, totalElectiveDeferrals: excess } })).toThrow();
+      entry.box12CodeD = pretax;
+      entry.box12CodeAA = "3000.01";
+      expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, withRoth)).toThrow();
+    }
+  }
 });

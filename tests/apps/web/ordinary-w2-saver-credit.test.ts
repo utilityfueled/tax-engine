@@ -7,6 +7,7 @@ import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
 import { prepareSavedSaverCreditPaperPacket } from "@/lib/saved-saver-credit-paper-packet";
 import { createWorkspaceRecord } from "@/lib/workspace-storage";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
+import { calculateOrdinaryW2Form1040WithSaverCredit } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { printedRows } from "../../pdf/printed-page-text";
 
 function saver(year: 2025 | 2026) {
@@ -69,4 +70,26 @@ it("prints the reopened credit return and its attachments with the confirmed ref
     for (const bytes of [packet.form8880, packet.schedule3, packet.creditLimitWorksheet]) expect(bytes.byteLength).toBeGreaterThan(1000);
     expect(JSON.stringify(reopened)).not.toContain("0001234500");
   }
+});
+
+it("counts designated Roth deferrals once for the retirement savings credit", () => {
+  const { state, draft } = saver(2025);
+  const entry = state.sectionData["income-w2"]?.entries[0];
+  assert.ok(entry);
+  Object.assign(entry, { box12CodeD: "250.49", box12CodeAA: "749.51", socialSecurityWages: "35250.49",
+    socialSecurityWithheld: "2185.53", medicareWages: "35250.49", medicareWithheld: "511.13" });
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
+    ...draft, traditional401k: { ...draft.traditional401k, plan: "non-simple-401k-with-designated-roth" },
+  });
+  const reopened = parseGuidedFlowState(JSON.stringify(state));
+  assert.ok(reopened);
+  const prepared = prepareGuidedFederalSaverCreditReturn(reopened);
+  assert.ok(prepared);
+  const actual = calculateOrdinaryW2Form1040WithSaverCredit(prepared.sources, prepared.workpaper, "2026-12-02");
+  expect(actual.form1040.lines).toMatchObject({ "1a": "35000", "20": "100", "34": "25" });
+  Object.assign(entry, { wages: "20000", box12CodeD: "0", box12CodeAA: "23500", socialSecurityWages: "20000",
+    socialSecurityWithheld: "1240", medicareWages: "20000", medicareWithheld: "290" });
+  expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, traditional401k: {
+    ...draft.traditional401k, plan: "non-simple-401k-with-designated-roth", totalElectiveDeferrals: "23500",
+  } })).toThrow(/deferral|wages/i);
 });
