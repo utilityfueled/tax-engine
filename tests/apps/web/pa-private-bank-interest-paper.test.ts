@@ -44,7 +44,7 @@ async function preparedInterest(shape: Shape, interest: Interest, change: { box3
   state.segmentation.incomeTypes.push("investments");
   if (year === 2026) state.sectionData.review = { qof2026Disclosure: false };
   // Above $1,500 Codex's federal step attaches Schedule B (2bd588c4) and needs the year's Part III foreign answers.
-  if (new Decimal(interest.box1).gt(1500)) {
+  if (new Decimal(interest.box1).plus(change.box3 ?? "0").gt(1500)) {
     state.sectionData.review = { ...state.sectionData.review, scheduleBPartThreeByYear: { [year]: { hasForeignAccounts: false, hasForeignTrust: false } } };
   }
   const person = needed(state.sectionData["personal-info"]);
@@ -67,7 +67,8 @@ async function preparedInterest(shape: Shape, interest: Interest, change: { box3
       ordinaryPersonalBankInterestConfirmed: true, currentUncorrectedNonvoidOriginalConfirmed: true, allOriginalBoxesKnownConfirmed: true,
       credits: interest.credits.map((credit, index) => ({ ...credit, sourceReference: `Fictional bank statement credit ${index + 1}` })) }];
     f.facts.timing.asOfDate = "2026-04-10";
-    f.facts.timing.remainingTaxPayment = { status: "expected_payment", date: "2026-04-15", amountAppliedToTax: change.due, sourceReference: "Fictional planned myPATH payment" };
+    // A zero balance keeps the fixture's confirmed "no remaining tax"; otherwise the balance is paid separately by myPATH.
+    if (change.due !== "0") f.facts.timing.remainingTaxPayment = { status: "expected_payment", date: "2026-04-15", amountAppliedToTax: change.due, sourceReference: "Fictional planned myPATH payment" };
     const paResidencySources = confirmGuidedPAResidencySources(base, residency);
     const current = { ...base, paResidencySources };
     const paOrdinaryReturnFacts = confirmGuidedPAOrdinaryReturnFacts(current, f.facts, person);
@@ -89,10 +90,13 @@ async function preparedInterest(shape: Shape, interest: Interest, change: { box3
     ...ordinaryW2PaperFacts(year), occupation: "Technician", copyBDelivery: "uploaded-original", copyBDocumentId: documentId,
     ordinaryReturnConfirmed: null, bankInterestReturnConfirmed: true, bankStatementReference: "Fictional Keystone Community Bank 1099-INT",
     noScheduleBTriggersConfirmed: true,
+    // Main's step (a1bd61d8) reports Box 3 once its recipient and reporting history are confirmed.
+    ...(new Decimal(change.box3 ?? "0").gt(0) ? { treasuryInterest: { reportingHistoryReference: "Fictional Treasury interest statements and prior return",
+      recipientTinLastFour: needed(person.ssn).slice(-4), noPreviouslyReportedInterest: true, entireBox3TaxableThisYear: true } } : {}),
   }, { documentId, sha256: bytesToHex(sha256(contents)) });
   return { workspace, state: saveAndReopen(workspace.id, state), contents, cacheWorkspaceId: workspace.id,
     template: await blankTemplate("pa-40"), scheduleATemplate: await blankTemplate("pa-schedule-a"), observedThrough: "2026-04-10",
-    paper: { ...paperPrint, payment: "mypath" as const } };
+    paper: { ...paperPrint, payment: change.due === "0" ? "none" as const : "mypath" as const } };
 }
 
 const cases = {
@@ -181,12 +185,68 @@ it("holds a required Schedule A when the official Schedule A template is missing
   }
 });
 
-// U.S. Treasury interest (Box 3) is the case that would put an amount on Schedule A Line 7. Both the PA ordinary interest
-// method and the identified federal bank-interest step admit only Box 1, so this return stops at each.
-it("holds U.S. Treasury interest at the PA interest method and the identified federal bank-interest step", async () => {
-  const interest = { box1: "1234.56", credits: [{ creditedOn: "2025-12-31", amount: "1234.56" }] };
-  await expect(preparedInterest("resident", interest, { box3: "512.34", due: "38" })).rejects.toThrow(/nonordinary interest boxes require their actual PA class\/basis method/);
-  await expect(preparedInterest("resident", interest, { box3: "512.34", due: "38", federalOnly: true })).rejects.toThrow(/interest only in Box 1/);
+// U.S. Treasury interest (Box 3): PA-40 A IN 04-25 p.4 puts it on Schedule A Line 1 and deducts it on Line 7, so it stays off
+// PA-40 Line 2 and Schedule A is submitted. Reviewer taxpayer 6C: Line 1 3,969.12 -> 3969, 7 512.34 -> 512, 9 512,
+// 10 = 3969 - 512 = 3457, 16 3457; PA-40 Line 2 3457, 9 62393, 62,393 x 3.07% = 1,915.4651 -> 1915, 13 1809, 26 106.
+const treasuryCases = {
+  withBankInterest: {
+    interest: { box1: "3456.78", credits: [{ creditedOn: "2025-12-31", amount: "3456.78" }] }, box3: "512.34", due: "106",
+    page1: { "1a": "58936", "1c": "58936", "2": "3457", "9": "62393", "11": "62393" },
+    page2: { "12": "1915", "13": "1809", "24": "1809", "25": "0", "26": "106", "28": "106" },
+    scheduleA: ["3969", "0", "0", "3969", "0", "0", "512", "0", "512", "3457", "0", "0", "0", "0", "0", "3457"],
+  },
+  // Box 3 only (Box 1 0.00, main's 1,500.00 case): Schedule A Lines 1, 4, 7 and 9 1500, 10 and 16 0; PA-40 Line 2 blank,
+  // 9 and 11 58936, 58,936 x 3.07% = 1,809.3352 -> 1809, withholding 1,809.34 -> 1809, nothing due.
+  box3Only: {
+    interest: { box1: "0.00", credits: [] }, box3: "1500.00", due: "0",
+    page1: { "1a": "58936", "1c": "58936", "9": "58936", "11": "58936" },
+    page2: { "12": "1809", "13": "1809", "24": "1809", "25": "0", "28": "0", "29": "0" },
+    scheduleA: ["1500", "0", "0", "1500", "0", "0", "1500", "0", "1500", "0", "0", "0", "0", "0", "0", "0"],
+  },
+} as const;
+
+async function printsTreasury(c: (typeof treasuryCases)[keyof typeof treasuryCases]) {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedInterest("resident", c.interest, { box3: c.box3, due: c.due });
+  try {
+    expect(prepareGuidedFederalBankInterestReturn(prepared.state)?.paper.taxYear).toBe(2025);
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket(prepared);
+    expect(packet.lines).toEqual({ ...c.page1, ...c.page2 });
+    expect(packet.payment).toEqual(c.due === "0" ? { kind: "none", amountDue: "0" } : { kind: "mypath", amountDue: c.due });
+    expect(packet.scheduleA).toEqual(c.scheduleA);
+    const saved = await PDFDocument.load(packet.pa40);
+    expect(saved.getPageCount()).toBe(3);
+    const [first, second, scheduleA] = await printedRows(packet.pa40, [1, 2, 3]);
+    for (const [line, value] of Object.entries(c.page1)) {
+      const bottom = line === "2" ? 297 : page1Line[line as keyof typeof page1Line];
+      expect(printedAt(first, value, 420, 555, bottom, bottom + 20), `line ${line}`).toBe(1);
+    }
+    for (const [line, value] of Object.entries(c.page2)) {
+      const bottom = page2Line[line as keyof typeof page2Line];
+      expect(printedAt(second, value, 420, 557, bottom, bottom + 20), `line ${line}`).toBe(1);
+    }
+    c.scheduleA.forEach((value, index) => {
+      const bottom = scheduleALines[index] ?? 0;
+      expect(printedAt(scheduleA, value, 455, 560, bottom - 2, bottom + 16), `Schedule A line ${index + 1}`).toBe(1);
+    });
+    const text = scheduleA.map(item => item.str).join(" ");
+    expect(text).not.toContain("NON-RESIDENCY PERIOD INTEREST");
+    expect(text).not.toMatch(/REVIEW|NOT FOR FILING/u);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
+}
+
+it("prints a resident's U.S. Treasury interest on PA Schedule A Line 7 and keeps it off PA-40 Line 2", () =>
+  printsTreasury(treasuryCases.withBankInterest));
+it("prints a resident's Box 3 only Treasury interest on PA Schedule A with PA-40 Line 2 blank", () =>
+  printsTreasury(treasuryCases.box3Only));
+
+// A part-year mover's Box 3 would need its own allocation between Schedule A Lines 7 and 8, so it holds by name.
+it("holds a part-year mover's U.S. Treasury interest with the PA Schedule A Line 7 message", async () => {
+  const interest = { box1: "1250.60", credits: [{ creditedOn: "2025-03-31", amount: "830.40" }, { creditedOn: "2025-09-30", amount: "420.20" }] };
+  await expect(preparedInterest("mover", interest, { box3: "512.34", due: "13" }))
+    .rejects.toThrow(/U\.S\. Treasury interest \(Form 1099-INT Box 3\) is printed on PA Schedule A Line 7 only for a full-year 2025 resident/);
 });
 
 // The 2026 PA-40 is unpublished, so the confirmed 2026 federal wage and interest interview prints nothing.
@@ -207,9 +267,10 @@ it("serves the official 2025 Schedule A blank to the private paper panel and no 
   expect(rehearsalBlankFile("2026", "pa-schedule-a")).toBeNull();
 });
 
-// Codex's federal bank-interest step still binds exactly one bank statement, so two statements hold there.
+// Main's federal bank-interest step still binds exactly one bank statement (a1bd61d8 reworded its message), so two statements
+// hold there before any PA paper is prepared.
 it("holds two bank statements at the identified federal bank-interest step", async () => {
   await expect(preparedInterest("resident", { box1: "1234.56", credits: [{ creditedOn: "2025-12-31", amount: "1234.56" }] },
-    { due: "38", federalOnly: true, secondBank: "200.00" })).rejects.toThrow("Confirm one current domestic bank statement with interest only in Box 1 and no additional Schedule B triggers.");
+    { due: "38", federalOnly: true, secondBank: "200.00" })).rejects.toThrow("Confirm the taxable interest and other boxes on one current domestic statement and review the Schedule B questions.");
 });
 

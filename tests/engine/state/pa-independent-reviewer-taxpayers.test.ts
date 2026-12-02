@@ -123,8 +123,6 @@ describe('reviewer facts the single-filer composer does not admit', () => {
   it.each(years.flatMap(year => [
     ['taxpayer 1 inbound New York mover', year, () => reviewerSingleFixture(taxpayer1Spec(year), year), oneMove],
     ['taxpayer 2 outbound Delaware mover', year, () => reviewerSingleFixture(taxpayer2Spec(year), year), oneMove],
-    ['taxpayer 6C TreasuryDirect Box 3', year, () => withExpectedBalancePayment(withTreasuryDirectBox3(reviewerSingleFixture(taxpayer6Spec(year, '6C'), year), '512.34'), '106'),
-      'PA ordinary residency sources: nonordinary interest boxes require their actual PA class/basis method'],
     ['taxpayer 7A-i pension with its SSA-1099', year, () => taxpayer7Fixture('7A-i', year, {socialSecurity: true, retirementPacket: true, qualification: definedBenefit}), ssa],
     ['taxpayer 7A-ii pension with its SSA-1099', year, () => taxpayer7Fixture('7A-ii', year, {socialSecurity: true, retirementPacket: true, qualification: definedBenefit}), ssa],
     ['taxpayer 8 Schedule C with dues, insurance, legal and telephone costs', year, () => taxpayer8Fixture(year),
@@ -185,6 +183,25 @@ describe('taxpayer 8 probe with four cost classes moved to line 37', () => {
   // taxpayer 8 has no W-2 and four 2026 estimates, so the draft holds.
   it('taxpayer 8 2026 probe draft is not admitted', () => {
     expect(() => compose(taxpayer8Probe(2026), new Date(2027, 3, 1, 12))).toThrow('PA2026 ordinary draft dependency sources: a 2026 Schedule C requires the ordinary high-wage single method without another special source or payment method');
+  });
+});
+
+// Taxpayer 6C: bank Box 1 3,456.78 and a separate TreasuryDirect statement with Box 3 512.34. Schedule A Line 1 3969, 7 512,
+// 10 and 16 3457; PA-40 Line 2 3457 and the reviewer's lines unchanged from 6B; Schedule A is attached because Line 7 has an amount.
+describe('taxpayer 6C TreasuryDirect Box 3 on PA Schedule A Line 7', () => {
+  const build = (year: ReviewerYear) => withExpectedBalancePayment(withTreasuryDirectBox3(reviewerSingleFixture(taxpayer6Spec(year, '6C'), year), '512.34'), '106');
+  it('taxpayer 6C 2025 PA-40 and Schedule A match the reviewer', () => {
+    const r = compose(build(2025));
+    expect(printed(r.pa40)).toEqual(['58936', '58936', '62393', '62393', '1915', '1809', '0', '1809', '106', '106', '0']);
+    expect(r.pa40.interest.toFixed()).toBe('3457');
+    const a = r.scheduleA;
+    expect(text([a.line1, a.line2, a.line3, a.line4, a.line5, a.line6, a.line7, a.line8, a.line9, a.line10, a.line16]))
+      .toEqual(['3969', '0', '0', '3969', '0', '0', '512', '0', '512', '3457', '3457']);
+    expect(shouldIncludePAScheduleAReferenceSummary(a, r.residencyStatus)).toBe(true);
+  });
+  it('taxpayer 6C 2026 draft holds with the Schedule A Line 7 message', () => {
+    expect(() => compose(build(2026), new Date(2027, 3, 1, 12)))
+      .toThrow('PA ordinary residency sources: U.S. Treasury interest (Form 1099-INT Box 3) is printed on PA Schedule A Line 7 only for a full-year 2025 resident');
   });
 });
 
