@@ -47,6 +47,13 @@ export function validatePA2026EicChildInventory(input:TaxYearInput,raw:unknown,r
  return data;
 }
 /** Call only after the existing complete ordinary/residency source replay. No federal result is manufactured. */
+/** Every W-2 with a Pennsylvania row reports positive PA withholding on that row. */
+function everyPAW2Withheld(input:TaxYearInput):boolean{
+ const paRows=input.w2s.flatMap(w=>w.stateLocalSources?w.stateLocalSources.stateRows.filter(row=>row.state==='PA').map(row=>row.withheld)
+  :w.state==='PA'?[w.stateTaxWithheld??'0']:[]);
+ return paRows.length>0&&paRows.every(value=>/^\d+(\.\d+)?$/.test(String(value))&&new Decimal(String(value)).gt(0));
+}
+
 export function calculatePA2026OrdinaryDependencies(input:TaxYearInput,p:PAOrdinaryReturnProjection,sources:PAOrdinaryReturnCompletionSources,income:PAResidencySourcesResult,unemployment?:PA2026GovernmentUnemploymentContext):PA2026OrdinaryDependencyProof {
  if(input.taxpayer.taxYear!==2026||p.taxYear!==2026)fail('the separately typed draft requires actual2026 sources');
  const care=sources.care;
@@ -258,7 +265,13 @@ export function calculatePA2026OrdinaryDependencies(input:TaxYearInput,p:PAOrdin
   if (!income.taxBeforeCredits.gt(0) || income.taxBeforeCredits.gte('430')
     || new Money(income.compensation).times(rate).gte('430')) fail('actual positive PA balance must be below $430');
   if (p.timing.kind !== 'filed' || p.timing.remainingTaxPayment.status !== 'actual_payment') fail('small balance requires an actual filed return and original payment receipt');
- } else if (roundDollar(p.paWithholding).lt(income.taxBeforeCredits)) {
+ } else if (roundDollar(p.paWithholding).lt(income.taxBeforeCredits)
+  // REV-413(I) 2026 requires estimates only on income not subject to withholding. When every PA taxable dollar is
+  // W-2 compensation and every W-2 with a PA row shows PA withholding, an employer's under-withholding is a plain
+  // balance due with no estimate or underpayment interest dependency (adversarial review item 5). A W-2 with no PA
+  // withholding stays on the separate small-balance estimate method, and PA payment receipts keep their own method.
+  && !(income.compensation.gt(0) && income.totalOrdinaryPATaxableIncome.eq(income.compensation) && everyPAW2Withheld(input)
+   && p.facts.payments.rows.length === 0)) {
   fail('reported PA withholding must cover fresh PA tax without an unsourced interest dependency');
  }
  const reportedWageAgi=roundDollar(wages),childlessCutoff=new Money(eitc.completedPhaseOutSingleHoH[0]);

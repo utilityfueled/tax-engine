@@ -62,8 +62,17 @@ lines:
     formula: "No corepack-enable assumption; fetch existing10.34.8 tarball, verify published SHA512 before global local-tarball install; ignore lifecycle scripts."
     testRef: "tests/runtime/node26-runtime-source-contract.test.ts::verifies the pinned pnpm archive before installing without lifecycle scripts"
   - line: "runtime-proof"
-    formula: "Actual runner must report Node 26.13.1 and Undici 8.12.4, retain libatomic1 and prove non-root identity and its exact original base-layer prefix. Installed package records equal that base after the recorded APT and mount purges and, on ppc64le and s390x, the pinned zlib-only update."
+    formula: "Actual runner must report Node 26.13.1 and Undici 8.12.4, retain libatomic1 and prove non-root identity and its exact original base-layer prefix. Installed package records equal that base after the recorded APT and mount purges, the libzstd1, login.defs and passwd security updates and, on ppc64le and s390x, the additional pinned zlib update."
     testRef: "tests/runtime/node26-runtime-source-contract.test.ts::retains source guards for actual runtime identity and Linux dependency proof"
+  - line: "trixie-security-2026-12-01"
+    source: "https://deb.debian.org/debian-security/dists/trixie-security/InRelease"
+    formula: >-
+      For all four architectures of the pinned base, install libzstd1
+      1.5.7+dfsg-1+deb13u1 and login.defs and passwd 1:4.17.4-2+deb13u1.
+      Before package installation check every downloaded Debian Snapshot archive's
+      size and SHA-256 against the signed index. Verify exact package status and
+      version both before and after, and compare the complete final package inventory.
+    testRef: "tests/runtime/node26-runtime-source-contract.test.ts::pins the December security packages for every runner architecture"
   - line: "mount-attack-surface"
     source: "https://security-tracker.debian.org/tracker/CVE-2026-76642"
     formula: "Purge only the optional mount package in addition to the two APT packages, using normal dpkg dependency handling. The actual immutable base must allow an unforced dry run. Confirm mount and umount are absent from the runner and preserve all other package records, including libmount1 and required core libraries. Remaining util-linux findings stay open."

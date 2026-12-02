@@ -5,8 +5,8 @@ import type { TaxYearInput } from '@/models/inputs';
 import type { StateReturnData } from '@/lib/guided-interview-flow';
 import {
   buildGuidedOhio2026OrdinaryEmployment, confirmGuidedOhio2026OrdinaryEmployment,
-  emptyOhio2026OrdinaryEmploymentDraft, emptyOhioEmploymentOriginal, emptyOhioPayrollOriginal,
-  type Ohio2026OrdinaryEmploymentDraft,
+  emptyOhio2026OrdinaryEmploymentDraft, emptyOhio2026PaWithholdingRefundDraft, emptyOhioEmploymentOriginal, emptyOhioPaRefundOriginal, emptyOhioPayrollOriginal,
+  type Ohio2026OrdinaryEmploymentDraft, type Ohio2026PaRefundClaimDraft, type Ohio2026PaRefundOriginalDraft,
 } from '@/lib/guided-ohio-2026-ordinary-employment';
 import { CurrencyField } from './currency-field';
 import { BooleanFact, TextFact } from './fact-fields';
@@ -60,6 +60,15 @@ export function Ohio2026OrdinaryEmploymentDetails({ originalInput, data, onChang
     } catch (issue) {
       setError(issue instanceof Error ? issue.message : 'Reconcile the current Ohio employment originals.');
     }
+  }
+  const refund = draft?.paWithholdingRefund;
+  function updateRefundOriginal(index: number, patch: Partial<Ohio2026PaRefundOriginalDraft>) {
+    if (!refund) return;
+    edit({ paWithholdingRefund: { ...refund, originals: refund.originals.map((row, rowIndex) => rowIndex === index ? { ...row, ...patch } : row) } });
+  }
+  function updateRefundClaim(patch: Partial<Ohio2026PaRefundClaimDraft>) {
+    if (!refund) return;
+    edit({ paWithholdingRefund: { ...refund, claim: { ...refund.claim, ...patch } } });
   }
   let confirmed = false;
   if (draft?.confirmation) {
@@ -125,6 +134,51 @@ export function Ohio2026OrdinaryEmploymentDetails({ originalInput, data, onChang
       })}
       <button type="button" className="utility-button" disabled={records.length >= 20}
         onClick={() => edit({ employmentOriginals: [...records, emptyOhioEmploymentOriginal()] })}>Add Ohio employer original</button>
+      <fieldset aria-label="Pennsylvania tax withheld in error">
+        <legend>Pennsylvania tax withheld in error</legend>
+        <p className="guided-hint">Only for a full-year Ohio resident whose W-2 shows Pennsylvania income tax withheld from pay for work in Pennsylvania. Under the Ohio and Pennsylvania reciprocal agreement that pay is taxed only by Ohio, so Ohio gives no resident credit; Pennsylvania refunds the withholding on a nonresident PA-40. Leave this out when no Pennsylvania tax was withheld.</p>
+        {!refund ? <button type="button" className="utility-button" onClick={() => edit({ paWithholdingRefund: emptyOhio2026PaWithholdingRefundDraft() })}>Add Pennsylvania withholding refund records</button> : <>
+          {refund.originals.map((row, index) => {
+            const label = `PA refund W-2 ${index + 1}`;
+            return <fieldset key={index}>
+              <legend>{label}</legend>
+              <OriginalSelect label={`${label} current W-2`} value={row.w2Index === null ? '' : String(row.w2Index)}
+                onChange={value => updateRefundOriginal(index, { w2Index: value === '' ? null : Number(value) })}>
+                {originalInput?.w2s.map((w2, w2Index) => w2.stateLocalSources?.sourceFactsConfirmed === true &&
+                  <option key={w2Index} value={w2Index}>{w2Index + 1}. {w2.employer.name} ({w2.accountHolder}) · {w2.stateLocalSources.sourceReference}</option>)}
+              </OriginalSelect>
+              <TextFact label={`${label} reference`} value={row.sourceReference} onChange={sourceReference => updateRefundOriginal(index, { sourceReference })} />
+              <CurrencyField label={`${label} Pennsylvania tax withheld`} value={row.paWithheld} onChange={paWithheld => updateRefundOriginal(index, { paWithheld })} />
+              <BooleanFact label={`${label} employee pay only (no business or 20 percent owner pay)`} value={row.employeeCompensationOnlyConfirmed}
+                onChange={employeeCompensationOnlyConfirmed => updateRefundOriginal(index, { employeeCompensationOnlyConfirmed })} />
+              <BooleanFact label={`${label} Pennsylvania work while an Ohio resident`} value={row.paServicesWhileOhioResidentConfirmed}
+                onChange={paServicesWhileOhioResidentConfirmed => updateRefundOriginal(index, { paServicesWhileOhioResidentConfirmed })} />
+              <button type="button" className="utility-button" onClick={() => edit({ paWithholdingRefund: { ...refund, originals: refund.originals.filter((_, i) => i !== index) } })}>Remove {label}</button>
+            </fieldset>;
+          })}
+          <button type="button" className="utility-button" disabled={refund.originals.length >= 20}
+            onClick={() => edit({ paWithholdingRefund: { ...refund, originals: [...refund.originals, emptyOhioPaRefundOriginal()] } })}>Add PA refund W-2</button>
+          <TextFact label="PA-40 refund claim tax year" value={refund.claim.sourceTaxYear} onChange={sourceTaxYear => updateRefundClaim({ sourceTaxYear })} />
+          <TextFact label="PA-40 refund claim reference" value={refund.claim.sourceReference} onChange={sourceReference => updateRefundClaim({ sourceReference })} />
+          <OriginalSelect label="PA-40 refund claim residency" value={refund.claim.residency} onChange={residency => updateRefundClaim({ residency: residency as Ohio2026PaRefundClaimDraft['residency'] })}>
+            <option value="nonresident">Nonresident</option>
+            <option value="part_year">Part-year resident</option>
+            <option value="resident">Resident</option>
+          </OriginalSelect>
+          <OriginalSelect label="PA-40 refund claim status" value={refund.claim.status} onChange={status => updateRefundClaim({ status: status as Ohio2026PaRefundClaimDraft['status'] })}>
+            <option value="will_file">Will file</option>
+            <option value="filed">Filed</option>
+          </OriginalSelect>
+          <TextFact label="PA-40 refund claim filed date" type="date" value={refund.claim.filedOn} onChange={filedOn => updateRefundClaim({ filedOn })} />
+          <TextFact label="PA-40 reciprocal residence statement reference" value={refund.claim.reciprocalResidenceStatementSourceReference}
+            onChange={reciprocalResidenceStatementSourceReference => updateRefundClaim({ reciprocalResidenceStatementSourceReference })} />
+          <TextFact label="PA-40 W-2 copy reference" value={refund.claim.w2CopySourceReference} onChange={w2CopySourceReference => updateRefundClaim({ w2CopySourceReference })} />
+          <TextFact label="PA-40 Ohio resident return copy reference" value={refund.claim.ohioResidentReturnCopySourceReference}
+            onChange={ohioResidentReturnCopySourceReference => updateRefundClaim({ ohioResidentReturnCopySourceReference })} />
+          <CurrencyField label="PA-40 refund requested" value={refund.claim.refundRequested} onChange={refundRequested => updateRefundClaim({ refundRequested })} />
+          <button type="button" className="utility-button" onClick={() => edit({ paWithholdingRefund: undefined })}>Remove Pennsylvania withholding refund records</button>
+        </>}
+      </fieldset>
       <button type="button" className="utility-button" disabled={!originalInput} onClick={confirm}>Confirm ordinary Ohio employment originals</button>
       <button type="button" className="utility-button" onClick={() => { setError(null); onChange(undefined); }}>Remove ordinary Ohio employment originals</button>
       <p role="status">{confirmed ? 'Ohio employment originals confirmed.' : 'Ohio employment originals need current confirmation.'}</p>

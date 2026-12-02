@@ -332,8 +332,10 @@ export function buildOhioSchoolDistrictSource(
   const magi = actualWages.plus(actualInterest).plus(actualPensions).toDecimalPlaces(0, Decimal.ROUND_HALF_UP);
   // IT 1040 line 1 is federal AGI rounded to the dollar, so cents W-2 wages reconcile at the dollar (booklet p.5).
   if (!fresh.totalWages.toDecimalPlaces(0, Decimal.ROUND_HALF_UP).eq(wages) || !fresh.agi.toDecimalPlaces(0, Decimal.ROUND_HALF_UP).eq(magi) || !fresh.adjustmentsToIncome.isZero()) fail('actual ordinary compensation and fresh federal income do not reconcile; other income/adjustments need their source method');
-  // IT 1040 line 1 is federal AGI rounded once (spec state/oh-cents-source-rounding.yaml).
-  if (!new Exact(ohio.federalAgi).eq(fresh.agi.toDecimalPlaces(0, Decimal.ROUND_HALF_UP)) || ohio.exemptions !== 1 + input.taxpayer.dependents.length || ohio.isSenior === true) fail('actual Ohio input contradicts current original income/age/owner');
+  // Spec: state/oh-cents-source-rounding.yaml (Ohio lane). IT 1040 line 1 is the fresh federal AGI rounded once to the dollar;
+  // the adapter now carries that rounded amount, so the school source accepts the one rounding rule (or the exact AGI).
+  const ohioAgi = new Exact(ohio.federalAgi);
+  if (!(ohioAgi.eq(fresh.agi) || ohioAgi.eq(fresh.agi.toDecimalPlaces(0, Decimal.ROUND_HALF_UP))) || ohio.exemptions !== 1 + input.taxpayer.dependents.length || ohio.isSenior === true) fail('actual Ohio input contradicts current original income/age/owner');
 
   const p = facts.payments, account = p.account, timing = p.currentTiming;
   const asOf = actualDate(timing.asOfDate), valued = actualDate(timing.kind === 'filed' ? timing.filedDate : timing.expectedDate);

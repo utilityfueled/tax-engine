@@ -1,0 +1,17 @@
+form: "Form 1040 and Schedule B, domestic interest and dividends"
+irsReference: "https://www.irs.gov/pub/irs-pdf/i1040sb.pdf"
+description: "One ordinary W-2, one primary-owner domestic savings statement and one domestic dividend statement. No nominee income, foreign accounts, foreign trusts or special Schedule B triggers. Hold 2026 filing pending final Form 1040 instructions and tax table."
+irs_instructions:
+  - https://www.irs.gov/pub/irs-prior/i1040sb--2025.pdf
+  - https://www.irs.gov/pub/irs-pdf/i1040sb.pdf
+  - https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf
+lines:
+  - line: "Schedule B Parts I, II, III"
+    formula: "If either unrounded category exceeds 1500, list both payers, total interest on lines 2 and 4, ordinary dividends on line 6, and use the entered domestic account and trust answers on 7a and 8. If both categories are at or below 1500, this cohort omits the schedule."
+    testRef: "tests/apps/web/ordinary-combined-investments.test.ts::prints both income categories once and applies their separate thresholds"
+  - line: "Form 1040 lines 1a, 2b, 3a, 3b, 9, 11b, 15, 16, 25a, 37"
+    formula: "Wages plus rounded interest plus rounded ordinary dividends. Qualified dividends are included in ordinary dividends and determine preferential tax only. Use the regular tax table or qualified-dividend worksheet against taxable income after the standard deduction. Subtract the actual W-2 withholding from total tax."
+    testRef: "tests/apps/web/ordinary-combined-investments.test.ts::prints both income categories once and applies their separate thresholds"
+  - line: "Qualified Dividends and Capital Gain Tax Worksheet, lines 1, 2, 5, 22 and 25"
+    formula: "Qualified Box 1b is part of Box 1a. Subtract the qualified portion from taxable income for the ordinary-rate calculation. Apply the annual qualified-dividend brackets, then limit the total to ordinary tax on all taxable income. Keep the worksheet for records."
+    testRef: "tests/apps/web/ordinary-combined-investments.test.ts::prints the qualified-dividend worksheet for the entire combined income"

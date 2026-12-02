@@ -54,3 +54,7 @@ lines:
     description: "2026 drafts reject box 12 code W with a specific message"
     formula: "Reject nonzero code W with 'box 12 code W employer HSA contributions need the separate Form 8889 method: federal AGI includes any code W amount above the Form 8889 Part I HDHP coverage limit'. Ohio needs no HSA fact, but Ohio line 1 (federal AGI) includes employer contributions above the Form 8889 limit (Pub. 969), which depends on HDHP coverage facts the 2026 draft does not collect."
     testRef: "tests/engine/state/oh-2026-w2-box12-codes.test.ts::rejects 2026 W-2 box 12 code W with the HSA message"
+  - line: "reciprocal-2025"
+    description: "2025 PA-employee reciprocal method admits elective deferral and Roth codes"
+    formula: "The 2025 reciprocal wage method (PA resident, Ohio services) required every box 12 code to be zero. Codes D, E, G and S are already outside box 1 and AA and BB inside it, so line 1 and Schedule of Adjustments line 14 stay box 1; they now need only known nonnegative amounts. Reviewer taxpayer 1, box 1 68,412.37 with D 3,600 and Ohio withholding 1,312.44: line 14 68,412, Ohio AGI 0, tax 0, refund 1,312. W, F, H, EE and T keep the zero requirement."
+    testRef: "tests/engine/state/pa-oh-reviewer-comparison.test.ts::matches the reviewer 2025 Ohio refund for taxpayer 1 from its exact OH-row-only W-2; the interest stays outside the reciprocal method"
