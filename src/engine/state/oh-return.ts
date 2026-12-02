@@ -597,7 +597,8 @@ export function calculateOhioResidentReturn(
   // Step 5: SD 100 — School District Income Tax (if districts provided)
   let sdItsd2210: OhioITSD2210Result | null = null;
   let sd100: OhioSD100Result | null = null;
-  if (input.schoolDistricts && input.schoolDistricts.length > 0) {
+  // Spec: state/oh-sd-100-district-register.yaml: a verified non-taxing residence still files to recover erroneous withholding.
+  if (input.schoolDistricts && (input.schoolDistricts.length > 0 || input.schoolDistrictSource)) {
     let sdUnderpaymentPenalty = input.sdUnderpaymentPenalty;
 
     if (input.computeUnderpaymentPenalty && sdUnderpaymentPenalty === undefined) {
