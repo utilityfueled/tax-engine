@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseApplicationTaskOutput } from "../../packages/engine/src/ai-application-bindings";
+import { z } from "zod";
+import { applicationSchemaForTask, parseApplicationTaskOutput } from "../../packages/engine/src/ai-application-bindings";
 
 const receipt = {id: "employee-statement", text: "W-2: employer care benefits 5000; already reconciled on the employee worksheet."};
 const context = {
@@ -17,6 +18,14 @@ function reconcile(summary: string, sourceIds = [receipt.id, "worksheet-note", "
 }
 
 describe("form names in grounded reconciliation prose", () => {
+  it("identifies both verified citation collections in the provider schema", () => {
+    for (const task of ["complex-reconciliation", "tax-explanation"] as const) {
+      const schema = z.toJSONSchema(applicationSchemaForTask(task));
+      const ids = schema.properties?.sourceIds;
+      expect(ids).toMatchObject({ description: expect.stringContaining("taxContext.excerpts") });
+      expect(ids).toMatchObject({ description: expect.stringContaining("taxContext.auditEntries") });
+    }
+  });
   it("reads the number in the cited W-2 title separately from the verified benefit", () => {
     expect(reconcile("The W-2 shows $5,000 in employer benefits.")).toMatchObject({disposition: "answer"});
   });

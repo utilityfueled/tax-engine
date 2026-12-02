@@ -419,7 +419,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     ...(traditional401k ? { traditional401k } : {}),
     ...(minimumTax ? { minimumTax } : {}),
     ...(eligibleCredit ? { saverCredit: draft.saverCredit } : {}),
-    ...(stockSale ? { stockSale } : {}),
+    ...(stockSale ? { stockSale, ...(draft.coveredStockSale?.deductibleLossConfirmed === true ? { deductibleLossConfirmed: true as const } : {}) } : {}),
     ...(dividend ? { dividend } : {}),
     ...(capitalDistributionException ? {capitalDistributionException} : {}),
     ...(capitalDistributionException && combinedInvestments ? {combinedFundBankRecipientLastFour:draft.combinedFundBankRecipientLastFour} : {}),
@@ -739,6 +739,7 @@ function stockSaleInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPap
   const sources = { ...payroll.sources, stockSale };
   const { onlyOrdinaryWagesAndWithholdingConfirmed: _wagesOnly, ...originals } = payroll.workpaper;
   const workpaper = { ...originals, canonicalInputSha256: digestCoveredStockSaleSources(sources), originalStockSale: stockSale,
+    ...(paper.deductibleLossConfirmed ? { deductibleLossConfirmed: true } : {}),
     onlyWagesAndCoveredSaleConfirmed: true as const, noCapitalLossCarryoverConfirmed: true as const, noQofElectionConfirmed: true as const };
   return { sources, workpaper, paper };
 }

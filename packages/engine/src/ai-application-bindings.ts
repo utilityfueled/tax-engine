@@ -7,7 +7,7 @@ import { AI_TASKS, type AiTask } from "./ai-task-registry";
 import { documentClassificationSchema, documentExpenseSchema, documentIncomeSchema, documentSummarySchema,
   workspaceHelpSchema, workspaceSummarySchema, unsupportedRouteSchema, complexReconciliationSchema, documentSuggestionSchema } from "./ai-application-schemas";
 const Money = Decimal.clone({ precision: 80 });
-export const AI_APPLICATION_BINDING_VERSION = "source-proposals/4";
+export const AI_APPLICATION_BINDING_VERSION = "source-proposals/5";
 export const AI_APPLICATION_INSTRUCTIONS = [
   "Return only the actual task JSON schema, with disposition answer or abstain and supplied sourceIds.",
   "For document-classification, select the exact canonical documentType ID from the supplied schema; its label explains the meaning; keep the readable title separate. Use unknown only with abstain, and abstain only with unknown. A recognized unsupported form or other-document is descriptive and never establishes calculation support, a tax year or confirmed facts.",

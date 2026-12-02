@@ -6,7 +6,7 @@ import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
 import { confirmGuidedFederalOrdinaryPaperDraft, prepareGuidedCoveredStockSaleReturn, prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { rehearsalBlankFile } from "@/lib/private-paper-rehearsal";
 
-function guidedSale(year: 2025 | 2026) {
+function guidedSale(year: 2025 | 2026, proceeds = "50000.42") {
   const base = ordinaryCoveredStockSale(year);
   const { stockSale } = base.sources;
   const state = base.state;
@@ -16,7 +16,7 @@ function guidedSale(year: 2025 | 2026) {
     accountHolder: "primary" as const, sourceTaxYear: String(year), sourceId: stockSale.statementReference,
     stateTaxReporting: "none" as const, stateWithheld: "0", federalWithheld: "0",
     transactions: [{ description: stockSale.description, dateAcquired: stockSale.acquired, dateSold: stockSale.sold,
-      proceeds: stockSale.proceeds, costBasis: stockSale.costBasis, holdingPeriod: "long" as const, specialGainCharacter: "ordinary" as const,
+      proceeds, costBasis: stockSale.costBasis, holdingPeriod: "long" as const, specialGainCharacter: "ordinary" as const,
       sourceClassificationConfirmed: true, basisReportedToIRS: true, digitalAsset: false, washSale: false, washSaleDisallowed: "0", adjustments: "0" }] };
   const investment = { interestEntries: [], dividendEntries: [], brokerageEntries: [broker] };
   state.sectionData["income-investments"] = investment;
@@ -59,4 +59,17 @@ it("exposes only the Schedule D template matching the return year", () => {
   expect(rehearsalBlankFile("2026", "f1040sd-draft")).toEqual(["2026", "f1040sd-draft.pdf"]);
   expect(rehearsalBlankFile("2025", "f1040sd-draft")).toBeNull();
   expect(rehearsalBlankFile("2026", "f1040sd")).toBeNull();
+});
+
+it.each([2025, 2026] as const)("requires the loss checks and keeps them bound to the reopened %s return", year => {
+  const { state, draft, broker } = guidedSale(year, "9900.42");
+  expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, draft)).toThrow(/related-party sales and wash sales/);
+  const checked = { ...draft, coveredStockSale: { ...draft.coveredStockSale, deductibleLossConfirmed: true } };
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, checked);
+  const reopened = parseGuidedFlowState(JSON.stringify(state));
+  expect(prepareGuidedCoveredStockSaleReturn(reopened!)?.workpaper.deductibleLossConfirmed).toBe(true);
+  expect(prepareGuidedCoveredStockSaleReturn(reopened!)?.sources.stockSale.proceeds).toBe("9900.42");
+  broker.transactions[0].proceeds = "6999.42";
+  expect(prepareGuidedCoveredStockSaleReturn(state)).toBeNull();
+  expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, checked)).toThrow(/requires a capital loss carryover/);
 });

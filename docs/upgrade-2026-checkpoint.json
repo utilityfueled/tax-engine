@@ -3,7 +3,7 @@
     "commonReturnEvidence": "activeContinuation.dec02CommonPaperReturns",
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
     "nextCommonReturns": [
-      "Hosted single W-2 on the admitted protected Preview, plus fresh-profile encrypted recovery of the line 36 election.",
+      "Verify the single W-2 and married savings returns, original downloads after reopening, and sign-out on the additional approved protected Preview.",
       "Independent review of the common federal pension, IRA, HSA and child-care returns.",
       "PA and OH resident, part-year and nonresident returns on Claude PR #14 when ready."
     ],
@@ -471,6 +471,12 @@
   },
   "activeContinuation": {
     "dec02CommonPaperReturns": {
+      "absorbedCoveredStockLoss": {
+        "source": "557b3f5f2323f1130e236b65b9e9461fedad8659",
+        "receipt": ".local/upgrade-evidence/dec02-covered-loss-browser/summary.json",
+        "result": "Two annual saved returns, 12 private self-host downloads. A $100 long-term covered loss reduced AGI to $34,900. Final 2025 tax $2,063, due $63. Provisional 2026 tax $2,011, due $11. Original W-2 bytes matched on reopening. The printed Schedule D and 1040 each preserved the loss sign.",
+        "checks": "41 scoped tests, web types and 10,962 spec references passed. Independent filing review and final 2026 Schedule D and Form 1040 instructions remain open."
+      },
       "final2026OrdinaryTable": {"source": "acc3fad2c", "official": "https://www.irs.gov/pub/irs-pdf/p1040.pdf", "sha256": "c2d2ddd8a3f7a6b4cf7d77b468ff69931e3ef134d855335580e61095b78fe0e9", "bands": 2062, "taxCells": 8248, "differentFromEarlierDraft": 0, "receipt": ".local/upgrade-evidence/dec02-final-2026-tax-tables/ordinary.json", "filingHold": "Final 1040 instructions and qualified independent filing review.", "finalEicAndWorksheet": "92ac0b275", "eicBands": 1405, "eicPrintedCells": 11240, "computationWorksheetBands": 21, "postPublicationBrowser": "944aa6628", "browserReceipt": ".local/upgrade-evidence/dec02-post-publication-browser/summary.json", "humanReviewPacket": ".local/upgrade-evidence/dec02-single-w2-independent-review/post-publication-single-w2-review.zip", "packetSha256": "346ef5e59c8ea7ed7c6579cac406e48e7326d45d63b6f196e9dee42bfc66ca7f", "independentFilingReviewCompleted": false},
       "coveredStockSale": {"calculation": "7540c14d8", "browser": "2dada873b", "roundedColumnCorrection": "fb13771db", "receipt": ".local/upgrade-evidence/dec02-covered-stock-browser/summary.json", "evidence": "Original W-2 matched. 1040, Schedule D and 25-line worksheet read back before/after reopen. 2025 $3710 tax, $710 due; provisional 2026 $3441 tax, $441 due. Sub-dollar correction has separate physical regression."},
       "releaseCoverage4d5": {"source": "4d5beda58", "passed": 32923, "skipped": 96, "functions": "90.05", "branches": "88.80", "statements": "91.77", "lines": "94.58"},
@@ -595,7 +601,7 @@
     "dec02OpenAiDevelopment": {
       "heldOutExposureDuringSourceInspection": "Source-file inspection displayed three public held-out case definitions. They were not run, scored, copied to development tests or sent to providers. Preserve that disclosure for independent evaluation design.",
       "partialUsageReconciliation": {"source": "fd400f365", "result": "Partial responses from OpenAI or Gemini containing generated text and zero reported visible tokens now remain in cost reconciliation. Consistently metered partial answers still settle once. Two reproduced failures and 77 passing offline checks; no additional provider requests."},
-      "smallRunResult": {"spend": "0.01427665", "unknownMaximum": "0", "dispatched": 26, "answers": 24, "probes": 2, "originalFullyGrounded": 12, "independentHumanReview": false, "promoted": false, "decimalReplay": "579c88cf5 restored five of six previously rejected income answers. An invented quote still fails. Six already valid salary answers stayed valid.", "reconciliationReplay": "d9f61380c restored one fully cited W-2 answer. The other five missed required citations and remain rejected. Earlier results preserved.", "receipts": [".local/ai-eval/dec02-w2-development-small/execute.log", ".local/upgrade-evidence/dec02-income-grouped-proposals/replay.json", ".local/ai-eval/dec02-w2-development-small/reconciliation-offline-replay.log"]},
+      "smallRunResult": {"spend": "0.01427665", "unknownMaximum": "0", "dispatched": 26, "answers": 24, "probes": 2, "originalFullyGrounded": 12, "independentHumanReview": false, "promoted": false, "decimalReplay": "579c88cf5 restored five of six previously rejected income answers. An invented quote still fails. Six already valid salary answers stayed valid.", "reconciliationReplay": "d9f61380c restored one fully cited W-2 answer. The other five missed required citations and remain rejected. Earlier results preserved.", "receipts": [".local/ai-eval/dec02-w2-development-small/execute.log", ".local/upgrade-evidence/dec02-income-grouped-proposals/replay.json", ".local/ai-eval/dec02-w2-development-small/reconciliation-offline-replay.log"], "providerCitationFields": {"source": "ac6240c92", "schema": "source-proposals/5", "reason": "Five of six saved W-2 reconciliation answers omitted a required verified excerpt or audit ID. The provider schema now names both collections; validation is unchanged.", "offlineTests": 42, "replayAccepted": 1, "replayRejected": 5, "newProviderRequests": 0, "newCostUsd": "0", "receipt": ".local/ai-eval/dec02-w2-development-small/excerpt-audit-contract-v5.log"}},
       "smallApprovedRun": {"plan": "ecdd83320a08584d52d0d561f062ae6e9b08ff3becd0ce5a35a36079bf6fa21b", "maximumRequests": 26, "maximumUsd": "1.00", "source": ".local/ai-eval/dec02-w2-development-small", "scope": "Owner chose this smaller four-case development comparison instead of both larger plans. Two model profiles, three repetitions per case, two capability probes."},
       "correctedPlans": {"core": "3eb3707535a36eda52a9e50e9495df6ed71dd1e7b722e5a41c8103e3d31b24c1", "reconciliation": "b2a97894c09eaf303b53eb320560a3e7140e0e332985e0397dc0ef8bab703401", "requests": 1504, "capUsd": "134.84", "expiresAt": "2026-12-07T05:00:00Z", "verification": ".local/ai-eval/dec02-openai-development-corrected/verification.json"},
       "plan": "b1a9db5774dd703fc9eb6ae3d6cc1f813c5a9e4deca870ee431613c3eedf76ad",
@@ -611,7 +617,15 @@
       ],
       "ownerInstruction": "Codex reviews and merges Claude’s completed state-return work into main, while keeping production deployments disabled.",
       "completionSignal": "Draft PR becomes ready with Ready for Codex integration, final SHA, test evidence, and state filing dependencies.",
-      "status": "Draft PR #14 head b8da02c69. Earlier trial merge at 9580acc06 passed 384 state cases after regenerating the shared inventory. Independent current-head checks found lost Ohio pages on fractional withholding, omitted PA local Schedule C income, and PA mover W-2 input order dependence. Recheck the final head and primary sources before merge.",
+      "trialMergeReceipt": ".local/upgrade-evidence/dec02-c38-state-integration (initial 79/87; all 11 tests in the two affected files passed after supplying the official 2025 W-2 test fixture).",
+      "statePublicationCheck": {
+        "pa": "The state lists the 2025 PA-40 on its personal income tax page. Its 2026 estimated-payment instructions are available separately.",
+        "paSource": "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax",
+        "oh": "The state lists 2025 as its latest annual instruction booklet. Its separate 2026 update confirms zero tax through $26,050 and $332 plus 2.75% above that, as implemented.",
+        "ohInstructions": "https://tax.ohio.gov/individual/file-now/individual-and-school-district-income-tax-instructions",
+        "ohRates": "https://tax.ohio.gov/individual/who-must-file/whats-new"
+      },
+      "status": "Draft PR #14 at e03ceac5c on December 2. Its trial merge into c38c25afb produced b56d98f9d without conflicts. All 87 selected state tests passed across the initial run and fixture rerun. Earlier findings and the final handoff are still tracked.",
       "reviewNotes": [
         "https://github.com/utilityfueled/tax-engine/pull/14#issuecomment-7338612430",
         "https://github.com/utilityfueled/tax-engine/pull/14#issuecomment-7338736500"

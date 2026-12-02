@@ -6,6 +6,9 @@ const sourceId = z.string().min(1).max(200);
 const sourceIds = z.array(sourceId).min(1).max(50);
 const disposition = z.enum(["answer", "abstain"]);
 const envelope = { disposition, sourceIds };
+const auditedEnvelope = { disposition, sourceIds: sourceIds.describe(
+  "For an answer, cite at least one relevant id from taxContext.excerpts and one from taxContext.auditEntries. Include the audit id of every amount in engineValues.",
+) };
 const categories = z.enum(["advertising", "carAndTruck", "insurance", "officeExpense", "supplies", "travel", "meals", "utilities", "otherExpenses", "not-business", "needs-review"]);
 export const sourceFactSchema = z.strictObject({
   name: z.string().regex(/^[A-Za-z][A-Za-z0-9_.:-]{0,99}$/), kind: z.enum(["money", "date", "text"]),
@@ -26,7 +29,7 @@ export const documentClassificationSchema = z.strictObject({ ...envelope, title:
 export const documentSummarySchema = z.strictObject({ ...envelope, summary: z.string().trim().min(1).max(2000) });
 export const workspaceSummarySchema = documentSummarySchema;
 const engineValues = z.array(z.strictObject({ id: sourceId, value: z.string().regex(/^-?\d+(?:\.\d+)?$/).max(100) })).max(50);
-export const workspaceHelpSchema = z.strictObject({ ...envelope, answer: z.string().trim().min(1).max(2000), engineValues });
+export const workspaceHelpSchema = z.strictObject({ ...auditedEnvelope, answer: z.string().trim().min(1).max(2000), engineValues });
 export const unsupportedRouteSchema = z.strictObject({ disposition: z.literal("abstain"), sourceIds,
   reasonCode: z.enum(["unsupported-scenario", "missing-facts", "conflicting-sources", "missing-verified-audit", "privacy-boundary"]) });
-export const complexReconciliationSchema = z.strictObject({ ...envelope, summary: z.string().trim().min(1).max(2000), facts, engineValues });
+export const complexReconciliationSchema = z.strictObject({ ...auditedEnvelope, summary: z.string().trim().min(1).max(2000), facts, engineValues });

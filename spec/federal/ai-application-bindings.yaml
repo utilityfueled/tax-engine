@@ -27,8 +27,10 @@ lines:
     testRef: "tests/engine/ai-application-bindings.test.ts::binds each task to its actual schema without an evaluation sidecar"
   - line: "verified-audit"
     description: "Explanation and reconciliation preserve actual verified audit values"
-    formula: "Require matching-year source/audit context, valid citations and exact audit amounts. Reconciliation remains one explicit cancellable escalation."
+    formula: "The provider-facing sourceIds field for a tax explanation or reconciliation specifies both verified citation collections: an excerpt ID and an audit-entry ID from taxContext. Cite each returned engine value by its audit ID. Validate the returned IDs and amounts against the actual matching-year context. Reconciliation remains one explicit cancellable escalation."
     testRef: "tests/engine/ai-application-bindings.test.ts::requires verified matching-year context and unchanged engine values"
+    testRefs:
+      - "tests/engine/ai-reconciliation-form-names.test.ts::identifies both verified citation collections in the provider schema"
   - line: "actual-callers"
     description: "Application callers consume the same source contract"
     formula: "Document callers use shared schema and grounding, keep opt-out/default deterministic behavior, and reject source failures through the billed-failure path."
