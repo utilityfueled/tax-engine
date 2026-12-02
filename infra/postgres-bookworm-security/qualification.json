@@ -1,0 +1,89 @@
+{
+  "verifiedAtUtc": "2026-12-02",
+  "testedApplicationRecoveryScript": "scripts/rehearse-hosted-recovery.ts",
+  "recoveryScriptSha256": "e337731186ca1e9a293d629ffeb364b438945625f8758a524641eca7ca0e8ee4",
+  "sourceInputs": {
+    "Dockerfile": "e5d437d3fce52e62fa424162bf0e5d9ab84e061bd8f573b1411964e2eeb7fffc",
+    "install.sh": "734335afff917bdcc8b52b5b49598481ae0abe7c73d853cfa4d619d98fa64c6a",
+    "packages.tsv": "93ec21222f30c1487fff97008f6d3cdcaaad4a6e59638f8e30e53b463a36c781",
+    "prepare.py": "3d7aea63e2f8b375a1f44b78519973336346e8cc646eb41cbf70e80a604cb5e9"
+  },
+  "baseIndex": "sha256:a49f7438ba03589f9b1ca062f2da82e899b48ea1dc50d2449fa09a70be83ebca",
+  "grypeDatabaseBuiltAt": "2026-12-02T06:27:14Z",
+  "images": {
+    "amd64": {
+      "execution": "Linux AMD64 emulated under Rosetta on ARM64",
+      "baseChild": "sha256:f45d631d050c2fe068f384ed6c4faac506e9cd7f4da605ce703648e4b0985848",
+      "imageConfig": "sha256:b930d793b834aec638a8608276e0a18cd1c4962fa6161ca5a1fe39121c7d9047",
+      "archiveSha256": "dd41130d988aa53b1faf737eec04edb285f670325e252fd710c7c551300232d2",
+      "syftSha256": "ad8e7ba95b4b004057508ebba6695851d05d4b50524e1d5f512d18f7838d2295",
+      "grypeSha256": "3db04f709122ac866faeb42cb11f2279d999d17161941ef2cd47287e95fc71a6",
+      "severityMatches": {
+        "Negligible": 144,
+        "Medium": 224,
+        "High": 142,
+        "Low": 54,
+        "Unknown": 30,
+        "Critical": 9
+      },
+      "packageAdvisoryMatchesRemoved": 12,
+      "packageAdvisoryMatchesIntroduced": 0,
+      "installedBinariesChanged": 7,
+      "serverVersionNum": 160016,
+      "migratedApplicationTables": 11,
+      "syntheticTenantWorkspaces": 2,
+      "applicationChecks": {
+        "issuanceRestored": true,
+        "issuanceReplayIdempotent": true,
+        "receiptBindingRestored": true,
+        "oldReceiptBindingUnknown": true,
+        "modeRestored": true,
+        "oldSchemaUpgradePreserved": true,
+        "exactCostRestored": true,
+        "metadataCleanupReapplied": true,
+        "metadataCleanupIdempotent": true,
+        "workspaceRevisionsRenewed": true
+      },
+      "encryptedDumps": 2,
+      "authenticatedRestores": 3,
+      "restoredRowChecksum": "a509b2e48063a4d52899793b5fe891c08293f0e8149cc497539623e2cb35b8ef"
+    },
+    "arm64": {
+      "execution": "native ARM64",
+      "baseChild": "sha256:586813eb2f2d5491a992541f7f0b91bf837e7ae43ec1c42af5a9639483e068c7",
+      "imageConfig": "sha256:338f443ff79e7fe41cdd215c778cc3ed285ea61b05f811b161c206ed1ea69fd3",
+      "archiveSha256": "9aa14b6c7dcb5779f77f0dfca9d6330220aef142e4d371c3ae836e6464ebb576",
+      "syftSha256": "b16b079b22826682068beb35473face5a16a5925dc3cfec46763906ca2db3e60",
+      "grypeSha256": "3aadc581620470340eef1894c3757fa73086396227b7c57b2eb4e3cbe7af0cdb",
+      "severityMatches": {
+        "Medium": 224,
+        "Negligible": 144,
+        "Low": 54,
+        "Unknown": 30,
+        "High": 142,
+        "Critical": 9
+      },
+      "packageAdvisoryMatchesRemoved": 12,
+      "packageAdvisoryMatchesIntroduced": 0,
+      "installedBinariesChanged": 7,
+      "serverVersionNum": 160016,
+      "migratedApplicationTables": 11,
+      "syntheticTenantWorkspaces": 2,
+      "applicationChecks": {
+        "issuanceRestored": true,
+        "issuanceReplayIdempotent": true,
+        "receiptBindingRestored": true,
+        "oldReceiptBindingUnknown": true,
+        "modeRestored": true,
+        "oldSchemaUpgradePreserved": true,
+        "exactCostRestored": true,
+        "metadataCleanupReapplied": true,
+        "metadataCleanupIdempotent": true,
+        "workspaceRevisionsRenewed": true
+      },
+      "encryptedDumps": 2,
+      "authenticatedRestores": 3,
+      "restoredRowChecksum": "f65be8848546cee4dd6742c357d42bb006f432a02054b6a216f8ff64c569ae65"
+    }
+  }
+}
