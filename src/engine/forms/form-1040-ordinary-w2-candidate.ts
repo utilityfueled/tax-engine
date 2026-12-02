@@ -1,3 +1,4 @@
+import { calculateOrdinaryHomeowner, HomeownerRecords, HomeownerEvidence } from "./ordinary-w2-homeowner.js";
 import { calculateOrdinaryCashGift, CashGiftEvidence, OrdinaryCashGift } from "./ordinary-w2-cash-gift.js";
 import {RetirementEvidence, RetirementStatement, reconcileRetirementBenefits} from "./ordinary-retirement-benefits.js";
 import { calculateOrdinarySideBusiness, SideBusinessRecords, SideBusinessProof } from "./ordinary-w2-side-business.js";
@@ -557,6 +558,19 @@ export function calculateOrdinaryW2Form1040(rawSources: unknown, rawWorkpaper: u
   return projectOrdinaryW2(sources, workpaper.data, observedThrough, { claimedStudent: Boolean(dependentStudent), traditionalDeferral: Boolean(traditional401k), minimumTax: workpaper.data.minimumTax });
 }
 
+const homeownerSources = sourcesSchema.extend({ homeowner: HomeownerRecords });
+const homeownerOriginals = workpaperSchema.omit({ noOtherTaxDeductionsCreditsOrPaymentsConfirmed: true })
+  .extend({ homeownerEvidence: HomeownerEvidence });
+export function digestOrdinaryHomeownerSources(raw: unknown) {
+  return sourceDigest(homeownerSources.parse(raw));
+}
+export function calculateOrdinaryW2WithHomeowner(raw: unknown, original: unknown, observedThrough: string) {
+  const sources = homeownerSources.parse(raw), work = homeownerOriginals.parse(original);
+  const scheduleA = calculateOrdinaryHomeowner(sources.taxpayer, sources.w2, sources.homeowner,
+    work.homeownerEvidence, work.originalW2.sourceReference, observedThrough);
+  return { scheduleA, form1040: projectOrdinaryW2(sources, work, observedThrough, { itemized: scheduleA.total }) };
+}
+
 const cashGiftSources = sourcesSchema.extend({ cashGift: OrdinaryCashGift });
 const cashGiftOriginals = workpaperSchema.omit({ noOtherTaxDeductionsCreditsOrPaymentsConfirmed: true })
   .extend({ cashGiftEvidence: CashGiftEvidence });
@@ -722,9 +736,10 @@ function projectOrdinaryW2(
   originals: Pick<z.output<typeof workpaperSchema>, "taxYear" | "canonicalInputSha256" | "fullRefundRequested"> &
     (Pick<z.output<typeof workpaperSchema>, "originalW2"> | Pick<z.output<typeof jointWageWorkpaper>, "originalW2s">),
   observedThrough: string,
-  { claimedStudent = false, senior, retirement, cashGift, overtime, educator, studentLoan, bankInterest, dividend, allowEarnedIncomeCredit = false, traditionalDeferral = false, minimumTax, joint = false, headOfHousehold = false, government }: {
+  { claimedStudent = false, senior, retirement, cashGift, itemized, overtime, educator, studentLoan, bankInterest, dividend, allowEarnedIncomeCredit = false, traditionalDeferral = false, minimumTax, joint = false, headOfHousehold = false, government }: {
     claimedStudent?: boolean;
     cashGift?: ReturnType<typeof d>;
+    itemized?: ReturnType<typeof d>;
     senior?: ReturnType<typeof d>;
     retirement?: {total:ReturnType<typeof d>; taxable:ReturnType<typeof d>; withheld:ReturnType<typeof d>};
     overtime?: ReturnType<typeof d>;
@@ -833,7 +848,11 @@ function projectOrdinaryW2(
   const totalIncome = reportedWages.plus(retirement?.taxable ?? 0).plus(reportedInterest).plus(benefits).plus(roundDollar(d(dividend?.ordinary)));
   const agi = totalIncome.minus(adjustment);
   const schedule1A = overtime ?? senior;
-  const totalDeductions = standard.standardDeduction.plus(schedule1A ?? 0).plus(cashGift ?? 0);
+  if (itemized && itemized.lte(standard.standardDeduction)) {
+    throw new Error("The standard deduction equals or exceeds your itemized deductions. Review your deduction choice.");
+  }
+  const deductionUsed = itemized ?? standard.standardDeduction;
+  const totalDeductions = deductionUsed.plus(schedule1A ?? 0).plus(cashGift ?? 0);
   const taxable = zeroFloor(agi.minus(totalDeductions));
   const capital = dividend && calculateCapitalGainsTax(taxable, dividend.qualified, d(0), taxpayer.filingStatus, constants);
   const tax = roundDollar(capital?.tax ?? calculateRegularIncomeTax(taxable, taxpayer.filingStatus, constants));
@@ -844,7 +863,7 @@ function projectOrdinaryW2(
   const overpayment = payments.gt(tax) ? payments.minus(tax).toFixed() : undefined;
   const owing = tax.gt(payments) ? tax.minus(payments).toFixed() : undefined;
   const income = reportedWages.toFixed();
-  const deduction = standard.standardDeduction.toFixed();
+  const deduction = deductionUsed.toFixed();
   const assessed = tax.toFixed();
   const paid = payments.toFixed();
   return {

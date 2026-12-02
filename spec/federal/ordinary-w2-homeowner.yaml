@@ -1,0 +1,15 @@
+form: "Schedule A and Form 1040 for one single W-2 homeowner"
+irsReference: "IRS 2025 Schedule A instructions, lines 5a–7, 8a, 8e, 10, 17; IRS Publications 530 and 936; draft 2026 Schedule A, line 18."
+authorities:
+  - https://www.irs.gov/pub/irs-prior/i1040sca--2025.pdf
+  - https://www.irs.gov/pub/irs-prior/p936--2025.pdf
+  - https://www.irs.gov/publications/p530
+  - https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf
+lines:
+  - line: "Schedule A lines 5a, 5b, 5d, 5e, 7"
+    formula: "Use the taxpayer's actual W-2 state and local income tax withholding under the income-tax election. Line 5b includes only the eligible tax on the sole owner's personal main home paid to the taxing authority during the year. Reconcile the tax bill or disbursement record, including payee, date and actual amount. A direct payment and a servicer's escrow disbursement cannot represent the same tax twice. Exclude escrow deposits, services, assessments for improvements and refunds. Add lines 5a–5c and apply the annual SALT cap."
+    testRef: "tests/apps/web/ordinary-w2-homeowner.test.ts::prints the beneficial itemized deduction from original loan and property tax records"
+  - line: "Schedule A lines 8a, 8e, 10, 17 (2025) or 18 (2026); Form 1040 lines 12e, 14–16, 25a, 37"
+    formula: "One secured post-2017 acquisition loan held throughout the year for the borrower's personal main home. Use actual Box 1 interest, Box 2 principal, origination date, all-home-debt and highest-balance sources. No refinance, points, insurance, recoveries, allocation, business use or additional debt. Transfer the Pub. 936 allowable interest to 8a, 8e and 10. Transfer total taxes plus interest to Form 1040 line 12e only when the taxpayer elected to itemize and it exceeds the annual standard deduction. The 2026 line 18 limit question is No for this bounded income. With wages 35000, state withholding 1074.50, property taxes 6100, mortgage interest 15000, and federal withholding 1000, total itemized is 22175 and taxable income 12825. 2025 final tax is 1301 and balance 301. 2026 provisional tax is 1291 and balance 291. No additional deduction, credit or payment."
+    testRef: "tests/apps/web/ordinary-w2-homeowner.test.ts::prints the beneficial itemized deduction from original loan and property tax records"
+status: "2025 final forms and instructions. The 2026 Schedule A, annual Schedule A instructions, final Form 1040 instructions and final tax table remain pending."

@@ -1,3 +1,5 @@
+import { renderOrdinaryHomeownerScheduleA } from "./ordinary-homeowner-schedule-a.js";
+import { calculateOrdinaryW2WithHomeowner } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { calculateOrdinaryW2WithCashGift } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import {renderRetirementBenefitsWorksheet} from "./ordinary-retirement-benefits-worksheet.js";
 import {calculateOrdinaryW2WithRetirementBenefits} from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
@@ -443,4 +445,16 @@ export async function prepareOrdinaryCashGiftPaperPacket(input: WagePaperFormInp
   const result = calculateOrdinaryW2WithCashGift(input.sources, input.workpaper, input.observedThrough);
   const employeeCopyB = await originalAttachment(paper.originalW2, input.copyB);
   return { ...await renderPaperForm(checked, result, input.refundElection), employeeCopyB };
+}
+
+export async function prepareOrdinaryHomeownerPaperPacket(input: WagePaperFormInput & { scheduleATemplate: Uint8Array; copyB?: Uint8Array }) {
+  const paper = z.union([uploadedCopyB, separateCopyB]).parse(input.paper);
+  const checked = checkPaperForm(input, paper);
+  const result = calculateOrdinaryW2WithHomeowner(input.sources, input.workpaper, input.observedThrough);
+  const [federal, scheduleA, employeeCopyB] = await Promise.all([
+    renderPaperForm(checked, result.form1040, input.refundElection),
+    renderOrdinaryHomeownerScheduleA(paper.taxYear, input.scheduleATemplate, checked.name + " " + paper.lastName, paper.ssn, result.scheduleA.lines),
+    originalAttachment(paper.originalW2, input.copyB),
+  ]);
+  return { ...federal, scheduleA, employeeCopyB };
 }
