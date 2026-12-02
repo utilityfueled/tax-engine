@@ -67,7 +67,7 @@ describe('Limits of the PA/Ohio reciprocal agreement', () => {
     addLocalRow(ohio, 'PHILADELPHIA', '35000', '1309');
     rebindOhio2025(ohio);
     const { ohioReturnHeaderSources: _header, ...withoutHeader } = ohio;
-    const pa = paOhioResidentFromOriginals(federalOriginals(withoutHeader as TaxYearInput));
+    const pa = paOhioResidentFromOriginals(federalOriginals(withoutHeader as TaxYearInput), '522');
     reviewLocal(pa as unknown as Packet, 'PHILADELPHIA');
     const result = calculatePAOrdinaryReturn(pa.input, pa.facts, pa.sources);
     // The agreement covers state tax only. The PA-40 refund is the PA row alone; Philadelphia is a separate local matter.
@@ -81,7 +81,7 @@ describe('Limits of the PA/Ohio reciprocal agreement', () => {
     rebindOhio2026Ordinary(pair.ohio as Parameters<typeof rebindOhio2026Ordinary>[0]);
     expect(() => calculateOhio2026ReturnDraftFromSources({ taxInput: pair.ohio.input, sources: pair.ohio.sources as unknown }))
       .toThrow(/local rows \(for example Philadelphia wage tax\) are neither Ohio withholding nor an IT RC credit/);
-    const pa26 = paOhioResidentFromOriginals(federalOriginals(pair.ohio.input));
+    const pa26 = paOhioResidentFromOriginals(federalOriginals(pair.ohio.input), '1619');
     reviewLocal(pa26 as unknown as Packet, 'PHILADELPHIA');
     const draft = calculatePA2026OrdinaryDraft(pa26.input, pa26.facts, pa26.sources).pa;
     expect(draft.pa40.stateWithholding.toFixed()).toBe('2303');

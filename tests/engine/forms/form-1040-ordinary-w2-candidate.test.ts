@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { calculateFederalTax } from "@/engine/federal.js";
 import {
   calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense,
+  calculateTwoOrdinaryW2Form1040, digestTwoOrdinaryW2Form1040Sources,
   digestOrdinaryW2EducatorForm1040Sources, digestOrdinaryW2Form1040Sources,
 } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { StandardDeductionFactsSchema, TaxpayerSchema, TaxYearInputSchema, W2Schema } from "@/models/inputs.js";
@@ -55,6 +56,37 @@ function workpaper(current: ReturnType<typeof sources>, fullRefundRequested = fa
 }
 
 describe("Ordinary single W-2 Form 1040", () => {
+  it("adds two original wage and withholding amounts before rounding each line", () => {
+    for (const taxYear of [2025, 2026] as const) {
+      const base = sources(taxYear, "899.25");
+      const first = { ...base.w2, wages: "15000.25", medicareWages: "15000.25", medicareWithheld: "217.50",
+        socialSecurityWages: "15000.25", socialSecurityWithheld: "930.02" };
+      const second = { ...first, employer: { name: "Second employer", ein: "34-5678901" }, wages: "20000.25",
+        medicareWages: "20000.25", medicareWithheld: "290.00", socialSecurityWages: "20000.25", socialSecurityWithheld: "1240.02",
+        federalWithheld: "1100.25" };
+      const current = { taxpayer: base.taxpayer, standardDeductionFacts: base.standardDeductionFacts, w2s: [first, second] };
+      const { originalW2, onlyOrdinaryWagesAndWithholdingConfirmed, ...common } = workpaper(base);
+      const originals = current.w2s.map((record, i) => ({ ...originalW2, record, sourceReference: `original ${i + 1}` }));
+      const proof = { ...common, canonicalInputSha256: digestTwoOrdinaryW2Form1040Sources(current),
+        onlyTwoOrdinaryW2sAndWithholdingConfirmed: onlyOrdinaryWagesAndWithholdingConfirmed, originalW2s: originals };
+      expect(calculateTwoOrdinaryW2Form1040(current, proof, observed).lines).toMatchObject({
+        "1a": "35001", "1z": "35001", "25a": "2000", "16": taxYear === 2025 ? "2075" : "2023", "37": taxYear === 2025 ? "75" : "23",
+      });
+      for (const mutation of [
+        { ...originals[1], sourceReference: originals[0].sourceReference },
+        { ...originals[1], originalEmployee: { ...originalW2.originalEmployee, ssn: "234567890" } },
+        { ...originals[1], record: first },
+      ]) expect(() => calculateTwoOrdinaryW2Form1040(current, { ...proof, originalW2s: [originals[0], mutation] }, observed)).toThrow();
+      const repeated = { ...current, w2s: [first, first] };
+      expect(() => calculateTwoOrdinaryW2Form1040(repeated, { ...proof, canonicalInputSha256: digestTwoOrdinaryW2Form1040Sources(repeated),
+        originalW2s: [originals[0], { ...originals[1], record: first }] }, observed)).toThrow();
+      const excess = { ...second, socialSecurityWithheld: "9000" };
+      const changed = { ...current, w2s: [first, excess] };
+      expect(() => calculateTwoOrdinaryW2Form1040(changed, { ...proof, canonicalInputSha256: digestTwoOrdinaryW2Form1040Sources(changed),
+        originalW2s: [originals[0], { ...originals[1], record: excess }] }, observed)).toThrow("Social Security");
+      expect(() => digestTwoOrdinaryW2Form1040Sources({ ...current, w2s: [first, { ...second, socialSecurityWages: undefined }] })).toThrow();
+    }
+  });
   it("uses the final 2025 Single Tax Table amount and exact printed lines", () => {
     const current = sources(2025, "1900.49");
     const ordinary = calculateOrdinaryW2Form1040(current, workpaper(current), observed);

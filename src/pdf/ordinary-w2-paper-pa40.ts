@@ -37,6 +37,25 @@ export interface PennsylvaniaPaperW2Original {
   stateWithholding: string;
 }
 
+// Official 2025 PA-40 residency ovals: R, N and P (PA-40 IN page 6).
+const paperResidencyOvals = new Map<string, "1" | "2" | "3">([["resident", "1"], ["nonresident", "2"], ["part_year", "3"]]);
+
+/** The P oval prints the Pennsylvania domicile period as MM/DD on the 2025 form. */
+function paperResidency(residency: NonNullable<TaxYearInput["paResidencySources"]>["residency"]) {
+  const status = residency.status;
+  const oval = paperResidencyOvals.get(status);
+  if (!oval) throw new Error("Confirm the actual Pennsylvania residency status.");
+  if (status !== "part_year") return { status, oval };
+  const periods = residency.domicilePeriods.filter(period => period.state === "PA");
+  const [period] = periods;
+  const printed = (date: string) => {
+    if (!/^2025-\d{2}-\d{2}$/u.test(date) || !isActualDate(date)) throw new Error("Confirm the actual 2025 Pennsylvania residency dates.");
+    return `${date.slice(5, 7)}/${date.slice(8, 10)}`;
+  };
+  if (periods.length !== 1 || !period || residency.domicilePeriods.length !== 2) throw new Error("Confirm the actual 2025 Pennsylvania residency dates.");
+  return { status, oval, from: printed(period.from), through: printed(period.through) };
+}
+
 /** Renders the same source-qualified account using the PA-40 IN whole-dollar method. */
 export async function preparePennsylvaniaW2PaperPacket(args: {
   input: TaxYearInput;
@@ -61,12 +80,13 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   const name = facts?.paperName;
   if (taxpayer.taxYear !== 2025 || !w2 || input.w2s.length !== 1 || w2.taxYear !== 2025 || w2.accountHolder !== "primary"
     || taxpayer.filingStatus !== "single" || taxpayer.spouse || taxpayer.dependents.length || !facts || !completion || !residence
-    || residence.residency.status !== "resident" || residence.residency.dec31PrincipalResidenceState !== "PA"
+    || !paperResidencyOvals.has(residence.residency.status)
+    || (residence.residency.status === "resident" && residence.residency.dec31PrincipalResidenceState !== "PA")
     || residence.wages.length !== 1 || residence.employeeSources || input.paReciprocitySources
     || facts.filing.choice !== "S" || facts.filing.claimedAsDependentOnAnotherReturn !== false || facts.filing.aliveEntireYear !== true
     || facts.timing.returnKind !== "original" || facts.timing.kind !== "expected" || facts.timing.filingExtension !== "none" || facts.timing.paymentExtension !== "none"
-    || facts.payments.rows.length || facts.disposition.kind !== "no_overpayment" || !name || name.sourceFactsConfirmed !== true) {
-    throw new Error("Complete the confirmed single resident 2025 Pennsylvania W-2 return to prepare these private papers.");
+    || facts.payments.rows.length || !["no_overpayment", "allocation"].includes(facts.disposition.kind) || !name || name.sourceFactsConfirmed !== true) {
+    throw new Error("Complete the confirmed single 2025 Pennsylvania W-2 return to prepare these private papers.");
   }
   if (paper.paperIdentityConfirmed !== true || !phonePattern.test(paper.daytimeTelephone.trim())
     || !/^[A-Za-z0-9]{0,5}\.?$/u.test(paper.suffix.trim()) || !occupation.trim()) {
@@ -84,6 +104,10 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
     || original.employeeSsn !== name.ssn.replaceAll("-", "") || original.employerEin !== w2.employer.ein.replaceAll("-", "")) {
     throw new Error("The original W-2 employee and employer must match the confirmed Pennsylvania paper identity.");
   }
+  // Paper-filed W-2s with Box 1 or Box 5 above Box 16 need the PA-40 W-2 RW (PA-40 IN page 10).
+  if (!d(w2.stateWages ?? "0").eq(w2.wages) || !d(w2.medicareWages).eq(w2.stateWages ?? "0")) {
+    throw new Error("This W-2's Pennsylvania wages differ from its federal or Medicare wages. The PA-40 W-2 Reconciliation Worksheet these papers would need is not prepared here.");
+  }
   if (!stateSources || stateSources.stateRows.length !== 1 || stateSources.localRows.length || row?.state !== "PA"
     || row.employerStateIDStatus !== "reported" || row.employerStateID !== original.employerStateId
     || ![original.wages, original.federalWithholding, original.stateWages, original.stateWithholding].every(value => sourceAmountPattern.test(value))
@@ -93,28 +117,45 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   }
   const result = calculatePAOrdinaryReturn(input, facts, completion);
   const pa = result.pa40;
+  if (result.residencyStatus !== residence.residency.status) {
+    throw new Error("The calculated Pennsylvania residency differs from the confirmed residency records.");
+  }
   const wages = d(original.stateWages), withholding = d(original.stateWithholding);
   if (!wages.gt(0) || !wages.eq(original.wages)
     || ![pa.compensation, pa.netCompensation, pa.totalPATaxableIncome, pa.adjustedPATaxableIncome].every(value => value.eq(roundDollar(wages)))
-    || !pa.taxLiability.eq(pa.stateWithholding) || !pa.stateWithholding.eq(roundDollar(withholding)) || !pa.totalPaymentsAndCredits.eq(pa.stateWithholding)
+    || !pa.stateWithholding.eq(roundDollar(withholding)) || !pa.totalPaymentsAndCredits.eq(pa.stateWithholding)
     || [pa.interest, pa.dividends, pa.netBusinessIncome, pa.netGainOrLoss, pa.netRentalIncome, pa.estateTrustIncome, pa.gamblingIncome,
       pa.unreimbursedExpenses, pa.otherDeductions, pa.useTax, pa.totalCredits, pa.refundableCredits, pa.totalEstimatedPaymentsAndCredits,
-      pa.taxDue, pa.netOverpayment, result.wptcProcessing.credit].some(value => !value.isZero())
+      result.wptcProcessing.credit].some(value => !value.isZero())
     || result.scheduleC || result.scheduleD || result.scheduleE || result.scheduleDC || result.residentCreditSources || result.rev1630.penaltyRequired) {
     throw new Error("This Pennsylvania paper return requires a separate schedule, payment or refund decision.");
   }
   const late = facts.timing.date > "2026-04-15";
-  if (late ? result.penaltyCode !== "L" || !pa.penaltiesAndInterest.eq(5) || !pa.totalAmountDue.eq(5)
-    : !pa.penaltiesAndInterest.isZero() || !pa.totalAmountDue.isZero()) {
+  const due = pa.taxDue, overpayment = pa.netOverpayment;
+  if (late ? !due.isZero() || !overpayment.isZero() || result.penaltyCode !== "L" || !pa.penaltiesAndInterest.eq(5) || !pa.totalAmountDue.eq(5)
+    : !pa.penaltiesAndInterest.isZero() || !pa.totalAmountDue.eq(due)) {
     throw new Error("This Pennsylvania paper return needs a separate penalty calculation.");
   }
-  if (paper.payment !== (late ? "mypath" : "none")) {
-    throw new Error("Confirm the separate myPATH payment for a late return, or confirm no payment due for a timely return.");
+  // PA-40 IN page 24: no payment is required for $1.00 or less, and no refund of $1.00 or less is issued.
+  const refund = result.refundDisposition.refund, credit = result.refundDisposition.nextYearCredit;
+  if (overpayment.gt(0) && (facts.disposition.kind !== "allocation" || result.refundDisposition.donations.length)) {
+    throw new Error("Allocate the whole overpayment to a refund or a 2026 estimated credit. Donations on Lines 32 to 36 are not printed here.");
+  }
+  if (overpayment.isZero() && facts.disposition.kind !== "no_overpayment") throw new Error("This return has no overpayment to allocate.");
+  if (refund.gt(0) && refund.lte(1)) {
+    throw new Error("The department does not issue refunds of $1.00 or less. Apply this overpayment as a 2026 estimated credit instead.");
+  }
+  if (paper.payment !== (late || due.gt(1) ? "mypath" : "none")) {
+    throw new Error("Confirm the separate myPATH payment for a late return or a balance due, or confirm no payment due.");
   }
   const district = residence.residency;
-  if (!/^\d{5}$/u.test(district.schoolDistrictCode) || district.schoolDistrictCode === "99999" || !district.schoolDistrictName.trim()) {
+  // PA-40 IN page 6: anyone not living in Pennsylvania on December 31 enters 99999.
+  const outsideOnDecember31 = district.dec31PrincipalResidenceState !== "PA";
+  if (outsideOnDecember31 ? district.schoolDistrictCode !== "99999"
+    : !/^\d{5}$/u.test(district.schoolDistrictCode) || district.schoolDistrictCode === "99999" || !district.schoolDistrictName.trim()) {
     throw new Error("Confirm the actual December 31 Pennsylvania school district before preparing the form.");
   }
+  const residency = paperResidency(district);
 
   const doc = await PDFDocument.load(template);
   removeTrustedTemplateLegacyFormData(doc);
@@ -135,10 +176,11 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
     [fields.addressLine1]: text(address.apt?.trim() || address.street), [fields.addressLine2]: address.apt?.trim() ? text(address.street) : "",
     [fields.city]: text(address.city), [fields.state]: address.state, [fields.zip]: address.zip,
     [fields.phone]: paper.daytimeTelephone.replace(/\D/gu, ""), [fields.yourOccupation]: text(occupation),
-    [fields.schoolCode]: district.schoolDistrictCode, [fields.schoolDistrictName]: text(district.schoolDistrictName),
+    [fields.schoolCode]: district.schoolDistrictCode, [fields.schoolDistrictName]: outsideOnDecember31 ? "" : text(district.schoolDistrictName),
+    [fields.partYearFrom]: residency.from ?? "", [fields.partYearTo]: residency.through ?? "",
     [fields.page2Names]: `${text(name.lastName)}, ${text(primary.firstName)}${suffix ? ` ${suffix}` : ""}`,
   })) if (value) write(field, value);
-  selectPA40OfficialWidget(form, fields.residencyStatus, "1");
+  selectPA40OfficialWidget(form, fields.residencyStatus, residency.oval);
   selectPA40OfficialWidget(form, fields.filingStatus, "1");
   const lines: Record<string, string> = {};
   function writeLine(number: string, field: string, value: string) {
@@ -153,12 +195,15 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   writeLine("13", fields.line13, pa.stateWithholding.toFixed(0));
   writeLine("24", fields.line24, pa.totalPaymentsAndCredits.toFixed(0));
   writeLine("25", fields.line25, pa.useTax.toFixed(0));
+  if (due.gt(0)) writeLine("26", fields.line26, due.toFixed(0));
   writeLine("28", fields.line28, pa.totalAmountDue.toFixed(0));
   if (late) {
     writeLine("27", fields.line27, pa.penaltiesAndInterest.toFixed(0));
     writeLine("27-code", fields.line27Code, "L");
-  } else {
-    writeLine("29", fields.line29, pa.netOverpayment.toFixed(0));
+  } else if (due.isZero()) {
+    writeLine("29", fields.line29, overpayment.toFixed(0));
+    if (refund.gt(0)) writeLine("30", fields.line30, refund.toFixed(0));
+    if (credit.gt(0)) writeLine("31", fields.line31, credit.toFixed(0));
   }
   await flattenForm(form, { requireCurrentAppearances: true });
   // Copy the two physical pages into a fresh static document to leave the form's UI behind.
@@ -167,6 +212,6 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   for (const page of doc.getPages()) page.node.delete(PDFName.of("Annots"));
   const print = await PDFDocument.create();
   for (const page of await print.copyPages(doc, [0, 1])) print.addPage(page);
-  return { pa40: await print.save(), wageStatement, lines, taxpayerSignatureRequired: true as const,
+  return { pa40: await print.save(), wageStatement, lines, residency, taxpayerSignatureRequired: true as const,
     payment: { kind: paper.payment, amountDue: pa.totalAmountDue.toFixed(0) } };
 }

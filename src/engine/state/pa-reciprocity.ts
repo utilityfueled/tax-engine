@@ -178,25 +178,3 @@ export function calculatePAReciprocalCompensation(input:TaxYearInput, rawOrdinar
  const audit=new AuditTrail();audit.record("PA-Reciprocity","employee-exclusion","Actual reciprocal employee compensation exclusion",totalExcludedPACompensation,"Actual employee earning/residency periods; Ohio shareholder-employee exception; source-only, no return settlement qualification");
  return {totalExcludedPACompensation,paWithheldFromCoveredOriginals,segments,originals,sourceCommitment,lines:audit.getLines()};
 }
-
-export interface PAReciprocalHomeStateWithholding { state: string; originalIndices: number[]; withheld: Decimal }
-/** Spec: state/pa-oh-reciprocal-pairs.yaml. A full-year reciprocal-state nonresident's own home-state Box 17 rows on
- * originals covered by the reciprocal exclusion. That is resident tax of the home state: PA neither counts it as PA
- * withholding nor allows a credit for it (PA-40 credits are for residents). Undefined when the case does not apply. */
-export function paReciprocalHomeStateWithholding(input: TaxYearInput, rawOrdinary: unknown, rawProof: unknown): PAReciprocalHomeStateWithholding | undefined {
- if (rawProof === undefined) return undefined;
- const ordinary = PAResidencySourcesSchema.safeParse(rawOrdinary);
- if (!ordinary.success) return undefined;
- const r = ordinary.data.residency, home = r.domicilePeriods[0]?.state;
- if (r.status !== "nonresident" || r.domicilePeriods.length !== 1 || home === undefined || !["IN","MD","NJ","OH","VA","WV"].includes(home)) return undefined;
- const covered = calculatePAReciprocalCompensation(input, rawOrdinary, rawProof).originals.map(o => o.originalIndex);
- let withheld = new Decimal(0); const originalIndices: number[] = [];
- for (const index of covered) {
-  const packet = input.w2s[index]?.stateLocalSources;
-  if (packet === undefined) continue;
-  const rows = calculateW2StateLocalSources(input, index, packet).stateRows.filter(row => row.state === home);
-  const sum = rows.reduce((total, row) => total.plus(row.withheld), new Decimal(0));
-  if (sum.gt(0)) { withheld = withheld.plus(sum); originalIndices.push(index); }
- }
- return { state: home, originalIndices, withheld };
-}

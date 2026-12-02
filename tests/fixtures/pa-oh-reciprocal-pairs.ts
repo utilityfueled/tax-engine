@@ -202,7 +202,7 @@ export function ohioResidentPennsylvaniaCommuter2026(paWithheld = '2303') {
 
 /** Full-year Ohio resident whose W-2 services were all in PA: PA-40 nonresident built around existing federal originals.
  * With a positive PA row this is the reciprocal refund claim (line 1a zero, line 13 PA withholding). */
-export function paOhioResidentFromOriginals(originals: TaxYearInput) {
+export function paOhioResidentFromOriginals(originals: TaxYearInput, ohioTaxPaid = '0') {
   const input = structuredClone(originals) as TaxYearInput & Record<string, unknown>;
   const year = input.taxpayer.taxYear, t = input.taxpayer.primary;
   const owner = { firstName: t.firstName, lastName: t.lastName, ssn: t.ssn };
@@ -253,9 +253,10 @@ export function paOhioResidentFromOriginals(originals: TaxYearInput) {
   const sources = {
     sourceTaxYear: year, sourceReference: 'Fictional complete current eligibility records', sourceFactsConfirmed: true,
     originalFederalSources: snapshotPAOrdinaryReturnOriginals(input), owner,
-    otherStateTaxes: { status: 'none_paid', sourceReference: 'Fictional complete other-state account records', allJurisdictionsAndPaymentsReviewedConfirmed: true,
+    // A full-year nonresident's own Ohio account is complete history, never a PA credit (PA lane nonresident home-state method).
+    otherStateTaxes: { status: ohioWithheld.gt(0) || ohioTaxPaid !== '0' ? 'actual_payments' : 'none_paid', sourceReference: 'Fictional complete other-state account records', allJurisdictionsAndPaymentsReviewedConfirmed: true,
       jurisdictions: [{ state: 'OH', sourceReference: 'Fictional Ohio resident account', sourceTaxYear: year, accountName: `${t.firstName} ${t.lastName}`, accountSsn: t.ssn,
-        completeThroughDate: asOfDate, taxPaid: '0', incomeTaxWithheld: ohioWithheld.toFixed() }] },
+        completeThroughDate: asOfDate, taxPaid: ohioTaxPaid, incomeTaxWithheld: ohioWithheld.toFixed() }] },
     restrictedCredits: { status: 'none_available', sourceReference: 'Fictional award records', allAwardsTransfersCarryforwardsReviewedConfirmed: true, originalAwards: [], originalTransfers: [], originalCarryforwards: [] },
     care: { status: 'no_qualifying_expenses', sourceReference: 'Fictional care records', allCarePaymentSourcesReviewedConfirmed: true, allEmployerBenefitsIncludedConfirmed: true, originalCarePayments: [] },
     nrk1: { status: 'none_received', sourceReference: 'Fictional statement records', allReceivedStatementsReviewedConfirmed: true, originalStatements: [] },
@@ -280,14 +281,16 @@ export function ohioResidentPennsylvaniaCommuter2025(paWithheld = '1074.50') {
   ohioPayments.originalFederalSources = structuredClone(original);
   Object.assign(ohioReturnHeaderSources, { originalFederalSources: structuredClone(original), originalOhioResidencySources: structuredClone(ohioResidency), originalOhioPaymentSources: structuredClone(ohioPayments) });
   const { ohioReturnHeaderSources: _header, ...withoutHeader } = ohio;
-  const pa = paOhioResidentFromOriginals(federalOriginals(withoutHeader as TaxYearInput));
+  // Ohio IT 1040 tax 522 (hand-derived in pa-oh-reciprocal-pairs.yaml#pair-2b-2025).
+  const pa = paOhioResidentFromOriginals(federalOriginals(withoutHeader as TaxYearInput), '522');
   return { ohio, pa };
 }
 
 /** Scenario 2, provisional 2026 pair built on ohioResidentPennsylvaniaCommuter2026. */
 export function ohioResidentPennsylvaniaCommuterPair2026(paWithheld = '2303') {
   const ohio = ohioResidentPennsylvaniaCommuter2026(paWithheld);
-  const pa = paOhioResidentFromOriginals(federalOriginals(ohio.input));
+  // Ohio draft tax 1619 (hand-derived in oh-pa-reciprocal-withholding-refund.yaml).
+  const pa = paOhioResidentFromOriginals(federalOriginals(ohio.input), '1619');
   return { ohio, pa };
 }
 

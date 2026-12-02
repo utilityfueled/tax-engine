@@ -3,7 +3,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { PDFDocument } from "pdf-lib";
 import { z } from "zod";
-import { calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense, type OrdinaryW2Form1040Result } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { calculateJointOrdinaryWageForm1040, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense, type OrdinaryW2Form1040Result } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { TaxpayerSchema, W2Schema } from "@/models/inputs.js";
 import { d } from "@/utils/decimal.js";
 import { renderSingleEducatorSchedule1 } from "./single-educator-schedule-1.js";
@@ -27,6 +27,9 @@ const paperFacts = z.object({
   digitalAssetAnswer: z.literal(false), presidentialElectionFund: z.boolean(), thirdPartyDesignee: z.literal(false),
   ipPinAssigned: z.literal(false), selfPrepared: z.literal(true),
 });
+const spousePaperFacts = paperFacts.pick({ firstName: true, middleInitial: true, lastName: true, ssn: true, occupation: true,
+  usMainHomeMoreThanHalfYear: true, digitalAssetAnswer: true, ipPinAssigned: true, presidentialElectionFund: true,
+}).extend({ workAuthorizedAtFiling: z.boolean().nullish() });
 const originalW2Facts = z.object({
   sourceTaxYear: year, sourceReference: text, employeeSsn: z.string().regex(/^\d{9}$/u),
   employerEin: z.string().regex(/^\d{9}$/u), employerName: text, box1Wages: money,
@@ -60,7 +63,7 @@ const annualCells = {
     "25d": "f2_23", "32a": "Line31-32_ReadOrder[0].f2_31", "32c": "f2_33", "33": "f2_34", "34": "f2_35", "35a": "f2_36", "37": "f2_40",
   },
 } as const;
-const wageCells = { "1a": "f1_47", "1z": "f1_57", "8": "f1_72", "9": "f1_73", "10": "f1_74", "11a": "f1_75" } as const;
+const wageCells = { "1a": "f1_47", "1z": "f1_57", "2b": "f1_59", "8": "f1_72", "9": "f1_73", "10": "f1_74", "11a": "f1_75" } as const;
 
 export interface OrdinaryW2PaperFormInput {
   readonly sources: unknown;
@@ -76,7 +79,9 @@ export interface OrdinaryW2PaperPacketInput extends WagePaperFormInput {
   readonly copyB: Uint8Array;
 }
 
-function checkPaperForm(input: OrdinaryW2PaperFormInput, paper: z.infer<typeof uploadedCopyB> | z.infer<typeof separateCopyB>) {
+function checkPaperForm(input: OrdinaryW2PaperFormInput, paper: z.infer<typeof paperFacts> & {
+  originalW2: z.infer<typeof uploadedCopyB>["originalW2"] | z.infer<typeof separateCopyB>["originalW2"];
+}, jointSpouse?: z.infer<typeof spousePaperFacts>) {
   const { taxpayer, w2 } = sourceIdentity.parse(input.sources);
   const workpaper = workpaperIdentity.parse(input.workpaper);
   const name = [paper.firstName, paper.middleInitial].filter(Boolean).join(" ");
@@ -85,7 +90,7 @@ function checkPaperForm(input: OrdinaryW2PaperFormInput, paper: z.infer<typeof u
   if (paper.taxYear !== taxpayer.taxYear || original.sourceTaxYear !== paper.taxYear
       || (paper.taxYear === 2026 && paper.workAuthorizedAtFiling !== true)
       || normalized(name) !== normalized(taxpayer.primary.firstName) || normalized(paper.lastName) !== normalized(taxpayer.primary.lastName)
-      || paper.ssn !== taxpayer.primary.ssn.replaceAll("-", "") || original.employeeSsn !== paper.ssn
+      || paper.ssn !== taxpayer.primary.ssn.replaceAll("-", "") || original.employeeSsn !== (jointSpouse && w2.accountHolder === "spouse" ? jointSpouse.ssn : paper.ssn)
       || original.employerEin !== w2.employer.ein.replaceAll("-", "") || normalized(original.employerName) !== normalized(w2.employer.name)
       || !d(original.box1Wages).eq(w2.wages) || !d(original.box2FederalWithholding).eq(w2.federalWithheld)
       || original.sourceReference !== workpaper.originalW2.sourceReference
@@ -95,10 +100,10 @@ function checkPaperForm(input: OrdinaryW2PaperFormInput, paper: z.infer<typeof u
   const template = Uint8Array.from(input.template);
   if (bytesToHex(sha256(template)) !== blanks[paper.taxYear]) throw new Error("Unexpected Form 1040 revision.");
 
-  return { paper, name, template };
+  return { paper, name, template, jointSpouse };
 }
 
-async function renderPaperForm({ paper, name, template }: ReturnType<typeof checkPaperForm>,
+async function renderPaperForm({ paper, name, template, jointSpouse }: ReturnType<typeof checkPaperForm>,
   result: OrdinaryW2Form1040Result, refundElection?: OrdinaryW2RefundElection) {
   const refund = refundElection === undefined ? undefined
     : readOrdinaryW2RefundElection(refundElection, paper.taxYear, result.lines["35a"]);
@@ -110,15 +115,23 @@ async function renderPaperForm({ paper, name, template }: ReturnType<typeof chec
   const form = doc.getForm();
   const write = await officialPaperTextWriter(doc);
   for (const [id, value] of Object.entries({
+    ...(jointSpouse ? { f1_17: [jointSpouse.firstName, jointSpouse.middleInitial].filter(Boolean).join(" "),
+      f1_18: jointSpouse.lastName, f1_19: jointSpouse.ssn } : {}),
     f1_14: name, f1_15: paper.lastName, f1_16: paper.ssn, "Address_ReadOrder[0].f1_20": paper.street,
     "Address_ReadOrder[0].f1_21": paper.apt, "Address_ReadOrder[0].f1_22": paper.city,
     "Address_ReadOrder[0].f1_23": paper.state, "Address_ReadOrder[0].f1_24": paper.zip,
   })) if (value) write(pg(1, id + "[0]"), value);
   write(pg(2, paper.taxYear === 2026 ? "f2_45[0]" : "f2_40[0]"), paper.occupation);
-  form.getCheckBox(pg(1, paper.taxYear === 2026 ? "c1_8[0]" : "Checkbox_ReadOrder[0].c1_8[0]")).check();
+  const status = jointSpouse ? "c1_8[1]" : "c1_8[0]";
+  form.getCheckBox(pg(1, paper.taxYear === 2026 ? status : "Checkbox_ReadOrder[0]." + status)).check();
+  if (jointSpouse) {
+    write(pg(2, paper.taxYear === 2026 ? "f2_47[0]" : "f2_42[0]"), jointSpouse.occupation);
+    if (jointSpouse.presidentialElectionFund) form.getCheckBox(pg(1, "c1_7[0]")).check();
+    if (paper.taxYear === 2026) form.getCheckBox(pg(1, "c1_12[0]")).check();
+  }
   form.getCheckBox(pg(1, "c1_10[1]")).check(); // Digital assets: No.
   if (paper.taxYear === 2026) form.getCheckBox(pg(1, "c1_11[0]")).check(); // Taxpayer work authorization: Yes.
-  if (paper.usMainHomeMoreThanHalfYear) form.getCheckBox(pg(1, "c1_5[0]")).check();
+  if (paper.usMainHomeMoreThanHalfYear && (!jointSpouse || jointSpouse.usMainHomeMoreThanHalfYear)) form.getCheckBox(pg(1, "c1_5[0]")).check();
   if (paper.presidentialElectionFund) form.getCheckBox(pg(1, "c1_6[0]")).check();
   form.getCheckBox(pg(2, paper.taxYear === 2026 ? "c2_16[1]" : "c2_17[1]")).check();
   for (const [page, cells] of [[1, wageCells], [2, annualCells[paper.taxYear]]] as const) {
@@ -161,6 +174,82 @@ async function verifiedCopyB(bytes: Uint8Array, expectedSha256: string) {
   const originalDocument = await PDFDocument.load(employeeCopyB);
   if (originalDocument.getPageCount() !== 1) throw new Error("Choose the single employee Copy B page confirmed for this workpaper.");
   return employeeCopyB;
+}
+
+const paperOriginal = z.discriminatedUnion("copyBDelivery", [uploadedCopyB.shape.originalW2, separateCopyB.shape.originalW2]);
+const twoStatementPaper = paperFacts.extend({ originalW2s: z.tuple([paperOriginal, paperOriginal]) });
+
+export async function prepareTwoOrdinaryW2PaperPacket(input: WagePaperFormInput & {
+  copyBs: readonly [Uint8Array | undefined, Uint8Array | undefined];
+}) {
+  const result = calculateTwoOrdinaryW2Form1040(input.sources, input.workpaper, input.observedThrough);
+  const sources = z.object({ taxpayer: TaxpayerSchema, w2s: z.tuple([W2Schema, W2Schema]) }).parse(input.sources);
+  const reference = workpaperIdentity.shape.originalW2;
+  const workpaper = z.object({ originalW2s: z.tuple([reference, reference]) }).parse(input.workpaper);
+  const { originalW2s, ...paper } = twoStatementPaper.parse(input.paper);
+  const [first, second] = originalW2s;
+  if (first.copyBDelivery === "uploaded-original" && second.copyBDelivery === "uploaded-original" &&
+      (first.copyBDocumentId === second.copyBDocumentId || first.copyBDocumentSha256 === second.copyBDocumentSha256)) {
+    throw new Error("Confirm a distinct employee Copy B from each employer.");
+  }
+  const checked = originalW2s.map((originalW2, index) => checkPaperForm({
+    ...input, sources: { taxpayer: sources.taxpayer, w2: sources.w2s[index] },
+    workpaper: { originalW2: workpaper.originalW2s[index] },
+  }, { ...paper, originalW2 }));
+  async function copyAt(index: 0 | 1) {
+    const original = originalW2s[index];
+    const bytes = input.copyBs[index];
+    if (original.copyBDelivery === "separate-paper") {
+      if (bytes) throw new Error("Attach the separately confirmed paper Copy B.");
+      return undefined;
+    }
+    if (!bytes) throw new Error("The confirmed W-2 Copy B is missing.");
+    return verifiedCopyB(bytes, original.copyBDocumentSha256);
+  }
+  const employeeCopyBs = await Promise.all([copyAt(0), copyAt(1)]);
+  return { ...await renderPaperForm(checked[0], result, input.refundElection), employeeCopyBs };
+}
+
+export async function prepareJointOrdinaryWagePaperPacket(input: WagePaperFormInput & {
+  copyBs: readonly (Uint8Array | undefined)[];
+}) {
+  const result = calculateJointOrdinaryWageForm1040(input.sources, input.workpaper, input.observedThrough);
+  const sources = z.object({ taxpayer: TaxpayerSchema, w2s: z.array(W2Schema) }).parse(input.sources);
+  const originals = z.object({ originalW2s: z.array(workpaperIdentity.shape.originalW2) }).parse(input.workpaper).originalW2s;
+  const { originalW2s, spouse, ...identity } = paperFacts.extend({ originalW2s: z.array(paperOriginal).min(1).max(2),
+    spouse: spousePaperFacts }).parse(input.paper);
+  const taxpayerSpouse = sources.taxpayer.spouse;
+  const uploads = originalW2s.filter(w2 => w2.copyBDelivery === "uploaded-original");
+  if (!taxpayerSpouse || normalized([spouse.firstName, spouse.middleInitial].filter(Boolean).join(" ")) !== normalized(taxpayerSpouse.firstName) ||
+      normalized(spouse.lastName) !== normalized(taxpayerSpouse.lastName) || spouse.ssn !== taxpayerSpouse.ssn.replaceAll("-", "") ||
+      (identity.taxYear === 2026 && spouse.workAuthorizedAtFiling !== true) || originalW2s.length !== sources.w2s.length ||
+      originalW2s.length !== input.copyBs.length || new Set(uploads.map(w2 => w2.copyBDocumentId)).size !== uploads.length ||
+      new Set(uploads.map(w2 => w2.copyBDocumentSha256)).size !== uploads.length) throw new Error("Match both spouses and each original W-2 before printing.");
+  const checked = originalW2s.map((originalW2, index) => checkPaperForm({
+    ...input, sources: { taxpayer: sources.taxpayer, w2: sources.w2s[index] }, workpaper: { originalW2: originals[index] },
+  }, { ...identity, originalW2 }, spouse));
+  const employeeCopyBs = await Promise.all(originalW2s.map(async (original, index) => {
+    const bytes = input.copyBs[index];
+    if (original.copyBDelivery === "separate-paper" && !bytes) return undefined;
+    if (original.copyBDelivery !== "uploaded-original" || !bytes) throw new Error("Reconcile each W-2 attachment against its delivery choice.");
+    return verifiedCopyB(bytes, original.copyBDocumentSha256);
+  }));
+  return { ...await renderPaperForm(checked[0], result, input.refundElection), employeeCopyBs };
+}
+
+export async function prepareOrdinaryBankInterestPaperPacket(input: WagePaperFormInput & { copyB?: Uint8Array }) {
+  const paper = z.union([uploadedCopyB, separateCopyB]).parse(input.paper);
+  const checked = checkPaperForm(input, paper);
+  const result = calculateOrdinaryW2WithBankInterest(input.sources, input.workpaper, input.observedThrough);
+  const original = paper.originalW2;
+  let employeeCopyB: Uint8Array | undefined;
+  if (original.copyBDelivery === "uploaded-original") {
+    if (!input.copyB) throw new Error("The confirmed W-2 Copy B is missing.");
+    employeeCopyB = await verifiedCopyB(input.copyB, original.copyBDocumentSha256);
+  } else if (input.copyB) {
+    throw new Error("Attach the separately confirmed paper Copy B.");
+  }
+  return { ...await renderPaperForm(checked, result, input.refundElection), employeeCopyB };
 }
 
 /** Complete private 1040 and Schedule 1 for a teacher with one W-2 and dated classroom receipts. */

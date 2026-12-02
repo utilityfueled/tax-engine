@@ -224,7 +224,7 @@ describe('Scenario 6: conflicting facts and unknown versus zero withholding in a
       const [row] = pa.sources.otherStateTaxes.jurisdictions;
       if (!row) throw new Error('Fictional Ohio history required');
       row.incomeTaxWithheld = recorded;
-      expect(() => pa2025(pa), recorded).toThrow(recorded === '' ? /unknown/ : /exact home-state withholding/);
+      expect(() => pa2025(pa), recorded).toThrow(recorded === '' ? /unknown/ : /home-state W-2 withholding must equal the actual home-state account withholding exactly/);
     }
   });
 

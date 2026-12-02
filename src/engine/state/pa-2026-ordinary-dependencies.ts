@@ -183,9 +183,12 @@ export function calculatePA2026OrdinaryDependencies(input:TaxYearInput,p:PAOrdin
  // Ordinary facts replay admits a positive amount without a global locality only after matching every purchase original.
  const hasUnsupportedUseTax = !p.useTax.isZero() && (p.facts.useTax.locality !== undefined || sources.estimatedTaxReview2026 !== undefined);
  // Spec: state/pa-reciprocal-ohio-refund.yaml#draft-2026. Ohio refunds reciprocal withholding; no PA credit.
- const other=sources.otherStateTaxes;
+ // The composer has already reconciled a full-year nonresident's home-state account without any PA credit.
+ const other=sources.otherStateTaxes,domicile=input.paResidencySources?.residency.domicilePeriods??[];
  const reciprocalOhioOnly=other.status==='actual_payments'&&other.reciprocalOhioRefundSources!==undefined&&other.residentCreditSources===undefined&&other.refundedDigitalSources===undefined&&other.refundedRoyaltySources===undefined&&other.pendingOIDOHSources===undefined;
- if((other.status!=='none_paid'&&!reciprocalOhioOnly)||hasUnsupportedPrepayment||p.facts.payments.priorCredit.status!=='none'||hasUnsupportedUseTax)fail('other state payments, PA prepayments, carryforward or use tax require their separate methods');
+ const nonresidentHomeHistory=other.status==='actual_payments'&&income.residencyStatus==='nonresident'&&domicile.length>0&&domicile.every(period=>period.state!=='PA')
+  &&other.residentCreditSources===undefined&&other.refundedDigitalSources===undefined&&other.refundedRoyaltySources===undefined&&other.pendingOIDOHSources===undefined;
+ if((other.status!=='none_paid'&&!reciprocalOhioOnly&&!nonresidentHomeHistory)||hasUnsupportedPrepayment||p.facts.payments.priorCredit.status!=='none'||hasUnsupportedUseTax)fail('other state payments, PA prepayments, carryforward or use tax require their separate methods');
  if (income.residencyStatus === 'resident' && r.residency.domicilePeriods.length === 2) {
   const formerDomicile = r.residency.domicilePeriods[0].state;
   const stateName = formerDomicile === 'FL' ? 'Florida' : formerDomicile === 'TX' ? 'Texas' : undefined;

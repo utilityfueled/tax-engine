@@ -270,9 +270,10 @@ function W2Card({
   onUploadDocuments,
   onRemove,
   removable,
-  availableSuggestions,
+  availableSuggestions, documents,
   originalInput, originalIndex, onSourcesChange,
 }: {
+  documents: ReturnWorkspaceRecord["documents"];
   originalInput: W2StateLocalSourceContext | null; originalIndex: number; onSourcesChange: (sources: W2EntryData["stateLocalSources"]) => void;
   index: number;
   entry: W2EntryData;
@@ -430,7 +431,9 @@ function W2Card({
             availableSuggestions.map((suggestion) => (
               <div className="guided-doc-helper-result" key={`${index}:${suggestion.documentId}`}>
                 <div>
-                  <strong>{suggestion.documentLabel}</strong>
+                  <strong>{suggestion.sourceType === "upload"
+                    ? documents.find(document => document.id === suggestion.documentId)?.name || suggestion.documentLabel
+                    : suggestion.documentLabel}</strong>
                   {isOfficialFixtureSourceType(suggestion.sourceType) ? (
                     <p className="guided-doc-helper-meta">IRS sample values for testing only.</p>
                   ) : null}
@@ -1047,6 +1050,7 @@ export function SectionW2Income({
               onRemove={() => removeEntry(index)}
               removable={current.length > 1}
               availableSuggestions={suggestions}
+              documents={workspace.documents}
               originalInput={originalInput}
               originalIndex={buildW2Inputs(current.slice(0, index)).length}
               onSourcesChange={stateLocalSources => onEntriesChange(current.map((row, i) => i === index ? { ...row, stateLocalSources } : row))}
