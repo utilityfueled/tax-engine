@@ -10,6 +10,8 @@ export interface Ohio2026MoverShape {
   service: Array<{ from: string; to: string; serviceState: string; wages: string }>;
   /** Separate employers; when absent, one W-2 uses wages, rows and service above. */
   employers?: Array<{ wages: string; rows: Ohio2026MoverShape['rows']; service: Ohio2026MoverShape['service'] }>;
+  /** Box 12 amounts printed on the first W-2 (box 1 already excludes any elective deferral). */
+  box12?: Partial<Record<'box12CodeD' | 'box12CodeE' | 'box12CodeG' | 'box12CodeS' | 'box12CodeAA' | 'box12CodeBB' | 'box12CodeW', string>>;
 }
 
 export const mover2026Into: Ohio2026MoverShape = {
@@ -48,7 +50,7 @@ export function ohio2026MoverFixture(shape: Ohio2026MoverShape, balancePaid?: st
     const wages = employer.wages, name = position ? `Fictional Corporation ${position + 1}` : base.employer.name, ein = position ? `90-70009${position + 10}` : base.employer.ein;
     const printed = { ...base, employer: { name, ein }, wages, socialSecurityWages: wages, medicareWages: wages,
       socialSecurityWithheld: (Number(wages) * 0.062).toFixed(2), medicareWithheld: (Number(wages) * 0.0145).toFixed(2),
-      state: first.state, stateWages: first.wages, stateTaxWithheld: first.withheld };
+      state: first.state, stateWages: first.wages, stateTaxWithheld: first.withheld, ...(position === 0 ? shape.box12 : {}) };
     packet.input.w2s.push({ ...printed, stateLocalSources: { ...reporting, sourceReference: `PRIVATE-CURRENT-W2-${position}`, originalW2: structuredClone(printed),
       stateReporting: employer.rows.length > 1 ? 'multiple' : 'single',
       stateRows: employer.rows.map((row, index) => ({ printedRow: index + 1, sourceReference: `PRIVATE-2026-ROW-${position}-${index + 1}`, state: row.state as 'OH',

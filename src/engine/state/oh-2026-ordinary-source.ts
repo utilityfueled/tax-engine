@@ -493,7 +493,11 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
     const otherDomicileRowWages = actual.stateRows.filter(domicileRow).reduce((sum, row) => sum.plus(row.wages), new Decimal(0));
     let nonOhioPeriodWages = new Decimal(0);
     withholding = withholding.plus(actual.stateRows.filter(row => row.state === 'OH').reduce((sum, row) => sum.plus(row.withheld), new Decimal(0)));
-    for (const key of ['socialSecurityTips', 'allocatedTips', 'box10DependentCareBenefits', 'box12CodeW', 'box12CodeD', 'box12CodeE', 'box12CodeF', 'box12CodeG', 'box12CodeH', 'box12CodeS', 'box12CodeAA', 'box12CodeBB', 'box12CodeEE', 'box12CodeT'] as const) if (!cash(w2[key]).isZero()) fail('actual nonspecial W2 boxes including known zero required');
+    // Spec state/oh-w2-box12-retirement-codes.yaml: elective deferrals (D, E, G, S) are already outside box 1 and
+    // designated Roth amounts (AA, BB) already inside it; Ohio line 1 is federal AGI, so they only need known amounts.
+    for (const key of ['box12CodeD', 'box12CodeE', 'box12CodeG', 'box12CodeS', 'box12CodeAA', 'box12CodeBB'] as const) cash(w2[key]);
+    if (!cash(w2.box12CodeW).isZero()) fail('box 12 code W employer HSA contributions need the separate Form 8889 method');
+    for (const key of ['socialSecurityTips', 'allocatedTips', 'box10DependentCareBenefits', 'box12CodeF', 'box12CodeH', 'box12CodeEE', 'box12CodeT'] as const) if (!cash(w2[key]).isZero()) fail('actual nonspecial W2 boxes including known zero required');
     for (const key of ['federalWithheld', 'socialSecurityWages', 'socialSecurityWithheld', 'medicareWages', 'medicareWithheld'] as const) cash(w2[key]);
     if (w2.box12CodeQ !== undefined && cash(w2.box12CodeQ).gt(0)) fail('reported combat pay requires its separate military compensation method');
     if (w2.militaryService || (w2.box12CodeP !== undefined && !cash(w2.box12CodeP).isZero()) || w2.box12CodeTP !== undefined || w2.box12CodeTT !== undefined || w2.treasuryTippedOccupationCodes !== undefined) fail('special compensation requires its separate source method');

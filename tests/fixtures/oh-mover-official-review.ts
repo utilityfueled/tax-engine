@@ -28,6 +28,8 @@ export interface OhioMoverShape {
   /** One code 7 non-IRA pension paid on account of retirement. */
   pension?: { gross: string; federalWithheld: string; ohioWithheld: string; code?: string };
   dateOfBirth?: string;
+  /** Box 12 amounts printed on the first W-2 (box 1 already excludes any elective deferral). */
+  box12?: Partial<Record<'box12CodeD' | 'box12CodeE' | 'box12CodeG' | 'box12CodeAA' | 'box12CodeBB' | 'box12CodeW', string>>;
 }
 
 export const moverIntoOhio: OhioMoverShape = {
@@ -77,7 +79,7 @@ export function ohioMoverFixture(shape: OhioMoverShape) {
     const record = { ...base, employer: { name: statement.employer, ein: statement.ein },
       wages, socialSecurityWages: wages, medicareWages: wages, federalWithheld: statement.federalWithheld,
       socialSecurityWithheld: (Number(wages) * 0.062).toFixed(2), medicareWithheld: (Number(wages) * 0.0145).toFixed(2),
-      state: first.state, stateWages: first.wages, stateTaxWithheld: first.withheld };
+      state: first.state, stateWages: first.wages, stateTaxWithheld: first.withheld, ...(position === 0 ? shape.box12 : {}) };
     return { ...record, stateLocalSources: { ...proof, sourceReference: `PRIVATE-FICTIONAL-W2-ORIGINAL-${position + 1}`, originalW2: structuredClone(record),
       stateReporting: statement.rows.length === 1 ? 'single' as const : 'multiple' as const,
       stateRows: statement.rows.map((row, index) => ({ printedRow: index + 1, sourceReference: `PRIVATE-FICTIONAL-W2-${position + 1}-ROW-${index + 1}`, state: row.state as 'OH',
