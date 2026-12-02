@@ -73,6 +73,11 @@ it("reconciles one child's earned income and additional child tax credits", () =
     expect(result.schedule8812.lines.find(row => row.line === "20")?.value.toFixed()).toBe("4125");
     expect(result.familyCredits?.months).toBe(9);
     expect(result.familyCredits?.schedule3A?.form1040Line32c?.toFixed()).toBe(year === 2026 ? "5059" : undefined);
+    if (year === 2026) {
+      const lines = result.familyCredits!.schedule3A!.lines;
+      expect(lines.find(row => row.line === "1a")?.value.toFixed()).toBe("5059");
+      expect(lines.find(row => row.line === "1b")?.value.toFixed()).toBe("0");
+    }
     for (const evidence of [
       { ...refundableChild, claimantEligibility: { ...refundableChild.claimantEligibility, primaryQualifyingChildOfAnotherTaxpayer: true } },
       { ...refundableChild, disallowanceSources: { ...refundableChild.disallowanceSources, reviewedThroughDate: "2026-11-30" } },

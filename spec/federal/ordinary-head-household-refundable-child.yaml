@@ -18,5 +18,5 @@ lines:
     testRef: "tests/engine/forms/head-household-child.test.ts::reconciles one child's earned income and additional child tax credits"
   - line: "Form 1040 lines 24, 25a, 27a, 28, 32–35a and 2026 Schedule 3-A"
     description: "Refundable credits and full refund"
-    formula: "Total tax is zero after the nonrefundable credit. At 1000 federal withholding, 2025 line 32 = 3261 + 1562 = 4823, and 33/34/35a = 5823. Provisional 2026 line 32a = 3447 + 1612 = 5059. Require original 2026 return, citizenship and affirmative benefit election. Schedule 3-A 1a/1b carry EIC/ACTC; line 2 = 5059; 3/4/5 zero; 6 = 5059; 7 yes; 8 = 0. Form 1040 lines 32b/32c = 0/5059; 33/34/35a = 6059."
+    formula: "Total tax is zero after the nonrefundable credit. At 1000 federal withholding, 2025 line 32 = 3261 + 1562 = 4823, and 33/34/35a = 5823. Provisional 2026 line 32a = 3447 + 1612 = 5059. Require original 2026 return, citizenship and affirmative benefit election. Schedule 3-A 1a = 5059 from Form 1040 line 32a, 1b = 0 from Form 1040 line 31, and 2 = 5059; 3/4/5 zero; 6 = 5059; 7 yes; 8 = 0. Form 1040 lines 32b/32c = 0/5059; 33/34/35a = 6059."
     testRef: "tests/engine/forms/head-household-child.test.ts::reconciles one child's earned income and additional child tax credits"
