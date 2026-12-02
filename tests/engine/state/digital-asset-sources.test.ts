@@ -7,7 +7,7 @@ import { buildOhioResidentReturnInput } from '@/engine/state/oh-input-adapter.js
 import { normalizeDigitalAssetCapitalInput } from '@/engine/forms/digital-asset-capital-input.js';
 import { calculateDigitalAssetStateSources } from '@/engine/state/digital-asset-sources.js';
 import { calculateOhioScheduleOfWithholding } from '@/engine/state/oh-schedule-of-withholding.js';
-import { d } from '@/utils/decimal.js';
+import { d, roundDollar } from '@/utils/decimal.js';
 import { simpleW2Fixture } from '../../fixtures/simple-w2.js';
 import { actualDigitalAssetSource } from '../../fixtures/digital-asset-sources.js';
 
@@ -35,7 +35,9 @@ it('routes original Ohio digital withholding once without adding another gain', 
   const second = source('PA', 'primary', 'Original DA2', '0.20'); second.transactions[0].costBasis = second.transactions[0].proceeds;
   const actual = input([source('OH'), second]), federal = calculateFederalTax(actual);
   const ohio = buildOhioResidentReturnInput(actual, federal);
-  expect(federal.capitalGainLoss.toFixed()).toBe('10.25'); expect(ohio.federalAgi.eq(federal.agi)).toBe(true);
+  expect(federal.capitalGainLoss.toFixed()).toBe('10.25');
+  // Ohio IT 1040 line 1 is federal AGI rounded once on every 2025 path (spec state/oh-cents-source-rounding.yaml#every-path).
+  expect(ohio.federalAgi.eq(roundDollar(federal.agi))).toBe(true);
   expect(ohio.ohioWithholding.toFixed()).toBe('0.1');
   const audit = calculateOhioScheduleOfWithholding({ form1099Bs: calculateDigitalAssetStateSources(actual, 'OH').form1099B });
   expect(audit.line5e_1099BOhioWithholding.toFixed()).toBe('0');

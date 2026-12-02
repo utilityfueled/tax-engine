@@ -127,3 +127,17 @@ lines:
       saveGuidedFlowState / loadGuidedFlowState the workspace packet prints the same rounded
       amounts as the single-resident-cents line (42716, 40566, 741, 451, 211, 662, 79).
     testRef: "tests/apps/web/oh-cents-saved-round-trip.test.ts::OH cents single resident prints rounded amounts after save and reopen"
+  - line: "every-path"
+    description: "IT 1040 line 1 is federal AGI rounded once on every 2025 path, including a return with no Ohio residency sources"
+    formula: |
+      The adapter (src/engine/state/oh-input-adapter.ts) sets federalAgi = roundDollar(federal AGI) for every 2025 return,
+      not only when residency sources are present; before this the no-residency path kept the cents and only the print
+      rounded (toFixed(0)). Booklet p.5 "Round all figures to the nearest dollar"; p.17 exemption bands ($40,000 or less:
+      $2,400; $40,001-$80,000: $2,150). Single W-2 40,000.40: line 1 40,000, exemption 2,400, line 5 37,600, tax
+      342 + 2.75% x 11,550 = 659.625 -> 660 (unrounded: exemption 2,150, tax 667). W-2 40,000.50: line 1 40,001,
+      exemption 2,150, line 5 37,851, tax 342 + 2.75% x 11,801 = 666.53 -> 667. The 1099-DA fixture (85,200.02) now holds
+      85,200 on engine lines 1 and 3.
+    testRef: "tests/engine/state/oh-agi-rounding-every-path.test.ts::OH 2025 IT 1040 line 1 rounds federal AGI 40,000.40 to 40,000 without residency sources, so the 2,400 exemption tier applies"
+    testRefs:
+      - "tests/engine/state/oh-agi-rounding-every-path.test.ts::OH 2025 IT 1040 line 1 rounds 40,000.50 up to 40,001, which is the 2,150 exemption tier"
+      - "tests/engine/state/oh-sd-100-it1040-agi-agreement.test.ts::OH SD 100 line 1 equals the printed IT 1040 lines 1 and 3 for the 1099-DA market-discount fixture"
