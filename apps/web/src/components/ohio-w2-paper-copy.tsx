@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import type { GuidedFlowState } from "@/lib/guided-interview-flow";
-import type { OhioW2PaperDetails } from "@/pdf/ordinary-w2-paper-oh1040";
+import type { OhioW2PaperCopy, OhioW2PaperDetails } from "@/pdf/ordinary-w2-paper-oh1040";
 
 const fields = [
   ["firstName", "Employee first name"], ["middleInitial", "Middle initial, if any"], ["lastName", "Employee last name"],
@@ -12,6 +12,12 @@ const fields = [
   ["ohioEmployerID", "Box 15 · Employer Ohio ID, including every digit"], ["stateWages", "Box 16 · Ohio wages"],
   ["stateWithheld", "Box 17 · Ohio income tax withheld"],
 ] as const;
+const secondFields = [
+  ["employerEin", "Box b · Employer EIN"], ["wages", "Box 1 · Wages"], ["federalWithheld", "Box 2 · Federal income tax withheld"],
+  ["ohioEmployerID", "Box 15 · Employer Ohio ID, including every digit"], ["stateWages", "Box 16 · Ohio wages"],
+  ["stateWithheld", "Box 17 · Ohio income tax withheld"],
+] as const;
+const emptyCopy: OhioW2PaperCopy = { employerEin: "", ohioEmployerID: "", wages: "", federalWithheld: "", stateWages: "", stateWithheld: "" };
 const contact = [
   ["street", "Current mailing street or P.O. box"], ["apartment", "Apartment or suite, if any"],
   ["city", "Mailing city"], ["state", "Mailing state abbreviation"], ["zip", "Five-digit mailing ZIP"],
@@ -32,12 +38,16 @@ export function OhioW2PaperCopy(props: Props) {
 
 function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
   const [paper, setPaper] = useState(empty);
+  // Spec state/oh-w2-paper-extensions.yaml#saved-two-employers: a second employer confirmed on the federal path.
+  const twoEmployers = (state.sectionData["income-w2"]?.entries.length ?? 0) === 2;
+  const [second, setSecond] = useState(emptyCopy);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [prepared, setPrepared] = useState<{ url: string; refund: string; amountDue: string; pageCount: number; state: GuidedFlowState; workspace: ReturnWorkspaceRecord } | null>(null);
   const request = useRef(0);
   useEffect(() => {
     setPaper(empty);
+    setSecond(emptyCopy);
     setPrepared(null);
     setError("");
     setPending(false);
@@ -46,6 +56,12 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
   useEffect(() => () => { if (prepared) URL.revokeObjectURL(prepared.url); }, [prepared]);
   function edit(key: keyof typeof empty, value: string | boolean) {
     setPaper(current => ({ ...current, confirmed: false, [key]: value }));
+    setPrepared(null);
+    setError("");
+  }
+  function editSecond(key: keyof OhioW2PaperCopy, value: string) {
+    setSecond(current => ({ ...current, [key]: value }));
+    setPaper(current => ({ ...current, confirmed: false }));
     setPrepared(null);
     setError("");
   }
@@ -59,7 +75,8 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
       const { prepareSavedOhioW2PaperPacket } = await import("@/lib/saved-ohio-w2-paper-packet");
       const blank = await fetch("/api/workspace/paper-rehearsal-blank?year=2025&form=oh-it1040-bundle", { cache: "no-store" });
       if (!blank.ok) throw new Error("The official 2025 Ohio forms are unavailable.");
-      const { packet, refund, amountDue, pageCount } = await prepareSavedOhioW2PaperPacket({ state, workspace, cacheWorkspaceId, paper, template: new Uint8Array(await blank.arrayBuffer()) });
+      const { packet, refund, amountDue, pageCount } = await prepareSavedOhioW2PaperPacket({ state, workspace, cacheWorkspaceId,
+        paper: twoEmployers ? { ...paper, additionalCopies: [second] } : paper, template: new Uint8Array(await blank.arrayBuffer()) });
       if (request.current === id) setPrepared({ state, workspace, refund, amountDue, pageCount, url: URL.createObjectURL(new Blob([Uint8Array.from(packet)], { type: "application/pdf" })) });
     } catch (failure) {
       if (request.current === id) setError(failure instanceof Error ? failure.message : "Unable to prepare the Ohio return.");
@@ -74,16 +91,20 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
     <label key={key}>{label} <input autoComplete="off" value={paper[key]} onChange={event => edit(key, event.target.value)} /></label>;
   return <section aria-label="Private Ohio paper return">
     <h3>2025 Ohio IT 1040</h3>
-    <p>For a full-year resident with one Ohio W-2 and a refund, or a balance of $500 or less paid with the return. Ohio mails paper-return refunds to the address on the return.</p>
+    <p>For a full-year resident with one or two Ohio W-2s and a refund, or a balance of $500 or less paid with the return. Ohio mails paper-return refunds to the address on the return.</p>
     <fieldset disabled={pending}>
       <legend>Your employer-issued 2025 W-2 Copy 2 for Ohio</legend>
       {fields.map(input)}
     </fieldset>
+    {twoEmployers && <fieldset disabled={pending}>
+      <legend>Your second employer&apos;s 2025 W-2 Copy 2 for Ohio</legend>
+      {secondFields.map(([key, label]) => <label key={key}>{label} <input autoComplete="off" value={second[key]} onChange={event => editSecond(key, event.target.value)} /></label>)}
+    </fieldset>}
     <fieldset disabled={pending}>
       <legend>Where Ohio should mail your refund check</legend>
       {contact.map(input)}
       <label><input type="checkbox" checked={paper.confirmed} onChange={event => edit("confirmed", event.target.checked)} />
-        I checked the mailing address and telephone. I have the original Ohio Copy 2 shown above and will include it after the state schedules.</label>
+        I checked the mailing address and telephone. I have each original Ohio Copy 2 shown above and will include it after the state schedules.</label>
       <button type="button" className="utility-button" disabled={!paper.confirmed || pending} onClick={() => void prepare()}>
         {pending ? "Preparing Ohio papers…" : "Prepare Ohio IT 1040 and Schedule of Withholding"}
       </button>
@@ -94,7 +115,7 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
       {late && <p>Ohio may assess a separate late-filing penalty after receiving your return.</p>}
       {latest.amountDue === "0"
         ? <p>Requested refund: ${latest.refund}.</p>
-        : <p>Balance due: ${latest.amountDue} (IT 1040 line 22). Pay it by the filing date electronically at tax.ohio.gov/pay or by check with the Ohio IT 40P voucher.</p>}
+        : <p>Balance due: ${latest.amountDue} (IT 1040 line 22), due by April 15, 2026. Pay by electronic check or card at tax.ohio.gov/pay, or by check or money order payable to &quot;Ohio Treasurer of State&quot; with an Ohio Universal Payment Coupon (OUPC); write the tax year, &quot;IT 1040&quot; and the last four digits of your SSN on the memo line. Do not mail cash.</p>}
       <p>Print all {latest.pageCount === 4 ? "four" : latest.pageCount} pages. Sign and date IT 1040 page two and place each employer-issued Copy 2 after the last page. Leave the pages unstapled.</p>
     </>}
   </section>;

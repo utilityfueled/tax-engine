@@ -31,7 +31,7 @@ jobs:
       # Use the same major as the pinned recovery server, independent of PATH.
       TAX_ENGINE_TEST_POSTGRES_BIN: /usr/lib/postgresql/16/bin
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Fetch pinned previous-schema verification source
         run: git fetch --no-tags --depth=1 --no-recurse-submodules origin d32cb8cf3d607c643c4c7f7e1b845fcace61563f
       - name: Verify PostgreSQL recovery client/server majors
@@ -47,13 +47,13 @@ jobs:
           server_version_num="$(PGCONNECT_TIMEOUT=5 "$TAX_ENGINE_TEST_POSTGRES_BIN/psql" --no-psqlrc --no-password --tuples-only --no-align --command='SHOW server_version_num' "$TAX_ENGINE_TEST_AI_LEDGER_DATABASE_URL")" || exit 1
           [[ "$server_version_num" =~ ^16[0-9]{4}$ ]] || exit 1
           printf 'Loopback PostgreSQL server_version_num=%s\n' "$server_version_num"
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
           cache: pip

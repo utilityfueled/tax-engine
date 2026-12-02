@@ -10,7 +10,7 @@ import { d, max, roundDollar } from "@/utils/decimal.js";
 import { markReviewPdf } from "../../export-policy.js";
 import { loadPdfDocumentQuietly, setCheckBox, setTextField } from "../../pdf-utils.js";
 
-const page = "topmostSubform[0].Page1[0].";
+import { FORM_8889_PAPER_FIELDS } from "../form-8889-fields.js";
 const schedule1Income = "Schedule 1 (Form 1040) line 8f";
 
 export const FORM_8889_2026_CANDIDATE = Object.freeze({
@@ -30,35 +30,7 @@ export const FORM_8889_2026_CANDIDATE = Object.freeze({
     line20: schedule1Income,
     line21: "Schedule 2 (Form 1040) line 13d",
   }),
-  fields: Object.freeze({
-    name: `${page}f1_1[0]`,
-    ssn: `${page}f1_2[0]`,
-    selfOnly: `${page}c1_1[0]`,
-    family: `${page}c1_1[1]`,
-    line2: `${page}f1_3[0]`,
-    line3: `${page}f1_4[0]`,
-    line4: `${page}f1_5[0]`,
-    line5: `${page}f1_6[0]`,
-    line6: `${page}f1_7[0]`,
-    line7: `${page}f1_8[0]`,
-    line8: `${page}f1_9[0]`,
-    line9: `${page}f1_10[0]`,
-    line10: `${page}f1_11[0]`,
-    line11: `${page}f1_12[0]`,
-    line12: `${page}f1_13[0]`,
-    line13: `${page}f1_14[0]`,
-    line14a: `${page}f1_15[0]`,
-    line14b: `${page}f1_16[0]`,
-    line14c: `${page}f1_17[0]`,
-    line15: `${page}f1_18[0]`,
-    line16: `${page}f1_19[0]`,
-    line17a: `${page}c1_2[0]`,
-    line17b: `${page}f1_20[0]`,
-    line18: `${page}f1_21[0]`,
-    line19: `${page}f1_22[0]`,
-    line20: `${page}f1_23[0]`,
-    line21: `${page}f1_24[0]`,
-  }),
+  fields: FORM_8889_PAPER_FIELDS
 });
 
 interface OrdinaryHsaSourceConfirmation {

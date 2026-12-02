@@ -7,7 +7,7 @@ import { AI_TASKS, type AiTask } from "./ai-task-registry";
 import { documentClassificationSchema, documentExpenseSchema, documentIncomeSchema, documentSummarySchema,
   workspaceHelpSchema, workspaceSummarySchema, unsupportedRouteSchema, complexReconciliationSchema, documentSuggestionSchema } from "./ai-application-schemas";
 const Money = Decimal.clone({ precision: 80 });
-export const AI_APPLICATION_BINDING_VERSION = "source-proposals/3";
+export const AI_APPLICATION_BINDING_VERSION = "source-proposals/4";
 export const AI_APPLICATION_INSTRUCTIONS = [
   "Return only the actual task JSON schema, with disposition answer or abstain and supplied sourceIds.",
   "For document-classification, select the exact canonical documentType ID from the supplied schema; its label explains the meaning; keep the readable title separate. Use unknown only with abstain, and abstain only with unknown. A recognized unsupported form or other-document is descriptive and never establishes calculation support, a tax year or confirmed facts.",
@@ -203,6 +203,7 @@ export function validateWorkspaceNumericClaims(text: string, facts: WorkspaceNum
   }
 }
 const numeric = /^-?\d+(?:\.\d+)?$/;
+const groupedDollars = /^-?[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/u;
 function sourceAmounts(text: string): string[] {
   // Parentheses and explicit minus signs are part of the value, never discarded.
   return [...text.matchAll(/(?:\(\s*\$?\s*|[-+]?\s*\$?\s*)(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?\s*\)?/g)].map(match => {
@@ -261,6 +262,10 @@ export function parseApplicationTaskOutput(task: AiTask, payload: unknown, conte
         continue;
       }
       if (!fact.sourceQuote || !source.text.includes(fact.sourceQuote)) throw new Error("Known fact requires a literal source quote.");
+      if (task === "income-extraction" && fact.kind === "money" && groupedDollars.test(fact.value)) {
+        // The schema parser owns this copy. Retain the literal quotation and the provider observation as received.
+        fact.value = fact.value.replaceAll(",", "");
+      }
       if (fact.kind === "money" && !hasMoney(fact.sourceQuote, fact.value)) throw new Error("Monetary fact differs from its source.");
       if (task === "income-extraction") validateIncomeSourceBox(source.text, fact.name, fact.kind, fact.value, fact.sourceQuote);
       if (fact.kind === "date" && (!z.iso.date().safeParse(fact.value).success || !fact.sourceQuote.includes(fact.value))) throw new Error("Date is not unambiguously stated in its source.");
@@ -282,7 +287,12 @@ export function parseApplicationTaskOutput(task: AiTask, payload: unknown, conte
     if (task === "tax-explanation") validateWorkspaceDocumentCounts(text, context.workspaceNumericFacts ?? { taxYear: tax?.taxYear ?? null }, true);
     if (task !== "tax-explanation" || !tax || !validateForm1040AuditProse(text, tax, value.sourceIds)) {
       const auditEntries = tax?.auditEntries.filter(entry => value.sourceIds.includes(entry.id)) ?? [];
-      const numericProse = withoutVerifiedSummaryAmounts(text, auditEntries.map(entry => new Money(entry.value)));
+      let numericProse = withoutVerifiedSummaryAmounts(text, auditEntries.map(entry => new Money(entry.value)));
+      if (task === "complex-reconciliation" && tax) {
+        const citedSources = [...context.sources, ...tax.excerpts].filter(source => value.sourceIds.includes(source.id)).map(source => source.text);
+        const citedEvidence = [...citedSources, ...auditEntries.map(entry => entry.explanation)];
+        numericProse = withoutVerifiedFormReferences(numericProse, citedEvidence, { taxYear: tax.taxYear });
+      }
       const allowedNumbers = [String(tax?.taxYear), ...auditEntries.map(item => item.value),
         ...("facts" in value ? value.facts.flatMap(fact => fact.kind === "money" && fact.value !== null ? [fact.value] : []) : [])];
       for (const token of numericProse.match(/(?<![\w])[-+]?\d[\d,]*(?:\.\d+)?/g) ?? []) {

@@ -143,6 +143,9 @@ describe("deployment mode UI", () => {
     const panelText = collectText(panelTree).join(" ");
 
     expect(panelText).toContain("Your data stays on your device.");
+    expect(panelText).toContain("Download return review materials");
+    expect(panelText).toContain("summary, checklist and review notes");
+    expect(panelText).not.toContain("Download completed return");
     expect(panelText).toContain("all features free");
     expect(panelText).toContain("Free");
     expect(panelText).not.toContain("Starter");

@@ -22,3 +22,22 @@ export function readOrdinaryW2RefundElection(raw: unknown, year: number, fullRef
   if (check % 10 !== 0) throw new Error("Check the nine-digit routing number against your bank's direct-deposit instructions.");
   return election.data;
 }
+
+const estimatedTaxCreditSchema = z.strictObject({
+  taxYear: z.union([z.literal(2025), z.literal(2026)]),
+  estimatedTaxYear: z.number().int(),
+  amount: z.string().regex(/^[1-9]\d*$/u),
+  confirmed: z.literal(true),
+});
+
+export type OrdinaryW2CreditElection = z.infer<typeof estimatedTaxCreditSchema>;
+
+/** This election is printed on the current return only. */
+export function confirmedEstimatedTaxCredit(raw: unknown, taxYear: number, overpayment: string | undefined): string {
+  const parsed = estimatedTaxCreditSchema.safeParse(raw);
+  if (!parsed.success || parsed.data.taxYear !== taxYear || parsed.data.estimatedTaxYear !== taxYear + 1 ||
+      parsed.data.amount !== overpayment) {
+    throw new Error("Confirm the full overpayment and following estimated tax year for this return.");
+  }
+  return parsed.data.amount;
+}

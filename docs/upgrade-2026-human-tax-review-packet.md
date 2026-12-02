@@ -13,6 +13,18 @@ PDF cannot substitute for the required human work.
 
 ## What the reviewer would approve
 
+### Single wage earner with the standard deduction
+
+Start with the two annual synthetic employee Copy Bs in the private packet at
+`.local/upgrade-evidence/dec02-single-w2-independent-review/single-w2-review.zip`.
+The review instructions identify the filer’s confirmed circumstances. Calculate
+each return from the source record and the official annual table before opening
+the application output. Compare the exact Form 1040s saved before and after the
+self-host restart, then check the partial and full paper-payment vouchers.
+Record the findings separately for each year. Final 2026 instructions and tax
+tables were still pending on December 2. [IRS instructions](https://www.irs.gov/pub/irs-pdf/i1040gi.pdf)
+and [IRS tax tables](https://www.irs.gov/pub/irs-pdf/p1040.pdf).
+
 ### December 1 final federal form transfers
 
 Use the newly published blanks for these checks. Record the year and

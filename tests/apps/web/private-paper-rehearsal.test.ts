@@ -22,6 +22,8 @@ describe("private paper rehearsal", () => {
 
   it("serves only the identified annual blanks", () => {
     expect(rehearsalBlankFile("2025", "f1040")).toEqual(["2025", "f1040.pdf"]);
+    for (const year of ["2025", "2026"]) expect(rehearsalBlankFile(year, "f1040v")).toEqual([year, "f1040v.pdf"]);
+    expect(rehearsalBlankFile("2024", "f1040v")).toBeNull();
     expect(rehearsalBlankFile("2026", "f1040s1")).toEqual(["2026", "f1040s1.pdf"]);
     expect(rehearsalBlankFile("2025", "pa-40")).toEqual(["2025", "pa-40.pdf"]);
     expect(rehearsalBlankFile("2026", "pa-40")).toBeNull();

@@ -71,3 +71,25 @@ describe("actual application task bindings", () => {
     expect(() => parseApplicationTaskOutput("tax-explanation", { ...payload, sourceIds: ["audit:credit"] }, grounded)).toThrow(/source.*audit/i);
   });
 });
+
+it("normalizes correctly grouped income without changing quoted or provider evidence", () => {
+  const quote = "W-2 Box 1: 48,222.19";
+  const wage = {name: "wages", kind: "money", value: "48,222.19", sourceId: source.id, sourceQuote: quote};
+  const payload = {...income, facts: [wage]};
+  const context = {sources: [{id: source.id, text: quote}]};
+  const accepted = parseApplicationTaskOutput("income-extraction", payload, context);
+  expect(accepted).toMatchObject({facts: [{value: "48222.19", sourceQuote: quote}]});
+  expect(payload.facts[0].value).toBe("48,222.19");
+  for (const value of ["48,222.18", "-48,222.19", "4,8222.19", "48,222,19", "48.222,19", "$48,222.19"]) {
+    expect(() => parseApplicationTaskOutput("income-extraction", {...payload, facts: [{...wage, value}]}, context)).toThrow();
+  }
+  const groupedLoss = "Statement adjustment (9,007,199,254,740,993.19)";
+  const adjustment = {...wage, name: "adjustment", value: "-9,007,199,254,740,993.19", sourceQuote: groupedLoss};
+  expect(parseApplicationTaskOutput("income-extraction", {...payload, facts: [adjustment]},
+    {sources: [{id: source.id, text: groupedLoss}]})).toMatchObject({facts: [{value: "-9007199254740993.19"}]});
+  expect(() => parseApplicationTaskOutput("income-extraction", {...payload, facts: [{...wage, sourceQuote: "Box 1 wages: 48,222.19"}]}, context)).toThrow();
+  const wrongSign = "Adjustment (-1,200.19)";
+  const correction = {...wage, name: "adjustment", value: "1,200.19", sourceQuote: wrongSign};
+  expect(() => parseApplicationTaskOutput("income-extraction", {...payload, facts: [correction]},
+    {sources:[{id: source.id, text: wrongSign}]})).toThrow();
+});

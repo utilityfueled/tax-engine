@@ -11,6 +11,7 @@ import { assertPdfExportAllowed, markReviewPdf } from "../../export-policy.js";
 
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import Decimal from "decimal.js";
+import { benefitLineNumbers, dependentCareBenefitFields } from "../form-2441-benefit-fields.js";
 import { hasForm2441MfsException } from "@/engine/forms/form-2441.js";
 import { calculateForm2441Benefits } from "@/engine/forms/form-2441-benefits.js";
 import { calculateDependentCareBenefitSources } from "@/engine/forms/dependent-care-benefit-sources.js";
@@ -26,7 +27,6 @@ import {
 // ─── PDF Field Name Helpers ────────────────────────────────────────────────
 
 const p1 = (n: string) => `topmostSubform[0].Page1[0].${n}`;
-const p2 = (n: string) => `topmostSubform[0].Page2[0].${n}`;
 const providerRow = (row: string, n: string) =>
   `topmostSubform[0].Page1[0].PartITable[0].${row}.${n}`;
 const qpRow = (row: string, n: string) =>
@@ -105,17 +105,11 @@ export const FORM_2441_FIELDS = {
   line9c: p1("f1_35[0]"),  // Line 9a + line 9b
   line10: p1("f1_36[0]"),  // Tax liability limit
   line11: p1("f1_37[0]"),  // Credit (smaller of 9c or 10)
-  // Part III, verified against final2025 printed page2 and widget rectangles.
-  line12: p2("f2_1[0]"), line13: p2("f2_2[0]"), line14: p2("f2_3[0]"), line15: p2("f2_4[0]"),
-  line16: p2("Line16_ReadOrder[0].f2_5[0]"), line17: p2("f2_6[0]"), line18: p2("f2_7[0]"), line19: p2("f2_8[0]"),
-  line20: p2("f2_9[0]"), line21: p2("f2_10[0]"), line22: p2("f2_11[0]"), line23: p2("f2_12[0]"),
-  line24: p2("f2_13[0]"), line25: p2("f2_14[0]"), line26: p2("f2_15[0]"),
-  line27: p2("f2_16[0]"), line28: p2("f2_17[0]"), line29: p2("f2_18[0]"), line30: p2("f2_19[0]"), line31: p2("f2_20[0]"),
-  line22No: p2("c2_1[0]"), line22Yes: p2("c2_1[1]"),
+  ...dependentCareBenefitFields,
 } as const;
 
 const F = FORM_2441_FIELDS;
-const benefitLineNumbers = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31] as const;
+
 
 async function fillSourceRecords(doc: PDFDocument, input: TaxYearInput, result: TaxReturnResult): Promise<void> {
   const care = result.form2441 ? input.dependentCare : undefined;

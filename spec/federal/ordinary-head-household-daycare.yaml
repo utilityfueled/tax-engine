@@ -1,0 +1,29 @@
+form: "Form 2441, Schedule 3, Schedule 8812 and Form 1040"
+taxYears: [2025, 2026]
+irsReference: "https://www.irs.gov/instructions/i2441"
+references:
+  - "https://www.irs.gov/pub/irs-dft/f2441--dft.pdf"
+  - "https://www.irs.gov/pub/irs-dft/i2441--dft.pdf"
+  - "https://www.irs.gov/instructions/i1040s8"
+scope: "One unmarried head of household, one ordinary W-2, one qualifying child under 13 during care, one eligible nonemployee US daycare organization. Actual paid care enables the parent's work. No reimbursement, employer benefits, prior-year care, overnight camp, education tuition or other credits except the full nonrefundable child tax credit. Keep the 2026 Form 2441 draft visibly marked and retain the annual Form 1040 instructions/table hold."
+lines:
+  - line: "Form 2441 Part I line 1, Part II line 2"
+    formula: "Print the verified center name, street, city, state, ZIP, EIN, household employee No and total paid. Match the child's legal name, SSN, age and payment from the eligible provider receipt and the dependency records. Check dates of services and payment within the year and observation period. Preserve the actual expense exceeding the cap here. Lines A/B are blank for the unmarried employed parent; Part III is inapplicable."
+    testRef: "tests/engine/forms/ordinary-head-household-daycare.test.ts::matches the daycare originals to the qualifying child and limits the care credit"
+  - line: "Form 2441 lines 3–11; Schedule 3 lines 2, 8; Schedule 8812 lines 13–14"
+    formula: "Cap one person's eligible expenses at $3,000 on line 3. Lines 4 and 5 use the parent's actual earned income. Line 6 is the least of 3/4/5, line 7 AGI, and line 8 the annual percentage. Lines 9a/9b/9c are current credit, zero prior credit and total. Line 10 uses Form 1040 line 18 less foreign tax credit (none); line 11 is the smaller of 9c and 10. Transfer to Schedule 3 without also deducting expenses. Reduce the Schedule 8812 credit limit by the care credit."
+    testRef: "tests/engine/forms/ordinary-head-household-daycare.test.ts::matches the daycare originals to the qualifying child and limits the care credit"
+  - line: "Form 1040 lines 19–24 and 33–37"
+    formula: "For $70,000 wages/$4,000 withheld and $3,600 paid to the center, 2025 tax before credits is $5,225. With $2,200 child credit and $600 care credit the tax is $2,425 and refund $1,575. For provisional 2026, tax before credits is $5,151; $2,200 child credit plus $1,050 care credit leaves $1,901 tax and $2,099 overpayment. Each refund requires the taxpayer's current election."
+    testRef: "tests/engine/forms/ordinary-head-household-daycare.test.ts::matches the daycare originals to the qualifying child and limits the care credit"
+  - line: "Part III line 12, benefits on W-2 Box 10"
+    formula: |
+      Before confirming a return with no dependent-care benefits, reconcile each uploaded W-2 Box 10
+      against the selected employee's annual original. A positive amount requires Form 2441 Part III
+      before determining the Part II credit. An unreadable or conflicting amount requires review.
+      For previously confirmed returns re-read the exact retained Copy B, including its printed
+      amount or visibly blank cell, before preparing the no-benefits filing packet. Compare actual
+      benefits with the fully documented expected amount to the cent before any whole-dollar return rounding.
+    testRef: "tests/apps/web/household-w2-original-boxes.test.ts::checks original dependent-care benefits before confirming or printing the no-benefits Form 2441"
+    testRefs:
+      - "tests/apps/web/ordinary-w2-dependent-care-original.test.ts::matches original dependent care benefits to an explicit expected amount to the cent"
