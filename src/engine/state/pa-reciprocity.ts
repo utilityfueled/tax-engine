@@ -115,7 +115,11 @@ export function calculatePAReciprocalCompensation(input:TaxYearInput, rawOrdinar
   if(!W2Schema.strict().safeParse(strictOriginal).success || row.sourceTaxYear!==year || row.sourceFactsConfirmed!==true || row.currentUncorrectedNonvoidOriginalConfirmed!==true || row.allOriginalBoxesKnownConfirmed!==true || row.ordinaryCashCompensationOnlyConfirmed!==true || row.noPAFederalCompensationDifferencesConfirmed!==true || w2.accountHolder!=="primary" || (w2.taxYear!==undefined && w2.taxYear!==year) || stable(row.original)!==stable(w2)) return error("actual current ordinary wage original/year/owner/status changed or unknown");
   const originalIdentity=stable(semantic(w2,year));if(identities.has(originalIdentity)) return error("indistinguishable duplicate actual originals");identities.add(originalIdentity);
   for(const [key,value] of Object.entries(w2)) if(typeof value==="string" && /wages|withheld|tips|benefits|box12Code/i.test(key)) amount(value);
-  for(const key of ["box12CodeD","box12CodeE","box12CodeF","box12CodeG","box12CodeH","box12CodeS","box12CodeW","box12CodeT","box12CodeP","box10DependentCareBenefits","allocatedTips"] as const) if(w2[key]!==undefined && !amount(w2[key]).isZero()) return error("nonordinary PA wage adjustment needs actual method");
+  // Spec state/pa-oh-reciprocal-pairs.yaml#reviewer-401k: as in pa-residency-sources (1a2631b6), Box 12 D, E, F, G and S are PA
+  // compensation outside Box 1 (PA-40 IN 2025 p. 12), so the payroll reconciles to Box 5 = Box 1 + deferrals; others still hold.
+  const deferrals=(["box12CodeD","box12CodeE","box12CodeF","box12CodeG","box12CodeS"] as const).reduce((sum,key)=>w2[key]===undefined?sum:sum.plus(amount(w2[key])),new Decimal(0));
+  if(deferrals.gt(0) && !amount(w2.medicareWages).eq(amount(w2.wages).plus(deferrals))) return error("elective deferrals require Box 5 Medicare wages equal to Box 1 plus the Box 12 deferrals; other differences require their actual source method");
+  for(const key of ["box12CodeH","box12CodeW","box12CodeT","box12CodeP","box10DependentCareBenefits","allocatedTips"] as const) if(w2[key]!==undefined && !amount(w2[key]).isZero()) return error("nonordinary PA wage adjustment needs actual method");
   if(w2.box12CodeQ!==undefined&&amount(w2.box12CodeQ).gt(0))return error("reported combat pay requires its actual military compensation method");
   if(w2.militaryService?.activeDuty===true || !row.payroll.length) return error("ordinary actual payroll source method required");
   let gross=new Decimal(0);const refs=new Set<string>();
@@ -129,7 +133,7 @@ export function calculatePAReciprocalCompensation(input:TaxYearInput, rawOrdinar
    const resident=residency.residentPeriods.some(p=>p.from<=paid && paid<=p.through), state=source.residency.domicilePeriods[period].state;
    if(!resident && ["IN","MD","NJ","OH","VA","WV"].includes(state) && pa.gt(0)) relevant.set(`${i}:${j}`,{originalIndex:i,payrollIndex:j,pa,state});
   }
-  if(!gross.eq(amount(w2.wages))) return error("actual payroll does not reconcile original wages");
+  if(!gross.eq(amount(w2.wages).plus(deferrals))) return error("actual payroll does not reconcile original wages");
  }
  if(!relevant.size || proof.segments.length!==relevant.size) return error("complete reciprocal positive-service segment coverage required");
  const segmentKeys=new Set<string>();const statesByOriginal=new Map<number,Set<string>>();

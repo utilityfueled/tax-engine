@@ -109,9 +109,25 @@ export function calculatePAReciprocalOhioRefundSources(input: TaxYearInput, raw:
     const outside = wage.payroll.reduce((sum, row) => sum.plus(money(row.outsidePAServicesCompensation)), new Money(0));
     if (actual.wages.gt(outside)) fail('Ohio Box 16 wages exceed the actual outside-PA service compensation');
     withholding = withholding.plus(actual.withheld);
-    reciprocityWages = reciprocityWages.plus(mover
-      ? wage.payroll.filter(row => inPAPeriod(row.paidOn)).reduce((sum, row) => sum.plus(money(row.outsidePAServicesCompensation)), new Money(0))
-      : actual.wages);
+    if (!mover) {
+      if (proof.paPeriodFederalWages !== undefined && proof.paPeriodFederalWages !== '') fail('only a mover states the Box 1 wages paid while a PA resident');
+      reciprocityWages = reciprocityWages.plus(actual.wages);
+      continue;
+    }
+    // Spec: state/pa-oh-reciprocal-pairs.yaml#reviewer-401k. PA payroll is PA compensation, which includes Box 12 elective
+    // deferrals (PA-40 IN 2025 p. 12); Ohio line 14 deducts Box 1 wages (2025 IT 1040 booklet p. 20), which exclude them.
+    const paPeriodPay = wage.payroll.filter(row => inPAPeriod(row.paidOn)).reduce((sum, row) => sum.plus(money(row.outsidePAServicesCompensation)), new Money(0));
+    const deferrals = (['box12CodeD', 'box12CodeE', 'box12CodeF', 'box12CodeG', 'box12CodeS'] as const)
+      .reduce((sum, key) => w2[key] === undefined ? sum : sum.plus(money(w2[key] as string)), new Money(0));
+    if (proof.paPeriodFederalWages === undefined || proof.paPeriodFederalWages === '') {
+      if (deferrals.gt(0)) fail('a mover whose W-2 has Box 12 elective deferrals needs the Box 1 wages paid while a PA resident from the payroll register; PA payroll includes the deferrals and Ohio line 14 does not');
+      reciprocityWages = reciprocityWages.plus(paPeriodPay);
+      continue;
+    }
+    const stated = money(proof.paPeriodFederalWages);
+    if (stated.gt(paPeriodPay) || stated.lt(paPeriodPay.minus(deferrals)) || (deferrals.isZero() && !stated.eq(paPeriodPay)))
+      fail('the Box 1 wages paid while a PA resident must equal the PA-period Ohio-service payroll less no more than the W-2 Box 12 elective deferrals');
+    reciprocityWages = reciprocityWages.plus(stated);
   }
   if (seen.size !== required.size) fail('every original with actual Ohio wages or withholding needs its proof, including one whose employer withheld no Ohio tax');
 

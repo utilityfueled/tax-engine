@@ -52,7 +52,12 @@ lines:
       exact-cent Ohio withholding (zero when the employer withheld none),
       employee-compensation fact and employer-ownership fact match the current
       original. Line 14 deducts every proved original's Ohio compensation; only
-      withholding is refunded (see pa-oh-reciprocal-pairs.yaml#pair-two-ohio-employers-2025). The Ohio row wages cannot exceed the actual outside-PA
+      withholding is refunded (see pa-oh-reciprocal-pairs.yaml#pair-two-ohio-employers-2025).
+      A mover's line 14 is the Ohio-service pay received while a PA resident on
+      the Box 1 basis: when the W-2 has Box 12 elective deferrals (which PA
+      payroll includes) the proof states those Box 1 wages from the payroll
+      register, bounded by the PA-period payroll and that payroll less the
+      year's deferrals (pa-oh-reciprocal-pairs.yaml#reviewer-401k). The Ohio row wages cannot exceed the actual outside-PA
       payroll compensation for that W-2. The Ohio claim is an IT 1040
       nonresident return, filed or to be filed, reporting no other Ohio income,
       deducting the Ohio row wages rounded half-up to whole dollars on

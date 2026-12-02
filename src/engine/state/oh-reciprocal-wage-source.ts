@@ -96,7 +96,12 @@ export function calculateOhioReciprocalWageSourceWithPayment(taxInput:TaxYearInp
     for(const key of ['federalWithheld','socialSecurityWages','socialSecurityWithheld','medicareWages','medicareWithheld'] as const){
       const value=w2[key];if(value===undefined||!new Decimal(value).isFinite()||new Decimal(value).isNegative())fail('actual modeled original W2 boxes including known zero are required');
     }
-    for(const key of ['socialSecurityTips','allocatedTips','box10DependentCareBenefits','box12CodeW','box12CodeD','box12CodeE','box12CodeF','box12CodeG','box12CodeH','box12CodeS','box12CodeAA','box12CodeBB','box12CodeEE','box12CodeT'] as const){
+    // Spec state/oh-w2-box12-retirement-codes.yaml#reciprocal-2025: elective deferrals (D, E, G, S) are already outside box 1
+    // and designated Roth amounts (AA, BB) already inside it, so line 1 and line 14 stay box 1; they only need known amounts.
+    for(const key of ['box12CodeD','box12CodeE','box12CodeG','box12CodeS','box12CodeAA','box12CodeBB'] as const){
+      const value=w2[key];if(value===undefined||!new Decimal(value).isFinite()||new Decimal(value).isNegative())fail('actual known nonnegative W2 box 12 deferral amounts required');
+    }
+    for(const key of ['socialSecurityTips','allocatedTips','box10DependentCareBenefits','box12CodeW','box12CodeF','box12CodeH','box12CodeEE','box12CodeT'] as const){
       const value=w2[key];if(value===undefined||!new Decimal(value).isZero())fail('actual all-box known zero and ordinary compensation classification required');
     }
     if(w2.box12CodeQ!==undefined&&new Decimal(w2.box12CodeQ).gt(0))fail('reported combat pay requires its separate military compensation method');

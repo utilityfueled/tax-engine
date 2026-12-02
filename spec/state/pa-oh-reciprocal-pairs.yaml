@@ -182,23 +182,53 @@ lines:
   - line: "reviewer-401k"
     description: "Reviewer taxpayers 1, 2, 3 and 5 carry 401(k) deferrals (Box 12 D)"
     formula: |
-      PA-40 line 1a is Box 5 (Box 1 plus elective deferrals); the PA lane's Box
-      12 D method is still in progress, so every PA side rejects. Ohio line 1
-      is federal AGI and Box 1 already excludes deferrals. After the Ohio lane
-      admitted Box 12 D (2025 ordinary resident, mover and nonresident paths;
-      2026 drafts): taxpayer 1 2025 Ohio still rejects (the 2025 reciprocal
-      wage source requires a zero code D; generic message); taxpayer 2 needs
-      no Ohio return; taxpayer 3 2025 Ohio matches the reviewer line for line
-      (AGI 57,982.40, exemption 2,150, tax 1,161, IT/SD 2210 interest 52 on
-      the 1,032 prior-year safe harbour, total due 1,213); taxpayer 5 2025
-      Ohio is blocked by the reciprocal period, with or without Box 12 D. In
-      2026, taxpayer 1 (wages only) gives tax 0 and refund 1,312 as the
-      reviewer; taxpayer 5 (wages only, fixture withholding) gives Ohio AGI
-      38,205, exemption 2,400, tax 600 with or without Box 12 D (the reviewer's
-      610 includes 128 of resident-period interest the fixture lacks);
-      taxpayer 3 is held because a 2026 balance due needs its payment method.
-    testRef: "tests/engine/state/pa-oh-reviewer-comparison.test.ts::rejects the reviewer W-2 with Box 12 D on both returns of reciprocal taxpayer 1 in 2025"
+      PA-40 line 1a is Box 5 (Box 1 plus elective deferrals, PA-40 IN 2025
+      p. 12, PA lane 1a2631b6). Ohio line 1 is federal AGI and Box 1 already
+      excludes deferrals (spec oh-w2-box12-retirement-codes.yaml). Reviewer file
+      scratchpad/reviewers/cross/expected.md, derived without the engine.
+      2025 PA side, exact reviewer W-2s and 1099-INTs:
+      taxpayer 1 (PA resident, OH row only): 1a 72,012, 2 212, 9 72,224, tax
+      2,217, 13 0, G-L 0, REV-1630 93, due 2,310; the bound Ohio claim deducts
+      Box 1 68,412 and refunds 1,312. Agrees line for line.
+      taxpayer 2 (PA resident, PA row 86,406.15 / 2,652.67): 1a 86,406, 2 95,
+      9 86,501, tax 2,656, 13 2,653, interest 0, due 3. Agrees.
+      taxpayer 3 (Ohio resident, PA row 60,240.92 / 1,849.40): nonresident, 1a
+      0, 2 0, tax 0, 13 1,849, refund 1,849; excluded 60,240.92. Agrees. The PA
+      reciprocal exclusion now admits D, E, F, G and S when Box 5 equals Box 1
+      plus the deferrals and reconciles payroll to Box 5 (pa-reciprocity.ts).
+      taxpayer 5 (Ohio to PA on 7/12): part-year, 1a 38,145 (36,675.38 +
+      1,470), 2 226, 9 38,371, tax 1,178 agree. REV-1630 disagrees: reviewer 31
+      (two installments, columns c and d); the 2025 REV-1630 instructions
+      (SHA256 49438a97fc8026ff763bd9d234d2493f0a988b9f9be4ca34391c9187ee710112)
+      say line 5 divides line 4 by 4 into all four columns, and fewer periods
+      apply only with a PA-40 ES (I) and full payment in the first required
+      period, which taxpayer 5 did not make. Four columns: 265 per installment,
+      13 + 5 + 10 + 5 + 5 + 5 + 5 = 48, due 1,226. The PA proof's mover branch
+      took line 14 from PA payroll, which includes the deferral (38,145); it
+      now requires the Box 1 wages paid while a PA resident (36,675.38) when the
+      W-2 has deferrals, bounded by PA-period payroll and that payroll less the
+      year's deferrals. Ohio claim: line 14 36,675, refund 1,072, Ohio tax kept
+      616 (reviewer IT 1040 lines 10 and 26).
+      2025 Ohio side: taxpayer 1 on the reciprocal method (wages only, the
+      fixture's zero PA row, payroll withholding 12 x 109.37) gives line 1
+      68,412, line 14 deduction 68,412, Ohio AGI 0, tax 0, withholding 1,312,
+      refund 1,312 as the reviewer; the reviewer's line 1 68,624 and line 3 212
+      include 211.84 of interest the reciprocal method does not admit, and the
+      reviewer's single OH row is rejected (it requires a PA row). The earlier
+      "complete actual owner facts" rejection was the fixture's negative
+      December withholding row, not Box 12 D. Taxpayer 2 needs no Ohio return.
+      Taxpayer 3 matches line for line (tax 1,161, IT/SD 2210 interest 52, due
+      1,213). Taxpayer 5 is blocked by the reciprocal period, with or without
+      Box 12 D. 2026 Ohio: taxpayer 1 (wages only) tax 0, refund 1,312;
+      taxpayer 5 (wages only, fixture withholding) Ohio AGI 38,205, exemption
+      2,400, tax 600 with or without Box 12 D; taxpayer 3 is held for its
+      balance-due payment method.
+    testRef: "tests/engine/state/pa-oh-reviewer-comparison.test.ts::matches the reviewer 2025 PA-40 for taxpayer 1 with Box 12 D: 1a 72012, interest 212, tax 2217, REV-1630 93, due 2310"
     testRefs:
+      - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::matches the reviewer 2025 Ohio refund for taxpayer 1 on wages only; the interest and single OH row stay outside the reciprocal method"
+      - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::matches the reviewer 2025 PA-40 for taxpayer 2 with Box 12 D: 1a 86406, interest 95, tax 2656, withholding 2653, due 3"
+      - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::matches the reviewer 2025 PA-40 for taxpayer 3 with Box 12 D: nonresident, 1a 0, withholding 1849 refunded"
+      - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::matches the reviewer 2025 PA-40 for taxpayer 5 with Box 12 D through line 12 (1a 38145, tax 1178) and keeps four REV-1630 installments (48, due 1226)"
       - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::matches the reviewer 2025 Ohio IT 1040 for taxpayer 3 with Box 12 D: tax 1161, IT/SD 2210 interest 52, due 1213"
       - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::keeps reviewer taxpayer 5 blocked in 2025 for the reciprocal period, not for Box 12 D"
       - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::admits Box 12 D on the 2026 Ohio drafts for reviewer taxpayers 1 and 5 and holds taxpayer 3 for its balance due"
