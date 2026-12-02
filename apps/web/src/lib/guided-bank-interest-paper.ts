@@ -1,3 +1,4 @@
+import { hasGuidedCoveredStockSale } from "./guided-covered-stock-sale";
 import { hasGuidedQualifiedDividendPaperFacts } from "./guided-qualified-dividend-paper";
 import { JointOrdinaryBankInterestSchema, DomesticScheduleBAnswersSchema, OrdinaryBankInterestSchema, SingleFilerBankInterestSchema, TreasuryInterestReportingSchema, requiresOrdinaryBankScheduleB } from "@/models/ordinary-bank-interest";
 import type { GuidedFederalOrdinaryPaperDraft } from "./guided-federal-ordinary-paper-sources";
@@ -8,7 +9,7 @@ import { parseGuidedCurrency } from "./guided-currency";
 
 function hasBankIncomeTypes(state: GuidedFlowState) {
   const types = state.segmentation.incomeTypes;
-  return types.length === 2 && types.includes("w2-wages") && types.includes("investments") && !hasGuidedQualifiedDividendPaperFacts(state);
+  return types.length === 2 && types.includes("w2-wages") && types.includes("investments") && !hasGuidedQualifiedDividendPaperFacts(state) && !hasGuidedCoveredStockSale(state);
 }
 
 export function hasGuidedBankInterestPaperFacts(state: GuidedFlowState) {
