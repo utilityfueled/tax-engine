@@ -55,6 +55,11 @@ export const OhioSchoolDistrictFactsSchema = z.object({
   partYearWageSources: partYearWageSources.optional(),
   inOhioMove: inOhioMove.optional(),
   owner: z.object({ accountHolder: z.literal('primary'), originalTaxpayer: identity }).strict(),
+  /** Spec: state/oh-sd-100-district-register.yaml#married-filing-jointly. Present exactly on a joint return:
+   * the spouse's identity and the confirmation that the spouse lived in the same home on the same residence
+   * calendar (booklet p.59 guidance assumes joint filers have the same dates of residency). Omitted otherwise. */
+  spouse: z.object({ accountHolder: z.literal('spouse'), originalTaxpayer: identity, sourceReference: reference,
+    sameResidenceCalendarConfirmed: z.literal(true) }).strict().optional(),
   residence: z.object({
     sourceReference: reference, originalAddress: address,
     periods: z.array(z.object({ from: date, through: date, districtCode: district, sourceReference: reference }).strict()).min(1),

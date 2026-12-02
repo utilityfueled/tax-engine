@@ -111,6 +111,10 @@ export async function fillOhioSchoolDistrictOfficialReview(
   const header = partYear ? calculateOhioReturnHeaderSource(original,original.ohioReturnHeaderSources) : undefined;
   if (partYear && header?.methodVersion !== 'oh-2025-py-school-header-212-v1') hold('the part-year return header is not the supported 212-day school header');
   if (original.taxpayer.dependents.length) hold('dependents need the dependent exemption rows, which this review does not map');
+  // Spec: state/oh-sd-100-district-register.yaml#married-filing-jointly-review. Page 1 "Married filing jointly" is
+  // CHK_FILING_STATUS state 2 (the second box, left of the printed label); the spouse prints on SP_FN/SP_LN.
+  const married = original.taxpayer.filingStatus === 'married_filing_jointly';
+  if (married && (!facts.spouse || !original.taxpayer.spouse || partYear || source.residencySchedule)) hold('a joint return needs the one shared full-year residence calendar and the spouse identity');
   // Spec: state/oh-sd-100-district-register.yaml#non-wage-income-bases. A retiree with no W-2 (and no
   // 1099-R school withholding) prints pages 1-3 without a withholding schedule.
   const noW2 = original.w2s.length === 0 && facts.w2Sources.length === 0 && (original.form1099R?.length ?? 0) > 0;
@@ -170,7 +174,7 @@ export async function fillOhioSchoolDistrictOfficialReview(
   // Without one of those the box stays blank, as before; the guided county question supplies the fact.
   const countyName = partYear ? header?.header.ohioCounty : suppliedCounty ?? (listed?.length === 1 ? listed[0] : undefined);
   const county = (countyName ?? '').replace(/\s+/gu, '').slice(0, 4).toUpperCase();
-  const display = redactReviewIdentifiers(original), primary = display.taxpayer.primary, address = display.taxpayer.address;
+  const display = redactReviewIdentifiers(original), primary = display.taxpayer.primary, address = display.taxpayer.address, spouse = married ? display.taxpayer.spouse : undefined;
   const doc = await loadOfficialSource(resolveReviewTemplateDirectory(blankFormsDir,input.taxpayer.taxYear));
   // Pinned2025 source COLA37 incorrectly allows4chars; the official table's
   // four-place earned decimals (.0125, .0025) need5. Only this marked review-copy field changes.
@@ -189,6 +193,7 @@ export async function fillOhioSchoolDistrictOfficialReview(
     COUNTY:county,
     ...(partYear?{SD_NUM1A:'9999',RES_START1:'08-01',RES_END1:'12-31',day1:'153',res_factor1:'.4191'}:{}),
     ...(moveRows ?? {}),
+    ...(spouse ? { SP_FN: spouse.firstName.toUpperCase(), SP_LN: spouse.lastName.toUpperCase() } : {}),
   })) text(doc, name, value);
   const skipAmountDue = sd.line15_netPayments.gt(sd.line10_totalLiability);
   for (const line of sd.lines) {
@@ -212,13 +217,16 @@ export async function fillOhioSchoolDistrictOfficialReview(
   if (hasWithholding) text(doc, 'TotalWithholding', sd.line11_sdWithholding.toFixed(0));
   if (hasWithholding) schoolRows.forEach((row, index) => {
     const line = `SchedW_B_L${index + 1}_`;
-    for (const [name, value] of Object.entries({ PS:'P', SD:row.withheldFor?.code ?? '', EIN:row.w2.employer.ein, WAGE:roundDollar(d(row.w2.wages)).toFixed(0),
+    // Schedule of SD Withholding: "if the income statement belongs to the spouse, enter 'S'".
+    for (const [name, value] of Object.entries({ PS:row.w2.accountHolder === 'spouse' ? 'S' : 'P', SD:row.withheldFor?.code ?? '', EIN:row.w2.employer.ein, WAGE:roundDollar(d(row.w2.wages)).toFixed(0),
       FITW:roundDollar(d(row.w2.federalWithheld)).toFixed(0), OHID:row.ohioId,
       OHWAGE:roundDollar(d(row.local?.wages ?? 'NaN')).toFixed(0), OHIT:roundDollar(d(row.local?.withheld ?? 'NaN')).toFixed(0),
     })) text(doc, `${line}${name}`, value);
   });
   await doc.getForm().updateFieldAppearances(await doc.embedFont(StandardFonts.Helvetica));
-  selectActualStatus(doc, 'CHK_FILING_STATUS', '1'); selectActualStatus(doc, 'PRIMARY_CHK0', '1');
+  selectActualStatus(doc, 'CHK_FILING_STATUS', married ? '2' : '1'); selectActualStatus(doc, 'PRIMARY_CHK0', '1');
+  // Page 1: "If you and your spouse were both residents of a school district for the same time period, check both boxes."
+  if (married) selectActualStatus(doc, 'SPOUSE_CHK0', '1');
   if(partYear||schedule)selectActualStatus(doc,'PRIMARY_CHK1','1');
   doc.getForm().flatten({ updateFieldAppearances: false });
   doc.catalog.delete(PDFName.of('AcroForm')); doc.catalog.delete(PDFName.of('Names'));
