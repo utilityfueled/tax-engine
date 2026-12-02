@@ -135,6 +135,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                 label="I checked my government Form 1099-G against the payer, recipient, benefits and withholding in Government Payments. This W-2 and those benefits are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
                 value={draft.governmentReturnConfirmed ?? null} onChange={governmentReturnConfirmed => edit({ governmentReturnConfirmed })} />
               : hasGuidedBankInterestPaperFacts(state) ? <>
+              <p className="guided-hint">For more than $1,500 of taxable interest, answer both annual questions under Foreign accounts and trusts (Schedule B) on this review screen.</p>
               <TextFact label="Reference for your original bank Form 1099-INT" value={draft.bankStatementReference ?? ""}
                 onChange={bankStatementReference => edit({ bankStatementReference, bankInterestReturnConfirmed: null })} />
               <BooleanFact label="I checked my domestic bank statement. Box 1 is my only interest, all other boxes are empty or zero, and this W-2 and bank interest are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."

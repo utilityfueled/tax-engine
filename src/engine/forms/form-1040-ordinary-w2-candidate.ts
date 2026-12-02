@@ -5,7 +5,7 @@ import { z } from "zod";
 import { getConstants } from "@/models/constants.js";
 import { FEDERAL_2026_CONSTANTS, FEDERAL_2026_INDEXED } from "@/models/federal-2026-indexed.js";
 import { DependentSchema, EducatorExpenseSourceSchema, StandardDeductionFactsSchema, TaxpayerSchema, TaxYearInputSchema, W2Schema } from "@/models/inputs.js";
-import { OrdinaryBankInterestSchema } from "@/models/ordinary-bank-interest.js";
+import { DomesticScheduleBAnswersSchema, OrdinaryBankInterestSchema, requiresOrdinaryBankScheduleB } from "@/models/ordinary-bank-interest.js";
 import { isActualDate } from "@/utils/civil-date.js";
 import { d, roundDollar, sumStrings, zeroFloor } from "@/utils/decimal.js";
 import { calculateRegularIncomeTax, regularIncomeTaxSource, type RegularIncomeTaxSource } from "@/utils/tax-math.js";
@@ -133,10 +133,11 @@ const educatorWorkpaperSchema = workpaperSchema.omit({ onlyOrdinaryWagesAndWithh
   originalEducatorExpense: z.strictObject({ sourceReference: reference, taxpayerSsn: ssn, record: educatorExpenseSchema }),
 });
 
-const bankSourcesSchema = sourcesSchema.extend({bankInterest: OrdinaryBankInterestSchema});
+const bankSourcesSchema = sourcesSchema.extend({bankInterest: OrdinaryBankInterestSchema, scheduleBPartThree: DomesticScheduleBAnswersSchema.optional()});
 const bankWorkpaperSchema = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdingConfirmed: true}).extend({
   onlyWagesAndDomesticBankInterestConfirmed: z.literal(true),
-  noScheduleBTriggersConfirmed: z.literal(true),
+  noScheduleBTriggersConfirmed: z.literal(true).optional(),
+  noOtherScheduleBTriggersConfirmed: z.literal(true).optional(),
   originalInterest: z.strictObject({ sourceReference: reference, taxpayerSsn: ssn, record: OrdinaryBankInterestSchema }),
 });
 
@@ -226,6 +227,11 @@ export function calculateOrdinaryW2WithBankInterest(rawSources: unknown, rawWork
   const sources = bankSourcesSchema.parse(rawSources);
   const originals = bankWorkpaperSchema.parse(rawWorkpaper);
   const record = originals.originalInterest;
+  const needsSchedule = requiresOrdinaryBankScheduleB(sources.bankInterest.interestIncome);
+  if (needsSchedule ? !sources.scheduleBPartThree || !originals.noOtherScheduleBTriggersConfirmed || originals.noScheduleBTriggersConfirmed
+    : !originals.noScheduleBTriggersConfirmed || originals.noOtherScheduleBTriggersConfirmed || sources.scheduleBPartThree) {
+    throw new Error("Confirm the Schedule B threshold and the taxpayer's actual foreign account and foreign trust answers.");
+  }
   if (record.sourceReference === originals.originalW2.sourceReference ||
       record.taxpayerSsn !== sources.taxpayer.primary.ssn.replaceAll("-", "") ||
       sources.bankInterest.taxYear !== originals.taxYear || JSON.stringify(record.record) !== JSON.stringify(sources.bankInterest)) {

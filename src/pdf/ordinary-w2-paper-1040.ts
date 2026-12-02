@@ -6,6 +6,7 @@ import { z } from "zod";
 import { calculateOrdinaryW2Form1040WithSaverCredit, calculateOrdinaryW2WithUnemployment, calculateHeadOfHouseholdChildForm1040, calculateJointTwoChildForm1040, calculateJointFamilyForm1040, calculateJointOrdinaryWageForm1040, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense, type OrdinaryW2Form1040Result } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { TaxpayerSchema, W2Schema } from "@/models/inputs.js";
 import { d } from "@/utils/decimal.js";
+import { renderOrdinaryBankInterestScheduleB } from "./ordinary-bank-interest-schedule-b.js";
 import { renderOrdinaryW2SaverCreditAttachments } from "./ordinary-w2-saver-credit-paper.js";
 import { renderOrdinarySchedule1 } from "./single-educator-schedule-1.js";
 import { readOrdinaryW2RefundElection, type OrdinaryW2RefundElection } from "./ordinary-w2-refund-election.js";
@@ -295,12 +296,13 @@ async function renderJointPacket(input: WagePaperFormInput & { copyBs: readonly 
   return { ...await renderPaperForm(checked[0], result, input.refundElection, childRecords), employeeCopyBs };
 }
 
-export async function prepareOrdinaryBankInterestPaperPacket(input: WagePaperFormInput & { copyB?: Uint8Array }) {
+export async function prepareOrdinaryBankInterestPaperPacket(input: WagePaperFormInput & { copyB?: Uint8Array; scheduleBTemplate?: Uint8Array }) {
   const paper = z.union([uploadedCopyB, separateCopyB]).parse(input.paper);
   const checked = checkPaperForm(input, paper);
   const result = calculateOrdinaryW2WithBankInterest(input.sources, input.workpaper, input.observedThrough);
   const employeeCopyB = await originalAttachment(paper.originalW2, input.copyB);
-  return { ...await renderPaperForm(checked, result, input.refundElection), employeeCopyB };
+  const scheduleB = await renderOrdinaryBankInterestScheduleB(input.sources, checked.name + " " + paper.lastName, paper.ssn, result.lines["2b"]!, input.scheduleBTemplate);
+  return { ...await renderPaperForm(checked, result, input.refundElection), employeeCopyB, scheduleB };
 }
 
 async function originalAttachment(original: z.infer<typeof paperOriginal>, bytes?: Uint8Array) {

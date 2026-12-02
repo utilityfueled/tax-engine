@@ -114,3 +114,40 @@ it("rounds wages and interest separately and requests the full reconciled refund
   expect(cell(back, 504, 300)).toBe("395");
   expect(cell(back, 504, 288)).toBe("395");
 });
+
+it("attaches the identified Schedule B only above the exact threshold", async () => {
+  for (const [year,amount,expected] of [[2025,"1500.00","1500"],[2025,"1500.01","1500"],[2025,"2000.49","2000"],[2026,"2000.49","2000"]] as const) {
+    const { state, draft } = interestCase(year, amount);
+    state.sectionData.review = { ...state.sectionData.review, scheduleBPartThreeByYear: { [year]: {hasForeignAccounts:false,hasForeignTrust:false} } };
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, draft);
+    const restored = parseGuidedFlowState(JSON.stringify(state));
+    assert.ok(restored);
+    const workspace = createWorkspaceRecord("saved-bank-statement");
+    workspace.returnSummary.targetTaxYear = year;
+    const args = { state: restored, workspace, cacheWorkspaceId: null, template: await readFile(`forms/blank/${year}/f1040.pdf`),
+      observedThrough: "2026-12-02" };
+    if (amount === "1500.00") {
+      const low = await prepareSavedBankInterestPaperPacket(args);
+      expect(low.scheduleB).toBeUndefined();
+      continue;
+    }
+    await expect(prepareSavedBankInterestPaperPacket(args)).rejects.toThrow(/Schedule B/i);
+    const result = await prepareSavedBankInterestPaperPacket({...args, scheduleBTemplate: await readFile(`forms/blank/${year}/f1040sb.pdf`)});
+    assert.ok(result.scheduleB);
+    const [form] = await printedRows(result.form1040,[1]);
+    const [schedule] = await printedRows(result.scheduleB,[1]);
+    expect(cell(form,504,210)).toBe(expected);
+    expect(schedule.some(row => row.str === state.sectionData["income-investments"]!.interestEntries[0].payer)).toBe(true);
+    for (const y of [636,468,432]) expect(cell(schedule,490,y)).toBe(expected);
+    expect(cell(schedule,468,684)).toBe(prepareGuidedFederalBankInterestReturn(restored)?.paper.ssn);
+    expect(result.authority.annualInstructions).toBe(year === 2025 ? "final" : "awaiting-final");
+  }
+});
+
+it("requires actual annual foreign account and trust answers above the threshold", () => {
+  for (const answers of [{},{hasForeignAccounts:false},{hasForeignTrust:false},{hasForeignAccounts:true,hasForeignTrust:false},{hasForeignAccounts:false,hasForeignTrust:true}]) {
+    const { state,draft } = interestCase(2025,"1500.01");
+    state.sectionData.review={scheduleBPartThreeByYear:{2025:answers}};
+    expect(()=>confirmGuidedFederalOrdinaryPaperDraft(state,draft)).toThrow();
+  }
+});
