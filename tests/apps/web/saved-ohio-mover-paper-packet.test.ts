@@ -1,0 +1,116 @@
+/**
+ * Spec: spec/state/oh-mover-paper.yaml. Identified (unredacted) 2025 Ohio paper for a mover into Ohio, a mover out of
+ * Ohio and a New York nonresident, each from a saved and reopened interview. Expected cells were derived by hand from
+ * the 2025 booklet before the run (the same amounts as the redacted review, tests/pdf/oh-mover-nonresident-official-review.test.ts).
+ */
+import { readFile } from "node:fs/promises";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, it } from "vitest";
+import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
+import { prepareSavedOhioW2PaperPacket } from "@/lib/saved-ohio-w2-paper-packet";
+import { createWorkspaceRecord } from "@/lib/workspace-storage";
+import { required } from "../../fixtures/guided-oh-resident-credit-complete";
+import { ohioPrivateMoverGuided, paperMoverIntoOhio, paperMoverOutOfOhio, paperNewYorkNonresident, type OhioMoverPaperShape } from "../../fixtures/oh-private-mover-guided";
+
+const bundlePath = "forms/blank/2025/oh-it1040-bundle.pdf", nrcPath = "forms/blank/2025/oh-it-nrc.pdf";
+const pages = [["bundle", 0], ["bundle", 1], ["bundle", 6], ["bundle", 7], ["bundle", 10], ["bundle", 11], ["nrc", 0]];
+const person = { TP_FN: "JORDAN", TP_MI: "A", TP_LN: "EXAMPLE", TP_SSN: "111223333", L4_EXEMPT: "1", L2A: "", L2B: "" };
+
+async function saved(shape: OhioMoverPaperShape, options: { nrc?: boolean; stateWithheld?: string } = {}) {
+  // Save and reopen: the interview travels as its stored JSON.
+  const reopened = required(parseGuidedFlowState(JSON.stringify(ohioPrivateMoverGuided(shape))));
+  const workspace = createWorkspaceRecord("ohio-mover-paper");
+  workspace.returnSummary.targetTaxYear = 2025;
+  const ohio = required(shape.rows.find(row => row.state === "OH"));
+  const paper = { firstName: "Jordan", middleInitial: "A", lastName: "Example", ssn: "111-22-3333", employerEin: "90-7000612",
+    ohioEmployerID: ohio.id, wages: shape.wages, federalWithheld: shape.federalWithheld, stateWages: ohio.wages, stateWithheld: options.stateWithheld ?? ohio.withheld,
+    street: shape.mailing.street, apartment: "", city: shape.mailing.city, state: shape.mailing.state, zip: shape.mailing.zip, telephone: "6145550174", confirmed: true };
+  const result = await prepareSavedOhioW2PaperPacket({ state: reopened, workspace, observedThrough: "2026-04-01", cacheWorkspaceId: null, paper,
+    template: await readFile(bundlePath), ...(options.nrc === false ? {} : { nrcTemplate: await readFile(nrcPath) }) });
+  expect(JSON.stringify(reopened)).not.toContain("6145550174");
+  return result;
+}
+
+function verify(packet: Uint8Array, status: "2" | "3", expected: Array<Record<string, string>>) {
+  const dir = mkdtempSync(join(tmpdir(), "oh-mover-paper-cells-")), plan = join(dir, "plan.json");
+  try {
+    writeFileSync(plan, JSON.stringify({ pages, status, expected }));
+    execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? "python3", ["tests/pdf/verify-oh-mover-paper-cells.py", bundlePath, nrcPath, plan], { input: packet });
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+it("prints the identified part-year return for a move into Ohio from a saved interview", async () => {
+  // VA 1/1-6/30, Ohio from 7/1. Line 1 61,000; exemption 2,150 (MAGI 40,001-80,000); line 5 58,850; tax 342 + 2.75% x
+  // 32,800 = 1,244; IT NRC 1b 36,600 (Ohio-period pay), line 18 24,400, ratio .4000, credit 497.60 -> 498; line 10 746;
+  // withholding (Ohio row only) 800; refund 54.
+  const result = await saved(paperMoverIntoOhio);
+  expect([result.refund, result.amountDue, result.pageCount, result.residency, result.otherState]).toEqual(["54", "0", 7, "part_year_resident", "VA"]);
+  verify(result.packet, "2", [
+    { ...person, ADDRESS1: "825 FICTIONAL RESIDENCE LANE", CITY: "COLUMBUS", STATE: "OH", ZIP: "43215", SD_NUM: "2503", COUNTY: "FRAN", PRIM_NON_RES_STATE: "VA",
+      L1: "61000", L3: "61000", L4: "2150", L5: "58850", L7: "58850" },
+    { TP_SSN1: "111223333", L8A: "1244", L8C: "1244", L9: "498", L10: "746", L13: "746", L14: "800", L17: "800", L19: "800", L20: "", L22: "", L23: "54", L26: "54" },
+    { SchedC_L1: "1244", SchedC_L9: "0", SchedC_L10: "0", SchedC_L11: "1244" },
+    { SchedC_L36: "0", SchedC_L37: "1244", SchedC_L38: "498", SchedC_L39: "0", SchedC_L40: "498" },
+    { SchedW_A: "800", SchedW_B_L1_PS: "P", SchedW_B_L1_EIN: "907000612", SchedW_B_L1_OHID: "07100431", SchedW_B_L1_WAGE: "61000", SchedW_B_L1_FITW: "5000",
+      SchedW_B_L1_OHWAGE: "36600", SchedW_B_L1_OHIT: "800", SchedW_B_L2_WAGE: "" },
+    {},
+    { ssn: "111223333", "prim-start": "07 01 25", "prim-end": "12 31 25", "1a": "61000", "1b": "36600", "9b": "36600", "10b": "0", "15b": "0",
+      "16b": "61000", "17b": "36600", "18b": "24400", "19": ".4000", "20": "498" },
+  ]);
+  // The other state's W-2 row (VA 24,400 / 900) is not Ohio withholding; a Copy 2 that differs from the saved row holds.
+  await expect(saved(paperMoverIntoOhio, { stateWithheld: "900" })).rejects.toThrow("W-2 Copy 2 number 1");
+  await expect(saved(paperMoverIntoOhio, { nrc: false })).rejects.toThrow("IT NRC");
+});
+
+it("prints the identified part-year return for a move out of Ohio with a balance due", async () => {
+  // Ohio 1/1-7/31, NC from 8/1. Line 1 62,150; exemption 2,150; line 5 60,000; tax 342 + 2.75% x 33,950 = 1,275.63 ->
+  // 1,276; IT NRC 1b 37,290, line 18 24,860, ratio .4000, credit 510.40 -> 510; line 10 766; withholding 700; due 66,
+  // at most $500 so no IT/SD 2210 (R.C. 5747.09); overpayment lines blank.
+  const result = await saved(paperMoverOutOfOhio);
+  expect([result.refund, result.amountDue, result.pageCount, result.otherState]).toEqual(["0", "66", 7, "NC"]);
+  verify(result.packet, "2", [
+    { ...person, ADDRESS1: "200 FICTIONAL PINE ROAD", CITY: "RALEIGH", STATE: "NC", ZIP: "27601", SD_NUM: "2503", COUNTY: "FRAN", PRIM_NON_RES_STATE: "NC",
+      L1: "62150", L3: "62150", L4: "2150", L5: "60000", L7: "60000" },
+    { L8A: "1276", L8C: "1276", L9: "510", L10: "766", L13: "766", L14: "700", L17: "700", L19: "700", L20: "66", L21: "0", L22: "66", L23: "", L26: "" },
+    { SchedC_L1: "1276", SchedC_L11: "1276" },
+    { SchedC_L37: "1276", SchedC_L38: "510", SchedC_L40: "510" },
+    { SchedW_A: "700", SchedW_B_L1_OHID: "07100432", SchedW_B_L1_WAGE: "62150", SchedW_B_L1_OHWAGE: "37290", SchedW_B_L1_OHIT: "700" },
+    {},
+    { "prim-start": "01 01 25", "prim-end": "07 31 25", "1a": "62150", "1b": "37290", "16b": "62150", "17b": "37290", "18b": "24860", "19": ".4000", "20": "510" },
+  ]);
+});
+
+it("prints the identified nonresident return for a New York resident with Ohio-service wages", async () => {
+  // NY all year; Ohio row 14,040 / 350. Line 1 70,200; exemption 2,150; line 5 68,050; tax 342 + 2.75% x 42,000 = 1,497;
+  // IT NRC 1b 14,040, line 18 56,160, ratio .8000, credit 1,197.60 -> 1,198; line 10 299; withholding 350; refund 51.
+  // Booklet printed page 15: a nonresident enters school district 9999 and no county; Part B and the dates stay blank.
+  const result = await saved(paperNewYorkNonresident);
+  expect([result.refund, result.amountDue, result.pageCount, result.residency, result.otherState]).toEqual(["51", "0", 7, "nonresident", "NY"]);
+  verify(result.packet, "3", [
+    { ...person, CITY: "BUFFALO", STATE: "NY", ZIP: "14202", SD_NUM: "9999", COUNTY: "", PRIM_NON_RES_STATE: "NY",
+      L1: "70200", L3: "70200", L4: "2150", L5: "68050", L7: "68050" },
+    { L8A: "1497", L9: "1198", L10: "299", L14: "350", L19: "350", L20: "", L23: "51", L26: "51" },
+    { SchedC_L1: "1497", SchedC_L11: "1497" },
+    { SchedC_L37: "1497", SchedC_L38: "1198", SchedC_L40: "1198" },
+    { SchedW_A: "350", SchedW_B_L1_OHID: "07100433", SchedW_B_L1_WAGE: "70200", SchedW_B_L1_OHWAGE: "14040", SchedW_B_L1_OHIT: "350" },
+    {},
+    { "prim-start": "", "prim-end": "", "1a": "70200", "1b": "14040", "10b": "", "15b": "", "16b": "70200", "17b": "14040", "18b": "56160", "19": ".8000", "20": "1198" },
+  ]);
+});
+
+it("refuses a move to a reciprocity state on the identified mover paper", async () => {
+  // Indiana is a reciprocity state: that method (Schedule of Adjustments line 14) is not part of this paper return.
+  const shape: OhioMoverPaperShape = { ...paperMoverOutOfOhio, periods: [{ from: "2025-01-01", to: "2025-07-31", domicileState: "OH" },
+    { from: "2025-08-01", to: "2025-12-31", domicileState: "IN" }], rows: [{ state: "OH", id: "07100432", wages: "37290", withheld: "700" },
+    { state: "IN", id: "71000432", wages: "24860", withheld: "1000" }] };
+  await expect(saved(shape)).rejects.toThrow("not a reciprocity state");
+});
+
+it("serves the exact 2025 IT NRC blank to the private paper form", async () => {
+  const { rehearsalBlankFile } = await import("@/lib/private-paper-rehearsal");
+  expect(rehearsalBlankFile("2025", "oh-it-nrc")).toEqual(["2025", "oh-it-nrc.pdf"]);
+  expect(rehearsalBlankFile("2026", "oh-it-nrc")).toBeNull();
+});

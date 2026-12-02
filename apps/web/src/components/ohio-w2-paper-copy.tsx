@@ -40,6 +40,9 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
   const [paper, setPaper] = useState(empty);
   // Spec state/oh-w2-paper-extensions.yaml#saved-two-employers: a second employer confirmed on the federal path.
   const twoEmployers = (state.sectionData["income-w2"]?.entries.length ?? 0) === 2;
+  // Spec state/oh-mover-paper.yaml: a part-year resident or nonresident also needs the IT NRC page.
+  const residency = state.sectionData["personal-info"]?.stateResidency;
+  const mover = residency === "part-year" || residency === "nonresident";
   const [second, setSecond] = useState(emptyCopy);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -75,8 +78,11 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
       const { prepareSavedOhioW2PaperPacket } = await import("@/lib/saved-ohio-w2-paper-packet");
       const blank = await fetch("/api/workspace/paper-rehearsal-blank?year=2025&form=oh-it1040-bundle", { cache: "no-store" });
       if (!blank.ok) throw new Error("The official 2025 Ohio forms are unavailable.");
+      const nrc = mover ? await fetch("/api/workspace/paper-rehearsal-blank?year=2025&form=oh-it-nrc", { cache: "no-store" }) : null;
+      if (nrc && !nrc.ok) throw new Error("The official 2025 Ohio IT NRC is unavailable.");
       const { packet, refund, amountDue, pageCount } = await prepareSavedOhioW2PaperPacket({ state, workspace, cacheWorkspaceId,
-        paper: twoEmployers ? { ...paper, additionalCopies: [second] } : paper, template: new Uint8Array(await blank.arrayBuffer()) });
+        paper: twoEmployers ? { ...paper, additionalCopies: [second] } : paper, template: new Uint8Array(await blank.arrayBuffer()),
+        ...(nrc ? { nrcTemplate: new Uint8Array(await nrc.arrayBuffer()) } : {}) });
       if (request.current === id) setPrepared({ state, workspace, refund, amountDue, pageCount, url: URL.createObjectURL(new Blob([Uint8Array.from(packet)], { type: "application/pdf" })) });
     } catch (failure) {
       if (request.current === id) setError(failure instanceof Error ? failure.message : "Unable to prepare the Ohio return.");
@@ -92,6 +98,7 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
   return <section aria-label="Private Ohio paper return">
     <h3>2025 Ohio IT 1040</h3>
     <p>For a full-year resident with one or two Ohio W-2s and a refund, or a balance of $500 or less paid with the return. Ohio mails paper-return refunds to the address on the return.</p>
+    {mover && <p>Part-year resident or nonresident: the return adds the IT NRC (nonresident credit) page with your Ohio residence dates. Enter Box 16 and Box 17 from the Ohio row of your W-2 only.</p>}
     <fieldset disabled={pending}>
       <legend>Your employer-issued 2025 W-2 Copy 2 for Ohio</legend>
       {fields.map(input)}
@@ -116,7 +123,7 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
       {latest.amountDue === "0"
         ? <p>Requested refund: ${latest.refund}.</p>
         : <p>Balance due: ${latest.amountDue} (IT 1040 line 22), due by April 15, 2026. Pay by electronic check or card at tax.ohio.gov/pay, or by check or money order payable to &quot;Ohio Treasurer of State&quot; with an Ohio Universal Payment Coupon (OUPC); write the tax year, &quot;IT 1040&quot; and the last four digits of your SSN on the memo line. Do not mail cash.</p>}
-      <p>Print all {latest.pageCount === 4 ? "four" : latest.pageCount} pages. Sign and date IT 1040 page two and place each employer-issued Copy 2 after the last page. Leave the pages unstapled.</p>
+      <p>Print all {latest.pageCount === 4 ? "four" : latest.pageCount === 7 ? "seven" : latest.pageCount} pages. Sign and date IT 1040 page two and place each employer-issued Copy 2 after the last page. Leave the pages unstapled.</p>
     </>}
   </section>;
 }
