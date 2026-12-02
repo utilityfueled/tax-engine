@@ -4,7 +4,7 @@ import { PrivateFederalPaperCopy } from "@/components/private-federal-paper-copy
 import { printed1040Amount, printedRows } from "../../pdf/printed-page-text";
 import { readFile } from "node:fs/promises";
 import { renderToStaticMarkup } from "react-dom/server";
-import { PDFDocument, StandardFonts } from "pdf-lib";
+import { PDFDocument } from "pdf-lib";
 import { expect, it } from "vitest";
 import { OrdinaryW2FilingSummary } from "@/components/ordinary-w2-filing-summary";
 import { FederalOrdinaryPaperSourceDetails } from "@/components/guided-interview/federal-ordinary-paper-source-details";
@@ -15,6 +15,7 @@ import { prepareSavedOrdinaryEducatorPaperPacket } from "@/lib/saved-ordinary-ed
 import { prepareSavedOrdinaryW2PaperSpecimen } from "@/lib/saved-ordinary-w2-paper-packet";
 import { cacheWorkspaceDocumentFiles, deleteCachedWorkspaceDocumentFiles } from "@/lib/workspace-document-file-cache";
 import { ensureWorkspace } from "@/lib/workspace-storage";
+import { ordinaryW2CopyB } from "../../fixtures/ordinary-w2-copy-b";
 import { ordinaryClassroomSupplies } from "../../fixtures/ordinary-classroom-supplies";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
 
@@ -92,16 +93,7 @@ it("prepares both private forms and rejects changed originals and wage-only expo
 
 it("returns only the original confirmed Copy B with the teacher packet", async () => {
   const { state, workspace, draft, storage } = educatorInterview(2025);
-  const doc = await PDFDocument.create();
-  const page = doc.addPage([612, 792]);
-  const font = await doc.embedFont(StandardFonts.Helvetica);
-  for (const [str, x, y] of [
-    ["Wages, tips, other compensation", 347.652, 724.001], ["Federal income tax withheld", 470.83, 724.001],
-    ["W-2", 57.6, 432.864], ["Wage and Tax Statement", 106.501, 437.454], ["2025", 289.441, 432.828],
-    ["Copy B—To Be Filed With Employee’s FEDERAL Tax Return.", 36, 420.887], ["111-22-3333", 155, 735],
-    ["12-3456789", 40, 711], ["Jordan A", 40, 592], ["Example", 176, 592], ["35000.22", 336, 711], ["1900.49", 458, 711],
-  ] as const) page.drawText(str, { x, y, font, size: 7 });
-  const contents = Uint8Array.from(await doc.save());
+  const contents = await ordinaryW2CopyB(2025, { federalWithheld: "1900.49" });
   const documentId = "teacher-copy-b";
   const file = new File([contents], "employee.pdf", { type: "application/pdf" });
   workspace.documents = [{ id: documentId, taxYear: 2025, kind: "w2", name: file.name, size: file.size, uploadedAt: "2026-01-01",
@@ -117,6 +109,11 @@ it("returns only the original confirmed Copy B with the teacher packet", async (
     const input = { state: reopened, workspace, template, schedule1Template, observedThrough: "2026-12-01", cacheWorkspaceId: workspace.id };
     expect((await prepareSavedOrdinaryEducatorPaperPacket(input)).employeeCopyB).toEqual(contents);
     await cacheWorkspaceDocumentFiles(workspace.id, [{ documentId, file: new File([template], file.name, { type: file.type }) }]);
+    await expect(prepareSavedOrdinaryEducatorPaperPacket(input)).rejects.toThrow(/employer EIN.*employee name and SSN/);
+    const revised = await PDFDocument.load(contents);
+    revised.setSubject("Reissued synthetic original with the same payroll and employee");
+    const reissued = new File([Uint8Array.from(await revised.save())], file.name, {type: file.type});
+    await cacheWorkspaceDocumentFiles(workspace.id, [{documentId, file: reissued}]);
     await expect(prepareSavedOrdinaryEducatorPaperPacket(input)).rejects.toThrow(/changed/);
     await deleteCachedWorkspaceDocumentFiles(workspace.id);
     await expect(prepareSavedOrdinaryEducatorPaperPacket(input)).rejects.toThrow(/Restore/);
