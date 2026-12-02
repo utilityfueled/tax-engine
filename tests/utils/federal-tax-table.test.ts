@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { getConstants, getBaseYearConstants } from "@/models/constants.js";
 import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed.js";
 import { calculateRegularIncomeTax, regularIncomeTaxSource } from "@/utils/tax-math.js";
+import Decimal from "decimal.js";
 import { d } from "@/utils/decimal.js";
 
 const statuses = ["single", "married_filing_jointly", "married_filing_separately", "head_of_household"] as const;
@@ -28,6 +29,32 @@ describe("Federal tax tables", () => {
   it("runs the annual PDF reconciliation controls", () => {
     const script = fileURLToPath(new URL("../scripts/test_verify_federal_tax_table.py", import.meta.url));
     execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? "python3", [script, "-q"], { stdio: "pipe" });
+  });
+
+  it("matches each printed computation worksheet band for all five filing statuses", () => {
+    type Band = [lower: string, upper: string | null, multiplier: string, subtraction: string];
+    const sections = ["A", "B", "C", "D"] as const;
+    const fixture = new URL("../fixtures/tax-tables/computation-worksheets.json", import.meta.url);
+    const years: Record<string, Record<typeof sections[number], Band[]>> = JSON.parse(readFileSync(fixture, "utf8"));
+    for (const year of [2025, 2026]) {
+      const constants = year === 2025 ? getConstants(2025) : FEDERAL_2026_CONSTANTS;
+      for (const [index, section] of sections.entries()) {
+        const filers = section === "B" ? ["married_filing_jointly", "qualifying_surviving_spouse"] as const : [statuses[index]];
+        const bands = years[year][section];
+        expect(bands).toHaveLength(year === 2026 && section === "B" ? 6 : 5);
+        for (const [n, [low, high, rate, subtraction]] of bands.entries()) {
+          const first = d(low).plus(n === 0 ? 0 : 1);
+          const last = high === null ? first.plus("1000000") : d(high);
+          const incomes = [first, first.plus(1), first.plus(last).div(2).floor(), last.minus(1), last];
+          for (const income of incomes) {
+            const expected = income.times(rate).minus(subtraction).toDecimalPlaces(0, Decimal.ROUND_HALF_UP);
+            for (const filer of filers) {
+              expect(calculateRegularIncomeTax(income, filer, constants).toFixed(), `${year} ${filer} ${income}`).toBe(expected.toFixed());
+            }
+          }
+        }
+      }
+    }
   });
 
   it("matches every published IRS row for all four final years", () => {
