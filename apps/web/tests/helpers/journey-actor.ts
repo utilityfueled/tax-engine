@@ -65,16 +65,3 @@ export function journeyActor(page: Page, mode: JourneyMode): JourneyActor {
   };
   return actor;
 }
-
-/** Keyboard only: tabbing past confirmed PA currency fields reopens their packets (defect pinned in
- * pa-oh-reciprocal-keyboard-focus.spec.ts). Press each reconfirmation the page now shows, in order, as a keyboard user would. */
-export async function reconfirmReopenedPackets(page: Page, actor: JourneyActor) {
-  const pressed: string[] = [];
-  for (const name of ['Confirm all actual PA source records after the last edit', 'Confirm all actual PA return sources after the last edit']) {
-    const button = page.getByRole('button', { name, exact: true });
-    if (await button.count() !== 1 || !await button.isVisible()) continue;
-    await actor.press(button);
-    pressed.push(name);
-  }
-  return pressed;
-}

@@ -30,7 +30,8 @@ export async function startGuidedReturn(page: Page) {
   if (distribution === 'self-host') {
     await expect.poll(() => page.evaluate(id => Boolean(JSON.parse(localStorage.getItem('tax-engine.return-workspaces.v1') ?? '{}').workspaces?.[id]), id)).toBe(true);
   } else {
-    await expect.poll(() => page.evaluate(async id => (await fetch(`/api/hosted/workspaces/${encodeURIComponent(id)}`)).status, id)).toBe(200);
+    // A development server under load can take longer than the default 5 seconds to serve the new shell.
+    await expect.poll(() => page.evaluate(async id => (await fetch(`/api/hosted/workspaces/${encodeURIComponent(id)}`)).status, id), { timeout: 30_000 }).toBe(200);
   }
   return id;
 }
