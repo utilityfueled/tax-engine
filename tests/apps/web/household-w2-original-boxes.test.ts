@@ -16,9 +16,11 @@ import { ordinaryW2CopyB } from "../../fixtures/ordinary-w2-copy-b";
 import { printedRows } from "../../pdf/printed-page-text";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
 
+import { employeeDaycareInterview } from "../../guided-interview/ordinary-employee-daycare";
+
 type Household = "single" | "mfj" | "hoh";
 
-async function withCopyB(year: 2025 | 2026, status: Household, box12: readonly (readonly [string, string])[], daycareBenefits?: string) {
+async function withCopyB(year: 2025 | 2026, status: Household, box12: readonly (readonly [string, string])[], daycareBenefits?: string, employeePlan = false) {
   const state = ordinaryW2Interview(year);
   const facts: GuidedFederalOrdinaryPaperDraft = ordinaryW2PaperFacts(year);
   const person = state.sectionData["personal-info"];
@@ -72,9 +74,15 @@ async function withCopyB(year: 2025 | 2026, status: Household, box12: readonly (
       taxpayerPaidEligibleExpensesConfirmed: true, onlyDaycareAndChildCreditConfirmed: true};
   }
 
+  if (employeePlan) {
+    const identified = employeeDaycareInterview(year);
+    Object.assign(state, identified.state);
+    Object.assign(facts, identified.facts);
+  }
+
   const index = status === "hoh" ? 0 : 1;
   const paper = facts.secondW2 ?? facts;
-  const wage = wages.entries[index];
+  const wage = state.sectionData["income-w2"]!.entries[index];
   const bytes = await ordinaryW2CopyB(year, {employeeSsn: paper.employeeSsn, employerEin: wage.employerEin,
     firstNameAndInitial: paper.employeeFirstName + " " + paper.employeeMiddleInitial, lastName: paper.employeeLastName,
     wages: wage.wages.includes(".") ? wage.wages : wage.wages + ".00",
@@ -100,7 +108,9 @@ async function withCopyB(year: 2025 | 2026, status: Household, box12: readonly (
     if (status === "single") return prepareSavedTwoEmployerPaperPacket(input);
     const careForms = daycareBenefits === undefined ? {} : {form2441Template: await readFile(`forms/blank/${year}/${year === 2025 ? "f2441" : "f2441-draft"}.pdf`),
       schedule3Template: await readFile(`forms/blank/${year}/f1040s3.pdf`)};
-    return prepareSavedJointWagePacket({...input, ...careForms, schedule8812Template: await readFile(`forms/blank/${year}/f1040s8.pdf`)});
+    const refundElection = employeePlan ? {taxYear: year, refundAmount: year === 2025 ? "1335" : "1679",
+      routingNumber: "021000021", accountNumber: "0007654", accountType: "checking" as const, confirmed: true as const} : undefined;
+    return prepareSavedJointWagePacket({...input, ...careForms, refundElection, schedule8812Template: await readFile(`forms/blank/${year}/f1040s8.pdf`)});
   }
   return {workspace, index, bytes, confirm, packet, attachment: {documentId, sha256: createHash("sha256").update(bytes).digest("hex")}};
 }
@@ -156,6 +166,24 @@ describe.each([2025, 2026] as const)("single parent's %i daycare records", year 
       assert.ok("form2441" in packet && packet.form2441);
       const [page] = await printedRows(packet.form2441, [year === 2025 ? 1 : 2]);
       expect(page.map(item => item.str)).toContain(year === 2025 ? "600" : "1050");
+    } finally { await deleteCachedWorkspaceDocumentFiles(source.workspace.id); }
+  });
+});
+
+describe.each([2025, 2026] as const)("single parent's %i employee FSA original", year => {
+  it.each(["1200.00", "1199.99"])("compares physical Box 10 of %s to both confirmed and saved benefit records", async amount => {
+    const source = await withCopyB(year, "hoh", [], amount, true);
+    try {
+      if (amount === "1199.99") {
+        await expect(source.confirm()).rejects.toThrow(/Box 10/);
+        await expect(source.packet(source.attachment)).rejects.toThrow(/Box 10/);
+      } else {
+        const verified = await source.confirm();
+        assert.ok(verified.attachment);
+        const packet = await source.packet(verified.attachment);
+        assert.ok("form2441" in packet && packet.form2441);
+        expect(packet.employeeCopyBs[0]).toEqual(source.bytes);
+      }
     } finally { await deleteCachedWorkspaceDocumentFiles(source.workspace.id); }
   });
 });
