@@ -92,7 +92,9 @@ pnpm test:web
 ```
 
 `pnpm test:setup` creates an isolated `.local/pdf-test-venv` with hash-pinned
-`pypdf`. Tests use that interpreter; `TAX_ENGINE_PDF_TEST_PYTHON` may point to an
+`pypdf` and downloads the verified 2025 and 2026 IRS W-2 originals used by
+unit and coverage tests. Browser tests use the full sample set from
+`pnpm sample-docs:fetch`. `TAX_ENGINE_PDF_TEST_PYTHON` may point to an
 equivalent environment. Regenerate the committed implementation inventory with
 `pnpm spec:inventory` after adding specs or test references. Inventory entries
 record code and reference existence, not tax-law review or filing qualification.

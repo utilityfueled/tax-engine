@@ -6,6 +6,7 @@
     "taxYearHint": 2025,
     "sourcePage": "https://www.irs.gov/prior-year-forms-and-instructions?find=W-2&items_per_page=200",
     "downloadUrl": "https://www.irs.gov/pub/irs-prior/fw2--2025.pdf",
+    "sha256": "6a52ad63693de54220a3326b22c4d0fb34f4c25084366537087312975a55ae96",
     "notes": "Official IRS prior-year Form W-2 PDF from the IRS prior-year forms catalog."
   },
   {
@@ -14,7 +15,8 @@
     "title": "2026 Form W-2 (official info-copy PDF)",
     "taxYearHint": 2026,
     "sourcePage": "https://www.irs.gov/forms-pubs/about-form-w-2",
-    "downloadUrl": "https://www.irs.gov/pub/irs-pdf/fw2.pdf",
+    "downloadUrl": "https://www.irs.gov/pub/irs-prior/fw2--2026.pdf",
+    "sha256": "61eca7c81f16d3965819fe1f31be4fe68c1b2887a81f51172f1d2ed2b2b9f087",
     "notes": "Official IRS information-copy PDF for Form W-2."
   },
   {
