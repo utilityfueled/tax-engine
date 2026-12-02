@@ -89,6 +89,14 @@ Schedule EIC and Schedule 8812 showed a $5,823 refund including $3,261 EIC
 and $1,562 additional child tax credit. The 2026 control showed a provisional
 $6,059 refund. That case also awaits final Schedule 3-A. See `4b7c2042c`.
 
+A worker with $55,000 in taxable wages including $3,000 of designated Roth
+401(k) contributions printed $75 due for 2025 and a provisional $23 due for
+2026. A separate $35,000 wage earner confirmed $8,123.45 of employer health
+coverage from their uploaded W-2. The informational amount stayed on the
+original and their 2025 Form 1040 showed $75 due. Both taxpayers reopened
+their saved returns and downloaded the original W-2. See `c65026289` and
+`a1351715f`.
+
 [Claude’s overnight assignment](upgrade-2026-claude-overnight.md) covers the remaining PA and Ohio returns, including local taxes, school districts and cross-state households. Codex owns the first full-year wage controls, federal returns and shared release work, and will review and merge Claude’s completed [PR #14](https://github.com/utilityfueled/tax-engine/pull/14).
 
 To resume, read the active checklist and the small checkpoint selection below.
@@ -97,7 +105,7 @@ evidence by key when a particular package needs investigation.
 
 ```sh
 git status --short --branch --untracked-files=no
-jq '.resume | {application: .latestScopedApplicationCommit, verification: (.currentLocalReleaseCheck | {source, status, path}), latestCombinedLocalEvidenceKey, remaining}' docs/upgrade-2026-checkpoint.json
+jq '{source: .resume.latestScopedApplicationCommit, release: .resume.currentLocalReleaseCheck.source, next: .activeContinuation.dec02CommonPaperReturns.next}' docs/upgrade-2026-checkpoint.json
 ```
 
 | Package | Remaining release evidence |

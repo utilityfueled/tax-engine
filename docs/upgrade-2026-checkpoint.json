@@ -3,8 +3,9 @@
     "commonReturnEvidence": "activeContinuation.dec02CommonPaperReturns",
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
     "nextCommonReturns": [
-      "single W-2 classroom teacher with unreimbursed eligible supplies",
-      "single full-year Pennsylvania and Ohio wage earners"
+      "single wage earner claimed as a dependent with a withholding refund",
+      "single wage earner with student loan interest reported on Form 1098-E",
+      "Pennsylvania and Ohio resident, part-year and nonresident returns in PR #14"
     ],
     "currentMilestone": "dec01SingleW2OrdinaryPaper",
     "latestLiveDevelopmentComparisonEvidenceKey": "activeContinuation.dec01FundedDevelopmentComparison48",
@@ -31,7 +32,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "de1505f21",
+    "latestScopedApplicationCommit": "a1351715f",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -493,11 +494,13 @@
         ".local/upgrade-evidence/dec02-ordinary-senior/",
         ".local/upgrade-evidence/dec02-manual-w2/",
         ".local/upgrade-evidence/dec02-native-common-returns/",
-        ".local/upgrade-evidence/dec02-hoh-refundable-child/artifacts/"
+        ".local/upgrade-evidence/dec02-hoh-refundable-child/artifacts/",
+        ".local/upgrade-evidence/dec02-roth-wage-paper/",
+        ".local/upgrade-evidence/dec02-w2-code-dd/"
       ],
       "joint": "ea0ec5b02. Optimized self-host reopened both spouses and two originals, $70,000 wages/$4,000 withheld. 2025 tax $4,146/$146 due, provisional 2026 $4,043/$43 due. Evidence in .local/upgrade-evidence/dec02-joint-wages/artifacts/.",
       "backup": "Optimized self-host f2796a34b: fresh-browser encrypted restore for 2025 and 2026 reproduced the identified single W-2 Form 1040 and byte-identical original attachment.",
-      "next": "Verify the approved protected Preview when its test actor is available, final IRS sources and independent review. Continue the senior wage return, manual W-2 and state PR integration.",
+      "next": "Verify the actual protected Preview filing copy, qualify final annual IRS instructions and tax tables when published, and obtain independent review. Qualify the dependent wage earner, the single W-2 borrower with Form 1098-E, and the PA/OH state PR after its outstanding filing defects are corrected.",
       "jointRecovery": "Fresh Chromium encrypted restore on ac22d1be3 reproduced both spouses, both original W-2 PDFs and every checked 1040 amount in 2025 and 2026. Each test draft and local attachment was removed after verification.",
       "unemployment": "65ac44959 and d5bbc46b1. Single W-2 and government unemployment: 1040 and Schedule 1 printed $2,500 unemployment and $2,250 total withholding after reopen. Tax/balance due $2,375/$125 for 2025 and provisionally $2,323/$73 for 2026.",
       "oneChild": "1f23af3de. Married joint W-2 household with one qualifying child: 1040 and Schedule 8812 printed $2,200 credit. Tax/refund $1,946/$2,054 for 2025 and provisionally $1,843/$2,157 for 2026.",
@@ -513,7 +516,9 @@
       "senior": "f2e706c85. Single worker born January 1, 1961, $35,000 wages and $2,000 withholding. On the optimized self-host after reopen, Form 1040 and Schedule 1-A show the $6,000 senior deduction plus the annual age allowance: $1,128 tax/$872 refund for 2025, provisionally $1,088/$912 for 2026. Checked all 18 populated Schedule 1-A cells per PDF and original W-2s. Full working-tree suite passed 32,754 with 96 existing skips.",
       "manualCopyB": "f2e706c85. Typed a separately held W-2 in a blank ordinary interview. Before and after reopen, actual 2025 desktop 1040 showed $35,000 wages, $2,000 withheld, $2,075 tax and $75 due. 2026 mobile showed $35,000 wages, $2,500 withheld, provisional $2,023 tax and $477 direct-deposit refund. Both rejected a mistyped employee SSN and preserved the attachment instruction with zero uploads.",
       "nativeLatestCommon": "a207ee459. Dedicated packaged Linux ARM64, build R-YgdK32TnX74b_LGJwR0, printed both years for the manual, higher-wage, overtime and senior controls. Actual 2025 results were $75 due, $3,733 refund, $45 refund and $872 refund. The 2026 results remain provisional. Both manual W-2 encrypted backups restored into new browser profiles and identified Forms 1040 printed again. All ten synthetic records, the VM and volume were removed. Host sockets matched.",
-      "oneChildRefundable": "de1505f21 and 4b7c2042c. Head of household, one qualifying child, $30,000 wages and $1,000 withheld. Optimized self-host actual 2025 Form 1040, Schedule EIC and 8812 showed $3,261 EIC and $1,562 ACTC and a $5,823 refund. Provisional 2026 amounts were $3,447/$1,612 and a $6,059 refund, with $5,059 combined on draft Schedule 3-A. The browser entered the facts from scratch and reopened the saved return. Verified 84/87 annual PDF cells each time."
+      "oneChildRefundable": "de1505f21 and 4b7c2042c. Head of household, one qualifying child, $30,000 wages and $1,000 withheld. Optimized self-host actual 2025 Form 1040, Schedule EIC and 8812 showed $3,261 EIC and $1,562 ACTC and a $5,823 refund. Provisional 2026 amounts were $3,447/$1,612 and a $6,059 refund, with $5,059 combined on draft Schedule 3-A. The browser entered the facts from scratch and reopened the saved return. Verified 84/87 annual PDF cells each time.",
+      "roth401k": "c65026289. $55,000 taxable Box 1 wages including $3,000 designated Roth deferrals, $4,400 withheld. The optimized browser preserved the original W-2 with Box 12 AA $3,000 through confirmation, save, reopen and both downloads. 2025 1040 showed $4,475 tax/$75 due, and 2026 provisional $4,423/$23. Mixed D $500.49 and AA $499.51 produced a single $1,000 Form 8880 line 2a contribution and $100 credit on Schedule 3 and the 2025 1040.",
+      "healthCoverage": "a1351715f. Both annual uploaded employee Copy Bs reported $8,123.45 in Box 12c Code DD. The ordinary interview extracted the amount for confirmation, preserved it through reopen and returned the exact original. The 2025 Form 1040 printed $35,000 wages/$2,000 withheld/$2,075 tax/$75 due, and the 2026 copy provisionally $2,023 tax/$23 due. Missing, reported zero and the duplicate wage checks passed."
     },
     "dec02OpenAiDevelopment": {
       "plan": "b1a9db5774dd703fc9eb6ae3d6cc1f813c5a9e4deca870ee431613c3eedf76ad",
