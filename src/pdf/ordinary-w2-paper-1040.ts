@@ -8,7 +8,7 @@ import { TaxpayerSchema, W2Schema } from "@/models/inputs.js";
 import { d } from "@/utils/decimal.js";
 import { renderQualifiedDividendWorksheet } from "./ordinary-qualified-dividend-worksheet.js";
 import { calculateOrdinaryW2WithQualifiedDividends } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
-import { renderOrdinaryBankInterestScheduleB } from "./ordinary-bank-interest-schedule-b.js";
+import { renderOrdinaryBankInterestScheduleB, renderOrdinaryDividendScheduleB } from "./ordinary-bank-interest-schedule-b.js";
 import { calculateOrdinaryW2WithSeniorDeduction, calculateOrdinaryW2WithOvertime } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { renderEnhancedSeniorSchedule1A, renderQualifiedOvertimeSchedule1A } from "./ordinary-qualified-overtime-schedule-1a.js";
 import { renderOrdinaryChildlessEicSchedule3A } from "./ordinary-childless-eic-schedule-3a.js";
@@ -315,13 +315,14 @@ async function renderJointPacket(input: WagePaperFormInput & { copyBs: readonly 
   return { ...await renderPaperForm(checked[0], result, input.refundElection, childRecords), employeeCopyBs };
 }
 
-export async function prepareOrdinaryQualifiedDividendPaperPacket(input: WagePaperFormInput & {copyB?: Uint8Array}) {
+export async function prepareOrdinaryQualifiedDividendPaperPacket(input: WagePaperFormInput & {copyB?: Uint8Array; scheduleBTemplate?: Uint8Array}) {
   const paper = z.union([uploadedCopyB, separateCopyB]).parse(input.paper);
   const checked = checkPaperForm(input, paper);
   const result = calculateOrdinaryW2WithQualifiedDividends(input.sources, input.workpaper, input.observedThrough);
   const employeeCopyB = await originalAttachment(paper.originalW2, input.copyB);
   const dividendWorksheet = await renderQualifiedDividendWorksheet(paper.taxYear, checked.name + " " + paper.lastName, result.dividendWorksheet);
-  return {...await renderPaperForm(checked, result, input.refundElection), employeeCopyB, dividendWorksheet};
+  const scheduleB = await renderOrdinaryDividendScheduleB(input.sources, checked.name + " " + paper.lastName, paper.ssn, result.lines["3b"]!, input.scheduleBTemplate);
+  return {...await renderPaperForm(checked, result, input.refundElection), employeeCopyB, dividendWorksheet, scheduleB};
 }
 
 export async function prepareOrdinaryBankInterestPaperPacket(input: WagePaperFormInput & { copyB?: Uint8Array; scheduleBTemplate?: Uint8Array }) {

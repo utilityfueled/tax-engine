@@ -5,7 +5,7 @@ import { z } from "zod";
 import { getConstants } from "@/models/constants.js";
 import { FEDERAL_2026_CONSTANTS, FEDERAL_2026_INDEXED } from "@/models/federal-2026-indexed.js";
 import { DependentSchema, EducatorExpenseSourceSchema, StandardDeductionFactsSchema, TaxpayerSchema, TaxYearInputSchema, W2Schema } from "@/models/inputs.js";
-import { DomesticScheduleBAnswersSchema, OrdinaryBankInterestSchema, requiresOrdinaryBankScheduleB } from "@/models/ordinary-bank-interest.js";
+import { DomesticScheduleBAnswersSchema, OrdinaryBankInterestSchema, exceedsScheduleBIncomeThreshold } from "@/models/ordinary-bank-interest.js";
 import { isActualDate } from "@/utils/civil-date.js";
 import { OrdinaryQualifiedDividendSchema } from "@/models/ordinary-qualified-dividend.js";
 import { resolveDirectQualifiedDividend } from "../qualified-dividend-source.js";
@@ -184,7 +184,7 @@ export function calculateOrdinaryW2WithStudentLoan(rawSources: unknown, rawOrigi
   return {form1040, schedule1: {lines: {"9":"0", "10":"0", "11":"0", "21":adjustment.toFixed(), "25":"0", "26":adjustment.toFixed()}}};
 }
 
-const dividendSources = sourcesSchema.extend({ dividend: OrdinaryQualifiedDividendSchema });
+const dividendSources = sourcesSchema.extend({ dividend: OrdinaryQualifiedDividendSchema, scheduleBPartThree: DomesticScheduleBAnswersSchema.optional() });
 const dividendOriginals = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdingConfirmed:true}).extend({
   onlyDomesticDividendsAndWagesConfirmed:z.literal(true), holdingPeriodAndNoRelatedPaymentsConfirmed:z.literal(true),
   originalDividend:z.strictObject({sourceReference:reference, taxpayerSsn:ssn, record:OrdinaryQualifiedDividendSchema}),
@@ -289,6 +289,9 @@ export function digestQualifiedDividendSources(raw: unknown) {
 export function calculateOrdinaryW2WithQualifiedDividends(raw: unknown, original: unknown, observedThrough: string) {
   const sources = dividendSources.parse(raw), workpaper = dividendOriginals.parse(original);
   const row = sources.dividend, proof = workpaper.originalDividend;
+  if (exceedsScheduleBIncomeThreshold(row.ordinaryDividends) !== Boolean(sources.scheduleBPartThree)) {
+    throw new Error("Review the Schedule B threshold and actual foreign account and trust answers for these dividends.");
+  }
   if (row.taxYear !== workpaper.taxYear || proof.sourceReference !== row.originalStatementReference ||
       proof.sourceReference === workpaper.originalW2.sourceReference || proof.taxpayerSsn !== sources.taxpayer.primary.ssn.replaceAll("-", "") ||
       JSON.stringify(proof.record) !== JSON.stringify(row)) throw new Error("Reconcile the original dividend statement with the taxpayer and year.");
@@ -307,7 +310,7 @@ export function calculateOrdinaryW2WithBankInterest(rawSources: unknown, rawWork
   const sources = bankSourcesSchema.parse(rawSources);
   const originals = bankWorkpaperSchema.parse(rawWorkpaper);
   const record = originals.originalInterest;
-  const needsSchedule = requiresOrdinaryBankScheduleB(sources.bankInterest.interestIncome);
+  const needsSchedule = exceedsScheduleBIncomeThreshold(sources.bankInterest.interestIncome);
   if (needsSchedule ? !sources.scheduleBPartThree || !originals.noOtherScheduleBTriggersConfirmed || originals.noScheduleBTriggersConfirmed
     : !originals.noScheduleBTriggersConfirmed || originals.noOtherScheduleBTriggersConfirmed || sources.scheduleBPartThree) {
     throw new Error("Confirm the Schedule B threshold and the taxpayer's actual foreign account and foreign trust answers.");

@@ -3,7 +3,7 @@ import { hasGuidedDependentStudentFacts, type GuidedDependentStudentDraft } from
 import { readSingleWageMinimumTax, type GuidedMinimumTaxDraft } from "./guided-w2-minimum-tax";
 import { hasGuidedQualifiedDividendPaperFacts, readQualifiedDividendPaperSource } from "./guided-qualified-dividend-paper";
 import { calculateOrdinaryW2WithQualifiedDividends, digestQualifiedDividendSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
-import { DomesticScheduleBAnswersSchema, requiresOrdinaryBankScheduleB } from "@/models/ordinary-bank-interest";
+import { DomesticScheduleBAnswersSchema, exceedsScheduleBIncomeThreshold } from "@/models/ordinary-bank-interest";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { hasGuidedBankInterestPaperFacts, readBankInterestPaperSource } from "./guided-bank-interest-paper";
@@ -545,7 +545,9 @@ export function prepareGuidedFederalUnemploymentReturn(state: GuidedFlowState) {
 
 function dividendInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSources, dividend: NonNullable<GuidedFederalOrdinaryPaperSources["dividend"]>) {
   const payroll = payrollInputs(state, paper);
-  const sources = {...payroll.sources, dividend};
+  const scheduleBPartThree = exceedsScheduleBIncomeThreshold(dividend.ordinaryDividends)
+    ? DomesticScheduleBAnswersSchema.parse(state.sectionData.review?.scheduleBPartThreeByYear?.[paper.taxYear]) : undefined;
+  const sources = { ...payroll.sources, dividend, ...(scheduleBPartThree ? {scheduleBPartThree} : {}) };
   const {onlyOrdinaryWagesAndWithholdingConfirmed: _wagesOnly, ...originals} = payroll.workpaper;
   const workpaper = {...originals, canonicalInputSha256: digestQualifiedDividendSources(sources),
     onlyDomesticDividendsAndWagesConfirmed: true as const, holdingPeriodAndNoRelatedPaymentsConfirmed: true as const,
@@ -561,7 +563,7 @@ export function prepareGuidedFederalQualifiedDividendReturn(state: GuidedFlowSta
 function bankInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSources, reference?: string) {
   if (!paper.bankInterest || !reference?.trim()) throw new Error("Review the original bank statement.");
   const payroll = payrollInputs(state, paper);
-  const scheduleBPartThree = requiresOrdinaryBankScheduleB(paper.bankInterest.interestIncome)
+  const scheduleBPartThree = exceedsScheduleBIncomeThreshold(paper.bankInterest.interestIncome)
     ? DomesticScheduleBAnswersSchema.parse(state.sectionData.review?.scheduleBPartThreeByYear?.[paper.taxYear]) : undefined;
   const sources = { ...payroll.sources, bankInterest: paper.bankInterest, ...(scheduleBPartThree ? {scheduleBPartThree} : {}) };
   const { onlyOrdinaryWagesAndWithholdingConfirmed: _wagesOnly, ...originals } = payroll.workpaper;

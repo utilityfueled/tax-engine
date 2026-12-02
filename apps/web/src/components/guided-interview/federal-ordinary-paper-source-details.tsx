@@ -149,6 +149,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                 label="I checked my government Form 1099-G against the payer, recipient, benefits and withholding in Government Payments. This W-2 and those benefits are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
                 value={draft.governmentReturnConfirmed ?? null} onChange={governmentReturnConfirmed => edit({ governmentReturnConfirmed })} />
               : hasGuidedQualifiedDividendPaperFacts(state) ? <>
+              <p className="guided-hint">If Box 1a exceeds $1,500, answer the annual foreign account and trust questions for Schedule B on this review screen.</p>
               <TextFact label="Reference for your original Form 1099-DIV" value={draft.dividendStatementReference ?? ""}
                 onChange={dividendStatementReference => edit({dividendStatementReference, dividendReturnConfirmed: null})} />
               <BooleanFact label="I checked my stock records. I held the domestic common shares for more than 60 days in the 121-day period beginning 60 days before the ex-dividend date. I excluded purchase days and days with reduced risk. I had no sales or related payment obligations."

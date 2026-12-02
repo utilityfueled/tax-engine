@@ -19,6 +19,8 @@ export const DomesticScheduleBAnswersSchema = z.strictObject({
 });
 
 /** The IRS threshold applies to the unrounded source statement. */
-export function requiresOrdinaryBankScheduleB(amount: string) {
+export function exceedsScheduleBIncomeThreshold(amount: string) {
   return d(amount).gt("1500");
 }
+
+export { exceedsScheduleBIncomeThreshold as requiresOrdinaryBankScheduleB };

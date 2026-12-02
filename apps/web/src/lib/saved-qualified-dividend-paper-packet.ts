@@ -8,7 +8,7 @@ import { getCachedWorkspaceDocumentFile } from "./workspace-document-file-cache"
 
 export async function prepareSavedQualifiedDividendPaperPacket(input: {
   state: GuidedFlowState; workspace: ReturnWorkspaceRecord; cacheWorkspaceId: string | null;
-  template: Uint8Array; refundElection?: OrdinaryW2RefundElection; observedThrough: string;
+  template: Uint8Array; scheduleBTemplate?: Uint8Array; refundElection?: OrdinaryW2RefundElection; observedThrough: string;
 }) {
   const confirmed = prepareGuidedFederalQualifiedDividendReturn(input.state);
   if (!confirmed || !workspaceMatchesOrdinaryW2Original(input.workspace, confirmed.paper)) {
@@ -21,7 +21,7 @@ export async function prepareSavedQualifiedDividendPaperPacket(input: {
     if (!file) throw new Error("Restore the original employee Copy B in this browser before preparing the packet.");
     copyB = new Uint8Array(await file.arrayBuffer());
   }
-  return prepareOrdinaryQualifiedDividendPaperPacket({ ...confirmed, template: input.template,
+  return prepareOrdinaryQualifiedDividendPaperPacket({ ...confirmed, template: input.template, scheduleBTemplate: input.scheduleBTemplate,
     workpaper: { ...confirmed.workpaper, fullRefundRequested: Boolean(input.refundElection) },
     refundElection: input.refundElection, observedThrough: input.observedThrough, copyB });
 }

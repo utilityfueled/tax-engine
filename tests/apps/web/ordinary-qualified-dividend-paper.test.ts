@@ -65,3 +65,30 @@ it("requires the unsold common stock lot to support the entire 2026 qualified am
     expect(()=>confirmGuidedFederalOrdinaryPaperDraft(state,draft)).toThrow();
   }
 });
+
+it("prints Schedule B for ordinary dividends over the threshold and keeps the qualified portion separate", async () => {
+  for (const year of [2025, 2026] as const) {
+    const { state, draft, entry } = fixture(year);
+    entry.ordinaryDividends = "1500.01";
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(state,draft)).toThrow();
+    state.sectionData.review = { ...state.sectionData.review, scheduleBPartThreeByYear: {
+      [year]: {hasForeignAccounts:false, hasForeignTrust:false},
+    } };
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state,draft);
+    const restored = parseGuidedFlowState(JSON.stringify(state));
+    assert.ok(restored);
+    const workspace = createWorkspaceRecord("ordinary-dividends-schedule-b");
+    workspace.returnSummary.targetTaxYear = year;
+    const request = {state:restored, workspace, cacheWorkspaceId:null, template:await readFile(`forms/blank/${year}/f1040.pdf`), observedThrough:"2026-12-02"};
+    await expect(prepareSavedQualifiedDividendPaperPacket(request)).rejects.toThrow(/Schedule B/);
+    const packet = await prepareSavedQualifiedDividendPaperPacket({...request, scheduleBTemplate:await readFile(`forms/blank/${year}/f1040sb.pdf`)});
+    assert.ok(packet.scheduleB);
+    const [schedule] = await printedRows(packet.scheduleB,[1]);
+    expect(schedule.some(({str})=>str === "Synthetic Domestic Corporation")).toBe(true);
+    expect(schedule.filter(({str})=>str === "1500")).toHaveLength(2);
+    expect(packet.lines).toMatchObject({"3a":"600", "3b":"1500"});
+    entry.ordinaryDividends = "1500";
+    delete state.sectionData.review.scheduleBPartThreeByYear;
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(state,draft)).not.toThrow();
+  }
+});

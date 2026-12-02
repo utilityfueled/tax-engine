@@ -122,7 +122,9 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
         setCopy({ state, workspace, cacheWorkspaceId, ...packet });
       } else if (dividend) {
         const { prepareSavedQualifiedDividendPaperPacket } = await import("@/lib/saved-qualified-dividend-paper-packet");
-        const packet = await prepareSavedQualifiedDividendPaperPacket({...input, refundElection, cacheWorkspaceId});
+        const dividendInputs = prepareGuidedFederalQualifiedDividendReturn(state);
+        const scheduleBTemplate = dividendInputs?.sources.scheduleBPartThree ? await loadAnnualBlank(year, "f1040sb") : undefined;
+        const packet = await prepareSavedQualifiedDividendPaperPacket({...input, scheduleBTemplate, refundElection, cacheWorkspaceId});
         setCopy({state, workspace, cacheWorkspaceId, ...packet});
       } else if (bank) {
         const { prepareSavedBankInterestPaperPacket } = await import("@/lib/saved-bank-interest-paper-packet");
@@ -166,7 +168,7 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
     {current && <ul>
       <li><Download bytes={current.form1040} name={`form-1040-${year}.pdf`} label="Download Form 1040" /></li>
       {current.dividendWorksheet && <li><Download bytes={current.dividendWorksheet} name={`qualified-dividends-worksheet-${year}.pdf`} label="Download Qualified Dividends and Capital Gain Tax Worksheet for your records" /></li>}
-      {current.scheduleB && <li><Download bytes={current.scheduleB} name={`schedule-b-${year}.pdf`} label="Download Schedule B" /></li>}
+      {current.scheduleB && <li><Download bytes={current.scheduleB} name={`schedule-b-${year}.pdf`} label="Download Schedule B" /> · Attach to Form 1040.</li>}
       {current.schedule1A && <li><Download bytes={current.schedule1A} name={`schedule-1a-${year}.pdf`} label="Download Schedule 1-A" /></li>}
       {current.schedule3A && <li><Download bytes={current.schedule3A} name={`schedule-3a-draft-${year}.pdf`} label="Download draft Schedule 3-A" /></li>}
       {current.schedule3 && <li><Download bytes={current.schedule3} name={`schedule-3-${year}.pdf`} label="Download Schedule 3" /></li>}
