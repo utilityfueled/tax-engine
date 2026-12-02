@@ -12,6 +12,8 @@ import { PA_40_FIELDS as fields, preparePA40OfficialWidget, selectPA40OfficialWi
 import { removeTrustedTemplateLegacyFormData } from "./trusted-review-template-cleanup.js";
 import { fillPAW2ReconciliationWorksheet, reconcilePAW2 } from "./pa-w2-rw-paper.js";
 import { preparePACompensationStatement } from "./pa-compensation-statement-paper.js";
+import { shouldIncludePAScheduleAReferenceSummary } from "./mappings/2025/fill-pa-schedule-a.js";
+import { fillPAScheduleAPaper, PA_NONRESIDENCY_PERIOD_INTEREST } from "./pa-schedule-a-paper.js";
 
 const pa40TemplateSha256 = "fcd7648601f3ce5a7a258be49c54aa1c604e1c61c1fe9175351451ac6087d8b3";
 const text = (value: string) => value.normalize("NFKC").trim().replace(/\s+/gu, " ").toUpperCase();
@@ -106,6 +108,8 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   w2rwTemplate?: Uint8Array;
   /** The second original W-2 of a two-employer return. */
   secondW2?: PennsylvaniaPaperW2Statement;
+  /** Official PA-40 Schedule A (04-25); required only when Schedule A Lines 2-15 carry an amount. */
+  scheduleATemplate?: Uint8Array;
 }) {
   const { input, paper, occupation } = args;
   const template = Uint8Array.from(args.template);
@@ -194,10 +198,25 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   // PA-40 IN page 4: whole dollars. Line 1a and Line 13 round the summed W-2 amounts once.
   const wages = statementRows.reduce((sum, row) => sum.plus(row.paWages), d(0));
   const withholding = statementRows.reduce((sum, row) => sum.plus(row.paWithheld), d(0));
+  // Line 2: one bank statement admitted by the identified federal bank-interest step. Schedule A Line 16 is Line 2.
+  // Schedule A (PA-40 A 04-25) page 1: no amounts on Lines 2 through 15 means no Schedule A; there is no dollar threshold.
+  const scheduleA = result.scheduleA;
+  const scheduleARequired = shouldIncludePAScheduleAReferenceSummary(scheduleA, residence.residency.status);
+  if (input.form1099Int.length > 1 || (pa.interest.gt(0) && (input.form1099Int.length !== 1 || !pa.interest.eq(scheduleA.line16)))) {
+    throw new Error("This Pennsylvania paper return prints interest from one bank statement only.");
+  }
+  if (scheduleARequired && ([scheduleA.line2, scheduleA.line3, scheduleA.line5, scheduleA.line6, scheduleA.line7, scheduleA.line11, scheduleA.line12,
+    scheduleA.line13, scheduleA.line14, scheduleA.line15].some(value => !value.isZero()) || scheduleA.additionAdjustments.length
+    || scheduleA.reductionAdjustments.some(row => row.description.toUpperCase() !== PA_NONRESIDENCY_PERIOD_INTEREST))) {
+    throw new Error("This PA Schedule A adjustment is not printed here. Only interest earned while a nonresident (Line 8) is supported.");
+  }
+  if (scheduleARequired && !args.scheduleATemplate) throw new Error("This return requires PA Schedule A. Provide the official 2025 PA Schedule A to prepare these papers.");
+  const reportedWages = roundDollar(wages);
   if (!wages.gt(0)
-    || ![pa.compensation, pa.netCompensation, pa.totalPATaxableIncome, pa.adjustedPATaxableIncome].every(value => value.eq(roundDollar(wages)))
+    || ![pa.compensation, pa.netCompensation].every(value => value.eq(reportedWages))
+    || ![pa.totalPATaxableIncome, pa.adjustedPATaxableIncome].every(value => value.eq(reportedWages.plus(pa.interest)))
     || !pa.stateWithholding.eq(roundDollar(withholding)) || !pa.totalPaymentsAndCredits.eq(pa.stateWithholding)
-    || [pa.interest, pa.dividends, pa.netBusinessIncome, pa.netGainOrLoss, pa.netRentalIncome, pa.estateTrustIncome, pa.gamblingIncome,
+    || [pa.dividends, pa.netBusinessIncome, pa.netGainOrLoss, pa.netRentalIncome, pa.estateTrustIncome, pa.gamblingIncome,
       pa.unreimbursedExpenses, pa.otherDeductions, pa.useTax, pa.totalCredits, pa.refundableCredits, pa.totalEstimatedPaymentsAndCredits,
       result.wptcProcessing.credit].some(value => !value.isZero())
     || result.scheduleC || result.scheduleD || result.scheduleE || result.scheduleDC || result.residentCreditSources || result.rev1630.penaltyRequired) {
@@ -262,6 +281,7 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   }
   writeLine("1a", fields.line1a, pa.compensation.toFixed(0));
   writeLine("1c", fields.line1c, pa.netCompensation.toFixed(0));
+  if (pa.interest.gt(0)) writeLine("2", fields.line2, pa.interest.toFixed(0));
   writeLine("9", fields.line9, pa.totalPATaxableIncome.toFixed(0));
   writeLine("11", fields.line11, pa.adjustedPATaxableIncome.toFixed(0));
   writeLine("12", fields.line12, pa.taxLiability.toFixed(0));
@@ -285,6 +305,15 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   for (const page of doc.getPages()) page.node.delete(PDFName.of("Annots"));
   const print = await PDFDocument.create();
   for (const page of await print.copyPages(doc, [0, 1])) print.addPage(page);
+  let scheduleALines: string[] | undefined;
+  if (scheduleARequired && args.scheduleATemplate) {
+    const filled = await fillPAScheduleAPaper({ template: Uint8Array.from(args.scheduleATemplate), schedule: scheduleA,
+      name: `${text(name.lastName)}, ${text(primary.firstName)}${suffix ? ` ${suffix}` : ""}`, ssn: primary.ssn.replaceAll("-", "") });
+    if (filled.lines[15] !== pa.interest.toFixed(0)) throw new Error("PA Schedule A Line 16 must equal PA-40 Line 2.");
+    const [page] = await print.copyPages(filled.doc, [0]);
+    print.addPage(page);
+    scheduleALines = filled.lines;
+  }
   if (w2rw && args.w2rwTemplate) {
     const worksheet = await fillPAW2ReconciliationWorksheet({ template: Uint8Array.from(args.w2rwTemplate),
       name: `${text(primary.firstName)} ${text(primary.lastName)}`, ssn: w2rw.original.employeeSsn, ein: w2rw.original.employerEin, lines: w2rw.lines });
@@ -307,5 +336,5 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   return { pa40: await print.save(), wageStatement: wageStatements[0] ?? args.wageStatement, wageStatements, lines, residency, taxpayerSignatureRequired: true as const,
     w2rw: w2rw && Object.fromEntries(Object.entries({ startA: w2rw.lines.startA, startC: w2rw.lines.startC, additions: w2rw.lines.additions,
       outsidePA: w2rw.lines.outsidePA, finishA: w2rw.lines.finishA, finishB: w2rw.lines.finishB, finishC: w2rw.lines.finishC }).map(([key, value]) => [key, value.toFixed(0)])),
-    compensationStatement, payment: { kind: paper.payment, amountDue: pa.totalAmountDue.toFixed(0) } };
+    compensationStatement, scheduleA: scheduleALines, payment: { kind: paper.payment, amountDue: pa.totalAmountDue.toFixed(0) } };
 }

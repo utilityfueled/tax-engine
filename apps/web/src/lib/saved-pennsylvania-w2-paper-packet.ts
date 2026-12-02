@@ -5,7 +5,7 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { preparePennsylvaniaW2PaperPacket, type OrdinaryPennsylvaniaPaperIdentity, type PennsylvaniaPaperW2Statement } from "@/pdf/ordinary-w2-paper-pa40.js";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
-import { readGuidedFederalOrdinaryPaperSources } from "./guided-federal-ordinary-paper-sources";
+import { prepareGuidedFederalBankInterestReturn, readGuidedFederalOrdinaryPaperSources } from "./guided-federal-ordinary-paper-sources";
 import { buildTaxInputFromGuidedData } from "./guided-interview-bridge";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { buildGuidedStateOriginals } from "./guided-state-engine-inputs";
@@ -24,6 +24,12 @@ function confirmedOriginals(state: GuidedFlowState, workspace: ReturnWorkspaceRe
     return { taxYear: single.taxYear, occupation: single.occupation, originals: [single.originalW2] as ConfirmedOriginal[],
       inWorkspace: workspaceMatchesOrdinaryW2Original(workspace, single) };
   }
+  // Wages and one bank statement confirmed through the identified federal bank-interest step.
+  const interest = prepareGuidedFederalBankInterestReturn(state);
+  if (interest) {
+    return { taxYear: interest.paper.taxYear, occupation: interest.paper.occupation, originals: [interest.paper.originalW2] as ConfirmedOriginal[],
+      inWorkspace: workspaceMatchesOrdinaryW2Original(workspace, interest.paper) };
+  }
   const two = prepareGuidedTwoEmployerPaperReturn(state);
   if (!two) return null;
   return { taxYear: two.paper.taxYear, occupation: two.paper.occupation, originals: [...two.paper.originalW2s] as ConfirmedOriginal[],
@@ -39,6 +45,7 @@ export async function prepareSavedPennsylvaniaW2PaperPacket(args: {
   paper: OrdinaryPennsylvaniaPaperIdentity & { payment: "none" | "mypath" };
   observedThrough?: string;
   w2rwTemplate?: Uint8Array;
+  scheduleATemplate?: Uint8Array;
 }) {
   const { state, workspace, cacheWorkspaceId } = args;
   const confirmed = confirmedOriginals(state, workspace);
@@ -76,5 +83,6 @@ export async function prepareSavedPennsylvaniaW2PaperPacket(args: {
   if (!first.original) throw new Error("Use the complete printed W-2 with its single Pennsylvania wages and withholding row.");
   return preparePennsylvaniaW2PaperPacket({ input, paper, observedThrough, occupation: confirmed.occupation, original: first.original, template,
     wageStatement: first.wageStatement, wageStatementSha256: first.wageStatementSha256, ...(second ? { secondW2: second } : {}),
-    ...(args.w2rwTemplate ? { w2rwTemplate: Uint8Array.from(args.w2rwTemplate) } : {}) });
+    ...(args.w2rwTemplate ? { w2rwTemplate: Uint8Array.from(args.w2rwTemplate) } : {}),
+    ...(args.scheduleATemplate ? { scheduleATemplate: Uint8Array.from(args.scheduleATemplate) } : {}) });
 }

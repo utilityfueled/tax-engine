@@ -183,3 +183,48 @@ lines:
       - "tests/apps/web/pa-private-two-w2-paper.test.ts::holds a mover whose pre-move New York W-2 shows New York withholding"
       - "tests/apps/web/pa-private-two-w2-paper.test.ts::holds two W-2s when one needs the W-2 Reconciliation Worksheet"
       - "tests/apps/web/pa-private-two-w2-paper.test.ts::keeps the 2026 two W-2 Pennsylvania return unprinted"
+  - line: "bank-interest-and-schedule-a"
+    description: "Print PA-40 Line 2 for one bank statement and attach the official Schedule A only when Lines 2-15 carry an amount"
+    formula: |
+      Settled rule (no dollar threshold). PA-40 A (EX) 04-25 (FI), page 1
+      (SHA-256 dd32da96a856d033725e772c9a7dc4339131b4abe776e4caa4e7de722c0cbfce):
+      "If your total PA-taxable interest income ... is equal to the amount
+      reported on your federal return and you have no amounts for Lines 2
+      through 15 (not including subtotal Lines 4 and 10) of PA Schedule A, you
+      must report your income on Line 2 of the PA-40, but you do not have to
+      submit PA Schedule A." Instructions PA-40 A (EX) IN 04-25 page 1, "WHO
+      MUST COMPLETE": residents and part-year residents "must complete and
+      include PA-40 Schedule A ... if there are any amounts on Lines 2 through 15
+      (not including subtotal Lines 4 and 10)"; "Nonresident taxpayers are not
+      required to complete PA-40 Schedule A." PA-40 IN 04-25 page 31 repeats the
+      rule. A search of the 2025 booklet and Schedule A finds "$2,500" only for
+      the student loan interest deduction. The product already applies this rule
+      (spec/state/pa-schedule-a.yaml packetRules, shouldIncludePAScheduleAReferenceSummary,
+      tests/pdf/pa-schedule-a-2025-trigger.test.ts), so nothing was corrected;
+      the paper path reuses that predicate. PA-40 IN page 14: Forms 1099-INT
+      need not be submitted. The 1099-INT comes from the identified federal
+      bank-interest step (one statement, Box 1 only, at most $1,500 because
+      larger interest needs federal Schedule B). Line 2 is Schedule A Line 16;
+      Lines 9 and 11 are Line 1c plus Line 2. Schedule A Line 8 instructions
+      (IN page 2): reductions include "interest income earned while a
+      nonresident", described as "Non-Residency Period Interest"; that is the
+      only Schedule A adjustment printed here. The official Schedule A page 1 is
+      filled for the taxpayer oval with all sixteen whole-dollar lines,
+      flattened without review marks, and appended after the PA-40.
+      Hand-derived: Reading resident, W-2 58,936.00 and 1,809.34, bank interest
+      1,234.56: Line 2 1235, 9 and 11 60171, 60,171 x 3.07% = 1,847.2497 -> 12
+      1847, 13 and 24 1809, 26 and 28 38 paid separately, no Schedule A. July 15
+      NY-to-PA mover, W-2 24,000.00 and 736.80, interest 1,250.60 with 830.40
+      credited March 31 (NY domicile) and 420.20 September 30: Schedule A lines
+      from rounded lines 1 1251, 4 1251, 8 830, 9 830, 10 421, 16 421 (other
+      lines 0); PA-40 Line 2 421, 9 and 11 24421, 24,421 x 3.07% = 749.7247 -> 12
+      750, 13 737, 26 and 28 13. Holds: a required Schedule A with no or a
+      changed official template; U.S. Treasury interest (Box 3, a Line 7 case),
+      which both the PA ordinary interest method and the federal step reject.
+      The 2026 wage and interest interview stays unprinted.
+    testRef: "tests/apps/web/pa-private-bank-interest-paper.test.ts::prints the %s on the private PA-40 and attaches Schedule A only when required"
+    testRefs:
+      - "tests/apps/web/pa-private-bank-interest-paper.test.ts::holds a required Schedule A when the official Schedule A template is missing"
+      - "tests/apps/web/pa-private-bank-interest-paper.test.ts::holds U.S. Treasury interest at the PA interest method and the identified federal bank-interest step"
+      - "tests/apps/web/pa-private-bank-interest-paper.test.ts::keeps the 2026 wage and bank interest Pennsylvania return unprinted"
+      - "tests/apps/web/pa-private-bank-interest-paper.test.ts::serves the official 2025 Schedule A blank to the private paper panel and no 2026 Schedule A"

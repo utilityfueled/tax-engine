@@ -84,9 +84,12 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
       if (!blank.ok) throw new Error("The official 2025 PA-40 is unavailable for this private rehearsal.");
       // The PA-40 W-2 RW is attached only when a W-2's Medicare wages exceed its PA wages.
       const worksheet = await fetch(templateURL.replace("form=pa-40", "form=pa-40-w2-rw"), { cache: "no-store" }).catch(() => null);
+      // PA Schedule A is attached only when Schedule A Lines 2 to 15 carry an amount.
+      const scheduleA = await fetch(templateURL.replace("form=pa-40", "form=pa-schedule-a"), { cache: "no-store" }).catch(() => null);
       const packet = await prepareSavedPennsylvaniaW2PaperPacket({
         state, workspace, cacheWorkspaceId, template: new Uint8Array(await blank.arrayBuffer()),
         ...(worksheet?.ok ? { w2rwTemplate: new Uint8Array(await worksheet.arrayBuffer()) } : {}),
+        ...(scheduleA?.ok ? { scheduleATemplate: new Uint8Array(await scheduleA.arrayBuffer()) } : {}),
         paper: { daytimeTelephone, suffix, paperIdentityConfirmed: confirmed, payment: separatePayment && paySeparately ? "mypath" : "none" },
       });
       if (request.current !== id) return;
