@@ -2202,7 +2202,7 @@
     {
       "key": "federal/eic-credit-table",
       "jurisdiction": "federal",
-      "taxYear": 2025,
+      "taxYear": null,
       "sourceAuthority": "https://www.irs.gov/publications/p596",
       "specPath": "spec/federal/eic-credit-table.yaml",
       "enginePath": "src/engine/forms/eic-credit-table.ts",
