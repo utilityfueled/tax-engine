@@ -153,6 +153,23 @@ packet for an Ohio resident. The hosted state-packet browser rehearsal is pendin
    Zapf Dingbats glyph the blank does not embed; one renderer showed them
    empty for an inspector and two others showed them filled.
 
+11. PA local Philadelphia credit: limited to the resident-rate tax on the
+    wages Philadelphia taxed (CLGS-32-1 line 12 rule 3). Two points are
+    inferred where the instructions are silent: Act 32 over-withholding
+    beside a Philadelphia credit is refunded, and Philadelphia Box 18 above
+    the W-2's Box 16 holds instead of being capped.
+12. Ohio amounts are rounded once at intake on every 2025 path, and several
+    1099-Rs are summed and then rounded (as the federal line is). With both
+    IRA and non-IRA 1099-Rs the Ohio total can differ by one dollar from the
+    printed federal lines 4b plus 5b.
+
+A final pre-merge review by three more independent reviewers at `8734ce35`
+found two wrong amounts (Ohio retirement income credit tier chosen from a
+pension with cents; PA local Philadelphia credit offsetting tax on wages
+Philadelphia never taxed), one availability defect (an unfinished local
+draft blocked the PA-40 paper) and three low items. All are fixed with
+failing-first regressions (`8f8ffb77`, `1dc8370a`, `3dfd114e`).
+
 ## Blocked cases
 
 Each lane file has the full table with the issuer or owner. The ones that
