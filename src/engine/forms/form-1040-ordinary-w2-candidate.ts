@@ -19,6 +19,7 @@ import { Traditional401kWorkpaperSchema, verifyOrdinaryW2TraditionalDeferral } f
 import { calculateForm8880, saverCreditRateAtIncome } from "./form-8880.js";
 import { checkOrdinaryW2MinimumTax, OrdinaryW2MinimumTaxSchema } from "./ordinary-w2-minimum-tax.js";
 import { calculateForm8959 } from "./form-8959.js";
+import { calculateOrdinarySeniorDeduction, OrdinarySeniorWorksheet, SeniorEvidence } from "./ordinary-w2-senior.js";
 import { calculateOrdinaryOvertimeDeduction, OrdinaryOvertimeWorksheet, OvertimePayrollProof } from "./ordinary-w2-qualified-overtime.js";
 import { ChildlessEicPaperSources, calculateOrdinaryChildlessEic } from "./ordinary-w2-childless-eic.js";
 import { calculateStandardDeduction } from "./standard-deduction.js";
@@ -458,6 +459,25 @@ export function calculateOrdinaryW2Form1040(rawSources: unknown, rawWorkpaper: u
   return projectOrdinaryW2(sources, workpaper.data, observedThrough, { traditionalDeferral: Boolean(traditional401k), minimumTax: workpaper.data.minimumTax });
 }
 
+const seniorSources = sourcesSchema.extend({ seniorWorksheet: OrdinarySeniorWorksheet });
+const seniorWorkpaper = workpaperSchema.omit({ noOtherTaxDeductionsCreditsOrPaymentsConfirmed: true })
+  .extend({ seniorEvidence: SeniorEvidence });
+
+export function digestOrdinarySeniorSources(raw: unknown) {
+  return sourceDigest(seniorSources.parse(raw));
+}
+
+export function calculateOrdinaryW2WithSeniorDeduction(rawSources: unknown, rawWorkpaper: unknown, observedThrough: string) {
+  const sources = seniorSources.parse(rawSources);
+  const originals = seniorWorkpaper.parse(rawWorkpaper);
+  const senior = calculateOrdinarySeniorDeduction({
+    taxpayer: sources.taxpayer, standardDeductionFacts: sources.standardDeductionFacts,
+    w2s: [sources.w2], schedule1A: sources.seniorWorksheet,
+  }, originals.seniorEvidence, originals.originalW2.sourceReference);
+  const form1040 = projectOrdinaryW2(sources, originals, observedThrough, { senior: senior.allowed });
+  return { form1040, senior };
+}
+
 const overtimeSources = sourcesSchema.extend({ overtimeWorksheet: OrdinaryOvertimeWorksheet });
 const overtimeWorkpaper = workpaperSchema.omit({ noOtherTaxDeductionsCreditsOrPaymentsConfirmed: true })
   .extend({ overtimePayroll: OvertimePayrollProof });
@@ -568,7 +588,8 @@ function projectOrdinaryW2(
   originals: Pick<z.output<typeof workpaperSchema>, "taxYear" | "canonicalInputSha256" | "fullRefundRequested"> &
     (Pick<z.output<typeof workpaperSchema>, "originalW2"> | Pick<z.output<typeof jointWageWorkpaper>, "originalW2s">),
   observedThrough: string,
-  { overtime, educator, bankInterest, dividend, childlessEic = false, traditionalDeferral = false, minimumTax, joint = false, headOfHousehold = false, government }: {
+  { senior, overtime, educator, bankInterest, dividend, childlessEic = false, traditionalDeferral = false, minimumTax, joint = false, headOfHousehold = false, government }: {
+    senior?: ReturnType<typeof d>;
     overtime?: ReturnType<typeof d>;
     educator?: { source: z.output<typeof educatorExpenseSchema>; original: z.output<typeof educatorWorkpaperSchema>["originalEducatorExpense"] };
     dividend?: {ordinary:ReturnType<typeof d>; qualified:ReturnType<typeof d>};
@@ -633,7 +654,7 @@ function projectOrdinaryW2(
     throw new Error("Form 1040 sources are outside the bounded ordinary wage range.");
   }
   const standard = calculateStandardDeduction({ taxpayer, facts: standardDeductionFacts, constants });
-  if (!standard.eligibleForStandardDeduction || standard.additionalBoxes !== 0) {
+  if (!standard.eligibleForStandardDeduction || standard.additionalBoxes !== (senior ? 1 : 0)) {
     throw new Error("Form 1040 requires eligibility for the ordinary base standard deduction.");
   }
   const ordinaryInput = TaxYearInputSchema.safeParse({
@@ -671,7 +692,8 @@ function projectOrdinaryW2(
   const benefits = roundDollar(government?.taxableUnemployment ?? d(0));
   const totalIncome = reportedWages.plus(reportedInterest).plus(benefits).plus(roundDollar(d(dividend?.ordinary)));
   const agi = totalIncome.minus(adjustment);
-  const totalDeductions = standard.standardDeduction.plus(overtime ?? 0);
+  const schedule1A = overtime ?? senior;
+  const totalDeductions = standard.standardDeduction.plus(schedule1A ?? 0);
   const taxable = zeroFloor(agi.minus(totalDeductions));
   const capital = dividend && calculateCapitalGainsTax(taxable, dividend.qualified, d(0), taxpayer.filingStatus, constants);
   const tax = roundDollar(capital?.tax ?? calculateRegularIncomeTax(taxable, taxpayer.filingStatus, constants));
@@ -696,7 +718,7 @@ function projectOrdinaryW2(
       ...(dividend ? { "3a": roundDollar(dividend.qualified).toFixed(), "3b": roundDollar(dividend.ordinary).toFixed() } : {}),
       ...(bankInterest ? { "2b": reportedInterest.toFixed() } : {}), "9": totalIncome.toFixed(),
       "10": adjustment.toFixed(), "11a": agi.toFixed(), "11b": agi.toFixed(),
-      ...(overtime ? { [taxYear === 2025 ? "13b" : "13a"]: overtime.toFixed() } : {}),
+      ...(schedule1A ? { [taxYear === 2025 ? "13b" : "13a"]: schedule1A.toFixed() } : {}),
       "12e": deduction, "14": totalDeductions.toFixed(), "15": taxable.toFixed(), "16": assessed, "17": "0", "18": assessed,
       "21": "0", "22": assessed, "23": "0",
       ...(taxYear === 2025 ? { "24": assessed, "32": "0" } : { "24a": assessed, "24b": "0", "24c": assessed, "32a": "0", "32b": "0", "32c": "0" }),

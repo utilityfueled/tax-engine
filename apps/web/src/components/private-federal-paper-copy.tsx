@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { calculateGuidedJointReturn, hasHouseholdWagePaperFacts, prepareGuidedJointWageReturn } from "@/lib/guided-joint-wage-paper";
 import { hasTwoEmployerPaperFacts, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
+import { hasGuidedSeniorPaperFacts } from "@/lib/guided-senior-paper";
 import { hasGuidedOvertimePaperFacts } from "@/lib/guided-overtime-paper";
 import { hasGuidedChildlessEicPaperFacts } from "@/lib/guided-childless-eic-paper";
 import { hasGuidedSaverCreditPaperFacts } from "@/lib/guided-single-w2-saver-credit";
@@ -11,8 +12,8 @@ import { hasGuidedBankInterestPaperFacts } from "@/lib/guided-bank-interest-pape
 import { hasGuidedUnemploymentPaperFacts } from "@/lib/guided-unemployment-paper";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import type { GuidedFlowState } from "@/lib/guided-interview-flow";
-import { prepareGuidedFederalOvertimeReturn, prepareGuidedFederalChildlessEicReturn, prepareGuidedFederalSaverCreditReturn, prepareGuidedFederalUnemploymentReturn, hasGuidedEducatorPaperFacts, prepareGuidedFederalEducatorPaperReturn, prepareGuidedFederalQualifiedDividendReturn, prepareGuidedFederalBankInterestReturn, prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
-import { calculateOrdinaryW2WithOvertime, calculateOrdinaryW2WithChildlessEic, calculateOrdinaryW2Form1040WithSaverCredit, calculateOrdinaryW2WithUnemployment, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithQualifiedDividends, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040 } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { prepareGuidedFederalSeniorReturn, prepareGuidedFederalOvertimeReturn, prepareGuidedFederalChildlessEicReturn, prepareGuidedFederalSaverCreditReturn, prepareGuidedFederalUnemploymentReturn, hasGuidedEducatorPaperFacts, prepareGuidedFederalEducatorPaperReturn, prepareGuidedFederalQualifiedDividendReturn, prepareGuidedFederalBankInterestReturn, prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
+import { calculateOrdinaryW2WithSeniorDeduction, calculateOrdinaryW2WithOvertime, calculateOrdinaryW2WithChildlessEic, calculateOrdinaryW2Form1040WithSaverCredit, calculateOrdinaryW2WithUnemployment, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithQualifiedDividends, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040 } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import type { OrdinaryW2RefundElection } from "@/pdf/ordinary-w2-refund-election.js";
 import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
 import { PrivateW2RefundElection } from "./private-w2-refund-election";
@@ -44,6 +45,7 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [copy, setCopy] = useState<(Props & { form1040: Uint8Array; dividendWorksheet?: Uint8Array; schedule1A?: Uint8Array; schedule3A?: Uint8Array; schedule1?: Uint8Array; scheduleB?: Uint8Array; schedule3?: Uint8Array; form8880?: Uint8Array; creditLimitWorksheet?: Uint8Array; schedule8812?: Uint8Array; employeeCopyB?: Uint8Array; employeeCopyBs?: readonly (Uint8Array | undefined)[] }) | null>(null);
+  const senior = hasGuidedSeniorPaperFacts(state);
   const overtime = hasGuidedOvertimePaperFacts(state);
   const childlessEic = hasGuidedChildlessEicPaperFacts(state);
   const saver = hasGuidedSaverCreditPaperFacts(state);
@@ -53,7 +55,7 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
   const government = hasGuidedUnemploymentPaperFacts(state);
   const joint = hasHouseholdWagePaperFacts(state);
   const two = joint ? prepareGuidedJointWageReturn(state) : hasTwoEmployerPaperFacts(state) ? prepareGuidedTwoEmployerPaperReturn(state) : null;
-  const one = overtime ? prepareGuidedFederalOvertimeReturn(state) : childlessEic ? prepareGuidedFederalChildlessEicReturn(state) : saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : dividend ? prepareGuidedFederalQualifiedDividendReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : teacher ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
+  const one = senior ? prepareGuidedFederalSeniorReturn(state) : overtime ? prepareGuidedFederalOvertimeReturn(state) : childlessEic ? prepareGuidedFederalChildlessEicReturn(state) : saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : dividend ? prepareGuidedFederalQualifiedDividendReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : teacher ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
   const confirmed = two ?? one;
   if (!confirmed || (two ? !workspaceMatchesTwoW2Originals(workspace, two.paper) : !one || !workspaceMatchesOrdinaryW2Original(workspace, one.paper))) return null;
   const year = confirmed.paper.taxYear;
@@ -64,7 +66,8 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
   let refundAmount: string | undefined;
   if (!teacher) {
     try {
-      const result = overtime ? calculateOrdinaryW2WithOvertime(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
+      const result = senior ? calculateOrdinaryW2WithSeniorDeduction(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
+        : overtime ? calculateOrdinaryW2WithOvertime(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
         : childlessEic ? calculateOrdinaryW2WithChildlessEic(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
         : saver ? calculateOrdinaryW2Form1040WithSaverCredit(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
         : government ? calculateOrdinaryW2WithUnemployment(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
@@ -91,10 +94,10 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
         const { prepareSavedTwoEmployerPaperPacket } = await import("@/lib/saved-two-employer-paper-packet");
         const packet = await prepareSavedTwoEmployerPaperPacket({ ...input, refundElection, cacheWorkspaceId });
         setCopy({ state, workspace, cacheWorkspaceId, ...packet });
-      } else if (overtime) {
-        const { prepareSavedOvertimePaperPacket } = await import("@/lib/saved-overtime-paper-packet");
+      } else if (overtime || senior) {
+        const { prepareSavedOvertimePaperPacket, prepareSavedSeniorPaperPacket } = await import("@/lib/saved-overtime-paper-packet");
         const schedule1ATemplate = await loadAnnualBlank(year, "f1040s1a");
-        const packet = await prepareSavedOvertimePaperPacket({ ...input, schedule1ATemplate, refundElection, cacheWorkspaceId });
+        const packet = await (senior ? prepareSavedSeniorPaperPacket : prepareSavedOvertimePaperPacket)({ ...input, schedule1ATemplate, refundElection, cacheWorkspaceId });
         setCopy({ state, workspace, cacheWorkspaceId, ...packet });
       } else if (childlessEic) {
         const { prepareSavedChildlessEicPaperPacket } = await import("@/lib/saved-childless-eic-paper-packet");

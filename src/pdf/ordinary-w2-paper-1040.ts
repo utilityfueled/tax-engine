@@ -9,8 +9,8 @@ import { d } from "@/utils/decimal.js";
 import { renderQualifiedDividendWorksheet } from "./ordinary-qualified-dividend-worksheet.js";
 import { calculateOrdinaryW2WithQualifiedDividends } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { renderOrdinaryBankInterestScheduleB } from "./ordinary-bank-interest-schedule-b.js";
-import { calculateOrdinaryW2WithOvertime } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
-import { renderQualifiedOvertimeSchedule1A } from "./ordinary-qualified-overtime-schedule-1a.js";
+import { calculateOrdinaryW2WithSeniorDeduction, calculateOrdinaryW2WithOvertime } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { renderEnhancedSeniorSchedule1A, renderQualifiedOvertimeSchedule1A } from "./ordinary-qualified-overtime-schedule-1a.js";
 import { renderOrdinaryChildlessEicSchedule3A } from "./ordinary-childless-eic-schedule-3a.js";
 import { renderOrdinaryW2SaverCreditAttachments } from "./ordinary-w2-saver-credit-paper.js";
 import { renderOrdinarySchedule1 } from "./single-educator-schedule-1.js";
@@ -112,7 +112,7 @@ function checkPaperForm(input: OrdinaryW2PaperFormInput, paper: z.infer<typeof p
 }
 
 async function renderPaperForm({ paper, name, template, jointSpouse }: ReturnType<typeof checkPaperForm>,
-  result: OrdinaryW2Form1040Result, refundElection?: OrdinaryW2RefundElection, childRecords: ReturnType<typeof calculateJointFamilyForm1040>["childRecords"] = []) {
+  result: OrdinaryW2Form1040Result, refundElection?: OrdinaryW2RefundElection, childRecords: ReturnType<typeof calculateJointFamilyForm1040>["childRecords"] = [], primaryAgeBox = false) {
   const refund = refundElection === undefined ? undefined
     : readOrdinaryW2RefundElection(refundElection, paper.taxYear, result.lines["35a"]);
   if ((result.lines["34"] !== undefined && !refund) || d(result.lines["37"] ?? "0").gte(1000)) {
@@ -155,6 +155,7 @@ async function renderPaperForm({ paper, name, template, jointSpouse }: ReturnTyp
   }
   form.getCheckBox(pg(1, "c1_10[1]")).check(); // Digital assets: No.
   if (paper.taxYear === 2026) form.getCheckBox(pg(1, "c1_11[0]")).check(); // Taxpayer work authorization: Yes.
+  if (primaryAgeBox) form.getCheckBox(pg(2, "c2_5[0]")).check();
   if (paper.usMainHomeMoreThanHalfYear && (!jointSpouse || jointSpouse.usMainHomeMoreThanHalfYear)) form.getCheckBox(pg(1, "c1_5[0]")).check();
   if (paper.presidentialElectionFund) form.getCheckBox(pg(1, "c1_6[0]")).check();
   form.getCheckBox(pg(2, paper.taxYear === 2026 ? "c2_16[1]" : "c2_17[1]")).check();
@@ -344,6 +345,17 @@ async function schedule1PaperPacket(input: Schedule1PaperInput, calculation: Par
     originalAttachment(paper.originalW2, input.copyB),
   ]);
   return { ...return1040, schedule1, employeeCopyB, copyBDelivery: paper.originalW2.copyBDelivery };
+}
+
+export async function prepareOrdinaryW2SeniorPaperPacket(input: WagePaperFormInput & { schedule1ATemplate: Uint8Array; copyB?: Uint8Array }) {
+  const paper = z.union([uploadedCopyB, separateCopyB]).parse(input.paper);
+  const checked = checkPaperForm(input, paper);
+  const { form1040, senior } = calculateOrdinaryW2WithSeniorDeduction(input.sources, input.workpaper, input.observedThrough);
+  const [return1040, employeeCopyB, schedule1A] = await Promise.all([
+    renderPaperForm(checked, form1040, input.refundElection, [], true), originalAttachment(paper.originalW2, input.copyB),
+    renderEnhancedSeniorSchedule1A(paper.taxYear, input.schedule1ATemplate, [checked.name, paper.lastName].join(" "), paper.ssn, senior),
+  ]);
+  return { ...return1040, employeeCopyB, schedule1A, copyBDelivery: paper.originalW2.copyBDelivery };
 }
 
 export async function prepareOrdinaryW2OvertimePaperPacket(input: WagePaperFormInput & { schedule1ATemplate: Uint8Array; copyB?: Uint8Array }) {

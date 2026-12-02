@@ -1,13 +1,9 @@
 /** Spec: spec/federal/ordinary-w2-qualified-overtime.yaml. */
 import { z } from "zod";
-import { getConstants } from "@/models/constants.js";
-import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed.js";
 import { Schedule1ASchema, TaxYearInputSchema } from "@/models/inputs.js";
 import { isActualDate } from "@/utils/civil-date.js";
-import { d, roundDollar } from "@/utils/decimal.js";
-import { calculateScheduleC } from "../schedules/schedule-c.js";
-import { calculateSchedule1AReturn } from "./schedule-1-a-return.js";
-import { calculateUnreportedTipPayroll } from "./unreported-tip-payroll.js";
+import { calculateWageSchedule1A, ordinarySchedule1AFields } from "./ordinary-w2-schedule-1a.js";
+import { d } from "@/utils/decimal.js";
 
 const money = z.string().regex(/^\d{1,12}(?:\.\d{1,2})?$/u);
 const zero = money.refine(amount => d(amount).isZero());
@@ -24,18 +20,7 @@ export const OvertimePayrollProof = z.strictObject({
 });
 
 export const OrdinaryOvertimeWorksheet = Schedule1ASchema.strict().safeExtend({
-  sourceTaxYear: z.union([z.literal(2025), z.literal(2026)]),
-  sourceFactsConfirmed: z.literal(true),
-  allSourcesIncluded: z.literal(true),
-  sourceReference: reference,
-  primarySsnEligible: z.literal(true),
-  spouseSsnEligible: z.never().optional(),
-  employeeTips: z.tuple([]),
-  businessTips: z.tuple([]),
-  vehicleLoans: z.tuple([]),
-  seniorOwners: z.tuple([]),
-  excludedPuertoRicoIncome: zero,
-  form4563Exclusion: zero,
+  ...ordinarySchedule1AFields, seniorOwners: z.tuple([]),
   overtime: z.tuple([z.strictObject({
     owner: z.literal("primary"),
     compensationSourceId: z.literal("formW2:0"),
@@ -66,12 +51,7 @@ export function calculateOrdinaryOvertimeDeduction(
     || (year === 2025 ? w2.box12CodeTT !== undefined : !d(w2.box12CodeTT).eq(row.qualifiedPremium))) {
     throw new Error("Reconcile the employer’s separate FLSA premium, annual wage statement and employee identifiers with the original records.");
   }
-  const result = calculateSchedule1AReturn({
-    input: canonical, agi: roundDollar(d(w2.wages)), foreignExcludedIncome: d(0),
-    tipPayroll: calculateUnreportedTipPayroll(canonical, year === 2025 ? getConstants(2025) : FEDERAL_2026_CONSTANTS),
-    scheduleC: calculateScheduleC(canonical, canonical.scheduleC),
-    businessSources: [], adjustedBusinessSources: [], businessDeductionsVerified: true,
-  });
+  const result = calculateWageSchedule1A(canonical);
   if (!result.sourceFactsVerified || !result.schedule1A.overtimeDeduction.gt(0)
     || !result.schedule1A.totalDeduction.eq(result.schedule1A.overtimeDeduction)) {
     throw new Error("The annual source worksheet must establish a positive qualified overtime premium deduction.");
