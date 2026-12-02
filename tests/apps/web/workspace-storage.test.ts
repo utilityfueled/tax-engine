@@ -45,6 +45,18 @@ function createMemoryStorage() {
 }
 
 describe("workspace storage", () => {
+  it("preserves repeated verified IRS W-2 samples independently of the upload name", () => {
+    const file = { name: "public-payroll-blank.pdf", size: 1343180, verifiedSampleId: "irs-w2-2025" as const };
+    const storage = createMemoryStorage();
+    const workspace = ingestFiles(storage, "public-packet", [file, file]);
+    expect(workspace.documents).toHaveLength(2);
+    expect(new Set(workspace.documents.map(document => document.id)).size).toBe(2);
+    for (const document of workspace.documents) {
+      expect(document).toMatchObject({ kind: "w2", taxYear: 2025, matchedFixtureId: "irs-w2-2025", detectedFacts: [] });
+    }
+    expect(getWorkspace(storage, "public-packet")?.documents).toEqual(workspace.documents);
+  });
+
   it("blocks future-year official sample uploads with an actionable message", () => {
     expect(getFutureYearSampleUploadMessage([
       { name: "irs-w2-2026.pdf", size: 10 }

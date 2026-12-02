@@ -14,6 +14,15 @@ notes: |
   Filename-derived local document IDs are a separate unresolved concern: this
   package must not widen opaque IDs, alter ingestion IDs or silently erase facts.
 lines:
+  - line: "public-w2-packet"
+    description: "Keep the unchanged IRS sample distinct from a taxpayer's employee Copy B"
+    formula: |
+      Identify the distributed 2025 W-2 informational packet by its complete SHA-256.
+      Preserve the catalog ID and independent document copies across save and reopen,
+      even if renamed. A populated or changed PDF follows original document detection.
+      The public blank supplies no taxpayer figures or confirmed employee Copy B.
+    irsRef: "https://www.irs.gov/pub/irs-prior/fw2--2025.pdf"
+    testRef: "tests/apps/web/workspace-storage.test.ts::preserves repeated verified IRS W-2 samples independently of the upload name"
   - line: "actual-ingestion"
     formula: |
       Create hosted shell, retain explicit unsupported2026 gate, select2025,

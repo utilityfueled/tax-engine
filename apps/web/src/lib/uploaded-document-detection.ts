@@ -28,6 +28,7 @@ export interface ParsedUploadedDocument {
 export interface PreparedUploadableFile {
   name: string;
   size: number;
+  verifiedSampleId?: "irs-w2-2025";
   detectedDocument?: ParsedUploadedDocument | null;
 }
 
@@ -1019,12 +1020,17 @@ export async function prepareUploadableFiles(files: File[]): Promise<PreparedUpl
     return [];
   }
 
-  const detections = await Promise.all(files.map((file) => detectUploadedDocumentFromFile(file)));
-
-  return files.map((file, index) => ({
-    name: file.name,
-    size: file.size,
-    detectedDocument: detections[index] ?? null,
+  return Promise.all(files.map(async (file): Promise<PreparedUploadableFile> => {
+    const base = { name: file.name, size: file.size };
+    // Recognize the distributed public blank before interpreting its example Copy B.
+    if (file.size === 1343180) {
+      const { sha256 } = await import("@noble/hashes/sha2.js");
+      const { bytesToHex } = await import("@noble/hashes/utils.js");
+      if (bytesToHex(sha256(new Uint8Array(await file.arrayBuffer()))) === "6a52ad63693de54220a3326b22c4d0fb34f4c25084366537087312975a55ae96") {
+        return { ...base, verifiedSampleId: "irs-w2-2025", detectedDocument: null };
+      }
+    }
+    return { ...base, detectedDocument: await detectUploadedDocumentFromFile(file) };
   }));
 }
 

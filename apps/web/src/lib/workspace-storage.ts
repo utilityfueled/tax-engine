@@ -69,6 +69,7 @@ interface FixtureMatch {
 interface UploadableFile {
   name: string;
   size: number;
+  verifiedSampleId?: "irs-w2-2025";
   detectedDocument?: {
     taxYear?: number | null;
     kind: WorkspaceDocumentRecord["kind"];
@@ -1190,7 +1191,7 @@ function getFutureYearSampleUploads(files: UploadableFile[], allowGuided2026Orig
   return files.flatMap((file) => {
     if (isDetectedReviewStatement(file)) return [];
     const detected = file.detectedDocument;
-    const matched = matchFixture(file.name);
+    const matched = matchFixture(file.verifiedSampleId ?? file.name);
     const original = detected && (detected.kind === "1099-lps" || detected.kind === "training-scenario"
       || hasWageOrNecOriginal(file, matched)) ? detected : null;
     const originalKind = original?.kind;
@@ -1259,7 +1260,7 @@ const detectedFinancialEntryKinds = new Set<WorkspaceStructuredFactMachineValue[
 ]);
 
 function classifyUploadedDocument(file: UploadableFile, usedIds: Set<string>): WorkspaceDocumentRecord {
-  const filenameFixture = matchFixture(file.name);
+  const filenameFixture = matchFixture(file.verifiedSampleId ?? file.name);
   const detectedFinancialSource = filenameFixture && financialSampleKinds.has(filenameFixture.kind)
     && file.detectedDocument?.detectedFacts?.some(fact => fact.machineValue
       && detectedFinancialEntryKinds.has(fact.machineValue.entryKind));

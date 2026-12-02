@@ -83,6 +83,19 @@ it.each([
   expect(detected?.w2OfficialCopyB).toBeUndefined();
 });
 
+it("checks the full packet before treating a same-size wage statement as an IRS sample", async () => {
+  const original = new Uint8Array(await (await w2CopyB2025()).arrayBuffer());
+  const padding = new Uint8Array(1343180 - original.byteLength).fill(32);
+  const trailer = Buffer.from(original).lastIndexOf("startxref");
+  expect(trailer).toBeGreaterThan(0);
+  const file = new File([original.slice(0, trailer), padding, original.slice(trailer)], "irs-w2-2025.pdf", { type: "application/pdf" });
+  const [upload] = await prepareUploadableFiles([file]);
+  expect(upload.verifiedSampleId).toBeUndefined();
+  expect(upload.detectedDocument).toMatchObject({ w2OfficialCopyB: true, taxYear: 2025 });
+  const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord("filled-w2-alias"), [upload]);
+  expect(workspace.documents[0]).toMatchObject({ matchedFixtureId: null, kind: "w2" });
+});
+
 it("requires the official year at its printed 2025 W-2 Copy B location", async () => {
   const detected = await detectUploadedDocumentFromFile(await w2CopyB2025({ shiftedYear: true }));
   expect(detected?.w2OfficialCopyB).toBeUndefined();
