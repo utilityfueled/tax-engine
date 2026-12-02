@@ -116,3 +116,28 @@ lines:
       PA period (25000), request at most the whole-dollar Ohio withholding,
       and the PA history must record Ohio tax paid 1000 - 68 = 932.
     testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2026: Ohio part-year draft refunds the PA-period withholding and the PA-40 taxes the PA period"
+  - line: "reviewer-t4"
+    description: "Independent reviewer taxpayer 4 (Ohio resident working in PA, correct Ohio withholding)"
+    formula: |
+      Reviewer file scratchpad/reviewers/cross/expected.md, derived from the
+      Ohio 2025 booklet and 2026 draft without reading the engine. W-2 Box 1
+      49,300.80, OH Box 17 941.27. 2025: line 1 49,301, exemption 2,150, tax
+      342 + 2.75% x (47,151 - 26,050) = 922.28 reported 922, withholding 941,
+      refund 19. 2026: tax 332 + 2.75% x 21,101 = 912.28 reported 912, refund
+      29. PA-40 not required; asked anyway, PA tax 0. The 2025 IT NRC source
+      check compared a rounded category total with a cents federal AGI and
+      rejected this taxpayer; both sides are now rounded (IT 1040 line 1 is
+      whole dollars, booklet p.5).
+    testRef: "tests/engine/state/pa-oh-reviewer-comparison.test.ts::2025 Ohio IT 1040 matches the reviewer: tax 922, withholding 941, refund 19; PA-40 has no PA income"
+  - line: "reviewer-t4-2026"
+    description: "Reviewer taxpayer 4, provisional 2026"
+    formula: "Ohio 2026 draft tax 912, withholding 941, refund 29 (see reviewer-t4)."
+    testRef: "tests/engine/state/pa-oh-reviewer-comparison.test.ts::2026 Ohio draft matches the reviewer: tax 912, withholding 941, refund 29"
+  - line: "reviewer-401k"
+    description: "Reviewer taxpayers 1, 2, 3 and 5 carry 401(k) deferrals (Box 12 D)"
+    formula: |
+      PA-40 line 1a is Box 5 (Box 1 plus elective deferrals), so these
+      taxpayers need the PA 401(k) compensation method; the PA residency
+      sources reject Box 12 D and the Ohio 2025 reciprocal packet does not
+      parse. Both returns reject; no amounts are compared.
+    testRef: "tests/engine/state/pa-oh-reviewer-comparison.test.ts::rejects the reviewer W-2 with Box 12 D on both returns with a specific message"

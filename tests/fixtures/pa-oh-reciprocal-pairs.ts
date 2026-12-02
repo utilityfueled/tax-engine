@@ -171,22 +171,22 @@ export function ohio2026PaReciprocalCommuter(wages: string, withholding: string)
 }
 
 /** Scenario 2, provisional 2026: full-year Ohio resident, 75000 for PA services, OH row 75000/1700 and, in error, PA row 75000/2303. */
-export function ohioResidentPennsylvaniaCommuter2026(paWithheld = '2303') {
-  const packet = ohio2026OrdinaryFixture('full_year_resident', '75000');
+export function ohioResidentPennsylvaniaCommuter2026(paWithheld = '2303', wages = '75000', ohioWithheld = '1700') {
+  const packet = ohio2026OrdinaryFixture('full_year_resident', wages);
   const w2 = packet.input.w2s[0];
   const reporting = w2?.stateLocalSources;
   const employment = packet.sources.employmentOriginals[0];
   if (!w2 || !reporting || !employment) throw new Error('Fictional 2026 Ohio originals required');
-  w2.stateTaxWithheld = '1700';
-  reporting.stateRows[0].withheld = '1700';
+  w2.stateTaxWithheld = ohioWithheld;
+  reporting.stateRows[0].withheld = ohioWithheld;
   if (paWithheld !== '0') {
     reporting.stateReporting = 'multiple';
-    reporting.stateRows.push({ printedRow: 2, sourceReference: 'FICTIONAL-2026-PA-ROW', state: 'PA', employerStateIDStatus: 'reported', employerStateID: 'FICTIONAL-PA-ID', wages: '75000', withheld: paWithheld });
+    reporting.stateRows.push({ printedRow: 2, sourceReference: 'FICTIONAL-2026-PA-ROW', state: 'PA', employerStateIDStatus: 'reported', employerStateID: 'FICTIONAL-PA-ID', wages, withheld: paWithheld });
   }
   const { stateLocalSources: _rows, ...original } = w2;
   reporting.originalW2 = structuredClone(original);
   employment.serviceRows = [{ sourceId: 'FICTIONAL-2026-PA-SERVICE-PAYROLL', sourceReference: 'FICTIONAL-2026-PA-SERVICE-PAYROLL-ORIGINAL',
-    from: '2026-01-01', to: '2026-12-31', paymentDate: '2026-12-31', serviceState: 'PA', wages: '75000' }];
+    from: '2026-01-01', to: '2026-12-31', paymentDate: '2026-12-31', serviceState: 'PA', wages }];
   const person = packet.input.taxpayer.primary;
   const sources = paWithheld === '0' ? packet.sources : { ...packet.sources, methodId: 'oh-2026-pa-withholding-refund-resident-draft-v1' as const,
     paRefundOriginals: [{ w2Index: 0, sourceReference: 'FICTIONAL-PA-ROW-AND-EMPLOYER-STATEMENT', paWithheld, employeeCompensationOnlyConfirmed: true as const,
@@ -350,4 +350,24 @@ export function paMoverFromOriginals(originals: TaxYearInput, ohioRefund: string
   history.taxPaid = new Decimal(history.incomeTaxWithheld).toDecimalPlaces(0, Decimal.ROUND_HALF_UP).minus(ohioRefund).toFixed();
   rebindPAResident(packet);
   return packet;
+}
+
+/** Full-year Ohio resident (2025) with one Ohio-only W-2 of the given Box 1 and Ohio Box 17; services anywhere. */
+export function ohioResidentWageEarner2025(wages: string, ohioWithheld: string) {
+  const ohio = ohioOrdinaryResidentOneW2Fixture();
+  const w2 = ohio.w2s[0], reporting = w2?.stateLocalSources, row = reporting?.stateRows[0];
+  const amounts = ohio.ohioResidency.owners[0]?.amounts.wages;
+  if (!w2 || !reporting || !row || !amounts) throw new Error('Fictional 2025 Ohio originals required');
+  const pay = new Decimal(wages);
+  Object.assign(w2, { wages, socialSecurityWages: wages, medicareWages: wages, stateWages: wages, stateTaxWithheld: ohioWithheld,
+    socialSecurityWithheld: pay.times('0.062').toFixed(2), medicareWithheld: pay.times('0.0145').toFixed(2) });
+  Object.assign(row, { wages, withheld: ohioWithheld });
+  const { stateLocalSources: _rows, ...record } = w2;
+  reporting.originalW2 = structuredClone(record);
+  Object.assign(amounts, { federalAmount: wages, residentAmount: wages });
+  const { ohioResidency, ohioPayments, ohioReturnHeaderSources, ...original } = ohio;
+  ohioResidency.originalFederalSources = structuredClone(original);
+  ohioPayments.originalFederalSources = structuredClone(original);
+  Object.assign(ohioReturnHeaderSources, { originalFederalSources: structuredClone(original), originalOhioResidencySources: structuredClone(ohioResidency), originalOhioPaymentSources: structuredClone(ohioPayments) });
+  return ohio;
 }
