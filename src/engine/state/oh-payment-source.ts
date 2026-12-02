@@ -1,6 +1,6 @@
 /** Spec: state/ohio-payments.yaml. Source projection, not a payment override. */
 import Decimal from 'decimal.js';
-import { lateW2RefundAccount, OHIO_LATE_W2_REFUND } from './oh-late-w2-refund-account.js';
+import { lateW2RefundAccount, OHIO_LATE_W2_REFUND } from './oh-late-ordinary-w2-refund.js';
 import { calculateForm1099OID } from '@/engine/forms/form-1099-oid.js';
 import { assertW2StateLocalSources } from '@/engine/forms/w2-state-local.js';
 import { sha256 } from '@noble/hashes/sha2.js';
