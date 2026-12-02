@@ -575,7 +575,8 @@ function dividendInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPape
   const sources = { ...payroll.sources, dividend, ...(scheduleBPartThree ? {scheduleBPartThree} : {}) };
   const {onlyOrdinaryWagesAndWithholdingConfirmed: _wagesOnly, ...originals} = payroll.workpaper;
   const workpaper = {...originals, canonicalInputSha256: digestQualifiedDividendSources(sources),
-    onlyDomesticDividendsAndWagesConfirmed: true as const, holdingPeriodAndNoRelatedPaymentsConfirmed: true as const,
+    onlyDomesticDividendsAndWagesConfirmed: true as const,
+    ...(new Decimal(dividend.qualifiedDividends).gt(0) ? {holdingPeriodAndNoRelatedPaymentsConfirmed:true as const} : {}),
     originalDividend: {sourceReference: dividend.originalStatementReference, taxpayerSsn: paper.ssn, record: dividend}};
   return {sources, workpaper, paper};
 }

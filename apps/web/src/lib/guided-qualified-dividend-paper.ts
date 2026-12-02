@@ -17,14 +17,18 @@ export function readQualifiedDividendPaperSource(state: GuidedFlowState, draft: 
   const entry = entries?.[0];
   const foreign = state.sectionData.review?.scheduleBPartThreeByYear?.[year];
   const reference = draft.dividendStatementReference?.trim();
+  const statedReference = entry?.originalStatementReference?.trim();
+  const hasQualifiedAmount = parseGuidedCurrency(canonical?.[0]?.qualifiedDividends).gt(0);
   if (!entry || entries?.length !== 1 || canonical?.length !== 1 || state.segmentation.lifeEvents.length ||
-      !reference || reference === draft.sourceReference.trim() || (year === 2026 && reference !== canonical[0].originalStatementReference) ||
-      draft.dividendHoldingConfirmed !== true || draft.dividendReturnConfirmed !== true ||
+      !reference || reference === draft.sourceReference.trim() || (statedReference && reference !== statedReference) ||
+      (year === 2026 && hasQualifiedAmount && reference !== canonical[0].originalStatementReference) ||
+      (hasQualifiedAmount && draft.dividendHoldingConfirmed !== true) || draft.dividendReturnConfirmed !== true ||
+      (!hasQualifiedAmount && entry.directQualifiedDividendFacts2026?.sourceFactsConfirmed === true) ||
       foreign?.hasForeignAccounts || foreign?.hasForeignTrust || foreign?.fbarRequired || foreign?.foreignAccountCountries?.length ||
       entry.stateTaxReporting !== "none" || entry.foreignCountry?.trim() || entry.sourceTaxYear?.trim() !== String(year) ||
       dividendSourceAmounts.some(([key]) => key !== "ordinaryDividends" && key !== "qualifiedDividends" &&
         (!entry[key]?.trim() || !parseGuidedCurrency(entry[key]).isZero()))) {
-    throw new Error("Confirm the original domestic Form 1099-DIV, the qualified holding period and the other income answers.");
+    throw new Error("Check the original domestic Form 1099-DIV, any qualified dividend records and the other income answers.");
   }
   const fields = Object.fromEntries(Object.entries(canonical[0]).filter(([,value]) => value !== undefined));
   return OrdinaryQualifiedDividendSchema.parse({...fields, originalStatementReference: reference});

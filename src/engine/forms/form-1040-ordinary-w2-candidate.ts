@@ -200,9 +200,10 @@ export function calculateOrdinaryW2WithSideBusiness(raw:unknown, original:unknow
 
 const dividendSources = sourcesSchema.extend({ dividend: OrdinaryQualifiedDividendSchema, scheduleBPartThree: DomesticScheduleBAnswersSchema.optional() });
 const dividendOriginals = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdingConfirmed:true}).extend({
-  onlyDomesticDividendsAndWagesConfirmed:z.literal(true), holdingPeriodAndNoRelatedPaymentsConfirmed:z.literal(true),
+  onlyDomesticDividendsAndWagesConfirmed:z.literal(true), holdingPeriodAndNoRelatedPaymentsConfirmed:z.literal(true).optional(),
   originalDividend:z.strictObject({sourceReference:reference, taxpayerSsn:ssn, record:OrdinaryQualifiedDividendSchema}),
-});
+}).refine(proof => d(proof.originalDividend.record.qualifiedDividends).isZero() || proof.holdingPeriodAndNoRelatedPaymentsConfirmed === true,
+  "Confirm the holding period and related-payment facts for the reported qualified dividends.");
 
 const bankSourcesSchema = sourcesSchema.extend({bankInterest: OrdinaryBankInterestSchema, scheduleBPartThree: DomesticScheduleBAnswersSchema.optional()});
 const bankWorkpaperSchema = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdingConfirmed: true}).extend({
