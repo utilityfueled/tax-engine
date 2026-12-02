@@ -1,0 +1,27 @@
+form: Ohio IT 1040 late original wage refund
+taxYear: 2025
+reference: https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf
+notes: |
+  Booklet pages 17–18, IT 1040 lines 21 and 23–26. Ohio confirms four years
+  from the original due date to claim the refund at https://tax.ohio.gov/individual/refunds.
+  A late original cannot direct a refund to donations or the next year's tax.
+  ORC 5747.15(A)(1) permits a separately assessed discretionary late filing penalty.
+  Do not subtract an assumed penalty from the overpayment requested on line 26.
+  https://codes.ohio.gov/ohio-revised-code/section-5747.15
+lines:
+  - line: "21-26"
+    description: One actual Ohio W-2, full-year single taxpayer, no taxing school district, and withholding exceeding all tax.
+    formula: The only payment is withholding and no tax remains to accrue interest. Skip lines 20–22. Request the full line 23 overpayment on line 26, with zero donations or carryforward. On December 2, 2026, 600 dollars of withholding against 522 dollars of liability requests 78 dollars.
+    testRef: "tests/engine/state/oh-late-ordinary-w2-refund.test.ts::uses the actual late original filing date for a withholding-only resident refund"
+  - line: "eligibility"
+    description: Preserve the original due date and the four-year refund claim window.
+    formula: The projected filing date must follow April 15, 2026 and fall on or before April 15, 2030. A business, credit, balance due, estimated payment, actual filed return, carryforward, donation, or expired refund claim requires its own source method.
+    testRef: "tests/engine/state/oh-late-ordinary-w2-refund.test.ts::holds late dates and settlements outside the wage refund case"
+  - line: "saved-dates"
+    description: Confirm the state account and actual planned filing date through the print date.
+    formula: Reopening a private Ohio paper packet must use the taxpayer's actual observation date and an expected filing date today or later. Explicitly dated timely control remains available on its original observation date.
+    testRef: "tests/apps/web/saved-ohio-w2-paper-packet.test.ts::prints the Ohio refund from a reopened interview with separate physical Copy 2"
+  - line: "wage-only-sources"
+    description: Qualify the taxpayer's original sources independently of their effect on adjusted gross income.
+    formula: Accept one ordinary W-2, identity, standard deduction, neutral guided eligibility answers and Ohio account originals. Empty default source lists are allowed. Any additional income, election, contribution or foreign reporting obligation requires a different method even if it leaves AGI unchanged.
+    testRef: "tests/engine/state/oh-late-ordinary-w2-refund.test.ts::holds additional original sources even when federal AGI equals wages"
