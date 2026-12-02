@@ -13012,6 +13012,74 @@
       ]
     },
     {
+      "key": "federal/ordinary-bank-interest-schedule-b-paper",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/forms-pubs/about-schedule-b-form-1040",
+      "specPath": "spec/federal/ordinary-bank-interest-schedule-b-paper.yaml",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-bank-interest-schedule-b.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-bank-interest-paper.test.ts::attaches the identified Schedule B only above the exact threshold",
+        "tests/apps/web/ordinary-bank-interest-paper.test.ts::requires actual annual foreign account and trust answers above the threshold"
+      ],
+      "implementationNote": "One confirmed domestic bank payer above $1,500 with explicit Part III answers.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-w2-alternative-minimum-tax-check",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/instructions/i6251",
+      "specPath": "spec/federal/ordinary-w2-alternative-minimum-tax-check.yaml",
+      "enginePath": "src/engine/forms/ordinary-w2-minimum-tax.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::checks alternative minimum tax and the computation worksheet for higher ordinary wages"
+      ],
+      "implementationNote": "The wage-only return screens documented Form 6251 facts and shows the tax computation worksheet method above its threshold.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-w2-childless-eic",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/publications/p596",
+      "specPath": "spec/federal/ordinary-w2-childless-eic.yaml",
+      "enginePath": "src/engine/forms/ordinary-w2-childless-eic.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-w2-childless-eic.test.ts::checks the childless claimant and actual IRS history before allowing the earned income credit",
+        "tests/apps/web/ordinary-w2-childless-eic.test.ts::prints the annual EIC, total payments and refund on the saved single worker return"
+      ],
+      "implementationNote": "Checks the childless claimant and earned income credit; includes the draft Schedule 3-A election on the provisional 2026 copy.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/ordinary-w2-paper-1040",
       "jurisdiction": "federal",
       "taxYear": 2026,
@@ -13060,6 +13128,51 @@
       ]
     },
     {
+      "key": "federal/ordinary-w2-qualified-dividend-paper",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/instructions/i1040gi",
+      "specPath": "spec/federal/ordinary-w2-qualified-dividend-paper.yaml",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-qualified-dividend-worksheet.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::prints the source-confirmed ordinary and qualified portions and worksheet tax"
+      ],
+      "implementationNote": "Reconciles the eligible portion against the payer statement and prints the taxpayer worksheet separately.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-w2-qualified-overtime",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/instructions/i1040gi",
+      "specPath": "spec/federal/ordinary-w2-qualified-overtime.yaml",
+      "enginePath": "src/engine/forms/schedule-1-a-return.ts",
+      "packetPath": "src/pdf/ordinary-qualified-overtime-schedule-1a.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-w2-qualified-overtime.test.ts::reconciles qualified premium to the employer, dated annual evidence and W-2",
+        "tests/apps/web/ordinary-w2-qualified-overtime.test.ts::prints the annual overtime schedule, taxable income, tax and refund after reopening"
+      ],
+      "implementationNote": "Reconciles the FLSA premium to payroll records and the annual Schedule 1-A.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/ordinary-w2-saver-credit",
       "jurisdiction": "federal",
       "taxYear": 2026,
@@ -13094,6 +13207,29 @@
         "tests/pdf/ordinary-w2-paper-1040.test.ts::prints the Saver's Credit through Form 1040 line 20 and the confirmed refund with both identified filing attachments"
       ],
       "implementationNote": "Identified filing attachments and a separate taxpayer records worksheet.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-w2-senior-paper",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/instructions/i1040gi",
+      "specPath": "spec/federal/ordinary-w2-senior-paper.yaml",
+      "enginePath": "src/engine/forms/ordinary-w2-senior.ts",
+      "packetPath": "src/pdf/ordinary-qualified-overtime-schedule-1a.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-w2-senior-paper.test.ts::reconciles January 1, source dates, identity and single-filer phaseout",
+        "tests/apps/web/ordinary-w2-senior-paper.test.ts::prints the independently sourced age allowance and senior deduction after reopening"
+      ],
+      "implementationNote": "Checks age, filing status and modified AGI, then prints the age allowance and enhanced senior deduction on their separate annual lines.",
       "specExists": true,
       "engineExists": true,
       "packetGenerationExists": true,

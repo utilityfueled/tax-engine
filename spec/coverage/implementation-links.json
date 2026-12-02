@@ -3,6 +3,64 @@
   "purpose": "Explicit implementation traceability; not legal review, scenario qualification, filing readiness or e-file support.",
   "entries": [
     {
+      "key": "federal/ordinary-w2-senior-paper",
+      "enginePath": "src/engine/forms/ordinary-w2-senior.ts",
+      "packetPath": "src/pdf/ordinary-qualified-overtime-schedule-1a.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-w2-senior-paper.test.ts::reconciles January 1, source dates, identity and single-filer phaseout",
+        "tests/apps/web/ordinary-w2-senior-paper.test.ts::prints the independently sourced age allowance and senior deduction after reopening"
+      ],
+      "note": "Checks age, filing status and modified AGI, then prints the age allowance and enhanced senior deduction on their separate annual lines."
+    },
+    {
+      "key": "federal/ordinary-w2-qualified-overtime",
+      "enginePath": "src/engine/forms/schedule-1-a-return.ts",
+      "packetPath": "src/pdf/ordinary-qualified-overtime-schedule-1a.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-w2-qualified-overtime.test.ts::reconciles qualified premium to the employer, dated annual evidence and W-2",
+        "tests/apps/web/ordinary-w2-qualified-overtime.test.ts::prints the annual overtime schedule, taxable income, tax and refund after reopening"
+      ],
+      "note": "Reconciles the FLSA premium to payroll records and the annual Schedule 1-A."
+    },
+    {
+      "key": "federal/ordinary-w2-qualified-dividend-paper",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-qualified-dividend-worksheet.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::prints the source-confirmed ordinary and qualified portions and worksheet tax"
+      ],
+      "note": "Reconciles the eligible portion against the payer statement and prints the taxpayer worksheet separately."
+    },
+    {
+      "key": "federal/ordinary-w2-childless-eic",
+      "enginePath": "src/engine/forms/ordinary-w2-childless-eic.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-w2-childless-eic.test.ts::checks the childless claimant and actual IRS history before allowing the earned income credit",
+        "tests/apps/web/ordinary-w2-childless-eic.test.ts::prints the annual EIC, total payments and refund on the saved single worker return"
+      ],
+      "note": "Checks the childless claimant and earned income credit; includes the draft Schedule 3-A election on the provisional 2026 copy."
+    },
+    {
+      "key": "federal/ordinary-w2-alternative-minimum-tax-check",
+      "enginePath": "src/engine/forms/ordinary-w2-minimum-tax.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::checks alternative minimum tax and the computation worksheet for higher ordinary wages"
+      ],
+      "note": "The wage-only return screens documented Form 6251 facts and shows the tax computation worksheet method above its threshold."
+    },
+    {
+      "key": "federal/ordinary-bank-interest-schedule-b-paper",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-bank-interest-schedule-b.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-bank-interest-paper.test.ts::attaches the identified Schedule B only above the exact threshold",
+        "tests/apps/web/ordinary-bank-interest-paper.test.ts::requires actual annual foreign account and trust answers above the threshold"
+      ],
+      "note": "One confirmed domestic bank payer above $1,500 with explicit Part III answers."
+    },
+    {
       "key": "federal/ordinary-w2-saver-credit-paper",
       "enginePath": "src/engine/forms/form-8880.ts",
       "packetPath": "src/pdf/ordinary-w2-saver-credit-paper.ts",
