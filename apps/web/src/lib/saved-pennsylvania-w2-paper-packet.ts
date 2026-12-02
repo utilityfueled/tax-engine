@@ -73,7 +73,9 @@ export async function prepareSavedPennsylvaniaW2PaperPacket(args: {
     const w2 = input.w2s[index];
     // A W-2 whose only state row is another state has no Pennsylvania row to read.
     const pennsylvaniaRow = w2?.stateLocalSources?.stateRows.some(row => row.state === "PA") ?? true;
-    const medicareAboveStateWages = input.w2s.length === 1 && new Decimal(w2?.medicareWages ?? "0").gt(w2?.stateWages ?? "0");
+    // Read Box 5 above Box 16 for any W-2 so the builder gives its own W-2 RW message (adversarial review item 9).
+    const paWages = w2?.stateLocalSources?.stateRows.find(row => row.state === "PA")?.wages ?? w2?.stateWages ?? "0";
+    const medicareAboveStateWages = new Decimal(w2?.medicareWages ?? "0").gt(paWages);
     const original = pennsylvaniaRow ? await inspectPennsylvaniaW2PaperOriginal(file, { medicareAboveStateWages }).catch(() => null) : null;
     if (pennsylvaniaRow && !original) throw new Error("Use the complete printed W-2 with its single Pennsylvania wages and withholding row.");
     statements.push({ original, wageStatement, wageStatementSha256: source.copyBDocumentSha256 });

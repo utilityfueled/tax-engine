@@ -317,3 +317,30 @@ lines:
     testRef: "tests/apps/web/pa-paper-client-import-boundary.test.ts::the private PA-40 paper path from %s reaches no Node builtin"
     testRefs:
       - "tests/apps/web/pa-paper-client-import-boundary.test.ts::the import walk detects a Node builtin behind the PA review renderer"
+  - line: "w2-rows-beside-the-pa-row"
+    description: Print the PA-40 from a W-2 whose other printed rows do not change line 1a, matching every printed row to its confirmed row
+    formula: >-
+      PA-40 IN 2025 page 10: line 1a comes from Box 16 of the PA row; local
+      Boxes 18-20 and the FICA Boxes 3-6 do not change it, and page 11 item 6
+      asks for the W-2 RW only when Box 5 exceeds Box 16. The Copy B reader
+      now returns the second Box 15-17 row and both Box 18-20 rows, and treats
+      a blank Box 5 as zero. The builder requires each confirmed non-PA state
+      row and each confirmed local row to equal the printed row exactly (the
+      PA local EIT return reads the same local rows; a local row also needs
+      its reviewed jurisdiction in the completion sources), and a PA row on
+      printed row 1. Adversarial review items: (2) resident W-2 35,000.00 with
+      Harrisburg 35,000.00 / 700.00 -> 1a 35000, 12 and 13 1075; a printed
+      701.00 against a confirmed 700.00 holds. (3) reviewer taxpayer 3, PA row
+      56,010.40 / 1,690.00 and NY row 52,840.00 / 1,980.40 (code D 3,170.40)
+      -> 1a 56010, 12 1720, 13 1690, 26 and 28 30. (4) a full-year
+      nonresident's second W-2 with only a NY row and no PA services is listed
+      at $0.00 as not PA compensation (pages 6 and 42): 52,000.40 + NY
+      6,000.00 -> 1a 52000, 12 and 13 1596. (7) blank Boxes 3-6 (FICA-exempt)
+      -> 1a 35000, 12 and 13 1075. (9) two W-2s where one has Box 5 above Box
+      16 now get the builder's own W-2 RW message through the saved interview.
+    testRef: "tests/apps/web/pa-private-w2-paper-packet.test.ts::prints the resident PA-40 from a W-2 with %s"
+    testRefs:
+      - "tests/apps/web/pa-private-w2-paper-packet.test.ts::holds a W-2 whose printed local row differs from the confirmed local row"
+      - "tests/apps/web/pa-private-w2-paper-residency.test.ts::prints the NY commuter's PA-40 from a W-2 with a PA row and a NY row"
+      - "tests/apps/web/pa-private-two-w2-paper.test.ts::prints a NY commuter's PA-40 with a second NY-only W-2 listed as not PA compensation"
+      - "tests/apps/web/pa-private-two-w2-paper.test.ts::gives the saved two W-2 commuter the W-2 Reconciliation Worksheet message when one W-2 has Box 5 above Box 16"
