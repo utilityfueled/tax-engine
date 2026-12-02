@@ -802,6 +802,7 @@ export interface W2EntryData {
   requiresSourceYearConfirmation?: boolean;
   box12CodeTP?: string; box12CodeTT?: string; treasuryTippedOccupationCodes?: string[];
   box12CodeD?: string; box12CodeE?: string; box12CodeF?: string; box12CodeG?: string; box12CodeH?: string; box12CodeS?: string; box12CodeAA?: string; box12CodeBB?: string; box12CodeEE?: string; box12CodeT?: string;
+  box12CodeDD?: string;
   box12CodeW?: string;
   box12CodeP?: string;
   box12CodeQ?: string;
@@ -834,6 +835,7 @@ export type W2SuggestedField =
   | "socialSecurityWages"
   | "socialSecurityTips"
   | "box10DependentCareBenefits"
+  | "box12CodeDD"
   | "box12CodeW"
   | "socialSecurityWithheld"
   | "medicareWages"
@@ -851,6 +853,7 @@ const w2SuggestedFieldLabels: Record<W2SuggestedField, string> = {
   socialSecurityWages: "Box 3 social security wages",
   socialSecurityTips: "Box 7 social security tips",
   box10DependentCareBenefits: "Box 10 dependent care benefits",
+  box12CodeDD: "Box 12 code DD cost of employer-sponsored health coverage",
   box12CodeW: "Box 12 code W employer HSA contributions",
   socialSecurityWithheld: "Box 4 social security tax withheld",
   medicareWages: "Box 5 medicare wages",

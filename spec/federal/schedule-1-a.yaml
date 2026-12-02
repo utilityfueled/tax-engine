@@ -86,8 +86,8 @@ lines:
   - line: "31-38"
     description: "Enhanced senior deduction and total"
     formula: |
-      Each eligible primary/spouse receives max(0,6000 - 0.06 * max(0,MAGI -
-      75000 [150000 MFJ])). Born before January 2 of taxYear-64 and SSN valid.
+      Each eligible primary/spouse receives max(0,6000 - roundDollar(0.06 * max(0,MAGI -
+      75000 [150000 MFJ]))). The printed reduction on line 34 (2025) or line 40 (2026) rounds first. Born before January 2 of taxYear-64 and SSN valid.
       MFS receives zero. The same phased-down per-person amount applies to
       each spouse; round the shared per-person line 35 amount before summing
       lines 36a/36b. A spouse can claim only on a joint return.

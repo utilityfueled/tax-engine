@@ -1,0 +1,13 @@
+form: Form 1040 with Form 8880 and Schedule 3
+taxYear: 2026
+irsReference: https://www.irs.gov/pub/irs-prior/f8880--2025.pdf
+notes: Final 2025 control. Future-observation 2026 amounts are provisional. The plan and credit workpapers are local to the private paper interview.
+lines:
+  - line: "Form 8880 lines 2, 4, 8 and 12"
+    description: Tie the confirmed one-plan W-2 to the complete distribution window and the taxpayer's eligibility.
+    formula: Require confirmed adult nonstudent taxpayer, current sole traditional non-SIMPLE 401(k) contribution, no modified-AGI additions or other credits, ordinary unextended due date and actual zero countable distributions. Require evidence references and both entered calendar dates. Hold a future observation through the day before the actual due date.
+    testRef: "tests/apps/web/ordinary-w2-saver-credit.test.ts::requires complete observed distribution records and fresh original credit facts"
+  - line: "Schedule 3 lines 4 and 8; Form 1040 lines 20, 21, 22 and 34"
+    description: Prepare the identified filing copy plus the two required credit attachments and separate record copy.
+    formula: At 35000 of box 1 wages, 2000 withheld and 1000 in Code D, the retirement savings contributions credit is 100. For 2025, request a 25 refund; the future-observation 2026 provisional refund is 77. Reopening must reconcile the saved W-2 and workpaper and require fresh transient bank details.
+    testRef: "tests/apps/web/ordinary-w2-saver-credit.test.ts::prints the reopened credit return and its attachments with the confirmed refund election"

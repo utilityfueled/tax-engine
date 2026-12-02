@@ -3,8 +3,8 @@
     "commonReturnEvidence": "activeContinuation.dec02CommonPaperReturns",
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
     "nextCommonReturns": [
-      "single W-2 classroom teacher with unreimbursed eligible supplies",
-      "single full-year Pennsylvania and Ohio wage earners"
+      "single wage earner with a cash-basis Schedule C side business",
+      "Pennsylvania and Ohio resident, part-year and nonresident returns in PR #14"
     ],
     "currentMilestone": "dec01SingleW2OrdinaryPaper",
     "latestLiveDevelopmentComparisonEvidenceKey": "activeContinuation.dec01FundedDevelopmentComparison48",
@@ -31,7 +31,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "ea0ec5b02",
+    "latestScopedApplicationCommit": "78530e616",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -40,11 +40,11 @@
     "latestSpecReferenceEvidenceKey": "activeContinuation.dec01SupplementalSpecReferences",
     "latestOhioTraditionalLevyEvidenceKey": "activeContinuation.dec01TraditionalSchoolGuidedLevy",
     "currentLocalReleaseCheck": {
-      "source": "f2796a34b639e53c498620835d173c17e0b123a6",
-      "status": "Frozen f2796a34b: 32,660 unit tests passed (96 skipped). Strict browser completed 664 cases with five expected skips and zero failures. Each isolated PostgreSQL ledger passed 44 cases. Coverage passed the same suites with 89.17% branches. All local admission checks passed. Protected Preview admission is being evaluated separately.",
-      "path": ".local/upgrade-evidence/dec01-release-verification/f2796a34b639e53c498620835d173c17e0b123a6/frozen-parallel-checks",
+      "source": "020dcb4c1c4beaf11404e82dc87b127170d4209a",
+      "status": "Mac release passed on 020dcb4c1. Unit and coverage each passed 32,763 tests with 96 expected skips; branches 88.94%. Both isolated PostgreSQL ledgers passed 44/44, both registry audits had zero findings, and 664 Chromium cases reconciled including five expected skips. Types, inventories, build and lint passed. All 21 exit receipts are zero. The private scratch checkout was removed.",
+      "path": ".local/upgrade-evidence/dec01-release-verification/020dcb4c1c4beaf11404e82dc87b127170d4209a/frozen-app-checks",
       "workers": 2,
-      "lastPassingCombinedEvidenceKey": "activeContinuation.dec01CompleteMac8f"
+      "lastPassingCombinedEvidenceKey": "activeContinuation.dec02CommonPaperReturns.mac020d"
     },
     "latestExactBillingPostgresEvidenceKey": "activeContinuation.dec01FinalOrdinaryPostgres",
     "latestOhioEarnedSchoolGuidedDraftEvidenceKey": "activeContinuation.dec01OhioEarnedSchoolGuidedSettlement",
@@ -481,14 +481,60 @@
         ".local/upgrade-evidence/dec02-ohio-late-w2-paper/",
         ".local/upgrade-evidence/dec02-joint-recovery-ac22d1be3/",
         ".local/upgrade-evidence/dec02-ordinary-unemployment/",
-        ".local/upgrade-evidence/dec02-joint-child/"
+        ".local/upgrade-evidence/dec02-joint-child/",
+        ".local/upgrade-evidence/dec02-hoh-child/",
+        ".local/upgrade-evidence/dec02-joint-two-children/",
+        ".local/upgrade-evidence/dec02-ordinary-401k/",
+        ".local/upgrade-evidence/dec02-ordinary-saver-credit/",
+        ".local/upgrade-evidence/dec02-ordinary-childless-eic/",
+        ".local/upgrade-evidence/dec02-qualified-dividend/",
+        ".local/upgrade-evidence/dec02-higher-wage-worker/",
+        ".local/upgrade-evidence/dec02-ordinary-overtime/",
+        ".local/upgrade-evidence/dec02-ordinary-senior/",
+        ".local/upgrade-evidence/dec02-manual-w2/",
+        ".local/upgrade-evidence/dec02-native-common-returns/",
+        ".local/upgrade-evidence/dec02-hoh-refundable-child/artifacts/",
+        ".local/upgrade-evidence/dec02-roth-wage-paper/",
+        ".local/upgrade-evidence/dec02-w2-code-dd/",
+        ".local/upgrade-evidence/dec02-ordinary-dependent-student/",
+        ".local/upgrade-evidence/dec02-native-student-family-benefits/native-a94f23716-VMoJsiOA/",
+        ".local/upgrade-evidence/dec02-w2-student-loan/",
+        ".local/upgrade-evidence/dec02-dividend-schedule-b/"
       ],
       "joint": "ea0ec5b02. Optimized self-host reopened both spouses and two originals, $70,000 wages/$4,000 withheld. 2025 tax $4,146/$146 due, provisional 2026 $4,043/$43 due. Evidence in .local/upgrade-evidence/dec02-joint-wages/artifacts/.",
       "backup": "Optimized self-host f2796a34b: fresh-browser encrypted restore for 2025 and 2026 reproduced the identified single W-2 Form 1040 and byte-identical original attachment.",
-      "next": "Verify the protected Preview single W-2 download, final IRS instructions and tables, and independent review. Continue head-of-household and retirement-plan wages in parallel with Claude PR #14.",
+      "next": "First filing gates: hosted private Preview test actor, final 2026 IRS instructions/tax table and independent filing review. In progress: the ordinary side business and correcting the state PR before integration.",
       "jointRecovery": "Fresh Chromium encrypted restore on ac22d1be3 reproduced both spouses, both original W-2 PDFs and every checked 1040 amount in 2025 and 2026. Each test draft and local attachment was removed after verification.",
       "unemployment": "65ac44959 and d5bbc46b1. Single W-2 and government unemployment: 1040 and Schedule 1 printed $2,500 unemployment and $2,250 total withholding after reopen. Tax/balance due $2,375/$125 for 2025 and provisionally $2,323/$73 for 2026.",
-      "oneChild": "1f23af3de. Married joint W-2 household with one qualifying child: 1040 and Schedule 8812 printed $2,200 credit. Tax/refund $1,946/$2,054 for 2025 and provisionally $1,843/$2,157 for 2026."
+      "oneChild": "1f23af3de. Married joint W-2 household with one qualifying child: 1040 and Schedule 8812 printed $2,200 credit. Tax/refund $1,946/$2,054 for 2025 and provisionally $1,843/$2,157 for 2026.",
+      "scheduleB": "2bd588c49. W-2 plus $2,000.49 ordinary bank interest on optimized self-host: 2025 Schedule B payer/lines 1, 2, 4 and answers 7a/8, Form 1040 line 2b $2,000, tax $2,315/$315 due. Provisional 2026 tax $2,263/$263 due. The raw $1,500.01 requires the schedule. Browser checked actual forms before and after reopen. Receipt .local/upgrade-evidence/dec02-bank-schedule-b/summary.json.",
+      "childlessEic": "0d31b227d. Final 2025: eligible single childless worker, $15,000 earnings/$500 withheld -> $312 EIC, $812 refund, zero tax. Provisional 2026: $345 EIC/$845 refund with identified draft Schedule 3-A election. Four 1040s and two separately marked 2026 drafts checked before/after reopen. Final Schedule 3-A remains pending.",
+      "otherFamilies": "After self-host reopen: unmarried head of household, one child, $70,000 wages/$4,000 withholding -> 2025 tax $3,025/refund $975, provisional 2026 tax $2,951/refund $1,049 (a08b5f5bd). Married joint with two qualifying children -> $4,400 credit, 2025 tax $2,146/refund $1,854, provisional 2026 tax $2,043/refund $1,957 (a4a5174ac). Both include Schedule 8812.",
+      "retirement": "Single W-2, $55,000 taxable wages and $3,000 pre-tax deferral: actual 2025 1040 tax $4,475/$75 due, provisional 2026 tax $4,423/$23 due (7f4edebca, ee13d271f). At $35,000 and $1,000 deferred, final 2025 Forms 1040, Schedule 3, 8880 show $100 credit/$25 refund. At actual December 2 observation 2026 is held. At simulated April 15, 2027 the provisional forms show the same credit/$77 refund (f2aacb12e, 15ed7d7ec, 615571bbb).",
+      "verification": "f2796a34b full frozen gates passed (32,660 unit cases, 96 skips; 89.17% branch coverage; 664 browser cases, five expected skips; both independent PostgreSQL ledger runs 44/44). ac22d1be3 passed 664 browser cases and both 44-case ledger runs, but one of 32,696 unit cases still expected the Ohio interview to hide the new source questions. 9ec005208 verifies the required questions, blank legacy facts and saved explicit answers. Packaged linux/arm64 a4a5174ac verified eight saved/reopened family and 401(k) journeys, 52 downloads, 820 printed text cells and 312 checkbox checks; the dedicated VM stopped and the host sockets matched.",
+      "qualifiedDividends": "c492171ef. $35,000 wages, $1,000 ordinary/$600 qualified domestic dividends, $2,000 withheld. Four reopened identified forms and all 25 worksheet rows verified. Final 2025 $2,123 tax/$123 due, provisional 2026 $2,071/$71.",
+      "higherWages": "9cfee5955. $130,000 wages, $24,000 withheld: Form 6251 screening and the regular Tax Computation Worksheet. 2025 tax $20,267/refund $3,733, provisional 2026 tax $19,934/refund $4,066. Fresh optimized browser checked all four 1040s, original W-2s and refund elections before/after reopen. Unsupported AMT items remain gated.",
+      "overtime": "4687e2363. Single worker, $35,000 wages, $1,000 qualified FLSA premium, $2,000 withheld. Reopened 2025 Schedule 1-A/1040 tax $1,955/refund $45. Provisional 2026 Code TT tax $1,903/refund $97. Printed annual forms and four original W-2 downloads checked.",
+      "combinedMacAndLinux": "b732e402e: 32,732 unit cases passed with 96 expected skips; unit and coverage each passed, branches 89.03%, lines 94.81%. All checked build, browser, type, model, audit, spec and lint exits 0. Two distinct PostgreSQL 16.16 ledgers 44/44 each. Mac and native ARM64 each reconciled 664 Chromium cases, 659 passed and five hosted-only skips. Native encrypted restore, application upgrade/rollback/re-upgrade and attachment SHA-256 passed. The Mac controller exited 1 at normal disk ejection because macOS spindump held disk10; cleanup remains open. Native cleanup passed. Sources and logs in .local/upgrade-evidence/dec01-release-verification/b732e402ed377ee5d8af91ad62015d880c5bd7f9/frozen-parallel-checks and .local/upgrade-evidence/dec02-native-release-b732e402/native-b732e402e-SDqSE93n/verification.json.",
+      "senior": "f2e706c85. Single worker born January 1, 1961, $35,000 wages and $2,000 withholding. On the optimized self-host after reopen, Form 1040 and Schedule 1-A show the $6,000 senior deduction plus the annual age allowance: $1,128 tax/$872 refund for 2025, provisionally $1,088/$912 for 2026. Checked all 18 populated Schedule 1-A cells per PDF and original W-2s. Full working-tree suite passed 32,754 with 96 existing skips.",
+      "manualCopyB": "f2e706c85. Typed a separately held W-2 in a blank ordinary interview. Before and after reopen, actual 2025 desktop 1040 showed $35,000 wages, $2,000 withheld, $2,075 tax and $75 due. 2026 mobile showed $35,000 wages, $2,500 withheld, provisional $2,023 tax and $477 direct-deposit refund. Both rejected a mistyped employee SSN and preserved the attachment instruction with zero uploads.",
+      "nativeLatestCommon": "a207ee459. Dedicated packaged Linux ARM64, build R-YgdK32TnX74b_LGJwR0, printed both years for the manual, higher-wage, overtime and senior controls. Actual 2025 results were $75 due, $3,733 refund, $45 refund and $872 refund. The 2026 results remain provisional. Both manual W-2 encrypted backups restored into new browser profiles and identified Forms 1040 printed again. All ten synthetic records, the VM and volume were removed. Host sockets matched.",
+      "oneChildRefundable": "de1505f21 and 4b7c2042c. Head of household, one qualifying child, $30,000 wages and $1,000 withheld. Optimized self-host actual 2025 Form 1040, Schedule EIC and 8812 showed $3,261 EIC and $1,562 ACTC and a $5,823 refund. Provisional 2026 amounts were $3,447/$1,612 and a $6,059 refund, with $5,059 combined on draft Schedule 3-A. The browser entered the facts from scratch and reopened the saved return. Verified 84/87 annual PDF cells each time.",
+      "roth401k": "c65026289. $55,000 taxable Box 1 wages including $3,000 designated Roth deferrals, $4,400 withheld. The optimized browser preserved the original W-2 with Box 12 AA $3,000 through confirmation, save, reopen and both downloads. 2025 1040 showed $4,475 tax/$75 due, and 2026 provisional $4,423/$23. Mixed D $500.49 and AA $499.51 produced a single $1,000 Form 8880 line 2a contribution and $100 credit on Schedule 3 and the 2025 1040.",
+      "healthCoverage": "a1351715f. Both annual uploaded employee Copy Bs reported $8,123.45 in Box 12c Code DD. The ordinary interview extracted the amount for confirmation, preserved it through reopen and returned the exact original. The 2025 Form 1040 printed $35,000 wages/$2,000 withheld/$2,075 tax/$75 due, and the 2026 copy provisionally $2,023 tax/$23 due. Missing, reported zero and the duplicate wage checks passed.",
+      "dependentStudent": "a94f23716. A claimable student with $4,000 W-2 wages and $300 withheld reopened the 1040 with the dependent checkbox, $4,450 deduction, zero tax, $300 refund. In the 2026 control the parent had not yet filed. Mac and packaged ARM64 reproduced both years.",
+      "studentLoan": "80bd81232. A single worker with $35,000 wages, $2,000 withheld and $1,200 on the original 1098-E, including $200 covered by excluded employer assistance, printed $1,000 on Schedule 1 lines 21/26 and $34,000 AGI. Final 2025 tax/refund $1,955/$45; provisional 2026 $1,903/$97. Optimized self-host initial/reopened and original W-2 verified.",
+      "dividendScheduleB": "db86fa7f0. $35,000 in wages and $2,000 withheld, domestic 1099-DIV $2,000.49 ordinary including $600 qualified. After reopen the actual Schedule B Part II listed the payer, lines 5/6 $2,000 and supported negative Part III answers. The 2025 Form 1040 and the 25-line worksheet showed $2,243 tax/$243 due; provisional 2026 $2,191/$191. Tested $1,500 vs $1,500.01 before rounding.",
+      "nativeBenefits": "a94f23716. Ten packaged Linux ARM64 journeys and 62 inspected artifacts cover dependent student, single-parent EIC/ACTC, Roth, employer coverage and mixed pre-tax/Roth Saver’s Credit. Fresh and reopened official PDFs, all applicable attachments and original Copy Bs matched. 2026 qualification remains provisional. Exact Mac suite 32,766 passed, 96 existing skips.",
+      "frozenSuccessor": "a207ee459 passed the unit and coverage suites (32,753 tests, 96 skips; 88.97% branches), both 44-case PostgreSQL ledgers, both advisories and 664 browser cases (5 expected skips). The full clean-source inventory check failed because four inferred implementation rows were missing; fixed by regenerating from isolated source at 5571570bb. The failed controller removed its own temporary checkout.",
+      "mac020d": "Mac release passed on 020dcb4c1. Unit and coverage each passed 32,763 tests with 96 expected skips; branches 88.94%. Both isolated PostgreSQL ledgers passed 44/44, both registry audits had zero findings, and 664 Chromium cases reconciled including five expected skips. Types, inventories, build and lint passed. All 21 exit receipts are zero. The private scratch checkout was removed.",
+      "smallQualifiedDividends": "78530e616. A W-2 worker with $1,500.01 ordinary dividends and an eligible $0.49 qualified portion still receives Schedule B. On the saved paper return, line 3a rounds to zero and the regular table tax is $2,255 for 2025 and provisional $2,203 for 2026. Checked both annual PDFs without fabricating a preferential worksheet."
+    },
+    "dec02OpenAiDevelopment": {
+      "plan": "b1a9db5774dd703fc9eb6ae3d6cc1f813c5a9e4deca870ee431613c3eedf76ad",
+      "scope": "160 synthetic development cases across eight tasks, three profiles and three repetitions. Up to 1,443 requests including probes; $200 owner ceiling, $116.0672256 estimated maximum at frozen rates.",
+      "status": "Held before first dispatch. Offline validation identified wrong annual 1040 line references, citation and negative-currency false rejections, and synthetic source IDs carrying expected document-class information. Correct and independently recheck development fixtures before requesting approval for revised inputs. Zero journaled requests or costs. Secure selected-project access and exact final-plan authorization are pending.",
+      "launchNotes": ".local/ai-eval/dec02-openai-development/launch.md"
     },
     "dec02ClaudeStateIntegration": {
       "assignment": "docs/upgrade-2026-claude-overnight.md",
@@ -498,7 +544,11 @@
       ],
       "ownerInstruction": "Codex reviews and merges Claude’s completed state-return work into main, while keeping production deployments disabled.",
       "completionSignal": "Draft PR becomes ready with Ready for Codex integration, final SHA, test evidence, and state filing dependencies.",
-      "status": "Draft PR #14 is open. Codex confirmed review and merge ownership in issuecomment-7336110909. Wait for Claude’s ready signal, then fetch and verify the actual final revision."
+      "status": "Draft PR #14 head b8da02c69. Earlier trial merge at 9580acc06 passed 384 state cases after regenerating the shared inventory. Independent current-head checks found lost Ohio pages on fractional withholding, omitted PA local Schedule C income, and PA mover W-2 input order dependence. Recheck the final head and primary sources before merge.",
+      "reviewNotes": [
+        "https://github.com/utilityfueled/tax-engine/pull/14#issuecomment-7338612430",
+        "https://github.com/utilityfueled/tax-engine/pull/14#issuecomment-7338736500"
+      ]
     },
     "dec02Frozen5e09Result": {
       "source": "5e09ad5dfeb1e5b0abed8f7b15ec9a89f0aed975",

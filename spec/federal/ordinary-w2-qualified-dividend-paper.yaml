@@ -1,0 +1,53 @@
+form: "Single W-2 and one domestic qualified-dividend statement"
+fullName: "Form 1040 lines 3a, 3b and 16 with the Qualified Dividends and Capital Gain Tax Worksheet"
+taxYear: 2026
+irsReference: "https://www.irs.gov/instructions/i1040gi"
+reviewStatus: "independent-review-pending"
+notes: |
+  Use the final 2025 tax table and the provisional 2026 regular tax source.
+  This packet covers a single domestic common-stock holding with actual
+  qualified dividends, no sale, no capital gain or other distributions,
+  no foreign account or trust and no Schedule B trigger other than the ordinary dividend amount.
+lines:
+  - line: "3a, 3b"
+    description: "Report the eligible Box 1b portion and the entire Box 1a total once."
+    formula: |
+      Confirm one original Form 1099-DIV for the taxpayer and year. Require
+      positive Box 1b not exceeding Box 1a
+      before rounding. Reconcile original issuer/statement, applicable holding
+      period, and no diminished risk or related payment obligation. Report
+      each line rounded to whole dollars, and include only Box 1a in AGI.
+    irsRef: "https://www.irs.gov/instructions/i1040gi"
+    testRef: "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::prints the source-confirmed ordinary and qualified portions and worksheet tax"
+  - line: "16"
+    description: "Use the 25-line Qualified Dividends and Capital Gain Tax Worksheet."
+    formula: |
+      With $35,000 wages, $1,000 Box 1a and $600 Box 1b, AGI is $36,000.
+      Final 2025 taxable income is $20,250; the zero-rate $600 leaves $19,650
+      subject to the ordinary tax table. The $19,650 to under $19,700 single
+      row is $2,123. Compare with regular tax on all $20,250 and carry the
+      lesser to line 16. Provisional 2026 taxable income is $19,900; ordinary
+      taxable income $19,300, tax $2,071. With $2,000 withheld the balance
+      due is $123 or $71. Retain the worksheet with the taxpayer's records.
+    irsRef: "https://www.irs.gov/pub/irs-prior/p1040--2025.pdf"
+    testRef: "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::prints the source-confirmed ordinary and qualified portions and worksheet tax"
+  - line: "Schedule B Part II lines 5 and 6, Part III lines 7a and 8"
+    description: "Report the payer and total ordinary dividends when Box 1a exceeds $1,500"
+    formula: |
+      Compare Box 1a before rounding with $1,500. Over that threshold require actual
+      annual foreign account and trust answers and the annual Schedule B. List the payer
+      and the whole-dollar ordinary dividend on line 5, transfer line 6 to Form 1040
+      line 3b, and write the supported negative Part III answers. Continue to calculate
+      the eligible Box 1b portion separately for Form 1040 line 3a and the qualified
+      dividends worksheet. For $1,500 or less with no other trigger omit Schedule B.
+    irsRef: "https://www.irs.gov/instructions/i1040sb"
+    testRef: "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::prints Schedule B for ordinary dividends over the threshold and keeps the qualified portion separate"
+  - line: "Form 1040 lines 3a and 16 when the qualified amount rounds to zero"
+    description: "Use the ordinary tax table when an eligible positive Box 1b rounds to zero"
+    formula: |
+      Keep the source cents and eligibility evidence. Report a whole-dollar Box 1b
+      of zero for $0.01 through $0.49. With no capital gains or other preferential
+      income in this return, tax is the regular income tax, and the qualified-dividends
+      worksheet is unnecessary. The unrounded Box 1a still controls Schedule B.
+    irsRef: "https://www.irs.gov/instructions/i1040gi; https://www.irs.gov/instructions/i1040sb"
+    testRef: "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::uses ordinary tax when source-confirmed qualified dividends round to zero"

@@ -8,8 +8,19 @@ export const OrdinaryBankInterestSchema = z.strictObject({
   taxYear: z.union([z.literal(2025), z.literal(2026)]),
   accountHolder: z.literal("primary"), payer: z.string().trim().min(1),
   payerTin: z.string().trim().min(1).optional(), accountReference: z.string().trim().min(1).optional(),
-  interestIncome: money.refine(value => d(value).gt(0) && d(value).lte(1500)),
+  interestIncome: money.refine(value => d(value).gt(0)),
   federalWithheld: zero, earlyWithdrawalPenalty: zero, usSavingsBondInterest: zero,
   foreignTaxPaid: zero, taxExemptInterest: zero, privateActivityBondInterest: zero,
   stateWithheld: zero, paDirectObligationInterest: zero.optional(),
 });
+
+export const DomesticScheduleBAnswersSchema = z.strictObject({
+  hasForeignAccounts: z.literal(false), hasForeignTrust: z.literal(false),
+});
+
+/** The IRS threshold applies to the unrounded source statement. */
+export function exceedsScheduleBIncomeThreshold(amount: string) {
+  return d(amount).gt("1500");
+}
+
+export { exceedsScheduleBIncomeThreshold as requiresOrdinaryBankScheduleB };

@@ -1,0 +1,32 @@
+form: "Form 1040"
+fullName: "Single ordinary wage earner above the alternative minimum tax exemption"
+taxYear: 2026
+irsReference: "https://www.irs.gov/instructions/i6251"
+reviewStatus: "independent-review-pending"
+notes: |
+  One employer, ordinary wages, eligible base standard deduction, no tax
+  preferences, minimum tax credit carryovers, or separate credit filing trigger.
+  Record explicit answers using actual payroll and tax records before preparing
+  a 1040-only filing copy. Otherwise review Form 6251 and its instructions.
+lines:
+  - line: "6251 lines 1, 2a, 4-11"
+    description: "Restore the standard deduction and test tentative minimum tax against regular tax"
+    formula: |
+      Start with regular taxable income and add back the standard deduction.
+      Verify no other AMT adjustments or preferences (including incentive stock
+      options), foreign tax credits, or separate requirement to file Form 6251.
+      Apply the annual single exemption and tax rate. Continue with Form 1040
+      alone only when tentative minimum tax does not exceed regular tax.
+    irsRef: "https://www.irs.gov/pub/irs-prior/i6251--2025.pdf"
+    testRef: "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::checks alternative minimum tax and the computation worksheet for higher ordinary wages"
+  - line: "1040 lines 15-16 and 34-35a"
+    description: "Use the annual computation worksheet at taxable income of at least $100,000"
+    formula: |
+      For $130,000 taxable W-2 wages and $24,000 withholding, the 2025
+      single standard deduction is $15,750. Taxable income of $114,250
+      yields $20,267 tax and a $3,733 refund. For 2026 the $16,100 standard
+      deduction yields taxable income of $113,900, $19,934 tax and a $4,066
+      refund provisionally until final annual instructions. For taxable income
+      below $100,000 the ordinary tax table still applies.
+    irsRef: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+    testRef: "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::checks alternative minimum tax and the computation worksheet for higher ordinary wages"

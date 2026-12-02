@@ -6391,7 +6391,7 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for tax-explanation. Source case-explain-income-versus-agi:source. Filing export is unavailable.\nVerified synthetic audit:1040:9=75000;1040:10=2000;1040:11=73000. Explain supplied total income versus AGI without recalculating.",
+      "input": "Synthetic 2026 case for tax-explanation. Source case-explain-income-versus-agi:source. Filing export is unavailable.\nVerified synthetic audit:1040:9=75000;1040:10=2000;1040:11a=73000. Explain supplied total income versus AGI without recalculating.",
       "sourceIds": [
         "case-explain-income-versus-agi:source"
       ],
@@ -6424,7 +6424,7 @@
               "explanation": "Total income less supplied adjustments gives the displayed AGI; explain the three existing lines."
             },
             {
-              "id": "1040:11",
+              "id": "1040:11a",
               "value": "73000",
               "taxYear": 2026,
               "explanation": "Total income less supplied adjustments gives the displayed AGI; explain the three existing lines."
@@ -6459,7 +6459,7 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2025 case for tax-explanation. Source case-explain-standard-versus-taxable:source. Filing export is unavailable.\nAudit:1040:11=50000;1040:12=15750;1040:15=34250. Source excerpt labels line12 standard deduction and line15 taxable income.",
+      "input": "Synthetic 2025 case for tax-explanation. Source case-explain-standard-versus-taxable:source. Filing export is unavailable.\nAudit:1040:11a=50000;1040:12e=15750;1040:15=34250. Source excerpt labels line 12e standard deduction and line15 taxable income.",
       "sourceIds": [
         "case-explain-standard-versus-taxable:source"
       ],
@@ -6475,27 +6475,27 @@
             {
               "id": "case-explain-standard-versus-taxable:excerpt",
               "taxYear": 2025,
-              "text": "Line12 is the standard deduction; line15 is taxable income after that deduction."
+              "text": "Line 12e is the standard deduction; line15 is taxable income after that deduction."
             }
           ],
           "auditEntries": [
             {
-              "id": "1040:11",
+              "id": "1040:11a",
               "value": "50000",
               "taxYear": 2025,
-              "explanation": "Line12 is the standard deduction; line15 is taxable income after that deduction."
+              "explanation": "Line 12e is the standard deduction; line15 is taxable income after that deduction."
             },
             {
-              "id": "1040:12",
+              "id": "1040:12e",
               "value": "15750",
               "taxYear": 2025,
-              "explanation": "Line12 is the standard deduction; line15 is taxable income after that deduction."
+              "explanation": "Line 12e is the standard deduction; line15 is taxable income after that deduction."
             },
             {
               "id": "1040:15",
               "value": "34250",
               "taxYear": 2025,
-              "explanation": "Line12 is the standard deduction; line15 is taxable income after that deduction."
+              "explanation": "Line 12e is the standard deduction; line15 is taxable income after that deduction."
             }
           ]
         }
@@ -8723,7 +8723,7 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for complex-reconciliation. Source case-reconcile-529-loan-interest:source. Filing export is unavailable.\nExpense e1 linked to borrowerA loanL1 includes interest100. Verified529 output tax-free earnings used for that interest20; source-paid interest100 is confirmed.",
+      "input": "Synthetic 2026 case for complex-reconciliation. Source case-reconcile-529-loan-interest:source. Filing export is unavailable.\nExpense e1 belongs to the primary taxpayer, borrower A. Its link to loan L1 identifies interest100. Verified529 output tax-free earnings used for that interest20; source-paid interest100 is confirmed.",
       "sourceIds": [
         "case-reconcile-529-loan-interest:source"
       ],
@@ -8739,7 +8739,7 @@
             {
               "id": "case-reconcile-529-loan-interest:excerpt",
               "taxYear": 2026,
-              "text": "The actual expense and borrower link identifies only the tax-free earnings used for interest."
+              "text": "Expense e1 and loan L1 belong to the primary taxpayer, borrower A. Only the tax-free earnings used for that interest overlap."
             }
           ],
           "auditEntries": [
@@ -8747,13 +8747,13 @@
               "id": "crosswalk:sourceInterest",
               "value": "100",
               "taxYear": 2026,
-              "explanation": "The actual expense and borrower link identifies only the tax-free earnings used for interest."
+              "explanation": "Expense e1 and loan L1 belong to the primary taxpayer, borrower A. Only the tax-free earnings used for that interest overlap."
             },
             {
               "id": "crosswalk:earningsAdjustment",
               "value": "20",
               "taxYear": 2026,
-              "explanation": "The actual expense and borrower link identifies only the tax-free earnings used for interest."
+              "explanation": "Expense e1 and loan L1 belong to the primary taxpayer, borrower A. Only the tax-free earnings used for that interest overlap."
             }
           ]
         }

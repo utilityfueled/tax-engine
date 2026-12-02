@@ -141,3 +141,39 @@ it("reopens an unmarried parent's completed return and qualifying child schedule
   const [schedule] = await printedRows(packet.schedule8812, [1,2]);
   expect(printed(schedule,504,456,576,11.5)).toBe("200000");
 });
+
+it("reopens both original children in the correct Form 1040 columns", async () => {
+  const year = 2026;
+  const { state,draft } = jointCase(year);
+  const personal = state.sectionData["personal-info"]!;
+  personal.dependentCount = "2";
+  personal.dependentCountConfirmedForYear = undefined;
+  personal.employmentValidSsnIssuedByDueDate = true;
+  personal.childTaxCredit = { bonaFidePuertoRicoResident: false, puertoRicoExcludedIncome: "0", form4563ExcludedIncome: "0" };
+  const common = { monthsLivedWithYou: "12", relationship: "child" as const, qualifiesForCTC: true, ctcSsnEligible: true, qualifiesForEIC: true, qualifiesForODC: false };
+  personal.dependents = [{ ...common, firstName: "Avery", lastName: "River", ssn: "345-67-8910", dateOfBirth: "2017-04-07" },
+    { ...common, firstName: "Morgan", lastName: "Example", ssn: "456-78-9012", dateOfBirth: "2022-01-12" }];
+  for (const row of state.sectionData["income-w2"]!.entries) Object.assign(row, { wages: "45000", federalWithheld: "2000" });
+  const childProof = { sourceReference: "Household records for Avery", relationship: "Daughter" as const, sharedUsHomeConfirmed: true, dependencyTestsConfirmed: true,
+    noForm8862Required: true, fullTimeStudent: true, permanentlyDisabled: false, ordinaryWagesAndChildCreditOnly: true };
+  const family = { ...draft, jointWages: { ...draft.jointWages, onlyWagesConfirmed: undefined, child: childProof,
+    secondChild: { ...childProof, sourceReference: "Records for Morgan", relationship: "Son" as const, fullTimeStudent: false } } };
+  state.federalOrdinaryPaperDraft = confirmJointWagePaperDraft(state, family);
+  const reopened = parseGuidedFlowState(JSON.stringify(state));
+  assert.ok(reopened);
+  const workspace = createWorkspaceRecord("two-children");
+  workspace.returnSummary.targetTaxYear = year;
+  const packet = await prepareSavedJointWagePacket({ state: reopened, workspace, cacheWorkspaceId: null, observedThrough: "2026-12-02",
+    template: await readFile("forms/blank/2026/f1040.pdf"), schedule8812Template: await readFile("forms/blank/2026/f1040s8.pdf"),
+    refundElection: { taxYear: year, refundAmount: "1957", routingNumber: "021000021", accountNumber: "0007654", accountType: "checking", confirmed: true } });
+  assert.ok("schedule8812" in packet && packet.schedule8812 instanceof Uint8Array);
+  const [front] = await printedRows(packet.form1040, [1,2]);
+  expect(printed(front,145,463,251,11.5)).toBe("Avery");
+  expect(printed(front,252,463,360,11.5)).toBe("Morgan");
+  expect(printed(front,252,439,360,11.5)).toBe("456789012");
+  const [schedule] = await printedRows(packet.schedule8812,[1,2]);
+  expect(printed(schedule,410,576,482,11.5)).toBe("2");
+  expect(printed(schedule,504,336,576,11.5)).toBe("4400");
+  personal.dependents.reverse();
+  expect(prepareGuidedJointWageReturn(state)).toBeNull();
+});

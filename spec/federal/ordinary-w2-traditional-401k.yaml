@@ -1,5 +1,5 @@
 form: "Form 1040"
-fullName: "Ordinary W-2 with a traditional employer 401(k) elective deferral"
+fullName: "Ordinary W-2 with employer 401(k) elective deferrals"
 taxYear: 2026
 irsReference: "https://www.irs.gov/instructions/iw2w3"
 reviewStatus: "independent-review-pending"
@@ -7,7 +7,7 @@ notes: |
   A qualified pre-tax salary deferral is already excluded from box 1. Box 12
   code D can also identify a SIMPLE 401(k), which has different limits. Confirm
   the plan from the actual payroll or plan record. The qualified ordinary case
-  is a single taxpayer, one W-2, one traditional non-SIMPLE 401(k), ordinary
+  is a single taxpayer, one W-2, one non-SIMPLE 401(k) with pre-tax or designated Roth deferrals, ordinary
   wages only, no corrective distribution or excess. Other plans or elections
   require their applicable worksheets.
 lines:
@@ -32,3 +32,14 @@ lines:
       is $4,475 and $75 is due. Provisional 2026 tax is $4,423 and $23 is due.
     irsRef: "https://www.irs.gov/pub/irs-prior/f8880--2025.pdf"
     testRef: "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::retains box 1 wages for a confirmed traditional 401(k) deferral"
+  - line: "Box 12 AA, Form 1040 1a, Schedule 3 and Form 8880"
+    description: "Single non-SIMPLE 401(k) with designated Roth contributions or both contribution types"
+    formula: |
+      Retain the taxable Box 1 amount. It already includes designated Roth contributions
+      reported in Box 12 AA and excludes eligible pre-tax code D deferrals. Neither is
+      another adjustment on Form 1040. Require the separately confirmed non-SIMPLE
+      employer plan and reconcile total elective deferrals to the exact sum of D and AA.
+      The Roth contribution cannot exceed the wages that include it. Test the combined 402(g) limit for the year. When Form 8880 applies, count both
+      employee amounts once, with all ordinary eligibility and distribution checks intact.
+    irsRef: "https://www.irs.gov/instructions/iw2w3; https://www.irs.gov/retirement-plans/retirement-plans-faqs-on-designated-roth-accounts; https://www.irs.gov/pub/irs-prior/f8880--2025.pdf"
+    testRef: "tests/apps/web/ordinary-w2-traditional-401k.test.ts::reopens designated Roth wages and reconciles both kinds of elective deferrals"

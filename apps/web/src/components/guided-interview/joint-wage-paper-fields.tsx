@@ -1,8 +1,8 @@
 import type { JointChildDraft, JointWageDraft } from "@/lib/guided-joint-wage-paper";
 import { BooleanFact, TextFact } from "./fact-fields";
 
-export function JointWagePaperFields({ value, year, hasChild, onChange }: {
-  value?: JointWageDraft; hasChild: boolean; year: number | null; onChange: (next: JointWageDraft) => void;
+export function JointWagePaperFields({ value, year, childrenNames, onChange }: {
+  value?: JointWageDraft; childrenNames: string[]; year: number | null; onChange: (next: JointWageDraft) => void;
 }) {
   const facts = value ?? { spouseMiddleInitial: "", spouseOccupation: "" };
   const edit = (patch: Partial<JointWageDraft>) => onChange({ ...facts, ...patch });
@@ -24,14 +24,21 @@ export function JointWagePaperFields({ value, year, hasChild, onChange }: {
       value={facts.spouseWorkAuthorized} onChange={spouseWorkAuthorized => edit({ spouseWorkAuthorized })} />}
     <BooleanFact label="We were married at year-end, both agree to file jointly and neither spouse needs a nonresident or dual-status election."
       value={facts.bothAgreeToFile} onChange={bothAgreeToFile => edit({ bothAgreeToFile })} />
-    {hasChild ? <ChildPaperFields child={child} updateChild={updateChild} joint /> : <BooleanFact label="We reviewed both spouses’ records. The W-2s entered here are all our income. We have no dependents, adjustments, credits, additional taxes or other federal payments."
+    {childrenNames.length === 2 ? <>
+      <fieldset className="guided-fieldset"><legend>Dependent 1 · {childrenNames[0]}</legend>
+        <ChildPaperFields child={child} updateChild={updateChild} joint twoChildren />
+      </fieldset>
+      <fieldset className="guided-fieldset"><legend>Dependent 2 · {childrenNames[1]}</legend>
+        <ChildPaperFields child={facts.secondChild ?? {}} updateChild={patch => edit({ secondChild: { ...facts.secondChild, ...patch } })} joint twoChildren second />
+      </fieldset>
+    </> : childrenNames.length === 1 ? <ChildPaperFields child={child} updateChild={updateChild} joint /> : <BooleanFact label="We reviewed both spouses’ records. The W-2s entered here are all our income. We have no dependents, adjustments, credits, additional taxes or other federal payments."
       value={facts.onlyWagesConfirmed} onChange={onlyWagesConfirmed => edit({ onlyWagesConfirmed })} />}
     <p>Both spouses must sign and date the printed joint return.</p>
   </fieldset>;
 }
 
-export function ChildPaperFields({ child, updateChild, joint }: {
-  child: JointChildDraft; updateChild: (patch: Partial<JointChildDraft>) => void; joint: boolean;
+export function ChildPaperFields({ child, updateChild, joint, twoChildren = false, second = false, refundable = false }: {
+  child: JointChildDraft; updateChild: (patch: Partial<JointChildDraft>) => void; joint: boolean; twoChildren?: boolean; second?: boolean; refundable?: boolean;
 }) {
   return <>
       <TextFact label="Record used to confirm the child’s identity, birth date and residence" value={child.sourceReference ?? ""}
@@ -50,7 +57,7 @@ export function ChildPaperFields({ child, updateChild, joint }: {
         value={child.fullTimeStudent} onChange={fullTimeStudent => updateChild({ fullTimeStudent })} />
       <BooleanFact label="Was this child permanently and totally disabled?"
         value={child.permanentlyDisabled} onChange={permanentlyDisabled => updateChild({ permanentlyDisabled })} />
-      <BooleanFact label={joint ? "These W-2s are all our income. We claim only this child and the standard deduction. We have no other adjustments, credits, taxes, elections or payments." : "My W-2 is all my income. I claim this child and the standard deduction, with no other adjustments, credits, taxes, elections or payments."}
-        value={child.ordinaryWagesAndChildCreditOnly} onChange={ordinaryWagesAndChildCreditOnly => updateChild({ ordinaryWagesAndChildCreditOnly })} />
+      {!second && !refundable && <BooleanFact label={twoChildren ? "These W-2s are all our income. We claim both children listed here and the standard deduction. We have no other adjustments, credits, taxes, elections or payments." : joint ? "These W-2s are all our income. We claim only this child and the standard deduction. We have no other adjustments, credits, taxes, elections or payments." : "My W-2 is all my income. I claim this child and the standard deduction, with no other adjustments, credits, taxes, elections or payments."}
+        value={child.ordinaryWagesAndChildCreditOnly} onChange={ordinaryWagesAndChildCreditOnly => updateChild({ ordinaryWagesAndChildCreditOnly })} />}
   </>;
 }

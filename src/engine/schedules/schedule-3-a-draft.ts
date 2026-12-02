@@ -24,7 +24,7 @@ export interface DraftSchedule3AInput {
   spouseEligibility?: Eligibility;
 }
 
-interface DraftSchedule3AResult {
+export interface DraftSchedule3AResult {
   status: "not-required" | "no-benefit" | "needs-first-claim-review" | "needs-election" | "declined" | "needs-eligibility" | "eligible" | "ineligible";
   form1040Line32b?: Decimal;
   form1040Line32c?: Decimal;
