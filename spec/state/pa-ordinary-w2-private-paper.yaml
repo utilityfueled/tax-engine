@@ -97,8 +97,8 @@ lines:
       Box 12 codes D, E, F and G on lines 2-5 and code S (no line of its own)
       on line 9a with its description, columns A and B, the same deferral set
       the engine adds. Code H is never added: the General Instructions for
-      Forms W-2 and W-3 (2026), box 12 code H, include it in boxes 1, 3 and 5,
-      so line 6 stays blank. Column B and C subtract what is not PA wages; "all
+      Forms W-2 and W-3 (2026), box 12 code H: "Be sure to include this amount
+      in box 1 as wages", so line 6 stays blank. Column B and C subtract what is not PA wages; "all
       three columns of the W-2 RW must be completed". For a part-year resident,
       wages for services outside PA while domiciled outside PA go on line 19a
       (columns B and C). The W-2 must reconcile exactly in cents (Box 1 plus
@@ -252,23 +252,27 @@ lines:
       - "tests/apps/web/pa-private-bank-interest-paper.test.ts::keeps the 2026 wage and bank interest Pennsylvania return unprinted"
       - "tests/apps/web/pa-private-bank-interest-paper.test.ts::serves the official 2025 Schedule A blank to the private paper panel and no 2026 Schedule A"
   - line: "schedule-c-held"
-    description: "Hold the private PA-40 with PA Schedule C until an identified federal paper step admits self-employment"
+    description: "Hold the private PA-40 with PA Schedule C until the PA side of the identified federal Schedule C step is built"
     formula: |
       Held, not printed. The PA engine admits an ordinary 1099-NEC sole
       proprietor through its actual cash-books method
       (src/engine/state/pa-ordinary-business-sources.ts; PA Schedule C Line 31
       aggregates travel and 100 percent of meals; no SE tax, health insurance or
-      SEP deduction) and PA-40 Line 4 is PA Schedule C Line 39. The saved
-      interview binds the original Copy B to the paper return only through the
-      identified federal paper step, and canCollectGuidedFederalOrdinaryPaperSources
-      admits only incomeTypes ["w2-wages"] or one bank statement, so a wage and
-      Schedule C or Schedule C only interview stops there with "This paper source
-      check supports a single filer with one ordinary W-2." and the saved PA
-      packet rejects. The paper PA-40 core also rejects any result.scheduleC.
-      Dependency: a federal identified Schedule C and Schedule SE paper step
-      (a federal file, outside this lane). The official PA Schedule C blank was
-      not added to forms/blank.
-    testRef: "tests/apps/web/pa-private-schedule-c-paper.test.ts::holds the %s Pennsylvania paper return at the identified federal paper step"
+      SEP deduction) and PA-40 Line 4 is PA Schedule C Line 39. Main's
+      identified federal paper step now admits a single filer's one W-2 with one
+      profitable cash design business (1099-NEC, supplies only, Schedule C, SE,
+      Schedule 1/2 and Form 8995; src/engine/forms/ordinary-w2-side-business.ts).
+      For that confirmed return the saved PA packet holds with "This
+      Pennsylvania packet does not yet print PA-40 Line 4 or PA Schedule C for
+      the confirmed federal Schedule C business." Remaining PA dependencies: the
+      paper PA-40 core still rejects any result.scheduleC, the PA business
+      sources are not bound to the federal side-business records, and the final
+      2025 PA Schedule C blank is not in forms/blank. A Schedule C with no W-2
+      is still outside the federal step ("This paper source check supports a
+      single filer with one ordinary W-2.").
+    testRef: "tests/apps/web/pa-private-schedule-c-paper.test.ts::holds the Schedule C only Pennsylvania paper return at the identified federal paper step"
+    testRefs:
+      - "tests/apps/web/pa-private-schedule-c-paper.test.ts::holds the Pennsylvania paper return for a confirmed federal W-2 and Schedule C business with the PA Schedule C reason"
   - line: "married-schedule-sp-held"
     description: "Hold the private PA-40 J with Schedule SP and the federal Form 1040 copy until the federal joint paper step admits the family"
     formula: |
@@ -317,3 +321,30 @@ lines:
     testRef: "tests/apps/web/pa-paper-client-import-boundary.test.ts::the private PA-40 paper path from %s reaches no Node builtin"
     testRefs:
       - "tests/apps/web/pa-paper-client-import-boundary.test.ts::the import walk detects a Node builtin behind the PA review renderer"
+  - line: "w2-rows-beside-the-pa-row"
+    description: Print the PA-40 from a W-2 whose other printed rows do not change line 1a, matching every printed row to its confirmed row
+    formula: >-
+      PA-40 IN 2025 page 10: line 1a comes from Box 16 of the PA row; local
+      Boxes 18-20 and the FICA Boxes 3-6 do not change it, and page 11 item 6
+      asks for the W-2 RW only when Box 5 exceeds Box 16. The Copy B reader
+      now returns the second Box 15-17 row and both Box 18-20 rows, and treats
+      a blank Box 5 as zero. The builder requires each confirmed non-PA state
+      row and each confirmed local row to equal the printed row exactly (the
+      PA local EIT return reads the same local rows; a local row also needs
+      its reviewed jurisdiction in the completion sources), and a PA row on
+      printed row 1. Adversarial review items: (2) resident W-2 35,000.00 with
+      Harrisburg 35,000.00 / 700.00 -> 1a 35000, 12 and 13 1075; a printed
+      701.00 against a confirmed 700.00 holds. (3) reviewer taxpayer 3, PA row
+      56,010.40 / 1,690.00 and NY row 52,840.00 / 1,980.40 (code D 3,170.40)
+      -> 1a 56010, 12 1720, 13 1690, 26 and 28 30. (4) a full-year
+      nonresident's second W-2 with only a NY row and no PA services is listed
+      at $0.00 as not PA compensation (pages 6 and 42): 52,000.40 + NY
+      6,000.00 -> 1a 52000, 12 and 13 1596. (7) blank Boxes 3-6 (FICA-exempt)
+      -> 1a 35000, 12 and 13 1075. (9) two W-2s where one has Box 5 above Box
+      16 now get the builder's own W-2 RW message through the saved interview.
+    testRef: "tests/apps/web/pa-private-w2-paper-packet.test.ts::prints the resident PA-40 from a W-2 with %s"
+    testRefs:
+      - "tests/apps/web/pa-private-w2-paper-packet.test.ts::holds a W-2 whose printed local row differs from the confirmed local row"
+      - "tests/apps/web/pa-private-w2-paper-residency.test.ts::prints the NY commuter's PA-40 from a W-2 with a PA row and a NY row"
+      - "tests/apps/web/pa-private-two-w2-paper.test.ts::prints a NY commuter's PA-40 with a second NY-only W-2 listed as not PA compensation"
+      - "tests/apps/web/pa-private-two-w2-paper.test.ts::gives the saved two W-2 commuter the W-2 Reconciliation Worksheet message when one W-2 has Box 5 above Box 16"

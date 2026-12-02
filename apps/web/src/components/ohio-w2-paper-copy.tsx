@@ -34,7 +34,7 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
   const [paper, setPaper] = useState(empty);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [prepared, setPrepared] = useState<{ url: string; refund: string; state: GuidedFlowState; workspace: ReturnWorkspaceRecord } | null>(null);
+  const [prepared, setPrepared] = useState<{ url: string; refund: string; amountDue: string; pageCount: number; state: GuidedFlowState; workspace: ReturnWorkspaceRecord } | null>(null);
   const request = useRef(0);
   useEffect(() => {
     setPaper(empty);
@@ -59,8 +59,8 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
       const { prepareSavedOhioW2PaperPacket } = await import("@/lib/saved-ohio-w2-paper-packet");
       const blank = await fetch("/api/workspace/paper-rehearsal-blank?year=2025&form=oh-it1040-bundle", { cache: "no-store" });
       if (!blank.ok) throw new Error("The official 2025 Ohio forms are unavailable.");
-      const { packet, refund } = await prepareSavedOhioW2PaperPacket({ state, workspace, cacheWorkspaceId, paper, template: new Uint8Array(await blank.arrayBuffer()) });
-      if (request.current === id) setPrepared({ state, workspace, refund, url: URL.createObjectURL(new Blob([Uint8Array.from(packet)], { type: "application/pdf" })) });
+      const { packet, refund, amountDue, pageCount } = await prepareSavedOhioW2PaperPacket({ state, workspace, cacheWorkspaceId, paper, template: new Uint8Array(await blank.arrayBuffer()) });
+      if (request.current === id) setPrepared({ state, workspace, refund, amountDue, pageCount, url: URL.createObjectURL(new Blob([Uint8Array.from(packet)], { type: "application/pdf" })) });
     } catch (failure) {
       if (request.current === id) setError(failure instanceof Error ? failure.message : "Unable to prepare the Ohio return.");
     } finally {
@@ -74,7 +74,7 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
     <label key={key}>{label} <input autoComplete="off" value={paper[key]} onChange={event => edit(key, event.target.value)} /></label>;
   return <section aria-label="Private Ohio paper return">
     <h3>2025 Ohio IT 1040</h3>
-    <p>For a full-year resident with one Ohio W-2 and a refund. Ohio mails paper-return refunds to the address on the return.</p>
+    <p>For a full-year resident with one Ohio W-2 and a refund, or a balance of $500 or less paid with the return. Ohio mails paper-return refunds to the address on the return.</p>
     <fieldset disabled={pending}>
       <legend>Your employer-issued 2025 W-2 Copy 2 for Ohio</legend>
       {fields.map(input)}
@@ -92,7 +92,10 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
     {latest && <>
       <p><a href={latest.url} download="2025-Ohio-IT1040-and-Withholding.pdf">Download Ohio IT 1040 and Schedule of Withholding</a></p>
       {late && <p>Ohio may assess a separate late-filing penalty after receiving your return.</p>}
-      <p>Requested refund: ${latest.refund}. Print all four pages. Sign and date IT 1040 page two and place your employer-issued Copy 2 after the last page. Leave the pages unstapled.</p>
+      {latest.amountDue === "0"
+        ? <p>Requested refund: ${latest.refund}.</p>
+        : <p>Balance due: ${latest.amountDue} (IT 1040 line 22). Pay it by the filing date electronically at tax.ohio.gov/pay or by check with the Ohio IT 40P voucher.</p>}
+      <p>Print all {latest.pageCount === 4 ? "four" : latest.pageCount} pages. Sign and date IT 1040 page two and place each employer-issued Copy 2 after the last page. Leave the pages unstapled.</p>
     </>}
   </section>;
 }

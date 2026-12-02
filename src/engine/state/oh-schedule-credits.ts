@@ -1019,22 +1019,22 @@ export function calculateOhioScheduleOfCredits(
     }
   );
 
-  // Line 40 — Total nonrefundable credits
-  // Cannot exceed line 1 (cannot create negative tax)
-  const rawLine40 = sum(line10, line36, line38, line39);
-  const line40 = min(rawLine40, line1);
+  // Line 40 — Total nonrefundable credits. Spec state/oh-official-review-hold.yaml#line40-nominal: the 2025 Schedule of
+  // Credits prints "40. Total nonrefundable credits (add lines 10, 36, 38, and 39; enter here and on Ohio IT 1040,
+  // line 9)" and line 10 "Total (add lines 2 through 9)", with no limit by the tax; the limit is applied once, on IT 1040
+  // line 10 ("line 8c minus line 9; if negative, enter zero"). So line 40 is the printed sum, not capped by line 1.
+  const line40 = sum(line10, line36, line38, line39);
   audit.record(
     "OH-SCHEDULE-CREDITS",
     "40",
     "Total nonrefundable credits",
     line40,
-    "min(Line 1, Line 10 + Line 36 + Line 38 + Line 39)",
+    "Line 10 + Line 36 + Line 38 + Line 39 (IT 1040 line 10 floors line 8c minus this at zero)",
     {
       "Line 10": line10,
       "Line 36": line36,
       "Line 38 (nonresident)": line38,
       "Line 39 (resident)": line39,
-      "Line 1 (cap)": line1,
     }
   );
 

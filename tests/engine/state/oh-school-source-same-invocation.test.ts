@@ -22,19 +22,19 @@ const cohorts=[...schoolOfficialCases.map(name=>({name:'full-'+name,make:()=>sch
 // disappear from each full-resident state result; both part-year cases are unchanged.
 // All original source commitments and every other output byte are retained.
 const baselineHashes:Readonly<Record<string,string>>={
-  "full-base": "2892295d5ca111b86e010e61d71179895873e8ebb80cb8f7b2d8c659020a6baf",
-  "full-estimates": "5d93bf0158d41e79415cef0594a3bea6a96eb2cddb9453b104eef8cda9365774",
-  "full-outgoing": "b8932b361fbe306fc01c82c991ca03d11af90bdd4075ed753937ce3da87d8e3c",
-  "full-prior": "02bc6f941c0e5bf0b50505aba1d37320ca9e77cd72818fc51b87ef62e1a1c808",
-  "full-zero-withholding": "15d281af9ec4c40170586f194ddab7dea8ce42cfa0cedb510a91e69c5af7373c",
-  "full-municipal-first": "b231193b5b396db9423036591ea7322bde7913a9fcbd3f2d38f4037902c403db",
-  "part-year-600": "c0e51ae1b0500b7d254c25d512972341b971d2b8fd7621585f577cfebf8b60d8",
-  "part-year-500": "412a9c187c54f8698235bfb9ac62b392e0339be9d83243ae2d76673577499435",
-  "balance-unpaid": "ee3d44ebb9bdb0fa01f0ff224ea117e1be2b58ce1f6932836c0f1835e842a334",
-  "balance-expected_payment": "e4017a08d389eea112aa938466f57e74492f3d9ec20b5ff56e519f07a8206a96",
-  "balance-actual_payment": "fd45d2c6ebaedb3426a142a51e5bfe13b9d8fbc6ffaefeb0367adc231daa8f18",
-  "full-nonzero-IT-elections": "b57e0f891b86b6bed9bf6b74ca0fb6453ce41c257cc290253a23f7f73e7b0758",
-  "full-independent-IT-estimates": "5789c8e422941c7b3c40e6e0536392a19ce5150c4ba6d7a1662f5bfbdd595021"
+  "full-base": "13655e4beb41e6b3a0f6136a341952bbb777888e1d5b0016bf01fe7eec4eb47a",
+  "full-estimates": "d35f12b91d81e7ac49e0d6bf683860c6936ec8828b535be415d1d31c0b520ede",
+  "full-outgoing": "ce0116c617b2fb3e520b4fe5cafd09a5414ed99c5f4bfdf33f8a2abf0c3016ce",
+  "full-prior": "e2e27136d0d88fa0c3c0122a49da77b784b824519da85c3882f37c85344bebac",
+  "full-zero-withholding": "444d1fb7c95d5332ca71e50dee6451145ed74ec5aeb4f84aa5c917db1a56474b",
+  "full-municipal-first": "90dc6331267b8a46b7f0c3a3a3a985f999113439a961da0dbf101887d626bae2",
+  "part-year-600": "a77f44aaf52bd72f768b460ff01beada4a4a237b9179f1a73a531024dcf8d445",
+  "part-year-500": "aa14696305adb20f210986aa042566c41f6a8755a7143be0f803ef2fa130b70f",
+  "balance-unpaid": "81df87cb090d444ff5c3b18fc10f301c92118d2167a34f03404de7737cabd0ef",
+  "balance-expected_payment": "eddf8b9fe3f39d4877fc1230bad42590d26c64d69c4e45a87b88bf10916a0fe7",
+  "balance-actual_payment": "0422880257feef49dfdc76bd2bedf4ae6e6dc1f5380c1cf72241304623e67e0d",
+  "full-nonzero-IT-elections": "8836f396d92480b14d75480d9255594fedf778baf2d9fce37d15acfb58bc81e7",
+  "full-independent-IT-estimates": "b14fd3762a94593ec873837aec86735239df2e91b7ae5ba605ff1932789cc444"
 };
 const errorOracles=[
   {
@@ -112,7 +112,7 @@ it.each(cohorts.map(c=>[c.name,c]as const))('reuses only one current school proj
 it.each(cohorts.map(c=>[c.name,c]as const))('preserves complete predecessor bytes for %s',(_name,c)=>{
  const input=c.make(),before=JSON.stringify(input),federal=calculateFederalTax(input),fbefore=JSON.stringify(federal);reset();const adapted=buildOhioResidentReturnInput(input,federal);const state=calculateOhioResidentReturn(adapted);const payment=buildOhioPaymentSource(input,input.ohioPayments);
  if(c.name==='full-independent-IT-estimates'){
-  expect(hash({input,adapted,state,payment,school:adapted.schoolDistrictSource})).toBe('4d8dfc6791436639efd81c5ed16f3a2b3ba25b240634a8e52a7eba4f2c5f10f3');
+  expect(hash({input,adapted,state,payment,school:adapted.schoolDistrictSource})).toBe('ecbbfddc04a5ec3497d71f9f953c33490e72525fae0fef9aad8453865c9ce6b5');
   expect(state.it1040.line15_estimatedPayments.toString()).toBe('400');
   expect(state.it1040.line17_totalPayments.toString()).toBe('3400');
   expect(state.sd100?.line12_estimatedPayments.toString()).toBe('400');

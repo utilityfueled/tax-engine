@@ -1,4 +1,5 @@
 /** Spec: state/oh-resident-credit-sources.yaml. Source adapter, not a Virginia tax calculator. */
+import { ohioEmployeeEntityHold } from './oh-employee-entity.js';
 import Decimal from 'decimal.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
@@ -91,6 +92,8 @@ function deriveOhioResidentCreditSource(taxInput:TaxYearInput,result:TaxReturnRe
  const payments=buildOhioPaymentSource(input,input.ohioPayments);
  if(payments.datedPayments||payments.facts.paymentRows.length||!payments.estimatedPayments.isZero()||!payments.useTax.isZero()||!payments.creditCarryforward.isZero()||!payments.donations.isZero()||!payments.latePaymentInterest.isZero()||payments.facts.priorReturn.status!=='no_return'||payments.facts.priorCreditCarryforward.status!=='none')fail('first finite Ohio account method requires source-complete no other payments/credits');
  const entity=source.employerEntityOriginal;
+ // Spec state/oh-employee-entity.yaml: any employer form; a 20%-or-more pass-through owner holds.
+ {const hold=ohioEmployeeEntityHold(entity,'ordinary');if(hold)fail(hold);}
  if(normalize(entity.employerName)!==normalize(w2.employer.name)||tin(entity.employerTin)!==tin(w2.employer.ein)||date(entity.documentDate)<date('2025-01-01')||date(entity.documentDate)>date(payments.asOfDate))fail('actual ordinary corporate employer original differs');
  const filed=source.filedReturn,account=source.completedAccount;
  for(const record of [filed,account])if(digest(record.originalTaxpayer)!==digest(identity))fail('actual filed return/account owner differs');

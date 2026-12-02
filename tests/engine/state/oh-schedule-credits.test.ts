@@ -850,7 +850,7 @@ describe("Ohio Schedule of Credits", () => {
   // Line 40 — Total nonrefundable credits
   // -------------------------------------------------------------------------
 
-  it("OH Schedule of Credits Line 40 - total nonrefundable credits capped at tax", () => {
+  it("OH Schedule of Credits Line 40 - total nonrefundable credits is the printed sum, not capped at tax", () => {
     const result = calculateOhioScheduleOfCredits(
       makeInput({
         taxBeforeCredits: 100,
@@ -861,8 +861,10 @@ describe("Ohio Schedule of Credits", () => {
         federalEarnedIncomeCredit: 5000,
       })
     );
-    // Credits far exceed $100 tax → total capped at $100
-    expect(result.line40_totalNonrefundableCredits.toNumber()).toBe(100);
+    // Form: "40. Total nonrefundable credits (add lines 10, 36, 38, and 39 ...)". Retirement 200 + senior 50 +
+    // exemption credit 2 x $20 = 40 -> line 10 290; EIC 30% x 5,000 = 1,500 -> line 36 1,500; total 1,790.
+    // IT 1040 line 10 (line 8c minus line 9, not below zero) applies the limit.
+    expect(result.line40_totalNonrefundableCredits.toNumber()).toBe(1790);
   });
 
   it("OH Schedule of Credits Line 40 - total nonrefundable credits with resident credit", () => {
@@ -981,8 +983,9 @@ describe("Ohio Schedule of Credits", () => {
         federalEarnedIncomeCredit: 5000,
       })
     );
-    // All nonrefundable credits capped at $0 tax
-    expect(result.line40_totalNonrefundableCredits.toNumber()).toBe(0);
+    // Line 11 is 0, so line 12 joint filing is 0; line 40 stays the printed sum 290 + 1,500 = 1,790.
+    expect(result.line11_taxLessFirstBatch.toNumber()).toBe(0);
+    expect(result.line40_totalNonrefundableCredits.toNumber()).toBe(1790);
   });
 
   // -------------------------------------------------------------------------

@@ -349,8 +349,10 @@ describe("Ohio Resident Return — Orchestrator", () => {
     // Taxable = max(0, 30000 - 12000) = 18000
     // $18,000 ≤ $26,050 → tax = $0
     expect(result.it1040.line8c_totalTax.toNumber()).toBe(0);
-    // All credits are 0 against $0 tax
-    expect(result.it1040.line9_nonrefundableCredits.toNumber()).toBe(0);
+    // Spec oh-official-review-hold.yaml#line40-nominal: line 9 is the printed sum (exemption credit 5 x $20 = 100,
+    // EIC 30% x 6,000 = 1,800, joint filing 0 because line 11 is 0); line 10 floors at zero.
+    expect(result.it1040.line9_nonrefundableCredits.toNumber()).toBe(1900);
+    expect(result.it1040.line10_taxAfterCredits.toNumber()).toBe(0);
     // Liability = $0, withholding $500 → refund $500
     expect(result.it1040.line23_overpayment.toNumber()).toBe(500);
     expect(result.it1040.line26_refund.toNumber()).toBe(500);
@@ -557,7 +559,7 @@ describe("Ohio Resident Return — Orchestrator", () => {
   // Credits capped at tax liability
   // -------------------------------------------------------------------------
 
-  it("credits cannot exceed tax liability", () => {
+  it("credits may exceed tax liability on line 9 and line 10 floors at zero", () => {
     const result = calculateOhioResidentReturn(
       makeInput({
         federalAgi: 28000,
@@ -570,8 +572,9 @@ describe("Ohio Resident Return — Orchestrator", () => {
     // MAGI ≤ 40000 → $2,400 exemption
     // Taxable = 28000 - 2400 = 25600 ≤ $26,050 → tax = $0
     expect(result.it1040.line8c_totalTax.toNumber()).toBe(0);
-    // All credits capped at $0
-    expect(result.it1040.line9_nonrefundableCredits.toNumber()).toBe(0);
+    // Line 9 is the printed sum: retirement 200 + senior 50 + exemption credit 20 + EIC 30% x 5,000 = 1,500 -> 1,770.
+    expect(result.it1040.line9_nonrefundableCredits.toNumber()).toBe(1770);
+    expect(result.it1040.line10_taxAfterCredits.toNumber()).toBe(0);
   });
 
   // -------------------------------------------------------------------------
@@ -1492,8 +1495,8 @@ describe("Ohio Resident Return — Orchestrator", () => {
     // MAGI ≤ 40000 → $2,400 × 4 = $9,600 exemption
     // Taxable = max(0, 35000 - 9600) = 25400 ≤ $26,050 → tax = $0
     expect(result.it1040.line8c_totalTax.toNumber()).toBe(0);
-    // All credits capped at $0 (even though large EIC + resident credit)
-    expect(result.scheduleOfCredits.line40_totalNonrefundableCredits.toNumber()).toBe(0);
+    // Line 40 is the printed sum: exemption credit 4 x $20 = 80 + EIC 1,500 + joint 0 + resident credit 0 = 1,580.
+    expect(result.scheduleOfCredits.line40_totalNonrefundableCredits.toNumber()).toBe(1580);
     expect(result.it1040.line10_taxAfterCredits.toNumber()).toBe(0);
   });
 
@@ -1510,7 +1513,8 @@ describe("Ohio Resident Return — Orchestrator", () => {
     expect(result.it1040.line8c_totalTax.toNumber()).toBe(385);
     expect(result.scheduleOfCredits.line4_seniorCitizenCredit.toNumber()).toBe(0);
     expect(result.scheduleOfCredits.line5_lumpSumDistributionCredit.toNumber()).toBe(800);
-    expect(result.scheduleOfCredits.line40_totalNonrefundableCredits.toNumber()).toBe(385);
+    // Line 40 is the printed sum: lump sum distribution 800 + exemption credit 20 = 820; line 10 floors at zero.
+    expect(result.scheduleOfCredits.line40_totalNonrefundableCredits.toNumber()).toBe(820);
     expect(result.it1040.line10_taxAfterCredits.toNumber()).toBe(0);
   });
 
@@ -1530,7 +1534,8 @@ describe("Ohio Resident Return — Orchestrator", () => {
     expect(
       result.scheduleOfCredits.lumpSumRetirementWorksheet?.line10_futureYearCredit.toNumber(),
     ).toBe(32.36842105263158);
-    expect(result.scheduleOfCredits.line40_totalNonrefundableCredits.toNumber()).toBe(385);
+    // Line 40 is the printed sum: lump sum retirement 1,000 + exemption credit 20 = 1,020; line 10 floors at zero.
+    expect(result.scheduleOfCredits.line40_totalNonrefundableCredits.toNumber()).toBe(1020);
     expect(result.it1040.line10_taxAfterCredits.toNumber()).toBe(0);
   });
 
@@ -1591,8 +1596,9 @@ describe("Ohio Resident Return — Orchestrator", () => {
     expect(result.it1040.line3_ohioAgi.toNumber()).toBe(-10000);
     // Tax = $0
     expect(result.it1040.line8c_totalTax.toNumber()).toBe(0);
-    // All credits = $0 (nothing to offset)
-    expect(result.it1040.line9_nonrefundableCredits.toNumber()).toBe(0);
+    // Line 9 is the printed sum: retirement 5,000 -> 80 + senior 50 + exemption credit 2 x $20 = 170; line 10 is 0.
+    expect(result.it1040.line9_nonrefundableCredits.toNumber()).toBe(170);
+    expect(result.it1040.line10_taxAfterCredits.toNumber()).toBe(0);
     // SD 100: MAGI = -10000, MAGI - exemptions ≤ 0 → SD tax = $0
     expect(result.sd100).not.toBeNull();
     expect(result.sd100!.line8_totalTaxAfterCredits.toNumber()).toBe(0);

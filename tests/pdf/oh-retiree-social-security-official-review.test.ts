@@ -50,7 +50,7 @@ it('OH retiree official review prints reviewer TP7 line by line', async () => {
   try {
     expect(input).toEqual(before);
     expect(reviews).toEqual(['oh-it-1040-review.pdf', 'oh-schedule-adjustments-review.pdf', 'oh-schedule-credits-review.pdf', 'oh-schedule-of-withholding-review.pdf']);
-    inOrder(page('oh-it-1040-review.pdf'), ['2503', '410 EXAMPLE DR', 'COLUMBUS', 'OH', '43229', 'FRAN', '76618', '0', '24480', '52138', '2150', '1', '49988', '0', '49988',
+    inOrder(page('oh-it-1040-review.pdf'), ['2503', '410 EXAMPLE DR', 'COLUMBUS', 'OH', '43229', 'FRAN', '76618', '24480', '52138', '2150', '1', '49988', '0', '49988',
       '1000', '0', '1000', '250', '750', '0', '0', '750', '540', '0', '0', '540', '49988', '540', '210', '0', '210']);
     // Official line 16 (taxable Social Security) and line 47 carry 24,480; every other adjustment line prints 0.
     const adjustments = page('oh-schedule-adjustments-review.pdf').filter(line => /^\d+$/u.test(line) && !/^250003|^250004/u.test(line));

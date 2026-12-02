@@ -107,8 +107,11 @@ it("reads the reciprocal home-state row only for that state's refund claim, in e
   expect(await inspectPennsylvaniaW2PaperOriginal(ohioFirst)).toBeNull();
   expect(await inspectPennsylvaniaW2PaperOriginal(ohioFirst, { reciprocalState: "NJ" })).toBeNull();
   expect(await inspectPennsylvaniaW2PaperOriginal(ohioFirst, { reciprocalState: "OH" })).toMatchObject({ employerStateId: paId, stateWages: "35000.00",
-    stateWithholding: "1074.50", pennsylvaniaPrintedRow: 2, reciprocalRow: { printedRow: 1, state: "OH", employerStateId: ohioId, stateWages: "35000.00", stateWithholding: "600.00" } });
-  expect(await inspectPennsylvaniaW2PaperOriginal(paFirst, { reciprocalState: "OH" })).toMatchObject({ pennsylvaniaPrintedRow: 1, reciprocalRow: { printedRow: 2, state: "OH" } });
+    stateWithholding: "1074.50", pennsylvaniaPrintedRow: 2, otherStateRows: [{ state: "OH", employerStateId: ohioId, wages: "35000.00", withheld: "600.00" }] });
+  // PA printed first is the PA lane's ordinary home-state-row read (263e1391), with or without a claim.
+  const paFirstRead = await inspectPennsylvaniaW2PaperOriginal(paFirst, { reciprocalState: "OH" });
+  expect(paFirstRead).toMatchObject({ stateWithholding: "1074.50", otherStateRows: [{ state: "OH", withheld: "600.00" }] });
+  expect(paFirstRead).not.toHaveProperty("pennsylvaniaPrintedRow");
 });
 
 it("prints the Ohio resident's PA-40 refund claim: line 1a 0, line 13 the PA withholding, lines 29 and 30 the refund, the N oval", async () => {
@@ -144,7 +147,7 @@ it("rejects a printed Ohio row that differs from the confirmed Ohio row", async 
   const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
   const prepared = await preparedWorkspace("private-pa-reciprocal-ohio-row", { printedOhioWithheld: "610.00" });
   try {
-    await expect(prepareSavedPennsylvaniaW2PaperPacket(prepared)).rejects.toThrow("The printed W-2 reciprocal home-state row must match the confirmed state rows exactly.");
+    await expect(prepareSavedPennsylvaniaW2PaperPacket(prepared)).rejects.toThrow("The printed W-2 state wages and withholding must match the confirmed Pennsylvania row exactly.");
   } finally {
     await deleteCachedWorkspaceDocumentFiles(prepared.cacheWorkspaceId);
   }
