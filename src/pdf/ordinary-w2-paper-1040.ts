@@ -1,3 +1,4 @@
+import { renderDaycareAttachments } from "./ordinary-family-daycare.js";
 import { calculateOrdinaryW2WithEmployerHsa } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { renderEmployerHsaForm } from "./ordinary-employer-hsa-paper.js";
 import { calculateOrdinaryW2WithEmployerPension } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
@@ -283,9 +284,9 @@ export async function prepareJointFamilyPaperPacket(input: WagePaperFormInput & 
 }
 
 export async function prepareHeadOfHouseholdChildPacket(input: WagePaperFormInput & {
-  copyBs: readonly (Uint8Array | undefined)[]; schedule8812Template: Uint8Array; scheduleEicTemplate?: Uint8Array; schedule3ATemplate?: Uint8Array;
+  copyBs: readonly (Uint8Array | undefined)[]; schedule8812Template: Uint8Array; scheduleEicTemplate?: Uint8Array; schedule3ATemplate?: Uint8Array; form2441Template?: Uint8Array; schedule3Template?: Uint8Array;
 }) {
-  const { form1040, schedule8812, childRecords, familyCredits } = calculateHeadOfHouseholdChildForm1040(input.sources, input.workpaper, input.observedThrough);
+  const { form1040, schedule8812, childRecords, familyCredits, daycare } = calculateHeadOfHouseholdChildForm1040(input.sources, input.workpaper, input.observedThrough);
   const { taxpayer, w2s: [w2] } = z.object({ taxpayer: TaxpayerSchema, w2s: z.tuple([W2Schema]) }).parse(input.sources);
   const { originalW2s: [proof] } = z.object({ originalW2s: z.tuple([workpaperIdentity.shape.originalW2]) }).parse(input.workpaper);
   const { originalW2s: [originalW2], ...identity } = paperFacts.extend({ spouse: z.never().optional(), originalW2s: z.tuple([paperOriginal]) }).parse(input.paper);
@@ -300,7 +301,8 @@ export async function prepareHeadOfHouseholdChildPacket(input: WagePaperFormInpu
     familyCredits && renderOrdinaryFamilyScheduleEic(input.scheduleEicTemplate, form1040.taxYear, name, identity.ssn, childRecords[0], familyCredits.months),
     familyCredits?.schedule3A && renderOrdinaryChildlessEicSchedule3A(input.schedule3ATemplate, name, identity.ssn, familyCredits.schedule3A),
   ]);
-  return { ...await renderPaperForm(checked, form1040, input.refundElection, childRecords), employeeCopyBs: [copy], schedule8812: schedule, scheduleEic, schedule3A };
+  const careAttachments = daycare && await renderDaycareAttachments(form1040.taxYear, name, identity.ssn, daycare, input.form2441Template, input.schedule3Template);
+  return { ...await renderPaperForm(checked, form1040, input.refundElection, childRecords), ...careAttachments, employeeCopyBs: [copy], schedule8812: schedule, scheduleEic, schedule3A };
 }
 
 async function renderJointPacket(input: WagePaperFormInput & { copyBs: readonly (Uint8Array | undefined)[] }, result: OrdinaryW2Form1040Result,

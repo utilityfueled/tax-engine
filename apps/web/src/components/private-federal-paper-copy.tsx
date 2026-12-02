@@ -43,7 +43,7 @@ interface Props {
   cacheWorkspaceId: string | null;
 }
 
-async function loadAnnualBlank(year: number, form: "f1040v" | "f1040sa" | "f1040sa-draft" | "f1040sc" | "f1040sse" | "f1040s2" | "f8995" | "f8995-draft" | "f1040s1a" | "f1040s3a-draft" | "f1040" | "f1040s1" | "f1040sb" | "f1040s3" | "f1040s8" | "f1040sei" | "f8880" | "f8889") {
+async function loadAnnualBlank(year: number, form: "f2441" | "f2441-draft" | "f1040v" | "f1040sa" | "f1040sa-draft" | "f1040sc" | "f1040sse" | "f1040s2" | "f8995" | "f8995-draft" | "f1040s1a" | "f1040s3a-draft" | "f1040" | "f1040s1" | "f1040sb" | "f1040s3" | "f1040s8" | "f1040sei" | "f8880" | "f8889") {
   const response = await fetch(`/api/workspace/paper-rehearsal-blank?year=${year}&form=${form}`, { cache: "no-store" });
   if (!response.ok) throw new Error("The private rehearsal blank is unavailable.");
   return new Uint8Array(await response.arrayBuffer());
@@ -109,7 +109,7 @@ function SingleWageVoucher({ identity, amountOwed }: { identity: SingleWageVouch
 export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: Props) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [copy, setCopy] = useState<(Props & { form1040: Uint8Array; lines?: { "37"?: string }; benefitsWorksheet?:Uint8Array; dividendWorksheet?: Uint8Array; schedule1A?: Uint8Array; schedule3A?: Uint8Array; schedule1?: Uint8Array; scheduleA?: Uint8Array; scheduleC?:Uint8Array; scheduleSE?:Uint8Array; schedule2?:Uint8Array; form8995?:Uint8Array; scheduleB?: Uint8Array; schedule3?: Uint8Array; form8880?: Uint8Array; form8889?: Uint8Array; creditLimitWorksheet?: Uint8Array; schedule8812?: Uint8Array; scheduleEic?: Uint8Array; pensionCopyB?: Uint8Array; pensionCopyBDelivery?: string; employeeCopyB?: Uint8Array; employeeCopyBs?: readonly (Uint8Array | undefined)[] }) | null>(null);
+  const [copy, setCopy] = useState<(Props & { form1040: Uint8Array; lines?: { "37"?: string }; benefitsWorksheet?:Uint8Array; dividendWorksheet?: Uint8Array; schedule1A?: Uint8Array; schedule3A?: Uint8Array; schedule1?: Uint8Array; scheduleA?: Uint8Array; scheduleC?:Uint8Array; scheduleSE?:Uint8Array; schedule2?:Uint8Array; form8995?:Uint8Array; scheduleB?: Uint8Array; schedule3?: Uint8Array; form8880?: Uint8Array; form8889?: Uint8Array; form2441?: Uint8Array; creditLimitWorksheet?: Uint8Array; schedule8812?: Uint8Array; scheduleEic?: Uint8Array; pensionCopyB?: Uint8Array; pensionCopyBDelivery?: string; employeeCopyB?: Uint8Array; employeeCopyBs?: readonly (Uint8Array | undefined)[] }) | null>(null);
   const hsa = hasGuidedEmployerHsa(state);
   const pension = hasGuidedEmployerPension(state);
   const homeowner = hasGuidedHomeowner(state);
@@ -161,10 +161,13 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
       if (joint) {
         const { prepareSavedJointWagePacket } = await import("@/lib/saved-joint-wage-paper");
         const schedule8812Template = two && "childRecord" in two.workpaper ? await loadAnnualBlank(year, "f1040s8") : undefined;
+        const daycare = two && "dependentCare" in two.sources;
+        const form2441Template = daycare ? await loadAnnualBlank(year, year === 2025 ? "f2441" : "f2441-draft") : undefined;
+        const schedule3Template = daycare ? await loadAnnualBlank(year, "f1040s3") : undefined;
         const refundable = two && "refundableChild" in two.sources;
         const scheduleEicTemplate = refundable ? await loadAnnualBlank(year, "f1040sei") : undefined;
         const schedule3ATemplate = refundable && year === 2026 ? await loadAnnualBlank(year, "f1040s3a-draft") : undefined;
-        const packet = await prepareSavedJointWagePacket({ ...input, schedule8812Template, scheduleEicTemplate, schedule3ATemplate, refundElection, cacheWorkspaceId });
+        const packet = await prepareSavedJointWagePacket({ ...input, schedule8812Template, scheduleEicTemplate, schedule3ATemplate, form2441Template, schedule3Template, refundElection, cacheWorkspaceId });
         setCopy({ state, workspace, cacheWorkspaceId, ...packet });
       } else if (two) {
         const { prepareSavedTwoEmployerPaperPacket } = await import("@/lib/saved-two-employer-paper-packet");
@@ -276,6 +279,7 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
       {current.scheduleA && <li><Download bytes={current.scheduleA} name={`schedule-a-${year}.pdf`} label="Download Schedule A" />{year === 2026 ? " · IRS draft. Do not file." : " · Attach to Form 1040."}</li>}
       {current.scheduleB && <li><Download bytes={current.scheduleB} name={`schedule-b-${year}.pdf`} label="Download Schedule B" /> · Attach to Form 1040.</li>}
       {current.schedule1A && <li><Download bytes={current.schedule1A} name={`schedule-1a-${year}.pdf`} label="Download Schedule 1-A" /></li>}
+      {current.form2441 && <li><Download bytes={current.form2441} name={`form-2441${year === 2026 ? "-draft" : ""}-${year}.pdf`} label={year === 2026 ? "Download draft Form 2441" : "Download Form 2441"} /></li>}
       {current.schedule3A && <li><Download bytes={current.schedule3A} name={`schedule-3a-draft-${year}.pdf`} label="Download draft Schedule 3-A" /></li>}
       {current.schedule3 && <li><Download bytes={current.schedule3} name={`schedule-3-${year}.pdf`} label="Download Schedule 3" /></li>}
       {current.schedule2 && <li><Download bytes={current.schedule2} name={`schedule-2-${year}.pdf`} label="Download Schedule 2" /></li>}

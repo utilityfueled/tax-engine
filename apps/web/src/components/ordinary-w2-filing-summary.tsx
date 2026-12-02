@@ -48,7 +48,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
       }
       try {
         const result = (joint ? calculateGuidedJointReturn : calculateTwoOrdinaryW2Form1040)(inputs.sources, inputs.workpaper, currentLocalCivilDate());
-        return { result, joint: state.segmentation.filingStatus === "mfj", headHousehold: state.segmentation.filingStatus === "hoh", two: true, delivery: inputs.paper.originalW2s.some(w2 => w2.copyBDelivery === "separate-paper") ? "separate-paper" : "uploaded-original" };
+        return { result, daycare: "dependentCare" in inputs.sources, joint: state.segmentation.filingStatus === "mfj", headHousehold: state.segmentation.filingStatus === "hoh", two: true, delivery: inputs.paper.originalW2s.some(w2 => w2.copyBDelivery === "separate-paper") ? "separate-paper" : "uploaded-original" };
       } catch {
         return { message: "Review both original W-2s and the federal paper return details." };
       }
@@ -136,6 +136,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
             {summary.loan && <div><dt>Student loan interest · Schedule 1 line 21 and Form 1040 line 10</dt><dd>${lines["10"]}</dd></div>}
             {summary.hsa && lines["10"] && lines["10"] !== "0" && <div><dt>HSA deduction · Schedule 1 line 13</dt><dd>${lines["10"]}</dd></div>}
             {summary.educator && <div><dt>Educator expenses · Schedule 1 line 26 and Form 1040 line 10</dt><dd>${lines["10"]}</dd></div>}
+            {summary.daycare && <div><dt>Child and dependent care credit · Schedule 3 and Form 1040 line 20</dt><dd>${lines["20"]}</dd></div>}
             {lines["19"] && <div><dt>Child tax credit · Schedule 8812 and line 19</dt><dd>${lines["19"]}</dd></div>}
             <div><dt>Tax · line 16</dt><dd>${lines["16"]}</dd></div>
             {refundableFamily && <div><dt>Additional child tax credit · line 28</dt><dd>${lines["28"]}</dd></div>}
@@ -155,7 +156,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
           {(summary.childlessEic || refundableFamily) && <p>{annualHold ? "The 2026 EIC table and Schedule 3-A are drafts. The final annual instructions, EIC table and Schedule 3-A must be verified before filing." : "The earned income credit uses the final 2025 IRS EIC table."}</p>}
           {summary.pension && state.federalOrdinaryPaperDraft?.pension?.copyBDelivery !== "not-required" &&
             <p>Attach the payer’s Form 1099-R Copy B showing federal income tax withheld.</p>}
-          <p>{summary.saver ? "Attach Schedule 3, Form 8880 and the W-2 Copy B to the signed Form 1040. Keep the credit limit worksheet with your records." : refundableFamily ? "Sign and date Form 1040. Attach Schedule EIC, Schedule 8812, your W-2 Copy B and any applicable Schedule 3-A." : summary.headHousehold ? "Sign and date Form 1040 and attach Schedule 8812 and your W-2 Copy B." : summary.joint ? "Both spouses must sign and date the printed Form 1040. Attach each employee Copy B." : summary.two ? "Keep both employers’ confirmed W-2 Copy B originals to attach to your signed return." : summary.delivery === "separate-paper" ? "Keep your paper W-2 Copy B to attach to your signed return." : "Keep the confirmed W-2 Copy B with your return."}</p>
+          <p>{summary.saver ? "Attach Schedule 3, Form 8880 and the W-2 Copy B to the signed Form 1040. Keep the credit limit worksheet with your records." : summary.daycare ? "Sign and date Form 1040. Attach Schedule 3, Form 2441, Schedule 8812 and the original W-2 Copy B." : refundableFamily ? "Sign and date Form 1040. Attach Schedule EIC, Schedule 8812, your W-2 Copy B and any applicable Schedule 3-A." : summary.headHousehold ? "Sign and date Form 1040 and attach Schedule 8812 and your W-2 Copy B." : summary.joint ? "Both spouses must sign and date the printed Form 1040. Attach each employee Copy B." : summary.two ? "Keep both employers’ confirmed W-2 Copy B originals to attach to your signed return." : summary.delivery === "separate-paper" ? "Keep your paper W-2 Copy B to attach to your signed return." : "Keep the confirmed W-2 Copy B with your return."}</p>
         </>
       ) : <p>{summary.message}</p>}
       <p>{annualHold

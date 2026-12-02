@@ -1,3 +1,4 @@
+import { OrdinaryDaycareFacts, DaycareReceipt, calculateOrdinaryDaycare } from "./ordinary-daycare.js";
 import { EmployerHsaFacts, calculateEmployerHsa } from "./ordinary-employer-hsa.js";
 import { calculateOrdinaryEmployerPension, PensionEvidence, PensionStatement } from "./ordinary-employer-pension.js";
 import { calculateOrdinaryHomeowner, HomeownerRecords, HomeownerEvidence } from "./ordinary-w2-homeowner.js";
@@ -126,6 +127,8 @@ const headHouseholdWorkpaper = jointFamilyWorkpaper.omit({ bothSpousesAgreeToFil
   originalW2s: z.tuple([employerOriginal]),
   homeRecord: z.strictObject({ sourceReference: reference, unmarriedAtYearEnd: z.literal(true), totalCost: dollarsAndCents, paidByTaxpayer: dollarsAndCents }),
 });
+const daycareSources = headHouseholdSources.extend({ dependentCare: OrdinaryDaycareFacts });
+const daycareWorkpaper = headHouseholdWorkpaper.omit({ ordinaryWagesAndChildCreditOnly: true }).extend({ daycareReceipt: DaycareReceipt });
 const refundableHeadSources = headHouseholdSources.extend({ refundableChild: RefundableChildSources });
 const refundableHeadWorkpaper = headHouseholdWorkpaper.omit({ ordinaryWagesAndChildCreditOnly: true, coveredCredits: true })
   .extend({ onlyWagesAndRefundableFamilyCreditsConfirmed: z.literal(true) });
@@ -478,13 +481,17 @@ export function digestHeadOfHouseholdChildSources(raw: unknown) {
   return sourceDigest(headHouseholdSources.parse(raw));
 }
 
+export function digestDaycareHouseholdSources(raw: unknown) {
+  return sourceDigest(daycareSources.parse(raw));
+}
+
 export function digestRefundableHeadHouseholdSources(raw: unknown) {
   return sourceDigest(refundableHeadSources.parse(raw));
 }
 
 export function calculateHeadOfHouseholdChildForm1040(rawSources: unknown, rawWorkpaper: unknown, observedThrough: string) {
-  const sources = z.union([refundableHeadSources, headHouseholdSources]).parse(rawSources);
-  const originals = "refundableChild" in sources ? refundableHeadWorkpaper.parse(rawWorkpaper) : headHouseholdWorkpaper.parse(rawWorkpaper);
+  const sources = z.union([daycareSources, refundableHeadSources, headHouseholdSources]).parse(rawSources);
+  const originals = "dependentCare" in sources ? daycareWorkpaper.parse(rawWorkpaper) : "refundableChild" in sources ? refundableHeadWorkpaper.parse(rawWorkpaper) : headHouseholdWorkpaper.parse(rawWorkpaper);
   const { homeRecord: home } = originals;
   const { taxpayer } = sources;
   const total = d(home.totalCost);
@@ -501,8 +508,8 @@ export function calculateHeadOfHouseholdChildForm1040(rawSources: unknown, rawWo
   return calculateFamilyCredit(sources, originals, observedThrough);
 }
 
-function calculateFamilyCredit(sources: z.output<typeof jointFamilySources> | z.output<typeof jointTwoChildSources> | z.output<typeof headHouseholdSources> | z.output<typeof refundableHeadSources>,
-  originals: z.output<typeof jointFamilyWorkpaper> | z.output<typeof jointTwoChildWorkpaper> | z.output<typeof headHouseholdWorkpaper> | z.output<typeof refundableHeadWorkpaper>, observedThrough: string) {
+function calculateFamilyCredit(sources: z.output<typeof jointFamilySources> | z.output<typeof jointTwoChildSources> | z.output<typeof headHouseholdSources> | z.output<typeof refundableHeadSources> | z.output<typeof daycareSources>,
+  originals: z.output<typeof jointFamilyWorkpaper> | z.output<typeof jointTwoChildWorkpaper> | z.output<typeof headHouseholdWorkpaper> | z.output<typeof refundableHeadWorkpaper> | z.output<typeof daycareWorkpaper>, observedThrough: string) {
   const joint = sources.taxpayer.filingStatus === "married_filing_jointly";
   const { taxYear } = originals;
   const childRecords = "secondChildRecord" in originals ? [originals.childRecord, originals.secondChildRecord] : [originals.childRecord];
@@ -534,24 +541,30 @@ function calculateFamilyCredit(sources: z.output<typeof jointFamilySources> | z.
   const agi = d(regular.lines["11b"]!);
   const tax = d(regular.lines["18"]!);
   const constants = taxYear === 2025 ? getConstants(taxYear) : FEDERAL_2026_CONSTANTS;
+  const daycare = "dependentCare" in sources && "daycareReceipt" in originals
+    ? calculateOrdinaryDaycare({ source: sources.dependentCare, receipt: originals.daycareReceipt, year: taxYear, observedThrough,
+        child: originals.childRecord, wages, agi, tax, otherReferences: [originals.originalW2s[0].sourceReference,
+          originals.homeRecord.sourceReference, originals.childRecord.sourceReference] }) : undefined;
+  const taxAfterCare = tax.minus(daycare?.calculation.credit ?? 0);
   const schedule8812 = calculateForm8812({ taxYear, qualifyingChildren: childRecords.length, otherDependents: 0, agi, adjustedGrossIncome: agi,
     puertoRicoExcludedIncome: d(0), foreignExcludedIncome: d(0), form4563ExcludedIncome: d(0),
-    earnedIncome: refundable ? agi : wages, filingStatus: taxpayer.filingStatus, taxLiability: tax }, constants);
+    earnedIncome: refundable ? agi : wages, filingStatus: taxpayer.filingStatus, taxLiability: taxAfterCare }, constants);
   if (!refundable && (schedule8812.unusedCTC.gt(0) || schedule8812.actc.gt(0))) throw new Error("Review the family's refundable child credit.");
   const credit = schedule8812.nonrefundableCTC.toFixed();
-  const assessed = tax.minus(credit);
+  const assessed = taxAfterCare.minus(credit);
   const familyCredits = refundable && calculateRefundableChildEic({ year: taxYear, taxpayer, standardDeductionFacts: sources.standardDeductionFacts,
     sources: refundable, wages: agi, assessed, actc: schedule8812.actc, observedThrough });
   const totalCredits = familyCredits ? familyCredits.credit.plus(schedule8812.actc) : d(0);
   const payments = d(regular.lines["33"]!).plus(familyCredits?.schedule3A?.form1040Line32c ?? totalCredits);
   const refund = payments.gt(assessed) ? payments.minus(assessed).toFixed() : undefined;
-  const form1040 = { ...regular, lines: { ...regular.lines, "19": credit, "21": credit, "22": assessed.toFixed(),
+  const form1040 = { ...regular, lines: { ...regular.lines, "19": credit, ...(daycare ? { "20": daycare.calculation.credit.toFixed() } : {}),
+    "21": tax.minus(assessed).toFixed(), "22": assessed.toFixed(),
     ...(taxYear === 2025 ? { "24": assessed.toFixed() } : { "24a": assessed.toFixed(), "24c": assessed.toFixed() }),
     ...(familyCredits ? { "27a": familyCredits.credit.toFixed(), "28": schedule8812.actc.toFixed(),
       ...(familyCredits.schedule3A ? { "32a": totalCredits.toFixed(), "32b": familyCredits.schedule3A.form1040Line32b!.toFixed(), "32c": familyCredits.schedule3A.form1040Line32c!.toFixed() } : { "32": totalCredits.toFixed() }),
       "33": payments.toFixed() } : {}),
     "34": refund, "35a": originals.fullRefundRequested ? refund : undefined, "37": assessed.gt(payments) ? assessed.minus(payments).toFixed() : undefined } };
-  return { form1040, schedule8812, childRecords, familyCredits };
+  return { form1040, schedule8812, childRecords, familyCredits, daycare };
 }
 
 function hasSpecialPayroll(w2: z.output<typeof ordinaryW2Schema>, traditionalDeferral = false, overtime = false, employerHsa = false): boolean {

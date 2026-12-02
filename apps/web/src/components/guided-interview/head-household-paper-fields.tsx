@@ -11,10 +11,23 @@ export function HeadHouseholdPaperFields({ year, value, onChange }: { year: numb
     <p>Count rent, property tax, mortgage interest, home insurance, repairs, utilities and food eaten at home. Exclude clothing, education, health care, vacations, life insurance, transportation and the value of services.</p>
     <TextFact label="Total cost of keeping up this home for the year" value={facts.totalCost ?? ""} onChange={totalCost => edit({ totalCost })} />
     <TextFact label="Amount you paid toward those household costs" value={facts.paidByTaxpayer ?? ""} onChange={paidByTaxpayer => edit({ paidByTaxpayer })} />
-    {facts.refundableChild === undefined
+    {!facts.daycare && (facts.refundableChild === undefined
       ? <button type="button" onClick={() => edit({ refundableChild: {}, child: { ...facts.child, ordinaryWagesAndChildCreditOnly: undefined } })}>Add earned income and additional child tax credit records</button>
-      : <button type="button" onClick={() => edit({ refundableChild: undefined })}>Remove refundable child credit records</button>}
-    <ChildPaperFields refundable={Boolean(facts.refundableChild)} child={facts.child ?? {}} joint={false} updateChild={patch => edit({ child: { ...facts.child, ...patch } })} />
+      : <button type="button" onClick={() => edit({ refundableChild: undefined })}>Remove refundable child credit records</button>)}
+    {!facts.refundableChild && (facts.daycare
+      ? <button type="button" onClick={() => edit({daycare:undefined})}>Remove daycare payment records</button>
+      : <button type="button" onClick={() => edit({daycare:{},child:{...facts.child,ordinaryWagesAndChildCreditOnly:undefined}})}>Add daycare payment records</button>)}
+    {facts.daycare && <fieldset className="guided-fieldset"><legend>Daycare receipt and payment</legend>
+      <p>Enter the provider, child and amounts in Credits. Use the receipt and your payment records for these details.</p>
+      {([["reference","Daycare receipt and payment record"],["careFrom","First date of care"],["careThrough","Last date of care"],["paidOn","Date you paid the daycare center"],
+        ["street","Center street address"],["unit","Center suite or unit, if any"],["city","Center city"],["state","Center state abbreviation"],["zip","Center ZIP code"]] as const).map(([key,label]) =>
+        <TextFact key={key} label={label} type={["careFrom","careThrough","paidOn"].includes(key) ? "date" : "text"} value={facts.daycare?.[key] ?? ""} onChange={value => edit({daycare:{...facts.daycare,[key]:value}})} />)}
+      {([["eligibleCenterAndWorkConfirmed","Did the center meet applicable licensing requirements and provide daytime care for this child so you could work?"],
+        ["taxpayerPaidEligibleExpensesConfirmed","Did you personally pay the full care charge shown, with no reimbursement, tuition, overnight care or payment to a relative?"],
+        ["onlyDaycareAndChildCreditConfirmed","Are wages, withholding, the standard deduction, child tax credit and care credit the only federal items on your return?"]] as const).map(([key,label]) =>
+        <BooleanFact key={key} label={label} value={facts.daycare?.[key]} onChange={value => edit({daycare:{...facts.daycare,[key]:value}})} />)}
+    </fieldset>}
+    <ChildPaperFields refundable={Boolean(facts.refundableChild || facts.daycare)} child={facts.child ?? {}} joint={false} updateChild={patch => edit({ child: { ...facts.child, ...patch } })} />
     {facts.refundableChild && <RefundableFields year={year} facts={facts.refundableChild} update={patch => edit({ refundableChild: { ...facts.refundableChild, ...patch } })} />}
   </fieldset>;
 }
