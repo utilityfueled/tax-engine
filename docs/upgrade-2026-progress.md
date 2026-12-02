@@ -60,6 +60,17 @@ fresh browser reproduced both spouses, both original W-2s and each balance.
 | W-2 and $2,500 government unemployment, $2,250 total withheld | Schedule 1 and 1040, $2,375 tax, $125 due | $2,323 tax, $73 due |
 | Married joint, $70,000 wages, one qualifying child, $4,000 withheld | Schedule 8812 and 1040, $2,200 credit, $1,946 tax, $2,054 refund | $2,200 credit, $1,843 tax, $2,157 refund |
 
+The head-of-household wage earner with one qualifying child and the married
+couple with two qualifying children also reopened their identified Form 1040
+and Schedule 8812. Their 2025 refunds were $975 and $1,854 respectively.
+
+For a single worker with $55,000 taxable wages and $3,000 deferred to a
+traditional 401(k), the reopened 2025 return shows $4,475 tax and $75 due.
+At $35,000 wages and $1,000 deferred, an eligible worker’s actual Schedule 3
+and Form 8880 show a $100 credit. Form 1040 shows a $25 refund. On December 2
+the corresponding 2026 credit is held for the distribution period. A simulated
+April 15, 2027 run produced a provisional $77 refund.
+
 [Claude’s overnight assignment](upgrade-2026-claude-overnight.md) covers the remaining PA and Ohio returns, including local taxes, school districts and cross-state households. Codex owns the first full-year wage controls, federal returns and shared release work, and will review and merge Claude’s completed [PR #14](https://github.com/utilityfueled/tax-engine/pull/14).
 
 To resume, read the active checklist and the small checkpoint selection below.
