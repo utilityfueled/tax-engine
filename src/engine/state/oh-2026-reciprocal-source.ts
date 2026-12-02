@@ -74,8 +74,11 @@ export function calculateOhio2026ReciprocalWageSource(taxInput: TaxYearInput, ra
   }
   for (const original of [entity, services]) if (tin(original.employerTin) !== tin(w2.employer.ein)) fail('actual employer TIN differs');
   const actual = calculateW2StateLocalSources(input, 0, w2.stateLocalSources);
-  const ohio = actual.stateRows[0];
-  if (actual.stateRows.length !== 1 || ohio?.state !== 'OH' || actual.localRows.length || !ohio.wages.eq(w2.wages)) fail('finite actual OH wage row and no local reporting required');
+  // Spec: state/pa-oh-reciprocal-pairs.yaml#oh-2026-separate-pa-row. A separate PA row stays PA cash.
+  const ohioRows = actual.stateRows.filter(row => row.state === 'OH'), paRows = actual.stateRows.filter(row => row.state === 'PA');
+  const [ohio] = ohioRows, [pennsylvania] = paRows;
+  if (ohioRows.length !== 1 || !ohio || paRows.length > 1 || actual.stateRows.length !== ohioRows.length + paRows.length || actual.localRows.length || !ohio.wages.eq(w2.wages)
+    || (pennsylvania && (!pennsylvania.wages.eq(w2.wages) || pennsylvania.withheld.decimalPlaces() > 2))) fail('finite actual OH wage row, at most one full-wage PA row and no local reporting required');
   const employment = parsed.data.employmentOriginals[0];
   if (parsed.data.employmentOriginals.length !== 1 || !employment || employment.serviceRows.length !== source.payrollRows.length) fail('complete matching ordinary and reciprocal payroll inventories required');
   const payroll = [...source.payrollRows].sort((a, b) => a.servicePeriodFrom.localeCompare(b.servicePeriodFrom));

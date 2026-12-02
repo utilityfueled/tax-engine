@@ -108,7 +108,8 @@ export function calculateOhioITNRC(input: OhioITNRCInput) {
             }
         }
         const net = (business?.worksheet.columnA ?? new Decimal(0)).plus(federal.wages).plus(federal.capitalGains).plus(federal.rentsRoyalties).plus(federal.gambling).plus(federal.interestDividends).plus(federal.pensions).plus(federal.unemployment).plus(federal.otherIncome).minus(federal.federalAdjustments);
-        if (!roundDollar(net).eq(federalAgi))
+        // IT 1040 line 1 is federal AGI rounded to the dollar; a cents federal AGI is the same original source.
+        if (!roundDollar(net).eq(roundDollar(federalAgi)))
             fail('source categories do not reconcile federal AGI');
         for (const category of ohioNrcCategories) {
             const expected = input.expectedFederalCategories?.[category];

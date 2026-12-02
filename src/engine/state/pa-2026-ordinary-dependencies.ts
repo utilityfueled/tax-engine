@@ -68,6 +68,8 @@ export function calculatePA2026OrdinaryDependencies(input:TaxYearInput,p:PAOrdin
  if (bankInterest) roots.add('form1099Int');
  if (cashDividend) roots.add('form1099Div');
  if(actualCare)roots.add('dependentCare');
+ // Spec: state/pa-oh-reciprocal-pairs.yaml. A full-year reciprocal-state resident's exclusion is replayed by the residency sources.
+ if(input.paReciprocitySources!==undefined&&income.residencyStatus==='nonresident')roots.add('paReciprocitySources');
  if (unemployment && readPA2026GovernmentUnemployment(input, unemployment)) roots.add('form1099G');
  const emptyDocumentRoots=new Set(['form1099Int','form1099Div','form1099B','form1099DA','form1099Nec','form1099Misc','form1099G','form1099OID','formW2G','form1099K','form1099C','form1099Q','form1099R','form1099SA','formSSA1099','formRRB1099','paScheduleGLStatements','paScheduleJStatements','paPassThroughStatements','scheduleK1','scheduleK1Form1041','form1098','form1098E','form1095A','donations','rentalProperties','savingsBondRedemptions','form6252','form8814','homeSales','form8824']);
  for(const[key,value]of Object.entries(input))if(!roots.has(key)&&value!==undefined&&!(emptyDocumentRoots.has(key)&&Array.isArray(value)&&value.length===0))fail('retained unsupported original or federal dependency: '+key);
@@ -180,11 +182,13 @@ export function calculatePA2026OrdinaryDependencies(input:TaxYearInput,p:PAOrdin
  const hasUnsupportedPrepayment=p.facts.payments.rows.some(row=>row.original.kind!=='extension'||sources.estimatedTaxReview2026!==undefined);
  // Ordinary facts replay admits a positive amount without a global locality only after matching every purchase original.
  const hasUnsupportedUseTax = !p.useTax.isZero() && (p.facts.useTax.locality !== undefined || sources.estimatedTaxReview2026 !== undefined);
+ // Spec: state/pa-reciprocal-ohio-refund.yaml#draft-2026. Ohio refunds reciprocal withholding; no PA credit.
  // The composer has already reconciled a full-year nonresident's home-state account without any PA credit.
  const other=sources.otherStateTaxes,domicile=input.paResidencySources?.residency.domicilePeriods??[];
+ const reciprocalOhioOnly=other.status==='actual_payments'&&other.reciprocalOhioRefundSources!==undefined&&other.residentCreditSources===undefined&&other.refundedDigitalSources===undefined&&other.refundedRoyaltySources===undefined&&other.pendingOIDOHSources===undefined;
  const nonresidentHomeHistory=other.status==='actual_payments'&&income.residencyStatus==='nonresident'&&domicile.length>0&&domicile.every(period=>period.state!=='PA')
   &&other.residentCreditSources===undefined&&other.refundedDigitalSources===undefined&&other.refundedRoyaltySources===undefined&&other.pendingOIDOHSources===undefined;
- if((other.status!=='none_paid'&&!nonresidentHomeHistory)||hasUnsupportedPrepayment||p.facts.payments.priorCredit.status!=='none'||hasUnsupportedUseTax)fail('other state payments, PA prepayments, carryforward or use tax require their separate methods');
+ if((other.status!=='none_paid'&&!reciprocalOhioOnly&&!nonresidentHomeHistory)||hasUnsupportedPrepayment||p.facts.payments.priorCredit.status!=='none'||hasUnsupportedUseTax)fail('other state payments, PA prepayments, carryforward or use tax require their separate methods');
  if (income.residencyStatus === 'resident' && r.residency.domicilePeriods.length === 2) {
   const formerDomicile = r.residency.domicilePeriods[0].state;
   const stateName = formerDomicile === 'FL' ? 'Florida' : formerDomicile === 'TX' ? 'Texas' : undefined;
