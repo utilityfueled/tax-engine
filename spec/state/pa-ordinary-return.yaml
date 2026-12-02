@@ -101,3 +101,59 @@ lines:
     description: Missing actual outside-state payment history cannot prove no resident credit
     formula: A complete no-paid jurisdiction history must include every actual outsidePA domicile and retained state income withholding jurisdiction; outsidePA compensation needs an actual jurisdiction history. An empty array cannot establish no other-state tax when actual outsidePA work or domicile sources remain.
     testRef: "tests/engine/state/pa-ordinary-return.test.ts::PA ordinary return requires actual outside-state payment history"
+  - line: "single-w2-movers-and-nonresident-commuters"
+    description: One-W-2 part-year movers and full-year nonresident commuters whose W-2 Boxes 1, 5 and 16 are PA-taxable
+    formula: >-
+      Final 2025 PA-40 instructions, pages 6 and 42-43 (revision PA-40 IN 2025,
+      SHA-256 e8996504a4302a65055e697ba6301a3e41a411a4802645a5fc5f653f7538c172).
+      A part-year resident reports all compensation while a PA resident and
+      PA-source compensation while not a resident; a nonresident reports
+      compensation for services performed in Pennsylvania. When the employer
+      reports the exact PA compensation in W-2 Box 16, line 1a is that amount.
+      Line 12 is line 11 times 3.07 percent and line 13 is the PA withholding,
+      each rounded once to whole dollars (50 cents rounds up). Hand-derived
+      cohorts: inbound NY-to-PA July 15 mover with a $24,000.00 July 21 PA job
+      and $736.80 withheld prints 24000, 737 and 737; outbound PA-to-NC June 15
+      mover with $31,500.00 earned through June 13 and $967.05 withheld prints
+      31500, 967 and 967; NY commuter with $52,000.00 PA wages and $1,596.40
+      withheld prints 52000, 1596 and 1596; DE commuter with $45,000.00 and
+      $1,381.50 withheld prints 45000, 1382 and 1382. 2026 uses the unchanged
+      3.07 percent rate (72 P.S. 7302) as a provisional state-only draft only.
+    testRef: "tests/engine/state/pa-ordinary-movers-nonresidents.test.ts::PA ordinary single W-2 %s composes the hand-derived PA-40 for %s"
+  - line: "nonresident-home-state-payments"
+    description: A full-year nonresident's actual home-state tax payments are not a PA resident credit
+    formula: >-
+      PA Schedule G-L instructions (PA-40 G-L (EX) 03-24, SHA-256
+      b30072eb0bacf5c2cb4cd15344f1a6b9fabc01de99820c5508381c8004c3cd68)
+      allow the line 22 resident credit only to PA resident and part-year
+      resident individuals. For a taxpayer whose every domicile period is
+      outside Pennsylvania, an actual paid history (status actual_payments)
+      may report positive tax paid to, or W-2 withholding for, a domicile state
+      without a resident-credit packet; line 22 stays zero and PA tax is
+      unchanged. Every positive account must be a domicile state, W-2
+      withholding for that state must equal the account's reported
+      withholding exactly and a no-paid history cannot carry positive amounts.
+      The 2026 state-only draft admits the same reconciled history.
+    testRef: "tests/engine/state/pa-ordinary-movers-nonresidents.test.ts::PA ordinary nonresident commuter keeps actual %s home-state tax out of line 22"
+    testRefs:
+      - "tests/engine/state/pa-ordinary-movers-nonresidents.test.ts::PA ordinary nonresident commuter keeps matching home-state W-2 withholding out of line 22"
+  - line: "nonresident-home-state-payment-boundaries"
+    description: Hold nonresident payment histories outside the finite home-state method
+    formula: >-
+      Reject positive payments to a non-domicile state, a no-paid status with
+      positive amounts, an actual paid status with only zero amounts, and
+      home-state W-2 withholding that does not reconcile with the account.
+      Existing resident-credit, refund, pending-account and settled-investment
+      packets keep their own source methods; a part-year mover's positive
+      history still requires its resident-credit source method.
+    testRef: "tests/engine/state/pa-ordinary-movers-nonresidents.test.ts::PA ordinary nonresident holds unsupported home-state payment history: %s"
+  - line: "single-w2-mover-boundaries"
+    description: Conflicting mover facts and unsupported mover shapes reject explicitly
+    formula: >-
+      A claimed status that contradicts the domicile timeline, a December 31
+      PA school code after moving out, 183 or more total PA days with a PA
+      abode (Department one-move guidance versus 72 P.S. 7301(p) remains held
+      for human review), a payroll paid in one domicile period for services in
+      the other, and W-2 Box 16 that differs from the payroll-derived PA
+      compensation each reject with a specific message.
+    testRef: "tests/engine/state/pa-ordinary-movers-nonresidents.test.ts::PA ordinary single W-2 mover rejects conflicting facts: %s"
