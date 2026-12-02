@@ -5,7 +5,7 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { preparePennsylvaniaW2PaperPacket, type OrdinaryPennsylvaniaPaperIdentity, type PennsylvaniaPaperW2Statement } from "@/pdf/ordinary-w2-paper-pa40.js";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
-import { prepareGuidedFederalBankInterestReturn, readGuidedFederalOrdinaryPaperSources } from "./guided-federal-ordinary-paper-sources";
+import { prepareGuidedFederalBankInterestReturn, prepareGuidedFederalSideBusinessReturn, readGuidedFederalOrdinaryPaperSources } from "./guided-federal-ordinary-paper-sources";
 import { buildTaxInputFromGuidedData } from "./guided-interview-bridge";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { buildGuidedStateOriginals } from "./guided-state-engine-inputs";
@@ -48,6 +48,11 @@ export async function prepareSavedPennsylvaniaW2PaperPacket(args: {
   scheduleATemplate?: Uint8Array;
 }) {
   const { state, workspace, cacheWorkspaceId } = args;
+  // The identified federal step now confirms a W-2 with one cash Schedule C business; the PA side (PA-40 Line 4 and the
+  // PA Schedule C pages) is not printed here yet, so say so instead of asking for the W-2 again.
+  if (prepareGuidedFederalSideBusinessReturn(state)) {
+    throw new Error("This Pennsylvania packet does not yet print PA-40 Line 4 or PA Schedule C for the confirmed federal Schedule C business. Prepare the Pennsylvania return another way.");
+  }
   const confirmed = confirmedOriginals(state, workspace);
   if (confirmed?.taxYear !== 2025 || workspace.returnSummary.targetTaxYear !== 2025 || state.segmentation.stateCode !== "PA") {
     throw new Error("Confirm the 2025 taxpayer, original W-2 and Pennsylvania return before preparing these private papers.");
