@@ -13296,6 +13296,28 @@
       ]
     },
     {
+      "key": "federal/ordinary-w2-homeowner",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": "IRS 2025 Schedule A instructions, lines 5a–7, 8a, 8e, 10, 17; IRS Publications 530 and 936; draft 2026 Schedule A, line 18.",
+      "specPath": "spec/federal/ordinary-w2-homeowner.yaml",
+      "enginePath": "src/engine/forms/ordinary-w2-homeowner.ts",
+      "packetPath": "src/pdf/ordinary-homeowner-schedule-a.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-w2-homeowner.test.ts::prints the beneficial itemized deduction from original loan and property tax records"
+      ],
+      "implementationNote": "Reconciles the original mortgage statement, debt worksheet and property tax records with Schedule A and Form 1040.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/ordinary-w2-minimum-tax",
       "jurisdiction": "federal",
       "taxYear": null,
