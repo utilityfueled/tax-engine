@@ -279,19 +279,16 @@ lines:
       schema with the same return (tax 522, withholding 600, refund 78).
     testRef: "tests/engine/state/pa-oh-reciprocal-reopen.test.ts::reopens through the schema when the snapshot was taken from the schema-shaped input"
   - line: "ohio-line1-cents"
-    description: "Ohio IT 1040 line 1 keeps cents; recorded against the booklet rounding rule"
+    description: "Ohio IT 1040 line 1 is the cents federal AGI rounded once"
     formula: |
       Ohio 2025 IT 1040 booklet p.7 (SHA-256 931b21e7...f50e): round all
-      figures to the nearest dollar. The engine keeps cents on line 1 for the
-      ordinary resident path (49,300.8 for reviewer taxpayer 4) because the Ohio
-      lane decided on 2026-10-25 (aea07797, docs/upgrade-2026-state-source-work.md)
-      that R.C. 5747.025 tiers use actual MAGI; its boundary tests pin 749,999.99.
-      The difference matters only within 50 cents above a tier edge: W-2
-      40,000.40 takes exemption 2,150 and tax 342 + 2.75% x (37,850.40 -
-      26,050) = 666.511, reported 667, refund 33; rounded first it would be
-      2,400, tax 659.63 reported 660, refund 40. Not changed here; routed to
-      the Ohio lane.
-    testRef: "tests/engine/state/pa-oh-reviewer-comparison.test.ts::keeps a cents federal AGI on line 1 so 40,000.40 takes the 2,150 exemption tier"
+      figures to the nearest dollar; the p.17 exemption bands are whole-dollar
+      MAGI. The Ohio lane's round two (abaf2034, state/oh-cents-source-rounding.yaml)
+      rounds line 1 once, which settles the disagreement recorded earlier
+      (aea07797 kept cents). W-2 40,000.40: line 1 40,000, exemption 2,400,
+      tax 342 + 2.75% x (37,600 - 26,050) = 659.625, reported 660, refund
+      700 - 660 = 40.
+    testRef: "tests/engine/state/pa-oh-reviewer-comparison.test.ts::rounds a cents federal AGI once on line 1 so 40,000.40 takes the 2,400 exemption tier"
   - line: "mover-2025-wage-sourcing"
     description: "How an Ohio-to-PA mover's wages are sourced, by work location"
     formula: |

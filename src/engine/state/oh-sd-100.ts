@@ -57,6 +57,12 @@ export interface SchoolDistrictEntry {
    * Use for part-year residents.
    */
   residencyFactor?: Decimal | string | number;
+  /**
+   * Traditional districts only. Spec: state/oh-sd-100-district-register.yaml#in-ohio-move-specific-payroll.
+   * The specifically identified net portion of line 5 received while a resident (booklet p.59),
+   * whole dollars. Absent: line 22 prorates line 5 by the residency factor.
+   */
+  specificResidentLine22?: Decimal | string | number;
 
   // --- Earned income fields (only for earned_income districts) ---
 
@@ -179,13 +185,17 @@ function computeTraditionalDistrict(
   const residencyFactor = d(entry.residencyFactor ?? 1);
   const prefix = `SD-${entry.districtNumber}`;
 
-  // Line 22 — Prorated MAGI less exemptions
-  const line22 = roundDollar(magiLessExemptions.times(residencyFactor));
+  // Line 22 — Specifically identified resident portion of line 5, else line 5 prorated.
+  const specific = entry.specificResidentLine22 === undefined ? undefined : d(entry.specificResidentLine22);
+  if (specific && (!specific.isFinite() || !specific.isInteger() || specific.isNegative())) {
+    throw new Error(`Ohio SD 100 district ${entry.districtNumber} specifically identified line 22 must be whole non-negative dollars.`);
+  }
+  const line22 = specific ?? roundDollar(magiLessExemptions.times(residencyFactor));
   audit.record(
     "OH-SD-100", `${prefix}/22`,
     `Traditional tax base (district ${entry.districtNumber})`,
     line22,
-    "Line 5 × residency factor",
+    specific ? "Specifically identified net portion of line 5 received while a resident" : "Line 5 × residency factor",
     { "Line 5": magiLessExemptions, "Residency factor": residencyFactor },
   );
 
@@ -389,6 +399,10 @@ function resolveSchoolDistrictEntry(
   const taxType = entry.taxType ?? entry.taxBase ?? officialMetadata?.taxType;
   const rate = entry.rate ?? officialMetadata?.rate;
 
+  if (entry.specificResidentLine22 !== undefined && taxType !== "traditional") {
+    throw new Error(`Ohio SD 100 district ${districtNumber} specifically identified line 22 belongs to the traditional base only.`);
+  }
+
   if (!taxType || rate === undefined) {
     throw new Error(
       `Ohio SD 100 district ${districtNumber} is missing tax metadata. Provide taxType/rate or use an official taxable district number or districtName for tax year ${taxYear}.`,
@@ -421,8 +435,11 @@ export function calculateOhioSD100(input: OhioSD100Input): OhioSD100Result {
   // =========================================================================
 
   // Line 1 — Ohio AGI
-  const line1 = d(input.ohioAgi);
-  audit.record("OH-SD-100", "1", "Ohio adjusted gross income", line1, "IT 1040, line 3");
+  // Spec: state/oh-sd-100-district-register.yaml#cents-wages. Booklet p.5 "Round all figures to the
+  // nearest dollar": line 1 is the IT 1040 line 3 amount as printed, in whole dollars.
+  const line1 = roundDollar(d(input.ohioAgi));
+  // Whole-dollar line 3 keeps the predecessor audit text byte for byte; only a cents amount names the rounding.
+  audit.record("OH-SD-100", "1", "Ohio adjusted gross income", line1, line1.eq(d(input.ohioAgi)) ? "IT 1040, line 3" : "IT 1040, line 3, rounded to the nearest dollar");
 
   // Line 2 — Business income deduction add-back
   const line2 = d(input.businessIncomeDeduction);

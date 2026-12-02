@@ -1,0 +1,65 @@
+form: "Ohio pension for part-year residents and nonresidents on the official review"
+fullName: "2025 Ohio IT 1040 and IT NRC review pages for a part-year resident or a nonreciprocal full-year nonresident with one code 7 pension"
+taxYear: 2025
+reference: "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+sources:
+  - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+  - "forms/blank/2025/oh-it-nrc.pdf (IT NRC page 1, Parts A to C)"
+notes: |
+  Retrieved 2026-12-02; booklet SHA-256 931b21e7484ba96e561cf2346d8a7d2a8005bd990724b5903c9a90acede5f50e.
+  Allocation rule, IT NRC instructions (booklet printed pages 35-36):
+  - "All Ohio part-year residents and full-year nonresidents must complete Part A and Part C.
+    Only Ohio part-year residents must complete Part B." (Section I, printed page 35.)
+  - Line 11 – Pensions, Annuities and IRA Distributions (printed page 36): "Enter pension,
+    annuities, and IRA distributions paid or accrued while you were an Ohio resident in
+    Column B. Do not enter any pension, annuity, or IRA amounts deducted on lines 16, 17, 34,
+    42, or 43 of the Ohio Schedule of Adjustments." See R.C. 5747.20(B)(6).
+  So a part-year resident puts the federal taxable pension in column A of line 11 and only
+  the payments received while domiciled in Ohio in column B; a full-year nonresident does not
+  complete Part B, so the pension is never Ohio-allocated income (it stays in Ohio AGI on IT NRC
+  line 16 and raises the nonresident portion). The IT NRC engine already enforces this: a
+  nonresident owner cannot report a resident amount, and Part B rejects nonresident Ohio
+  receipts. The residency source now binds each 1099-R's taxable amount to its owner's
+  pensions category (it previously left the category unbound, so every part-year or
+  nonresident pension was rejected with "actual pensions needs a separately qualified original
+  classification"). The resident amount is the owner's confirmed sum of payments received
+  while an Ohio resident; it cannot exceed the 1099-R taxable amount.
+  Retirement income credit (printed page 28) requires the income to be in Ohio AGI, which for
+  part-year residents and nonresidents includes all federal AGI income; the IT NRC then credits
+  the non-Ohio portion. The senior citizen credit has no residency condition.
+  The method keeps the existing one-pension rule (code 7, non-IRA, taxable = gross, Ohio or no
+  state withholding) and reciprocal-state movers stay on their separate method.
+lines:
+  - line: "mover-pension"
+    description: "July 1 Virginia-to-Ohio mover with a monthly pension"
+    formula: |
+      Wages 61,000 (Virginia row 24,400, Ohio row 36,600, Ohio withheld 800). Pension 12,000 code 7, 1,000 a month; six
+      payments (July to December) while an Ohio resident = 6,000. Age 67. AGI 73,000; exemption 2,150; L5 70,850;
+      tax 342 + 0.0275 x 44,800 = 1,574. Credits: L2 200 (12,000 > 8,000), L4 50, L10 250, L11 1,324.
+      IT NRC: L1 61,000 / 36,600; L9 36,600; L11 12,000 / 6,000; L15 6,000; L16 73,000; L17 42,600; L18 30,400;
+      L19 30,400 / 73,000 = .41643... -> .4164; L20 .4164 x 1,324 = 551.31 -> 551. L38 551; L40 801; IT 1040 L9 801;
+      L10 773; L14 800; refund 27.
+    testRef: "tests/pdf/oh-pension-nonresident-official-review.test.ts::OH pension official review prints the %s"
+  - line: "nonresident-pension"
+    description: "New York full-year nonresident with Ohio wages and a pension"
+    formula: |
+      Wages 70,200 (New York row 70,200, Ohio row 14,040, Ohio withheld 350). Pension 12,000 code 7, no Ohio allocation.
+      Age 67. AGI 82,200; exemption 1,900 (MAGI > 80,000); L5 80,300; tax 342 + 0.0275 x 54,250 = 1,833.875 -> 1,834.
+      Credits: L2 200, L4 50, L10 250, L11 1,584. IT NRC: L1 70,200 / 14,040; L9 14,040; Part B blank; L16 82,200; L17 14,040;
+      L18 68,160; L19 68,160 / 82,200 = .82919... -> .8291; L20 .8291 x 1,584 = 1,313.29 -> 1,313. L40 1,563; L10 271; L14 350;
+      refund 79.
+    testRef: "tests/pdf/oh-pension-nonresident-official-review.test.ts::OH pension official review prints the %s"
+  - line: "held-neighbors"
+    description: "Pension allocations outside the rule are rejected"
+    formula: |
+      A nonresident with a resident pension amount ("nonresident cannot have resident-period income"); a mover whose resident
+      pension amount exceeds the 1099-R ("allocated ordinary amount exceeds actual original source"); a pension the owner
+      category does not reconcile ("actual owner pensions source amounts do not reconcile").
+    testRef: "tests/pdf/oh-pension-nonresident-official-review.test.ts::OH pension official review rejects %s"
+  - line: "guided-packet"
+    description: "Both pension cohorts survive the guided save and reopen"
+    formula: |
+      The mover and nonresident pension returns entered through the guided interview (W-2, the 1099-R in the retirement section,
+      the Ohio residency facts with the resident pension amount) export the same IT 1040, IT NRC, Schedule of Credits and
+      Schedule of Withholding values before and after saveGuidedFlowState / loadGuidedFlowState.
+    testRef: "tests/apps/web/oh-mover-nonresident-packet.test.ts::exports the guided %s review packet after save and reopen"

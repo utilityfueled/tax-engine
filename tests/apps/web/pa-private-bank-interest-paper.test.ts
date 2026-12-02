@@ -2,6 +2,7 @@
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { PDFDocument } from "pdf-lib";
+import Decimal from "decimal.js";
 import { expect, it } from "vitest";
 import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
 import { confirmGuidedFederalOrdinaryPaperDraft, prepareGuidedFederalBankInterestReturn } from "@/lib/guided-federal-ordinary-paper-sources";
@@ -36,18 +37,23 @@ const w2s: Record<Shape, FictionalW2> = {
 
 interface Interest { box1: string; credits: Array<{ creditedOn: string; amount: string }> }
 
-async function preparedInterest(shape: Shape, interest: Interest, change: { box3?: string; year?: 2025 | 2026; due: string; federalOnly?: boolean }) {
+async function preparedInterest(shape: Shape, interest: Interest, change: { box3?: string; year?: 2025 | 2026; due: string; federalOnly?: boolean; secondBank?: string }) {
   const year = change.year ?? 2025;
   const state = ordinaryW2Interview(year);
   state.segmentation.stateCode = "PA";
   state.segmentation.incomeTypes.push("investments");
   if (year === 2026) state.sectionData.review = { qof2026Disclosure: false };
+  // Above $1,500 Codex's federal step attaches Schedule B (2bd588c4) and needs the year's Part III foreign answers.
+  if (new Decimal(interest.box1).gt(1500)) {
+    state.sectionData.review = { ...state.sectionData.review, scheduleBPartThreeByYear: { [year]: { hasForeignAccounts: false, hasForeignTrust: false } } };
+  }
   const person = needed(state.sectionData["personal-info"]);
   const home = shape === "resident" ? reading : harrisburg;
   Object.assign(person, { addressLine1: home.street, addressLine2: "", city: home.city, state: home.state, zip: home.zip });
   enterGuidedW2(state, 0, w2s[shape]);
   state.sectionData["income-investments"] = { brokerageEntries: [], dividendEntries: [], interestEntries: [{ ...completeInterestSource,
-    sourceTaxYear: String(year), payer: "Synthetic Keystone Community Bank", interestIncome: interest.box1, usSavingsBondInterest: change.box3 ?? "0" }] };
+    sourceTaxYear: String(year), payer: "Synthetic Keystone Community Bank", interestIncome: interest.box1, usSavingsBondInterest: change.box3 ?? "0" },
+    ...(change.secondBank ? [{ ...completeInterestSource, sourceTaxYear: String(year), payer: "Synthetic Lehigh Savings", interestIncome: change.secondBank, usSavingsBondInterest: "0" }] : [])] };
   if (year === 2025 && !change.federalOnly) {
     const base = TaxYearInputSchema.parse(needed(buildTaxInputFromGuidedData(state)));
     const f = shape === "resident" ? paOrdinaryReturnFixture("resident", 2025) : paMoverNonresidentFixture("inbound");
@@ -97,6 +103,14 @@ const cases = {
     shape: "resident", interest: { box1: "1234.56", credits: [{ creditedOn: "2025-12-31", amount: "1234.56" }] }, due: "38",
     page1: { "1a": "58936", "1c": "58936", "2": "1235", "9": "60171", "11": "60171" },
     page2: { "12": "1847", "13": "1809", "24": "1809", "25": "0", "26": "38", "28": "38" }, scheduleA: undefined,
+  },
+  // Reviewer taxpayer 6B: one bank statement of $3,456.78, above the federal $1,500 Schedule B threshold. The 2025 PA
+  // Schedule A still has no dollar threshold, so with no Lines 2-15 amounts there is no Schedule A. 3,456.78 -> 3,457;
+  // line 9 = 58,936 + 3,457 = 62,393; 62,393 x 3.07% = 1,915.4651 -> 1,915; withholding 1,809; line 26 = 106.
+  "resident bank interest above the federal Schedule B threshold": {
+    shape: "resident", interest: { box1: "3456.78", credits: [{ creditedOn: "2025-12-31", amount: "3456.78" }] }, due: "106",
+    page1: { "1a": "58936", "1c": "58936", "2": "3457", "9": "62393", "11": "62393" },
+    page2: { "12": "1915", "13": "1809", "24": "1809", "25": "0", "26": "106", "28": "106" }, scheduleA: undefined,
   },
   // July 15 NY-to-PA mover. $830.40 credited March 31 while domiciled in NY is "interest income earned while a nonresident", a
   // Line 8 reduction ("Non-Residency Period Interest", Schedule A instructions page 2), so Schedule A must be submitted (page 1).
@@ -192,3 +206,10 @@ it("serves the official 2025 Schedule A blank to the private paper panel and no 
   expect(rehearsalBlankFile("2025", "pa-schedule-a")).toEqual(["2025", "pa-schedule-a.pdf"]);
   expect(rehearsalBlankFile("2026", "pa-schedule-a")).toBeNull();
 });
+
+// Codex's federal bank-interest step still binds exactly one bank statement, so two statements hold there.
+it("holds two bank statements at the identified federal bank-interest step", async () => {
+  await expect(preparedInterest("resident", { box1: "1234.56", credits: [{ creditedOn: "2025-12-31", amount: "1234.56" }] },
+    { due: "38", federalOnly: true, secondBank: "200.00" })).rejects.toThrow("Confirm one current domestic bank statement with interest only in Box 1 and no additional Schedule B triggers.");
+});
+

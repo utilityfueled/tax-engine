@@ -71,7 +71,7 @@ lines:
     testRef: "tests/pdf/oh-interest-retirement-official-review.test.ts::applies the retirement income credit tier for a %s pension"
   - line: "held-sources"
     description: "Unsupported interest and retirement combinations keep only reference summaries"
-    formula: "An early code 1 distribution emits no official review pages; tax-exempt Box 8 interest without its issuer allocation and a pension for a New York nonresident are rejected by the existing source methods with specific messages."
+    formula: "An early code 1 distribution emits no official review pages; tax-exempt Box 8 interest without its issuer allocation and a New York nonresident pension reported as resident-period income are rejected by the existing source methods with specific messages (a nonresident pension with no resident amount is now admitted, spec state/oh-pension-nonresident-official-review.yaml)."
     testRef: "tests/pdf/oh-interest-retirement-official-review.test.ts::omits official pages for an early code 1 distribution"
     testRefs:
       - "tests/pdf/oh-interest-retirement-official-review.test.ts::rejects tax-exempt Box 8 interest without its issuer allocation"

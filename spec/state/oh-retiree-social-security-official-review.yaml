@@ -1,0 +1,56 @@
+form: "Ohio retiree with Social Security on the official review"
+fullName: "2025 Ohio IT 1040, Schedule of Adjustments, Schedule of Credits and Schedule of Withholding review pages for a full-year resident with a code 7 pension and Social Security benefits and no W-2"
+taxYear: 2025
+reference: "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+sources:
+  - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+  - "forms/blank/2025/oh-it1040-bundle.pdf (SHA-256 4e6432e23df3bf181a8e9d7ee5d5bb7e2e96a6a21dd65fa39c625fb8a7e2f57c), PDF pages 1-2 (IT 1040), 3-4 (Schedule of Adjustments), 7-8 (Schedule of Credits) and 11-12 (Schedule of Withholding)"
+notes: |
+  Retrieved 2026-12-02; booklet SHA-256 931b21e7484ba96e561cf2346d8a7d2a8005bd990724b5903c9a90acede5f50e.
+  Schedule of Adjustments line 16 (form page 3; booklet printed page 20): deduct the taxable
+  Social Security benefits included in federal AGI (federal 1040 line 6b); R.C. 5747.01(A)(5).
+  Line 47 totals the deductions and transfers to IT 1040 line 2b. The engine records this
+  amount as its internal "27" audit line (line17_socialSecurityDeduction); the review prints it
+  on the official line 16 box.
+  Schedule of Credits line 2 (printed page 28, Table 2 on page 44): retirement income credit
+  $200 when retirement income in Ohio AGI exceeds $8,000; line 4 senior citizen credit $50 for
+  age 65 or older at year end; both need MAGI less exemptions under $100,000.
+  Schedule of Withholding Part C lists each 1099-R with Ohio withholding (box 14), rounded per row.
+  The method admits a full-year resident with no W-2 when a 1099-R or SSA-1099 is present
+  (the header source's W-2 count may then be zero), SSA-1099s of the primary only, and the
+  existing one-code-7 pension rule. Social Security for part-year residents and nonresidents
+  stays held (their IT NRC allocation of the deduction is not part of this method).
+  Expected amounts were derived by hand before running the engine and match the independent
+  reviewer's TP7 row.
+lines:
+  - line: "reviewer-tp7-2025"
+    description: "Reviewer TP7 retiree prints line by line"
+    formula: |
+      1099-R gross and taxable 52,137.84 (federal 4,800.00, Ohio 540.00, code 7). SSA-1099 net benefits 28,800.00. Federal
+      taxable benefits (single base 25,000, adjusted base 34,000): provisional income 52,137.84 + 14,400 = 66,537.84 > 34,000, so the
+      lesser of 0.85 x 28,800 = 24,480 and 0.85 x (66,537.84 - 34,000) + 4,500 = 27,657.16 + 4,500 = 32,157.16 -> 24,480. AGI 52,137.84 + 24,480 = 76,617.84 -> 76,618.
+      Schedule of Adjustments line 16 24,480, line 47 24,480; IT 1040 L1 76,618, L2a 0, L2b 24,480, L3 52,138; L4 2,150 (40,000 <
+      MAGI 52,138 <= 80,000); L5 49,988; L8a 342 + 0.0275 x 23,938 = 1,000.295 -> 1,000; Credits L2 200 (retirement income 52,138 >
+      8,000), L4 50, L10 250, L40 250; IT 1040 L9 250, L10 750; Schedule of Withholding Part C 52,138 / 7 / 4,800 / 540, Part A 540;
+      L14 540; L20 = L22 = 210.
+    testRef: "tests/pdf/oh-retiree-social-security-official-review.test.ts::OH retiree official review prints reviewer TP7 line by line"
+  - line: "held-neighbors"
+    description: "Social Security returns outside the method print no official pages"
+    formula: |
+      No official review pages for a part-year resident with Social Security, or an SSA-1099 of the spouse on a single return
+      (rejected by the shared sources).
+    testRef: "tests/pdf/oh-retiree-social-security-official-review.test.ts::OH retiree official review holds %s"
+  - line: "no-income-source-header"
+    description: "The zero-W-2 header admission needs a 1099-R or SSA-1099"
+    formula: |
+      A full-year resident with no W-2 and no 1099-R or SSA-1099 still fails the header with "this finite header method
+      requires one to seven actual primary ordinary W2s".
+    testRef: "tests/pdf/oh-retiree-social-security-official-review.test.ts::OH retiree official review holds a full-year resident with no W-2, 1099-R or SSA-1099 at the header"
+  - line: "guided-save-reopen"
+    description: "Reviewer TP7 entered through the guided interview survives save and reopen"
+    formula: |
+      No W-2 entries; the 1099-R in the retirement section, the SSA-1099 statement in the Social Security section, the Ohio
+      residency, payment and header confirmations; after saveGuidedFlowState / loadGuidedFlowState the Social Security, retirement
+      amounts and state-return data are unchanged and the packet prints the same IT 1040, Schedule of Adjustments, Schedule of
+      Credits and Schedule of Withholding values (76618, 24480, 52138, 2150, 49988, 1000, 200, 50, 250, 750, 540, 210) with no SSN.
+    testRef: "tests/apps/web/oh-retiree-social-security-saved-round-trip.test.ts::OH retiree with Social Security prints the reviewer TP7 pages after save and reopen"

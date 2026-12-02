@@ -438,8 +438,10 @@ lines:
   - line: "documented-ordinary-employment-dates"
     description: "Use actual employment dates for ordinary withholding-only compensation"
     formula: >-
-      For the ordinary 2026 withholding-only wage draft, each employer ledger
-      may begin after January 1 or end before December 31. Require the existing
+      For the ordinary 2026 wage draft (withholding-only or with an actual
+      timely balance payment, spec state/oh-2026-household-draft.yaml) and the
+      bank interest draft, each employer ledger may begin after January 1 or
+      end before December 31. Require the existing
       complete service and payment period confirmation and exact reconciliation
       to the current original W-2. The service rows for each original must still
       be contiguous and nonoverlapping within their documented span, and each

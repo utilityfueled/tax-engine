@@ -39,7 +39,7 @@ Guided intake (round two):
 
 Local and Philadelphia tax on the Ohio return (14e0cd52): for the two PA/Ohio pairs, a positive local row now rejects with a routing message instead of the generic Ohio local message. Philadelphia Wage Tax on an Ohio resident routes to the City of Philadelphia refund petition; a PA resident's Ohio municipal tax routes to the municipality's administrator (city, RITA or CCA). Sources: R.C. 5747.05(A)(3), R.C. 718.01(U)(1)(c), R.C. 718.19(A), IT 1040 booklet p.40 and p.47, PA G-L instructions p.3, Philadelphia Wage Tax page.
 
-Ohio line 1 cents (79dbed9c): line 1 keeps cents (Ohio lane decision aea07797), so 40,000.40 takes the 2,150 exemption tier; the booklet p.7 says to round all figures. Recorded, not changed.
+Ohio line 1 rounding: recorded in 79dbed9c as a disagreement (cents kept, 40,000.40 took exemption 2,150). Settled by the Ohio lane's round two (abaf2034): line 1 is rounded once, so 40,000.40 gives line 1 40,000, exemption 2,400, tax 660, refund 40 (test updated in the merge).
 
 ## Independent reviewer comparison
 
