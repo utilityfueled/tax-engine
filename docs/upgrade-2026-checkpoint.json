@@ -25,7 +25,7 @@
     "latestHostedAiBillingEvidenceKey": "activeContinuation.dec01HostedAiReservationReplay",
     "latestDatedRetirementEvidenceKey": "activeContinuation.dec01DatedRetirementOriginals",
     "aiSourceFirstCaseReviewEvidenceKey": "activeContinuation.dec01WorkspaceDocumentCount",
-    "asOf": "2026-12-01",
+    "asOf": "2026-12-02",
     "branch": "main",
     "latestLeadFormPublicationEvidenceKey": "activeContinuation.dec01LeadFormIndependentReadback",
     "latestSelfHostLifecycleEvidenceKey": "activeContinuation.dec01NativeF6bLifecycle",
@@ -41,11 +41,11 @@
     "latestSpecReferenceEvidenceKey": "activeContinuation.dec01SupplementalSpecReferences",
     "latestOhioTraditionalLevyEvidenceKey": "activeContinuation.dec01TraditionalSchoolGuidedLevy",
     "currentLocalReleaseCheck": {
-      "source": "d65ff231da7d26a5ae2b54b79329813e0574ab97",
-      "status": "Mac release passed, including corrected 2026 deductions and payment-voucher templates. Unit and coverage each passed 32,814 tests with 96 skips and 88.85% branch coverage. Two independent PostgreSQL ledgers passed 44 checks each. Both dependency audits found zero advisories. Chromium passed 659 of 664 cases with five skips and clean teardown. All 21 exit receipts are zero. Later HSA, pension, educator refund and line 36 changes are under separate verification.",
-      "path": ".local/upgrade-evidence/dec01-release-verification/d65ff231da7d26a5ae2b54b79329813e0574ab97/frozen-app-checks",
+      "source": "08b6349e386273ad51d7549b68ebc82963cae56e",
+      "status": "All 21 local Mac release checks passed on 08b6349e3. The test and coverage runs each passed 32,957 tests with 96 skips. Branches 88.84%, functions 90.06%. Chromium passed 659 cases with five skips. Both dependency audits and both 44-check PostgreSQL ledger runs passed. The frozen c38c25afb release check is in progress.",
+      "path": ".local/upgrade-evidence/dec01-release-verification/08b6349e386273ad51d7549b68ebc82963cae56e/frozen-app-checks",
       "workers": 2,
-      "lastPassingCombinedEvidenceKey": "activeContinuation.dec02CommonPaperReturns.macD65"
+      "lastPassingCombinedEvidenceKey": "activeContinuation.dec02CommonPaperReturns.mac08b"
     },
     "latestExactBillingPostgresEvidenceKey": "activeContinuation.dec01FinalOrdinaryPostgres",
     "latestOhioEarnedSchoolGuidedDraftEvidenceKey": "activeContinuation.dec01OhioEarnedSchoolGuidedSettlement",
@@ -471,6 +471,21 @@
   },
   "activeContinuation": {
     "dec02CommonPaperReturns": {
+      "mac08b": {
+        "source": "08b6349e386273ad51d7549b68ebc82963cae56e",
+        "receipt": ".local/upgrade-evidence/dec01-release-verification/08b6349e386273ad51d7549b68ebc82963cae56e/frozen-app-checks",
+        "result": "All local release gates passed. The protected hosted rehearsal began after admission."
+      },
+      "bankCdPenalty": {
+        "source": "7f935f5d5d93ea5ef416a58b896929bd138a9aca",
+        "receipt": ".local/upgrade-evidence/dec02-cd-penalty-browser/summary.json",
+        "result": "A W-2 worker reported $1,500.01 in CD interest and a $1,520.50 early withdrawal penalty. The two reopened returns had actual Form 1040, Schedule 1, Schedule B and original W-2s. Sixteen downloads matched. The 2025 return showed $69 due and provisional 2026 showed $17 due."
+      },
+      "otherPrintedPayrollAmounts": {
+        "box12": "caa7205aa. Six annual originals previously produced incorrect wage-only filing copies. Code K and Code Z now require Schedule 2 review. Code T requires Form 8839. First confirmation and recorded older confirmations both stopped.",
+        "allocatedTips": "655c69f5d. Both annual W-2s previously printed an unchanged 1040 with $1,000 in allocated tips. The ordinary single and household paths now read Box 8 from the original, ask for tip records and direct the worker to Form 4137. An unreadable cell remains unknown. Verified on upper and lower employee Copy B panels.",
+        "receipts": [".local/upgrade-evidence/dec02-protected-w2-joint-successor/printed-payroll-codes-reviewed.log", ".local/upgrade-evidence/dec02-w2-clean-test-setup/box12-forms-green.log", ".local/upgrade-evidence/dec02-w2-clean-test-setup/box8-green.log", ".local/upgrade-evidence/dec02-w2-clean-test-setup/box8-cells.log"]
+      },
       "soleEarnerJoint": {
         "source": "73804271e59759b021bbceeece4963c2607f0ef0",
         "receipt": ".local/upgrade-evidence/dec02-joint-single-earner/summary.json",
