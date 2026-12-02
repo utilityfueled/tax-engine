@@ -128,6 +128,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
             {lines["3a"] && <>
               <div><dt>Qualified dividends · line 3a</dt><dd>${lines["3a"]}</dd></div>
               <div><dt>Ordinary dividends · line 3b</dt><dd>${lines["3b"]}</dd></div>
+              {lines["7a"] !== undefined && <div><dt>Capital gain distributions · line 7a</dt><dd>${lines["7a"]}</dd></div>}
             </>}
             {lines["2b"] && <>
               <div><dt>Taxable bank interest · line 2b</dt><dd>${lines["2b"]}</dd></div>

@@ -35,3 +35,11 @@ lines:
       by $5,901. For 2026 the provisional $53,901 taxable exceeds $49,450 by $4,451.
       If both worksheet inputs round to zero use regular tax.
     testRef: "tests/engine/forms/ordinary-fund-distribution.test.ts::taxes only the capital amount above the annual zero rate threshold at fifteen percent"
+  - line: "ordinary interview confirmation and reopen"
+    formula: |
+      Enter the W-2 and one Form 1099-DIV with the actual year, payer, owner, account
+      and distribution amounts. Match the original recipient TIN ending and the
+      actual capital gain/loss records during review. Save the answers locally and
+      revalidate the source and all exception conditions when reopening. Reject a
+      stale source or changed eligibility before preparing paper.
+    testRef: "tests/apps/web/ordinary-fund-distribution-saved.test.ts::reopens the verified single-fund case and rejects changed fund or capital facts"
