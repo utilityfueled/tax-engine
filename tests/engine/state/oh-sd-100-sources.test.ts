@@ -364,7 +364,7 @@ describe('OH SD helper', () => {
       const { buildOhioSchoolDistrictSource } = await import('@/engine/state/oh-sd-100-sources.js');
       const invoke = () => buildOhioSchoolDistrictSource(input, calculateFederalTax(schoolDistrictSourcesFixture()), actualOhioContext(schoolDistrictSourcesFixture()));
       expect(invoke).not.toThrow(TypeError);
-      expect(invoke).toThrow(/W2|finite|unsupported|method/i);
+      expect(invoke).toThrow(/W2|finite|unsupported|method|classification confirmation/i);
     });
   const cashCases: [string, (f: SchoolDistrictFixtureInput) => void, RegExp][] = [
     ['wrong account owner', f => { f.ohioSchoolDistrict.payments.account.accountSsn = '900-70-0999'; }, /owner|identity|account/i],

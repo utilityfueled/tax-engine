@@ -91,16 +91,43 @@ describe('OH SD full-year register cohorts', () => {
     expect(result.it1040.line14_ohioWithholding.toFixed(0)).toBe('3000');
   });
 
+  it('OH SD withholding rounds each Schedule of SD Withholding row before Part A totals them', () => {
+    // Two employers, each W-2 Box 19 450.50 for Hillsdale 0302 (Box 1 40,000 each). Per row: 451 + 451 = 902.
+    // Rounding the exact total (901.00) instead would give 901. Tax 80,000 x .0125 = 1,000; due 1,000 - 902 = 98.
+    const input = schoolDistrictSourcesFixture('450.50');
+    const first = schoolW2(input), packet = schoolW2Packet(input), coverage = input.ohioSchoolDistrict.w2Sources[0];
+    if (!coverage || !packet.localRows[0] || !packet.stateRows[0]) throw new Error('Fictional rows missing');
+    Object.assign(first, { wages: '40000', federalWithheld: '5000', socialSecurityWages: '40000', socialSecurityWithheld: '2480', medicareWages: '40000', medicareWithheld: '580',
+      stateWages: '40000', stateTaxWithheld: '1500', localWages: '40000' });
+    Object.assign(packet.stateRows[0], { wages: '40000', withheld: '1500' });
+    Object.assign(packet.localRows[0], { wages: '40000', withheld: '450.50' });
+    const second = structuredClone(first);
+    Object.assign(second, { employer: { name: 'FICTIONAL-SD-SECOND-EMPLOYER', ein: '91-0000303' } });
+    if (!second.stateLocalSources?.stateRows[0]) throw new Error('Fictional second packet missing');
+    second.stateLocalSources.stateRows[0].employerStateID = 'PRIVATE-OH-EMPLOYER-ID-0303';
+    input.w2s.push(second);
+    input.ohioSchoolDistrict.w2Sources.push({ ...structuredClone(coverage), w2Index: 1, sourceReference: 'PRIVATE-CHECKED-SECOND-W2' });
+    Object.assign(input.ohioSchoolDistrict.payments, { remainingTaxPayment: { status: 'unpaid', sourceReference: 'PRIVATE-EXPLICIT-SD-BALANCE-UNPAID', sourceFactsConfirmed: true } });
+    Object.assign(input.ohioSchoolDistrict.payments.account, { currentOriginalReturnPaymentCredited: '0' });
+    bindSchoolDistrictFixture(input);
+    const s = sd(input);
+    expect([s.line7_earnedIncomeTax, s.line11_sdWithholding, s.line16_taxDue].map(text)).toEqual(['1000', '902', '98']);
+  });
+
   it('OH SD existing Hillsdale cohort is unchanged', () => {
     const s = sd(schoolDistrictSourcesFixture());
     expect([s.line7_earnedIncomeTax, s.line11_sdWithholding, s.line21_refund].map(text)).toEqual(['1000', '1100', '100']);
   });
 
   const moves = [
-    { kind: 'Hillsdale earned to Wooster non-taxing', build: hillsdaleToWooster, schedule: [['0302', 212, '0.5808'], ['8510', 153, '0.4192']],
+    { kind: 'Hillsdale earned to Wooster non-taxing', build: hillsdaleToWooster, schedule: [['0302', 212, '0.5808'], ['8510', 153, '0.4191']],
       details: [['0302', 'earned_income', '0.5808', '46464', '581']], lines: ['0', '581', '581', '1000', '419', '419'] },
-    { kind: 'Wooster non-taxing to Talawanda traditional', build: woosterToTalawanda, schedule: [['8510', 90, '0.2466'], ['0909', 275, '0.7534']],
+    { kind: 'Wooster non-taxing to Talawanda traditional', build: woosterToTalawanda, schedule: [['8510', 90, '0.2465'], ['0909', 275, '0.7534']],
       details: [['0909', 'traditional', '0.7534', '58652', '587']], lines: ['587', '0', '587', '600', '13', '13'] },
+    // Hillsdale 212 days .5808: line 29 = line 32 = round(80,000 x .5808) = 46,464, tax 581. Talawanda 153 days .4191
+    // (truncated; rounding would give .4192): line 22 = round(77,850 x .4191 = 32,626.935) = 32,627, tax 326. 907 tax, 1,000 withheld, refund 93.
+    { kind: 'Hillsdale earned to Talawanda traditional', build: hillsdaleToTalawanda, schedule: [['0302', 212, '0.5808'], ['0909', 153, '0.4191']],
+      details: [['0302', 'earned_income', '0.5808', '46464', '581'], ['0909', 'traditional', '0.4191', '32627', '326']], lines: ['326', '581', '907', '1000', '93', '93'] },
   ];
   it.each(moves)('OH SD in-Ohio move prorates the taxing district by its residency factor: $kind', ({ build, schedule, details, lines }) => {
     const hillsdale = calculate(schoolDistrictSourcesFixture());
@@ -120,7 +147,6 @@ describe('OH SD full-year register cohorts', () => {
     ['a lookup name differing from the register', () => { const f = talawandaTraditional(); f.ohioSchoolDistrict.residence.lookup.districtName = 'Talawanda LSD'; bindSchoolDistrictFixture(f); return f; }, /official district lookup does not match/],
     ['a printed code differing from its classification', () => { const f = woosterNonTaxingErroneous(); const c = f.ohioSchoolDistrict.w2Sources[0]?.localRows[0]; if (c) c.districtCode = '0909'; bindSchoolDistrictFixture(f); return f; }, /does not identify the selected district/],
     ['school withholding classified to a non-taxing code', () => { const f = woosterNonTaxingErroneous(); const c = f.ohioSchoolDistrict.w2Sources[0]?.localRows[0]; const row = schoolW2Packet(f).localRows[0]; if (c && row) { c.districtCode = '8510'; row.localityName = 'WOOSTER CSD 8510'; schoolW2(f).localityName = 'WOOSTER CSD 8510'; } bindSchoolDistrictFixture(f); return f; }, /does not identify the selected district/],
-    ['a move between two taxing districts', hillsdaleToTalawanda, /factor-rounding decision/],
     ['a move calendar that leaves a gap', () => { const f = hillsdaleToWooster(); const p = f.ohioSchoolDistrict.residence.periods[1]; if (p) p.from = '2025-08-02'; bindSchoolDistrictFixture(f); return f; }, /earlier home then the current home/],
     ['an earlier home lookup naming another district', () => { const f = hillsdaleToWooster(); const move = Reflect.get(f.ohioSchoolDistrict, 'inOhioMove') as { priorHome: { lookup: { districtName: string } } }; move.priorHome.lookup.districtName = 'Talawanda CSD'; bindSchoolDistrictFixture(f); return f; }, /earlier Ohio home and its official district lookup/],
     ['an earlier home at the current address', () => { const f = hillsdaleToWooster(); const move = Reflect.get(f.ohioSchoolDistrict, 'inOhioMove') as { priorHome: { originalAddress: unknown; lookup: { originalAddress: unknown } } }; move.priorHome.originalAddress = structuredClone(f.taxpayer.address); move.priorHome.lookup.originalAddress = structuredClone(f.taxpayer.address); bindSchoolDistrictFixture(f); return f; }, /earlier Ohio home and its official district lookup/],

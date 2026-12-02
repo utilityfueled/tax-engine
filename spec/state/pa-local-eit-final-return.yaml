@@ -19,15 +19,28 @@ notes: |
   "2025 - January" SHA-256 be26dbeec35e79faa2862a1193f924f1847a4d93d95ae791e401de01df5eccf9,
   "2025 - July" SHA-256 db9bcbb0b50b661ab671c47bcc273dc4454f22869af3e47eb8f8978f06ace4e8,
   "2026 - January" SHA-256 a72a1a57d418df64f25b87d6f0e0055be14657d76023f6adceba57ce2dd339c2 (CSV exports).
-  A 2025 row is admitted only where the January and July 2025 registers agree on rates.
-  2026 uses the January 2026 register; no July 2026 register period is offered, so 2026
-  results are provisional. Admitted PSD rows (total resident % / municipal nonresident %):
+  A 2025 row is admitted only where the January and July 2025 registers agree on rates,
+  or where the collector's own published 2025 rate settles a disagreement (Lancaster City).
+  2026 uses the January 2026 register, checked against the current official report
+  "Official Rates as of June 15, 2026" (report EitWithCollector_Dyn_Excel, retrieved
+  2026-12-02, CSV SHA-256 b9ca4a95980ccaecff65dd5b5c77d1b473802ed1b18ad8a81a383b844a17d7f1;
+  the historic page still offers no "2026 - July" period). Every admitted 2026 rate is the
+  same in both; the June 2026 report names Berkheimer as collector for Lower Merion and
+  Upper Merion, where the January 2026 export left it blank. 2026 results stay provisional. Admitted PSD rows (total resident % / municipal nonresident %):
   460301 Cheltenham Twp 1.5/1 (Berkheimer, Montgomery TCD, municipal LIE 2000);
   460101 Abington Twp 1/1 (Berkheimer); 460701 Lower Merion Twp 0/0 (no EIT levied);
   220401 Harrisburg City 2/1 (Keystone, Dauphin TCD); 220102 Lower Paxton Twp 2/1 (Keystone);
   140407 State College Boro 2.25/1 (Centre Tax Agency, Centre TCD);
   231303 Upper Darby Twp 0/0 in 2025, 1/1 from 01/01/2026 (Keystone, LIE 12000 in 2026).
-  Lancaster City is excluded: the January and July 2025 registers disagree (0.6 vs 1.1).
+  361001 Lancaster City 1.6/1 in 2025 and 2026 (Lancaster County Tax Collection Bureau,
+  Lancaster TCD). The January 2025 export (last updated 6/26/2024) shows municipal 0.6
+  (total 1.1); the July 2025 export (last updated 1/10/2025) shows municipal 1.1 effective
+  01/01/2025 (total 1.6). The collector settles it: LCTCB "Lancaster TCD Tax Rates 2025"
+  (https://www.lctcb.org/wp-content/uploads/Lancaster-TCD-Tax-Rates_2025-2.pdf) prints
+  "LANCASTER CITY 361001 1.60 1.00 52.00$ LCTCB New EIT Rate for 2025", and the 2025 Tax
+  Return Instructions (https://www.lctcb.org/wp-content/uploads/2025-Tax-Return-Instructions-1.pdf)
+  print "Lancaster City 361001 1.60% 0.016" and "New for 2025 - Lancaster City & City
+  Annexes have raised their rate to 1.60%". The January 2025 export predates the update.
   510101 Philadelphia is outside Act 32 (LTEA "tax officer" excludes a county of the
   first class; LTEA 512(a)(3)(iii)); a Philadelphia residence rejects here.
 
@@ -54,7 +67,7 @@ notes: |
 lines:
   - line: "register"
     description: "Year-keyed verified PSD register with collector and TCD"
-    formula: "2025 and 2026 rows as listed in notes; Upper Darby 0 in 2025 and 1 in 2026; unknown PSD or Lancaster City returns undefined; Philadelphia 510101 is identified as outside Act 32"
+    formula: "2025 and 2026 rows as listed in notes; Upper Darby 0 in 2025 and 1 in 2026; Lancaster City 1.6 in 2025 and 2026; unknown PSD returns undefined; Philadelphia 510101 is identified as outside Act 32"
     testRef: "tests/engine/state/pa-local-eit-final-return.test.ts::PA local register returns only verified year-keyed rows"
   - line: "1-16-full-year"
     description: "Full-year Cheltenham resident, one W-2, work location Abington"
@@ -120,3 +133,11 @@ lines:
     description: "Reviewer A4: Whitemarsh (1.25%) resident; Allentown (NR 1.28%) employer and a Box 16 41,250.05 / Box 18 35,250.05 employer"
     formula: "L1 28,640.40 + 41,250.05 = 69,890; L9 874; worksheet 28,640.40 x .0003 = 8.59 disallowed, 358.01 allowed; L10 round(358.01 + 440.63) = 799; L16 75; L19 75"
     testRef: "tests/engine/state/pa-local-eit-reviewer-crosscheck.test.ts::PA local reviewer A4 two employers use Box 16 and disallow the Allentown increment: %s"
+  - line: "stale-confirmations"
+    description: "A current business or other earned-income original contradicts the confirmed W-2-only scope and holds the return"
+    formula: "The local return taxes net profits (CLGS-32-1 lines 5-7: net profits, line 8 = line 4 + line 7) and other earned income (line 2). A saved Schedule C, Schedule F, 1099-NEC, 1099-K, Schedule K-1, a business crypto activity, Form 4137, Form 8919 or a 1099-MISC beside the noNetProfitsOrLossesConfirmed / noOtherEarnedIncomeConfirmed facts holds with a specific message before any W-2-only projection is prepared. Codex regression: full-year Cheltenham (1.5%), W-2 60,000, local withholding 950, plus a primary Schedule C operated in Cheltenham with 10,000 receipts and no expenses. The W-2-only projection would print line 8 60,000, line 9 900 and a 50 refund; the correct return has line 8 70,000, line 9 1,050 and 100 due, so it is held until local net profits are supported"
+    testRef: "tests/engine/state/pa-local-eit-stale-confirmations.test.ts::PA local holds a saved Schedule C beside the no-net-profit confirmation"
+  - line: "guided-interview"
+    description: "Guided interview section for the Act 32 local return: register residence, dates, W-2 Boxes 18-20, confirmation, preview, review page and save/reopen"
+    formula: "Residence municipality and PSD are chosen from the qualified register rows only (municipality name copied from the row); any other PSD holds with a message naming the collector to contact (the register's collector and TCD for the same county prefix, the DCED Find Local Tax page otherwise, the Philadelphia Department of Revenue for 510101). Each printed W-2 local row is entered as Box 18/19/20; a blank box is unknown and holds ('enter 0 only when the W-2 prints 0'), and every value must equal the W-2 original entered in Wages. Confirmation captures the owner and the printed rows; any edit or changed W-2 holds until reconfirmed. The confirmed draft replays into paLocalEITSources through buildGuidedStateOriginals (so the review packet adds the local page), the preview shows lines 8, 9, 10, 13, 14, 15 and 19 per municipality or the hold message without hiding the PA-40, and the review page lists each municipality. Local edits do not invalidate the PA-40 records. Hand-derived fixture: Cheltenham 460301 (1.5%), Abington work site (NR 1%), Box 16/18 30,000, Box 19 475: line 9 450, line 10 475, refund 25. Estimated payments and prior-year credits are not collected in this section; the taxpayer must confirm there are none."
+    testRef: "tests/apps/web/guided-pa-local-eit.test.ts::PA local guided section confirms, saves, reopens and previews the Act 32 return"
