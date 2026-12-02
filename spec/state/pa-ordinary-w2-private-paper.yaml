@@ -226,11 +226,14 @@ lines:
       attaches the federal Schedule B with the year's Part III answers,
       2bd588c4, and the PA packet prints unchanged: reviewer taxpayer 6B,
       3,456.78 -> line 2 3457, 9 62393, 12 1915, 13 1809, 26 106, no PA
-      Schedule A). Two bank statements hold at the federal step. Line 2 is Schedule A Line 16;
+      Schedule A). Two bank statements hold at the federal step ("Confirm the
+      taxable interest and other boxes on one current domestic statement and
+      review the Schedule B questions", main a1bd61d8). Line 2 is Schedule A Line 16;
       Lines 9 and 11 are Line 1c plus Line 2. Schedule A Line 8 instructions
       (IN page 2): reductions include "interest income earned while a
       nonresident", described as "Non-Residency Period Interest"; that is the
-      only Schedule A adjustment printed here. The official Schedule A page 1 is
+      only Schedule A adjustment printed here besides Line 7 (see
+      treasury-interest-schedule-a-line-7). The official Schedule A page 1 is
       filled for the taxpayer oval with all sixteen whole-dollar lines,
       flattened without review marks, and appended after the PA-40.
       Hand-derived: Reading resident, W-2 58,936.00 and 1,809.34, bank interest
@@ -241,16 +244,50 @@ lines:
       from rounded lines 1 1251, 4 1251, 8 830, 9 830, 10 421, 16 421 (other
       lines 0); PA-40 Line 2 421, 9 and 11 24421, 24,421 x 3.07% = 749.7247 -> 12
       750, 13 737, 26 and 28 13. Holds: a required Schedule A with no or a
-      changed official template; U.S. Treasury interest (Box 3, a Line 7 case),
-      which both the PA ordinary interest method and the federal step reject.
-      The 2026 wage and interest interview stays unprinted.
+      changed official template. The 2026 wage and interest interview stays
+      unprinted.
     testRef: "tests/apps/web/pa-private-bank-interest-paper.test.ts::prints the %s on the private PA-40 and attaches Schedule A only when required"
     testRefs:
       - "tests/apps/web/pa-private-bank-interest-paper.test.ts::holds a required Schedule A when the official Schedule A template is missing"
       - "tests/apps/web/pa-private-bank-interest-paper.test.ts::holds two bank statements at the identified federal bank-interest step"
-      - "tests/apps/web/pa-private-bank-interest-paper.test.ts::holds U.S. Treasury interest at the PA interest method and the identified federal bank-interest step"
       - "tests/apps/web/pa-private-bank-interest-paper.test.ts::keeps the 2026 wage and bank interest Pennsylvania return unprinted"
       - "tests/apps/web/pa-private-bank-interest-paper.test.ts::serves the official 2025 Schedule A blank to the private paper panel and no 2026 Schedule A"
+  - line: "treasury-interest-schedule-a-line-7"
+    description: "A full-year resident's U.S. Treasury interest (Form 1099-INT Box 3) goes on PA Schedule A Lines 1 and 7 and stays off PA-40 Line 2"
+    formula: |
+      Main's federal bank-interest step admits Box 3 for the single wage earner
+      once the Box 3 reporting facts are confirmed (a1bd61d8), and reports Box 1
+      plus Box 3 on Form 1040 line 2b. PA-40 A (EX) IN 04-25 page 4 (blank
+      SHA-256 dd32da96a856d033725e772c9a7dc4339131b4abe776e4caa4e7de722c0cbfce):
+      Line 1 includes "any other federally taxable interest income ...
+      including, but not limited to, U.S. government interest"; Line 7: "Enter
+      the amount of any interest income from direct obligations of the U.S.
+      Government (U.S. Treasury Bonds, Notes, Bills, Certificates, and Savings
+      Bonds)". So Box 3 is not PA-taxable and stays off PA-40 Line 2, but it is
+      on Schedule A Lines 1 and 7, and Schedule A must be submitted because
+      Line 7 carries an amount (WHO MUST COMPLETE, page 1). The federal step
+      confirms the entire Box 3 is taxable this year, so no amount sits on
+      federal Schedule B line 3.
+      Hand-derived, reviewer taxpayer 6C: Reading resident, W-2 58,936.00 and
+      1,809.34, Box 1 3,456.78, Box 3 512.34. Schedule A Line 1 3,969.12 -> 3969,
+      4 3969, 7 512.34 -> 512, 9 512, 10 3969 - 512 = 3457, 16 3457, other lines
+      0. PA-40 Line 2 3457, 9 and 11 58,936 + 3,457 = 62393, 62,393 x 3.07% =
+      1,915.4651 -> 12 1915, 13 and 24 1809, 26 and 28 106. Box 3 only (Box 1
+      0.00, Box 3 1,500.00, no dated Box 1 credits): Schedule A Lines 1, 4, 7
+      and 9 1500, 10 and 16 0; PA-40 Line 2 blank, 9 58936, 58,936 x 3.07% =
+      1,809.3352 -> 12 1809, 13 1809, 26 0.
+      Holds with "U.S. Treasury interest (Form 1099-INT Box 3) is printed on PA
+      Schedule A Line 7 only for a full-year 2025 resident": a part-year
+      resident or nonresident (the Box 3 amount would need its own period
+      allocation between Lines 7 and 8) and 2026.
+    testRef: "tests/apps/web/pa-private-bank-interest-paper.test.ts::prints a resident's U.S. Treasury interest on PA Schedule A Line 7 and keeps it off PA-40 Line 2"
+    testRefs:
+      - "tests/apps/web/pa-private-bank-interest-paper.test.ts::prints a resident's Box 3 only Treasury interest on PA Schedule A with PA-40 Line 2 blank"
+      - "tests/apps/web/pa-private-bank-interest-paper.test.ts::holds a part-year mover's U.S. Treasury interest with the PA Schedule A Line 7 message"
+      - "tests/engine/state/pa-treasury-interest.test.ts::PA ordinary puts a resident's Box 3 Treasury interest on Schedule A Line 7"
+      - "tests/engine/state/pa-treasury-interest.test.ts::PA 2026 draft holds Box 3 Treasury interest with the Schedule A Line 7 message"
+      - "tests/engine/state/pa-independent-reviewer-taxpayers.test.ts::taxpayer 6C 2025 PA-40 and Schedule A match the reviewer"
+      - "tests/engine/state/pa-independent-reviewer-taxpayers.test.ts::taxpayer 6C 2026 draft holds with the Schedule A Line 7 message"
   - line: "schedule-c-paper"
     description: "Print PA-40 Line 4 and PA Schedule C for the W-2 and business confirmed at the identified federal Schedule C step"
     formula: |
