@@ -97,6 +97,29 @@ lines:
       Mover: IT 1040 prints 61401, 59251, 1255, 503, 752, 801, 49; IT NRC prints 61001, 36600,
       .4006, 503; Schedule of Withholding prints 36600 and 801. No amount prints with cents.
     testRef: "tests/pdf/oh-cents-official-review.test.ts::OH cents official review prints whole dollars for the %s"
+  - line: "two-employer-box17-cents"
+    description: "Codex PR #14 review: two Ohio employers with cents in Box 17 print one consistent withholding total"
+    formula: |
+      Full-year Columbus resident, W-2s 35,000 (Box 17 600.49) and 15,200 (Box 17 400.49).
+      Federal AGI 50,200 = Ohio AGI = MAGI; exemption 2,150 (40,000 < MAGI <= 80,000,
+      booklet p. 17); line 5 48,050; tax 342 + 0.0275 x (48,050 - 26,050) = 342 + 605 = 947.
+      Schedule of Withholding Part B rows 600.49 -> 600 and 400.49 -> 400 (booklet p. 5, round
+      each figure; Part A line 1 totals the rows); line 14 = Part A line 1 = 1,000 (not the
+      exact total 1,000.98 rounded once, 1,001); refund 1,000 - 947 = 53. The W-2 originals keep
+      600.49 and 400.49. The same reporting calculation feeds Schedule W, line 14 and the refund:
+      the IT 1040 prints 1000 and 53 and never 1001 or 54. If the printed rows ever differ from
+      line 14 the official review throws "Ohio official review: Schedule of Withholding rows do
+      not total IT 1040 line 14" instead of dropping the pages.
+    testRef: "tests/pdf/oh-cents-official-review.test.ts::OH cents official review prints one withholding total for two employers with Box 17 cents"
+  - line: "withholding-mismatch-hold"
+    description: "A Schedule of Withholding total that differs from line 14 holds with a message instead of dropping the pages"
+    formula: |
+      Before this rule the ordinary official review returned no pages at all when the printed rows
+      differed from line 14, so the whole IT 1040 vanished without a reason. It now throws
+      "Ohio official review: Schedule of Withholding rows do not total IT 1040 line 14". The test
+      skews line 14 by one dollar through the adapter and checks that the unskewed return prints
+      and the skewed one throws without writing an IT 1040 page.
+    testRef: "tests/pdf/oh-withholding-mismatch-hold.test.ts::OH official review holds with a message when Schedule of Withholding rows differ from line 14"
   - line: "guided-save-reopen"
     description: "A cents single resident entered through the guided interview survives save and reopen"
     formula: |

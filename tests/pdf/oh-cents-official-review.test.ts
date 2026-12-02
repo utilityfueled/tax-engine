@@ -8,7 +8,8 @@ import { calculateFederalTax } from '@/engine/federal.js';
 import { prepareOhioResidencyReview } from '@/engine/state/oh-residency-source.js';
 import { fillOhioReferenceForms } from '@/pdf/mappings/2025/fill-oh-reference-forms.js';
 import { redactReviewIdentifiers } from '@/pdf/redact-review-identifiers.js';
-import { ohioMoverWithHeader } from '../fixtures/oh-mover-official-review.js';
+import { ohioMoverWithHeader, residentTwoEmployers } from '../fixtures/oh-mover-official-review.js';
+import { calculateOhioResidentReturnFromFederal } from '@/engine/state/oh-engine.js';
 import { centsMover, centsResident } from '../fixtures/oh-cents-source-rounding.js';
 
 // Each case renders and extracts several official PDFs; allow for a loaded machine.
@@ -57,5 +58,25 @@ it.each([
       const found = words(join(dir, name));
       for (const value of values) expect(found, `${name} ${value}`).not.toContain(value);
     }
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+it('OH cents official review prints one withholding total for two employers with Box 17 cents', async () => {
+  // Codex PR #14 review fixture: Box 17 600.49 and 400.49 print as 600 and 400, line 14 is their sum 1,000, refund 1,000 - 947 = 53.
+  const shape = { ...residentTwoEmployers, statements: residentTwoEmployers.statements!.map((statement, index) => ({
+    ...statement, rows: statement.rows.map(row => ({ ...row, withheld: index === 0 ? '600.49' : '400.49' })) })) };
+  const input = ohioMoverWithHeader(shape), federal = calculateFederalTax(input);
+  expect(input.w2s.map(w2 => w2.stateLocalSources?.stateRows[0]?.withheld)).toEqual(['600.49', '400.49']);
+  const result = calculateOhioResidentReturnFromFederal({ taxInput: input, federalResult: federal });
+  expect([result.it1040.line10_taxAfterCredits, result.it1040.line14_ohioWithholding, result.it1040.line26_refund].map(value => value.toFixed())).toEqual(['947', '1000', '53']);
+  const dir = await mkdtemp(join(tmpdir(), 'oh-cents-review-'));
+  try {
+    const out = await fillOhioReferenceForms(redactReviewIdentifiers(input), federal, dir, {}, prepareOhioResidencyReview(input));
+    expect(out.filledForms.map(file => basename(file)).filter(name => name.endsWith('-review.pdf')).sort()).toEqual(['oh-it-1040-review.pdf', 'oh-schedule-of-withholding-review.pdf']);
+    const it1040 = words(join(dir, 'oh-it-1040-review.pdf')), schedule = words(join(dir, 'oh-schedule-of-withholding-review.pdf'));
+    for (const value of ['50200', '2150', '48050', '947', '1000', '53']) expect(it1040, `IT 1040 ${value}`).toContain(value);
+    for (const value of ['1001', '54']) expect(it1040, `IT 1040 ${value}`).not.toContain(value);
+    for (const value of ['35000', '600', '15200', '400', '1000']) expect(schedule, `Schedule W ${value}`).toContain(value);
+    for (const value of ['601', '401', '1001']) expect(schedule, `Schedule W ${value}`).not.toContain(value);
   } finally { await rm(dir, { recursive: true, force: true }); }
 });

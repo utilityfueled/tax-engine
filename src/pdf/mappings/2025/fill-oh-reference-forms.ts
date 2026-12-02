@@ -342,7 +342,11 @@ async function renderOhioOrdinaryOfficialReview(
   const pensionRows=pensionForms.filter(form=>d(form.stateWithheld??'0').gt(0));
   const printedWithholding=withholdingRows.reduce((sum,{row})=>sum.plus(roundDollar(row.withheld)),d(0))
     .plus(pensionRows.reduce((sum,form)=>sum.plus(roundDollar(d(form.stateWithheld??'0'))),d(0)));
-  if(!result.it1040.line14_ohioWithholding.eq(printedWithholding))return [];
+  // Spec state/oh-cents-source-rounding.yaml#two-employer-box17-cents: the adapter rounds each row once
+  // (booklet p. 5; Part A line 1 totals the rows), so a difference here is a defect, never a cohort exit.
+  // Hold with a message rather than silently dropping every official page.
+  if(!result.it1040.line14_ohioWithholding.eq(printedWithholding))
+    throw new Error('Ohio official review: Schedule of Withholding rows do not total IT 1040 line 14');
   if(resident&&(!original.ohioReturnHeaderSources||original.ohioResidency?.residentCreditSources||result.residentCredit||
     original.standardDeductionFacts?.primaryCanBeClaimedAsDependent!==false||
     original.standardDeductionFacts.primaryDeathDate||statements.some(({w2,sources,oh})=>sources.stateRows.length!==1||!oh[0]?.wages.eq(w2.wages))))return [];
