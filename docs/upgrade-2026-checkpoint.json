@@ -29,7 +29,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "88284e3f6",
+    "latestScopedApplicationCommit": "305a77b80",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -38,9 +38,9 @@
     "latestSpecReferenceEvidenceKey": "activeContinuation.dec01SupplementalSpecReferences",
     "latestOhioTraditionalLevyEvidenceKey": "activeContinuation.dec01TraditionalSchoolGuidedLevy",
     "currentLocalReleaseCheck": {
-      "source": "c1314956f45cb51f7a5e42645847ca67ff008a29",
-      "status": "Full frozen release checks running after the IRS final form candidate updates.",
-      "path": ".local/upgrade-evidence/dec01-release-verification/c1314956f45cb51f7a5e42645847ca67ff008a29/frozen-parallel-checks",
+      "source": "f2796a34b639e53c498620835d173c17e0b123a6",
+      "status": "In progress. Frozen installs, both dependency audits, native-module smoke and optimized web build passed. Full unit, coverage and 664-case browser evidence pending.",
+      "path": ".local/upgrade-evidence/dec01-release-verification/f2796a34b639e53c498620835d173c17e0b123a6/frozen-parallel-checks",
       "workers": 2,
       "lastPassingCombinedEvidenceKey": "activeContinuation.dec01CompleteMac8f"
     },
@@ -467,6 +467,27 @@
     ]
   },
   "activeContinuation": {
+    "dec02Frozen5e09Result": {
+      "source": "5e09ad5dfeb1e5b0abed8f7b15ec9a89f0aed975",
+      "status": "Terminal. Unit and coverage passed (32,631 passed, 96 skipped). Types, build, lint, advisories, specs and PostgreSQL passed. Strict Chromium 643 passed, 14 failed, 5 skipped. Controller stopped and released the volume.",
+      "path": ".local/upgrade-evidence/dec01-release-verification/5e09ad5dfeb1e5b0abed8f7b15ec9a89f0aed975/frozen-parallel-checks",
+      "workers": 2,
+      "lastPassingCombinedEvidenceKey": "activeContinuation.dec01CompleteMac8f"
+    },
+    "dec01OrdinaryStateWages": {
+      "pa": {
+        "commits": [
+          "28752a941",
+          "7a0808a58"
+        ],
+        "taxpayer": "Full-year Harrisburg resident, $35,000 state wages and $1,074.50 withheld; final 2025 PA-40 review prints $1,075 tax and withholding. Given name and MI separately confirmed, retained through reopen."
+      },
+      "oh": {
+        "commit": "34084f6a1",
+        "taxpayer": "Full-year Ohio resident, one W-2; final 2025 redacted IT 1040 and Schedule W show $522 tax, $600 withheld and $78 requested refund."
+      },
+      "remaining": "Complete private paper identity and attachment proof, final 2026 state returns/instructions, and independent review across all requested residency categories."
+    },
     "dec01SingleW2OrdinaryPaper": {
       "taxpayer": "Single domestic adult under 65, one ordinary W-2, standard deduction and small balance due",
       "calculator": "970133734",
@@ -478,9 +499,50 @@
         "https://www.irs.gov/pub/irs-pdf/p1040.pdf"
       ],
       "remaining": [
-        "ordinary guided original W-2 -> save/reopen -> printed packet on both distributions",
+        "protected Preview downloaded physical 1040 and W-2",
+        "exact-source complete strict browser and CI/release checks",
+        "final annual 2026 Form 1040 instructions and tax table",
         "independent review and controlled filing release"
-      ]
+      ],
+      "appSource": "01da5d5e411925039146346560a8a53aa2130fe0",
+      "releaseSource": "5e09ad5dfeb1e5b0abed8f7b15ec9a89f0aed975",
+      "manualPaperSource": "900ccc6c6d62aea8149b1a0ca613e0308ed2c0a7",
+      "browserSpecimens": {
+        "source": "01da5d5e411925039146346560a8a53aa2130fe0",
+        "distributionScope": "Native Chromium local database and hosted browser adapter with loopback shell; deployed Preview recorded separately.",
+        "checks": "Confirmed synthetic original, reopen and preserve original hash; 26 printed cells for final 2025; 28 for provisional 2026, four blank regions in each.",
+        "receipts": [
+          ".local/upgrade-evidence/dec01-common-paper-filing/acceptance-browser-receipt.json",
+          ".local/upgrade-evidence/dec01-common-paper-filing/acceptance-printed-receipt.json"
+        ]
+      },
+      "native": {
+        "source": "5e09ad5dfeb1e5b0abed8f7b15ec9a89f0aed975",
+        "distribution": "packaged Linux ARM64 self-host",
+        "scope": "New return, guided upload and confirmation, saved/reopened income and settlement, original checked, deletion. Keyboard passed. Two pointer attempts exposed review button overlap.",
+        "result": ".local/upgrade-evidence/dec01-common-paper-filing/native-5e09/final/self-host-2025-production-receipt.json"
+      },
+      "ordinaryUserProgress": {
+        "2025": "Final single W-2 control prints 35000 wages, 2000 withheld, 2075 tax and 75 due. Separate paper Copy B accepted at 900ccc6c6.",
+        "2026": "Final blank, provisional 2023 tax and 23 due. IRS Form 1040 catalog on Dec 2 still lists 2025 Instruction 1040 and Publication 1040.",
+        "privateDownload": "bde1eab9a adds browser-local original/1040 downloads to restricted hosted and self-host rehearsals. Actual deployments and full gate reported separately.",
+        "pointer": "1eed8367a fixed confirmed desktop navigation overlap. Two years × desktop/mobile with real pointer and keyboard passed; adjacent completion spec 21/21 in previous production bundle.",
+        "teacher": "60cc32f30 + 5ceac47e3. Two dated supply/one-wage browser cases passed; actual Schedule 1 line 11 and 26 agree with 1040 line 10; TY25 139 due, TY26 provisional 81 due.",
+        "PA": "6c9a28d0e. Private 2025 single resident PA-40, including unchanged W-2, both pages, taxable state wage 35000 and 1075 tax/withholding, timely and 5-dollar late cases. 123 focused tests.",
+        "Ohio": "34084f6a1. Private redacted 2025 full-year resident IT 1040 and Schedule W review only."
+      },
+      "nativeDownload": {
+        "source": "f2796a34b639e53c498620835d173c17e0b123a6",
+        "distribution": "Linux arm64, stock Dockerfile, isolated guest",
+        "result": "Passed 2025 and provisional 2026. Mouse upload/confirm/calculate/private download, home, reopen, reload, repeat downloads. Form and W-2 inspected across all four pairs. 26/28 printed cells, 9/10 marked or blank elections, four blank regions per form. Both original hashes matched. Zero foreign requests and guest removed.",
+        "image": "becd29612152291a13bd9d6844dcd5b0589429718b10efb01750627070729ce6",
+        "evidence": ".local/upgrade-evidence/dec01-common-paper-filing/private-download/native-f2796a34b-8tMwTBou"
+      },
+      "refundControl": {
+        "commit": "305a77b80",
+        "status": "Two optimized local browser runs (unseeded), original Copy B, $35,000 wages/$2,500 withheld. All four first/reopened PDFs showed $425 final 2025 or $477 provisional 2026; routing/checking/savings/account cells individually verified. No bank markers in local persistence or network.",
+        "evidence": ".local/upgrade-evidence/dec02-w2-bank-refund/verified-refund-downloads.json"
+      }
     },
     "dec01FundedDevelopmentComparison48": {
       "source": "8f178b3981b30ecf85f9ea7a39ac3009d04124ae",

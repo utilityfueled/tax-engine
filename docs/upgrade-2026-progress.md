@@ -6,19 +6,39 @@ Use the `resume` object in the [checkpoint](upgrade-2026-checkpoint.json) for
 the latest application revision, exact-source runs and open dependencies. The
 [execution brief](upgrade-2026-execution-brief.md) defines completion.
 
-**First filing milestone.** A single filer with one W-2, the standard deduction,
-$35,000 of wages and $2,000 withheld has a two-page identified Form 1040
-control. The physical 2025 return shows $2,075 tax and $75 due. The final
-2026 blank shows $2,023 tax and $23 due using the draft table. The final
-annual 2026 Form 1040 instructions and tax table, independent sign-off and
-the ordinary save/reopen/print journey on both distributions are outstanding.
-A redacted review download does not complete this milestone.
+**First filing milestone.** A single adult with one W-2, $35,000 in wages
+and $2,000 withheld can confirm the original, save and reopen the interview
+and calculate the return. The Linux ARM64 app completed this journey on
+`5e09ad5df`. The final 2025 Form 1040 control shows $2,075 tax and $75 due;
+the final 2026 blank shows a provisional $2,023 tax and $23 due.
+The local and hosted browser storage adapters retained the exact uploaded
+Copy B and printed the identified two-page specimens. A taxpayer who enters
+a physical W-2 can retain their own Copy B to attach. The optimized local app
+now downloads the identified Form 1040 and original Copy B before and after
+reopen. All four downloads matched the expected printed fields and original
+W-2 bytes. Desktop pointer, touch and keyboard checks passed on both years.
+The packaged Linux ARM64 app at `f2796a34b` also passed all four actual
+downloads and the original-file, printed-field and checkbox checks. With
+$2,500 withheld, the optimized local app printed a $425 refund for 2025 and
+a provisional $477 for 2026. Reopening required fresh bank details.
+The protected Preview download, final 2026 instructions and tax table,
+and independent filing review remain open.
 [IRS instructions](https://www.irs.gov/pub/irs-pdf/i1040gi.pdf) ·
 [IRS tax tables](https://www.irs.gov/pub/irs-pdf/p1040.pdf).
 
-The next common returns are a single W-2 classroom teacher with eligible
-supplies and a full-year Pennsylvania or Ohio wage earner. All three requested
-residency categories for both states remain in the release scope.
+**Next taxpayers.** A single W-2 classroom teacher can confirm expenses and
+reopen the return. The actual 2025 Schedule 1 and Form 1040 show a $300
+deduction and $139 due. The provisional 2026 counterparts show $350 and $81.
+A single full-year Pennsylvania wage earner with $35,000 in state wages and
+$1,074.50 withheld can prepare both pages of the private 2025 PA-40 and
+the original W-2. Both the printed tax and withholding are $1,075.
+A full-year Ohio wage earner's 2025 IT 1040 and Schedule W review shows $522 tax,
+$600 withheld and a $78 requested refund. The Ohio review copy redacts
+identifiers. All three requested residency categories remain in scope for both states.
+
+The parallel Claude assignment covers part-year and nonresident PA wage returns.
+Codex retains the full-year PA control, federal and Ohio returns, shared release checks,
+and integration. A change in ownership is recorded here when work is actually handed back.
 
 To resume, read the active checklist and the small checkpoint selection below.
 The verification path contains the current run's stage results. Open older
