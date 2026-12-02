@@ -291,7 +291,10 @@ async function renderOhioOrdinaryOfficialReview(
   // A domicile label or caller deduction never selects the reciprocal physical method.
   const reciprocal=adapted.residencyReciprocalWageSource!==undefined;
   // Retained originals need their own physical companions even when net zero.
-  if(Object.entries(original).some(([key,value])=>key!=='scheduleBPartThree'&&key!=='form1099Int'&&key!=='form1099R'&&/^(?:form|schedule)/.test(key)&&value!==undefined&&value!==null&&(!Array.isArray(value)||value.length>0))||
+  // A saved interview with an untouched deductions section carries an all-zero Schedule A; nothing on it can reach Ohio.
+  const allZero=(value:unknown):boolean=>value===undefined||value===null||value===false||value===''||(typeof value==='string'&&/^-?0*(?:\.0*)?$/.test(value.trim()))||
+    (Array.isArray(value)?value.every(allZero):typeof value==='object'&&Object.values(value).every(allZero));
+  if(Object.entries(original).some(([key,value])=>key!=='scheduleBPartThree'&&key!=='form1099Int'&&key!=='form1099R'&&!(key==='scheduleA'&&allZero(value))&&/^(?:form|schedule)/.test(key)&&value!==undefined&&value!==null&&(!Array.isArray(value)||value.length>0))||
     original.royaltyPropertySources||(original.rentalProperties?.length??0)>0||original.cryptoIncome||original.netOperatingLoss||original.adjustments||
     original.ohioResidency?.businessSources)return [];
   const owner=original.ohioResidency?.owners[0],nrc=result.nonresidentCreditResult;

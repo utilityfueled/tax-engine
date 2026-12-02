@@ -17,13 +17,14 @@ import { stateOriginalsReviewWorkspace } from '../../fixtures/guided-state-origi
 import { enteredOhioHeaderDraft } from '../../fixtures/oh-return-header-sources';
 import { required } from '../../fixtures/guided-oh-resident-credit-complete';
 import { moverIntoOhio, moverIntoOhioTwoEmployers, moverOutOfOhio, newYorkNonresident, ohioMoverFixture, residentTwoEmployers, type OhioMoverShape } from '../../fixtures/oh-mover-official-review';
-import { completeW2Entry, startCompleteInterview } from '../../guided-interview/complete-facts';
+import { completeInterestSource, completeRetirementSource, completeW2Entry, startCompleteInterview } from '../../guided-interview/complete-facts';
 vi.mock('server-only', () => ({}));
 
 /** Enter the same fictional originals through the guided interview data the web app saves. */
 function guidedMover(shape: OhioMoverShape): GuidedFlowState {
   const actual = ohioMoverFixture(shape), taxpayer = actual.taxpayer;
-  const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: ['w2-wages'], lifeEvents: [], stateCode: 'OH' });
+  const state = startCompleteInterview({ filingStatus: 'single', lifeEvents: [], stateCode: 'OH',
+    incomeTypes: ['w2-wages', ...(shape.interest ? ['investments'] : []), ...(shape.pension ? ['retirement'] : [])] });
   const personal = required(state.sectionData['personal-info']);
   Object.assign(personal, { ...taxpayer.primary, stateResidency: { full_year_resident: 'full-year', part_year_resident: 'part-year', nonresident: 'nonresident' }[shape.status],
     addressLine1: taxpayer.address.street, addressLine2: '', city: taxpayer.address.city, state: taxpayer.address.state, zip: taxpayer.address.zip });
@@ -38,6 +39,16 @@ function guidedMover(shape: OhioMoverShape): GuidedFlowState {
     return entry;
   });
   state.sectionData['income-w2'] = { entries };
+  // Spec: spec/state/oh-ordinary-interest-retirement-official-review.yaml (guided-packet).
+  const interest = actual.form1099Int[0], pension = actual.form1099R?.[0];
+  if (interest) state.sectionData['income-investments'] = { dividendEntries: [], brokerageEntries: [], interestEntries: [{ ...completeInterestSource,
+    payer: interest.payer, payerTin: required(interest.payerTin), accountReference: required(interest.accountReference), interestIncome: interest.interestIncome }] };
+  if (pension) state.sectionData['income-retirement'] = { entries: [{ ...completeRetirementSource, payer: pension.payer, payerTin: required(pension.payerTin),
+    accountReference: 'PRIVATE-FICTIONAL-PENSION-ACCOUNT', grossDistribution: pension.grossDistribution, taxableAmount: required(pension.taxableAmount),
+    federalWithheld: required(pension.federalWithheld), stateTaxReporting: 'single' as const, state: 'OH', stateWithheld: required(pension.stateWithheld),
+    stateDistribution: required(pension.stateDistribution) }] };
+  // The actual Ohio 1099-R withholding is not deducted on any federal schedule.
+  if (pension) Object.assign(required(state.sectionData.deductions), { nonW2IncomeTaxesDeductedElsewhere: '0' });
   for (const [index, entry] of entries.entries()) entry.stateLocalSources = confirmGuidedW2StateLocalSources(required(buildGuidedW2SourceContext(state)), index, entry.stateLocalSources);
   const original = TaxYearInputSchema.parse(required(buildTaxInputFromGuidedData(state)));
   const data = { stateEstimatedPayments: [], additionalStateWithholding: '',
@@ -84,6 +95,11 @@ it.each([
   // Spec: spec/state/oh-ordinary-multiple-w2-official-review.yaml (guided-packet).
   ['two-employer resident', residentTwoEmployers, residentForms, ['2503', 'FRAN', '50200', '48050', '947', '1000', '53', '35000', '600', '15200', '400']],
   ['two-employer mover', moverIntoOhioTwoEmployers, official, ['2503', 'FRAN', 'VA', '36600', '.4000', '1244', '498', '746', '800', '54']],
+  // Spec: spec/state/oh-ordinary-interest-retirement-official-review.yaml (guided-packet).
+  ['interest mover', { ...moverIntoOhio, interest: { amount: '400', residentAmount: '200' } }, official, ['VA', '61400', '1255', '.4006', '503', '752', '48']],
+  ['retiree', { ...residentTwoEmployers, wages: '35000', residentWages: '35000', statements: residentTwoEmployers.statements?.slice(0, 1),
+    dateOfBirth: '1958-03-01', pension: { gross: '12000', federalWithheld: '1000', ohioWithheld: '300' } },
+  [...residentForms, 'oh-schedule-credits-review.pdf'], ['47000', '859', '200', '50', '250', '609', '900', '291', '12000', '300']],
 ] as const)('exports the guided %s review packet after save and reopen', async (_label, shape, forms, printed) => {
   const state = guidedMover(shape);
   const first = await buildWorkspaceFilledReturnDownload(stateOriginalsReviewWorkspace(), state);

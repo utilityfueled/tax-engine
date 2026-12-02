@@ -76,3 +76,7 @@ lines:
     testRefs:
       - "tests/pdf/oh-interest-retirement-official-review.test.ts::rejects tax-exempt Box 8 interest without its issuer allocation"
       - "tests/pdf/oh-interest-retirement-official-review.test.ts::rejects a nonresident pension at the residency source"
+  - line: "guided-packet"
+    description: "The saved interview carries the bank interest and pension originals into the review packet"
+    formula: "Enter the interest mover (1099-INT $400) and the retiree (1099-R $12,000 with $300 Ohio withholding; non-W-2 withholding deducted elsewhere entered as 0, which leaves an all-zero Schedule A) through the guided sections; the merged packet lists the official IT 1040, Schedule of Credits and Schedule of Withholding (plus IT NRC for the mover) with the hand-derived amounts, and saving and reloading the interview gives the same forms and amounts. Any nonzero Schedule A value still keeps only the reference summaries."
+    testRef: "tests/apps/web/oh-mover-nonresident-packet.test.ts::exports the guided %s review packet after save and reopen"

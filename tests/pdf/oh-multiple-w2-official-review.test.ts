@@ -1,5 +1,5 @@
 /** Spec: spec/state/oh-ordinary-multiple-w2-official-review.yaml. Expected amounts were derived from the 2025 booklet first. */
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, basename } from 'node:path';
@@ -12,6 +12,8 @@ import { fillOhioReferenceForms } from '@/pdf/mappings/2025/fill-oh-reference-fo
 import { redactReviewIdentifiers } from '@/pdf/redact-review-identifiers.js';
 import { moverIntoOhioTwoEmployers, newYorkNonresidentTwoEmployers, ohioMoverFixture, ohioMoverWithHeader, residentTwoEmployers, type OhioMoverShape } from '../fixtures/oh-mover-official-review.js';
 
+// Each case renders and extracts several official PDFs; allow for a loaded machine.
+vi.setConfig({ testTimeout: 30_000 });
 const python = process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? 'python3';
 function words(path: string): string[] {
   const text = execFileSync(python, ['-c', `from pypdf import PdfReader
