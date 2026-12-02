@@ -206,6 +206,39 @@ it("requires actual annual foreign account and trust answers above the threshold
 });
 
 describe.each([2025, 2026] as const)("Bank time deposit for %i", year => {
+  it("prints a verified CD penalty with zero current-year interest after reopening", async () => {
+    const { state, record, draft } = interestCase(year, "0.00");
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, draft)).toThrow();
+    record.earlyWithdrawalPenalty = "20.50";
+    const cdPenalty = { recipientTinLastFour: "3333", bankTimeDepositConfirmed: true };
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, cdPenalty });
+    const reopened = parseGuidedFlowState(JSON.stringify(state));
+    assert.ok(reopened);
+    const workspace = createWorkspaceRecord("penalty-only-bank-statement");
+    workspace.returnSummary.targetTaxYear = year;
+    const packet = await prepareSavedBankInterestPaperPacket({
+      state: reopened, workspace, cacheWorkspaceId: null, observedThrough: "2026-12-02",
+      template: await readFile(`forms/blank/${year}/f1040.pdf`),
+      schedule1Template: await readFile(`forms/blank/${year}/f1040s1.pdf`),
+    });
+    assert.ok(packet.schedule1);
+    expect(packet.scheduleB).toBeUndefined();
+    const [, adjustments] = await printedRows(packet.schedule1, [1, 2]);
+    for (const line of ["18", "26"]) {
+      const marker = adjustments.find(item => item.str.trim() === line && item.transform[4] >= 480 && item.transform[4] < 500);
+      assert.ok(marker);
+      expect(cell(adjustments, 500, marker.transform[5] - 3)).toBe("21");
+    }
+    const [front, back] = await printedRows(packet.form1040, [1, 2]);
+    expect(cell(front, 504, 210)).toBe("0");
+    expect(cell(front, 504, 54)).toBe("35000");
+    expect(cell(front, 504, 42)).toBe("21");
+    expect(cell(front, 504, 30)).toBe("34979");
+    expect(cell(back, 504, 744)).toBe("34979");
+    expect(cell(back, 504, year === 2025 ? 624 : 612)).toBe(year === 2025 ? "2069" : "2017");
+    expect(cell(back, 504, year === 2025 ? 228 : 198)).toBe(year === 2025 ? "69" : "17");
+  });
+
   it("preserves a negative AGI and never applies the penalty to gross bank interest", async () => {
     const { state, record, draft } = interestCase(year, "1000");
     record.earlyWithdrawalPenalty = "36500";

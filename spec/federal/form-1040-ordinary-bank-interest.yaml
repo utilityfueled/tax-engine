@@ -50,3 +50,16 @@ lines:
       requires no Schedule 1. Other source and filing-copy gates still apply.
     irsRef: "https://www.irs.gov/publications/p550; https://www.irs.gov/instructions/i1099int; https://www.irs.gov/pub/irs-prior/f1040s1--2025.pdf; https://www.irs.gov/pub/irs-pdf/f1040s1.pdf"
     testRef: "tests/apps/web/ordinary-bank-interest-paper.test.ts::prints the full CD penalty on Schedule 1 and preserves gross interest"
+
+  - line: "Schedule 1 lines 18 and 26; Form 1040 lines 2b, 9, 10, 11a-b, 16 and 37"
+    description: "Deduct a documented CD penalty when the bank reports zero current-year interest"
+    formula: |
+      Accept a checked current-year Form 1099-INT with verified zero interest
+      in Boxes 1 and 3 and a positive Box 2 penalty on a bank time deposit.
+      For $35,000 wages, $2,000 withholding and a $20.50 penalty, gross
+      income is $35,000, the rounded deduction is $21, and AGI is $34,979.
+      Under the final annual Single tax tables, tax and balance due are
+      $2,069 and $69 for 2025, and $2,017 and $17 for 2026. No Schedule B is
+      required when the taxpayer has confirmed there is no other trigger.
+    irsRef: "https://www.irs.gov/publications/p550; https://www.irs.gov/instructions/i1040gi"
+    testRef: "tests/apps/web/ordinary-bank-interest-paper.test.ts::prints a verified CD penalty with zero current-year interest after reopening"
