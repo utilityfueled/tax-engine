@@ -562,6 +562,21 @@ lines:
       Hosted is skipped: the hosted rehearsal needs a Vercel preview actor and
       the hosted shell renames uploads, so no Copy B can be chosen.
     testRef: "apps/web/tests/pa-mover-two-w2-paper.spec.ts::uploads both originals, confirms the federal paper sources, reopens and downloads the private PA-40"
+  - line: "browser-oh-mover-review-2025"
+    description: "Browser journey: Ohio mover into Columbus, saved, reopened and review PDF downloaded"
+    formula: |
+      The Ohio lane's mover-in cohort (spec/state/oh-mover-nonresident-official-review.yaml
+      mover-in-values): VA to OH on July 1, 2025; one W-2, federal wages
+      $61,000, VA row $24,400, OH row $36,600 with $800 Ohio withholding. The
+      confirmed guided return is saved and reopened in the browser (residency
+      and header unchanged), then the review PDF is downloaded from the Return
+      Bundle at 1280px and 390px. Printed text read back with pypdf: the
+      taxpayer's last name and no SSN; IT 1040, IT NRC, Schedule of Credits and
+      Schedule of Withholding included, no SD 100; VA, 2503, FRAN, 07 01 25;
+      36600, 24400, .4000; tax $342 + 0.0275 x $32,800 = $1,244; IT NRC line 20
+      round($1,244 x .4000) = $498; tax after credits $746; withholding $800;
+      refund $54.
+    testRef: "apps/web/tests/oh-mover-into-ohio-review.spec.ts::saves, reopens and downloads the Ohio part-year review PDF"
   - line: "recovery-2025"
     description: "Encrypted backup, wipe and restore of one saved return per state lane, self-host and hosted adapters"
     formula: |
