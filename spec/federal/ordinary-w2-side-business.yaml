@@ -10,6 +10,7 @@ irs_instructions:
   - https://www.irs.gov/instructions/i8995
   - https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf
   - https://www.irs.gov/pub/irs-dft/i8995--dft.pdf
+  - https://www.irs.gov/pub/irs-dft/i1040sc--dft.pdf
 lines:
   - line: "Schedule C A–J, 1, 3, 5, 7, 22, 28, 29, 31"
     testRef: "tests/apps/web/ordinary-w2-side-business.test.ts::prepares both annual side business packets and checks the actual Form 8995 income categories"
@@ -26,4 +27,4 @@ lines:
   - line: "Form 1040 1a, 8, 9, 10, 11, 12e, 13, 14–16, 22–25, 33–37"
     testRef: "tests/apps/web/ordinary-w2-side-business.test.ts::prepares both annual side business packets and checks the actual Form 8995 income categories"
     formula: "35000 wages plus 5000 profit minus 354 yields 39646 AGI. Subtract 15750 (2025) or 16100 (2026), then 929 QBI. Taxable 22967 / 22617, income tax 2519 / 2467. Add 707 SE tax. Withholding 3000 gives 226 / 174 due."
-authority: "Final 2025. Hold public and 2026 filing. 2026 Form 8995 and its instructions are drafts; also require final 1040 instructions and tax table."
+authority: "Final 2025. Hold public and 2026 filing. 2026 Schedule SE instructions are final. Await final Schedule C instructions, Form 8995 and its instructions, and Form 1040 instructions and tax table."
