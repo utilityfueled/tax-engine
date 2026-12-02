@@ -475,3 +475,37 @@ lines:
       full-year nonresident's single W-2 fully excluded with complete refund
       support (for example refund not requested).
     testRef: "tests/apps/web/pa-private-reciprocal-refund-paper.test.ts::prints the Ohio resident's PA-40 refund claim: line 1a 0, line 13 the PA withholding, lines 29 and 30 the refund, the N oval"
+  - line: "guided-2b-grouped-amount"
+    description: "The 2B PA withholding is accepted as the currency field displays it after blur"
+    formula: |
+      Found by the 2B browser journey: the PA reciprocity panel's currency
+      field shows 1074.50 as 1,074.50 after blur, and confirmation refused it
+      ("actual nonnegative monetary amount is missing or invalid"), so no PA
+      withholding of $1,000 or more could be confirmed through the UI. The
+      guided confirm now ungroups it with ungroupGuidedSourceAmount, as the PA
+      residency panel already does for payroll amounts; the stored value is
+      1074.50.
+    testRef: "tests/apps/web/oh-resident-pa-refund-2025-guided.test.tsx::accepts the PA withholding as the currency field displays it after blur (1,074.50)"
+  - line: "browser-1b-2025"
+    description: "Browser journey: PA resident's Ohio refund records (1B) through the ordinary UI"
+    formula: |
+      Seeded with current fictional originals only (W-2 PA row 60,000.25/0 and
+      OH row 60,000.25/2,000.60, PA residency, PA facts, completion records
+      unconfirmed and without the Ohio refund packet). In the browser at
+      1280px and 390px: add the Ohio refund records, enter them (withholding
+      typed 2,000.60; refund 2,001; line 14 deduction 60,000), confirm,
+      confirm completion; the PA summary shows tax $1,842 and $1,919 due
+      (pair-1b-2025); Review shows the PA card; reload and reopen keep the
+      saved records identical.
+    testRef: "apps/web/tests/pa-oh-reciprocal-1b-refund.spec.ts::enters the Ohio refund records, confirms, reviews, saves and reopens"
+  - line: "browser-2b-2025"
+    description: "Browser journey: Ohio resident's PA reciprocity refund proof (2B) through the ordinary UI"
+    formula: |
+      Seeded with current fictional originals only (W-2 OH row 35,000/600 and
+      PA row 35,000/1,074.50, unconfirmed nonresident residency records, PA
+      facts and completion, no reciprocity proof). In the browser at 1280px
+      and 390px: add the reciprocity proof, enter the covered original,
+      support documents and employee segment, confirm both packets; the PA
+      summary shows $1,075 (line 13 and refund, pair-2b-2025); Review shows
+      the PA card; reload and reopen keep both packets identical.
+    testRef: "apps/web/tests/pa-oh-reciprocal-2b-refund.spec.ts::enters the PA reciprocity refund proof, confirms, reviews, saves and reopens"

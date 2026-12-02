@@ -98,3 +98,19 @@ it('enters, confirms, saves, reopens and calculates the 2025 Ohio resident PA wi
   const o = calculateOhioResidentReturnFromFederal({ taxInput: ohio, federalResult: calculateFederalTax(ohio) }).it1040;
   expect([o.line8c_totalTax, o.line14_ohioWithholding, o.line26_refund].map(v => v.toFixed())).toEqual(['522', '600', '78']);
 });
+
+it('accepts the PA withholding as the currency field displays it after blur (1,074.50)', async () => {
+  // Spec: state/pa-oh-reciprocal-pairs.yaml guided-2b-grouped-amount. Found by the 2B browser journey: CurrencyField
+  // regroups 1074.50 as 1,074.50 on blur; the residency panel already ungroups its payroll amounts the same way.
+  const { confirmGuidedPAReciprocitySources } = await import('@/lib/guided-pa-reciprocity-facts');
+  const { pa } = ohioResidentPennsylvaniaCommuter2025();
+  const proof = structuredClone(pa.input.paReciprocitySources as PAReciprocitySources);
+  const [original] = proof.originals;
+  if (!original) throw new Error('Fictional covered original required');
+  original.actualPAWithheld = '1,074.50';
+  const { paReciprocitySources: _proof, ...input } = pa.input as TaxYearInput & { paReciprocitySources?: PAReciprocitySources };
+  const confirmed = confirmGuidedPAReciprocitySources(input as TaxYearInput, { ...(pa.input.paResidencySources as PAResidencySources), sourceFactsConfirmed: null },
+    { ...proof, sourceFactsConfirmed: null });
+  expect(confirmed.reciprocitySources.originals.map(row => row.actualPAWithheld)).toEqual(['1074.50']);
+  expect(confirmed.residencySources.sourceFactsConfirmed).toBe(true);
+});
