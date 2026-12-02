@@ -1,0 +1,57 @@
+form: "OH-PA-Reciprocal-Withholding-Refund"
+fullName: "Full-year Ohio resident whose employer withheld Pennsylvania tax on reciprocal wages"
+taxYear: 2026
+reference: "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+notes: |
+  Sources retrieved 2026-12-02. Ohio 2025 IT 1040 booklet (SHA256
+  931b21e7484ba96e561cf2346d8a7d2a8005bd990724b5903c9a90acede5f50e), printed
+  page 40, IT RC column A: "Do not enter wages, salaries, or other
+  compensation earned in Indiana, Kentucky, Michigan, Pennsylvania, or West
+  Virginia while you were an Ohio resident. These amounts are not taxed by those
+  states because of agreements they have with Ohio." Printed page 17, line 14:
+  only Ohio withholding is claimed on the Ohio return. PA DOR Personal Income
+  Tax Guide, Gross Compensation (current page): a resident of a reciprocal
+  state with PA tax withheld requests the refund on a PA-40 reporting zero
+  compensation on line 1a and the PA withholding on line 13, attaching the W-2,
+  a copy of the resident-state return and a statement of reciprocal-state
+  residence. The Ohio S corporation exception (a 20% shareholder-employee of a
+  PA S corporation) cannot arise here because the admitted employer original is
+  a C corporation. Ohio R.C. 5747.05(A)(2) effective 2025-09-30 and the
+  agreement are unchanged for 2026; 2026 Ohio and PA forms are unpublished at
+  retrieval, so the result is a provisional draft. The 2025 control is the
+  existing ordinary full-year resident path, which already counts only Ohio
+  rows as Ohio withholding.
+lines:
+  - line: "ohio-resident-taxes-all-wages"
+    description: "Ohio taxes all wages of a full-year resident; PA withholding is neither Ohio withholding nor an IT RC credit"
+    formula: |
+      2026 draft, single full-year Ohio resident, one C-corporation W-2 with
+      75000 wages for services in PA: OH row 75000/1700, PA row 75000/2303.
+      Ohio AGI 75000; MAGI 75000 is in the 40001-80000 exemption tier, so the
+      exemption is 2150 (R.C. 5747.025, indexing suspended for 2026); taxable
+      nonbusiness income 72850; tax = 332 + 2.75% x (72850 - 26050) =
+      332 + 1287 = 1619; no $20 exemption credit because MAGI less exemptions
+      is not below 30000. Ohio withholding 1700 only; refund 1700 - 1619 = 81;
+      no resident credit. The PA 2303 is refunded by PA. (75000 also clears the
+      2026 EIC phase-out that the paired PA 2026 draft requires.)
+    testRef: "tests/engine/state/oh-pa-reciprocal-withholding-refund.test.ts::taxes all wages of the Ohio resident and leaves the PA withholding to the PA refund"
+  - line: "pa-refund-proof"
+    description: "Original-bound proof of the PA nonresident refund claim"
+    formula: |
+      Every original with a positive PA Box 17 row has exactly one proof with
+      the exact-cent PA withholding. The PA row wages cannot exceed the actual
+      payroll rows for PA services. The claim is a same-year PA-40 nonresident
+      return, filed or to be filed, requesting the PA withholding rounded
+      half-up to whole dollars, with W-2 copy, Ohio return copy and
+      reciprocal-residence statement references. Unknown or contradictory
+      facts, part-year or nonresident Ohio owners, joint returns, and
+      combination with other credit or reciprocal methods reject. W-2 local
+      rows (for example Philadelphia wage tax) reject with a routing message;
+      see pa-oh-reciprocity-limits.yaml.
+    testRef: "tests/engine/state/oh-pa-reciprocal-withholding-refund.test.ts::rejects incomplete or contradictory PA refund proof"
+  - line: "control-2025"
+    description: "The 2025 control counts only Ohio rows"
+    formula: |
+      2025 full-year Ohio resident, 35000 wages, OH row 600 and PA row
+      1074.50: IT 1040 tax 522, line 14 withholding 600, refund 78, no IT RC.
+    testRef: "tests/engine/state/oh-pa-reciprocal-withholding-refund.test.ts::2025 control counts only the Ohio row and claims no resident credit"
