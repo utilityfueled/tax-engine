@@ -23,6 +23,15 @@ export type OhioReciprocalWageSources = z.infer<typeof OhioReciprocalWageSources
 /** 2025 only. Spec: state/pa-oh-reciprocal-pairs.yaml#pair-two-ohio-employers-2025. Each further current W-2, in order
  * from index 1, with its own employer, service and payroll originals; an employer that withheld no Ohio tax is still
  * listed. The 2026 schemas extend the base above and do not admit further employers. */
+/** 2025 only. Spec: state/pa-oh-reciprocal-pairs.yaml#employer-entity-2025. Ohio Schedule of Adjustments line 14 (2025
+ * IT 1040 booklet p.20) excludes only compensation of a 20%-or-more owner of a pass-through entity: the test is the
+ * employee's ownership, not the employer's legal form. A C corporation keeps the original confirmation; any other
+ * employer states the employee's ownership and that the W-2 employer is not a PEO. */
+const employerEntity2025Original = z.object({sourceId: ref,sourceTaxYear: year,employerTin: ref,employerName: ref,
+  entityType: z.enum(['c_corporation','pass_through_entity','government','tax_exempt_organization','pass_through_20_percent_owner']),...period,
+  notPassThroughOrPEOConfirmed: z.literal(true).optional(), notPEOConfirmed: z.literal(true).optional(),
+  employeeOwnership: z.enum(['not_owner','owner_below_20_percent','owner_20_percent_or_more']).optional()}).strict();
 export const Ohio2025ReciprocalWageSourcesSchema = OhioReciprocalWageSourcesSchema.extend({
-  additionalEmployers: z.array(z.object({w2Index: z.number().int().min(1), originalW2: z.record(z.string(),z.unknown()), employerEntityOriginal, serviceOriginal, payrollRows}).strict()).optional(),
+  employerEntityOriginal: employerEntity2025Original,
+  additionalEmployers: z.array(z.object({w2Index: z.number().int().min(1), originalW2: z.record(z.string(),z.unknown()), employerEntityOriginal: employerEntity2025Original, serviceOriginal, payrollRows}).strict()).optional(),
 }).strict();

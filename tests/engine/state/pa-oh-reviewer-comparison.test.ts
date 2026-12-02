@@ -168,17 +168,9 @@ describe('Reviewer taxpayers 1, 2, 3 and 5 with Box 12 D admitted on both sides'
     expect([r.reciprocalOhioRefund?.ohioReciprocityWages.toFixed(), r.reciprocalOhioRefund?.expectedOhioRefund.toFixed()]).toEqual(['68412', '1312']);
   });
 
-  it('matches the reviewer 2025 Ohio refund for taxpayer 1 on wages only; the interest and single OH row stay outside the reciprocal method', () => {
-    // Ohio reciprocal method (Ohio lane) on the fixture shape: an added PA row with no PA tax and no 1099-INT. Box 12 D is
-    // admitted (spec oh-w2-box12-retirement-codes.yaml#reciprocal-2025): Box 1 already excludes it, so line 1 and line 14 stay Box 1.
-    const t1 = reviewerTaxpayer1Ohio();
-    addPayToW2(t1.input, '3600');
-    explicitlyReplaceReciprocalW2(t1);
-    const result = ohio2025(t1.input);
-    // Reviewer: line 14 68,412, withholding 1,312, tax 0, refund 1,312. Its line 1 68,624 and line 3 212 include the 211.84 interest.
-    expect([result.it1040.line1_federalAgi, result.scheduleOfAdjustments.line47_totalDeductions, result.it1040.line3_ohioAgi, result.it1040.line8c_totalTax,
-      result.it1040.line14_ohioWithholding, result.it1040.line26_refund].map(value => value.toFixed())).toEqual(['68412', '68412', '0', '0', '1312', '1312']);
-    // The reviewer's exact W-2 (OH row only) and its 1099-INT are not admitted by the 2025 reciprocal method.
+  it('matches the reviewer 2025 Ohio refund for taxpayer 1 from its exact OH-row-only W-2; the interest stays outside the reciprocal method', () => {
+    // The reviewer's exact W-2: one OH row 68,412.37 / 1,312.44 and Box 12 D 3,600 (admitted, spec oh-w2-box12-retirement-codes.yaml#reciprocal-2025:
+    // Box 1 already excludes it, so line 1 and line 14 stay Box 1). No PA row is needed (spec pa-oh-reciprocal-pairs.yaml#ohio-row-only-2025).
     const exact = reviewerTaxpayer1Ohio();
     addPayToW2(exact.input, '3600');
     const rows = exact.input.w2s[0]?.stateLocalSources;
@@ -186,7 +178,16 @@ describe('Reviewer taxpayers 1, 2, 3 and 5 with Box 12 D admitted on both sides'
     Object.assign(exact.input.w2s[0] ?? {}, { state: 'OH', stateWages: '68412.37', stateTaxWithheld: '1312.44' });
     Object.assign(rows, { stateReporting: 'single', stateRows: rows.stateRows.filter(row => row.state === 'OH').map(row => ({ ...row, printedRow: 1 })) });
     explicitlyReplaceReciprocalW2(exact);
-    expect(() => ohio2025(exact.input)).toThrow('complete actual PA/OH wage rows and no local reporting required');
+    const result = ohio2025(exact.input);
+    // Reviewer: line 14 68,412, withholding 1,312, tax 0, refund 1,312. Its line 1 68,624 and line 3 212 include the 211.84 interest,
+    // which the reciprocal method refuses (pa-oh-adversarial-triage.test.ts F6), so this run carries wages only.
+    expect([result.it1040.line1_federalAgi, result.scheduleOfAdjustments.line47_totalDeductions, result.it1040.line3_ohioAgi, result.it1040.line8c_totalTax,
+      result.it1040.line14_ohioWithholding, result.it1040.line26_refund].map(value => value.toFixed())).toEqual(['68412', '68412', '0', '0', '1312', '1312']);
+    // A PA row printed at Box 1 beside Box 12 D contradicts PA compensation (Box 1 plus deferrals) and is refused.
+    const fixtureShape = reviewerTaxpayer1Ohio();
+    addPayToW2(fixtureShape.input, '3600');
+    explicitlyReplaceReciprocalW2(fixtureShape);
+    expect(() => ohio2025(fixtureShape.input)).toThrow('at most one PA row equal to Box 1 plus Box 12 elective deferrals');
   });
 
   it('matches the reviewer 2025 Ohio IT 1040 for taxpayer 3 with Box 12 D: tax 1161, IT/SD 2210 interest 52, due 1213', () => {

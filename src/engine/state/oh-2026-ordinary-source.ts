@@ -557,7 +557,9 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
     assertOhio2026PrimaryResidencyDeclaration(input.taxpayer, facts);
   }
   const actualBalancePayment = payments.remainingTaxPayment.status === 'actual_payment';
-  if (actualBalancePayment && (paWithholdingRefund || reciprocal || residentCredit || unemployment || treasuryCoupon || bankInterest || cashDividend || childReview)) {
+  // Spec state/oh-pa-reciprocal-withholding-refund.yaml#ohio-balance-due-2026: an Ohio resident whose employer withheld
+  // PA tax instead of Ohio tax owes the Ohio balance; the statutory timely balance of at most 500 is admitted here.
+  if (actualBalancePayment && (reciprocal || residentCredit || unemployment || treasuryCoupon || bankInterest || cashDividend || childReview)) {
     fail('actual small balance payment needs the ordinary employee method');
   }
   const observedThrough = validateOhio2026OrdinaryPaymentSources(input, payments);

@@ -55,6 +55,16 @@ export function calculateOhioReciprocalWageSource(input:TaxYearInput,result:TaxR
   return calculateOhioReciprocalWageSourceWithPayment(input, result, facts).context;
 }
 
+/** Spec: state/pa-oh-reciprocal-pairs.yaml#employer-entity-2025. Line 14 (2025 IT 1040 booklet p.20) excludes only a
+ * 20%-or-more owner of a pass-through employer; an ordinary employee of any employer form qualifies. */
+function admitReciprocalEmployerEntity2025(entity:{entityType:string;notPassThroughOrPEOConfirmed?:true;notPEOConfirmed?:true;employeeOwnership?:string}){
+  const passThrough=entity.entityType==='pass_through_entity'||entity.entityType==='pass_through_20_percent_owner';
+  if(entity.entityType==='pass_through_20_percent_owner'||(passThrough&&entity.employeeOwnership==='owner_20_percent_or_more'))fail('compensation of a 20 percent or more owner of a pass-through employer is not reciprocity compensation on Schedule of Adjustments line 14 and needs the pass-through owner method');
+  if(entity.entityType==='c_corporation'){if(entity.notPassThroughOrPEOConfirmed!==true&&entity.notPEOConfirmed!==true)fail('confirm that the C corporation W2 employer is not a PEO');return;}
+  if(entity.notPassThroughOrPEOConfirmed!==undefined||entity.notPEOConfirmed!==true||!entity.employeeOwnership)fail('confirm the employee ownership of the employer and that the W2 employer is not a PEO');
+  if(!passThrough&&entity.employeeOwnership!=='not_owner')fail('a government or tax-exempt employer has no owners; the employee ownership must be not_owner');
+}
+
 /** Return the freshly validated payment projection for the current Ohio adapter invocation. */
 export function calculateOhioReciprocalWageSourceWithPayment(taxInput:TaxYearInput,result:TaxReturnResult,facts:OhioResidencyFacts) {
   const {scheduleBPartThree:_disclosure,...input}=taxInput;
@@ -64,6 +74,9 @@ export function calculateOhioReciprocalWageSourceWithPayment(taxInput:TaxYearInp
   // Spec: state/pa-oh-reciprocal-pairs.yaml#pair-two-ohio-employers-2025. Every current W-2 is one employer with its own
   // originals, including an employer that withheld no Ohio tax: its Ohio compensation is still reciprocity wages.
   const employers=[{w2Index:0,originalW2:source.originalW2,employerEntityOriginal:source.employerEntityOriginal,serviceOriginal:source.serviceOriginal,payrollRows:source.payrollRows},...(source.additionalEmployers??[])];
+  // Spec: state/pa-oh-reciprocal-pairs.yaml#non-ohio-w2-2025. Line 14 deducts Ohio-earned compensation; a W2 for work
+  // outside Ohio stays in Ohio AGI and needs the nonresident credit allocation, which this method does not carry.
+  if(input.w2s.some(w2=>!(w2.stateLocalSources?.stateRows.map(row=>row.state)??[w2.state]).includes('OH')))fail('a W2 with no Ohio row (pay for work outside Ohio) needs the nonresident Ohio income allocation method; this reciprocal method admits only W2s for Ohio work');
   if(input.taxpayer.taxYear!==2025||result.taxYear!==2025||facts.taxYear!==2025||input.taxpayer.filingStatus!=='single'||input.taxpayer.spouse||facts.owners.length!==1||owner?.accountHolder!=='primary'||owner.status!=='nonresident'||input.w2s.length!==employers.length||employers.some((employer,index)=>employer.w2Index!==index))fail('only current2025 single primary full-year PA employee admitted, with one employer original per current W2 in order');
   if(facts.businessSources||facts.allFederalSourcesIncludedConfirmed!==true||facts.noBusinessIncomeConfirmed!==true)fail('complete nonbusiness income inventory required');
   if(source.sourceTaxYear!==2025||source.accountHolder!=='primary')fail('current2025 primary employee source required');
@@ -90,7 +103,11 @@ export function calculateOhioReciprocalWageSourceWithPayment(taxInput:TaxYearInp
     const ohio=actual.stateRows.find(row=>row.state==='OH'),pa=actual.stateRows.find(row=>row.state==='PA');
     // The original-row validator already requires finite nonnegative source strings.
     // PA cash remains separate; this finite method admits at most two significant decimal places.
-    if(actual.stateRows.length!==2||!ohio||!pa||actual.localRows.length||pa.withheld.decimalPlaces()>2||!ohio.wages.eq(w2.wages)||!pa.wages.eq(w2.wages))fail('complete actual PA/OH wage rows and no local reporting required');
+    // Spec: state/pa-oh-reciprocal-pairs.yaml#ohio-row-only-2025. The Ohio row carries Box 1; a PA row is optional (an
+    // employer that withheld Ohio in error often has none) and, when printed, is PA compensation: Box 1 plus the elective
+    // deferrals of Box 12 D, E, G and S (PA-40 IN, Line 1a; F is refused below).
+    const deferrals=(['box12CodeD','box12CodeE','box12CodeG','box12CodeS'] as const).reduce((sum,key)=>sum.plus(w2[key]??'0'),new D(0));
+    if(actual.stateRows.length!==(pa?2:1)||!ohio||actual.localRows.length||!ohio.wages.eq(w2.wages)||(pa&&(pa.withheld.decimalPlaces()>2||!pa.wages.eq(new D(w2.wages).plus(deferrals)))))fail('complete actual PA/OH wage rows and no local reporting required: one OH row equal to Box 1 and at most one PA row equal to Box 1 plus Box 12 elective deferrals');
     if(w2.militaryService||!/^\d{9}$/.test(tin(w2.employer.ein)))fail('actual ordinary employer TIN and nonspecial services required');
     if(employerTins.has(tin(w2.employer.ein)))fail('each current W2 must be a distinct actual employer');employerTins.add(tin(w2.employer.ein));
     for(const key of ['federalWithheld','socialSecurityWages','socialSecurityWithheld','medicareWages','medicareWithheld'] as const){
@@ -107,7 +124,8 @@ export function calculateOhioReciprocalWageSourceWithPayment(taxInput:TaxYearInp
     if(w2.box12CodeQ!==undefined&&new Decimal(w2.box12CodeQ).gt(0))fail('reported combat pay requires its separate military compensation method');
     if((w2.box12CodeP!==undefined&&!new Decimal(w2.box12CodeP).isZero())||w2.box12CodeTP!==undefined||w2.box12CodeTT!==undefined||(w2.treasuryTippedOccupationCodes?.length??0)>0)fail('special compensation needs its separate source method');
     const entity=employer.employerEntityOriginal,services=employer.serviceOriginal;
-    if(services.sourceTaxYear!==2025||services.accountHolder!=='primary'||entity.sourceTaxYear!==2025||entity.entityType!=='c_corporation')fail('actual primary ordinary corporation and reciprocal domicile proof required');
+    if(services.sourceTaxYear!==2025||services.accountHolder!=='primary'||entity.sourceTaxYear!==2025)fail('actual primary ordinary corporation and reciprocal domicile proof required');
+    admitReciprocalEmployerEntity2025(entity);
     for(const original of [entity,services])if(original.from!=='2025-01-01'||original.to!=='2025-12-31'||tin(original.employerTin)!==tin(w2.employer.ein))fail('complete full-year employer identity and ordinary services required');
     if(identity(entity.employerName)!==identity(w2.employer.name))fail('current actual employer entity differs');
     for(const original of [entity,services])if(day(original.documentDate)>day(payments.asOfDate)||day(original.documentDate)<day('2025-01-01'))fail('actual documentary evidence must exist by current as-of');

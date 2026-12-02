@@ -69,3 +69,18 @@ lines:
       ohio-resident-taxes-all-wages: Ohio AGI 75000, exemption 2150, tax 1619,
       withholding 1700, refund 81, not filing qualified.
     testRef: "tests/apps/web/oh-pa-withholding-refund-guided.test.tsx::enters, confirms, saves, reopens and calculates the Ohio resident PA withholding refund cohort"
+  - line: "ohio-balance-due-2026"
+    description: "Ohio resident whose employer withheld PA tax instead of enough Ohio tax pays the Ohio balance"
+    formula: |
+      R.C. 5747.02 taxes an Ohio resident on all income; the PA-40 refunds the
+      PA withholding. W-2 75000; OH row 75000 / 1200; PA row 75000 / 2302.50.
+      Ohio AGI 75000 - 2150 = 72850; tax 332 + 2.75% x 46800 = 1619;
+      withholding 1200; balance 419, paid on time with the return under the
+      statutory timely balance of at most 500 (no IT/SD 2210 interest).
+      PA-40 nonresident: line 1a 0, tax 0, withholding 2303, refund 2303, Ohio
+      tax kept 1619. An unpaid balance rejects; a balance over 500 (OH 1000,
+      balance 619) rejects until the Ohio lane's installment method exists.
+    testRef: "tests/engine/state/pa-oh-adversarial-triage.test.ts::pays an Ohio balance of at most 500 with the return; the PA-40 still refunds the PA withholding"
+    testRefs:
+      - "tests/engine/state/pa-oh-adversarial-triage.test.ts::rejects an unpaid balance and a balance over 500, which needs the IT/SD 2210 installment method (Ohio lane)"
+
