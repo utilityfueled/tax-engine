@@ -3,8 +3,9 @@
     "commonReturnEvidence": "activeContinuation.dec02CommonPaperReturns",
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
     "nextCommonReturns": [
-      "single wage earner with a cash-basis Schedule C side business",
-      "Pennsylvania and Ohio resident, part-year and nonresident returns in PR #14"
+      "Hosted single W-2 on the admitted protected Preview, plus fresh-profile encrypted recovery of the line 36 election.",
+      "Independent review of the common federal pension, IRA, HSA and child-care returns.",
+      "PA and OH resident, part-year and nonresident returns on Claude PR #14 when ready."
     ],
     "currentMilestone": "dec01SingleW2OrdinaryPaper",
     "latestLiveDevelopmentComparisonEvidenceKey": "activeContinuation.dec01FundedDevelopmentComparison48",
@@ -31,7 +32,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "5e6abb0df",
+    "latestScopedApplicationCommit": "43f1a8a03",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -470,6 +471,11 @@
   },
   "activeContinuation": {
     "dec02CommonPaperReturns": {
+      "daycare": {"verifiedSource": "e8f7106057bf2cf025ae4d07ddcce97c837b430e", "proof": "Single parent, one W-2, 70000 wages and 4000 withheld, one child, and 3600 of verified daycare. 2025 Form 2441 and Schedule 3 transfer 600, Schedule 8812 transfers 2200, Form 1040 tax 2425 and refund 1575. Provisional 2026 care credit 1050 and refund 2099. Both years reopened and all 20 downloads checked. Final 2026 Form 2441 and instructions and final 1040 instructions/table are pending.", "receipt": ".local/upgrade-evidence/dec02-dependent-care/verified-daycare-paper.json"},
+      "personalHsa": {"verifiedSource": "c7bb1cdbb239a6b67586be137257ffa9b92328dc", "proof": "Employee paid 1000.25 directly into the HSA and had 900.35 employer Code W. Both years reopened with Form 8889, Schedule 1, Form 1040 and the same W-2. Personal deduction 1000, AGI 34000 and withholding 2000. Final 2025 tax 1955/refund 45 and provisional 2026 tax 1903/refund 97.", "receipt": ".local/upgrade-evidence/dec02-personal-hsa/verified-refund-downloads.json"},
+      "normalTraditionalIra": {"verifiedSource": "43f1a8a031b7e82a759f4b00bede9655e537b222", "proof": "The single worker under 65 confirmed a normal taxable traditional IRA withdrawal after age 59½. Both annual 1040s printed 10000 on 4b, 4a/4c/5b blank and 3200 withholding. Final 2025 showed tax 3275 / 75 due, and provisional 2026 showed 3223 / 23 due. Both original Copy Bs matched before and after reopening.", "receipt": ".local/upgrade-evidence/dec02-ordinary-traditional-ira/printed-ira-receipt.json"},
+      "annualComputationWorksheet": {"verifiedSource": "ea059087b12e93be294e13ebddcba06fb10b2435", "proof": "Final 2025 and draft 2026 Form 1040 instructions matched the corresponding Publication 1040 across 20 and 21 printed bands, respectively. The engine passed 260 five-status boundary and interior comparisons at taxable incomes of 100000 and above.", "receipt": ".local/upgrade-evidence/dec02-ordinary-tax-computation/source-receipt.json"},
+      "combined43c5": {"verifiedSource": "43c5c267a11d1ca6a4d72e87bf04d37a53a742b9", "status": "Frozen unit stage: 32827 passed, 96 skipped, one failure because the federal spec test could not discover a Python test name. The linked Vitest case now executes those Python controls at c8ec1308c, and 1106 focused checks passed. Other frozen stages still run independently.", "receipt": ".local/upgrade-evidence/dec01-release-verification/43c5c267a11d1ca6a4d72e87bf04d37a53a742b9/frozen-app-checks"},
       "fullOverpaymentCredit": {"verifiedSource": "5e6abb0df02c788d0ad9cb926d768689e7fd003e", "proof": "Self-host full election for the following estimated tax year, 425 for 2025 and provisional 477 for 2026, before and after reopening. Line 36 carries the confirmed amount; refund, bank cells, account type and balance are blank. The funding choice is entered again after reopening. No payment or filing.", "receipt": ".local/upgrade-evidence/dec02-w2-credit-elect-browser/verified-credit-elect-downloads.json"},
       "employerOnlyHsa": {"verifiedSource": "8c36e4e1488bb108d4b405ff01fcb1b3bc3ecfba", "proof": "Single employee under 55, full-year self-only coverage, W-2 Code W 900.35, zero own contributions or distributions. Identified Form 8889 shows 900 employer contribution, 3400/3500 remaining limit and zero personal deduction, 1040 shows 2075 tax/75 due for 2025 and provisional 2023 tax/23 due for 2026. Both years reopened with identical original W-2. Final 2026 8889 instructions, 1040 instructions and table and independent review are open.", "receipt": ".local/upgrade-evidence/dec02-employer-hsa/download-printed-receipt.json"},
       "macD65": {"verifiedSource": "d65ff231da7d26a5ae2b54b79329813e0574ab97", "receipt": ".local/upgrade-evidence/dec01-release-verification/d65ff231da7d26a5ae2b54b79329813e0574ab97/frozen-app-checks", "previewAdmission": ".local/upgrade-evidence/dec02-d65ff-preview-admission/terminal-admission.json", "hostedStatus": "Frozen source admitted locally. Hosted W-2 remains unverified pending a READY test-billing Preview and authorized synthetic taxpayer grant."},
