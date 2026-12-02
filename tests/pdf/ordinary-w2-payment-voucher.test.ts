@@ -1,4 +1,4 @@
-/** Spec: spec/federal/ordinary-w2-payment-voucher.yaml. */
+/** Spec: spec/federal/form-1040-v.yaml. */
 import { readFile } from "node:fs/promises";
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";

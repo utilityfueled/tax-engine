@@ -1,4 +1,4 @@
-/** Spec: spec/federal/ordinary-w2-payment-voucher.yaml. */
+/** Spec: spec/federal/form-1040-v.yaml. */
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { PDFDocument } from "pdf-lib";

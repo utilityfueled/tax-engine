@@ -1,4 +1,4 @@
-/** Spec: spec/federal/ordinary-w2-payment-voucher.yaml. */
+/** Spec: spec/federal/form-1040-v.yaml. */
 import { z } from "zod";
 import { d } from "@/utils/decimal.js";
 
