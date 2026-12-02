@@ -71,6 +71,15 @@ and Form 8880 show a $100 credit. Form 1040 shows a $25 refund. On December 2
 the corresponding 2026 credit is held for the distribution period. A simulated
 April 15, 2027 run produced a provisional $77 refund.
 
+A single senior with $35,000 of wages and $2,000 withheld reopened the
+optimized self-host and printed Form 1040 and Schedule 1-A. The 2025 return
+showed $1,128 tax and an $872 refund. The 2026 control showed provisional
+tax of $1,088 and a $912 refund. Separately, a taxpayer holding a paper Copy B
+typed the W-2 into a blank desktop or mobile interview, saved, reopened and
+printed the 1040 with the paper attachment instruction. The desktop 2025
+control showed $75 due. The mobile 2026 control with $2,500 withheld showed
+a provisional $477 refund. Both checks used `f2e706c85`.
+
 [Claude’s overnight assignment](upgrade-2026-claude-overnight.md) covers the remaining PA and Ohio returns, including local taxes, school districts and cross-state households. Codex owns the first full-year wage controls, federal returns and shared release work, and will review and merge Claude’s completed [PR #14](https://github.com/utilityfueled/tax-engine/pull/14).
 
 To resume, read the active checklist and the small checkpoint selection below.

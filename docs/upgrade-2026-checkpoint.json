@@ -31,7 +31,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "4687e2363",
+    "latestScopedApplicationCommit": "f2e706c85",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -489,7 +489,9 @@
         ".local/upgrade-evidence/dec02-ordinary-childless-eic/",
         ".local/upgrade-evidence/dec02-qualified-dividend/",
         ".local/upgrade-evidence/dec02-higher-wage-worker/",
-        ".local/upgrade-evidence/dec02-ordinary-overtime/"
+        ".local/upgrade-evidence/dec02-ordinary-overtime/",
+        ".local/upgrade-evidence/dec02-ordinary-senior/",
+        ".local/upgrade-evidence/dec02-manual-w2/"
       ],
       "joint": "ea0ec5b02. Optimized self-host reopened both spouses and two originals, $70,000 wages/$4,000 withheld. 2025 tax $4,146/$146 due, provisional 2026 $4,043/$43 due. Evidence in .local/upgrade-evidence/dec02-joint-wages/artifacts/.",
       "backup": "Optimized self-host f2796a34b: fresh-browser encrypted restore for 2025 and 2026 reproduced the identified single W-2 Form 1040 and byte-identical original attachment.",
@@ -505,7 +507,9 @@
       "qualifiedDividends": "c492171ef. $35,000 wages, $1,000 ordinary/$600 qualified domestic dividends, $2,000 withheld. Four reopened identified forms and all 25 worksheet rows verified. Final 2025 $2,123 tax/$123 due, provisional 2026 $2,071/$71.",
       "higherWages": "9cfee5955. $130,000 wages, $24,000 withheld: Form 6251 screening and the regular Tax Computation Worksheet. 2025 tax $20,267/refund $3,733, provisional 2026 tax $19,934/refund $4,066. Fresh optimized browser checked all four 1040s, original W-2s and refund elections before/after reopen. Unsupported AMT items remain gated.",
       "overtime": "4687e2363. Single worker, $35,000 wages, $1,000 qualified FLSA premium, $2,000 withheld. Reopened 2025 Schedule 1-A/1040 tax $1,955/refund $45. Provisional 2026 Code TT tax $1,903/refund $97. Printed annual forms and four original W-2 downloads checked.",
-      "combinedMacAndLinux": "b732e402e: 32,732 unit cases passed with 96 expected skips; unit and coverage each passed, branches 89.03%, lines 94.81%. All checked build, browser, type, model, audit, spec and lint exits 0. Two distinct PostgreSQL 16.16 ledgers 44/44 each. Mac and native ARM64 each reconciled 664 Chromium cases, 659 passed and five hosted-only skips. Native encrypted restore, application upgrade/rollback/re-upgrade and attachment SHA-256 passed. The Mac controller exited 1 at normal disk ejection because macOS spindump held disk10; cleanup remains open. Native cleanup passed. Sources and logs in .local/upgrade-evidence/dec01-release-verification/b732e402ed377ee5d8af91ad62015d880c5bd7f9/frozen-parallel-checks and .local/upgrade-evidence/dec02-native-release-b732e402/native-b732e402e-SDqSE93n/verification.json."
+      "combinedMacAndLinux": "b732e402e: 32,732 unit cases passed with 96 expected skips; unit and coverage each passed, branches 89.03%, lines 94.81%. All checked build, browser, type, model, audit, spec and lint exits 0. Two distinct PostgreSQL 16.16 ledgers 44/44 each. Mac and native ARM64 each reconciled 664 Chromium cases, 659 passed and five hosted-only skips. Native encrypted restore, application upgrade/rollback/re-upgrade and attachment SHA-256 passed. The Mac controller exited 1 at normal disk ejection because macOS spindump held disk10; cleanup remains open. Native cleanup passed. Sources and logs in .local/upgrade-evidence/dec01-release-verification/b732e402ed377ee5d8af91ad62015d880c5bd7f9/frozen-parallel-checks and .local/upgrade-evidence/dec02-native-release-b732e402/native-b732e402e-SDqSE93n/verification.json.",
+      "senior": "f2e706c85. Single worker born January 1, 1961, $35,000 wages and $2,000 withholding. On the optimized self-host after reopen, Form 1040 and Schedule 1-A show the $6,000 senior deduction plus the annual age allowance: $1,128 tax/$872 refund for 2025, provisionally $1,088/$912 for 2026. Checked all 18 populated Schedule 1-A cells per PDF and original W-2s. Full working-tree suite passed 32,754 with 96 existing skips.",
+      "manualCopyB": "f2e706c85. Typed a separately held W-2 in a blank ordinary interview. Before and after reopen, actual 2025 desktop 1040 showed $35,000 wages, $2,000 withheld, $2,075 tax and $75 due. 2026 mobile showed $35,000 wages, $2,500 withheld, provisional $2,023 tax and $477 direct-deposit refund. Both rejected a mistyped employee SSN and preserved the attachment instruction with zero uploads."
     },
     "dec02OpenAiDevelopment": {
       "plan": "b1a9db5774dd703fc9eb6ae3d6cc1f813c5a9e4deca870ee431613c3eedf76ad",
@@ -521,7 +525,11 @@
       ],
       "ownerInstruction": "Codex reviews and merges Claude’s completed state-return work into main, while keeping production deployments disabled.",
       "completionSignal": "Draft PR becomes ready with Ready for Codex integration, final SHA, test evidence, and state filing dependencies.",
-      "status": "Draft PR #14 reached 9580acc06 with 94 changed files, including Ohio and PA residency, reciprocal commuters and local/school returns. A trial merge with main 024aa9d63 conflicted only in the generated inventory. Regenerating it in an isolated archive let all 384 tests across 34 state suites pass. No merge performed. Claude explicitly marked its latest handoff as coordination only. Codex confirmed merge ownership in issuecomment-7336110909."
+      "status": "Draft PR #14 head b8da02c69. Earlier trial merge at 9580acc06 passed 384 state cases after regenerating the shared inventory. Independent current-head checks found lost Ohio pages on fractional withholding, omitted PA local Schedule C income, and PA mover W-2 input order dependence. Recheck the final head and primary sources before merge.",
+      "reviewNotes": [
+        "https://github.com/utilityfueled/tax-engine/pull/14#issuecomment-7338612430",
+        "https://github.com/utilityfueled/tax-engine/pull/14#issuecomment-7338736500"
+      ]
     },
     "dec02Frozen5e09Result": {
       "source": "5e09ad5dfeb1e5b0abed8f7b15ec9a89f0aed975",
