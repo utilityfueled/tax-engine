@@ -29,7 +29,8 @@ export const PALocalEITSourcesSchema = z.strictObject({
     ordinaryW2CompensationOnlyConfirmed: z.literal(true),
     noUnreimbursedEmployeeExpensesConfirmed: z.literal(true),
     noOtherEarnedIncomeConfirmed: z.literal(true),
-    noNetProfitsOrLossesConfirmed: z.literal(true),
+    /** Exactly one of this confirmation and `netProfits` (spec #net-profits). */
+    noNetProfitsOrLossesConfirmed: z.literal(true).optional(),
     noOutOfStateOrAct172CreditConfirmed: z.literal(true),
   }),
   /** Every printed W-2 local row (Boxes 18-20) is classified once. */
@@ -40,6 +41,14 @@ export const PALocalEITSourcesSchema = z.strictObject({
     classification: z.enum(['act32_eit', 'philadelphia_wage_tax', 'local_services_tax']),
     workPsdCode: psd.optional(),
   })),
+  /** Spec: state/pa-local-eit-final-return.yaml#net-profits. A sole proprietor's Schedule C operated only in the resident municipality. */
+  netProfits: z.strictObject({
+    sourceReference: reference,
+    businesses: z.array(z.strictObject({
+      owner: z.enum(['primary', 'spouse']), kind: z.literal('schedule_c'), sourceReference: reference,
+      operatedAtPsdCode: psd, operatedOnlyAtThatMunicipalityConfirmed: z.literal(true), noPartnershipOrCorporationConfirmed: z.literal(true),
+    })).length(1),
+  }).optional(),
   payments: z.strictObject({
     sourceReference: reference,
     allPaymentsIncludedConfirmed: z.literal(true),
