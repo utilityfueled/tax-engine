@@ -14,6 +14,7 @@ import { fillPAW2ReconciliationWorksheet, reconcilePAW2 } from "./pa-w2-rw-paper
 import { preparePACompensationStatement } from "./pa-compensation-statement-paper.js";
 import { shouldIncludePAScheduleAReferenceSummary } from "./mappings/2025/pa-schedule-a-inclusion.js";
 import { fillPAScheduleAPaper, PA_NONRESIDENCY_PERIOD_INTEREST } from "./pa-schedule-a-paper.js";
+import { fillPAScheduleCPaper } from "./pa-schedule-c-paper.js";
 
 const pa40TemplateSha256 = "fcd7648601f3ce5a7a258be49c54aa1c604e1c61c1fe9175351451ac6087d8b3";
 const text = (value: string) => value.normalize("NFKC").trim().replace(/\s+/gu, " ").toUpperCase();
@@ -145,6 +146,8 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   secondW2?: PennsylvaniaPaperW2Statement;
   /** Official PA-40 Schedule A (04-25); required only when Schedule A Lines 2-15 carry an amount. */
   scheduleATemplate?: Uint8Array;
+  /** Official PA Schedule C (PA-40 C 03-26); required only for the business confirmed at the identified federal Schedule C step. */
+  scheduleCTemplate?: Uint8Array;
 }) {
   const { input, paper, occupation } = args;
   const template = Uint8Array.from(args.template);
@@ -250,15 +253,28 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
     throw new Error("This PA Schedule A adjustment is not printed here. Only interest earned while a nonresident (Line 8) is supported.");
   }
   if (scheduleARequired && !args.scheduleATemplate) throw new Error("This return requires PA Schedule A. Provide the official 2025 PA Schedule A to prepare these papers.");
+  // PA-40 Line 4 is PA Schedule C Line 39 (PA-40 C page 1). Printed for a full-year resident's one profitable cash service
+  // business whose only expense is supplies (the federal identified Schedule C step's scope); anything else is held.
+  const scheduleC = result.scheduleC;
+  const business = input.scheduleC;
+  if (scheduleC || business || input.form1099Nec.length || residence.businesses?.length) {
+    if (!scheduleC || !business || input.form1099Nec.length !== 1 || residence.businesses?.length !== 1 || residence.residency.status !== "resident"
+      || !scheduleC.line39.gt(0) || !pa.netBusinessIncome.eq(scheduleC.line39)
+      || business.businessCode !== "541430" || !business.principalBusinessActivity?.trim() || business.businessName || business.ein) {
+      throw new Error("This Pennsylvania paper return prints PA Schedule C only for a full-year resident's one profitable business confirmed with the federal Schedule C.");
+    }
+    if (!args.scheduleCTemplate) throw new Error("This return requires PA Schedule C. Provide the official PA Schedule C to prepare these papers.");
+  }
   const reportedWages = roundDollar(wages);
+  const businessIncome = scheduleC ? pa.netBusinessIncome : d(0);
   if (!wages.gt(0)
     || ![pa.compensation, pa.netCompensation].every(value => value.eq(reportedWages))
-    || ![pa.totalPATaxableIncome, pa.adjustedPATaxableIncome].every(value => value.eq(reportedWages.plus(pa.interest)))
+    || ![pa.totalPATaxableIncome, pa.adjustedPATaxableIncome].every(value => value.eq(reportedWages.plus(pa.interest).plus(businessIncome)))
     || !pa.stateWithholding.eq(roundDollar(withholding)) || !pa.totalPaymentsAndCredits.eq(pa.stateWithholding)
-    || [pa.dividends, pa.netBusinessIncome, pa.netGainOrLoss, pa.netRentalIncome, pa.estateTrustIncome, pa.gamblingIncome,
+    || [pa.dividends, pa.netBusinessIncome.minus(businessIncome), pa.netGainOrLoss, pa.netRentalIncome, pa.estateTrustIncome, pa.gamblingIncome,
       pa.unreimbursedExpenses, pa.otherDeductions, pa.useTax, pa.totalCredits, pa.refundableCredits, pa.totalEstimatedPaymentsAndCredits,
       result.wptcProcessing.credit].some(value => !value.isZero())
-    || result.scheduleC || result.scheduleD || result.scheduleE || result.scheduleDC || result.residentCreditSources || result.rev1630.penaltyRequired) {
+    || result.scheduleD || result.scheduleE || result.scheduleDC || result.residentCreditSources || result.rev1630.penaltyRequired) {
     throw new Error("This Pennsylvania paper return requires a separate schedule, payment or refund decision.");
   }
   const late = facts.timing.date > "2026-04-15";
@@ -321,6 +337,7 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   writeLine("1a", fields.line1a, pa.compensation.toFixed(0));
   writeLine("1c", fields.line1c, pa.netCompensation.toFixed(0));
   if (pa.interest.gt(0)) writeLine("2", fields.line2, pa.interest.toFixed(0));
+  if (scheduleC) writeLine("4", fields.line4, businessIncome.toFixed(0));
   writeLine("9", fields.line9, pa.totalPATaxableIncome.toFixed(0));
   writeLine("11", fields.line11, pa.adjustedPATaxableIncome.toFixed(0));
   writeLine("12", fields.line12, pa.taxLiability.toFixed(0));
@@ -353,6 +370,18 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
     print.addPage(page);
     scheduleALines = filled.lines;
   }
+  let scheduleCLines: Record<string, string> | undefined;
+  if (scheduleC && business && args.scheduleCTemplate) {
+    const filled = await fillPAScheduleCPaper({ template: Uint8Array.from(args.scheduleCTemplate), schedule: scheduleC,
+      name: `${text(name.lastName)}, ${text(primary.firstName)}${suffix ? ` ${suffix}` : ""}`, ssn: primary.ssn.replaceAll("-", ""),
+      // The federal step confirmed the business is run from the home address with no trade name or EIN; NAICS 541430 is a service.
+      business: { activity: text(business.principalBusinessActivity ?? ""), product: "SERVICES", street: text(address.street),
+        cityStateZip: text(`${address.city}, ${address.state} ${address.zip}`), naics: business.businessCode ?? "" } });
+    if (filled.lines["39"] !== lines["4"]) throw new Error("PA Schedule C Line 39 must equal PA-40 Line 4.");
+    const [page] = await print.copyPages(filled.doc, [0]);
+    print.addPage(page);
+    scheduleCLines = filled.lines;
+  }
   if (w2rw && args.w2rwTemplate) {
     const worksheet = await fillPAW2ReconciliationWorksheet({ template: Uint8Array.from(args.w2rwTemplate),
       name: `${text(primary.firstName)} ${text(primary.lastName)}`, ssn: w2rw.original.employeeSsn, ein: w2rw.original.employerEin, lines: w2rw.lines });
@@ -377,5 +406,6 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   return { pa40: await print.save(), wageStatement: wageStatements[0] ?? args.wageStatement, wageStatements, lines, residency, taxpayerSignatureRequired: true as const,
     w2rw: w2rw && Object.fromEntries(Object.entries({ startA: w2rw.lines.startA, startC: w2rw.lines.startC, additions: w2rw.lines.additions,
       outsidePA: w2rw.lines.outsidePA, finishA: w2rw.lines.finishA, finishB: w2rw.lines.finishB, finishC: w2rw.lines.finishC }).map(([key, value]) => [key, value.toFixed(0)])),
-    compensationStatement, scheduleA: scheduleALines, payment: { kind: paper.payment, amountDue: pa.totalAmountDue.toFixed(0) } };
+    compensationStatement, scheduleA: scheduleALines, scheduleC: scheduleCLines,
+    necPhotocopies: input.form1099Nec.map(nec => ({ payer: text(nec.payer), amount: d(nec.nonemployeeCompensation).toFixed(2) })), payment: { kind: paper.payment, amountDue: pa.totalAmountDue.toFixed(0) } };
 }
