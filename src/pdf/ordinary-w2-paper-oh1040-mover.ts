@@ -122,9 +122,10 @@ export async function prepareOhioMoverW2PaperPacket(args: { input: TaxYearInput;
   const due = it.line13_totalLiability.minus(it.line14_ohioWithholding);
   const balanceOk = balance && payments.remainingTaxPayment.status === "expected_payment" && due.gt(1) && due.lte(500)
     && d(payments.remainingTaxPayment.amountAppliedToTax).eq(due) && it.line26_refund.isZero() && it.line22_totalAmountDue.eq(due);
+  const noExchange = !balance && due.abs().lte(1) && it.line22_totalAmountDue.isZero() && it.line26_refund.isZero();
   const refundOk = !balance && it.line26_refund.gt(1) && it.line26_refund.eq(it.line14_ohioWithholding.minus(it.line13_totalLiability));
   if (!federal.agi.eq(totalWages) || !federal.adjustmentsToIncome.isZero() || !nrcOk || !creditsOk || !adjustmentsOk
-    || ohio.sd100 || ohio.residentCredit || !it.line14_ohioWithholding.eq(totalWithheld) || !(refundOk || balanceOk)
+    || ohio.sd100 || ohio.residentCredit || !it.line14_ohioWithholding.eq(totalWithheld) || !(refundOk || balanceOk || noExchange)
     || [it.line16_refundableCredits, it.line11_underpaymentPenalty, it.line12_useTax, it.line15_estimatedPayments,
       it.line18_amendedPriorOverpayment, it.line21_latePaymentInterest, it.line24_creditCarryforward, it.line25_donations].some(value => !value.isZero())) {
     if (balance && due.gt(500)) throw new Error("An Ohio balance above $500 needs the IT/SD 2210 interest penalty worksheet, which this paper return does not include.");
@@ -152,11 +153,14 @@ export async function prepareOhioMoverW2PaperPacket(args: { input: TaxYearInput;
       [`${line}WAGE`]: roundDollar(d(item.wages)).toFixed(0), [`${line}FITW`]: roundDollar(d(item.federalWithheld)).toFixed(0),
       [`${line}OHWAGE`]: roundDollar(d(row.wages)).toFixed(0), [`${line}OHIT`]: roundDollar(d(row.withheld)).toFixed(0) });
   }
-  const skipped = balance ? ["23", "24", "26"] : ["20", "21", "22"];
+  const skipped = due.gte(0) ? ["23", "24", "26"] : ["20", "21", "22"];
   for (const line of it.lines) {
     const field = ohio1040Fields[line.line];
     if (field && !skipped.includes(line.line) && !(["2a", "2b"].includes(line.line) && line.value.isZero())) values[field] = line.value.toFixed(0);
   }
+  // The printed lines show the arithmetic amount. Ohio waives the payment or refund if it is $1 or less.
+  if (noExchange && due.gt(0)) values.L22 = it.line20_taxDue.plus(it.line21_latePaymentInterest).toFixed(0);
+  if (noExchange && due.lt(0)) values.L26 = it.line23_overpayment.minus(it.line24_creditCarryforward).minus(it.line25_donations).toFixed(0);
   for (const line of credits.lines) if (/^\d+$/u.test(line.line)) values[`SchedC_L${line.line}`] = line.value.toFixed(0);
   values.SchedC_L40 = credits.line40_totalNonrefundableCredits.toFixed(0);
   // Schedule of Adjustments: line 14 reciprocity wages and line 47 total deductions; other lines stay blank.
