@@ -114,7 +114,7 @@ function agreeNecCopyBField(text: NecFieldEvidence, widget: NecFieldEvidence): s
 
 let pdfJsPromise: Promise<typeof import("pdfjs-dist/legacy/build/pdf.mjs")> | null = null;
 
-async function loadPdfJs() {
+export async function loadPdfJs() {
   if (!pdfJsPromise) {
     pdfJsPromise = import("pdfjs-dist/legacy/build/pdf.mjs").then((pdfjs) => {
       if (typeof window !== "undefined") {

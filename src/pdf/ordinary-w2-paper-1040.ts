@@ -1,3 +1,5 @@
+import { calculateOrdinaryW2WithEmployerPension } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { PensionEvidence } from "@/engine/forms/ordinary-employer-pension.js";
 import { ordinaryWithholdingCoversInstallments } from "@/engine/forms/ordinary-w2-withholding-safe-harbor.js";
 import { renderOrdinaryHomeownerScheduleA } from "./ordinary-homeowner-schedule-a.js";
 import { calculateOrdinaryW2WithHomeowner } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
@@ -468,4 +470,21 @@ export async function prepareOrdinaryHomeownerPaperPacket(input: WagePaperFormIn
     originalAttachment(paper.originalW2, input.copyB),
   ]);
   return { ...federal, scheduleA, employeeCopyB };
+}
+
+export async function prepareOrdinaryEmployerPensionPacket(input: WagePaperFormInput & { copyB?: Uint8Array; pensionCopyB?: Uint8Array }) {
+  const paper = z.union([uploadedCopyB, separateCopyB]).parse(input.paper);
+  const checked = checkPaperForm(input, paper);
+  const result = calculateOrdinaryW2WithEmployerPension(input.sources,input.workpaper,input.observedThrough);
+  const { pensionEvidence } = z.object({ pensionEvidence: PensionEvidence }).parse(input.workpaper);
+  if (pensionEvidence.copyBDelivery === "local-copy-b") {
+    if (!input.pensionCopyB || !pensionEvidence.copyBSha256 || bytesToHex(sha256(input.pensionCopyB)) !== pensionEvidence.copyBSha256 ||
+        (await PDFDocument.load(input.pensionCopyB)).getPageCount() !== 1 ||
+        (paper.originalW2.copyBDelivery === "uploaded-original" && paper.originalW2.copyBDocumentSha256 === pensionEvidence.copyBSha256)) {
+      throw new Error("Restore this pension’s confirmed single-page original Copy B.");
+    }
+  } else if (input.pensionCopyB) throw new Error("Reconcile the selected pension Copy B delivery.");
+  const employeeCopyB = await originalAttachment(paper.originalW2, input.copyB);
+  return { ...await renderPaperForm(checked,result,input.refundElection), employeeCopyB, pensionCopyB: input.pensionCopyB,
+    pensionCopyBDelivery: pensionEvidence.copyBDelivery };
 }

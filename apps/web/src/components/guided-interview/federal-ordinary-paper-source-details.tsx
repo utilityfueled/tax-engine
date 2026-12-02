@@ -1,6 +1,8 @@
 "use client";
 
 import { OrdinaryWithholdingReview } from "./ordinary-withholding-review";
+import { hasGuidedEmployerPension } from "@/lib/guided-employer-pension";
+import { OrdinaryEmployerPensionFields } from "./ordinary-employer-pension-fields";
 import { hasGuidedHomeowner } from "@/lib/guided-homeowner-paper";
 import { OrdinaryHomeownerFields } from "./ordinary-homeowner-fields";
 import { OrdinaryCashGiftFields } from "./ordinary-cash-gift-fields";
@@ -105,6 +107,10 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
         save((joint ? confirmJointWagePaperDraft : confirmTwoEmployerPaperDraft)(state, { ...paper, ...first, secondW2: second }));
         return;
       }
+      if (paper.pension?.copyBDelivery === "local-copy-b") {
+        const { readConfirmedPensionCopyB } = await import("@/lib/ordinary-pension-copy-b");
+        await readConfirmedPensionCopyB(state, paper.pension, cache);
+      }
       const attachment = paper.copyBDelivery === "uploaded-original"
         ? await inspectGuidedFederalOrdinaryW2Attachment(state, workspace, cache, paper.copyBDocumentId) : undefined;
       if (currentProbe.current !== probe) return;
@@ -158,6 +164,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
             {questions.map(([key, label]) => <BooleanFact key={key} label={label} value={draft[key]} onChange={answer => edit({ [key]: answer })} />)}
             {state.segmentation.filingStatus === "hoh" ? <HeadHouseholdPaperFields year={state.taxYear ?? null} value={draft.household} onChange={household => edit({ household })} /> : joint ? <JointWagePaperFields childrenNames={state.sectionData["personal-info"]?.dependents?.map(person => person.firstName) ?? []} year={state.taxYear ?? null} value={draft.jointWages} onChange={jointWages => edit({ jointWages })} /> : two ? <BooleanFact label="I checked both original W-2s from different employers. They are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
               value={draft.twoEmployersConfirmed ?? null} onChange={twoEmployersConfirmed => edit({ twoEmployersConfirmed })} />
+              : hasGuidedEmployerPension(state) ? <OrdinaryEmployerPensionFields state={state} cacheId={cache} value={draft.pension} onChange={pension => edit({pension})} />
               : hasGuidedHomeowner(state) ? <OrdinaryHomeownerFields year={state.taxYear ?? null} value={draft.homeowner} onChange={homeowner => edit({ homeowner })} />
               : hasGuidedOrdinaryCashGift(state) ? <OrdinaryCashGiftFields value={draft.cashGift}
                 acknowledgmentRequired={state.taxYear === 2026 && parseGuidedDisplayAmount(state.sectionData.deductions?.donationEntries?.[0]?.amount).gte(250)}
