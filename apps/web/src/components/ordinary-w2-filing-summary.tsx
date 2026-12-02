@@ -1,5 +1,13 @@
 "use client";
 
+import { hasGuidedOrdinaryCashGift } from "@/lib/guided-ordinary-cash-gift";
+import { calculateOrdinaryW2WithCashGift } from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import { prepareGuidedFederalCashGiftReturn } from "@/lib/guided-federal-ordinary-paper-sources";
+import {hasGuidedRetirementBenefits} from "@/lib/guided-retirement-benefits";
+import {prepareGuidedFederalSocialSecurityReturn} from "@/lib/guided-federal-ordinary-paper-sources";
+import {calculateOrdinaryW2WithRetirementBenefits} from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import { calculateOrdinaryW2WithSideBusiness } from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import { hasGuidedSideBusinessPaperFacts, prepareGuidedFederalSideBusinessReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { calculateGuidedJointReturn, hasHouseholdWagePaperFacts, prepareGuidedJointWageReturn } from "@/lib/guided-joint-wage-paper";
 import { hasTwoEmployerPaperFacts, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
 import { hasGuidedSeniorPaperFacts } from "@/lib/guided-senior-paper";
@@ -7,7 +15,7 @@ import { hasGuidedOvertimePaperFacts } from "@/lib/guided-overtime-paper";
 import { hasGuidedChildlessEicPaperFacts } from "@/lib/guided-childless-eic-paper";
 import { hasGuidedSaverCreditPaperFacts } from "@/lib/guided-single-w2-saver-credit";
 import { hasGuidedQualifiedDividendPaperFacts } from "@/lib/guided-qualified-dividend-paper";
-import { hasGuidedBankInterestPaperFacts } from "@/lib/guided-bank-interest-paper";
+import { hasGuidedBankInterestPaperFacts, hasGuidedCombinedInvestmentPaperFacts } from "@/lib/guided-bank-interest-paper";
 import { hasGuidedUnemploymentPaperFacts } from "@/lib/guided-unemployment-paper";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
@@ -37,16 +45,20 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
         return { message: "Review both original W-2s and the federal paper return details." };
       }
     }
+    const cashGift = hasGuidedOrdinaryCashGift(state);
+    const retirement = hasGuidedRetirementBenefits(state);
     const senior = hasGuidedSeniorPaperFacts(state);
     const overtime = hasGuidedOvertimePaperFacts(state);
     const childlessEic = hasGuidedChildlessEicPaperFacts(state);
     const saver = hasGuidedSaverCreditPaperFacts(state);
+    const business = hasGuidedSideBusinessPaperFacts(state);
     const loan = hasGuidedStudentLoanPaperFacts(state);
     const educator = hasGuidedEducatorPaperFacts(state);
     const dividend = hasGuidedQualifiedDividendPaperFacts(state);
     const bank = hasGuidedBankInterestPaperFacts(state);
     const government = hasGuidedUnemploymentPaperFacts(state);
-    const inputs = senior ? prepareGuidedFederalSeniorReturn(state) : overtime ? prepareGuidedFederalOvertimeReturn(state) : childlessEic ? prepareGuidedFederalChildlessEicReturn(state) : saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : dividend ? prepareGuidedFederalQualifiedDividendReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : loan ? prepareGuidedFederalStudentLoanReturn(state) : educator ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
+    const inputs = cashGift ? prepareGuidedFederalCashGiftReturn(state) : retirement ? prepareGuidedFederalSocialSecurityReturn(state) : senior ? prepareGuidedFederalSeniorReturn(state) : overtime ? prepareGuidedFederalOvertimeReturn(state) : childlessEic ? prepareGuidedFederalChildlessEicReturn(state) : saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : dividend ? prepareGuidedFederalQualifiedDividendReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : business ? prepareGuidedFederalSideBusinessReturn(state) : loan ? prepareGuidedFederalStudentLoanReturn(state) : educator ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
+    if (!inputs && cashGift) return { message: "Confirm the cash payment, donor, qualifying recipient and W-2 before preparing the return." };
     if (!inputs && senior) return { message: "Confirm your age, Social Security and income records to prepare the enhanced senior deduction." };
     if (!inputs && overtime) return { message: "Confirm the employer’s FLSA premium and original W-2 before preparing Schedule 1-A." };
     if (!inputs && childlessEic) return { message: "Confirm your EIC claimant records, IRS history through your preparation date and federal wage records for the childless earned income credit." };
@@ -56,7 +68,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
         ? `The ${year} credit requires distribution records through April 14, ${year + 1}. Confirm the records on or after April 15, ${year + 1}.`
         : "Confirm your W-2, employer plan, distribution records and retirement savings credit eligibility in the guided interview." };
     }
-    if (!inputs) return { message: loan ? "Confirm your W-2, borrower Form 1098-E and student loan worksheet." : government ? "Confirm your W-2, government Form 1099-G and federal paper return details in the guided interview." : dividend ? "Confirm your W-2, Form 1099-DIV and stock holding details in the guided interview." : bank ? "Confirm your W-2, bank Form 1099-INT and federal paper return details in the guided interview." : educator
+    if (!inputs) return { message: retirement ? "Confirm your original W-2, SSA-1099 and any senior deduction records." : business ? "Confirm the original W-2, 1099-NEC and business ledger to prepare your schedules." : loan ? "Confirm your W-2, borrower Form 1098-E and student loan worksheet." : government ? "Confirm your W-2, government Form 1099-G and federal paper return details in the guided interview." : hasGuidedCombinedInvestmentPaperFacts(state) ? "Confirm your W-2, domestic Form 1099-INT and Form 1099-DIV in the guided interview." : dividend ? "Confirm your W-2, Form 1099-DIV and stock holding details in the guided interview." : bank ? "Confirm your W-2, bank Form 1099-INT and federal paper return details in the guided interview." : educator
       ? "Confirm your W-2, educator worksheet and federal paper return details in the guided interview."
       : "Confirm your W-2 and federal paper return details in the guided interview." };
     if (!workspaceMatchesOrdinaryW2Original(workspace, inputs.paper)) {
@@ -64,14 +76,14 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
     }
     try {
       const observedThrough = currentLocalCivilDate();
-      const result = senior ? calculateOrdinaryW2WithSeniorDeduction(inputs.sources, inputs.workpaper, observedThrough).form1040
+      const result = cashGift ? calculateOrdinaryW2WithCashGift(inputs.sources, inputs.workpaper, observedThrough) : retirement ? calculateOrdinaryW2WithRetirementBenefits(inputs.sources,inputs.workpaper,observedThrough).form1040 : senior ? calculateOrdinaryW2WithSeniorDeduction(inputs.sources, inputs.workpaper, observedThrough).form1040
         : overtime ? calculateOrdinaryW2WithOvertime(inputs.sources, inputs.workpaper, observedThrough).form1040
         : childlessEic ? calculateOrdinaryW2WithChildlessEic(inputs.sources, inputs.workpaper, observedThrough).form1040
         : saver ? calculateOrdinaryW2Form1040WithSaverCredit(inputs.sources, inputs.workpaper, observedThrough).form1040
         : government ? calculateOrdinaryW2WithUnemployment(inputs.sources, inputs.workpaper, observedThrough).form1040
-        : dividend ? calculateOrdinaryW2WithQualifiedDividends(inputs.sources, inputs.workpaper, observedThrough) : bank ? calculateOrdinaryW2WithBankInterest(inputs.sources, inputs.workpaper, observedThrough) : loan ? calculateOrdinaryW2WithStudentLoan(inputs.sources, inputs.workpaper, observedThrough).form1040 : educator ? calculateOrdinaryW2Form1040WithEducatorExpense(inputs.sources, inputs.workpaper, observedThrough).form1040
+        : dividend ? calculateOrdinaryW2WithQualifiedDividends(inputs.sources, inputs.workpaper, observedThrough) : bank ? calculateOrdinaryW2WithBankInterest(inputs.sources, inputs.workpaper, observedThrough) : business ? calculateOrdinaryW2WithSideBusiness(inputs.sources,inputs.workpaper,observedThrough).form1040 : loan ? calculateOrdinaryW2WithStudentLoan(inputs.sources, inputs.workpaper, observedThrough).form1040 : educator ? calculateOrdinaryW2Form1040WithEducatorExpense(inputs.sources, inputs.workpaper, observedThrough).form1040
         : calculateOrdinaryW2Form1040(inputs.sources, inputs.workpaper, observedThrough);
-      return { result, loan, senior, overtime, educator, bank, government, saver, childlessEic, delivery: inputs.paper.originalW2.copyBDelivery };
+      return { result, business, loan, senior, overtime, educator, bank, government, saver, childlessEic, delivery: inputs.paper.originalW2.copyBDelivery };
     } catch {
       return { message: "Your confirmed facts require a calculation beyond the single-W-2 paper return." };
     }
@@ -89,13 +101,16 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
           <p>{annualHold ? `Estimated amounts using the draft 2026 IRS ${method}.` : `Amounts using the final 2025 IRS ${method}.`}</p>
           <dl className="fact-list">
             <div><dt>Wages · line 1a</dt><dd>${lines["1a"]}</dd></div>
+            {lines["12f"] !== undefined && <div><dt>Cash gift deduction · line 12f</dt><dd>${lines["12f"]}</dd></div>}
             {summary.result?.primaryClaimedAsDependent && <div><dt>Dependent standard deduction · line 12e</dt><dd>${lines["12e"]}</dd></div>}
+            {lines["6a"] && <><div><dt>Social Security benefits · line 6a</dt><dd>${lines["6a"]}</dd></div><div><dt>Taxable benefits · line 6b</dt><dd>${lines["6b"]}</dd></div><div><dt>Benefit withholding · line 25b</dt><dd>${lines["25b"]}</dd></div></>}
+            {summary.business && <><div><dt>Business profit · Schedule C line 31</dt><dd>${lines["8"]}</dd></div><div><dt>Qualified business income deduction</dt><dd>${lines[state.taxYear===2025?"13a":"13b"]}</dd></div><div><dt>Self-employment tax · Schedule SE line 12</dt><dd>${lines["23"]}</dd></div></>}
             {summary.government && <div><dt>Unemployment compensation · Schedule 1 line 7 and Form 1040 line 8</dt><dd>${lines["8"]}</dd></div>}
             {lines["3a"] && <>
               <div><dt>Qualified dividends · line 3a</dt><dd>${lines["3a"]}</dd></div>
               <div><dt>Ordinary dividends · line 3b</dt><dd>${lines["3b"]}</dd></div>
             </>}
-            {summary.bank && <>
+            {lines["2b"] && <>
               <div><dt>Taxable bank interest · line 2b</dt><dd>${lines["2b"]}</dd></div>
               <div><dt>Adjusted gross income · line 11b</dt><dd>${lines["11b"]}</dd></div>
             </>}

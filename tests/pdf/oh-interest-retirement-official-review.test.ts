@@ -117,6 +117,7 @@ it('rejects tax-exempt Box 8 interest without its issuer allocation', () => {
 });
 
 it('rejects a nonresident pension at the residency source', () => {
+  // The fixture reports the whole pension as resident-period income; IT NRC Part B is for part-year residents only.
   const input = ohioMoverFixture({ ...newYorkNonresident, dateOfBirth: '1958-03-01', pension: { gross: '12000', federalWithheld: '1000', ohioWithheld: '0' } });
-  expect(() => calculateOhioResidentReturnFromFederal({ taxInput: input, federalResult: calculateFederalTax(input) })).toThrow(/pensions needs a separately qualified original classification/);
+  expect(() => calculateOhioResidentReturnFromFederal({ taxInput: input, federalResult: calculateFederalTax(input) })).toThrow(/nonresident cannot have resident-period income/);
 });

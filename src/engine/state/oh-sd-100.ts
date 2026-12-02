@@ -438,7 +438,8 @@ export function calculateOhioSD100(input: OhioSD100Input): OhioSD100Result {
   // Spec: state/oh-sd-100-district-register.yaml#cents-wages. Booklet p.5 "Round all figures to the
   // nearest dollar": line 1 is the IT 1040 line 3 amount as printed, in whole dollars.
   const line1 = roundDollar(d(input.ohioAgi));
-  audit.record("OH-SD-100", "1", "Ohio adjusted gross income", line1, "IT 1040, line 3, rounded to the nearest dollar");
+  // Whole-dollar line 3 keeps the predecessor audit text byte for byte; only a cents amount names the rounding.
+  audit.record("OH-SD-100", "1", "Ohio adjusted gross income", line1, line1.eq(d(input.ohioAgi)) ? "IT 1040, line 3" : "IT 1040, line 3, rounded to the nearest dollar");
 
   // Line 2 — Business income deduction add-back
   const line2 = d(input.businessIncomeDeduction);

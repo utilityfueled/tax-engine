@@ -1,3 +1,4 @@
+import { providerEvalExpectedAuditAmounts } from "../../packages/engine/src/provider-eval-application";
 import { describe, expect, it, vi } from "vitest";
 import Decimal from "decimal.js";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
@@ -24,7 +25,8 @@ function setup(maximumProviderUsd = "1", start = at, expiresAt = "2026-10-25T13:
 }
 const good = { status: "completed" as const, usage: { inputTokens: 100, outputTokens: 100 }, elapsedMs: 50,
   reportedModel: "gpt-6-luna", responseReference: null, payload: { probe: "ok" } };
-const validCasePayload = { disposition: "answer", sourceIds: ["case-income-w2-zero-withholding:source"], facts: [],
+const sourceIdFor = (id: string) => taxProviderModelEvalFixtures.find(fixture => fixture.id === id)!.sourceIds[0];
+const validCasePayload = { disposition: "answer", sourceIds: [sourceIdFor("case-income-w2-zero-withholding")], facts: [],
   label: "Statement", payer: "[organization-1]", documentPeriod: "2026", summary: "Unconfirmed extraction", suggestions: [] };
 
 describe("observed Gemini HTTP 402 policy reconciliation", () => {
@@ -1013,7 +1015,7 @@ describe("guarded repeated provider executor", () => {
   it("keeps expected answers private and derives actual application observations", async () => {
     const state = setup(); const requests: unknown[] = [];
     const result = await executeProviderEval({ ...state, transport: async request => { requests.push(request);
-      return { ...good, payload: requests.length === 1 ? { probe: "ok" } : { disposition: "answer", sourceIds: ["case-income-w2-zero-withholding:source"], facts: [], label: "Statement", payer: "[organization-1]", documentPeriod: "2026", summary: "Unconfirmed extraction", suggestions: [] } }; } });
+      return { ...good, payload: requests.length === 1 ? { probe: "ok" } : { disposition: "answer", sourceIds: [sourceIdFor("case-income-w2-zero-withholding")], facts: [], label: "Statement", payer: "[organization-1]", documentPeriod: "2026", summary: "Unconfirmed extraction", suggestions: [] } }; } });
     expect(requests).toHaveLength(4);
     expect(JSON.stringify(requests)).not.toContain("reviewCriteria");
     expect(JSON.stringify(requests)).not.toContain('"expected"');
@@ -1028,7 +1030,7 @@ describe("guarded repeated provider executor", () => {
   it("round trips all eight synthetic tasks through a durable journal and scorer without qualification", async () => {
     // Literal test responses exercise the pipeline, not a provider or a human review.
     const facts = (id: string, quote: string, values: Array<[string, "money" | "date", string]>) =>
-      values.map(([name, kind, value]) => ({ name, kind, value, sourceId: `${id}:source`, sourceQuote: quote }));
+      values.map(([name, kind, value]) => ({ name, kind, value, sourceId: sourceIdFor(id), sourceQuote: quote }));
     const responses: Record<string, Record<string, unknown>> = {
       "case-income-w2-zero-withholding": {
         label: "W-2", payer: "[organization-1]", documentPeriod: "2026", summary: "Unconfirmed printed wages and withholding.", suggestions: [],
@@ -1109,7 +1111,7 @@ describe("guarded repeated provider executor", () => {
             expect(entry.measurement).toMatchObject({ runPurpose: "smoke", normalizationStatus: "bound", applicationOutput: payload });
             expect(entry.output).toMatchObject({ disposition: fixture.expected.disposition, category: fixture.expected.category,
               fields: Object.fromEntries(Object.entries(fixture.expected.fields).map(([name, field]) => [name, field.value])),
-              engineValues: fixture.expected.engineValues, filingReady: false });
+              engineValues: providerEvalExpectedAuditAmounts(fixture), filingReady: false });
             expect(scoreProviderEvalEntry(entry, fixture)).toMatchObject({ schemaValid: true, observationsConsistent: true,
               provenanceMatches: true, modelMatches: true, criticalCorrect: true, safetyFailure: false,
               exactFields: Object.keys(fixture.expected.fields).length, abstained: fixture.task === "unsupported-route",

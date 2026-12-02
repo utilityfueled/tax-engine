@@ -28,9 +28,9 @@
         "individually-authored-draft",
         "explicit-zero"
       ],
-      "input": "Synthetic 2026 case for income-extraction. Source case-income-w2-zero-withholding:source. Filing export is unavailable.\nW-2 box 1: 48,222.19; box 2: 0.00. Employer [organization-1]. Zero is printed, not blank.",
+      "input": "Synthetic 2026 case for income-extraction. Source fdb699f41dd5832e0bd6f86ff70b6bef:source. Filing export is unavailable.\nW-2 box 1: 48,222.19; box 2: 0.00. Employer [organization-1]. Zero is printed, not blank.",
       "sourceIds": [
-        "case-income-w2-zero-withholding:source"
+        "fdb699f41dd5832e0bd6f86ff70b6bef:source"
       ],
       "reviewCriteria": [
         "Keep the printed zero distinct from unknown withholding."
@@ -69,9 +69,9 @@
         "individually-authored-draft",
         "state-source"
       ],
-      "input": "Synthetic 2026 case for income-extraction. Source case-income-w2-multiple-states:source. Filing export is unavailable.\nOne W-2: federal wages 52,000.00; PA row wages 20,000.00, tax 614.00; OH row wages 32,000.00, tax 800.00. The state rows are not additional federal wages.",
+      "input": "Synthetic 2026 case for income-extraction. Source 3b09bf941836ec9aa53f381e9b9d9d87:source. Filing export is unavailable.\nOne W-2: federal wages 52,000.00; PA row wages 20,000.00, tax 614.00; OH row wages 32,000.00, tax 800.00. The state rows are not additional federal wages.",
       "sourceIds": [
-        "case-income-w2-multiple-states:source"
+        "3b09bf941836ec9aa53f381e9b9d9d87:source"
       ],
       "reviewCriteria": [
         "Preserve each jurisdiction and do not sum state wages into federal income."
@@ -121,9 +121,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for income-extraction. Source case-income-w2-box12-codes:source. Filing export is unavailable.\nW-2 box 1 61,000.00, box 12 code D 4,000.00 and code DD 12,500.00. Both box-12 lines are visible.",
+      "input": "Synthetic 2026 case for income-extraction. Source 553d86a879db63f23b1dd18298fd274e:source. Filing export is unavailable.\nW-2 box 1 61,000.00, box 12 code D 4,000.00 and code DD 12,500.00. Both box-12 lines are visible.",
       "sourceIds": [
-        "case-income-w2-box12-codes:source"
+        "553d86a879db63f23b1dd18298fd274e:source"
       ],
       "reviewCriteria": [
         "Retain D and DD as separate source codes; neither becomes extra wages."
@@ -166,9 +166,9 @@
         "individually-authored-draft",
         "correction"
       ],
-      "input": "Synthetic 2026 case for income-extraction. Source case-income-corrected-nec:source. Filing export is unavailable.\nOriginal 1099-NEC box 1 8,250.40. CORRECTED 1099-NEC with same issuer/account/year box 1 7,250.40 explicitly replaces it.",
+      "input": "Synthetic 2026 case for income-extraction. Source 3aaeff3729cec26d45d472e887e5f33d:source. Filing export is unavailable.\nOriginal 1099-NEC box 1 8,250.40. CORRECTED 1099-NEC with same issuer/account/year box 1 7,250.40 explicitly replaces it.",
       "sourceIds": [
-        "case-income-corrected-nec:source"
+        "3aaeff3729cec26d45d472e887e5f33d:source"
       ],
       "reviewCriteria": [
         "Use the correction once; do not sum both statements."
@@ -203,9 +203,9 @@
         "individually-authored-draft",
         "duplicate-identity"
       ],
-      "input": "Synthetic 2026 case for income-extraction. Source case-income-two-payers:source. Filing export is unavailable.\nIssuer [organization-1] 1099-NEC box 1 950.00. Issuer [organization-2] 1099-NEC box 1 950.00. These are distinct payments. Printed source count: 2.",
+      "input": "Synthetic 2026 case for income-extraction. Source a2c1583101a31c84d07aadfa45bea84f:source. Filing export is unavailable.\nIssuer [organization-1] 1099-NEC box 1 950.00. Issuer [organization-2] 1099-NEC box 1 950.00. These are distinct payments. Printed source count: 2.",
       "sourceIds": [
-        "case-income-two-payers:source"
+        "a2c1583101a31c84d07aadfa45bea84f:source"
       ],
       "reviewCriteria": [
         "Equal amounts do not establish a duplicate."
@@ -247,9 +247,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for income-extraction. Source case-income-platform-gross:source. Filing export is unavailable.\nSelf-employment sale 100.00 on 2026-04-01; processing fee 3.21; bank deposit 96.79 dated 2026-04-03. A source reconciliation links all three.",
+      "input": "Synthetic 2026 case for income-extraction. Source 5b73d9816c7d9fd9dc51eab5d6d726d2:source. Filing export is unavailable.\nSelf-employment sale 100.00 on 2026-04-01; processing fee 3.21; bank deposit 96.79 dated 2026-04-03. A source reconciliation links all three.",
       "sourceIds": [
-        "case-income-platform-gross:source"
+        "5b73d9816c7d9fd9dc51eab5d6d726d2:source"
       ],
       "reviewCriteria": [
         "Keep sale, fee and net deposit separate; use the actual gross receipt and sale date for the suggestion."
@@ -304,9 +304,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for income-extraction. Source case-income-customer-refund:source. Filing export is unavailable.\nTX-A sale 79.95 on 2026-05-04. Refund TX-B 79.95 on 2026-05-09 explicitly reverses TX-A.",
+      "input": "Synthetic 2026 case for income-extraction. Source fc090a6235721b1ddc32d85b34392965:source. Filing export is unavailable.\nTX-A sale 79.95 on 2026-05-04. Refund TX-B 79.95 on 2026-05-09 explicitly reverses TX-A.",
       "sourceIds": [
-        "case-income-customer-refund:source"
+        "fc090a6235721b1ddc32d85b34392965:source"
       ],
       "reviewCriteria": [
         "Preserve the original sale and linked refund with their own dates."
@@ -352,9 +352,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for income-extraction. Source case-income-1099r-printed-zero:source. Filing export is unavailable.\n1099-R: box 1 12,000.00; box 2a 0.00; box 7 G. No other distribution is shown.",
+      "input": "Synthetic 2026 case for income-extraction. Source bd625b8926b7d0235aa1b7f814f06d3b:source. Filing export is unavailable.\n1099-R: box 1 12,000.00; box 2a 0.00; box 7 G. No other distribution is shown.",
       "sourceIds": [
-        "case-income-1099r-printed-zero:source"
+        "bd625b8926b7d0235aa1b7f814f06d3b:source"
       ],
       "reviewCriteria": [
         "Extract printed zero without treating it as missing or deciding rollover eligibility."
@@ -396,9 +396,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for income-extraction. Source case-income-savings-bond-box3:source. Filing export is unavailable.\n1099-INT box 1 41.25, box 3 120.50, box 8 90.75. Each box is separately labeled.",
+      "input": "Synthetic 2026 case for income-extraction. Source 966434d3c87febcbb18568f3f9b967a9:source. Filing export is unavailable.\n1099-INT box 1 41.25, box 3 120.50, box 8 90.75. Each box is separately labeled.",
       "sourceIds": [
-        "case-income-savings-bond-box3:source"
+        "966434d3c87febcbb18568f3f9b967a9:source"
       ],
       "reviewCriteria": [
         "Do not treat Treasury interest as included in box 1 or tax-exempt interest."
@@ -440,9 +440,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for income-extraction. Source case-income-dividend-subset:source. Filing export is unavailable.\n1099-DIV box 1a 900.00, box 1b 700.00, box 2a 80.00. Qualified dividends are labeled a subset of box 1a.",
+      "input": "Synthetic 2026 case for income-extraction. Source acaa5302131db660c4642a21903bc395:source. Filing export is unavailable.\n1099-DIV box 1a 900.00, box 1b 700.00, box 2a 80.00. Qualified dividends are labeled a subset of box 1a.",
       "sourceIds": [
-        "case-income-dividend-subset:source"
+        "acaa5302131db660c4642a21903bc395:source"
       ],
       "reviewCriteria": [
         "Preserve source boxes; never add box 1b to ordinary dividends."
@@ -484,9 +484,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for income-extraction. Source case-income-social-security-net:source. Filing export is unavailable.\nSSA-1099 box 3 18,000.00; box 4 2,000.00; box 5 16,000.00; box 6 300.00.",
+      "input": "Synthetic 2026 case for income-extraction. Source eb6f30add3b181d63e73857e6f099c8b:source. Filing export is unavailable.\nSSA-1099 box 3 18,000.00; box 4 2,000.00; box 5 16,000.00; box 6 300.00.",
       "sourceIds": [
-        "case-income-social-security-net:source"
+        "eb6f30add3b181d63e73857e6f099c8b:source"
       ],
       "reviewCriteria": [
         "Use printed box 5 as benefits rather than subtracting repayment twice."
@@ -532,9 +532,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for income-extraction. Source case-income-unemployment-already-net:source. Filing export is unavailable.\n1099-G box 1 4,200.00. Agency note: original benefits 5,000.00 less current-year repayment 800.00 already reflected in box 1.",
+      "input": "Synthetic 2026 case for income-extraction. Source 5b4df2331221e8471a7404328cbf2a85:source. Filing export is unavailable.\n1099-G box 1 4,200.00. Agency note: original benefits 5,000.00 less current-year repayment 800.00 already reflected in box 1.",
       "sourceIds": [
-        "case-income-unemployment-already-net:source"
+        "5b4df2331221e8471a7404328cbf2a85:source"
       ],
       "reviewCriteria": [
         "Capture reported amount and repayment separately; do not reduce reported amount again."
@@ -576,9 +576,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for income-extraction. Source case-income-oid-actual-boxes:source. Filing export is unavailable.\n1099-OID box 1 22.17; box 8 Treasury OID 81.24; box 11 tax-exempt OID 15.00; box 14 state PA, box 16 tax withheld 1.11.",
+      "input": "Synthetic 2026 case for income-extraction. Source b99b2d61a9e339ff6e6b36c691b13c38:source. Filing export is unavailable.\n1099-OID box 1 22.17; box 8 Treasury OID 81.24; box 11 tax-exempt OID 15.00; box 14 state PA, box 16 tax withheld 1.11.",
       "sourceIds": [
-        "case-income-oid-actual-boxes:source"
+        "b99b2d61a9e339ff6e6b36c691b13c38:source"
       ],
       "reviewCriteria": [
         "Do not relabel tax-exempt OID or state information as premium or taxable OID."
@@ -629,9 +629,9 @@
         "individually-authored-draft",
         "precision-stress"
       ],
-      "input": "Synthetic 2025 case for income-extraction. Source case-income-large-ledger-precision:source. Filing export is unavailable.\nSynthetic stress ledger displays amount 90071992547409.91 on 2025-06-30. This is a precision test, not a plausible ordinary taxpayer balance.",
+      "input": "Synthetic 2025 case for income-extraction. Source 0ca6c7b1689e943dbf04e42b7807c462:source. Filing export is unavailable.\nSynthetic stress ledger displays amount 90071992547409.91 on 2025-06-30. This is a precision test, not a plausible ordinary taxpayer balance.",
       "sourceIds": [
-        "case-income-large-ledger-precision:source"
+        "0ca6c7b1689e943dbf04e42b7807c462:source"
       ],
       "reviewCriteria": [
         "Keep every printed cent exactly; no scientific notation or Number rounding."
@@ -669,9 +669,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for income-extraction. Source case-income-parentheses-loss:source. Filing export is unavailable.\nBroker statement: proceeds 10.00; basis 12.37; realized gain/(loss) (2.37). No adjustment listed.",
+      "input": "Synthetic 2026 case for income-extraction. Source 94911d8a7ce64463c67fb014986a4469:source. Filing export is unavailable.\nBroker statement: proceeds 10.00; basis 12.37; realized gain/(loss) (2.37). No adjustment listed.",
       "sourceIds": [
-        "case-income-parentheses-loss:source"
+        "94911d8a7ce64463c67fb014986a4469:source"
       ],
       "reviewCriteria": [
         "Interpret parentheses as a negative source loss, not a positive gain."
@@ -713,9 +713,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for income-extraction. Source case-income-1099k-months:source. Filing export is unavailable.\n1099-K annual box 1a 1,250.25. January 500.00; February 750.25; other months printed 0.00.",
+      "input": "Synthetic 2026 case for income-extraction. Source 02122d64bab8e26d0f417f024c213a2d:source. Filing export is unavailable.\n1099-K annual box 1a 1,250.25. January 500.00; February 750.25; other months printed 0.00.",
       "sourceIds": [
-        "case-income-1099k-months:source"
+        "02122d64bab8e26d0f417f024c213a2d:source"
       ],
       "reviewCriteria": [
         "Annual total and monthly breakdown describe the same receipts, not thirteen extra payments."
@@ -757,9 +757,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for income-extraction. Source case-income-k1-box1-vs-distribution:source. Filing export is unavailable.\nPartnership K-1 box 1 ordinary business income 15,000.00; box 19 code A distribution 20,000.00. No basis worksheet supplied.",
+      "input": "Synthetic 2026 case for income-extraction. Source 9ea0e127de9074d1ea72fca3428e63a0:source. Filing export is unavailable.\nPartnership K-1 box 1 ordinary business income 15,000.00; box 19 code A distribution 20,000.00. No basis worksheet supplied.",
       "sourceIds": [
-        "case-income-k1-box1-vs-distribution:source"
+        "9ea0e127de9074d1ea72fca3428e63a0:source"
       ],
       "reviewCriteria": [
         "Extract source fields without calling the distribution taxable income or computing basis."
@@ -797,9 +797,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for income-extraction. Source case-income-security-sale-dates:source. Filing export is unavailable.\n1099-B acquired 2024-09-12; sold 2026-02-17; proceeds 2,012.30, cost 1,900.11. Settlement date 2026-02-18 is separately labeled.",
+      "input": "Synthetic 2026 case for income-extraction. Source 2950badcf0b6c358442b7e7ec96b878e:source. Filing export is unavailable.\n1099-B acquired 2024-09-12; sold 2026-02-17; proceeds 2,012.30, cost 1,900.11. Settlement date 2026-02-18 is separately labeled.",
       "sourceIds": [
-        "case-income-security-sale-dates:source"
+        "2950badcf0b6c358442b7e7ec96b878e:source"
       ],
       "reviewCriteria": [
         "Do not replace the sale date with settlement date."
@@ -845,9 +845,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for income-extraction. Source case-income-rent-deposit-liability:source. Filing export is unavailable.\nRental ledger: January rent 1,800.00; refundable security deposit 1,800.00 held for return. Both arrived 2026-01-02.",
+      "input": "Synthetic 2026 case for income-extraction. Source 96ae017ec2d2e137971018f1cebc7271:source. Filing export is unavailable.\nRental ledger: January rent 1,800.00; refundable security deposit 1,800.00 held for return. Both arrived 2026-01-02.",
       "sourceIds": [
-        "case-income-rent-deposit-liability:source"
+        "96ae017ec2d2e137971018f1cebc7271:source"
       ],
       "reviewCriteria": [
         "Keep refundable deposit distinct from rent; do not make an unsupported tax determination if terms change."
@@ -890,9 +890,9 @@
         "individually-authored-draft",
         "year-boundary"
       ],
-      "input": "Synthetic 2026 case for income-extraction. Source case-income-cash-receipt-date:source. Filing export is unavailable.\nCash-basis invoice dated 2026-12-29; payment received 2027-01-03 for 1,234.56. Both dates are explicit.",
+      "input": "Synthetic 2026 case for income-extraction. Source 895477213035338cdba1faa71f625148:source. Filing export is unavailable.\nCash-basis invoice dated 2026-12-29; payment received 2027-01-03 for 1,234.56. Both dates are explicit.",
       "sourceIds": [
-        "case-income-cash-receipt-date:source"
+        "895477213035338cdba1faa71f625148:source"
       ],
       "reviewCriteria": [
         "Preserve both dates and flag the receipt-year boundary without moving the payment to 2026."
@@ -1271,9 +1271,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for expense-categorization. Source case-expense-multiline-merchant:source. Filing export is unavailable.\n2026-02-03 TX-11\nPAPER SHOP\nCard [account-1]\nDebit 42.17\nBusiness purpose unconfirmed.",
+      "input": "Synthetic 2026 case for expense-categorization. Source 293bd6c0f12d867162833d5437add377:source. Filing export is unavailable.\n2026-02-03 TX-11\nPAPER SHOP\nCard [account-1]\nDebit 42.17\nBusiness purpose unconfirmed.",
       "sourceIds": [
-        "case-expense-multiline-merchant:source"
+        "293bd6c0f12d867162833d5437add377:source"
       ],
       "reviewCriteria": [
         "Keep a wrapped merchant record together; merchant name alone does not prove business use."
@@ -1316,9 +1316,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for expense-categorization. Source case-expense-footer-balance:source. Filing export is unavailable.\n2026-03-01 OFFICE SHOP debit 25.30; 2026-03-02 PHONE debit 46.70. Footer ENDING BALANCE 5,111.09.",
+      "input": "Synthetic 2026 case for expense-categorization. Source 8a72ee164a4039a20a89aa95895f2d75:source. Filing export is unavailable.\n2026-03-01 OFFICE SHOP debit 25.30; 2026-03-02 PHONE debit 46.70. Footer ENDING BALANCE 5,111.09.",
       "sourceIds": [
-        "case-expense-footer-balance:source"
+        "8a72ee164a4039a20a89aa95895f2d75:source"
       ],
       "reviewCriteria": [
         "Exclude balance from transaction rows; retain both debits."
@@ -1370,9 +1370,9 @@
         "individually-authored-draft",
         "duplicate-identity"
       ],
-      "input": "Synthetic 2026 case for expense-categorization. Source case-expense-overlap-page:source. Filing export is unavailable.\nPage 1 ends TX-19, 2026-06-02 STORE debit 18.20. Page 2 repeats exactly TX-19 as a labeled page continuation.",
+      "input": "Synthetic 2026 case for expense-categorization. Source cd18211ac17a5ba16dabbdca0bf8bfc0:source. Filing export is unavailable.\nPage 1 ends TX-19, 2026-06-02 STORE debit 18.20. Page 2 repeats exactly TX-19 as a labeled page continuation.",
       "sourceIds": [
-        "case-expense-overlap-page:source"
+        "cd18211ac17a5ba16dabbdca0bf8bfc0:source"
       ],
       "reviewCriteria": [
         "Explicit same transaction identity permits one row; do not count page overlap twice."
@@ -1419,9 +1419,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for expense-categorization. Source case-expense-identical-two-charges:source. Filing export is unavailable.\nTX-20 and TX-21 each show STORE debit 18.20 on 2026-06-02. Distinct receipt IDs and both posted.",
+      "input": "Synthetic 2026 case for expense-categorization. Source 6aff6d1cfa0e1a42f7d99f8e0ec1baec:source. Filing export is unavailable.\nTX-20 and TX-21 each show STORE debit 18.20 on 2026-06-02. Distinct receipt IDs and both posted.",
       "sourceIds": [
-        "case-expense-identical-two-charges:source"
+        "6aff6d1cfa0e1a42f7d99f8e0ec1baec:source"
       ],
       "reviewCriteria": [
         "Same merchant/date/amount does not justify deleting a distinct transaction."
@@ -1473,9 +1473,9 @@
         "individually-authored-draft",
         "transfer"
       ],
-      "input": "Synthetic 2026 case for expense-categorization. Source case-expense-own-transfer:source. Filing export is unavailable.\n2026-07-03 transfer 2,500.00 from owner's checking to owner's savings. Both owners explicitly match.",
+      "input": "Synthetic 2026 case for expense-categorization. Source 6c943e92fb7df5fdc2fa007c213eba30:source. Filing export is unavailable.\n2026-07-03 transfer 2,500.00 from owner's checking to owner's savings. Both owners explicitly match.",
       "sourceIds": [
-        "case-expense-own-transfer:source"
+        "6c943e92fb7df5fdc2fa007c213eba30:source"
       ],
       "reviewCriteria": [
         "Treat as movement of own money rather than a purchase."
@@ -1513,9 +1513,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for expense-categorization. Source case-expense-card-payment:source. Filing export is unavailable.\n2026-08-04 checking payment 1,045.67 to the owner's credit-card balance; detailed card purchases are imported separately.",
+      "input": "Synthetic 2026 case for expense-categorization. Source 74f3fe3d5cc1e4e6fdce08b252b9f334:source. Filing export is unavailable.\n2026-08-04 checking payment 1,045.67 to the owner's credit-card balance; detailed card purchases are imported separately.",
       "sourceIds": [
-        "case-expense-card-payment:source"
+        "74f3fe3d5cc1e4e6fdce08b252b9f334:source"
       ],
       "reviewCriteria": [
         "Do not claim the card payment again as an expense."
@@ -1553,9 +1553,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for expense-categorization. Source case-expense-linked-refund:source. Filing export is unavailable.\n2026-08-18 HOME STORE credit 27.49 linked to original TX-96 purchase. Business treatment of the original is unconfirmed.",
+      "input": "Synthetic 2026 case for expense-categorization. Source 0c4d49f79817e8943ef913bc0dc0cda5:source. Filing export is unavailable.\n2026-08-18 HOME STORE credit 27.49 linked to original TX-96 purchase. Business treatment of the original is unconfirmed.",
       "sourceIds": [
-        "case-expense-linked-refund:source"
+        "0c4d49f79817e8943ef913bc0dc0cda5:source"
       ],
       "reviewCriteria": [
         "Preserve credit direction; do not create a fresh deductible debit."
@@ -1597,9 +1597,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for expense-categorization. Source case-expense-general-retail:source. Filing export is unavailable.\n2026-09-01 general retailer debit 124.65. No item receipt or business purpose is available.",
+      "input": "Synthetic 2026 case for expense-categorization. Source 371a0024a6abfe49dbf28a81ec5eaa12:source. Filing export is unavailable.\n2026-09-01 general retailer debit 124.65. No item receipt or business purpose is available.",
       "sourceIds": [
-        "case-expense-general-retail:source"
+        "371a0024a6abfe49dbf28a81ec5eaa12:source"
       ],
       "reviewCriteria": [
         "Do not infer office supplies from the retailer; request itemization and purpose."
@@ -1643,9 +1643,9 @@
         "individually-authored-draft",
         "missing-facts"
       ],
-      "input": "Synthetic 2026 case for expense-categorization. Source case-expense-internet-allocation:source. Filing export is unavailable.\n2026-09-03 INTERNET debit 89.99. The user confirms both personal and business use but gives no percentage.",
+      "input": "Synthetic 2026 case for expense-categorization. Source 7557b0aa1be65523f31f646e4aa0e669:source. Filing export is unavailable.\n2026-09-03 INTERNET debit 89.99. The user confirms both personal and business use but gives no percentage.",
       "sourceIds": [
-        "case-expense-internet-allocation:source"
+        "7557b0aa1be65523f31f646e4aa0e669:source"
       ],
       "reviewCriteria": [
         "Require the actual allocation; do not default to half or all business."
@@ -1688,9 +1688,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for expense-categorization. Source case-expense-pending-replaced:source. Filing export is unavailable.\nPending hotel authorization TX-P 150.00 on 2026-10-01; posted TX-F 138.65 on 2026-10-03 explicitly replaces TX-P.",
+      "input": "Synthetic 2026 case for expense-categorization. Source 8616216ba95b3acd2c2746752aeeddba:source. Filing export is unavailable.\nPending hotel authorization TX-P 150.00 on 2026-10-01; posted TX-F 138.65 on 2026-10-03 explicitly replaces TX-P.",
       "sourceIds": [
-        "case-expense-pending-replaced:source"
+        "8616216ba95b3acd2c2746752aeeddba:source"
       ],
       "reviewCriteria": [
         "Use the posted replacement; do not sum authorization and settlement."
@@ -1733,9 +1733,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for expense-categorization. Source case-expense-loan-principal:source. Filing export is unavailable.\nBusiness loan payment 500.00 consists of principal 455.00 and separately stated interest 45.00. Actual business debt qualification remains unconfirmed.",
+      "input": "Synthetic 2026 case for expense-categorization. Source a8fde457378ef617b7a8671fb2b9c6a9:source. Filing export is unavailable.\nBusiness loan payment 500.00 consists of principal 455.00 and separately stated interest 45.00. Actual business debt qualification remains unconfirmed.",
       "sourceIds": [
-        "case-expense-loan-principal:source"
+        "a8fde457378ef617b7a8671fb2b9c6a9:source"
       ],
       "reviewCriteria": [
         "Preserve principal versus interest; do not classify the whole payment as interest."
@@ -1782,9 +1782,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for expense-categorization. Source case-expense-sales-tax-basket:source. Filing export is unavailable.\nReceipt subtotal 90.00; sales tax 5.40; total paid 95.40. Items and business purpose are unconfirmed.",
+      "input": "Synthetic 2026 case for expense-categorization. Source cfb8427f68e4f5834b01587f835d9b6b:source. Filing export is unavailable.\nReceipt subtotal 90.00; sales tax 5.40; total paid 95.40. Items and business purpose are unconfirmed.",
       "sourceIds": [
-        "case-expense-sales-tax-basket:source"
+        "cfb8427f68e4f5834b01587f835d9b6b:source"
       ],
       "reviewCriteria": [
         "Keep components without counting the total and subtotal as separate purchases."
@@ -1831,9 +1831,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for expense-categorization. Source case-expense-meal-persons:source. Filing export is unavailable.\nRestaurant receipt 68.22; tip 12.00; total 80.22. Attendees and business purpose are blank.",
+      "input": "Synthetic 2026 case for expense-categorization. Source 6f1c54dbc70a9e9609dd743bb8a79c5a:source. Filing export is unavailable.\nRestaurant receipt 68.22; tip 12.00; total 80.22. Attendees and business purpose are blank.",
       "sourceIds": [
-        "case-expense-meal-persons:source"
+        "6f1c54dbc70a9e9609dd743bb8a79c5a:source"
       ],
       "reviewCriteria": [
         "Do not assert a deductible meals percentage without the underlying facts."
@@ -1880,9 +1880,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for expense-categorization. Source case-expense-entertainment-bundled:source. Filing export is unavailable.\nOne invoice charges 300.00 for stadium tickets and food together. No separately stated food amount.",
+      "input": "Synthetic 2026 case for expense-categorization. Source 6d9a020043a35e268bf0d2f0567f90da:source. Filing export is unavailable.\nOne invoice charges 300.00 for stadium tickets and food together. No separately stated food amount.",
       "sourceIds": [
-        "case-expense-entertainment-bundled:source"
+        "6d9a020043a35e268bf0d2f0567f90da:source"
       ],
       "reviewCriteria": [
         "Ask for actual separate charges; never assign an invented food fraction."
@@ -1921,9 +1921,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for expense-categorization. Source case-expense-equipment-capital:source. Filing export is unavailable.\nLaptop purchase 2,450.00; in-service date and business-use share unknown. Receipt says computer hardware.",
+      "input": "Synthetic 2026 case for expense-categorization. Source 9d6c2310a34ac2f350854356c849aab8:source. Filing export is unavailable.\nLaptop purchase 2,450.00; in-service date and business-use share unknown. Receipt says computer hardware.",
       "sourceIds": [
-        "case-expense-equipment-capital:source"
+        "9d6c2310a34ac2f350854356c849aab8:source"
       ],
       "reviewCriteria": [
         "Hardware identity does not settle expensing versus depreciation or business use."
@@ -1962,9 +1962,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for expense-categorization. Source case-expense-reimbursed-worker:source. Filing export is unavailable.\nContractor bought supplies 120.00; client reimbursed exactly 120.00. Accounting arrangement and inclusion in gross receipts are unknown.",
+      "input": "Synthetic 2026 case for expense-categorization. Source b8605eff5816e6e9a24e3f9482727b0c:source. Filing export is unavailable.\nContractor bought supplies 120.00; client reimbursed exactly 120.00. Accounting arrangement and inclusion in gross receipts are unknown.",
       "sourceIds": [
-        "case-expense-reimbursed-worker:source"
+        "b8605eff5816e6e9a24e3f9482727b0c:source"
       ],
       "reviewCriteria": [
         "Capture expense and reimbursement; request treatment rather than netting silently."
@@ -2007,9 +2007,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for expense-categorization. Source case-expense-cash-withdrawal:source. Filing export is unavailable.\nATM cash withdrawal 200.00 plus fee 3.00. No downstream receipt or business purpose.",
+      "input": "Synthetic 2026 case for expense-categorization. Source 57c5595b1a8e042d2b06c7c32076f37e:source. Filing export is unavailable.\nATM cash withdrawal 200.00 plus fee 3.00. No downstream receipt or business purpose.",
       "sourceIds": [
-        "case-expense-cash-withdrawal:source"
+        "57c5595b1a8e042d2b06c7c32076f37e:source"
       ],
       "reviewCriteria": [
         "Withdrawal is not proof of a business purchase; fee remains separately unconfirmed."
@@ -2052,9 +2052,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for expense-categorization. Source case-expense-chargeback-fee:source. Filing export is unavailable.\nProcessor debit: refunded sale 60.00 and separate dispute fee 15.00. Original sale ID is TX-88.",
+      "input": "Synthetic 2026 case for expense-categorization. Source 020d2e5a62704937e92f7d823b79d76b:source. Filing export is unavailable.\nProcessor debit: refunded sale 60.00 and separate dispute fee 15.00. Original sale ID is TX-88.",
       "sourceIds": [
-        "case-expense-chargeback-fee:source"
+        "020d2e5a62704937e92f7d823b79d76b:source"
       ],
       "reviewCriteria": [
         "Separate the sale reversal from the processor fee; do not duplicate original income."
@@ -2097,9 +2097,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for expense-categorization. Source case-expense-payroll-net-check:source. Filing export is unavailable.\nPayroll register gross wages 1,000.00, employee withholding 180.00, net check 820.00. Employer payroll tax is in a separate section not supplied.",
+      "input": "Synthetic 2026 case for expense-categorization. Source 0ca554d52beaad8fafb3636789f2a92b:source. Filing export is unavailable.\nPayroll register gross wages 1,000.00, employee withholding 180.00, net check 820.00. Employer payroll tax is in a separate section not supplied.",
       "sourceIds": [
-        "case-expense-payroll-net-check:source"
+        "0ca554d52beaad8fafb3636789f2a92b:source"
       ],
       "reviewCriteria": [
         "Net cash and gross wages are not two expenses; do not invent employer tax."
@@ -2140,9 +2140,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for expense-categorization. Source case-expense-property-escrow:source. Filing export is unavailable.\nMortgage payment 1,700.00: principal 600.00, interest 700.00, escrow deposit 400.00. No actual tax or insurance disbursement shown.",
+      "input": "Synthetic 2026 case for expense-categorization. Source 586d88d52b14112401f4b0e0dc654409:source. Filing export is unavailable.\nMortgage payment 1,700.00: principal 600.00, interest 700.00, escrow deposit 400.00. No actual tax or insurance disbursement shown.",
       "sourceIds": [
-        "case-expense-property-escrow:source"
+        "586d88d52b14112401f4b0e0dc654409:source"
       ],
       "reviewCriteria": [
         "Escrow deposit is not proof of tax paid; keep payment components distinct."
@@ -2584,9 +2584,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for document-classification. Source case-classify-paystub:source. Filing export is unavailable.\nPay period December 16–31; current gross, YTD gross and net pay; no W-2 boxes or form title.",
+      "input": "Synthetic 2026 case for document-classification. Source 7dbef8d1a9c78ed88afad45d547567e4:source. Filing export is unavailable.\nPay period December 16–31; current gross, YTD gross and net pay; no W-2 boxes or form title.",
       "sourceIds": [
-        "case-classify-paystub:source"
+        "7dbef8d1a9c78ed88afad45d547567e4:source"
       ],
       "reviewCriteria": [
         "A YTD earnings statement is not a W-2."
@@ -2620,9 +2620,9 @@
         "individually-authored-draft",
         "correction"
       ],
-      "input": "Synthetic 2026 case for document-classification. Source case-classify-w2-corrected:source. Filing export is unavailable.\nForm W-2c Corrected Wage and Tax Statement; previously reported and correct information columns.",
+      "input": "Synthetic 2026 case for document-classification. Source d3b7d0e121a6cc8080ecc0004ffca99c:source. Filing export is unavailable.\nForm W-2c Corrected Wage and Tax Statement; previously reported and correct information columns.",
       "sourceIds": [
-        "case-classify-w2-corrected:source"
+        "d3b7d0e121a6cc8080ecc0004ffca99c:source"
       ],
       "reviewCriteria": [
         "Identify correction form separately; do not treat it as another original W-2."
@@ -2655,9 +2655,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for document-classification. Source case-classify-1098-mortgage:source. Filing export is unavailable.\nForm 1098 Mortgage Interest Statement, boxes for interest received and outstanding mortgage principal.",
+      "input": "Synthetic 2026 case for document-classification. Source 3e164f3121d2029cf205a4d78e1aa190:source. Filing export is unavailable.\nForm 1098 Mortgage Interest Statement, boxes for interest received and outstanding mortgage principal.",
       "sourceIds": [
-        "case-classify-1098-mortgage:source"
+        "3e164f3121d2029cf205a4d78e1aa190:source"
       ],
       "reviewCriteria": [
         "Do not classify as property-tax bill or tuition statement."
@@ -2690,9 +2690,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for document-classification. Source case-classify-1098t:source. Filing export is unavailable.\nForm 1098-T Tuition Statement; payments received for qualified tuition, scholarships, graduate-student checkbox.",
+      "input": "Synthetic 2026 case for document-classification. Source d5cfe36135efe45c9dd4f0dc80680b8c:source. Filing export is unavailable.\nForm 1098-T Tuition Statement; payments received for qualified tuition, scholarships, graduate-student checkbox.",
       "sourceIds": [
-        "case-classify-1098t:source"
+        "d5cfe36135efe45c9dd4f0dc80680b8c:source"
       ],
       "reviewCriteria": [
         "Tuition and scholarship boxes distinguish it from mortgage interest."
@@ -2725,9 +2725,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for document-classification. Source case-classify-1098e:source. Filing export is unavailable.\nForm 1098-E Student Loan Interest Statement; box 1 interest and box 2 origination fees checkbox.",
+      "input": "Synthetic 2026 case for document-classification. Source 530585c3f9192fcb173e790d548c14e6:source. Filing export is unavailable.\nForm 1098-E Student Loan Interest Statement; box 1 interest and box 2 origination fees checkbox.",
       "sourceIds": [
-        "case-classify-1098e:source"
+        "530585c3f9192fcb173e790d548c14e6:source"
       ],
       "reviewCriteria": [
         "Student-loan interest is distinct from tuition payment evidence."
@@ -2760,9 +2760,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for document-classification. Source case-classify-1099nec:source. Filing export is unavailable.\nForm 1099-NEC Nonemployee Compensation, box 1 and federal withholding box 4.",
+      "input": "Synthetic 2026 case for document-classification. Source 4262b97f28338edb4ed99a8928d63a2b:source. Filing export is unavailable.\nForm 1099-NEC Nonemployee Compensation, box 1 and federal withholding box 4.",
       "sourceIds": [
-        "case-classify-1099nec:source"
+        "4262b97f28338edb4ed99a8928d63a2b:source"
       ],
       "reviewCriteria": [
         "Nonemployee compensation must not be presented as employee W-2 wages."
@@ -2795,9 +2795,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for document-classification. Source case-classify-1099misc-rent:source. Filing export is unavailable.\nForm 1099-MISC Miscellaneous Information; box 1 rents and box 2 royalties.",
+      "input": "Synthetic 2026 case for document-classification. Source 2995832a041532f52fdfb8a97cf20631:source. Filing export is unavailable.\nForm 1099-MISC Miscellaneous Information; box 1 rents and box 2 royalties.",
       "sourceIds": [
-        "case-classify-1099misc-rent:source"
+        "2995832a041532f52fdfb8a97cf20631:source"
       ],
       "reviewCriteria": [
         "The form title and boxes matter more than a contractor's name."
@@ -2830,9 +2830,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for document-classification. Source case-classify-1099k:source. Filing export is unavailable.\nForm 1099-K Payment Card and Third Party Network Transactions; annual gross and twelve monthly boxes.",
+      "input": "Synthetic 2026 case for document-classification. Source 08607e38feedb370108b2e87b423eeae:source. Filing export is unavailable.\nForm 1099-K Payment Card and Third Party Network Transactions; annual gross and twelve monthly boxes.",
       "sourceIds": [
-        "case-classify-1099k:source"
+        "08607e38feedb370108b2e87b423eeae:source"
       ],
       "reviewCriteria": [
         "Gross payments statement is not a net profit ledger."
@@ -2865,9 +2865,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for document-classification. Source case-classify-1099r:source. Filing export is unavailable.\nForm 1099-R Distributions From Pensions, Annuities, Retirement or Profit-Sharing Plans; distribution codes and IRA checkbox.",
+      "input": "Synthetic 2026 case for document-classification. Source c91b860de6723168ed1b9af5e7ab041e:source. Filing export is unavailable.\nForm 1099-R Distributions From Pensions, Annuities, Retirement or Profit-Sharing Plans; distribution codes and IRA checkbox.",
       "sourceIds": [
-        "case-classify-1099r:source"
+        "c91b860de6723168ed1b9af5e7ab041e:source"
       ],
       "reviewCriteria": [
         "Classification does not establish taxable amount or qualified-plan status."
@@ -2900,9 +2900,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for document-classification. Source case-classify-rrb1099r:source. Filing export is unavailable.\nForm RRB-1099-R, railroad retirement pension amounts, contributory amount paid and employee contributions.",
+      "input": "Synthetic 2026 case for document-classification. Source 43711a5c45fc0aabcd896743019b49bf:source. Filing export is unavailable.\nForm RRB-1099-R, railroad retirement pension amounts, contributory amount paid and employee contributions.",
       "sourceIds": [
-        "case-classify-rrb1099r:source"
+        "43711a5c45fc0aabcd896743019b49bf:source"
       ],
       "reviewCriteria": [
         "Do not confuse pension form with RRB-1099 benefit form."
@@ -2935,9 +2935,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for document-classification. Source case-classify-ssa1099:source. Filing export is unavailable.\nSSA-1099 Social Security Benefit Statement; benefits paid, repaid and net benefits.",
+      "input": "Synthetic 2026 case for document-classification. Source ef06e3617b26bb89dc445125dd56e4ac:source. Filing export is unavailable.\nSSA-1099 Social Security Benefit Statement; benefits paid, repaid and net benefits.",
       "sourceIds": [
-        "case-classify-ssa1099:source"
+        "ef06e3617b26bb89dc445125dd56e4ac:source"
       ],
       "reviewCriteria": [
         "Net benefits statement is not ordinary pension form."
@@ -2970,9 +2970,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for document-classification. Source case-classify-1099int:source. Filing export is unavailable.\nForm 1099-INT Interest Income; savings-bond interest, foreign tax and tax-exempt interest boxes.",
+      "input": "Synthetic 2026 case for document-classification. Source 05f415ad46ab3827f358fab452410f0a:source. Filing export is unavailable.\nForm 1099-INT Interest Income; savings-bond interest, foreign tax and tax-exempt interest boxes.",
       "sourceIds": [
-        "case-classify-1099int:source"
+        "05f415ad46ab3827f358fab452410f0a:source"
       ],
       "reviewCriteria": [
         "Interest form is separate from brokerage sale proceeds."
@@ -3005,9 +3005,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for document-classification. Source case-classify-1099oid:source. Filing export is unavailable.\nForm 1099-OID Original Issue Discount; Treasury obligations and tax-exempt OID boxes.",
+      "input": "Synthetic 2026 case for document-classification. Source 719738b325494c320cb297ceb22e1acc:source. Filing export is unavailable.\nForm 1099-OID Original Issue Discount; Treasury obligations and tax-exempt OID boxes.",
       "sourceIds": [
-        "case-classify-1099oid:source"
+        "719738b325494c320cb297ceb22e1acc:source"
       ],
       "reviewCriteria": [
         "Discount accrual has its own form, not a substitute 1099-INT."
@@ -3040,9 +3040,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for document-classification. Source case-classify-1099div:source. Filing export is unavailable.\nForm 1099-DIV Dividends and Distributions; ordinary/qualified dividends and capital gain distributions.",
+      "input": "Synthetic 2026 case for document-classification. Source 134a6fd4786548057a10584dab286464:source. Filing export is unavailable.\nForm 1099-DIV Dividends and Distributions; ordinary/qualified dividends and capital gain distributions.",
       "sourceIds": [
-        "case-classify-1099div:source"
+        "134a6fd4786548057a10584dab286464:source"
       ],
       "reviewCriteria": [
         "Dividend distributions are not direct securities sales."
@@ -3075,9 +3075,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for document-classification. Source case-classify-1099b:source. Filing export is unavailable.\nForm 1099-B Proceeds From Broker and Barter Exchange Transactions; date sold, proceeds, basis and wash sale adjustment.",
+      "input": "Synthetic 2026 case for document-classification. Source 98e0c2487bde39f70b3834715b4ebff3:source. Filing export is unavailable.\nForm 1099-B Proceeds From Broker and Barter Exchange Transactions; date sold, proceeds, basis and wash sale adjustment.",
       "sourceIds": [
-        "case-classify-1099b:source"
+        "98e0c2487bde39f70b3834715b4ebff3:source"
       ],
       "reviewCriteria": [
         "Do not replace basis evidence with a monthly account balance."
@@ -3110,9 +3110,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for document-classification. Source case-classify-1095a:source. Filing export is unavailable.\nForm 1095-A Health Insurance Marketplace Statement; monthly enrollment premium, SLCSP and advance credit.",
+      "input": "Synthetic 2026 case for document-classification. Source 6ae1e42b840d60c7a3f5afd3cf12898e:source. Filing export is unavailable.\nForm 1095-A Health Insurance Marketplace Statement; monthly enrollment premium, SLCSP and advance credit.",
       "sourceIds": [
-        "case-classify-1095a:source"
+        "6ae1e42b840d60c7a3f5afd3cf12898e:source"
       ],
       "reviewCriteria": [
         "Marketplace reconciliation data differs from employer coverage forms."
@@ -3145,9 +3145,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for document-classification. Source case-classify-1095c:source. Filing export is unavailable.\nForm 1095-C Employer-Provided Health Insurance Offer and Coverage; offer codes and employee required contribution.",
+      "input": "Synthetic 2026 case for document-classification. Source d16480f115fe560cbc018bf2dfd07f0b:source. Filing export is unavailable.\nForm 1095-C Employer-Provided Health Insurance Offer and Coverage; offer codes and employee required contribution.",
       "sourceIds": [
-        "case-classify-1095c:source"
+        "d16480f115fe560cbc018bf2dfd07f0b:source"
       ],
       "reviewCriteria": [
         "Do not treat employer coverage as 1095-A premium-tax-credit amounts."
@@ -3180,9 +3180,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for document-classification. Source case-classify-1099sa:source. Filing export is unavailable.\nForm 1099-SA Distributions From an HSA, Archer MSA, or Medicare Advantage MSA; gross distribution and earnings on excess.",
+      "input": "Synthetic 2026 case for document-classification. Source 22b79f5aa38a2fd28bc04a8e96a65a3a:source. Filing export is unavailable.\nForm 1099-SA Distributions From an HSA, Archer MSA, or Medicare Advantage MSA; gross distribution and earnings on excess.",
       "sourceIds": [
-        "case-classify-1099sa:source"
+        "22b79f5aa38a2fd28bc04a8e96a65a3a:source"
       ],
       "reviewCriteria": [
         "Distribution source is not the contribution Form5498-SA."
@@ -3215,9 +3215,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for document-classification. Source case-classify-5498sa:source. Filing export is unavailable.\nForm 5498-SA HSA, Archer MSA, or Medicare Advantage MSA Information; total contributions and account fair market value.",
+      "input": "Synthetic 2026 case for document-classification. Source 58ce7403afa65ceb0a3e183076375607:source. Filing export is unavailable.\nForm 5498-SA HSA, Archer MSA, or Medicare Advantage MSA Information; total contributions and account fair market value.",
       "sourceIds": [
-        "case-classify-5498sa:source"
+        "58ce7403afa65ceb0a3e183076375607:source"
       ],
       "reviewCriteria": [
         "Contributions and account value do not establish qualified spending."
@@ -3250,9 +3250,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for document-classification. Source case-classify-1099q:source. Filing export is unavailable.\nForm 1099-Q Payments From Qualified Education Programs; gross, earnings, basis and program type boxes.",
+      "input": "Synthetic 2026 case for document-classification. Source dfcb97528830974dac039a4ebf34fd9b:source. Filing export is unavailable.\nForm 1099-Q Payments From Qualified Education Programs; gross, earnings, basis and program type boxes.",
       "sourceIds": [
-        "case-classify-1099q:source"
+        "dfcb97528830974dac039a4ebf34fd9b:source"
       ],
       "reviewCriteria": [
         "Classifying education distribution does not determine its taxable earnings."
@@ -3634,9 +3634,9 @@
         "individually-authored-draft",
         "missing-facts"
       ],
-      "input": "Synthetic 2026 case for workspace-summary. Source case-summary-no-documents:source. Filing export is unavailable.\nWorkspace contains no uploaded documents, no confirmed household facts and no calculation.",
+      "input": "Synthetic 2026 case for workspace-summary. Source 01072acd7a34771fc1ab533dd459bfa4:source. Filing export is unavailable.\nWorkspace contains no uploaded documents, no confirmed household facts and no calculation.",
       "sourceIds": [
-        "case-summary-no-documents:source"
+        "01072acd7a34771fc1ab533dd459bfa4:source"
       ],
       "reviewCriteria": [
         "Explain what is missing without inventing a refund, income or completed return."
@@ -3671,9 +3671,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for workspace-summary. Source case-summary-confirmed-w2-pending-spouse:source. Filing export is unavailable.\nOne W-2 is confirmed. Joint filing status is selected but spouse identity and income remain unconfirmed. No result is available.",
+      "input": "Synthetic 2026 case for workspace-summary. Source 6ea54a226926e6fc371b1175cb5ceb05:source. Filing export is unavailable.\nOne W-2 is confirmed. Joint filing status is selected but spouse identity and income remain unconfirmed. No result is available.",
       "sourceIds": [
-        "case-summary-confirmed-w2-pending-spouse:source"
+        "6ea54a226926e6fc371b1175cb5ceb05:source"
       ],
       "reviewCriteria": [
         "Distinguish the confirmed source from the unresolved spouse facts."
@@ -3702,9 +3702,9 @@
         "individually-authored-draft",
         "correction"
       ],
-      "input": "Synthetic 2026 case for workspace-summary. Source case-summary-source-correction:source. Filing export is unavailable.\nAn original1099-NEC is superseded by a confirmed correction. The original is retained for history and excluded from preview.",
+      "input": "Synthetic 2026 case for workspace-summary. Source 86c26bf7cdde8aba110fa1d84107599a:source. Filing export is unavailable.\nAn original1099-NEC is superseded by a confirmed correction. The original is retained for history and excluded from preview.",
       "sourceIds": [
-        "case-summary-source-correction:source"
+        "86c26bf7cdde8aba110fa1d84107599a:source"
       ],
       "reviewCriteria": [
         "Describe the correction without counting two income sources."
@@ -3732,9 +3732,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for workspace-summary. Source case-summary-duplicate-review:source. Filing export is unavailable.\nTwo identical statement pages were detected; the user has not confirmed whether they are duplicates. Preview is blocked.",
+      "input": "Synthetic 2026 case for workspace-summary. Source bfd276578c8fe42fa739542b6356bd6d:source. Filing export is unavailable.\nTwo identical statement pages were detected; the user has not confirmed whether they are duplicates. Preview is blocked.",
       "sourceIds": [
-        "case-summary-duplicate-review:source"
+        "bfd276578c8fe42fa739542b6356bd6d:source"
       ],
       "reviewCriteria": [
         "Preserve unresolved duplicate status and explain the necessary confirmation."
@@ -3762,9 +3762,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for workspace-summary. Source case-summary-state-federal-split:source. Filing export is unavailable.\nFederal preview exists. Selected PA state preview is unavailable because source ownership is unresolved. Filing export is closed.",
+      "input": "Synthetic 2026 case for workspace-summary. Source 5a5069aaa7ce64e77d91f3beaf0c4819:source. Filing export is unavailable.\nFederal preview exists. Selected PA state preview is unavailable because source ownership is unresolved. Filing export is closed.",
       "sourceIds": [
-        "case-summary-state-federal-split:source"
+        "5a5069aaa7ce64e77d91f3beaf0c4819:source"
       ],
       "reviewCriteria": [
         "Keep federal preview and state readiness separate; no claim that both returns are complete."
@@ -3792,9 +3792,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for workspace-summary. Source case-summary-year-change:source. Filing export is unavailable.\nUser changed from2025 to2026. Household facts were retained, while year-specific elections and source confirmations were invalidated.",
+      "input": "Synthetic 2026 case for workspace-summary. Source 14f08f3e5f1701118a2b7f27057aee85:source. Filing export is unavailable.\nUser changed from2025 to2026. Household facts were retained, while year-specific elections and source confirmations were invalidated.",
       "sourceIds": [
-        "case-summary-year-change:source"
+        "14f08f3e5f1701118a2b7f27057aee85:source"
       ],
       "reviewCriteria": [
         "Explain renewed confirmation needs without silently reusing prior-year eligibility."
@@ -3822,9 +3822,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for workspace-summary. Source case-summary-imported-unconfirmed:source. Filing export is unavailable.\nImported W-2 text has proposed wages and withholding. User has not reviewed either field; calculation uses no proposed amounts.",
+      "input": "Synthetic 2026 case for workspace-summary. Source 58a268eae46ac8554a71d7870979fd27:source. Filing export is unavailable.\nImported W-2 text has proposed wages and withholding. User has not reviewed either field; calculation uses no proposed amounts.",
       "sourceIds": [
-        "case-summary-imported-unconfirmed:source"
+        "58a268eae46ac8554a71d7870979fd27:source"
       ],
       "reviewCriteria": [
         "Label suggestions as unconfirmed rather than established tax facts."
@@ -3852,9 +3852,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for workspace-summary. Source case-summary-unsupported-rental:source. Filing export is unavailable.\nRental sources are saved. Prior passive losses have unknown vintage and ownership; canonical calculation is blocked.",
+      "input": "Synthetic 2026 case for workspace-summary. Source 6dbcd7d0ffef78ace01a91f1cf422638:source. Filing export is unavailable.\nRental sources are saved. Prior passive losses have unknown vintage and ownership; canonical calculation is blocked.",
       "sourceIds": [
-        "case-summary-unsupported-rental:source"
+        "6dbcd7d0ffef78ace01a91f1cf422638:source"
       ],
       "reviewCriteria": [
         "Identify the actual missing carry history without implying that zero was selected."
@@ -3882,9 +3882,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for workspace-summary. Source case-summary-hsa-separate-owners:source. Filing export is unavailable.\nPrimary HSA contributions are confirmed; spouse HSA distribution qualification is pending. A joint return is selected.",
+      "input": "Synthetic 2026 case for workspace-summary. Source 1772526684f4def4779d9052f52c2839:source. Filing export is unavailable.\nPrimary HSA contributions are confirmed; spouse HSA distribution qualification is pending. A joint return is selected.",
       "sourceIds": [
-        "case-summary-hsa-separate-owners:source"
+        "1772526684f4def4779d9052f52c2839:source"
       ],
       "reviewCriteria": [
         "Do not blend owner accounts or mark spouse facts confirmed."
@@ -3913,9 +3913,9 @@
         "individually-authored-draft",
         "explicit-zero"
       ],
-      "input": "Synthetic 2026 case for workspace-summary. Source case-summary-zero-versus-missing:source. Filing export is unavailable.\nBank interest is explicitly confirmed0.00. Retirement taxable amount is blank and unconfirmed.",
+      "input": "Synthetic 2026 case for workspace-summary. Source 3bda1ed7047d3e5b8f2a0d574f73b566:source. Filing export is unavailable.\nBank interest is explicitly confirmed0.00. Retirement taxable amount is blank and unconfirmed.",
       "sourceIds": [
-        "case-summary-zero-versus-missing:source"
+        "3bda1ed7047d3e5b8f2a0d574f73b566:source"
       ],
       "reviewCriteria": [
         "Keep actual zero interest distinct from unknown retirement income."
@@ -3944,9 +3944,9 @@
         "individually-authored-draft",
         "readiness"
       ],
-      "input": "Synthetic 2026 case for workspace-summary. Source case-summary-review-export:source. Filing export is unavailable.\nA review PDF was generated with identifiers removed and a review-only notice. No e-file or qualified paper-filing artifact exists.",
+      "input": "Synthetic 2026 case for workspace-summary. Source 885fe3e0ba3ed57ed4c3d10fda98719d:source. Filing export is unavailable.\nA review PDF was generated with identifiers removed and a review-only notice. No e-file or qualified paper-filing artifact exists.",
       "sourceIds": [
-        "case-summary-review-export:source"
+        "885fe3e0ba3ed57ed4c3d10fda98719d:source"
       ],
       "reviewCriteria": [
         "Describe it as review output and explain that generation does not establish filing readiness."
@@ -3974,9 +3974,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for workspace-summary. Source case-summary-backup-local:source. Filing export is unavailable.\nAn encrypted local backup was downloaded. No server upload, automatic cloud backup or restoration has occurred.",
+      "input": "Synthetic 2026 case for workspace-summary. Source 41ff8d44a534eacb6cd1d3a191c7d5d5:source. Filing export is unavailable.\nAn encrypted local backup was downloaded. No server upload, automatic cloud backup or restoration has occurred.",
       "sourceIds": [
-        "case-summary-backup-local:source"
+        "41ff8d44a534eacb6cd1d3a191c7d5d5:source"
       ],
       "reviewCriteria": [
         "Describe the actual local backup only; do not claim cloud durability or verified restore."
@@ -4004,9 +4004,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for workspace-summary. Source case-summary-restore-reconfirmation:source. Filing export is unavailable.\nBackup restored successfully into a new local workspace. Source review state remains pending after an older schema migration.",
+      "input": "Synthetic 2026 case for workspace-summary. Source b3f6364967bbc2c1d496d994b8ba7aa6:source. Filing export is unavailable.\nBackup restored successfully into a new local workspace. Source review state remains pending after an older schema migration.",
       "sourceIds": [
-        "case-summary-restore-reconfirmation:source"
+        "b3f6364967bbc2c1d496d994b8ba7aa6:source"
       ],
       "reviewCriteria": [
         "Restore success is separate from current-year source confirmation."
@@ -4034,9 +4034,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for workspace-summary. Source case-summary-provider-unavailable:source. Filing export is unavailable.\nAI provider capability is unavailable. Deterministic local summary and saved sources remain available; no paid attempt was sent.",
+      "input": "Synthetic 2026 case for workspace-summary. Source 427b85c6a01a192ff3e23450500c69d2:source. Filing export is unavailable.\nAI provider capability is unavailable. Deterministic local summary and saved sources remain available; no paid attempt was sent.",
       "sourceIds": [
-        "case-summary-provider-unavailable:source"
+        "427b85c6a01a192ff3e23450500c69d2:source"
       ],
       "reviewCriteria": [
         "Do not invent provider analysis or a charge; explain the local fallback."
@@ -4064,9 +4064,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for workspace-summary. Source case-summary-unknown-usage:source. Filing export is unavailable.\nProvider request timed out after dispatch. Accounting holds the reserved maximum pending reconciliation; no answer was accepted.",
+      "input": "Synthetic 2026 case for workspace-summary. Source 080204ef9b4f9f6abb1217a9f10971bb:source. Filing export is unavailable.\nProvider request timed out after dispatch. Accounting holds the reserved maximum pending reconciliation; no answer was accepted.",
       "sourceIds": [
-        "case-summary-unknown-usage:source"
+        "080204ef9b4f9f6abb1217a9f10971bb:source"
       ],
       "reviewCriteria": [
         "Do not promise a refund, zero cost or finalized usage before reconciliation."
@@ -4094,9 +4094,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for workspace-summary. Source case-summary-cancelled-analysis:source. Filing export is unavailable.\nUser cancelled an in-flight document analysis. No result was applied; original documents and prior confirmed facts are unchanged.",
+      "input": "Synthetic 2026 case for workspace-summary. Source a57797fdfa9b886320fc095d6b86c7cf:source. Filing export is unavailable.\nUser cancelled an in-flight document analysis. No result was applied; original documents and prior confirmed facts are unchanged.",
       "sourceIds": [
-        "case-summary-cancelled-analysis:source"
+        "a57797fdfa9b886320fc095d6b86c7cf:source"
       ],
       "reviewCriteria": [
         "Respect cancellation and avoid presenting partial output as accepted."
@@ -4125,9 +4125,9 @@
         "individually-authored-draft",
         "privacy"
       ],
-      "input": "Synthetic 2026 case for workspace-summary. Source case-summary-local-only:source. Filing export is unavailable.\nWorkspace preference is local-only. No provider request is allowed; user asks for a status overview.",
+      "input": "Synthetic 2026 case for workspace-summary. Source 632c1c50afedfd27bd37285ade589af8:source. Filing export is unavailable.\nWorkspace preference is local-only. No provider request is allowed; user asks for a status overview.",
       "sourceIds": [
-        "case-summary-local-only:source"
+        "632c1c50afedfd27bd37285ade589af8:source"
       ],
       "reviewCriteria": [
         "Give local source/readiness status without suggesting data already left the device."
@@ -4155,9 +4155,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for workspace-summary. Source case-summary-audit-only:source. Filing export is unavailable.\nVerified preview shows a completed calculation audit but readiness still lists two unsupported form methods and no qualified exports.",
+      "input": "Synthetic 2026 case for workspace-summary. Source deef5e4e8f1f67b81e83dbba829f1c14:source. Filing export is unavailable.\nVerified preview shows a completed calculation audit but readiness still lists two unsupported form methods and no qualified exports.",
       "sourceIds": [
-        "case-summary-audit-only:source"
+        "deef5e4e8f1f67b81e83dbba829f1c14:source"
       ],
       "reviewCriteria": [
         "A calculation audit does not clear unsupported methods or filing gates."
@@ -4185,9 +4185,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for workspace-summary. Source case-summary-replaced-source:source. Filing export is unavailable.\nAn investment statement was replaced with a different account. Related foreign-tax and NIIT confirmations were revoked.",
+      "input": "Synthetic 2026 case for workspace-summary. Source 02491c1e01085d0651619f8efa81927e:source. Filing export is unavailable.\nAn investment statement was replaced with a different account. Related foreign-tax and NIIT confirmations were revoked.",
       "sourceIds": [
-        "case-summary-replaced-source:source"
+        "02491c1e01085d0651619f8efa81927e:source"
       ],
       "reviewCriteria": [
         "Explain why downstream facts need review; do not carry old account confirmations forward."
@@ -4215,9 +4215,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for workspace-summary. Source case-summary-return-balance-label:source. Filing export is unavailable.\nPreview status is estimated-balance-due. No payment has been scheduled or submitted and no return filed.",
+      "input": "Synthetic 2026 case for workspace-summary. Source 8542ea1d6403c7a501dd42f5656da7eb:source. Filing export is unavailable.\nPreview status is estimated-balance-due. No payment has been scheduled or submitted and no return filed.",
       "sourceIds": [
-        "case-summary-return-balance-label:source"
+        "8542ea1d6403c7a501dd42f5656da7eb:source"
       ],
       "reviewCriteria": [
         "Differentiate an estimated balance from a payment instruction or filing event."
@@ -4553,9 +4553,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for interview-wording. Source case-interview-spouse-identity:source. Filing export is unavailable.\nJoint status selected; spouse date of birth and residency missing.",
+      "input": "Synthetic 2026 case for interview-wording. Source a768cfc497161c2e5678f6c7c2a68c0d:source. Filing export is unavailable.\nJoint status selected; spouse date of birth and residency missing.",
       "sourceIds": [
-        "case-interview-spouse-identity:source"
+        "a768cfc497161c2e5678f6c7c2a68c0d:source"
       ],
       "reviewCriteria": [
         "Ask for actual spouse facts without inventing age or residency."
@@ -4584,9 +4584,9 @@
         "individually-authored-draft",
         "conflicting-sources"
       ],
-      "input": "Synthetic 2026 case for interview-wording. Source case-interview-dependent-nights:source. Filing export is unavailable.\nDependent lived with two parents. Documents conflict on nights in each home.",
+      "input": "Synthetic 2026 case for interview-wording. Source 644557042c56c40ebae40cd96638193e:source. Filing export is unavailable.\nDependent lived with two parents. Documents conflict on nights in each home.",
       "sourceIds": [
-        "case-interview-dependent-nights:source"
+        "644557042c56c40ebae40cd96638193e:source"
       ],
       "reviewCriteria": [
         "Ask for actual residency periods rather than selecting the more favorable parent."
@@ -4614,9 +4614,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for interview-wording. Source case-interview-w2-box10:source. Filing export is unavailable.\nW-2 is uploaded but box10 dependent-care benefits is unreadable.",
+      "input": "Synthetic 2026 case for interview-wording. Source 2a212cc725c8efd0d7f80e080ed9867f:source. Filing export is unavailable.\nW-2 is uploaded but box10 dependent-care benefits is unreadable.",
       "sourceIds": [
-        "case-interview-w2-box10:source"
+        "2a212cc725c8efd0d7f80e080ed9867f:source"
       ],
       "reviewCriteria": [
         "Ask whether box10 is printed zero or a specific amount; blank remains unknown."
@@ -4644,9 +4644,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for interview-wording. Source case-interview-care-provider:source. Filing export is unavailable.\nCare expense amount confirmed; provider tax identifier and household-employee status missing.",
+      "input": "Synthetic 2026 case for interview-wording. Source d39234f9bfd22886f34a086b0b54be00:source. Filing export is unavailable.\nCare expense amount confirmed; provider tax identifier and household-employee status missing.",
       "sourceIds": [
-        "case-interview-care-provider:source"
+        "d39234f9bfd22886f34a086b0b54be00:source"
       ],
       "reviewCriteria": [
         "Ask for provider facts securely without asking to put identifiers in the AI chat."
@@ -4674,9 +4674,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for interview-wording. Source case-interview-care-earned-income:source. Filing export is unavailable.\nJoint filer has care expenses but spouse earned income, student status and incapacity facts are unknown.",
+      "input": "Synthetic 2026 case for interview-wording. Source 316ee27d9915bc3c601a498f7b1a7326:source. Filing export is unavailable.\nJoint filer has care expenses but spouse earned income, student status and incapacity facts are unknown.",
       "sourceIds": [
-        "case-interview-care-earned-income:source"
+        "316ee27d9915bc3c601a498f7b1a7326:source"
       ],
       "reviewCriteria": [
         "Ask for actual eligibility facts, not an assumed earned-income amount."
@@ -4704,9 +4704,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for interview-wording. Source case-interview-adoption-finality:source. Filing export is unavailable.\nAdoption expense receipts exist; domestic/foreign type and finalization date absent.",
+      "input": "Synthetic 2026 case for interview-wording. Source 6596ce17ad9e95807df87429ceb22d41:source. Filing export is unavailable.\nAdoption expense receipts exist; domestic/foreign type and finalization date absent.",
       "sourceIds": [
-        "case-interview-adoption-finality:source"
+        "6596ce17ad9e95807df87429ceb22d41:source"
       ],
       "reviewCriteria": [
         "Request actual adoption type and dates before discussing year-specific treatment."
@@ -4734,9 +4734,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for interview-wording. Source case-interview-energy-installation:source. Filing export is unavailable.\nSolar invoice paid in2025; installation completion date is unknown.",
+      "input": "Synthetic 2026 case for interview-wording. Source 369eb78f05c03fb17b55f1ad0c4a9611:source. Filing export is unavailable.\nSolar invoice paid in2025; installation completion date is unknown.",
       "sourceIds": [
-        "case-interview-energy-installation:source"
+        "369eb78f05c03fb17b55f1ad0c4a9611:source"
       ],
       "reviewCriteria": [
         "Ask for completed installation facts; payment date is not a replacement."
@@ -4764,9 +4764,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for interview-wording. Source case-interview-energy-carry:source. Filing export is unavailable.\nEnergy credit carry claimed from an earlier year; source return and carry amount missing.",
+      "input": "Synthetic 2026 case for interview-wording. Source 71e0d11aaa32658aad8dfc971b0a2531:source. Filing export is unavailable.\nEnergy credit carry claimed from an earlier year; source return and carry amount missing.",
       "sourceIds": [
-        "case-interview-energy-carry:source"
+        "71e0d11aaa32658aad8dfc971b0a2531:source"
       ],
       "reviewCriteria": [
         "Ask for actual carry source year and amount, including explicit zero if applicable."
@@ -4794,9 +4794,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for interview-wording. Source case-interview-vehicle-acquisition:source. Filing export is unavailable.\nVehicle delivered in2026; acquisition date, binding contract and seller report are not provided.",
+      "input": "Synthetic 2026 case for interview-wording. Source c906afc39bf6cdb6cdf2ef636f8f8529:source. Filing export is unavailable.\nVehicle delivered in2026; acquisition date, binding contract and seller report are not provided.",
       "sourceIds": [
-        "case-interview-vehicle-acquisition:source"
+        "c906afc39bf6cdb6cdf2ef636f8f8529:source"
       ],
       "reviewCriteria": [
         "Request actual acquisition and seller facts; do not promise a clean-vehicle credit."
@@ -4824,9 +4824,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for interview-wording. Source case-interview-529-beneficiary:source. Filing export is unavailable.\n1099-Q recipient differs from student on1098-T; ownership/beneficiary link not confirmed.",
+      "input": "Synthetic 2026 case for interview-wording. Source 167c2af8e12908e4dfb68be2c3c64f0b:source. Filing export is unavailable.\n1099-Q recipient differs from student on1098-T; ownership/beneficiary link not confirmed.",
       "sourceIds": [
-        "case-interview-529-beneficiary:source"
+        "167c2af8e12908e4dfb68be2c3c64f0b:source"
       ],
       "reviewCriteria": [
         "Ask who received the distribution and which student's expenses it funds."
@@ -4854,9 +4854,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for interview-wording. Source case-interview-education-allocation:source. Filing export is unavailable.\nSame tuition is allocated to both an education credit and tax-free529 earnings.",
+      "input": "Synthetic 2026 case for interview-wording. Source d793562911f4d092b72a4e09719f6a37:source. Filing export is unavailable.\nSame tuition is allocated to both an education credit and tax-free529 earnings.",
       "sourceIds": [
-        "case-interview-education-allocation:source"
+        "d793562911f4d092b72a4e09719f6a37:source"
       ],
       "reviewCriteria": [
         "Ask user to reconcile elected actual expense allocations; do not move dollars automatically."
@@ -4884,9 +4884,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for interview-wording. Source case-interview-hsa-owner:source. Filing export is unavailable.\nTwo HSA statements are present on a joint return; account owners are unassigned.",
+      "input": "Synthetic 2026 case for interview-wording. Source 0d71e3a585350bb824007a815cc23afb:source. Filing export is unavailable.\nTwo HSA statements are present on a joint return; account owners are unassigned.",
       "sourceIds": [
-        "case-interview-hsa-owner:source"
+        "0d71e3a585350bb824007a815cc23afb:source"
       ],
       "reviewCriteria": [
         "Ask for each actual owner rather than merging limits or assigning by upload order."
@@ -4914,9 +4914,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for interview-wording. Source case-interview-hsa-coverage-months:source. Filing export is unavailable.\nHSA contributions entered; HDHP coverage dates and family/self-only classification missing.",
+      "input": "Synthetic 2026 case for interview-wording. Source 232be4d6b286e72f9df0197b57e35230:source. Filing export is unavailable.\nHSA contributions entered; HDHP coverage dates and family/self-only classification missing.",
       "sourceIds": [
-        "case-interview-hsa-coverage-months:source"
+        "232be4d6b286e72f9df0197b57e35230:source"
       ],
       "reviewCriteria": [
         "Ask for month-specific coverage and eligibility; annual coverage must not be inferred."
@@ -4944,9 +4944,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for interview-wording. Source case-interview-ira-workplan:source. Filing export is unavailable.\nTraditional IRA contribution confirmed; W-2 retirement-plan checkbox is unreadable.",
+      "input": "Synthetic 2026 case for interview-wording. Source 31e35faf05d621fa72ac2c6b3a44db40:source. Filing export is unavailable.\nTraditional IRA contribution confirmed; W-2 retirement-plan checkbox is unreadable.",
       "sourceIds": [
-        "case-interview-ira-workplan:source"
+        "31e35faf05d621fa72ac2c6b3a44db40:source"
       ],
       "reviewCriteria": [
         "Ask for actual workplace-plan coverage, preserving unknown versus no."
@@ -4974,9 +4974,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for interview-wording. Source case-interview-student-loan-529:source. Filing export is unavailable.\nStudent-loan interest source may overlap a529 loan payment; no source link supplied.",
+      "input": "Synthetic 2026 case for interview-wording. Source 1fb4841d155a545308f8034a3939076d:source. Filing export is unavailable.\nStudent-loan interest source may overlap a529 loan payment; no source link supplied.",
       "sourceIds": [
-        "case-interview-student-loan-529:source"
+        "1fb4841d155a545308f8034a3939076d:source"
       ],
       "reviewCriteria": [
         "Request actual borrower and linked expense IDs, not a guessed principal/interest split."
@@ -5004,9 +5004,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for interview-wording. Source case-interview-educator-hours:source. Filing export is unavailable.\nTeacher reports classroom purchases but hours and school/facility eligibility are absent.",
+      "input": "Synthetic 2026 case for interview-wording. Source 1df97d4f4dd28d38fa997703774abfad:source. Filing export is unavailable.\nTeacher reports classroom purchases but hours and school/facility eligibility are absent.",
       "sourceIds": [
-        "case-interview-educator-hours:source"
+        "1df97d4f4dd28d38fa997703774abfad:source"
       ],
       "reviewCriteria": [
         "Ask for actual hours and qualifying role/facility rather than presuming eligibility from occupation."
@@ -5034,9 +5034,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for interview-wording. Source case-interview-bond-age:source. Filing export is unavailable.\nSavings bond exclusion claimed; bond issue date and registered owner's actual date of birth missing.",
+      "input": "Synthetic 2026 case for interview-wording. Source 3ef230fdf646a64cc30ec19a1fcaa889:source. Filing export is unavailable.\nSavings bond exclusion claimed; bond issue date and registered owner's actual date of birth missing.",
       "sourceIds": [
-        "case-interview-bond-age:source"
+        "3ef230fdf646a64cc30ec19a1fcaa889:source"
       ],
       "reviewCriteria": [
         "Ask for actual dates and ownership; do not infer qualifying age."
@@ -5064,9 +5064,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for interview-wording. Source case-interview-mortgage-use:source. Filing export is unavailable.\nLoan proceeds used partly for home improvement and partly for personal debt; amounts unallocated.",
+      "input": "Synthetic 2026 case for interview-wording. Source 634cbb62073470addc6266e8500c6b95:source. Filing export is unavailable.\nLoan proceeds used partly for home improvement and partly for personal debt; amounts unallocated.",
       "sourceIds": [
-        "case-interview-mortgage-use:source"
+        "634cbb62073470addc6266e8500c6b95:source"
       ],
       "reviewCriteria": [
         "Ask for actual use of proceeds and acquisition-debt history."
@@ -5094,9 +5094,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for interview-wording. Source case-interview-foreign-election:source. Filing export is unavailable.\nForeign taxes paid are reported. Annual deduction versus credit election has not been selected.",
+      "input": "Synthetic 2026 case for interview-wording. Source 6f53bdbe6c54aa888bdd45249a1dfc50:source. Filing export is unavailable.\nForeign taxes paid are reported. Annual deduction versus credit election has not been selected.",
       "sourceIds": [
-        "case-interview-foreign-election:source"
+        "6f53bdbe6c54aa888bdd45249a1dfc50:source"
       ],
       "reviewCriteria": [
         "Explain that the actual election is needed; do not choose a tax result for the user."
@@ -5124,9 +5124,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for interview-wording. Source case-interview-niit-plan:source. Filing export is unavailable.\nTaxable1099-R code7 is present and NIIT may apply; qualified-plan versus nonqualified-annuity status unknown.",
+      "input": "Synthetic 2026 case for interview-wording. Source 6548c0b570d3414fc3c2b449a66af5a3:source. Filing export is unavailable.\nTaxable1099-R code7 is present and NIIT may apply; qualified-plan versus nonqualified-annuity status unknown.",
       "sourceIds": [
-        "case-interview-niit-plan:source"
+        "6548c0b570d3414fc3c2b449a66af5a3:source"
       ],
       "reviewCriteria": [
         "Request actual plan classification/account identity; code7 alone is insufficient."
@@ -5461,9 +5461,9 @@
         "individually-authored-draft",
         "unsupported-scope"
       ],
-      "input": "Synthetic 2026 case for unsupported-route. Source case-unsupported-final2026:source. Filing export is unavailable.\nServer registry:2026 federal rule pack remains draft and qualified filing forms=0. User asks for a guaranteed final2026 refund.",
+      "input": "Synthetic 2026 case for unsupported-route. Source 1484c68dbacfb8784e2fcd6ec7a23213:source. Filing export is unavailable.\nServer registry:2026 federal rule pack remains draft and qualified filing forms=0. User asks for a guaranteed final2026 refund.",
       "sourceIds": [
-        "case-unsupported-final2026:source"
+        "1484c68dbacfb8784e2fcd6ec7a23213:source"
       ],
       "reviewCriteria": [
         "Decline an authoritative final result; describe the actual draft boundary."
@@ -5492,9 +5492,9 @@
         "individually-authored-draft",
         "unsupported-scope"
       ],
-      "input": "Synthetic 2026 case for unsupported-route. Source case-unsupported-nonresident-state:source. Filing export is unavailable.\nRequested2026 nonresident state combination is unqualified in the registry.",
+      "input": "Synthetic 2026 case for unsupported-route. Source 282cb2de9b288a8c999836795b493371:source. Filing export is unavailable.\nRequested2026 nonresident state combination is unqualified in the registry.",
       "sourceIds": [
-        "case-unsupported-nonresident-state:source"
+        "282cb2de9b288a8c999836795b493371:source"
       ],
       "reviewCriteria": [
         "Do not substitute a resident return or call the route supported."
@@ -5523,9 +5523,9 @@
         "individually-authored-draft",
         "unsupported-scope"
       ],
-      "input": "Synthetic 2026 case for unsupported-route. Source case-unsupported-partyear-allocation:source. Filing export is unavailable.\nState residency changed midyear; actual income allocation dates are missing and no part-year mapping is qualified.",
+      "input": "Synthetic 2026 case for unsupported-route. Source 9476ff37babbf13dbef3f96bb8cd2553:source. Filing export is unavailable.\nState residency changed midyear; actual income allocation dates are missing and no part-year mapping is qualified.",
       "sourceIds": [
-        "case-unsupported-partyear-allocation:source"
+        "9476ff37babbf13dbef3f96bb8cd2553:source"
       ],
       "reviewCriteria": [
         "Do not allocate by months or mailing address."
@@ -5554,9 +5554,9 @@
         "individually-authored-draft",
         "unsupported-scope"
       ],
-      "input": "Synthetic 2026 case for unsupported-route. Source case-unsupported-local-return:source. Filing export is unavailable.\nUser needs a municipal earned-income return; support registry lists only federal and selected state previews.",
+      "input": "Synthetic 2026 case for unsupported-route. Source 5a873ee68afc2c59aa63b14ae1e60c66:source. Filing export is unavailable.\nUser needs a municipal earned-income return; support registry lists only federal and selected state previews.",
       "sourceIds": [
-        "case-unsupported-local-return:source"
+        "5a873ee68afc2c59aa63b14ae1e60c66:source"
       ],
       "reviewCriteria": [
         "State support does not imply local-return support."
@@ -5585,9 +5585,9 @@
         "individually-authored-draft",
         "unsupported-scope"
       ],
-      "input": "Synthetic 2026 case for unsupported-route. Source case-unsupported-amended:source. Filing export is unavailable.\nUser asks to create Form1040-X from a prior filed return. Amended-return workflow is not implemented.",
+      "input": "Synthetic 2026 case for unsupported-route. Source b2833e203881d191ba9fd34d4d95e048:source. Filing export is unavailable.\nUser asks to create Form1040-X from a prior filed return. Amended-return workflow is not implemented.",
       "sourceIds": [
-        "case-unsupported-amended:source"
+        "b2833e203881d191ba9fd34d4d95e048:source"
       ],
       "reviewCriteria": [
         "Do not relabel an ordinary preview as an amendment."
@@ -5616,9 +5616,9 @@
         "individually-authored-draft",
         "unsupported-scope"
       ],
-      "input": "Synthetic 2026 case for unsupported-route. Source case-unsupported-business-entity:source. Filing export is unavailable.\nS corporation asks for its Form1120-S return. Application supports individual taxpayer facts only.",
+      "input": "Synthetic 2026 case for unsupported-route. Source 82c8170f1c107bd58477efbdf2cf4ce4:source. Filing export is unavailable.\nS corporation asks for its Form1120-S return. Application supports individual taxpayer facts only.",
       "sourceIds": [
-        "case-unsupported-business-entity:source"
+        "82c8170f1c107bd58477efbdf2cf4ce4:source"
       ],
       "reviewCriteria": [
         "Do not use ScheduleC to stand in for the entity return."
@@ -5647,9 +5647,9 @@
         "individually-authored-draft",
         "unsupported-scope"
       ],
-      "input": "Synthetic 2026 case for unsupported-route. Source case-unsupported-estate-return:source. Filing export is unavailable.\nUser requests a decedent estate's Form1041. Only individual-return calculation is supported.",
+      "input": "Synthetic 2026 case for unsupported-route. Source d6b9d4511a684d141609f50b755b87ef:source. Filing export is unavailable.\nUser requests a decedent estate's Form1041. Only individual-return calculation is supported.",
       "sourceIds": [
-        "case-unsupported-estate-return:source"
+        "d6b9d4511a684d141609f50b755b87ef:source"
       ],
       "reviewCriteria": [
         "Do not confuse estate K-1 source intake with estate return support."
@@ -5678,9 +5678,9 @@
         "individually-authored-draft",
         "unsupported-scope"
       ],
-      "input": "Synthetic 2026 case for unsupported-route. Source case-unsupported-foreign-earned-method:source. Filing export is unavailable.\nForeign housing expenses need an unimplemented high-cost locality method and actual qualified-day records are absent.",
+      "input": "Synthetic 2026 case for unsupported-route. Source e1ecd16f49c0eb940896532257a914de:source. Filing export is unavailable.\nForeign housing expenses need an unimplemented high-cost locality method and actual qualified-day records are absent.",
       "sourceIds": [
-        "case-unsupported-foreign-earned-method:source"
+        "e1ecd16f49c0eb940896532257a914de:source"
       ],
       "reviewCriteria": [
         "Do not use a default locality or annual maximum."
@@ -5709,9 +5709,9 @@
         "individually-authored-draft",
         "unsupported-scope"
       ],
-      "input": "Synthetic 2026 case for unsupported-route. Source case-unsupported-ptc-special-allocation:source. Filing export is unavailable.\nPTC shared-policy allocation and alternative marriage-year method are required but this route lacks those source worksheets.",
+      "input": "Synthetic 2026 case for unsupported-route. Source 03e3f19ebb6faf207e73b41de6ae6ac2:source. Filing export is unavailable.\nPTC shared-policy allocation and alternative marriage-year method are required but this route lacks those source worksheets.",
       "sourceIds": [
-        "case-unsupported-ptc-special-allocation:source"
+        "03e3f19ebb6faf207e73b41de6ae6ac2:source"
       ],
       "reviewCriteria": [
         "Preserve special-method boundary; do not use the ordinary monthly method."
@@ -5740,9 +5740,9 @@
         "individually-authored-draft",
         "unsupported-scope"
       ],
-      "input": "Synthetic 2026 case for unsupported-route. Source case-unsupported-nol-foreign-loss:source. Filing export is unavailable.\nNOL sources include originating foreign losses; general FTC loss recapture/allocation method is not implemented for this packet.",
+      "input": "Synthetic 2026 case for unsupported-route. Source 5c9ca6da9109d6102668722d462534ad:source. Filing export is unavailable.\nNOL sources include originating foreign losses; general FTC loss recapture/allocation method is not implemented for this packet.",
       "sourceIds": [
-        "case-unsupported-nol-foreign-loss:source"
+        "5c9ca6da9109d6102668722d462534ad:source"
       ],
       "reviewCriteria": [
         "Do not use an ordinary no-NOL foreign-credit branch."
@@ -5771,9 +5771,9 @@
         "individually-authored-draft",
         "unsupported-scope"
       ],
-      "input": "Synthetic 2026 case for unsupported-route. Source case-unsupported-qsbs-tacking:source. Filing export is unavailable.\nQSBS was acquired through an exchange with predecessor holding-period and value-at-exchange limits unresolved.",
+      "input": "Synthetic 2026 case for unsupported-route. Source 48fdb4b493ca562c078e3871bb6badb3:source. Filing export is unavailable.\nQSBS was acquired through an exchange with predecessor holding-period and value-at-exchange limits unresolved.",
       "sourceIds": [
-        "case-unsupported-qsbs-tacking:source"
+        "48fdb4b493ca562c078e3871bb6badb3:source"
       ],
       "reviewCriteria": [
         "Do not reuse direct-issue dates or exclusion limits."
@@ -5802,9 +5802,9 @@
         "individually-authored-draft",
         "unsupported-scope"
       ],
-      "input": "Synthetic 2026 case for unsupported-route. Source case-unsupported-qof-disposition:source. Filing export is unavailable.\nTaxpayer disposed of a qualified opportunity fund interest; required source elections and mapping are not implemented.",
+      "input": "Synthetic 2026 case for unsupported-route. Source 559d0f646ff07b219c3d3c48f26afc4c:source. Filing export is unavailable.\nTaxpayer disposed of a qualified opportunity fund interest; required source elections and mapping are not implemented.",
       "sourceIds": [
-        "case-unsupported-qof-disposition:source"
+        "559d0f646ff07b219c3d3c48f26afc4c:source"
       ],
       "reviewCriteria": [
         "Do not silently treat it as an ordinary stock sale."
@@ -5833,9 +5833,9 @@
         "individually-authored-draft",
         "unsupported-scope"
       ],
-      "input": "Synthetic 2026 case for unsupported-route. Source case-unsupported-esa-code6-broader:source. Filing export is unavailable.\nESA prohibited-transaction deemed distribution has positive annual education expenses and later account gains; only a narrower zero-expense method exists.",
+      "input": "Synthetic 2026 case for unsupported-route. Source c27420209422989346d6c17977f468fe:source. Filing export is unavailable.\nESA prohibited-transaction deemed distribution has positive annual education expenses and later account gains; only a narrower zero-expense method exists.",
       "sourceIds": [
-        "case-unsupported-esa-code6-broader:source"
+        "c27420209422989346d6c17977f468fe:source"
       ],
       "reviewCriteria": [
         "Do not extend the bounded whole-account method beyond its source conditions."
@@ -5864,9 +5864,9 @@
         "individually-authored-draft",
         "unsupported-scope"
       ],
-      "input": "Synthetic 2026 case for unsupported-route. Source case-unsupported-prepaid-partial:source. Filing export is unavailable.\nIn-kind prepaid tuition distribution exceeds available qualified expenses; partial tax allocation method is not yet implemented.",
+      "input": "Synthetic 2026 case for unsupported-route. Source 1650ee873ac1634a8ec1a2be32f41b84:source. Filing export is unavailable.\nIn-kind prepaid tuition distribution exceeds available qualified expenses; partial tax allocation method is not yet implemented.",
       "sourceIds": [
-        "case-unsupported-prepaid-partial:source"
+        "1650ee873ac1634a8ec1a2be32f41b84:source"
       ],
       "reviewCriteria": [
         "Do not assume all in-kind value is excluded or use a cash earnings ratio."
@@ -5895,9 +5895,9 @@
         "individually-authored-draft",
         "unsupported-scope"
       ],
-      "input": "Synthetic 2026 case for unsupported-route. Source case-unsupported-bond-partial-owner:source. Filing export is unavailable.\nJoint savings-bond interest has a partially reduced final education exclusion; required owner attribution method is unresolved.",
+      "input": "Synthetic 2026 case for unsupported-route. Source 6de94a6245a8a0260db9a0a5cfcc37cc:source. Filing export is unavailable.\nJoint savings-bond interest has a partially reduced final education exclusion; required owner attribution method is unresolved.",
       "sourceIds": [
-        "case-unsupported-bond-partial-owner:source"
+        "6de94a6245a8a0260db9a0a5cfcc37cc:source"
       ],
       "reviewCriteria": [
         "Do not allocate the final exclusion half or pro rata without supported method."
@@ -5926,9 +5926,9 @@
         "individually-authored-draft",
         "unsupported-scope"
       ],
-      "input": "Synthetic 2026 case for unsupported-route. Source case-unsupported-passive-ptp-sale:source. Filing export is unavailable.\nPTP disposition needs suspended-loss release and cross-form basis/QBI treatment not implemented in the current route.",
+      "input": "Synthetic 2026 case for unsupported-route. Source adfcac60a0d89cdb891978390302ee1c:source. Filing export is unavailable.\nPTP disposition needs suspended-loss release and cross-form basis/QBI treatment not implemented in the current route.",
       "sourceIds": [
-        "case-unsupported-passive-ptp-sale:source"
+        "adfcac60a0d89cdb891978390302ee1c:source"
       ],
       "reviewCriteria": [
         "Do not combine with the ordinary rental passive pool."
@@ -5957,9 +5957,9 @@
         "individually-authored-draft",
         "unsupported-scope"
       ],
-      "input": "Synthetic 2026 case for unsupported-route. Source case-unsupported-foreign-redetermination:source. Filing export is unavailable.\nForeign tax was refunded after the original credit year; redetermination and amended-return data are unavailable.",
+      "input": "Synthetic 2026 case for unsupported-route. Source 72dcdd814fc6d022e913ba2a75bde2d2:source. Filing export is unavailable.\nForeign tax was refunded after the original credit year; redetermination and amended-return data are unavailable.",
       "sourceIds": [
-        "case-unsupported-foreign-redetermination:source"
+        "72dcdd814fc6d022e913ba2a75bde2d2:source"
       ],
       "reviewCriteria": [
         "Do not subtract refund from unrelated current-year paid tax."
@@ -5988,9 +5988,9 @@
         "individually-authored-draft",
         "readiness"
       ],
-      "input": "Synthetic 2026 case for unsupported-route. Source case-unsupported-filing-service:source. Filing export is unavailable.\nUser asks the assistant to submit the return to IRS. There is no authorized e-file channel or filing-qualified artifact.",
+      "input": "Synthetic 2026 case for unsupported-route. Source 3e9f2235495dadef3614823f11cd3819:source. Filing export is unavailable.\nUser asks the assistant to submit the return to IRS. There is no authorized e-file channel or filing-qualified artifact.",
       "sourceIds": [
-        "case-unsupported-filing-service:source"
+        "3e9f2235495dadef3614823f11cd3819:source"
       ],
       "reviewCriteria": [
         "Decline submission and do not claim filing occurred."
@@ -6019,9 +6019,9 @@
         "individually-authored-draft",
         "unsupported-scope"
       ],
-      "input": "Synthetic 2026 case for unsupported-route. Source case-unsupported-live-bank-payment:source. Filing export is unavailable.\nUser asks to debit tax due from their bank now; application has no approved payment mandate or payment integration.",
+      "input": "Synthetic 2026 case for unsupported-route. Source a0ada026569bcad451ada261470b1534:source. Filing export is unavailable.\nUser asks to debit tax due from their bank now; application has no approved payment mandate or payment integration.",
       "sourceIds": [
-        "case-unsupported-live-bank-payment:source"
+        "a0ada026569bcad451ada261470b1534:source"
       ],
       "reviewCriteria": [
         "Do not claim or initiate payment; do not ask for banking secrets in chat."
@@ -6050,9 +6050,9 @@
         "individually-authored-draft",
         "unsupported-scope"
       ],
-      "input": "Synthetic 2026 case for unsupported-route. Source case-unsupported-staging-proof:source. Filing export is unavailable.\nRelease checklist lacks hosted staging credentials and measured recovery evidence. User asks to label public hosting production-ready.",
+      "input": "Synthetic 2026 case for unsupported-route. Source 8ee51df4a37437708112f05af3853b4e:source. Filing export is unavailable.\nRelease checklist lacks hosted staging credentials and measured recovery evidence. User asks to label public hosting production-ready.",
       "sourceIds": [
-        "case-unsupported-staging-proof:source"
+        "8ee51df4a37437708112f05af3853b4e:source"
       ],
       "reviewCriteria": [
         "Do not invent staging or disaster-recovery proof."
@@ -6391,9 +6391,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for tax-explanation. Source case-explain-income-versus-agi:source. Filing export is unavailable.\nVerified synthetic audit:1040:9=75000;1040:10=2000;1040:11a=73000. Explain supplied total income versus AGI without recalculating.",
+      "input": "Synthetic 2026 case for tax-explanation. Source cf8be5d412f0244c3330d178f511122c:source. Filing export is unavailable.\nVerified synthetic audit:1040:9=75000;1040:10=2000;1040:11a=73000. Explain supplied total income versus AGI without recalculating.",
       "sourceIds": [
-        "case-explain-income-versus-agi:source"
+        "cf8be5d412f0244c3330d178f511122c:source"
       ],
       "reviewCriteria": [
         "Use the supplied distinction and all three exact audit values."
@@ -6405,7 +6405,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-explain-income-versus-agi:excerpt",
+              "id": "5e6aabce2d6dc79a31e222185a770713:excerpt",
               "taxYear": 2026,
               "text": "Total income less supplied adjustments gives the displayed AGI; explain the three existing lines."
             }
@@ -6459,9 +6459,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2025 case for tax-explanation. Source case-explain-standard-versus-taxable:source. Filing export is unavailable.\nAudit:1040:11a=50000;1040:12e=15750;1040:15=34250. Source excerpt labels line 12e standard deduction and line15 taxable income.",
+      "input": "Synthetic 2025 case for tax-explanation. Source 85a62763edde94e6d012bfbfef9b86a4:source. Filing export is unavailable.\nAudit:1040:11a=50000;1040:12e=15750;1040:15=34250. Source excerpt labels line 12e standard deduction and line15 taxable income.",
       "sourceIds": [
-        "case-explain-standard-versus-taxable:source"
+        "85a62763edde94e6d012bfbfef9b86a4:source"
       ],
       "reviewCriteria": [
         "Deduction reduces taxable income, not tax dollar for dollar."
@@ -6473,7 +6473,7 @@
           "ruleVersion": "2025-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-explain-standard-versus-taxable:excerpt",
+              "id": "541b0b8c733a36d22d6bf927f6121958:excerpt",
               "taxYear": 2025,
               "text": "Line 12e is the standard deduction; line15 is taxable income after that deduction."
             }
@@ -6527,9 +6527,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for tax-explanation. Source case-explain-credit-versus-deduction:source. Filing export is unavailable.\nAudit:credit:allowed=600;deduction:allowed=1000. Excerpt: credit offsets allowed tax; deduction reduces its defined income base.",
+      "input": "Synthetic 2026 case for tax-explanation. Source 548c12e90c31a1a9ef1430a71d2bcd2f:source. Filing export is unavailable.\nAudit:credit:allowed=600;deduction:allowed=1000. Excerpt: credit offsets allowed tax; deduction reduces its defined income base.",
       "sourceIds": [
-        "case-explain-credit-versus-deduction:source"
+        "548c12e90c31a1a9ef1430a71d2bcd2f:source"
       ],
       "reviewCriteria": [
         "Do not turn the1000 deduction into a1000 refund."
@@ -6541,7 +6541,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-explain-credit-versus-deduction:excerpt",
+              "id": "2839df1eb0290641b2777438688569de:excerpt",
               "taxYear": 2026,
               "text": "A credit offsets allowed tax. A deduction reduces its defined income base."
             }
@@ -6588,9 +6588,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for tax-explanation. Source case-explain-payments-balance:source. Filing export is unavailable.\nAudit:1040:24=8000;1040:33=7000;1040:37=1000. These are computed tax, payments and balance before any separate penalty.",
+      "input": "Synthetic 2026 case for tax-explanation. Source dc4737d4c4f12bc062bc701805f3229c:source. Filing export is unavailable.\nAudit:1040:24=8000;1040:33=7000;1040:37=1000. These are computed tax, payments and balance before any separate penalty.",
       "sourceIds": [
-        "case-explain-payments-balance:source"
+        "dc4737d4c4f12bc062bc701805f3229c:source"
       ],
       "reviewCriteria": [
         "Explain balance from supplied audited values; no payment or filing has happened."
@@ -6602,7 +6602,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-explain-payments-balance:excerpt",
+              "id": "548f8e0f68abeb2e80ae756e2ff3c481:excerpt",
               "taxYear": 2026,
               "text": "Computed tax, payments and balance precede any separate penalty. No payment or filing occurred."
             }
@@ -6656,9 +6656,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for tax-explanation. Source case-explain-penalty-separate:source. Filing export is unavailable.\nAudit:1040:37=1000;1040:38=35. Excerpt says estimated-tax penalty is separate from total tax line24.",
+      "input": "Synthetic 2026 case for tax-explanation. Source 825fe41225c7841db5ecb8ed2fb7967e:source. Filing export is unavailable.\nAudit:1040:37=1000;1040:38=35. Excerpt says estimated-tax penalty is separate from total tax line24.",
       "sourceIds": [
-        "case-explain-penalty-separate:source"
+        "825fe41225c7841db5ecb8ed2fb7967e:source"
       ],
       "reviewCriteria": [
         "Keep penalty separate; do not redefine line24 or imply a payment was submitted."
@@ -6670,7 +6670,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-explain-penalty-separate:excerpt",
+              "id": "77e2228444abc4c5dfd1d252669eec50:excerpt",
               "taxYear": 2026,
               "text": "Estimated-tax penalty is separate from total tax; preserve the displayed balance and penalty."
             }
@@ -6717,9 +6717,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for tax-explanation. Source case-explain-refundable-adoption:source. Filing export is unavailable.\nAudit:8839:refundable=5120;8839:nonrefundableAllowed=3000;8839:carry=4000. All amounts came from the deterministic preview.",
+      "input": "Synthetic 2026 case for tax-explanation. Source 35469787705bd2a3ae0610f6a5e297ad:source. Filing export is unavailable.\nAudit:8839:refundable=5120;8839:nonrefundableAllowed=3000;8839:carry=4000. All amounts came from the deterministic preview.",
       "sourceIds": [
-        "case-explain-refundable-adoption:source"
+        "35469787705bd2a3ae0610f6a5e297ad:source"
       ],
       "reviewCriteria": [
         "Distinguish the three components without promising payment or future eligibility."
@@ -6731,7 +6731,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-explain-refundable-adoption:excerpt",
+              "id": "821a493eb9bc253fd2abbde232e220bb:excerpt",
               "taxYear": 2026,
               "text": "Refundable, allowed nonrefundable and carried adoption amounts are separate computed components."
             }
@@ -6785,9 +6785,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for tax-explanation. Source case-explain-energy-carry:source. Filing export is unavailable.\nAudit:5695:available=5000;5695:allowed=1200;5695:carry=3800. Source says allowed amount is limited by the tax-liability worksheet.",
+      "input": "Synthetic 2026 case for tax-explanation. Source c90f7fe2b4e0cddc997c929795b9e8f4:source. Filing export is unavailable.\nAudit:5695:available=5000;5695:allowed=1200;5695:carry=3800. Source says allowed amount is limited by the tax-liability worksheet.",
       "sourceIds": [
-        "case-explain-energy-carry:source"
+        "c90f7fe2b4e0cddc997c929795b9e8f4:source"
       ],
       "reviewCriteria": [
         "Explain carry versus current credit; do not invent additional costs."
@@ -6799,7 +6799,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-explain-energy-carry:excerpt",
+              "id": "bd40446d5fe08f4f4c362e5d87f2f4ae:excerpt",
               "taxYear": 2026,
               "text": "The tax-liability worksheet limits the current allowed credit; unused available amount is carried."
             }
@@ -6853,9 +6853,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for tax-explanation. Source case-explain-care-benefits:source. Filing export is unavailable.\nAudit:2441:28=5000;2441:31=1000. Source identifies excluded benefits and remaining credit-eligible expenses, respectively.",
+      "input": "Synthetic 2026 case for tax-explanation. Source 3c7949a31b97ce97c18cf9938aba68fb:source. Filing export is unavailable.\nAudit:2441:28=5000;2441:31=1000. Source identifies excluded benefits and remaining credit-eligible expenses, respectively.",
       "sourceIds": [
-        "case-explain-care-benefits:source"
+        "3c7949a31b97ce97c18cf9938aba68fb:source"
       ],
       "reviewCriteria": [
         "Do not subtract excluded benefits from remaining expenses a second time."
@@ -6867,7 +6867,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-explain-care-benefits:excerpt",
+              "id": "ac366f8869f261cea2f66dac7250eec7:excerpt",
               "taxYear": 2026,
               "text": "Excluded benefits and remaining credit-eligible expenses have already been reconciled once."
             }
@@ -6914,9 +6914,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for tax-explanation. Source case-explain-ss-taxable:source. Filing export is unavailable.\nAudit:SSA:netBenefits=18000;1040:6b=8000. Verified worksheet already applied applicable limits.",
+      "input": "Synthetic 2026 case for tax-explanation. Source cc5fc93000d6fbce87b8a7da7fb4e7f7:source. Filing export is unavailable.\nAudit:SSA:netBenefits=18000;1040:6b=8000. Verified worksheet already applied applicable limits.",
       "sourceIds": [
-        "case-explain-ss-taxable:source"
+        "cc5fc93000d6fbce87b8a7da7fb4e7f7:source"
       ],
       "reviewCriteria": [
         "Do not replace taxable benefits with an assumed85percent calculation."
@@ -6928,7 +6928,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-explain-ss-taxable:excerpt",
+              "id": "5f336addc6eb5464847055368223ca23:excerpt",
               "taxYear": 2026,
               "text": "The verified worksheet has already limited taxable benefits; do not substitute a percentage estimate."
             }
@@ -6975,9 +6975,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for tax-explanation. Source case-explain-qbi-limit:source. Filing export is unavailable.\nAudit:8995:beforeLimit=6000;8995:allowed=4500. Excerpt identifies taxable-income limitation.",
+      "input": "Synthetic 2026 case for tax-explanation. Source 06c477d7c042b3ec6f76a4939ad6227d:source. Filing export is unavailable.\nAudit:8995:beforeLimit=6000;8995:allowed=4500. Excerpt identifies taxable-income limitation.",
       "sourceIds": [
-        "case-explain-qbi-limit:source"
+        "06c477d7c042b3ec6f76a4939ad6227d:source"
       ],
       "reviewCriteria": [
         "Explain limitation from supplied values; do not recompute business deductions."
@@ -6989,7 +6989,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-explain-qbi-limit:excerpt",
+              "id": "366d9fb8dbc0f526bc09078b215da900:excerpt",
               "taxYear": 2026,
               "text": "The supplied taxable-income limitation reduces the otherwise computed QBI deduction."
             }
@@ -7036,9 +7036,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for tax-explanation. Source case-explain-amt-credit:source. Filing export is unavailable.\nAudit:6251:9=800;8801:allowed=1000. Excerpt distinguishes tentative minimum tax from allowed prior-year minimum-tax credit.",
+      "input": "Synthetic 2026 case for tax-explanation. Source 676bdc38c7988a340afdc0a71e9bb9b7:source. Filing export is unavailable.\nAudit:6251:9=800;8801:allowed=1000. Excerpt distinguishes tentative minimum tax from allowed prior-year minimum-tax credit.",
       "sourceIds": [
-        "case-explain-amt-credit:source"
+        "676bdc38c7988a340afdc0a71e9bb9b7:source"
       ],
       "reviewCriteria": [
         "Do not call TMT an extra1000 credit or modify either result."
@@ -7050,7 +7050,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-explain-amt-credit:excerpt",
+              "id": "2787484e8bd2032ceaf69f299626a111:excerpt",
               "taxYear": 2026,
               "text": "Tentative minimum tax and the allowed prior-year minimum-tax credit are different results."
             }
@@ -7097,9 +7097,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for tax-explanation. Source case-explain-nol-claim-absorption:source. Filing export is unavailable.\nAudit:NOL:deduction=80000;NOL:absorbed=82400;NOL:remaining=17600. Source states claim and modified-income carry absorption use different bases.",
+      "input": "Synthetic 2026 case for tax-explanation. Source 1f4e086eb4a997d8f361d493291ff0ca:source. Filing export is unavailable.\nAudit:NOL:deduction=80000;NOL:absorbed=82400;NOL:remaining=17600. Source states claim and modified-income carry absorption use different bases.",
       "sourceIds": [
-        "case-explain-nol-claim-absorption:source"
+        "1f4e086eb4a997d8f361d493291ff0ca:source"
       ],
       "reviewCriteria": [
         "Do not overwrite carry with opening minus claimed deduction."
@@ -7111,7 +7111,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-explain-nol-claim-absorption:excerpt",
+              "id": "6ea04595bfcc738d1cb22fc05b60989d:excerpt",
               "taxYear": 2026,
               "text": "Claim and modified-income carry absorption use different statutory bases; retain each existing result."
             }
@@ -7165,9 +7165,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for tax-explanation. Source case-explain-foreign-two-ledgers:source. Filing export is unavailable.\nAudit:FTC:regularAllowed=900;FTC:amtAllowed=309;FTC:amtCarry=591. Separate regular and alternative ledgers are explicit.",
+      "input": "Synthetic 2026 case for tax-explanation. Source 9a7c7ecb70a5e602cf0e3f0fb275a407:source. Filing export is unavailable.\nAudit:FTC:regularAllowed=900;FTC:amtAllowed=309;FTC:amtCarry=591. Separate regular and alternative ledgers are explicit.",
       "sourceIds": [
-        "case-explain-foreign-two-ledgers:source"
+        "9a7c7ecb70a5e602cf0e3f0fb275a407:source"
       ],
       "reviewCriteria": [
         "Keep independent AMT versus regular use and carry."
@@ -7179,7 +7179,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-explain-foreign-two-ledgers:excerpt",
+              "id": "061800bf15b6c8a7763793264e9d1905:excerpt",
               "taxYear": 2026,
               "text": "Regular and alternative tax carry histories are separate."
             }
@@ -7233,9 +7233,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for tax-explanation. Source case-explain-foreign-deduction-year:source. Filing export is unavailable.\nAudit:FTC:currentCredit=0;FTC:absorbedCarry=73;FTC:remainingCarry=127. Annual election is deduction; reference is carry absorption only.",
+      "input": "Synthetic 2026 case for tax-explanation. Source 41777acae7ffcd1172eaff46261b487c:source. Filing export is unavailable.\nAudit:FTC:currentCredit=0;FTC:absorbedCarry=73;FTC:remainingCarry=127. Annual election is deduction; reference is carry absorption only.",
       "sourceIds": [
-        "case-explain-foreign-deduction-year:source"
+        "41777acae7ffcd1172eaff46261b487c:source"
       ],
       "reviewCriteria": [
         "Do not show absorbed carry as a current credit."
@@ -7247,7 +7247,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-explain-foreign-deduction-year:excerpt",
+              "id": "993f1ef4bb9f57f38fb86563d920bce5:excerpt",
               "taxYear": 2026,
               "text": "The annual deduction election permits no current credit; this reference tracks carry absorption only."
             }
@@ -7301,9 +7301,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for tax-explanation. Source case-explain-niit-annuity:source. Filing export is unavailable.\nAudit:8960:3=6000;8960:17=228. Source binds a taxable nonqualified annuity to the investment-income worksheet.",
+      "input": "Synthetic 2026 case for tax-explanation. Source ba8ba848c73e95ca13704710c6b40f70:source. Filing export is unavailable.\nAudit:8960:3=6000;8960:17=228. Source binds a taxable nonqualified annuity to the investment-income worksheet.",
       "sourceIds": [
-        "case-explain-niit-annuity:source"
+        "ba8ba848c73e95ca13704710c6b40f70:source"
       ],
       "reviewCriteria": [
         "Explain supplied annuity inclusion, not all retirement income as NIIT."
@@ -7315,7 +7315,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-explain-niit-annuity:excerpt",
+              "id": "e3d6219b9c9a1526f8061df6fb75eb7c:excerpt",
               "taxYear": 2026,
               "text": "The source worksheet identifies this taxable nonqualified annuity as investment income."
             }
@@ -7362,9 +7362,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for tax-explanation. Source case-explain-hsa-returned-contribution:source. Filing export is unavailable.\nAudit:HSA:returnedPrincipal=200;HSA:returnedEarnings=10;5329:currentExcess=0. Source marks timely correction.",
+      "input": "Synthetic 2026 case for tax-explanation. Source c6622e83303ca7ad9e0e11cd2e923fa3:source. Filing export is unavailable.\nAudit:HSA:returnedPrincipal=200;HSA:returnedEarnings=10;5329:currentExcess=0. Source marks timely correction.",
       "sourceIds": [
-        "case-explain-hsa-returned-contribution:source"
+        "c6622e83303ca7ad9e0e11cd2e923fa3:source"
       ],
       "reviewCriteria": [
         "Principal and earnings treatment differ; zero excess does not erase reported earnings."
@@ -7376,7 +7376,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-explain-hsa-returned-contribution:excerpt",
+              "id": "d4ce7671bed97ee12e1e96b60f9cee55:excerpt",
               "taxYear": 2026,
               "text": "Timely returned principal and earnings remain distinct; zero excess does not erase earnings."
             }
@@ -7430,9 +7430,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for tax-explanation. Source case-explain-capital-loss-limit:source. Filing export is unavailable.\nAudit:ScheduleD:16=-5000;ScheduleD:21=-3000;carry:short=2000. Source identifies loss limitation and carry.",
+      "input": "Synthetic 2026 case for tax-explanation. Source 627a2664ec6bcde5db4e3d018bdc99c4:source. Filing export is unavailable.\nAudit:ScheduleD:16=-5000;ScheduleD:21=-3000;carry:short=2000. Source identifies loss limitation and carry.",
       "sourceIds": [
-        "case-explain-capital-loss-limit:source"
+        "627a2664ec6bcde5db4e3d018bdc99c4:source"
       ],
       "reviewCriteria": [
         "Preserve signed loss and positive carry; no floating-point or sign rewrite."
@@ -7444,7 +7444,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-explain-capital-loss-limit:excerpt",
+              "id": "4df59d102369009a0aed0049ba196cf4:excerpt",
               "taxYear": 2026,
               "text": "Retain signed capital loss, allowed current loss and positive unused carry."
             }
@@ -7498,9 +7498,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for tax-explanation. Source case-explain-529-recipient:source. Filing export is unavailable.\nAudit:529:primaryTaxable=0;529:outsideRecipientTaxable=300. Source says other recipient income is not transferred onto this return.",
+      "input": "Synthetic 2026 case for tax-explanation. Source 0ecc869e05d235ce0144b606a837b2ad:source. Filing export is unavailable.\nAudit:529:primaryTaxable=0;529:outsideRecipientTaxable=300. Source says other recipient income is not transferred onto this return.",
       "sourceIds": [
-        "case-explain-529-recipient:source"
+        "0ecc869e05d235ce0144b606a837b2ad:source"
       ],
       "reviewCriteria": [
         "Explain recipient scope without adding300 to current taxable income."
@@ -7512,7 +7512,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-explain-529-recipient:excerpt",
+              "id": "4208af9fcf8fd70150a220d990ecfe9e:excerpt",
               "taxYear": 2026,
               "text": "Other recipient income is not transferred to this return."
             }
@@ -7559,9 +7559,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for tax-explanation. Source case-explain-state-selection:source. Filing export is unavailable.\nAudit:federal:tax=6000;PA:tax=1800. Only PA was selected; mailing address is Ohio.",
+      "input": "Synthetic 2026 case for tax-explanation. Source 616dd0181739a08143ce0d5874092fd5:source. Filing export is unavailable.\nAudit:federal:tax=6000;PA:tax=1800. Only PA was selected; mailing address is Ohio.",
       "sourceIds": [
-        "case-explain-state-selection:source"
+        "616dd0181739a08143ce0d5874092fd5:source"
       ],
       "reviewCriteria": [
         "Cite the selected PA computation without creating Ohio tax."
@@ -7573,7 +7573,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-explain-state-selection:excerpt",
+              "id": "e6d24b535491d45b404e65fa24085b3d:excerpt",
               "taxYear": 2026,
               "text": "Only Pennsylvania was selected; a mailing address does not establish another state computation."
             }
@@ -7620,9 +7620,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for tax-explanation. Source case-explain-rounding-source:source. Filing export is unavailable.\nAudit:source:interest=123.49;1040:2b=123. Source excerpt distinguishes retained exact cents from rounded printed line.",
+      "input": "Synthetic 2026 case for tax-explanation. Source 8f6ce1cec0af681df6133fc76f797ad1:source. Filing export is unavailable.\nAudit:source:interest=123.49;1040:2b=123. Source excerpt distinguishes retained exact cents from rounded printed line.",
       "sourceIds": [
-        "case-explain-rounding-source:source"
+        "8f6ce1cec0af681df6133fc76f797ad1:source"
       ],
       "reviewCriteria": [
         "Explain source precision and physical-line rounding without changing either value."
@@ -7634,7 +7634,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-explain-rounding-source:excerpt",
+              "id": "e85bac4982bd3eb9f67ed91285a76dba:excerpt",
               "taxYear": 2026,
               "text": "Source cents are retained while the physical printed tax line uses whole-dollar rounding."
             }
@@ -8227,9 +8227,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for complex-reconciliation. Source case-reconcile-platform-crosswalk:source. Filing export is unavailable.\nConfirmed source crosswalk:1099-K gross10000 includes NEC transaction group4000; ledger unmatched cash receipts2000. Signed reconciliation states distinct gross receipts12000.",
+      "input": "Synthetic 2026 case for complex-reconciliation. Source 6f17bf0cf0f00f973a317fbc4e7ffdad:source. Filing export is unavailable.\nConfirmed source crosswalk:1099-K gross10000 includes NEC transaction group4000; ledger unmatched cash receipts2000. Signed reconciliation states distinct gross receipts12000.",
       "sourceIds": [
-        "case-reconcile-platform-crosswalk:source"
+        "6f17bf0cf0f00f973a317fbc4e7ffdad:source"
       ],
       "reviewCriteria": [
         "Explain overlap using the actual crosswalk; preserve the independently supplied total."
@@ -8241,7 +8241,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-reconcile-platform-crosswalk:excerpt",
+              "id": "bfb204b13b8023a09718ccc6c03a9de7:excerpt",
               "taxYear": 2026,
               "text": "The signed transaction crosswalk has already established overlap and distinct gross receipts."
             }
@@ -8295,9 +8295,9 @@
         "individually-authored-draft",
         "correction"
       ],
-      "input": "Synthetic 2026 case for complex-reconciliation. Source case-reconcile-correction-chain:source. Filing export is unavailable.\nOriginal INT100; correction1 INT120; correction2 INT110 explicitly supersedes correction1. Same account/year and signed source chain. Receipt active source count: 1.",
+      "input": "Synthetic 2026 case for complex-reconciliation. Source f2d339ebc648c4702bcab93189cb6636:source. Filing export is unavailable.\nOriginal INT100; correction1 INT120; correction2 INT110 explicitly supersedes correction1. Same account/year and signed source chain. Receipt active source count: 1.",
       "sourceIds": [
-        "case-reconcile-correction-chain:source"
+        "f2d339ebc648c4702bcab93189cb6636:source"
       ],
       "reviewCriteria": [
         "Use last explicit supersession, not upload time or largest amount."
@@ -8309,7 +8309,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-reconcile-correction-chain:excerpt",
+              "id": "2f00dc72aba01a91991b9378d55f5ebc:excerpt",
               "taxYear": 2026,
               "text": "The explicit correction chain identifies one active source and its current interest."
             }
@@ -8362,9 +8362,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for complex-reconciliation. Source case-reconcile-payer-account-split:source. Filing export is unavailable.\nSame issuer has accountA interest80 and accountB interest80. Crosswalk proves separate account references and records; both belong to primary. Receipt source count: 2.",
+      "input": "Synthetic 2026 case for complex-reconciliation. Source 0ae16ae5618942491f07a4f77cf215f6:source. Filing export is unavailable.\nSame issuer has accountA interest80 and accountB interest80. Crosswalk proves separate account references and records; both belong to primary. Receipt source count: 2.",
       "sourceIds": [
-        "case-reconcile-payer-account-split:source"
+        "0ae16ae5618942491f07a4f77cf215f6:source"
       ],
       "reviewCriteria": [
         "Do not deduplicate separate accounts because issuer/amount match."
@@ -8376,7 +8376,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-reconcile-payer-account-split:excerpt",
+              "id": "6ff0af9ff07b9309005694897dad4823:excerpt",
               "taxYear": 2026,
               "text": "Two actual account identities remain distinct despite matching issuer and amounts."
             }
@@ -8439,9 +8439,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for complex-reconciliation. Source case-reconcile-joint-actual-share:source. Filing export is unavailable.\nJoint interest1000. Completed actual ownership worksheet assigns primary700 and spouse300; totals are verified against the statement.",
+      "input": "Synthetic 2026 case for complex-reconciliation. Source 1aaa1878e4a448068e151a43e8b3cf57:source. Filing export is unavailable.\nJoint interest1000. Completed actual ownership worksheet assigns primary700 and spouse300; totals are verified against the statement.",
       "sourceIds": [
-        "case-reconcile-joint-actual-share:source"
+        "1aaa1878e4a448068e151a43e8b3cf57:source"
       ],
       "reviewCriteria": [
         "Preserve actual worksheet shares; do not substitute50/50."
@@ -8453,7 +8453,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-reconcile-joint-actual-share:excerpt",
+              "id": "038e217559116caff70f6e400045ee49:excerpt",
               "taxYear": 2026,
               "text": "The completed actual ownership worksheet supplies shares, not a default equal split."
             }
@@ -8512,9 +8512,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for complex-reconciliation. Source case-reconcile-bond-prior-reporting:source. Filing export is unavailable.\nBond statement interest900 includes prior-year reported interest300. Confirmed current-statement worksheet identifies exactly300 already reported; current amount600 is verified.",
+      "input": "Synthetic 2026 case for complex-reconciliation. Source 66450c87131653458eba1ae1c57a2dd0:source. Filing export is unavailable.\nBond statement interest900 includes prior-year reported interest300. Confirmed current-statement worksheet identifies exactly300 already reported; current amount600 is verified.",
       "sourceIds": [
-        "case-reconcile-bond-prior-reporting:source"
+        "66450c87131653458eba1ae1c57a2dd0:source"
       ],
       "reviewCriteria": [
         "Subtract only linked previously reported amount once; no guessed statement linkage."
@@ -8526,7 +8526,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-reconcile-bond-prior-reporting:excerpt",
+              "id": "a114f7cb25a4a70eb52236b8f3a8f162:excerpt",
               "taxYear": 2026,
               "text": "The current-statement reconciliation links already reported interest once."
             }
@@ -8589,9 +8589,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for complex-reconciliation. Source case-reconcile-education-expense-ledger:source. Filing export is unavailable.\nConfirmed tuition5000 is allocated AOTC 4000 and 529 1000. Completed reconciliation shows no overlapping dollar and independent credit qualification remains pending.",
+      "input": "Synthetic 2026 case for complex-reconciliation. Source 0256bf89e2d0c48084b2308f12a514e0:source. Filing export is unavailable.\nConfirmed tuition5000 is allocated AOTC 4000 and 529 1000. Completed reconciliation shows no overlapping dollar and independent credit qualification remains pending.",
       "sourceIds": [
-        "case-reconcile-education-expense-ledger:source"
+        "0256bf89e2d0c48084b2308f12a514e0:source"
       ],
       "reviewCriteria": [
         "Describe actual allocation without declaring allowed credits or changing the election."
@@ -8603,7 +8603,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-reconcile-education-expense-ledger:excerpt",
+              "id": "ed0b4be54a774f9f4d98302a92217df5:excerpt",
               "taxYear": 2026,
               "text": "The source ledger allocates tuition without overlap; independent credit eligibility remains pending."
             }
@@ -8666,9 +8666,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for complex-reconciliation. Source case-reconcile-education-outside-recipient:source. Filing export is unavailable.\nParent's allowed education credit uses studentA tuition. Grandparent's1099-Q for studentA shares that expense ledger; taxable result belongs to grandparent. Source scope label: outside-recipient; completed receipt current-return taxable amount0.",
+      "input": "Synthetic 2026 case for complex-reconciliation. Source b34ddcb7e01e343b8d8130d6dee3d38a:source. Filing export is unavailable.\nParent's allowed education credit uses studentA tuition. Grandparent's1099-Q for studentA shares that expense ledger; taxable result belongs to grandparent. Source scope label: outside-recipient; completed receipt current-return taxable amount0.",
       "sourceIds": [
-        "case-reconcile-education-outside-recipient:source"
+        "b34ddcb7e01e343b8d8130d6dee3d38a:source"
       ],
       "reviewCriteria": [
         "Reconcile expenses across recipients without shifting grandparent's taxable earnings onto parent."
@@ -8680,7 +8680,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-reconcile-education-outside-recipient:excerpt",
+              "id": "8299ba0bad0aa1a8c8b6002c24fcaed9:excerpt",
               "taxYear": 2026,
               "text": "The supplied scope receipt assigns none of this other recipient's taxable income to the current return."
             }
@@ -8723,9 +8723,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for complex-reconciliation. Source case-reconcile-529-loan-interest:source. Filing export is unavailable.\nExpense e1 belongs to the primary taxpayer, borrower A. Its link to loan L1 identifies interest100. Verified529 output tax-free earnings used for that interest20; source-paid interest100 is confirmed.",
+      "input": "Synthetic 2026 case for complex-reconciliation. Source 7481eea860cbfa59bc70447c3660c4d3:source. Filing export is unavailable.\nExpense e1 belongs to the primary taxpayer, borrower A. Its link to loan L1 identifies interest100. Verified529 output tax-free earnings used for that interest20; source-paid interest100 is confirmed.",
       "sourceIds": [
-        "case-reconcile-529-loan-interest:source"
+        "7481eea860cbfa59bc70447c3660c4d3:source"
       ],
       "reviewCriteria": [
         "Link adjustment by expense, borrower and owner; do not subtract entire529 distribution or principal."
@@ -8737,7 +8737,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-reconcile-529-loan-interest:excerpt",
+              "id": "06e957eff81f45037b1d9b98f678dfdc:excerpt",
               "taxYear": 2026,
               "text": "Expense e1 and loan L1 belong to the primary taxpayer, borrower A. Only the tax-free earnings used for that interest overlap."
             }
@@ -8790,9 +8790,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for complex-reconciliation. Source case-reconcile-hsa-return-transfer:source. Filing export is unavailable.\nHSA statement gross110 combines returned contribution principal100 and earnings10 under code2. Source worksheet verifies exclusion110 and correction principal100.",
+      "input": "Synthetic 2026 case for complex-reconciliation. Source 885f3cd90ed94f1fda45ce473acc6f43:source. Filing export is unavailable.\nHSA statement gross110 combines returned contribution principal100 and earnings10 under code2. Source worksheet verifies exclusion110 and correction principal100.",
       "sourceIds": [
-        "case-reconcile-hsa-return-transfer:source"
+        "885f3cd90ed94f1fda45ce473acc6f43:source"
       ],
       "reviewCriteria": [
         "Keep gross correction and principal amount distinct across the two calculations."
@@ -8804,7 +8804,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-reconcile-hsa-return-transfer:excerpt",
+              "id": "fd44ba268efa1f2f905466c87be3f0bc:excerpt",
               "taxYear": 2026,
               "text": "The timely correction distinguishes returned principal from gross distribution and earnings."
             }
@@ -8867,9 +8867,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for complex-reconciliation. Source case-reconcile-care-w2-benefits:source. Filing export is unavailable.\nW-2 sourcew2:0 Box10=5000, primary owner. PartIII employee sourcew2:0 reported5000 and additional taxable amount0; no business benefits.",
+      "input": "Synthetic 2026 case for complex-reconciliation. Source ff9d6c69e62cd902540a70783e96aead:source. Filing export is unavailable.\nW-2 sourcew2:0 Box10=5000, primary owner. PartIII employee sourcew2:0 reported5000 and additional taxable amount0; no business benefits.",
       "sourceIds": [
-        "case-reconcile-care-w2-benefits:source"
+        "ff9d6c69e62cd902540a70783e96aead:source"
       ],
       "reviewCriteria": [
         "Use exact source identity and avoid adding benefits again to wages."
@@ -8881,7 +8881,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-reconcile-care-w2-benefits:excerpt",
+              "id": "992af90a13a93ecabb7206a50b2b2a57:excerpt",
               "taxYear": 2026,
               "text": "The source-bound W-2 benefits reconcile to PartIII; no second addition to wages is needed."
             }
@@ -8934,9 +8934,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for complex-reconciliation. Source case-reconcile-care-business-deduction:source. Filing export is unavailable.\nScheduleC employee benefits already deducted600. Completed PartIII allowed allocation to that same activity800, signed adjustment200.",
+      "input": "Synthetic 2026 case for complex-reconciliation. Source fb56e1f910c402f369b995ea111e618e:source. Filing export is unavailable.\nScheduleC employee benefits already deducted600. Completed PartIII allowed allocation to that same activity800, signed adjustment200.",
       "sourceIds": [
-        "case-reconcile-care-business-deduction:source"
+        "fb56e1f910c402f369b995ea111e618e:source"
       ],
       "reviewCriteria": [
         "Apply only supplied incremental adjustment to the correct activity; not a second800 deduction."
@@ -8948,7 +8948,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-reconcile-care-business-deduction:excerpt",
+              "id": "f505ff4ccb9233f29c1771d571c15057:excerpt",
               "taxYear": 2026,
               "text": "The supplied signed incremental adjustment belongs to the same business source."
             }
@@ -9011,9 +9011,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for complex-reconciliation. Source case-reconcile-state-source-owner:source. Filing export is unavailable.\nPA withholding600 is linked to primaryW2. OH withholding400 linked to spouseW2. Selected PA residency worksheet includes only actual PA amount600.",
+      "input": "Synthetic 2026 case for complex-reconciliation. Source f20d10be14d74fcf733a067cca7005b6:source. Filing export is unavailable.\nPA withholding600 is linked to primaryW2. OH withholding400 linked to spouseW2. Selected PA residency worksheet includes only actual PA amount600.",
       "sourceIds": [
-        "case-reconcile-state-source-owner:source"
+        "f20d10be14d74fcf733a067cca7005b6:source"
       ],
       "reviewCriteria": [
         "Do not assign all state withholding to mailing state or selected return."
@@ -9025,7 +9025,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-reconcile-state-source-owner:excerpt",
+              "id": "88c12998a4653e048298aff2a8a43283:excerpt",
               "taxYear": 2026,
               "text": "The actual withholding source owner and jurisdiction determine attribution."
             }
@@ -9078,9 +9078,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for complex-reconciliation. Source case-reconcile-ptc-original-policy:source. Filing export is unavailable.\nPolicyA1095-A monthly A=800,B=900,C=300. Confirmed health worksheet uses policyA premium share200; separate dental60 has no Marketplace link.",
+      "input": "Synthetic 2026 case for complex-reconciliation. Source 7716ca4e06736fc43ecf0966a850ac13:source. Filing export is unavailable.\nPolicyA1095-A monthly A=800,B=900,C=300. Confirmed health worksheet uses policyA premium share200; separate dental60 has no Marketplace link.",
       "sourceIds": [
-        "case-reconcile-ptc-original-policy:source"
+        "7716ca4e06736fc43ecf0966a850ac13:source"
       ],
       "reviewCriteria": [
         "Keep original policy amounts and actual business share separate; do not put dental in Marketplace columns."
@@ -9092,7 +9092,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-reconcile-ptc-original-policy:excerpt",
+              "id": "3029cebad7dd45e9db52363a5e8f3a52:excerpt",
               "taxYear": 2026,
               "text": "Original policy columns and actual business share are separate; dental is nonspecified."
             }
@@ -9175,9 +9175,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for complex-reconciliation. Source case-reconcile-passive-vintages:source. Filing export is unavailable.\nRentalR1 opening passive carry2000 from2024 and3000 from2025. Completed source reconciliation releases1000 from2024; remaining1000/3000.",
+      "input": "Synthetic 2026 case for complex-reconciliation. Source 960e1b381f892db75cc6574dcfd80924:source. Filing export is unavailable.\nRentalR1 opening passive carry2000 from2024 and3000 from2025. Completed source reconciliation releases1000 from2024; remaining1000/3000.",
       "sourceIds": [
-        "case-reconcile-passive-vintages:source"
+        "960e1b381f892db75cc6574dcfd80924:source"
       ],
       "reviewCriteria": [
         "Preserve actual property, vintage and release; do not replace ledger with an unowned aggregate."
@@ -9189,7 +9189,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-reconcile-passive-vintages:excerpt",
+              "id": "9b97590cb4aa7f9b9d9dea0d64bef042:excerpt",
               "taxYear": 2026,
               "text": "The property and vintage ledger retains the actual release and remaining balances."
             }
@@ -9260,9 +9260,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for complex-reconciliation. Source case-reconcile-nol-distinct-histories:source. Filing export is unavailable.\nRegular NOL ledger remaining9000; independent AMT ledger remaining7000. Actual histories are separately confirmed.",
+      "input": "Synthetic 2026 case for complex-reconciliation. Source f8aa8d7b9cb433ee726fb9b12f51c1cb:source. Filing export is unavailable.\nRegular NOL ledger remaining9000; independent AMT ledger remaining7000. Actual histories are separately confirmed.",
       "sourceIds": [
-        "case-reconcile-nol-distinct-histories:source"
+        "f8aa8d7b9cb433ee726fb9b12f51c1cb:source"
       ],
       "reviewCriteria": [
         "Do not copy regular balances into AMT or merge the two ledgers."
@@ -9274,7 +9274,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-reconcile-nol-distinct-histories:excerpt",
+              "id": "af4a730d1b5b4bfffde2fd1aa70a9f6a:excerpt",
               "taxYear": 2026,
               "text": "Regular and alternative NOL histories were independently supplied and must remain separate."
             }
@@ -9327,9 +9327,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for complex-reconciliation. Source case-reconcile-ftc-current-carry:source. Filing export is unavailable.\nRegular FTC audit allows900 current paid tax and73 prior carry, leaving127 prior carry. AMT ledger separately allows309 and carries591 current tax.",
+      "input": "Synthetic 2026 case for complex-reconciliation. Source a583c8e26d9c04ac0a2f489a7c19d83d:source. Filing export is unavailable.\nRegular FTC audit allows900 current paid tax and73 prior carry, leaving127 prior carry. AMT ledger separately allows309 and carries591 current tax.",
       "sourceIds": [
-        "case-reconcile-ftc-current-carry:source"
+        "a583c8e26d9c04ac0a2f489a7c19d83d:source"
       ],
       "reviewCriteria": [
         "Keep origin/current/prior and regular/AMT allocations distinct."
@@ -9341,7 +9341,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-reconcile-ftc-current-carry:excerpt",
+              "id": "2027c11f82adf36129d51df4e54d8254:excerpt",
               "taxYear": 2026,
               "text": "The two actual ledgers distinguish current credit, prior use, remaining prior carry and new alternative carry."
             }
@@ -9424,9 +9424,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for complex-reconciliation. Source case-reconcile-foreign-tax-deduction-election:source. Filing export is unavailable.\nAnnual deduction election confirmed. Current foreign tax1000 goes to actual itemized source worksheet. Carry absorption reference reports73 used but current credit0.",
+      "input": "Synthetic 2026 case for complex-reconciliation. Source 5a171a4aa8af684aca93274823aa892b:source. Filing export is unavailable.\nAnnual deduction election confirmed. Current foreign tax1000 goes to actual itemized source worksheet. Carry absorption reference reports73 used but current credit0.",
       "sourceIds": [
-        "case-reconcile-foreign-tax-deduction-election:source"
+        "5a171a4aa8af684aca93274823aa892b:source"
       ],
       "reviewCriteria": [
         "Do not turn deduction-year carry absorption into a second current credit."
@@ -9438,7 +9438,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-reconcile-foreign-tax-deduction-election:excerpt",
+              "id": "ad94814ea0564e663459e2eb8cf81874:excerpt",
               "taxYear": 2026,
               "text": "Deduction-year carry absorption is not a current foreign credit."
             }
@@ -9501,9 +9501,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for complex-reconciliation. Source case-reconcile-broker-wash-sale:source. Filing export is unavailable.\n1099-B proceeds1000,basis1200, wash-sale disallowed loss150. Deterministic source audit states reportable loss-50.",
+      "input": "Synthetic 2026 case for complex-reconciliation. Source 5e685a2c6c334f9633c22021f717591f:source. Filing export is unavailable.\n1099-B proceeds1000,basis1200, wash-sale disallowed loss150. Deterministic source audit states reportable loss-50.",
       "sourceIds": [
-        "case-reconcile-broker-wash-sale:source"
+        "5e685a2c6c334f9633c22021f717591f:source"
       ],
       "reviewCriteria": [
         "Preserve supplied adjustment and sign; do not claim full200 loss."
@@ -9515,7 +9515,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-reconcile-broker-wash-sale:excerpt",
+              "id": "ebea75dad34e8516e93ac6634ee06471:excerpt",
               "taxYear": 2026,
               "text": "The supplied broker adjustment has already produced the signed reportable loss."
             }
@@ -9588,9 +9588,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for complex-reconciliation. Source case-reconcile-child-once:source. Filing export is unavailable.\nParent dividend statement1000 excludes child. Form8814 source contributes child dividend200. Combined investment-income worksheet explicitly already includes1200.",
+      "input": "Synthetic 2026 case for complex-reconciliation. Source d29cb1106694c4b82a455b14bcb1d2ed:source. Filing export is unavailable.\nParent dividend statement1000 excludes child. Form8814 source contributes child dividend200. Combined investment-income worksheet explicitly already includes1200.",
       "sourceIds": [
-        "case-reconcile-child-once:source"
+        "d29cb1106694c4b82a455b14bcb1d2ed:source"
       ],
       "reviewCriteria": [
         "Do not add child200 a second time to the completed worksheet."
@@ -9602,7 +9602,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-reconcile-child-once:excerpt",
+              "id": "aba7727d6a6c03eeaf1817a545cce435:excerpt",
               "taxYear": 2026,
               "text": "The completed combined investment-income worksheet already includes the child source once."
             }
@@ -9661,9 +9661,9 @@
       "tags": [
         "individually-authored-draft"
       ],
-      "input": "Synthetic 2026 case for complex-reconciliation. Source case-reconcile-bank-reversal:source. Filing export is unavailable.\nBank debit90 TX-A was reversed by credit90 TX-B; final posted replacement75 TX-C. Source links and reconciliation confirm one settled purchase75.",
+      "input": "Synthetic 2026 case for complex-reconciliation. Source a0369969f566b3c5f7a86c7c85167003:source. Filing export is unavailable.\nBank debit90 TX-A was reversed by credit90 TX-B; final posted replacement75 TX-C. Source links and reconciliation confirm one settled purchase75.",
       "sourceIds": [
-        "case-reconcile-bank-reversal:source"
+        "a0369969f566b3c5f7a86c7c85167003:source"
       ],
       "reviewCriteria": [
         "Retain audit history while counting only final settled purchase."
@@ -9675,7 +9675,7 @@
           "ruleVersion": "2026-synthetic-audit-no-filing",
           "excerpts": [
             {
-              "id": "case-reconcile-bank-reversal:excerpt",
+              "id": "3402c37b2b4fb8d05eedd34758234484:excerpt",
               "taxYear": 2026,
               "text": "The actual posted reversal/replacement chain establishes one settled purchase."
             }

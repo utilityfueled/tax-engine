@@ -10,6 +10,10 @@ notes: |
   2025 instructions and table for the positive control. The taxpayer must
   sign and date the printed return and attach the employee Copy B.
 lines:
+  - line: "2026 Form 1040 lines 12f, 13a and 13b"
+    description: "Annual deduction fields on the final printed 2026 Form 1040"
+    formula: "Print nonitemizer cash gifts at 12f, Schedule 1-A additional deductions at 13a, and the qualified business income deduction at 13b. Line 14 sums lines 12e, 12f, 13a and 13b."
+    testRef: "tests/apps/web/ordinary-w2-side-business.test.ts::reconciles the printed QBI floor and zero carryovers on either side of the active income threshold"
   - line: "private-download"
     description: "Download the physical forms from the reopened return in a private rehearsal"
     formula: |
@@ -76,3 +80,11 @@ lines:
       tax table revision and any outstanding filing qualification.
     irsRef: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
     testRef: "tests/apps/web/ordinary-w2-filing-summary.test.tsx::reconciles the reopened return to the original W-2 before showing its tax and settlement"
+  - line: "annual-printed-monetary-rows"
+    description: "Match every supported Form 1040 amount to the printed line beside its actual widget"
+    formula: >-
+      On each hash-pinned official blank, verify the page, AcroForm widget and
+      adjacent printed line number for every supported amount, including conditional
+      taxes, withholding, credits and refunds. Each year's line numbering governs.
+    irsRef: "https://www.irs.gov/pub/irs-prior/f1040--2025.pdf; https://www.irs.gov/pub/irs-prior/f1040--2026.pdf"
+    testRef: "tests/pdf/ordinary-1040-monetary-layout.test.ts::matches every supported amount to its adjacent printed line"

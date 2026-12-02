@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import Decimal from "decimal.js";
 
 function isDecimalInput(raw: string): boolean {
@@ -41,9 +41,10 @@ export function formatCurrencyDisplay(value: string): string {
  * Check whether a raw user string represents a valid non-negative number.
  */
 export function isValidCurrencyValue(value: string, allowNegative = false): boolean {
-  const cleaned = parseCurrencyInput(value);
   if (value.trim() === "") return true; // actual empty input is optional
-  return isDecimalInput(value) && new Decimal(cleaned).isFinite() && (allowNegative || new Decimal(cleaned).gte(0));
+  if (!isDecimalInput(value)) return false;
+  const amount = new Decimal(parseCurrencyInput(value));
+  return amount.isFinite() && (allowNegative || amount.gte(0));
 }
 
 export function CurrencyField({
@@ -67,7 +68,7 @@ export function CurrencyField({
 }) {
   const [focused, setFocused] = useState(false);
   const [fieldId] = useState(() => `currency-field-${Math.random().toString(36).slice(2, 10)}`);
-  const invalid = !focused && value.trim() !== "" && !isValidCurrencyValue(value, allowNegative);
+  const invalid = useMemo(() => !focused && !isValidCurrencyValue(value, allowNegative), [focused, value, allowNegative]);
   const errorId = `${fieldId}-error`;
   const hintId = `${fieldId}-hint`;
   const describedBy = invalid ? errorId : hint ? hintId : undefined;

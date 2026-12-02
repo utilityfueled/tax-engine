@@ -5,17 +5,17 @@ irsReference: "https://www.irs.gov/instructions/i1040gi"
 reviewStatus: "independent-review-pending"
 notes: |
   Use the final 2025 tax table and the provisional 2026 regular tax source.
-  This packet covers a single domestic common-stock holding with actual
-  qualified dividends, no sale, no capital gain or other distributions,
+  This packet covers one domestic ordinary-dividend statement. A positive
+  qualified portion requires the common-stock holding evidence. Require no sale, capital gain or other distributions,
   no foreign account or trust and no Schedule B trigger other than the ordinary dividend amount.
 lines:
   - line: "3a, 3b"
     description: "Report the eligible Box 1b portion and the entire Box 1a total once."
     formula: |
       Confirm one original Form 1099-DIV for the taxpayer and year. Require
-      positive Box 1b not exceeding Box 1a
-      before rounding. Reconcile original issuer/statement, applicable holding
-      period, and no diminished risk or related payment obligation. Report
+      a Box 1b answer from zero through Box 1a before rounding. For positive
+      Box 1b reconcile original issuer/statement, applicable holding period,
+      and no diminished risk or related payment obligation. Report
       each line rounded to whole dollars, and include only Box 1a in AGI.
     irsRef: "https://www.irs.gov/instructions/i1040gi"
     testRef: "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::prints the source-confirmed ordinary and qualified portions and worksheet tax"
@@ -51,3 +51,14 @@ lines:
       worksheet is unnecessary. The unrounded Box 1a still controls Schedule B.
     irsRef: "https://www.irs.gov/instructions/i1040gi; https://www.irs.gov/instructions/i1040sb"
     testRef: "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::uses ordinary tax when source-confirmed qualified dividends round to zero"
+  - line: "Form 1040 lines 3b and 16 with ordinary dividends only"
+    description: "Carry a positive Box 1a with an explicitly confirmed zero Box 1b to line 3b."
+    formula: |
+      Require a domestic original statement with no other distributions or sales.
+      Treat an explicit zero qualified amount as ordinary income without collecting
+      stock acquisition or holding dates. A missing answer is still incomplete.
+      For $35,000 wages, $2,000 wage withholding and $1,500.01 ordinary dividends,
+      print Schedule B, $36,500 AGI, and regular tax. The 2025 tax is $2,255
+      and balance due is $255. The provisional 2026 figures are $2,203 and $203.
+    irsRef: "https://www.irs.gov/instructions/i1040gi; https://www.irs.gov/instructions/i1040sb; https://www.irs.gov/instructions/i1099div"
+    testRef: "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::prints ordinary-only dividends without requiring a stock holding period"

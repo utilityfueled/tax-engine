@@ -48,7 +48,16 @@ function calculateHeader(input:TaxYearInput,raw:unknown,proof?:OhioSourceAdapter
  const partYearSchool=owner?.status==='part_year_resident'&&context.ohioSchoolDistrict?.partYearWageSources!==undefined;
  const partYear=partYearBusiness||partYearSchool;
  const partYearOrdinary=owner?.status==='part_year_resident'&&!partYear;
- if(context.taxpayer.taxYear!==2025||context.taxpayer.filingStatus!=='single'||context.taxpayer.spouse||facts.taxYear!==2025||paid.taxYear!==2025||facts.owners.length!==1||owner?.accountHolder!=='primary'||(!partYear&&!partYearOrdinary&&owner.status!=='full_year_resident')||source.owner.accountHolder!=='primary')return fail('this finite header method requires the actual 2025 single primary full-year Ohio resident');
+ // Spec state/oh-joint-dependents-official-review.yaml: a joint return is admitted only when both spouses are full-year Ohio residents.
+ const joint=context.taxpayer.filingStatus==='married_filing_jointly'&&context.taxpayer.spouse!==undefined&&!partYear&&!partYearOrdinary;
+ const spouseOwner=joint?facts.owners[1]:undefined;
+ if(context.taxpayer.taxYear!==2025||(joint?false:context.taxpayer.filingStatus!=='single'||context.taxpayer.spouse)||facts.taxYear!==2025||paid.taxYear!==2025||facts.owners.length!==(joint?2:1)||owner?.accountHolder!=='primary'||(!partYear&&!partYearOrdinary&&owner.status!=='full_year_resident')||source.owner.accountHolder!=='primary')return fail('this finite header method requires the actual 2025 single primary full-year Ohio resident');
+ if(joint){
+  const spouse=context.taxpayer.spouse;
+  if(!spouse?.dateOfBirth||!/^\d{9}$/.test(spouse.ssn.replace(/[\s-]/g,''))||spouse.ssn.replace(/[\s-]/g,'')===person.ssn.replace(/[\s-]/g,''))return fail('the actual spouse identity and date of birth are required');
+  if(date(spouse.dateOfBirth)>=date('2025-01-01'))return fail('actual current spouse date of birth is inconsistent');
+  if(spouseOwner?.accountHolder!=='spouse'||spouseOwner.status!=='full_year_resident'||!same(spouseOwner.periods,owner.periods))return fail('a joint header requires both spouses as full-year Ohio residents at the same residence');
+ }
  if(!person.dateOfBirth||!same(source.owner.originalTaxpayer,{firstName:person.firstName,lastName:person.lastName,ssn:person.ssn,dateOfBirth:person.dateOfBirth})||!/^\d{9}$/.test(person.ssn.replace(/[\s-]/g,'')))return fail('actual current owner identity and date of birth must match');
  if(date(person.dateOfBirth)>=date('2025-01-01'))return fail('actual current owner date of birth is inconsistent');
  if(!same(source.originalFederalSources,currentFederal)||!same(facts.originalFederalSources,currentFederal)||!same(paid.originalFederalSources,currentFederal)||!same(source.originalOhioResidencySources,facts)||!same(source.originalOhioPaymentSources,paid))return fail('retained complete federal, domicile or payment originals are stale');
@@ -83,9 +92,13 @@ function calculateHeader(input:TaxYearInput,raw:unknown,proof?:OhioSourceAdapter
   // The matching producer-owned school adapter already validated these payments.
   if(!completedSchool) buildOhioPaymentSource(context,paid);
  }else{
-  if(facts.businessSources||facts.noBusinessIncomeConfirmed!==true)return fail('separate actual district or income method composition is required');
+  // Spec state/oh-schedule-c-resident-official-review.yaml: a full-year resident's own Schedule C needs no apportionment sources.
+  const residentScheduleC=facts.noBusinessIncomeConfirmed===false&&context.scheduleC!==undefined&&(context.scheduleC.accountHolder??'primary')==='primary'&&!context.scheduleF&&!(context.scheduleK1?.length);
+  if(facts.businessSources||(facts.noBusinessIncomeConfirmed!==true&&!residentScheduleC))return fail('separate actual district or income method composition is required');
   // Spec state/oh-ordinary-multiple-w2-official-review.yaml: up to the seven printed Schedule of Withholding W-2 rows.
-  if(context.w2s.length<1||context.w2s.length>7||context.w2s.some(w2=>w2.accountHolder!=='primary'))return fail('this finite header method requires one to seven actual primary ordinary W2s');
+  // Spec state/oh-retiree-social-security-official-review.yaml: a retiree with a 1099-R or SSA-1099 may have no W-2.
+  const retirementOnly=context.w2s.length===0&&((context.form1099R?.length??0)>0||(context.formSSA1099?.length??0)>0||residentScheduleC);
+  if((context.w2s.length<1&&!retirementOnly)||context.w2s.length>7||context.w2s.some(w2=>w2.accountHolder!=='primary'&&!(joint&&w2.accountHolder==='spouse')))return fail('this finite header method requires one to seven actual primary ordinary W2s');
   if(owner.periods.length!==1||owner.periods[0]?.from!=='2025-01-01'||owner.periods[0]?.to!=='2025-12-31'||owner.periods[0]?.domicileState!=='OH')return fail('complete actual full-year Ohio domicile originals are required');
   try{buildOhioPaymentSource(context,paid);if(facts.residentCreditSources)buildOhioResidentCreditSource(context,calculateFederalTax(context),facts);}catch{return fail('current complete payment and resident-credit source replay must be valid');}
   const periods=source.residence.periods,period=periods[0];

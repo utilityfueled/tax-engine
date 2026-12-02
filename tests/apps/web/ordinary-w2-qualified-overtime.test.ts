@@ -9,7 +9,7 @@ import { emptySchedule1AData } from "@/lib/guided-schedule-1-a-facts";
 import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
 import { createWorkspaceRecord } from "@/lib/workspace-storage";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
-import { printedRows } from "../../pdf/printed-page-text";
+import { printed1040Amount, printedRows } from "../../pdf/printed-page-text";
 import { currentLocalCivilDate } from "@/utils/civil-date";
 
 function worker(year: 2025 | 2026) {
@@ -80,7 +80,8 @@ it("prints the annual overtime schedule, taxable income, tax and refund after re
     }
     const historical = year === 2025;
     const [pageTwo] = await printedRows(packet.form1040, [2]);
-    expect(cell(pageTwo, 504, historical ? 660 : 672)).toBe("1000");
+    expect(printed1040Amount(pageTwo,historical?"13b":"13a")).toBe("1000");
+    if (!historical) expect(printed1040Amount(pageTwo,"12f")).toBe("");
     expect(cell(pageTwo, 504, historical ? 648 : 636)).toBe(historical ? "16750" : "17100");
     expect(cell(pageTwo, 504, historical ? 624 : 612)).toBe(historical ? "1955" : "1903");
     expect(cell(pageTwo, 504, historical ? 288 : 246)).toBe(refund);

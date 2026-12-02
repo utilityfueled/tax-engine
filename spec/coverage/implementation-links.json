@@ -3,6 +3,45 @@
   "purpose": "Explicit implementation traceability; not legal review, scenario qualification, filing readiness or e-file support.",
   "entries": [
     {
+      "key": "federal/ordinary-w2-cash-gift",
+      "enginePath": "src/engine/forms/ordinary-w2-cash-gift.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-w2-cash-gift.test.ts::prints a confirmed cash gift under the applicable annual standard deduction rules"
+      ],
+      "note": "Validates a qualifying cash gift and transfers the 2026 nonitemizer deduction to Form 1040 line 12f."
+    },
+    {
+      "key": "federal/ordinary-w2-social-security",
+      "enginePath": "src/engine/forms/ordinary-retirement-benefits.ts",
+      "packetPath": "src/pdf/ordinary-retirement-benefits-worksheet.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-w2-social-security.test.ts::retains original retirement benefit boxes and reconciles the worksheet and senior deductions"
+      ],
+      "note": "Reconciles a single original SSA-1099 with the recipient and prints the annual Social Security benefit worksheet alongside Form 1040."
+    },
+    {
+      "key": "federal/ordinary-w2-combined-interest-dividend",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-bank-interest-schedule-b.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-combined-investments.test.ts::prints both income categories once and applies their separate thresholds",
+        "tests/apps/web/ordinary-combined-investments.test.ts::prints the qualified-dividend worksheet for the entire combined income"
+      ],
+      "note": "Transfers interest and dividends from distinct confirmed statements to one Schedule B and Form 1040."
+    },
+    {
+      "key": "federal/ordinary-w2-side-business",
+      "enginePath": "src/engine/forms/ordinary-w2-side-business.ts",
+      "packetPath": "src/pdf/ordinary-side-business-attachments.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-w2-side-business.test.ts::prepares both annual side business packets and checks the actual Form 8995 income categories",
+        "tests/apps/web/ordinary-w2-side-business.test.ts::reconciles the printed QBI floor and zero carryovers on either side of the active income threshold",
+        "tests/apps/web/ordinary-w2-side-business.test.ts::holds a current business loss and prior losses outside the profitable single-business packet"
+      ],
+      "note": "Carries one cash business from its original receipts to Schedules C, SE, 1 and 2, Form 8995 and the annual Form 1040."
+    },
+    {
       "key": "federal/ordinary-w2-student-loan-interest",
       "enginePath": "src/engine/forms/student-loan-interest.ts",
       "packetPath": "src/pdf/single-educator-schedule-1.ts",
@@ -65,9 +104,12 @@
       "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
       "packetPath": "src/pdf/ordinary-qualified-dividend-worksheet.ts",
       "testRefs": [
-        "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::prints the source-confirmed ordinary and qualified portions and worksheet tax"
+        "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::prints the source-confirmed ordinary and qualified portions and worksheet tax",
+        "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::prints Schedule B for ordinary dividends over the threshold and keeps the qualified portion separate",
+        "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::uses ordinary tax when source-confirmed qualified dividends round to zero",
+        "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::prints ordinary-only dividends without requiring a stock holding period"
       ],
-      "note": "Reconciles the eligible portion against the payer statement and prints the taxpayer worksheet separately."
+      "note": "Reconciles the domestic payer statement to Form 1040, Schedule B when required, and the preferential worksheet when qualified dividends round to a positive amount."
     },
     {
       "key": "federal/ordinary-w2-childless-eic",

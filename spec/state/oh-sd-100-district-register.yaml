@@ -125,3 +125,7 @@ lines:
     description: "The guided preview shows the page-3 column district or the non-taxing residence"
     formula: "Preview schoolDistrict = register code/name of the one page-3 column (or the residence when non-taxing), taxType earned_income/traditional/none, tax base = that column's line 33 or line 23 (0 when none). More than one column still rejects"
     testRef: "tests/apps/web/oh-sd-100-district-register-saved-round-trip.test.ts::OH SD register cohorts survive save and reopen of the guided interview: $kind"
+  - line: "it1040-agi-agreement"
+    description: "SD 100 line 1 is the whole-dollar Ohio AGI printed on IT 1040 line 3"
+    formula: "Booklet p.5 'Round all figures to the nearest dollar'; SD 100 line 1 'Ohio adjusted gross income (from IT 1040, line 3)'. After the Ohio lane's cents-source rounding (IT 1040 line 1 = federal AGI rounded once), reviewer B1 (Box 1 68,450.37) prints IT 1040 line 3 68,450 and SD 100 line 1 68,450; checked for B1, B2, B3 and the Talawanda cohorts."
+    testRef: "tests/engine/state/oh-sd-100-it1040-agi-agreement.test.ts::OH SD 100 line 1 equals the printed IT 1040 line 3 for %s"

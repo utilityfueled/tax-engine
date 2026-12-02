@@ -1,4 +1,5 @@
 /** Spec: spec/federal/ordinary-w2-senior-paper.yaml */
+import {d} from "@/utils/decimal.js";
 import { z } from "zod";
 import { Schedule1ASchema, TaxYearInputSchema } from "@/models/inputs.js";
 import { calculateWageSchedule1A, ordinarySchedule1AFields } from "./ordinary-w2-schedule-1a.js";
@@ -17,7 +18,7 @@ export const OrdinarySeniorWorksheet = Schedule1ASchema.strict().safeExtend({
 });
 
 export function calculateOrdinarySeniorDeduction(input: z.input<typeof TaxYearInputSchema>, evidence: z.output<typeof SeniorEvidence>,
-  wageReference: string) {
+  wageReference: string, additionalTaxableIncome = d(0)) {
   const canonical = TaxYearInputSchema.parse(input);
   const worksheet = OrdinarySeniorWorksheet.parse(canonical.schedule1A);
   const { primary, taxYear } = canonical.taxpayer;
@@ -27,7 +28,7 @@ export function calculateOrdinarySeniorDeduction(input: z.input<typeof TaxYearIn
     || separateReferences.size !== 3 || canonical.standardDeductionFacts?.primaryDeathDate !== null) {
     throw new Error("Reconcile the birth record, Social Security card, annual W-2 and MAGI worksheet for the living primary taxpayer.");
   }
-  const result = calculateWageSchedule1A(canonical);
+  const result = calculateWageSchedule1A(canonical, additionalTaxableIncome);
   if (!result.sourceFactsVerified || !result.schedule1A.seniorDeduction.gt(0)
     || !result.schedule1A.totalDeduction.eq(result.schedule1A.seniorDeduction)) {
     throw new Error("Verify the taxpayer’s age, SSN eligibility and enhanced senior deduction.");

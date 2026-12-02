@@ -8,7 +8,11 @@ notes: |
   5733.40(A)(7); employerFAQ27/67/70 IT1040 refund rather thanITAR.
   First method: actual2025 primary/single/full-yearPA domicile, ordinaryCcorporation
   employee, complete currentW2/payroll/domicile/withholding and payment/account
-  originals. No other income/source family or specialmethod is inferred absent.
+  originals. Several current W-2s are admitted when each is a distinct full-year
+  ordinary C-corporation employer with its own entity, service and payroll
+  originals (additionalEmployers, 2025 only); an employer that withheld no Ohio
+  tax still contributes its compensation to line 14 (see
+  pa-oh-reciprocal-pairs.yaml#pair-two-ohio-employers-2025). No other income/source family or specialmethod is inferred absent.
   Documentarysource facts are explicitfictional fixtures, never userattestations.
   All monetary arithmetic Decimal; printed source aggregation rounds once perline.
   Current2026 publicregistry remains denied. PY/OHresident/joint/mixed/native/PDF

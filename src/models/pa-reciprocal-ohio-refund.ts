@@ -20,6 +20,9 @@ export const PAReciprocalOhioRefundSourcesSchema = z.object({
     employeeCompensationOnlyConfirmed: answer,
     ohioServicesWhilePAResidentConfirmed: answer,
     employerOwnership: z.enum(['', 'not_pass_through_owner', 'pass_through_owner_below_20_percent', 'pass_through_owner_20_percent_or_more']),
+    /** Mover only: Box 1 wages paid while a PA resident, from the payroll register. Required when the W-2 has Box 12
+     * elective deferrals, because PA payroll includes them and Ohio line 14 does not. */
+    paPeriodFederalWages: z.string().optional(),
   }).strict()),
   ohioRefundClaim: z.object({
     sourceTaxYear: year,

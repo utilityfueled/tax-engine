@@ -100,6 +100,11 @@ it.each([
   ['retiree', { ...residentTwoEmployers, wages: '35000', residentWages: '35000', statements: residentTwoEmployers.statements?.slice(0, 1),
     dateOfBirth: '1958-03-01', pension: { gross: '12000', federalWithheld: '1000', ohioWithheld: '300' } },
   [...residentForms, 'oh-schedule-credits-review.pdf'], ['47000', '859', '200', '50', '250', '609', '900', '291', '12000', '300']],
+  // Spec: spec/state/oh-pension-nonresident-official-review.yaml (mover-pension, nonresident-pension).
+  ['pension mover', { ...moverIntoOhio, dateOfBirth: '1958-03-01', pension: { gross: '12000', federalWithheld: '1000', ohioWithheld: '0', residentAmount: '6000' } },
+    official, ['VA', '73000', '70850', '1574', '6000', '.4164', '551', '801', '773', '800', '27']],
+  ['pension nonresident', { ...newYorkNonresident, dateOfBirth: '1958-03-01', pension: { gross: '12000', federalWithheld: '1000', ohioWithheld: '0', residentAmount: '0' } },
+    official, ['NY', '82200', '80300', '1834', '.8291', '1313', '1563', '271', '350', '79']],
 ] as const)('exports the guided %s review packet after save and reopen', async (_label, shape, forms, printed) => {
   const state = guidedMover(shape);
   const first = await buildWorkspaceFilledReturnDownload(stateOriginalsReviewWorkspace(), state);

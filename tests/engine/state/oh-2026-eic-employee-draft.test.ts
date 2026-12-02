@@ -137,7 +137,7 @@ describe('actual Ohio 2026 ordinary EIC review draft', () => {
   it('keeps the other ordinary and public return entry points held for the child cohort', () => {
     const { input, base } = fixture();
     rebindOhio2026Ordinary(base);
-    expect(() => calculateOhio2026OrdinarySource(input, base.sources)).toThrow(/no-dependent/);
+    expect(() => calculateOhio2026OrdinarySource(input, base.sources)).toThrow(/dependents require the confirmed federal dependent review/);
     expect(() => calculateFederalTax(input)).toThrow(/incomplete; calculation is unavailable/);
     const noChild = ohio2026OrdinaryFixture();
     const result = calculateOhio2026ReturnDraftFromSources({ taxInput: noChild.input, sources: noChild.sources });

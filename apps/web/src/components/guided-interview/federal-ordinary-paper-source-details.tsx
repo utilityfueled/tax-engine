@@ -1,5 +1,9 @@
 "use client";
 
+import { OrdinaryCashGiftFields } from "./ordinary-cash-gift-fields";
+import { hasGuidedOrdinaryCashGift } from "@/lib/guided-ordinary-cash-gift";
+import { OrdinarySideBusinessFields } from "./ordinary-side-business-fields";
+import { hasGuidedSideBusinessPaperFacts } from "@/lib/guided-federal-ordinary-paper-sources";
 import { hasGuidedDependentStudentFacts } from "@/lib/guided-dependent-student";
 import { OrdinaryDependentStudentFields } from "./ordinary-dependent-student-fields";
 import { HeadHouseholdPaperFields } from "./head-household-paper-fields";
@@ -8,13 +12,15 @@ import { hasHouseholdWagePaperFacts, confirmJointWagePaperDraft, prepareGuidedJo
 import { hasTwoEmployerPaperFacts, inspectTwoEmployerOriginal, confirmTwoEmployerPaperDraft, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
 import { PaperW2OriginalFields, blankW2Original } from "./paper-w2-original-fields";
 import { hasGuidedQualifiedDividendPaperFacts } from "@/lib/guided-qualified-dividend-paper";
-import { hasGuidedBankInterestPaperFacts } from "@/lib/guided-bank-interest-paper";
+import { parseGuidedDisplayAmount } from "@/lib/guided-currency";
+import { hasGuidedBankInterestPaperFacts, hasGuidedCombinedInvestmentPaperFacts } from "@/lib/guided-bank-interest-paper";
 import { hasGuidedUnemploymentPaperFacts } from "@/lib/guided-unemployment-paper";
 import { isSingleWagePlanReturn } from "@/lib/guided-traditional-401k-paper";
 import { OrdinaryMinimumTaxPaperFields } from "./ordinary-minimum-tax-paper-fields";
 import { needsSingleWageMinimumTaxCheck } from "@/lib/guided-w2-minimum-tax";
 import { Traditional401kPaperFields } from "./traditional-401k-paper-fields";
 import { hasGuidedSaverCreditPaperFacts } from "@/lib/guided-single-w2-saver-credit";
+import {hasGuidedRetirementBenefits} from "@/lib/guided-retirement-benefits";
 import { hasGuidedSeniorPaperFacts } from "@/lib/guided-senior-paper";
 import { OrdinarySeniorPaperFields } from "./ordinary-senior-paper-fields";
 import { hasGuidedOvertimePaperFacts } from "@/lib/guided-overtime-paper";
@@ -112,9 +118,13 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const documents = federalOrdinaryW2CopyBDocuments(workspace, state.taxYear);
   const educator = hasGuidedEducatorPaperFacts(state);
   const senior = hasGuidedSeniorPaperFacts(state);
+  const retirement = hasGuidedRetirementBenefits(state);
   const overtime = hasGuidedOvertimePaperFacts(state);
   const childlessEic = hasGuidedChildlessEicPaperFacts(state);
   const saver = hasGuidedSaverCreditPaperFacts(state);
+  const combinedInvestments = hasGuidedCombinedInvestmentPaperFacts(state);
+  const hasQualifiedDividend = state.sectionData["income-investments"]?.dividendEntries?.some(
+    entry => parseGuidedDisplayAmount(entry.qualifiedDividends).gt(0));
   const sources = readConfirmedGuidedFederalPaperSources(state);
   const combined = joint ? prepareGuidedJointWageReturn(state) : two && prepareGuidedTwoEmployerPaperReturn(state);
   const confirmed = combined ? workspaceMatchesTwoW2Originals(workspace, combined.paper) : sources && (sources.originalW2.copyBDelivery === "separate-paper" || documents.some(document => document.id === sources.originalW2.copyBDocumentId));
@@ -145,17 +155,38 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
             {questions.map(([key, label]) => <BooleanFact key={key} label={label} value={draft[key]} onChange={answer => edit({ [key]: answer })} />)}
             {state.segmentation.filingStatus === "hoh" ? <HeadHouseholdPaperFields year={state.taxYear ?? null} value={draft.household} onChange={household => edit({ household })} /> : joint ? <JointWagePaperFields childrenNames={state.sectionData["personal-info"]?.dependents?.map(person => person.firstName) ?? []} year={state.taxYear ?? null} value={draft.jointWages} onChange={jointWages => edit({ jointWages })} /> : two ? <BooleanFact label="I checked both original W-2s from different employers. They are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
               value={draft.twoEmployersConfirmed ?? null} onChange={twoEmployersConfirmed => edit({ twoEmployersConfirmed })} />
-              : hasGuidedUnemploymentPaperFacts(state) ? <BooleanFact
+              : hasGuidedOrdinaryCashGift(state) ? <OrdinaryCashGiftFields value={draft.cashGift}
+                acknowledgmentRequired={state.taxYear === 2026 && parseGuidedDisplayAmount(state.sectionData.deductions?.donationEntries?.[0]?.amount).gte(250)}
+                onChange={cashGift => edit({ cashGift })} />
+              : retirement ? <>
+                <TextFact label="Beneficiary SSN on your original SSA-1099" value={draft.socialSecurity?.recipientSsn ?? ""}
+                  onChange={recipientSsn=>edit({socialSecurity:{...draft.socialSecurity,recipientSsn}})} />
+                <TextFact label="Medicare premiums included in SSA-1099 Box 3" value={draft.socialSecurity?.medicarePremiums ?? ""}
+                  onChange={medicarePremiums=>edit({socialSecurity:{...draft.socialSecurity,medicarePremiums}})} />
+                <BooleanFact label="I checked my own current-year Social Security retirement benefits and premiums against the original SSA-1099. I did not use my bank deposits as Box 5."
+                  value={draft.socialSecurity?.retirementOnlyConfirmed} onChange={retirementOnlyConfirmed=>edit({socialSecurity:{...draft.socialSecurity,retirementOnlyConfirmed}})} />
+                <BooleanFact label="My only income is this W-2 and my own retirement benefits. I use the standard deduction and have no disability, survivor, foreign, lump-sum or other benefits, dependents, other deductions, credits, additional taxes or payments except my withholding and any age-based deductions."
+                  value={draft.socialSecurity?.noOtherItemsConfirmed} onChange={noOtherItemsConfirmed=>edit({socialSecurity:{...draft.socialSecurity,noOtherItemsConfirmed}})} />
+              </>              : hasGuidedUnemploymentPaperFacts(state) ? <BooleanFact
                 label="I checked my government Form 1099-G against the payer, recipient, benefits and withholding in Government Payments. This W-2 and those benefits are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
                 value={draft.governmentReturnConfirmed ?? null} onChange={governmentReturnConfirmed => edit({ governmentReturnConfirmed })} />
               : hasGuidedQualifiedDividendPaperFacts(state) ? <>
-              <p className="guided-hint">If Box 1a exceeds $1,500, answer the annual foreign account and trust questions for Schedule B on this review screen.</p>
+              <p className="guided-hint">If taxable interest or ordinary dividends exceed $1,500, answer the annual foreign account and trust questions for Schedule B on this review screen.</p>
               <TextFact label="Reference for your original Form 1099-DIV" value={draft.dividendStatementReference ?? ""}
-                onChange={dividendStatementReference => edit({dividendStatementReference, dividendReturnConfirmed: null})} />
-              <BooleanFact label="I checked my stock records. I held the domestic common shares for more than 60 days in the 121-day period beginning 60 days before the ex-dividend date. I excluded purchase days and days with reduced risk. I had no sales or related payment obligations."
-                value={draft.dividendHoldingConfirmed ?? null} onChange={dividendHoldingConfirmed => edit({dividendHoldingConfirmed})} />
-              <BooleanFact label="I checked my only Form 1099-DIV. Only boxes 1a and 1b have amounts. This dividend and my W-2 are my only income. I have no nominee income, foreign accounts, signature authority, foreign trusts, dependents, adjustments, credits, additional taxes or other payments."
-                value={draft.dividendReturnConfirmed ?? null} onChange={dividendReturnConfirmed => edit({dividendReturnConfirmed})} />
+                onChange={dividendStatementReference => edit({dividendStatementReference, dividendReturnConfirmed: null, combinedInvestmentReturnConfirmed:null})} />
+              {hasQualifiedDividend && <BooleanFact label="I checked my stock records. I held the domestic common shares for more than 60 days in the 121-day period beginning 60 days before the ex-dividend date. I excluded purchase days and days with reduced risk. I had no sales or related payment obligations."
+                value={draft.dividendHoldingConfirmed ?? null} onChange={dividendHoldingConfirmed => edit({dividendHoldingConfirmed})} />}
+              {combinedInvestments ? <>
+                <TextFact label="Reference for your original bank Form 1099-INT" value={draft.bankStatementReference ?? ""}
+                  onChange={bankStatementReference => edit({bankStatementReference, combinedInvestmentReturnConfirmed:null})} />
+                <BooleanFact label="I matched the recipient, payer and amounts on both original statements to my records. My only income is this W-2, domestic bank interest in Box 1 of Form 1099-INT and domestic dividends in Boxes 1a and 1b of Form 1099-DIV. All other statement boxes are empty or zero. I had no sales, dependents, adjustments, credits, additional taxes or other payments."
+                  value={draft.combinedInvestmentReturnConfirmed ?? null} onChange={combinedInvestmentReturnConfirmed => edit({combinedInvestmentReturnConfirmed})} />
+                <BooleanFact label="I have no seller-financed mortgage interest, accrued bond interest, original issue discount adjustment, bond premium adjustment, savings bond exclusion, nominee income, foreign account or signature authority, or foreign trust activity."
+                  value={draft.noScheduleBTriggersConfirmed ?? null} onChange={noScheduleBTriggersConfirmed => edit({noScheduleBTriggersConfirmed})} />
+              </> : <BooleanFact label={hasQualifiedDividend
+                ? "I checked my only Form 1099-DIV. Only boxes 1a and 1b have amounts. This dividend and my W-2 are my only income. I have no nominee income, foreign accounts, signature authority, foreign trusts, dependents, adjustments, credits, additional taxes or other payments."
+                : "I checked my only Form 1099-DIV. Box 1a is my domestic ordinary dividend. Box 1b and all other boxes are empty or zero. I had no sales. This dividend and my W-2 are my only income. I have no nominee income, foreign accounts, signature authority, foreign trusts, dependents, adjustments, credits, additional taxes or other payments."}
+                value={draft.dividendReturnConfirmed ?? null} onChange={dividendReturnConfirmed => edit({dividendReturnConfirmed})} />}
             </> : hasGuidedBankInterestPaperFacts(state) ? <>
               <p className="guided-hint">For more than $1,500 of taxable interest, answer both annual questions under Foreign accounts and trusts (Schedule B) on this review screen.</p>
               <TextFact label="Reference for your original bank Form 1099-INT" value={draft.bankStatementReference ?? ""}
@@ -164,7 +195,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                 value={draft.bankInterestReturnConfirmed ?? null} onChange={bankInterestReturnConfirmed => edit({ bankInterestReturnConfirmed })} />
               <BooleanFact label="I have no seller-financed mortgage interest, accrued bond interest, original issue discount adjustment, bond premium adjustment, savings bond exclusion, nominee income, foreign account or signature authority, or foreign trust activity."
                 value={draft.noScheduleBTriggersConfirmed ?? null} onChange={noScheduleBTriggersConfirmed => edit({ noScheduleBTriggersConfirmed })} />
-            </> : hasGuidedStudentLoanPaperFacts(state) ? <BooleanFact label="I checked that my name and taxpayer ID match my borrower Form 1098-E and that the loan worksheet matches my records. This W-2 is my only income and withholding. Student loan interest is my only adjustment. I have no dependents, credits, additional taxes or other payments."
+            </> : hasGuidedSideBusinessPaperFacts(state) ? <OrdinarySideBusinessFields value={draft.sideBusiness ?? {}} onChange={sideBusiness=>edit({sideBusiness})}/> : hasGuidedStudentLoanPaperFacts(state) ? <BooleanFact label="I checked that my name and taxpayer ID match my borrower Form 1098-E and that the loan worksheet matches my records. This W-2 is my only income and withholding. Student loan interest is my only adjustment. I have no dependents, credits, additional taxes or other payments."
               value={draft.studentLoanReturnConfirmed ?? null} onChange={studentLoanReturnConfirmed => edit({ studentLoanReturnConfirmed })} /> : educator ? <>
               <TextFact label="Reference for your educator worksheet and receipts" value={draft.educatorWorksheetReference ?? ""}
                 onChange={educatorWorksheetReference => edit({ educatorWorksheetReference, educatorReturnConfirmed: null })} />
@@ -180,7 +211,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
           {((isSingleWagePlanReturn(state, payroll.length) && [payroll[0]?.box12CodeD, payroll[0]?.box12CodeAA].some(amount => amount?.trim() && !/^0+(?:\.0+)?$/u.test(amount.trim()))) || draft.traditional401k) &&
             <Traditional401kPaperFields value={draft.traditional401k} onChange={traditional401k => edit({ traditional401k })} />}
           {(hasGuidedDependentStudentFacts(state) || draft.dependentStudent) && <OrdinaryDependentStudentFields value={draft.dependentStudent} onChange={dependentStudent => edit({ dependentStudent })} />}
-          {(senior || draft.seniorEvidence) && <OrdinarySeniorPaperFields value={draft.seniorEvidence} onChange={seniorEvidence => edit({ seniorEvidence })} />}
+          {(senior || draft.seniorEvidence) && <OrdinarySeniorPaperFields retirement={retirement} value={draft.seniorEvidence} onChange={seniorEvidence => edit({ seniorEvidence })} />}
           {(overtime || draft.overtimePayroll) && state.taxYear && <OrdinaryOvertimePaperFields year={state.taxYear} value={draft.overtimePayroll}
             onChange={overtimePayroll => edit({ overtimePayroll })} />}
           {(childlessEic || draft.childlessEic) && state.taxYear && <OrdinaryChildlessEicPaperFields year={state.taxYear} value={draft.childlessEic}
