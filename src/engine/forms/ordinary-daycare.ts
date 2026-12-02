@@ -24,6 +24,9 @@ export const OrdinaryDaycareFacts = z.strictObject({
     identifierType: z.literal("tax_id"), over12Disabled: z.literal(false), qualifyingPersonConfirmed: approved, qualifiedExpenses: amount,
   })]),
 });
+export const JointDaycareFacts = OrdinaryDaycareFacts.extend({
+  spouseEarnedIncome: amount, excludedDependentCareBenefits: zero, receivedBenefits: z.literal(false),
+});
 export const DaycareEmployeeBenefits = z.strictObject({
   sourceFactsConfirmed: approved, exclusionEligibilityConfirmed: approved, usesDeemedIncome: z.literal(false),
   providers: z.tuple([providerRecord.extend({dueDiligenceStatement:z.undefined().optional()})]),
@@ -43,10 +46,10 @@ export const DaycareReceipt = z.strictObject({
   employeePlanReference:text.optional(), reimbursedOn:date.optional(), reimbursedAmount:amount.optional(), onlyEmployeePlanReimbursementConfirmed:approved.optional(), eligibleCenterAndWorkConfirmed: approved, onlyDaycareAndChildCreditConfirmed: approved,
 });
 type DaycareInputs = {
-  source: z.output<typeof OrdinaryDaycareFacts>; receipt: z.output<typeof DaycareReceipt>; year: 2025 | 2026; observedThrough: string;
+  source: z.output<typeof OrdinaryDaycareFacts | typeof JointDaycareFacts>; receipt: z.output<typeof DaycareReceipt>; year: 2025 | 2026; observedThrough: string;
   benefits?: z.output<typeof DaycareEmployeeBenefits>; box10?: string;
   child: { firstName: string; lastName: string; ssn: string; dateOfBirth: string };
-  wages: ReturnType<typeof d>; tax: ReturnType<typeof d>; agi: ReturnType<typeof d>; otherReferences: string[];
+  wages: ReturnType<typeof d>; spouseWages?: ReturnType<typeof d>; tax: ReturnType<typeof d>; agi: ReturnType<typeof d>; otherReferences: string[];
 };
 
 export function reconciledDaycareBenefit(source: z.output<typeof OrdinaryDaycareFacts>, benefits: z.output<typeof DaycareEmployeeBenefits> | undefined, box10: string | undefined, year: 2025 | 2026) {
@@ -71,7 +74,11 @@ export function reconciledDaycareBenefit(source: z.output<typeof OrdinaryDaycare
   return reported;
 }
 
-export function calculateOrdinaryDaycare({source, receipt, year, observedThrough, child, wages, tax, agi, otherReferences, benefits, box10}: DaycareInputs) {
+export function calculateOrdinaryDaycare({source, receipt, year, observedThrough, child, wages, spouseWages, tax, agi, otherReferences, benefits, box10}: DaycareInputs) {
+  const joint = "spouseEarnedIncome" in source;
+  if (joint && (!spouseWages?.gt(0) || !wages.gt(0) || !spouseWages.eq(source.spouseEarnedIncome))) {
+    throw new Error("Reconcile each spouse’s actual earned income to their own W-2.");
+  }
   const provider = source.providers[0];
   const person = source.qualifyingPersons[0];
   const normalize = (value: string) => value.replace(/[,\s]+/gu, " ").trim().toUpperCase();
@@ -92,14 +99,14 @@ export function calculateOrdinaryDaycare({source, receipt, year, observedThrough
   }
   if (otherReferences.includes(receipt.reference) || normalize(provider.address) !== normalize(address) ||
       normalize(person.firstName) !== normalize(child.firstName) || normalize(person.lastName) !== normalize(child.lastName) ||
-      person.taxId.replace(/-/gu, "") !== child.ssn.replace(/-/gu, "") || !expense.isPositive() ||
+      person.taxId.replace(/-/gu, "") !== child.ssn.replace(/-/gu, "") || !expense.gt(0) ||
       !expense.minus(reported).eq(person.qualifiedExpenses) || !expense.eq(provider.amountPaid) || !wages.eq(source.primaryEarnedIncome) ||
       [receipt.careFrom, receipt.careThrough, receipt.paidOn].some(value => !value.startsWith(String(year) + "-") || value > observedThrough) ||
       receipt.careFrom > receipt.careThrough || receipt.careFrom < child.dateOfBirth || receipt.careThrough >= thirteenthBirthday) {
     throw new Error("Reconcile the provider receipt, dates, address, qualifying child's identity and age, actual expenses and wages.");
   }
-  const calculation = calculateForm2441({ taxYear: year, filingStatus: "head_of_household", careExpenses: roundDollar(expense),
-    qualifyingIndividuals: 1, earnedIncome: roundDollar(wages), agi, eligibilityConfirmed: true, receivedBenefits: source.receivedBenefits, dependentCareBenefits: benefits,
+  const calculation = calculateForm2441({ taxYear: year, filingStatus: joint ? "married_filing_jointly" : "head_of_household", careExpenses: roundDollar(expense),
+    qualifyingIndividuals: 1, earnedIncome: roundDollar(wages), spouseEarnedIncome: spouseWages && roundDollar(spouseWages), agi, eligibilityConfirmed: true, receivedBenefits: source.receivedBenefits, dependentCareBenefits: benefits,
     earnedIncomeFactsVerified: true, taxLiabilityLimit: tax, excludedDependentCareBenefits: source.excludedDependentCareBenefits === undefined ? undefined : d(source.excludedDependentCareBenefits), priorYearExpenseCredit: d(0) });
   return {source, receipt, calculation};
 }

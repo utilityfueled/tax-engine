@@ -1,10 +1,12 @@
+import { DaycareReceipt, JointDaycareFacts } from "@/engine/forms/ordinary-daycare";
+import { buildTaxInputFromGuidedData } from "./guided-interview-bridge";
 import { DomesticScheduleBAnswersSchema, exceedsScheduleBIncomeThreshold } from "@/models/ordinary-bank-interest";
 import { hasJointBankInterestPaperFacts, readJointBankInterestPaperSource } from "./guided-bank-interest-paper";
 import { buildInterestInputs } from "./guided-interest-originals";
-import { headHouseholdPaperInputs } from "./guided-head-household-child";
+import { headHouseholdPaperInputs, type HeadHouseholdDraft } from "./guided-head-household-child";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { calculateJointWagesWithBankInterest, digestJointBankInterestSources, digestJointTwoChildSources, calculateJointTwoChildForm1040, calculateHeadOfHouseholdChildForm1040, calculateJointFamilyForm1040, digestJointFamilySources, calculateJointOrdinaryWageForm1040, digestJointWageSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import { digestJointDaycareSources, calculateJointWagesWithBankInterest, digestJointBankInterestSources, digestJointTwoChildSources, calculateJointTwoChildForm1040, calculateHeadOfHouseholdChildForm1040, calculateJointFamilyForm1040, digestJointFamilySources, calculateJointOrdinaryWageForm1040, digestJointWageSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { currentLocalCivilDate } from "@/utils/civil-date";
 import { collectJointWageOriginal, type GuidedFederalOrdinaryPaperDraft } from "./guided-federal-ordinary-paper-sources";
 import type { GuidedFlowState } from "./guided-interview-flow";
@@ -18,6 +20,7 @@ export interface JointChildDraft {
   ordinaryWagesAndChildCreditOnly?: boolean | null;
 }
 export interface JointWageDraft {
+  daycare?: HeadHouseholdDraft["daycare"];
   child?: JointChildDraft;
   secondChild?: JointChildDraft;
   bankStatementReference?: string; bankRecipientName?: string; bankRecipientLastFour?: string;
@@ -43,6 +46,11 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
   const [child, secondChild] = children;
   if (children.length > 2 || Boolean(secondChild) !== Boolean(joint?.secondChild)) throw new Error("Confirm each dependent against their current records.");
   const facts = joint?.child;
+  const receipt = joint?.daycare && DaycareReceipt.parse(joint.daycare);
+  if (receipt && (bankMode || draft.household || children.length !== 1 || joint?.onlyWagesConfirmed === true || facts?.ordinaryWagesAndChildCreditOnly === true)) {
+    throw new Error("Confirm the joint return with one child, both W-2s and the paid daycare receipt.");
+  }
+  const care = receipt && JointDaycareFacts.parse(buildTaxInputFromGuidedData(state)?.dependentCare);
   if (child && (!facts || joint?.spouseMainHome !== true || personal?.livedWithSpouseAtAnyTimeDuringYear !== true ||
       personal.childTaxCredit?.bonaFidePuertoRicoResident !== false ||
       ![personal.childTaxCredit.puertoRicoExcludedIncome, personal.childTaxCredit.form4563ExcludedIncome].every(amount => typeof amount === "string" && /^0+(?:\.0+)?$/.test(amount.trim())) ||
@@ -56,8 +64,10 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
   const spouseHome = claimant?.sourceFactsConfirmed && claimant.sourceTaxYear?.trim() === String(state.taxYear)
     ? claimant.spouseChildless?.mainHomeInUnitedStatesMoreThanHalfYear : undefined;
   const middle = joint?.spouseMiddleInitial.trim().toUpperCase() ?? "";
+  const familyScope = receipt?.onlyDaycareAndChildCreditConfirmed ?? facts?.ordinaryWagesAndChildCreditOnly;
+  const returnScope = bankMode ? joint?.jointWagesAndInterestOnlyConfirmed : child ? familyScope : joint?.onlyWagesConfirmed;
   if (!hasJointWagePaperFacts(state) || !spouse?.firstName.trim() || !spouse.lastName.trim() || !spouse.ssn.trim() ||
-    !joint?.spouseOccupation.trim() || !/^(?:\p{L})?$/u.test(middle) || joint.bothAgreeToFile !== true || (bankMode ? joint.jointWagesAndInterestOnlyConfirmed : child ? facts?.ordinaryWagesAndChildCreditOnly : joint.onlyWagesConfirmed) !== true ||
+    !joint?.spouseOccupation.trim() || !/^(?:\p{L})?$/u.test(middle) || joint.bothAgreeToFile !== true || returnScope !== true ||
     joint.spouseIpPin !== false || joint.spouseDigitalAssets !== false || typeof joint.spouseCampaignFund !== "boolean" ||
     typeof joint.spouseMainHome !== "boolean" || (typeof spouseHome === "boolean" && spouseHome !== joint.spouseMainHome) || (state.taxYear === 2026 && joint.spouseWorkAuthorized !== true) ||
     standard?.spouseBlind !== false || standard.spouseCanBeClaimedAsDependent !== false || standard.spouseDeceased !== false ||
@@ -80,7 +90,7 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
   const bankInterest = bankMode ? readJointBankInterestPaperSource(state,draft,buildInterestInputs(state.sectionData["income-investments"]?.interestEntries,year),year) : undefined;
   const scheduleBPartThree = bankInterest && exceedsScheduleBIncomeThreshold(bankInterest.interestIncome)
     ? DomesticScheduleBAnswersSchema.parse(state.sectionData.review?.scheduleBPartThreeByYear?.[year]) : undefined;
-  const sources = { ...base, ...(bankInterest ? {bankInterest} : {}), ...(scheduleBPartThree ? {scheduleBPartThree} : {}), w2s: packets.map(packet => packet.sources.w2), standardDeductionFacts: {
+  const sources = { ...base, ...(care ? {dependentCare:care} : {}), ...(bankInterest ? {bankInterest} : {}), ...(scheduleBPartThree ? {scheduleBPartThree} : {}), w2s: packets.map(packet => packet.sources.w2), standardDeductionFacts: {
     ...base.standardDeductionFacts, spouseBlind: false, spouseCanBeClaimedAsDependent: false, spouseDeathDate: null,
   } };
   const { originalW2: _single, onlyOrdinaryWagesAndWithholdingConfirmed: _singleAttestation, ...common } = first.workpaper;
@@ -93,8 +103,9 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
     fullTimeStudent: checked.fullTimeStudent, permanentlyDisabled: checked.permanentlyDisabled, noForm8862Required: checked.noForm8862Required,
   });
   const workpaper = child && facts ? {
-    ...originals, canonicalInputSha256: secondChild ? digestJointTwoChildSources(sources) : digestJointFamilySources(sources),
-    ordinaryWagesAndChildCreditOnly: facts.ordinaryWagesAndChildCreditOnly, childRecord: childRecord(child, facts),
+    ...originals, ...(receipt ? {daycareReceipt:receipt, canonicalInputSha256:digestJointDaycareSources(sources)} :
+      {ordinaryWagesAndChildCreditOnly:facts.ordinaryWagesAndChildCreditOnly, canonicalInputSha256:secondChild ? digestJointTwoChildSources(sources) : digestJointFamilySources(sources)}),
+    childRecord: childRecord(child, facts),
     ...(secondChild && joint.secondChild ? { secondChildRecord: childRecord(secondChild, joint.secondChild) } : {}),
   } : bankInterest ? {
     ...originals, jointWagesAndInterestOnlyConfirmed:true, noOtherScheduleBTriggersConfirmed:joint.noOtherScheduleBTriggersConfirmed,
