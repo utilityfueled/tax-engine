@@ -13346,9 +13346,10 @@
       "enginePath": "src/engine/forms/ordinary-employer-hsa.ts",
       "packetPath": "src/pdf/ordinary-employer-hsa-paper.ts",
       "implementationTestRefs": [
-        "tests/apps/web/ordinary-w2-employer-hsa.test.ts::prepares both annual returns from the reopened employer HSA facts"
+        "tests/apps/web/ordinary-w2-employer-hsa.test.ts::prepares both annual returns from the reopened employer HSA facts",
+        "tests/apps/web/ordinary-w2-personal-hsa.test.ts::transfers the verified personal deposit only and retains both HSA contribution sources"
       ],
-      "implementationNote": "Reconciles Code W on the original W-2 with full-year self-only coverage and the employer HSA contribution on Form 8889.",
+      "implementationNote": "Reconciles employer Code W and documented personal HSA contributions with Form 8889; only eligible personal contributions transfer to Schedule 1.",
       "specExists": true,
       "engineExists": true,
       "packetGenerationExists": true,
