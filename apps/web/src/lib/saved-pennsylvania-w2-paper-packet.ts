@@ -24,6 +24,12 @@ function confirmedOriginals(state: GuidedFlowState, workspace: ReturnWorkspaceRe
     return { taxYear: single.taxYear, occupation: single.occupation, originals: [single.originalW2] as ConfirmedOriginal[],
       inWorkspace: workspaceMatchesOrdinaryW2Original(workspace, single) };
   }
+  // Wages and one cash service business confirmed through the identified federal Schedule C step (Schedule C, SE, 8995).
+  const business = prepareGuidedFederalSideBusinessReturn(state);
+  if (business) {
+    return { taxYear: business.paper.taxYear, occupation: business.paper.occupation, originals: [business.paper.originalW2] as ConfirmedOriginal[],
+      inWorkspace: workspaceMatchesOrdinaryW2Original(workspace, business.paper) };
+  }
   // Wages and one bank statement confirmed through the identified federal bank-interest step.
   const interest = prepareGuidedFederalBankInterestReturn(state);
   if (interest) {
@@ -46,13 +52,9 @@ export async function prepareSavedPennsylvaniaW2PaperPacket(args: {
   observedThrough?: string;
   w2rwTemplate?: Uint8Array;
   scheduleATemplate?: Uint8Array;
+  scheduleCTemplate?: Uint8Array;
 }) {
   const { state, workspace, cacheWorkspaceId } = args;
-  // The identified federal step now confirms a W-2 with one cash Schedule C business; the PA side (PA-40 Line 4 and the
-  // PA Schedule C pages) is not printed here yet, so say so instead of asking for the W-2 again.
-  if (prepareGuidedFederalSideBusinessReturn(state)) {
-    throw new Error("This Pennsylvania packet does not yet print PA-40 Line 4 or PA Schedule C for the confirmed federal Schedule C business. Prepare the Pennsylvania return another way.");
-  }
   const confirmed = confirmedOriginals(state, workspace);
   if (confirmed?.taxYear !== 2025 || workspace.returnSummary.targetTaxYear !== 2025 || state.segmentation.stateCode !== "PA") {
     throw new Error("Confirm the 2025 taxpayer, original W-2 and Pennsylvania return before preparing these private papers.");
@@ -92,5 +94,6 @@ export async function prepareSavedPennsylvaniaW2PaperPacket(args: {
   return preparePennsylvaniaW2PaperPacket({ input, paper, observedThrough, occupation: confirmed.occupation, original: first.original, template,
     wageStatement: first.wageStatement, wageStatementSha256: first.wageStatementSha256, ...(second ? { secondW2: second } : {}),
     ...(args.w2rwTemplate ? { w2rwTemplate: Uint8Array.from(args.w2rwTemplate) } : {}),
-    ...(args.scheduleATemplate ? { scheduleATemplate: Uint8Array.from(args.scheduleATemplate) } : {}) });
+    ...(args.scheduleATemplate ? { scheduleATemplate: Uint8Array.from(args.scheduleATemplate) } : {}),
+    ...(args.scheduleCTemplate ? { scheduleCTemplate: Uint8Array.from(args.scheduleCTemplate) } : {}) });
 }

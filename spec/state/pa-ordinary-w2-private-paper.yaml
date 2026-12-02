@@ -251,28 +251,53 @@ lines:
       - "tests/apps/web/pa-private-bank-interest-paper.test.ts::holds U.S. Treasury interest at the PA interest method and the identified federal bank-interest step"
       - "tests/apps/web/pa-private-bank-interest-paper.test.ts::keeps the 2026 wage and bank interest Pennsylvania return unprinted"
       - "tests/apps/web/pa-private-bank-interest-paper.test.ts::serves the official 2025 Schedule A blank to the private paper panel and no 2026 Schedule A"
-  - line: "schedule-c-held"
-    description: "Hold the private PA-40 with PA Schedule C until the PA side of the identified federal Schedule C step is built"
+  - line: "schedule-c-paper"
+    description: "Print PA-40 Line 4 and PA Schedule C for the W-2 and business confirmed at the identified federal Schedule C step"
     formula: |
-      Held, not printed. The PA engine admits an ordinary 1099-NEC sole
-      proprietor through its actual cash-books method
-      (src/engine/state/pa-ordinary-business-sources.ts; PA Schedule C Line 31
-      aggregates travel and 100 percent of meals; no SE tax, health insurance or
-      SEP deduction) and PA-40 Line 4 is PA Schedule C Line 39. Main's
-      identified federal paper step now admits a single filer's one W-2 with one
-      profitable cash design business (1099-NEC, supplies only, Schedule C, SE,
-      Schedule 1/2 and Form 8995; src/engine/forms/ordinary-w2-side-business.ts).
-      For that confirmed return the saved PA packet holds with "This
-      Pennsylvania packet does not yet print PA-40 Line 4 or PA Schedule C for
-      the confirmed federal Schedule C business." Remaining PA dependencies: the
-      paper PA-40 core still rejects any result.scheduleC, the PA business
-      sources are not bound to the federal side-business records, and the final
-      2025 PA Schedule C blank is not in forms/blank. A Schedule C with no W-2
-      is still outside the federal step ("This paper source check supports a
-      single filer with one ordinary W-2.").
-    testRef: "tests/apps/web/pa-private-schedule-c-paper.test.ts::holds the Schedule C only Pennsylvania paper return at the identified federal paper step"
+      Main's identified federal paper step admits a single filer's one W-2
+      with one profitable cash graphic design business (NAICS 541430, one
+      1099-NEC, supplies its only cost, run from the home address with no
+      trade name or EIN; Schedule C, SE, Schedule 1/2 and Form 8995). The saved
+      PA packet takes the original W-2 from that confirmation, and the PA
+      engine reconciles its own cash-books packet (pa-ordinary-business-sources)
+      to the same Schedule C and 1099-NEC. For a full-year resident the PA-40
+      prints Line 4 = PA Schedule C Line 39 and attaches page 1 of the official
+      PA Schedule C, PA-40 C (EX) 03-26 (FI), sha256 520555065fec4b85..., the
+      only Schedule C the Department publishes (undated "20__" year box,
+      printed "25"). Pages 2 (Schedules C-1 and C-2) do not apply with no
+      inventory or depreciation. Each Schedule C line is whole dollars and the
+      totals come from the rounded lines (Line 39 instructions). PA has no
+      self-employment tax, no deduction for one-half of it and no QBI
+      deduction (instructions, Schedule SE and Taxes). Item F is Cash and
+      item H (home office) is No. Hand-derived: receipts 6,250.40 -> 6,250;
+      supplies 1,040.45 -> 1,040 on Line 28; Line 39 = 5,210. PA-40: 1a
+      58,936; 4 5,210; 9 and 11 64,146; 64,146 x 3.07% = 1,969.2822 -> 1,969;
+      13 1,809; 26 and 28 160 paid separately through myPATH. The packet lists
+      the 1099-NEC for a photocopy with the return (PA-40 IN 2025, Assembling
+      Your PA-40). PA allows 100 percent of meals, travel and entertainment
+      (Line 31; instructions PDF pages 4 and 7) where federal allows 50 percent
+      of meals; the engine computes that, but the paper builder prints only
+      receipts and supplies because the federal step admits nothing else.
+    sources:
+      - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/pa-40c.pdf"
+      - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
+    testRef: "tests/apps/web/pa-private-schedule-c-paper.test.ts::prints the resident's PA-40 Line 4 and PA Schedule C for the W-2 and business confirmed at the federal Schedule C step"
     testRefs:
-      - "tests/apps/web/pa-private-schedule-c-paper.test.ts::holds the Pennsylvania paper return for a confirmed federal W-2 and Schedule C business with the PA Schedule C reason"
+      - "tests/apps/web/pa-private-schedule-c-paper.test.ts::holds the business return when the official PA Schedule C blank is missing"
+      - "tests/apps/web/pa-private-schedule-c-paper.test.ts::serves the pinned PA Schedule C blank to the private paper panel for 2025 only"
+      - "tests/apps/web/pa-private-schedule-c-paper.test.ts::computes 100 percent PA meals on Line 31 and holds that Schedule C at the paper step"
+  - line: "schedule-c-held"
+    description: "Hold the PA paper return for a Schedule C outside the federal identified Schedule C step"
+    formula: |
+      Held, not printed. A Schedule C with no W-2 is outside the federal step
+      ("This paper source check supports a single filer with one ordinary
+      W-2."). Tested at the paper step: a missing PA Schedule C blank and any
+      expense other than supplies (100 percent meals on Line 31). The PA paper
+      builder also rejects, in code only because the federal step never admits
+      them, a part-year or nonresident business (Schedule NRH or period
+      allocation), a loss, more than one business or 1099-NEC, a business code
+      other than 541430, and a trade name or EIN.
+    testRef: "tests/apps/web/pa-private-schedule-c-paper.test.ts::holds the Schedule C only Pennsylvania paper return at the identified federal paper step"
   - line: "married-schedule-sp-held"
     description: "Hold the private PA-40 J with Schedule SP and the federal Form 1040 copy until the federal joint paper step admits the family"
     formula: |
