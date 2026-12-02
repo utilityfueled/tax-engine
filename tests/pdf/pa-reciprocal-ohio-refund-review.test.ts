@@ -8,7 +8,7 @@ import { fillPA40, PA_40_FIELDS as F } from '@/pdf/mappings/2025/fill-pa-40.js';
 import { preparePAOrdinaryReturnReview } from '@/pdf/pa-ordinary-return-review-context.js';
 import { redactReviewIdentifiers } from '@/pdf/redact-review-identifiers.js';
 import type { TaxYearInput } from '@/models/inputs.js';
-import { paResidentOhioCommuter2025 } from '../fixtures/pa-oh-reciprocal-pairs.js';
+import { ohioResidentPennsylvaniaCommuter2025, paResidentOhioCommuter2025 } from '../fixtures/pa-oh-reciprocal-pairs.js';
 
 beforeEach(() => vi.setSystemTime(new Date(2027, 2, 2, 12)));
 afterEach(() => vi.useRealTimers());
@@ -35,4 +35,25 @@ it('prints the PA resident return without Ohio withholding or a resident credit'
   // The 2000.60 Ohio withholding and its 2001 refund never print on the PA-40.
   const printed = doc.getForm().getFields().map(f => { try { return doc.getForm().getTextField(f.getName()).getText() ?? ''; } catch { return ''; } }).join('|');
   expect(printed).not.toMatch(/2000\.60|2,000|2001|2,001/);
+});
+
+it('prints the PA-40 nonresident refund claim of an Ohio resident with PA withheld in error', async () => {
+  const { pa } = ohioResidentPennsylvaniaCommuter2025();
+  const input = Object.assign(pa.input, { paOrdinaryReturnFacts: pa.facts, paOrdinaryReturnCompletionSources: pa.sources }) as TaxYearInput;
+  const ordinary = calculatePAOrdinaryReturn(input, pa.facts, pa.sources);
+  const result = calculateFederalTax(input);
+  result.stateReturns = { pennsylvania: ordinary };
+  const token = preparePAOrdinaryReturnReview(input);
+  const doc = await fillPA40(redactReviewIdentifiers(input), result, blank, undefined, token);
+  // PA DOR Gross Compensation guide: line 1a 0, line 13 the PA withholding (1074.50 reported 1075), all refunded.
+  expect(['', '0']).toContain(field(doc, F.line1a));
+  expect(['', '0']).toContain(field(doc, F.line12));
+  expect(field(doc, F.line13)).toBe('1075');
+  expect(field(doc, F.line29)).toBe('1075');
+  expect(field(doc, F.line30)).toBe('1075');
+  expect(['', '0']).toContain(field(doc, F.line22));
+  // The Ohio resident's own 600 Ohio withholding never prints on the PA-40, and 35000 prints only as SP eligibility income.
+  const offending = doc.getForm().getFields().flatMap(f => { try { const v = doc.getForm().getTextField(f.getName()).getText() ?? ''; return /^(600|35,?000)$/.test(v) ? [`${f.getName()}=${v}`] : []; } catch { return []; } });
+  // Schedule SP eligibility income counts all compensation, including the reciprocal wages excluded from line 1a.
+  expect(offending).toEqual(['20. Total Eligibility Income=35000']);
 });

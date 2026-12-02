@@ -160,3 +160,14 @@ lines:
     description: "Save and reopen, 2026 mover"
     formula: "See saved-reopen."
     testRef: "tests/engine/state/pa-oh-reciprocal-reopen.test.ts::mover from Ohio to PA, 2026"
+  - line: "pair-2b-2025-paper-review"
+    description: "Printed PA-40 review of the Ohio resident's nonresident refund claim (2025)"
+    formula: |
+      Filled 2025 PA-40 review: line 1a 0, line 12 0, line 13 1075, line 22 0,
+      line 29 1075, line 30 1075. The Ohio withholding 600 never prints;
+      35000 prints only as Schedule SP eligibility income (SP counts all
+      income). The PA lane's private paper printer
+      (src/pdf/ordinary-w2-paper-pa40.ts) rejects reciprocity packets and
+      two-row W-2s, so the paper filing packet with the W-2, Ohio return copy
+      and residence statement remains a dependency.
+    testRef: "tests/pdf/pa-reciprocal-ohio-refund-review.test.ts::prints the PA-40 nonresident refund claim of an Ohio resident with PA withheld in error"
