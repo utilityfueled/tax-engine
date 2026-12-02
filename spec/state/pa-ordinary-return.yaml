@@ -180,6 +180,26 @@ lines:
       - "tests/engine/state/pa-part-year-outside-period-account.test.ts::PA 2026 draft %s mover carries the %s account for wages outside the PA residency period with no credit"
       - "tests/engine/state/pa-part-year-outside-period-account.test.ts::PA ordinary nonresident carries a third-state account for wages with no PA services with no credit"
       - "tests/engine/state/pa-part-year-outside-period-account.test.ts::PA ordinary nonresident holds a third-state account when that job included PA services"
+  - line: "saved-interview-round-trip"
+    description: Engine cohorts entered through the guided interview give the same PA lines after the interview is saved and reopened
+    formula: >-
+      The interview is serialised to JSON and reopened with the product's own
+      parser, then the PA result is recomputed from the reopened interview.
+      2026 state-only draft (non-filing) with a W-2 Box 12 code D deferral:
+      Box 1 72,000.00 + D 3,000.00 = Box 5 75,000.00 (PA-40 IN 2025 p.12,
+      employee retirement contributions are compensation); resident 75,000 ->
+      tax 2,303; part-year Box 16 39,000 -> 1,197; nonresident Box 16 9,000
+      -> 276; withholding equals tax. 2025 code 7 eligible employer plan with
+      $5,000 excluded: tax 1,842, withholding 2,500, refund 658. Reopening
+      adds only the defaulted requiresIraConfirmation false to the pension
+      entry. Not yet round-tripped: the 2026 married draft (no guided entry
+      point calls it), the 2026 Schedule C draft (the guided business section
+      is not mapped to its receipt ledger here), and the code 1 retirement
+      cohorts (the guided retirement fixture builds only the code 7 packet).
+    irsRef: "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
+    testRef: "tests/apps/web/pa-engine-cohorts-saved-round-trip.test.ts::PA 2026 draft for a %s W-2 with a code D deferral gives the same lines after the interview is saved and reopened"
+    testRefs:
+      - "tests/apps/web/pa-engine-cohorts-saved-round-trip.test.ts::PA ordinary retirement exclusion gives the same lines after the interview is saved and reopened"
   - line: "nonresident-home-state-payment-boundaries"
     description: Hold nonresident payment histories outside the finite home-state method
     formula: >-
