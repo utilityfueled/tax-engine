@@ -95,6 +95,7 @@ export interface GuidedFederalOrdinaryPaperDraft {
   };
   dividendStatementReference?: string;
   dividendHoldingConfirmed?: boolean | null;
+  combinedFundBankRecipientLastFour?: string;
   combinedInvestmentReturnConfirmed?: boolean | null;
   dividendReturnConfirmed?: boolean | null;
   bankStatementReference?: string;
@@ -312,8 +313,9 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   const dividend = hasGuidedQualifiedDividendPaperFacts(state)
     ? readQualifiedDividendPaperSource(state, draft, input?.form1099Div, taxYear, combinedInvestments) : undefined;
   const hasFundGain = dividend && new Decimal(dividend.totalCapitalGainDistributions).gt(0);
-  if ((Boolean(draft.capitalDistributionException) !== Boolean(hasFundGain)) || (hasFundGain && (
-    combinedInvestments || (taxYear === 2026 && state.sectionData.review?.qof2026Disclosure !== false)))) {
+  if (Boolean(draft.capitalDistributionException) !== Boolean(hasFundGain)
+      || (hasFundGain && taxYear === 2026 && state.sectionData.review?.qof2026Disclosure !== false)
+      || (!(hasFundGain && combinedInvestments) && draft.combinedFundBankRecipientLastFour?.trim())) {
     throw new Error("Reconcile the capital gain distribution and your capital records with the annual return.");
   }
   const capitalDistributionException = hasFundGain ? CapitalDistributionExceptionSchema.parse(draft.capitalDistributionException) : undefined;
@@ -403,6 +405,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     ...(eligibleCredit ? { saverCredit: draft.saverCredit } : {}),
     ...(dividend ? { dividend } : {}),
     ...(capitalDistributionException ? {capitalDistributionException} : {}),
+    ...(capitalDistributionException && combinedInvestments ? {combinedFundBankRecipientLastFour:draft.combinedFundBankRecipientLastFour} : {}),
     ...(bankInterest ? { bankInterest } : {}),
     ...(business && businessProof ? {sideBusiness:{records:business,proof:businessProof}} : {}),
     ...(employerHsa ? {employerHsa} : {}),
@@ -721,6 +724,7 @@ function dividendInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPape
     ...(bank ? {onlyDomesticInterestDividendsAndWagesConfirmed:true as const, noOtherScheduleBTriggersConfirmed:true as const,
       originalInterest:{sourceReference:bankReference?.trim(), taxpayerSsn:paper.ssn, record:bank}} : {onlyDomesticDividendsAndWagesConfirmed:true as const}),
     ...(paper.capitalDistributionException ? {capitalDistributionException: paper.capitalDistributionException} : {}),
+    ...(paper.combinedFundBankRecipientLastFour ? {combinedFundBankRecipientLastFour:paper.combinedFundBankRecipientLastFour} : {}),
     ...(new Decimal(dividend.qualifiedDividends).gt(0) ? {holdingPeriodAndNoRelatedPaymentsConfirmed:true as const} : {}),
     originalDividend: {sourceReference: dividend.originalStatementReference, taxpayerSsn: paper.ssn, record: dividend}};
   return {sources, workpaper, paper};

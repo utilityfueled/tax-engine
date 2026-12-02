@@ -228,13 +228,15 @@ export function calculateOrdinaryW2WithSideBusiness(raw:unknown, original:unknow
 const dividendSources = sourcesSchema.extend({ dividend: OrdinaryQualifiedDividendSchema, bankInterest: OrdinaryBankInterestSchema.optional(), scheduleBPartThree: DomesticScheduleBAnswersSchema.optional() });
 const dividendEvidence = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdingConfirmed:true}).extend({
   holdingPeriodAndNoRelatedPaymentsConfirmed:z.literal(true).optional(),
+  capitalDistributionException:CapitalDistributionExceptionSchema.optional(),
   originalDividend:z.strictObject({sourceReference:reference, taxpayerSsn:ssn, record:OrdinaryQualifiedDividendSchema}),
 });
 const interestEvidence = z.strictObject({sourceReference:reference, taxpayerSsn:ssn, record:OrdinaryBankInterestSchema});
 const dividendOriginals = z.union([
-  dividendEvidence.extend({onlyDomesticDividendsAndWagesConfirmed:z.literal(true), capitalDistributionException:CapitalDistributionExceptionSchema.optional()}),
+  dividendEvidence.extend({onlyDomesticDividendsAndWagesConfirmed:z.literal(true)}),
   dividendEvidence.extend({onlyDomesticInterestDividendsAndWagesConfirmed:z.literal(true),
-    noOtherScheduleBTriggersConfirmed:z.literal(true), originalInterest:interestEvidence}),
+    noOtherScheduleBTriggersConfirmed:z.literal(true), originalInterest:interestEvidence,
+    combinedFundBankRecipientLastFour:z.string().regex(/^\d{4}$/u).optional()}),
 ]).refine(proof => d(proof.originalDividend.record.qualifiedDividends).isZero() || proof.holdingPeriodAndNoRelatedPaymentsConfirmed === true,
   "Confirm the holding period and related-payment facts for the reported qualified dividends.");
 
@@ -355,8 +357,16 @@ export function calculateOrdinaryW2WithQualifiedDividends(raw: unknown, original
       proof.sourceReference === workpaper.originalW2.sourceReference || proof.taxpayerSsn !== sources.taxpayer.primary.ssn.replaceAll("-", "") ||
       JSON.stringify(proof.record) !== JSON.stringify(row)) throw new Error("Reconcile the original dividend statement with the taxpayer and year.");
   const gain = d(row.totalCapitalGainDistributions);
-  const exception = "capitalDistributionException" in workpaper && workpaper.capitalDistributionException;
-  if (gain.gt(0) !== Boolean(exception) || (exception && (bank || exception.statementRecipientLastFour !== proof.taxpayerSsn.slice(-4)))) {
+  const exception = workpaper.capitalDistributionException;
+  const bankRecipient = "combinedFundBankRecipientLastFour" in workpaper ? workpaper.combinedFundBankRecipientLastFour : undefined;
+  if (exception && bank) {
+    if (!bank.payerTin || !bank.accountReference || !interestProof || bankRecipient !== interestProof.taxpayerSsn.slice(-4)) {
+      throw new Error("Match the original bank statement payer, account, and recipient to the combined bank and fund return.");
+    }
+  } else if (bankRecipient !== undefined) {
+    throw new Error("Reconcile the bank recipient with the current capital gain and interest sources.");
+  }
+  if (gain.gt(0) !== Boolean(exception) || (exception && exception.statementRecipientLastFour !== proof.taxpayerSsn.slice(-4))) {
     throw new Error("Review the original fund distribution, all capital gains and losses, and the opportunity fund deferral decision.");
   }
   const qualified = resolveDirectQualifiedDividend(row,{taxYear:row.taxYear, filingStatus:"single",spousePresent:false,asOfDate:observedThrough}).amount;
