@@ -180,7 +180,10 @@ export function calculatePA2026OrdinaryDependencies(input:TaxYearInput,p:PAOrdin
  const hasUnsupportedPrepayment=p.facts.payments.rows.some(row=>row.original.kind!=='extension'||sources.estimatedTaxReview2026!==undefined);
  // Ordinary facts replay admits a positive amount without a global locality only after matching every purchase original.
  const hasUnsupportedUseTax = !p.useTax.isZero() && (p.facts.useTax.locality !== undefined || sources.estimatedTaxReview2026 !== undefined);
- if(sources.otherStateTaxes.status!=='none_paid'||hasUnsupportedPrepayment||p.facts.payments.priorCredit.status!=='none'||hasUnsupportedUseTax)fail('other state payments, PA prepayments, carryforward or use tax require their separate methods');
+ // Spec: state/pa-reciprocal-ohio-refund.yaml#draft-2026. Ohio refunds reciprocal withholding; no PA credit.
+ const other=sources.otherStateTaxes;
+ const reciprocalOhioOnly=other.status==='actual_payments'&&other.reciprocalOhioRefundSources!==undefined&&other.residentCreditSources===undefined&&other.refundedDigitalSources===undefined&&other.refundedRoyaltySources===undefined&&other.pendingOIDOHSources===undefined;
+ if((other.status!=='none_paid'&&!reciprocalOhioOnly)||hasUnsupportedPrepayment||p.facts.payments.priorCredit.status!=='none'||hasUnsupportedUseTax)fail('other state payments, PA prepayments, carryforward or use tax require their separate methods');
  if (income.residencyStatus === 'resident' && r.residency.domicilePeriods.length === 2) {
   const formerDomicile = r.residency.domicilePeriods[0].state;
   const stateName = formerDomicile === 'FL' ? 'Florida' : formerDomicile === 'TX' ? 'Texas' : undefined;

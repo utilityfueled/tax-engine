@@ -7,6 +7,7 @@ import {isUSStateOrTerritoryCode} from './w2-state-local.js';
 import {z} from 'zod';
 import {PAResidentCreditSourcesSchema} from './pa-resident-credit-sources.js';
 import {PADigitalTaxRefundSourcesSchema} from './pa-digital-tax-refund-sources.js';
+import {PAReciprocalOhioRefundSourcesSchema} from './pa-reciprocal-ohio-refund.js';
 const answer=z.boolean().nullable(),reference=z.string(),originals=z.array(z.record(z.string(),z.unknown()));
 export function isPAOtherStateJurisdiction(code: string): boolean {
  return code !== 'PA' && isUSStateOrTerritoryCode(code);
@@ -34,7 +35,7 @@ export const PAOrdinaryReturnCompletionSourcesSchema=z.object({
  eitcChildInventory:PA2026EicChildInventorySchema.optional(),
  estimatedTaxReview2026:estimateReview2026.optional(),
  originalFederalSources:z.record(z.string(),z.unknown()),owner:z.object({firstName:z.string(),lastName:z.string(),ssn:z.string()}).strict(),
- otherStateTaxes:z.object({status:z.enum(['unknown','none_paid','actual_payments']),sourceReference:reference,allJurisdictionsAndPaymentsReviewedConfirmed:answer,residentCreditSources:PAResidentCreditSourcesSchema.optional(),refundedDigitalSources:PADigitalTaxRefundSourcesSchema.optional(),refundedRoyaltySources:PARoyaltyTaxRefundSourcesSchema.optional(),pendingOIDOHSources:PAOIDPendingOHAccountSchema.optional(),jurisdictions:z.array(z.object({state:z.string(),sourceReference:reference,sourceTaxYear:z.number().int().nullable(),accountName:z.string(),accountSsn:z.string(),completeThroughDate:z.string(),taxPaid:z.string(),incomeTaxWithheld:z.string()}).strict())}).strict(),
+ otherStateTaxes:z.object({status:z.enum(['unknown','none_paid','actual_payments']),sourceReference:reference,allJurisdictionsAndPaymentsReviewedConfirmed:answer,residentCreditSources:PAResidentCreditSourcesSchema.optional(),refundedDigitalSources:PADigitalTaxRefundSourcesSchema.optional(),reciprocalOhioRefundSources:PAReciprocalOhioRefundSourcesSchema.optional(),refundedRoyaltySources:PARoyaltyTaxRefundSourcesSchema.optional(),pendingOIDOHSources:PAOIDPendingOHAccountSchema.optional(),jurisdictions:z.array(z.object({state:z.string(),sourceReference:reference,sourceTaxYear:z.number().int().nullable(),accountName:z.string(),accountSsn:z.string(),completeThroughDate:z.string(),taxPaid:z.string(),incomeTaxWithheld:z.string()}).strict())}).strict(),
  restrictedCredits:z.object({status:z.enum(['unknown','none_available','actual_awards']),sourceReference:reference,allAwardsTransfersCarryforwardsReviewedConfirmed:answer,originalAwards:originals,originalTransfers:originals,originalCarryforwards:originals}).strict(),
  care:z.object({status:z.enum(['unknown','no_qualifying_expenses','actual_expenses']),sourceReference:reference,allCarePaymentSourcesReviewedConfirmed:answer,allEmployerBenefitsIncludedConfirmed:answer,originalCarePayments:originals,careSources:PAOrdinaryCareSourcesSchema.optional()}).strict(),
  nrk1:z.object({status:z.enum(['unknown','none_received','actual_statements']),sourceReference:reference,allReceivedStatementsReviewedConfirmed:answer,originalStatements:originals}).strict(),

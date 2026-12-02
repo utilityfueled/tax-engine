@@ -1,0 +1,28 @@
+form: "PA-OH-Reciprocal-Pairs"
+fullName: "Connected Pennsylvania and Ohio returns of one reciprocal commuter"
+taxYear: 2026
+reference: "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation"
+notes: |
+  Sources retrieved 2026-12-02: PA DOR Personal Income Tax Guide, Gross
+  Compensation, reciprocal agreements (current web page); Ohio 2025 IT 1040
+  booklet SHA256 931b21e7484ba96e561cf2346d8a7d2a8005bd990724b5903c9a90acede5f50e,
+  printed pages 12 (filing exception for IN/KY/MI/PA/WV wage-only
+  nonresidents), 20 (Schedule of Adjustments line 14 reciprocity wages) and 40
+  (IT RC column A excludes compensation earned in IN/KY/MI/PA/WV while an
+  Ohio resident); Ohio R.C. 5747.05(A)(2) effective 2025-09-30.
+  A pair is the two state returns of one fictional taxpayer built from one set
+  of federal originals. Each state's return claims only that state's W-2
+  withholding rows. The wages each return reports come from the same original
+  W-2 Box 1 and Box 16 rows. Neither state gives a resident credit for tax the
+  other state must refund under the agreement. 2026 results are provisional
+  drafts against unpublished 2026 forms.
+lines:
+  - line: "oh-2026-separate-pa-row"
+    description: "The 2026 Ohio PA-employee draft keeps a separate PA W-2 row out of Ohio"
+    formula: |
+      A full-year PA resident's original W-2 may print a PA row (Box 16 equal to
+      Box 1, any PA Box 17 with at most two decimals) beside the single OH row.
+      Ohio withholding remains the exact OH Box 17 reconciled to payroll; PA
+      Box 17 is never Ohio withholding. With OH 1000 and PA 1535 on 50000
+      wages: Ohio AGI 0, tax 0, withholding 1000, refund 1000.
+    testRef: "tests/engine/state/oh-2026-reciprocal-pa-row.test.ts::keeps a separate PA row out of the 2026 Ohio reciprocal refund"

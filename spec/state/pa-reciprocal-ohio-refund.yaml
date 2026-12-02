@@ -1,0 +1,87 @@
+form: "PA-Reciprocal-Ohio-Refund"
+fullName: "Full-year PA resident with Ohio tax withheld from reciprocal employee compensation"
+taxYear: 2026
+reference: "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation"
+notes: |
+  Sources retrieved 2026-12-02.
+  PA DOR Personal Income Tax Guide, Gross Compensation, reciprocal agreements
+  section (current web page, no revision stamp): PA has reciprocal agreements
+  with IN, MD, NJ, OH, VA and WV covering employee compensation only. A PA
+  resident whose employer withheld the other state's tax "must file for a
+  refund from that state"; the guide advises filing early so the refund
+  arrives before the PA payment due date. The withheld tax is therefore not
+  PA withholding and not tax paid to another state for the Schedule G-L
+  resident credit. The guide also states the Ohio exception: remuneration of a
+  PA resident 20-percent shareholder-employee of an Ohio S corporation for
+  Ohio services is not covered by the agreement and is taxed by Ohio.
+  Ohio 2025 IT 1040 instruction booklet
+  (https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf,
+  SHA256 931b21e7484ba96e561cf2346d8a7d2a8005bd990724b5903c9a90acede5f50e as
+  fetched 2026-12-02): printed page 12 says a full-year PA nonresident whose
+  only Ohio income is wages need not file; printed page 20, Schedule of
+  Adjustments line 14 deducts compensation earned in Ohio while a PA resident,
+  except compensation from a pass-through entity owned 20% or more
+  (R.C. 5733.40(A)(7), 5747.01(A)(33), 5747.05(A)(2)). The Ohio refund
+  return therefore reports zero Ohio tax on reciprocal wages and refunds the
+  Ohio withholding (IT 1040 line 14, whole dollars, refund line 26).
+  2026: the same agreement and statutes apply; no 2026 PA-40 or Ohio booklet
+  revision was published at retrieval, so 2026 results stay provisional and
+  draft-only. This method admits only a full-year PA-domiciled single owner
+  whose Ohio rows cover employee compensation for Ohio services, whose Ohio
+  refund return reports no other Ohio income, and who is not a 20%-or-more
+  pass-through owner of the employer. Everything else rejects explicitly.
+lines:
+  - line: "pa-compensation-unchanged"
+    description: "PA resident compensation stays fully taxable; Ohio withholding is neither PA withholding nor a resident credit"
+    formula: |
+      PA-40 line 1a keeps all actual compensation of a full-year PA resident.
+      PA-40 line 13 uses only actual PA rows. Schedule G-L credit for the Ohio
+      withholding is zero. For the 2025 control (wages 60000.25, OH Box 17
+      2000.60, PA Box 17 0): line 1a 60000, line 12 tax 60000 x 3.07% = 1842,
+      line 13 0, resident credit 0, tax due 1842. With no PA withholding or
+      estimates, 2025 REV-1630 interest is 90% x 1842 / 4 = 414.45 per
+      installment x (365 + 304 + 212 + 90) days x 0.000192 = 77.27, printed 77;
+      total due 1919, penalty code E.
+    testRef: "tests/engine/state/pa-reciprocal-ohio-refund.test.ts::PA resident keeps full Ohio-service wages taxable and claims no credit for refundable Ohio withholding"
+  - line: "ohio-refund-proof"
+    description: "Complete original-bound proof of the Ohio refund claim"
+    formula: |
+      Every original W-2 with a positive actual Ohio Box 17 row has exactly one
+      proof whose W-2 snapshot and exact-cent Ohio withholding match the
+      current original. The Ohio row wages cannot exceed the actual outside-PA
+      payroll compensation for that W-2. The Ohio claim is an IT 1040
+      nonresident return, filed or to be filed, reporting no other Ohio income,
+      deducting the Ohio row wages rounded half-up to whole dollars on
+      Schedule of Adjustments line 14 and requesting the Ohio withholding
+      rounded half-up to whole dollars as its refund. The PA other-state
+      history row for OH records the exact withholding and zero Ohio tax.
+    testRef: "tests/engine/state/pa-reciprocal-ohio-refund.test.ts::binds the Ohio refund claim to the actual original W-2 rows"
+  - line: "reciprocity-limits"
+    description: "Income or facts outside the agreement reject with a route"
+    formula: |
+      Unknown ownership, or a 20%-or-more owner of a pass-through employer,
+      is not reciprocal compensation; reject and route to the Ohio business
+      income return and PA Schedule G-L. Part-year or statutory residents,
+      spouses, unknown claim status, other Ohio income, a mismatched refund
+      or deduction, missing proof, a duplicate proof, or a proof for an
+      original without positive Ohio withholding all reject.
+    testRef: "tests/engine/state/pa-reciprocal-ohio-refund.test.ts::rejects compensation and facts outside the reciprocal agreement"
+  - line: "draft-2026"
+    description: "The same method applies to the provisional 2026 draft"
+    formula: |
+      For 2026, wages 75000 with PA Box 17 2303 and, in error, OH Box 17
+      1000: PA tax 75000 x 3.07% = 2302.50, printed 2303 (PA-40 whole-dollar
+      half-up), PA withholding 2303, resident credit
+      0, balance 0, overpayment 0; the Ohio 1000 is refunded by Ohio. The 2026
+      draft has no published 2027 REV-1630 rate, so a PA balance with
+      underpayment interest stays held by the PA lane's draft dependency gate.
+      The draft remains review-only with final-2026-forms-unqualified.
+    testRef: "tests/engine/state/pa-reciprocal-ohio-refund.test.ts::applies the same reciprocal refund method to the provisional 2026 PA draft"
+  - line: "pa-paper-review"
+    description: "The 2025 PA-40 review prints the resident return without the Ohio cash"
+    formula: |
+      The existing source-bound PA-40 review mapping replays the same return.
+      2025 control prints line 1a 60000, line 11 60000, line 12 1842, line 13
+      blank or 0, line 22 blank or 0, line 26 1842, line 27 77, line 28 1919.
+      Neither the Ohio withholding 2000.60 nor the Ohio refund 2001 prints.
+    testRef: "tests/pdf/pa-reciprocal-ohio-refund-review.test.ts::prints the PA resident return without Ohio withholding or a resident credit"

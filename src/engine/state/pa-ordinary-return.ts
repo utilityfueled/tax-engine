@@ -12,6 +12,7 @@ import {calculatePAInvestmentWithholdingAccount} from './pa-investment-withholdi
 import type { PAOrdinaryEmployeeSourcesResult } from "./pa-ordinary-employee-sources.js";
 import {calculatePAResidentCreditSources,type PAResidentCreditSourcesResult} from './pa-resident-credit-sources.js';
 import {calculatePADigitalTaxRefundSources} from './pa-digital-tax-refund-sources.js';
+import {calculatePAReciprocalOhioRefundSources,type PAReciprocalOhioRefundResult} from './pa-reciprocal-ohio-refund-sources.js';
 import {isPAOtherStateJurisdiction,PAOrdinaryReturnCompletionSourcesSchema,type PAOrdinaryReturnCompletionSources} from '@/models/pa-ordinary-return-completion.js';
 export type {PAOrdinaryReturnCompletionSources} from '@/models/pa-ordinary-return-completion.js';
 import {sha256} from '@noble/hashes/sha2.js';
@@ -41,6 +42,7 @@ export interface PAOrdinaryReturnResult {
  schoolDistrictCode:string;dependentChildren:number;timingStatus:'filed'|'expected';
  employeeSources?:PAOrdinaryEmployeeSourcesResult;
  residentCreditSources?:PAResidentCreditSourcesResult;
+ reciprocalOhioRefund?:PAReciprocalOhioRefundResult;
  pendingBusinessAccounts?:PABusinessPendingAccountResult[];
  pendingOIDOHAccount?:PAOIDPendingOHAccountResult;
  scheduleDC?:ScheduleDCResult;pa40:PA40Result;scheduleA:PAScheduleAResult;scheduleB:PAScheduleBResult;scheduleC?:PAScheduleCResult;scheduleD?:PAScheduleDResult;scheduleE?:PAScheduleEResult;scheduleSP:ScheduleSPResult;rev1630:REV1630Result;workingCredit:PAWorkingPennsylvaniansTaxCreditResult;
@@ -56,7 +58,7 @@ function money(value:unknown):Decimal{if(typeof value!=='string'||!/^\d+(\.\d+)?
 function stable(value:unknown):string{if(Array.isArray(value))return '['+value.map(stable).join(',')+']';if(value&&typeof value==='object')return '{'+Object.entries(value).filter(([,v])=>v!==undefined).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>JSON.stringify(k)+':'+stable(v)).join(',')+'}';return JSON.stringify(value)??'null';}
 const ssn=(value:string)=>value.replace(/\D/g,'');
 const name=(value:string)=>value.trim().replace(/\s+/g,' ').toUpperCase();
-function completeCreditSources(input:TaxYearInput,sources:PAOrdinaryReturnCompletionSources,asOf:string,ordinaryRaw:unknown,unemployment?:PA2026GovernmentUnemploymentContext):{residentCredit:PAResidentCreditSourcesResult|undefined;localBoundary:PAOrdinaryReturnResult['localBoundary']}{
+function completeCreditSources(input:TaxYearInput,sources:PAOrdinaryReturnCompletionSources,asOf:string,ordinaryRaw:unknown,unemployment?:PA2026GovernmentUnemploymentContext):{residentCredit:PAResidentCreditSourcesResult|undefined;reciprocalOhio:PAReciprocalOhioRefundResult|undefined;localBoundary:PAOrdinaryReturnResult['localBoundary']}{
  const t=input.taxpayer.primary,y=input.taxpayer.taxYear;
  if(sources.sourceTaxYear!==y||sources.sourceFactsConfirmed!==true||stable(sources.owner)!==stable({firstName:t.firstName,lastName:t.lastName,ssn:t.ssn}))fail('confirm complete actual owner/year sources');ref(sources.sourceReference);
  if(stable(sources.originalFederalSources)!==stable(snapshotPAOrdinaryReturnOriginals(input)))fail('completion original snapshot is stale; reconfirm actual original sources');
@@ -66,17 +68,19 @@ function completeCreditSources(input:TaxYearInput,sources:PAOrdinaryReturnComple
  const pendingNY=pendingBusinessAccounts[0];
  const other=sources.otherStateTaxes;ref(other.sourceReference);
  validatePAOutboundNonresidentJurisdictions(input,other.jurisdictions);
+ // Spec: state/pa-reciprocal-ohio-refund.yaml. Ohio refunds this withholding; never PA cash or credit.
+ const reciprocalOhio=other.reciprocalOhioRefundSources===undefined?undefined:calculatePAReciprocalOhioRefundSources(input,other.reciprocalOhioRefundSources,asOf);
  const pendingOH=other.pendingOIDOHSources===undefined?undefined:calculatePAOIDPendingOHAccount(input,other.pendingOIDOHSources,asOf);
- if(pendingOH&&(pendingNY||other.residentCreditSources!==undefined||other.refundedDigitalSources!==undefined||other.refundedRoyaltySources!==undefined||settledInvestmentAccounts.length>0))fail('mixed pending Ohio OID and other payment methods require their actual successor');
+ if(pendingOH&&(pendingNY||reciprocalOhio!==undefined||other.residentCreditSources!==undefined||other.refundedDigitalSources!==undefined||other.refundedRoyaltySources!==undefined||settledInvestmentAccounts.length>0))fail('mixed pending Ohio OID and other payment methods require their actual successor');
  if(pendingOH&&other.status!=='actual_payments')fail('actual pending Ohio OID remittance requires complete actual-payments history');
- if(pendingNY&&(other.residentCreditSources!==undefined||other.refundedDigitalSources!==undefined||other.refundedRoyaltySources!==undefined||settledInvestmentAccounts.length>0))fail('mixed pending business and other payment methods require their actual successor');
+ if(pendingNY&&(reciprocalOhio!==undefined||other.residentCreditSources!==undefined||other.refundedDigitalSources!==undefined||other.refundedRoyaltySources!==undefined||settledInvestmentAccounts.length>0))fail('mixed pending business and other payment methods require their actual successor');
  if(pendingNY&&other.status!=='actual_payments')fail('actual pending business remittance requires complete actual-payments history');
  if(other.allJurisdictionsAndPaymentsReviewedConfirmed!==true||other.status==='unknown')fail('actual complete other-state credit eligibility/payment history is unknown');
- if(other.status==='none_paid'&&(other.residentCreditSources!==undefined||other.refundedDigitalSources!==undefined||other.refundedRoyaltySources!==undefined||settledInvestmentAccounts.length>0))fail('a no-paid history cannot suppress supplied actual payment or settled investment originals');
- if([other.residentCreditSources,other.refundedDigitalSources,other.refundedRoyaltySources,...(settledInvestmentAccounts.length?[settledInvestmentAccounts]:[])].filter(value=>value!==undefined).length>1)fail('mixed resident-credit and actual refund packets or settled investment payment methods require their actual source successor');
+ if(other.status==='none_paid'&&(reciprocalOhio!==undefined||other.residentCreditSources!==undefined||other.refundedDigitalSources!==undefined||other.refundedRoyaltySources!==undefined||settledInvestmentAccounts.length>0))fail('a no-paid history cannot suppress supplied actual payment or settled investment originals');
+ if([reciprocalOhio,other.residentCreditSources,other.refundedDigitalSources,other.refundedRoyaltySources,...(settledInvestmentAccounts.length?[settledInvestmentAccounts]:[])].filter(value=>value!==undefined).length>1)fail('mixed resident-credit and actual refund packets or settled investment payment methods require their actual source successor');
  const refundedRoyalty=other.refundedRoyaltySources===undefined?undefined:calculatePARoyaltyTaxRefundSources(input,ordinaryRaw,other.refundedRoyaltySources);
  const refundedDigital=other.refundedDigitalSources===undefined?undefined:calculatePADigitalTaxRefundSources(input,ordinaryRaw,other.refundedDigitalSources);
- if(other.status==='actual_payments'&&!other.residentCreditSources&&!refundedDigital&&!refundedRoyalty&&!settledInvestmentAccounts.length&&!pendingNY&&!pendingOH)fail('actual paid history requires complete original resident-credit or actual full-refund sources');
+ if(other.status==='actual_payments'&&!reciprocalOhio&&!other.residentCreditSources&&!refundedDigital&&!refundedRoyalty&&!settledInvestmentAccounts.length&&!pendingNY&&!pendingOH)fail('actual paid history requires complete original resident-credit or actual full-refund sources');
  const residentCredit=other.status==='actual_payments'&&other.residentCreditSources!==undefined?calculatePAResidentCreditSources(input,ordinaryRaw,other.residentCreditSources):undefined;
  if(residentCredit&&!residentCredit.perState.length)fail('empty actual credit claims cannot establish positive complete other-state payment history');
  const states=new Set<string>();
@@ -88,6 +92,8 @@ function completeCreditSources(input:TaxYearInput,sources:PAOrdinaryReturnComple
    const original=other.residentCreditSources?.claims.find(claim=>claim.state===row.state);if(!original)return fail('actual claimed state originals are missing');
    const withheld=original.payments.filter(payment=>payment.kind==='withholding').reduce((total,payment)=>total.plus(payment.amountAppliedToTax),new CreditMoney(0));
    if(!money(row.taxPaid).eq(actual.actualNetPayments)||!money(row.incomeTaxWithheld).eq(withheld))fail('complete other-state history does not reconcile actual net payments and withholding originals');
+  }else if(reciprocalOhio&&row.state==='OH'){
+   if(!money(row.taxPaid).isZero()||!money(row.incomeTaxWithheld).eq(reciprocalOhio.ohioWithholding))fail('Ohio history must record the exact reciprocal withholding and zero Ohio tax');
   }else if(pendingOH&&row.state==='OH'){
    if(!money(row.taxPaid).eq(pendingOH.actualNetRemittances)||!money(row.incomeTaxWithheld).eq(pendingOH.actualWithholding)||!pendingOH.paCredit.isZero())fail('actual pending Ohio OID cash history must reconcile exact net remittances and gross withholding');
   }else if(pendingNY&&row.state==='NY'){
@@ -101,6 +107,7 @@ function completeCreditSources(input:TaxYearInput,sources:PAOrdinaryReturnComple
  if(residentCredit?.perState.some(claim=>!states.has(claim.state)))fail('each actual claimed jurisdiction requires matching complete payment history');
  if(refundedRoyalty&&!states.has('MI'))fail('actual MI refunded royalty originals require complete matching jurisdiction history');
  if(refundedDigital&&!states.has('VA'))fail('actual VA refunded digital originals require complete matching jurisdiction history');
+ if(reciprocalOhio&&!states.has('OH'))fail('actual reciprocal Ohio refund requires complete matching Ohio history');
  if(pendingOH&&!states.has('OH'))fail('actual pending Ohio OID requires complete matching jurisdiction history');
  if(pendingNY&&!states.has('NY'))fail('actual pending NY business requires complete matching jurisdiction history');
  if(settledInvestmentAccounts.some(account=>!states.has(account.state)))fail('actual settled investment account requires matching complete jurisdiction history');
@@ -113,7 +120,7 @@ function completeCreditSources(input:TaxYearInput,sources:PAOrdinaryReturnComple
  for(const [index,w] of input.w2s.entries()){
   const actualRows=actualW2Rows[index];
   if(actualRows!==undefined){
-   if(actualRows.stateRows.some(row=>row.state!=='PA'&&row.withheld.gt(0)&&!residentCredit?.perState.some(claim=>claim.state===row.state)))fail('actual positive other-state withholding requires its source-qualified credit/refund successor');
+   if(actualRows.stateRows.some(row=>row.state!=='PA'&&row.withheld.gt(0)&&!residentCredit?.perState.some(claim=>claim.state===row.state)&&!(row.state==='OH'&&reciprocalOhio?.coveredOriginalIndices.includes(index))))fail('actual positive other-state withholding requires its source-qualified credit/refund successor');
   }else if(w.state&&w.state!=='PA'&&money(w.stateTaxWithheld).gt(0)&&!residentCredit?.perState.some(claim=>claim.state===w.state))fail('actual other-state withholding requires its source-qualified credit successor');
  }
  for(const b of input.form1099Int)if(b.state&&b.state!=='PA'&&money(b.stateWithheld).gt(0))fail('actual other-state bank withholding requires its credit successor');
@@ -149,7 +156,7 @@ function completeCreditSources(input:TaxYearInput,sources:PAOrdinaryReturnComple
   status: 'separate_return_required', jurisdictions,
   ...(reportedW2LocalRows.length ? {reportedW2LocalRows} : {}),
  };
- const relief=sources.lateFilingRelief;ref(relief.sourceReference);if(relief.status!=='no_actual_relief_records'||relief.allActualReliefSourcesReviewedConfirmed!==true||relief.originalAgencyRelief.length)fail('actual late-filing relief records require their separate source method'); return {residentCredit,localBoundary};
+ const relief=sources.lateFilingRelief;ref(relief.sourceReference);if(relief.status!=='no_actual_relief_records'||relief.allActualReliefSourcesReviewedConfirmed!==true||relief.originalAgencyRelief.length)fail('actual late-filing relief records require their separate source method'); return {residentCredit,reciprocalOhio,localBoundary};
 }
 export interface PA2026OrdinaryDraftResult {
  kind:'pa-2026-ordinary-source-draft';taxYear:2026;pa:PAOrdinaryReturnResult;
@@ -186,7 +193,7 @@ function composePAOrdinaryReturn(input:TaxYearInput,ordinaryRaw:unknown,completi
  const zeroFloor=(value:Decimal):Decimal=>publicOrdinaryMoney(Money.max(value,0));
  const parsed=PAOrdinaryReturnCompletionSourcesSchema.safeParse(completionRaw);if(!parsed.success)return fail('complete actual completion source shape is unknown or unsupported');const sources=parsed.data;
  const p=calculatePAOrdinaryReturnFacts(input,ordinaryRaw,unemployment),year=p.taxYear;
- const {residentCredit,localBoundary}=completeCreditSources(input,sources,p.timing.asOfDate,ordinaryRaw,unemployment);
+ const {residentCredit,reciprocalOhio,localBoundary}=completeCreditSources(input,sources,p.timing.asOfDate,ordinaryRaw,unemployment);
  if(p.timing.date<`${year+1}-01-01`)return fail('an original annual filing cannot predate the end of its actual tax year');
  const income=calculatePAResidencySources(input,(input as TaxYearInput&{paResidencySources?:unknown}).paResidencySources,unemployment);
  const today=year===2026&&sources.care.status==='actual_expenses'?currentLocalCivilDate():p.timing.asOfDate;
@@ -259,11 +266,12 @@ function composePAOrdinaryReturn(input:TaxYearInput,ordinaryRaw:unknown,completi
  }
  for(const row of localBoundary.reportedW2LocalRows ?? [])audit.record('PA-Ordinary-Return',`reported-local-${row.originalIndex}-${row.printedRow}`,'Actual reported local withholding',row.withheld,'Actual original W2 local row only; excluded from PA withholding credit',{originalIndex:String(row.originalIndex),printedRow:String(row.printedRow),accountHolder:row.accountHolder});
  if(residentCredit)audit.merge(residentCredit.lines);
+ if(reciprocalOhio)audit.merge(reciprocalOhio.lines);
  const pendingBusinessAccounts=(input.paResidencySources?.businesses??[]).flatMap(b=>b.pendingNYAccountSources===undefined?[]:[calculatePABusinessPendingAccountSources(input,b.pendingNYAccountSources,p.timing.asOfDate)]);
  const pendingOIDOHAccount=sources.otherStateTaxes.pendingOIDOHSources===undefined?undefined:calculatePAOIDPendingOHAccount(input,sources.otherStateTaxes.pendingOIDOHSources,p.timing.asOfDate);
  if(pendingOIDOHAccount)audit.merge(pendingOIDOHAccount.lines);
  if(scheduleDC)audit.merge(scheduleDC.lines);
  audit.merge(income.lines);audit.merge(p.lines);audit.merge(scheduleSP.lines);audit.merge(rev1630.lines);audit.merge(workingCredit.lines);audit.merge(pa40.lines);
- const blockers=['review-only-not-qualified-for-filing','separate-local-return-required',...(income.nrk1Withholding===undefined?[]:['original-pa-nrk1-attachment-required']),...(year===2026?['final-2026-forms-unqualified']:[]),...(workingCredit.credit.gt(0)?['filed-federal1040-copy-required-for-department-processing']:[])];
- return {dependencyProof,actualBalancePayment,result:{taxYear:year,sourceCommitment:commitment,methodVersion:'pa-ordinary-return-v1',residencyStatus:income.residencyStatus,filingChoice:p.paFilingChoice,schoolDistrictCode:income.schoolDistrictCode,dependentChildren:p.spDependentChildren,timingStatus:p.timing.kind as 'filed'|'expected',...(income.employeeSources?{employeeSources:income.employeeSources}:{}),...(residentCredit?{residentCreditSources:residentCredit}:{}),...(pendingBusinessAccounts.length?{pendingBusinessAccounts}:{}),...(pendingOIDOHAccount?{pendingOIDOHAccount}:{}),...(scheduleDC?{scheduleDC}:{}),pa40,scheduleA:income.scheduleA,scheduleB:income.scheduleB,...(income.scheduleC?{scheduleC:income.scheduleC}:{}),...(income.scheduleD?{scheduleD:income.scheduleD}:{}),...(income.royaltySources?.scheduleE?{scheduleE:income.royaltySources.scheduleE}:{}),scheduleSP,rev1630,workingCredit,wptcProcessing:{stage:'department-processing-reference',credit:workingCredit.credit,creditAppliedToTaxDue:applied,remainingTaxDueBeforePenalties:zeroFloor(localMoney(pa40.taxDue).minus(applied)),additionalOverpaymentBeforePenalties:zeroFloor(localMoney(workingCredit.credit).minus(pa40.taxDue))},refundDisposition:{refund:p.refundRequested,nextYearCredit:p.nextYearCreditRequested,donations:p.donations},penaltyCode:rev1630.totalInterest.gt(0)?latePenalty.gt(0)?'B':'E':latePenalty.gt(0)?'L':null,localBoundary,readiness:{formStatus:year===2026?'draft_2026_review_only':'actual_2025_review_only',filingEligible:false,blockers},lines:audit.getLines()}};
+ const blockers=['review-only-not-qualified-for-filing','separate-local-return-required',...(income.nrk1Withholding===undefined?[]:['original-pa-nrk1-attachment-required']),...(year===2026?['final-2026-forms-unqualified']:[]),...(reciprocalOhio?['separate-ohio-it1040-reciprocal-refund-claim-required']:[]),...(workingCredit.credit.gt(0)?['filed-federal1040-copy-required-for-department-processing']:[])];
+ return {dependencyProof,actualBalancePayment,result:{taxYear:year,sourceCommitment:commitment,methodVersion:'pa-ordinary-return-v1',residencyStatus:income.residencyStatus,filingChoice:p.paFilingChoice,schoolDistrictCode:income.schoolDistrictCode,dependentChildren:p.spDependentChildren,timingStatus:p.timing.kind as 'filed'|'expected',...(income.employeeSources?{employeeSources:income.employeeSources}:{}),...(residentCredit?{residentCreditSources:residentCredit}:{}),...(reciprocalOhio?{reciprocalOhioRefund:reciprocalOhio}:{}),...(pendingBusinessAccounts.length?{pendingBusinessAccounts}:{}),...(pendingOIDOHAccount?{pendingOIDOHAccount}:{}),...(scheduleDC?{scheduleDC}:{}),pa40,scheduleA:income.scheduleA,scheduleB:income.scheduleB,...(income.scheduleC?{scheduleC:income.scheduleC}:{}),...(income.scheduleD?{scheduleD:income.scheduleD}:{}),...(income.royaltySources?.scheduleE?{scheduleE:income.royaltySources.scheduleE}:{}),scheduleSP,rev1630,workingCredit,wptcProcessing:{stage:'department-processing-reference',credit:workingCredit.credit,creditAppliedToTaxDue:applied,remainingTaxDueBeforePenalties:zeroFloor(localMoney(pa40.taxDue).minus(applied)),additionalOverpaymentBeforePenalties:zeroFloor(localMoney(workingCredit.credit).minus(pa40.taxDue))},refundDisposition:{refund:p.refundRequested,nextYearCredit:p.nextYearCreditRequested,donations:p.donations},penaltyCode:rev1630.totalInterest.gt(0)?latePenalty.gt(0)?'B':'E':latePenalty.gt(0)?'L':null,localBoundary,readiness:{formStatus:year===2026?'draft_2026_review_only':'actual_2025_review_only',filingEligible:false,blockers},lines:audit.getLines()}};
 }

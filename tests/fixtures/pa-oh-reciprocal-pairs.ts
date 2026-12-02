@@ -1,0 +1,170 @@
+/** Fictional PA/Ohio reciprocal commuters. One set of federal originals feeds both state returns.
+ * Expected amounts live in the tests and spec, derived before any engine output. */
+import Decimal from 'decimal.js';
+import { TaxYearInputSchema, type TaxYearInput } from '@/models/inputs.js';
+import { PAOrdinaryReturnFactsSchema } from '@/models/pa-ordinary-return-facts.js';
+import { snapshotPAOrdinaryReturnOriginals } from '@/engine/state/pa-ordinary-return-facts.js';
+import { reciprocalOhioWageFixture } from './oh-reciprocal-wage-sources.js';
+import { ohio2026PaReciprocalFixture } from './oh-2026-pa-reciprocal-return.js';
+import { ohio2026OrdinaryFixture, rebindOhio2026Ordinary } from './oh-2026-ordinary-return.js';
+import type { OhioReciprocalWageSources } from '@/models/ohio-reciprocal-wage-sources.js';
+
+type W2 = TaxYearInput['w2s'][number];
+const sp = Object.fromEntries(['2', '3', '4', '5', '7', '8', '9', '10'].map(line => [line, { status: 'known_none', sourceReference: `Fictional SP category ${line}`, entries: [] }]));
+
+/** Federal originals only: the Ohio packets are removed so each state sees the same W-2. */
+export function federalOriginals(input: TaxYearInput): TaxYearInput {
+  const { ohioResidency: _r, ohioPayments: _p, ...original } = structuredClone(input);
+  return TaxYearInputSchema.parse(original);
+}
+
+export interface PAResidentOptions {
+  /** Tax still due after PA withholding, paid with the return. */
+  remainingTax: string;
+  outsidePA?: 'all' | 'none';
+  otherState: 'none_paid' | 'ohio_reciprocal_refund';
+  claimStatus?: 'filed' | 'will_file';
+}
+
+/** Full-year PA resident built around existing federal originals; payroll services are all in Ohio. */
+export function paResidentFromOriginals(originals: TaxYearInput, options: PAResidentOptions) {
+  const input = structuredClone(originals) as TaxYearInput & Record<string, unknown>;
+  const year = input.taxpayer.taxYear, t = input.taxpayer.primary;
+  const owner = { firstName: t.firstName, lastName: t.lastName, ssn: t.ssn };
+  const w2 = input.w2s[0] as W2;
+  const outside = options.outsidePA ?? 'all';
+  const residency = {
+    sourceTaxYear: year, sourceReference: 'Fictional PA domicile, abode, presence and payroll originals', sourceFactsConfirmed: true,
+    owner: { accountHolder: 'primary', originalTaxpayer: owner },
+    residency: { status: 'resident', sourceReference: 'Fictional full-year PA domicile records', factsConfirmed: true,
+      domicilePeriods: [{ from: `${year}-01-01`, through: `${year}-12-31`, state: 'PA', daysInPA: 250 }],
+      paPermanentAbodePeriods: [{ from: `${year}-01-01`, through: `${year}-12-31` }], outsidePAPermanentAbodePeriods: [],
+      moveAbandonmentNewDomicileAndPresenceConfirmed: false, dec31PrincipalResidenceState: 'PA', schoolDistrictCode: '02745', schoolDistrictName: 'Pittsburgh' },
+    wages: [{ originalIndex: 0, sourceTaxYear: year, sourceReference: 'Fictional W-2 original', sourceFactsConfirmed: true, original: structuredClone(w2),
+      ordinaryCashCompensationOnlyConfirmed: true, noPAFederalCompensationDifferencesConfirmed: true, currentUncorrectedNonvoidOriginalConfirmed: true, allOriginalBoxesKnownConfirmed: true,
+      payroll: [{ sourceReference: 'Fictional annual payroll register', paidOn: `${year}-12-31`, serviceFrom: `${year}-01-01`, serviceThrough: `${year}-12-31`,
+        grossCompensation: w2.wages, paServicesCompensation: outside === 'all' ? '0' : w2.wages, outsidePAServicesCompensation: outside === 'all' ? w2.wages : '0' }] }],
+    interest: [], otherPAIncomeClassesConfirmedNone: true, otherPAAdjustmentsConfirmedNone: true,
+  };
+  input.paResidencySources = residency;
+  const asOfDate = `${year + 1}-03-01`;
+  const due = options.remainingTax;
+  const facts = PAOrdinaryReturnFactsSchema.parse({ sourceTaxYear: year, sourceReference: 'Fictional complete PA return facts', sourceFactsConfirmed: true,
+    originalFederalSources: snapshotPAOrdinaryReturnOriginals(input), owner: { accountHolder: 'primary', originalTaxpayer: owner },
+    filing: { choice: 'S', maritalStatus: 'unmarried', aliveEntireYear: true, finalReturnReason: '', noPATaxableIncomeNextYearConfirmed: false, claimedAsDependentOnAnotherReturn: false, dependentChildren: [], sourceReference: 'Fictional marital and dependency records', factsConfirmed: true },
+    payments: { allPaymentsIncludedConfirmed: true, rows: [], priorReturn: { status: 'no_return', sourceReference: 'Fictional prior return search' }, priorCredit: { status: 'none', sourceReference: 'Fictional no prior credit' } },
+    timing: { kind: 'expected', date: `${year + 1}-04-15`, asOfDate, filingExtension: 'none', paymentExtension: 'none', returnKind: 'original',
+      remainingTaxPayment: due === '0' ? { status: 'no_remaining_tax', sourceReference: 'Fictional withholding covers the tax' }
+        : { status: 'expected_payment', date: `${year + 1}-04-15`, amountAppliedToTax: due, sourceReference: 'Fictional planned PA balance payment' } },
+    useTax: { status: 'none', sourceReference: 'Fictional no taxable purchases' }, sp: { categories: sp, allWorldwideSourcesCompleteConfirmed: true },
+    disposition: { kind: 'no_overpayment', sourceReference: 'Fictional no overpayment', refundRequested: '0', nextYearCreditRequested: '0', donations: [] } });
+  const ohioRows = w2.stateLocalSources?.stateRows.filter(row => row.state === 'OH') ?? [];
+  const ohioWithheld = ohioRows.reduce((sum, row) => sum.plus(row.withheld), new Decimal(0));
+  const ohioWages = ohioRows.reduce((sum, row) => sum.plus(row.wages), new Decimal(0));
+  const reciprocal = options.otherState === 'ohio_reciprocal_refund';
+  const sources = {
+    sourceTaxYear: year, sourceReference: 'Fictional complete current eligibility records', sourceFactsConfirmed: true,
+    originalFederalSources: snapshotPAOrdinaryReturnOriginals(input), owner,
+    otherStateTaxes: { status: reciprocal ? 'actual_payments' : 'none_paid', sourceReference: 'Fictional complete other-state account records', allJurisdictionsAndPaymentsReviewedConfirmed: true,
+      jurisdictions: [{ state: 'OH', sourceReference: 'Fictional complete Ohio account history', sourceTaxYear: year, accountName: `${t.firstName} ${t.lastName}`, accountSsn: t.ssn,
+        completeThroughDate: asOfDate, taxPaid: '0', incomeTaxWithheld: reciprocal ? ohioWithheld.toFixed() : '0' }],
+      ...(reciprocal ? { reciprocalOhioRefundSources: {
+        sourceTaxYear: year, sourceReference: 'Fictional Ohio reciprocal refund records', sourceFactsConfirmed: true, owner,
+        originals: [{ originalIndex: 0, sourceReference: 'Fictional W-2 Ohio row and employer statement', sourceFactsConfirmed: true, originalW2: structuredClone(w2),
+          ohioWithheld: ohioWithheld.toFixed(), employeeCompensationOnlyConfirmed: true, ohioServicesWhilePAResidentConfirmed: true, employerOwnership: 'not_pass_through_owner' }],
+        ohioRefundClaim: { sourceTaxYear: year, sourceReference: 'Fictional Ohio IT 1040 nonresident refund return', form: 'IT 1040', ohioResidency: 'nonresident',
+          status: options.claimStatus ?? 'will_file', filedOn: options.claimStatus === 'filed' ? `${year + 1}-02-15` : '', noOtherOhioIncomeConfirmed: true,
+          reciprocityWagesDeducted: ohioWages.toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toFixed(), refundRequested: ohioWithheld.toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toFixed() } } } : {}) },
+    restrictedCredits: { status: 'none_available', sourceReference: 'Fictional award records', allAwardsTransfersCarryforwardsReviewedConfirmed: true, originalAwards: [], originalTransfers: [], originalCarryforwards: [] },
+    care: { status: 'no_qualifying_expenses', sourceReference: 'Fictional care records', allCarePaymentSourcesReviewedConfirmed: true, allEmployerBenefitsIncludedConfirmed: true, originalCarePayments: [] },
+    nrk1: { status: 'none_received', sourceReference: 'Fictional statement records', allReceivedStatementsReviewedConfirmed: true, originalStatements: [] },
+    local: { status: 'separate_return_required', sourceReference: 'Fictional local records', allResidentAndWorkJurisdictionsReviewedConfirmed: true, jurisdictions: [{ name: 'Fictional Pittsburgh earned income tax', sourceReference: 'Fictional local obligation record', returnRequired: true }] },
+    lateFilingRelief: { status: 'no_actual_relief_records', sourceReference: 'Fictional correspondence records', allActualReliefSourcesReviewedConfirmed: true, originalAgencyRelief: [] },
+  };
+  return { input, facts, sources };
+}
+export type PAResidentPacket = ReturnType<typeof paResidentFromOriginals>;
+
+/** Rebind every PA snapshot after an explicit edit to the federal originals. */
+export function rebindPAResident(packet: PAResidentPacket) {
+  const w2 = packet.input.w2s[0] as W2;
+  const residency = packet.input.paResidencySources as { wages: Array<{ original: unknown }> };
+  residency.wages[0].original = structuredClone(w2);
+  packet.facts.originalFederalSources = snapshotPAOrdinaryReturnOriginals(packet.input);
+  packet.sources.originalFederalSources = snapshotPAOrdinaryReturnOriginals(packet.input);
+  const proof = packet.sources.otherStateTaxes.reciprocalOhioRefundSources;
+  if (proof) proof.originals[0].originalW2 = structuredClone(w2);
+}
+
+/** Scenario 1, 2025 control. Case B: Ohio withheld in error (W-2 rows PA 60000.25/0 and OH 60000.25/2000.60). */
+export function paResidentOhioCommuter2025() {
+  const ohio = reciprocalOhioWageFixture('60000.25', '2000.60');
+  const pa = paResidentFromOriginals(federalOriginals(ohio.input), { remainingTax: '1842', otherState: 'ohio_reciprocal_refund' });
+  return { ohio, pa };
+}
+
+/** Scenario 1, provisional 2026. Case B: the employer withheld PA tax (2303) and, in error, Ohio tax (1000) on 75000.
+ * 75000 clears every 2026 EIC phase-out, which the PA 2026 draft requires of wage-only returns. */
+export function paResidentOhioCommuter2026() {
+  const ohio = ohio2026PaReciprocalCommuter('75000', '1000');
+  addPennsylvaniaRowToOhio2026Reciprocal(ohio, '75000', '2303');
+  const pa = paResidentFromOriginals(federalOriginals(ohio.input), { remainingTax: '0', otherState: 'ohio_reciprocal_refund' });
+  return { ohio, pa };
+}
+
+type Ohio2026Packet = ReturnType<typeof ohio2026PaReciprocalFixture>;
+/** Add the employer's separate PA row to the one 2026 original and rebind every Ohio snapshot of it. */
+export function addPennsylvaniaRowToOhio2026Reciprocal(packet: Ohio2026Packet, wages: string, withheld: string) {
+  const w2 = packet.input.w2s[0];
+  const reporting = w2?.stateLocalSources;
+  if (!w2 || !reporting) throw new Error('Fictional 2026 W-2 state rows required');
+  reporting.stateReporting = 'multiple';
+  reporting.stateRows.push({ printedRow: 2, sourceReference: 'FICTIONAL-2026-PA-ROW', state: 'PA', employerStateIDStatus: 'reported', employerStateID: 'FICTIONAL-PA-ID', wages, withheld });
+  const { stateLocalSources: _sources, ...original } = w2;
+  reporting.originalW2 = structuredClone(original);
+  packet.sources.reciprocalWageSources.originalW2 = structuredClone(w2);
+  const residency = packet.input.ohioResidency;
+  if (!residency?.reciprocalWageSources) throw new Error('Fictional Ohio reciprocal residency required');
+  residency.reciprocalWageSources.originalW2 = structuredClone(w2);
+  rebindOhio2026Ordinary(packet);
+}
+
+/** The existing 2026 PA-employee original builder, with explicit wages. */
+export function ohio2026PaReciprocalCommuter(wages: string, withholding: string): Ohio2026Packet {
+  const ordinary = ohio2026OrdinaryFixture('nonresident', wages, wages);
+  const w2 = ordinary.input.w2s[0];
+  const owner = ordinary.input.ohioResidency?.owners[0];
+  const employment = ordinary.sources.employmentOriginals[0];
+  if (!w2 || !owner || !employment || !w2.stateLocalSources) throw new Error('Complete fictional source fixture required');
+  const state = w2.stateLocalSources.stateRows[0];
+  if (!state) throw new Error('Actual fictional OH original row required');
+  w2.stateTaxWithheld = withholding;
+  state.withheld = withholding;
+  const { stateLocalSources: _sources, ...originalW2 } = w2;
+  w2.stateLocalSources.originalW2 = structuredClone(originalW2);
+  owner.periods = [{ from: '2026-01-01', to: '2026-12-31', domicileState: 'PA' }];
+  employment.serviceRows = [{ sourceId: 'FICTIONAL-2026-OH-PAYROLL', sourceReference: 'FICTIONAL-2026-OH-PAYROLL-ORIGINAL',
+    from: '2026-01-01', to: '2026-12-31', paymentDate: '2026-12-31', serviceState: 'OH', wages }];
+  const period = { from: '2026-01-01', to: '2026-12-31', documentDate: '2026-12-31' };
+  const person = ordinary.input.taxpayer.primary;
+  const reciprocal: OhioReciprocalWageSources = {
+    sourceTaxYear: 2026, sourceReference: 'FICTIONAL-COMPLETE-2026-PA-EMPLOYEE', sourceFactsConfirmed: true,
+    allIncomeOriginalsIncludedConfirmed: true, noOtherIncomeOrAdjustmentsConfirmed: true, noSpecialCompensationConfirmed: true,
+    accountHolder: 'primary', originalTaxpayer: { firstName: person.firstName, lastName: person.lastName, ssn: person.ssn },
+    w2Index: 0, originalW2: structuredClone(w2),
+    domicileOriginal: { sourceId: 'FICTIONAL-PA-DOMICILE', sourceTaxYear: 2026, accountHolder: 'primary',
+      name: `${person.firstName} ${person.lastName}`, ssn: person.ssn, ...period, domicileState: 'PA', completeYearDomicileConfirmed: true },
+    employerEntityOriginal: { sourceId: 'FICTIONAL-EMPLOYER-ENTITY', sourceTaxYear: 2026, employerTin: w2.employer.ein,
+      employerName: w2.employer.name, entityType: 'c_corporation', ...period, notPassThroughOrPEOConfirmed: true },
+    serviceOriginal: { sourceId: 'FICTIONAL-EMPLOYEE-SERVICES', sourceTaxYear: 2026, accountHolder: 'primary',
+      employerTin: w2.employer.ein, ...period, allCompensationOrdinaryOhioEmployeeServicesConfirmed: true, totalCompensation: wages },
+    payrollRows: [{ sourceId: 'FICTIONAL-RECIPROCAL-PAYROLL', sourceReference: 'FICTIONAL-RECIPROCAL-PAYROLL-ORIGINAL',
+      accountHolder: 'primary', sourceTaxYear: 2026, employerTin: w2.employer.ein,
+      servicePeriodFrom: '2026-01-01', servicePeriodTo: '2026-12-31', paymentDate: '2026-12-31', serviceState: 'OH', wages, ohioWithheld: withholding }],
+  };
+  if (!ordinary.input.ohioResidency) throw new Error('Actual fictional residency required');
+  ordinary.input.ohioResidency.reciprocalWageSources = structuredClone(reciprocal);
+  rebindOhio2026Ordinary(ordinary);
+  return { input: ordinary.input, sources: { ...ordinary.sources,
+    methodId: 'oh-2026-pa-reciprocal-employee-draft-v1' as const, reciprocalWageSources: reciprocal } };
+}
