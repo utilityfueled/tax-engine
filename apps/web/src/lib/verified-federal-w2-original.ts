@@ -26,6 +26,17 @@ export function matchesFederalW2Original(
     && parseGuidedCurrency(actual.federalWithholding).eq(parseGuidedCurrency(payroll.federalWithheld));
 }
 
+function checkPrintedPayrollCodes(actual: PrintedCopyB, payroll: W2EntryData) {
+  for (const code of ["D", "AA", "TT"] as const) {
+    const entries = actual.box12Entries?.filter(entry => entry.code === code);
+    const entered = parseGuidedCurrency(payroll[`box12Code${code}`]);
+    const printed = parseGuidedCurrency(entries?.[0]?.amount);
+    if (!entries || entries.length > 1 || !printed.eq(entered) || (code === "TT" && actual.year === 2025 && !printed.isZero())) {
+      throw new Error(`Check Box 12 Code ${code} on the original W-2 Copy B against the amount in W-2 Income.`);
+    }
+  }
+}
+
 /** Re-read the bytes in this workspace; earlier saved confirmations may have checked only wages and withholding. */
 export async function readSingleW2CopyB(
   state: GuidedFlowState, cacheWorkspaceId: string, documentId: string, confirmedDigest?: string,
@@ -47,5 +58,6 @@ export async function readSingleW2CopyB(
     throw new Error("Check the employer EIN, employee name and SSN, and Boxes 1 and 2 on the original W-2 Copy B. Reconfirm the correct PDF or use the separate paper copy.");
   }
   assertGuidedHsaCopyB(state, actual);
+  checkPrintedPayrollCodes(actual, payroll[0]);
   return file;
 }

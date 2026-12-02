@@ -33,3 +33,15 @@ lines:
       the stored original before creating the filing copy, including previously saved returns. If the document
       cannot be matched, require a corrected original or confirmation of the separately held paper Copy B.
     testRef: "tests/apps/web/ordinary-w2-original-identity.test.ts::rejects same-money Copy B identity conflicts at confirmation and after reopening"
+  - line: "uploaded-payroll-contribution-codes"
+    description: "Reconcile retirement deferrals and qualified overtime on the employee's actual Copy B."
+    formula: >-
+      Match Code D and Code AA separately, to the cent, to the payroll used in the paper calculation.
+      For 2026 also match Code TT, the W-2 qualified overtime amount. Check all four Box 12 slots.
+      A contribution entered without the corresponding printed code, or an unentered printed amount,
+      requires reconciliation when first confirmed and when the original is read from a saved return.
+      Use the separate 2025 overtime substantiation rules. Informational Code DD is not a contribution.
+      Authority: https://www.irs.gov/instructions/iw2w3
+    testRef: "tests/apps/web/ordinary-w2-original-payroll.test.ts::reconciles each payroll code independently against the printed annual Copy B"
+    testRefs:
+      - "tests/apps/web/ordinary-w2-saver-credit.test.ts::reopens a saver credit only when the original W-2 carries the claimed contribution"
