@@ -15,6 +15,8 @@ import { read20261099RCopyB } from "./read-2026-1099-r-copy-b";
 
 export interface ParsedUploadedDocument {
   taxYear?: number | null;
+  // Transient evidence for attachment review. Workspace records store proposals separately.
+  w2OfficialCopyB?: true;
   kind: WorkspaceDocumentKind;
   coverage: WorkspaceDocumentCoverage;
   label: string;
@@ -36,7 +38,7 @@ interface ExtractedTextItem {
 }
 
 type NecCopyB = { amount: string | null; taxYear: number | null };
-type W2CopyB = { wages: string | null; withheld: string | null; informationalPacket?: boolean };
+type W2CopyB = { taxYear: 2025 | 2026; wages: string | null; withheld: string | null; informationalPacket?: boolean };
 type PdfRectangle = readonly [number, number, number, number];
 type PdfAnnotation = {
   subtype?: string;
@@ -207,6 +209,79 @@ async function readNecCopyB(items: ExtractedTextItem[], readAnnotations: () => P
   return { amount, taxYear };
 }
 
+const w2CopyBLabel = "Copy B—To Be Filed With Employee’s FEDERAL Tax Return.";
+
+function positionW2CopyB(items: ExtractedTextItem[]) {
+  return items.flatMap(({ str, transform: t, width }) => (
+    str?.trim() && t?.length === 6 && typeof width === "number" && Number.isFinite(width)
+      ? [{ text: str.trim(), x: t[4], y: t[5], width, horizontal: t[0] > 0 && t[1] === 0 && t[2] === 0 && t[3] > 0 }]
+      : []
+  ));
+}
+
+function hasW2CopyBAnchors(positioned: ReturnType<typeof positionW2CopyB>, taxYear: 2025 | 2026, offset: number) {
+  const anchors = [
+    { text: "Wages, tips, other compensation", x: 347.652, y: 328.001 },
+    { text: "Federal income tax withheld", x: 470.83, y: 328.001 },
+    { text: "W-2", x: 57.6, y: 36.864 },
+    { text: "Wage and Tax Statement", x: 106.501, y: 41.454 },
+    { text: String(taxYear), x: 289.441, y: 36.828 },
+    { text: w2CopyBLabel, x: 36, y: 24.887 },
+  ];
+  return anchors.every(({ text, x, y }) => positioned.filter(item =>
+    item.text === text && item.horizontal && Math.abs(item.x - x) <= 0.5 && Math.abs(item.y - y - offset) <= 0.5
+  ).length === 1);
+}
+
+function w2CopyBTextInRect(positioned: ReturnType<typeof positionW2CopyB>, [left, bottom, right, top]: PdfRectangle) {
+  return positioned.filter(item => item.y >= bottom && item.y <= top && item.x < right && item.x + item.width >= left);
+}
+
+function readW2CopyBPrintedAmount(positioned: ReturnType<typeof positionW2CopyB>, rect: PdfRectangle, parse: NecFieldParser): NecFieldEvidence {
+  const [entry, ...otherEntries] = w2CopyBTextInRect(positioned, rect);
+  if (!entry) return undefined;
+  const [left, , right] = rect;
+  return otherEntries.length === 0 && entry.horizontal && entry.width > 0
+    && entry.x >= left && entry.x + entry.width <= right ? parse(entry.text) : null;
+}
+
+async function read2025W2CopyB(
+  items: ExtractedTextItem[], singleUprightLetterPage: boolean, readAnnotations: () => Promise<PdfAnnotation[]>,
+): Promise<W2CopyB | null> {
+  const positioned = positionW2CopyB(items);
+  if (!hasW2CopyBAnchors(positioned, 2025, 396)) return null;
+
+  const manual: W2CopyB = { taxYear: 2025, wages: null, withheld: null };
+  if (!singleUprightLetterPage || positioned.filter(({ text }) => text === w2CopyBLabel).length !== 1
+    || [...explicitDocumentTaxYears(groupPageText(items))].some(year => year !== 2025)) return manual;
+
+  const annotations = await readAnnotations().catch(() => null);
+  if (!annotations) return manual;
+  const widgets = annotations.filter(({ subtype }) => subtype === "Widget");
+  if (widgets.length > 0) {
+    const expected = new Set([
+      ...Array.from({ length: 42 }, (_, index) => `Tx:f2_${String(index + 1).padStart(2, "0")}[0]`),
+      ...["c2_2", "c2_3", "c2_4"].map(name => `Btn:${name}[0]`),
+    ]);
+    if (widgets.length !== expected.size || !widgets.every(({ fieldName, fieldType }) =>
+      fieldName?.startsWith(copyBFieldPrefix) && expected.delete(`${fieldType}:${fieldName.split(".").at(-1)}`)
+    )) return manual;
+  }
+
+  const readAmount = (field: string, rect: PdfRectangle) => {
+    const printed = readW2CopyBPrintedAmount(positioned, rect, widgets.length > 0 ? parseNecCopyBWidgetAmount : parseNecCopyBAmount);
+    return agreeNecCopyBField(
+      printed,
+      readTextWidget(annotations, copyBFieldPrefix + "Col_Right[0]." + field, rect, parseNecCopyBWidgetAmount),
+    );
+  };
+  return {
+    taxYear: 2025,
+    wages: readAmount("Box1_ReadOrder[0].f2_09[0]", [333.2, 708.001, 451.6, 720]),
+    withheld: readAmount("f2_10[0]", [455.6, 708.001, 574, 720]),
+  };
+}
+
 async function read2026W2CopyB(
   items: ExtractedTextItem[], singleUprightLetterPage: boolean, readAnnotations: () => Promise<PdfAnnotation[]>,
 ): Promise<W2CopyB | null> {
@@ -214,32 +289,15 @@ async function read2026W2CopyB(
     { name: "Top", offset: 396, firstText: 1, firstCheck: 2, wageField: "f2_09[0]", withheldField: "f2_10[0]" },
     { name: "Bottom", offset: 0, firstText: 45, firstCheck: 6, wageField: "f2_53[0]", withheldField: "f2_54[0]" },
   ];
-  const anchors = [
-    { text: "Wages, tips, other compensation", x: 347.652, y: 328.001 },
-    { text: "Federal income tax withheld", x: 470.83, y: 328.001 },
-    { text: "W-2", x: 57.6, y: 36.864 },
-    { text: "Wage and Tax Statement", x: 106.501, y: 41.454 },
-    { text: "2026", x: 289.441, y: 36.828 },
-    { text: "Copy B—To Be Filed With Employee’s FEDERAL Tax Return.", x: 36, y: 24.887 },
-  ];
-  const positioned = items.flatMap(({ str, transform: t, width }) => (
-    str?.trim() && t?.length === 6 && typeof width === "number"
-      ? [{ text: str.trim(), x: t[4], y: t[5], width, horizontal: t[0] > 0 && t[1] === 0 && t[2] === 0 && t[3] > 0 }]
-      : []
-  ));
-  const matches = panels.every(({ offset }) => anchors.every(({ text, x, y }) => positioned.filter(item =>
-    item.text === text && item.horizontal && Math.abs(item.x - x) <= 0.5 && Math.abs(item.y - y - offset) <= 0.5
-  ).length === 1));
+  const positioned = positionW2CopyB(items);
+  const matches = panels.every(({ offset }) => hasW2CopyBAnchors(positioned, 2026, offset));
   if (!matches) return null;
 
-  const manual = { wages: null, withheld: null };
+  const manual: W2CopyB = { taxYear: 2026, wages: null, withheld: null };
   if (!singleUprightLetterPage || [...explicitDocumentTaxYears(groupPageText(items))].some(year => year !== 2026)) return manual;
   const annotations = await readAnnotations().catch(() => null);
   if (!annotations) return manual;
 
-  const visibleEntries = ([left, bottom, right, top]: PdfRectangle) => positioned.filter(item =>
-    item.y >= bottom && item.y <= top && item.x < right && item.x + item.width >= left
-  );
   const occupied = [];
   for (const panel of panels) {
     const { name, offset, firstText, firstCheck } = panel;
@@ -260,7 +318,7 @@ async function read2026W2CopyB(
       const savedValue = typeof fieldValue === "string" && fieldValue.trim() !== ""
         && (fieldType !== "Btn" || fieldValue !== "Off");
       return savedValue || (Array.isArray(textContent) && textContent.length > 0)
-        || (rect?.length === 4 && visibleEntries([rect[0], rect[1], rect[2], rect[3]]).length > 0);
+        || (rect?.length === 4 && w2CopyBTextInRect(positioned, [rect[0], rect[1], rect[2], rect[3]]).length > 0);
     })) occupied.push(panel);
   }
   if (occupied.length !== 1) return manual;
@@ -270,14 +328,10 @@ async function read2026W2CopyB(
     const rect: PdfRectangle = [left, 312.001 + offset, right, 324 + offset];
     const amount = readTextWidget(annotations, prefix + field, rect, parseNecCopyBWidgetAmount);
     if (amount == null) return null;
-    const [entry, ...otherEntries] = visibleEntries(rect);
-    if (!entry) return amount;
-    return otherEntries.length === 0 && entry.horizontal && entry.width > 0
-      && entry.x >= left && entry.x + entry.width <= right && parseNecCopyBWidgetAmount(entry.text) === amount
-      ? amount
-      : null;
+    return agreeNecCopyBField(readW2CopyBPrintedAmount(positioned, rect, parseNecCopyBWidgetAmount), amount);
   };
   return {
+    taxYear: 2026,
     wages: readAmount("Box1_ReadOrder[0]." + wageField, 333.2, 451.6),
     withheld: readAmount(withheldField, 455.6, 574),
   };
@@ -320,13 +374,14 @@ async function readPdf(file: File, detectOriginal: boolean) {
             ? { ...statement, taxYear: null, notes: "Upload the upright, single-page Copy B to review the calendar year and individual boxes." }
             : statement;
         }
-        if (items.some(({ str }) => str === "Copy B—To Be Filed With Employee’s FEDERAL Tax Return.")) {
-          w2CopyB ??= await read2026W2CopyB(items, singleUprightLetterPage, readAnnotations);
+        if (items.some(({ str }) => str === w2CopyBLabel)) {
+          w2CopyB ??= await read2026W2CopyB(items, singleUprightLetterPage, readAnnotations)
+            ?? await read2025W2CopyB(items, singleUprightLetterPage, readAnnotations);
         }
       }
       page.cleanup();
     }
-    if (w2CopyB && w2InformationalCover) w2CopyB.informationalPacket = true;
+    if (w2CopyB?.taxYear === 2026 && w2InformationalCover) w2CopyB.informationalPacket = true;
     return { text: pageTexts.join("\n\n"), necCopyB, w2CopyB, reviewStatement };
   } finally {
     await task.destroy();
@@ -551,7 +606,7 @@ function buildParsedW2(
   };
 }
 
-function parse2026W2CopyB({ wages, withheld, informationalPacket }: W2CopyB): ParsedUploadedDocument {
+function parseW2CopyB({ taxYear, wages, withheld, informationalPacket }: W2CopyB): ParsedUploadedDocument {
   if (informationalPacket) return {
     kind: "w2",
     taxYear: 2026,
@@ -570,14 +625,15 @@ function parse2026W2CopyB({ wages, withheld, informationalPacket }: W2CopyB): Pa
     seededFactIds: ["wages", "withholding"],
     detectedFacts: [],
   };
-  return buildParsedW2({
+  const parsed = buildParsedW2({
     entryKind: "w2-summary",
     sourceFactsVersion: 2,
     employerName: "",
     employerEin: "",
     wages: wages ?? "",
     federalWithheld: withheld ?? "",
-  }, 2026, "partially-supported");
+  }, taxYear, "partially-supported");
+  return wages !== null && withheld !== null ? { ...parsed, w2OfficialCopyB: true } : parsed;
 }
 
 function sourcePayer(text: string): string {
@@ -927,9 +983,9 @@ function parseDocumentText(
 
   const marketplace = parseUploadedMarketplaceStatement(normalizedText);
   if (marketplace) return marketplace;
-  if (w2CopyB?.informationalPacket) return parse2026W2CopyB(w2CopyB);
+  if (w2CopyB?.informationalPacket) return parseW2CopyB(w2CopyB);
   if (reviewStatement) return reviewStatement;
-  if (w2CopyB) return parse2026W2CopyB(w2CopyB);
+  if (w2CopyB) return parseW2CopyB(w2CopyB);
 
   const parsed = parseUploadedW2Text(normalizedText, fileName)
     ?? parseUploadedComposite1099Text(normalizedText, fileName)

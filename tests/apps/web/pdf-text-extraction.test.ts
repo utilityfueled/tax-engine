@@ -7,6 +7,88 @@ import { startCompleteInterview } from "../../guided-interview/complete-facts";
 
 vi.mock("server-only", () => ({}));
 
+async function w2CopyB2025({
+  layout = "printed", wageOverlay, extraPage, rotated, extraStatement, shiftedYear, hiddenWages,
+}: {
+  layout?: "printed" | "widgets" | "incomplete-widgets";
+  wageOverlay?: string; extraPage?: boolean; rotated?: boolean; extraStatement?: boolean; shiftedYear?: boolean; hiddenWages?: boolean;
+} = {}) {
+  const pdf = await PDFDocument.create();
+  const page = pdf.addPage([612, 792]);
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const copyLabel = "Copy B—To Be Filed With Employee’s FEDERAL Tax Return.";
+  for (const [line, x, y] of [
+    ["Wages, tips, other compensation", 347.652, 724.001], ["Federal income tax withheld", 470.83, 724.001],
+    ["W-2", 57.6, 432.864], ["Wage and Tax Statement", 106.501, 437.454],
+    ["2025", shiftedYear ? 268 : 289.441, 432.828], [copyLabel, 36, 420.887],
+  ] as const) page.drawText(line, { x, y, size: 7, font });
+  if (layout === "printed") {
+    page.drawText("35,000.91", { x: 336.2, y: 711, size: 8, font });
+    page.drawText("0.00", { x: 458.6, y: 711, size: 8, font });
+  } else {
+    const form = pdf.getForm();
+    const prefix = "topmostSubform[0].CopyB[0].";
+    for (let slot = 1; slot <= (layout === "widgets" ? 42 : 41); slot++) {
+      const name = `f2_${String(slot).padStart(2, "0")}[0]`;
+      const field = form.createTextField(prefix + (slot === 9 ? "Col_Right[0].Box1_ReadOrder[0]." :
+        slot === 10 ? "Col_Right[0]." : "") + name);
+      if (slot === 9 || slot === 10) {
+        field.setText(slot === 9 ? "35000.91" : "0");
+        field.addToPage(page, { x: slot === 9 ? 333.2 : 455.6, y: 708.001, width: 118.4, height: 11.999, borderWidth: 0 });
+        if (slot === 9 && hiddenWages) field.acroField.getWidgets()[0].setFlag(AnnotationFlags.Hidden);
+      } else field.addToPage(page, { x: 38 + slot * 4, y: 610, width: 3, height: 5, borderWidth: 0 });
+    }
+    for (let slot = 2; slot <= 4; slot++) {
+      form.createCheckBox(`${prefix}c2_${slot}[0]`).addToPage(page, { x: 38 + slot * 4, y: 601, width: 3, height: 5, borderWidth: 0 });
+    }
+  }
+  if (wageOverlay) page.drawText(wageOverlay, { x: 341, y: 709, size: 7, font });
+  if (extraStatement) page.drawText(copyLabel, { x: 36, y: 24.887, size: 7, font });
+  if (extraPage) pdf.addPage([612, 792]).drawText("Separate statement", { x: 36, y: 724, size: 7, font });
+  if (rotated) page.setRotation(degrees(90));
+  return new File([new Uint8Array(await pdf.save())], "original-payroll-statement.pdf", { type: "application/pdf" });
+}
+
+it("reads the printed 2025 W-2 Copy B through normal original upload", async () => {
+  const uploads = await prepareUploadableFiles([await w2CopyB2025()]);
+  expect(uploads[0].detectedDocument).toMatchObject({
+    taxYear: 2025, kind: "w2", w2OfficialCopyB: true, label: expect.stringContaining("W-2"),
+    detectedFacts: [{ machineValue: { wages: "35000.91", federalWithheld: "0.00", employerName: "", employerEin: "" } },
+      { factId: "withholding" }],
+  });
+  const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord("printed-copy-b"), uploads);
+  expect(workspace.documents).toMatchObject([{ taxYear: 2025, kind: "w2", matchedFixtureId: null, seededFactIds: ["wages", "withholding"] }]);
+});
+
+it.each([
+  { name: "native values only", wages: "35000.91", proven: true },
+  { name: "matching visible wages", wageOverlay: "35000.91", wages: "35000.91", proven: true },
+  { name: "conflicting visible wages", wageOverlay: "555.43", wages: "", proven: false },
+  { name: "hidden wage widget", hiddenWages: true, wages: "", proven: false },
+])("reconciles native 2025 W-2 Copy B fields with their exact printed cells ($name)", async ({ name: _name, wages, proven, ...source }) => {
+  const detected = await detectUploadedDocumentFromFile(await w2CopyB2025({ layout: "widgets", ...source }));
+  expect(detected).toMatchObject({ taxYear: 2025, kind: "w2",
+    detectedFacts: [{ machineValue: { wages, federalWithheld: "0.00" } }, { factId: "withholding" }] });
+  expect(detected?.w2OfficialCopyB === true).toBe(proven);
+});
+
+it.each([
+  { name: "incomplete widget set", layout: "incomplete-widgets" },
+  { name: "multiple pages", extraPage: true },
+  { name: "second statement", extraStatement: true },
+  { name: "rotated page", rotated: true },
+])("keeps ambiguous 2025 W-2 Copy B quantities manual ($name)", async ({ name: _name, ...source }) => {
+  const detected = await detectUploadedDocumentFromFile(await w2CopyB2025(source as Parameters<typeof w2CopyB2025>[0]));
+  expect(detected).toMatchObject({ taxYear: null, kind: "w2", detectedFacts: [] });
+  expect(detected?.w2OfficialCopyB).toBeUndefined();
+});
+
+it("requires the official year at its printed 2025 W-2 Copy B location", async () => {
+  const detected = await detectUploadedDocumentFromFile(await w2CopyB2025({ shiftedYear: true }));
+  expect(detected?.w2OfficialCopyB).toBeUndefined();
+  expect(detected?.detectedFacts ?? []).toEqual([]);
+});
+
 async function w2CopyB({
   top = [null, null], bottom = [null, null], overlay, bottomEmployer, partlyFlattened = false, rotated = false, withSecondPage = false,
   withInfoCover = false,
@@ -75,6 +157,7 @@ it("recognizes the official 2026 W-2 informational packet before original intake
   expect(upload.detectedDocument).toMatchObject({
     kind: "w2", taxYear: 2026, label: "2026 Form W-2 (official info-copy PDF)", detectedFacts: [],
   });
+  expect(upload.detectedDocument?.w2OfficialCopyB).toBeUndefined();
   expect(getFutureYearSampleUploadMessage([upload])).toContain("is an official sample document for tax year 2026");
   expect(getFutureYearSampleUploadMessage([upload], true)).toContain("is an official sample document for tax year 2026");
 });
@@ -112,6 +195,7 @@ it.each([
 ])("keeps 2026 W-2 Copy B statements separate ($name)", async ({ year, wages, withheld, ...source }) => {
   const document = await detectUploadedDocumentFromFile(await w2CopyB(source));
   expect(document).toMatchObject({ kind: "w2", taxYear: year, coverage: "partially-supported" });
+  expect(document?.w2OfficialCopyB).toBe(wages && withheld ? true : undefined);
   if (year === null) {
     expect(document?.detectedFacts).toEqual([]);
   } else {
