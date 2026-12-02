@@ -471,6 +471,16 @@
   },
   "activeContinuation": {
     "dec02CommonPaperReturns": {
+      "soleEarnerJoint": {
+        "source": "73804271e59759b021bbceeece4963c2607f0ef0",
+        "receipt": ".local/upgrade-evidence/dec02-joint-single-earner/summary.json",
+        "result": "Either spouse can be the sole W-2 earner when the other explicitly confirms no income. Four saved and reopened private self-host cases yielded eight identified 1040s and eight original Copies B. With $35,000 of wages and $2,000 withheld, refunds were $1,647 in 2025 and $1,719 in provisional 2026."
+      },
+      "uncollectedPayrollTax": {
+        "source": "68b3ecb7093b2c3876c2fbbe4babe6b8a1ae64d0",
+        "result": "A positive Box 12 code A, B, M or N on the uploaded employee copy now stops the wage-only packet and identifies Schedule 2. Earlier confirmation accepted the statement while omitting this additional tax. Eight physical annual cases reproduced the defect. All 58 related tests passed with the original deadlines using one worker after five parallel PDF timeouts.",
+        "receipt": ".local/upgrade-evidence/dec02-w2-clean-test-setup/box12-isolated.log"
+      },
       "ordinaryReviewScreen": {
         "source": "c6724217f37dca1ab84932e6406c784feee1dcae",
         "receipt": ".local/upgrade-evidence/dec02-w2-review-screen/summary.json",
