@@ -9,6 +9,8 @@ import { hasGuidedBankInterestPaperFacts } from "@/lib/guided-bank-interest-pape
 import { hasGuidedUnemploymentPaperFacts } from "@/lib/guided-unemployment-paper";
 import { isSingleWagePlanReturn } from "@/lib/guided-traditional-401k-paper";
 import { Traditional401kPaperFields } from "./traditional-401k-paper-fields";
+import { hasGuidedSaverCreditPaperFacts } from "@/lib/guided-single-w2-saver-credit";
+import { OrdinarySaverCreditPaperFields } from "./ordinary-saver-credit-paper-fields";
 import { useEffect, useRef, useState } from "react";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import {
@@ -98,6 +100,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const existingMainHome = guidedFederalOrdinaryMainHome(state);
   const documents = federalOrdinaryW2CopyBDocuments(workspace, state.taxYear);
   const educator = hasGuidedEducatorPaperFacts(state);
+  const saver = hasGuidedSaverCreditPaperFacts(state);
   const sources = readConfirmedGuidedFederalPaperSources(state);
   const combined = joint ? prepareGuidedJointWageReturn(state) : two && prepareGuidedTwoEmployerPaperReturn(state);
   const confirmed = combined ? workspaceMatchesTwoW2Originals(workspace, combined.paper) : sources && (sources.originalW2.copyBDelivery === "separate-paper" || documents.some(document => document.id === sources.originalW2.copyBDocumentId));
@@ -143,11 +146,15 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                 onChange={educatorWorksheetReference => edit({ educatorWorksheetReference, educatorReturnConfirmed: null })} />
               <BooleanFact label="I checked that this W-2 covers my work at the school on my worksheet, and I checked the receipts. My classroom expenses are my only adjustment, and I have no dependents, other income, credits, additional taxes or other federal payments."
                 value={draft.educatorReturnConfirmed ?? null} onChange={educatorReturnConfirmed => edit({ educatorReturnConfirmed })} />
-            </> : <BooleanFact label="I reviewed my federal records and confirm I have no dependents, other income, adjustments, credits, additional taxes or other federal payments."
+            </> : saver ? <BooleanFact label="I checked my federal records. My only income and withholding are on this W-2 and my only credit is the retirement savings contributions credit. I have no dependents, adjustments or additional taxes or payments."
+              value={draft.noOtherItemsExceptSaverCreditConfirmed} onChange={noOtherItemsExceptSaverCreditConfirmed => edit({ noOtherItemsExceptSaverCreditConfirmed })} />
+            : <BooleanFact label="I reviewed my federal records and confirm I have no dependents, other income, adjustments, credits, additional taxes or other federal payments."
               value={draft.ordinaryReturnConfirmed} onChange={ordinaryReturnConfirmed => edit({ ordinaryReturnConfirmed })} />}
           </div>
           {((isSingleWagePlanReturn(state, payroll.length) && payroll[0]?.box12CodeD?.trim() && !/^0+(?:\.0+)?$/u.test(payroll[0].box12CodeD.trim())) || draft.traditional401k) &&
             <Traditional401kPaperFields value={draft.traditional401k} onChange={traditional401k => edit({ traditional401k })} />}
+          {(saver || draft.saverCredit) && state.taxYear && <OrdinarySaverCreditPaperFields year={state.taxYear} value={draft.saverCredit}
+            onChange={saverCredit => edit({ saverCredit, noOtherItemsExceptSaverCreditConfirmed: null })} />}
           <p>Check that the original has no payroll items that require additional federal reporting. If you use a separate paper Copy B, keep it to attach to the signed Form 1040.</p>
           <button className="utility-button" type="button" onClick={() => { void confirm(draft); }}>
             {pending ? "Checking the original Copy B…" : "Confirm federal paper sources"}

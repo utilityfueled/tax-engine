@@ -1,0 +1,72 @@
+/** Spec: spec/federal/guided-ordinary-w2-saver-credit.yaml. */
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { afterEach, expect, it, vi } from "vitest";
+import { confirmGuidedFederalOrdinaryPaperDraft, guidedFlowForReviewPdfRequest, prepareGuidedFederalOrdinaryPaperReturn, prepareGuidedFederalSaverCreditReturn } from "@/lib/guided-federal-ordinary-paper-sources";
+import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
+import { prepareSavedSaverCreditPaperPacket } from "@/lib/saved-saver-credit-paper-packet";
+import { createWorkspaceRecord } from "@/lib/workspace-storage";
+import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
+import { printedRows } from "../../pdf/printed-page-text";
+
+function saver(year: 2025 | 2026) {
+  const state = ordinaryW2Interview(year);
+  const w2 = state.sectionData["income-w2"]?.entries[0];
+  assert.ok(w2);
+  Object.assign(w2, { wages: "35000", federalWithheld: "2000", socialSecurityWages: "36000", socialSecurityWithheld: "2232",
+    medicareWages: "36000", medicareWithheld: "522", box12CodeD: "1000" });
+  const traditional401k = { plan: "traditional-non-simple-401k" as const, planSourceReference: "Employer annual traditional plan report",
+    totalElectiveDeferrals: "1000", onlyPlanConfirmed: true, noExcessOrCorrectiveDistributionsConfirmed: true };
+  const saverCredit = { sourceReference: "Annual retirement statements and eligibility records", notFullTimeStudentConfirmed: true,
+    noOtherRetirementOrAbleContributionsConfirmed: true, noAgiRestorationsConfirmed: true, noCountableRecentDistributionsConfirmed: true,
+    ordinaryUnextendedDueDateConfirmed: true, distributionRecordsFrom: `${year-2}-01-01`, distributionRecordsThrough: `${year+1}-04-14` };
+  return { state, draft: { ...ordinaryW2PaperFacts(year), traditional401k, saverCredit, noOtherItemsExceptSaverCreditConfirmed: true, ordinaryReturnConfirmed: null } };
+}
+afterEach(() => vi.useRealTimers());
+
+it("requires complete observed distribution records and fresh original credit facts", () => {
+  const { state, draft } = saver(2026);
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-02T12:00:00Z"));
+  expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, draft)).toThrow(/distribution|due date/i);
+  vi.setSystemTime(new Date("2027-04-15T12:00:00Z"));
+  for (const change of [{ notFullTimeStudentConfirmed: false }, { noCountableRecentDistributionsConfirmed: null },
+    { noAgiRestorationsConfirmed: false }, { distributionRecordsFrom: "2024-01-02" }, { distributionRecordsThrough: "2027-04-13" },
+    { ordinaryUnextendedDueDateConfirmed: false }, { noOtherRetirementOrAbleContributionsConfirmed: false }, { sourceReference: "" }]) {
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, saverCredit: { ...draft.saverCredit, ...change } })).toThrow();
+  }
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, draft);
+  expect(prepareGuidedFederalOrdinaryPaperReturn(state)).toBeNull();
+  expect(guidedFlowForReviewPdfRequest(state)).not.toHaveProperty("federalOrdinaryPaperDraft");
+  expect(prepareGuidedFederalSaverCreditReturn(state)).toBeTruthy();
+  vi.setSystemTime(new Date("2026-12-02T12:00:00Z"));
+  expect(prepareGuidedFederalSaverCreditReturn(state)).toBeNull();
+  vi.setSystemTime(new Date("2027-04-15T12:00:00Z"));
+  const w2 = state.sectionData["income-w2"]?.entries[0];
+  assert.ok(w2); w2.box12CodeD = "999";
+  expect(prepareGuidedFederalSaverCreditReturn(state)).toBeNull();
+});
+
+it("prints the reopened credit return and its attachments with the confirmed refund election", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  for (const year of [2025, 2026] as const) {
+    const observedThrough = year === 2025 ? "2026-12-02" : "2027-04-15";
+    vi.setSystemTime(new Date(observedThrough+"T12:00:00Z"));
+    const { state, draft } = saver(year);
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, draft);
+    const reopened = parseGuidedFlowState(JSON.stringify(state)); assert.ok(reopened);
+    const workspace = createWorkspaceRecord("saver-credit"); workspace.returnSummary.targetTaxYear = year;
+    const [template, schedule3Template, form8880Template] = await Promise.all(["f1040", "f1040s3", "f8880"].map(f => readFile(`forms/blank/${year}/${f}.pdf`)));
+    const request = { state: reopened, workspace, cacheWorkspaceId: null, template, schedule3Template, form8880Template, observedThrough };
+    await expect(prepareSavedSaverCreditPaperPacket(request)).rejects.toThrow(/refund|deposit/i);
+    const refundAmount = year === 2025 ? "25" : "77";
+    const packet = await prepareSavedSaverCreditPaperPacket({ ...request, refundElection: {
+      taxYear: year, refundAmount, accountType: "checking", routingNumber: "021000021", accountNumber: "0001234500", confirmed: true } });
+    expect(packet.lines).toMatchObject({ "1a": "35000", "20": "100", "34": refundAmount, "35a": refundAmount });
+    const [page] = await printedRows(packet.form1040, [2]);
+    const credit = page.filter(({ str, transform: [,,,, x, y] }) => str === "100" && x >= 504 && y >= (year === 2025 ? 576 : 564) && y < (year === 2025 ? 588 : 576));
+    expect(credit).toHaveLength(1);
+    for (const bytes of [packet.form8880, packet.schedule3, packet.creditLimitWorksheet]) expect(bytes.byteLength).toBeGreaterThan(1000);
+    expect(JSON.stringify(reopened)).not.toContain("0001234500");
+  }
+});
