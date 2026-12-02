@@ -32,7 +32,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "955e69b04",
+    "latestScopedApplicationCommit": "65c9befae",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -471,6 +471,7 @@
   },
   "activeContinuation": {
     "dec02CommonPaperReturns": {
+      "employeeDaycareBenefits": {"source": "65c9befae1fa4ee4619c356b3dbb1fce5ecba17e", "result": "Head of household: one child, $70,000 wages, $4,000 withheld, $3,600 paid, $1,200 reimbursed and matched W-2 Box 10. Initial and reopened official pages show $2,400 unreimbursed, $1,800 eligible base, $360/$630 care credits, $2,665/$2,321 taxes, and $1,335 final 2025 / $1,679 provisional 2026 refunds. The two $1,199.99 originals were held. 20 physical PDF downloads.", "receipt": ".local/upgrade-evidence/dec02-daycare-fsa-browser/verified-daycare-paper.json"},
       "nativeMatchedWagesAndHsa": {"source": "22cab9226354c4d962efdbf5d0f1f0877ba98fdf", "receipt": ".local/upgrade-evidence/dec02-native-personal-hsa-recovery/native-22cab9226-BrwLNYKw/verified-native-recovery.json", "result": "Stock ARM64 Compose ran the W-2 and HSA returns in both years. 32 PDFs and 38 generated pages checked; both services restarted, clean encrypted restores retained HSA results and original W-2s. Private default restored; job and controller exited zero."},
       "printedRetirementAndOvertimeOriginals": {"source": "46156afad11e7e41e7250dfa9dd85222bc0510d0", "receipt": ".local/upgrade-evidence/dec02-verified-payroll-codes", "result": "2025 returned the same printed $100 saver credit and $25 refund for $1,000 Code D or $600 D and $400 AA, before and after reopening. Legacy $999.99 original was held. Current-date 2026 saver waits for its distribution-record window. $1,000 eligible overtime gave $45 final or $97 provisional refunds with the separate 2025 payroll evidence or 2026 Code TT."},
       "dependentCareBox10Recheck": {"source": "955e69b04", "result": "The actual annual W-2 with $1,200 in Box 10 blocks the no-benefits 2441 at confirmation and on an old save. Matching blank/zero originals retain 2025 $600 and provisional 2026 $1,050 credits. The positive-benefits Part III filing path is in progress.", "receipt": ".local/upgrade-evidence/dec02-family-w2-payroll/box10-green.log"},
@@ -580,10 +581,11 @@
       "smallQualifiedDividends": "78530e616. A W-2 worker with $1,500.01 ordinary dividends and an eligible $0.49 qualified portion still receives Schedule B. On the saved paper return, line 3a rounds to zero and the regular table tax is $2,255 for 2025 and provisional $2,203 for 2026. Checked both annual PDFs without fabricating a preferential worksheet."
     },
     "dec02OpenAiDevelopment": {
+      "smallApprovedRun": {"plan": "ecdd83320a08584d52d0d561f062ae6e9b08ff3becd0ce5a35a36079bf6fa21b", "maximumRequests": 26, "maximumUsd": "1.00", "source": ".local/ai-eval/dec02-w2-development-small", "scope": "Owner chose this smaller four-case development comparison instead of both larger plans. Two model profiles, three repetitions per case, two capability probes."},
       "correctedPlans": {"core": "3eb3707535a36eda52a9e50e9495df6ed71dd1e7b722e5a41c8103e3d31b24c1", "reconciliation": "b2a97894c09eaf303b53eb320560a3e7140e0e332985e0397dc0ef8bab703401", "requests": 1504, "capUsd": "134.84", "expiresAt": "2026-12-07T05:00:00Z", "verification": ".local/ai-eval/dec02-openai-development-corrected/verification.json"},
       "plan": "b1a9db5774dd703fc9eb6ae3d6cc1f813c5a9e4deca870ee431613c3eedf76ad",
       "scope": "160 synthetic development cases across eight tasks, three profiles and three repetitions. Up to 1,443 requests including probes; $200 owner ceiling, $116.0672256 estimated maximum at frozen rates.",
-      "status": "Earlier plan held and superseded before dispatch. Corrected development inputs and opaque references at 702559aa4/be9f66b98. All 240 expectations and 80 held-out cases preserved. Corrected plans await exact owner approval and privately configured project credentials. Zero requests or charges on the new allocation.",
+      "status": "Earlier plan held and superseded before dispatch. Corrected development inputs and opaque references at 702559aa4/be9f66b98. All 240 expectations and 80 held-out cases preserved. Owner declined the larger plans. The four-case development comparison has separate approval and journal.",
       "launchNotes": ".local/ai-eval/dec02-openai-development/launch.md"
     },
     "dec02ClaudeStateIntegration": {
