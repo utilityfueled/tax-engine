@@ -2,9 +2,10 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import Decimal from 'decimal.js';
-import { calculateOhio2026OrdinarySource } from '@/engine/state/oh-2026-ordinary-source';
+import { calculateOhio2026OrdinarySource, calculateOhio2026PaWithholdingRefundResidentSource } from '@/engine/state/oh-2026-ordinary-source';
 import type { TaxYearInput } from '@/models/inputs';
 import { Ohio2026OrdinarySourcesSchema, type Ohio2026OrdinarySources } from '@/models/ohio-2026-return-draft';
+import { OHIO_2026_PA_WITHHOLDING_REFUND_METHOD, Ohio2026PaWithholdingRefundSourcesSchema } from '@/models/ohio-2026-pa-withholding-refund';
 import { ohioNrcCategories, type OhioResidencyFacts } from '@/models/ohio-residency';
 import { currentLocalCivilDate } from '@/utils/civil-date';
 import { parseGuidedCurrency } from './guided-currency';
@@ -28,6 +29,30 @@ type EmploymentDraft = {
   serviceRows: PayrollDraft[];
 };
 
+/** Spec: state/oh-pa-reciprocal-withholding-refund.yaml. PA tax withheld in error from an Ohio resident's PA-service pay. */
+export interface Ohio2026PaRefundOriginalDraft {
+  w2Index: number | null;
+  sourceReference: string;
+  paWithheld: string;
+  employeeCompensationOnlyConfirmed: Answer;
+  paServicesWhileOhioResidentConfirmed: Answer;
+}
+export interface Ohio2026PaRefundClaimDraft {
+  sourceTaxYear: string;
+  sourceReference: string;
+  residency: '' | 'nonresident' | 'part_year' | 'resident';
+  status: '' | 'filed' | 'will_file';
+  filedOn: string;
+  reciprocalResidenceStatementSourceReference: string;
+  w2CopySourceReference: string;
+  ohioResidentReturnCopySourceReference: string;
+  refundRequested: string;
+}
+export interface Ohio2026PaWithholdingRefundDraft {
+  originals: Ohio2026PaRefundOriginalDraft[];
+  claim: Ohio2026PaRefundClaimDraft;
+}
+
 export interface Ohio2026OrdinaryEmploymentDraft {
   sourceReference: string;
   allIncomeAndAdjustmentOriginalsIncludedConfirmed: Answer;
@@ -38,6 +63,8 @@ export interface Ohio2026OrdinaryEmploymentDraft {
   noOtherStateTaxOnOhioResidentIncomeConfirmed: Answer;
   noOtherPaymentOrRefundableCreditSourcesConfirmed: Answer;
   employmentOriginals: EmploymentDraft[];
+  /** Present only when the employer withheld PA tax in error; the PA-40 nonresident claim refunds it. */
+  paWithholdingRefund?: Ohio2026PaWithholdingRefundDraft;
   confirmation?: string;
 }
 
@@ -63,6 +90,17 @@ export function emptyOhioEmploymentOriginal(): EmploymentDraft {
   return { w2Index: null, sourceReference: '', sourceTaxYear: '', accountHolder: '', employerTin: '', employerName: '',
     entityType: '', ordinaryEmployeeCompensationConfirmed: null, allServiceAndPaymentPeriodsIncludedConfirmed: null, serviceRows: [] };
 }
+
+export function emptyOhio2026PaWithholdingRefundDraft(): Ohio2026PaWithholdingRefundDraft {
+  return { originals: [], claim: { sourceTaxYear: '', sourceReference: '', residency: '', status: '', filedOn: '',
+    reciprocalResidenceStatementSourceReference: '', w2CopySourceReference: '', ohioResidentReturnCopySourceReference: '', refundRequested: '' } };
+}
+
+export function emptyOhioPaRefundOriginal(): Ohio2026PaRefundOriginalDraft {
+  return { w2Index: null, sourceReference: '', paWithheld: '', employeeCompensationOnlyConfirmed: null, paServicesWhileOhioResidentConfirmed: null };
+}
+
+const guidedMoney = (value: string) => /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(value.trim()) ? value.trim().replaceAll(',', '') : value;
 
 export function emptyOhioPayrollOriginal(): PayrollDraft {
   return { sourceId: '', sourceReference: '', from: '', to: '', paymentDate: '', serviceState: '', wages: '' };
@@ -161,9 +199,18 @@ function prepare(input: TaxYearInput | null, data: StateReturnData, draft: Ohio2
     throw new Error('Complete the actual Ohio addition and deduction inventory for this ordinary wage-only method.');
   }
   const originalFederalSources = engineOriginals(input);
-  const { confirmation: _confirmation, noOhioAdjustmentsConfirmed: _adjustments, ...entered } = draft;
-  const parsed = Ohio2026OrdinarySourcesSchema.safeParse({
-    ...entered, taxYear: input.taxpayer.taxYear, sourceFactsConfirmed: true, originalFederalSources,
+  const { confirmation: _confirmation, noOhioAdjustmentsConfirmed: _adjustments, paWithholdingRefund, ...entered } = draft;
+  const person = input.taxpayer.primary;
+  const refundMethod = paWithholdingRefund === undefined ? {} : {
+    methodId: OHIO_2026_PA_WITHHOLDING_REFUND_METHOD,
+    paRefundOriginals: paWithholdingRefund.originals.map(original => ({ ...original, paWithheld: guidedMoney(original.paWithheld) })),
+    paRefundClaim: { ...paWithholdingRefund.claim, form: 'PA-40',
+      sourceTaxYear: /^\d{4}$/.test(paWithholdingRefund.claim.sourceTaxYear) ? Number(paWithholdingRefund.claim.sourceTaxYear) : paWithholdingRefund.claim.sourceTaxYear,
+      refundRequested: guidedMoney(paWithholdingRefund.claim.refundRequested),
+      owner: { firstName: person.firstName, lastName: person.lastName, ssn: person.ssn } },
+  };
+  const parsed = (paWithholdingRefund === undefined ? Ohio2026OrdinarySourcesSchema : Ohio2026PaWithholdingRefundSourcesSchema).safeParse({
+    ...entered, ...refundMethod, taxYear: input.taxpayer.taxYear, sourceFactsConfirmed: true, originalFederalSources,
     noTaxingSchoolDistrictResidencyConfirmed: true,
     employmentOriginals: draft.employmentOriginals.map(employment => ({
       ...employment, sourceTaxYear: /^\d{4}$/.test(employment.sourceTaxYear) ? Number(employment.sourceTaxYear) : employment.sourceTaxYear,
@@ -182,14 +229,19 @@ function prepare(input: TaxYearInput | null, data: StateReturnData, draft: Ohio2
     ohioPayments: { ...payments, originalFederalSources },
   };
   const confirmation = bytesToHex(sha256(new TextEncoder().encode(JSON.stringify(stable({
-    originalInput: snapshotGuidedOhioOriginals(input), residency, rawResidency, payments, rawPayments, entered,
+    originalInput: snapshotGuidedOhioOriginals(input), residency, rawResidency, payments, rawPayments, entered, paWithholdingRefund,
   })))));
   return { taxInput, sources, confirmation };
 }
 
+function calculateEmployment(taxInput: TaxYearInput, sources: Ohio2026OrdinarySources): void {
+  if ((sources as { methodId?: unknown }).methodId === OHIO_2026_PA_WITHHOLDING_REFUND_METHOD) calculateOhio2026PaWithholdingRefundResidentSource(taxInput, sources);
+  else calculateOhio2026OrdinarySource(taxInput, sources);
+}
+
 export function confirmGuidedOhio2026OrdinaryEmployment(input: TaxYearInput | null, data: StateReturnData, draft: Ohio2026OrdinaryEmploymentDraft): Ohio2026OrdinaryEmploymentDraft {
   const { taxInput, sources, confirmation } = prepare(input, data, draft);
-  calculateOhio2026OrdinarySource(taxInput, sources);
+  calculateEmployment(taxInput, sources);
   return { ...draft, confirmation };
 }
 
@@ -199,6 +251,6 @@ export function buildGuidedOhio2026OrdinaryEmployment(input: TaxYearInput | null
   if (!draft?.confirmation) throw new Error('Explicitly confirm the current ordinary Ohio employment originals.');
   const { taxInput, sources, confirmation } = prepare(input, data, draft);
   if (confirmation !== draft.confirmation) throw new Error('Ohio employment, domicile, or payment originals changed. Reconfirm the current records.');
-  calculateOhio2026OrdinarySource(taxInput, sources);
+  calculateEmployment(taxInput, sources);
   return { taxInput, sources };
 }

@@ -107,7 +107,9 @@ it('rejects eight W-2 originals at header confirmation', () => {
   expect(() => calculateOhioReturnHeaderSource(input, input.ohioReturnHeaderSources)).toThrow(/one to seven actual primary ordinary W2s/);
 });
 
-it('omits official pages for a resident Ohio row below box 1 wages', async () => {
+// Spec state/oh-official-review-hold.yaml#resident-w2-rows (adversarial F3): a resident's line 1 is federal AGI whatever box 16
+// says, so the Ohio row below box 1 now prints (its box 16 on Schedule W); it used to drop every official page silently.
+it('prints official pages for a resident Ohio row below box 1 wages', async () => {
   const { dir, names } = await packet(ohioMoverWithHeader(partialRow));
-  try { expect(names).toEqual([]); } finally { await rm(dir, { recursive: true, force: true }); }
+  try { expect(names).toEqual(['oh-it-1040-review.pdf', 'oh-schedule-of-withholding-review.pdf']); } finally { await rm(dir, { recursive: true, force: true }); }
 });

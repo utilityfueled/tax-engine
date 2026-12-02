@@ -42,6 +42,19 @@ Verified environment:
 | Resident with two Ohio employers ($30,000 + $20,200) | 2026 | OH full-year | Internal draft | taxable 48050; tax 937; withheld 950; refund 13 | fbc622ff | Same |
 | Mover with separate VA and Ohio employers | 2026 | OH part-year | Internal draft | 740 tax; refund 60 | fbc622ff | Same |
 | Mover, NY nonresident and resident with box 12 D/E/G/S/AA/BB | 2026 | All three | Internal draft | Unchanged: 740/60, 297/53, 937/13 | b8e2fc43 | Same |
+| TP8: W-2 plus Schedule C, full-year resident (and TP8 above the $250,000 BID cap) | 2025 | OH full-year | Review IT 1040, Schedule of Adjustments, IT BUS, Schedule of Withholding, printed line by line; three held neighbors | Reviewer amounts (L2b 68412 BID, 47585, 882, refund 23; high case L8b 661, refund 39) | 653c3d0c | Filing gates |
+| TP4: two W-2s, exemption credit | 2025 | OH full-year | Review IT 1040, Schedule of Credits, Schedule W (were silently dropped before) | Tax 363; exemption credit 20; after credits 343; withheld 297; due 46; 2a, 2b and 25a-g blank | 8cc0d503 | Same |
+| Seven W-2s at the exemption-credit threshold | 2025 | OH full-year | Same | Tax 451; credit 20; 431; withheld 350; due 81 | 8cc0d503 | Same |
+| Resident W-2 with a Texas row, and one with an Ohio row below box 1 | 2025 | OH full-year | Same; Schedule W lists only Ohio-withholding W-2s | Prints (held before) | 8cc0d503 | Same |
+| NJ-to-Ohio mover whose NJ box 16 includes a 403(b) deferral | 2025 | OH part-year | Four review forms | AGI 61000; exemption 2150; taxable 58850; tax 1244; NRC .4426, 551; 693; withheld 800; refund 107 | 8cc0d503 | Same |
+| Same mover | 2026 | OH part-year | Internal draft | 61000; 2150; tax 1234; .4426; 546; 688; withheld 800; refund 112 | 8cc0d503 | Final 2026 forms |
+| Resident whose box 1 has cents (68,450.37) | 2025 | OH full-year | Review IT 1040 | L1 68450; L3 68450; L5 66300 | 8cc0d503 | Filing gates |
+| Resident employee of an LLC, an S corporation (10% owner), a government and a nonprofit (two employers, $30,000 + $20,200) | 2026 | OH full-year | Internal draft | AGI 50200; tax 937; withheld 950; refund 13 each; a 20% pass-through owner holds | 32a02638 | Final 2026 forms |
+| PA resident with Ohio wages from an S corporation; PA box 16 = box 1 50,000 + 401(k) 3,000 | 2026 | OH nonresident (reciprocal) | Internal draft | Ohio AGI 0; refund of the 1,000 withheld; PA box 16 54,000 holds | 32a02638 | Same |
+| Texas-to-Columbus mover, Jul 1, last Texas paycheck paid Jul 3 | 2026 | OH part-year | Internal draft | AGI 61000; tax 1234; .3606; 445; Ohio tax 789; withheld 800; refund 11 (the Jul 3 check is Ohio-resident pay by payment date) | 32a02638 | Same |
+| Identified paper: resident with two W-2s (20,000/350 and 15,000/250) | 2025 | OH full-year | IT 1040 and Schedule W rows 1-2 (Codex's packet, extended) | AGI 35000; tax 522; withheld 600; refund 78; 2a and 2b blank | 38ae12c4 | Saved interview still one W-2 (see blocked) |
+| Identified paper: balance due | 2025 | OH full-year | IT 1040 and Schedule W | Tax 522; withheld 300; lines 20/21/22 = 222/0/222; 23, 24, 26 blank | 38ae12c4 | Same |
+| Identified paper: exemption credit | 2025 | OH full-year | IT 1040, Schedule of Credits (2 pages), Schedule W | Box 1 29000; taxable 26600; tax 357; credit 20; 337; withheld 400; refund 63 | 38ae12c4 | Same |
 
 ## Blocked cases
 
@@ -49,7 +62,7 @@ Verified environment:
 |---|---|---|---|
 | Part-year Ohio residence for a minority of the year (182 days or fewer) | 2025 | Header rejects: "an Ohio residence for a minority of the year needs separate review of the IT 1040 school district and county instructions" | Booklet printed page 15 asks for the district and county of the majority-year residence, which is outside Ohio. ODT guidance or a separate method is needed |
 | Move to or from PA, IN, KY, MI or WV | 2025, 2026 | Rejected and routed to the reciprocal method | Cross-state lane |
-| Married filing jointly (with or without dependents), Social Security, full-year resident Schedule C | 2025 | Engine amounts match the independent reviewer. Only reference summaries print; the header method and official renderer are single-primary only | Spouse header fields, Schedule J dependents, the joint filing credit qualifying-income statement, the Schedule of Adjustments and resident IT BUS pages in the official renderer and the header method |
+| Married filing jointly (with or without dependents), Social Security | 2025 | Engine amounts match the independent reviewer. Only reference summaries print; the header method and official renderer are single-primary only | Spouse header fields, Schedule J dependents, the joint filing credit qualifying-income statement, the Schedule of Adjustments and resident IT BUS pages in the official renderer and the header method |
 | Pension for a part-year or nonresident filer | 2025 | Residency source: "actual pensions needs a separately qualified original classification" | Pension allocation method |
 | Box 8 tax-exempt interest | 2025 | "Ohio tax-exempt interest requires an actual issuer allocation" | Issuer allocation facts |
 | Early (code 1) or IRA distributions | 2025 | Reference summaries only | Early-distribution and IRA classification on the review path |
@@ -57,12 +70,43 @@ Verified environment:
 | Any 2026 paper | 2026 | No 2026 Ohio PDF output | Final 2026 IT 1040, IT NRC and schedules (only a draft booklet exists) |
 | 2026 dependents | 2026 | "actual no-dependent and no EITC-child cohort required" | 2026 dependent and joint-credit method |
 | 2026 bank interest with a balance due | 2026 | "actual small balance payment needs the ordinary employee method" | Payment composition for the interest method |
-| 2026 retiree (pension or Social Security) | 2026 | "complete confirmed current source packets required" | 2026 pension and Social Security sources |
-| 2026 full-year resident Schedule C | 2026 | "retained other originals require their separate actual method" | The 2026 business draft covers nonresident and part-year owners only |
+| 2026 retiree (pension or Social Security) | 2026 | "complete confirmed current source packets required". Not attempted this round | 2026 pension and Social Security sources |
+| 2026 full-year resident Schedule C | 2026 | "retained other originals require their separate actual method"; the business draft fixture with a full-year resident gives "complete current documentary packet and exemption facts required". Not attempted this round | The 2026 business draft covers nonresident and part-year owners only |
+| 2026 household guided save and reopen | 2026 | Not written this round | A guided-interview test for the 2026 household panel |
+| 20% or more owner of a pass-through employer | 2025, 2026 | "compensation of a 20 percent or more owner of a pass-through employer is business income under R.C. 5747.01(B)" (or, on the reciprocal methods, "not reciprocity compensation on Schedule of Adjustments line 14") | Pass-through owner method |
+| 2026 balance above $500 | 2026 | "an Ohio 2026 balance above $500 needs the IT/SD 2210 interest penalty method ... (the 2026 IT/SD 2210 is not published)" | Final 2026 IT/SD 2210 |
+| Paycheck straddling a move from or to IN, KY, MI, PA or WV, or on any reciprocal method | 2026 | "compensation whose service or payment crosses a move from or to a reciprocity state ... needs its separate reciprocal timing method" | Guidance on splitting a straddling reciprocal paycheck |
+| Second W-2 on the 2026 PA reciprocal method | 2026 | "a second W-2 ... needs the IT NRC allocation of non-Ohio income, which this 2026 reciprocal method does not carry" | Combining the reciprocal method with the nonresident IT NRC allocation |
+| Bank interest beside the PA reciprocal or PA withholding refund methods | 2025, 2026 | "bank interest (1099-INT) beside the ... needs the combined bank-interest method" | A combined reciprocal plus bank-interest method |
 | 2026 box 12 code W | 2026 | "box 12 code W employer HSA contributions need the separate Form 8889 method" | Form 8889 source |
-| Identified (unredacted) paper for these cohorts | 2025 | Codex's `src/pdf/ordinary-w2-paper-oh1040.ts` accepts one W-2 Copy 2, a single full-year resident and a refund only | A per-W-2 Copy 2 list in `OhioW2PaperDetails`, `apps/web/src/components/ohio-w2-paper-copy.tsx` and `apps/web/src/lib/saved-ohio-w2-paper-packet.ts`, plus NRC, Credits and Part C pages |
+| Identified (unredacted) paper beyond the 38ae12c4 extensions | 2025 | `prepareOhioW2PaperPacket` now takes W-2s 2-7 (`additionalCopies`), a balance of $500 or less, and the exemption-credit Schedule of Credits pages. The saved interview still holds more than one W-2; part-year and nonresident filers, other credits, pensions (Part C) and joint returns hold | `readGuidedFederalOrdinaryPaperSources` carries one Copy B; IT NRC pages need a part-year paper method |
 | Browser journey | 2025, 2026 | Not covered for these cohorts | A Playwright spec |
 | Original W-2 attachment in the review packet | 2025 | Not attached | The identified paper path's Copy 2 disclosure |
+
+## Adversarial triage (2026-12-02)
+
+Each lead was run as a regression first, with the reviewer's inputs, before any change.
+
+| Item | Reproduced | Fixed (SHA) or evidence |
+|---|---|---|
+| F1 exemption credit dropped the official pages | Yes: TP4 printed no review pages | Fixed 8cc0d503 (Schedule of Credits line 9 admitted) |
+| F2 other-state box 16 above box 1 (NJ 403(b)), 2025 | Yes: header threw "overlap" | Fixed 8cc0d503 |
+| F2 same, 2026 | Yes (reverted the fix and saw the "overlap" failure) | Fixed 8cc0d503 |
+| F3a resident W-2 with no Ohio row | Yes | Fixed 8cc0d503 |
+| F3b resident Ohio row below box 1 | Yes (the existing test asserted no pages) | Fixed 8cc0d503 |
+| F4 zeros printed on 2a, 2b and 25a-g | Yes | Fixed 8cc0d503 (review pages) and 38ae12c4 (Codex's paper path, 2a/2b) |
+| F5 business originals beside a no-business confirmation | Yes (inferred from the new tests' messages; no separate pre-fix run) | Fixed 8cc0d503 (specific hold) |
+| F8 nominal 20 printed while the engine said 0 | Yes | The page follows the form; the engine now agrees (item 7) |
+| Local lane: line 3 with cents | No on the merged tree (whole dollars since abaf2034) | Regression test added 8cc0d503 |
+| Structural: no silent page loss | n/a | 8cc0d503: held outcome type, `officialReviewHold` in the web packet, a 13-case sweep and a source scan with no `return []` |
+| 1 C-corporation-only employers on every 2026 employee method and the 2025 resident credit method | Yes: LLC, S corporation, government and nonprofit employees all failed with schema messages | Fixed 32a02638; a 20% pass-through owner holds by name. 2025 ordinary, mover and nonresident review paths had no restriction |
+| 2 2026 PA row equal to box 1 plus deferrals | Yes ("at most one full-wage PA row") | Fixed 32a02638 (full-year method; the part-year PA row stays equal to PA-period payroll) |
+| 3 2026 balance over $500 | Yes ("statutory500 threshold") | Hold with a specific message, 32a02638; the 2026 IT/SD 2210 is unpublished |
+| 4 pay crossing the move date | Yes | Admitted by payment date for moves between Ohio and non-reciprocity states (IT NRC line 1), 32a02638; reciprocity-state moves hold by name |
+| 5 second W-2 message on the 2026 reciprocal method | Yes (residency-cohort message) | Specific hold, 32a02638; admitting it through the IT NRC is not built |
+| 6 bank interest on the reciprocal and PA refund methods | Yes (generic "retained originals" messages, cross lane's F6 test) | Specific hold, 32a02638; combined method not built |
+| 7 Schedule of Credits line 40 capped in the engine | Yes (engine 0, page 20) | Fixed 32a02638: engine line 40 = lines 10 + 36 + 38 + 39 as printed; IT 1040 line 10 unchanged in every case; renderer holds on any disagreement |
+| 14 school-district tests failing with the cents change | Fixed by the local lane (ade6448c) | Verified after merge: Ohio focused run 3,917 of 3,917 passed |
 
 ## Independent reviewer comparison
 
@@ -85,11 +129,11 @@ The reviewer's worksheet is `scratchpad/reviewers/oh/expected.md`, prepared from
 
 The reviewer said ODT had published no 2026 forms, including a draft. The draft booklet URL above does exist, so the reviewer is wrong on that point. Neither side used the draft's figures.
 
-## Final verification (2026-12-02, Node 26.13.1)
+## Final verification (2026-12-02, Node 26.13.1, tree 38ae12c4)
 
 - `pnpm typecheck` and `pnpm typecheck:web`: exit 0.
-- `pnpm spec:validate:oh`: 100% coverage, 0 missing and 0 broken refs.
+- `pnpm spec:validate:oh`: 100% coverage, 0 broken refs.
 - `pnpm spec:inventory:check`: exit 0.
-- Focused Ohio Vitest run: 162 files and 3,834 tests; 3,833 passed and 1 failed.
-  - The failure is `tests/apps/web/ohio-residency-interactions.test.tsx` > "keeps the 2025 full-year Ohio prompts and submission unchanged".
-  - It also fails with every lane-changed `src/` file reset to the merged `claude/2026-state-returns` tip (5eb96d1c^2), so this lane did not cause it.
+- Focused Ohio Vitest run (`tests/engine/state/oh-`, `ohio`, `pa-oh`; `tests/pdf/oh-`, `ohio`, `fill-oh`; `tests/apps/web/oh-`, `ohio`, `guided-ohio`, `saved-ohio`, `guided-oh-`, `workspace-filled-return.test.ts`; `tests/guided-interview/guided-ohio`, `oh-`): 189 files, 4,106 tests, all passed. The `ohio-residency-interactions` failure noted earlier no longer occurs.
+- Wider consumers of the Ohio engine (38 files, 913 tests: guided-interview state tests, `pa-2026`, `pa-reciprocal`, digital-asset and 1099-DA tests): 912 passed, 1 failed. The failure is `tests/engine/forms/form-1099-da-market-discount.test.ts` > "carries actual corporate interest and capital once into Ohio federal AGI without a government exemption" (expects an SD-100 line 3 difference of 200.02, gets 200). It fails the same way on cf3680bc, before this round's changes; the cause is the local lane's whole-dollar SD-100 line 3 (685aea6b, b99b180e). Not edited here.
+- Output-hash baselines in four Ohio test files were re-baselined for the line 40 change after checking that, with the old audit text and the new value, only the two reciprocal cases changed.

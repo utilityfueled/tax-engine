@@ -24,3 +24,13 @@ export async function printedRows(bytes: Uint8Array, pageNumbers: number[]): Pro
     await load.destroy();
   }
 }
+
+/** Read the amount beside the printed Form 1040 line number in the main amount column. */
+export function printed1040Amount(page: PrintedItem[], line: string): string {
+  const labels = page.filter(item => item.str.trim() === line && item.transform[4] >= 480 && item.transform[4] < 505);
+  if (labels.length !== 1) throw new Error("Expected one printed Form 1040 label for line " + line);
+  const baseline = labels[0].transform[5];
+  return page.filter(item => item.transform[4] >= 504 && item.transform[4] < 576 &&
+    Math.abs(item.transform[5] - baseline) < 6)
+    .map(item => item.str.trim()).join("");
+}

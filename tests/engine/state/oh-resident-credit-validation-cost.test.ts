@@ -99,9 +99,9 @@ it('resident encoded comparison preserves first errors and immutable originals',
 it('resident complete results and commitments match the approved worksheet projection', () => {
   // Projected from aa2d431bc by removing only the 20 numeric aggregate IT NRC rows in each all-resident fixture.
   const cases = [
-    { make: () => ohioResidentCreditFixture(), hash: '9806c8eebf47efb2f5f628f851bbb43aa9ff4bf6ab131c541cd27e938518c118', payment: 'd2aeaf3a084a69f91b8ce3620ed1e8de30295e17c32b5519596afb50f30eaa09', context: 'b63f2e873e5e39507d2a7ad930e821a9c8722215e145e9f4eceea47bdb60c6ec' },
-    { make: () => ohioResidentCreditFixture('60000.50', '1000.50'), hash: '779c1788ae554244bed7a045b1ba0883b2df644bb2cf6da93a8616dd2c14b2e8', payment: 'fe3c1e0a24a4cf35218b54e432130ac7347d53a37a78d56ded42c541c43e367b', context: '5aad973ed1050e271b7a0a956d942f35ff5b1d358e2d1dd3b132edc41ae6d1a6' },
-    { make: () => ohioResidentCreditTransactionsFixture(), hash: '473c4b1743cfc0031d5e5b4a133e2e3d061bbea4b89b275ac0c05dda8607e6fa', payment: 'db3a90490f23d2f618ff2fbf80a69d8931b0584ed022d5bcb5e177272c4c3c05', context: 'feacd32c4437eae6a72009c1dd4023d588ff65ebc7ab9ab3712bb452cff8aabc' },
+    { make: () => ohioResidentCreditFixture(), hash: '54274bec78d81098db7ba34c06d9cdcd9530b9c5703bdd5b5a4a6244c9a1d111', payment: 'd2aeaf3a084a69f91b8ce3620ed1e8de30295e17c32b5519596afb50f30eaa09', context: 'b63f2e873e5e39507d2a7ad930e821a9c8722215e145e9f4eceea47bdb60c6ec' },
+    { make: () => ohioResidentCreditFixture('60000.50', '1000.50'), hash: '5dac87a9d848730f8f0514e1dcd5e8770b39571425dd81d74d2321ff3ff0958b', payment: 'fe3c1e0a24a4cf35218b54e432130ac7347d53a37a78d56ded42c541c43e367b', context: '5aad973ed1050e271b7a0a956d942f35ff5b1d358e2d1dd3b132edc41ae6d1a6' },
+    { make: () => ohioResidentCreditTransactionsFixture(), hash: '431c3374d0454aeef718fcd14ab0dc3875539778603972e9727e0f3de54c3366', payment: 'db3a90490f23d2f618ff2fbf80a69d8931b0584ed022d5bcb5e177272c4c3c05', context: 'feacd32c4437eae6a72009c1dd4023d588ff65ebc7ab9ab3712bb452cff8aabc' },
   ];
   for (const c of cases) {
     const p = c.make(), before = JSON.stringify(p), federal = calculateFederalTax(p.input), adapted = buildOhioResidentReturnInput(p.input, federal);

@@ -349,7 +349,7 @@ describe('Ohio private 2026 part-year PA reciprocal wage draft', () => {
     ['cross-move payment', p => {
       payRow(p).paymentDate = '2026-07-01';
       current(current(p.sources.employmentOriginals[0]).serviceRows[0]).paymentDate = '2026-07-01';
-    }, /crosses confirmed domicile/i],
+    }, /crosses a move from or to a reciprocity state/i],
     ['unreconciled Ohio withholding', p => { payRow(p).ohioWithheld = '199.99'; }, /payroll state withholding does not reconcile/i],
     ['unreconciled PA withholding', p => { payRow(p).pennsylvaniaWithheld = '767.51'; }, /payroll state withholding does not reconcile/i],
     ['PA withholding on Ohio-resident wages', p => {

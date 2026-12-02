@@ -17,3 +17,11 @@ lines:
     description: "Schedule C or Schedule F with a confirmed no-business-income inventory is rejected"
     formula: "If ohioResidency.noBusinessIncomeConfirmed is true and the return has a Schedule C or Schedule F, throw; the business income deduction is never applied to conflicting facts."
     testRef: "tests/engine/state/oh-business-confirmation-conflict.test.ts::rejects a Schedule C beside a confirmed no-business-income inventory"
+  - line: "other-business-originals"
+    description: "1099-NEC, 1099-K, Schedule K-1 or business crypto activity with a confirmed no-business-income inventory is rejected"
+    formula: |
+      Adversarial review F5 (reproduced 2026-12-02: these originals passed the guard). The school district source already holds the
+      same list against its no-self-employment confirmation (oh-sd-100-district-register.yaml#stale-confirmations); the IT 1040 side
+      now throws "confirmed no business income conflicts with the <list> originals on this return" for full-year residents, so a
+      saved "none" answer and business income never both stand.
+    testRef: "tests/engine/state/oh-business-confirmation-conflict.test.ts::rejects %s beside a confirmed no-business-income inventory"

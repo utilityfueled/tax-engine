@@ -222,8 +222,18 @@ lines:
       abode (Department one-move guidance versus 72 P.S. 7301(p) remains held
       for human review), a payroll paid in one domicile period for services in
       the other, and W-2 Box 16 that differs from the payroll-derived PA
-      compensation each reject with a specific message.
+      compensation each reject with a specific message. Exception (adversarial
+      review item 6): a check paid in a later domicile period for PA services
+      only, with no reciprocal-state period on either side, is PA-source
+      compensation whether received as a resident or a nonresident (PA-40 IN
+      2025 page 42), so it is included and sourced to the service period.
+      Outbound PA-to-NC mover: 30,000.00 paid Jun 6 plus a 1,500.00 final check
+      paid Jun 20 for Jun 7 to 13 -> 1a 31500, 12 and 13 967. A cross-period
+      check that includes work outside PA still holds.
     testRef: "tests/engine/state/pa-ordinary-movers-nonresidents.test.ts::PA ordinary single W-2 mover rejects conflicting facts: %s"
+    testRefs:
+      - "tests/engine/state/pa-adversarial-triage.test.ts::PA ordinary includes an outbound mover's final check for PA work paid after the move"
+      - "tests/engine/state/pa-adversarial-triage.test.ts::PA ordinary still holds a cross-period final check that includes work outside PA"
   - line: "two-w2-residency-shapes"
     description: "Compose two-employer W-2 returns for full-year residents, a part-year mover with a pre-move out-of-state job, and a nonresident with two PA worksites"
     formula: |

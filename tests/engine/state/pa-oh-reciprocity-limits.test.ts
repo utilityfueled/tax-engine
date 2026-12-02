@@ -10,7 +10,7 @@ import { rebindOhio2026Ordinary } from '../../fixtures/oh-2026-ordinary-return.j
 import { explicitlyReplaceReciprocalW2 } from '../../fixtures/oh-reciprocal-wage-sources.js';
 import {
   federalOriginals, ohioResidentPennsylvaniaCommuter2025, ohioResidentPennsylvaniaCommuterPair2026, paOhioResidentFromOriginals,
-  paResidentFromOriginals, paResidentOhioCommuter2025, paResidentOhioCommuter2026,
+  ohioResidentWageEarner2025, paResidentFromOriginals, paResidentOhioCommuter2025, paResidentOhioCommuter2026,
 } from '../../fixtures/pa-oh-reciprocal-pairs.js';
 
 beforeEach(() => vi.setSystemTime(new Date(2027, 2, 2, 12)));
@@ -51,7 +51,8 @@ describe('Limits of the PA/Ohio reciprocal agreement', () => {
     expect(result.pa40.residentCredit.toFixed()).toBe('0');
     expect(result.pa40.totalAmountDue.toFixed()).toBe('1919');
     expect(result.localBoundary.reportedW2LocalRows?.[0]?.withheld.toFixed()).toBe('1500.01');
-    expect(() => ohio2025(ohio.input)).toThrow(/local\/school withholding requires separate district reconciliation/);
+    // R.C. 5747.05(A)(3), IT 1040 booklet p.47, R.C. 718.01(U)(1)(c) and 718.19(A), PA Schedule G-L instructions p.3.
+    expect(() => ohio2025(ohio.input)).toThrow('Ohio actual local withholding: COLUMBUS local tax withheld from a Pennsylvania resident is not Ohio income tax, the Pennsylvania-Ohio reciprocal agreement does not cover it, and it stays off the IT 1040. If it is Ohio municipal income tax, request any refund from that municipality\'s tax administrator (the city, RITA or CCA); it is not a PA-40 resident credit.');
     const { ohio: ohio26 } = paResidentOhioCommuter2026();
     addLocalRow(ohio26.input, 'COLUMBUS', '75000', '1875');
     const w2 = ohio26.input.w2s[0];
@@ -75,7 +76,8 @@ describe('Limits of the PA/Ohio reciprocal agreement', () => {
     expect(result.pa40.stateWithholding.toFixed()).toBe('1075');
     expect(result.refundDisposition.refund.toFixed()).toBe('1075');
     expect(result.localBoundary.reportedW2LocalRows?.[0]?.withheld.toFixed()).toBe('1309');
-    expect(() => ohio2025(ohio)).toThrow(/local\/school withholding requires separate district reconciliation/);
+    // R.C. 5747.05(A)(3), IT 1040 booklet p.40 (IT RC excludes city taxes), Philadelphia Wage Tax page and 2025 Earnings Tax instructions.
+    expect(() => ohio2025(ohio)).toThrow('Ohio actual local withholding: Philadelphia Wage Tax is a city tax, not Ohio withholding; the Pennsylvania-Ohio reciprocal agreement does not cover it and it is not an IT RC credit. Wage Tax withheld for days worked outside Philadelphia is refunded only by the City of Philadelphia through its Employee Wage Tax Refund Petition.');
     const pair = ohioResidentPennsylvaniaCommuterPair2026();
     addLocalRow(pair.ohio.input, 'PHILADELPHIA', '75000', '2805');
     rebindOhio2026Ordinary(pair.ohio as Parameters<typeof rebindOhio2026Ordinary>[0]);
@@ -86,6 +88,18 @@ describe('Limits of the PA/Ohio reciprocal agreement', () => {
     const draft = calculatePA2026OrdinaryDraft(pa26.input, pa26.facts, pa26.sources).pa;
     expect(draft.pa40.stateWithholding.toFixed()).toBe('2303');
     expect(draft.refundDisposition.refund.toFixed()).toBe('2303');
+  });
+
+  it('keeps the generic local message outside the two PA and Ohio pairs', () => {
+    const generic = /Ohio actual local\/school withholding requires separate district reconciliation/;
+    const columbus = ohioResidentWageEarner2025('40000', '700');
+    addLocalRow(columbus, 'COLUMBUS', '40000', '1000');
+    rebindOhio2025(columbus);
+    expect(() => ohio2025(columbus)).toThrow(generic);
+    const pittsburgh = ohioResidentWageEarner2025('40000', '700');
+    addLocalRow(pittsburgh, 'PITTSBURGH', '40000', '1000');
+    rebindOhio2025(pittsburgh);
+    expect(() => ohio2025(pittsburgh)).toThrow(generic);
   });
 
   it('taxes a 20 percent PA S corporation shareholder-employee on the PA-40 of an Ohio resident', () => {

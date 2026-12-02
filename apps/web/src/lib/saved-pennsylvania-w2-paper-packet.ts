@@ -5,7 +5,7 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { preparePennsylvaniaW2PaperPacket, type OrdinaryPennsylvaniaPaperIdentity, type PennsylvaniaPaperW2Statement } from "@/pdf/ordinary-w2-paper-pa40.js";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
-import { prepareGuidedFederalBankInterestReturn, readGuidedFederalOrdinaryPaperSources } from "./guided-federal-ordinary-paper-sources";
+import { prepareGuidedFederalBankInterestReturn, prepareGuidedFederalSideBusinessReturn, readGuidedFederalOrdinaryPaperSources } from "./guided-federal-ordinary-paper-sources";
 import { buildTaxInputFromGuidedData } from "./guided-interview-bridge";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { buildGuidedStateOriginals } from "./guided-state-engine-inputs";
@@ -48,6 +48,11 @@ export async function prepareSavedPennsylvaniaW2PaperPacket(args: {
   scheduleATemplate?: Uint8Array;
 }) {
   const { state, workspace, cacheWorkspaceId } = args;
+  // The identified federal step now confirms a W-2 with one cash Schedule C business; the PA side (PA-40 Line 4 and the
+  // PA Schedule C pages) is not printed here yet, so say so instead of asking for the W-2 again.
+  if (prepareGuidedFederalSideBusinessReturn(state)) {
+    throw new Error("This Pennsylvania packet does not yet print PA-40 Line 4 or PA Schedule C for the confirmed federal Schedule C business. Prepare the Pennsylvania return another way.");
+  }
   const confirmed = confirmedOriginals(state, workspace);
   if (confirmed?.taxYear !== 2025 || workspace.returnSummary.targetTaxYear !== 2025 || state.segmentation.stateCode !== "PA") {
     throw new Error("Confirm the 2025 taxpayer, original W-2 and Pennsylvania return before preparing these private papers.");
@@ -73,7 +78,9 @@ export async function prepareSavedPennsylvaniaW2PaperPacket(args: {
     const w2 = input.w2s[index];
     // A W-2 whose only state row is another state has no Pennsylvania row to read.
     const pennsylvaniaRow = w2?.stateLocalSources?.stateRows.some(row => row.state === "PA") ?? true;
-    const medicareAboveStateWages = input.w2s.length === 1 && new Decimal(w2?.medicareWages ?? "0").gt(w2?.stateWages ?? "0");
+    // Read Box 5 above Box 16 for any W-2 so the builder gives its own W-2 RW message (adversarial review item 9).
+    const paWages = w2?.stateLocalSources?.stateRows.find(row => row.state === "PA")?.wages ?? w2?.stateWages ?? "0";
+    const medicareAboveStateWages = new Decimal(w2?.medicareWages ?? "0").gt(paWages);
     const original = pennsylvaniaRow ? await inspectPennsylvaniaW2PaperOriginal(file, { medicareAboveStateWages }).catch(() => null) : null;
     if (pennsylvaniaRow && !original) throw new Error("Use the complete printed W-2 with its single Pennsylvania wages and withholding row.");
     statements.push({ original, wageStatement, wageStatementSha256: source.copyBDocumentSha256 });

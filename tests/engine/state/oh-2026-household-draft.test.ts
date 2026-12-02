@@ -122,7 +122,7 @@ describe('bank interest with an actual balance payment', () => {
       rebindOhio2026Ordinary(p);
     }, /actual small balance payment needs the ordinary employee method/],
     ['above the statutory threshold', { ...tp6Shape, balancePaid: '515', w2s: [{ ...tp6Shape.w2s[0]!, rows: [{ state: 'OH', wages: '46830.12', withheld: '365.00' }] }] }, () => {},
-      /statutory500 threshold/],
+      /balance above \$500 needs the IT\/SD 2210 interest penalty method/],
     ['with a payment that differs from the balance', { ...tp6Shape, balancePaid: '16' }, () => {}, /must equal fresh remaining tax/],
   ];
   it.each(neighbors)('holds the bank interest balance neighbor %s', (_label, shape, edit, message) => {

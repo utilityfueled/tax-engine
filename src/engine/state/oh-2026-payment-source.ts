@@ -70,9 +70,9 @@ export function calculateOhio2026ActualBalancePayment(input:TaxYearInput,incomeT
   if (!incomeTax.isFinite()||incomeTax.isNegative()||!incomeTax.isInteger()||!withholding.isFinite()||withholding.isNegative()||!withholding.isInteger()) fail('fresh reported income tax and withholding required');
   if (!/^\d{1,17}(?:\.\d{1,2})?$/.test(originalWithholding)) fail('exact original withholding required');
   const rawWithholding=new Decimal(originalWithholding);
-  if (!roundDollar(rawWithholding).eq(withholding)||incomeTax.minus(rawWithholding).gt(500)) fail('actual raw withholding shortfall exceeds statutory500 threshold');
+  if (!roundDollar(rawWithholding).eq(withholding)||incomeTax.minus(rawWithholding).gt(500)) fail('an Ohio 2026 balance above $500 needs the IT/SD 2210 interest penalty method, which this draft does not carry (the 2026 IT/SD 2210 is not published); balances of $500 or less are admitted');
   const remaining=incomeTax.minus(withholding);
-  if (!remaining.gt(0)||remaining.gt(500)) fail('actual positive balance at most500 requires this statutory method; other balances need installment evidence');
+  if (!remaining.gt(0)||remaining.gt(500)) fail('an Ohio 2026 balance above $500 needs the IT/SD 2210 interest penalty method, which this draft does not carry (the 2026 IT/SD 2210 is not published); a zero balance uses the no-remaining-tax record');
   const applied=new Decimal(pay.amountAppliedToTax);
   if (!applied.eq(remaining)) fail('actual full payment must equal fresh remaining tax without rounding receipt cash');
   return {methodVersion:'oh-2026-actual-timely-small-balance-v1',status:'actual_paid_on_time',actualPaymentDate:pay.date,actualBalancePaymentApplied:applied,outstandingTaxBalance:new Decimal(0)};

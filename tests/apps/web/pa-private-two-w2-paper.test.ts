@@ -109,13 +109,14 @@ function confirmPennsylvania(state: GuidedFlowState, shape: Shape, first: Fictio
 }
 
 async function preparedTwoW2(shape: Shape, change: { secondW2?: Partial<FictionalW2>; year?: 2025 | 2026; remaining?: string; reversed?: boolean;
-  account?: { taxPaid: string; withheld: string } } = {}) {
+  account?: { taxPaid: string; withheld: string }; secondPayroll?: Payroll } = {}) {
   const year = change.year ?? 2025;
   // `reversed` enters the second employer's original and payroll first; nothing else changes.
   const [pairFirst, pairSecond] = w2s[shape];
   const changed = { ...pairSecond, ...change.secondW2 };
   const [first, second] = change.reversed ? [changed, pairFirst] : [pairFirst, changed];
-  const rows: [Payroll, Payroll] = change.reversed ? [payroll[shape][1], payroll[shape][0]] : payroll[shape];
+  const pair: [Payroll, Payroll] = [payroll[shape][0], change.secondPayroll ?? payroll[shape][1]];
+  const rows: [Payroll, Payroll] = change.reversed ? [pair[1], pair[0]] : pair;
   const state = ordinaryW2Interview(year);
   state.segmentation.stateCode = "PA";
   const person = needed(state.sectionData["personal-info"]);
@@ -289,3 +290,42 @@ it.each(["mover", "resident", "commuter"] as const)("prints the same %s two W-2 
     expect(reversed.packet.compensationStatement).toEqual(entered.packet.compensationStatement);
   }
 }, 60_000);
+
+// Adversarial review item 4. A NY commuter (PA W-2 52,000.40, 1,596.40 withheld; NY tax paid 2,510) also had a NY weekend
+// job: Box 1 = Box 16 (NY row) 6,000.00, NY withheld 0.00, paid Dec 20 for Jun 1 to Dec 20, no PA services. PA taxes a
+// nonresident only on PA-source income (PA-40 IN 2025 pages 6 and 42): 1a 52,000.40 -> 52,000; 52,000 x 3.07% = 1,596.40
+// -> 1,596; withholding 1,596; line 28 0. The NY W-2 is listed with $0.00 included.
+it("prints a NY commuter's PA-40 with a second NY-only W-2 listed as not PA compensation", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedTwoW2("commuter", {
+    secondW2: { employer: "Synthetic Chenango Weekend Market", ein: "16-0000303", employerAddress: "3 Fictional Main St, Binghamton NY 13901",
+      box1: "6000.00", box2: "300.00", box4: "372.00", box6: "87.00", state: "NY", stateId: "16000030", box16: "6000.00", box17: "0.00" },
+    secondPayroll: { paidOn: "2025-12-20", serviceFrom: "2025-06-01", serviceThrough: "2025-12-20", pa: "0", outside: "6000.00" },
+  });
+  try {
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket(prepared);
+    expect(packet.lines).toMatchObject({ "1a": "52000", "1c": "52000", "9": "52000", "12": "1596", "13": "1596", "24": "1596", "28": "0", "29": "0" });
+    // Both originals are attached, as for the mover's out-of-state W-2 listed on the statement.
+    expect(packet.wageStatements).toEqual(prepared.originals);
+    const [, , statement] = await printedRows(packet.pa40, [1, 2, 3]);
+    const text = statement.map(item => item.str).join(" ");
+    for (const value of ["SYNTHETIC CHENANGO WEEKEND MARKET", "6,000.00", "NOT PA COMPENSATION", "nonresident"]) expect(text).toContain(value);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
+}, 30_000);
+
+
+// Adversarial review item 9: through the saved interview, the second commuter W-2 (Box 1 = Box 5 9,250.40, PA Box 16
+// 7,250.40, $2,000.00 for work outside PA) gets the builder's own W-2 RW message, not the generic Copy B message.
+it("gives the saved two W-2 commuter the W-2 Reconciliation Worksheet message when one W-2 has Box 5 above Box 16", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedTwoW2("commuter", { secondW2: { box1: "9250.40", box5: "9250.40" },
+    secondPayroll: { paidOn: "2025-09-30", serviceFrom: "2025-06-01", serviceThrough: "2025-09-30", pa: "7250.40", outside: "2000.00" } });
+  try {
+    await expect(prepareSavedPennsylvaniaW2PaperPacket(prepared)).rejects.toThrow(
+      "This W-2's Medicare wages exceed its Pennsylvania wages. The W-2 Reconciliation Worksheet is prepared here only for a part-year resident's single W-2 with out-of-state wages before or after the move.");
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
+}, 30_000);

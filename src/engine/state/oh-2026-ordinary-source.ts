@@ -1,3 +1,4 @@
+import { ohioEmployeeEntityHold } from './oh-employee-entity.js';
 import {Ohio2026EarnedSchoolDraftSourcesSchema} from '@/models/ohio-2026-earned-school-draft.js';
 import {calculateOhio2026SchoolDraftSource,readOhio2026SchoolSource,type Ohio2026SchoolSourceContext} from './oh-2026-school-source.js';
 /** Spec: state/oh-2026-return-draft.yaml. Finite current employee originals only. */
@@ -466,6 +467,8 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
     if (value === undefined || allowed.has(key)) continue;
     if(school)continue; // The current opaque school proof has independently checked every original key.
     if (federalDocumentCollections.has(key) && Array.isArray(value) && value.length === 0) continue;
+    // Spec state/oh-employee-entity.yaml#bank-interest-reciprocal: name the missing combination.
+    if (key === 'form1099Int' && (reciprocal || partYearReciprocal || paWithholdingRefund)) fail('bank interest (1099-INT) beside the PA reciprocal or PA withholding refund method needs the combined bank-interest method, which is not built for these methods; the ordinary employee bank-interest method does not carry the PA wage facts');
     fail('retained other originals require their separate actual method even at zero');
   }
   if (!Array.isArray(input.w2s) || !input.w2s.length || input.w2s.length > 20 || source.employmentOriginals.length !== input.w2s.length) fail('complete bounded current W2 and employment inventory required');
@@ -496,6 +499,9 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
     const owner = facts.owners.find(o => o.accountHolder === employment.accountHolder);
     const employerTin = tin(w2.employer.ein);
     if (!owner || !/^\d{9}$/.test(employerTin) || tin(employment.employerTin) !== employerTin || identity(employment.employerName) !== identity(w2.employer.name)) fail('actual current employer identity differs');
+    // Spec state/oh-employee-entity.yaml: an ordinary employee of any employer form; a 20%-or-more pass-through owner holds.
+    const entityHold = ohioEmployeeEntityHold(employment, reciprocal || partYearReciprocal ? 'reciprocal' : 'ordinary');
+    if (entityHold) fail(entityHold);
     const reporting = w2.stateLocalSources;
     if (!reporting) fail('complete actual W-2 state and local source packet required');
     const actual = calculateW2StateLocalSources(input, index, reporting);
@@ -533,8 +539,16 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
       if (from < yearStart || (next !== undefined && from !== next) || to < from || to >= nextYearStart || paid >= nextYearStart || paid < to) {
         fail('complete unique current-year service and payment periods required');
       }
-      const period = owner.periods.find(p => row.from >= p.from && row.to <= p.to && row.paymentDate >= p.from && row.paymentDate <= p.to);
-      if (!period) fail('actual compensation crossing domicile periods needs its separate timing method');
+      // Spec state/oh-employee-entity.yaml#pay-crossing-move: IT NRC line 1 (2025 booklet p.36) takes compensation "paid to you
+      // while you were an Ohio resident", so a non-reciprocal paycheck whose service straddles the move or precedes it is
+      // classified by its payment date. The reciprocal methods keep service and payment inside one domicile period.
+      // A move from or to a reciprocity state (IN, KY, MI, PA, WV) keeps the strict rule: there line 14 follows where the
+      // pay was earned, and the booklet does not say how a straddling paycheck splits.
+      const reciprocityMove = reciprocal || partYearReciprocal || paWithholdingRefund
+        || owner.periods.some(p => ['IN', 'KY', 'MI', 'PA', 'WV'].includes(p.domicileState));
+      const period = owner.periods.find(p => row.from >= p.from && row.to <= p.to && row.paymentDate >= p.from && row.paymentDate <= p.to)
+        ?? (reciprocityMove ? undefined : owner.periods.find(p => row.paymentDate >= p.from && row.paymentDate <= p.to));
+      if (!period) fail('compensation whose service or payment crosses a move from or to a reciprocity state (IN, KY, MI, PA, WV) needs its separate reciprocal timing method (Schedule of Adjustments line 14 follows where the pay was earned)');
       if (!reciprocal && row.serviceState === 'OH' && ['IN', 'KY', 'MI', 'PA', 'WV'].includes(period.domicileState)) {
         fail('actual reciprocal compensation requires its separate current method');
       }
@@ -548,7 +562,9 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
     if ((!allowEmploymentBoundaryGaps && next !== nextYearStart) || !wages.eq(cash(w2.wages))) {
       fail('complete actual service wages differ from original W2');
     }
-    if (otherDomicileRowWages.gt(nonOhioPeriodWages)) fail('wages reported to another state overlap Ohio resident-period payroll; the resident credit requires its separate method');
+    // Spec state/oh-official-review-hold.yaml#other-state-box16: another state's box 16 can exceed box 1 (NJ adds 403(b)
+    // and 457 deferrals); a W-2 paid only outside the Ohio period cannot overlap Ohio resident-period payroll.
+    if (otherDomicileRowWages.gt(nonOhioPeriodWages) && wages.gt(nonOhioPeriodWages)) fail('wages reported to another state overlap Ohio resident-period payroll; the resident credit requires its separate method');
     wageTotals[employment.accountHolder] = wageTotals[employment.accountHolder].plus(wages);
   }
   for (const owner of facts.owners) {
@@ -583,7 +599,9 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
     assertOhio2026PrimaryResidencyDeclaration(input.taxpayer, facts);
   }
   const actualBalancePayment = payments.remainingTaxPayment.status === 'actual_payment';
-  if (actualBalancePayment && (paWithholdingRefund || reciprocal || residentCredit || unemployment || treasuryCoupon || cashDividend || childReview)) {
+  // Spec state/oh-pa-reciprocal-withholding-refund.yaml#ohio-balance-due-2026: an Ohio resident whose employer withheld
+  // PA tax instead of Ohio tax owes the Ohio balance; the statutory timely balance of at most 500 is admitted here.
+  if (actualBalancePayment && (reciprocal || residentCredit || unemployment || treasuryCoupon || cashDividend || childReview)) {
     fail('actual small balance payment needs the ordinary employee method');
   }
   const observedThrough = validateOhio2026OrdinaryPaymentSources(input, payments);

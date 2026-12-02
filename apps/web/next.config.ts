@@ -44,6 +44,8 @@ const nextConfig: NextConfig = {
     "/api/workspace/filled-return": ["../../forms/blank/**/*"],
     "/api/workspace/paper-rehearsal-blank": [
       "../../forms/blank/2026/f1040s3a-draft.pdf",
+      "../../forms/blank/{2025,2026}/f1040sc.pdf", "../../forms/blank/{2025,2026}/f1040sse.pdf", "../../forms/blank/{2025,2026}/f1040s2.pdf",
+      "../../forms/blank/2025/f8995.pdf", "../../forms/blank/2026/f8995-draft.pdf",
       "../../forms/blank/2025/f1040s1a.pdf",
       "../../forms/blank/2026/f1040s1a.pdf",
       "../../forms/blank/{2025,2026}/f1040.pdf", "../../forms/blank/{2025,2026}/f1040s1.pdf", "../../forms/blank/{2025,2026}/f1040sb.pdf", "../../forms/blank/{2025,2026}/f1040s8.pdf", "../../forms/blank/{2025,2026}/f1040sei.pdf",

@@ -1,0 +1,122 @@
+form: "Ohio official review pages are never dropped silently"
+fullName: "2025 Ohio IT 1040 review packet: structural hold message, exemption credit, resident W-2 rows, other-state box 16 above box 1, blank lines"
+taxYear: 2025
+reference: "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+sources:
+  - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+  - "forms/blank/2025/oh-it1040-bundle.pdf (SHA-256 4e6432e23df3bf181a8e9d7ee5d5bb7e2e96a6a21dd65fa39c625fb8a7e2f57c), PDF pages 1-2 (IT 1040), 7-8 (Schedule of Credits) and 11-12 (Schedule of Withholding)"
+  - "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf (2025 NJ-1040 instructions, W-2 state wages)"
+notes: |
+  Retrieved 2026-12-02; booklet SHA-256 931b21e7484ba96e561cf2346d8a7d2a8005bd990724b5903c9a90acede5f50e.
+  Triage of the independent adversarial review (scratchpad adv/oh/findings.md, items F1-F5) and the
+  cross-state review item F8. Every item was reproduced by running it before the change.
+
+  Structural rule. The ordinary renderer used to return an empty page list from about twenty gates,
+  so an admitted return could lose every official page with only the reference summaries left
+  (findings F1 and F3 were two such gates). The renderer now returns either the printed files or
+  no files and a specific reason (the type has no third shape), and fillOhioReferenceForms sets
+  officialReviewHold ("Ohio official review pages not printed: <reason>.") whenever the packet has no
+  oh-it-1040-review.pdf. The web packet lists that sentence in the cover page's missing items.
+
+  F1 exemption credit. Booklet printed page 29, "Line 9 - Exemption Credit. To qualify, your MAGI
+  less exemptions must be less than $30,000. The credit equals $20 for each exemption claimed";
+  R.C. 5747.022. Schedule of Credits line 10 adds lines 2-9; line 40 "add lines 10, 36, 38, and 39;
+  enter here and on Ohio IT 1040, line 9"; IT 1040 line 10 is "line 8c minus line 9; if negative,
+  enter zero". Line 10 is not capped by the tax, so the printed line 40 and IT 1040 line 9 are the
+  nominal sum even when the tax is smaller. Schedule of Credits line 9 is admitted on ordinary returns.
+  F8 (cross-state lane): the PA-resident reciprocal packet already printed this nominal sum (20 on
+  IT 1040 line 9 and Schedule of Credits line 40 while the engine's line 40 was 0); that is the
+  printed form arithmetic above, so it is kept, and ordinary returns now follow the same rule.
+
+  Line 40 in the engine (cross-state lead 7). The 2025 Schedule of Credits as printed
+  (forms/blank/2025/oh-it1040-bundle.pdf, Schedule of Credits pages, text extraction):
+    "10. Total (add lines 2 through 9)"
+    "11. Tax less credits (line 1 minus line 10; if negative, enter zero)"
+    "36. Total (add lines 12 through 35)"
+    "37. Tax less additional credits (line 11 minus line 36; if negative, enter zero)"
+    "40. Total nonrefundable credits (add lines 10, 36, 38, and 39; enter here and on Ohio IT 1040, line 9)"
+  and IT 1040 "10. Tax liability after nonrefundable credits (line 8c minus line 9; if negative, enter
+  zero)". Line 40 has no limit by the tax; the floor is on IT 1040 line 10. The engine capped line 40 at
+  line 1 (oh-schedule-credits.ts). It now computes line 40 as the printed sum, so the engine, IT 1040
+  line 9 and the printed page agree; IT 1040 line 10 is unchanged in every case (max(0, 8c - sum) equals
+  max(0, 8c - min(8c, sum))). The renderer holds if the three ever differ. Verified before re-baselining
+  the output-hash tests: with the old audit text and the new value, only the two reciprocal hash
+  cases (nominal 20 at zero tax) changed, so every other hash change is the audit formula text.
+  Other nonzero credit lines (for example line 13, the Ohio earned income credit) hold by name.
+
+  F3 resident W-2 rows. Booklet printed page 16: IT 1040 line 1 is federal AGI. The 2025 Schedule of
+  Withholding (page 1) lists "income statements only if they have Ohio withholding". A full-year
+  resident's W-2 with no Ohio row (a remote out-of-state employer with no withholding) or with an Ohio
+  box 16 below box 1 therefore prints: the first is left off Schedule W, the second prints its box 16.
+  Other-state withholding on a resident W-2 still holds (resident credit method).
+
+  F2 other-state box 16 above box 1. The NJ-1040 instructions say contributions to retirement plans
+  other than 401(k) are included in NJ state wages, "This may cause your State wages figure to be
+  higher than your Federal wages figure". Ohio never uses another state's box 16 (IT NRC line 1 uses
+  compensation paid while an Ohio resident). The 2025 header source counts at most box 1 per W-2
+  toward the other-state side of its overlap test; the 2026 draft source tests overlap only on a W-2
+  that also has Ohio-period payroll.
+
+  F4 blank lines. Booklet printed page 16: "If you have no additions ... leave line 2a blank" and
+  "If you have no deductions ... leave line 2b blank". Printed page 14: "If you do not want to donate,
+  do not enter an amount on Ohio IT 1040, lines 25a-g". The review no longer writes zeros there.
+
+  Local lane report (IT 1040 line 3 with cents, 68450.37): since abaf2034 the adapter sets IT 1040
+  line 1 to federal AGI rounded once, so line 3 is whole dollars; the SD 100 source's freshness check
+  now compares the adapted line 1 with the rounded AGI (it compared the unrounded AGI and rejected
+  every cents-wage SD return after the merge).
+lines:
+  - line: "structural"
+    description: "No packet lacks the IT 1040 review page without a specific hold message"
+    formula: |
+      For every cohort (ordinary resident, two employers, mover, nonresident, retiree, Schedule C, joint, reciprocal,
+      resident credit, business, school district) and held neighbours: oh-it-1040-review.pdf is in the packet exactly when
+      officialReviewHold is absent, and a hold names its rule. The ordinary renderer source has no bare empty-list return.
+    testRef: "tests/pdf/oh-official-review-hold.test.ts::OH packet prints the IT 1040 or names its hold for %s"
+  - line: "structural-source"
+    description: "The ordinary renderer cannot return an empty page list without a reason"
+    formula: "No 'return []' remains in renderOhioOrdinaryOfficialReview; every exit is held('<reason>')."
+    testRef: "tests/pdf/oh-official-review-hold.test.ts::OH ordinary renderer has no silent empty return"
+  - line: "line40-nominal"
+    description: "Engine Schedule of Credits line 40 is lines 10 + 36 + 38 + 39, not capped by the tax"
+    formula: |
+      Tax 100; retirement income credit 200, senior 50, exemption credit 2 x $20 = 40 -> line 10 290; EIC 30% x 5,000
+      = 1,500 -> line 36 1,500; line 40 1,790 (was capped at 100). IT 1040 line 10 = max(0, 100 - 1,790) = 0.
+    testRef: "tests/engine/state/oh-schedule-credits.test.ts::OH Schedule of Credits Line 40 - total nonrefundable credits is the printed sum, not capped at tax"
+  - line: "exemption-credit"
+    description: "Exemption credit returns print (reviewer TP4, threshold, zero tax)"
+    formula: |
+      TP4: W-2s 17,941 (OH 201) and 11,262 (OH 96). AGI 29,203; MAGI <= 40,000 so exemption 2,400; L5 26,803;
+      L8a 342 + 0.0275 x 753 = 362.71 -> 363; MAGI less exemptions 26,803 < 30,000 so Credits L9 20, L10 20, L40 20;
+      IT 1040 L9 20, L10 343, L14 297, L22 46. Seven W-2s of 4,628 (OH 50 each): AGI 32,396; L5 29,996; tax 342 + 0.0275 x
+      3,946 = 450.52 -> 451; credit 20 (29,996 < 30,000); L10 431; L14 350; L22 81. Zero tax: W-2 20,000 (OH 100); L5 17,600;
+      L8c 0; Credits L9 20, L40 20; IT 1040 L9 20, L10 0; refund 100.
+    testRef: "tests/pdf/oh-official-review-hold.test.ts::OH exemption credit prints %s"
+  - line: "resident-w2-rows"
+    description: "Full-year resident W-2 without an Ohio row, or with Ohio box 16 below box 1, prints"
+    formula: |
+      W-2 35,000 (OH 35,000 / 600) plus W-2 15,200: AGI 50,200; exemption 2,150; L5 48,050; tax 342 + 0.0275 x 22,000 = 947.
+      (a) second W-2 Texas row, no withholding: L14 600, L22 347; Schedule W lists only the first W-2.
+      (b) second W-2 OH box 16 15,000 / 400: L14 1,000, refund 53; Schedule W prints 15,200 / 900 / 15,000 / 400.
+    testRef: "tests/pdf/oh-official-review-hold.test.ts::OH resident W-2 %s prints"
+  - line: "other-state-box16"
+    description: "A NJ-to-Ohio mover whose NJ box 16 includes a 403(b) deferral prints (2025) and drafts (2026)"
+    formula: |
+      2025: NJ W-2 box 1 27,000, box 12 E 3,000, NJ box 16 30,000; Ohio W-2 34,000 (OH 800). AGI 61,000; exemption 2,150;
+      L5 58,850; tax 342 + 0.0275 x 32,800 = 1,244. IT NRC L1 61,000 / 34,000; L16 61,000; L17 34,000; L18 27,000;
+      L19 27,000 / 61,000 = .44262 -> .4426; L20 1,244 x .4426 = 550.59 -> 551. IT 1040 L9 551, L10 693, L14 800, refund 107.
+      2026: same wages, 2026 base 332: tax 332 + 902 = 1,234; ratio .4426; credit 1,234 x .4426 = 546.17 -> 546; income tax 688;
+      withholding 800; refund 112. A single W-2 whose other-state row covers Ohio-period payroll still holds as an overlap.
+    testRef: "tests/pdf/oh-official-review-hold.test.ts::OH mover with a NJ box 16 above box 1 prints"
+  - line: "other-state-box16-2026"
+    description: "The 2026 draft admits the same NJ box 16"
+    formula: "See other-state-box16 (2026)."
+    testRef: "tests/engine/state/oh-2026-mover-nonresident-draft.test.ts::drafts the 2026 New Jersey mover whose box 16 includes a 403(b) deferral"
+  - line: "blank-lines"
+    description: "Lines 2a, 2b and 25a-g stay blank"
+    formula: "TP4 IT 1040 prints exactly the amounts listed in the exemption-credit line, with no zero for 2a, 2b or 25a-g."
+    testRef: "tests/pdf/oh-official-review-hold.test.ts::OH exemption credit prints %s"
+  - line: "line3-whole-dollars"
+    description: "Cents wages give a whole-dollar IT 1040 line 3 (local lane reviewer B1)"
+    formula: "W-2 box 1 68,450.37: federal AGI 68,450.37; IT 1040 L1 = L3 = 68,450; L5 66,300."
+    testRef: "tests/pdf/oh-official-review-hold.test.ts::OH IT 1040 line 3 is whole dollars for cents wages"

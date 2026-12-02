@@ -190,9 +190,9 @@ lines:
     testRef: "tests/engine/state/oh-return.test.ts::nonrefundable credits from Schedule of Credits flow to IT 1040 line 9"
 
   - line: "EC-2"
-    description: "Zero tax wipes all credits"
-    formula: "When tax before credits is $0, all nonrefundable credits are $0 regardless of eligibility"
-    testRef: "tests/engine/state/oh-return.test.ts::credits cannot exceed tax liability"
+    description: "Zero tax leaves zero tax after credits; line 9 is the printed credit sum"
+    formula: "IT 1040 line 10 = max(0, line 8c - line 9); line 9 = Schedule of Credits line 40 (lines 10 + 36 + 38 + 39, not capped; spec state/oh-official-review-hold.yaml#line40-nominal)"
+    testRef: "tests/engine/state/oh-return.test.ts::credits may exceed tax liability on line 9 and line 10 floors at zero"
 
   - line: "EC-3"
     description: "Negative Ohio AGI floors at $0 taxable income"

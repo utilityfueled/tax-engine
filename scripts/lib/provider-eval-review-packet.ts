@@ -1,10 +1,13 @@
-import { providerEvalRequestedAuditIds, providerEvalRequestedFields } from "../../packages/engine/src/provider-eval-application";
+import { PROVIDER_EVAL_BINDING_VERSION, providerEvalRequestedAuditIds, providerEvalRequestedFields } from "../../packages/engine/src/provider-eval-application";
 import { taxProviderModelEvalFixtures } from "../../packages/engine/src/provider-eval-fixtures";
 import { providerEvalCorpusDigest, providerEvalFixtureDigest } from "../../packages/engine/src/provider-eval-provenance";
 
 export function prepareProviderEvalReviewPackets() {
-  const version = 2;
-  const corpusDigest = providerEvalCorpusDigest();
+  const provenance = {
+    version: 3,
+    corpusDigest: providerEvalCorpusDigest(),
+    bindingVersion: PROVIDER_EVAL_BINDING_VERSION,
+  };
   const sources = taxProviderModelEvalFixtures.map(fixture => ({
     id: fixture.id,
     fixtureDigest: providerEvalFixtureDigest(fixture),
@@ -31,7 +34,7 @@ export function prepareProviderEvalReviewPackets() {
     notes: "",
   }));
   return {
-    sources: { version, corpusDigest, cases: sources },
-    decisions: { version, corpusDigest, cases: decisions },
+    sources: { ...provenance, cases: sources },
+    decisions: { ...provenance, cases: decisions },
   };
 }

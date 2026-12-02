@@ -12,7 +12,7 @@ export const OrdinaryQualifiedDividendSchema = z.strictObject({
   federalWithheld:zero, totalCapitalGainDistributions:zero, section1250Gain:zero, section1202Gain:zero, collectiblesGain:zero,
   nondividendDistributions:zero, section199ADividends:zero, foreignTaxPaid:zero, exemptInterestDividends:zero,
   specifiedPrivateActivityBondInterest:zero, stateWithheld:zero,
-}).refine(row => d(row.qualifiedDividends).gt(0) && d(row.qualifiedDividends).lte(row.ordinaryDividends) &&
-  (row.taxYear===2025 ? !row.directQualifiedDividendFacts2026 :
+}).refine(row => d(row.ordinaryDividends).gt(0) && d(row.qualifiedDividends).lte(row.ordinaryDividends) &&
+  (row.taxYear===2025 || d(row.qualifiedDividends).isZero() ? !row.directQualifiedDividendFacts2026 :
     row.directQualifiedDividendFacts2026?.positionEnded===false && row.directQualifiedDividendFacts2026.relatedPaymentObligation===false),
-  "Confirm one domestic statement with an eligible Box 1b portion, no sales, and no other distributions.");
+  "Confirm one domestic dividend statement, any eligible Box 1b portion, no sales, and no other distributions.");

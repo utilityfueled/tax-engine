@@ -37,7 +37,9 @@ const w2Amounts: Record<Exclude<PAMoverShape, "nonresident-de">, { wages: string
   "nonresident-ny": { wages: "52000.00", federal: "5000.00", ss: "3224.00", medicare: "754.00", pa: "1596.40", street: "9 Fictional Court", city: "Binghamton", state: "NY", zip: "13901" },
 };
 
-async function originalW2(shape: keyof typeof w2Amounts, boxes: Partial<{ box1: string; box5: string; box16: string; box17: string }> = {}) {
+type SecondStateRow = { state: "NY" | "DE"; stateId: string; wages: string; withheld: string };
+
+async function originalW2(shape: keyof typeof w2Amounts, boxes: Partial<{ box1: string; box5: string; box16: string; box17: string }> = {}, second?: SecondStateRow) {
   const a = { ...w2Amounts[shape], ...(boxes.box17 ? { pa: boxes.box17 } : {}) };
   const official = await PDFDocument.load(await readFile(new URL("../../../sample-documents/downloads/irs-w2-2025.pdf", import.meta.url)));
   const doc = await PDFDocument.create();
@@ -52,6 +54,7 @@ async function originalW2(shape: keyof typeof w2Amounts, boxes: Partial<{ box1: 
     [boxes.box1 ?? a.wages, 336, 711], [a.federal, 458, 711], [boxes.box5 ?? a.wages, 336, 688], [a.ss, 458, 688],
     [boxes.box5 ?? a.wages, 336, 664], [a.medicare, 458, 664], ["PA", 40, 484], [stateId, 68, 484],
     [boxes.box16 ?? a.wages, 198, 484], [a.pa, 284, 484],
+    ...(second ? [[second.state, 40, 460], [second.stateId, 68, 460], [second.wages, 198, 460], [second.withheld, 284, 460]] as const : []),
   ] as const) page.drawText(str, { x, y, font, size: 7 });
   const contents = await doc.save();
   return { contents, file: new File([Uint8Array.from(contents)], `Fictional-${shape}-2025-W-2.pdf`, { type: "application/pdf" }) };
@@ -68,6 +71,8 @@ interface Settlement {
   traditional401k?: boolean;
   remaining?: { status: "expected_payment"; date: string; amountAppliedToTax: string; sourceReference: string };
   disposition?: { kind: "allocation"; sourceReference: string; refundRequested: string; nextYearCreditRequested: string; donations: Array<{ code: string; amount: string }> };
+  /** A second Box 15-17 row for the home state, with the home-state account withholding that matches it. */
+  secondStateRow?: SecondStateRow;
 }
 
 async function preparedWorkspace(shape: keyof typeof w2Amounts, homeStateTaxPaid?: string, settlement: Settlement = {}) {
@@ -87,10 +92,14 @@ async function preparedWorkspace(shape: keyof typeof w2Amounts, homeStateTaxPaid
     sourceTaxYear: 2025, sourceReference: "Fictional physically reviewed PA W-2", sourceFactsConfirmed: false,
     owner: { accountHolder: "primary" }, currentUncorrectedNonvoidOriginalConfirmed: true, allOriginalBoxesKnownConfirmed: true,
     singleOriginalWithoutContinuationConfirmed: true, allOriginalPagesAndCopiesCheckedConfirmed: true,
-    stateReporting: "single", localReporting: "none", legacyScalarProjection: "first_entered_rows", localRows: [],
+    stateReporting: settlement.secondStateRow ? "multiple" : "single", localReporting: "none", legacyScalarProjection: "first_entered_rows", localRows: [],
     stateRows: [{ printedRow: 1, sourceReference: "Fictional actual PA row", state: "PA", employerStateIDStatus: "reported",
-      employerStateID: stateId, wages: box.box16, withheld: a.pa }],
+      employerStateID: stateId, wages: box.box16, withheld: a.pa },
+    ...(settlement.secondStateRow ? [{ printedRow: 2, sourceReference: "Fictional actual home-state row", state: settlement.secondStateRow.state,
+      employerStateIDStatus: "reported" as const, employerStateID: settlement.secondStateRow.stateId, wages: settlement.secondStateRow.wages, withheld: settlement.secondStateRow.withheld }] : [])],
   });
+  // The interview records a two-row W-2 as "multiple" once its row packet is confirmed.
+  if (settlement.secondStateRow) entry.stateTaxReporting = "multiple";
   const base = TaxYearInputSchema.parse(needed(buildTaxInputFromGuidedData(state)));
   const { input: fixtureInput, facts, sources } = paMoverNonresidentFixture(shape);
   facts.timing.asOfDate = "2026-04-10";
@@ -105,11 +114,11 @@ async function preparedWorkspace(shape: keyof typeof w2Amounts, homeStateTaxPaid
   const paOrdinaryReturnCompletionSources = confirmGuidedPAOrdinaryReturnCompletionSources(current, {
     ...sources, otherStateTaxes: { ...sources.otherStateTaxes, status: homeStateTaxPaid ? "actual_payments" : "none_paid",
       jurisdictions: [{ ...needed(home), accountName: `${t.firstName} ${t.lastName}`, accountSsn: t.ssn, completeThroughDate: "2026-04-10",
-        taxPaid: homeStateTaxPaid ?? "0", incomeTaxWithheld: "0" }] },
+        taxPaid: homeStateTaxPaid ?? "0", incomeTaxWithheld: settlement.secondStateRow?.withheld ?? "0" }] },
   }, paOrdinaryReturnFacts);
   state.sectionData["state-return"] = { stateEstimatedPayments: [], additionalStateWithholding: "", paResidencySources,
     paOrdinaryReturnFacts, paOrdinaryReturnCompletionSources };
-  const { contents, file } = await originalW2(shape, { box17: a.pa, box1: box.box1, box5: box.box5, box16: box.box16 });
+  const { contents, file } = await originalW2(shape, { box17: a.pa, box1: box.box1, box5: box.box5, box16: box.box16 }, settlement.secondStateRow);
   const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord(`private-pa-${shape}-${a.pa}`), await prepareUploadableFiles([file]));
   const { id: documentId } = needed(workspace.documents[0]);
   await cacheWorkspaceDocumentFiles(workspace.id, [{ documentId, file }]);
@@ -340,6 +349,64 @@ it("holds a W-2 Reconciliation Worksheet whose rounded columns do not reach Box 
   expect(() => reconcilePAW2({ ...w2, box12CodeD: "0" }, new Decimal("30000.00"))).toThrow(/do not reconcile/);
 });
 
+// Adversarial review item 1. W-2 RW IN (09-25) "Recording dollar amounts" rounds each entry on its own, and Section IV
+// is "Section I and Section II, Line 10 then subtract Section III, Line 20". The W-2 must reconcile exactly in cents;
+// the printed columns then follow the form's own arithmetic, which can sit $1 from rounded Box 16.
+// A: Box 1 = Box 5 54,000.50, NY payroll 30,000.25, Box 16 24,000.25 (54,000.50 - 30,000.25 = 24,000.25):
+//    start 54,001 / 54,001 / 54,001; 19a 30,000; finish 54,001 / 24,001 / 24,001.
+// B: Box 1 51,000.40 + D 3,000.40 = Box 5 54,000.80; NY 30,000.00; Box 16 24,000.80:
+//    start 51,000 / 51,000 / 54,001; line 2 3,000; 19a 30,000; finish 54,000 / 24,000 / 24,001.
+it.each([
+  ["cents", { wages: "54000.50", medicareWages: "54000.50", stateWages: "24000.25" }, "30000.25", ["54001", "54001", "54001", "0", "30000", "54001", "24001", "24001"]],
+  ["cents and a 401k deferral", { wages: "51000.40", medicareWages: "54000.80", stateWages: "24000.80", box12CodeD: "3000.40" }, "30000.00", ["51000", "51000", "54001", "3000", "30000", "54000", "24000", "24001"]],
+] as const)("reconciles a mover W-2 with %s from exact cents and prints each rounded W-2 RW line", async (_name, boxes, outside, want) => {
+  const { reconcilePAW2 } = await import("@/pdf/pa-w2-rw-paper.js");
+  const r = reconcilePAW2(boxes as Parameters<typeof reconcilePAW2>[0], new Decimal(outside));
+  expect([r.startA, r.startB, r.startC, r.additions, r.outsidePA, r.finishA, r.finishB, r.finishC].map(v => v.toFixed(0))).toEqual(want);
+  // One cent off still fails: the reconciliation is exact before any rounding.
+  expect(() => reconcilePAW2({ ...boxes, stateWages: new Decimal(boxes.stateWages).plus("0.01").toFixed(2) } as Parameters<typeof reconcilePAW2>[0], new Decimal(outside)))
+    .toThrow(/do not reconcile/);
+});
+
+// Item 1 through the saved packet: reviewer's mover W-2 with cents, Box 17 736.81. PA-40 1a 24,000.25 -> 24,000;
+// 24,000 x 3.07% = 736.80 -> 737; withholding 736.81 -> 737; line 28 0. W-2 RW as derived above (finish 54,001 / 24,001 / 24,001).
+it("prints the PA-40 and W-2 RW for the reviewer's mover W-2 with cents", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const [ny, pa] = moverW2.payroll;
+  const prepared = await preparedWorkspace("inbound", undefined, { box17: "736.81", w2: { box1: "54000.50", box5: "54000.50", box16: "24000.25", box12D: "0",
+    payroll: [{ ...ny, grossCompensation: "30000.25", outsidePAServicesCompensation: "30000.25" }, { ...pa, grossCompensation: "24000.25", paServicesCompensation: "24000.25" }] } });
+  try {
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket(prepared);
+    expect(packet.lines).toMatchObject({ "1a": "24000", "9": "24000", "12": "737", "13": "737", "24": "737", "28": "0", "29": "0" });
+    expect(packet.w2rw).toEqual({ startA: "54001", startC: "54001", additions: "0", outsidePA: "30000", finishA: "54001", finishB: "24001", finishC: "24001" });
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
+}, 30_000);
+
+// Adversarial review item 8. General Instructions for Forms W-2 and W-3 (2026), box 12 code H: "Be sure to include this
+// amount in box 1 as wages" (deducted on Form 1040), so it is not an addition from Box 1; code S SIMPLE deferrals are
+// excluded from box 1 and go on W-2 RW line 9a (the form has no code S line). Matches the engine (pa-residency-sources).
+it("adds a code S deferral on W-2 RW line 9a and never adds a code H amount already inside Box 1", async () => {
+  const { reconcilePAW2 } = await import("@/pdf/pa-w2-rw-paper.js");
+  type W2 = Parameters<typeof reconcilePAW2>[0];
+  // S: Box 1 40,000 + S 2,000 = Box 5 42,000; outside 20,000; Box 16 22,000.
+  const s = reconcilePAW2({ wages: "40000.00", medicareWages: "42000.00", stateWages: "22000.00", box12CodeS: "2000.00" } as W2, new Decimal("20000.00"));
+  expect(s.deferrals.map(row => [row.line, row.amount.toFixed(0)])).toEqual([["9a", "2000"]]);
+  expect([s.finishA, s.finishB, s.finishC].map(v => v.toFixed(0))).toEqual(["42000", "22000", "22000"]);
+  // H: Box 1 = Box 5 41,000 includes H 1,000; outside 20,000; Box 16 21,000.
+  const h = reconcilePAW2({ wages: "41000.00", medicareWages: "41000.00", stateWages: "21000.00", box12CodeH: "1000.00" } as W2, new Decimal("20000.00"));
+  expect(h.deferrals).toEqual([]);
+  expect([h.finishA, h.finishB, h.finishC].map(v => v.toFixed(0))).toEqual(["41000", "21000", "21000"]);
+  const { fillPAW2ReconciliationWorksheet } = await import("@/pdf/pa-w2-rw-paper.js");
+  const doc = await fillPAW2ReconciliationWorksheet({ template: await readFile(new URL("../../../forms/blank/2025/pa-40-w2-rw.pdf", import.meta.url)),
+    name: "EXAMPLE, JORDAN A", ssn: "111223333", ein: "123456789", lines: s });
+  const [page] = await printedRows(await doc.save(), [1]);
+  const text = page.map(item => item.str).join(" ");
+  expect(text).toContain("SIMPLE ELECTIVE DEFERRALS - CODE S IN BOX 12");
+  expect(page.filter(item => item.str === "2000")).toHaveLength(4);
+});
+
 // Box 12 code D is PA compensation (PA-40 IN 2025 page 12, "Contributions"), so PA-40 line 1a comes from Box 16
 // (Box 1 plus the deferral) while the federal return keeps Box 1. The federal paper step admits the deferral only
 // with Codex's confirmed traditional non-SIMPLE 401(k) plan record (federal/ordinary-w2-traditional-401k.yaml).
@@ -387,3 +454,26 @@ it("prints the W-2 Reconciliation Worksheet with the 401k addition for a mover",
     await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }
 });
+
+// Adversarial review item 3, reviewer taxpayer 3: NY resident, all work in PA. Box 1 52,840.00, code D 3,170.40 (traditional
+// 401(k)), Box 5 = PA Box 16 56,010.40, PA withheld 1,690.00; second row NY 52,840.00 with 1,980.40 withheld; NY tax paid
+// 1,980.40. PA-40 IN 2025 pages 10 and 42: line 1a from the PA row. 56,010.40 -> 56,010; x 3.07% = 1,719.507 -> 1,720;
+// line 13 1,690; line 26 = 30, paid by myPATH.
+it("prints the NY commuter's PA-40 from a W-2 with a PA row and a NY row", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedWorkspace("nonresident-ny", "1980.40", {
+    box17: "1690.00", traditional401k: true,
+    w2: { box1: "52840.00", box5: "56010.40", box16: "56010.40", box12D: "3170.40", payroll: [{ sourceReference: "Fictional PA worksite payroll", paidOn: "2025-12-31",
+      serviceFrom: "2025-01-01", serviceThrough: "2025-12-31", grossCompensation: "56010.40", paServicesCompensation: "56010.40", outsidePAServicesCompensation: "0" }] },
+    remaining: balance("30"),
+    secondStateRow: { state: "NY", stateId: "13000010", wages: "52840.00", withheld: "1980.40" },
+  });
+  try {
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket({ ...prepared, paper: { ...prepared.paper, payment: "mypath" as const } });
+    expect(packet.lines).toMatchObject({ "1a": "56010", "9": "56010", "12": "1720", "13": "1690", "24": "1690", "26": "30", "28": "30" });
+    expect(packet.wageStatements).toEqual([prepared.contents]);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
+}, 30_000);
+
