@@ -1,0 +1,299 @@
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex } from "@noble/hashes/utils.js";
+import Decimal from "decimal.js";
+import { digestOrdinaryW2Form1040Sources, type OrdinaryW2Form1040Sources, type OrdinaryW2Form1040Workpaper } from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import { TaxpayerSchema, W2Schema } from "@/models/inputs";
+import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
+import { parseGuidedCurrency } from "./guided-currency";
+import { buildTaxInputFromGuidedData } from "./guided-interview-bridge";
+import type { GuidedFlowState } from "./guided-interview-flow";
+import { guidedSourceValuesSnapshot } from "./guided-source-confirmation";
+import { withoutPrivateShortAccountingPeriod } from "./guided-standard-deduction-facts";
+import { combineGivenNameWithMiddleInitial, hasTaxId, isActualBirthDate } from "./guided-taxpayer-identity";
+import { isStartedW2, w2FactErrors, W2_SOURCE_BOX12_FIELDS } from "./guided-w2-facts";
+
+export type FederalOrdinaryW2CopyBDelivery = "uploaded-original" | "separate-paper";
+
+export interface GuidedFederalOrdinaryPaperDraft {
+  copyBDelivery: FederalOrdinaryW2CopyBDelivery | "";
+  copyBDocumentId: string;
+  sourceReference: string;
+  employeeFirstName: string;
+  employeeMiddleInitial: string;
+  employeeLastName: string;
+  employeeSsn: string;
+  copyBConfirmed: boolean | null;
+  occupation: string;
+  usMainHomeMoreThanHalfYear: boolean | null;
+  workAuthorizedAtFiling: boolean | null;
+  digitalAssetAnswer: boolean | null;
+  presidentialElectionFund: boolean | null;
+  thirdPartyDesignee: boolean | null;
+  ipPinAssigned: boolean | null;
+  selfPrepared: boolean | null;
+  ordinaryReturnConfirmed: boolean | null;
+  attachment?: FederalOrdinaryW2Attachment;
+  confirmation?: string;
+}
+
+export interface FederalOrdinaryW2Attachment {
+  documentId: string;
+  sha256: string;
+}
+
+export function emptyGuidedFederalOrdinaryPaperDraft(): GuidedFederalOrdinaryPaperDraft {
+  return {
+    copyBDelivery: "", copyBDocumentId: "", sourceReference: "",
+    employeeFirstName: "", employeeMiddleInitial: "", employeeLastName: "", employeeSsn: "", copyBConfirmed: null,
+    occupation: "", usMainHomeMoreThanHalfYear: null, workAuthorizedAtFiling: null, digitalAssetAnswer: null,
+    presidentialElectionFund: null, thirdPartyDesignee: null, ipPinAssigned: null, selfPrepared: null, ordinaryReturnConfirmed: null,
+  };
+}
+
+const domesticStates = new Set("AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(" "));
+const ordinaryInputKeys = new Set([
+  "taxpayer", "w2s", "standardDeductionFacts", "deductionElection", "eic", "childTaxCredit",
+  "stateResidency", "pennsylvania", "ohioResidency", "ohioSchoolDistrict", "stateTaxAdjustments",
+]);
+const specialBoxes = [
+  "socialSecurityTips", "allocatedTips", "box10DependentCareBenefits", ...W2_SOURCE_BOX12_FIELDS,
+  "box12CodeP", "box12CodeQ", "box12CodeTP", "box12CodeTT",
+] as const;
+const payrollAmounts = ["wages", "federalWithheld", "socialSecurityWages", "socialSecurityWithheld", "medicareWages", "medicareWithheld"] as const;
+
+function meaningful(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(meaningful);
+  if (value == null || value === false || value === "") return false;
+  if (typeof value === "object") return Object.values(value).some(meaningful);
+  if (typeof value === "number") return value !== 0;
+  return typeof value !== "string" || !/^[+-]?0+(?:\.0+)?$/.test(value);
+}
+
+function text(value: unknown): string {
+  return typeof value === "string" ? value.trim().replace(/\s+/gu, " ") : "";
+}
+
+function sameName(left: string, right: string): boolean {
+  return left.normalize("NFKC").toUpperCase() === right.normalize("NFKC").toUpperCase();
+}
+
+export function canCollectGuidedFederalOrdinaryPaperSources(state: GuidedFlowState): boolean {
+  return (state.taxYear === 2025 || state.taxYear === 2026) && state.segmentation.filingStatus === "single"
+    && state.segmentation.incomeTypes.length === 1 && state.segmentation.incomeTypes[0] === "w2-wages";
+}
+
+export function guidedFederalOrdinaryMainHome(state: GuidedFlowState): boolean | null {
+  const claimant = state.sectionData["personal-info"]?.eicClaimantEligibility;
+  if (!claimant?.sourceFactsConfirmed || claimant.sourceTaxYear?.trim() !== String(state.taxYear)) return null;
+  const answer = claimant.primaryChildless?.mainHomeInUnitedStatesMoreThanHalfYear;
+  return typeof answer === "boolean" ? answer : null;
+}
+
+export function federalOrdinaryW2CopyBDocuments(workspace: ReturnWorkspaceRecord, year: number | null | undefined) {
+  return workspace.documents.filter(document => !document.id.startsWith("guided:") && !document.matchedFixtureId
+    && document.taxYear === year && document.kind === "w2" && /\.pdf$/i.test(document.name));
+}
+
+/** Reuses the browser's existing original-document reader, without any provider or server request. */
+export async function inspectGuidedFederalOrdinaryW2Attachment(
+  state: GuidedFlowState, workspace: ReturnWorkspaceRecord, cacheWorkspaceId: string | null, documentId: string,
+): Promise<FederalOrdinaryW2Attachment> {
+  if (!cacheWorkspaceId || !federalOrdinaryW2CopyBDocuments(workspace, state.taxYear).some(document => document.id === documentId)) {
+    throw new Error("Select the original W-2 Copy B PDF for this tax year or keep the separate paper copy.");
+  }
+  const { getCachedWorkspaceDocumentFile } = await import("./workspace-document-file-cache");
+  const file = await getCachedWorkspaceDocumentFile(cacheWorkspaceId, documentId);
+  if (!file) throw new Error("The original Copy B PDF is missing from this browser. Reattach it or keep the separate paper copy.");
+  const { detectUploadedDocumentFromFile } = await import("./uploaded-document-detection");
+  const detected = await detectUploadedDocumentFromFile(file);
+  const summary = detected?.detectedFacts.map(fact => fact.machineValue).find(value => value?.entryKind === "w2-summary");
+  const [w2] = state.sectionData["income-w2"]?.entries.filter(isStartedW2) ?? [];
+  if (detected?.kind !== "w2" || !detected.w2OfficialCopyB || detected.taxYear !== state.taxYear || !summary?.wages || !summary.federalWithheld
+    || !w2 || !parseGuidedCurrency(summary.wages).eq(parseGuidedCurrency(w2.wages))
+    || !parseGuidedCurrency(summary.federalWithheld).eq(parseGuidedCurrency(w2.federalWithheld))) {
+    throw new Error("The browser could not match Boxes 1 and 2 on this PDF. Check that it is the completed Copy B, or keep the separate paper copy.");
+  }
+  return { documentId, sha256: bytesToHex(sha256(new Uint8Array(await file.arrayBuffer()))) };
+}
+
+function documentDelivery(draft: GuidedFederalOrdinaryPaperDraft) {
+  if (draft.copyBDelivery === "separate-paper") {
+    if (draft.copyBDocumentId || draft.attachment) throw new Error("Clear the selected PDF before choosing a separate paper Copy B.");
+    return { copyBDelivery: "separate-paper" as const };
+  }
+  if (draft.copyBDelivery === "uploaded-original" && draft.copyBDocumentId.trim()
+    && draft.attachment?.documentId === draft.copyBDocumentId && /^[a-f0-9]{64}$/.test(draft.attachment.sha256)) {
+    return { copyBDelivery: "uploaded-original" as const, copyBDocumentId: draft.attachment.documentId,
+      copyBDocumentSha256: draft.attachment.sha256 };
+  }
+  throw new Error("Select and check the original Copy B PDF, or choose the separate paper Copy B you will attach.");
+}
+
+function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) {
+  const taxYear = state.taxYear;
+  if ((taxYear !== 2025 && taxYear !== 2026) || !canCollectGuidedFederalOrdinaryPaperSources(state)) {
+    throw new Error("This paper source check supports a single filer with one ordinary W-2.");
+  }
+  const personal = state.sectionData["personal-info"];
+  const standard = personal?.standardDeductionFacts;
+  if (!personal || personal.dependentCount !== "0" || personal.dependents?.length
+    || (taxYear === 2026 && personal.dependentCountConfirmedForYear !== 2026)
+    || standard?.primaryBlind !== false || standard.primaryCanBeClaimedAsDependent !== false
+    || standard.primaryDeceased !== false || standard.nonresidentAlien !== false || standard.dualStatusAlien !== false
+    || standard.shortTaxYear !== false || standard.primaryDeathDate?.trim()
+    || !isActualBirthDate(personal.dateOfBirth, taxYear) || personal.dateOfBirth <= `${taxYear - 65 + 1}-01-01`
+    || personal.dateOfBirth > `${taxYear - 18}-12-31` || state.sectionData.deductions?.method !== "standard") {
+    throw new Error("Check About You and deductions for a single adult under 65, no dependents and the ordinary standard deduction.");
+  }
+  const firstName = text(personal.firstName);
+  const lastName = text(personal.lastName);
+  const middleInitial = combineGivenNameWithMiddleInitial(firstName, personal.middleName).slice(firstName.length).trim();
+  const ssn = text(personal.ssn).replaceAll("-", "");
+  const street = text(personal.addressLine1);
+  const apt = text(personal.addressLine2);
+  const city = text(personal.city);
+  const addressState = text(personal.state).toUpperCase();
+  const zip = text(personal.zip);
+  if (!firstName || !lastName || !hasTaxId(personal.ssn) || /^(?:666|9)|^\d{3}00|0000$|^000/.test(ssn)
+    || !street || !city || !domesticStates.has(addressState)
+    || !/^\d{5}(?:-\d{4})?$/.test(zip)) throw new Error("Complete your legal name, SSN and U.S. mailing address in About You.");
+
+  const originals = state.sectionData["income-w2"]?.entries.filter(isStartedW2) ?? [];
+  const [original] = originals;
+  if (originals.length !== 1 || original.sourceTaxYear?.trim() !== String(taxYear)
+    || Object.keys(w2FactErrors(originals, "single", taxYear)).length) {
+    throw new Error("Review one original same-year W-2, including the federal boxes and any detected values, in W-2 Income.");
+  }
+  const input = buildTaxInputFromGuidedData(state);
+  if (!input || input.w2s?.length !== 1 || Object.entries(input).some(([key, value]) => !ordinaryInputKeys.has(key) && meaningful(value))
+    || Object.values(input.childTaxCredit ?? {}).some(meaningful)
+    || Object.entries(input.eic ?? {}).some(([key, value]) => !["claimantEligibility", "primaryIsFullTimeStudent"].includes(key) && meaningful(value))) {
+    throw new Error("Reconcile the guided federal sources. This path supports wages, withholding and the standard deduction only.");
+  }
+  const { stateLocalSources: _stateLocalSources, ...federalW2 } = input.w2s[0];
+  const record = W2Schema.parse({ ...federalW2, accountHolder: "primary" });
+  if (record.treasuryTippedOccupationCodes?.length || specialBoxes.some(key => meaningful(record[key]))) {
+    throw new Error("Use a separate return path for W-2 tips, benefits or other reportable payroll adjustments.");
+  }
+  if (record.employer.ein.replaceAll("-", "") === "000000000" || new Decimal(record.wages).lte(0)
+    || payrollAmounts.some(key => parseGuidedCurrency(original[key]).decimalPlaces() > 2)) {
+    throw new Error("Enter the actual employer EIN and original amounts in dollars and cents in W-2 Income.");
+  }
+
+  const employeeFirstName = text(draft.employeeFirstName);
+  const employeeLastName = text(draft.employeeLastName);
+  const employeeMiddleInitial = text(draft.employeeMiddleInitial).toUpperCase();
+  const employeeSsn = text(draft.employeeSsn).replaceAll("-", "");
+  const sourceReference = text(draft.sourceReference);
+  if (!sourceReference || draft.copyBConfirmed !== true || !hasTaxId(draft.employeeSsn)
+    || employeeSsn !== ssn || !sameName(firstName, employeeFirstName) || !sameName(lastName, employeeLastName)
+    || employeeMiddleInitial !== middleInitial) {
+    throw new Error("Use employee Boxes a and e from the actual Copy B and check that they match the taxpayer before confirming.");
+  }
+
+  const delivery = documentDelivery(draft);
+  const occupation = text(draft.occupation);
+  const existingMainHome = guidedFederalOrdinaryMainHome(state);
+  const usMainHomeMoreThanHalfYear = existingMainHome ?? draft.usMainHomeMoreThanHalfYear;
+  if (!occupation || typeof usMainHomeMoreThanHalfYear !== "boolean"
+    || (existingMainHome !== null && draft.usMainHomeMoreThanHalfYear !== null && draft.usMainHomeMoreThanHalfYear !== existingMainHome)
+    || (taxYear === 2026 && draft.workAuthorizedAtFiling !== true)
+    || draft.digitalAssetAnswer !== false || typeof draft.presidentialElectionFund !== "boolean"
+    || draft.thirdPartyDesignee !== false || draft.ipPinAssigned !== false || draft.selfPrepared !== true || draft.ordinaryReturnConfirmed !== true) {
+    throw new Error("Answer each paper question. An IP PIN, a designee, a paid preparer, digital assets or different work status needs another path.");
+  }
+
+  return {
+    taxYear, firstName, middleInitial, lastName, ssn, street, ...(apt ? { apt } : {}), city, state: addressState, zip,
+    occupation, usMainHomeMoreThanHalfYear, ...(taxYear === 2026 ? { workAuthorizedAtFiling: true as const } : {}),
+    digitalAssetAnswer: false as const, presidentialElectionFund: draft.presidentialElectionFund,
+    thirdPartyDesignee: false as const, ipPinAssigned: false as const, selfPrepared: true as const,
+    originalW2: {
+      ...delivery, sourceTaxYear: taxYear, sourceReference, copyBConfirmed: true as const,
+      employeeFirstName, employeeMiddleInitial, employeeLastName, employeeSsn,
+      originalEmployee: { firstName: combineGivenNameWithMiddleInitial(employeeFirstName, employeeMiddleInitial), lastName: employeeLastName, ssn: employeeSsn },
+      employerEin: record.employer.ein.replaceAll("-", ""), employerName: record.employer.name,
+      box1Wages: new Decimal(record.wages).toFixed(), box2FederalWithholding: new Decimal(record.federalWithheld).toFixed(),
+      record,
+    },
+  } as const;
+}
+
+export type GuidedFederalOrdinaryPaperSources = ReturnType<typeof collect>;
+
+function binding(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft, sources: GuidedFederalOrdinaryPaperSources) {
+  const { confirmation: _confirmation, ...facts } = draft;
+  const { "state-return": _stateReturn, ...federalSections } = state.sectionData;
+  const snapshot = guidedSourceValuesSnapshot({ sources, facts, federalSections });
+  return bytesToHex(sha256(new TextEncoder().encode(snapshot)));
+}
+
+export function confirmGuidedFederalOrdinaryPaperDraft(
+  state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft, attachment?: FederalOrdinaryW2Attachment,
+): GuidedFederalOrdinaryPaperDraft {
+  const current = { ...draft, attachment };
+  const sources = collect(state, current);
+  return { ...current, confirmation: binding(state, current, sources) };
+}
+
+export function readGuidedFederalOrdinaryPaperSources(state: GuidedFlowState | null | undefined): GuidedFederalOrdinaryPaperSources | null {
+  const draft = state?.federalOrdinaryPaperDraft;
+  if (!state || !draft?.confirmation) return null;
+  try {
+    const sources = collect(state, draft);
+    return binding(state, draft, sources) === draft.confirmation ? sources : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Supplies the exact candidate calculator original and the separately confirmed physical fields. */
+export function prepareGuidedFederalOrdinaryPaperReturn(state: GuidedFlowState | null | undefined) {
+  const paper = readGuidedFederalOrdinaryPaperSources(state);
+  if (!state || !paper) return null;
+  try {
+    const personal = state.sectionData["personal-info"];
+    const primary = personal?.standardDeductionFacts;
+    const { originalEmployee, sourceReference, sourceTaxYear, record } = paper.originalW2;
+    const sources: OrdinaryW2Form1040Sources = {
+      taxpayer: TaxpayerSchema.parse({
+        taxYear: paper.taxYear,
+        filingStatus: "single",
+        primary: {
+          firstName: combineGivenNameWithMiddleInitial(paper.firstName, paper.middleInitial), lastName: paper.lastName, ssn: paper.ssn,
+          dateOfBirth: personal?.dateOfBirth, usResidencyMonths: Number(personal?.usResidencyMonths),
+          employmentValidSsnIssuedByDueDate: personal?.employmentValidSsnIssuedByDueDate ?? undefined,
+          tinIssuedByDueDate: personal?.tinIssuedByDueDate ?? undefined,
+        },
+        address: { street: paper.street, apt: paper.apt, city: paper.city, state: paper.state, zip: paper.zip },
+        dependents: [],
+      }),
+      standardDeductionFacts: {
+        primaryBlind: primary?.primaryBlind ?? undefined, primaryCanBeClaimedAsDependent: primary?.primaryCanBeClaimedAsDependent ?? undefined,
+        nonresidentAlien: primary?.nonresidentAlien ?? undefined, dualStatusAlien: primary?.dualStatusAlien ?? undefined,
+        shortTaxYear: primary?.shortTaxYear ?? undefined, primaryDeathDate: null,
+      },
+      w2: record,
+    };
+    const workpaper: OrdinaryW2Form1040Workpaper = {
+      taxYear: paper.taxYear, canonicalInputSha256: digestOrdinaryW2Form1040Sources(sources),
+      originalW2: { originalEmployee, sourceReference, sourceTaxYear, record },
+      settlementWorkpaperReference: sourceReference,
+      reconciledCurrentYearOriginalsConfirmed: true, onlyOrdinaryWagesAndWithholdingConfirmed: true,
+      noQualifyingEicChildConfirmed: true, noOtherTaxDeductionsCreditsOrPaymentsConfirmed: true, noSection1062ElectionOrTransferConfirmed: true,
+      // The source confirmation establishes that no credits are claimed; the calculator independently excludes EIC eligibility.
+      coveredCredits: { eic: "0", actc: "0", americanOpportunity: "0", adoption: "0" },
+      fullRefundRequested: false,
+    };
+    return { paper, sources, workpaper };
+  } catch {
+    return null;
+  }
+}
+
+/** Only the existing review PDF needs a whole guided-state request. */
+export function guidedFlowForReviewPdfRequest(state: GuidedFlowState | null): GuidedFlowState | null {
+  if (!state) return null;
+  const { federalOrdinaryPaperDraft: _privatePaper, ...review } = state;
+  return { ...review, sectionData: { ...review.sectionData, "personal-info": withoutPrivateShortAccountingPeriod(review.sectionData["personal-info"]) } };
+}

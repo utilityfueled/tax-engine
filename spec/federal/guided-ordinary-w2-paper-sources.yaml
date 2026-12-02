@@ -1,0 +1,25 @@
+form: "Guided single W-2 Form 1040 paper source preparation"
+taxYear: 2026
+status: "private-source-preparation"
+reference: "https://www.irs.gov/pub/irs-pdf/f1040.pdf"
+notes: |
+  Applies to the 2025 final Form 1040 control and to 2026 paper source preparation. Supports a single adult, ordinary domestic W-2, no dependents, and the base standard deduction. The filing renderer separately verifies the completed return, tax amount and either a balance due or exact payment. Sign and date the paper return and attach the original W-2 Copy B when the filing path is available. No bank details or IP PIN values are collected.
+lines:
+  - line: "taxpayer-header"
+    description: "Reuse original guided identity and mailing address"
+    formula: "Reuse confirmed name, middle initial, SSN, birth date and domestic street, optional apartment, city, state and ZIP. Require actual age 18 through 64, the existing explicit standard-deduction answers and no dependents. An unmarked legacy default of zero does not establish 2026 household size."
+    testRef: "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::uses ordinary identity address and exact current Copy B amounts for both paper years"
+  - line: "copy-b"
+    description: "Confirm the printed same-year employee Copy B against current guided wages"
+    formula: "From the original record, independently enter employee Box a and e. Compare exact existing original year, owner, employer and federal boxes. Require a separate explicit Copy B review. For an uploaded Copy B, read the existing workspace-scoped original PDF, require official populated Copy B recognition and matching same-year Boxes 1 and 2, and retain only its cache ID and SHA-256. A physical original instead requires explicit separate-paper delivery and a private reference. Missing or conflicting identity, foreign or incomplete address, pending document suggestion, unsupported payroll, changed source or second W-2 supplies no paper workpaper. Preserve entered facts."
+    testRef: "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::holds conflicting incomplete changed and unsupported originals"
+  - line: "paper-questions"
+    description: "Collect only unresolved Form 1040 paper answers"
+    formula: "Ask main home in the United States unless already explicitly answered in guided claimant facts, occupation, digital asset answer, presidential election fund, third-party designee, IP PIN assignment, and self-preparation. Ask filing-time US citizenship, nationality or lawful US work authorization explicitly for 2026. Unknown stays unknown. Positive digital assets, third-party designee or IP PIN assignment and a paid preparer are held for a separate path."
+    testRef: "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::collects and restores private paper answers through the ordinary guided controls"
+  - line: "private-custody"
+    description: "Revalidate source-bound workpaper after reopen and restore"
+    formula: "Save the optional draft only with browser-private guided state scoped to the workspace or hosted owner and revision. The encrypted backup retains it with source originals. Confirm the current values; any changed identity or source requires renewed review. Exclude paper particulars from workspace summary, AI context and existing review PDF request while preserving the existing short-period redaction."
+    testRef: "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::keeps private paper facts in revision-scoped browser recovery and out of review and AI payloads"
+    testRefs:
+      - "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::keeps private paper details out of the actual conventional review download request"

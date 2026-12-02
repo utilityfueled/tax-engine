@@ -112,6 +112,7 @@ import { PremiumTaxCreditSourceDetails } from "./premium-tax-credit-source-detai
 import { SectionOtherTaxes } from "./section-other-taxes";
 import { SectionPayments } from "./section-payments";
 import { SectionReview } from "./section-review";
+import { FederalOrdinaryPaperSourceDetails } from "./federal-ordinary-paper-source-details";
 import { SectionStateReturn } from "./section-state-return";
 import { ReturnHelpDock } from "../return-help-dock";
 
@@ -798,13 +799,17 @@ function SectionContent({
       );
     case "review":
       return (
-        <SectionReview
-          analysis={analysis}
-          state={state}
-          preview={guidedPreview}
-          onJumpToSection={onJumpToSection}
-          onScheduleBPartThreeChange={draft => onStateChange(updateGuidedScheduleBPartThree(state, draft))}
-        />
+        <>
+          <SectionReview
+            analysis={analysis}
+            state={state}
+            preview={guidedPreview}
+            onJumpToSection={onJumpToSection}
+            onScheduleBPartThreeChange={draft => onStateChange(updateGuidedScheduleBPartThree(state, draft))}
+          />
+          <FederalOrdinaryPaperSourceDetails state={state} workspace={workspace}
+            documentCacheWorkspaceId={documentCacheWorkspaceId} onStateChange={onStateChange} />
+        </>
       );
     case "state-return": {
       const originalInput = stateProjection.originalInput;

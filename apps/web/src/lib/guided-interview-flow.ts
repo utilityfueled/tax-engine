@@ -1602,6 +1602,8 @@ export type GuidedFlowPhase = "segmentation" | "interview" | "complete";
 
 export interface GuidedFlowState {
   factsVersion?: 2 | typeof LLC_YEAR_FACTS_VERSION;
+  /** This optional paper workpaper lives only in the browser's private draft and encrypted recovery. */
+  federalOrdinaryPaperDraft?: import("./guided-federal-ordinary-paper-sources").GuidedFederalOrdinaryPaperDraft;
   /** Null or absent means the year has not been confirmed; never default in the adapter. */
   taxYear?: number | null;
   phase: GuidedFlowPhase;
@@ -1956,6 +1958,9 @@ export function setInterviewTaxYear(state: GuidedFlowState, taxYear: number | nu
   return {
     ...state,
     taxYear,
+    ...(state.federalOrdinaryPaperDraft?.confirmation ? {
+      federalOrdinaryPaperDraft: { ...state.federalOrdinaryPaperDraft, confirmation: undefined },
+    } : {}),
     ...(llcSourcesEntered ? { factsVersion: LLC_YEAR_FACTS_VERSION } : {}),
     sectionData: {
       ...state.sectionData,
@@ -3381,6 +3386,11 @@ export function updateSectionData(
   const nextState: GuidedFlowState = {
     ...state,
     ...(addedLlcSources ? { factsVersion: LLC_YEAR_FACTS_VERSION } : {}),
+    ...(state.federalOrdinaryPaperDraft?.confirmation && sectionId !== "state-return"
+      && (guidedSourceValuesChanged(state.sectionData[sectionId as keyof SectionDataMap], data)
+        || (sectionId === "personal-info" && formerPersonal?.dependentCountConfirmedForYear !== nextPersonal?.dependentCountConfirmedForYear)) ? {
+        federalOrdinaryPaperDraft: { ...state.federalOrdinaryPaperDraft, confirmation: undefined },
+      } : {}),
     sectionData: {
       ...state.sectionData,
       [sectionId]: sectionId === "credits" ? nextCredits : data,

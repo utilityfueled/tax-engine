@@ -1,0 +1,218 @@
+// @vitest-environment jsdom
+import React, { type ComponentProps } from "react";
+import { afterEach, expect, it, vi } from "vitest";
+import { calculateOrdinaryW2Form1040 } from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
+import {
+  clearGuidedFlowState, loadGuidedFlowState, saveGuidedFlowState, updateSectionData,
+} from "@/lib/guided-interview-flow";
+import {
+  confirmGuidedFederalOrdinaryPaperDraft, emptyGuidedFederalOrdinaryPaperDraft,
+  guidedFlowForReviewPdfRequest, prepareGuidedFederalOrdinaryPaperReturn, readGuidedFederalOrdinaryPaperSources,
+} from "@/lib/guided-federal-ordinary-paper-sources";
+import { advanceHostedGuidedDraft, clearHostedWorkspaceBrowserState, hostedGuidedDraftId } from "@/lib/hosted-workspace-browser-state";
+import { exportWorkspaceRecovery, importWorkspaceRecovery } from "@/lib/workspace-recovery";
+import { ensureWorkspace } from "@/lib/workspace-storage";
+import { buildProviderInterviewAssistRequest } from "@/lib/provider-interview-request";
+import { GuidedInterviewShell } from "@/components/guided-interview/guided-interview-shell";
+import { ReturnWorkspaceScreen } from "@/components/return-workspace-screen";
+import { completeW2Entry, startCompleteInterview } from "../../guided-interview/complete-facts";
+import { mountGuidedPanel } from "./guided-panel-dom";
+
+vi.mock("next/link", () => ({ default: (props: ComponentProps<"a">) => <a {...props} /> }));
+
+function needed<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error("Missing synthetic source fixture");
+  return value;
+}
+
+const fixture = (year: 2025 | 2026) => {
+  const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null }, year);
+  const person = needed(state.sectionData["personal-info"]);
+  Object.assign(person, { middleName: "Anne", addressLine2: "12B", spouse: undefined, livedWithSpouseAtAnyTimeDuringYear: undefined });
+  state.sectionData["income-w2"] = { entries: [{
+    ...completeW2Entry, sourceTaxYear: String(year), wages: "35000.22", federalWithheld: "2000.19",
+    socialSecurityWages: "35000.22", socialSecurityWithheld: "2170.01", medicareWages: "35000.22", medicareWithheld: "507.50",
+  }] };
+  return state;
+};
+
+function paperFacts(year: 2025 | 2026) {
+  return {
+    ...emptyGuidedFederalOrdinaryPaperDraft(), copyBDelivery: "separate-paper" as const,
+    sourceReference: "Private synthetic Copy B", employeeFirstName: "Jordan", employeeMiddleInitial: "A",
+    employeeLastName: "Example", employeeSsn: "111-22-3333", copyBConfirmed: true,
+    occupation: "Private synthetic job", usMainHomeMoreThanHalfYear: true,
+    workAuthorizedAtFiling: year === 2026 ? true : null,
+    digitalAssetAnswer: false, presidentialElectionFund: true, thirdPartyDesignee: false,
+    ipPinAssigned: false, selfPrepared: true, ordinaryReturnConfirmed: true,
+  };
+}
+
+const originalElementScroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollTo");
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  if (originalElementScroll) Object.defineProperty(HTMLElement.prototype, "scrollTo", originalElementScroll);
+  else Reflect.deleteProperty(HTMLElement.prototype, "scrollTo");
+  localStorage.clear();
+});
+
+it("uses ordinary identity address and exact current Copy B amounts for both paper years", () => {
+  for (const year of [2025, 2026] as const) {
+    const state = fixture(year);
+    const before = buildTaxInputFromGuidedData(state);
+    expect(readGuidedFederalOrdinaryPaperSources(state)).toBeNull();
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, paperFacts(year));
+    expect(readGuidedFederalOrdinaryPaperSources(state)).toMatchObject({
+      taxYear: year, firstName: "Jordan", middleInitial: "A", lastName: "Example", ssn: "111223333",
+      street: "42 Example Road", apt: "12B", city: "Columbus", state: "OH", zip: "43215",
+      occupation: "Private synthetic job", usMainHomeMoreThanHalfYear: true, digitalAssetAnswer: false,
+      presidentialElectionFund: true, thirdPartyDesignee: false, ipPinAssigned: false, selfPrepared: true,
+      ...(year === 2026 ? { workAuthorizedAtFiling: true } : {}),
+      originalW2: { sourceTaxYear: year, copyBDelivery: "separate-paper", sourceReference: "Private synthetic Copy B",
+        originalEmployee: { firstName: "Jordan A", lastName: "Example", ssn: "111223333" },
+        employerEin: "123456789", box1Wages: "35000.22", box2FederalWithholding: "2000.19",
+        record: { taxYear: year, accountHolder: "primary", wages: "35000.22", federalWithheld: "2000.19" } },
+    });
+    expect(buildTaxInputFromGuidedData(state)).toEqual(before);
+    const prepared = prepareGuidedFederalOrdinaryPaperReturn(state);
+    expect(prepared).not.toBeNull();
+    const result = calculateOrdinaryW2Form1040(prepared?.sources, prepared?.workpaper, "2026-12-01");
+    expect(result.lines).toMatchObject({ "1a": "35000", "25a": "2000" });
+    expect(result.authority.annualInstructions).toBe(year === 2025 ? "final" : "awaiting-final");
+    expect(result.lines["34"]).toBeUndefined();
+    expect(result.lines["37"]).toBeDefined();
+  }
+});
+
+it("holds conflicting incomplete changed and unsupported originals", () => {
+  const state = fixture(2026);
+  const answers = paperFacts(2026);
+  for (const patch of [
+    { employeeSsn: "222-33-4444" }, { employeeMiddleInitial: "X" }, { copyBConfirmed: false },
+    { copyBDelivery: "uploaded-original", copyBDocumentId: "missing" } as const,
+    { workAuthorizedAtFiling: null }, { digitalAssetAnswer: true }, { thirdPartyDesignee: true },
+    { ipPinAssigned: true }, { selfPrepared: false }, { ordinaryReturnConfirmed: null },
+  ]) expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...answers, ...patch })).toThrow();
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, answers);
+  const person = needed(state.sectionData["personal-info"]);
+  for (const patch of [{ dependentCountConfirmedForYear: undefined }, { addressLine1: "" }, { city: "" }, { dateOfBirth: "1962-01-01" }, { addressLine2: "12C" }]) {
+    const edited = updateSectionData(state, "personal-info", { ...person, ...patch });
+    expect(readGuidedFederalOrdinaryPaperSources(edited)).toBeNull();
+    expect(edited.federalOrdinaryPaperDraft?.occupation).toBe(answers.occupation);
+  }
+  const row = needed(state.sectionData["income-w2"]).entries[0];
+  for (const patch of [
+    { wages: "35000.23" }, { federalWithheld: "" }, { sourceTaxYear: "2025" }, { sourceTaxYear: "" },
+    { employerName: "A different employer" }, { allocatedTips: "9" },
+    { aiSuggestedFields: { wages: { sourceLabel: "Synthetic upload", sourceType: "parsed-upload", status: "pending-confirmation" } } } as const,
+  ]) expect(readGuidedFederalOrdinaryPaperSources(updateSectionData(state, "income-w2", { entries: [{ ...row, ...patch }] }))).toBeNull();
+  expect(readGuidedFederalOrdinaryPaperSources(updateSectionData(state, "income-w2", { entries: [row, structuredClone(row)] }))).toBeNull();
+  const otherIncome = { ...state, segmentation: { ...state.segmentation, incomeTypes: ["w2-wages", "investments"] as typeof state.segmentation.incomeTypes } };
+  expect(readGuidedFederalOrdinaryPaperSources(otherIncome)).toBeNull();
+  const edit = updateSectionData(state, "personal-info", { ...person, addressLine2: "12C" });
+  expect(readGuidedFederalOrdinaryPaperSources(updateSectionData(edit, "personal-info", person))).toBeNull();
+});
+
+it("collects and restores private paper answers through the ordinary guided controls", async () => {
+  const draftKey = "paper-ui-synthetic";
+  const workspace = ensureWorkspace(localStorage, draftKey);
+  expect(saveGuidedFlowState(localStorage, draftKey, fixture(2026))).toBe(true);
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  Object.defineProperty(HTMLElement.prototype, "scrollTo", { value: vi.fn(), configurable: true });
+  const mount = () => mountGuidedPanel(<GuidedInterviewShell workspace={workspace} resumeSectionId="review" onExitGuided={() => {}} />);
+  let panel = await mount();
+  const current = () => loadGuidedFlowState(localStorage, draftKey);
+  try {
+    await panel.click("Add federal paper return details");
+    expect(readGuidedFederalOrdinaryPaperSources(current())).toBeNull();
+    for (const [label, value] of [
+      ["W-2 Copy B delivery", "separate-paper"], ["Reference for this W-2 original", "Private Copy B holder"],
+      ["Employee first name on W-2 (Box e)", "Jordan"], ["Employee middle initial on W-2 (Box e)", "A"],
+      ["Employee last name on W-2 (Box e)", "Example"], ["Employee SSN on W-2 (Box a)", "111-22-3333"],
+      ["Your occupation", "Private synthetic job"], ["Was your main home in the United States for more than half of 2026?", "true"],
+      ["At filing, are you a U.S. citizen, U.S. national, or an alien lawfully authorized to work in the United States?", "true"],
+      ["Do you need to answer Yes to the Form 1040 digital asset question?", "false"],
+      ["Do you want $3 to go to the Presidential Election Campaign Fund?", "true"],
+      ["Do you want to name a third-party designee?", "false"], ["Did the IRS assign you an IP PIN to use for this return?", "false"],
+      ["Are you preparing this return yourself?", "true"],
+      ["I checked the original Copy B against the W-2 information entered above.", "true"],
+      ["I reviewed my federal records and confirm I have no dependents, other income, adjustments, credits, additional taxes or other federal payments.", "true"],
+    ]) await panel.change(label, value);
+    await panel.click("Confirm federal paper sources");
+    expect(panel.container.textContent).toContain("Federal paper sources confirmed");
+    await panel.dispose();
+    panel = await mount();
+    expect(panel.control("Your occupation").value).toBe("Private synthetic job");
+    expect(readGuidedFederalOrdinaryPaperSources(current())?.occupation).toBe("Private synthetic job");
+    await panel.change("Your occupation", "Updated synthetic job");
+    expect(readGuidedFederalOrdinaryPaperSources(current())).toBeNull();
+  } finally {
+    await panel.dispose();
+  }
+});
+
+it("keeps private paper facts in revision-scoped browser recovery and out of review and AI payloads", async () => {
+  const state = fixture(2025);
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, paperFacts(2025));
+  const workspace = ensureWorkspace(localStorage, "paper-recovery-synthetic");
+  const hostedDraft = hostedGuidedDraftId("owner-one", workspace.id, "revision-one");
+  expect(saveGuidedFlowState(localStorage, hostedDraft, state)).toBe(true);
+  advanceHostedGuidedDraft(localStorage, "owner-one", workspace.id, "revision-one", "revision-two");
+  const promoted = hostedGuidedDraftId("owner-one", workspace.id, "revision-two");
+  expect(loadGuidedFlowState(localStorage, hostedDraft)).toBeNull();
+  expect(loadGuidedFlowState(localStorage, hostedGuidedDraftId("owner-two", workspace.id, "revision-two"))).toBeNull();
+  const reopened = needed(loadGuidedFlowState(localStorage, promoted));
+  expect(readGuidedFederalOrdinaryPaperSources(reopened)).toEqual(readGuidedFederalOrdinaryPaperSources(state));
+
+  expect(saveGuidedFlowState(localStorage, workspace.id, reopened)).toBe(true);
+  const password = "only-synthetic-paper-recovery";
+  const archive = await exportWorkspaceRecovery(localStorage, workspace.id, password);
+  expect(await archive.text()).not.toContain("Private synthetic Copy B");
+  const restored = await importWorkspaceRecovery(localStorage, archive, password);
+  const restoredState = needed(loadGuidedFlowState(localStorage, restored.workspaceId));
+  expect(readGuidedFederalOrdinaryPaperSources(restoredState)).toEqual(readGuidedFederalOrdinaryPaperSources(state));
+
+  const standards = needed(restoredState.sectionData["personal-info"]?.standardDeductionFacts);
+  standards.shortAccountingPeriod = { startsOn: "", endsOn: "", sourceReference: "Private period", sourceFactsConfirmed: null };
+  const reviewState = guidedFlowForReviewPdfRequest(restoredState);
+  expect(reviewState).not.toHaveProperty("federalOrdinaryPaperDraft");
+  expect(reviewState?.sectionData["personal-info"]?.standardDeductionFacts).not.toHaveProperty("shortAccountingPeriod");
+  expect(JSON.stringify(buildProviderInterviewAssistRequest(workspace))).not.toContain("Private synthetic");
+  expect(JSON.stringify(buildTaxInputFromGuidedData(state))).not.toContain("Private synthetic");
+  expect(restoredState.federalOrdinaryPaperDraft?.sourceReference).toBe("Private synthetic Copy B");
+  expect(clearGuidedFlowState(localStorage, restored.workspaceId)).toBe(true);
+  clearHostedWorkspaceBrowserState(localStorage, "owner-one", workspace.id, "revision-two");
+  expect(loadGuidedFlowState(localStorage, restored.workspaceId)).toBeNull();
+  expect(loadGuidedFlowState(localStorage, promoted)).toBeNull();
+});
+
+it("keeps private paper details out of the actual conventional review download request", async () => {
+  const workspaceId = "paper-review-request-synthetic";
+  ensureWorkspace(localStorage, workspaceId);
+  const state = fixture(2025);
+  state.phase = "complete";
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, paperFacts(2025));
+  const standards = needed(state.sectionData["personal-info"]?.standardDeductionFacts);
+  standards.shortAccountingPeriod = { startsOn: "", endsOn: "", sourceReference: "Private period", sourceFactsConfirmed: null };
+  expect(saveGuidedFlowState(localStorage, workspaceId, state)).toBe(true);
+  localStorage.setItem(`tax-engine:guided-mode:${workspaceId}`, "false");
+  const fetch = vi.fn(async (_url: string, _init: RequestInit) => Response.json({ error: "Synthetic review response" }, { status: 400 }));
+  vi.stubGlobal("fetch", fetch);
+  vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
+  const panel = await mountGuidedPanel(<ReturnWorkspaceScreen workspaceId={workspaceId} deploymentMode="self-host" />);
+  try {
+    const matches = ["Download Review PDF", "Download Draft Filled Return PDF"];
+    const label = [...panel.container.querySelectorAll("button")].map(button => button.textContent?.trim() ?? "").find(text => matches.includes(text));
+    await panel.click(needed(label));
+    const [, request] = needed(fetch.mock.calls.find(([path]) => path === "/api/workspace/filled-return"));
+    const body = JSON.parse(String(request.body));
+    expect(body.guidedFlowState.taxYear).toBe(2025);
+    expect(body.guidedFlowState).not.toHaveProperty("federalOrdinaryPaperDraft");
+    expect(body.guidedFlowState.sectionData["personal-info"].standardDeductionFacts).not.toHaveProperty("shortAccountingPeriod");
+    expect(JSON.stringify(body)).not.toContain("Private synthetic");
+  } finally {
+    await panel.dispose();
+  }
+});
