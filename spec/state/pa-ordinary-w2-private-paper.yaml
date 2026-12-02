@@ -228,3 +228,21 @@ lines:
       - "tests/apps/web/pa-private-bank-interest-paper.test.ts::holds U.S. Treasury interest at the PA interest method and the identified federal bank-interest step"
       - "tests/apps/web/pa-private-bank-interest-paper.test.ts::keeps the 2026 wage and bank interest Pennsylvania return unprinted"
       - "tests/apps/web/pa-private-bank-interest-paper.test.ts::serves the official 2025 Schedule A blank to the private paper panel and no 2026 Schedule A"
+  - line: "schedule-c-held"
+    description: "Hold the private PA-40 with PA Schedule C until an identified federal paper step admits self-employment"
+    formula: |
+      Held, not printed. The PA engine admits an ordinary 1099-NEC sole
+      proprietor through its actual cash-books method
+      (src/engine/state/pa-ordinary-business-sources.ts; PA Schedule C Line 31
+      aggregates travel and 100 percent of meals; no SE tax, health insurance or
+      SEP deduction) and PA-40 Line 4 is PA Schedule C Line 39. The saved
+      interview binds the original Copy B to the paper return only through the
+      identified federal paper step, and canCollectGuidedFederalOrdinaryPaperSources
+      admits only incomeTypes ["w2-wages"] or one bank statement, so a wage and
+      Schedule C or Schedule C only interview stops there with "This paper source
+      check supports a single filer with one ordinary W-2." and the saved PA
+      packet rejects. The paper PA-40 core also rejects any result.scheduleC.
+      Dependency: a federal identified Schedule C and Schedule SE paper step
+      (a federal file, outside this lane). The official PA Schedule C blank was
+      not added to forms/blank.
+    testRef: "tests/apps/web/pa-private-schedule-c-paper.test.ts::holds the %s Pennsylvania paper return at the identified federal paper step"
