@@ -159,18 +159,33 @@ lines:
       1a 24000, 12/13 737, line 22 0, NY account carried 650/650. Mirror: June
       15 PA-to-NC mover, PA W-2 31,500.00 (967.05), NC W-2 20,000.00 for June
       23 to December 31 with 800.00 NC withheld: 1a 31500, 12/13 967, line 22
-      0, NC account carried. The preparer guide DFO-02 p.66 cited in the review
-      was not re-read here.
+      0, NC account carried. The 2026 state-only draft carries the same
+      accounts (non-filing). A full-year nonresident's account for a state that
+      was not the domicile is carried the same way when every W-2 with that
+      state's row has only that row and no PA services (PA credits no
+      nonresident and taxes none of those wages): NY commuter 52,000 with an NJ
+      job 10,000 and 300 NJ withheld -> 1a 52000, 12/13 1596, NJ account
+      carried. Entry order never changes the return: reversing the W-2 originals
+      and their payroll rows gives the same lines for the inbound and outbound
+      movers, a two-W-2 resident with a 401(k) deferral (63000, 1938) and a DE
+      commuter with two PA worksites (53000, 1627). The preparer guide DFO-02
+      p.66 cited in the review was not re-read here.
     testRef: "tests/engine/state/pa-part-year-outside-period-account.test.ts::PA ordinary %s mover carries the other-state account for wages outside the PA residency period with no credit"
     testRefs:
       - "tests/engine/state/pa-part-year-outside-period-account.test.ts::PA ordinary part-year mover holds an other-state account it cannot allocate: %s"
       - "tests/apps/web/pa-private-two-w2-paper.test.ts::prints the mover with pre-move New York withholding and its settled account (NY entered first: %s)"
       - "tests/apps/web/pa-nonresident-home-state-warning.test.ts::PA completion records a part-year mover's other-state tax on wages outside the PA residency period without a credit method"
       - "tests/apps/web/pa-nonresident-home-state-warning.test.ts::PA completion keeps the credit method warning when the NY job ran past the move"
+      - "tests/engine/state/pa-part-year-outside-period-account.test.ts::PA ordinary %s gives the same return whichever W-2 is entered first"
+      - "tests/engine/state/pa-part-year-outside-period-account.test.ts::PA 2026 draft %s mover carries the %s account for wages outside the PA residency period with no credit"
+      - "tests/engine/state/pa-part-year-outside-period-account.test.ts::PA ordinary nonresident carries a third-state account for wages with no PA services with no credit"
+      - "tests/engine/state/pa-part-year-outside-period-account.test.ts::PA ordinary nonresident holds a third-state account when that job included PA services"
   - line: "nonresident-home-state-payment-boundaries"
     description: Hold nonresident payment histories outside the finite home-state method
     formula: >-
-      Reject positive payments to a non-domicile state, a no-paid status with
+      Reject positive payments to a non-domicile state (unless they are only
+      withholding on W-2 wages with no PA services; see
+      part-year-outside-period-account), a no-paid status with
       positive amounts, an actual paid status with only zero amounts, and
       home-state W-2 withholding that does not reconcile with the account.
       Existing resident-credit, refund, pending-account and settled-investment

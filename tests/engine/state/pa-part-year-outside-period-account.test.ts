@@ -1,7 +1,8 @@
 /** Spec: state/pa-ordinary-return.yaml (part-year-outside-period-account). Expected amounts were hand-derived first. */
+import Decimal from 'decimal.js';
 import { afterEach, expect, it, vi } from 'vitest';
-import { calculatePAOrdinaryReturn } from '@/engine/state/pa-ordinary-return.js';
-import { paMoverNonresidentFixture, rebindPAMover, withSecondW2 } from '../../fixtures/pa-ordinary-movers-nonresidents.js';
+import { calculatePA2026OrdinaryDraft, calculatePAOrdinaryReturn } from '@/engine/state/pa-ordinary-return.js';
+import { paMoverNonresidentFixture, paResidentBaseFixture, rebindPAMover, withSecondW2 } from '../../fixtures/pa-ordinary-movers-nonresidents.js';
 
 afterEach(() => vi.useRealTimers());
 
@@ -71,4 +72,79 @@ it.each(holds)('PA ordinary part-year mover holds an other-state account it cann
   const f = movers.inbound.make();
   change(f);
   expect(() => compose(f)).toThrow(message);
+});
+
+/** Enters the same W-2 originals and payroll rows in the opposite order. */
+function reversed(f: Fixture) {
+  const n = f.input.w2s.length;
+  f.input.w2s.reverse();
+  f.input.paResidencySources.wages.reverse();
+  for (const row of f.input.paResidencySources.wages) if (row.originalIndex !== null) row.originalIndex = n - 1 - row.originalIndex;
+  return rebindPAMover(f);
+}
+
+const lines = (f: Fixture) => {
+  const r = compose(f);
+  return [r.pa40.compensation, r.pa40.taxLiability, r.pa40.stateWithholding, r.pa40.residentCredit, r.pa40.taxDue, r.pa40.netOverpayment]
+    .map(v => v.toFixed()).concat((r.otherStateAccountsOutsideResidency ?? []).map(a => `${a.state}:${a.withheld.toFixed(2)}`));
+};
+
+// Entry order never changes the engine (PR #14 review, class 1). Hand-derived lines for each shape:
+// inbound NY job 24000/737/737; outbound NC job 31500/967/967; resident two PA W-2s with a 3,000 code D deferral on the
+// second (50,000 + 10,000 + 3,000 = 63,000; with $120 interest 63,120 x 3.07% = 1,937.784 -> 1,938; withheld 1,539 + 399
+// = 1,938); DE commuter two PA worksites 45,000 + 8,000 = 53,000 -> 1,627.10 -> 1,627.
+const orderShapes: Array<[string, () => Fixture, string[]]> = [
+  ['inbound mover with the NY job and its account', () => withAccount(movers.inbound.make(), 'NY', '650.00', '650.00'), ['24000', '737', '737', '0', '0', '0', 'NY:650.00']],
+  ['outbound mover with the NC job and its account', () => withAccount(movers.outbound.make(), 'NC', '800.00', '800.00'), ['31500', '967', '967', '0', '0', '0', 'NC:800.00']],
+  ['full-year resident with a 401(k) deferral on the second W-2', () => {
+    const f = withSecondW2(paResidentBaseFixture(), { wages: '10000.00', state: 'PA', stateWages: '13000.00', withheld: '399.00',
+      payroll: { paidOn: '2025-12-31', serviceFrom: '2025-01-01', serviceThrough: '2025-12-31', pa: '13000.00', outside: '0' } });
+    Object.assign(f.input.w2s[1], { box12CodeD: '3000.00', medicareWages: '13000.00', socialSecurityWages: '13000.00' });
+    Object.assign(f.input.paResidencySources.wages[1].payroll[0], { grossCompensation: '13000.00' });
+    return rebindPAMover(f);
+  }, ['63000', '1938', '1938', '0', '0', '0']],
+  ['DE commuter with two PA worksites', () => withSecondW2(paMoverNonresidentFixture('nonresident-de'), { wages: '8000.00', state: 'PA', stateWages: '8000.00', withheld: '245.60',
+    payroll: { paidOn: '2025-12-31', serviceFrom: '2025-01-01', serviceThrough: '2025-12-31', pa: '8000.00', outside: '0' } }), ['53000', '1627', '1627', '0', '0', '0']],
+];
+
+it.each(orderShapes)('PA ordinary %s gives the same return whichever W-2 is entered first', (_name, make, want) => {
+  expect(lines(make())).toEqual(want);
+  expect(lines(reversed(make()))).toEqual(want);
+});
+
+// The 2026 state-only draft carries the same account (still non-filing): same hand-derived lines as 2025.
+it.each([
+  ['inbound', 'NY', '650.00', { paidOn: '2026-07-11', serviceFrom: '2026-01-01', serviceThrough: '2026-07-11' }, '15000.00', ['24000', '737', '737', '0']],
+  ['outbound', 'NC', '800.00', { paidOn: '2026-12-31', serviceFrom: '2026-06-23', serviceThrough: '2026-12-31' }, '20000.00', ['31500', '967', '967', '0']],
+] as const)('PA 2026 draft %s mover carries the %s account for wages outside the PA residency period with no credit', (shape, state, withheld, dates, wages, want) => {
+  const f = withAccount(withSecondW2(paMoverNonresidentFixture(shape, 2026), { wages, state, stateWages: wages, withheld,
+    payroll: { ...dates, pa: '0', outside: wages } }), state, withheld, withheld);
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2027, 0, 2, 12));
+  const draft = calculatePA2026OrdinaryDraft(f.input, f.facts, f.sources);
+  expect(draft.readiness.filingEligible).toBe(false);
+  const r = draft.pa;
+  expect([r.pa40.compensation, r.pa40.taxLiability, r.pa40.stateWithholding, r.pa40.residentCredit].map(v => v.toFixed())).toEqual(want);
+  expect(r.otherStateAccountsOutsideResidency?.map(a => [a.state, a.withheld.toFixed(2)])).toEqual([[state, withheld]]);
+});
+
+// Same class for a full-year nonresident: a NY commuter (PA W-2 $52,000.00, $1,596.40 PA withheld) also worked a New
+// Jersey job, $10,000.00 for NJ services only, $300.00 NJ withheld; NJ account 300 withheld and 300 paid; NY tax paid
+// $2,510. PA taxes none of the NJ wages and credits no nonresident: 1a 52,000; 52,000 x 3.07% = 1,596.40 -> 1,596.
+function commuterWithNJJob(paServices = '0') {
+  const f = withSecondW2(paMoverNonresidentFixture('nonresident-ny'), { wages: '10000.00', state: 'NJ', stateWages: '10000.00', withheld: '300.00',
+    payroll: { paidOn: '2025-12-31', serviceFrom: '2025-01-01', serviceThrough: '2025-12-31', pa: paServices, outside: new Decimal('10000.00').minus(paServices).toFixed(2) } });
+  withAccount(f, 'NY', '2510.00', '0');
+  f.sources.otherStateTaxes.jurisdictions.push({ ...structuredClone(f.sources.otherStateTaxes.jurisdictions[0]), state: 'NJ', taxPaid: '300.00', incomeTaxWithheld: '300.00' });
+  return f;
+}
+
+it('PA ordinary nonresident carries a third-state account for wages with no PA services with no credit', () => {
+  const r = compose(commuterWithNJJob());
+  expect([r.pa40.compensation, r.pa40.taxLiability, r.pa40.stateWithholding, r.pa40.residentCredit].map(v => v.toFixed())).toEqual(['52000', '1596', '1596', '0']);
+  expect(r.otherStateAccountsOutsideResidency?.map(a => [a.state, a.withheld.toFixed(2), a.taxPaid.toFixed(2)])).toEqual([['NJ', '300.00', '300.00']]);
+});
+
+it('PA ordinary nonresident holds a third-state account when that job included PA services', () => {
+  expect(() => compose(commuterWithNJJob('2000.00'))).toThrow(/a full-year nonresident payment history outside the domicile state requires its separate source method/);
 });

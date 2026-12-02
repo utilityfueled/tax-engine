@@ -1,5 +1,6 @@
 import {PA2026EicChildInventorySchema,type PA2026EicChildInventory} from '@/models/pa-2026-eic-child-inventory.js';
 import {snapshotPAOrdinaryReturnOriginals} from './pa-ordinary-return-facts.js';
+import {paOtherStateAccountsOutsideResidencyOnly} from './pa-outside-residency-accounts.js';
 /** Limited state-only dependency proof. Spec: state/pa-2026-ordinary-draft.yaml. */
 import Decimal from 'decimal.js';
 import { z } from 'zod';
@@ -214,7 +215,11 @@ export function calculatePA2026OrdinaryDependencies(input:TaxYearInput,p:PAOrdin
  const reciprocalOhioOnly=other.status==='actual_payments'&&other.reciprocalOhioRefundSources!==undefined&&other.residentCreditSources===undefined&&other.refundedDigitalSources===undefined&&other.refundedRoyaltySources===undefined&&other.pendingOIDOHSources===undefined;
  const nonresidentHomeHistory=other.status==='actual_payments'&&income.residencyStatus==='nonresident'&&domicile.length>0&&domicile.every(period=>period.state!=='PA')
   &&other.residentCreditSources===undefined&&other.refundedDigitalSources===undefined&&other.refundedRoyaltySources===undefined&&other.pendingOIDOHSources===undefined;
- if((other.status!=='none_paid'&&!reciprocalOhioOnly&&!nonresidentHomeHistory)||hasUnsupportedPrepayment||p.facts.payments.priorCredit.status!=='none'||hasUnsupportedUseTax)fail('other state payments, PA prepayments, carryforward or use tax require their separate methods');
+ // Spec: state/pa-ordinary-return.yaml (part-year-outside-period-account). The composer carried the account with no credit.
+ const partYearOutsideHistory=other.status==='actual_payments'&&income.residencyStatus==='part_year'
+  &&other.residentCreditSources===undefined&&other.refundedDigitalSources===undefined&&other.refundedRoyaltySources===undefined&&other.pendingOIDOHSources===undefined&&other.reciprocalOhioRefundSources===undefined
+  &&paOtherStateAccountsOutsideResidencyOnly(input,other.jurisdictions);
+ if((other.status!=='none_paid'&&!reciprocalOhioOnly&&!nonresidentHomeHistory&&!partYearOutsideHistory)||hasUnsupportedPrepayment||p.facts.payments.priorCredit.status!=='none'||hasUnsupportedUseTax)fail('other state payments, PA prepayments, carryforward or use tax require their separate methods');
  if (income.residencyStatus === 'resident' && r.residency.domicilePeriods.length === 2) {
   const formerDomicile = r.residency.domicilePeriods[0].state;
   const stateName = formerDomicile === 'FL' ? 'Florida' : formerDomicile === 'TX' ? 'Texas' : undefined;

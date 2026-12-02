@@ -1,4 +1,6 @@
 import {calculatePA2026OrdinaryDependencies,type PA2026OrdinaryDependencyProof} from './pa-2026-ordinary-dependencies.js';
+import {paNonresidentThirdStateWagesOnly,paOtherStateAccountsOutsideResidencyOnly,type PAOtherStateAccountOutsideResidency} from './pa-outside-residency-accounts.js';
+export {paOtherStateAccountsOutsideResidencyOnly,type PAOtherStateAccountOutsideResidency};
 import {qualifyPA2026GovernmentUnemployment,readPA2026GovernmentUnemployment,type PA2026GovernmentUnemploymentContext} from './pa-2026-unemployment-source.js';
 import {calculatePAOrdinaryCareSources} from './pa-ordinary-care-sources.js';
 import type {ScheduleDCResult} from './pa-schedule-dc.js';
@@ -60,33 +62,6 @@ function money(value:unknown):Decimal{if(typeof value!=='string'||!/^\d+(\.\d+)?
 function stable(value:unknown):string{if(Array.isArray(value))return '['+value.map(stable).join(',')+']';if(value&&typeof value==='object')return '{'+Object.entries(value).filter(([,v])=>v!==undefined).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>JSON.stringify(k)+':'+stable(v)).join(',')+'}';return JSON.stringify(value)??'null';}
 const ssn=(value:string)=>value.replace(/\D/g,'');
 const name=(value:string)=>value.trim().replace(/\s+/g,' ').toUpperCase();
-export interface PAOtherStateAccountOutsideResidency {state:string;taxPaid:Decimal;withheld:Decimal}
-
-/**
- * True when every W-2 reporting `state` has only that state's row and was earned and paid inside a domicile period in
- * `state` with no PA services, and no business or nonemployee income is sourced there.
- */
-function wagesOnlyOutsidePAResidency(input:TaxYearInput,state:string):boolean{
- const r=input.paResidencySources;if(!r||state==='PA')return false;
- const periods=r.residency.domicilePeriods.filter(period=>period.state===state);if(!periods.length)return false;
- const rowsFor=(index:number)=>{const w=input.w2s[index];return w?.stateLocalSources?.stateRows.map(row=>row.state)??(w?.state?[w.state]:[]);};
- const indices=input.w2s.flatMap((_w,index)=>rowsFor(index).includes(state)?[index]:[]);
- if(!indices.length||indices.some(index=>rowsFor(index).some(s=>s!==state)))return false;
- for(const index of indices){
-  const payroll=r.wages.find(row=>row.originalIndex===index)?.payroll??[];
-  if(!payroll.length||payroll.some(p=>!money(p.paServicesCompensation).isZero()||!periods.some(period=>period.from<=p.serviceFrom&&p.serviceThrough<=period.through&&period.from<=p.paidOn&&p.paidOn<=period.through)))return false;
- }
- if(input.form1099Nec.some(b=>b.state===state)||input.form1099Misc.some(b=>b.state===state)||(r.businesses??[]).some(b=>b.allocation.locations.some(location=>location.state===state)))return false;
- return true;
-}
-
-/** A part-year return whose every positive other-state account covers only wages earned and paid outside the PA residency period. */
-export function paOtherStateAccountsOutsideResidencyOnly(input:TaxYearInput,jurisdictions:ReadonlyArray<{state:string;taxPaid:string;incomeTaxWithheld:string}>):boolean{
- if(input.paResidencySources?.residency.status!=='part_year')return false;
- const positive=jurisdictions.filter(row=>money(row.taxPaid).gt(0)||money(row.incomeTaxWithheld).gt(0));
- return positive.length>0&&positive.every(row=>wagesOnlyOutsidePAResidency(input,row.state));
-}
-
 function completeCreditSources(input:TaxYearInput,sources:PAOrdinaryReturnCompletionSources,asOf:string,ordinaryRaw:unknown,unemployment?:PA2026GovernmentUnemploymentContext):{residentCredit:PAResidentCreditSourcesResult|undefined;reciprocalOhio:PAReciprocalOhioRefundResult|undefined;localBoundary:PAOrdinaryReturnResult['localBoundary'];nonresidentHomePayments?:Decimal;outsideResidencyAccounts:PAOtherStateAccountOutsideResidency[]}{
  const t=input.taxpayer.primary,y=input.taxpayer.taxYear;
  if(sources.sourceTaxYear!==y||sources.sourceFactsConfirmed!==true||stable(sources.owner)!==stable({firstName:t.firstName,lastName:t.lastName,ssn:t.ssn}))fail('confirm complete actual owner/year sources');ref(sources.sourceReference);
@@ -145,7 +120,7 @@ function completeCreditSources(input:TaxYearInput,sources:PAOrdinaryReturnComple
    if(!money(row.taxPaid).eq(refundedDigital.actualNetTaxPaid)||!money(row.incomeTaxWithheld).eq(refundedDigital.actualVAWithholding))fail('complete VA history must reconcile exact original withholding and actually received full refund separately');
   }else if(refundedRoyalty&&row.state==='MI'){
    if(!money(row.taxPaid).eq(refundedRoyalty.actualNetTaxPaid)||!money(row.incomeTaxWithheld).eq(refundedRoyalty.actualMIWithholding))fail('complete MI history must reconcile exact original withholding and actually received full refund separately');
-  }else{const settled=settledInvestmentAccounts.find(account=>account.state===row.state);if(settled){if(!money(row.taxPaid).eq(settled.netTaxPayments)||!money(row.incomeTaxWithheld).eq(settled.grossWithholding))fail('actual settled investment account does not reconcile complete jurisdiction history');}else if(nonresidentHome&&domicileStates.has(row.state)){nonresidentHomePayments=(nonresidentHomePayments??new CreditMoney(0)).plus(money(row.taxPaid));homeWithholding.set(row.state,money(row.incomeTaxWithheld));}else if(partYearOutside&&wagesOnlyOutsidePAResidency(input,row.state)){outsideResidencyAccounts.push({state:row.state,taxPaid:money(row.taxPaid),withheld:money(row.incomeTaxWithheld)});homeWithholding.set(row.state,money(row.incomeTaxWithheld));}else if(!money(row.taxPaid).isZero()||!money(row.incomeTaxWithheld).isZero())fail(nonresidentHome?'a full-year nonresident payment history outside the domicile state requires its separate source method':'positive other-state history requires a matching source-qualified original return');}
+  }else{const settled=settledInvestmentAccounts.find(account=>account.state===row.state);if(settled){if(!money(row.taxPaid).eq(settled.netTaxPayments)||!money(row.incomeTaxWithheld).eq(settled.grossWithholding))fail('actual settled investment account does not reconcile complete jurisdiction history');}else if(nonresidentHome&&domicileStates.has(row.state)){nonresidentHomePayments=(nonresidentHomePayments??new CreditMoney(0)).plus(money(row.taxPaid));homeWithholding.set(row.state,money(row.incomeTaxWithheld));}else if(nonresidentHome&&(money(row.taxPaid).gt(0)||money(row.incomeTaxWithheld).gt(0))&&paNonresidentThirdStateWagesOnly(input,row.state)){outsideResidencyAccounts.push({state:row.state,taxPaid:money(row.taxPaid),withheld:money(row.incomeTaxWithheld)});homeWithholding.set(row.state,money(row.incomeTaxWithheld));}else if(partYearOutside&&(money(row.taxPaid).gt(0)||money(row.incomeTaxWithheld).gt(0))){outsideResidencyAccounts.push({state:row.state,taxPaid:money(row.taxPaid),withheld:money(row.incomeTaxWithheld)});homeWithholding.set(row.state,money(row.incomeTaxWithheld));}else if(!money(row.taxPaid).isZero()||!money(row.incomeTaxWithheld).isZero())fail(nonresidentHome?'a full-year nonresident payment history outside the domicile state requires its separate source method':'positive other-state history requires a matching source-qualified original return');}
  }
  if(nonresidentHome&&!(nonresidentHomePayments?.gt(0)||[...homeWithholding.values()].some(value=>value.gt(0))))fail('an actual paid home-state history requires a positive actual payment; use the no-paid history otherwise');
  if(residentCredit?.perState.some(claim=>!states.has(claim.state)))fail('each actual claimed jurisdiction requires matching complete payment history');
