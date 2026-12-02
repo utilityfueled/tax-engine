@@ -439,21 +439,30 @@ function amount(value: unknown): Decimal {
       const paid = day(payroll.paidOn, year), from = day(payroll.serviceFrom, year), through = day(payroll.serviceThrough, year);
       const paidDomicilePeriod = domicilePeriodAt(paid);
       const serviceDomicilePeriod = domicilePeriodAt(from);
-      if (from > through || serviceDomicilePeriod !== domicilePeriodAt(through) || paidDomicilePeriod !== serviceDomicilePeriod) return error("cross-period or deferred compensation requires its actual source method");
       const total = amount(payroll.grossCompensation), pa = amount(payroll.paServicesCompensation), outside = amount(payroll.outsidePAServicesCompensation);
+      // PA-40 IN 2025 page 42: pay for services performed in PA is PA-source income whether received while a resident
+      // or a nonresident, so a check paid in a later domicile period for PA work alone is included either way (a final
+      // check after an outbound move). Pay that includes work outside PA, deferred pay and reciprocal-state periods
+      // still need their own source method.
+      const laterPaidPAWork = paidDomicilePeriod > serviceDomicilePeriod && outside.isZero() && pa.gt(0)
+        && !reciprocalCompensationStates.has(source.residency.domicilePeriods[paidDomicilePeriod]?.state ?? "")
+        && !reciprocalCompensationStates.has(source.residency.domicilePeriods[serviceDomicilePeriod]?.state ?? "");
+      if (from > through || serviceDomicilePeriod !== domicilePeriodAt(through) || (paidDomicilePeriod !== serviceDomicilePeriod && !laterPaidPAWork)) return error("cross-period or deferred compensation requires its actual source method");
       if (!pa.plus(outside).eq(total)) return error("actual payroll PA/outside amounts must exactly reconcile gross; no missing residual");
       if (inboundMoveOrigin) {
         if (!outside.isZero()) return error(`the ${inboundMoveOrigin} move requires original compensation entirely from PA services`);
         if (total.gt(0)) paidDomicilePeriods.add(paidDomicilePeriod);
       }
       const resident = residentAt(paid);
-      const domicile = source.residency.domicilePeriods[paidDomicilePeriod];
-      if (!resident && reciprocalCompensationStates.has(domicile.state) && pa.gt(0)) {
+      // A later-paid check for PA work is sourced to the period when the work was done.
+      const sourcedResident = laterPaidPAWork ? residentAt(from) : resident;
+      const domicile = source.residency.domicilePeriods[laterPaidPAWork ? serviceDomicilePeriod : paidDomicilePeriod];
+      if (!sourcedResident && reciprocalCompensationStates.has(domicile.state) && pa.gt(0)) {
         const classification = reciprocal?.segments.find(s => s.originalIndex === row.originalIndex && s.payrollIndex === payrollIndex);
         if (!classification || !classification.excludedPACompensation.plus(classification.taxablePAServices).eq(pa)) return error("reciprocal compensation requires actual employee and owner exception sources before admission");
         reciprocalExcluded = reciprocalExcluded.plus(classification.excludedPACompensation);
       }
-      if (year === 2026 && employee === undefined && !resident && pa.gt(0) && domicile.daysInPA === 0) {
+      if (year === 2026 && employee === undefined && !sourcedResident && pa.gt(0) && domicile.daysInPA === 0) {
         return error("actual PA services in the nonresident period require a PA presence day. The retained facts show no PA presence. Deemed remote sourcing requires its separate method");
       }
       gross = gross.plus(total); included = included.plus(resident ? total : pa); excluded = excluded.plus(resident ? 0 : outside);
