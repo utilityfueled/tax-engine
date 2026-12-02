@@ -113,7 +113,7 @@ describe('PA local final returns', () => {
     ['a late return', () => { const f = cheltenhamFullYear(); f.sources.timing.date = '2026-04-16'; return f; }, /late or early return/],
     ['a changed original after confirmation', () => { const f = cheltenhamFullYear(); const w = f.input.w2s[0]; if (w) w.localTaxWithheld = '951.00'; return f; }, /original|snapshot|source|scalar|differ/i],
     ['earned income at or below a low-income exemption', () => { const f = upperDarby2026(); for (const w of f.input.w2s) { Object.assign(w, { wages: '11000', socialSecurityWages: '11000', medicareWages: '11000', stateWages: '11000', localWages: '11000', localTaxWithheld: '110.00' }); const p = w.stateLocalSources; if (p?.stateRows[0] && p.localRows[0]) { p.stateRows[0].wages = '11000'; p.localRows[0].wages = '11000'; p.localRows[0].withheld = '110.00'; } } bindPALocalW2s(f.input); return f; }, /low-income exemption/],
-    ['Philadelphia credit for a part-year resident', () => { const f = abingtonToCheltenham(); const row = f.sources.w2LocalRows[0]; if (row) { row.classification = 'philadelphia_wage_tax'; delete row.workPsdCode; } const w = f.input.w2s[0]; const local = w?.stateLocalSources?.localRows[0]; if (w && local) { local.localityName = 'PHILADELPHIA'; w.localityName = 'PHILADELPHIA'; } bindPALocalW2s(f.input); return f; }, /part-year return with Philadelphia/],
+    // A part-year Philadelphia credit is now prorated (spec #philadelphia-same-items, pa-local-eit-philadelphia-same-items.test.ts).
   ];
   it.each(rejections)('PA local final return rejects %s', (_label, build, message) => {
     expect(() => run(build())).toThrow(message);

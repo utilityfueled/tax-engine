@@ -127,7 +127,11 @@ describe('OH SD guided new cohorts', () => {
       await h.dom.click(sdConfirmLabel);
       expect(h.latest().sourceFactsConfirmed).toBe(true);
       expect(h.latest().residence.county).toBeUndefined();
+      // Spec #county-blank-note: Talawanda 0909 is listed in Butler and Preble.
+      const note = 'School district 0909 lies in Butler and Preble counties. Enter the county you lived in for most of the year; left blank, the SD 100 county box prints blank and the county must be entered before filing.';
+      expect(h.dom.container.textContent).toContain(note);
       await h.dom.change('School county lived in most of the year', 'Butler');
+      expect(h.dom.container.textContent).not.toContain(note);
       await h.dom.change('School county source reference', 'Fictional county record');
       await h.dom.click(sdConfirmLabel);
       expect(h.alert()).toBe('');
