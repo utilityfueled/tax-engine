@@ -5,8 +5,8 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { PDFDocument, PDFName, StandardFonts } from "pdf-lib";
 import { expect, it } from "vitest";
 import { buildGuidedW2SourceContext, buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
-import { loadGuidedFlowState, saveGuidedFlowState } from "@/lib/guided-interview-flow";
-import { confirmGuidedFederalOrdinaryPaperDraft } from "@/lib/guided-federal-ordinary-paper-sources";
+import { emptyAdjustmentData, loadGuidedFlowState, saveGuidedFlowState } from "@/lib/guided-interview-flow";
+import { confirmGuidedFederalOrdinaryPaperDraft, prepareGuidedEmployerHsaReturn, readGuidedFederalOrdinaryPaperSources } from "@/lib/guided-federal-ordinary-paper-sources";
 import { confirmGuidedPAOrdinaryReturnFacts } from "@/lib/guided-pa-ordinary-return-facts";
 import { confirmGuidedPAOrdinaryReturnCompletionSources } from "@/lib/guided-pa-ordinary-return-completion";
 import { confirmGuidedPAResidencySources } from "@/lib/guided-pa-residency-facts";
@@ -18,6 +18,7 @@ import { prepareUploadableFiles } from "@/lib/uploaded-document-detection";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { QUALIFIED_FILING_SCENARIOS } from "@/pdf/filing-registry.js";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
+import { completeHsaSources } from "../../guided-interview/complete-facts";
 import { paOrdinaryReturnFixture } from "../../fixtures/pa-ordinary-return";
 import { printedRows } from "../../pdf/printed-page-text";
 
@@ -28,7 +29,18 @@ const needed = <T,>(value: T | null | undefined): T => {
   return value;
 };
 
-async function originalW2(withheld = "1074.50", includeEmployer = true, medicareWages = "35000.00") {
+interface Variant {
+  /** FICA-exempt employee (for example the student exception): Boxes 3 to 6 blank. */
+  ficaExempt?: boolean;
+  /** Box 18-20 local row as the employer printed it. */
+  local?: { wages: string; withheld: string; name: string };
+  /** W-2 Box 12 code W employer HSA contribution, confirmed through main's employer HSA federal paper step. */
+  hsa?: string;
+  /** The local row printed on the attached original when it differs from the confirmed one. */
+  printedLocal?: { wages: string; withheld: string; name: string };
+}
+
+async function originalW2(withheld = "1074.50", includeEmployer = true, medicareWages = "35000.00", variant: Variant = {}) {
   // Print a completed employee Copy B on the archived IRS 2025 W-2 itself.
   const official = await PDFDocument.load(await readFile(new URL("../../../sample-documents/downloads/irs-w2-2025.pdf", import.meta.url)));
   const doc = await PDFDocument.create();
@@ -40,16 +52,19 @@ async function originalW2(withheld = "1074.50", includeEmployer = true, medicare
     ["111-22-3333", 155, 735], ["12-3456789", 40, 711], ["Jordan A", 40, 592], ["Example", 176, 592],
     [includeEmployer ? "Synthetic Employer" : "", 40, 684], [includeEmployer ? "100 Payroll Ave, Harrisburg PA 17101" : "", 40, 670],
     ["100 Example Avenue Apt 12B", 40, 570], ["Harrisburg PA 17101", 40, 558],
-    ["35000.00", 336, 711], ["2000.00", 458, 711], ["35000.00", 336, 688], ["2170.00", 458, 688],
-    [medicareWages, 336, 664], ["507.50", 458, 664], ["PA", 40, 484], [stateId, 68, 484],
+    ["35000.00", 336, 711], ["2000.00", 458, 711], [variant.ficaExempt ? "" : "35000.00", 336, 688], [variant.ficaExempt ? "" : "2170.00", 458, 688],
+    [variant.ficaExempt ? "" : medicareWages, 336, 664], [variant.ficaExempt ? "" : "507.50", 458, 664], ["PA", 40, 484], [stateId, 68, 484],
     ["35000.00", 198, 484], [withheld, 284, 484],
+    ...((printed => [[printed?.wages ?? "", 364, 484], [printed?.withheld ?? "", 450, 484], [printed?.name ?? "", 527, 484]] as const)(variant.printedLocal ?? variant.local)),
+    // Box 12a, where tests/fixtures/ordinary-w2-copy-b.ts prints it on the 2025 Copy B.
+    ...(variant.hsa ? [["W", 465.8, 591], [variant.hsa, 493.6, 591]] as const : []),
   ] as const) if (str) page.drawText(str, { x, y, font, size: 7 });
   const contents = await doc.save();
   const file = new File([Uint8Array.from(contents)], documentName, { type: "application/pdf" });
   return { contents, file };
 }
 
-async function preparedWorkspace(workspaceId: string, printedWithholding = "1074.50", late = false) {
+async function preparedWorkspace(workspaceId: string, printedWithholding = "1074.50", late = false, variant: Variant = {}) {
   const state = ordinaryW2Interview(2025);
   state.segmentation.stateCode = "PA";
   const person = needed(state.sectionData["personal-info"]);
@@ -58,12 +73,22 @@ async function preparedWorkspace(workspaceId: string, printedWithholding = "1074
   Object.assign(entry, { wages: "35000", federalWithheld: "2000", socialSecurityWages: "35000", socialSecurityWithheld: "2170",
     medicareWages: "35000", allocatedTips: "0", state: "PA", stateTaxReporting: "single", stateWages: "35000", stateWithheld: "1074.50",
     localWages: "0", localTaxWithheld: "0" });
+  if (variant.ficaExempt) Object.assign(entry, { socialSecurityWages: "0", socialSecurityWithheld: "0", medicareWages: "0", medicareWithheld: "0" });
+  if (variant.local) Object.assign(entry, { localWages: variant.local.wages, localTaxWithheld: variant.local.withheld, localityName: variant.local.name });
   for (const key of W2_SOURCE_BOX12_FIELDS) entry[key] = "0";
+  if (variant.hsa) {
+    entry.box12CodeW = variant.hsa;
+    state.segmentation.lifeEvents = ["hsa-contributions"];
+    state.sectionData.adjustments = { ...emptyAdjustmentData, hsaAccounts: [{ ...completeHsaSources, contributionTaxYear: "2025", priorYearSourceTaxYear: "2024",
+      employerW2Contributions: variant.hsa, contributionsMade: "0", yearEndFairMarketValue: "5,000.01" }] };
+  }
   entry.stateLocalSources = confirmGuidedW2StateLocalSources(needed(buildGuidedW2SourceContext(state)), 0, {
     sourceTaxYear: 2025, sourceReference: "Fictional physically reviewed PA W-2", sourceFactsConfirmed: false,
     owner: { accountHolder: "primary" }, currentUncorrectedNonvoidOriginalConfirmed: true, allOriginalBoxesKnownConfirmed: true,
     singleOriginalWithoutContinuationConfirmed: true, allOriginalPagesAndCopiesCheckedConfirmed: true,
-    stateReporting: "single", localReporting: "none", legacyScalarProjection: "first_entered_rows", localRows: [],
+    stateReporting: "single", localReporting: variant.local ? "single" : "none", legacyScalarProjection: "first_entered_rows",
+    localRows: variant.local ? [{ printedRow: 1, sourceReference: "Fictional actual local row", localityNameStatus: "reported",
+      localityName: variant.local.name, wages: variant.local.wages, withheld: variant.local.withheld }] : [],
     stateRows: [{ printedRow: 1, sourceReference: "Fictional actual PA row", state: "PA", employerStateIDStatus: "reported",
       employerStateID: stateId, wages: "35000", withheld: "1074.50" }],
   });
@@ -78,17 +103,20 @@ async function preparedWorkspace(workspaceId: string, printedWithholding = "1074
   const paResidencySources = confirmGuidedPAResidencySources(base, residence);
   const current = { ...base, paResidencySources };
   const paOrdinaryReturnFacts = confirmGuidedPAOrdinaryReturnFacts(current, facts, person);
+  // The W-2 local row needs its reviewed jurisdiction and return decision (pa-ordinary-local-w2-boundary).
+  const local = variant.local ? { ...sources.local, jurisdictions: [{ name: variant.local.name, sourceReference: "Fictional Harrisburg EIT obligation review", returnRequired: true }] } : sources.local;
   const paOrdinaryReturnCompletionSources = confirmGuidedPAOrdinaryReturnCompletionSources(current, {
-    ...sources, otherStateTaxes: { ...sources.otherStateTaxes, jurisdictions: [] },
+    ...sources, local, otherStateTaxes: { ...sources.otherStateTaxes, jurisdictions: [] },
   }, paOrdinaryReturnFacts);
   state.sectionData["state-return"] = { stateEstimatedPayments: [], additionalStateWithholding: "", paResidencySources,
     paOrdinaryReturnFacts, paOrdinaryReturnCompletionSources };
-  const { contents, file } = await originalW2(printedWithholding);
+  const { contents, file } = await originalW2(printedWithholding, true, "35000.00", variant);
   const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord(workspaceId), await prepareUploadableFiles([file]));
   const { id: documentId } = needed(workspace.documents[0]);
   await cacheWorkspaceDocumentFiles(workspace.id, [{ documentId, file }]);
   state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
     ...ordinaryW2PaperFacts(2025), occupation: "Office clerk", copyBDelivery: "uploaded-original", copyBDocumentId: documentId,
+    ...(variant.hsa ? { ordinaryReturnConfirmed: null, hsaReturnConfirmed: true } : {}),
   }, { documentId, sha256: bytesToHex(sha256(contents)) });
   const wires = new Map<string, string>();
   const storage = { getItem: (key: string) => wires.get(key) ?? null, setItem: (key: string, value: string) => wires.set(key, value),
@@ -205,5 +233,56 @@ it("accepts normally formatted guided W-2 and payroll money and rejects malforme
   for (const invalid of ["", "5,0000.00"]) {
     payroll.grossCompensation = invalid;
     expect(() => confirmGuidedPAResidencySources(input, residence)).toThrow();
+  }
+});
+
+// Adversarial review items 2 and 7. PA-40 IN 2025 page 10: line 1a comes from Box 16; the local Boxes 18-20 and the
+// FICA Boxes 3-6 do not change it, and the W-2 RW is needed only when Box 5 exceeds Box 16. Same resident W-2 as above:
+// 35,000 x 3.07% = 1,074.50 -> 1,075; withholding 1,074.50 -> 1,075; line 28 0. The local row must match the confirmed
+// local row exactly (the PA local EIT return reads the same row).
+it.each([
+  ["a Harrisburg local EIT row in Boxes 18-20", { local: { wages: "35000.00", withheld: "700.00", name: "HARRISBURG" } }],
+  ["blank Boxes 3 to 6 for a FICA-exempt employee", { ficaExempt: true }],
+] as const)("prints the resident PA-40 from a W-2 with %s", async (_name, variant) => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedWorkspace(`private-pa-variant-${Object.keys(variant)[0]}`, "1074.50", false, variant);
+  try {
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket(prepared);
+    expect(packet.lines).toMatchObject({ "1a": "35000", "9": "35000", "12": "1075", "13": "1075", "24": "1075", "28": "0", "29": "0" });
+    expect(packet.wageStatements).toEqual([prepared.contents]);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
+});
+
+it("holds a W-2 whose printed local row differs from the confirmed local row", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedWorkspace("private-pa-local-mismatch", "1074.50", false, {
+    local: { wages: "35000.00", withheld: "700.00", name: "HARRISBURG" }, printedLocal: { wages: "35000.00", withheld: "701.00", name: "HARRISBURG" } });
+  try {
+    await expect(prepareSavedPennsylvaniaW2PaperPacket(prepared)).rejects.toThrow("The printed W-2 state wages and withholding must match the confirmed Pennsylvania row exactly.");
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
+});
+
+
+// Main's employer HSA federal step (Form 8889): code W 900.35 is excluded from federal wages by IRC 106(d) and from PA
+// compensation by 72 P.S. 7303(a.6) (PIT Bulletin 2006-05 p.1), so Box 1 = Box 16 = 35,000.00 stays the compensation:
+// 35,000 x 3.07% = 1,074.50 -> 1,075; withheld 1,075; nothing due. Nothing else is attached (no Schedule O: no personal deposit).
+it("prints the resident PA-40 from main's employer HSA return with code W left out of PA compensation", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedWorkspace("private-pa-employer-hsa", "1074.50", false, { hsa: "900.35" });
+  try {
+    expect(readGuidedFederalOrdinaryPaperSources(prepared.state)).toBeNull();
+    expect(prepareGuidedEmployerHsaReturn(prepared.state)?.sources.employerHsa.employerW2Contributions).toBe("900.35");
+    expect(buildTaxInputFromGuidedData(prepared.state)?.form8889ByOwner?.primary?.employerContributions).toBe("900.35");
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket(prepared);
+    expect(packet.lines).toEqual({ "1a": "35000", "1c": "35000", "9": "35000", "11": "35000",
+      "12": "1075", "13": "1075", "24": "1075", "25": "0", "28": "0", "29": "0" });
+    expect(packet.wageStatement).toEqual(prepared.contents);
+    expect((await PDFDocument.load(packet.pa40)).getPageCount()).toBe(2);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }
 });

@@ -1,4 +1,5 @@
 import {computeGuidedPreviewEvaluation} from './guided-preview-compute';
+import type { GuidedPALocalEITDraft } from './guided-pa-local-eit-sources';
 import type { FederalPriorReturnOwner } from '@/engine/forms/federal-payment-date-sources';
 import { buildGuidedScheduleBPartThree, scheduleBPartThreeMissingAnswer, type ScheduleBPartThreeDraft } from './guided-schedule-b-part-three';
 import { codPrincipalResidenceNavigationFactErrors, invalidateGuidedCodPrincipalResidence, type CodPrincipalResidenceData } from './guided-cod-principal-residence';
@@ -1548,6 +1549,8 @@ export interface StateReturnData {
   /** Existing storage key for the year of a positive estimate or applied refund in the last confirmed PA inventory. */
   lastConfirmedPAEstimateYear?: number;
   paOrdinaryReturnCompletionSources?: GuidedPAOrdinaryReturnCompletionSources;
+  /** Spec: state/pa-local-eit-final-return.yaml#guided-interview. Act 32 local earned income tax records. */
+  paLocalEITSources?: GuidedPALocalEITDraft;
 }
 
 export interface StateWithholdingEntry {
@@ -2189,7 +2192,9 @@ function paStateDependencyValues(value: StateReturnData | undefined): unknown {
   if (!value) return value;
   const { paMarriedOrdinarySources: _married, lastConfirmedPAMarriedPaymentYear: _marriedPayment,
     paOrdinaryReturnFacts: _ordinary, lastConfirmedPAEstimateYear: _estimate,
-    paOrdinaryReturnCompletionSources: _completion, ...dependencies } = value;
+    paOrdinaryReturnCompletionSources: _completion,
+    // Spec: state/pa-local-eit-final-return.yaml#guided-interview. The PA-40 never reads the local records.
+    paLocalEITSources: _local, ...dependencies } = value;
   return dependencies;
 }
 
@@ -2354,7 +2359,7 @@ function replaysConfirmedHousehold(state: GuidedFlowState, data: StateReturnData
 /** PA statement fields and refreshed PA custody snapshots do not change a federal K-1. */
 function paNrk1FederalDependencies(value: StateReturnData) {
   const { paResidencySources, paOrdinaryReturnFacts, lastConfirmedPAEstimateYear: _estimate, lastConfirmedPAMarriedPaymentYear: _marriedPayment,
-    paOrdinaryReturnCompletionSources, ...stateSources } = value;
+    paOrdinaryReturnCompletionSources, paLocalEITSources: _local, ...stateSources } = value;
   return {
     ...stateSources,
     paResidencySources: paResidencySources && {

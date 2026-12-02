@@ -34,6 +34,7 @@ import { supportedStates } from "@/lib/guided-interview-flow";
 import { calculateFederalTax } from "@/engine/federal.js";
 import { calculatePAOrdinaryReturn } from "@/engine/state/pa-ordinary-return.js";
 import { preparePAOrdinaryReturnReview, isPAOrdinaryReturnResult } from "@/pdf/pa-ordinary-return-review-context.js";
+import { preparePALocalEITFinalReturnReview } from "@/pdf/fill-pa-local-eit-final-return.js";
 import { fillReturn, prepareForm5329FirstHomeReview } from "@/pdf/fill-return.js";
 import { redactReviewIdentifiers } from "@/pdf/redact-review-identifiers.js";
 import { prepareForm8949Review } from "@/pdf/form-8949-review-context.js";
@@ -702,6 +703,8 @@ export async function buildWorkspaceFilledReturnDownload(
   const paRoyaltyReview = !paMarriedReview && resolved.taxInput.royaltyPropertySources && completeResult.stateReturns?.pennsylvania ? preparePARoyaltyReview(resolved.taxInput) : undefined;
   const paOrdinaryReview=completeResult.stateReturns?.pennsylvania&&isPAOrdinaryReturnResult(completeResult.stateReturns.pennsylvania)
     ? preparePAOrdinaryReturnReview(resolved.taxInput):undefined;
+  // Spec: state/pa-local-eit-final-return.yaml#workspace-export. Calculated from the actual originals before redaction.
+  const paLocalEITReview = resolved.taxInput.paLocalEITSources ? preparePALocalEITFinalReturnReview(resolved.taxInput) : undefined;
   const paWorkingCreditReview = completeResult.stateReturns?.pennsylvania && !paMarriedReview && !paOrdinaryReview && !resolved.taxInput.paNonresidentReturn
     ? preparePAWorkingCreditReview(resolved.taxInput) : undefined;
   const qbiLossReview = resolved.taxInput.qbiLossSources ? prepareQbiLossReview(resolved.taxInput) : undefined;
@@ -737,6 +740,7 @@ export async function buildWorkspaceFilledReturnDownload(
       paWorkingCreditReview,
       paOrdinaryReview,
       paMarriedReview,
+      paLocalEITReview,
       ohioReview: ohioReview?.token,
       eicReview,
       premiumTaxCreditReview,
@@ -752,6 +756,7 @@ export async function buildWorkspaceFilledReturnDownload(
     });
     const filledForms = [...fillResult.filledForms];
     let ohioReferenceDocuments: ReadonlyMap<string, PDFDocument> | undefined;
+    let ohioOfficialReviewHold: string | undefined;
 
     if (stateCode === "OH") {
       const ohioReferencePacket = await fillOhioReferenceForms(
@@ -765,6 +770,7 @@ export async function buildWorkspaceFilledReturnDownload(
       );
       filledForms.push(...ohioReferencePacket.filledForms);
       ohioReferenceDocuments = ohioReferencePacket.referenceDocuments;
+      ohioOfficialReviewHold = ohioReferencePacket.officialReviewHold;
     }
 
     const includedForms = filledForms.map((path) => basename(path));
@@ -791,6 +797,8 @@ export async function buildWorkspaceFilledReturnDownload(
       `E-file and business-rule validation: ${readiness.businessRuleValidation}.`,
     );
     packetSummary.missingBullets.push(...readiness.findings);
+    // Spec state/oh-official-review-hold.yaml#structural: the packet names why the Ohio IT 1040 review pages are missing.
+    if (ohioOfficialReviewHold) packetSummary.missingBullets.push(ohioOfficialReviewHold);
     const cover = await buildReturnSummaryCoverPage(packetSummary);
     const mergedPdf = await mergeReviewPdf(cover, filledForms, ohioReferenceDocuments);
     const yearToken = workspace.returnSummary.targetTaxYear?.toString() ?? "draft";

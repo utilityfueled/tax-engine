@@ -103,10 +103,18 @@ export function calculateOhio2026ReturnDraft(input: TaxYearInput, sources: unkno
     : Decimal.min(baseline.taxAfterJointCredit, roundDollar(federalEic.times('0.30')));
   const taxAfterEarnedIncomeCredit = baseline.taxAfterJointCredit.minus(earnedIncomeCredit);
   // The full-year investment methods already reconciled domicile and income.
-  const nrc = (reciprocal && !partYearReciprocal) || actual.treasuryCoupon || fullYearBankInterest || fullYearCashDividend
+  // Spec state/oh-pa-reciprocal-bank-interest.yaml: beside the full-year PA reciprocal wages, Ohio AGI is the bank interest
+  // of a PA domiciliary, which is not allocable to Ohio (RC5747.20(B)(6)); the line 14 compensation stays out of IT NRC
+  // column B (2025 booklet p.35), so the IT NRC credits all of the tax.
+  // Spec state/oh-pa-reciprocal-outside-w2.yaml: the same holds for a W-2 for work outside Ohio (not Ohio-sourced).
+  const reciprocalBankInterest = reciprocal && !partYearReciprocal && bankInterest;
+  const reciprocalOtherIncome = reciprocal && !partYearReciprocal && !new Decimal(actual.reciprocalWageExclusion ?? '0').eq(federalAgi);
+  const nrcFacts = reciprocalOtherIncome ? { ...actual.residency, owners: actual.residency.owners.map(owner => owner.amounts
+    ? { ...owner, amounts: { ...owner.amounts, wages: { ...owner.amounts.wages, nonresidentOhioAmount: '0' } } } : owner) } : actual.residency;
+  const nrc = ((reciprocal && !partYearReciprocal) && !reciprocalOtherIncome) || actual.treasuryCoupon || fullYearBankInterest || fullYearCashDividend
     ? { line19: new Decimal(0), line20: new Decimal(0), lines: [] } : calculateOhioITNRC({ taxYear: 2026, filingStatus: actual.filingStatus,
     federalAgi, ohioAgi, taxRemainingBeforeResidencyCredits: taxAfterEarnedIncomeCredit,
-    residencyFacts: actual.residency });
+    residencyFacts: nrcFacts });
   // The draft worksheet requires a nonresident period, and Part B requires a part-year owner.
   const { owners } = actual.residency;
   const nrcLines = owners.every(owner => owner.status === 'full_year_resident') ? []
@@ -130,13 +138,17 @@ export function calculateOhio2026ReturnDraft(input: TaxYearInput, sources: unkno
   if (partYearReciprocal && actual.reciprocalWageExclusion !== undefined) {
     audit.record('OH2026 enacted PA part-year reciprocal draft', 'reciprocal-exclusion', 'Actual Pennsylvania-resident Ohio compensation excluded once',
       new Decimal(actual.reciprocalWageExclusion), 'Sum exact ordinary Ohio wages earned and paid while domiciled in PA under RC5747.01(A)(33) and RC5747.05(A)(2). Exclude them from the Ohio AGI and NRC allocation.');
-  } else if (reciprocal) audit.record('OH2026 enacted PA reciprocal draft', 'reciprocal-exclusion', 'Actual reciprocal compensation excluded once', federalAgi,
-    'Current complete full-year PA ordinary employee originals; RC5747.05(A)(2). Ohio AGI0; excluded compensation creates neither NRC nor resident credit. No final2026 form qualification.');
+  } else if (reciprocal) audit.record('OH2026 enacted PA reciprocal draft', 'reciprocal-exclusion', 'Actual reciprocal compensation excluded once', new Decimal(actual.reciprocalWageExclusion ?? '0'),
+    reciprocalOtherIncome ? 'Ohio-service compensation of the full-year PA employee; RC5747.05(A)(2). The rest of federal AGI (bank interest, or wages for work outside Ohio) stays in Ohio AGI and the IT NRC credits it; the excluded compensation is not IT NRC column B. No final2026 form qualification.'
+      : 'Current complete full-year PA ordinary employee originals; RC5747.05(A)(2). Ohio AGI0; excluded compensation creates neither NRC nor resident credit. No final2026 form qualification.');
   if (treasuryCouponDeduction) audit.record('OH2026 enacted Treasury coupon draft', 'direct-treasury-coupon', 'Direct United States Treasury coupon exempt from Ohio income tax', treasuryCouponDeduction,
     'Subtract the exact source-qualified direct Treasury coupon from unrounded federal income included in AGI before rounding the Ohio amount; RC5747.01(A)(3) and 31 USC3124(a).');
-  if (bankInterest && (fullYearBankInterest || nonresidentBankInterest || combinedInvestment)) {
+  const paRefundBankInterest = bankInterest && context.methodId === 'oh-2026-pa-withholding-refund-resident-draft-v1';
+  if (bankInterest && (fullYearBankInterest || nonresidentBankInterest || combinedInvestment || reciprocalBankInterest || paRefundBankInterest)) {
     audit.record('OH2026 enacted bank interest draft', 'ohio-bank-interest', 'Ordinary bank interest allocated to Ohio', new Decimal(bankInterestOhioAllocation),
-      fullYearBankInterest
+      reciprocalBankInterest ? 'A PA domiciliary\'s exact reconciled Box 1 bank credits are not allocable to Ohio under RC5747.20(B)(6); they stay in Ohio AGI after line 14 and the IT NRC credits them.'
+      : paRefundBankInterest ? 'All exact reconciled Box 1 bank credits are allocated to Ohio for the full-year resident under RC5747.20(A).'
+      : fullYearBankInterest
         ? 'All exact reconciled Box 1 bank credits are allocated to Ohio for the full-year resident under RC5747.20(A).'
         : nonresidentBankInterest ? 'All exact reconciled Box 1 bank credits fall outside verified Ohio domicile under RC5747.20(B)(6).'
           : 'Sum exact reconciled Box 1 bank credits received during confirmed Ohio domicile under RC5747.20(A), (B)(6), and (C).');
@@ -192,11 +204,14 @@ export function calculateOhio2026ReturnDraft(input: TaxYearInput, sources: unkno
         : context.methodId === ohio2026BankInterestMethodByResidency.part_year_resident ? 'Single part-year Ohio resident and ordinary employee under 65 with one actual bank deposit account. No dependents, EITC-qualifying children, state adjustments, or other credit sources.'
         : bankInterest ? 'Single ordinary employee under 65 with documented Ohio residency status and one actual bank deposit account. No dependents, EITC-qualifying children, state adjustments, or other credit sources.'
         : cashDividend ? 'Single ordinary employee under 65 with documented Ohio residency and one ordinary domestic corporate cash dividend original. No dependents, EITC-qualifying children, state adjustments, or other credit sources.'
+        : actual.federalDependents !== undefined
+        ? `Finite single/MFJ current ordinary employee cohort with ${actual.federalDependents} confirmed federal dependent exemption(s); federal AGI at or above the three-child EITC phaseout, so no Ohio EIC or child care credit; no other state adjustments or credit sources.`
         : actual.seniorCreditEligibleByAge
         ? 'Finite single/MFJ ordinary employee cohort with confirmed complete Ohio senior credit history; no dependents, EITC-qualifying children, state adjustments or other credit sources.'
         : 'Finite single/MFJ current ordinary employee cohort only; no dependents or EITC-qualifying children, under65 adults, no other state adjustments or credit sources.',
       context.methodId==='oh-2026-earned-school-employee-draft-v1' ? 'Actual independently source-qualified earned-school residence; school liability and payments remain separate from IT1040 in the distinct parent composition.' : resident ? 'Finite single full-year Ohio employee credit for completed paid2026 VA763 liability; Virginia tax calculation, unsettled accounts and other jurisdictions require separate methods.'
         : partYearReciprocal ? 'Single ordinary Ohio employee with one documented move between Pennsylvania and Ohio. Pennsylvania-period withholding stays outside Ohio settlement.'
+        : context.methodId === 'oh-2026-pa-withholding-refund-resident-draft-v1' ? 'Single full-year Ohio resident employee of a C corporation whose PA withholding on reciprocal compensation is refunded by Pennsylvania; it is neither Ohio withholding nor an Ohio resident credit.'
         : reciprocal ? 'Finite single full-year PA ordinary employee reciprocal compensation only; mixed, other-domicile, part-year, joint and specialized compensation remain separate methods.' : 'Actual no taxing-school-district residence and no other-state tax on Ohio-resident income; reciprocal and specialized income methods remain separate.',
       actualBalancePayment ? 'Finite first Ohio return with documentary timely actual balance at most500 under both raw and reported admission limits; outstanding balance is receipt arithmetic, not an external account observation. Other payment methods remain unavailable.' : 'Ordinary first Ohio return with equal-quarter withholding covering liability; other payments, prior returns/carries, penalties and balance elections require separate current methods.',
       'Final2026 form identity/numbering, independent human review, complete selected-state scope and filing qualification remain unavailable.',

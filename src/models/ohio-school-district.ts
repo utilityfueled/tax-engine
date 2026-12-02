@@ -30,21 +30,52 @@ const partYearWageSources = z.object({
     schoolReporting: z.discriminatedUnion('status', [z.object({status: z.literal('none')}).strict(),z.object({status: z.literal('reported'),districtCode: district,wages: money,withheld: money}).strict()]),
   }).strict()).min(1),
 }).strict();
+const districtLookup = z.object({ sourceReference: reference, taxYear: z.number().int(), lookupDate: date,
+  originalAddress: address, districtCode: district, districtName: reference, officialResultMatchedConfirmed: z.literal(true),
+}).strict();
+/** Spec: state/oh-sd-100-district-register.yaml#in-ohio-move. A full-year Ohio resident who moved
+ * between two Ohio school districts once. The earlier home is a separate original with its own
+ * official lookup; the current home stays in residence/lookup. Booklet proration by residency
+ * factor applies only when specific identification is confirmed unavailable; otherwise the
+ * dated pay records identify the wages received in each district. */
+const priorHome = z.object({ sourceReference: reference, from: date, through: date, originalAddress: address, lookup: districtLookup }).strict();
+/** Spec: state/oh-sd-100-district-register.yaml#in-ohio-move-specific-payroll. Every dated pay check
+ * of every W-2; a check belongs to the district of residence on its pay date. */
+const payCheck = z.object({ sourceReference: reference, payrollId: reference, w2Index: z.number().int().nonnegative(),
+  employer: z.object({ name: reference, ein: reference }).strict(), paidOn: date, grossWages: money }).strict();
+const inOhioMove = z.discriminatedUnion('method', [
+  z.object({ method: z.literal('residency_factor_proration'), sourceReference: reference,
+    specificIdentificationUnavailableConfirmed: z.literal(true), priorHome }).strict(),
+  z.object({ method: z.literal('specific_payroll'), sourceReference: reference,
+    allOriginalPayrollIncludedConfirmed: z.literal(true), priorHome, payrollOriginals: z.array(payCheck).min(1) }).strict(),
+]);
 export const OhioSchoolDistrictFactsSchema = z.object({
   taxYear: z.number().int().min(2025).max(2026), sourceReference: reference, sourceFactsConfirmed: z.literal(true),
   originalFederalSources: z.record(z.string(), z.unknown()),
   partYearWageSources: partYearWageSources.optional(),
+  inOhioMove: inOhioMove.optional(),
   owner: z.object({ accountHolder: z.literal('primary'), originalTaxpayer: identity }).strict(),
+  /** Spec: state/oh-sd-100-district-register.yaml#married-filing-jointly. Present exactly on a joint return:
+   * the spouse's identity and the confirmation that the spouse lived in the same home on the same residence
+   * calendar (booklet p.59 guidance assumes joint filers have the same dates of residency). Omitted otherwise. */
+  spouse: z.object({ accountHolder: z.literal('spouse'), originalTaxpayer: identity, sourceReference: reference,
+    sameResidenceCalendarConfirmed: z.literal(true) }).strict().optional(),
   residence: z.object({
     sourceReference: reference, originalAddress: address,
     periods: z.array(z.object({ from: date, through: date, districtCode: district, sourceReference: reference }).strict()).min(1),
     lookup: z.object({ sourceReference: reference, taxYear: z.number().int(), lookupDate: date,
       originalAddress: address, districtCode: district, districtName: reference, officialResultMatchedConfirmed: z.literal(true),
     }).strict(),
+    /** Spec: state/oh-sd-100-district-register.yaml#county. The county lived in for the majority of the year (SD 100 page 1). */
+    county: z.object({ sourceReference: reference, countyName: reference }).strict().optional(),
   }).strict(),
   income: z.object({ sourceReference: reference, ordinaryCompensationOnlyConfirmed: z.literal(true),
     noSelfEmploymentIncomeConfirmed: z.literal(true), allOtherIncomeSourcesCheckedConfirmed: z.literal(true),
     noSpecialWageAdjustmentsConfirmed: z.literal(true),
+    /** Spec: state/oh-sd-100-district-register.yaml#non-wage-income-bases. Present exactly when the
+     * return has 1099-INT ordinary bank interest / 1099-R code 7 pension originals. */
+    ordinaryInterest1099IntConfirmed: z.literal(true).optional(),
+    retirement1099RCodeSevenConfirmed: z.literal(true).optional(),
   }).strict(),
   w2Sources: z.array(z.object({
     w2Index: z.number().int().nonnegative(), sourceReference: reference,
@@ -53,7 +84,7 @@ export const OhioSchoolDistrictFactsSchema = z.object({
       classification: z.enum(['school_district', 'municipal', 'unresolved']),
       districtCode: district.optional(), municipalityCode: reference.optional(),
     }).strict()),
-  }).strict()).min(1),
+  }).strict()),
   payments: z.object({
     sourceReference: reference, allCurrentAndPriorPaymentsIncludedConfirmed: z.literal(true), withholdingTreatment: z.literal('equal_quarters'),
     paymentRows: z.array(z.object({ sourceId: reference, sourceReference: reference, accountHolder: z.literal('primary'), taxYear: z.number().int(),

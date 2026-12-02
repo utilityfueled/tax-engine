@@ -1,0 +1,24 @@
+form: "Ohio saved input reopen"
+fullName: "Ohio residency and payment snapshots survive a save and reopen through the strict input schema when captured from the parsed input"
+taxYear: 2025
+reference: "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+notes: |
+  Retrieved 2026-12-02. The Ohio residency, payment and header packets keep a
+  snapshot of the federal originals they were confirmed against and reject a
+  return whose current originals differ. TaxYearInputSchema fills defaults (for
+  example empty form arrays and W-2 flags) and is idempotent. The guided
+  interview confirms the Ohio packets against the schema-parsed input, so a
+  saved and reopened interview replays identically (see
+  tests/apps/web/oh-mover-nonresident-packet.test.ts). A raw object whose
+  snapshot was taken before schema defaults were applied is rejected after a
+  schema reopen; that is a fixture shape, not a saved-interview shape, and the
+  snapshot check is not loosened.
+lines:
+  - line: "parsed-snapshot-reopen"
+    description: "Snapshots taken from the parsed input reopen through JSON and the schema with the same amounts"
+    formula: "Parse once, rebind the Ohio snapshots, save as JSON, reopen with TaxYearInputSchema: the refund and every IT 1040 line are unchanged, and a second parse is identical to the first."
+    testRef: "tests/engine/state/oh-saved-input-reopen.test.ts::reopens Ohio packets bound to the parsed input through the strict schema"
+  - line: "raw-snapshot-held"
+    description: "A snapshot taken from a raw object before schema defaults is held after a schema reopen"
+    formula: "The residency source reports that the current federal original snapshot is missing or changed."
+    testRef: "tests/engine/state/oh-saved-input-reopen.test.ts::holds a raw pre-schema snapshot after a strict schema reopen"

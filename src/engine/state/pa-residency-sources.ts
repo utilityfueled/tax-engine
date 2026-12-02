@@ -22,6 +22,9 @@ import { roundDollar } from "@/utils/decimal.js";
 import {readPA2026GovernmentUnemployment,type PA2026GovernmentUnemploymentContext} from './pa-2026-unemployment-source.js';
 import { AuditTrail } from "@/utils/audit.js";
 import { calculatePAReciprocalCompensation } from "./pa-reciprocity.js";
+import { getConstants } from "@/models/constants.js";
+import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed.js";
+import { calculateForm8889, mergeW2Box12CodeWIntoForm8889Input } from "../forms/form-8889.js";
 import { matchesPublishedPASchoolDistrict } from "./pa-school-district-catalog.js";
 import {calculatePAScheduleA,type PAScheduleAResult} from "./pa-schedule-a.js";
 import {calculatePAScheduleB,type PAScheduleBResult} from "./pa-schedule-b.js";
@@ -386,10 +389,22 @@ function amount(value: unknown): Decimal {
   let excludedReciprocalCompensation = new Money(0);
   // All wage rows have already been bound to the same confirmed taxpayer.
   const employersByPayrollReference = new Map<string, Set<string | undefined>>();
+  { const hold = paHsaAccountWithoutCodeWHold(input); if (hold) return error(hold); }
   for (const row of source.wages) {
     if (row.ordinaryCashCompensationOnlyConfirmed !== true || !row.payroll.length) return error("actual ordinary cash payroll and PA/federal compensation facts required");
     const w2 = input.w2s[row.originalIndex as number];
-    for (const key of ["box12CodeD", "box12CodeE", "box12CodeF", "box12CodeG", "box12CodeH", "box12CodeS", "box12CodeW", "box12CodeP", "box12CodeT", "box10DependentCareBenefits", "allocatedTips"] as const) if (w2[key] !== undefined && !amount(w2[key]).isZero()) return error("retained nonordinary PA/federal wage adjustment requires its actual source method");
+    // Code W is excluded from PA compensation as IRC 106(d) excludes it (72 P.S. 7303(a.6)); see paEmployerHsaHold.
+    if (w2.box12CodeW !== undefined && !amount(w2.box12CodeW).isZero()) { const hold = paEmployerHsaHold(input, w2.box12CodeW); if (hold) return error(hold); }
+    for (const key of ["box12CodeP", "box12CodeT", "box10DependentCareBenefits", "allocatedTips"] as const) if (w2[key] !== undefined && !amount(w2[key]).isZero()) return error("retained nonordinary PA/federal wage adjustment requires its actual source method");
+    // PA-40 IN 2025 page 12: employee contributions to an employer-sponsored retirement plan are PA compensation
+    // even when excluded from federal wages. Box 12 codes D, E, F, G and S are deferrals left out of Box 1; Medicare
+    // wages (Box 5) include them, so Box 5 must equal Box 1 plus the deferrals for nothing else to be unexplained.
+    // Codes H, AA, BB and EE are already in Box 1 and code DD is not wages (2026 General Instructions for Forms
+    // W-2 and W-3, box 12 codes), so none of them changes PA compensation.
+    const electiveDeferrals = (["box12CodeD", "box12CodeE", "box12CodeF", "box12CodeG", "box12CodeS"] as const)
+      .reduce((sum, key) => w2[key] === undefined ? sum : sum.plus(amount(w2[key])), new Money(0));
+    const paCompensationBasis = amount(w2.wages).plus(electiveDeferrals);
+    if (electiveDeferrals.gt(0) && !amount(w2.medicareWages).eq(paCompensationBasis)) return error("elective deferrals require Box 5 Medicare wages equal to Box 1 plus the Box 12 deferrals; other differences require their actual source method");
     if (w2.box12CodeQ !== undefined && amount(w2.box12CodeQ).gt(0)) return error("reported combat pay requires its actual military compensation method");
     if (w2.militaryService?.activeDuty === true) return error("military compensation requires its actual PA source method");
     const employee = actualEmployees.get(row.originalIndex as number);
@@ -429,26 +444,35 @@ function amount(value: unknown): Decimal {
       const paid = day(payroll.paidOn, year), from = day(payroll.serviceFrom, year), through = day(payroll.serviceThrough, year);
       const paidDomicilePeriod = domicilePeriodAt(paid);
       const serviceDomicilePeriod = domicilePeriodAt(from);
-      if (from > through || serviceDomicilePeriod !== domicilePeriodAt(through) || paidDomicilePeriod !== serviceDomicilePeriod) return error("cross-period or deferred compensation requires its actual source method");
       const total = amount(payroll.grossCompensation), pa = amount(payroll.paServicesCompensation), outside = amount(payroll.outsidePAServicesCompensation);
+      // PA-40 IN 2025 page 42: pay for services performed in PA is PA-source income whether received while a resident
+      // or a nonresident, so a check paid in a later domicile period for PA work alone is included either way (a final
+      // check after an outbound move). Pay that includes work outside PA, deferred pay and reciprocal-state periods
+      // still need their own source method.
+      const laterPaidPAWork = paidDomicilePeriod > serviceDomicilePeriod && outside.isZero() && pa.gt(0)
+        && !reciprocalCompensationStates.has(source.residency.domicilePeriods[paidDomicilePeriod]?.state ?? "")
+        && !reciprocalCompensationStates.has(source.residency.domicilePeriods[serviceDomicilePeriod]?.state ?? "");
+      if (from > through || serviceDomicilePeriod !== domicilePeriodAt(through) || (paidDomicilePeriod !== serviceDomicilePeriod && !laterPaidPAWork)) return error("cross-period or deferred compensation requires its actual source method");
       if (!pa.plus(outside).eq(total)) return error("actual payroll PA/outside amounts must exactly reconcile gross; no missing residual");
       if (inboundMoveOrigin) {
         if (!outside.isZero()) return error(`the ${inboundMoveOrigin} move requires original compensation entirely from PA services`);
         if (total.gt(0)) paidDomicilePeriods.add(paidDomicilePeriod);
       }
       const resident = residentAt(paid);
-      const domicile = source.residency.domicilePeriods[paidDomicilePeriod];
-      if (!resident && reciprocalCompensationStates.has(domicile.state) && pa.gt(0)) {
+      // A later-paid check for PA work is sourced to the period when the work was done.
+      const sourcedResident = laterPaidPAWork ? residentAt(from) : resident;
+      const domicile = source.residency.domicilePeriods[laterPaidPAWork ? serviceDomicilePeriod : paidDomicilePeriod];
+      if (!sourcedResident && reciprocalCompensationStates.has(domicile.state) && pa.gt(0)) {
         const classification = reciprocal?.segments.find(s => s.originalIndex === row.originalIndex && s.payrollIndex === payrollIndex);
         if (!classification || !classification.excludedPACompensation.plus(classification.taxablePAServices).eq(pa)) return error("reciprocal compensation requires actual employee and owner exception sources before admission");
         reciprocalExcluded = reciprocalExcluded.plus(classification.excludedPACompensation);
       }
-      if (year === 2026 && employee === undefined && !resident && pa.gt(0) && domicile.daysInPA === 0) {
+      if (year === 2026 && employee === undefined && !sourcedResident && pa.gt(0) && domicile.daysInPA === 0) {
         return error("actual PA services in the nonresident period require a PA presence day. The retained facts show no PA presence. Deemed remote sourcing requires its separate method");
       }
       gross = gross.plus(total); included = included.plus(resident ? total : pa); excluded = excluded.plus(resident ? 0 : outside);
     }
-    if (!gross.eq(amount(w2.wages))) return error("actual payroll ledger does not reconcile current original W2 compensation");
+    if (!gross.eq(paCompensationBasis)) return error("actual payroll ledger does not reconcile current original W2 compensation");
     const actualRows = actualW2Rows.get(row.originalIndex as number);
     if (year === 2026 && actualRows === undefined && w2.stateTaxWithheld !== undefined
       && amount(w2.stateTaxWithheld).gt(0) && !isUSStateOrTerritoryCode(w2.state ?? "")) {
@@ -490,14 +514,23 @@ function amount(value: unknown): Decimal {
     }
     compensation = compensation.plus(included.minus(reciprocalExcluded)).plus(perDiem?.rawAdditionalPACompensation ?? 0); excludedCompensation = excludedCompensation.plus(excluded); excludedReciprocalCompensation = excludedReciprocalCompensation.plus(reciprocalExcluded);
   }
+  let treasuryInterest = new Money(0);
   for (const row of source.interest) {
-    if (row.ordinaryPersonalBankInterestConfirmed !== true || !row.credits.length) return error("actual nonbusiness bank-interest classification and dated credit ledger required");
     const original = input.form1099Int[row.originalIndex as number];
+    // PA-40 A (EX) IN 04-25 p.4: U.S. Treasury interest (Box 3) is on Schedule A Line 1 and deducted on Line 7. A full-year
+    // 2025 resident has no period allocation to make, so the whole Box 3 goes on Line 7; it needs no dated Box 1 credits.
+    const box3 = original?.usSavingsBondInterest === undefined ? new Money(0) : amount(original.usSavingsBondInterest);
+    if (box3.gt(0) && (year !== 2025 || residency.status !== "resident")) {
+      return error("U.S. Treasury interest (Form 1099-INT Box 3) is printed on PA Schedule A Line 7 only for a full-year 2025 resident");
+    }
+    const box3Only = box3.gt(0) && amount(original?.interestIncome ?? "0").isZero();
+    if (row.ordinaryPersonalBankInterestConfirmed !== true || (!row.credits.length && !box3Only)) return error("actual nonbusiness bank-interest classification and dated credit ledger required");
+    treasuryInterest = treasuryInterest.plus(box3);
     if (year === 2026 && original.stateWithheld !== undefined
       && amount(original.stateWithheld).gt(0) && !isUSStateOrTerritoryCode(original.state ?? "")) {
       return error("reconcile positive Form 1099-INT Box 17 withholding with its original Box 15 state using a valid uppercase code");
     }
-    for (const key of ["earlyWithdrawalPenalty", "usSavingsBondInterest", "taxExemptInterest", "privateActivityBondInterest", "paDirectObligationInterest"] as const) if (original[key] !== undefined && !amount(original[key]).isZero()) return error("nonordinary interest boxes require their actual PA class/basis method");
+    for (const key of ["earlyWithdrawalPenalty", "taxExemptInterest", "privateActivityBondInterest", "paDirectObligationInterest"] as const) if (original[key] !== undefined && !amount(original[key]).isZero()) return error("nonordinary interest boxes require their actual PA class/basis method");
     let gross = new Money(0); const references = new Set<string>();
     for (const credit of row.credits) {
       const creditReference = sourceReferenceKey(credit.sourceReference, year);
@@ -553,7 +586,7 @@ function amount(value: unknown): Decimal {
   }
   const oidSources=projectedOID===undefined?undefined:calculatePAOrdinaryOIDSources(projectedInput,projectedOID,residency.residentPeriods.map(p=>({from:new Date(p.from*86400000).toISOString().slice(0,10),through:new Date(p.through*86400000).toISOString().slice(0,10)})));
   if(oidSources){interest=interest.plus(oidSources.taxableInterest);excludedInterest=excludedInterest.plus(oidSources.excludedNonresidentInterest);}
-  const governmentInterest=oidSources?.worldwideExemptInterest??new Money(0);
+  const governmentInterest=(oidSources?.worldwideExemptInterest??new Money(0)).plus(treasuryInterest);
   const scheduleA=calculatePAScheduleA({taxYear:year,federalInterestIncome:interest.plus(excludedInterest).plus(governmentInterest),usGovernmentInterest:governmentInterest,reductionAdjustments:excludedInterest.gt(0)?[{description:"Non-Residency Period Interest",amount:excludedInterest}]:[]});
   const scheduleB=calculatePAScheduleB({taxYear:year,federalDividendIncome:ordinaryDividends,capitalGainDistributions:capitalDistributions,reductionAdjustments:excludedNonPADividends.gt(0)?[{description:"Non-Residency Period Ordinary and Capital Gain Distributions",amount:excludedNonPADividends}]:[]});
   const publicScheduleB:PAScheduleBResult={...scheduleB,
@@ -572,6 +605,11 @@ function amount(value: unknown): Decimal {
     line11:publicOrdinaryMoney(scheduleB.line11),
     line12:publicOrdinaryMoney(scheduleB.line12),
     additionAdjustments:scheduleB.additionAdjustments.map(entry=>({...entry,amount:publicOrdinaryMoney(entry.amount)})),reductionAdjustments:scheduleB.reductionAdjustments.map(entry=>({...entry,amount:publicOrdinaryMoney(entry.amount)})),lines:publicOrdinaryLines(scheduleB.lines)};
+  // PA-40 IN 2025 p.13 1099-R Filing Tip 1: resident-period Code 1/2 cost-recovery amounts are line 1a compensation.
+  if (retirementSources.paTaxableCompensation.gt(0)) {
+    if (employeeSources) return error("retirement cost-recovery compensation with Schedule UE employee sources requires its separate method");
+    compensation = compensation.plus(retirementSources.paTaxableCompensation);
+  }
   const reportedCompensation = roundDollar(compensation), reportedInterest = scheduleA.line16,reportedDividends=scheduleB.line12;
   if (employeeSources && !reportedCompensation.minus(unreimbursedEmployeeExpenses).eq(employeeNetTotal)) return error("actual per-employer versus aggregate printed compensation precision requires its separate method");
   const reportedBusinessIncome = nrk1?.businessIncome ?? business.reportedBusinessIncome;
@@ -604,4 +642,47 @@ function amount(value: unknown): Decimal {
     ...(employeeSources?{employeeSources,actualPAServiceCompensation:publicOrdinaryMoney(actualPAServiceCompensation)}:{}),unreimbursedEmployeeExpenses:publicOrdinaryMoney(unreimbursedEmployeeExpenses),excludedNonPAEmployeeExpenses:publicOrdinaryMoney(excludedNonPAEmployeeExpenses),
     netBusinessIncome:nrk1?.businessIncome??business.netBusinessIncome,reportedBusinessIncome,excludedNonPABusinessIncome:business.excludedNonPABusinessIncome,actualPABusinessEarnedIncome:business.actualPABusinessEarnedIncome,businessPAWithholding:business.paWithholding,...(nrk1?{nrk1Withholding:nrk1.nonresidentWithholding}:{}),...(business.scheduleC?{scheduleC:business.scheduleC,worldwideScheduleC:business.worldwideScheduleC}:{}),
     excludedNonPACompensation:publicOrdinaryMoney(excludedCompensation),excludedReciprocalCompensation:publicOrdinaryMoney(excludedReciprocalCompensation),excludedNonPAInterest:publicOrdinaryMoney(excludedInterest),totalOrdinaryPATaxableIncome:publicOrdinaryMoney(taxable),taxBeforeCredits:publicOrdinaryMoney(tax),oidSources,...(source.digitalSources!==undefined||input.form1099DA.length?{digitalSources}:{}),...(source.retirementSources!==undefined||input.form1099R?.length?{retirementSources}:{}),...(source.royaltySources!==undefined?{royaltySources}:{}),sourceCommitment:commitment,lines:publicOrdinaryLines([...audit.getLines(),...(oidSources?.lines??[]),...digitalSources.lines]) };
+}
+
+/**
+ * Spec: spec/state/pa-ordinary-return.yaml (employer-hsa-exclusion).
+ *
+ * 72 P.S. 7303(a.6) (Act 2006-67; PA PIT Bulletin 2006-05, p.1): "the requirements of Sections 106(b) and (d), 220
+ * and 223 of the Internal Revenue Code of 1986 ... shall be applicable." Employer HSA contributions, including
+ * cafeteria-plan salary reductions, that IRC 106(d) excludes from federal wages (W-2 Box 12 code W) are therefore
+ * not PA compensation either. A personal contribution is instead a PA deduction on Schedule O line 6 ("Health
+ * Savings Account contributions allowed for federal purposes", PA-40 O 04-25), which this ordinary return does not
+ * carry, so it holds.
+ */
+
+export const PA_HSA_METHOD_REQUIRED = "W-2 Box 12 code W health savings account contributions require their PA HSA contribution source method";
+export const PA_HSA_SCHEDULE_O_REQUIRED = "a personal health savings account contribution requires PA Schedule O line 6 and PA-40 line 10 with copies of federal Form 1040 pages 1 and 2 and Schedule 1";
+export const PA_HSA_ACCOUNT_WITHOUT_CODE_W = "a federal Form 8889 health savings account without W-2 Box 12 code W requires PA Schedule O line 6 for a personal contribution, or its PA HSA distribution method";
+export const PA_HSA_EXCESS = "W-2 Box 12 code W above the federal Form 8889 line 8 limit, or HSA distributions, require their PA HSA method";
+
+/**
+ * Returns the reason the W-2's code W cannot be excluded from PA compensation, or undefined when the confirmed
+ * Form 8889 shows it as the primary owner's whole line 9 employer contribution within the federal limit, with no
+ * personal contribution, funding distribution or distribution.
+ */
+export function paEmployerHsaHold(input: TaxYearInput, codeW: string): string | undefined {
+  const account = input.form8889ByOwner?.primary ?? input.form8889;
+  const withW = input.w2s.filter(w2 => w2.box12CodeW !== undefined && new Decimal(w2.box12CodeW).gt(0));
+  if (!account || account.accountOwner !== "primary" || input.form8889ByOwner?.spouse || input.taxpayer.filingStatus !== "single"
+    || withW.length !== 1 || (withW[0].accountHolder !== undefined && withW[0].accountHolder !== "primary")) return PA_HSA_METHOD_REQUIRED;
+  const sourced = mergeW2Box12CodeWIntoForm8889Input(account, input.w2s, input.taxpayer.filingStatus);
+  if (!sourced) return PA_HSA_METHOD_REQUIRED;
+  const year = input.taxpayer.taxYear;
+  const result = calculateForm8889(input.taxpayer, sourced, year === 2026 ? FEDERAL_2026_CONSTANTS : getConstants(year));
+  const w = new Decimal(codeW);
+  if (!result.line9.eq(w) || w.gt(result.line8) || !result.line10.isZero() || !result.line14a.isZero()) return PA_HSA_EXCESS;
+  if (!result.line2.isZero() || !result.line13.isZero()) return PA_HSA_SCHEDULE_O_REQUIRED;
+  return undefined;
+}
+
+/** A Form 8889 with no code W W-2 carries only a personal deposit or distributions, which this return does not carry. */
+export function paHsaAccountWithoutCodeWHold(input: TaxYearInput): string | undefined {
+  const account = input.form8889ByOwner?.primary ?? input.form8889ByOwner?.spouse ?? input.form8889;
+  const codeW = input.w2s.some(w2 => w2.box12CodeW !== undefined && !new Decimal(w2.box12CodeW).isZero());
+  return account && !codeW ? PA_HSA_ACCOUNT_WITHOUT_CODE_W : undefined;
 }

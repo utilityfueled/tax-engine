@@ -93,7 +93,9 @@ export function calculateOhioSDResidentIncome(input: OhioSDResidentIncomeInput):
     if (!spouse || primary.some((district, i) => district !== spouse[i])) throw new Error("Different joint actual residency timelines need separate official method");
   }
   const residentDays = primary.filter(district => district === input.districtCode).length;
-  const residencyFactor = new Decimal(residentDays.toString()).div("365").toDecimalPlaces(4, Decimal.ROUND_HALF_UP);
+  // Spec: state/oh-sd-100-resident-income.yaml#residency. Four places, truncated, as the Department's
+  // residency calculator and the SD 100 form scripts produce (153/365 -> .4191, not .4192).
+  const residencyFactor = new Decimal(residentDays.toString()).div("365").toDecimalPlaces(4, Decimal.ROUND_DOWN);
   const allocate = (source: Allocation, role: "wages" | "se" | "other"): Decimal => {
     if (!["primary", "spouse", "joint"].includes(source.owner) || (!joint && source.owner !== "primary")) throw new Error("Source ownership inconsistent with actual filing owners");
     const signed = role === "se";

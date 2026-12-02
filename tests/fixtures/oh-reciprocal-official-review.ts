@@ -46,7 +46,7 @@ export const reciprocalPaperCases:ReciprocalPaperCase[] = [
           570.864,
           252.176
         ],
-        "value": "0"
+        "value": ""
       },
       {
         "file": "oh-it-1040-review.pdf",
@@ -586,7 +586,7 @@ export const reciprocalPaperCases:ReciprocalPaperCase[] = [
           109.867,
           227.133
         ],
-        "value": "0"
+        "value": ""
       },
       {
         "file": "oh-it-1040-review.pdf",
@@ -598,7 +598,7 @@ export const reciprocalPaperCases:ReciprocalPaperCase[] = [
           232.479,
           227.133
         ],
-        "value": "0"
+        "value": ""
       },
       {
         "file": "oh-it-1040-review.pdf",
@@ -610,7 +610,7 @@ export const reciprocalPaperCases:ReciprocalPaperCase[] = [
           341.534,
           227.133
         ],
-        "value": "0"
+        "value": ""
       },
       {
         "file": "oh-it-1040-review.pdf",
@@ -622,7 +622,7 @@ export const reciprocalPaperCases:ReciprocalPaperCase[] = [
           109.867,
           192.396
         ],
-        "value": "0"
+        "value": ""
       },
       {
         "file": "oh-it-1040-review.pdf",
@@ -634,7 +634,7 @@ export const reciprocalPaperCases:ReciprocalPaperCase[] = [
           232.479,
           192.396
         ],
-        "value": "0"
+        "value": ""
       },
       {
         "file": "oh-it-1040-review.pdf",
@@ -646,7 +646,7 @@ export const reciprocalPaperCases:ReciprocalPaperCase[] = [
           340.534,
           192.396
         ],
-        "value": "0"
+        "value": ""
       },
       {
         "file": "oh-it-1040-review.pdf",
@@ -658,7 +658,7 @@ export const reciprocalPaperCases:ReciprocalPaperCase[] = [
           570.283,
           214.41
         ],
-        "value": "0"
+        "value": ""
       },
       {
         "file": "oh-schedule-adjustments-review.pdf",
@@ -2083,7 +2083,7 @@ export const reciprocalPaperCases:ReciprocalPaperCase[] = [
           570.864,
           252.176
         ],
-        "value": "0"
+        "value": ""
       },
       {
         "file": "oh-it-1040-review.pdf",
@@ -2623,7 +2623,7 @@ export const reciprocalPaperCases:ReciprocalPaperCase[] = [
           109.867,
           227.133
         ],
-        "value": "0"
+        "value": ""
       },
       {
         "file": "oh-it-1040-review.pdf",
@@ -2635,7 +2635,7 @@ export const reciprocalPaperCases:ReciprocalPaperCase[] = [
           232.479,
           227.133
         ],
-        "value": "0"
+        "value": ""
       },
       {
         "file": "oh-it-1040-review.pdf",
@@ -2647,7 +2647,7 @@ export const reciprocalPaperCases:ReciprocalPaperCase[] = [
           341.534,
           227.133
         ],
-        "value": "0"
+        "value": ""
       },
       {
         "file": "oh-it-1040-review.pdf",
@@ -2659,7 +2659,7 @@ export const reciprocalPaperCases:ReciprocalPaperCase[] = [
           109.867,
           192.396
         ],
-        "value": "0"
+        "value": ""
       },
       {
         "file": "oh-it-1040-review.pdf",
@@ -2671,7 +2671,7 @@ export const reciprocalPaperCases:ReciprocalPaperCase[] = [
           232.479,
           192.396
         ],
-        "value": "0"
+        "value": ""
       },
       {
         "file": "oh-it-1040-review.pdf",
@@ -2683,7 +2683,7 @@ export const reciprocalPaperCases:ReciprocalPaperCase[] = [
           340.534,
           192.396
         ],
-        "value": "0"
+        "value": ""
       },
       {
         "file": "oh-it-1040-review.pdf",
@@ -2695,7 +2695,7 @@ export const reciprocalPaperCases:ReciprocalPaperCase[] = [
           570.283,
           214.41
         ],
-        "value": "0"
+        "value": ""
       },
       {
         "file": "oh-schedule-adjustments-review.pdf",

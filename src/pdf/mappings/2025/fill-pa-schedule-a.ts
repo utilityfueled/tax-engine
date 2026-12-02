@@ -8,6 +8,9 @@ import {
   type PDFPage,
 } from "pdf-lib";
 import type { PAScheduleAResult } from "@/engine/state/pa-schedule-a.js";
+import { shouldIncludePAScheduleAReferenceSummary } from "./pa-schedule-a-inclusion.js";
+
+export { shouldIncludePAScheduleAReferenceSummary };
 
 const PAGE_WIDTH = 612;
 const PAGE_HEIGHT = 792;
@@ -89,26 +92,6 @@ function drawWrappedText(
 
 function formatWholeDollar(value: string) {
   return `$${value}`;
-}
-
-export function shouldIncludePAScheduleAReferenceSummary(
-  result: PAScheduleAResult,
-  residencyStatus?: "resident" | "part_year" | "nonresident",
-) {
-  if (residencyStatus === "nonresident") return false;
-  return [
-      result.line2,
-      result.line3,
-      result.line5,
-      result.line6,
-      result.line7,
-      result.line8,
-      result.line11,
-      result.line12,
-      result.line13,
-      result.line14,
-      result.line15,
-    ].some((line) => !line.isZero());
 }
 
 export function buildPAScheduleAReferenceSummary(

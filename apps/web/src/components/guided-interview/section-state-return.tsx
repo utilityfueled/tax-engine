@@ -22,6 +22,7 @@ import { PAReciprocityDetails } from "./pa-reciprocity-details";
 import { PAOrdinaryReturnDetails } from "./pa-ordinary-return-details";
 import { PAOrdinaryReturnCompletionDetails } from "./pa-ordinary-return-completion-details";
 import { PA2026OrdinaryDraftReview } from "./pa-2026-ordinary-draft-review";
+import { PALocalEITDetails } from "./pa-local-eit-details";
 import { Ohio2026OrdinaryEmploymentDetails } from "./ohio-2026-ordinary-employment-details";
 import { RetroShell } from "@/components/retro-shell";
 import type { GuidedPreviewMetrics } from "@/lib/guided-interview-bridge";
@@ -267,8 +268,8 @@ export function SectionStateReturn({
           </div>
         )}
 
-        {stateMetrics?.schoolDistrict&&<section className="guided-ticker-breakdown" aria-label="School district return review"><h3>SD100 — {stateMetrics.schoolDistrict.districtName} ({stateMetrics.schoolDistrict.districtCode})</h3><p>2025 earned-income district calculation. Payments are separate from Ohio IT1040. A calculated refund is not received cash.</p>
-          <StateSummaryRow label="School district earned income" value={formatCurrency(stateMetrics.schoolDistrict.earnedIncome)}/>
+        {stateMetrics?.schoolDistrict&&<section className="guided-ticker-breakdown" aria-label="School district return review"><h3>SD100 — {stateMetrics.schoolDistrict.districtName} ({stateMetrics.schoolDistrict.districtCode})</h3><p>{stateMetrics.schoolDistrict.taxType==="traditional"?"2025 traditional-base district":stateMetrics.schoolDistrict.taxType==="none"?"2025 non-taxing residence district":"2025 earned-income district"} calculation. Payments are separate from Ohio IT1040. A calculated refund is not received cash.</p>
+          <StateSummaryRow label={stateMetrics.schoolDistrict.taxType==="traditional"?"School district traditional tax base":stateMetrics.schoolDistrict.taxType==="none"?"School district taxable income (non-taxing district)":"School district earned income"} value={formatCurrency(stateMetrics.schoolDistrict.earnedIncome)}/>
           <StateSummaryRow label="School district tax" value={formatCurrency(stateMetrics.schoolDistrict.tax)}/>
           <StateSummaryRow label="School district withholding" value={formatCurrency(stateMetrics.schoolDistrict.withholding)}/>
           <StateSummaryRow label="School district estimated payments" value={formatCurrency(stateMetrics.schoolDistrict.estimatedPayments)}/>
@@ -330,6 +331,8 @@ export function SectionStateReturn({
           <PAOrdinaryReturnCompletionDetails currentWorkspaceId={currentWorkspaceId} originalInput={ordinaryOriginalInput ?? null} ordinaryFacts={current.paOrdinaryReturnFacts} data={current.paOrdinaryReturnCompletionSources}
             onChange={paOrdinaryReturnCompletionSources => onDataChange({ ...current, paOrdinaryReturnCompletionSources })} />
           {taxYear === 2026 && <PA2026OrdinaryDraftReview originalInput={ordinaryOriginalInput ?? null} data={current} />}
+          <PALocalEITDetails originalInput={originalInput ?? null} taxYear={taxYear} data={current.paLocalEITSources} preview={stateMetrics?.paLocalEIT}
+            onChange={paLocalEITSources => onDataChange({ ...current, paLocalEITSources })} />
         </>}
 
         {stateCode === "OH" && <OhioInterestDetails data={current.ohioInterestAllocation} onChange={ohioInterestAllocation => onDataChange({ ...current, ohioInterestAllocation })} />}

@@ -5,7 +5,7 @@ import { ohioNrcCategories, type OhioNrcCategory } from '@/models/ohio-residency
 import type { OhioUnemploymentReceipt } from '@/engine/state/oh-residency-source';
 import { emptyOhioResidencyDraft, emptyOhioResidencyOwner, confirmGuidedOhioResidencyFacts, guidedOhio2026ResidencyReviewError, guidedOhioUnemploymentStatement, hasCurrentGuidedOhioUnemploymentEvidence, hasGuidedOhio2026UnemploymentReceiptScope, type OhioResidencyDraft, type OhioUnemploymentPaymentDraft, type OhioUnemploymentPaymentScheduleDraft } from '@/lib/guided-ohio-residency-facts';
 import { BooleanFact, TextFact } from './fact-fields';
-import { CurrencyField } from './currency-field';
+import { OhioCurrencyField } from './ohio-currency-field';
 
 type Owner = OhioResidencyDraft['owners'][number];
 const emptyUnemploymentReceipt = (): OhioUnemploymentReceipt => ({ sourceReference: '', paidOrAccruedOn: '', amount: '' });
@@ -111,14 +111,14 @@ export function OhioResidencyDetails({ data, onChange, filingStatus, taxYear, or
     const singleReceiptFields = <>
         <TextFact label="Unemployment payment record reference" value={payment?.sourceReference ?? ''} onChange={sourceReference => editUnemployment({ sourceReference })} />
         <TextFact label="Unemployment payment or accrual date" type="date" value={payment?.paidOrAccruedOn ?? ''} onChange={paidOrAccruedOn => editUnemployment({ paidOrAccruedOn })} />
-        <CurrencyField label="Actual unemployment payment amount" value={payment?.amount ?? ''} onChange={amount => editUnemployment({ amount })} />
+        <OhioCurrencyField confirmed={data?.sourceFactsConfirmed === true} label="Actual unemployment payment amount" value={payment?.amount ?? ''} onChange={amount => editUnemployment({ amount })} />
         <BooleanFact label="Does this one payment account for all of Form 1099-G Box 1?" value={payment?.allPaymentsIncludedConfirmed} onChange={allPaymentsIncludedConfirmed => editUnemployment({ allPaymentsIncludedConfirmed })} />
     </>;
     const paymentSelectionFields = data?.unemploymentPaymentSchedule ? <>
         {(schedule?.payments ?? [emptyUnemploymentReceipt(), emptyUnemploymentReceipt()]).map((receipt, index) => <div key={index}>
             <TextFact label={`Unemployment payment ${index + 1} original reference`} value={receipt.sourceReference} onChange={value => editReceipt(index, 'sourceReference', value)} />
             <TextFact label={`Unemployment payment ${index + 1} date paid or accrued`} type="date" value={receipt.paidOrAccruedOn} onChange={value => editReceipt(index, 'paidOrAccruedOn', value)} />
-            <CurrencyField label={`Unemployment payment ${index + 1} amount`} value={receipt.amount} onChange={value => editReceipt(index, 'amount', value)} />
+            <OhioCurrencyField confirmed={data?.sourceFactsConfirmed === true} label={`Unemployment payment ${index + 1} amount`} value={receipt.amount} onChange={value => editReceipt(index, 'amount', value)} />
             {(schedule?.payments.length ?? 2) > 2 && <button type="button" className="utility-button" onClick={() => editUnemploymentSchedule(next => { next.payments.splice(index, 1); })}>Remove unemployment payment {index + 1}</button>}
         </div>)}
         <button type="button" className="utility-button" onClick={() => editUnemploymentSchedule(next => { next.payments.push(emptyUnemploymentReceipt()); })}>Add unemployment payment</button>
@@ -191,7 +191,7 @@ export function OhioResidencyDetails({ data, onChange, filingStatus, taxYear, or
                             {owner.status === 'part_year_resident' && paymentSelectionFields}
                         </> : <>
                             <TextFact label={`${key} ${categoryLabels[category]} original source reference`} value={needsAmounts ? amounts[category].sourceReference : allocationFieldValue(amounts[category].sourceReference)} onChange={value => editOwner(key, row => { currentAmounts(row)[category].sourceReference = value; })} />
-                            {amountFields.map(([field, label]) => <CurrencyField key={field} allowNegative={['capitalGains','rentsRoyalties','otherIncome'].includes(category)} label={`${key} ${categoryLabels[category]}: ${label}`} value={needsAmounts ? amounts[category][field] : allocationFieldValue(amounts[category][field])} onChange={value => editOwner(key, row => { currentAmounts(row)[category][field] = value; })} />)}
+                            {amountFields.map(([field, label]) => <OhioCurrencyField key={field} confirmed={data?.sourceFactsConfirmed === true} allowNegative={['capitalGains','rentsRoyalties','otherIncome'].includes(category)} label={`${key} ${categoryLabels[category]}: ${label}`} value={needsAmounts ? amounts[category][field] : allocationFieldValue(amounts[category][field])} onChange={value => editOwner(key, row => { currentAmounts(row)[category][field] = value; })} />)}
                         </>}
                         {!needsAmounts && <button type="button" className="utility-button" onClick={() => editOwner(key, row => {
                             currentAmounts(row)[category] = { sourceReference: '', federalAmount: '', residentAmount: '', nonresidentOhioAmount: '' };

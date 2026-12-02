@@ -1,0 +1,57 @@
+form: "Ohio guided panels: confirmed currency amounts survive keyboard focus"
+fullName: "Ohio guided-interview panels keep a confirmed source draft and its confirmation when a currency input regroups on blur"
+taxYear: 2025
+reference: "apps/web/src/components/guided-interview/ohio-currency-field.tsx"
+sources:
+  - "apps/web/src/components/guided-interview/source-currency-field.tsx (PA lane 38738140; pattern, not imported by Ohio panels)"
+  - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx (PA lane audit pattern)"
+notes: |
+  CurrencyField regroups an ungrouped amount of 1,000 or more on blur (60000.25 -> 60,000.25) by calling onChange. Five
+  Ohio panels treated that as an edit and cleared their confirmation, so a keyboard user tabbing through could not finish:
+  ohio-interest-details, ohio-business-details, ohio-residency-details, ohio-resident-credit-details and
+  ohio-2026-ordinary-employment-details (each audit test failed on the old import: 5 failed, 3 passed). Those five
+  use OhioCurrencyField (ohio-currency-field.tsx) with `confirmed`: once the draft is confirmed a change that only
+  adds or removes thousands separators is dropped; before confirmation the regroup is saved exactly as before, so the
+  taxpayer confirms the grouped text (Codex's apps/web/tests/oh-business-native.spec.ts pins '10,000'; bcaa6949 dropped
+  it unconditionally and broke that journey). ohio-reciprocal-wages-details, ohio-school-district-details and
+  ohio-2026-school-source-details already kept the confirmation (their own normalisation), keep the original
+  CurrencyField import, and are audited too. The Ohio
+  retirement credit, payment and return header panels have no currency input (text and yes/no facts only); Social Security
+  and household amounts are entered in the federal sections, not in an Ohio panel. No label text changed.
+lines:
+  - line: "interest"
+    description: "Interest allocation panel writes nothing when tabbed through"
+    formula: "Confirmed allocation with 1500.25 and 1000.25: zero writes, saved object unchanged."
+    testRef: "tests/apps/web/oh-currency-blur-keeps-confirmation.test.tsx::OH interest panel keeps a confirmed issuer allocation and its confirmation when tabbed through"
+  - line: "business"
+    description: "Business sources panel writes nothing when tabbed through"
+    formula: "Confirmed July business draft: zero writes, saved object unchanged."
+    testRef: "tests/apps/web/oh-currency-blur-keeps-confirmation.test.tsx::OH business panel keeps confirmed property, payroll and receipt amounts and its confirmation when tabbed through"
+  - line: "residency"
+    description: "Residency panel writes nothing when tabbed through"
+    formula: "Confirmed mover residency (wages 61000): zero writes, saved object unchanged."
+    testRef: "tests/apps/web/oh-currency-blur-keeps-confirmation.test.tsx::OH residency panel keeps confirmed owner amounts and its confirmation when tabbed through"
+  - line: "resident-credit"
+    description: "Resident credit panel writes nothing when tabbed through"
+    formula: "Confirmed distinct resident-credit draft: zero writes, saved object unchanged."
+    testRef: "tests/apps/web/oh-currency-blur-keeps-confirmation.test.tsx::OH resident credit panel keeps the confirmed other-state amounts and its confirmation when tabbed through"
+  - line: "employment-2026"
+    description: "2026 employment panel writes nothing when tabbed through (payroll wages and both PA refund amounts)"
+    formula: "Confirmed draft with payroll 50000.25, PA withheld 1535.01, refund requested 1535.01: three inputs, zero writes."
+    testRef: "tests/apps/web/oh-currency-blur-keeps-confirmation.test.tsx::OH 2026 employment panel keeps confirmed payroll and PA refund amounts and its confirmation when tabbed through"
+  - line: "reciprocal-wages"
+    description: "Reciprocal wages panel (already safe) writes nothing when tabbed through"
+    formula: "Confirmed reciprocal draft, payroll 60000.25: zero writes."
+    testRef: "tests/apps/web/oh-currency-blur-keeps-confirmation.test.tsx::OH reciprocal wages panel keeps the confirmed payroll amounts and its confirmation when tabbed through"
+  - line: "school-district"
+    description: "School district panel (already safe) writes nothing when tabbed through"
+    formula: "Confirmed estimated-payment draft with amounts of 4000 and 1000: zero writes."
+    testRef: "tests/apps/web/oh-currency-blur-keeps-confirmation.test.tsx::OH school district panel keeps the confirmed SD 100 amounts and its confirmation when tabbed through"
+  - line: "school-2026"
+    description: "2026 school source panel (already safe) writes nothing when tabbed through"
+    formula: "Confirmed 2026 school settlement draft: zero writes."
+    testRef: "tests/apps/web/oh-currency-blur-keeps-confirmation.test.tsx::OH 2026 school source panel keeps the confirmed settlement amounts and its confirmation when tabbed through"
+  - line: "unconfirmed-regroup"
+    description: "Before confirmation a blur regroup is saved as before (grouped text)"
+    formula: "Unconfirmed business draft 10000/20000 saves 10,000/20,000; unconfirmed interest 1500.25 saves 1,500.25; confirmation stays null."
+    testRef: "tests/apps/web/oh-currency-blur-keeps-confirmation.test.tsx::OH business and interest panels save the grouped text on blur before confirmation, as before"

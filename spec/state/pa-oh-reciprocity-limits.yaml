@@ -1,0 +1,98 @@
+form: "PA-OH-Reciprocity-Limits"
+fullName: "Where the Pennsylvania and Ohio reciprocal agreement stops"
+taxYear: 2026
+reference: "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation"
+notes: |
+  Sources retrieved 2026-12-02. PA DOR Personal Income Tax Guide, Gross
+  Compensation (current web page): the agreements cover employee compensation
+  only, and the shareholder-employee of a PA S corporation who owns 20% or
+  more is taxed by PA (the exception runs both ways). Ohio 2025 IT 1040
+  booklet SHA256 931b21e7484ba96e561cf2346d8a7d2a8005bd990724b5903c9a90acede5f50e:
+  printed page 20, Schedule of Adjustments line 14, excludes business income,
+  rental and royalty income and non-employee wages, and compensation from a
+  pass-through entity owned 20% or more (R.C. 5733.40(A)(7), 5747.01(A)(33),
+  5747.05(A)(2)); printed page 40, IT RC column B excludes taxes paid to any
+  city; printed page 47, no city income tax withholding on the IT 1040 or SD
+  100. R.C. 5747.05(A)(3) (codes.ohio.gov, SHA256
+  26be1c397378ade3dedd56deebebb09a2c9e9a5be8363a9c16f277c05985f6a6) lets the
+  Tax Commissioner agree only that compensation is not subject to "the tax
+  levied in section 5747.02", the state income tax. PA Schedule G-L
+  instructions (PA-40/PA-41 G-L IN 03-24, SHA256
+  b30072eb0bacf5c2cb4cd15344f1a6b9fabc01de99820c5508381c8004c3cd68) page 3:
+  no resident credit for any local tax subdivision within a state. R.C.
+  718.01(U)(1)(c) (SHA256
+  9e54868d1d505dba9dec3b27c6018774eb991f252e56cb6719e43aaa291707fd) makes
+  the Central Collection Agency and the Regional Income Tax Agency municipal
+  tax administrators; R.C. 718.19(A) (SHA256
+  996d6e4f7575673294915662669a7b2f3bbcabb0354966487fe02ca70a6c6516) has the
+  municipal tax administrator refund overpaid or erroneous municipal tax.
+  Philadelphia Wage Tax page
+  (https://www.phila.gov/services/payments-assistance-taxes/taxes/business-taxes/business-taxes-by-type/wage-tax-employers/,
+  SHA256 a28e273a69bb73661bf1a8dca3cacad25916debca041abcbc214c22e998436d5):
+  non-residents who work in Philadelphia owe the Wage Tax, and Wage Tax
+  withheld for time worked outside Philadelphia is reclaimed by requesting a
+  Wage Tax refund; 2025 Earnings Tax instructions
+  (https://www.phila.gov/media/20260112135700/2025-Earnings-Tax-return-instructions-general-information.pdf)
+  name it the Employee Wage Tax Refund Petition. Municipal and Philadelphia
+  wage taxes are local taxes outside the state agreement. 2026 results are
+  provisional drafts.
+lines:
+  - line: "ohio-municipal-for-pa-resident"
+    description: "Ohio municipal tax withheld from a PA resident"
+    formula: |
+      W-2 Box 1 60000.25, OH row 60000.25/2000.60, Columbus local row
+      60000.25/1500.01. The PA-40 needs the Columbus row reviewed as a separate
+      local obligation; then it is unchanged: tax 1842, line 13 0, Schedule
+      G-L 0, total due 1919, and the local row is handed off at 1500.01. The
+      Ohio 2025 reciprocal IT 1040 rejects the local row with the routing
+      message: local tax withheld from a PA resident is not Ohio income tax, is
+      outside the state agreement and stays off the IT 1040; if it is Ohio
+      municipal income tax, any refund comes from the municipality's tax
+      administrator (the city, RITA or CCA), and it is no PA-40 resident
+      credit. The 2026 Ohio PA-employee draft rejects it (no
+      local reporting).
+    testRef: "tests/engine/state/pa-oh-reciprocity-limits.test.ts::keeps Ohio municipal tax off the PA-40 of a PA resident and holds the Ohio return for municipal reconciliation"
+  - line: "philadelphia-for-ohio-resident"
+    description: "Philadelphia wage tax withheld from an Ohio resident"
+    formula: |
+      2025: W-2 Box 1 35000, OH 600, PA 1074.50, Philadelphia local row
+      35000/1309. PA-40 nonresident: line 1a 0, line 13 1075, refund 1075; the
+      Philadelphia row is handed off as a separate local obligation, never PA
+      withholding. The Ohio 2025 IT 1040 rejects the local row with the routing
+      message: Philadelphia Wage Tax is a city tax outside the state agreement
+      and no IT RC credit; Wage Tax withheld for days worked outside
+      Philadelphia is refunded only by the City through its Employee Wage Tax
+      Refund Petition. The 2026 Ohio PA-withholding-refund draft rejects it with a Philadelphia
+      routing message; the 2026 PA draft refunds 2303 and hands off the local
+      row.
+    testRef: "tests/engine/state/pa-oh-reciprocity-limits.test.ts::keeps Philadelphia wage tax off both returns of an Ohio resident"
+  - line: "twenty-percent-shareholder"
+    description: "20% PA S corporation shareholder-employee who lives in Ohio"
+    formula: |
+      Ownership 20 (at least 20): PA reciprocal exclusion 0; PA-40 nonresident
+      line 1a 35000, tax 35000 x 3.07% = 1074.50 reported 1075, line 13
+      1074.50 reported 1075, due 0, no credit. Ownership 19.99: exclusion
+      35000. The Ohio IT RC for this PA tax is blocked: the Ohio sources carry no
+      ownership fact and the 2025 IT RC treats PA compensation as excluded. The
+      PA-resident direction (an Ohio pass-through owned 20% or more) is rejected
+      by the PA Ohio-refund proof, see pa-reciprocal-ohio-refund.yaml.
+    testRef: "tests/engine/state/pa-oh-reciprocity-limits.test.ts::taxes a 20 percent PA S corporation shareholder-employee on the PA-40 of an Ohio resident"
+  - line: "ohio-self-employment"
+    description: "Ohio self-employment income of a PA resident"
+    formula: |
+      A 5000 Ohio 1099-NEC beside the reciprocal W-2: the Ohio 2025 reciprocal
+      IT 1040 rejects (other state adjustments), and the PA-40 rejects until a
+      Schedule C source method exists. The PA Ohio-refund proof also rejects
+      when other Ohio income is not confirmed absent.
+    testRef: "tests/engine/state/pa-oh-reciprocity-limits.test.ts::rejects Ohio self-employment income in the reciprocal routes on both returns"
+  - line: "local-routing-scope"
+    description: "The routing messages apply only to the PA/Ohio pairs"
+    formula: |
+      The local-tax message for a PA resident needs every Ohio owner to be a
+      nonresident domiciled in PA all year; a W-2 local row does not name its
+      state, so the message routes Ohio municipal tax conditionally ("if it is
+      Ohio municipal income tax"). The Philadelphia message needs every owner
+      to be a full-year Ohio resident and a local row named Philadelphia (or
+      PHILA). An Ohio resident with a Columbus or Pittsburgh row keeps the
+      generic district reconciliation message.
+    testRef: "tests/engine/state/pa-oh-reciprocity-limits.test.ts::keeps the generic local message outside the two PA and Ohio pairs"

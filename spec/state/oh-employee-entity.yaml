@@ -1,0 +1,69 @@
+form: "Ohio employee methods: employer form, reciprocal PA row, balances above $500, pay crossing a move, second W-2"
+fullName: "Cross-state lane leads 1-5 against the Ohio 2026 employee methods (and the 2025 resident credit method)"
+taxYear: 2026
+reference: "https://codes.ohio.gov/ohio-revised-code/section-5747.01"
+sources:
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.01 (R.C. 5747.01(B), business income includes compensation from a pass-through entity to an investor holding at least 20%)"
+  - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf (Schedule of Adjustments line 14, printed page 20; IT NRC line 1, printed page 36)"
+notes: |
+  Retrieved 2026-12-02. Each lead was reproduced by running the regression against the code before the change
+  (every case failed with the old message), then fixed.
+  1. Employer form. Every 2026 employee method (ordinary, EIC, interest, dividends, school, VA resident credit, PA
+     reciprocal full-year and part-year) and the 2025 resident credit method accepted only a C corporation employer.
+     R.C. 5747.01(B) and Schedule of Adjustments line 14 turn on the employee's ownership, not the employer's legal
+     form. The schemas now take c_corporation, pass_through_entity, government or tax_exempt_organization; any form
+     other than a C corporation states the employee's ownership and that the W-2 employer is not a PEO. A 20%-or-more
+     owner of a pass-through employer holds ("business income under R.C. 5747.01(B)", or on the reciprocal methods
+     "not reciprocity compensation on Schedule of Adjustments line 14"). Government and tax-exempt employers have no
+     owners. The 2025 ordinary, mover and nonresident review paths never had the restriction (they read W-2s only).
+  2. PA row on the 2026 full-year PA reciprocal method: PA box 16 may be box 1 plus the box 12 D, E, G and S elective
+     deferrals (PA taxes them), as the cross-state lane did for 2025. The part-year method keeps its PA row equal to
+     PA-period payroll (the deferral split by period is not a source fact) and holds otherwise.
+  3. 2026 balances above $500 now hold with "needs the IT/SD 2210 interest penalty method ... (the 2026 IT/SD 2210 is
+     not published)". The 2026 form is not published, so the method is not implemented.
+  4. Pay crossing the move date (ordinary 2026 method): IT NRC line 1 takes compensation "paid to you while you were an
+     Ohio resident; OR for services performed in Ohio while you were a nonresident", so a paycheck whose service
+     straddles or precedes a move between Ohio and a non-reciprocity state is classified by its payment date. A move
+     from or to a reciprocity state (IN, KY, MI, PA, WV), and every reciprocal method, keeps service and payment inside
+     one domicile period and holds with a specific message: line 14 follows where the pay was earned, and the booklet
+     does not say how a straddling reciprocal paycheck splits.
+  6. Bank interest (1099-INT) on the 2026 PA reciprocal, part-year reciprocal and PA withholding refund methods and on
+     the 2025 PA reciprocal claim now holds with a specific message naming the missing combined method. Not built:
+     the bank-interest method carries its own owner, account and credit-date facts on the ordinary schema, and the
+     reciprocal methods carry the PA wage facts on separate schemas; combining them is a new method, left for later.
+  5. A second W-2 on the 2026 PA reciprocal method holds with "needs the IT NRC allocation of non-Ohio income, which this
+     2026 reciprocal method does not carry" instead of the residency cohort message.
+lines:
+  - line: "balance-over-500"
+    description: "A 2026 balance above $500 holds naming the IT/SD 2210 interest penalty method"
+    formula: "Ohio tax 1,619, withholding 1,000, balance 619 paid: holds; balance 419 drafts with amount due 419."
+    testRef: "tests/engine/state/pa-oh-adversarial-triage.test.ts::rejects an unpaid balance and a balance over 500, which needs the IT/SD 2210 installment method (Ohio lane)"
+  - line: "bank-interest-reciprocal"
+    description: "Bank interest beside the PA reciprocal or PA refund methods without its sources holds by name (the combined method is spec oh-pa-reciprocal-bank-interest.yaml)"
+    formula: "1099-INT 141.48 on the 2026 Ohio-resident PA refund draft without the bank-interest original, and on the 2025 PA-resident claim without the owner interest category: specific holds."
+    testRef: "tests/engine/state/pa-oh-adversarial-triage.test.ts::F6: bank interest on the 2026 Ohio-resident PA refund draft and on the 2025 PA-resident Ohio refund claim"
+  - line: "ordinary-entity"
+    description: "2026 ordinary employee of any employer form drafts; a 20% pass-through owner holds"
+    formula: |
+      Resident with two Ohio employers (30,000 and 20,200): AGI 50,200; exemption 2,150; 332 + 0.0275 x 22,000 = 937;
+      withholding 950; refund 13, for an LLC non-owner, an S corporation 10% owner, a government and a nonprofit employee.
+    testRef: "tests/engine/state/oh-employee-entity.test.ts::OH 2026 ordinary employee method admits or holds %s"
+  - line: "reciprocal-entity"
+    description: "2026 PA reciprocal employee of an S corporation drafts; a 20% owner holds"
+    formula: "PA resident, Ohio wages 50,000 deducted on line 14: Ohio AGI 0; refund of the 1,000 Ohio withholding."
+    testRef: "tests/engine/state/oh-employee-entity.test.ts::OH 2026 PA reciprocal method admits or holds %s"
+  - line: "pa-row-deferrals"
+    description: "PA box 16 = box 1 + 401(k) deferral is admitted"
+    formula: "Box 1 50,000, box 12 D 3,000, PA box 16 53,000: Ohio AGI 0, refund 1,000. PA box 16 54,000 holds."
+    testRef: "tests/engine/state/oh-employee-entity.test.ts::OH 2026 PA reciprocal admits a PA row of box 1 plus a 401(k) deferral"
+  - line: "second-w2-message"
+    description: "A second Ohio W-2 on the 2026 reciprocal method holds by name (a W-2 for work outside Ohio is admitted, spec oh-pa-reciprocal-outside-w2.yaml)"
+    formula: "Two W-2s with Ohio rows: 'a second W-2 with an Ohio row (another Ohio employer) needs the multi-employer 2026 reciprocal payroll originals'."
+    testRef: "tests/engine/state/oh-employee-entity.test.ts::OH 2026 PA reciprocal names the missing allocation for a second W-2"
+  - line: "pay-crossing-move"
+    description: "A paycheck paid after the move is Ohio resident compensation"
+    formula: |
+      Texas to Columbus July 1. Payroll Jan 1-Jun 15 paid Jun 15 22,000; Jun 16-30 paid Jul 3 2,400; Jul 1-Dec 31 36,600.
+      Ohio 39,000, non-Ohio 22,000. AGI 61,000; exemption 2,150; tax 1,234; ratio 22,000/61,000 = .3606; credit
+      1,234 x .3606 = 444.98 -> 445; Ohio tax 789; withholding 800; refund 11.
+    testRef: "tests/engine/state/oh-employee-entity.test.ts::OH 2026 ordinary mover classifies a paycheck paid after the move by its payment date"

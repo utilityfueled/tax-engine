@@ -1,0 +1,65 @@
+form: "Ohio IT 1040 part-year resident whose other domicile is a reciprocity state (Schedule of Adjustments line 14)"
+fullName: "2025 Ohio-to-PA mover who keeps working in Ohio after the move"
+taxYear: 2025
+reference: "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+sources:
+  - "2025 IT 1040 booklet printed page 20, Schedule of Adjustments line 14"
+  - "2025 IT 1040 booklet printed page 35, IT NRC line 1"
+  - "R.C. 5747.01(A)(33), 5747.05(A)(2), 5733.40(A)(7)"
+notes: |
+  Retrieved 2026-12-02. Booklet page 20: "Line 14 - Reciprocity Wages. Enter compensation amounts earned in Ohio during
+  the portion of the year that you were a resident of Indiana, Kentucky, Michigan, Pennsylvania, and/or West Virginia.
+  ... Exception: This deduction does not apply to compensation from a pass-through entity in which you directly or
+  indirectly own at least 20%." Page 35, IT NRC line 1: compensation in Column B "paid to you: While you were an Ohio
+  resident; OR For services performed in Ohio while you were a nonresident. ... Do not enter in Column B any
+  compensation deducted on lines 14, 21, 32, 33, or 38 of the Ohio Schedule of Adjustments."
+  So the booklet directs line 14 for the PA-resident period, not an IT NRC credit: the PA-period Ohio pay leaves Ohio AGI
+  on line 14 and is kept out of IT NRC Column B, so the Ohio-period pay is all of Ohio AGI and the credit is zero. The
+  cross-state lane's derivation (line 14 24,860; Ohio AGI 37,290; tax 585; refund 615) agrees.
+  Method: the owner's wages nonresidentOhioAmount for a reciprocity-state period of a part-year resident (one Ohio
+  period, one reciprocity-state period) is the line 14 amount and is zeroed in the IT NRC facts. The 20% owner exception
+  is covered by the required no-business confirmation (R.C. 5733.40(A)(7) makes that pay business income). The return
+  header now accepts a reciprocity state as the other domicile (the header is the Ohio district and county only), and the
+  official review prints Schedule of Adjustments line 14.
+lines:
+  - line: "line14-mover"
+    description: "Ohio-to-PA mover keeping an Ohio job: line 14 for the PA period, no IT NRC credit"
+    formula: |
+      Line 1 62,150; line 14 24,860; Ohio AGI 37,290; exemption 2,400; taxable 34,890; tax 342 + 0.0275 x 8,840 = 585.10 ->
+      585; IT NRC 1b 37,290, line 18 0, ratio .0000, credit 0; withholding 1,200; refund 615.
+    testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2025: the job stays in Ohio after the move"
+  - line: "line14-mover-official-review"
+    description: "The same return prints IT 1040, Schedule of Adjustments line 14, IT NRC, Schedule of Credits and Schedule W"
+    formula: "Printed tokens 62150, 24860, 37290, 2400, 34890, 585, 1200, 615; Schedule of Adjustments 24860 twice (lines 14 and 47); IT NRC without 24860."
+    testRef: "tests/pdf/oh-mover-reciprocity-official-review.test.ts::OH 2025 Ohio-to-PA mover who keeps working in Ohio prints line 14 and no IT NRC credit"
+  - line: "header-reciprocity-state"
+    description: "The part-year return header accepts a reciprocity state as the other domicile"
+    formula: "Ohio 1/1-7/31, Indiana 8/1-12/31: header part_year_resident, 212 Ohio days (the district and county follow the Ohio majority residence)."
+    testRef: "tests/engine/state/oh-part-year-ordinary-header.test.ts::Ohio part-year ordinary header accepts a move to a reciprocity state (spec oh-mover-reciprocity.yaml)"
+  - line: "reviewer-tp5"
+    description: "Reviewer taxpayer 5 (Ohio home to 7/11, PA from 7/12, Youngstown job all year) calculates with line 14"
+    formula: |
+      Line 1 75,234; line 14 36,675.38 -> 36,675; Ohio AGI 38,559; exemption 2,400; taxable 36,159; tax 342 + 0.0275 x
+      10,109 = 620.00 -> 620; IT NRC line 17 38,333, line 18 226, ratio .0058 (truncated), credit 3.60 -> 4; tax 616;
+      withholding 1,688; refund 1,072. Matches the reviewer (line 14 36,675, line 10 616, line 26 1,072).
+    testRef: "tests/engine/state/pa-oh-reviewer-comparison.test.ts::calculates reviewer taxpayer 5 in 2025 with line 14 for the PA period, with and without Box 12 D"
+  - line: "unsupported-shapes"
+    description: "Reciprocal-period Ohio pay outside one Ohio period plus one reciprocity-state period rejects"
+    formula: "A full-year nonresident (reciprocity domicile all year) without the reciprocal wage sources, or a third period, throws 'only a part-year resident with one Ohio period and one reciprocity-state period is admitted'."
+    testRef: "tests/engine/state/oh-reciprocal-wage-sources.test.ts::retains the existing raw reciprocal compensation guard without exemption proof"
+  - line: "job-moves-official-review"
+    description: "Ohio-to-PA mover whose job moves to PA prints the ordinary part-year packet with the IT NRC credit"
+    formula: "Line 1 62,150; exemption 2,150; taxable 60,000; tax 1,276; IT NRC line 18 24,860, ratio .4000, credit 510; tax 766; withholding 700; due 66."
+    testRef: "tests/pdf/oh-mover-reciprocity-official-review.test.ts::OH 2025 Ohio-to-PA mover whose job moves to PA prints the IT NRC credit with no line 14"
+  - line: "reviewer-tp5-review"
+    description: "Reviewer taxpayer 5's official review pages print line 14, the interest Part B and the credit"
+    formula: "IT 1040 75234, 36675, 38559, 2400, 36159, 620, 4, 616, 1688, 1072; Schedule of Adjustments 36675 (lines 14 and 47); IT NRC 1b 38205, 10a 354, 10b 128, 17 38333, 18 226, .0058, 4."
+    testRef: "tests/pdf/oh-mover-reciprocity-official-review.test.ts::OH 2025 reviewer taxpayer 5 (Ohio home to Jul 11, PA from Jul 12, Youngstown job all year) prints line 14 and the interest credit"
+  - line: "pass-through-owner"
+    description: "The Ohio-to-PA mover path keeps a 20 percent pass-through owner out of line 14"
+    formula: |
+      Booklet p.20 line 14: "Exception: This deduction does not apply to compensation from a pass-through entity in which you
+      directly or indirectly own at least 20%." Booklet p.10 classes that compensation as business income. The mover that
+      confirmed no business income deducts 24,860; the same mover without that confirmation holds by name: "reciprocal-period
+      Ohio compensation needs the confirmed no-business inventory (a 20 percent pass-through owner is business income)".
+    testRef: "tests/engine/state/oh-mover-reciprocity-pass-through.test.ts::OH 2025 Ohio-to-PA mover keeps a 20 percent pass-through owner out of Schedule of Adjustments line 14"

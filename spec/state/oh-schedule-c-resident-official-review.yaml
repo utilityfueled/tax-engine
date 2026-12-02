@@ -1,0 +1,63 @@
+form: "Ohio full-year resident Schedule C on the official review"
+fullName: "2025 Ohio IT 1040, Schedule of Adjustments, Schedule of Business Income and Schedule of Withholding review pages for a single full-year resident sole proprietor, with the business income deduction"
+taxYear: 2025
+reference: "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+sources:
+  - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+  - "forms/blank/2025/oh-it1040-bundle.pdf (SHA-256 4e6432e23df3bf181a8e9d7ee5d5bb7e2e96a6a21dd65fa39c625fb8a7e2f57c), PDF pages 1-2 (IT 1040), 3-4 (Schedule of Adjustments), 5-6 (Schedule of Business Income) and 11-12 (Schedule of Withholding)"
+notes: |
+  Retrieved 2026-12-02; booklet SHA-256 931b21e7484ba96e561cf2346d8a7d2a8005bd990724b5903c9a90acede5f50e.
+  Schedule of Business Income (printed pages 26-27; form page 5): line 2 is the federal
+  Schedule C net profit (the deductible half of self-employment tax is not netted here); line 10
+  totals lines 1-9; line 11 is the lesser of line 10 and IT 1040 line 1; line 12 is $250,000
+  (single, MFJ) or $125,000 (MFS); line 13, the business income deduction, is the lesser of
+  lines 11 and 12 and carries to Schedule of Adjustments line 13; line 14 = line 11 - line 13;
+  line 15 (taxable business income, IT 1040 line 6) is the lesser of line 14 and IT 1040 line 5;
+  line 16 = 3% of line 15 (R.C. 5747.02(A)(4)), carried to IT 1040 line 8b. Part 4 lists each
+  business source with the owner and ownership percentage; the redacted review prints the owner
+  name and 100% and leaves the SSN/FEIN box empty.
+  Printed page 18: nonbusiness tax is zero on line 7 at or below $26,050.
+  IT 1040 line 15 (printed page 17) carries the Ohio estimated payments made for the year,
+  including the fourth installment paid in January; line 11 interest penalty stays zero (IT/SD
+  2210 line 5: payments at least 90% of the tax). The review prints line 15 only when it equals
+  the confirmed payment rows.
+  The method admits one primary Schedule C for a single full-year resident without
+  apportionment sources (full-year residents do not complete the IT NRC business sections),
+  with at most the existing W-2, bank interest, pension and Social Security sources, and no W-2
+  when the Schedule C is present. Federal adjustments must be only the deductible half of
+  self-employment tax. The header source, which used to reject every return with business
+  income, admits this composition; the conflict check from 8de40d00 (no-business confirmation
+  with a Schedule C) is unchanged. The renderer recomputes IT BUS lines 11-16 from the printed
+  formulas and holds with "Ohio official review: the Schedule of Business Income does not
+  reproduce the canonical business income deduction" on any disagreement.
+  Expected amounts were derived by hand before running the engine and match the independent
+  reviewer's TP8 and TP8-HIGH rows.
+lines:
+  - line: "reviewer-tp8-2025"
+    description: "Reviewer TP8 (W-2 plus Schedule C under the cap) prints line by line"
+    formula: |
+      W-2 52,418.36 (federal 4,400, Ohio 905.00). Schedule C gross 97,860.00 - expenses 29,448.00 = 68,412. SE: 68,412 x .9235
+      = 63,178.48; x .153 = 9,666.31; half 4,833. AGI 52,418.36 + 68,412 - 4,833 = 115,997.36 -> 115,997.
+      IT BUS L2 68,412, L10 68,412, L11 min(68,412, 115,997) = 68,412, L12 250,000, L13 68,412, L14 0, L15 0, L16 0.
+      Schedule of Adjustments L13 68,412, L47 68,412. IT 1040 L1 115,997, L2b 68,412, L3 47,585, L4 1,900 (MAGI 115,997 > 80,000),
+      L5 45,685, L6 0, L7 45,685, L8a 342 + 0.0275 x 19,635 = 881.9625 -> 882, L8b 0, L8c 882, L10 882, L14 905, L19 905, L23 23,
+      L26 23. Schedule of Withholding 52,418 / 4,400 / 52,418 / 905.
+    testRef: "tests/pdf/oh-schedule-c-resident-official-review.test.ts::OH Schedule C official review prints reviewer %s line by line"
+  - line: "reviewer-tp8-high-2025"
+    description: "Reviewer TP8-HIGH (Schedule C above the $250,000 cap, interest, estimated payments) prints line by line"
+    formula: |
+      No W-2. Schedule C 412,905.00 - 125,265.00 = 287,640; half SE 14,770 (input to the reviewer; the engine's Schedule SE gives
+      the same). Interest 1,050.25. AGI 287,640 + 1,050.25 - 14,770 = 273,920.25 -> 273,920. IT BUS L2 287,640, L10 287,640,
+      L11 min(287,640, 273,920) = 273,920, L12 250,000, L13 250,000, L14 23,920, L15 min(23,920, 22,020) = 22,020,
+      L16 0.03 x 22,020 = 660.60 -> 661. Schedule of Adjustments L13 250,000, L47 250,000. IT 1040 L1 273,920, L2b 250,000,
+      L3 23,920, L4 1,900, L5 22,020, L6 22,020, L7 0, L8a 0, L8b 661, L8c 661, L10 661, L14 0, L15 700 (4 x 175.00), L17 700,
+      L19 700, L23 39, L26 39. No Schedule of Withholding (no Ohio withholding).
+    testRef: "tests/pdf/oh-schedule-c-resident-official-review.test.ts::OH Schedule C official review prints reviewer %s line by line"
+  - line: "held-neighbors"
+    description: "Schedule C returns outside the method print no official pages"
+    formula: |
+      No official review pages for: a part-year resident with a Schedule C and no apportionment sources (rejected by the
+      residency source: business originals require Section II/III); a spouse Schedule C on a single return (rejected by the
+      shared sources); a Schedule C with the no-business confirmation still true ("confirmed no business income conflicts
+      with the Schedule C or Schedule F originals on this return").
+    testRef: "tests/pdf/oh-schedule-c-resident-official-review.test.ts::OH Schedule C official review holds %s"

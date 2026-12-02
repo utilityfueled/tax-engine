@@ -16,6 +16,7 @@ import { calculateOhioSDResidentIncome, type OhioSDResidentIncomeResult, type Oh
 import { calculateOhioSD100, type SchoolDistrictEntry } from './oh-sd-100.js';
 import { calculateOhioITSD2210, type EstimatedPaymentEntry } from './oh-it-sd-2210.js';
 import { lookupOhioSchoolDistrictMetadata } from './oh-school-district-lookup.js';
+import { isOhio2025RegisteredDistrictName, lookupOhio2025RegisteredDistrict, printedLocalityIdentifiesOhio2025District, type Ohio2025RegisteredDistrict } from './oh-sd-100-district-register.js';
 import { ownsOhioPendingFederalResult, readOhioCurrentFederalCalculation, type OhioCurrentFederalCalculation } from './oh-source-adapter-invocation.js';
 
 function fail(message: string): never { throw new Error(`Ohio actual school district sources: ${message}`); }
@@ -74,7 +75,7 @@ export interface OhioSchoolSourceHandoff {
 }
 
 export interface OhioSchoolDistrictSourceProjection {
-  readonly methodVersion: 'oh-2025-sd100-ordinary-sources-v1' | 'oh-2025-sd100-part-year-payroll-sources-v1' | 'oh-2025-sd100-timely-balance-sources-v1';
+  readonly methodVersion: 'oh-2025-sd100-ordinary-sources-v1' | 'oh-2025-sd100-part-year-payroll-sources-v1' | 'oh-2025-sd100-timely-balance-sources-v1' | 'oh-2025-sd100-in-ohio-move-proration-v1' | 'oh-2025-sd100-in-ohio-move-specific-payroll-v1';
   readonly sourceDigest: string;
   /** Same-original remittance is settlement evidence, never another line12 credit. */
   readonly remainingTaxPayment?: {
@@ -83,7 +84,14 @@ export interface OhioSchoolDistrictSourceProjection {
     readonly actualPaymentApplied: Decimal;
     readonly outstandingTaxBalance: Decimal;
   };
-  readonly district: SchoolDistrictEntry;
+  /** Spec: state/oh-sd-100-district-register.yaml. The one taxing district of
+   * residence; absent for a verified non-taxing residence (no page-3 column). */
+  readonly district?: SchoolDistrictEntry;
+  /** Spec: state/oh-sd-100-district-register.yaml#in-ohio-move. Present only for a verified
+   * in-Ohio move: the page-3 columns in calendar order (taxing districts only). */
+  readonly districts?: readonly SchoolDistrictEntry[];
+  /** In-Ohio move only: each district of the calendar with its official days and factor. */
+  readonly residencySchedule?: ReadonlyArray<{ readonly district: Ohio2025RegisteredDistrict; readonly from: string; readonly through: string; readonly residentDays: number; readonly residencyFactor: Decimal }>;
   readonly residentIncome: OhioSDResidentIncomeResult;
   readonly sdWithholding: Decimal;
   readonly estimatedPayments: Decimal;
@@ -104,7 +112,11 @@ export function buildOhioSchoolDistrictSource(
   if (!parsed.success) fail(`complete confirmed actual source facts required (${parsed.error.issues.map(issue => `${issue.path.join('.')}: ${issue.message}`).join('; ')})`);
   const facts = parsed.data;
   if (facts.taxYear !== 2025 || input.taxpayer.taxYear !== 2025 || federal.taxYear !== 2025 || ohio.taxYear !== 2025) fail('only the actual2025 school district year method is available');
-  if (input.taxpayer.filingStatus !== 'single' || federal.filingStatus !== 'single' || ohio.filingStatus !== 'single' || input.taxpayer.spouse) fail('the first single primary ordinary cohort requires its separate actual owner method');
+  // Spec: state/oh-sd-100-district-register.yaml#married-filing-jointly. Booklet: the filing status "must be the same as your
+  // federal income tax filing status"; a joint federal return files a joint Ohio return, one SD 100 for the couple.
+  const married = input.taxpayer.filingStatus === 'married_filing_jointly';
+  if (married ? federal.filingStatus !== 'married_filing_jointly' || ohio.filingStatus !== 'married_filing_jointly' || !input.taxpayer.spouse
+    : input.taxpayer.filingStatus !== 'single' || federal.filingStatus !== 'single' || ohio.filingStatus !== 'single' || input.taxpayer.spouse) fail('the first single primary ordinary cohort requires its separate actual owner method');
   const Exact = exactOhioSchoolArithmetic(input);
   const money = (value: string, role: string, whole = false): Decimal => {
     if (typeof value !== 'string' || !/^\d+(?:\.\d{1,2})?$/.test(value.trim())) fail(`actual ${role} amount is unknown or invalid`);
@@ -118,6 +130,17 @@ export function buildOhioSchoolDistrictSource(
       || actualSsn(sourceOwner.ssn) !== actualSsn(person.ssn) || sourceOwner.dateOfBirth !== person.dateOfBirth) fail('current owner identity or birth date differs from actual originals');
   const birth = actualDate(sourceOwner.dateOfBirth);
   if (birth > '2025-12-31' || birth <= '1960-12-31') fail('actual age65/senior or invalid birth date needs its separate cohort');
+  const spouseSource = facts.spouse, spousePerson = input.taxpayer.spouse;
+  if (married !== (spouseSource !== undefined)) fail('a joint return needs the spouse identity source, and only a joint return has one');
+  if (married) {
+    const actual = spouseSource?.originalTaxpayer;
+    if (!actual || !spousePerson || normalized(actual.firstName) !== normalized(spousePerson.firstName) || normalized(actual.lastName) !== normalized(spousePerson.lastName)
+        || actualSsn(actual.ssn) !== actualSsn(spousePerson.ssn) || actual.dateOfBirth !== spousePerson.dateOfBirth) fail('current spouse identity or birth date differs from actual originals');
+    const spouseBirth = actualDate(actual.dateOfBirth);
+    if (spouseBirth > '2025-12-31' || spouseBirth <= '1960-12-31') fail('a spouse aged 65 or older (senior credit) or with an invalid birth date needs the separate senior cohort');
+    if (input.taxpayer.dependents.length) fail('a married couple\'s dependents need their separate method');
+    if (facts.partYearWageSources || facts.inOhioMove) fail('a married couple\'s move or part-year calendar needs its separate method');
+  }
   const original = ohioOriginalFederalSources(input);
   if (!sameSourceMaterial(facts.originalFederalSources, original)) fail('current private original snapshot is missing or changed');
   const ownsPending = ownsOhioPendingFederalResult(input, federal, currentFederal);
@@ -131,9 +154,14 @@ export function buildOhioSchoolDistrictSource(
   if (resident.taxYear !== 2025 || resident.schoolDistrictStatus !== 'actual_district_sources_required'
       || resident.allFederalSourcesIncludedConfirmed !== true || resident.noBusinessIncomeConfirmed !== true
       || (!verifiedResidency && !sameSourceMaterial(resident.originalFederalSources, original))) fail('current actual Ohio full-residency source confirmation/snapshot differs');
-  const owner = resident.owners[0], partYear = facts.partYearWageSources;
-  if (resident.owners.length !== 1 || !owner || owner.accountHolder !== 'primary'
+  const owner = married ? resident.owners.find(row => row.accountHolder === 'primary') : resident.owners[0], partYear = facts.partYearWageSources;
+  if (resident.owners.length !== (married ? 2 : 1) || !owner || owner.accountHolder !== 'primary'
       || owner.status !== (partYear ? 'part_year_resident' : 'full_year_resident')) fail('actual source method must match the primary Ohio residency status');
+  // Booklet p.59: the guidance "assumes that if you are filing jointly, you and your spouse have the same dates of residency".
+  const spouseResident = married ? resident.owners.find(row => row.accountHolder === 'spouse') : undefined;
+  const calendar = (row: typeof owner) => [...row.periods].sort((a, b) => a.from.localeCompare(b.from)).map(period => [period.from, period.to, period.domicileState]);
+  if (married && (!spouseResident || spouseResident.status !== owner.status || !sameSourceMaterial(calendar(spouseResident), calendar(owner))))
+    fail('spouses with different residence calendars need their separate method (joint filers with different dates of residency)');
   if (partYear) {
     const periods = [...owner.periods].sort((a,b) => a.from.localeCompare(b.from));
     if (periods.length !== 2 || periods[0]?.from !== '2025-01-01' || periods[0]?.to !== '2025-07-31' || periods[0]?.domicileState !== 'OH'
@@ -149,9 +177,16 @@ export function buildOhioSchoolDistrictSource(
 
   }
 
+  // Spec: state/oh-sd-100-district-register.yaml#stale-confirmations. Earned-income districts tax net
+  // self-employment earnings (SD 100 line 30), so any current business original contradicts the confirmation.
+  const crypto = input.cryptoIncome;
+  const selfEmployment = [input.scheduleC !== undefined && 'Schedule C', input.scheduleF !== undefined && 'Schedule F', (input.form1099Nec?.length ?? 0) > 0 && '1099-NEC',
+    (input.form1099K?.length ?? 0) > 0 && '1099-K', (input.scheduleK1?.length ?? 0) > 0 && 'Schedule K-1',
+    crypto !== undefined && (crypto.isMiningBusiness || crypto.isStakingBusiness || crypto.nftTransactions.some(row => row.isBusiness)) && 'business crypto activity'].filter(Boolean);
+  if (selfEmployment.length) fail(`the saved return has ${selfEmployment.join(', ')} originals that contradict the confirmed no self-employment income; net self-employment earnings (SD 100 line 30) need their separate source method`);
   // Presence of any other actual original requires its own method, even a zero.
-  const otherArrays = ['form1099Int','form1099Div','form1099B','form1099DA','form1099Nec','form1099Misc','form1099G','form1099OID',
-    'formW2G','form1099K','form1099R','form1099C','form1099SA','form1099Q','formSSA1099','formRRB1099','scheduleK1','scheduleK1Form1041','rentalProperties',
+  const otherArrays = ['form1099Div','form1099B','form1099DA','form1099Nec','form1099Misc','form1099G','form1099OID',
+    'formW2G','form1099K','form1099C','form1099SA','form1099Q','formSSA1099','formRRB1099','scheduleK1','scheduleK1Form1041','rentalProperties',
     'homeSales','form6252','form8814','form8824','savingsBondRedemptions'] as const;
   for (const key of otherArrays) {
     const value = Reflect.get(input, key);
@@ -159,18 +194,42 @@ export function buildOhioSchoolDistrictSource(
   }
   if (input.form4797 !== undefined || input.form6781 !== undefined) fail('the finite ordinaryW2-only source method does not support other income/local originals');
   if (input.scheduleC || input.scheduleF || input.form4137 || input.form8919 || input.form4137ByOwner || input.form2555 || input.foreignTaxElection) fail('business/SE or special wage originals need their separate source method');
-  if (!input.w2s.length || facts.w2Sources.length !== input.w2s.length) fail('complete actual W2 coverage is required');
+  // Spec: state/oh-sd-100-district-register.yaml#non-wage-income-bases. Ordinary bank interest and code 7
+  // pensions only; each original row is checked box by box and needs its own classification.
+  const interestRows = input.form1099Int ?? [], pensionRows = input.form1099R ?? [];
+  const zeroOrAbsent = (value: string | undefined) => value === undefined || (/^\d+(?:\.\d+)?$/.test(value.trim()) && new Exact(value).isZero());
+  let actualInterest = new Exact(0), actualPensions = new Exact(0), pensionStateWithholding = new Exact(0);
+  if (married && (interestRows.length || pensionRows.length)) fail('a married couple\'s non-W-2 income needs its separate method');
+  if (interestRows.length !== 0 !== (facts.income.ordinaryInterest1099IntConfirmed === true)) fail('actual 1099-INT originals and their interest classification confirmation must agree');
+  for (const row of interestRows) {
+    if (row.taxYear !== 2025 || row.accountHolder !== 'primary' || ![row.earlyWithdrawalPenalty, row.usSavingsBondInterest, row.foreignTaxPaid, row.taxExemptInterest,
+      row.privateActivityBondInterest, row.paDirectObligationInterest, row.stateWithheld].every(zeroOrAbsent) || row.privateActivityBondFacts !== undefined
+      || (row.state !== undefined && row.state.trim() !== '' && !zeroOrAbsent(row.stateWithheld))) fail('a 1099-INT must be the primary owner\'s 2025 ordinary taxable interest only');
+    actualInterest = actualInterest.plus(money(row.interestIncome, '1099-INT interest'));
+  }
+  if (pensionRows.length !== 0 !== (facts.income.retirement1099RCodeSevenConfirmed === true)) fail('actual 1099-R originals and their pension classification confirmation must agree');
+  for (const row of pensionRows) {
+    const gross = money(row.grossDistribution, '1099-R gross distribution');
+    if (row.taxYear !== 2025 || row.accountHolder !== 'primary' || row.distributionCode !== '7' || row.taxableAmountNotDetermined !== false
+      || row.taxableAmount === undefined || !money(row.taxableAmount, '1099-R taxable amount').eq(gross) || !zeroOrAbsent(row.localTaxWithheld)
+      || !zeroOrAbsent(row.capitalGainIncluded) || !zeroOrAbsent(row.rothConversionAmount) || !zeroOrAbsent(row.qualifiedCharitableDistribution)
+      || !zeroOrAbsent(row.employeeContributions) || (!zeroOrAbsent(row.stateWithheld) && normalized(row.state ?? '') !== 'OH')) fail('a 1099-R must be the primary owner\'s 2025 fully taxable code 7 normal distribution without school district withholding');
+    actualPensions = actualPensions.plus(gross);
+    if (row.stateWithheld !== undefined) pensionStateWithholding = pensionStateWithholding.plus(money(row.stateWithheld, '1099-R Ohio withholding'));
+  }
+  if ((interestRows.length || pensionRows.length) && (partYear || facts.inOhioMove)) fail('other income with a move or part-year calendar needs its separate method');
+  if ((!input.w2s.length && !pensionRows.length) || facts.w2Sources.length !== input.w2s.length) fail('complete actual W2 coverage is required');
   // Spec: state/oh-school-header-same-invocation.yaml#owned-school-w2-row-replay.
   // The same immutable input fixes the original packet at each W-2 index.
   const currentW2Rows = currentSource?.w2.rows;
-  let actualWages = new Exact(0), stateWithholding = new Exact(0), schoolWithholding = new Exact(0);
+  let actualWages = new Exact(0), spouseWages = new Exact(0), stateWithholding = new Exact(0), schoolWithholding = new Exact(0);
   const coveredW2s = new Set<number>();
   for (const coverage of facts.w2Sources) {
     if (coveredW2s.has(coverage.w2Index)) fail('duplicate actual W2 source coverage');
     coveredW2s.add(coverage.w2Index);
     const w2 = input.w2s[coverage.w2Index];
     if (!w2 || w2.taxYear !== 2025) fail('actual W2 year or indexed original is missing');
-    if (w2.accountHolder !== 'primary') fail('actual W2 owner differs');
+    if (w2.accountHolder !== 'primary' && !(married && w2.accountHolder === 'spouse')) fail('actual W2 owner differs');
     if (!w2.stateLocalSources) fail('complete current actual W2 original packet is required');
     if (coverage.box14SchoolDistrictReporting.status !== 'none') fail('actual box14 school reporting is unknown or requires its separate method');
     if (w2.box12CodeQ !== undefined && money(w2.box12CodeQ, 'Box 12 Code Q').gt(0)) fail('reported combat pay requires its separate military compensation method');
@@ -178,6 +237,7 @@ export function buildOhioSchoolDistrictSource(
     const checked = currentW2Rows?.[coverage.w2Index]
       ?? calculateW2StateLocalSources(input, coverage.w2Index, w2.stateLocalSources);
     actualWages = actualWages.plus(money(w2.wages, 'W2 wages'));
+    if (w2.accountHolder === 'spouse') spouseWages = spouseWages.plus(money(w2.wages, 'W2 wages'));
     for (const row of checked.stateRows) {
       if (row.state === 'OH') stateWithholding = stateWithholding.plus(row.withheld.toString());
       else if (row.withheld.gt(0)) fail('other-state wage withholding/credit requires its separate actual income method');
@@ -193,15 +253,27 @@ export function buildOhioSchoolDistrictSource(
       if (declared.classification === 'municipal') {
         if (partYear) fail('actual part-year municipal originals require their separately supported composition');
         const municipalCode = localName.match(/^(R\d{3,4})(?:\b|$)/)?.[1];
-        if (!municipalCode || !declared.municipalityCode || normalized(declared.municipalityCode) !== municipalCode || declared.districtCode !== undefined) fail('actual municipal local row classification contradicts its original');
+        // Spec: state/oh-sd-100-district-register.yaml#municipal-city-name (adversarial F5). The SD 100 ignores city income
+        // tax rows (booklet p.57 lists only school district withholding). A row printing the city name, declared with that
+        // name, is municipal when it names no school district (no four-digit code, no SD/LSD/CSD/EVSD/PSD/JVSD word).
+        const cityName = !municipalCode && declared.municipalityCode !== undefined && normalized(declared.municipalityCode) === localName
+          && !/\d{4}|\b(?:SD|LSD|CSD|EVSD|PSD|JVSD|SCHOOL)\b/u.test(localName);
+        if ((!municipalCode && !cityName) || !declared.municipalityCode || (municipalCode !== undefined && normalized(declared.municipalityCode) !== municipalCode) || declared.districtCode !== undefined) fail('actual municipal local row classification contradicts its original');
       } else if (declared.classification === 'school_district') {
-        const codes = localName.match(/\b\d{4}\b/g) ?? [];
-        if (declared.districtCode !== '0302' || declared.municipalityCode !== undefined || /^R\d/.test(localName)
-            || !(codes.length === 1 && codes[0] === '0302' || /^(?:SD\s+)?HILLSDALE\s+(?:LSD|LOCAL)$/.test(localName))) fail('actual local school district row does not identify the selected district');
-        schoolWithholding = schoolWithholding.plus(money(actual.withheld, 'school local withholding', true));
+        // Spec: state/oh-sd-100-district-register.yaml#non-taxing-erroneous-withholding.
+        // The W-2 row names the withholding district only; residence comes from the calendar.
+        const withheldFor = declared.districtCode === undefined ? undefined : lookupOhio2025RegisteredDistrict(declared.districtCode);
+        if (!withheldFor || !withheldFor.taxing || declared.municipalityCode !== undefined
+            || (partYear && withheldFor.code !== '0302')
+            || !printedLocalityIdentifiesOhio2025District(withheldFor, localName)) fail('actual local school district row does not identify the selected district');
+        // Spec: state/oh-sd-100-district-register.yaml#withholding-cents. Booklet p.5/p.57: each Schedule of
+        // School District Withholding amount is rounded to the nearest dollar before line 11 sums them.
+        schoolWithholding = schoolWithholding.plus(money(actual.withheld, 'school local withholding', partYear !== undefined).toDecimalPlaces(0, Decimal.ROUND_HALF_UP));
       } else fail('unresolved actual local row classification needs its separate method');
     }
   }
+  // The admitted joint cohort is both spouses' own W-2s; a one-earner couple is a separate, untested shape.
+  if (married && !(['primary', 'spouse'] as const).every(holder => input.w2s.some(w2 => w2.accountHolder === holder))) fail('a joint return needs a W-2 for each spouse in this method');
   let residentWages = actualWages;
   if (partYear) {
     if (input.w2s.length !== 1) fail('the actual part-year payroll method requires one complete ordinary W2');
@@ -269,12 +341,17 @@ export function buildOhioSchoolDistrictSource(
     }
     if (!districtWages.eq(localWages) || !districtCash.eq(schoolWithholding)) fail('actual payroll district wages/cash do not reconcile to separately classified current local originals');
   }
-  if ((owner.stateAdditions?.length ?? 0) || (owner.stateDeductions?.length ?? 0)) fail('actual owner state adjustment source rows require their separate method');
-  if (owner.amounts) {
-    for (const [category, amounts] of Object.entries(owner.amounts)) {
-      const expected = category === 'wages' ? actualWages : new Exact(0);
-      if (!new Exact(amounts.federalAmount).eq(expected) || !new Exact(amounts.residentAmount).eq(category === 'wages' ? residentWages : expected)
-          || !new Exact(amounts.nonresidentOhioAmount).isZero()) fail('actual Ohio owner income classification contradicts current W2 originals');
+  // A joint return classifies each spouse's own W-2 wages on that spouse's owner row (full year, so resident = federal).
+  const ownerRows = married && spouseResident ? [{ row: owner, wages: actualWages.minus(spouseWages), resident: actualWages.minus(spouseWages) }, { row: spouseResident, wages: spouseWages, resident: spouseWages }]
+    : [{ row: owner, wages: actualWages, resident: residentWages }];
+  for (const { row, wages: ownerWages, resident: ownerResident } of ownerRows) {
+    if ((row.stateAdditions?.length ?? 0) || (row.stateDeductions?.length ?? 0)) fail('actual owner state adjustment source rows require their separate method');
+    if (row.amounts) {
+      for (const [category, amounts] of Object.entries(row.amounts)) {
+        const expected = category === 'wages' ? ownerWages : category === 'interestDividends' ? actualInterest : category === 'pensions' ? actualPensions : new Exact(0);
+        if (!new Exact(amounts.federalAmount).eq(expected) || !new Exact(amounts.residentAmount).eq(category === 'wages' ? ownerResident : expected)
+            || !new Exact(amounts.nonresidentOhioAmount).isZero()) fail('actual Ohio owner income classification contradicts current W2 originals');
+      }
     }
   }
   const fresh = readOhioCurrentFederalCalculation(input, currentFederal) ?? calculateFederalTax(input);
@@ -285,10 +362,18 @@ export function buildOhioSchoolDistrictSource(
     fail('saved federal result is stale, not the fresh current original calculation');
   }
   const wages = actualWages.toDecimalPlaces(0, Decimal.ROUND_HALF_UP);
-  if (!fresh.totalWages.eq(wages) || !fresh.agi.eq(wages) || !fresh.adjustmentsToIncome.isZero()) fail('actual ordinary compensation and fresh federal income do not reconcile; other income/adjustments need their source method');
-  if (!new Exact(ohio.federalAgi).eq(fresh.agi) || ohio.exemptions !== 1 + input.taxpayer.dependents.length || ohio.isSenior === true) fail('actual Ohio input contradicts current original income/age/owner');
+  // Ohio MAGI here: wages plus ordinary interest plus taxable pensions (no adjustments), in whole dollars.
+  const magi = actualWages.plus(actualInterest).plus(actualPensions).toDecimalPlaces(0, Decimal.ROUND_HALF_UP);
+  // IT 1040 line 1 is federal AGI rounded to the dollar, so cents W-2 wages reconcile at the dollar (booklet p.5).
+  if (!fresh.totalWages.toDecimalPlaces(0, Decimal.ROUND_HALF_UP).eq(wages) || !fresh.agi.toDecimalPlaces(0, Decimal.ROUND_HALF_UP).eq(magi) || !fresh.adjustmentsToIncome.isZero()) fail('actual ordinary compensation and fresh federal income do not reconcile; other income/adjustments need their source method');
+  // Spec: state/oh-cents-source-rounding.yaml (Ohio lane). IT 1040 line 1 is the fresh federal AGI rounded once to the dollar;
+  // the adapter now carries that rounded amount, so the school source accepts the one rounding rule (or the exact AGI).
+  const ohioAgi = new Exact(ohio.federalAgi);
+  if (!(ohioAgi.eq(fresh.agi) || ohioAgi.eq(fresh.agi.toDecimalPlaces(0, Decimal.ROUND_HALF_UP))) || ohio.exemptions !== (married ? 2 : 1) + input.taxpayer.dependents.length || ohio.isSenior === true) fail('actual Ohio input contradicts current original income/age/owner');
 
   const p = facts.payments, account = p.account, timing = p.currentTiming;
+  if (married && (p.paymentRows.length || p.priorReturn.status !== 'no_return' || p.priorCreditCarryforward.status !== 'none' || p.remainingTaxPayment.status === 'actual_payment'))
+    fail('joint SD 100 estimated, prior-year and balance payment accounts need their separate married method');
   const asOf = actualDate(timing.asOfDate), valued = actualDate(timing.kind === 'filed' ? timing.filedDate : timing.expectedDate);
   if (timing.kind === 'filed' ? valued > asOf : valued < asOf) fail('actual filed/expected timing contradicts the as-of date');
   if (valued < '2026-01-01' || valued > '2026-04-15') fail('actual late/early endpoint timing needs its separate method');
@@ -297,22 +382,82 @@ export function buildOhioSchoolDistrictSource(
   const lookup = facts.residence.lookup;
   if (!partYear && (!sameSourceMaterial(facts.residence.originalAddress, input.taxpayer.address) || !sameSourceMaterial(lookup.originalAddress, input.taxpayer.address)
       || normalized(input.taxpayer.address.state) !== 'OH')) fail('actual private residence/lookup address differs from current originals');
-  if (lookup.taxYear !== 2025 || actualDate(lookup.lookupDate) > asOf || lookup.districtCode !== '0302' || normalized(lookup.districtName) !== 'HILLSDALE LSD') fail('actual year-specific official district lookup does not match the finite verified district');
-  const metadata = lookupOhioSchoolDistrictMetadata(2025, '0302');
-  if (!metadata || metadata.taxType !== 'earned_income' || !new Exact(metadata.rate).eq('0.0125')) fail('verified official2025 district tax metadata unavailable');
-  if (!partYear && facts.residence.periods.some(period => period.districtCode !== lookup.districtCode)) fail('actual school residence calendar requires a different district method');
+  // Spec: state/oh-sd-100-district-register.yaml#register. Unknown codes are not non-taxing.
+  const residenceDistrict = lookupOhio2025RegisteredDistrict(lookup.districtCode);
+  if (lookup.taxYear !== 2025 || actualDate(lookup.lookupDate) > asOf || !residenceDistrict
+      || !isOhio2025RegisteredDistrictName(residenceDistrict, lookup.districtName)
+      || (partYear && residenceDistrict.code !== '0302')) fail('actual year-specific official district lookup does not match the finite verified district');
+  if (residenceDistrict.code === '0302') {
+    const metadata = lookupOhioSchoolDistrictMetadata(2025, '0302');
+    if (!metadata || metadata.taxType !== 'earned_income' || !new Exact(metadata.rate).eq('0.0125')) fail('verified official2025 district tax metadata unavailable');
+  }
+  // Spec: state/oh-sd-100-district-register.yaml#in-ohio-move.
+  const move = facts.inOhioMove;
+  let priorDistrict: Ohio2025RegisteredDistrict | undefined;
+  if (move) {
+    if (partYear) fail('an in-Ohio district move together with an Ohio part-year calendar needs its separate method');
+    const prior = move.priorHome, priorLookup = prior.lookup;
+    priorDistrict = lookupOhio2025RegisteredDistrict(priorLookup.districtCode);
+    if (!priorDistrict || priorLookup.taxYear !== 2025 || actualDate(priorLookup.lookupDate) > asOf || !isOhio2025RegisteredDistrictName(priorDistrict, priorLookup.districtName)
+        || !sameSourceMaterial(prior.originalAddress, priorLookup.originalAddress) || normalized(prior.originalAddress.state) !== 'OH'
+        || sameSourceMaterial(prior.originalAddress, input.taxpayer.address)) fail('actual earlier Ohio home and its official district lookup do not match');
+    const periods = [...facts.residence.periods].sort((a, b) => a.from.localeCompare(b.from));
+    const through = actualDate(prior.through), next = new Date(Date.parse(`${through}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+    if (actualDate(prior.from) !== '2025-01-01' || through >= '2025-12-31' || periods.length !== 2
+        || periods[0]?.from !== prior.from || periods[0]?.through !== through || periods[0]?.districtCode !== priorDistrict.code
+        || periods[1]?.from !== next || periods[1]?.through !== '2025-12-31' || periods[1]?.districtCode !== lookup.districtCode
+        || priorDistrict.code === lookup.districtCode) fail('the school residence calendar must be the earlier home then the current home, one move between two different districts');
+  } else if (!partYear && facts.residence.periods.some(period => period.districtCode !== lookup.districtCode)) fail('actual school residence calendar requires a different district method');
+  // Spec: state/oh-sd-100-district-register.yaml#in-ohio-move-specific-payroll. Booklet p.57/59: wages
+  // known by district are matched to it; each dated check belongs to the district of residence on its pay date.
+  let movePay: Map<string, Decimal> | undefined;
+  if (move?.method === 'specific_payroll') {
+    const periods = [...facts.residence.periods].sort((a, b) => a.from.localeCompare(b.from));
+    const perW2 = input.w2s.map(() => new Exact(0)), seenIds = new Set<string>(), seenReferences = new Set<string>();
+    const pay = new Map<string, Decimal>(periods.map(period => [period.districtCode, new Exact(0)]));
+    for (const check of move.payrollOriginals) {
+      const w2 = input.w2s[check.w2Index], id = normalized(check.payrollId), reference = normalized(check.sourceReference);
+      if (!w2 || seenIds.has(id) || seenReferences.has(reference)) fail('actual pay check W2 is missing or the check is duplicated');
+      seenIds.add(id); seenReferences.add(reference);
+      if (normalized(check.employer.name) !== normalized(w2.employer.name) || check.employer.ein.replace(/[-\s]/g, '') !== w2.employer.ein.replace(/[-\s]/g, '')) fail('actual pay check employer differs from its W2');
+      const paid = actualDate(check.paidOn), period = periods.find(row => paid >= row.from && paid <= row.through);
+      if (!period) fail('actual pay date falls outside the school residence calendar');
+      const gross = money(check.grossWages, 'pay check gross wages');
+      perW2[check.w2Index] = (perW2[check.w2Index] ?? new Exact(0)).plus(gross);
+      pay.set(period.districtCode, (pay.get(period.districtCode) ?? new Exact(0)).plus(gross));
+    }
+    if (input.w2s.some((w2, index) => !(perW2[index] ?? new Exact(0)).eq(money(w2.wages, 'W2 wages')))) fail('actual pay checks do not add up to each W2 Box 1');
+    movePay = pay;
+  }
+  // A joint couple shares the one confirmed school residence calendar; line 29 is both spouses' wages (booklet p.59).
+  const schoolCalendar = facts.residence.periods.map(period => ({ from: period.from, through: period.through, districtCode: period.districtCode }));
+  const incomeOwner = married ? 'joint' : 'primary';
   const residentIncomeSources: OhioSDResidentIncomeInput = {
-    taxYear: 2025, districtCode: '0302', filingStatus: 'single', annualMAGI: wages.toString(),
-    residency: [{ owner: 'primary', periods: facts.residence.periods.map(period => ({ from: period.from, through: period.through, districtCode: period.districtCode })) }],
-    wages: { owner: 'primary', method: 'specific', residentAmount: residentWages.toString(), annual: { status: 'known', amount: wages.toString() } },
-    selfEmployment: { owner: 'primary', method: 'specific', residentAmount: '0', annual: { status: 'known', amount: '0' } }, magiComponents: [],
+    taxYear: 2025, districtCode: residenceDistrict.code, filingStatus: married ? 'married_filing_jointly' : 'single', annualMAGI: magi.toString(),
+    residency: [{ owner: 'primary', periods: schoolCalendar }, ...(married ? [{ owner: 'spouse' as const, periods: schoolCalendar }] : [])],
+    wages: { owner: incomeOwner, method: 'specific', residentAmount: residentWages.toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toString(), annual: { status: 'known', amount: wages.toString() } },
+    selfEmployment: { owner: incomeOwner, method: 'specific', residentAmount: '0', annual: { status: 'known', amount: '0' } }, magiComponents: [],
   };
-  const residentIncome = calculateOhioSDResidentIncome(residentIncomeSources);
-  if (partYear ? residentIncome.residentDays !== 212 || !residentIncome.residencyFactor.eq('0.5808') : residentIncome.residentDays !== 365 || !residentIncome.residencyFactor.eq(1)) fail('the actual365-day single district residency cohort is required');
+  // In-Ohio move: wages specifically identified from the dated checks, else booklet proration
+  // of the annual wages by each district's residency factor.
+  const moveIncome = (district: Ohio2025RegisteredDistrict, pay: Decimal | undefined): OhioSDResidentIncomeInput => ({ ...residentIncomeSources, districtCode: district.code,
+    wages: pay === undefined ? { owner: 'primary', method: 'prorated', annualAmount: wages.toString(), specificIdentification: 'unavailable' }
+      : { owner: 'primary', method: 'specific', residentAmount: pay.toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toString(), annual: { status: 'known', amount: wages.toString() } } });
+  const moveDistricts = move && priorDistrict ? [priorDistrict, residenceDistrict].map(district => {
+    const pay = movePay ? movePay.get(district.code) ?? fail('in-Ohio move district pay missing') : undefined;
+    // The worksheet factor is days/365 truncated to four places, as the Department's calculator gives it.
+    const sources = moveIncome(district, pay), income = calculateOhioSDResidentIncome(sources);
+    return { district, sources, income, pay };
+  }) : undefined;
+  const residentIncome = moveDistricts
+    ? (moveDistricts.find(row => row.district.taxing && row.district.taxType === 'earned_income') ?? moveDistricts.find(row => row.district.taxing) ?? moveDistricts[1])?.income ?? fail('in-Ohio move districts missing')
+    : calculateOhioSDResidentIncome(residentIncomeSources);
+  if (moveDistricts ? moveDistricts.reduce((sum, row) => sum + row.income.residentDays, 0) !== 365
+    : partYear ? residentIncome.residentDays !== 212 || !residentIncome.residencyFactor.eq('0.5808') : residentIncome.residentDays !== 365 || !residentIncome.residencyFactor.eq(1)) fail('the actual365-day single district residency cohort is required');
 
   const paymentSources = buildOhioPaymentSource(input, input.ohioPayments);
   const itProjection: OhioResidentReturnInput = {
-    ...ohio, schoolDistricts: [], residency: resident, ohioWithholding: new Decimal(stateWithholding.toString()),
+    ...ohio, schoolDistricts: [], residency: resident, ohioWithholding: new Decimal(stateWithholding.plus(pensionStateWithholding).toString()),
     estimatedPayments: paymentSources.estimatedPayments, estimatedPaymentSchedule: paymentSources.estimatedPaymentSchedule,
     priorYearTaxLiability: paymentSources.priorYearTaxLiability, priorYearTimelyFiled: paymentSources.priorYearTimelyFiled,
     useTax: paymentSources.useTax, creditCarryforward: paymentSources.creditCarryforward, donations: paymentSources.donations,
@@ -322,7 +467,7 @@ export function buildOhioSchoolDistrictSource(
   };
   const it = calculateOhioResidentReturn(itProjection);
   if (!it.itsd2210 || !it.itsd2210.line17_totalPenalty.isZero()) fail('separate IT1040 penalty/combined2210 allocation requires its successor method');
-  if (!it.it1040.line3_ohioAgi.eq(wages) || !it.scheduleOfAdjustments.line14_totalAdditions.isZero() || !it.scheduleOfAdjustments.line47_totalDeductions.isZero()) fail('actual OhioMAGI adjustments require their separate ordinary source method');
+  if (!it.it1040.line3_ohioAgi.toDecimalPlaces(0, Decimal.ROUND_HALF_UP).eq(magi) || !it.scheduleOfAdjustments.line14_totalAdditions.isZero() || !it.scheduleOfAdjustments.line47_totalDeductions.isZero()) fail('actual OhioMAGI adjustments require their separate ordinary source method');
 
   const confirmations = new Set<string>(), sourceIds = new Set<string>();
   const confirmationKey = (ssn: string, year: number, confirmation: string) => `${actualSsn(ssn)}:${year}:${confirmation.replace(/\s+/g, '').toUpperCase()}`;
@@ -349,7 +494,7 @@ export function buildOhioSchoolDistrictSource(
   let priorLiability: Decimal | undefined, timely = false;
   const prior = p.priorReturn;
   if (prior.status === 'filed_return') {
-    if (prior.taxYear !== 2024 || prior.districtCode !== '0302' || prior.periodStart !== '2024-01-01' || prior.periodEnd !== '2024-12-31'
+    if (prior.taxYear !== 2024 || prior.districtCode !== (priorDistrict ?? residenceDistrict).code || prior.periodStart !== '2024-01-01' || prior.periodEnd !== '2024-12-31'
         || actualSsn(prior.accountSsn) !== actualSsn(person.ssn) || normalized(prior.accountName) !== normalized(`${person.firstName} ${person.lastName}`)) fail('actual prior twelve-month district return owner/year differs');
     const filed = actualDate(prior.filedDate);
     if (filed < '2025-01-01' || filed > asOf || filed > '2025-04-15') fail('actual prior timely filed original return needs separate treatment');
@@ -367,10 +512,34 @@ export function buildOhioSchoolDistrictSource(
   } else if (prior.status === 'filed_return' && !money(prior.electedCreditCarryforward, 'prior carry election', true).isZero()) fail('actual prior elected credit availability is unknown');
   if (!priorApplied.eq(money(account.priorCreditApplied, 'actual agency prior credit applied', true))) fail('actual prior credit application does not reconcile with complete agency account');
   const estimates = actualCash.plus(priorApplied);
-  const district: SchoolDistrictEntry = { districtNumber: '0302', taxType: 'earned_income', rate: '0.0125', residencyFactor: residentIncome.residencyFactor, ...(partYear ? {residentIncomeSources} : {}), wages: residentIncome.line29, netSelfEmployment: residentIncome.line30 };
-  const expectedTax = new Exact(residentIncome.line33.toString()).times('0.0125').toDecimalPlaces(0, Decimal.ROUND_HALF_UP);
+  // Spec: state/oh-sd-100-district-register.yaml. Full-year line 22 is line 5;
+  // a non-taxing residence has no page-3 column and skips to line 11.
+  const magiLessExemptions = Decimal.max(0, it.it1040.line3_ohioAgi.toDecimalPlaces(0, Decimal.ROUND_HALF_UP).plus(it.scheduleOfAdjustments.line15_businessIncomeDeduction).minus(it.it1040.line4_exemptions));
+  const district: SchoolDistrictEntry | undefined = !residenceDistrict.taxing ? undefined
+    : residenceDistrict.taxType === 'earned_income'
+      ? { districtNumber: residenceDistrict.code, taxType: 'earned_income', rate: residenceDistrict.rate.toFixed(4), residencyFactor: residentIncome.residencyFactor, ...(partYear ? {residentIncomeSources} : {}), wages: residentIncome.line29, netSelfEmployment: residentIncome.line30 }
+      : { districtNumber: residenceDistrict.code, taxType: 'traditional', rate: residenceDistrict.rate.toFixed(4), residencyFactor: residentIncome.residencyFactor };
+  // Specific identification, traditional base (booklet p.59): the net resident portion of line 5 is the
+  // wages received while a resident less the exemption, which is not tied to a specific event and is
+  // prorated by the district's residency factor.
+  const specificLine22 = (pay: Decimal, income: OhioSDResidentIncomeResult) => new Decimal(Decimal.max(0,
+    pay.minus(new Exact(it.it1040.line4_exemptions.toString()).times(income.residencyFactor.toString())).toDecimalPlaces(0, Decimal.ROUND_HALF_UP)).toString());
+  // Prorated entries carry no specific-source worksheet; the calculator prorates line 32 by the same factor.
+  const moveRows = moveDistricts?.map(row => ({ ...row, entry: !row.district.taxing ? undefined
+    : row.district.taxType === 'earned_income'
+      ? { districtNumber: row.district.code, taxType: 'earned_income' as const, rate: row.district.rate.toFixed(4), residencyFactor: row.income.residencyFactor,
+          ...(row.pay ? { residentIncomeSources: row.sources } : {}), wages: row.income.line29, netSelfEmployment: row.income.line30 }
+      : { districtNumber: row.district.code, taxType: 'traditional' as const, rate: row.district.rate.toFixed(4), residencyFactor: row.income.residencyFactor,
+          ...(row.pay ? { specificResidentLine22: specificLine22(row.pay, row.income) } : {}) } }));
+  const moveEntries: SchoolDistrictEntry[] | undefined = moveRows?.flatMap(row => row.entry ? [row.entry] : []);
+  const districts: SchoolDistrictEntry[] = moveEntries ?? (district ? [district] : []);
+  const districtTax = (row: Ohio2025RegisteredDistrict, income: OhioSDResidentIncomeResult, line22?: Decimal | string | number) => !row.taxing ? new Exact(0)
+    : new Exact((row.taxType === 'earned_income' ? income.line33
+      : Decimal.min(magiLessExemptions, line22 === undefined ? magiLessExemptions.times(income.residencyFactor).toDecimalPlaces(0, Decimal.ROUND_HALF_UP) : new Decimal(line22.toString()))).toString())
+      .times(row.rate.toString()).toDecimalPlaces(0, Decimal.ROUND_HALF_UP);
+  const expectedTax = moveRows ? moveRows.reduce((sum, row) => sum.plus(districtTax(row.district, row.income, row.entry?.taxType === 'traditional' ? row.entry.specificResidentLine22 : undefined)), new Exact(0)) : districtTax(residenceDistrict, residentIncome);
   const sd = calculateOhioSD100({ taxYear: 2025, ohioAgi: it.it1040.line3_ohioAgi, businessIncomeDeduction: it.scheduleOfAdjustments.line15_businessIncomeDeduction,
-    exemptionAmount: it.it1040.line4_exemptions, isSenior: false, districts: [district], sdWithholding: new Decimal(schoolWithholding.toString()),
+    exemptionAmount: it.it1040.line4_exemptions, isSenior: false, districts, sdWithholding: new Decimal(schoolWithholding.toString()),
     estimatedPayments: new Decimal(estimates.toString()), creditCarryforward: p.refundDisposition.outgoingCarryforward,
   });
   if (!sd.line8_totalTaxAfterCredits.eq(expectedTax)) fail('existing printed district calculation requires a separately exact arithmetic method');
@@ -393,6 +562,9 @@ export function buildOhioSchoolDistrictSource(
   // Spec: state/oh-sd-100-remaining-balance.yaml. This original return's
   // remittance is not a payment with a PREVIOUS original/amended return (line12).
   const payoff = p.remainingTaxPayment;
+  // Booklet p.58: a balance payment for several districts uses the first column-A district number;
+  // page 3 prints the traditional schedule before the earned-income schedule.
+  const paymentDistrictCode = move ? (moveEntries?.find(entry => entry.taxType === 'traditional') ?? moveEntries?.[0])?.districtNumber : lookup.districtCode;
   const balance = new Exact(sd.line16_taxDue.toString());
   const accountSettlement = account.currentOriginalReturnPaymentCredited === undefined ? undefined
     : money(account.currentOriginalReturnPaymentCredited, 'current original SD balance credited', true);
@@ -406,7 +578,7 @@ export function buildOhioSchoolDistrictSource(
     if (payoff.status === 'actual_payment') {
       const paidOn = actualDate(payoff.date), receipt = payoff.original;
       if (timing.kind !== 'filed' || paidOn !== valued || paidOn > asOf || paidOn > '2026-04-15'
-          || actualDate(receipt.date) !== paidOn || receipt.taxYear !== 2025 || receipt.districtCode !== lookup.districtCode
+          || actualDate(receipt.date) !== paidOn || receipt.taxYear !== 2025 || receipt.districtCode !== paymentDistrictCode
           || normalized(receipt.accountName) !== normalized(`${person.firstName} ${person.lastName}`)
           || actualSsn(receipt.accountSsn) !== actualSsn(person.ssn)) fail('actual current-original SD payment owner/year/district/date contradicts sources');
       settled = money(payoff.amountAppliedToTax, 'actual remaining SD tax paid', true);
@@ -436,7 +608,8 @@ export function buildOhioSchoolDistrictSource(
       || !sd.line19_overpayment.eq(exactOverpayment) || !sd.line21_refund.eq(exactRefund)) fail('existing printed payment arithmetic requires its separately exact source method');
   const sourceDigest = digest({ original, residency: resident, payments: paymentSources.facts, schoolDistrict: facts });
   const methodVersion = payoff.status !== 'no_remaining_tax' ? 'oh-2025-sd100-timely-balance-sources-v1'
-    : partYear ? 'oh-2025-sd100-part-year-payroll-sources-v1' : 'oh-2025-sd100-ordinary-sources-v1';
+    : partYear ? 'oh-2025-sd100-part-year-payroll-sources-v1' : move?.method === 'specific_payroll' ? 'oh-2025-sd100-in-ohio-move-specific-payroll-v1'
+    : move ? 'oh-2025-sd100-in-ohio-move-proration-v1' : 'oh-2025-sd100-ordinary-sources-v1';
   const audit = new AuditTrail();
   audit.record('OH-SD-100', 'actual-school-source-commitment', 'Actual independently reconciled school-district sources', new Decimal(0),
     'Current private originals; commitment only, never private source references', { 'Original source commitment': sourceDigest, 'State method version': methodVersion, 'Tax year': '2025' });
@@ -445,7 +618,11 @@ export function buildOhioSchoolDistrictSource(
   if (sourceHandoff && ownsPending) {
     sourceHandoff.payment = { original: input.ohioPayments, projection: paymentSources };
   }
-  return { methodVersion, sourceDigest, ...(payoff.status !== 'no_remaining_tax' ? { remainingTaxPayment } : {}), district, residentIncome,
+  return { methodVersion, sourceDigest, ...(payoff.status !== 'no_remaining_tax' ? { remainingTaxPayment } : {}), ...(district && !moveDistricts ? { district } : {}),
+    ...(moveDistricts && moveEntries ? { districts: moveEntries, residencySchedule: moveDistricts.map(({ district: row, income }, index) => {
+      const period = [...facts.residence.periods].sort((a, b) => a.from.localeCompare(b.from))[index] ?? fail('in-Ohio move period missing');
+      return { district: row, from: period.from, through: period.through, residentDays: income.residentDays, residencyFactor: income.residencyFactor };
+    }) } : {}), residentIncome,
     sdWithholding: new Decimal(schoolWithholding.toString()), estimatedPayments: new Decimal(estimates.toString()),
     estimatedPaymentSchedule: schedule,
     priorYearTaxLiability: priorLiability, priorYearTimelyFiled: timely,

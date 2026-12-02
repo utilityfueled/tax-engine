@@ -1,3 +1,4 @@
+import { PALocalEITSourcesSchema } from "./pa-local-eit-sources.js";
 import { DirectQualifiedDividendFacts2026Schema } from "./direct-qualified-dividend-facts.js";
 import { ScheduleAMedicalReceipt2026Schema } from "./schedule-a-medical-receipt-2026.js";
 import { Form2210InvestmentHouseholdSchema } from './form-2210-investment-household.js';
@@ -7349,6 +7350,8 @@ export const TaxYearInputSchema = z.object({
   paResidencySources: PAResidencySourcesSchema.optional(),
   paReciprocitySources: PAReciprocitySourcesSchema.optional(),
   paOrdinaryReturnFacts: PAOrdinaryReturnFactsSchema.optional(),
+  /** Spec: state/pa-local-eit-final-return.yaml. Act 32 local return facts, separate from the PA-40. */
+  paLocalEITSources: PALocalEITSourcesSchema.optional(),
   paMarriedOrdinarySources: PAMarriedOrdinarySourcesSchema.optional(),
   paOrdinaryReturnCompletionSources: PAOrdinaryReturnCompletionSourcesSchema.optional(),
   qofDispositionFacts: z.object({

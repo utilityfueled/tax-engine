@@ -101,3 +101,310 @@ lines:
     description: Missing actual outside-state payment history cannot prove no resident credit
     formula: A complete no-paid jurisdiction history must include every actual outsidePA domicile and retained state income withholding jurisdiction; outsidePA compensation needs an actual jurisdiction history. An empty array cannot establish no other-state tax when actual outsidePA work or domicile sources remain.
     testRef: "tests/engine/state/pa-ordinary-return.test.ts::PA ordinary return requires actual outside-state payment history"
+  - line: "single-w2-movers-and-nonresident-commuters"
+    description: One-W-2 part-year movers and full-year nonresident commuters whose W-2 Boxes 1, 5 and 16 are PA-taxable
+    formula: >-
+      Final 2025 PA-40 instructions, pages 6 and 42-43 (revision PA-40 IN 2025,
+      SHA-256 e8996504a4302a65055e697ba6301a3e41a411a4802645a5fc5f653f7538c172).
+      A part-year resident reports all compensation while a PA resident and
+      PA-source compensation while not a resident; a nonresident reports
+      compensation for services performed in Pennsylvania. When the employer
+      reports the exact PA compensation in W-2 Box 16, line 1a is that amount.
+      Line 12 is line 11 times 3.07 percent and line 13 is the PA withholding,
+      each rounded once to whole dollars (50 cents rounds up). Hand-derived
+      cohorts: inbound NY-to-PA July 15 mover with a $24,000.00 July 21 PA job
+      and $736.80 withheld prints 24000, 737 and 737; outbound PA-to-NC June 15
+      mover with $31,500.00 earned through June 13 and $967.05 withheld prints
+      31500, 967 and 967; NY commuter with $52,000.00 PA wages and $1,596.40
+      withheld prints 52000, 1596 and 1596; DE commuter with $45,000.00 and
+      $1,381.50 withheld prints 45000, 1382 and 1382. 2026 uses the unchanged
+      3.07 percent rate (72 P.S. 7302) as a provisional state-only draft only.
+    testRef: "tests/engine/state/pa-ordinary-movers-nonresidents.test.ts::PA ordinary single W-2 %s composes the hand-derived PA-40 for %s"
+  - line: "nonresident-home-state-payments"
+    description: A full-year nonresident's actual home-state tax payments are not a PA resident credit
+    formula: >-
+      PA Schedule G-L instructions (PA-40 G-L (EX) 03-24, SHA-256
+      b30072eb0bacf5c2cb4cd15344f1a6b9fabc01de99820c5508381c8004c3cd68)
+      allow the line 22 resident credit only to PA resident and part-year
+      resident individuals. For a taxpayer whose every domicile period is
+      outside Pennsylvania, an actual paid history (status actual_payments)
+      may report positive tax paid to, or W-2 withholding for, a domicile state
+      without a resident-credit packet; line 22 stays zero and PA tax is
+      unchanged. Every positive account must be a domicile state, W-2
+      withholding for that state must equal the account's reported
+      withholding exactly and a no-paid history cannot carry positive amounts.
+      The 2026 state-only draft admits the same reconciled history.
+    testRef: "tests/engine/state/pa-ordinary-movers-nonresidents.test.ts::PA ordinary nonresident commuter keeps actual %s home-state tax out of line 22"
+    testRefs:
+      - "tests/engine/state/pa-ordinary-movers-nonresidents.test.ts::PA ordinary nonresident commuter keeps matching home-state W-2 withholding out of line 22"
+  - line: "part-year-outside-period-account"
+    description: Carry a part-year mover's other-state account for wages earned and paid outside the PA residency period, with no credit
+    formula: >-
+      PA Schedule G-L instructions (PA-40 G-L (EX) 03-24, SHA-256
+      b30072eb0bacf5c2cb4cd15344f1a6b9fabc01de99820c5508381c8004c3cd68) page 3
+      allow the resident credit only "when the other state imposes its tax on
+      income also subject to PA personal income tax in the same taxable
+      year"; PA-40 IN 2025 page 42 taxes a part-year resident's nonresident
+      period only on PA-source income. When a part-year return's actual paid
+      history (status actual_payments, no resident-credit, refund, pending or
+      settled-investment packet) reports a state X account, X is a non-PA
+      domicile state of the return, every W-2 with an X row has only that row
+      and all its payroll was earned and paid inside an X domicile period with
+      no PA services, and no 1099 or business income is sourced to X, then the
+      account is carried separately: its W-2 withholding must equal the
+      account withholding exactly, its tax paid is recorded, and none of it
+      reaches line 13 or line 22. Codex's PR #14 figures: July 15 NY-to-PA
+      mover, PA W-2 24,000.00 (736.80 PA), NY W-2 15,000.00 for January 1 to
+      July 11 with 650.00 NY withheld, NY account 650 withheld and 650 paid:
+      1a 24000, 12/13 737, line 22 0, NY account carried 650/650. Mirror: June
+      15 PA-to-NC mover, PA W-2 31,500.00 (967.05), NC W-2 20,000.00 for June
+      23 to December 31 with 800.00 NC withheld: 1a 31500, 12/13 967, line 22
+      0, NC account carried. The 2026 state-only draft carries the same
+      accounts (non-filing). A full-year nonresident's account for a state that
+      was not the domicile is carried the same way when every W-2 with that
+      state's row has only that row and no PA services (PA credits no
+      nonresident and taxes none of those wages): NY commuter 52,000 with an NJ
+      job 10,000 and 300 NJ withheld -> 1a 52000, 12/13 1596, NJ account
+      carried. Entry order never changes the return: reversing the W-2 originals
+      and their payroll rows gives the same lines for the inbound and outbound
+      movers, a two-W-2 resident with a 401(k) deferral (63000, 1938) and a DE
+      commuter with two PA worksites (53000, 1627). The preparer guide DFO-02
+      p.66 cited in the review was not re-read here.
+    testRef: "tests/engine/state/pa-part-year-outside-period-account.test.ts::PA ordinary %s mover carries the other-state account for wages outside the PA residency period with no credit"
+    testRefs:
+      - "tests/engine/state/pa-part-year-outside-period-account.test.ts::PA ordinary part-year mover holds an other-state account it cannot allocate: %s"
+      - "tests/apps/web/pa-private-two-w2-paper.test.ts::prints the mover with pre-move New York withholding and its settled account (NY entered first: %s)"
+      - "tests/apps/web/pa-nonresident-home-state-warning.test.ts::PA completion records a part-year mover's other-state tax on wages outside the PA residency period without a credit method"
+      - "tests/apps/web/pa-nonresident-home-state-warning.test.ts::PA completion keeps the credit method warning when the NY job ran past the move"
+      - "tests/engine/state/pa-part-year-outside-period-account.test.ts::PA ordinary %s gives the same return whichever W-2 is entered first"
+      - "tests/engine/state/pa-part-year-outside-period-account.test.ts::PA 2026 draft %s mover carries the %s account for wages outside the PA residency period with no credit"
+      - "tests/engine/state/pa-part-year-outside-period-account.test.ts::PA ordinary nonresident carries a third-state account for wages with no PA services with no credit"
+      - "tests/engine/state/pa-part-year-outside-period-account.test.ts::PA ordinary nonresident holds a third-state account when that job included PA services"
+  - line: "employer-hsa-exclusion"
+    description: Exclude a W-2 Box 12 code W employer HSA contribution from PA compensation as federal law does
+    formula: >-
+      72 P.S. 7303(a.6), added by Act 2006-67 (PA PIT Bulletin 2006-05, p.1,
+      SHA-256 05438cb4a71997bb0b739559fdb0ab8db61135eda99db21f4c345a11b8d79fc5):
+      "the requirements of Sections 106(b) and (d), 220 and 223 of the
+      Internal Revenue Code ... shall be applicable". IRC 106(d) excludes
+      employer HSA contributions, including cafeteria-plan salary reductions,
+      reported in W-2 Box 12 code W, so they are not PA compensation and PA
+      compensation stays Box 16. The PIT Guide (Deductions and Credits, read
+      2026-12-02) adds "Pennsylvania follows federal rules for contributions
+      to ... Health Savings Accounts ... The amount you report as deductions
+      cannot exceed the federal limits." Admitted only for a single filer's
+      one code W W-2 whose confirmed primary Form 8889 gives line 9 equal to
+      code W, code W at or below line 8, and no line 2 personal contribution,
+      line 10 funding distribution or line 14a distribution. A personal
+      contribution is a PA deduction on Schedule O line 6 ("Health Savings
+      Account contributions allowed for federal purposes") carried to PA-40
+      line 10, with copies of federal Form 1040 pages 1 and 2 and Schedule 1
+      (PA-40 O 04-25 instructions, SHA-256
+      06ff7081ab1dd95ea5956969a61db7d58a97b5159471c7b505df102ec6eed9f5,
+      page 4); the ordinary return does not carry Schedule O, so it holds.
+      Excess, distributions, spouses and a missing Form 8889 hold, and so
+      does a Form 8889 with no code W W-2 (before 2026-12-02 the 2025 return
+      silently left out that personal deduction).
+      Hand-derived: resident Box 1 = Box 5 = Box 16 80,000.00, code W 900.35,
+      interest 120: 1a 80000, 9 80120, 12 2,459.684 -> 2460, withheld 2460,
+      the same as with no code W, for 2025 and the 2026 draft. Private paper
+      builds on the identified federal employer HSA step (Form 8889): resident
+      W-2 35,000.00 with code W 900.35 prints 1a 35000, 12 and 13 1075 and no
+      Schedule O.
+    irsRef: "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/taxlawpoliciesbulletinsnotices/taxbulletins/pit/documents/pit_bulletin_2006-05.pdf; https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40o.pdf"
+    testRef: "tests/engine/state/pa-employer-hsa.test.ts::PA ordinary excludes an employer HSA contribution in W-2 Box 12 code W from compensation for %s"
+    testRefs:
+      - "tests/engine/state/pa-employer-hsa.test.ts::PA ordinary holds code W with %s"
+      - "tests/engine/state/pa-employer-hsa.test.ts::PA ordinary holds a personal HSA deposit with no code W for %s"
+      - "tests/apps/web/pa-private-w2-paper-packet.test.ts::prints the resident PA-40 from main's employer HSA return with code W left out of PA compensation"
+  - line: "saved-interview-round-trip"
+    description: Engine cohorts entered through the guided interview give the same PA lines after the interview is saved and reopened
+    formula: >-
+      The interview is serialised to JSON and reopened with the product's own
+      parser, then the PA result is recomputed from the reopened interview.
+      2026 state-only draft (non-filing) with a W-2 Box 12 code D deferral:
+      Box 1 72,000.00 + D 3,000.00 = Box 5 75,000.00 (PA-40 IN 2025 p.12,
+      employee retirement contributions are compensation); resident 75,000 ->
+      tax 2,303; part-year Box 16 39,000 -> 1,197; nonresident Box 16 9,000
+      -> 276; withholding equals tax. 2025 code 7 eligible employer plan with
+      $5,000 excluded: tax 1,842, withholding 2,500, refund 658. Reopening
+      adds only the defaulted requiresIraConfirmation false to the pension
+      entry. Cohorts with no guided entry for their federal originals (the
+      2026 married draft has no web caller; the 2026 Schedule C receipt ledger
+      and the code 1 retirement packets are engine fixtures) round-trip the PA
+      source packets the State Return section stores: saved as JSON, reopened
+      with parseGuidedFlowState, equal to what was saved, and giving the same
+      lines. Retirement: resident code 1 cost recovery 1a 54750, tax 1685,
+      withheld 1689, refund 4; nonresident excluded code 1 52000, 1596, 1696,
+      100, SP eligibility 60000; part-year split 27500, 844, 844, SP 32500.
+      Box 12 (2025 and 2026, resident, 80,120 x 3.07% -> 2,460): D, E and G
+      on Box 1 77,000.00 + 3,000.00; H and AA inside Box 1 80,000.00; DD
+      9,123.45 with no effect. 2026 Schedule C: line 39 50632; PA-40 9 125632,
+      12 3857. 2026 wage-only balance: 75,000, tax 2303, withheld 2284, due
+      19. 2026 married J (5A): 1a 33125, 12 1017, SP 509, refund 509.
+    irsRef: "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
+    testRef: "tests/apps/web/pa-engine-cohorts-saved-round-trip.test.ts::PA 2026 draft for a %s W-2 with a code D deferral gives the same lines after the interview is saved and reopened"
+    testRefs:
+      - "tests/apps/web/pa-engine-cohorts-saved-round-trip.test.ts::PA ordinary retirement exclusion gives the same lines after the interview is saved and reopened"
+      - "tests/apps/web/pa-engine-cohorts-saved-round-trip.test.ts::PA ordinary %s gives the same lines after the State Return packets are saved and reopened"
+      - "tests/apps/web/pa-engine-cohorts-saved-round-trip.test.ts::PA ordinary resident W-2 with %s gives the same lines after the State Return packets are saved and reopened (%s Box 1, %s Box 5, %s, %s)"
+      - "tests/apps/web/pa-engine-cohorts-saved-round-trip.test.ts::PA 2026 Schedule C draft gives the same lines after the State Return packets are saved and reopened"
+      - "tests/apps/web/pa-engine-cohorts-saved-round-trip.test.ts::PA 2026 wage-only balance due draft gives the same lines after the State Return packets are saved and reopened"
+      - "tests/apps/web/pa-engine-cohorts-saved-round-trip.test.ts::PA 2026 married joint draft gives the same lines after the State Return packet is saved and reopened"
+  - line: "currency-regroup-keeps-confirmation"
+    description: Tabbing through a confirmed amount without typing keeps the saved original and its confirmation
+    formula: >-
+      The grouped-money field shows 60000.25 as 60,000.25 and reports the
+      regrouped text when focus leaves it. A change that only adds or removes
+      thousands separators (the same amount once commas are stripped) is not
+      an edit: the PA panels drop it, so the saved original stays as entered,
+      the panel writes nothing, and no source confirmation is cleared. A real
+      edit still clears the confirmation.
+    testRef: "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::PA residency panel keeps a confirmed payroll amount and its confirmation when tabbed through"
+    testRefs:
+      - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::PA completion panel keeps a confirmed other-state tax amount and its confirmation when tabbed through"
+      - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::PA resident credit panel keeps confirmed amounts and its packet when tabbed through"
+      - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::PA reciprocity panel keeps a confirmed PA withholding and both confirmations when tabbed through"
+      - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::PA return facts panel keeps confirmed payment amounts and the confirmation when tabbed through"
+      - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::PA care panel keeps confirmed care amounts and the confirmation when tabbed through"
+      - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::PA OID panel keeps confirmed 1099-OID amounts when tabbed through"
+      - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::401(k) plan record used by the PA paper keeps its confirmed total deferrals when tabbed through"
+      - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::PA rental expense panel keeps confirmed PA amounts when tabbed through"
+      - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::PA 2026 estimate review panel keeps a confirmed maximum expected wage when tabbed through"
+      - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::PA digital refund panel keeps confirmed filed-return amounts when tabbed through"
+      - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::PA reciprocal Ohio refund panel keeps confirmed Ohio amounts when tabbed through"
+      - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::PA union dues panel keeps a confirmed receipt amount when tabbed through"
+      - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx::PA royalty filed originals panel keeps confirmed filed federal amounts when tabbed through"
+  - line: "nonresident-home-state-payment-boundaries"
+    description: Hold nonresident payment histories outside the finite home-state method
+    formula: >-
+      Reject positive payments to a non-domicile state (unless they are only
+      withholding on W-2 wages with no PA services; see
+      part-year-outside-period-account), a no-paid status with
+      positive amounts, an actual paid status with only zero amounts, and
+      home-state W-2 withholding that does not reconcile with the account.
+      Existing resident-credit, refund, pending-account and settled-investment
+      packets keep their own source methods; a part-year mover's positive
+      history still requires its resident-credit source method unless the
+      dates allocate it wholly outside the PA residency period
+      (part-year-outside-period-account).
+    testRef: "tests/engine/state/pa-ordinary-movers-nonresidents.test.ts::PA ordinary nonresident holds unsupported home-state payment history: %s"
+  - line: "single-w2-mover-boundaries"
+    description: Conflicting mover facts and unsupported mover shapes reject explicitly
+    formula: >-
+      A claimed status that contradicts the domicile timeline, a December 31
+      PA school code after moving out, 183 or more total PA days with a PA
+      abode (Department one-move guidance versus 72 P.S. 7301(p) remains held
+      for human review), a payroll paid in one domicile period for services in
+      the other, and W-2 Box 16 that differs from the payroll-derived PA
+      compensation each reject with a specific message. Exception (adversarial
+      review item 6): a check paid in a later domicile period for PA services
+      only, with no reciprocal-state period on either side, is PA-source
+      compensation whether received as a resident or a nonresident (PA-40 IN
+      2025 page 42), so it is included and sourced to the service period.
+      Outbound PA-to-NC mover: 30,000.00 paid Jun 6 plus a 1,500.00 final check
+      paid Jun 20 for Jun 7 to 13 -> 1a 31500, 12 and 13 967. A cross-period
+      check that includes work outside PA still holds.
+    testRef: "tests/engine/state/pa-ordinary-movers-nonresidents.test.ts::PA ordinary single W-2 mover rejects conflicting facts: %s"
+    testRefs:
+      - "tests/engine/state/pa-adversarial-triage.test.ts::PA ordinary includes an outbound mover's final check for PA work paid after the move"
+      - "tests/engine/state/pa-adversarial-triage.test.ts::PA ordinary still holds a cross-period final check that includes work outside PA"
+  - line: "two-w2-residency-shapes"
+    description: "Compose two-employer W-2 returns for full-year residents, a part-year mover with a pre-move out-of-state job, and a nonresident with two PA worksites"
+    formula: |
+      PA-40 IN 2025 (SHA-256 e8996504a4302a65055e697ba6301a3e41a411a4802645a5fc5f653f7538c172),
+      Line 1a and pages 42-43: residents report all compensation; part-year residents report
+      compensation earned while a resident plus PA-source compensation while a nonresident;
+      nonresidents report compensation for services performed in PA. Withholding from every
+      W-2 is summed and rounded once; tax is 3.07% rounded to whole dollars.
+      Hand-derived: resident $50,000 + $30,000 wages and $120 interest = 80,120 x 3.07% =
+      2,459.684 -> 2,460, withholding $1,539 + $921 = 2,460; inbound NY-to-PA mover with a
+      $15,000 pre-move NY W-2 keeps line 1a at 24,000 and tax 737; DE commuter with $45,000 +
+      $8,000 PA wages = 53,000 x 3.07% = 1,627.10 -> 1,627, withholding $1,381.50 + $245.60 =
+      1,627.10 -> 1,627. The 2026 draft calculates the same amounts and stays non-filing.
+      A second W-2 whose Box 16 differs from its payroll, or pay received before a move for
+      later PA services, rejects.
+    testRef: "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA ordinary two W-2 %s composes the hand-derived PA-40 for %s"
+    testRefs:
+      - "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA ordinary two W-2 return rejects %s"
+  - line: "retirement-residency-and-year-holds"
+    description: "Retirement residency boundaries and the 2026 hold"
+    formula: |
+      2025 unmarried returns: the eligible code 7 exclusion (PA-40 IN 2025 p.13) applies to a
+      nonresident too (5000 excluded, 500 PA withholding kept); a part-year return needs the
+      actual resident periods to date each distribution (PA-40 IN 2025 p.42) and rejects
+      without them. The cost-recovery, nonresident-source and part-year split methods are
+      specified in spec/state/pa-retirement-sources.yaml. No 2026 retirement method is
+      qualified, so 2026 still rejects; the 2026 draft also holds 2025-method Schedule C
+      business packets for movers and nonresidents.
+    testRef: "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA retirement exclusion admits an eligible code 7 pension for a nonresident and holds a part-year one without resident periods"
+    testRefs:
+      - "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA retirement exclusion holds a 2026 pension until a 2026 method is qualified"
+      - "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA 2026 draft holds a %s for the %s shape"
+  - line: "nonresident-home-state-payment-guidance"
+    description: "Do not tell a nonresident commuter that home-state tax needs a PA credit method"
+    formula: |
+      PA-40 IN 2025 Line 22: the resident credit is for PA residents (and part-year
+      residents for their resident period). A full-year nonresident's tax paid to the
+      home state earns no PA credit, so once every positive other-state account is a
+      domicile state of a full-year nonresident, the completion step records the tax and
+      shows no "credit source method required" warning. A third-state account or a
+      part-year return keeps the warning.
+    testRef: "tests/apps/web/pa-nonresident-home-state-warning.test.ts::PA completion does not ask a nonresident commuter for a credit method for home-state tax"
+    testRefs:
+      - "tests/apps/web/pa-nonresident-home-state-warning.test.ts::PA completion keeps the credit method warning for %s"
+  - line: "elective-deferral-compensation"
+    description: "Count W-2 Box 12 elective deferrals as PA compensation and settle each neighbouring Box 12 code"
+    formula: |
+      PA-40 IN 2025 (rev 04-25) page 12, "Contributions": "The contributions you make
+      to your employer's sponsored retirement plan are PA-taxable compensation, even if
+      your contributions are not taxable for federal purposes or included in the state
+      wages shown on your W-2." PA PIT Guide, Gross Compensation chapter (pa.gov, read
+      2026-12-02), "Contributions to a Retirement Plan": "Employee contributions to any
+      retirement plan are always taxable as compensation"; "Employee Contributions -
+      Taxable": 401(k) and 403(b) cash or deferred contributions are "not excludable
+      from the employee's Pennsylvania income."
+      Codes D (401(k)), E (403(b)), F (SARSEP), G (457(b)) and S (SIMPLE) are left
+      out of Box 1 and included in Box 5 (General Instructions for Forms W-2 and W-3,
+      box 1 and box 12). They are admitted when Box 5 equals Box 1 plus those
+      deferrals exactly; PA compensation is then Box 1 plus the deferrals, the payroll
+      ledger reconciles to that amount, and Box 16 must equal the payroll's PA
+      compensation, so Box 16 below Box 1 plus the deferrals holds. A W-2 RW is not
+      required when Box 5 equals Box 16 (PA-40 IN 2025 page 11 item 6 requires it only
+      when Box 5 exceeds Box 16). Codes H (501(c)(18)(D)), AA and BB (designated Roth)
+      are already in Box 1 and are admitted with no adjustment; a code H amount
+      treated as outside Box 1 fails reconciliation and holds. Code W (HSA) holds with
+      its own message until a PA HSA contribution method exists. Code DD (cost of
+      employer-sponsored health coverage) is informational and never PA compensation:
+      72 P.S. 7301(d)(vi), quoted in the PA PIT Guide Gross Compensation chapter,
+      excludes "payments made by employers ... for employee benefit programs covering
+      hospitalization, sickness, disability or death"; the W-2 model carries the amount
+      and PA compensation, tax and withholding are unchanged by it.
+      Hand-derived: resident Box 1 77,000.00 + 3,000.00 = 80,000.00, with 120 interest
+      80,120 x 3.07% = 2,459.684 -> 2,460; PA-to-NC mover 29,500.00 + 2,000.00 =
+      31,500.00, x 3.07% = 967.05 -> 967; DE commuter 42,000.00 + 3,000.00 = 45,000.00,
+      x 3.07% = 1,381.50 -> 1,382. Private paper builds on the federal traditional
+      401(k) intake (federal/ordinary-w2-traditional-401k.yaml): without the confirmed
+      traditional non-SIMPLE plan record it holds at the identified federal step; with
+      it the PA-40 prints Box 16 while Form 1040 line 1a keeps Box 1. NY commuter Box 1
+      49,000.00 + 3,000.00 = Box 16 52,000.00 -> PA 1a 52000, tax 1596, no W-2 RW;
+      Form 1040 1a 49000. Inbound mover Box 1 51,000.00 + 3,000.00 = Box 5 54,000.00,
+      Box 16 24,000.00 -> W-2 RW line 2 3000 in A and B, finish 54000/24000/24000.
+      The federal intake also admits a non-SIMPLE 401(k) with designated Roth
+      (codes D and AA): NY commuter Box 1 49,000.00 including AA 1,000.00, D
+      3,000.00, Box 5 = Box 16 52,000.00 -> PA 1a 52000, tax 1596; Form 1040 1a
+      49000. The same commuter's W-2 with DD 9,123.45 prints 1a 52000, tax 1596.
+    irsRef: "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf; https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation; https://www.irs.gov/instructions/iw2w3"
+    testRef: "tests/engine/state/pa-elective-deferrals.test.ts::PA ordinary %s return counts a Box 12 %s elective deferral as compensation for %s"
+    testRefs:
+      - "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA ordinary counts a 401k elective deferral as compensation for %s"
+      - "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA ordinary rejects deferrals that do not explain the Box 1 to Box 5 difference"
+      - "tests/engine/state/pa-elective-deferrals.test.ts::PA ordinary admits Box 12 %s already reflected in Box 1 without an adjustment for %s"
+      - "tests/engine/state/pa-elective-deferrals.test.ts::PA ordinary holds a code H deferral treated as if it were outside Box 1"
+      - "tests/engine/state/pa-elective-deferrals.test.ts::PA ordinary holds %s"
+      - "tests/engine/state/pa-elective-deferrals.test.ts::PA ordinary carries a code DD health coverage amount without changing PA compensation for %s"
+      - "tests/apps/web/pa-private-w2-paper-residency.test.ts::holds a 401k deferral W-2 at the identified federal paper step without the plan record"
+      - "tests/apps/web/pa-private-w2-paper-residency.test.ts::prints Box 16 with the 401k deferral on the private PA-40 for a nonresident commuter after a save and reopen"
+      - "tests/apps/web/pa-private-w2-paper-residency.test.ts::prints the W-2 Reconciliation Worksheet with the 401k addition for a mover"
+      - "tests/apps/web/pa-private-w2-paper-residency.test.ts::prints the PA-40 for a commuter whose 401k has designated Roth code AA inside Box 1 and code D outside it"
+      - "tests/apps/web/pa-private-w2-paper-residency.test.ts::prints the commuter's PA-40 unchanged by a Box 12 code DD health coverage amount"

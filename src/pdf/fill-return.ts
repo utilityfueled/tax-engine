@@ -139,6 +139,7 @@ import {
 } from "./fill-form-8915-f.js";
 import { fillIL1040 } from "./fill-il-1040.js";
 import { fillPALocalEITReference } from "./fill-pa-local-eit.js";
+import { fillPALocalEITFinalReturnReview, type PreparedPALocalEITFinalReturnReview } from "./fill-pa-local-eit-final-return.js";
 import {
   fillPAScheduleNRHReference,
   shouldIncludePAScheduleNRHReferenceSummary,
@@ -441,6 +442,8 @@ export interface FillReturnOptions {
   paWorkingCreditReview?: PreparedPAWorkingCreditReview;
   /** Actual complete ordinary originals, privately prepared before redaction. */
   paOrdinaryReview?:PreparedPAOrdinaryReturnReview;
+  /** Spec: state/pa-local-eit-final-return.yaml#ordinary-integration. Prepared from unredacted originals. */
+  paLocalEITReview?: PreparedPALocalEITFinalReturnReview;
   /** Actual complete household and owned results, privately prepared before redaction. */
   paMarriedReview?:PreparedPAMarriedReturnReview;
   /** Current Ohio originals for the verified federal school district deduction. */
@@ -1513,6 +1516,8 @@ export async function fillReturn(
         const outputPathPAScheduleC = await fillPAScheduleCReference(result.stateReturns.pennsylvania.scheduleC, outputDir);
         filledForms.push(outputPathPAScheduleC);
       }
+      // Spec: state/pa-local-eit-final-return.yaml#review-pdf. Separate Act 32 returns, recalculated from current originals.
+      if (input.paLocalEITSources !== undefined) filledForms.push(await fillPALocalEITFinalReturnReview(input, outputDir, options.paLocalEITReview));
     } else if (input.taxpayer.address.state.toUpperCase() === "PA" && input.scheduleC) {
       const outputPathPAScheduleC = await fillPAScheduleCReference(
         calculatePAScheduleC({

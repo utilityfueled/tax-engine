@@ -2,8 +2,15 @@
 import { z } from 'zod';
 import { EicCurrentChildSourceSchema, EicResidenceDaysSchema } from './form-8862-sources.js';
 import { OhioReciprocalWageSourcesSchema } from './ohio-reciprocal-wage-sources.js';
+import { OhioEmployeeEntityTypeSchema, ohioEmployeeEntityFields } from './ohio-employee-entity.js';
 import { Ohio2026ResidentCreditSourcesSchema } from './ohio-2026-resident-credit-sources.js';
 import { W2StateLocalSourcesSchema } from './w2-state-local.js';
+/** Spec state/oh-employee-entity.yaml: the 2026 reciprocal employer entity original admits any employer form. */
+export const Ohio2026ReciprocalEmployerEntitySchema = OhioReciprocalWageSourcesSchema.shape.employerEntityOriginal.extend({
+  ...ohioEmployeeEntityFields,
+  entityType: z.enum([...OhioEmployeeEntityTypeSchema.options, 'pass_through_20_percent_owner']),
+  notPassThroughOrPEOConfirmed: z.literal(true).optional(),
+});
 export const Ohio2026OrdinaryStateSchema = W2StateLocalSourcesSchema.shape.stateRows.element.shape.state.exclude(['']);
 const reference = z.string().trim().min(1);
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -13,7 +20,14 @@ export const Ohio2026OrdinarySourcesSchema = z.object({
   originalFederalSources: z.record(z.string(), z.unknown()),
   allIncomeAndAdjustmentOriginalsIncludedConfirmed: z.literal(true),
   noOtherIncomeOrAdjustmentSourcesConfirmed: z.literal(true),
-  noQualifyingEitcChildrenConfirmed: z.literal(true),
+  /** Required unless a federal dependent review is present (spec state/oh-2026-household-draft.yaml). */
+  noQualifyingEitcChildrenConfirmed: z.literal(true).optional(),
+  /** Spec: state/oh-2026-household-draft.yaml. Dependents claimed on the federal return, one Ohio exemption each. */
+  federalDependentReview: z.strictObject({
+    sourceReference: reference,
+    dependentsClaimedOnFederalReturnConfirmed: z.literal(true),
+    allFederalDependentsIncludedConfirmed: z.literal(true),
+  }).optional(),
   noOtherOhioCreditSourcesConfirmed: z.literal(true),
   noOtherStateTaxOnOhioResidentIncomeConfirmed: z.literal(true),
   noTaxingSchoolDistrictResidencyConfirmed: z.literal(true),
@@ -27,7 +41,8 @@ export const Ohio2026OrdinarySourcesSchema = z.object({
   employmentOriginals: z.array(z.object({
     w2Index: z.number().int().nonnegative(), sourceReference: reference, sourceTaxYear: z.literal(2026),
     accountHolder: z.enum(['primary', 'spouse']), employerTin: reference, employerName: reference,
-    entityType: z.literal('c_corporation'), ordinaryEmployeeCompensationConfirmed: z.literal(true),
+    // Spec state/oh-employee-entity.yaml: any employer form; the employee's ownership decides (R.C. 5747.01(B)).
+    ...ohioEmployeeEntityFields, ordinaryEmployeeCompensationConfirmed: z.literal(true),
     allServiceAndPaymentPeriodsIncludedConfirmed: z.literal(true),
     serviceRows: z.array(z.object({
       sourceId: reference, sourceReference: reference, from: date, to: date, paymentDate: date,
@@ -40,7 +55,7 @@ export type Ohio2026OrdinarySources = z.infer<typeof Ohio2026OrdinarySourcesSche
 /** Spec: state/oh-2026-eic-employee-draft.yaml. Positive federal entitlement is recomputed. */
 export const OHIO_2026_EIC_EMPLOYEE_METHOD = 'oh-2026-eic-employee-draft-v1';
 export const Ohio2026EicEmployeeSourcesSchema = Ohio2026OrdinarySourcesSchema.omit({
-  noQualifyingEitcChildrenConfirmed: true, seniorCreditHistory: true,
+  noQualifyingEitcChildrenConfirmed: true, seniorCreditHistory: true, federalDependentReview: true,
 }).extend({
   methodId: z.literal(OHIO_2026_EIC_EMPLOYEE_METHOD),
   qualifyingChildReview: z.strictObject({
@@ -207,7 +222,10 @@ export const Ohio2026PaReciprocalSourcesSchema = Ohio2026OrdinarySourcesSchema.o
   methodId: z.literal('oh-2026-pa-reciprocal-employee-draft-v1'),
   reciprocalWageSources: OhioReciprocalWageSourcesSchema.extend({
     sourceTaxYear: z.literal(2026), payrollRows: OhioReciprocalWageSourcesSchema.shape.payrollRows.max(366),
+    employerEntityOriginal: Ohio2026ReciprocalEmployerEntitySchema,
   }),
+  /** Spec state/oh-pa-reciprocal-bank-interest.yaml: one ordinary bank account beside the reciprocal wages. */
+  bankInterestOriginal: Ohio2026BankInterestEmployeeSourcesSchema.shape.bankInterestOriginal.optional(),
 }).strict();
 
 /** Distinct paid Virginia originals; incompatible no-other-tax confirmations cannot coexist. */

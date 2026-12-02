@@ -1,3 +1,4 @@
+import { ohioEmployeeEntityHold } from './oh-employee-entity.js';
 import {Ohio2026EarnedSchoolDraftSourcesSchema} from '@/models/ohio-2026-earned-school-draft.js';
 import {calculateOhio2026SchoolDraftSource,readOhio2026SchoolSource,type Ohio2026SchoolSourceContext} from './oh-2026-school-source.js';
 /** Spec: state/oh-2026-return-draft.yaml. Finite current employee originals only. */
@@ -5,7 +6,10 @@ import Decimal from 'decimal.js';
 import {validateOhio2026OrdinaryPaymentSources} from './oh-2026-payment-source.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
-import { EicConfigSchema, Form1099DivSchema, Form1099IntSchema, TaxpayerSchema, W2Schema, StandardDeductionFactsSchema, type TaxYearInput } from '@/models/inputs.js';
+import { BusinessExpensesSchema, EicConfigSchema, Form1099DivSchema, Form1099IntSchema, ScheduleCInputSchema, TaxpayerSchema, W2Schema, StandardDeductionFactsSchema, type TaxYearInput } from '@/models/inputs.js';
+import { OHIO_2026_RESIDENT_BUSINESS_METHOD, Ohio2026ResidentBusinessSourcesSchema } from '@/models/ohio-2026-resident-business-draft.js';
+import { calculateScheduleC } from '@/engine/schedules/schedule-c.js';
+import { calculateScheduleSE } from '@/engine/schedules/schedule-se.js';
 import { OHIO_2026_PA_PART_YEAR_RECIPROCAL_METHOD, Ohio2026PaPartYearReciprocalSourcesSchema } from '@/models/ohio-2026-part-year-reciprocal-wage-sources.js';
 import {
   Ohio2026BankInterestEmployeeSourcesSchema, ohio2026BankInterestMethodByResidency, type Ohio2026BankInterestEmployeeSources,
@@ -26,6 +30,8 @@ import { calculateW2StateLocalSources } from '@/engine/forms/w2-state-local.js';
 import { calculateOhioITNRC } from './oh-it-nrc.js';
 import { currentLocalCivilDate } from '@/utils/civil-date.js';
 import { allocateOhioUnemploymentReceipts, assertOhio2026PrimaryResidencyDeclaration } from './oh-residency-source.js';
+import { calculateOhio2026PaWithholdingRefundSource, readOhio2026PaWithholdingRefundSource, type Ohio2026PaWithholdingRefundContext } from './oh-2026-pa-withholding-refund-source.js';
+import { OHIO_2026_PA_WITHHOLDING_REFUND_METHOD, Ohio2026PaWithholdingRefundSourcesSchema } from '@/models/ohio-2026-pa-withholding-refund.js';
 import { calculateOhio2026PartYearPaReciprocalWageSource, calculateOhio2026ReciprocalWageSource, readOhio2026ReciprocalWageSource, type Ohio2026ReciprocalWageContext } from './oh-2026-reciprocal-source.js';
 import { calculateOhio2026ResidentCreditSource, readOhio2026ResidentCreditSource, type Ohio2026ResidentCreditSourceContext } from './oh-2026-resident-credit-source.js';
 import { roundDollar } from '@/utils/decimal.js';
@@ -179,12 +185,15 @@ function qualifyTreasuryCoupon(input: TaxYearInput, facts: OhioResidencyFacts, o
 
 /** Spec: state/oh-2026-return-draft.yaml#bank-interest-method-residency. */
 function qualifyBankInterest(input: TaxYearInput, facts: OhioResidencyFacts,
-  source: Ohio2026BankInterestEmployeeSources | Ohio2026BankInterestAndDividendsSources) {
+  source: Pick<Ohio2026BankInterestEmployeeSources, 'bankInterestOriginal'> & { methodId: string }, beside?: 'pa_reciprocal' | 'pa_withholding_refund') {
   const [owner] = facts.owners;
   const { bankInterestOriginal: original } = source;
   if (input.taxpayer.filingStatus !== 'single' || owner?.accountHolder !== 'primary')
     fail('bank interest requires a single primary ordinary employee');
-  if (source.methodId !== ohio2026BankInterestAndDividendsMethodByResidency[owner.status]
+  // Spec state/oh-pa-reciprocal-bank-interest.yaml: beside the PA methods the domicile is the method's own (full-year PA
+  // nonresident, or full-year Ohio resident), checked by that method.
+  if (beside ? owner.status !== (beside === 'pa_reciprocal' ? 'nonresident' : 'full_year_resident')
+    : source.methodId !== ohio2026BankInterestAndDividendsMethodByResidency[owner.status]
     && source.methodId !== ohio2026BankInterestMethodByResidency[owner.status])
     fail('bank interest method and confirmed primary domicile differ');
   if (facts.unemploymentPaymentSource || facts.unemploymentPaymentSchedule)
@@ -293,6 +302,40 @@ function reconcileInvestmentCredits(
   return residentAmount;
 }
 
+/** Spec: state/oh-2026-resident-business-draft.yaml. One primary cash Schedule C beside the W-2s of a single full-year
+ * Ohio resident under 65. Returns the federal Schedule C net profit and the deductible half of self-employment tax. */
+const residentBusinessHeldExpenses = ['depreciation', 'amortization', 'section179Expense', 'depletion', 'idcsAmortization', 'idcsCurrentExpensing',
+  'wages', 'employeeBenefitPrograms', 'pensionAndProfitSharing', 'rentOnBusinessProperty', 'meals'] as const;
+const residentBusinessKeys = new Set(['accountHolder', 'businessName', 'businessCode', 'ein', 'accountingMethod', 'grossReceipts', 'returnsAndAllowances',
+  'costOfGoodsSold', 'otherIncome', 'expenses', 'isSST']);
+function qualifyResidentBusiness(input: TaxYearInput, facts: OhioResidencyFacts, remaining: string): { netProfit: Decimal; deductibleHalf: Decimal } {
+  const person = input.taxpayer;
+  if (person.filingStatus !== 'single' || person.spouse || !Array.isArray(person.dependents) || person.dependents.length) fail('the resident business draft is for a single filer with no dependents');
+  const owner = facts.owners[0], period = owner?.periods[0];
+  if (facts.owners.length !== 1 || !owner || owner.accountHolder !== 'primary' || owner.status !== 'full_year_resident' || owner.periods.length !== 1
+    || !period || period.domicileState !== 'OH' || period.from !== '2026-01-01' || period.to !== '2026-12-31') {
+    fail('the resident business draft is for a full-year Ohio resident for all of 2026; part-year and nonresident owners use the apportioned business draft');
+  }
+  day(person.primary.dateOfBirth);
+  if (person.primary.dateOfBirth < '1962-01-02') fail('the resident business draft is for an owner under 65 (the senior and retirement income credits are separate methods)');
+  if (facts.noBusinessIncomeConfirmed !== false) fail('the resident business draft needs the confirmed business income (noBusinessIncomeConfirmed false)');
+  if (remaining !== 'no_remaining_tax') fail('a 2026 balance due needs the IT/SD 2210 estimated-payment method, which is not published');
+  const c = input.scheduleC;
+  if (!c || !ScheduleCInputSchema.strict().safeParse(c).success || c.accountHolder !== 'primary' || c.accountingMethod !== 'cash') fail('the resident business draft takes one primary cash Schedule C');
+  if (Object.entries(c).some(([key, value]) => value !== undefined && !residentBusinessKeys.has(key)) || c.isSST === true
+    || !c.expenses || !BusinessExpensesSchema.strict().safeParse(c.expenses).success || !cash(c.expenses.carAndTruck ?? '0').isZero()) {
+    fail('home office, vehicle or other Schedule C elections need their separate methods');
+  }
+  const expenses = c.expenses;
+  for (const key of Object.keys(BusinessExpensesSchema.shape) as Array<keyof typeof expenses>) cash(expenses[key]);
+  if (residentBusinessHeldExpenses.some(key => !cash(expenses[key]).isZero())) fail('depreciation, amortization, payroll, rent, benefit-plan and meal expenses need their separate methods');
+  for (const key of ['grossReceipts', 'returnsAndAllowances', 'otherIncome'] as const) cash(c[key]);
+  if (!cash(c.costOfGoodsSold).isZero()) fail('home office, vehicle or other Schedule C elections need their separate methods');
+  const netProfit = calculateScheduleC(input, c).netProfit;
+  if (!netProfit.gt(0)) fail('a Schedule C loss needs its separate method');
+  return { netProfit, deductibleHalf: calculateScheduleSE(input, FEDERAL_2026_CONSTANTS, netProfit).deductibleHalf };
+}
+
 interface Projection {
   filingStatus: 'single' | 'married_filing_jointly';
   federalAgi: string; reciprocalWageExclusion?: string; residentCreditIncome?: string; residentCreditTaxPaid?: string; withholding: string; eligibleExemptions: number;
@@ -304,15 +347,20 @@ interface Projection {
   unemploymentWithholding?: string;
   primaryQualifyingIncome: string; spouseQualifyingIncome?: string;
   seniorCreditEligibleByAge?: true;
+  /** Confirmed federal dependents, one Ohio exemption each. */
+  federalDependents?: number;
   actualBalancePayment?: true;
   originalWithholding?: string;
+  /** Spec state/oh-2026-resident-business-draft.yaml: federal Schedule C net profit and deductible half SE, unrounded. */
+  residentBusiness?: { netProfit: string; deductibleHalf: string };
   residency: OhioResidencyFacts;
 }
 export interface Ohio2026OrdinaryContext {
   readonly methodId: 'oh-2026-ordinary-employee-draft-v1' | 'oh-2026-pa-reciprocal-employee-draft-v1' | 'oh-2026-va-resident-credit-employee-draft-v1'
     | 'oh-2026-earned-school-employee-draft-v1' | 'oh-2026-unemployment-employee-draft-v1' | 'oh-2026-treasury-coupon-employee-draft-v1'
     | Ohio2026BankInterestEmployeeSources['methodId'] | Ohio2026CashDividendEmployeeSources['methodId']
-    | Ohio2026BankInterestAndDividendsSources['methodId'] | Ohio2026EicEmployeeSources['methodId'] | typeof OHIO_2026_PA_PART_YEAR_RECIPROCAL_METHOD;
+    | Ohio2026BankInterestAndDividendsSources['methodId'] | Ohio2026EicEmployeeSources['methodId'] | typeof OHIO_2026_PA_PART_YEAR_RECIPROCAL_METHOD
+    | typeof OHIO_2026_PA_WITHHOLDING_REFUND_METHOD | typeof OHIO_2026_RESIDENT_BUSINESS_METHOD;
   readonly sourceCommitment: string;
 }
 const contexts = new WeakMap<Ohio2026OrdinaryContext, { currentDigest: string; projection: Projection }>();
@@ -325,6 +373,10 @@ export function readOhio2026OrdinarySource(context: Ohio2026OrdinaryContext, tax
 /** Derive exact source amounts; no caller tax/credit/payment projections are accepted. */
 export function calculateOhio2026OrdinarySource(input: TaxYearInput, raw: unknown): Ohio2026OrdinaryContext {
   return qualifyEmployee(input, raw);
+}
+/** Spec: state/oh-2026-resident-business-draft.yaml. The W-2s through this method plus one primary cash Schedule C. */
+export function calculateOhio2026ResidentBusinessEmployeeSource(input: TaxYearInput, raw: unknown): Ohio2026OrdinaryContext {
+  return qualifyEmployee(input, raw, { residentBusiness: true });
 }
 export function calculateOhio2026EicEmployeeSource(input: TaxYearInput, raw: unknown): Ohio2026OrdinaryContext {
   return qualifyEmployee(input, raw, { employeeEic: true });
@@ -351,6 +403,10 @@ export function calculateOhio2026BankInterestAndDividendsSource(input: TaxYearIn
 export function calculateOhio2026PaReciprocalEmployeeSource(input: TaxYearInput, raw: unknown): Ohio2026OrdinaryContext {
   return qualifyEmployee(input, raw, { reciprocal: calculateOhio2026ReciprocalWageSource(input, raw) });
 }
+/** Full-year Ohio resident with PA withholding refunded by PA. Spec: state/oh-pa-reciprocal-withholding-refund.yaml. */
+export function calculateOhio2026PaWithholdingRefundResidentSource(input: TaxYearInput, raw: unknown): Ohio2026OrdinaryContext {
+  return qualifyEmployee(input, raw, { paWithholdingRefund: calculateOhio2026PaWithholdingRefundSource(input, raw) });
+}
 /** Separately qualify documented move-period reciprocity. */
 export function calculateOhio2026PartYearPaReciprocalEmployeeSource(input: TaxYearInput, raw: unknown): Ohio2026OrdinaryContext {
   return qualifyEmployee(input, raw, { reciprocal: calculateOhio2026PartYearPaReciprocalWageSource(input, raw) });
@@ -368,16 +424,19 @@ export function calculateOhio2026EarnedSchoolEmployeeSource(input:TaxYearInput,r
  const school=calculateOhio2026SchoolDraftSource(input,parsed.data.schoolSources,currentTiming.asOfDate);
  return qualifyEmployee(input,raw,{school});
 }
-function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, residentCredit, school, unemployment, treasuryCoupon, bankInterest, cashDividend, employeeEic }: {
-  reciprocal?: Ohio2026ReciprocalWageContext; residentCredit?: Ohio2026ResidentCreditSourceContext;
-  school?: Ohio2026SchoolSourceContext; unemployment?: true; treasuryCoupon?: true; bankInterest?: true; cashDividend?: true; employeeEic?: true;
+function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, residentCredit, school, unemployment, treasuryCoupon, bankInterest, cashDividend, employeeEic, paWithholdingRefund, residentBusiness }: {
+  reciprocal?: Ohio2026ReciprocalWageContext; residentCredit?: Ohio2026ResidentCreditSourceContext; paWithholdingRefund?: Ohio2026PaWithholdingRefundContext;
+  school?: Ohio2026SchoolSourceContext; unemployment?: true; treasuryCoupon?: true; bankInterest?: true; cashDividend?: true; employeeEic?: true; residentBusiness?: true;
 } = {}): Ohio2026OrdinaryContext {
   const { scheduleBPartThree: _disclosure, ...input } = taxInput;
   const partYearExclusion = reciprocal ? readOhio2026ReciprocalWageSource(reciprocal, input, raw) : undefined;
   const partYearReciprocal = partYearExclusion !== undefined;
   const paidResident = residentCredit ? readOhio2026ResidentCreditSource(residentCredit, input, raw) : undefined;
   if (reciprocal && residentCredit) fail('reciprocal and resident credit methods cannot overlap');
-  const schema = school ? Ohio2026EarnedSchoolDraftSourcesSchema
+  if (paWithholdingRefund) readOhio2026PaWithholdingRefundSource(paWithholdingRefund, input, raw);
+  if (paWithholdingRefund && (reciprocal || residentCredit || school || unemployment || treasuryCoupon || bankInterest || cashDividend || employeeEic)) fail('the PA withholding refund method cannot overlap other methods');
+  const schema = residentBusiness ? Ohio2026ResidentBusinessSourcesSchema : school ? Ohio2026EarnedSchoolDraftSourcesSchema
+    : paWithholdingRefund ? Ohio2026PaWithholdingRefundSourcesSchema
     : partYearReciprocal ? Ohio2026PaPartYearReciprocalSourcesSchema : reciprocal ? Ohio2026PaReciprocalSourcesSchema
     : residentCredit ? Ohio2026VaResidentCreditSourcesSchema : unemployment ? Ohio2026UnemploymentEmployeeSourcesSchema
     : treasuryCoupon ? Ohio2026TreasuryCouponEmployeeSourcesSchema
@@ -389,6 +448,7 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
   const payment = OhioPaymentFactsSchema.safeParse(input.ohioPayments);
   if (!parsed.success || !resident.success || !payment.success) fail('complete confirmed current source packets required');
   const source = parsed.data, facts = resident.data, payments = payment.data;
+  const business = residentBusiness ? qualifyResidentBusiness(input, facts, payments.remainingTaxPayment.status) : undefined;
   const childReview = 'qualifyingChildReview' in source ? source.qualifyingChildReview : undefined;
   if(school){const whole=Ohio2026EarnedSchoolDraftSourcesSchema.parse(raw);readOhio2026SchoolSource(school,input,whole.schoolSources);if(digest(whole.employmentOriginals)!==digest(whole.schoolSources.employmentOriginals))fail('school and state actual employment originals differ');}
   const taxpayer = TaxpayerSchema.strict().safeParse(input.taxpayer);
@@ -396,9 +456,26 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
   if (!taxpayer.success || !standard.success || input.taxpayer.taxYear !== 2026 || facts.taxYear !== 2026 || payments.taxYear !== 2026) fail('actual current2026 taxpayer and source year required');
   const filingStatus = input.taxpayer.filingStatus;
   if (!['single', 'married_filing_jointly'].includes(filingStatus)) fail('other filing statuses need their separate actual method');
+  const dependentReview = 'federalDependentReview' in source ? source.federalDependentReview : undefined;
   if (childReview) {
     if (filingStatus !== 'single' || input.taxpayer.dependents?.length !== 1) fail('this EIC method requires a single filer with one actual dependent');
-  } else if (!Array.isArray(input.taxpayer.dependents) || input.taxpayer.dependents.length) fail('actual no-dependent and no EITC-child cohort required');
+  } else if (!Array.isArray(input.taxpayer.dependents)) fail('actual no-dependent and no EITC-child cohort required');
+  else if (input.taxpayer.dependents.length) {
+    // Spec state/oh-2026-household-draft.yaml: one exemption per dependent claimed on the federal return (RC5747.025).
+    if (schema !== Ohio2026OrdinarySourcesSchema) fail('dependents require the ordinary employee method');
+    if (!dependentReview) fail('dependents require the confirmed federal dependent review');
+    if (input.taxpayer.dependents.length > 20) fail('a bounded actual dependent inventory is required');
+    const identities = new Set([input.taxpayer.primary.ssn, input.taxpayer.spouse?.ssn].filter(ssn => ssn !== undefined).map(tin));
+    for (const dependent of input.taxpayer.dependents) {
+      if (!dependent.firstName.trim() || !dependent.lastName.trim() || !/^\d{9}$/.test(tin(dependent.ssn)) || identities.has(tin(dependent.ssn))) fail('distinct actual dependent identities required');
+      identities.add(tin(dependent.ssn));
+      day(dependent.dateOfBirth);
+      if (dependent.dateOfBirth > '2026-12-31') fail('an actual dependent born by the end of 2026 is required');
+      if (dependent.qualifiesForCTC !== true && dependent.qualifiesForODC !== true) fail('each dependent must be a claimed federal dependent with the child tax credit or the credit for other dependents');
+    }
+  } else if (dependentReview) fail('a federal dependent review requires actual dependents');
+  else if (!('noQualifyingEitcChildrenConfirmed' in source) || source.noQualifyingEitcChildrenConfirmed !== true) fail('actual no-dependent and no EITC-child cohort required');
+  const dependentCount = childReview ? 0 : input.taxpayer.dependents.length;
   const holders: Array<'primary' | 'spouse'> = filingStatus === 'married_filing_jointly' ? ['primary', 'spouse'] : ['primary'];
   if (filingStatus === 'single' && input.taxpayer.spouse || filingStatus === 'married_filing_jointly' && !input.taxpayer.spouse) fail('actual filing owner composition differs');
   if (input.taxpayer.spouse && tin(input.taxpayer.primary.ssn) === tin(input.taxpayer.spouse.ssn)) fail('distinct actual joint owners required');
@@ -431,22 +508,32 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
   const allowed = new Set(['taxpayer', 'w2s', 'standardDeductionFacts', 'ohioResidency', 'ohioPayments']);
   if (childReview) allowed.add('eic');
   if (unemployment) allowed.add('form1099G');
-  if (treasuryCoupon || bankInterest) allowed.add('form1099Int');
+  // Spec state/oh-pa-reciprocal-bank-interest.yaml: an ordinary bank account beside the full-year PA methods.
+  const besidePa = ((reciprocal && !partYearReciprocal) || paWithholdingRefund) && 'bankInterestOriginal' in source && source.bankInterestOriginal !== undefined
+    ? (paWithholdingRefund ? 'pa_withholding_refund' as const : 'pa_reciprocal' as const) : undefined;
+  if (partYearReciprocal && Array.isArray(input.form1099Int) && input.form1099Int.length)
+    fail('bank interest (1099-INT) beside the part-year PA reciprocal method needs the move-date allocation of the bank credits next to the line 14 split, which is not built');
+  if (treasuryCoupon || bankInterest || besidePa) allowed.add('form1099Int');
   if (cashDividend) allowed.add('form1099Div');
+  if (business) allowed.add('scheduleC');
   for (const [key, value] of Object.entries(input)) {
     if (value === undefined || allowed.has(key)) continue;
     if(school)continue; // The current opaque school proof has independently checked every original key.
     if (federalDocumentCollections.has(key) && Array.isArray(value) && value.length === 0) continue;
+    // Spec state/oh-employee-entity.yaml#bank-interest-reciprocal: name the missing combination.
+    if (key === 'form1099Int' && (reciprocal || partYearReciprocal || paWithholdingRefund)) fail('bank interest (1099-INT) beside the PA reciprocal or PA withholding refund method needs its bank-interest original (the Form 1099-INT boxes and the dated bank credits)');
     fail('retained other originals require their separate actual method even at zero');
   }
   if (!Array.isArray(input.w2s) || !input.w2s.length || input.w2s.length > 20 || source.employmentOriginals.length !== input.w2s.length) fail('complete bounded current W2 and employment inventory required');
-  if (facts.allFederalSourcesIncludedConfirmed !== true || facts.noBusinessIncomeConfirmed !== true || facts.businessSources || !reciprocal && facts.reciprocalWageSources || facts.residentCreditSources
+  if (facts.allFederalSourcesIncludedConfirmed !== true || facts.noBusinessIncomeConfirmed !== !business || facts.businessSources || !reciprocal && facts.reciprocalWageSources || facts.residentCreditSources
     || (school ? facts.schoolDistrictStatus !== 'actual_district_sources_required' : facts.schoolDistrictStatus !== 'no_ohio_taxing_district_residency')) fail('business reciprocal resident-credit or school sources require their separate method');
   if (facts.owners.length !== holders.length || new Set(facts.owners.map(o => o.accountHolder)).size !== holders.length || holders.some(h => !facts.owners.some(o => o.accountHolder === h))) fail('complete actual current residency owners required');
   if (facts.owners.some(owner => owner.periods.some(period => !Ohio2026OrdinaryStateSchema.safeParse(period.domicileState).success))) fail('actual domestic domicile state required');
   const unemploymentAmounts = 'unemploymentOriginal' in source ? qualifyUnemployment(input, facts, source.unemploymentOriginal) : undefined;
   const coupon = 'treasuryCouponOriginal' in source ? qualifyTreasuryCoupon(input, facts, source.treasuryCouponOriginal) : undefined;
-  const bank = 'bankInterestOriginal' in source ? qualifyBankInterest(input, facts, source) : undefined;
+  const bank = besidePa && 'bankInterestOriginal' in source && source.bankInterestOriginal
+    ? qualifyBankInterest(input, facts, { methodId: source.methodId, bankInterestOriginal: source.bankInterestOriginal }, besidePa)
+    : 'bankInterestOriginal' in source && !besidePa && source.bankInterestOriginal ? qualifyBankInterest(input, facts, { methodId: source.methodId, bankInterestOriginal: source.bankInterestOriginal }) : undefined;
   const dividend = 'cashDividendOriginal' in source ? qualifyCashDividends(input, facts, source) : undefined;
   const federalInterestDividends = coupon ?? (bank?.box1 ?? new Decimal(0)).plus(dividend?.box1a ?? 0);
   const residentInterestDividends = coupon ?? (bank?.residentAmount ?? new Decimal(0)).plus(dividend?.residentAmount ?? 0);
@@ -456,8 +543,9 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
   let withholding = unemploymentAmounts?.ohioWithholding ?? new Decimal(0);
   const indexes = new Set<number>(), documentIds = new Set<string>();
   const originalW2References = new Set<string>();
-  const allowEmploymentBoundaryGaps = (schema === Ohio2026OrdinarySourcesSchema || childReview !== undefined)
-    && payments.remainingTaxPayment.status === 'no_remaining_tax';
+  // Spec state/oh-2026-household-draft.yaml: documented midyear jobs also carry the bank interest method and an actual balance payment.
+  const allowEmploymentBoundaryGaps = (schema === Ohio2026OrdinarySourcesSchema || childReview !== undefined || schema === Ohio2026BankInterestEmployeeSourcesSchema)
+    && ['no_remaining_tax', 'actual_payment'].includes(payments.remainingTaxPayment.status);
   const yearStart = day('2026-01-01'), nextYearStart = day('2027-01-01');
   for (const employment of source.employmentOriginals) {
     const index = employment.w2Index, w2 = input.w2s[index];
@@ -466,6 +554,9 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
     const owner = facts.owners.find(o => o.accountHolder === employment.accountHolder);
     const employerTin = tin(w2.employer.ein);
     if (!owner || !/^\d{9}$/.test(employerTin) || tin(employment.employerTin) !== employerTin || identity(employment.employerName) !== identity(w2.employer.name)) fail('actual current employer identity differs');
+    // Spec state/oh-employee-entity.yaml: an ordinary employee of any employer form; a 20%-or-more pass-through owner holds.
+    const entityHold = ohioEmployeeEntityHold(employment, reciprocal || partYearReciprocal ? 'reciprocal' : 'ordinary');
+    if (entityHold) fail(entityHold);
     const reporting = w2.stateLocalSources;
     if (!reporting) fail('complete actual W-2 state and local source packet required');
     const actual = calculateW2StateLocalSources(input, index, reporting);
@@ -473,11 +564,23 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
     const originalKey = JSON.stringify([employment.accountHolder, employerTin, originalReference]);
     if (originalW2References.has(originalKey)) fail('reconcile a repeated W-2 original reference for the same taxpayer and employer');
     originalW2References.add(originalKey);
+    // Spec state/oh-2026-mover-nonresident-draft.yaml: the owner's other actual nonreciprocal domicile state
+    // may report its own withholding; it is never an Ohio payment and is bounded by non-Ohio-period payroll below.
+    const domicileRow = (row: { state: string; withheld: Decimal }) => !school && !residentCredit && !reciprocal && !paWithholdingRefund && !row.withheld.isZero()
+      && row.state !== 'OH' && !['IN', 'KY', 'MI', 'PA', 'WV'].includes(row.state) && owner.periods.some(period => period.domicileState === row.state);
     if ((!school && (actual.localRows.length || !cash(w2.localTaxWithheld).isZero() || !cash(w2.localWages).isZero()))
       || actual.stateRows.some(row => row.state !== 'OH' && !(residentCredit && row.state === 'VA')
-        && !(partYearReciprocal && row.state === 'PA') && !row.withheld.isZero())) fail('local school or other-state tax source requires its separate method');
+        && !((reciprocal || paWithholdingRefund) && row.state === 'PA') && !row.withheld.isZero() && !domicileRow(row))) fail('local school or other-state tax source requires its separate method');
+    const otherDomicileRowWages = actual.stateRows.filter(domicileRow).reduce((sum, row) => sum.plus(row.wages), new Decimal(0));
+    let nonOhioPeriodWages = new Decimal(0);
     withholding = withholding.plus(actual.stateRows.filter(row => row.state === 'OH').reduce((sum, row) => sum.plus(row.withheld), new Decimal(0)));
-    for (const key of ['socialSecurityTips', 'allocatedTips', 'box10DependentCareBenefits', 'box12CodeW', 'box12CodeD', 'box12CodeE', 'box12CodeF', 'box12CodeG', 'box12CodeH', 'box12CodeS', 'box12CodeAA', 'box12CodeBB', 'box12CodeEE', 'box12CodeT'] as const) if (!cash(w2[key]).isZero()) fail('actual nonspecial W2 boxes including known zero required');
+    // Spec state/oh-w2-box12-retirement-codes.yaml: elective deferrals (D, E, G, S) are already outside box 1 and
+    // designated Roth amounts (AA, BB) already inside it; Ohio line 1 is federal AGI, so they only need known amounts.
+    // Code W stays held: Ohio needs no HSA fact, but federal AGI (Ohio line 1) adds back employer contributions above
+    // the Form 8889 Part I limit, which turns on HDHP coverage months and type that this draft does not collect.
+    for (const key of ['box12CodeD', 'box12CodeE', 'box12CodeG', 'box12CodeS', 'box12CodeAA', 'box12CodeBB'] as const) cash(w2[key]);
+    if (!cash(w2.box12CodeW).isZero()) fail('box 12 code W employer HSA contributions need the separate Form 8889 method: federal AGI includes any code W amount above the Form 8889 Part I HDHP coverage limit');
+    for (const key of ['socialSecurityTips', 'allocatedTips', 'box10DependentCareBenefits', 'box12CodeF', 'box12CodeH', 'box12CodeEE', 'box12CodeT'] as const) if (!cash(w2[key]).isZero()) fail('actual nonspecial W2 boxes including known zero required');
     for (const key of ['federalWithheld', 'socialSecurityWages', 'socialSecurityWithheld', 'medicareWages', 'medicareWithheld'] as const) cash(w2[key]);
     if (w2.box12CodeQ !== undefined && cash(w2.box12CodeQ).gt(0)) fail('reported combat pay requires its separate military compensation method');
     if (w2.militaryService || (w2.box12CodeP !== undefined && !cash(w2.box12CodeP).isZero()) || w2.box12CodeTP !== undefined || w2.box12CodeTT !== undefined || w2.treasuryTippedOccupationCodes !== undefined) fail('special compensation requires its separate source method');
@@ -491,13 +594,22 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
       if (from < yearStart || (next !== undefined && from !== next) || to < from || to >= nextYearStart || paid >= nextYearStart || paid < to) {
         fail('complete unique current-year service and payment periods required');
       }
-      const period = owner.periods.find(p => row.from >= p.from && row.to <= p.to && row.paymentDate >= p.from && row.paymentDate <= p.to);
-      if (!period) fail('actual compensation crossing domicile periods needs its separate timing method');
+      // Spec state/oh-employee-entity.yaml#pay-crossing-move: IT NRC line 1 (2025 booklet p.36) takes compensation "paid to you
+      // while you were an Ohio resident", so a non-reciprocal paycheck whose service straddles the move or precedes it is
+      // classified by its payment date. The reciprocal methods keep service and payment inside one domicile period.
+      // A move from or to a reciprocity state (IN, KY, MI, PA, WV) keeps the strict rule: there line 14 follows where the
+      // pay was earned, and the booklet does not say how a straddling paycheck splits.
+      const reciprocityMove = reciprocal || partYearReciprocal || paWithholdingRefund
+        || owner.periods.some(p => ['IN', 'KY', 'MI', 'PA', 'WV'].includes(p.domicileState));
+      const period = owner.periods.find(p => row.from >= p.from && row.to <= p.to && row.paymentDate >= p.from && row.paymentDate <= p.to)
+        ?? (reciprocityMove ? undefined : owner.periods.find(p => row.paymentDate >= p.from && row.paymentDate <= p.to));
+      if (!period) fail('compensation whose service or payment crosses a move from or to a reciprocity state (IN, KY, MI, PA, WV) needs its separate reciprocal timing method (Schedule of Adjustments line 14 follows where the pay was earned)');
       if (!reciprocal && row.serviceState === 'OH' && ['IN', 'KY', 'MI', 'PA', 'WV'].includes(period.domicileState)) {
         fail('actual reciprocal compensation requires its separate current method');
       }
       const value = cash(row.wages);
       wages = wages.plus(value);
+      if (period.domicileState !== 'OH') nonOhioPeriodWages = nonOhioPeriodWages.plus(value);
       if (period.domicileState === 'OH') residentWages[employment.accountHolder] = residentWages[employment.accountHolder].plus(value);
       else if (row.serviceState === 'OH' && !partYearReciprocal) nonresidentWages[employment.accountHolder] = nonresidentWages[employment.accountHolder].plus(value);
       next = to + 86400000;
@@ -505,37 +617,53 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
     if ((!allowEmploymentBoundaryGaps && next !== nextYearStart) || !wages.eq(cash(w2.wages))) {
       fail('complete actual service wages differ from original W2');
     }
+    // Spec state/oh-official-review-hold.yaml#other-state-box16: another state's box 16 can exceed box 1 (NJ adds 403(b)
+    // and 457 deferrals); a W-2 paid only outside the Ohio period cannot overlap Ohio resident-period payroll.
+    if (otherDomicileRowWages.gt(nonOhioPeriodWages) && wages.gt(nonOhioPeriodWages)) fail('wages reported to another state overlap Ohio resident-period payroll; the resident credit requires its separate method');
     wageTotals[employment.accountHolder] = wageTotals[employment.accountHolder].plus(wages);
   }
   for (const owner of facts.owners) {
     if (!owner.amounts || owner.stateAdditions === undefined || owner.stateDeductions === undefined || owner.stateAdditions.length || owner.stateDeductions.length) fail('complete actual zero state adjustment and category sources required');
     for (const category of ohioNrcCategories) {
       const row = owner.amounts[category];
+      // Spec state/oh-2026-resident-business-draft.yaml: the full-year resident's Schedule C profit (other income) and
+      // deductible half SE (federal adjustments) are all resident amounts.
+      const businessAmount = category === 'otherIncome' ? business?.netProfit : category === 'federalAdjustments' ? business?.deductibleHalf : undefined;
       const actualFederal = category === 'wages' ? wageTotals[owner.accountHolder] : category === 'unemployment' ? unemploymentAmounts?.box1 ?? 0
-        : category === 'interestDividends' ? federalInterestDividends : 0;
+        : category === 'interestDividends' ? federalInterestDividends : businessAmount ?? 0;
       const actualResident = category === 'wages' ? residentWages[owner.accountHolder] : category === 'unemployment' ? unemploymentAmounts?.residentAmount ?? 0
-        : category === 'interestDividends' ? residentInterestDividends : 0;
+        : category === 'interestDividends' ? residentInterestDividends : businessAmount ?? 0;
       if (!cash(row.federalAmount).eq(actualFederal)
         || !cash(row.residentAmount).eq(actualResident)
-        || !cash(row.nonresidentOhioAmount).eq(category === 'wages' ? nonresidentWages[owner.accountHolder] : 0)) fail('current actual source categories and service allocation differ');
+        || !cash(row.nonresidentOhioAmount).eq(category === 'wages' ? nonresidentWages[owner.accountHolder] : 0)) {
+        fail(business ? 'the Ohio income allocation differs from the W-2 and Schedule C originals' : 'current actual source categories and service allocation differ');
+      }
     }
   }
   const federalWages = wageTotals.primary.plus(wageTotals.spouse);
-  const federalAgi = roundDollar(federalWages.plus(unemploymentAmounts?.box1 ?? 0).plus(federalInterestDividends));
+  const federalAgi = roundDollar(federalWages.plus(unemploymentAmounts?.box1 ?? 0).plus(federalInterestDividends)
+    .plus(business ? business.netProfit.minus(business.deductibleHalf) : 0));
   // Apply the exact statutory subtractions before rounding Ohio AGI.
   const ohioAgi = partYearReciprocal ? roundDollar(federalWages.minus(partYearExclusion))
     : coupon ? roundDollar(federalWages) : federalAgi;
-  const cutoff = filingStatus === 'married_filing_jointly' ? FEDERAL_2026_INDEXED.eitc.completedPhaseOutMFJ[0] : FEDERAL_2026_INDEXED.eitc.completedPhaseOutSingleHoH[0];
-  if (!childReview && (!cutoff || federalAgi.lt(cutoff))) fail('actual EITC requires its separate eligible-income method');
+  // With dependents, any of them could be an EITC child: require AGI past the three-or-more-child phaseout.
+  const childColumn = dependentCount ? 3 : 0;
+  const cutoff = filingStatus === 'married_filing_jointly' ? FEDERAL_2026_INDEXED.eitc.completedPhaseOutMFJ[childColumn] : FEDERAL_2026_INDEXED.eitc.completedPhaseOutSingleHoH[childColumn];
+  if (!childReview && (!cutoff || federalAgi.lt(cutoff))) {
+    fail(dependentCount ? 'dependents with federal AGI below the completed 2026 EITC phaseout for three or more children need the separate EIC method' : 'actual EITC requires its separate eligible-income method');
+  }
   calculateOhioITNRC({ taxYear: 2026, filingStatus, federalAgi, ohioAgi, taxRemainingBeforeResidencyCredits: '0', residencyFacts: facts,
     expectedFederalCategories: Object.fromEntries(ohioNrcCategories.map(category => [category,
       category === 'wages' ? roundDollar(federalWages) : category === 'unemployment' ? unemploymentAmounts?.box1 ?? '0'
-        : category === 'interestDividends' ? roundDollar(federalInterestDividends) : '0'])) });
-  if (schema === Ohio2026OrdinarySourcesSchema || reciprocal || residentCredit || unemployment || treasuryCoupon || bankInterest || cashDividend || childReview) {
+        : category === 'interestDividends' ? roundDollar(federalInterestDividends)
+        : business && category === 'otherIncome' ? roundDollar(business.netProfit) : business && category === 'federalAdjustments' ? roundDollar(business.deductibleHalf) : '0'])) });
+  if (schema === Ohio2026OrdinarySourcesSchema || paWithholdingRefund || reciprocal || residentCredit || unemployment || treasuryCoupon || bankInterest || cashDividend || childReview || business) {
     assertOhio2026PrimaryResidencyDeclaration(input.taxpayer, facts);
   }
   const actualBalancePayment = payments.remainingTaxPayment.status === 'actual_payment';
-  if (actualBalancePayment && (reciprocal || residentCredit || unemployment || treasuryCoupon || bankInterest || cashDividend || childReview)) {
+  // Spec state/oh-pa-reciprocal-withholding-refund.yaml#ohio-balance-due-2026: an Ohio resident whose employer withheld
+  // PA tax instead of Ohio tax owes the Ohio balance; the statutory timely balance of at most 500 is admitted here.
+  if (actualBalancePayment && (reciprocal || residentCredit || unemployment || treasuryCoupon || cashDividend || childReview || business)) {
     fail('actual small balance payment needs the ordinary employee method');
   }
   const observedThrough = validateOhio2026OrdinaryPaymentSources(input, payments);
@@ -546,9 +674,11 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
   const currentDigest = digest({ input, sources: raw });
   const methodId = 'methodId' in source ? source.methodId : 'oh-2026-ordinary-employee-draft-v1';
   const context: Ohio2026OrdinaryContext = Object.freeze({ methodId, sourceCommitment: currentDigest });
-  contexts.set(context, { currentDigest, projection: { ...(actualBalancePayment ? {actualBalancePayment: true as const, originalWithholding: withholding.toFixed()} : {}), filingStatus: filingStatus as Projection['filingStatus'], federalAgi: federalAgi.toFixed(), ...(reciprocal ? { reciprocalWageExclusion: partYearExclusion ?? federalAgi.toFixed() } : {}), ...(paidResident ? { residentCreditIncome: paidResident.income, residentCreditTaxPaid: paidResident.taxPaid } : {}), withholding: roundDollar(withholding).toFixed(), eligibleExemptions: holders.length + (federalEic === undefined ? 0 : 1),
+  contexts.set(context, { currentDigest, projection: { ...(actualBalancePayment ? {actualBalancePayment: true as const, originalWithholding: withholding.toFixed()} : {}), filingStatus: filingStatus as Projection['filingStatus'], federalAgi: federalAgi.toFixed(), ...(reciprocal ? { reciprocalWageExclusion: partYearExclusion ?? roundDollar(nonresidentWages.primary).toFixed() } : {}), ...(paidResident ? { residentCreditIncome: paidResident.income, residentCreditTaxPaid: paidResident.taxPaid } : {}), withholding: roundDollar(withholding).toFixed(), eligibleExemptions: holders.length + dependentCount + (federalEic === undefined ? 0 : 1),
+    ...(dependentCount ? { federalDependents: dependentCount } : {}),
     ...(federalEic === undefined ? {} : { federalEarnedIncomeCredit: federalEic.toFixed() }),
     ...(partYearReciprocal ? { partYearReciprocalOhioAgi: ohioAgi.toFixed() } : {}),
+    ...(business ? { residentBusiness: { netProfit: business.netProfit.toFixed(), deductibleHalf: business.deductibleHalf.toFixed() } } : {}),
     ...(coupon ? { treasuryCoupon: { deduction: coupon.toFixed(), ohioAgi: ohioAgi.toFixed() } } : {}),
     ...(unemploymentAmounts?.ohioWithholding.gt(0) ? { unemploymentWithholding: unemploymentAmounts.ohioWithholding.toFixed() } : {}),
     ...(bank ? { bankInterestOhioAllocation: bank.residentAmount.toFixed() } : {}),

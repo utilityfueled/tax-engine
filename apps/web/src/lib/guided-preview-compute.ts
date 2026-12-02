@@ -20,8 +20,10 @@ import { assertClaimOfRightStateMethod } from "@/engine/forms/claim-of-right";
 import { canUseOhioEstimatesForScheduleA, canUsePennsylvaniaPaymentsForScheduleA } from "@/engine/forms/state-tax-payment-year";
 import { buildOhioResidentReturnInput } from "@/engine/state/oh-input-adapter";
 import { calculateOhioResidentReturn } from "@/engine/state/oh-return";
+import { lookupOhio2025RegisteredDistrict } from "@/engine/state/oh-sd-100-district-register";
 import { buildGuidedOhioOverlay, buildGuidedStateOriginals, readGuidedPAMarriedDraft, tryBuildGuidedOhioStandaloneSchoolPreviewInput } from "./guided-state-engine-inputs";
 import { buildGuidedOhioPaymentFacts, guidedOhioScheduleAPaymentClaim } from "./guided-ohio-payment-facts";
+import { calculateGuidedPALocalEIT, type GuidedPALocalEITDraft } from "./guided-pa-local-eit-sources";
 import { buildGuidedOhioSchoolScheduleAOriginals, guidedOhioSchoolScheduleAPaymentClaim } from "./guided-ohio-school-district-facts";
 import { buildGuidedPAMarriedOrdinarySources } from "./guided-pa-married-ordinary-sources";
 import {
@@ -46,6 +48,7 @@ import {
   type GuidedPreviewMetrics,
   type StatePreviewMetrics,
   type SchoolDistrictPreviewMetrics,
+  type PALocalEITPreviewMetrics,
 } from "./guided-interview-bridge";
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
@@ -56,8 +59,22 @@ function decimalToString(val: { toString(): string }): string {
 
 type StatePreviewResult = Pick<GenericStateReturnResult, "stateCode" | "stateName" | "stateTax" | "refund" | "balanceDue" | "totalPayments"> & {
   schoolDistrict?: SchoolDistrictPreviewMetrics;
+  paLocalEIT?: PALocalEITPreviewMetrics;
   paNonpayableRefund?: string;
 };
+
+/** Spec: state/pa-local-eit-final-return.yaml#guided-interview. Display-only figures, or the hold message. */
+function guidedPALocalEITPreview(input: TaxYearInput, draft: GuidedPALocalEITDraft): PALocalEITPreviewMetrics {
+  try {
+    const result = calculateGuidedPALocalEIT(input, draft);
+    return { status: 'calculated', taxYear: result.taxYear, provisional: result.status === 'provisional_2026_review_only',
+      returns: result.returns.map(r => ({ psdCode: r.psdCode, municipality: r.municipality, collector: r.collector, from: r.from, through: r.through,
+        earnedIncome: r.line8.toFixed(0), tax: r.line9.toFixed(0), withholding: r.line10.toFixed(0), totalPayments: r.line13.toFixed(0),
+        refund: r.line14.toFixed(0), creditNextYear: r.line15.toFixed(0), taxDue: r.line19.toFixed(0) })) };
+  } catch (error) {
+    return { status: 'held', message: error instanceof Error ? error.message : 'Complete and confirm the local earned income tax records.' };
+  }
+}
 
 function projectPennsylvaniaRefund(taxYear: number, overpayment: Decimal, requestedRefund: Decimal): Pick<StatePreviewResult, 'refund' | 'paNonpayableRefund'> {
   // The 2025 PA-40 Line 29 instructions give a $1 minimum-issuance rule.
@@ -76,6 +93,7 @@ function extractStateMetrics(stateResult: StatePreviewResult): StatePreviewMetri
     stateAmountOwed: decimalToString(stateResult.balanceDue),
     stateWithholding: decimalToString(stateResult.totalPayments),
     ...(stateResult.schoolDistrict?{schoolDistrict:stateResult.schoolDistrict}: {}),
+    ...(stateResult.paLocalEIT?{paLocalEIT:stateResult.paLocalEIT}: {}),
     ...(stateResult.paNonpayableRefund === undefined ? {} : {paNonpayableRefund: stateResult.paNonpayableRefund}),
   };
 }
@@ -370,7 +388,10 @@ function runGuidedPreview(state: GuidedFlowState | null | undefined, onBlocked: 
               };
             }
           } else {
-            const currentOriginals = buildGuidedStateOriginals(taxInput, state);
+            // Spec: state/pa-local-eit-final-return.yaml#guided-interview. A held local return never hides the PA-40.
+            const stateData = state.sectionData["state-return"], localDraft = stateData?.paLocalEITSources;
+            const paState = localDraft && stateData ? { ...state, sectionData: { ...state.sectionData, "state-return": { ...stateData, paLocalEITSources: undefined } } } : state;
+            const currentOriginals = buildGuidedStateOriginals(taxInput, paState);
             const { taxYear, pa40, refundDisposition } = calculatePAOrdinaryReturn(
               currentOriginals, currentOriginals.paOrdinaryReturnFacts, currentOriginals.paOrdinaryReturnCompletionSources,
             );
@@ -378,6 +399,7 @@ function runGuidedPreview(state: GuidedFlowState | null | undefined, onBlocked: 
               stateCode, stateName: 'Pennsylvania', stateTax: pa40.netTaxLiability,
               balanceDue: pa40.totalAmountDue, totalPayments: pa40.totalPayments,
               ...projectPennsylvaniaRefund(taxYear, pa40.netOverpayment, refundDisposition.refund),
+              ...(localDraft ? { paLocalEIT: guidedPALocalEITPreview(currentOriginals, localDraft) } : {}),
             };
           }
         } else if (stateCode === "OH" && renderEvaluation && (
@@ -394,11 +416,14 @@ function runGuidedPreview(state: GuidedFlowState | null | undefined, onBlocked: 
           const ohio = calculateOhioResidentReturn(replayed?.adapted??buildOhioResidentReturnInput(currentOriginals,result,buildGuidedOhioOverlay(currentOriginals,state,result.taxExemptInterest)));
           const oh=ohio.it1040,sd=ohio.sd100,source=ohio.schoolDistrictSource,schoolPacket=currentOriginals.ohioSchoolDistrict;
           if(currentOriginals.ohioSchoolDistrict&&(!sd||!source))throw new Error('Actual required school district result is unavailable.');
-          if(sd&&source&&(source.district.districtNumber!=='0302'||!schoolPacket))throw new Error('Verified finite school district review context is unavailable.');
+          // Spec: state/oh-sd-100-district-register.yaml#guided-preview. The one page-3 column, or the non-taxing residence.
+          const column=source?(source.district??source.districts?.[0]):undefined,detail=sd?.districtDetails[0];
+          const shown=schoolPacket?lookupOhio2025RegisteredDistrict(column?.districtNumber??schoolPacket.residence.lookup.districtCode):undefined;
+          if(sd&&source&&(!schoolPacket||!shown||(source.districts?.length??0)>1||(column?(!detail||detail.districtNumber!==shown.code):sd.districtDetails.length!==0)))throw new Error('Verified finite school district review context is unavailable.');
           stateResult = { stateCode, stateName: "Ohio", stateTax: oh.line13_totalLiability,
             refund: oh.line26_refund, balanceDue: oh.line22_totalAmountDue, totalPayments: oh.line17_totalPayments,
-            ...(sd&&source&&schoolPacket?{schoolDistrict:{districtCode:'0302',districtName:'Hillsdale LSD',taxYear:schoolPacket.taxYear,taxType:'earned_income' as const,
-              earnedIncome:source.residentIncome.line33.toString(),tax:sd.line10_totalLiability.toString(),withholding:sd.line11_sdWithholding.toString(),
+            ...(sd&&source&&schoolPacket&&shown?{schoolDistrict:{districtCode:shown.code,districtName:shown.name,taxYear:schoolPacket.taxYear,taxType:shown.taxing?shown.taxType:'none' as const,
+              earnedIncome:(detail?.taxBase??new Decimal(0)).toString(),tax:sd.line10_totalLiability.toString(),withholding:sd.line11_sdWithholding.toString(),
               estimatedPayments:schoolPacket.payments.account.estimatedPaymentsCredited,priorCredit:schoolPacket.payments.account.priorCreditApplied,totalPayments:sd.line13_totalPayments.toString(),
               overpayment:sd.line19_overpayment.toString(),outgoingCarryforward:sd.line20_creditCarryforward.toString(),refund:sd.line21_refund.toString(),amountOwed:sd.line18_totalAmountDue.toString()}}: {}) };
         } else {

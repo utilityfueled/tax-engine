@@ -1,7 +1,7 @@
 "use client";
 import { oidAdjustmentFields, oidAmountFields, updateOidEntry, type OidEntryData, type OidPAFacts } from "@/lib/guided-oid-facts";
 import { BooleanFact, TextFact } from "./fact-fields";
-import { CurrencyField } from "./currency-field";
+import { CurrencyField } from "./source-currency-field";
 
 function Choice({ label, value, options, onChange }: { label: string; value: string | undefined; options: Array<[string, string]>; onChange: (value: string) => void }) {
   return <label className="guided-field"><span className="guided-field-label">{label}</span><select className="guided-input" value={value ?? ""} onChange={event => onChange(event.target.value)}><option value="">Confirm from actual records</option>{options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}</select></label>;

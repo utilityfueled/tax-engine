@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import type { GuidedFlowState } from "@/lib/guided-interview-flow";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
+import { d } from "@/utils/decimal.js";
 
 interface PaperCopyProps {
   state: GuidedFlowState;
@@ -17,8 +18,14 @@ interface PreparedCopy {
   workspace: ReturnWorkspaceRecord;
   asOf: string;
   pa40: string;
-  w2: string;
+  w2s: string[];
   amountDue: string;
+  necPhotocopies: Array<{ payer: string; amount: string }>;
+  scheduleC: boolean;
+  /** A reciprocal-state resident's refund claim: documents the taxpayer adds (PA-40 IN 2025 page 11). */
+  taxpayerAttachments: string[];
+  /** The PA-40 file ends with the statement of reciprocal-state residence (PA-40 IN 2025 page 11). */
+  residencyStatement: boolean;
 }
 
 function pdfURL(bytes: Uint8Array) {
@@ -48,7 +55,7 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
   useEffect(() => () => {
     if (prepared) {
       URL.revokeObjectURL(prepared.pa40);
-      URL.revokeObjectURL(prepared.w2);
+      for (const w2 of prepared.w2s) URL.revokeObjectURL(w2);
     }
   }, [prepared]);
 
@@ -60,7 +67,11 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
   const asOf = currentLocalCivilDate();
   const current = timing?.kind === "expected" && timing.asOfDate === asOf && timing.date >= asOf;
   const late = timing !== undefined && timing.date > "2026-04-15";
-  const usable = cacheWorkspaceId && current && confirmed && (!late || paySeparately);
+  const remaining = timing?.remainingTaxPayment;
+  const balance = !late && (remaining?.status === "expected_payment" || remaining?.status === "actual_payment")
+    && /^\d+(?:\.\d+)?$/u.test(remaining.amountAppliedToTax ?? "") && d(remaining.amountAppliedToTax ?? "0").gt(1) ? remaining.amountAppliedToTax : undefined;
+  const separatePayment = late || balance !== undefined;
+  const usable = cacheWorkspaceId && current && confirmed && (!separatePayment || paySeparately);
   const latest = prepared?.state === state && prepared.workspace === workspace && prepared.asOf === asOf ? prepared : null;
   function edit() {
     setPrepared(null);
@@ -77,12 +88,24 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
       const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
       const blank = await fetch(templateURL, { cache: "no-store" });
       if (!blank.ok) throw new Error("The official 2025 PA-40 is unavailable for this private rehearsal.");
+      // The PA-40 W-2 RW is attached only when a W-2's Medicare wages exceed its PA wages.
+      const worksheet = await fetch(templateURL.replace("form=pa-40", "form=pa-40-w2-rw"), { cache: "no-store" }).catch(() => null);
+      // PA Schedule A is attached only when Schedule A Lines 2 to 15 carry an amount.
+      const scheduleA = await fetch(templateURL.replace("form=pa-40", "form=pa-schedule-a"), { cache: "no-store" }).catch(() => null);
+      // PA Schedule C is attached only for the business confirmed at the federal Schedule C step.
+      const scheduleC = await fetch(templateURL.replace("form=pa-40", "form=pa-schedule-c"), { cache: "no-store" }).catch(() => null);
       const packet = await prepareSavedPennsylvaniaW2PaperPacket({
         state, workspace, cacheWorkspaceId, template: new Uint8Array(await blank.arrayBuffer()),
-        paper: { daytimeTelephone, suffix, paperIdentityConfirmed: confirmed, payment: late && paySeparately ? "mypath" : "none" },
+        ...(worksheet?.ok ? { w2rwTemplate: new Uint8Array(await worksheet.arrayBuffer()) } : {}),
+        ...(scheduleA?.ok ? { scheduleATemplate: new Uint8Array(await scheduleA.arrayBuffer()) } : {}),
+        ...(scheduleC?.ok ? { scheduleCTemplate: new Uint8Array(await scheduleC.arrayBuffer()) } : {}),
+        paper: { daytimeTelephone, suffix, paperIdentityConfirmed: confirmed, payment: separatePayment && paySeparately ? "mypath" : "none" },
       });
       if (request.current !== id) return;
-      setPrepared({ state, workspace, asOf, pa40: pdfURL(packet.pa40), w2: pdfURL(packet.wageStatement), amountDue: packet.payment.amountDue });
+      setPrepared({ state, workspace, asOf, pa40: pdfURL(packet.pa40), w2s: packet.wageStatements.map(pdfURL), amountDue: packet.payment.amountDue,
+        necPhotocopies: packet.necPhotocopies, scheduleC: Boolean(packet.scheduleC),
+        taxpayerAttachments: packet.reciprocalRefund?.attachments.filter(attachment => !attachment.provided).map(attachment => attachment.document) ?? [],
+        residencyStatement: Boolean(packet.reciprocalRefund) });
     } catch (failure) {
       if (request.current === id) setError(failure instanceof Error ? failure.message : "Unable to prepare the Pennsylvania paper return.");
     } finally {
@@ -93,7 +116,7 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
   return (
     <section aria-label="Private Pennsylvania paper return">
       <h3>2025 Pennsylvania PA-40</h3>
-      <p>Prepare the two-page state return and original W-2 for a single, full-year Pennsylvania resident.</p>
+      <p>Prepare the state return and original W-2s for a single filer with one or two employers who was a full-year resident, part-year resident or nonresident of Pennsylvania.</p>
       {!current ? <p role="status">In State Return, confirm your account information through today and your expected filing date.</p> :
         <fieldset disabled={pending}>
           <legend>Confirm your Pennsylvania print details</legend>
@@ -101,6 +124,8 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
           <label>Name suffix, if any <input value={suffix} onChange={event => { edit(); setSuffix(event.target.value); }} /></label>
           {late && <label><input type="checkbox" checked={paySeparately} onChange={event => { edit(); setPaySeparately(event.target.checked); }} />
             I will pay the $5 late filing penalty separately through myPATH.</label>}
+          {balance !== undefined && <label><input type="checkbox" checked={paySeparately} onChange={event => { edit(); setPaySeparately(event.target.checked); }} />
+            I will pay the ${balance} balance due separately through myPATH by April 15, 2026.</label>}
           <label><input type="checkbox" checked={confirmed} onChange={event => { setPrepared(null); setConfirmed(event.target.checked); }} />
             I checked my telephone and suffix against my paper return details.</label>
           <button type="button" className="utility-button" disabled={!usable || pending} onClick={() => void prepare()}>
@@ -109,9 +134,15 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
         </fieldset>}
       {error && <p role="alert">{error}</p>}
       {latest && <>
-        <p>Print both files. Sign and date page two and include the W-2 with the state return.</p>
-        <p><a href={latest.pa40} download="2025-PA-40.pdf">Download PA-40</a> · <a href={latest.w2} download="2025-PA-W-2.pdf">Download original W-2</a></p>
-        <p>PA-40 payment due: ${latest.amountDue}.{late && " Make your selected payment separately through myPATH."} Check your local earned income tax filing obligation separately.</p>
+        <p>Print every file. Sign and date page two and include {latest.w2s.length > 1 ? "each W-2 and the compensation statement page" : "the W-2"} with the state return.</p>
+        <p><a href={latest.pa40} download="2025-PA-40.pdf">Download PA-40</a>{latest.w2s.map((w2, index) => <span key={w2}> · <a href={w2}
+          download={latest.w2s.length > 1 ? `2025-PA-W-2-${index + 1}.pdf` : "2025-PA-W-2.pdf"}>Download original W-2{latest.w2s.length > 1 ? ` ${index + 1}` : ""}</a></span>)}</p>
+        {latest.scheduleC && <p>The PA-40 file includes PA Schedule C after the PA-40 pages.</p>}
+        {latest.necPhotocopies.map(nec => <p key={nec.payer + nec.amount}>Include a photocopy of the 1099-NEC from {nec.payer} (${nec.amount}) with the state return.</p>)}
+        {latest.residencyStatement && <p>The PA-40 file includes your statement of residence in the reciprocal state after the PA-40 pages.</p>}
+        {latest.taxpayerAttachments.length > 0 && <><p>To claim the refund of Pennsylvania tax withheld, also include these documents of your own (PA-40 instructions, page 11):</p>
+          <ul>{latest.taxpayerAttachments.map(document => <li key={document}>{document}</li>)}</ul></>}
+        <p>PA-40 payment due: ${latest.amountDue}.{separatePayment && " Make your selected payment separately through myPATH."} Check your local earned income tax filing obligation separately.</p>
       </>}
     </section>
   );

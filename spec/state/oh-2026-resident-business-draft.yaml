@@ -1,0 +1,96 @@
+form: "OH 2026 full-year resident W-2 and Schedule C draft"
+fullName: "Provisional 2026 Ohio IT 1040 draft for a single full-year resident with W-2 wages and one cash Schedule C: Schedule of Business Income business income deduction and 3% business tax, nonbusiness tax on the rest"
+taxYear: 2026
+reference: "https://codes.ohio.gov/ohio-revised-code/section-5747.01"
+status: incomplete
+filingQualified: false
+sources:
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.01 (division (A)(28): business income deduction; division (B): business income; division (II): MAGI adds back the (A)(28) deduction)"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.02 (division (A)(3)(c): 2026 nonbusiness tax $332 plus 2.75% above $26,050; division (A)(4): 3% on taxable business income after unused exemptions)"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.025 (2026 exemptions; none at MAGI of $500,000 or more)"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.022 (exemption credit, MAGI less exemptions under $30,000)"
+  - "https://search-prod.lis.state.oh.us/api/v2/general_assembly_136/legislation/hb96/07_EN/pdf/ (Am. Sub. H.B. 96 as enrolled; pinned in spec/state/oh-2026-household-draft.yaml)"
+  - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf (2025 Schedule of Business Income lines 2 and 10-16, printed pages 26-27)"
+  - "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf (2026 DRAFT, SHA-256 44cd225a94dda4c0482ce3bd180bf9cf6e2a47601eab5475bdef842310922089, retrieved 2026-12-02)"
+  - "https://www.irs.gov/irb/2025-45_IRB (2026 Social Security wage base $184,500 used by the existing 2026 Schedule SE constants)"
+notes: |
+  Retrieved 2026-12-02. The statute settles every amount used here, so the draft booklet is
+  only a cross-check:
+  - R.C. 5747.01(A)(28): deduct business income up to $250,000 (single). The 2025 Schedule of
+    Business Income (booklet printed pages 26-27) computes it: line 2 federal Schedule C net
+    profit (the deductible half of self-employment tax is not netted), line 10 = total business
+    income, line 11 = lesser of line 10 and IT 1040 line 1, line 12 = $250,000, line 13 =
+    lesser of lines 11 and 12 (to Schedule of Adjustments), line 14 = line 11 - line 13,
+    line 15 = lesser of line 14 and IT 1040 line 5, line 16 = 3% of line 15. The 2026 draft
+    keeps Part 1 line 2 (Schedule C net profit, draft PDF page 32), Part 3 "Ohio taxes business
+    income at a flat 3% rate. See R.C. 5747.02(A)(4)" (draft PDF page 33) and moves the
+    deduction to Schedule of Adjustments line 16 ("Enter the amount from the Ohio Schedule of
+    Business Income, line 13", draft PDF page 25). The 2026 line numbers are a draft; the
+    engine keeps internal labels and no 2026 form is produced.
+  - R.C. 5747.02(A)(3)(c) and (A)(4) as amended by H.B. 96: nonbusiness tax zero through
+    $26,050, then $332 + 2.75% of the excess (draft PDF page 22 example: $68,050 -> $1,487);
+    business tax 3% of taxable business income after unused exemptions. Exemption $2,400 /
+    $2,150 / $1,900 by MAGI tier, none at MAGI >= $500,000 (draft PDF page 20 table). The
+    constants are the existing src/models/ohio-2026-baseline.ts values, pinned in
+    spec/state/oh-2026-household-draft.yaml; no constant changes.
+  - MAGI (R.C. 5747.01(II)) = Ohio AGI + the (A)(28) deduction, i.e. federal AGI here.
+  Federal pieces: Schedule C net profit and Schedule SE come from the existing engine with the
+  2026 indexed constants (FEDERAL_2026_CONSTANTS); each SE component is rounded to whole dollars
+  and the deductible half rounds once. Federal AGI = round(W-2 wages + net profit - half SE).
+  Ohio amounts are whole dollars (Schedule C line 2 is rounded once).
+  Scope: single, no dependents, under 65, full-year Ohio resident for all of 2026, W-2s admitted
+  by the existing 2026 ordinary employee method (same W-2, payroll, entity, withholding and
+  timing checks; the method is run on the wage originals alone), plus one primary cash
+  Schedule C with explicitly known expense classifications. Withholding must cover the tax:
+  a balance due needs the IT/SD 2210 estimated-payment method, and the 2026 IT/SD 2210 is not
+  published, so it holds. Every result is calculationStatus incomplete and filingQualified
+  false. Expected amounts were derived by hand before the engine ran.
+lines:
+  - line: "resident-business-under-cap"
+    description: "W-2 plus Schedule C under the $250,000 cap (all business income deducted)"
+    formula: |
+      W-2 52,418.36 (Ohio withheld 905.00). Schedule C gross 97,860.00 - other expenses 29,448.00 = 68,412.00.
+      SE: 68,412 x .9235 = 63,178.482; SS .124 x 63,178.482 = 7,834.13 -> 7,834 (base left 184,500 - 52,418.36 = 132,081.64);
+      Medicare .029 x 63,178.482 = 1,832.18 -> 1,832; SE 9,666; half 4,833.
+      Federal AGI round(52,418.36 + 68,412 - 4,833) = 115,997.36 -> 115,997.
+      Business income L2 68,412, L10 68,412, L11 min(68,412, 115,997) = 68,412, L12 250,000, L13 68,412 (deduction), L14 0.
+      Ohio AGI 115,997 - 68,412 = 47,585; MAGI 115,997 -> exemption 1,900; taxable nonbusiness 47,585 - 1,900 - 0 = 45,685;
+      tax 332 + .0275 x (45,685 - 26,050 = 19,635) = 871.9625 -> 872; business tax 0; MAGI less exemptions 114,097 >= 30,000,
+      no exemption credit; income tax 872; withholding 905; refund 33.
+    testRef: "tests/engine/state/oh-2026-resident-business-draft.test.ts::drafts the full-year resident W-2 and Schedule C example $label"
+  - line: "resident-business-over-cap"
+    description: "W-2 plus Schedule C above the $250,000 cap (3% business tax on the rest)"
+    formula: |
+      W-2 42,010.00 (Ohio withheld 3,000.00). Schedule C gross 412,905.00 - other expenses 125,265.00 = 287,640.00.
+      SE: 287,640 x .9235 = 265,635.54; SS .124 x (184,500 - 42,010 = 142,490) = 17,668.76 -> 17,669;
+      Medicare .029 x 265,635.54 = 7,703.43 -> 7,703; SE 25,372; half 12,686.
+      Federal AGI 42,010 + 287,640 - 12,686 = 316,964.
+      L2 287,640, L11 min(287,640, 316,964) = 287,640, L13 250,000, L14 37,640.
+      Ohio AGI 316,964 - 250,000 = 66,964; MAGI 316,964 -> exemption 1,900; IT 1040 line 5 = 65,064;
+      L15 min(37,640, 65,064) = 37,640; taxable nonbusiness 66,964 - 1,900 - 37,640 = 27,424;
+      nonbusiness tax 332 + .0275 x 1,374 = 369.785 -> 370; business tax .03 x 37,640 = 1,129.2 -> 1,129;
+      total 1,499; income tax 1,499; withholding 3,000; refund 1,501.
+    testRef: "tests/engine/state/oh-2026-resident-business-draft.test.ts::drafts the full-year resident W-2 and Schedule C example $label"
+  - line: "resident-business-magi-ceiling"
+    description: "MAGI of $500,000 or more: no exemption"
+    formula: |
+      W-2 120,000.00 (Ohio withheld 15,000.00). Schedule C gross 450,000.00 - other expenses 50,000.00 = 400,000.00.
+      SE: 400,000 x .9235 = 369,400; SS .124 x (184,500 - 120,000 = 64,500) = 7,998; Medicare .029 x 369,400 = 10,712.6 -> 10,713;
+      SE 18,711; half 9,355.5 -> 9,356. Federal AGI 120,000 + 400,000 - 9,356 = 510,644 (MAGI >= 500,000: exemption 0).
+      L11 400,000, L13 250,000, L14 150,000. Ohio AGI 260,644; L15 min(150,000, 260,644) = 150,000;
+      taxable nonbusiness 260,644 - 0 - 150,000 = 110,644; tax 332 + .0275 x 84,594 = 2,658.335 -> 2,658;
+      business tax 4,500; total 7,158; withholding 15,000; refund 7,842.
+    testRef: "tests/engine/state/oh-2026-resident-business-draft.test.ts::drafts the full-year resident W-2 and Schedule C example $label"
+  - line: "resident-business-holds"
+    description: "Combinations outside the method hold with a specific message"
+    formula: |
+      Hold: a part-year or nonresident owner (the apportioned NR/PY business draft is the separate method); a spouse-owned
+      Schedule C; an accrual-method Schedule C; a Schedule C loss; a positive depreciation, wages or rent expense; a home
+      office; an owner 65 or older; a 2026 balance due (withholding below the tax: IT/SD 2210 not published); a retained
+      Schedule C without the business method; a changed original after the snapshot; the business method with the
+      no-business confirmation still true; dependents.
+    testRef: "tests/engine/state/oh-2026-resident-business-draft.test.ts::holds the resident business neighbor $label"
+  - line: "resident-business-status"
+    description: "The draft never qualifies for filing and keeps private references out of the result"
+    formula: "calculationStatus incomplete, reviewStatus independent-review-pending, filingQualified false; no SSN, last name or source reference in the serialized result; the inputs are not mutated."
+    testRef: "tests/engine/state/oh-2026-resident-business-draft.test.ts::keeps the resident business draft non-filing and private"

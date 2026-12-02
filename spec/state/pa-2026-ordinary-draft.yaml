@@ -543,6 +543,34 @@ lines:
       - "https://www.legis.state.pa.us/WU01/LI/LI/US/HTM/1971/0/0002..HTM#19710002u332s"
       - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_rev-413i.pdf"
     testRef: "tests/engine/state/pa-2026-ordinary-draft.test.ts::PA2026 draft reconciles a timely actual nonresident small balance separately from return tax"
+  - line: "withheld-wage-balance-due"
+    description: "Show a balance due when every PA taxable dollar is W-2 compensation that was withheld on and the employer under-withheld"
+    formula: |
+      REV-413(I) 2026 requires estimated payments only for income not subject
+      to withholding. When PA taxable income equals PA compensation, every
+      W-2 with a PA row shows positive PA withholding, and there are no PA
+      payment receipts, rounded withholding below tax is an ordinary balance
+      due with no estimate or underpayment-interest dependency (adversarial
+      review item 5). The remaining-payment record must still equal fresh tax
+      due. Resident W-2 75,000.00, withholding 2,284.00: 75,000 x 3.07% =
+      2,302.50 -> 2,303; line 26 = 19 with an expected myPATH payment of 19.
+      A W-2 with zero PA withholding stays on the small-balance estimate
+      method; interest, dividends or business income beside the wages, and
+      payment receipts, still need withholding to cover tax. A full-year
+      nonresident's bank interest is not PA income, so that return is
+      wage-only. The draft is not filing eligible. Taxable income is compared
+      with the whole-dollar reported compensation it is built from, so W-2
+      cents do not keep a wage-only return held: reviewer taxpayer 3 (NY
+      commuter, Box 16 56,010.40, PA withheld 1,690.00) gives 1a 56010, 12
+      1720, 13 1690, 26 30; taxpayer 4 (two PA W-2s, 57,420.20 total,
+      1,743.95 withheld) gives 1a 57420, 12 1763, 13 1744, 26 19, the same
+      lines the reviewer gives for 2025.
+    sources:
+      - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_rev-413i.pdf"
+    testRef: "tests/engine/state/pa-adversarial-triage.test.ts::PA 2026 draft shows a balance due when all income is wages and the employer under-withheld"
+    testRefs:
+      - "tests/engine/state/pa-adversarial-triage.test.ts::PA 2026 draft still holds a balance due with %s"
+      - "tests/engine/state/pa-independent-reviewer-taxpayers.test.ts::%s 2026 draft matches the reviewer"
   - line: "part-year-actual-small-balance"
     description: "Apply the same documented no-installment balance method to a part-year resident"
     formula: |

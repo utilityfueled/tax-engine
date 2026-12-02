@@ -1,3 +1,4 @@
+import { ohioMoverReciprocity } from './oh-mover-reciprocity.js';
 import { buildOhioResidentCreditSource, type OhioResidentCreditSourceContext } from './oh-resident-credit-source.js';
 import { buildOhioSchoolDistrictSource, ohioOriginalFederalSources, type OhioSchoolDistrictSourceProjection, type OhioSchoolSourceHandoff } from './oh-sd-100-sources.js';
 import { ownsOhioPendingFederalResult, readOhioCurrentFederalCalculation, type OhioCurrentFederalCalculation } from './oh-source-adapter-invocation.js';
@@ -280,11 +281,11 @@ export function buildOhioResidencySource(
         if (!business && !d(ohio.qualifyingBusinessIncome).isZero())
             fail('business income cannot be inferred zero');
 
-        for (const owner of facts.owners) {
-            if (d(owner.amounts?.wages.nonresidentOhioAmount).gt(0) && owner.periods.some(period => ['IN','KY','MI','PA','WV'].includes(period.domicileState))) {
-                fail('actual reciprocal-period Ohio compensation requires its separate exemption allocation sources');
-            }
-        }
+        // Spec state/oh-mover-reciprocity.yaml: reciprocal-period Ohio compensation of a part-year resident is deducted on
+        // Schedule of Adjustments line 14. A 20% pass-through owner's pay is business income (R.C. 5733.40(A)(7)), which the
+        // required no-business confirmation already excludes.
+        if (ohioMoverReciprocity(facts) && facts.noBusinessIncomeConfirmed !== true)
+            fail('reciprocal-period Ohio compensation needs the confirmed no-business inventory (a 20 percent pass-through owner is business income)');
         const categoryTotals = Object.fromEntries(ohioNrcCategories.map(k => [k, new Decimal(0)])) as Record<OhioNrcCategory, Decimal>;
         const ownerTotals = new Map(facts.owners.map(o => [o.accountHolder, Object.fromEntries(ohioNrcCategories.map(k => [k, new Decimal(0)])) as Record<OhioNrcCategory, Decimal>]));
         const add = (owner: 'primary' | 'spouse' | undefined, category: OhioNrcCategory, value: Decimal) => { if (!owner || !ownerTotals.has(owner))
@@ -295,12 +296,19 @@ export function buildOhioResidencySource(
             add(b.accountHolder, 'interestDividends', d(b.interestIncome).plus(d(b.usSavingsBondInterest)));
         for (const b of input.form1099Div ?? [])
             add(b.accountHolder, 'interestDividends', d(b.ordinaryDividends));
+        // Spec: state/oh-pension-nonresident-official-review.yaml. IT NRC line 11 (booklet printed page 36):
+        // each 1099-R's federal taxable amount belongs to its owner's pensions category.
+        for (const r of input.form1099R ?? [])
+            add(r.accountHolder, 'pensions', d(r.taxableAmount ?? '0'));
         const unemployment = ordinaryUnemployment(input, fresh, facts);
         if (unemployment.gt(0)) add('primary', 'unemployment', unemployment);
         if(business) add('primary','federalAdjustments',business.deductibleHalf);
         const expected: Record<OhioNrcCategory, Decimal> = { wages: result.totalWages, capitalGains: result.capitalGainLoss, rentsRoyalties: new Decimal(0), gambling: new Decimal(0), interestDividends: result.totalInterest.plus(result.totalDividends), pensions: result.iraDistributionsTaxable.plus(result.pensionDistributionsTaxable), unemployment, otherIncome: result.otherIncome.minus(unemployment).minus(business?.worksheet.columnA ?? new Decimal(0)).plus(result.socialSecurityBenefitsTaxable), federalAdjustments: result.adjustmentsToIncome };
+        // Spec: state/oh-cents-source-rounding.yaml#source-binding. The cents originals must equal the
+        // federal cents category exactly (or round to a whole-dollar federal amount, as before); the IT NRC
+        // then receives the federal category rounded once, as federal 1040 prints it.
         for (const category of ohioNrcCategories) {
-            if (!roundDollar(categoryTotals[category]).eq(expected[category]))
+            if (!categoryTotals[category].eq(expected[category]) && !roundDollar(categoryTotals[category]).eq(expected[category]))
                 fail(`actual ${category} needs a separately qualified original classification`);
             for (const owner of facts.owners) {
                 const current=ownerTotals.get(owner.accountHolder);
@@ -317,7 +325,7 @@ export function buildOhioResidencySource(
         // accepts actual listed rows; no exclusions or depreciation are guessed here.
         if (!d(ohio.nonOhioStateLocalInterest).isZero() || !d(ohio.federalInterestExemptFromOhio).isZero() || !d(ohio.taxableSocialSecurity).isZero())
             fail('actual Ohio adjustment/exclusion allocations need their separate source method');
-        const probe = calculateOhioITNRC({ taxYear: ohio.taxYear, filingStatus: ohio.filingStatus, federalAgi: ohio.federalAgi, ohioAgi: business?.ohioAgi ?? ohio.federalAgi, taxRemainingBeforeResidencyCredits: '0', residencyFacts: facts, businessSource, expectedFederalCategories: expected });
+        const probe = calculateOhioITNRC({ taxYear: ohio.taxYear, filingStatus: ohio.filingStatus, federalAgi: ohio.federalAgi, ohioAgi: business?.ohioAgi ?? ohio.federalAgi, taxRemainingBeforeResidencyCredits: '0', residencyFacts: facts, businessSource, expectedFederalCategories: Object.fromEntries(ohioNrcCategories.map(category => [category, roundDollar(expected[category])])) as Record<OhioNrcCategory, Decimal> });
         if (!probe.line7.isZero() || !probe.line8.isZero())
             fail('actual Ohio adjustment allocation needs complete current adjustment source reconciliation');
     } else {

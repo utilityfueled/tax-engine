@@ -1,0 +1,58 @@
+form: "Ohio ordinary multiple-W-2 official review"
+fullName: "Finite 2025 single Ohio full-year, part-year and nonreciprocal nonresident review with up to seven W-2 originals"
+taxYear: 2025
+reference: "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+notes: |
+  Retrieved 2026-12-02; booklet SHA-256 931b21e7484ba96e561cf2346d8a7d2a8005bd990724b5903c9a90acede5f50e.
+  Printed page 17 (line 14): Ohio withholding comes from the Schedule of Ohio
+  Withholding, which lists each W-2 that reports Ohio income tax withheld. The
+  physical Schedule of Withholding Part B has seven W-2 rows; more statements
+  stay outside this method. A W-2 without Ohio withholding (for example the
+  other-state employer of a mover) is not listed. Every W-2 belongs to the single
+  primary taxpayer. A full-year resident's W-2s each report exactly one Ohio row
+  equal to box 1 wages; movers and nonresidents may also report their other
+  domicile state. Arithmetic follows the same 2025 brackets, exemption tiers and
+  IT NRC rules as spec/state/oh-mover-nonresident-official-review.yaml.
+  Expected values were derived by hand before reading engine output.
+lines:
+  - line: "resident-two-employers"
+    description: "Full-year Columbus resident with two Ohio employers"
+    formula: |
+      W-2 A $35,000 wages, $2,000 federal and $600 Ohio withheld; W-2 B $15,200,
+      $900 federal and $400 Ohio. AGI $50,200; exemption $2,150 (MAGI $40,001-$80,000);
+      taxable $48,050; tax $342 + 0.0275 x $22,000 = $947; no credits; Ohio
+      withholding $1,000; refund $53. Schedule of Withholding lists both W-2s.
+    testRef: "tests/pdf/oh-multiple-w2-official-review.test.ts::renders a full-year resident with two Ohio employers"
+  - line: "mover-two-employers"
+    description: "July 1 mover with a Virginia employer before and an Ohio employer after the move"
+    formula: |
+      Virginia W-2 $24,400 (VA row only, $900 VA); Columbus W-2 $36,600 ($800 Ohio).
+      Same return as the one-W-2 mover: tax $1,244, IT NRC .4000 and $498, tax after
+      credits $746, withholding $800, refund $54. Schedule of Withholding lists only
+      the Columbus W-2.
+    testRef: "tests/pdf/oh-multiple-w2-official-review.test.ts::renders the mover with separate Virginia and Ohio employers"
+  - line: "nonresident-two-employers"
+    description: "New York resident with a New York employer and a second employer's Ohio project"
+    formula: |
+      Buffalo W-2 $56,160 (NY only); project W-2 $14,040 with NY and Ohio rows and $350
+      Ohio withholding. Tax $1,497, IT NRC .8000 and $1,198, tax after credits $299,
+      withholding $350, refund $51. Schedule of Withholding lists only the project W-2.
+    testRef: "tests/pdf/oh-multiple-w2-official-review.test.ts::renders the New York nonresident with two employers"
+  - line: "seven-row-boundary"
+    description: "Seven W-2s fill every Schedule of Withholding Part B row"
+    formula: |
+      Seven W-2s of $5,000 with $50 Ohio withholding each. AGI $35,000; exemption
+      $2,400 (MAGI at most $40,000); taxable $32,600; tax $342 + 0.0275 x $6,550 =
+      $522.125, rounded $522; withholding $350; balance due $172 with the actual
+      April 15, 2026 payment record. Seven rows print; an eighth W-2 is rejected.
+    testRef: "tests/pdf/oh-multiple-w2-official-review.test.ts::fills all seven Schedule of Withholding W-2 rows"
+  - line: "held-statements"
+    description: "W-2 inventories outside the physical method keep only reference summaries"
+    formula: "Eight W-2s reject at header confirmation with an explicit seven-row message. Changed 2026-12-02 (adversarial F3, state/oh-official-review-hold.yaml#resident-w2-rows): a full-year resident W-2 whose Ohio row is below its box 1 wages now prints, with its box 16 on Schedule W."
+    testRef: "tests/pdf/oh-multiple-w2-official-review.test.ts::rejects eight W-2 originals at header confirmation"
+    testRefs:
+      - "tests/pdf/oh-multiple-w2-official-review.test.ts::prints official pages for a resident Ohio row below box 1 wages"
+  - line: "guided-packet"
+    description: "The guided interview carries each W-2 original into the review packet"
+    formula: "Saved and reopened interviews with two W-2s produce the same official review pages and amounts."
+    testRef: "tests/apps/web/oh-mover-nonresident-packet.test.ts::exports the guided %s review packet after save and reopen"

@@ -1295,13 +1295,21 @@ function buildGuidedSourceInput(state: GuidedFlowState, capturePassenger=false,c
 
 /** Display-only validated SD100 figures; no raw private source packet or received-refund assertion. */
 export interface SchoolDistrictPreviewMetrics {
-  districtCode:string;districtName:string;taxYear:number;taxType:'earned_income';earnedIncome:string;tax:string;
+  /** Spec: state/oh-sd-100-district-register.yaml#guided-preview. The page-3 column district, or the
+   * non-taxing residence ('none'); earnedIncome carries that column's tax base (line 33 or line 23). */
+  districtCode:string;districtName:string;taxYear:number;taxType:'earned_income'|'traditional'|'none';earnedIncome:string;tax:string;
   withholding:string;estimatedPayments:string;priorCredit:string;totalPayments:string;overpayment:string;
   outgoingCarryforward:string;refund:string;amountOwed:string;
 }
+/** Spec: state/pa-local-eit-final-return.yaml#guided-interview. Display-only Act 32 figures per municipality, or the hold. */
+export type PALocalEITPreviewMetrics =
+  | { status: 'held'; message: string }
+  | { status: 'calculated'; taxYear: number; provisional: boolean; returns: Array<{ psdCode: string; municipality: string; collector: string | null;
+      from: string; through: string; earnedIncome: string; tax: string; withholding: string; totalPayments: string; refund: string; creditNextYear: string; taxDue: string }> };
 export interface SingleStatePreviewMetrics {
   kind?: 'single-return';
   schoolDistrict?:SchoolDistrictPreviewMetrics;
+  paLocalEIT?: PALocalEITPreviewMetrics;
   stateCode: string;
   stateName: string;
   stateTax: string;

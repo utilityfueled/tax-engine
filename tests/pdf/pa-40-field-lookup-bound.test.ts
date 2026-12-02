@@ -78,7 +78,8 @@ it('batches PA40 identity and final married elections and resolves each selected
     { name: 'MORGAN', schoolCode: '02745', status: '/3', overpayment: '0' },
   ]);
   const batchedFields = new Set<string>([F.primarySSN, F.primaryFirstName, F.primaryLastName, F.addressLine1, F.city, F.state, F.zip, F.line20, F.line21, F.line29, F.line30, F.line31, F.dependents]);
-  expect(lookups.filter(name => batchedFields.has(name))).toEqual([F.dependents, F.dependents]);
+  // Neither owner claims Schedule SP, so line 19b is never written (spec pa-40.yaml review-schedule-sp-lines-only-when-claimed).
+  expect(lookups.filter(name => batchedFields.has(name))).toEqual([]);
   expect(lookups.filter(name => name === F.filingStatus || name === F.residencyStatus)).toEqual([
     F.filingStatus, F.residencyStatus, F.filingStatus, F.residencyStatus,
   ]);

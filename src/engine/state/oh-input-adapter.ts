@@ -744,6 +744,22 @@ export function mapFilingStatus(federalStatus: string): FilingStatus {
   }
 }
 
+/** Spec: pa-oh-reciprocity-limits.yaml. Local taxes are outside the PA/Ohio state agreement (R.C. 5747.05(A)(3)); route
+ * the two PA/Ohio local cases to the authority that refunds them instead of the generic district message. */
+function throwPennsylvaniaOhioLocalRouting(residency: OhioResidencyFacts, localRows: ReadonlyArray<{ localityName: string }>): void {
+  const owners = residency.owners;
+  const paResident = owners.length > 0 && owners.every(owner => owner.status === "nonresident" && owner.periods.every(period => period.domicileState === "PA"));
+  const ohioResident = owners.length > 0 && owners.every(owner => owner.status === "full_year_resident");
+  if (ohioResident && localRows.some(row => /^\s*PHILA(DELPHIA)?\b/iu.test(row.localityName))) {
+    throw new Error("Ohio actual local withholding: Philadelphia Wage Tax is a city tax, not Ohio withholding; the Pennsylvania-Ohio reciprocal agreement does not cover it and it is not an IT RC credit. Wage Tax withheld for days worked outside Philadelphia is refunded only by the City of Philadelphia through its Employee Wage Tax Refund Petition.");
+  }
+  const [row] = localRows;
+  if (paResident && row) {
+    const name = row.localityName.trim() || "The";
+    throw new Error(`Ohio actual local withholding: ${name} local tax withheld from a Pennsylvania resident is not Ohio income tax, the Pennsylvania-Ohio reciprocal agreement does not cover it, and it stays off the IT 1040. If it is Ohio municipal income tax, request any refund from that municipality's tax administrator (the city, RITA or CCA); it is not a PA-40 resident credit.`);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Main adapter
 // ---------------------------------------------------------------------------
@@ -764,6 +780,17 @@ export function buildOhioResidentReturnInput(
   const canonical=(taxInput as TaxYearInput&{ohioResidency?:OhioResidencyFacts}).ohioResidency;
   if(canonical&&overlay.residency&&JSON.stringify(canonical)!==JSON.stringify(overlay.residency))throw new Error("Ohio canonical and overlay residency originals conflict");
   const residency=canonical??overlay.residency;
+  // Spec state/oh-business-confirmation-conflict.yaml: never pick a side between a confirmed no-business inventory and business originals.
+  // Part-year and nonresident households already reject this pair through the IT NRC Section II/III guard.
+  if(residency?.noBusinessIncomeConfirmed===true&&residency.owners.every(owner=>owner.status==='full_year_resident')&&(taxInput.scheduleC||taxInput.scheduleF))throw new Error("Ohio actual residency sources: confirmed no business income conflicts with the Schedule C or Schedule F originals on this return");
+  // Spec state/oh-business-confirmation-conflict.yaml#other-business-originals: the same hold for the other business
+  // originals the school district source already names (1099-NEC, 1099-K, Schedule K-1, business crypto activity).
+  // A school district packet always confirms no self-employment, and its source holds the same list with its own message.
+  const crypto=taxInput.cryptoIncome;
+  const otherBusiness=[(taxInput.form1099Nec?.length??0)>0&&'1099-NEC',(taxInput.form1099K?.length??0)>0&&'1099-K',(taxInput.scheduleK1?.length??0)>0&&'Schedule K-1',
+    crypto!==undefined&&(crypto.isMiningBusiness||crypto.isStakingBusiness||crypto.nftTransactions.some(row=>row.isBusiness))&&'business crypto activity'].filter(Boolean);
+  if(residency?.noBusinessIncomeConfirmed===true&&residency.owners.every(owner=>owner.status==='full_year_resident')&&otherBusiness.length&&!taxInput.ohioSchoolDistrict)
+    throw new Error(`Ohio actual residency sources: confirmed no business income conflicts with the ${otherBusiness.join(', ')} originals on this return`);
   const canonicalPayments=(taxInput as TaxYearInput&{ohioPayments?:OhioPaymentFacts}).ohioPayments;
   if(canonicalPayments&&overlay.payments&&JSON.stringify(canonicalPayments)!==JSON.stringify(overlay.payments))throw new Error('Ohio actual payment sources: canonical and overlay payment packets conflict');
   const paymentFacts=canonicalPayments??overlay.payments;
@@ -800,6 +827,7 @@ export function buildOhioResidentReturnInput(
     throw new Error("Ohio actual W2 withholding sources do not accept a scalar withholding override");
   }
   if (residency && !schoolDistrictFacts && actualW2Rows.some(source => source?.localRows.some(row => row.withheld.gt(0)))) {
+    throwPennsylvaniaOhioLocalRouting(residency, w2s.flatMap(w2 => w2.stateLocalSources?.localRows.filter(row => d(row.withheld).gt(0)) ?? []));
     throw new Error("Ohio actual local/school withholding requires separate district reconciliation");
   }
   const actualOhioW2Withholding = actualW2Rows.flatMap(source => source?.stateRows ?? [])
@@ -839,6 +867,34 @@ export function buildOhioResidentReturnInput(
           digitalCapitalInput.form1099B,
           form1099OIDs,
         ));
+  // Spec: state/oh-cents-source-rounding.yaml. Each Schedule of Withholding row (Part B W-2s, Part C
+  // 1099-Rs, Part D W-2Gs, Part E 1099-NECs, Part F 1099-Gs) is entered in whole dollars and Part A
+  // line 1 (IT 1040 line 14) totals those rows: round each statement, then add. The official schedule
+  // has no row for 1099-K/MISC/INT/DIV/B/DA/OID withholding, so a return with any of those keeps the
+  // earlier total rounding (spec: state/guided-ohio-digital-complete.yaml) until a row method exists.
+  const ohioWithholdingRoundedPerRow = (exactTotal: Decimal): Decimal => {
+    const unlisted = [
+      ...form1099Ks.map(form => extractOhioWithholding([], [], [], [form])),
+      ...form1099Miscs.map(form => extractOhioWithholding([], [], [], [], [], [], [form])),
+      ...form1099Ints.map(form => extractOhioWithholding([], [], [], [], [], [], [], [form])),
+      ...(taxInput.form1099Div ?? []).map(form => extractOhioWithholding([], [], [], [], [], [], [], [], [form])),
+      ...(digitalCapitalInput.form1099B ?? []).map(form => extractOhioWithholding([], [], [], [], [], [], [], [], [], [form])),
+      ...form1099OIDs.map(form => extractOhioWithholding([], [], [], [], [], [], [], [], [], [], [form])),
+    ];
+    if (unlisted.some(amount => !amount.isZero())) return roundDollar(exactTotal);
+    const rows = [
+      ...actualW2Rows.flatMap(source => source?.stateRows ?? []).filter(row => row.state === "OH").map(row => row.withheld),
+      ...legacyW2s.map(form => extractOhioWithholding([form])),
+      ...formW2Gs.map(form => extractOhioWithholding([], [form])),
+      ...form1099Gs.map(form => extractOhioWithholding([], [], [form])),
+      ...form1099Rs.map(form => extractOhioWithholding([], [], [], [], [form])),
+      ...form1099Necs.map(form => extractOhioWithholding([], [], [], [], [], [form])),
+    ];
+    if (!rows.reduce((total, row) => total.plus(row), new Decimal(0)).eq(exactTotal)) {
+      throw new Error("Ohio actual payment sources: Schedule of Withholding rows do not reconcile the withholding total");
+    }
+    return rows.reduce((total, row) => total.plus(roundDollar(row)), new Decimal(0));
+  };
 
   const sdWithholding =
     schoolDistrictFacts ? undefined : overlay.sdWithholdingOverride !== undefined
@@ -966,7 +1022,9 @@ export function buildOhioResidentReturnInput(
   const adapted:OhioResidentReturnInput = {
     taxYear: federalResult.taxYear,
     filingStatus,
-    federalAgi: federalResult.agi,
+    // Spec: state/oh-cents-source-rounding.yaml#every-path. IT 1040 line 1 is federal AGI rounded once on every 2025 path
+    // (booklet p.5 "Round all figures to the nearest dollar"), so the calculation, not only the print, uses whole dollars.
+    federalAgi: federalResult.taxYear === 2025 ? roundDollar(federalResult.agi) : federalResult.agi,
     exemptions,
 
     // Schedule of Adjustments: Additions
@@ -1112,6 +1170,9 @@ export function buildOhioResidentReturnInput(
   let currentReciprocalPayment: ReturnType<typeof buildOhioResidencySource>['reciprocalPaymentSource'];
   if(residency){
     if(overlay.schoolDistricts===undefined)adapted.schoolDistricts=[];
+    // Spec: state/oh-cents-source-rounding.yaml. IT 1040 line 1 is federal 1040 line 11a: the
+    // AGI computed from the cents originals, rounded once (never per W-2).
+    if(federalResult.taxYear===2025)adapted.federalAgi=roundDollar(federalResult.agi);
     const verified=buildOhioResidencySource(taxInput,federalResult,adapted,residency,currentFederal,schoolSourceHandoff);
     currentSchoolProjection=verified.schoolDistrictSource;
     currentReciprocalPayment=verified.reciprocalPaymentSource;
@@ -1137,13 +1198,15 @@ export function buildOhioResidentReturnInput(
         ? schoolSourceHandoff.payment.projection
         : buildOhioPaymentSource(taxInput, paymentFacts);
     adapted.paymentDatedSource=source.datedPayments ? source : undefined;adapted.paymentTaxCoverage=source.facts.remainingTaxPayment;adapted.paymentSourceDigest=source.sourceDigest;adapted.paymentMethodVersion=source.methodVersion;adapted.paymentTiming={kind:source.timingKind,valuationDate:source.valuationDate,asOfDate:source.asOfDate};
-    adapted.ohioWithholding=roundDollar(d(adapted.ohioWithholding));adapted.estimatedPayments=roundDollar(source.estimatedPayments);adapted.estimatedPaymentSchedule=source.estimatedPaymentSchedule;adapted.priorYearTaxLiability=source.priorYearTaxLiability;adapted.priorYearTimelyFiled=source.priorYearTimelyFiled;
+    adapted.ohioWithholding=federalResult.taxYear===2025&&overlay.ohioWithholdingOverride===undefined
+      ? ohioWithholdingRoundedPerRow(d(adapted.ohioWithholding))
+      : roundDollar(d(adapted.ohioWithholding));adapted.estimatedPayments=roundDollar(source.estimatedPayments);adapted.estimatedPaymentSchedule=source.estimatedPaymentSchedule;adapted.priorYearTaxLiability=source.priorYearTaxLiability;adapted.priorYearTimelyFiled=source.priorYearTimelyFiled;
     adapted.useTax=roundDollar(source.useTax);adapted.creditCarryforward=roundDollar(source.creditCarryforward);adapted.donations=roundDollar(source.donations);adapted.latePaymentInterest=source.latePaymentInterest;adapted.computeUnderpaymentPenalty=true;
   }
   if(schoolDistrictFacts){
     const source=currentSchoolProjection;
     if(!source)throw new Error('Ohio actual school district sources: current invocation school projection is missing');
-    adapted.schoolDistrictSource=source;adapted.schoolDistricts=[source.district];
+    adapted.schoolDistrictSource=source;adapted.schoolDistricts=source.districts?[...source.districts]:source.district?[source.district]:[];
     adapted.sdWithholding=source.sdWithholding;adapted.sdEstimatedPayments=source.estimatedPayments;
     adapted.sdEstimatedPaymentSchedule=source.estimatedPaymentSchedule;
     adapted.sdPriorYearTaxLiability=source.priorYearTaxLiability;adapted.sdPriorYearTimelyFiled=source.priorYearTimelyFiled;

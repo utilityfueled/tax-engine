@@ -1,0 +1,27 @@
+form: "Ohio no-business-income confirmation conflict"
+fullName: "Reject a confirmed no-business-income Ohio residency inventory that sits beside Schedule C or Schedule F originals"
+taxYear: 2025
+reference: "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+notes: |
+  Retrieved 2026-12-02. The Ohio residency packet's noBusinessIncomeConfirmed
+  answer tells every downstream method that the return has no business income
+  (Schedule of Business Income, IT BUS, booklet printed pages 26-27). An
+  independent review (scratchpad reviewers/oh/expected.md, TP8) found that a
+  full-year resident's return with a Schedule C was still calculated when that
+  answer was "true". The facts conflict, so the 2025 calculation now rejects
+  the pair with a specific message instead of choosing one side. Part-year and
+  nonresident households already reject it through the IT NRC Section II/III guard. The same
+  return with the answer "false" keeps its existing business-income treatment.
+lines:
+  - line: "conflict"
+    description: "Schedule C or Schedule F with a confirmed no-business-income inventory is rejected"
+    formula: "If ohioResidency.noBusinessIncomeConfirmed is true and the return has a Schedule C or Schedule F, throw; the business income deduction is never applied to conflicting facts."
+    testRef: "tests/engine/state/oh-business-confirmation-conflict.test.ts::rejects a Schedule C beside a confirmed no-business-income inventory"
+  - line: "other-business-originals"
+    description: "1099-NEC, 1099-K, Schedule K-1 or business crypto activity with a confirmed no-business-income inventory is rejected"
+    formula: |
+      Adversarial review F5 (reproduced 2026-12-02: these originals passed the guard). The school district source already holds the
+      same list against its no-self-employment confirmation (oh-sd-100-district-register.yaml#stale-confirmations); the IT 1040 side
+      now throws "confirmed no business income conflicts with the <list> originals on this return" for full-year residents, so a
+      saved "none" answer and business income never both stand.
+    testRef: "tests/engine/state/oh-business-confirmation-conflict.test.ts::rejects %s beside a confirmed no-business-income inventory"

@@ -1,9 +1,16 @@
 form: "PA finite eligible retirement sources"
-fullName: "Original-bound full-year primary eligible employer retirement income and withholding"
+fullName: "Original-bound primary employer retirement income and withholding: eligible exclusion, Code 1/2 cost recovery, nonresident and part-year sourcing"
 taxYear: 2025
 reference: "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation"
 notes: |
-  Technical finite2025 primary full-year resident method, no human qualification.
+  Technical finite2025 primary unmarried method, no human qualification. The
+  eligible exclusion now takes the plan's own normal retirement age and 401(a)
+  defined contribution or defined benefit plans; Code 1/2 cost recovery, the
+  nonresident PA-source test and the part-year split by actual distribution date
+  are the lines from early-cost-recovery on. Married returns, 2026, IRAs, Code 7
+  cost recovery, the eligible Code 1/2 exclusion, service-only plans, in-service
+  distributions and nonresident amounts tied to PA services still reject. The
+  first-method notes below describe the original age65 fixture.
   61PaCode101.6(c)(8)(iii)(A)(I) excludes actual distributions after retirement
   after reaching plan age/service. Federal Code7 or401a alone is insufficient.
   Four separately confirmed eligible-plan features, actual formeremployer/service
@@ -54,3 +61,139 @@ lines:
     description: "Optional lump sum does not establish recurring lifetime retirement features"
     formula: "Explicit recurringLifetimePaymentsAvailableConfirmed true from actual eligibleplan; missing/null/false rejects evenwhen lump-sum/Code7 fields are true."
     testRef: "tests/engine/state/pa-retirement-sources.test.ts::eligible plan requires actual recurring lifetime payments beyond a lump sum option"
+  - line: "early-cost-recovery"
+    description: "Resident Code 1 or 2 employer-plan distribution without retirement after plan conditions is compensation by cost recovery"
+    formula: >-
+      PA-40 IN 2025 (rev 04-25, SHA-256 e8996504a4302a65055e697ba6301a3e41a411a4802645a5fc5f653f7538c172)
+      p.12-13 "Code 1 & 2 Early Distribution": "This distribution is taxable for PA purposes, unless (1) your
+      pension or retirement plan was an eligible employer-sponsored retirement plan for PA tax purposes and
+      (2) you retired after meeting the age conditions of the plan or years of service conditions of the plan
+      ... You must use the cost recovery method to determine this amount." p.13 1099-R Filing Tips 1: "Your
+      adjusted basis is the amount of your contributions less all previous distributions and/or loans not
+      repaid to the plan. The total distribution amount in Box 1 of the 1099-R less your adjusted basis is
+      taxable as compensation on Line 1a of the PA-40." Admitted when Box 7 is 1 or 2 from a 401(a) employer
+      plan and the taxpayer explicitly answers that the plan is not eligible or that they did not retire after
+      meeting its age or service conditions (a separation on or after the plan-age birthday contradicts that
+      answer). Adjusted basis = max(0, explicit employee contributions - explicit previous distributions and
+      unrepaid loans); PA compensation = max(0, Box 1 - adjusted basis). Box 2a is not used. Basis amounts
+      must be explicit strings with allEmployeeContributionsKnownConfirmed true; blank or unknown rejects.
+      Example: 8000.00 - 3250.40 = 4749.60 for both Code 1 and Code 2.
+    testRef: "tests/engine/state/pa-retirement-methods.test.ts::resident code %s early employer distribution is PA compensation by cost recovery"
+  - line: "early-adjusted-basis"
+    description: "Adjusted basis subtracts previous distributions and unrepaid loans and never goes below zero"
+    formula: >-
+      PA-40 IN 2025 p.13 1099-R Filing Tips 1 and p.9 "Cost Recovery" ("Pennsylvania will not tax your
+      distributions ... until you have recovered an amount equal to your contributions"). Contributions 3250.40
+      less previous distributions and unrepaid loans 1250.40 = basis 2000.00, so 8000.00 - 2000.00 = 6000.00;
+      contributions 1000.00 less 1500.00 gives basis 0 and 8000.00 taxable; basis 3250.40 against a 2000.00
+      distribution gives 0 taxable, never negative.
+    testRef: "tests/engine/state/pa-retirement-methods.test.ts::cost recovery adjusted basis subtracts previous distributions and unrepaid loans and never goes below zero"
+  - line: "early-basis-explicit"
+    description: "Basis is an explicit confirmed source amount, never inferred"
+    formula: >-
+      Blank, non-numeric or negative contribution or previous-distribution amounts, or
+      allEmployeeContributionsKnownConfirmed null or false, reject. Federal Box 5 and Box 2a are never used as
+      the PA basis.
+    testRef: "tests/engine/state/pa-retirement-methods.test.ts::cost recovery basis must be an explicit confirmed source amount"
+  - line: "early-reviewer-7b"
+    description: "Reviewer taxpayer 7B amounts, 401(k) lump sum before plan age 62"
+    formula: >-
+      Box 1 24000.00, Code 1, separation 2024-11-30 before plan age 62, contributions 14250.00, no previous
+      distributions or loans: 24000.00 - 14250.00 = 9750.00 PA compensation (PA-40 IN 2025 p.13 Tip 1).
+    testRef: "tests/engine/state/pa-retirement-methods.test.ts::reviewer 7B amounts give 9750 of PA compensation by cost recovery"
+  - line: "early-boundaries"
+    description: "Contradictory or unsupported early-distribution facts reject"
+    formula: >-
+      Reject when the separation date is on or after the plan-age birthday but the answer says conditions
+      were not met, when the distribution precedes separation, when the age/service answer is unknown, when
+      Code 7 is paired with an unmet-conditions answer (Code 7 cost recovery is a separate method), when Code 1
+      or 2 is paired with met conditions (the eligible Code 1 or 2 exclusion is a separate method), and for an
+      IRA/SEP/SIMPLE original.
+    testRef: "tests/engine/state/pa-retirement-methods.test.ts::early distribution contradictions and unsupported shapes reject"
+  - line: "early-return"
+    description: "Resident Code 1 cost recovery composes the full PA-40"
+    formula: >-
+      Resident with W-2 50000.00 (PA withheld 1539.00), interest 120.00 and a Code 1 401(k) distribution of
+      8000.00 with basis 3250.40 and Box 14 PA 150.00: line 1a = round(50000.00 + 4749.60) = 54750; line 2 =
+      120; lines 9 and 11 = 54870; line 12 = round(54870 x 0.0307 = 1684.509) = 1685; line 13 = 1539 + 150 =
+      1689; line 24 = 1689; line 26 = 0; line 29 = 1689 - 1685 = 4.
+    testRef: "tests/engine/state/pa-retirement-methods.test.ts::PA ordinary return composes a resident code 1 cost recovery distribution on line 1a"
+  - line: "early-employee-sources"
+    description: "Cost-recovery compensation with Schedule UE employee sources rejects"
+    formula: "Schedule UE reconciles printed line 1a per employer; a positive retirement line 1a addition with employee sources rejects explicitly."
+    testRef: "tests/engine/state/pa-retirement-methods.test.ts::cost recovery compensation with Schedule UE employee sources rejects"
+  - line: "plan-age-generalized"
+    description: "Eligible 401(a) defined benefit or defined contribution plan with the plan's own normal retirement age"
+    formula: >-
+      PA-40 IN 2025 p.13 "Code 7 Normal Distribution": "This distribution from an eligible employer-sponsored
+      retirement plan is not taxable if you met the plan requirements (the age and/or years of service
+      required by the plan) for retirement, and retired after meeting those requirements." TRC 301(d)(iii)
+      excludes "payments commonly recognized as old age or retirement benefits paid to persons retired from
+      service after reaching a specific age". Plan types employer_401a_defined_contribution and
+      employer_401a_defined_benefit; normalRetirementAge is the plan's actual integer age (reviewer 7A: plan
+      age 62, retired 2024-06-30 at 64, Code 7, 5000.00 excluded). A retirement before the plan-age birthday,
+      an unknown age, or another plan type rejects.
+    testRef: "tests/engine/state/pa-retirement-methods.test.ts::eligible defined benefit pension after retiring past plan age 62 is excluded"
+  - line: "plan-age-return"
+    description: "Defined benefit retiree exclusion composes the full PA-40"
+    formula: >-
+      Resident W-2 60000.00 (PA 2000.00) plus excluded Code 7 defined-benefit pension 5000.00 with Box 14 PA
+      500.00: line 1a 60000; line 9 and 11 60000; line 12 = 60000 x 0.0307 = 1842; line 13 = 2500; line 24 =
+      2500; line 26 = 0; line 29 = 658.
+    testRef: "tests/engine/state/pa-retirement-methods.test.ts::PA ordinary return composes a defined benefit retiree with the pension excluded"
+  - line: "nonresident-excluded"
+    description: "Nonresident 1099-R distribution excluded as non-PA-source income"
+    formula: >-
+      PA-40 IN 2025 p.42 "Nonresident of Pennsylvania - You must report all taxable income you earned,
+      received, and realized from PA sources"; TRC 301(k) limits a nonresident's compensation to "the rendition
+      of personal services performed in this Commonwealth"; PA Personal Income Tax Guide, Gross Compensation
+      (https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation,
+      fetched 2026-12-02), "Retirement Income": "A nonresident's 'retirement income' as defined at 4 U.S.C.
+      §114 is not allocable to Pennsylvania if it is part of a series of substantially equal periodic payments
+      made not less frequently than annually for the life or life expectancy of the recipient ... or a period
+      of not less than 10 years." A nonresident-period distribution is excluded when it is an eligible
+      retirement exclusion (not income at all), or when its cost-recovery amount is confirmed to have no PA
+      services for the sponsoring employer and no contributions while a PA resident, or is confirmed as such
+      substantially equal periodic payments. The excluded cost-recovery amount is Schedule SP line 6 non-PA
+      income; Box 14 PA withholding still counts on line 13 (PA-40 IN p.14 NOTE).
+    testRef: "tests/engine/state/pa-retirement-methods.test.ts::nonresident %s is excluded from PA income"
+  - line: "nonresident-pa-nexus"
+    description: "Nonresident early distribution tied to PA services or PA-resident contributions rejects"
+    formula: >-
+      The PA Personal Income Tax Guide table "Cost Recovery Method - Non-Residents" says persons who "have
+      worked in Pennsylvania and receive retirement benefits from such Pennsylvania employer must use the cost
+      recovery method" and persons who "contributed to a retirement plan while a Pennsylvania resident, but
+      have moved out of Pennsylvania, are subject to tax on the income allocable to Pennsylvania". Those
+      allocations (and their interaction with 4 U.S.C. 114) need their own method: unknown, false or missing
+      sourcing answers without the periodic-payment confirmation reject.
+    testRef: "tests/engine/state/pa-retirement-methods.test.ts::nonresident early distribution tied to PA services or PA-resident contributions rejects"
+  - line: "nonresident-return"
+    description: "Nonresident excluded distribution composes the full PA-40 with its withholding"
+    formula: >-
+      New York commuter, PA W-2 52000.00 (PA 1596.40), plus Code 1 401(k) 10000.00 from a New York former
+      employer, basis 2000.00, no PA services or PA-resident contributions, Box 14 PA 100.00 withheld in error:
+      line 1a 52000; lines 9 and 11 52000; line 12 = 52000 x 0.0307 = 1596.40 -> 1596; line 13 = round(1596.40 +
+      100.00) = 1696; line 24 = 1696; line 26 = 0; line 29 = 100. The 8000.00 excluded amount is non-PA income.
+    testRef: "tests/engine/state/pa-retirement-methods.test.ts::PA ordinary return composes a nonresident excluded code 1 distribution with its PA withholding on line 13"
+  - line: "part-year-split"
+    description: "Part-year distributions follow the domicile period on the actual distribution date"
+    formula: >-
+      PA-40 IN 2025 p.42 "Part-Year Resident of Pennsylvania - You must report all taxable income you earned,
+      received, and realized from all sources for the time you were a PA resident, and report the PA-taxable
+      income you earned, received, and realized from sources within Pennsylvania for the time you were not a
+      PA resident." A distribution dated in a resident period follows the resident rules; one dated in a
+      nonresident period follows the nonresident rules. A missing or impossible distribution date rejects.
+    testRef: "tests/engine/state/pa-retirement-methods.test.ts::part-year distributions follow the domicile period on the distribution date"
+  - line: "part-year-date-required"
+    description: "Part-year distribution without an actual date rejects"
+    formula: "Blank or impossible qualification distributionDate, or missing resident periods, reject; no date is inferred from Box 7 or the move."
+    testRef: "tests/engine/state/pa-retirement-methods.test.ts::part-year distribution without an actual distribution date rejects"
+  - line: "part-year-return"
+    description: "Part-year resident composes the full PA-40 with one excluded and one taxable distribution"
+    formula: >-
+      New York to Harrisburg mover (resident from July 15), PA W-2 24000.00 (PA 736.80). Code 1 6000.00 on
+      March 10 (New York period, basis 1000.00, no PA nexus) is excluded: 5000.00 non-PA income. Code 1 4000.00
+      on September 15 (PA period, basis 500.00, Box 14 PA 107.20) is PA compensation 3500.00. Line 1a = 24000 +
+      3500 = 27500; lines 9 and 11 27500; line 12 = 27500 x 0.0307 = 844.25 -> 844; line 13 = 736.80 + 107.20 =
+      844; line 24 844; lines 26 and 29 = 0.
+    testRef: "tests/engine/state/pa-retirement-methods.test.ts::PA ordinary return composes a part-year resident with one excluded and one taxable distribution"

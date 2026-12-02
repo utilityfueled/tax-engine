@@ -1,0 +1,83 @@
+form: "Ohio PA reciprocal methods with bank interest (1099-INT)"
+fullName: "Bank interest beside the 2026 PA reciprocal employee method, the 2026 Ohio-resident PA withholding refund method and the 2025 PA reciprocal wage claim"
+taxYear: 2026
+reference: "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+sources:
+  - "2025 Ohio IT 1040 booklet (local copy forms/blank/2025/oh-it1040-bundle.pdf and its text extraction), printed page 20, Schedule of Adjustments line 14: 'Enter compensation amounts earned in Ohio during the portion of the year that you were a resident of Indiana, Kentucky, Michigan, Pennsylvania, and/or West Virginia. Do not include any Ohio sourced business income, lottery, casino, or sports gaming winnings, rental or royalty income, capital gains, or non-employee wages.'"
+  - "Same booklet, printed page 35, IT NRC line 1: 'Do not enter in Column B any compensation deducted on lines 14, 21, 32, 33, or 38 of the Ohio Schedule of Adjustments.'"
+  - "Same booklet, printed page 36, IT NRC line 10: interest and dividends go in Column B only when 'paid or accrued while you were an Ohio resident' (R.C. 5747.20(B)(6)); Part B is completed only by part-year residents."
+  - "2025 IT NRC form (forms/blank/2025/oh-it-nrc.pdf), Part C: line 16 Ohio AGI (IT 1040 line 3); line 17 = line 9 + line 15 (not below zero); line 18 = line 16 - line 17 (not below zero); line 19 = line 18 / line 16, 'Carry to 4 digits without rounding', at most 1; line 20 = line 19 x Schedule of Credits line 37."
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.20 (B)(6): nonbusiness income not otherwise specified is allocable to Ohio only if the taxpayer is domiciled in Ohio."
+  - "Booklet printed page 17: exemption 2,400 (MAGI 40,000 or less), 2,150 (40,001-80,000), 1,900 (80,001-749,999). Printed page 18: 2025 tax 342 + 2.75% over 26,050. 2026: 332 + 2.75% over 26,050 (R.C. 5747.02(A)(3)(c) as amended by HB 96). Schedule of Credits line 9: 20 per exemption when MAGI less exemptions is below 30,000."
+notes: |
+  Retrieved 2026-12-02. Fictional taxpayers only.
+  A PA resident's federal AGI includes the Ohio wages and the bank interest. Schedule of Adjustments line 14 deducts the
+  Ohio wages only (line 14 excludes everything but compensation), so Ohio AGI (IT 1040 line 3) is the interest. The
+  interest of a PA domiciliary is not allocable to Ohio (R.C. 5747.20(B)(6)): IT NRC Part A has no interest line and
+  Part B is for part-year residents only. The line 14 compensation stays out of IT NRC line 1 Column B. So line 17 is 0,
+  line 18 is all of Ohio AGI, the ratio is 1.0000 and the nonresident credit equals the tax after the preceding credits.
+  Whole dollars follow the printed forms: IT 1040 line 1 is federal AGI rounded once (spec oh-cents-source-rounding.yaml),
+  line 14 is the Ohio wages rounded to the dollar, and line 3 is line 1 minus line 14.
+  For the Ohio resident whose PA withholding PA refunds, the interest is ordinary resident income in Ohio AGI.
+  The 2026 methods reuse the bank-interest original (one Form 1099-INT, Box 1 only, dated bank credits reconciling to
+  Box 1). The 2025 claim takes Box 1 bank interest from the 1099-INT forms and the owner interest category.
+  Still held, each with a specific message: a 1099-INT on the 2026 PA methods without its bank-interest original; bank
+  interest on the 2026 part-year PA reciprocal method (move-date allocation of the credits next to the line 14 split is
+  not built); any 1099-INT box other than Box 1 (savings bond or Treasury interest is an Ohio deduction, tax-exempt
+  interest an Ohio addition, an early withdrawal penalty a federal adjustment) on the 2025 claim.
+lines:
+  - line: "reciprocal-2026-bank-interest"
+    description: "2026 PA reciprocal employee with bank interest: line 14 deducts the Ohio wages, the IT NRC credits the interest"
+    formula: |
+      PA resident all year, one C-corporation W-2 for Ohio work: Box 1 75,000, OH row 75,000/1,000 (withheld in error), PA row
+      75,000/2,303. Form 1099-INT Box 1 141.48 (credits 70.74 on 2026-06-30 and 70.74 on 2026-12-31).
+      Federal AGI round(75,141.48) = 75,141. Line 14 = 75,000. Ohio AGI = 75,141 - 75,000 = 141.
+      MAGI 141 -> exemption 2,400; taxable 0; tax 0. IT NRC: line 1 Column B 0 (deducted on line 14), line 9 0, line 16 141,
+      line 17 0, line 18 141, line 19 141/141 = 1.0000, line 20 0. Ohio tax 0; withholding 1,000; refund 1,000.
+    testRef: "tests/engine/state/oh-pa-reciprocal-bank-interest.test.ts::OH 2026 PA reciprocal with bank interest deducts only the Ohio wages on line 14 and credits the interest on the IT NRC"
+  - line: "reciprocal-2026-bank-interest-nrc"
+    description: "2026 PA reciprocal employee with enough interest to owe tax before the nonresident credit"
+    formula: |
+      Same W-2; 1099-INT Box 1 30,000.40 (credits 15,000.20 and 15,000.20). Federal AGI round(105,000.40) = 105,000;
+      line 14 75,000; Ohio AGI 30,000. MAGI 30,000 -> exemption 2,400; taxable 27,600;
+      tax round(332 + 0.0275 x (27,600 - 26,050)) = round(332 + 42.625) = 375. MAGI less exemptions 27,600 < 30,000 ->
+      exemption credit 20; tax after credits 355. IT NRC line 19 30,000/30,000 = 1.0000; line 20 round(355 x 1) = 355.
+      Ohio tax 0; withholding 1,000; refund 1,000.
+    testRef: "tests/engine/state/oh-pa-reciprocal-bank-interest.test.ts::OH 2026 PA reciprocal with 30000.40 of bank interest owes 355 before the nonresident credit, which takes all of it"
+  - line: "reciprocal-2026-bank-interest-holds"
+    description: "2026 holds: a 1099-INT without its bank-interest original; bank interest on the part-year reciprocal method"
+    formula: |
+      1099-INT on the full-year PA reciprocal or PA withholding refund packet without bankInterestOriginal: holds naming the
+      missing original. 1099-INT on the 2026 part-year PA reciprocal mover: holds naming the part-year combination.
+    testRef: "tests/engine/state/oh-pa-reciprocal-bank-interest.test.ts::OH 2026 PA methods hold a 1099-INT without its bank-interest original and the part-year reciprocal method holds bank interest"
+  - line: "refund-2026-bank-interest"
+    description: "2026 Ohio resident with PA withholding refunded by PA: bank interest is resident income"
+    formula: |
+      Full-year Ohio resident, one W-2 for PA work: Box 1 75,000, OH row 75,000/1,700, PA row 75,000/2,303 (refunded by PA).
+      1099-INT Box 1 141.48. Federal AGI = Ohio AGI = round(75,141.48) = 75,141. MAGI 75,141 -> exemption 2,150;
+      taxable 72,991; tax round(332 + 0.0275 x 46,941) = round(332 + 1,290.8775) = round(1,622.8775) = 1,623.
+      MAGI less exemptions 72,991 is not below 30,000 -> no exemption credit. Full-year resident: no IT NRC.
+      Ohio tax 1,623; withholding 1,700; refund 77. Interest allocated to Ohio 141.48.
+    testRef: "tests/engine/state/oh-pa-reciprocal-bank-interest.test.ts::OH 2026 Ohio resident with PA withholding refunded taxes the bank interest as resident income"
+  - line: "reciprocal-2025-bank-interest"
+    description: "2025 PA reciprocal wage claim with bank interest"
+    formula: |
+      PA resident all year, Box 1 60,000.25, OH row 60,000.25/2,000.60, PA row 60,000.25/0. 1099-INT Box 1 141.48.
+      Federal AGI round(60,141.73) = 60,142. Line 14 round(60,000.25) = 60,000. Ohio AGI 142. MAGI 142 -> exemption 2,400;
+      taxable 0; tax 0. IT NRC line 19 142/142 = 1.0000; credit 0. Withholding round(2,000.60) = 2,001; refund 2,001.
+    testRef: "tests/engine/state/oh-pa-reciprocal-bank-interest.test.ts::OH 2025 PA reciprocal claim with bank interest refunds all Ohio withholding"
+  - line: "reciprocal-2025-bank-interest-nrc"
+    description: "2025 PA reciprocal claim with enough interest to owe tax before the nonresident credit"
+    formula: |
+      Same W-2; 1099-INT Box 1 30,000.40. Federal AGI round(90,000.65) = 90,001; line 14 60,000; Ohio AGI 30,001.
+      MAGI 30,001 -> exemption 2,400; taxable 27,601; tax round(342 + 0.0275 x 1,551) = round(384.6525) = 385.
+      Exemption credit 20 (27,601 < 30,000); Schedule of Credits line 37 = 365. IT NRC line 19 = 30,001/30,001 = 1.0000;
+      line 20 = 365. Ohio tax 0; withholding 2,001; refund 2,001.
+    testRef: "tests/engine/state/oh-pa-reciprocal-bank-interest.test.ts::OH 2025 PA reciprocal claim with 30000.40 of bank interest has tax 385 and a nonresident credit of 365"
+  - line: "reciprocal-2025-bank-interest-holds"
+    description: "2025 holds: a 1099-INT box other than Box 1, and an interest category that does not match Box 1"
+    formula: |
+      Box 6 foreign tax 10 beside Box 1: holds naming Box 1 only. Box 3 savings bond interest 10: holds earlier as another
+      state adjustment (an Ohio deduction needs its method). Box 1 141.48 with the owner
+      interest category left at 0: holds naming the category (federal amount = Box 1, Ohio amounts 0).
+    testRef: "tests/engine/state/oh-pa-reciprocal-bank-interest.test.ts::OH 2025 PA reciprocal claim holds a 1099-INT box other than Box 1 and an interest category that does not match"

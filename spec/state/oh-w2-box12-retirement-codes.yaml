@@ -1,0 +1,60 @@
+form: "Ohio W-2 box 12 retirement and HSA codes"
+fullName: "Ohio wage returns with W-2 box 12 elective deferral, Roth and HSA codes"
+taxYear: 2026
+reference: "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+sources:
+  - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.01"
+  - "https://www.irs.gov/instructions/iw2w3"
+notes: |
+  Retrieved 2026-12-02. 2025 IT 1040 booklet (SHA-256
+  931b21e7484ba96e561cf2346d8a7d2a8005bd990724b5903c9a90acede5f50e) printed
+  page 16, line 1: "Line 1 of your Ohio income tax return must match your
+  federal adjusted gross income (AGI)". R.C. 5747.01(A) starts Ohio AGI from
+  federal AGI, and the Schedule of Adjustments (printed pages 19-26) has no
+  addition for elective deferrals. IRS W-2 instructions: codes D, E, G and S
+  are elective deferrals already excluded from box 1; AA and BB are designated
+  Roth contributions already included in box 1. None changes federal AGI beyond
+  box 1, so none changes Ohio tax. 2025: the official review path already
+  accepts D, E, G, AA, BB and W; tests pin unchanged amounts for a resident, a
+  mover and a New York nonresident. 2026: the ordinary employee draft rejected
+  every nonzero box 12 amount; it now admits D, E, G, S, AA and BB. F, H, EE
+  and T keep the generic rejection.
+  Code W (employer HSA contributions), reviewed 2026-12-02, stays held in 2026.
+  Ohio itself needs no HSA fact: the Schedule of Adjustments medical savings
+  account lines 6 and 45 (booklet printed pages 19, 26 and 42) cover only an
+  Ohio medical savings account and say not to include amounts deducted
+  federally for a health savings account; no other Ohio line uses code W. But
+  Ohio line 1 is federal AGI, and federal AGI equals box 1 only when code W is
+  within the Form 8889 contribution limit. IRS Publication 969 (2025), page
+  https://www.irs.gov/publications/p969 retrieved 2026-12-02 (saved HTML SHA-256
+  9a857be95ddc92c435d4a73f6468723ec64ef52cee0529a6629ecf30c980721e), "Excess
+  contributions": "Excess contributions made by your employer are included in
+  your gross income. If the excess contribution isn't included in Form W-2,
+  box 1 you must report the excess as 'Other income' on your tax return." The
+  limit turns on Form 8889 Part I facts (HDHP coverage months and self-only or
+  family coverage, age 55 catch-up, last-month rule); with no eligible month
+  the whole code W amount is excess. The 2026 draft collects none of these.
+  The federal engine is no substitute: calculateFederalTax rejects every 2026
+  return ("rule pack ... is incomplete; calculation is unavailable"), and the
+  2025 federal engine leaves AGI unchanged for an owner-tagged code W with no
+  Form 8889 or Form 5329 facts (probe: $85,000 AGI with W $0 or $1,000), so it
+  does not decide the excess either. The rejection message names the reason. Code DD (employer health coverage cost) is informational, has no
+  field in the W-2 record and no tax effect.
+lines:
+  - line: "2025-retirement-codes"
+    description: "2025 review returns with box 12 D, E, G, AA, BB or W keep their amounts"
+    formula: "Resident $78 refund, July 1 mover $54 refund, New York nonresident $51 refund, each unchanged with $3,000 in the box 12 code, and the official review pages still print."
+    testRef: "tests/pdf/oh-w2-box12-codes.test.ts::keeps the 2025 %s review unchanged with W-2 box 12 retirement and HSA codes"
+  - line: "2026-retirement-codes"
+    description: "2026 drafts admit elective deferral and Roth codes with unchanged amounts"
+    formula: "Mover with D $3,000 and AA $500: $740 tax, $60 refund. New York nonresident with E $2,000, G $1,000, S $500 and BB $400: $297 tax, $53 refund. Resident two-employer with D $5,000: $937 tax, $13 refund."
+    testRef: "tests/engine/state/oh-2026-w2-box12-codes.test.ts::admits 2026 W-2 elective deferral and Roth codes for the %s"
+  - line: "2026-hsa-code"
+    description: "2026 drafts reject box 12 code W with a specific message"
+    formula: "Reject nonzero code W with 'box 12 code W employer HSA contributions need the separate Form 8889 method: federal AGI includes any code W amount above the Form 8889 Part I HDHP coverage limit'. Ohio needs no HSA fact, but Ohio line 1 (federal AGI) includes employer contributions above the Form 8889 limit (Pub. 969), which depends on HDHP coverage facts the 2026 draft does not collect."
+    testRef: "tests/engine/state/oh-2026-w2-box12-codes.test.ts::rejects 2026 W-2 box 12 code W with the HSA message"
+  - line: "reciprocal-2025"
+    description: "2025 PA-employee reciprocal method admits elective deferral and Roth codes"
+    formula: "The 2025 reciprocal wage method (PA resident, Ohio services) required every box 12 code to be zero. Codes D, E, G and S are already outside box 1 and AA and BB inside it, so line 1 and Schedule of Adjustments line 14 stay box 1; they now need only known nonnegative amounts. Reviewer taxpayer 1, box 1 68,412.37 with D 3,600 and Ohio withholding 1,312.44: line 14 68,412, Ohio AGI 0, tax 0, refund 1,312. W, F, H, EE and T keep the zero requirement."
+    testRef: "tests/engine/state/pa-oh-reviewer-comparison.test.ts::matches the reviewer 2025 Ohio refund for taxpayer 1 from its exact OH-row-only W-2; the interest stays outside the reciprocal method"
