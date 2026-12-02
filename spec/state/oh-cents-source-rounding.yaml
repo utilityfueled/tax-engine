@@ -1,0 +1,106 @@
+form: "Ohio 2025 cents on income and withholding originals"
+fullName: "2025 Ohio IT 1040 source path admits W-2 wages, bank interest and Ohio withholding with cents and rounds them where the official instructions say"
+taxYear: 2025
+reference: "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+sources:
+  - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+  - "https://www.irs.gov/pub/irs-pdf/i1040gi.pdf"
+  - "forms/blank/2025/oh-it1040-bundle.pdf (IT 1040 page 1 and Schedule of Withholding page 1)"
+  - "forms/blank/2025/oh-it-nrc.pdf"
+notes: |
+  Retrieved 2026-12-02; booklet SHA-256 931b21e7484ba96e561cf2346d8a7d2a8005bd990724b5903c9a90acede5f50e
+  (printed page numbers equal PDF page numbers in this booklet).
+  Booklet printed page 5 ("Common Filing Tips for Paper Filers"): "Round all figures to the
+  nearest dollar." Printed page 7 ("How Should I Complete My Income Tax Returns?"): "Round
+  numbers to the nearest dollar." The official IT 1040 page 1 and the Schedule of Withholding
+  page 1 both print "Use whole dollars only."
+  Line 1 (printed page 16): "Enter the amount from line 11a of your 2025 federal 1040 ... Line 1
+  of your Ohio income tax return must match your federal adjusted gross income." The IRS 2025
+  Form 1040 instructions ("Rounding Off to Whole Dollars", printed page 23 of i1040gi) say to
+  include cents when adding two or more amounts and round off only the total. The product's
+  federal engine keeps the cents of each original through AGI, and its federal Form 1040 prints
+  line 11 as that AGI rounded half up once. Ohio line 1 is therefore the federal AGI computed
+  from the cents originals and rounded once, never a sum of per-W-2 rounded amounts. The
+  exemption table on printed page 17 uses whole-dollar MAGI bands ($40,001-$80,000 and
+  $80,001-$749,999), which only works on a rounded line 1.
+  Line 14 (printed page 17): "Enter your Ohio income tax withheld as reported on Part A, line 1
+  of the Schedule of Ohio Withholding." Schedule of Withholding Part A line 1 is the "Total of
+  all Ohio state tax withheld on pages 1 and 2"; each Part B (W-2 box 17) and Part C (1099-R)
+  row is entered in whole dollars ("Use whole dollars only."). Each row is therefore rounded half
+  up and line 14 is the sum of the rounded rows, so the printed rows always add to line 14. This
+  is the same rule the local lane applied to the SD 100 Schedule of School District Withholding
+  (state/oh-sd-100-district-register.yaml#withholding-cents) and the rule the independent
+  reviewer used ("sum of the whole-dollar entries above").
+  IT NRC (printed page 35 and the official 2025 IT NRC): each line takes the total of its
+  category; column A line 1 is the federal wage total (federal 1040 line 1a, rounded once),
+  column B line 1 is the rounded total of the allocated compensation, line 10 is the rounded
+  total of resident-period interest. Owner allocation amounts are still compared to the cents
+  originals exactly; only the line totals are rounded.
+  Expected values were derived by hand before reading engine output.
+lines:
+  - line: "reviewer-tp5-mfj"
+    description: "Independent reviewer TP5 MFJ household with two dependents and cents W-2s"
+    formula: |
+      Exemptions 4. Booklet p.17 exemption, p.18 tax $342 + 2.75% over $26,050, p.29 joint
+      filing credit (MAGI less exemptions over $75,000 5%, $50,001-$75,000 10%).
+      TP5: wages 58,214.90 + 41,377.25 = 99,592.15 -> L1 99,592; L4 4 x 1,900 = 7,600;
+      L5 91,992; L8a 342 + 0.0275 x 65,942 = 2,155.405 -> 2,155; credit 5% x 2,155 = 107.75 -> 108;
+      L10 2,047; withholding rows 1,050.00 -> 1,050 and 690.40 -> 690, L14 1,740; L20 307.
+      TP5-B80000: 46,812.40 + 33,187.60 = 80,000.00 -> L1 80,000; L4 4 x 2,150 = 8,600; L5 71,400;
+      L8a 342 + 0.0275 x 45,350 = 1,589.125 -> 1,589; credit 10% x 1,589 = 158.90 -> 159; L10 1,430;
+      rows 820 and 505.20 -> 505, L14 1,325; L20 105.
+      TP5-B80001: 46,812.40 + 33,188.35 = 80,000.75 -> L1 80,001 (per-W-2 rounding would give
+      80,000 and the wrong tier); L4 4 x 1,900 = 7,600; L5 72,401; L8a 342 + 0.0275 x 46,351 =
+      1,616.6525 -> 1,617; credit 10% x 1,617 = 161.70 -> 162; L10 1,455; L14 1,325; L20 130.
+    testRef: "tests/engine/state/oh-cents-source-rounding.test.ts::OH cents reviewer %s reaches the reviewer 2025 figures"
+  - line: "single-resident-cents"
+    description: "Full-year single resident with cents wages, cents interest and cents Ohio withholding on two W-2s"
+    formula: |
+      W-2s 30,100.60 (Ohio withheld 450.50) and 12,400.30 (Ohio withheld 210.50); 1099-INT box 1
+      215.45. AGI 42,716.35 -> L1 42,716; L4 2,150; L5 40,566; L8a 342 + 0.0275 x 14,516 = 741.19
+      -> 741; L10 741. Schedule of Withholding rows 450.50 -> 451 and 210.50 -> 211; L14 662
+      (rounding the 661.00 total would give 661). L20 tax due 79.
+    testRef: "tests/engine/state/oh-cents-source-rounding.test.ts::OH cents single resident rounds line 1 once and each withholding row"
+  - line: "mover-cents"
+    description: "July 1 Virginia-to-Ohio mover with cents wages, cents interest and cents withholding"
+    formula: |
+      Virginia W-2 24,400.40 (VA withheld 900.25); Columbus W-2 36,600.35 (Ohio withheld 800.50);
+      interest 400.30 of which 200.15 credited while domiciled in Ohio. AGI 61,401.05 -> L1 61,401;
+      L4 2,150; L5 59,251; L8a 342 + 0.0275 x 33,201 = 1,255.0275 -> 1,255. IT NRC 1A 61,001
+      (61,000.75 rounded), 1B 36,600 (36,600.35 rounded), 9 36,600, 10A 400, 10B 200 (200.15
+      rounded), 15 200, 16 61,401, 17 36,800, 18 24,601, 19 = 0.40066 truncated .4006, 20 =
+      round(1,255 x .4006 = 502.753) = 503. L10 752; Schedule of Withholding row 800.50 -> 801;
+      L14 801; refund 49.
+    testRef: "tests/engine/state/oh-cents-source-rounding.test.ts::OH cents mover rounds the IT NRC line totals and the withholding row"
+  - line: "unlisted-statement-withholding"
+    description: "Ohio withholding on statements without a Schedule of Withholding row keeps the earlier total rounding"
+    formula: |
+      The 2025 Schedule of Withholding lists rows only for W-2s (Part B), 1099-Rs (Part C), W-2Gs
+      (Part D), 1099-NECs (Part E) and 1099-Gs (Part F). When Ohio withholding also appears on a
+      1099-K, 1099-MISC, 1099-INT, 1099-DIV, 1099-B/DA or 1099-OID there is no official row to round,
+      so line 14 stays the exact total rounded once (W-2 0.40 + 1099-DA 0.10 + 0.20 = 0.70 -> 1, as
+      state/guided-ohio-digital-complete.yaml already pins). The redacted review renderer does not
+      print such returns.
+    testRef: "tests/guided-interview/guided-ohio-digital-complete.test.ts::complete fictional Ohio digital sources retain exact cents and reported withholding"
+  - line: "source-binding"
+    description: "Cents allocations must still equal the cents originals exactly"
+    formula: |
+      Owner wage allocation 36,600.34 against a 36,600.35 W-2, or a pre-rounded 61,001 federal
+      wage allocation against 61,000.75 of W-2 originals, still rejects with the existing owner
+      reconciliation message. Rounding applies only to the printed line totals.
+    testRef: "tests/engine/state/oh-cents-source-rounding.test.ts::OH cents allocations still reject %s"
+  - line: "official-review-output"
+    description: "The redacted official review pages print whole dollars and Schedule of Withholding rows add to line 14"
+    formula: |
+      Single resident: IT 1040 prints 42716, 2150, 40566, 741, 662, 79; Schedule of Withholding
+      prints rows 30101 / 2000 / 30101 / 451 and 12400 / 800 / 12400 / 211 and Part A 662.
+      Mover: IT 1040 prints 61401, 59251, 1255, 503, 752, 801, 49; IT NRC prints 61001, 36600,
+      .4006, 503; Schedule of Withholding prints 36600 and 801. No amount prints with cents.
+    testRef: "tests/pdf/oh-cents-official-review.test.ts::OH cents official review prints whole dollars for the %s"
+  - line: "guided-save-reopen"
+    description: "A cents single resident entered through the guided interview survives save and reopen"
+    formula: |
+      The guided W-2, interest and Ohio state-return sections hold the cents originals; after
+      saveGuidedFlowState / loadGuidedFlowState the workspace packet prints the same rounded
+      amounts as the single-resident-cents line (42716, 40566, 741, 451, 211, 662, 79).
+    testRef: "tests/apps/web/oh-cents-saved-round-trip.test.ts::OH cents single resident prints rounded amounts after save and reopen"
