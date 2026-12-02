@@ -25,7 +25,11 @@ describe('PA local register', () => {
     expect(lookupPALocalEITRegister(2026, '231303')?.residentRate.toString()).toBe('0.01');
     expect(lookupPALocalEITRegister(2026, '231303')?.municipalLowIncomeExemption.toString()).toBe('12000');
     expect(lookupPALocalEITRegister(2025, '460701')?.residentRate.toString()).toBe('0');
-    for (const code of ['361001', '510101', '999999']) expect(lookupPALocalEITRegister(2025, code)).toBeUndefined();
+    // Lancaster City: the collector's 2025 rate table (1.60) settles the January/July 2025 export conflict.
+    for (const year of [2025, 2026]) expect(lookupPALocalEITRegister(year, '361001')).toMatchObject({ municipality: 'LANCASTER CITY', collector: 'Lancaster County Tax Collection Bureau' });
+    expect(lookupPALocalEITRegister(2025, '361001')?.residentRate.toString()).toBe('0.016');
+    expect(lookupPALocalEITRegister(2026, '461902')?.collector).toBe('Berkheimer Tax Administrator');
+    for (const code of ['360399', '510101', '999999']) expect(lookupPALocalEITRegister(2025, code)).toBeUndefined();
     expect(lookupPALocalEITRegister(2024, '460301')).toBeUndefined();
   });
 });
@@ -96,7 +100,7 @@ describe('PA local final returns', () => {
 
   const rejections: Array<[string, () => PALocalFixture, RegExp]> = [
     ['a Philadelphia residence', () => { const f = cheltenhamFullYear(); Object.assign(f.sources.residence.periods[0] ?? {}, { psdCode: '510101', municipalityName: 'PHILADELPHIA CITY' }); return f; }, /outside Act 32/],
-    ['an unverified PSD code', () => { const f = cheltenhamFullYear(); Object.assign(f.sources.residence.periods[0] ?? {}, { psdCode: '361001', municipalityName: 'LANCASTER CITY' }); return f; }, /not in the verified 2025 register/],
+    ['an unverified PSD code', () => { const f = cheltenhamFullYear(); Object.assign(f.sources.residence.periods[0] ?? {}, { psdCode: '360399', municipalityName: 'LANCASTER CITY ANNEX' }); return f; }, /not in the verified 2025 register/],
     ['a mid-month move', () => { const f = abingtonToCheltenham(); Object.assign(f.sources.residence.periods[0] ?? {}, { through: '2025-06-14' }); Object.assign(f.sources.residence.periods[1] ?? {}, { from: '2025-06-15' }); return f; }, /mid-month move/],
     ['a calendar gap', () => { const f = abingtonToCheltenham(); Object.assign(f.sources.residence.periods[1] ?? {}, { from: '2025-08-01' }); return f; }, /whole year/],
     ['an unclassified local row', () => { const f = harrisburgTwoEmployers(); f.sources.w2LocalRows.pop(); return f; }, /needs a classification/],

@@ -26,7 +26,11 @@ export const PA_LOCAL_EIT_REGISTER_AUTHORITY = Object.freeze({
     '2025-January': 'be26dbeec35e79faa2862a1193f924f1847a4d93d95ae791e401de01df5eccf9',
     '2025-July': 'db9bcbb0b50b661ab671c47bcc273dc4454f22869af3e47eb8f8978f06ace4e8',
     '2026-January': 'a72a1a57d418df64f25b87d6f0e0055be14657d76023f6adceba57ce2dd339c2',
+    // Current official report "Official Rates as of June 15, 2026" (EitWithCollector_Dyn_Excel); no historic July 2026 period yet.
+    '2026-June-15': 'b9ca4a95980ccaecff65dd5b5c77d1b473802ed1b18ad8a81a383b844a17d7f1',
   }),
+  /** Lancaster City 2025: the collector's own rate table settles the January/July 2025 export conflict. */
+  lancasterCollector: 'https://www.lctcb.org/wp-content/uploads/Lancaster-TCD-Tax-Rates_2025-2.pdf',
 });
 
 /** Philadelphia is outside Act 32; its wage tax is a separate system. */
@@ -46,6 +50,8 @@ const both: Raw[] = [
   ['462001', 'MONTGOMERY', 'UPPER MORELAND TWP', 'UPPER MORELAND TWP S D', '1', '1', '4000', 'Berkheimer Tax Administrator', 'MONTGOMERY TAX COLLECTION DISTRICT'],
   ['460403', 'MONTGOMERY', 'WHITEMARSH TWP', 'COLONIAL S D', '1.25', '1', '0', 'Berkheimer Tax Administrator', 'MONTGOMERY TAX COLLECTION DISTRICT'],
   ['390101', 'LEHIGH', 'ALLENTOWN CITY', 'ALLENTOWN CITY S D', '1.975', '1.28', '0', 'Berkheimer Tax Administrator', 'LEHIGH TAX COLLECTION DISTRICT'],
+  // July 2025, January 2026 and June 2026 exports and LCTCB's 2025 table: 1.1 municipal + 0.5 school from 01/01/2025.
+  ['361001', 'LANCASTER', 'LANCASTER CITY', 'LANCASTER S D', '1.6', '1', '0', 'Lancaster County Tax Collection Bureau', 'LANCASTER TAX COLLECTION DISTRICT'],
 ];
 const byYear: Record<2025 | 2026, Raw[]> = {
   2025: [...both,
@@ -53,9 +59,10 @@ const byYear: Record<2025 | 2026, Raw[]> = {
     ['460701', 'MONTGOMERY', 'LOWER MERION TWP', 'LOWER MERION S D', '0', '0', '0', 'Berkheimer Tax Administrator', 'MONTGOMERY TAX COLLECTION DISTRICT'],
     ['461902', 'MONTGOMERY', 'UPPER MERION TWP', 'UPPER MERION AREA S D', '0', '0', '0', 'Berkheimer Tax Administrator', 'MONTGOMERY TAX COLLECTION DISTRICT'],
     ['231303', 'DELAWARE', 'UPPER DARBY TWP', 'UPPER DARBY S D', '0', '0', '0', 'Keystone Collections Group', 'DELAWARE TAX COLLECTION DISTRICT']],
+  // The January 2026 export names no collector for Lower or Upper Merion; the June 15, 2026 report names Berkheimer.
   2026: [...both,
-    ['460701', 'MONTGOMERY', 'LOWER MERION TWP', 'LOWER MERION S D', '0', '0', '0', null, 'MONTGOMERY TAX COLLECTION DISTRICT'],
-    ['461902', 'MONTGOMERY', 'UPPER MERION TWP', 'UPPER MERION AREA S D', '0', '0', '0', null, 'MONTGOMERY TAX COLLECTION DISTRICT'],
+    ['460701', 'MONTGOMERY', 'LOWER MERION TWP', 'LOWER MERION S D', '0', '0', '0', 'Berkheimer Tax Administrator', 'MONTGOMERY TAX COLLECTION DISTRICT'],
+    ['461902', 'MONTGOMERY', 'UPPER MERION TWP', 'UPPER MERION AREA S D', '0', '0', '0', 'Berkheimer Tax Administrator', 'MONTGOMERY TAX COLLECTION DISTRICT'],
     ['231303', 'DELAWARE', 'UPPER DARBY TWP', 'UPPER DARBY S D', '1', '1', '12000', 'Keystone Collections Group', 'DELAWARE TAX COLLECTION DISTRICT']],
 };
 
