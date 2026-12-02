@@ -43,7 +43,8 @@ type PennsylvaniaW2CopyB = {
   firstNameAndInitial: string; lastName: string; suffix: string; employeeSsn: string; employerEin: string;
   employerStateId: string; stateWages: string; stateWithholding: string;
 };
-type W2CopyB = { taxYear: 2025 | 2026; wages: string | null; withheld: string | null; informationalPacket?: boolean; pennsylvania?: PennsylvaniaW2CopyB };
+type FederalW2Identity = { firstNameAndInitial: string; lastName: string; employeeSsn: string; employerEin: string };
+type W2CopyB = { federalIdentity?: FederalW2Identity; taxYear: 2025 | 2026; wages: string | null; withheld: string | null; informationalPacket?: boolean; pennsylvania?: PennsylvaniaW2CopyB };
 type PdfRectangle = readonly [number, number, number, number];
 type PdfAnnotation = {
   subtype?: string;
@@ -252,7 +253,7 @@ function readW2CopyBPrintedAmount(positioned: ReturnType<typeof positionW2CopyB>
 
 async function read2025W2CopyB(
   items: ExtractedTextItem[], singleUprightLetterPage: boolean, readAnnotations: () => Promise<PdfAnnotation[]>,
-  inspectPennsylvania = false,
+  inspectPennsylvania = false, inspectFederal = false,
 ): Promise<W2CopyB | null> {
   const positioned = positionW2CopyB(items);
   if (!hasW2CopyBAnchors(positioned, 2025, 396)) return null;
@@ -285,6 +286,7 @@ async function read2025W2CopyB(
     taxYear: 2025,
     wages: readAmount("Box1_ReadOrder[0].f2_09[0]", [333.2, 708.001, 451.6, 720]),
     withheld: readAmount("f2_10[0]", [455.6, 708.001, 574, 720]),
+    ...(inspectFederal ? { federalIdentity: readFederalW2Identity(positioned, annotations, copyBFieldPrefix, false) } : {}),
     ...(inspectPennsylvania ? { pennsylvania: readPennsylvaniaW2CopyB(positioned, annotations, widgets.length > 0) } : {}),
   };
 }
@@ -339,8 +341,34 @@ function readPennsylvaniaW2CopyB(
   return { firstNameAndInitial, lastName, suffix, employeeSsn: ssn, employerEin: ein, employerStateId, stateWages, stateWithholding };
 }
 
+// Read identity only when privately reconciling two original W-2s. Both annual
+// templates use the same local rectangles. Only the second 2026 panel is shifted.
+function readFederalW2Identity(positioned: ReturnType<typeof positionW2CopyB>, annotations: PdfAnnotation[],
+  prefix: string, bottom: boolean): FederalW2Identity | undefined {
+  const read = (path: string, number: number, rect: PdfRectangle, parse: NecFieldParser) => {
+    const id = String(number + (bottom ? 44 : 0)).padStart(2, "0");
+    const [left, low, right, high] = rect;
+    const offset = bottom ? 396 : 0;
+    const bounds: PdfRectangle = [left, low - offset, right, high - offset];
+    return [
+      readW2CopyBPrintedAmount(positioned, bounds, parse),
+      readTextWidget(annotations, prefix + path + "f2_" + id + "[0]", bounds, parse),
+    ] as const;
+  };
+  const name = (value: string) => value.trim().normalize("NFKC").replace(/\s+/gu, " ").toUpperCase() || null;
+  const employeeSsn = agreeNecCopyBField(...read("BoxA_ReadOrder[0].", 1, [153.2, 732.002, 278.8, 744.001],
+    value => /^(?:\d{9}|\d{3}-\d{2}-\d{4})$/u.test(value) ? value.replaceAll("-", "") : null));
+  const employerEin = agreeNecCopyBField(...read("Col_Left[0].", 2, [38, 708.001, 330.2, 720],
+    value => /^\d{2}-?\d{7}$/u.test(value) ? value.replaceAll("-", "") : null));
+  const firstNameAndInitial = agreeNecCopyBField(...read("Col_Left[0].FirstName_ReadOrder[0].", 5, [38, 588.002, 171.8, 600.001], name));
+  const lastName = agreeNecCopyBField(...read("Col_Left[0].LastName_ReadOrder[0].", 6, [173.8, 588.002, 308.6, 600.001], name));
+  const suffix = read("Col_Left[0].", 7, [310.6, 588.002, 330.2, 600.001], name);
+  if (!employeeSsn || !employerEin || !firstNameAndInitial || !lastName || suffix.some(value => value !== undefined)) return;
+  return { firstNameAndInitial, lastName, employeeSsn, employerEin };
+}
+
 async function read2026W2CopyB(
-  items: ExtractedTextItem[], singleUprightLetterPage: boolean, readAnnotations: () => Promise<PdfAnnotation[]>,
+  items: ExtractedTextItem[], singleUprightLetterPage: boolean, readAnnotations: () => Promise<PdfAnnotation[]>, inspectFederal = false,
 ): Promise<W2CopyB | null> {
   const panels = [
     { name: "Top", offset: 396, firstText: 1, firstCheck: 2, wageField: "f2_09[0]", withheldField: "f2_10[0]" },
@@ -389,12 +417,14 @@ async function read2026W2CopyB(
   };
   return {
     taxYear: 2026,
+    ...(inspectFederal ? { federalIdentity: readFederalW2Identity(positioned, annotations,
+      `topmostSubform[0].CopyB[0].CopyB_${name}[0].`, name === "Bottom") } : {}),
     wages: readAmount("Box1_ReadOrder[0]." + wageField, 333.2, 451.6),
     withheld: readAmount(withheldField, 455.6, 574),
   };
 }
 
-async function readPdf(file: File, detectOriginal: boolean, inspectPennsylvania = false): Promise<{
+async function readPdf(file: File, detectOriginal: boolean, inspectPennsylvania = false, inspectFederal = false): Promise<{
   text: string;
   necCopyB: NecCopyB | null;
   w2CopyB: W2CopyB | null;
@@ -437,8 +467,8 @@ async function readPdf(file: File, detectOriginal: boolean, inspectPennsylvania 
             : statement;
         }
         if (items.some(({ str }) => str === w2CopyBLabel)) {
-          w2CopyB ??= await read2026W2CopyB(items, singleUprightLetterPage, readAnnotations)
-            ?? await read2025W2CopyB(items, singleUprightLetterPage, readAnnotations, inspectPennsylvania);
+          w2CopyB ??= await read2026W2CopyB(items, singleUprightLetterPage, readAnnotations, inspectFederal)
+            ?? await read2025W2CopyB(items, singleUprightLetterPage, readAnnotations, inspectPennsylvania, inspectFederal);
         }
       }
       page.cleanup();
@@ -448,6 +478,12 @@ async function readPdf(file: File, detectOriginal: boolean, inspectPennsylvania 
   } finally {
     await task.destroy();
   }
+}
+
+export async function inspectFederalW2PaperOriginal(file: File) {
+  const { w2CopyB } = await readPdf(file, true, false, true);
+  if (!w2CopyB?.federalIdentity || !w2CopyB.wages || !w2CopyB.withheld) return null;
+  return { ...w2CopyB.federalIdentity, year: w2CopyB.taxYear, wages: w2CopyB.wages, federalWithholding: w2CopyB.withheld };
 }
 
 export async function inspectPennsylvaniaW2PaperOriginal(file: File) {

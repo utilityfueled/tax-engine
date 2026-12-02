@@ -1,0 +1,40 @@
+import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex } from "@noble/hashes/utils.js";
+import { TaxYearInputSchema } from "@/models/inputs.js";
+import { prepareOhioW2PaperPacket, type OhioW2PaperDetails } from "@/pdf/ordinary-w2-paper-oh1040.js";
+import { readGuidedFederalOrdinaryPaperSources } from "./guided-federal-ordinary-paper-sources";
+import { buildTaxInputFromGuidedData } from "./guided-interview-bridge";
+import type { GuidedFlowState } from "./guided-interview-flow";
+import { buildGuidedOhioOverlay, buildGuidedStateOriginals } from "./guided-state-engine-inputs";
+import { workspaceMatchesOrdinaryW2Original } from "./ordinary-w2-workspace-original";
+import { getCachedWorkspaceDocumentFile } from "./workspace-document-file-cache";
+import { d } from "@/utils/decimal.js";
+
+export async function prepareSavedOhioW2PaperPacket(args: {
+  state: GuidedFlowState; workspace: ReturnWorkspaceRecord; cacheWorkspaceId: string | null;
+  paper: OhioW2PaperDetails; template: Uint8Array;
+}) {
+  const { state, workspace } = args;
+  const sources = readGuidedFederalOrdinaryPaperSources(state);
+  if (sources?.taxYear !== 2025 || state.segmentation.stateCode !== "OH" || !workspaceMatchesOrdinaryW2Original(workspace, sources)) {
+    throw new Error("Confirm your 2025 single W-2 return, federal paper details and Ohio residency in this workspace.");
+  }
+  const draft = buildTaxInputFromGuidedData(state);
+  if (!draft) throw new Error("Complete the W-2, taxpayer and Ohio state sections before preparing the state return.");
+  const input = buildGuidedStateOriginals(TaxYearInputSchema.parse(draft), state);
+  // This cohort has only wages. Check the saved state ledger against its primary
+  // records and hold any additional withholding, allocation or other overlay.
+  if (Object.keys(buildGuidedOhioOverlay(input, state, d(0))).length) {
+    throw new Error("This Ohio return needs additional state sources or schedules.");
+  }
+  const paper = { ...args.paper }, template = Uint8Array.from(args.template);
+  const copyB = sources.originalW2;
+  if (copyB.copyBDelivery === "uploaded-original") {
+    const file = args.cacheWorkspaceId && await getCachedWorkspaceDocumentFile(args.cacheWorkspaceId, copyB.copyBDocumentId);
+    if (!file || bytesToHex(sha256(new Uint8Array(await file.arrayBuffer()))) !== copyB.copyBDocumentSha256) {
+      throw new Error("Restore the original employee W-2 confirmed in this workspace.");
+    }
+  }
+  return prepareOhioW2PaperPacket({ input, paper, template });
+}

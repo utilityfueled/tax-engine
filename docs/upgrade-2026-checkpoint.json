@@ -1,5 +1,6 @@
 {
   "resume": {
+    "commonReturnEvidence": "activeContinuation.dec02CommonPaperReturns",
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
     "nextCommonReturns": [
       "single W-2 classroom teacher with unreimbursed eligible supplies",
@@ -30,7 +31,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "305a77b80",
+    "latestScopedApplicationCommit": "ea0ec5b02",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -40,7 +41,7 @@
     "latestOhioTraditionalLevyEvidenceKey": "activeContinuation.dec01TraditionalSchoolGuidedLevy",
     "currentLocalReleaseCheck": {
       "source": "f2796a34b639e53c498620835d173c17e0b123a6",
-      "status": "In progress. Frozen installs, both dependency audits, native-module smoke and optimized web build passed. Full unit, coverage and 664-case browser evidence pending.",
+      "status": "Frozen f2796a34b: 32,660 unit tests passed (96 skipped). Strict browser completed 664 cases with five expected skips and zero failures. Each isolated PostgreSQL ledger passed 44 cases. Coverage passed the same suites with 89.17% branches. All local admission checks passed. Protected Preview admission is being evaluated separately.",
       "path": ".local/upgrade-evidence/dec01-release-verification/f2796a34b639e53c498620835d173c17e0b123a6/frozen-parallel-checks",
       "workers": 2,
       "lastPassingCombinedEvidenceKey": "activeContinuation.dec01CompleteMac8f"
@@ -468,6 +469,20 @@
     ]
   },
   "activeContinuation": {
+    "dec02CommonPaperReturns": {
+      "federal": "Final 2025 self-host print after reopen: two W-2s $35,001 total/$2,000 withheld/$2,075 tax/$75 due (14d7b3120, 22bdba702). Domestic box 1 interest $250.49 plus $35,000 wages/$2,000 withheld -> $2,105 tax/$105 due (a1aa887ff). On the 2026 blank the balances are $23 and $53 pending final annual instructions and tables.",
+      "states": "2025 full-year resident private copies: PA wages $35,000, tax and withholding each $1,075, $5 late-filing minimum due in the confirmed December scenario (1154612e7). OH timely original IT 1040/Schedule W, $522 tax/$600 withheld/$78 refund, with separately held state Copy 2 (7006f5dc5, dcb8abf70). Timely April 1 to April 15 blank interview verified on dcb8abf70. Shared Linux ARM64 rehearsal passed both state returns. Late Ohio original is a distinct case.",
+      "receiptDirectories": [
+        ".local/upgrade-evidence/dec02-two-employer/",
+        ".local/upgrade-evidence/dec02-bank-interest/",
+        ".local/upgrade-evidence/dec02-ordinary-pa-browser/attempt.M6hIRq/",
+        ".local/upgrade-evidence/dec02-ohio-w2-paper/",
+        ".local/upgrade-evidence/dec02-single-w2-recovery/"
+      ],
+      "joint": "ea0ec5b02. Optimized self-host reopened both spouses and two originals, $70,000 wages/$4,000 withheld. 2025 tax $4,146/$146 due, provisional 2026 $4,043/$43 due. Evidence in .local/upgrade-evidence/dec02-joint-wages/artifacts/.",
+      "backup": "Optimized self-host f2796a34b: fresh-browser encrypted restore for 2025 and 2026 reproduced the identified single W-2 Form 1040 and byte-identical original attachment.",
+      "next": "Qualify the actual protected Preview single-W-2 download, finish shared state native and final annual checks, then continue joint wage returns and integrate Claude PR #14 when ready. Public filing remains gated."
+    },
     "dec02ClaudeStateIntegration": {
       "assignment": "docs/upgrade-2026-claude-overnight.md",
       "branchNames": [
@@ -476,7 +491,7 @@
       ],
       "ownerInstruction": "Codex reviews and merges Claude’s completed state-return work into main, while keeping production deployments disabled.",
       "completionSignal": "Draft PR becomes ready with Ready for Codex integration, final SHA, test evidence, and state filing dependencies.",
-      "status": "No matching remote branch or open PR at handoff. Check live PRs on resumption, inspect the exact diff and checks, coordinate shared integration, refresh main and verify the normal fast-forward/merge method and the production guard before integrating."
+      "status": "Draft PR #14 is open. Codex confirmed review and merge ownership in issuecomment-7336110909. Wait for Claude’s ready signal, then fetch and verify the actual final revision."
     },
     "dec02Frozen5e09Result": {
       "source": "5e09ad5dfeb1e5b0abed8f7b15ec9a89f0aed975",

@@ -181,3 +181,29 @@ it("requires employer and employee address blocks on the W-2 attachment", async 
   expect(await inspectPennsylvaniaW2PaperOriginal((await originalW2("1074.50", false)).file)).toBeNull();
   expect(await inspectPennsylvaniaW2PaperOriginal((await originalW2("1074.50", true, "36000.00")).file)).toBeNull();
 });
+
+it("accepts normally formatted guided W-2 and payroll money and rejects malformed originals", () => {
+  const { input } = paOrdinaryReturnFixture("resident");
+  const w2 = input.w2s[0];
+  const row = { printedRow: 1, sourceReference: "Employee Copy B state row", state: "PA",
+    employerStateIDStatus: "reported", employerStateID: stateId, wages: "50,000.00", withheld: "1,539.00" };
+  const draft = {
+    sourceTaxYear: 2025, sourceReference: "Original W-2", owner: { accountHolder: "primary" },
+    sourceFactsConfirmed: false, currentUncorrectedNonvoidOriginalConfirmed: true, allOriginalBoxesKnownConfirmed: true,
+    singleOriginalWithoutContinuationConfirmed: true, allOriginalPagesAndCopiesCheckedConfirmed: true,
+    stateReporting: "single", localReporting: "none", legacyScalarProjection: "first_entered_rows", stateRows: [row], localRows: [],
+  };
+  expect(w2.stateWages).toBe("50000");
+  expect(confirmGuidedW2StateLocalSources(input, 0, draft).stateRows[0]).toMatchObject({ wages: "50000.00", withheld: "1539.00" });
+  expect(() => confirmGuidedW2StateLocalSources(input, 0, { ...draft, stateRows: [{ ...row, wages: "50,00.00" }] })).toThrow();
+
+  const residence = input.paResidencySources;
+  const payroll = residence.wages[0].payroll[0];
+  Object.assign(payroll, { grossCompensation: "50,000.00", outsidePAServicesCompensation: "50,000.00" });
+  const retained = confirmGuidedPAResidencySources(input, residence);
+  expect(retained.wages[0].payroll[0]).toMatchObject({ grossCompensation: "50000.00", outsidePAServicesCompensation: "50000.00" });
+  for (const invalid of ["", "5,0000.00"]) {
+    payroll.grossCompensation = invalid;
+    expect(() => confirmGuidedPAResidencySources(input, residence)).toThrow();
+  }
+});

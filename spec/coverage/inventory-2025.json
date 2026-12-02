@@ -2902,6 +2902,29 @@
       ]
     },
     {
+      "key": "federal/form-1040-ordinary-bank-interest",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-prior/i1040sb--2026.pdf",
+      "specPath": "spec/federal/form-1040-ordinary-bank-interest.yaml",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-bank-interest-paper.test.ts::binds bank statement facts and holds every unsupported source",
+        "tests/apps/web/ordinary-bank-interest-paper.test.ts::prints bank interest on the annual identified Form 1040"
+      ],
+      "implementationNote": "Private single W-2 and domestic bank interest return with no Schedule B trigger.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/form-1040-ordinary-w2-candidate",
       "jurisdiction": "federal",
       "taxYear": 2026,
@@ -2968,6 +2991,29 @@
       "knownGaps": [
         "Missing engine implementation",
         "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/form-1040-two-ordinary-w2-paper",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf",
+      "specPath": "spec/federal/form-1040-two-ordinary-w2-paper.yaml",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::adds two original wage and withholding amounts before rounding each line",
+        "tests/pdf/ordinary-w2-paper-1040.test.ts::prints combined wage and withholding totals while preserving each employer attachment"
+      ],
+      "implementationNote": "Private identified Form 1040 with two reconciled wage statements from different employers.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
         "Missing e-file and business-rule validation coverage"
       ]
     },
@@ -12805,6 +12851,31 @@
       ]
     },
     {
+      "key": "federal/ordinary-w2-paper-refund",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf#page=62",
+      "specPath": "spec/federal/ordinary-w2-paper-refund.yaml",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-w2-paper-refund.test.ts::prints both full refund amounts and one deposit instruction on the reopened annual Form 1040",
+        "tests/apps/web/ordinary-w2-paper-refund.test.ts::holds unconfirmed stale and invalid deposit elections before emitting private papers",
+        "tests/apps/web/private-w2-refund-election.test.tsx::clears bank entries on preparation and requires reconfirmation after editing",
+        "tests/apps/web/private-w2-refund-election.test.tsx::shows the transient deposit election for a confirmed wage overpayment in the private download panel"
+      ],
+      "implementationNote": "Single wage return with a freshly confirmed direct deposit election.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/partner-basis-schedule",
       "jurisdiction": "federal",
       "taxYear": 2025,
@@ -19734,6 +19805,32 @@
       "knownGaps": [
         "Missing engine implementation",
         "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "state/oh-ordinary-w2-private-paper",
+      "jurisdiction": "state",
+      "taxYear": 2025,
+      "sourceAuthority": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf",
+      "specPath": "spec/state/oh-ordinary-w2-private-paper.yaml",
+      "enginePath": "src/engine/state/oh-engine.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-oh1040.ts",
+      "implementationTestRefs": [
+        "tests/pdf/oh-ordinary-w2-private-paper.test.ts::prints the identified IT 1040 and Schedule W in their original cells",
+        "tests/pdf/oh-ordinary-w2-private-paper.test.ts::holds unmatched or incomplete Ohio state copies",
+        "tests/apps/web/saved-ohio-w2-paper-packet.test.ts::prints the Ohio refund from a reopened interview with separate physical Copy 2",
+        "tests/apps/web/private-paper-rehearsal-blank.test.ts::delivers the final Ohio bundle only in the private 2025 rehearsal",
+        "tests/apps/web/oh-private-residency-controls.test.tsx::asks the full-year resident for the actual source confirmations needed by the paper return"
+      ],
+      "implementationNote": "Private full-year Ohio resident refund with paper IT 1040, Schedule W and a separately held state Copy 2.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
         "Missing e-file and business-rule validation coverage"
       ]
     },
