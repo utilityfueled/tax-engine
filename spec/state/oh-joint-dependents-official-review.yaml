@@ -1,0 +1,73 @@
+form: "Ohio joint return with dependents on the official review"
+fullName: "2025 Ohio IT 1040, Schedule of Credits, Schedule of Dependents and Schedule of Withholding review pages for married full-year residents filing jointly with W-2 wages and up to seven dependents"
+taxYear: 2025
+reference: "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+sources:
+  - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+  - "forms/blank/2025/oh-it1040-bundle.pdf (SHA-256 4e6432e23df3bf181a8e9d7ee5d5bb7e2e96a6a21dd65fa39c625fb8a7e2f57c), PDF pages 1-2 (IT 1040), 7-8 (Schedule of Credits), 9 (Schedule of Dependents page 1) and 11-12 (Schedule of Withholding)"
+notes: |
+  Retrieved 2026-12-02; booklet SHA-256 931b21e7484ba96e561cf2346d8a7d2a8005bd990724b5903c9a90acede5f50e.
+  Printed pages 16-17 (line 4): one exemption each for the primary, the spouse on a joint
+  return and every dependent claimed on the federal return; $2,400 at MAGI <= $40,000,
+  $2,150 at <= $80,000, $1,900 above (MAGI < $750,000). "If you included dependents on
+  your Ohio return, complete the Ohio Schedule of Dependents" (R.C. 5747.025, 5747.01(O)).
+  Printed page 18: 2025 nonbusiness tax is $342 plus 2.75% of the excess over $26,050 up to
+  $100,000, and $2,394.32 plus 3.125% of the excess over $100,000.
+  Printed page 29 (line 12): the joint filing credit requires each spouse to have at least
+  $500 of qualifying income (Ohio AGI other than interest, dividends, capital gains, rents
+  and royalties) and MAGI under $750,000; it is 20% / 15% / 10% / 5% of line 11 at MAGI less
+  exemptions <= $25,000 / $50,000 / $75,000 / above, at most $650 (R.C. 5747.05(E)).
+  Printed page 5: whole dollars, each figure rounded; the Schedule of Withholding rows are
+  rounded per W-2 and Part A line 1 is their sum (spec state/oh-cents-source-rounding.yaml).
+  The review fills the spouse first and last name, the spouse "Resident" box, the "Married
+  filing jointly" box, the number of exemptions, the joint filing credit percentage and
+  line 12, the Schedule of Dependents names, relationship and date of birth, and P or S on
+  each Schedule of Withholding row. SSN boxes stay empty on the redacted review, as for the
+  primary. The separate statement of each spouse's qualifying income that page 29 asks
+  filers to include is not generated; the review is not a filing.
+  The method admits only married couples who are both full-year Ohio residents at the same
+  residence (the header source checks the spouse identity, date of birth and residency),
+  W-2 wages of either spouse (one to seven W-2s), and zero to seven dependents. Everything
+  else in the single ordinary method still applies. Expected amounts were derived by hand
+  before running the engine and match the independent reviewer's TP5 rows.
+lines:
+  - line: "reviewer-tp5-2025"
+    description: "Reviewer TP5 and its variants print line by line"
+    formula: |
+      TP5: P W-2 58,214.90 (federal 4,900, Ohio 1,050.00), S W-2 41,377.25 (2,700, 690.40). L1 = round(99,592.15) = 99,592 = L3;
+      L4 4 x 1,900 = 7,600; L5 91,992; L8a 342 + 0.0275 x 65,942 = 2,155.405 -> 2,155; Credits L11 2,155; L12 5% (91,992 > 75,000)
+      x 2,155 = 107.75 -> 108; L36 108; L40 108; L10 2,047; Schedule W P 58,215 / 4,900 / 58,215 / 1,050 and S 41,377 / 2,700 /
+      41,377 / 690, Part A 1,740; L14 1,740; L20 = L22 = 307.
+      TP5-B80000: 46,812.40 + 33,187.60 = 80,000; L4 4 x 2,150 = 8,600; L5 71,400; L8a 342 + 0.0275 x 45,350 = 1,589.125 -> 1,589;
+      10% (71,400 <= 75,000) -> 158.9 -> 159; L10 1,430; withholding 820 + 505 (505.20) = 1,325; due 105.
+      TP5-B80001: 46,812.40 + 33,188.35 = 80,000.75 -> 80,001; L4 7,600; L5 72,401; L8a 342 + 0.0275 x 46,351 = 1,616.6525 -> 1,617;
+      10% -> 161.7 -> 162; L10 1,455; withholding 1,325; due 130.
+      TP5-HIGH: 331,250.40 + 268,760.35 = 600,010.75 -> 600,011 (< 750,000, exemptions allowed); L4 7,600; L5 592,411;
+      L8a 2,394.32 + 0.03125 x 492,411 = 17,782.16 -> 17,782; 5% -> 889.1, capped at 650; L10 17,132; withholding 9,800 + 7,600 =
+      17,400; overpayment and refund 268.
+      Schedule of Dependents: EMERY WHITFIELD, DAUGHTER, 09-03-2015; ROWAN WHITFIELD, SON, 02-21-2018. Exemption count 4.
+    testRef: "tests/pdf/oh-joint-dependents-official-review.test.ts::OH joint official review prints reviewer %s line by line"
+  - line: "single-with-dependent"
+    description: "A single full-year resident with one dependent prints the Schedule of Dependents"
+    formula: |
+      Ohio filing status single (federal head of household reports as single on IT 1040). W-2 35,000 and 15,200 (Ohio 600 and
+      400), one dependent. AGI 50,200; L4 2 x 2,150 = 4,300; L5 45,900; tax 342 + 0.0275 x 19,850 = 887.875 -> 888; no joint
+      credit; L10 888; withholding 1,000; refund 112. Exemption count 2; Schedule of Dependents lists the dependent.
+    testRef: "tests/pdf/oh-joint-dependents-official-review.test.ts::OH official review prints a single resident with one dependent"
+  - line: "held-neighbors"
+    description: "Joint and dependent returns outside the method print no official pages"
+    formula: |
+      No official review pages (reference summaries only) for: a spouse who is a part-year resident; eight dependents (the
+      second Schedule of Dependents page is outside the method); a spouse who can be claimed as a dependent; a part-year
+      primary with a dependent; spouse bank interest. The header source rejects a joint return whose spouse residence periods
+      differ with "a joint header requires both spouses as full-year Ohio residents at the same residence".
+    testRef: "tests/pdf/oh-joint-dependents-official-review.test.ts::OH joint official review holds %s"
+  - line: "guided-save-reopen"
+    description: "Reviewer TP5 entered through the guided interview survives save and reopen"
+    formula: |
+      Personal facts with the spouse and both dependents, both W-2s (one per spouse), the Ohio residency facts for both
+      full-year owners, payments and the confirmed header sources; after saveGuidedFlowState / loadGuidedFlowState the
+      workspace packet includes the IT 1040, Schedule of Credits, Schedule of Dependents and Schedule of Withholding pages
+      and prints the same values (99592, 7600, 91992, 2155, 108, 2047, 1740, 307, both dependents, 58215 / 1050 and 41377 / 690)
+      with no SSN.
+    testRef: "tests/apps/web/oh-joint-dependents-saved-round-trip.test.ts::OH joint household with two dependents prints the reviewer TP5 pages after save and reopen"

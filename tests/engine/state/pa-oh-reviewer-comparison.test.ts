@@ -27,8 +27,8 @@ describe('Reviewer taxpayer 4: Ohio resident working in PA, correct Ohio withhol
   it('2025 Ohio IT 1040 matches the reviewer: tax 922, withholding 941, refund 19; PA-40 has no PA income', () => {
     const ohio = ohioResidentWageEarner2025('49300.80', '941.27');
     const result = ohio2025(ohio);
-    // The result keeps line 1 in cents; the reviewer's printed whole dollars follow the booklet rounding rule.
-    expect(result.it1040.line1_federalAgi.toFixed()).toBe('49300.8');
+    // Line 1 is the cents federal AGI rounded once (spec: state/oh-cents-source-rounding.yaml), the reviewer's printed figure.
+    expect(result.it1040.line1_federalAgi.toFixed()).toBe('49301');
     expect(result.it1040.line1_federalAgi.toDecimalPlaces(0).toFixed()).toBe('49301');
     expect(result.it1040.line3_ohioAgi.toDecimalPlaces(0).toFixed()).toBe('49301');
     expect(result.it1040.line4_exemptions?.toFixed() ?? '2150').toBe('2150');

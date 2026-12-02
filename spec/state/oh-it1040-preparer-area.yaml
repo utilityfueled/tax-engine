@@ -1,0 +1,29 @@
+form: "Ohio IT 1040 page 2 preparer area on the official review"
+fullName: "The 2025 IT 1040 review leaves the preparer, phone, date and PTIN boxes empty; the P beside PTIN is the official form's printed prefix"
+taxYear: 2025
+reference: "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+sources:
+  - "forms/blank/2025/oh-it1040-bundle.pdf (SHA-256 4e6432e23df3bf181a8e9d7ee5d5bb7e2e96a6a21dd65fa39c625fb8a7e2f57c), PDF page 2 (IT 1040 page 2 of 2) and page 11 (Schedule of Withholding page 1 of 2)"
+  - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+notes: |
+  Checked 2026-12-02. A reviewer saw a "P" in the PTIN area of every review IT 1040 page 2.
+  The exact-hash blank bundle draws that "P" in its own page content stream (11 pt text at
+  x 289.3, y 48.6), immediately left of the PREPARER_TIN text widget (rect 301,49-414,62,
+  MaxLen 8). A PTIN is the letter P followed by eight digits, so the form preprints the P and
+  the preparer enters only the eight digits. The blank's text extraction already ends with
+  "PTIN: ... P" before any field is filled. No product field writes to PREPARER_TIN,
+  PREPARER_PRINTED_NAME, PREPARER_PHONE_NUM, PHONE_NUM, SIGN_DATE or the preparer
+  checkboxes: the bundle's widget names are unique (SchedW_B_L1_PS is its own field on
+  page 11 at rect 42,575-54,588 with no parent), and the ohio1040Fields map has no preparer
+  entry. Booklet printed page 7 ("What Information Must a Preparer Provide?") requires a paid
+  preparer's printed name and PTIN; the review is not a filing and prints none. No code change
+  was needed; this spec pins the evidence.
+lines:
+  - line: "preparer-area-empty"
+    description: "Every flattened widget inside the preparer, phone, date and PTIN boxes draws no text"
+    formula: |
+      For each FlatWidget XObject the review page 2 content stream draws inside a blank preparer
+      widget rectangle, the shown text is empty (PREPARER_TIN has such a widget).
+      Page 2 has exactly one standalone "P" token, the same count as the unfilled blank.
+      The Schedule of Withholding review still prints P in the P/S column of each W-2 row.
+    testRef: "tests/pdf/oh-it1040-preparer-area.test.ts::OH IT 1040 review page 2 leaves the preparer and PTIN area empty while Schedule W keeps P"
