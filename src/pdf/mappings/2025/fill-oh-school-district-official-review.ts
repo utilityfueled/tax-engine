@@ -108,38 +108,49 @@ export async function fillOhioSchoolDistrictOfficialReview(
   const header = partYear ? calculateOhioReturnHeaderSource(original,original.ohioReturnHeaderSources) : undefined;
   if (partYear && header?.methodVersion !== 'oh-2025-py-school-header-212-v1') return [];
   const w2 = original.w2s[0], coverage = facts?.w2Sources[0];
-  if (!sd || !source || !facts || original.w2s.length !== 1 || !w2?.stateLocalSources || !coverage || facts.w2Sources.length !== 1
-      || original.taxpayer.dependents.length || coverage.w2Index !== 0) return [];
-  const declaredSchool = coverage.localRows.filter(row => row.classification === 'school_district');
-  if (declaredSchool.length !== 1) return []; // Multiple same-district originals need their separately reviewed printed-row method.
-  const declared = declaredSchool[0]; if (!declared) throw new Error('Actual school local classification missing.');
-  const checked = calculateW2StateLocalSources(original, 0, w2.stateLocalSources);
-  const local = w2.stateLocalSources.localRows.find(row => row.printedRow === declared.printedRow);
-  const states = checked.stateRows.filter(row => row.state === 'OH');
-  if (!local || states.length !== 1) return [];
-  const state = states[0]; if (!state) throw new Error('Actual Ohio employer state row missing.');
-  const rawState = w2.stateLocalSources.stateRows.find(row => row.printedRow === state.printedRow);
-  if (!rawState) throw new Error('Actual Ohio employer state original missing.');
-  let ohioId = '';
-  if (rawState.employerStateIDStatus === 'reported') {
-    const actual = rawState.employerStateID?.trim() ?? '';
-    if (!/^\d{8,9}$/.test(actual)) throw new Error('Ohio school official review needs the actual eight or nine digit employer Ohio ID.');
-    ohioId = actual.slice(0, 8);
+  if (!sd || !source || !facts || original.taxpayer.dependents.length) return [];
+  // Spec: state/oh-sd-100-district-register.yaml#non-wage-income-bases. A retiree with no W-2 (and no
+  // 1099-R school withholding) prints pages 1-3 without a withholding schedule.
+  const noW2 = original.w2s.length === 0 && facts.w2Sources.length === 0 && (original.form1099R?.length ?? 0) > 0;
+  if (!noW2 && (original.w2s.length !== 1 || !w2?.stateLocalSources || !coverage || facts.w2Sources.length !== 1 || coverage.w2Index !== 0)) return [];
+  // Spec: state/oh-sd-100-district-register.yaml#official-review-output. One Part B row per printed
+  // school row of the W-2 (booklet p.57: "list each amount on a separate line"), at most five.
+  let schoolRows: Array<{ local: { wages: string; withheld: string } | undefined; withheldFor: ReturnType<typeof lookupOhio2025RegisteredDistrict> }> = [], ohioId = '';
+  if (!noW2) {
+    if (!w2?.stateLocalSources || !coverage) return [];
+    const packet = w2.stateLocalSources;
+    const declaredSchool = coverage.localRows.filter(row => row.classification === 'school_district');
+    if (declaredSchool.length < 1 || declaredSchool.length > 5) return [];
+    const checked = calculateW2StateLocalSources(original, 0, packet);
+    schoolRows = declaredSchool.map(declared => ({ local: packet.localRows.find(row => row.printedRow === declared.printedRow),
+      withheldFor: declared.districtCode === undefined ? undefined : lookupOhio2025RegisteredDistrict(declared.districtCode) }));
+    const states = checked.stateRows.filter(row => row.state === 'OH');
+    if (schoolRows.some(row => !row.local) || states.length !== 1) return [];
+    const state = states[0]; if (!state) throw new Error('Actual Ohio employer state row missing.');
+    const rawState = packet.stateRows.find(row => row.printedRow === state.printedRow);
+    if (!rawState) throw new Error('Actual Ohio employer state original missing.');
+    if (rawState.employerStateIDStatus === 'reported') {
+      const actual = rawState.employerStateID?.trim() ?? '';
+      if (!/^\d{8,9}$/.test(actual)) throw new Error('Ohio school official review needs the actual eight or nine digit employer Ohio ID.');
+      ohioId = actual.slice(0, 8);
+    }
   }
-  if (!sd.line11_sdWithholding.eq(roundDollar(d(local.withheld)))) throw new Error('Ohio school official local withholding differs from fresh return.');
-  // Spec: state/oh-sd-100-district-register.yaml#official-review-output.
+  // Each Part B Box 19 is a whole-dollar entry; Part A line 1 is their total (spec #withholding-cents).
+  if (!sd.line11_sdWithholding.eq(schoolRows.reduce((sum, row) => sum.plus(roundDollar(d(row.local?.withheld ?? 'NaN'))), new Decimal(0)))) throw new Error('Ohio school official local withholding differs from fresh return.');
   const residence = lookupOhio2025RegisteredDistrict(facts.residence.lookup.districtCode);
-  const withheldFor = declared.districtCode === undefined ? undefined : lookupOhio2025RegisteredDistrict(declared.districtCode);
-  const detail = sd.districtDetails[0];
-  // Spec: state/oh-sd-100-district-register.yaml#in-ohio-move. The one taxing district of the move calendar.
+  // Spec: state/oh-sd-100-district-register.yaml#in-ohio-move. The taxing districts of the move calendar, in calendar order.
   const schedule = source.residencySchedule;
-  const moveTaxing = schedule?.filter(row => row.district.taxing).map(row => row.district);
-  if (schedule && (schedule.length !== 2 || schedule[1]?.district.code !== residence?.code || (moveTaxing?.length ?? 0) > 1)) throw new Error('Ohio school official move schedule differs from its actual source cohort.');
-  const columnDistrict = schedule ? moveTaxing?.[0] : residence?.taxing ? residence : undefined;
-  if (!residence || !withheldFor?.taxing || (partYear && residence.code !== '0302')
-      || (columnDistrict?.taxing ? sd.districtDetails.length !== 1 || !detail || detail.districtNumber !== columnDistrict.code || detail.taxType !== columnDistrict.taxType || !detail.rate.eq(columnDistrict.rate)
-        : sd.districtDetails.length !== 0))
+  if (schedule && (schedule.length !== 2 || schedule[1]?.district.code !== residence?.code)) throw new Error('Ohio school official move schedule differs from its actual source cohort.');
+  const columnDistricts = schedule ? schedule.flatMap(row => row.district.taxing ? [row.district] : []) : residence?.taxing ? [residence] : [];
+  if (!residence || schoolRows.some(row => !row.withheldFor?.taxing) || (partYear && residence.code !== '0302')
+      || sd.districtDetails.length !== columnDistricts.length
+      || columnDistricts.some((district, index) => { const row = sd.districtDetails[index];
+        return !district.taxing || !row || row.districtNumber !== district.code || row.taxType !== district.taxType || !row.rate.eq(district.rate); }))
     throw new Error('Ohio school official district result differs from its actual source cohort.');
+  // Page 3 has one column A per base; a second district of the same base needs column B, not mapped here.
+  const traditionalColumns = sd.districtDetails.filter(row => row.taxType === 'traditional'), earnedColumns = sd.districtDetails.filter(row => row.taxType === 'earned_income');
+  if (traditionalColumns.length > 1 || earnedColumns.length > 1) return [];
+  const traditional = traditionalColumns[0], earnedColumn = earnedColumns[0];
   // The form's own residency script truncates days/365 to four places.
   const formFactor = (days: number) => new Decimal(days).div(365).toDecimalPlaces(4, Decimal.ROUND_DOWN).toFixed(4).replace(/^0(?=\.)/, '');
   const monthDay = (value: string) => value.slice(5);
@@ -149,11 +160,12 @@ export async function fillOhioSchoolDistrictOfficialReview(
   const doc = await loadOfficialSource(resolveReviewTemplateDirectory(blankFormsDir,input.taxpayer.taxYear));
   // Pinned2025 source COLA37 incorrectly allows4chars; the official table's
   // four-place earned decimals (.0125, .0025) need5. Only this marked review-copy field changes.
-  const earned = detail?.taxType === 'earned_income', rateText = detail ? detail.rate.toFixed(4).replace(/^0(?=\.)/, '') : '';
-  if (detail) {
+  const rateText = (row: { rate: Decimal }) => row.rate.toFixed(4).replace(/^0(?=\.)/, '');
+  for (const [row, name] of [[earnedColumn, 'COLA37'], [traditional, 'COLA25']] as const) {
+    if (!row) continue;
     // Traditional column A rate (printed line 24) is field COLA25 with the same four-character limit.
-    const rateField = doc.getForm().getTextField(earned ? 'COLA37' : 'COLA25');
-    if (rateField.getMaxLength() !== 4 || !/^\.\d{4}$/.test(rateText)) throw new Error('Ohio school official rate source representation changed.');
+    const rateField = doc.getForm().getTextField(name);
+    if (rateField.getMaxLength() !== 4 || !/^\.\d{4}$/.test(rateText(row))) throw new Error('Ohio school official rate source representation changed.');
     rateField.setMaxLength(5);
   }
   for (const [name, value] of Object.entries({ TP_FN:primary.firstName.toUpperCase(), TP_LN:primary.lastName.toUpperCase(),
@@ -168,24 +180,28 @@ export async function fillOhioSchoolDistrictOfficialReview(
     const name = printedFields[line.line];
     if (name && !(skipAmountDue && ['16','17','18'].includes(line.line))) text(doc, name, line.value.toFixed(0));
   }
+  // The earned column's worksheet lines come from the one earned district's resident-income replay.
   const income = source.residentIncome;
-  if (detail && earned) for (const [name, value] of Object.entries({ COLASD2:detail.districtNumber, COLA30:income.line29.toFixed(0), COLA31:income.line30.toFixed(0),
+  if (earnedColumn) for (const [name, value] of Object.entries({ COLASD2:earnedColumn.districtNumber, COLA30:income.line29.toFixed(0), COLA31:income.line30.toFixed(0),
     COLA32:income.line31.toFixed(0), COLA35:income.line32.toFixed(0), COLA36:income.line33.toFixed(0),
-    COLA37:rateText, COLA38:detail.grossTax.toFixed(0),
-    COLA39:detail.seniorCredit.toFixed(0), COLA40:detail.taxAfterCredits.toFixed(0),
+    COLA37:rateText(earnedColumn), COLA38:earnedColumn.grossTax.toFixed(0),
+    COLA39:earnedColumn.seniorCredit.toFixed(0), COLA40:earnedColumn.taxAfterCredits.toFixed(0),
     LINE41:sd.line7_earnedIncomeTax.toFixed(0),
   })) text(doc, name, value);
   // Traditional column A: printed lines 22-28 use fields COLA23-COLA28 and LINE29.
-  if (detail && !earned) for (const [name, value] of Object.entries({ COLASD:detail.districtNumber, COLA23:detail.taxBase.toFixed(0),
-    COLA24:Decimal.min(detail.taxBase, sd.line5_magiLessExemptions).toFixed(0), COLA25:rateText, COLA26:detail.grossTax.toFixed(0),
-    COLA27:detail.seniorCredit.toFixed(0), COLA28:detail.taxAfterCredits.toFixed(0), LINE29:sd.line6_traditionalTax.toFixed(0),
+  if (traditional) for (const [name, value] of Object.entries({ COLASD:traditional.districtNumber, COLA23:traditional.taxBase.toFixed(0),
+    COLA24:Decimal.min(traditional.taxBase, sd.line5_magiLessExemptions).toFixed(0), COLA25:rateText(traditional), COLA26:traditional.grossTax.toFixed(0),
+    COLA27:traditional.seniorCredit.toFixed(0), COLA28:traditional.taxAfterCredits.toFixed(0), LINE29:sd.line6_traditionalTax.toFixed(0),
   })) text(doc, name, value);
   const hasWithholding = sd.line11_sdWithholding.gt(0);
-  if (hasWithholding) for (const [name, value] of Object.entries({ TotalWithholding:sd.line11_sdWithholding.toFixed(0), SchedW_B_L1_PS:'P',
-    SchedW_B_L1_SD:withheldFor.code, SchedW_B_L1_EIN:display.w2s[0]?.employer.ein ?? '', SchedW_B_L1_WAGE:roundDollar(d(w2.wages)).toFixed(0),
-    SchedW_B_L1_FITW:roundDollar(d(w2.federalWithheld)).toFixed(0), SchedW_B_L1_OHID:ohioId,
-    SchedW_B_L1_OHWAGE:roundDollar(d(local.wages)).toFixed(0), SchedW_B_L1_OHIT:sd.line11_sdWithholding.toFixed(0),
-  })) text(doc, name, value);
+  if (hasWithholding) text(doc, 'TotalWithholding', sd.line11_sdWithholding.toFixed(0));
+  if (hasWithholding) schoolRows.forEach((row, index) => {
+    const line = `SchedW_B_L${index + 1}_`;
+    for (const [name, value] of Object.entries({ PS:'P', SD:row.withheldFor?.code ?? '', EIN:display.w2s[0]?.employer.ein ?? '', WAGE:roundDollar(d(w2?.wages ?? 'NaN')).toFixed(0),
+      FITW:roundDollar(d(w2?.federalWithheld ?? 'NaN')).toFixed(0), OHID:ohioId,
+      OHWAGE:roundDollar(d(row.local?.wages ?? 'NaN')).toFixed(0), OHIT:roundDollar(d(row.local?.withheld ?? 'NaN')).toFixed(0),
+    })) text(doc, `${line}${name}`, value);
+  });
   await doc.getForm().updateFieldAppearances(await doc.embedFont(StandardFonts.Helvetica));
   selectActualStatus(doc, 'CHK_FILING_STATUS', '1'); selectActualStatus(doc, 'PRIMARY_CHK0', '1');
   if(partYear||schedule)selectActualStatus(doc,'PRIMARY_CHK1','1');

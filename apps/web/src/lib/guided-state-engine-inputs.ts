@@ -1,4 +1,5 @@
 import {buildGuidedOhioReturnHeaderSources,buildGuidedOhioReturnHeaderOriginals} from './guided-ohio-return-header-sources';
+import { buildGuidedPALocalEITSources } from './guided-pa-local-eit-sources';
 import {buildGuidedOhioReciprocalWages} from './guided-oh-reciprocal-wages';
 import {buildGuidedOhioResidentCreditSources} from './guided-ohio-resident-credit-sources';
 import {buildGuidedOhioSchoolDistrictFacts,withGuidedOhioStandaloneSchoolPreview} from './guided-ohio-school-district-facts';
@@ -170,7 +171,9 @@ function replayGuidedStateOriginals<T>(input:TaxYearInput,state:GuidedFlowState|
     assertGuidedPAPaperName(current,paOrdinaryReturnFacts,state.sectionData['personal-info']);
     reconcileSavedStateLedger(data,input.taxpayer.taxYear,"PA",paOrdinaryReturnFacts.payments.rows.map(row=>row.original),input.form1099R??[],{input:current,state});
     const paOrdinaryReturnCompletionSources=buildGuidedPAOrdinaryReturnCompletionSources(current,data.paOrdinaryReturnCompletionSources,paOrdinaryReturnFacts);
-    return use({...current,paOrdinaryReturnFacts,paOrdinaryReturnCompletionSources});
+    // Spec: state/pa-local-eit-final-return.yaml#guided-interview. A retained local draft is replayed or held, never dropped.
+    const paLocalEITSources=data.paLocalEITSources?buildGuidedPALocalEITSources(current,data.paLocalEITSources):undefined;
+    return use({...current,paOrdinaryReturnFacts,paOrdinaryReturnCompletionSources,...(paLocalEITSources?{paLocalEITSources}:{})});
   }
   return use(input);
 }

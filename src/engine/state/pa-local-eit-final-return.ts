@@ -59,6 +59,16 @@ export function calculatePALocalEITFinalReturns(input: TaxYearInput, raw: unknow
   const parsed = PALocalEITSourcesSchema.safeParse(raw);
   if (!parsed.success) fail(`complete confirmed actual local sources required (${parsed.error.issues.map(issue => issue.path.join('.')).join('; ')})`);
   const s = parsed.data, year = s.taxYear;
+  // Spec: state/pa-local-eit-final-return.yaml#stale-confirmations. A current original that the confirmed
+  // W-2-only scope says does not exist holds the return before any W-2-only projection is prepared.
+  const crypto = input.cryptoIncome;
+  const businessCrypto = crypto !== undefined && (crypto.isMiningBusiness || crypto.isStakingBusiness || crypto.nftTransactions.some(row => row.isBusiness));
+  const business = [input.scheduleC !== undefined && 'Schedule C', input.scheduleF !== undefined && 'Schedule F', input.form1099Nec.length > 0 && '1099-NEC',
+    input.form1099K.length > 0 && '1099-K', input.scheduleK1.length > 0 && 'Schedule K-1', businessCrypto && 'business crypto activity'].filter(Boolean);
+  if (business.length) fail(`the saved return has ${business.join(', ')} originals that contradict the confirmed no net profit or loss; local net profits (CLGS-32-1 lines 5-7) need the separate net-profit method`);
+  const otherEarned = [input.form4137 !== undefined || input.form4137ByOwner !== undefined ? 'Form 4137' : false, input.form8919 !== undefined && 'Form 8919',
+    input.form1099Misc.length > 0 && '1099-MISC'].filter(Boolean);
+  if (otherEarned.length) fail(`the saved return has ${otherEarned.join(', ')} originals that contradict the confirmed no other earned income; CLGS-32-1 line 2 needs the separate other earned income method`);
   if ((year !== 2025 && year !== 2026) || input.taxpayer.taxYear !== year) fail('only the 2025 control and provisional 2026 years are available');
   const person = input.taxpayer.primary, owner = s.owner.originalTaxpayer;
   if (normalized(owner.firstName) !== normalized(person.firstName) || normalized(owner.lastName) !== normalized(person.lastName)

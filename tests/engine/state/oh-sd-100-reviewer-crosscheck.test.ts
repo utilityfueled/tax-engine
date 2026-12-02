@@ -8,24 +8,12 @@ import { buildOhioResidentReturnInput } from '@/engine/state/oh-input-adapter.js
 import Decimal from 'decimal.js';
 import { calculateOhioResidentReturn } from '@/engine/state/oh-return.js';
 import { calculateOhioSD100 } from '@/engine/state/oh-sd-100.js';
-import { bindSchoolDistrictFixture, schoolW2, schoolW2Packet, type SchoolDistrictFixtureInput } from '../../fixtures/oh-school-district-sources.js';
-import { ohioDistrictCohortFixture, ohioInStateMoveFixture } from '../../fixtures/oh-sd-100-district-register.js';
+import { bindSchoolDistrictFixture, type SchoolDistrictFixtureInput } from '../../fixtures/oh-school-district-sources.js';
+import { withSpecificPayroll } from '../../fixtures/oh-sd-100-district-register.js';
+import { b1, b3, b4a, b4b, payroll, unpaidBalance } from '../../fixtures/oh-sd-100-reviewer.js';
 
 function calculate(input: SchoolDistrictFixtureInput) {
   return calculateOhioResidentReturn(buildOhioResidentReturnInput(input, calculateFederalTax(input), {}));
-}
-/** Re-points the W-2 originals at the reviewer's boxes. */
-function withW2(input: SchoolDistrictFixtureInput, box: { wages: string; fitw: string; stateWithheld: string; localWages: string; localWithheld: string }) {
-  const w2 = schoolW2(input), packet = schoolW2Packet(input), state = packet.stateRows[0], local = packet.localRows[0];
-  if (!state || !local) throw new Error('Fictional rows missing');
-  Object.assign(w2, { wages: box.wages, federalWithheld: box.fitw, socialSecurityWages: box.wages, medicareWages: box.wages,
-    stateWages: box.wages, stateTaxWithheld: box.stateWithheld, localWages: box.localWages, localTaxWithheld: box.localWithheld });
-  Object.assign(state, { wages: box.wages, withheld: box.stateWithheld });
-  Object.assign(local, { wages: box.localWages, withheld: box.localWithheld });
-  const amounts = (input.ohioResidency as { owners: Array<{ amounts?: { wages?: Record<string, string> } }> }).owners[0]?.amounts?.wages;
-  if (amounts) Object.assign(amounts, { federalAmount: box.wages, residentAmount: box.wages });
-  bindSchoolDistrictFixture(input);
-  return input;
 }
 const sdLines = (input: SchoolDistrictFixtureInput) => {
   const s = calculate(input).sd100;
@@ -33,26 +21,6 @@ const sdLines = (input: SchoolDistrictFixtureInput) => {
   return [s.line1_ohioAgi, s.line3_magi, s.line4_exemptions, s.line5_magiLessExemptions, s.line6_traditionalTax, s.line7_earnedIncomeTax,
     s.line10_totalLiability, s.line11_sdWithholding, s.line16_taxDue, s.line21_refund].map(v => v.toFixed(0));
 };
-
-/** SD balance not yet paid: the account shows nothing credited for this original. */
-function unpaidBalance(input: SchoolDistrictFixtureInput) {
-  Object.assign(input.ohioSchoolDistrict.payments, { remainingTaxPayment: { status: 'unpaid', sourceReference: 'PRIVATE-EXPLICIT-SD-BALANCE-UNPAID', sourceFactsConfirmed: true } });
-  Object.assign(input.ohioSchoolDistrict.payments.account, { currentOriginalReturnPaymentCredited: '0' });
-  bindSchoolDistrictFixture(input);
-  return input;
-}
-const wyoming = { code: '3122', name: 'Wyoming CSD', city: 'Wyoming', zip: '45215' };
-// Deviations from the reviewer's boxes, none of which changes an SD 100 line the reviewer derived:
-// Box 1/16 wages are the federal whole-dollar amounts (the Ohio IT 1040 lane's source path does not admit cents wages yet),
-// and Box 17 is 3000 so the separate IT 1040 stays a refund (the reviewer left the IT 1040 out of scope). Box 18/19 cents are kept.
-const b1 = () => unpaidBalance(withW2(ohioDistrictCohortFixture({ residence: wyoming, withheldFor: { code: '3122', locality: '3122' }, withheld: '822.18' }),
-  { wages: '68450', fitw: '6120.00', stateWithheld: '3000.00', localWages: '68450.37', localWithheld: '822.18' }));
-const b3 = () => withW2(ohioDistrictCohortFixture({ residence: { code: '2516', name: 'Worthington CSD', city: 'Worthington', zip: '43085' },
-  withheldFor: { code: '2101', locality: '2101' }, withheld: '445.67' }), { wages: '61830', fitw: '5220.00', stateWithheld: '3000.00', localWages: '61830.44', localWithheld: '445.67' });
-const b4a = () => unpaidBalance(withW2(ohioInStateMoveFixture({ prior: wyoming, current: { code: '3101', name: 'Cincinnati PSD', city: 'Cincinnati', zip: '45202' },
-  through: '2025-07-31', withheldFor: { code: '3122', locality: '3122' }, withheld: '466.10' }), { wages: '67493', fitw: '6030.00', stateWithheld: '3000.00', localWages: '39370.80', localWithheld: '466.10' }));
-const b4b = () => withW2(ohioInStateMoveFixture({ prior: { code: '0502', name: 'Athens CSD', city: 'Athens', zip: '45701' }, current: { code: '2907', name: 'Yellow Springs EVSD', city: 'Yellow Springs', zip: '45387' },
-  through: '2025-08-31', withheldFor: { code: '0502', locality: '0502' }, withheld: '496.66' }), { wages: '74498', fitw: '6700.00', stateWithheld: '3000.00', localWages: '49665.60', localWithheld: '496.66' });
 
 describe('OH SD reviewer cross-check', () => {
   it('OH SD reviewer B1 Wyoming traditional full year matches with cents rounded per line', () => {
@@ -74,7 +42,18 @@ describe('OH SD reviewer cross-check', () => {
     expect(sdLines(b3())).toEqual(['61830', '61830', '2150', '59680', '0', '0', '0', '446', '0', '446']);
   });
 
-  it('OH SD reviewer B4a move uses the reviewer proration alternative', () => {
+  it('OH SD reviewer B4a move with pay records identifies wages specifically', () => {
+    // Reviewer B4a: 14 checks of 2,812.20 paid while in Wyoming = 39,370.80; L22 = round(39,370.80 - 2,150 x .5808) = 38,122; tax 477; 11 due.
+    const result = calculate(withSpecificPayroll(b4a(), payroll('2812.20'))), s = result.sd100;
+    if (!s) throw new Error('Expected SD 100');
+    expect([s.line1_ohioAgi, s.line3_magi, s.line4_exemptions, s.line5_magiLessExemptions, s.line6_traditionalTax, s.line7_earnedIncomeTax, s.line10_totalLiability, s.line11_sdWithholding, s.line16_taxDue, s.line21_refund].map(v => v.toFixed(0)))
+      .toEqual(['67493', '67493', '2150', '65343', '477', '0', '477', '466', '11', '0']);
+    expect(s.districtDetails.map(row => [row.districtNumber, row.residencyFactor.toFixed(4), row.taxBase.toFixed(0), row.grossTax.toFixed(0)])).toEqual([['3122', '0.5808', '38122', '477']]);
+    expect(result.schoolDistrictSource?.methodVersion).toBe('oh-2025-sd100-timely-balance-sources-v1');
+    expect(result.schoolDistrictSource?.residencySchedule?.map(row => [row.district.code, row.residentDays])).toEqual([['3122', 212], ['3101', 153]]);
+  });
+
+  it('OH SD reviewer B4a move without pay records keeps the proration alternative', () => {
     // Reviewer U-OH2 proration alternative: L22 = 65,343 x .5808 = 37,951; tax 474; 8 due (specific identification gives 477 and 11 due).
     const result = calculate(b4a()), s = result.sd100;
     if (!s) throw new Error('Expected SD 100');
@@ -84,8 +63,37 @@ describe('OH SD reviewer cross-check', () => {
     expect(result.schoolDistrictSource?.residencySchedule?.map(row => [row.district.code, row.residentDays])).toEqual([['3122', 212], ['3101', 153]]);
   });
 
-  it('OH SD reviewer B4b move between two taxing districts is blocked on the factor rounding rule', () => {
-    // Reviewer: 979 liability, 977 withheld, 2 due (specific identification); 980 / 3 due prorated. 243/365 rounds to .6658, truncates to .6657.
-    expect(() => calculate(b4b())).toThrow(/factor-rounding decision/);
+  it('OH SD reviewer B4b two taxing districts with pay records', () => {
+    // Reviewer B4b: Yellow Springs L22 24,114, tax 482; Athens L29/L32/L33 49,666, tax 497; L10 979; L11 497 + 480 = 977; 2 due.
+    const result = calculate(unpaidBalance(withSpecificPayroll(b4b(), payroll('3104.10')))), s = result.sd100;
+    if (!s) throw new Error('Expected SD 100');
+    expect([s.line1_ohioAgi, s.line3_magi, s.line4_exemptions, s.line5_magiLessExemptions, s.line6_traditionalTax, s.line7_earnedIncomeTax, s.line10_totalLiability, s.line11_sdWithholding, s.line16_taxDue, s.line21_refund].map(v => v.toFixed(0)))
+      .toEqual(['74498', '74498', '2150', '72348', '482', '497', '979', '977', '2', '0']);
+    expect(s.districtDetails.map(row => [row.districtNumber, row.taxType, row.taxBase.toFixed(0), row.grossTax.toFixed(0)])).toEqual([['0502', 'earned_income', '49666', '497'], ['2907', 'traditional', '24114', '482']]);
+    expect(result.schoolDistrictSource?.residencySchedule?.map(row => [row.district.code, row.residentDays])).toEqual([['0502', 243], ['2907', 122]]);
+  });
+
+  it.each([['2907', true], ['0502', false]] as const)('OH SD reviewer B4b balance payment names the first column-A district %s', (district, accepted) => {
+    // Booklet p.58: the first school district number from column A; page 3 prints the traditional schedule (2907) first.
+    const input = withSpecificPayroll(b4b(), payroll('3104.10'));
+    Object.assign(input.ohioSchoolDistrict.payments, {
+      currentTiming: { kind: 'filed', filedDate: '2026-04-10', asOfDate: '2026-04-10' },
+      remainingTaxPayment: { status: 'actual_payment', sourceReference: 'PRIVATE-SD-BALANCE-RECEIPT', sourceFactsConfirmed: true, date: '2026-04-10', amountAppliedToTax: '2', currentOriginalReturnConfirmed: true,
+        original: { accountName: `${input.taxpayer.primary.firstName} ${input.taxpayer.primary.lastName}`, accountSsn: input.taxpayer.primary.ssn, taxYear: 2025, returnType: 'sd100', districtCode: district, kind: 'balance', date: '2026-04-10', amount: '2', confirmationNumber: 'PRIVATE-SD-BALANCE-CONFIRMATION' } },
+    });
+    Object.assign(input.ohioSchoolDistrict.payments.account, { asOfDate: '2026-04-10', currentOriginalReturnPaymentCredited: '2' });
+    bindSchoolDistrictFixture(input);
+    if (accepted) expect(calculate(input).sd100?.line16_taxDue.toFixed(0)).toBe('2');
+    else expect(() => calculate(input)).toThrow(/owner\/year\/district\/date contradicts/);
+  });
+
+  it('OH SD reviewer B4b two taxing districts without pay records prorates with truncated factors', () => {
+    // Reviewer U-OH2 proration alternative: 980 / 3 due (reviewer factors .6658 / .3342). Product factors follow the Department
+    // calculator: Athens 243/365 = .6657, line 29 = line 32 = round(74,498 x .6657 = 49,593.32) = 49,593, tax 496;
+    // Yellow Springs .3342, line 22 = round(72,348 x .3342 = 24,178.70) = 24,179, tax 484. Same 980 / 3 due.
+    const s = calculate(unpaidBalance(b4b())).sd100;
+    if (!s) throw new Error('Expected SD 100');
+    expect([s.line6_traditionalTax, s.line7_earnedIncomeTax, s.line10_totalLiability, s.line11_sdWithholding, s.line16_taxDue].map(v => v.toFixed(0))).toEqual(['484', '496', '980', '977', '3']);
+    expect(s.districtDetails.map(row => [row.districtNumber, row.residencyFactor.toFixed(4), row.taxBase.toFixed(0)])).toEqual([['0502', '0.6657', '49593'], ['2907', '0.3342', '24179']]);
   });
 });

@@ -1,0 +1,46 @@
+form: "Ohio 2026 SD 100 provisional draft (traditional full year and non-taxing residence)"
+fullName: "Provisional non-filing 2026 school district return drafts on the Department's DRAFT SD 100"
+taxYear: 2026
+irsReference: "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/sd100bundle-draft.pdf"
+sources:
+  - "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/sd100bundle-draft.pdf"
+  - "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2025-2026%20NYP%20Updates/School_Districts_2026.pdf"
+  - "https://dam.assets.ohio.gov/image/upload/v1764188490/tax.ohio.gov/ohio_individual/2025_Ohio_Taxing_School_District_By_Number.pdf"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5748.01/1-1-2026"
+notes: |
+  Form: the 2026 SD 100 bundle is marked DRAFT on every page (SHA-256
+  52e08566b85c964497caf46f74b25176c4447c7a7dd25a48cdeb93d8938e2f98,
+  Last-Modified 05 Nov 2026, retrieved 2026-12-02). Its lines are renumbered
+  from 2025: 4 MAGI, 5 exemption, 6 MAGI less exemptions, 7 traditional tax
+  (from line 29), 8 earned tax (from line 39), 9 liability after credits,
+  11 total liability, 12 school withholding (Schedule of School District
+  Withholding Part A line 1), 14 total payments, 16 line 14 less line 15,
+  17 tax due, 19 total amount due, 20 overpayment, 21 carryforward, 22 refund;
+  traditional schedule 23 resident portion of line 6, 24 lesser of 6 and 23,
+  25 rate, 26 tax, 27 senior credit, 28 after credits, 29 sum. Page 1 and
+  the withholding schedule say "Use whole dollars only"; each withholding
+  row is rounded half-up before Part A line 1 is summed (same as the 2025
+  form, state/oh-sd-100-district-register.yaml#withholding-cents).
+  Rates: Ohio "School District Income Tax Rates 2026", Rev. 3/26
+  (SHA-256 3b13e9c6fd9ee63392401035322082b89ce9764a777c9637a0ef15a50a3d80e2),
+  still the latest list on 2026-12-02. The levy is the existing traditional
+  draft (state/oh-2026-traditional-school-draft.yaml). A residence is
+  non-taxing only when its code and name are a verified district in the
+  2025 table and the code is absent from the Rev. 3/26 taxing list; an
+  unknown code is never non-taxing. Every result is provisional,
+  filingQualified false and labelled as a draft of the DRAFT form. No
+  estimated payments, prior credit, carryforward, senior credit, penalty or
+  late interest: each must be confirmed none.
+lines:
+  - line: "traditional-full-year"
+    description: "Full-year traditional district with school withholding: refund or balance"
+    formula: "Fictional Talawanda 0909 (.0100 T, Rev. 3/26), W-2 80,000, Box 19 820.40 coded 0909: L4 80000; L5 2150 (2026 tier 40,001-80,000); L6 77850; L23 77850; L24 77850; L25 .0100; L26 779 (778.50 half-up); L27 0; L28 779; L29 = L7 = L9 = L11 779; L12 820; L14 = L16 820; L17 0; L20 41; L22 41. With Box 19 700.00: L12 700; L17 = L19 79; L22 0"
+    testRef: "tests/engine/state/oh-2026-sd100-draft.test.ts::OH 2026 SD 100 draft full-year traditional Talawanda"
+  - line: "non-taxing-erroneous-withholding"
+    description: "Full-year non-taxing residence with school tax withheld for another district"
+    formula: "Fictional Wooster 8510 (non-taxing: 2025 table name, absent from Rev. 3/26), W-2 50,000, Box 19 625.25 coded 0302 Hillsdale (.0125 E on Rev. 3/26): L7 0; L8 0; L9 0; L11 0; L12 625; L14 = L16 625; L17 0; L20 625; L22 625. Lines 1-6 are not computed for a non-taxing residence."
+    testRef: "tests/engine/state/oh-2026-sd100-draft.test.ts::OH 2026 SD 100 draft non-taxing Wooster refunds Hillsdale withholding"
+  - line: "rejections"
+    description: "Unsupported or unproven cases hold explicitly"
+    formula: "Hold: a residence code on the 2026 taxing list or not a verified district; a name differing from the table; a withholding row whose district is not on the 2026 taxing list or whose printed locality does not identify it; an unclassified printed row; payments not confirmed none; a part-year residence; a changed original after confirmation."
+    testRef: "tests/engine/state/oh-2026-sd100-draft.test.ts::OH 2026 SD 100 draft holds %s"
