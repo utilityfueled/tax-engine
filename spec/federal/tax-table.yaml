@@ -40,3 +40,7 @@ lines:
     formula: "Current-year line4 uses the TaxTable; base-year recomputation explicitly uses TaxRateSchedules, including its preferential worksheets. Base years are actual current year minus3/minus2/minus1. The2026 calculation remains preview."
     irsRef: "https://www.irs.gov/instructions/i1040sj, lines4/8/12/16"
     testRef: "tests/engine/federal-tax-table-integration.test.ts::keeps ScheduleJ base years on actual rate schedules"
+  - line: "annual-pdf-reconciliation"
+    description: "Offline comparison of the annual Form 1040 instructions and Publication 1040 before filing review"
+    formula: "Read the identified tax-table pages of both final-source PDFs, including every printed filing column, QSS footnote and income range. Compare the two independent tables and their 8,248 tax amounts with the selected year's repository fixture. A changed boundary, amount, classification or year requires reconciliation. This check cannot qualify a return or promote provisional tax rules."
+    testRef: "tests/scripts/test_verify_federal_tax_table.py::test_header_year_cannot_substitute_for_matching_bands_and_amounts"
