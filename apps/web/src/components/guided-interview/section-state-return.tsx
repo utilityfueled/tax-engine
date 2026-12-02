@@ -267,8 +267,8 @@ export function SectionStateReturn({
           </div>
         )}
 
-        {stateMetrics?.schoolDistrict&&<section className="guided-ticker-breakdown" aria-label="School district return review"><h3>SD100 — {stateMetrics.schoolDistrict.districtName} ({stateMetrics.schoolDistrict.districtCode})</h3><p>2025 earned-income district calculation. Payments are separate from Ohio IT1040. A calculated refund is not received cash.</p>
-          <StateSummaryRow label="School district earned income" value={formatCurrency(stateMetrics.schoolDistrict.earnedIncome)}/>
+        {stateMetrics?.schoolDistrict&&<section className="guided-ticker-breakdown" aria-label="School district return review"><h3>SD100 — {stateMetrics.schoolDistrict.districtName} ({stateMetrics.schoolDistrict.districtCode})</h3><p>{stateMetrics.schoolDistrict.taxType==="traditional"?"2025 traditional-base district":stateMetrics.schoolDistrict.taxType==="none"?"2025 non-taxing residence district":"2025 earned-income district"} calculation. Payments are separate from Ohio IT1040. A calculated refund is not received cash.</p>
+          <StateSummaryRow label={stateMetrics.schoolDistrict.taxType==="traditional"?"School district traditional tax base":stateMetrics.schoolDistrict.taxType==="none"?"School district taxable income (non-taxing district)":"School district earned income"} value={formatCurrency(stateMetrics.schoolDistrict.earnedIncome)}/>
           <StateSummaryRow label="School district tax" value={formatCurrency(stateMetrics.schoolDistrict.tax)}/>
           <StateSummaryRow label="School district withholding" value={formatCurrency(stateMetrics.schoolDistrict.withholding)}/>
           <StateSummaryRow label="School district estimated payments" value={formatCurrency(stateMetrics.schoolDistrict.estimatedPayments)}/>

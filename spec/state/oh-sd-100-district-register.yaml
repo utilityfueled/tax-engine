@@ -1,0 +1,107 @@
+form: "OH-SD-100-District-Register"
+fullName: "Ohio 2025 verified school district register and full-year district cohorts"
+taxYear: 2025
+reference: "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+sources:
+  - "https://dam.assets.ohio.gov/image/upload/v1764188490/tax.ohio.gov/ohio_individual/2025_Ohio_Taxing_School_District_By_Number.pdf"
+  - "https://dam.assets.ohio.gov/image/upload/v1767907106/tax.ohio.gov/ohio_individual/2025_All_School_Districts.pdf"
+  - "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/school_district_income/2025/sd100bundle-fi.pdf"
+  - "https://tax.ohio.gov/individual/file-now/school-district-income-tax-page"
+notes: |
+  Retrieved 2026-12-02. Final 2025 IT 1040/SD 100 booklet (rev 01/26, accurate as of
+  November 27, 2025; SHA-256 931b21e7484ba96e561cf2346d8a7d2a8005bd990724b5903c9a90acede5f50e),
+  printed pages 47 and 49-61. 2025 Ohio Taxing School Districts table (Rev. 10/2025,
+  SHA-256 9977e1cb298c50d0cd4477e5c024d57c55b8bdbd03464a1e2a2c2a6b16e8158c), 210 rows.
+  Final 2025 SD 100 bundle SHA-256 4b065c66f85d9f732e52bc45c78f5ba2d9439c10a9ee1da5dbb95a35bea38a5e.
+
+  Booklet p.57: "You will file a single SD 100 regardless of how many school districts
+  in which you resided." "What If My Employer Withheld School District Tax in Error?
+  You must file an SD 100 to request a refund of the erroneous withholding. All of your
+  school district withholding must be reported on a single Schedule of School District
+  Withholding and combined on line 11 of the SD 100. The total withholding will be
+  applied toward any tax liability you have on line 10. If you do not have a tax
+  liability, the erroneous withholding will be refunded to you."
+  SD 100 page 2 between lines 5 and 6: "If you did not live in a taxing school district,
+  skip to line 11." Booklet p.56: the Schedule of School District Residency covers the
+  entire year "including any dates you lived outside Ohio or in a non-taxing school
+  district". Booklet p.47: a locality beginning with R followed by 3 or 4 digits is city
+  tax; city withholding never enters the SD 100 or IT 1040. Booklet p.56: "Individuals
+  who worked, but did not live, in a taxing school district are not subject to the
+  district's income tax." A W-2 locality therefore never establishes residence; the
+  district of residence comes only from the separate residence calendar and Finder lookup.
+
+  Register admits only rows read in both the 2025 taxing table and the booklet list:
+  0302 Hillsdale LSD earned .0125; 1704 Crestline EVSD earned .0025; 0909 Talawanda CSD
+  traditional .0100; 3122 Wyoming CSD traditional .0125. Non-taxing rows are admitted
+  only where the booklet's all-district list prints "-" and the taxing table omits the
+  number: 8510 Wooster CSD, 2516 Worthington CSD, 2503 Columbus CSD. Any other code is
+  unknown, never a no-tax conclusion. No 2026 promotion: the 2026 SD 100 is a draft
+  (rev 11/26) with renumbered lines.
+
+  Finite full-year cohorts added here (single primary, under 65, ordinary W-2 wages only,
+  one district for all 365 days): (a) a verified earned-income district other than
+  Hillsdale, (b) a verified traditional district, (c) a verified non-taxing district with
+  school district tax withheld for another district. Part-year moves inside Ohio and
+  multiple districts are separate methods; the existing Hillsdale/Virginia part-year
+  payroll method is unchanged. Whole dollars, rounded half up, as printed on the form.
+lines:
+  - line: "register"
+    description: "Verified 2025 district register: taxing rows and explicit non-taxing rows"
+    formula: "Lookup returns code, official name, base and rate for the seven admitted rows; unknown codes return undefined and never mean non-taxing; every taxing row equals the older 2025 rate period table"
+    testRef: "tests/engine/state/oh-sd-100-district-register.test.ts::OH SD register returns only verified 2025 rows"
+  - line: "traditional-full-year"
+    description: "Traditional base, full-year Talawanda CSD 0909"
+    formula: "Wages 80000; line1=80000; line2=0; line3=80000; line4=2150 (MAGI 40001-80000 tier); line5=77850; line22=line23=77850; line24=.0100; line25=round(778.50)=779; line26=0; line27=line28=line6=779; line7=0; line8=779; SDWH 800 on line11; line19=21; line21=21"
+    testRef: "tests/engine/state/oh-sd-100-district-register.test.ts::OH SD traditional full-year Talawanda computes the hand-derived refund"
+  - line: "earned-other-district"
+    description: "Earned income base in a verified district other than Hillsdale"
+    formula: "Crestline EVSD 1704 rate .0025; wages 80000; line29=line31=line32=line33=80000; line35=200; line7=line8=200; SDWH 250; line19=line21=50"
+    testRef: "tests/engine/state/oh-sd-100-district-register.test.ts::OH SD earned full-year Crestline computes the hand-derived refund"
+  - line: "non-taxing-erroneous-withholding"
+    description: "Full-year resident of a non-taxing district with school tax withheld for another district"
+    formula: "Wooster CSD 8510 non-taxing; W-2 row HILLSDALE LSD 0302 withheld 1100; lines1-5 completed (80000, 0, 80000, 2150, 77850); no page-3 column; line6=line7=line8=line10=0; line11=1100; line13=line15=1100; line16=0; line19=1100; line21=1100. IT 1040 tax and Ohio withholding unchanged"
+    testRef: "tests/engine/state/oh-sd-100-district-register.test.ts::OH SD non-taxing resident recovers erroneous district withholding"
+  - line: "municipal-separation"
+    description: "City tax rows never enter the SD 100 and never establish residence"
+    formula: "An R-coded municipal row with withholding 50 beside the school row leaves line11 at the school row only; a W-2 school row for a taxing district does not make a non-taxing resident taxable"
+    testRef: "tests/engine/state/oh-sd-100-district-register.test.ts::OH SD non-taxing resident keeps municipal withholding out of the school return"
+  - line: "in-ohio-move-earned-to-non-taxing"
+    description: "Full-year Ohio resident moves from Hillsdale (0302, earned 1.25%) to Wooster (8510, non-taxing) on 2025-08-01; specific identification confirmed unavailable"
+    formula: "Booklet p.57/60 proration. Hillsdale 2025-01-01..07-31 = 212 days, factor 212/365 = .5808 (truncated and rounded agree). Line29 = round(80000 x .5808) = 46464; line32 = 46464 (MAGI is wages only); line33 = 46464; tax = round(46464 x .0125) = 581. Wooster 153 days carries no column. Line6 0, line7 581, line8 581, line11 1000 (Hillsdale row withheld all year), overpayment 419, refund 419. IT 1040 unchanged (full-year resident)"
+    testRef: "tests/engine/state/oh-sd-100-district-register.test.ts::OH SD in-Ohio move prorates the taxing district by its residency factor: $kind"
+  - line: "in-ohio-move-non-taxing-to-traditional"
+    description: "Full-year Ohio resident moves from Wooster (8510, non-taxing) to Talawanda (0909, traditional 1%) on 2025-04-01"
+    formula: "Talawanda 2025-04-01..12-31 = 275 days, factor 275/365 = .7534 (truncated and rounded agree). Line5 = 80000 - 2150 = 77850; line22 = round(77850 x .7534) = 58652; tax = round(58652 x .01) = 587. Line6 587, line8 587, line11 600, overpayment 13, refund 13"
+    testRef: "tests/engine/state/oh-sd-100-district-register.test.ts::OH SD in-Ohio move prorates the taxing district by its residency factor: $kind"
+  - line: "in-ohio-move-two-taxing-districts-blocked"
+    description: "A move between two taxing districts is blocked on the residency-factor rounding rule"
+    formula: "The 2025 SD 100 residency field script truncates days/365 to four places (res_factor1: Math.floor(resFactor*10000)/10000); the worksheet rounds half-up. For two districts the factors always disagree for one of them (truncated factors sum to .9999). Hillsdale 212 days then Talawanda 153 days (.4191 truncated, .4192 rounded) rejects until Ohio states the rule"
+    testRef: "tests/engine/state/oh-sd-100-district-register.test.ts::OH SD register cohorts reject %s"
+  - line: "rejections"
+    description: "Unknown or contradictory district facts reject explicitly"
+    formula: "Unregistered lookup code, lookup name differing from the register, school row printed code differing from its classification, school withholding classified to a non-taxing code, a part-year calendar outside the existing Hillsdale/Virginia method, an in-Ohio move whose calendar does not join the earlier and current homes, an earlier home lookup naming another district, or a move between two taxing districts each reject with a specific message"
+    testRef: "tests/engine/state/oh-sd-100-district-register.test.ts::OH SD register cohorts reject %s"
+  - line: "official-review-output"
+    description: "Final 2025 SD 100 and SD WH review pages for the new cohorts"
+    formula: "Residency row prints the residence code 01-01 to 12-31, 365, 1.0000; traditional column A prints district, line22-28; earned column prints the earned district; non-taxing prints no page-3 column; SD WH row prints the W-2's own district code, box 18 wages and box 19 tax; line11 and refund print as derived"
+    testRef: "tests/pdf/oh-sd-100-district-register-review.test.ts::OH SD register cohorts print the derived official review amounts: $kind"
+  - line: "in-ohio-move-balance"
+    description: "A move return with a balance uses the first column-A district for the payment"
+    formula: "Booklet p.58: 'If you are filing for multiple districts on page 3, use the first school district number from Column A.' With one taxing column, an actual balance receipt must name that district"
+    testRef: "tests/engine/state/oh-sd-100-reviewer-crosscheck.test.ts::OH SD reviewer B4a move uses the reviewer proration alternative"
+  - line: "withholding-cents"
+    description: "School withholding with cents is rounded per Schedule of School District Withholding row"
+    formula: "Booklet p.5 'Round all figures to the nearest dollar'; each W-2 Box 19 school amount rounds half-up before line 11 sums them (822.18 -> 822; 445.67 -> 446; 466.10 -> 466). The specific-payroll part-year method still requires whole dollars"
+    testRef: "tests/engine/state/oh-sd-100-reviewer-crosscheck.test.ts::OH SD reviewer B1 Wyoming traditional full year matches with cents rounded per line"
+  - line: "reviewer-crosscheck"
+    description: "Independent reviewer Part B cohorts entered in the product"
+    formula: "B1 Wyoming 3122: L5 66,300, L6 829, L11 822, L16 7. B2 Amanda-Clearcreek 2301 (calculator rule only; W-2-only source method): L33 52,310, L7 1,046. B3 Worthington 2516 with Big Walnut 2101 withholding: L11 446, refund 446. B4a Wyoming to Cincinnati 3101: proration L22 37,951, tax 474, 8 due (reviewer's specific identification gives 477 / 11). B4b Athens 0502 to Yellow Springs 2907: rejected on factor rounding"
+    testRef: "tests/engine/state/oh-sd-100-reviewer-crosscheck.test.ts::OH SD reviewer B3 non-taxing Worthington refunds the Big Walnut withholding"
+  - line: "saved-interview-round-trip"
+    description: "Each register cohort survives save (guided state JSON) and reopen"
+    formula: "The saved guided state replays to the same ohioSchoolDistrict originals; SD 100 lines 6, 7, 8, 11, 19, 21 recompute unchanged; the saved state is not mutated"
+    testRef: "tests/apps/web/oh-sd-100-district-register-saved-round-trip.test.ts::OH SD register cohorts survive save and reopen of the guided interview: $kind"
+  - line: "guided-preview"
+    description: "The guided preview shows the page-3 column district or the non-taxing residence"
+    formula: "Preview schoolDistrict = register code/name of the one page-3 column (or the residence when non-taxing), taxType earned_income/traditional/none, tax base = that column's line 33 or line 23 (0 when none). More than one column still rejects"
+    testRef: "tests/apps/web/oh-sd-100-district-register-saved-round-trip.test.ts::OH SD register cohorts survive save and reopen of the guided interview: $kind"

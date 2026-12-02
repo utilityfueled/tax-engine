@@ -1143,7 +1143,7 @@ export function buildOhioResidentReturnInput(
   if(schoolDistrictFacts){
     const source=currentSchoolProjection;
     if(!source)throw new Error('Ohio actual school district sources: current invocation school projection is missing');
-    adapted.schoolDistrictSource=source;adapted.schoolDistricts=[source.district];
+    adapted.schoolDistrictSource=source;adapted.schoolDistricts=source.districts?[...source.districts]:source.district?[source.district]:[];
     adapted.sdWithholding=source.sdWithholding;adapted.sdEstimatedPayments=source.estimatedPayments;
     adapted.sdEstimatedPaymentSchedule=source.estimatedPaymentSchedule;
     adapted.sdPriorYearTaxLiability=source.priorYearTaxLiability;adapted.sdPriorYearTimelyFiled=source.priorYearTimelyFiled;

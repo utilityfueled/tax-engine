@@ -20834,6 +20834,25 @@
       "knownGaps": []
     },
     {
+      "key": "state/oh-sd-100-district-register",
+      "jurisdiction": "state",
+      "taxYear": 2025,
+      "sourceAuthority": "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf",
+      "specPath": "spec/state/oh-sd-100-district-register.yaml",
+      "enginePath": "src/engine/state/oh-sd-100-district-register.ts",
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "state/oh-sd-100-federal-schedule-a",
       "jurisdiction": "state",
       "taxYear": 2025,
@@ -21904,6 +21923,45 @@
       "efileBusinessRuleCoverageExists": true,
       "status": "supported",
       "knownGaps": []
+    },
+    {
+      "key": "state/pa-local-eit-final-return",
+      "jurisdiction": "state",
+      "taxYear": 2025,
+      "sourceAuthority": "https://dced.pa.gov/download/gclgs-32-1-2024f-pdf/?wpdmdl=57777",
+      "specPath": "spec/state/pa-local-eit-final-return.yaml",
+      "enginePath": "src/engine/state/pa-local-eit-final-return.ts",
+      "packetPath": "src/pdf/fill-pa-local-eit-final-return.ts",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "state/pa-local-eit-register",
+      "jurisdiction": "state",
+      "taxYear": null,
+      "sourceAuthority": null,
+      "specPath": null,
+      "enginePath": "src/engine/state/pa-local-eit-register.ts",
+      "packetPath": null,
+      "specExists": false,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": false,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing spec coverage",
+        "Missing packet generation or inclusion rule",
+        "Missing complete spec-linked regression coverage",
+        "Missing e-file and business-rule validation coverage"
+      ]
     },
     {
       "key": "state/pa-married-child-local-official-review",
