@@ -52,9 +52,11 @@ it('prints the PA-40 nonresident refund claim of an Ohio resident with PA withhe
   expect(field(doc, F.line29)).toBe('1075');
   expect(field(doc, F.line30)).toBe('1075');
   expect(['', '0']).toContain(field(doc, F.line22));
-  // The Ohio resident's own 600 Ohio withholding never prints on the PA-40, and 35000 prints only as SP eligibility income.
+  // The Ohio resident's own 600 Ohio withholding never prints on the PA-40. The 35000 is Schedule SP eligibility income, and
+  // with no Schedule SP claimed lines 19b to 21 stay blank (spec pa-40.yaml review-schedule-sp-lines-only-when-claimed).
   const offending = doc.getForm().getFields().flatMap(f => { try { const v = doc.getForm().getTextField(f.getName()).getText() ?? ''; return /^(600|35,?000)$/.test(v) ? [`${f.getName()}=${v}`] : []; } catch { return []; } });
   // PA-40 IN 2025 p.37 (SHA-256 e8996504...c172), Nonresidents and Part-Year Residents: eligibility income includes all income
   // whether earned within or outside Pennsylvania, including compensation not taxable to a reciprocal-state resident.
-  expect(offending).toEqual(['20. Total Eligibility Income=35000']);
+  expect(ordinary.pa40.taxForgivenessEligibilityIncome.toFixed(0)).toBe('35000');
+  expect(offending).toEqual([]);
 });
