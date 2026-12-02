@@ -3,7 +3,7 @@ import Decimal from "decimal.js";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createProviderEvalPlan, executeProviderEval, providerEvalDigest, providerEvalExecutionContract, reconcileProviderEvalAttempt, recordGemini402PolicyDisposition, summarizeProviderEvalJournal, validatePlan, validateProviderEvalJournal, type EvalJournalRecord, type ProviderEvalRequest } from "../../scripts/lib/provider-eval-runner";
+import { createProviderEvalPlan, executeProviderEval, providerEvalDigest, providerEvalExecutionContract, reconcileProviderEvalAttempt, recordGemini402PolicyDisposition, recordGeminiHttpRefusalPolicyDisposition, summarizeProviderEvalJournal, validatePlan, validateProviderEvalJournal, type EvalJournalRecord, type ProviderEvalRequest } from "../../scripts/lib/provider-eval-runner";
 import { openProviderEvalJournal } from "../../scripts/lib/provider-eval-journal";
 import { createLiveProviderEvalTransport } from "../../scripts/lib/provider-eval-transport";
 import { taxProviderModelEvalFixtures } from "../../packages/engine/src/provider-eval-fixtures";
@@ -121,6 +121,70 @@ describe("observed Gemini HTTP 402 policy reconciliation", () => {
     expect(summarizeProviderEvalJournal(past.plan, past.records).unknownMaximumUsd).toBe("0.006912");
     const firstDay = await stopped(["gemini-flash-high"], "smoke", "2026-12-01T00:00:00.000Z");
     expect(recordGemini402PolicyDisposition(firstDay.plan, firstDay.records, evidence).tokenChargeUsd).toBe("0");
+  });
+
+  it("resumes only undispatched attempts after a documented Gemini case refusal", async () => {
+    const profile = "baseline-gemini-3-flash-preview";
+    const caseId = "case-income-w2-zero-withholding";
+    const refusedAttempt = `${profile}:${caseId}:1`;
+    const base = setup("1", observedAt, "2026-12-02T17:00:00.000Z");
+    const plan = createProviderEvalPlan({ runId: "gemini-case-http-error", purpose: "smoke", profileIds: [profile],
+      fixtureIds: [caseId], maximumProviderUsd: "1", maximumRequests: 4, createdAt: observedAt, expiresAt: base.plan.expiresAt });
+    const state = { ...base, plan, approval: { ...base.approval, planDigest: providerEvalDigest(plan) } };
+    const success = { ...good, httpStatus: 200, reportedModel: "gemini-3-flash-preview" };
+    const held = await executeProviderEval({ ...state, transport: async request =>
+      request.kind === "capability" ? success : { ...failure, httpStatus: 400 } });
+    expect(held).toMatchObject({ stoppedReason: "unknown-usage", dispatchedRequests: 2, unknownMaximumUsd: "0.036576" });
+    const prefix = structuredClone(state.records);
+    const input = { ...evidence, attemptId: refusedAttempt };
+    expect(() => recordGemini402PolicyDisposition(plan, state.records, input)).toThrow(/capability|402/i);
+    const disposition = recordGeminiHttpRefusalPolicyDisposition(plan, state.records, input);
+    expect(disposition).toMatchObject({ policy: "gemini-api-unary-http-error-no-token-charge/1", httpStatus: 400, observedAt });
+    expect(disposition).not.toHaveProperty("usage");
+    await state.append(disposition);
+    expect(() => recordGeminiHttpRefusalPolicyDisposition(plan, state.records, input)).toThrow(/once|conflict/i);
+    const settled = summarizeProviderEvalJournal(plan, state.records);
+    expect(settled).toMatchObject({ knownProviderCostUsd: held.knownProviderCostUsd, unknownMaximumUsd: "0",
+      policyNonbillableHttpRefusals: [disposition], productionPromotion: false });
+    expect(settled.template.entries[0]).toMatchObject({ applicationSchemaValid: null, independentReview: null, output: null,
+      attempts: [{ usage: null }], measurement: { reportedModel: null, responseReference: null, normalizationStatus: "failed" } });
+    expect(() => validateProviderEvalJournal(plan, [...prefix, { ...disposition, httpStatus: 500 }])).toThrow(/match|policy/i);
+    const transport = vi.fn(async (_request: ProviderEvalRequest) => ({ ...success, payload: validCasePayload }));
+    const resumed = await executeProviderEval({ ...state, now: () => policyAt, transport });
+    expect(resumed).toMatchObject({ stoppedReason: "completed", dispatchedRequests: 4, unknownMaximumUsd: "0", productionPromotion: false });
+    expect(transport.mock.calls.map(([request]) => request.attemptId)).toEqual([`${profile}:${caseId}:2`, `${profile}:${caseId}:3`]);
+    expect(state.records.slice(0, prefix.length)).toEqual(prefix);
+    expect(providerEvalDigest(plan)).toBe(state.approval.planDigest);
+  });
+
+  it.each([
+    ["HTTP 401 unavailable", { httpStatus: 401, status: "unavailable" }, true],
+    ["HTTP 429", { httpStatus: 429 }, true],
+    ["HTTP 500", { httpStatus: 500 }, true],
+    ["HTTP 599", { httpStatus: 599 }, true],
+    ["HTTP 399", { httpStatus: 399 }, false],
+    ["HTTP 200", { httpStatus: 200 }, false],
+    ["timeout", { httpStatus: undefined }, false],
+    ["unknown observation", { observedAt: null }, false],
+    ["usage present", { usage: good.usage }, false],
+    ["provider response identity", { responseReference: "a".repeat(64) }, false],
+    ["provider request identity", { requestReferenceDigest: "b".repeat(64) }, false],
+    ["wrong result status for HTTP 401", { httpStatus: 401 }, false],
+  ] as const)("validates the observed Gemini HTTP error category (%s)", async (_label, change, eligible) => {
+    const state = await stopped();
+    const records = state.records.map(item => item.type === "result" ? { ...item, ...change } : item);
+    const record = () => recordGeminiHttpRefusalPolicyDisposition(state.plan, records, evidence);
+    if (eligible) expect(record()).toMatchObject({ httpStatus: "httpStatus" in change ? change.httpStatus : 402 });
+    else expect(record).toThrow(/Gemini HTTP error policy/i);
+  });
+
+  it("holds Gemini HTTP refusals before the verified policy date and outside development smoke", async () => {
+    const earlier = await stopped(["gemini-flash-high"], "smoke", "2026-11-30T23:59:59.999Z");
+    const capability = await stopped(["gemini-flash-high"], "capability");
+    const other = await stopped(["luna-high"]);
+    expect(() => recordGeminiHttpRefusalPolicyDisposition(earlier.plan, earlier.records, evidence)).toThrow(/December 1/i);
+    expect(() => recordGeminiHttpRefusalPolicyDisposition(capability.plan, capability.records, evidence)).toThrow(/development smoke/i);
+    expect(() => recordGeminiHttpRefusalPolicyDisposition(other.plan, other.records, { ...evidence, attemptId: "luna-high:capability:0" })).toThrow(/Google request/i);
   });
 });
 

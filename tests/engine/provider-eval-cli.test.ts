@@ -150,7 +150,7 @@ describe("offline evaluation CLI", () => {
       ]);
     } finally { await rm(directory, { recursive: true, force: true }); }
   });
-  it("appends a Gemini 402 policy disposition without provider access", async () => {
+  async function verifyGeminiPolicyCli(caseRefusal: boolean) {
     const directory = await mkdtemp(path.join(tmpdir(), "ai-eval-gemini-402-"));
     const planFile = path.join(directory, "plan.json");
     const journalFile = path.join(directory, "run.jsonl");
@@ -164,25 +164,33 @@ describe("offline evaluation CLI", () => {
       maximumProviderUsd: "1", maximumRequests: 4, accountReference: "synthetic-only", syntheticOnly: true };
     const invoke = (...args: string[]) => exec(process.execPath, ["--import", "tsx", "scripts/run-provider-eval.ts", ...args,
       `--plan=${planFile}`, `--journal=${journalFile}`], { env: { PATH: process.env.PATH } });
-    const attemptId = "gemini-flash-high:capability:0";
+    const attemptId = caseRefusal ? "gemini-flash-high:case-summary-no-documents:1" : "gemini-flash-high:capability:0";
+    const command = caseRefusal ? "reconcile-gemini-http-refusal" : "reconcile-gemini-402";
+    const count = caseRefusal ? 2 : 1;
     const billingReference = "https://aistudio.google.com/docs/billing#am-i-charged-for-failed-requests";
-    const policy = (reference: string, ...args: string[]) => invoke("reconcile-gemini-402", `--attempt=${attemptId}`, `--reference=${reference}`, ...args);
+    const policy = (reference: string, ...args: string[]) => invoke(command, `--attempt=${attemptId}`, `--reference=${reference}`, ...args);
     try {
       await writeFile(planFile, JSON.stringify(plan));
       const journal = await openProviderEvalJournal(journalFile);
       try {
-        const held = await executeProviderEval({ plan, approval, ...journal, now: () => at, transport: async () => ({
-          status: "failed", httpStatus: 402, usage: null, elapsedMs: 1, reportedModel: null, responseReference: null, payload: null,
-        }) });
-        expect(held).toMatchObject({ stoppedReason: "unknown-usage", unknownMaximumUsd: "0.006912", dispatchedRequests: 1 });
+        const held = await executeProviderEval({ plan, approval, ...journal, now: () => at, transport: async request =>
+          caseRefusal && request.kind === "capability"
+            ? { status: "completed", httpStatus: 200, usage: { inputTokens: 1, outputTokens: 1 }, elapsedMs: 1,
+              reportedModel: "gemini-3.8-flash", responseReference: null, payload: { probe: "ok" } }
+            : { status: "failed", httpStatus: caseRefusal ? 400 : 402, usage: null, elapsedMs: 1,
+              reportedModel: null, responseReference: null, payload: null },
+        });
+        expect(held).toMatchObject({ stoppedReason: "unknown-usage", dispatchedRequests: count });
       } finally { await journal.close(); }
       const before = await readFile(journalFile, "utf8");
       await expect(policy("https://example.test/not-official")).rejects.toMatchObject({ stderr: expect.stringMatching(/official/i) });
       await expect(policy(billingReference, "--usage=unused.json")).rejects.toMatchObject({ stderr: expect.stringMatching(/only/i) });
       expect(await readFile(journalFile, "utf8")).toBe(before);
       const settled = await policy(billingReference);
-      expect(JSON.parse(settled.stdout)).toMatchObject({ liveRequests: 0, policyNonbillableCapabilityAttempt: {
+      const dispositionKey = caseRefusal ? "policyNonbillableHttpRefusal" : "policyNonbillableCapabilityAttempt";
+      expect(JSON.parse(settled.stdout)).toMatchObject({ liveRequests: 0, [dispositionKey]: {
         type: "policy-nonbillable", attemptId, reference: billingReference, observedAt: at, tokenChargeUsd: "0",
+        ...(caseRefusal ? { httpStatus: 400 } : {}),
       } });
       const after = await readFile(journalFile, "utf8");
       expect(after.startsWith(before)).toBe(true);
@@ -190,13 +198,18 @@ describe("offline evaluation CLI", () => {
       await expect(policy(billingReference)).rejects.toMatchObject({ stderr: expect.stringMatching(/once/i) });
       expect(await readFile(journalFile, "utf8")).toBe(after);
       const report = await invoke("report", `--output=${outputFile}`);
-      expect(JSON.parse(report.stdout)).toMatchObject({ knownProviderCostUsd: "0", unknownMaximumUsd: "0",
-        dispatchedRequests: 1, notSentRequests: 0, productionPromotion: false, policyNonbillableCapabilityAttempts: [{ attemptId }] });
-      expect(JSON.parse(await readFile(outputFile, "utf8"))).toMatchObject({
+      expect(JSON.parse(report.stdout)).toMatchObject({ unknownMaximumUsd: "0", dispatchedRequests: count, notSentRequests: 0,
+        productionPromotion: false, [caseRefusal ? "policyNonbillableHttpRefusals" : "policyNonbillableCapabilityAttempts"]: [{ attemptId }] });
+      expect(JSON.parse(await readFile(outputFile, "utf8"))).toMatchObject(caseRefusal ? {
+        availability: [{ status: "available", reportedUsage: true }],
+        entries: [{ output: null, independentReview: null, attempts: [{ usage: null }] }],
+      } : {
         availability: [{ status: "failed", reportedUsage: false }], capabilityAccounting: [{ settlement: null }], entries: [],
       });
     } finally { await rm(directory, { recursive: true, force: true }); }
-  });
+  }
+  it("appends a Gemini 402 policy disposition without provider access", async () => verifyGeminiPolicyCli(false));
+  it("records an observed Gemini case HTTP error without provider access", async () => verifyGeminiPolicyCli(true));
   it("rejects canonical and inode output aliases before touching the journal", async () => {
     const directory = await mkdtemp(path.join(tmpdir(), "ai-eval-alias-")); const alias = `${directory}-alias`;
     try {

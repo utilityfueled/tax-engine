@@ -1,7 +1,8 @@
 import { readFile, writeFile, rename, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { countPlannedProviderEvalRequests, createProviderEvalPlan, executeProviderEval, providerEvalDigest, reconcileProviderEvalAttempt, recordGemini402PolicyDisposition,
+import { countPlannedProviderEvalRequests, createProviderEvalPlan, executeProviderEval, providerEvalDigest, reconcileProviderEvalAttempt,
+  recordGemini402PolicyDisposition, recordGeminiHttpRefusalPolicyDisposition,
   summarizeProviderEvalJournal, validatePlan, validateProviderEvalExecutionPlan, validateProviderEvalJournal } from "./lib/provider-eval-runner";
 import { createLiveProviderEvalTransport } from "./lib/provider-eval-transport";
 import { openProviderEvalJournal } from "./lib/provider-eval-journal";
@@ -35,9 +36,11 @@ async function reviewed(): Promise<ProviderEvalFixture[] | undefined> {
   return value.fixtures as ProviderEvalFixture[];
 }
 try {
+  const legacyGeminiPolicy = command === "reconcile-gemini-402";
+  const geminiPolicy = legacyGeminiPolicy || command === "reconcile-gemini-http-refusal";
   if (options.has("supersedes-reference") && command !== "reconcile") throw new Error("Use --supersedes-reference only with reconcile.");
-  if (command === "reconcile-gemini-402" && [...options.keys()].some(key => !["plan", "journal", "attempt", "reference"].includes(key))) {
-    throw new Error("Gemini 402 policy reconciliation accepts only --plan, --journal, --attempt and --reference.");
+  if (geminiPolicy && [...options.keys()].some(key => !["plan", "journal", "attempt", "reference"].includes(key))) {
+    throw new Error("Gemini HTTP error policy reconciliation accepts only --plan, --journal, --attempt and --reference.");
   }
   await requireDistinctProviderEvalPaths(["plan", "approval-template", "approval", "journal", "output", "usage", "reviewed-fixtures"]
     .flatMap(key => options.has(key) ? [required(key)] : []), options.get("journal"));
@@ -56,7 +59,7 @@ try {
     console.log(JSON.stringify({ planDigest: providerEvalDigest(plan), purpose: plan.purpose,
       plannedRequests, maximumProviderUsd: plan.maximumProviderUsd,
       liveRequests: 0, approval: "not-approved", qualification: false }));
-  } else if (command === "execute" || command === "report" || command === "reconcile" || command === "reconcile-gemini-402") {
+  } else if (command === "execute" || command === "report" || command === "reconcile" || geminiPolicy) {
     // All required local artifacts are named before any provider can be called.
     // A later output write failure still preserves the durable dispatch journal.
     if (command === "execute" || command === "report") required("output");
@@ -65,7 +68,7 @@ try {
       if (options.get("live-authorized") !== "true") throw new Error("Live execution needs --live-authorized and a separately approved exact plan. This flag is not authorization.");
     }
     if (command === "reconcile") { required("usage"); required("attempt"); required("reference"); required("billed-model"); }
-    if (command === "reconcile-gemini-402") { required("attempt"); required("reference"); }
+    if (geminiPolicy) { required("attempt"); required("reference"); }
     const planData = await json(required("plan"));
     const plan = command === "execute" ? validateProviderEvalExecutionPlan(planData) : validatePlan(planData);
     const journal = await openProviderEvalJournal(required("journal"));
@@ -78,12 +81,14 @@ try {
           supersedesEvidenceReference: options.get("supersedes-reference") });
         await journal.append(record);
         console.log(JSON.stringify({ reconciled: record.attemptId, ...(record.type === "reconcile-correction" ? { corrected: true } : {}), liveRequests: 0 }));
-      } else if (command === "reconcile-gemini-402") {
-        const record = recordGemini402PolicyDisposition(plan, journal.records, {
+      } else if (geminiPolicy) {
+        const recordPolicy = legacyGeminiPolicy ? recordGemini402PolicyDisposition : recordGeminiHttpRefusalPolicyDisposition;
+        const record = recordPolicy(plan, journal.records, {
           attemptId: required("attempt"), reference: required("reference"), at: new Date().toISOString(),
         });
         await journal.append(record);
-        console.log(JSON.stringify({ policyNonbillableCapabilityAttempt: record, liveRequests: 0 }));
+        const key = legacyGeminiPolicy ? "policyNonbillableCapabilityAttempt" : "policyNonbillableHttpRefusal";
+        console.log(JSON.stringify({ [key]: record, liveRequests: 0 }));
       } else {
         let result;
         if (command === "execute") {
@@ -101,7 +106,7 @@ try {
         console.log(JSON.stringify({ ...summary, purpose: plan.purpose, planDigest: providerEvalDigest(plan), independentHumanReview: "not-supplied-by-executor" }, null, 2));
       }
     } finally { await journal.close(); }
-  } else throw new Error("Use plan, execute, report, reconcile or reconcile-gemini-402. Planning never calls a provider.");
+  } else throw new Error("Use plan, execute, report, reconcile or reconcile-gemini-http-refusal. Planning never calls a provider.");
 } catch (error) {
   // Transport errors are already sanitized; do not stringify provider payloads or environment values.
   console.error(error instanceof Error ? error.message : "Evaluation operation failed."); process.exitCode = 1;
