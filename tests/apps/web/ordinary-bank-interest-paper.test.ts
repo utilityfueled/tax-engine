@@ -38,9 +38,12 @@ describe.each([2025, 2026] as const)("Taxable U.S. obligation interest for %i", 
       state.sectionData.review = { ...state.sectionData.review, scheduleBPartThreeByYear: {
         [year]: { hasForeignAccounts: false, hasForeignTrust: false },
       } };
-      for (const invalid of [undefined, { ...reporting, recipientTinLastFour: "3334" },
-        { ...reporting, noPreviouslyReportedInterest: false }, { ...reporting, entireBox3TaxableThisYear: false }]) {
-        expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, treasuryInterest: invalid })).toThrow();
+      for (const [invalid, guidance] of [[undefined, /Box 3 recipient/],
+        [{ ...reporting, recipientTinLastFour: "3334" }, /Match the recipient/],
+        [{ ...reporting, noPreviouslyReportedInterest: false }, /reported on an earlier return/],
+        [{ ...reporting, entireBox3TaxableThisYear: false }, /education savings bond exclusion/]] as const) {
+        expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, treasuryInterest: invalid }))
+          .toThrow(guidance);
       }
       state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, treasuryInterest: reporting });
       const restored = parseGuidedFlowState(JSON.stringify(state));

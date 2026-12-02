@@ -46,8 +46,15 @@ function checkedBankFields(state: GuidedFlowState, draft: GuidedFederalOrdinaryP
   }
   const box3 = parseGuidedCurrency(entry.usSavingsBondInterest);
   if (box3.gt(0)) {
-    const reporting = TreasuryInterestReportingSchema.parse(draft.treasuryInterest);
-    if (reporting.recipientTinLastFour !== state.sectionData["personal-info"]?.ssn?.slice(-4)) {
+    if (draft.treasuryInterest?.noPreviouslyReportedInterest === false) {
+      throw new Error("Review the Box 3 interest you reported on an earlier return before preparing this year's filing copy.");
+    }
+    if (draft.treasuryInterest?.entireBox3TaxableThisYear === false) {
+      throw new Error("Review the taxable part of Box 3, including any education savings bond exclusion, before preparing this filing copy.");
+    }
+    const reporting = TreasuryInterestReportingSchema.safeParse(draft.treasuryInterest);
+    if (!reporting.success) throw new Error("Enter the Box 3 recipient's last four TIN digits and reporting-history reference, then confirm both tax questions.");
+    if (reporting.data.recipientTinLastFour !== state.sectionData["personal-info"]?.ssn?.slice(-4)) {
       throw new Error("Match the recipient on the original Box 3 statement.");
     }
   }
