@@ -3,7 +3,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { calculatePA2026OrdinaryDraft, calculatePAOrdinaryReturn } from '@/engine/state/pa-ordinary-return.js';
 import { calculatePARetirementSources } from '@/engine/state/pa-retirement-sources.js';
 import { guidedPARetirementSourceFixture } from '../../fixtures/guided-pa-bridge-complete.js';
-import { paMoverNonresidentFixture, paResidentBaseFixture, withSecondW2 } from '../../fixtures/pa-ordinary-movers-nonresidents.js';
+import { paOrdinaryBusinessFixture } from '../../fixtures/pa-ordinary-business-sources.js';
+import { paMoverNonresidentFixture, paResidentBaseFixture, rebindPAMover, withSecondW2 } from '../../fixtures/pa-ordinary-movers-nonresidents.js';
 
 afterEach(() => vi.useRealTimers());
 
@@ -78,3 +79,19 @@ it('PA retirement exclusion holds a 2026 pension until a 2026 method is qualifie
   const input = { ...f.input, taxpayer: { ...f.input.taxpayer, taxYear: 2026 } };
   expect(() => calculatePARetirementSources(input, { ...f.source, sourceTaxYear: 2026 }, { status: 'resident' })).toThrow(/complete actual2025 source confirmations required/);
 });
+
+it.each((['inbound', 'nonresident-ny'] as const).flatMap(shape => [['Schedule C business', shape], ['code 7 pension', shape]] as const))(
+  'PA 2026 draft holds a %s for the %s shape', (kind, shape) => {
+    const f = paMoverNonresidentFixture(shape, 2026);
+    if (kind === 'Schedule C business') {
+      const b = paOrdinaryBusinessFixture('part_year');
+      f.input.form1099Nec = b.input.form1099Nec;
+      f.input.paResidencySources.businesses = b.input.paResidencySources.businesses;
+    } else {
+      const r = guidedPARetirementSourceFixture();
+      f.input.form1099R = r.input.form1099R;
+      f.input.paResidencySources.retirementSources = r.source;
+    }
+    rebindPAMover(f);
+    expect(() => compose(f)).toThrow(kind === 'Schedule C business' ? /complete current Schedule C source method/ : /complete actual2025 source confirmations required/);
+  });

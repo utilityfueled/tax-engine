@@ -182,7 +182,9 @@ lines:
       code 7 distribution from an eligible employer plan after retirement age (PA-40 IN
       Line 4 instructions). Part-year residents must split distributions by domicile period
       and nonresidents need the PA-source test, neither of which is implemented, and no 2026
-      retirement method is qualified. These shapes reject explicitly.
+      retirement method is qualified. These shapes reject explicitly; the 2026 draft also
+      holds 2025-method Schedule C business packets for movers and nonresidents.
     testRef: "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA retirement exclusion holds a code 7 pension for a %s return"
     testRefs:
       - "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA retirement exclusion holds a 2026 pension until a 2026 method is qualified"
+      - "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA 2026 draft holds a %s for the %s shape"
