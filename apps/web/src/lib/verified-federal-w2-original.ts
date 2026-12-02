@@ -34,11 +34,22 @@ export function matchesFederalW2Original(
     && parseGuidedCurrency(actual.federalWithholding).eq(parseGuidedCurrency(payroll.federalWithheld));
 }
 
+const additionalFormForCode = new Map([
+  ["A", "Report uncollected Social Security or RRTA tax on Schedule 2."],
+  ["B", "Report uncollected Medicare tax on Schedule 2."],
+  ["M", "Report uncollected Social Security or RRTA tax on Schedule 2."],
+  ["N", "Report uncollected Medicare tax on Schedule 2."],
+  ["K", "Report the excise tax on excess golden parachute payments on Schedule 2."],
+  ["Z", "Calculate the additional tax on nonqualified deferred compensation for Schedule 2."],
+  ["T", "Determine the taxable and excludable employer adoption benefits on Form 8839."],
+]);
+
 function checkPrintedPayrollCodes(actual: PrintedCopyB, payroll: W2EntryData) {
-  const uncollectedTax = actual.box12Entries?.find(entry =>
-    ["A", "B", "M", "N"].includes(entry.code) && parseGuidedCurrency(entry.amount).gt(0));
-  if (uncollectedTax) {
-    throw new Error(`Box 12 Code ${uncollectedTax.code} reports uncollected employment tax. Include it on Schedule 2 before preparing your Form 1040.`);
+  for (const entry of actual.box12Entries ?? []) {
+    const required = additionalFormForCode.get(entry.code);
+    if (required && parseGuidedCurrency(entry.amount).gt(0)) {
+      throw new Error(`Box 12 Code ${entry.code} requires an additional form. ${required}`);
+    }
   }
   for (const code of ["D", "AA", "TT"] as const) {
     const entries = actual.box12Entries?.filter(entry => entry.code === code);

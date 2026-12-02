@@ -61,6 +61,19 @@ describe.each([2025, 2026] as const)("annual %i Copy B", year => {
     });
   });
 
+  describe.each([["K", "Schedule 2"], ["Z", "Schedule 2"], ["T", "Form 8839"]])("Box 12 Code %s", (code, form) => {
+    it("identifies the additional federal form required by the original W-2", async () => {
+      const source = await withOriginal(year, { box12: [["DD", "6000.00"], [code, "100.00"]] });
+      try {
+        const required = new RegExp(`Code ${code}.*${form}`);
+        await expect(source.firstConfirmation()).rejects.toThrow(required);
+        await expect(source.reopen(source.legacyConfirmation())).rejects.toThrow(required);
+      } finally {
+        await deleteCachedWorkspaceDocumentFiles(source.workspace.id);
+      }
+    });
+  });
+
   it("retains the matching identified Copy B after confirmation and reopening", async () => {
     const source = await withOriginal(year, {});
     try {

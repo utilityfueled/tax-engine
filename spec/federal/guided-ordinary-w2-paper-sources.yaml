@@ -56,3 +56,14 @@ lines:
       Informational Code DD on the same statement does not remove that tax.
     irsRef: "https://www.irs.gov/instructions/iw2w3"
     testRef: "tests/apps/web/ordinary-w2-original-payroll.test.ts::holds a wage-only return when the original reports uncollected employment tax"
+  - line: "copy-b-additional-forms"
+    description: "Route an uploaded W-2 to the required federal form before preparing the wage-only return."
+    formula: |
+      A positive Box 12 Code K reports the excise tax on an excess golden
+      parachute payment. Code Z reports nonqualified deferred compensation
+      subject to additional section 409A tax and possible interest. Both
+      require Schedule 2. A positive Code T reports employer adoption benefits
+      requiring Form 8839 to determine the exclusion and any taxable benefits.
+      An informational Code DD on the same W-2 does not supersede these forms.
+    irsRef: "https://www.irs.gov/instructions/i1040gi; https://www.irs.gov/instructions/i8839"
+    testRef: "tests/apps/web/ordinary-w2-original-identity.test.ts::identifies the additional federal form required by the original W-2"
