@@ -2,7 +2,8 @@ import type { JointChildDraft, JointWageDraft } from "@/lib/guided-joint-wage-pa
 import { DaycarePaperFields } from "./daycare-paper-fields";
 import { BooleanFact, TextFact } from "./fact-fields";
 
-export function JointWagePaperFields({ value, year, childrenNames, bankInterest = false, onChange }: {
+export function JointWagePaperFields({ value, year, childrenNames, oneW2, primaryName, spouseName, bankInterest = false, onChange }: {
+  oneW2?: boolean; primaryName?: string; spouseName?: string;
   bankInterest?: boolean; value?: JointWageDraft; childrenNames: string[]; year: number | null; onChange: (next: JointWageDraft) => void;
 }) {
   const facts = value ?? { spouseMiddleInitial: "", spouseOccupation: "" };
@@ -31,6 +32,18 @@ export function JointWagePaperFields({ value, year, childrenNames, bankInterest 
         bankRecipientLastFour:undefined,jointWagesAndInterestOnlyConfirmed:undefined,noOtherScheduleBTriggersConfirmed:undefined})}>Clear prior joint bank answers</button>}
     {facts.daycare && (bankInterest || childrenNames.length !== 1) &&
       <button type="button" onClick={() => edit({ daycare: undefined })}>Remove daycare payment records</button>}
+    {oneW2 && childrenNames.length === 0 && !bankInterest
+      ? <label className="guided-field"><span className="guided-field-label">Which spouse confirms they had no wages or other income in {year}?</span>
+          <select className="guided-input" value={facts.noIncomeSpouse ?? ""} onChange={event => {
+            const role = event.target.value;
+            edit({ noIncomeSpouse: role === "primary" || role === "spouse" ? role : undefined });
+          }}>
+            <option value="">Choose after reviewing both spouses’ income</option>
+            <option value="primary">{primaryName || "Taxpayer"} (first on return)</option>
+            <option value="spouse">{spouseName || "Spouse"} (second on return)</option>
+          </select>
+        </label>
+      : facts.noIncomeSpouse && <button type="button" className="utility-button" onClick={() => edit({ noIncomeSpouse: undefined })}>Clear prior spouse income confirmation</button>}
     {bankInterest ? <>
       <TextFact label="Reference for the original household Form 1099-INT" value={facts.bankStatementReference ?? ""}
         onChange={bankStatementReference => edit({bankStatementReference,onlyWagesConfirmed:null,jointWagesAndInterestOnlyConfirmed:null})}/>

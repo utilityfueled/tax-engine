@@ -103,6 +103,8 @@ const jointWageWorkpaper = workpaperSchema.omit({ originalW2: true, onlyOrdinary
   bothSpousesAgreeToFile: z.literal(true),
 });
 
+const ordinaryJointWageWorkpaper = jointWageWorkpaper.extend({ noIncomeSpouse: z.enum(["primary", "spouse"]).optional() });
+
 const jointBankSources = jointWageSources.extend({
   bankInterest: JointOrdinaryBankInterestSchema,
   scheduleBPartThree: DomesticScheduleBAnswersSchema.optional(),
@@ -532,7 +534,11 @@ export function digestJointWageSources(raw: unknown) {
 
 export function calculateJointOrdinaryWageForm1040(rawSources: unknown, rawWorkpaper: unknown, observedThrough: string) {
   const sources = jointWageSources.parse(rawSources);
-  const originals = jointWageWorkpaper.parse(rawWorkpaper);
+  const originals = ordinaryJointWageWorkpaper.parse(rawWorkpaper);
+  const nonEarner = sources.w2s.length === 1 ? (sources.w2s[0].accountHolder === "primary" ? "spouse" : "primary") : undefined;
+  if (originals.noIncomeSpouse !== nonEarner) {
+    throw new Error("Confirm which spouse had no income and match the W-2 to the person who earned the wages.");
+  }
   checkJointOriginals(sources, originals, observedThrough);
   return projectOrdinaryW2(sources, originals, observedThrough, { joint: true });
 }

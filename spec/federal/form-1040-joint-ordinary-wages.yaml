@@ -27,10 +27,22 @@ lines:
     formula: |
       Use the joint standard deduction and Married filing jointly tax table.
       For $70,000 total wages and $4,000 federal withholding, 2025 taxable income
-      is $38,500, tax $4,146, balance $146. The provisional 2026 table gives
+      is $38,500, tax $4,146, balance $146. The final 2026 table gives
       $37,800 taxable, $4,043 tax, $43 due. Hold if a childless EIC may apply
       (wages below $26,214 in 2025 or $26,820 in 2026) or other taxes are indicated.
       Check the employee name and SSN against the stated owner's identity, never
       against a combined household identity or an assumed recipient.
-    irsRef: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf; https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf"
+    irsRef: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf; https://www.irs.gov/pub/irs-pdf/p1040.pdf"
     testRef: "tests/apps/web/joint-ordinary-wage-paper.test.ts::requires separate original W-2 ownership and each spouse’s filing choices"
+  - line: "One employee Copy B on a joint return"
+    description: "Either spouse can be the sole wage earner."
+    formula: |
+      For a childless couple with one original W-2, verify its employee identity
+      against the actual owner and record which other spouse confirms zero wages
+      and no other income. Missing confirmation or a conflicting W-2 owner must
+      stop the return. Preserve taxpayer and spouse order on the joint 1040,
+      including occupations and both signature/date spaces. With $35,000 wages
+      and $2,000 withheld, use the joint deduction of $31,500/$32,200 for
+      2025/2026. Tax is $353/$281 and the full refund is $1,647/$1,719.
+    irsRef: "https://www.irs.gov/publications/p501"
+    testRef: "tests/apps/web/joint-ordinary-wage-paper.test.ts::binds the named spouse with no income to the sole employee Copy B"
