@@ -157,3 +157,32 @@ lines:
       the other, and W-2 Box 16 that differs from the payroll-derived PA
       compensation each reject with a specific message.
     testRef: "tests/engine/state/pa-ordinary-movers-nonresidents.test.ts::PA ordinary single W-2 mover rejects conflicting facts: %s"
+  - line: "two-w2-residency-shapes"
+    description: "Compose two-employer W-2 returns for full-year residents, a part-year mover with a pre-move out-of-state job, and a nonresident with two PA worksites"
+    formula: |
+      PA-40 IN 2025 (SHA-256 e8996504a4302a65055e697ba6301a3e41a411a4802645a5fc5f653f7538c172),
+      Line 1a and pages 42-43: residents report all compensation; part-year residents report
+      compensation earned while a resident plus PA-source compensation while a nonresident;
+      nonresidents report compensation for services performed in PA. Withholding from every
+      W-2 is summed and rounded once; tax is 3.07% rounded to whole dollars.
+      Hand-derived: resident $50,000 + $30,000 wages and $120 interest = 80,120 x 3.07% =
+      2,459.684 -> 2,460, withholding $1,539 + $921 = 2,460; inbound NY-to-PA mover with a
+      $15,000 pre-move NY W-2 keeps line 1a at 24,000 and tax 737; DE commuter with $45,000 +
+      $8,000 PA wages = 53,000 x 3.07% = 1,627.10 -> 1,627, withholding $1,381.50 + $245.60 =
+      1,627.10 -> 1,627. The 2026 draft calculates the same amounts and stays non-filing.
+      A second W-2 whose Box 16 differs from its payroll, or pay received before a move for
+      later PA services, rejects.
+    testRef: "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA ordinary two W-2 %s composes the hand-derived PA-40 for %s"
+    testRefs:
+      - "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA ordinary two W-2 return rejects %s"
+  - line: "retirement-residency-and-year-holds"
+    description: "Hold PA retirement exclusion for part-year, nonresident and 2026 returns"
+    formula: |
+      The admitted PA retirement method covers only a 2025 full-year unmarried resident's
+      code 7 distribution from an eligible employer plan after retirement age (PA-40 IN
+      Line 4 instructions). Part-year residents must split distributions by domicile period
+      and nonresidents need the PA-source test, neither of which is implemented, and no 2026
+      retirement method is qualified. These shapes reject explicitly.
+    testRef: "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA retirement exclusion holds a code 7 pension for a %s return"
+    testRefs:
+      - "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA retirement exclusion holds a 2026 pension until a 2026 method is qualified"

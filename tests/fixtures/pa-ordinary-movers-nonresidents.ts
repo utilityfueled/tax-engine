@@ -136,3 +136,38 @@ export function withHomeStateW2Row(f: ReturnType<typeof paOrdinaryReturnFixture>
   });
   return rebindPAMover(f);
 }
+
+/** A full-year Harrisburg resident: one $50,000.00 PA W-2 ($1,539.00 withheld) and $120.00 of bank interest. */
+export function paResidentBaseFixture(year: 2025 | 2026 = 2025) {
+  const f = paOrdinaryReturnFixture('resident', year);
+  const [bank] = f.input.form1099Int, [interest] = f.input.paResidencySources.interest;
+  if (bank && interest) {
+    bank.taxYear = year;
+    interest.original = structuredClone(bank);
+  }
+  return rebindPAMover(f);
+}
+
+/** Adds a second employer's original W-2 and its payroll register row. */
+export function withSecondW2(f: ReturnType<typeof paOrdinaryReturnFixture>, w2: {
+  wages: string; state: string; stateWages: string; withheld: string;
+  payroll: { paidOn: string; serviceFrom: string; serviceThrough: string; pa: string; outside: string };
+}) {
+  const { input } = f;
+  const second = structuredClone(input.w2s[0]);
+  Object.assign(second, {
+    employer: { ...second.employer, name: 'Second Fictional Employer', ein: '00-7654321' },
+    wages: w2.wages, socialSecurityWages: w2.wages, medicareWages: w2.wages, federalWithheld: '0',
+    socialSecurityWithheld: '0', medicareWithheld: '0', state: w2.state, stateWages: w2.stateWages, stateTaxWithheld: w2.withheld,
+  });
+  delete second.stateLocalSources;
+  input.w2s.push(second);
+  const row = structuredClone(input.paResidencySources.wages[0]);
+  Object.assign(row, {
+    originalIndex: input.w2s.length - 1, sourceReference: 'Fictional second employer W-2 original',
+    payroll: [{ sourceReference: 'Fictional second employer payroll register', paidOn: w2.payroll.paidOn, serviceFrom: w2.payroll.serviceFrom,
+      serviceThrough: w2.payroll.serviceThrough, grossCompensation: w2.wages, paServicesCompensation: w2.payroll.pa, outsidePAServicesCompensation: w2.payroll.outside }],
+  });
+  input.paResidencySources.wages.push(row);
+  return rebindPAMover(f);
+}
