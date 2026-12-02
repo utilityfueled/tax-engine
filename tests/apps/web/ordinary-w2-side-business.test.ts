@@ -1,5 +1,5 @@
 import {readFile} from "node:fs/promises";
-import {printedRows} from "../../pdf/printed-page-text";
+import {printed1040Amount, printedRows} from "../../pdf/printed-page-text";
 import {PDFDocument} from "pdf-lib";
 import {ensureWorkspace} from "@/lib/workspace-storage";
 import {calculateOrdinaryW2WithSideBusiness, digestOrdinarySideBusinessSources} from "@/engine/forms/form-1040-ordinary-w2-candidate";
@@ -122,8 +122,11 @@ it("reconciles the printed QBI floor and zero carryovers on either side of the a
       expect(sheetCell(506,year===2025?180:204.5)).toBe("0");
       if (year===2026) expect(sheetCell(504,264.5)).toBe(qbi==="1000"?"400":"0");
       const [page] = await printedRows(packet.form1040,[2]);
-      expect(page.some(i => i.str.trim()===expected && i.transform[4]>=504 &&
-        Math.abs(i.transform[5]-(year===2025?672:660.5)-3)<6)).toBe(true);
+      expect(printed1040Amount(page,year===2025?"13a":"13b")).toBe(expected);
+      if (year===2026) {
+        expect(printed1040Amount(page,"12f")).toBe("");
+        expect(printed1040Amount(page,"13a")).toBe("");
+      }
     }
   }
 });

@@ -27,7 +27,7 @@ lines:
     formula: "One domestic qualified activity with no capital gain, REIT or PTP. Net QBI is 5000 less 354 or 4646; 20% rounds to 929, below the taxable-income limit. Use 2026 active-business minimum and additional lines on the dated draft."
   - line: "Form 1040 1a, 8, 9, 10, 11, 12e, 13, 14–16, 22–25, 33–37"
     testRef: "tests/apps/web/ordinary-w2-side-business.test.ts::prepares both annual side business packets and checks the actual Form 8995 income categories"
-    formula: "35000 wages plus 5000 profit minus 354 yields 39646 AGI. Subtract 15750 (2025) or 16100 (2026), then 929 QBI. Taxable 22967 / 22617, income tax 2519 / 2467. Add 707 SE tax. Withholding 3000 gives 226 / 174 due."
+    formula: "35000 wages plus 5000 profit minus 354 yields 39646 AGI. Subtract 15750 (2025) or 16100 (2026), then 929 QBI on 2025 line 13a or 2026 line 13b. Leave 2026 lines 12f and 13a empty in this cohort. Taxable 22967 / 22617, income tax 2519 / 2467. Add 707 SE tax. Withholding 3000 gives 226 / 174 due."
   - line: "Form 8995 active QBI threshold and loss carryforward lines"
     testRef: "tests/apps/web/ordinary-w2-side-business.test.ts::reconciles the printed QBI floor and zero carryovers on either side of the active income threshold"
     formula: "With W-2 income above the single standard deduction and no other income, taxable income before QBI exceeds business QBI. At 999 or 1000 of QBI the 2025 deduction rounds to 200. The 2026 draft deducts 200 or 400 respectively. A profitable business with no prior losses or REIT/PTP amounts prints zero loss carryforwards."

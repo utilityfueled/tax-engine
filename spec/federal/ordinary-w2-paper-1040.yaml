@@ -10,6 +10,10 @@ notes: |
   2025 instructions and table for the positive control. The taxpayer must
   sign and date the printed return and attach the employee Copy B.
 lines:
+  - line: "2026 Form 1040 lines 12f, 13a and 13b"
+    description: "Annual deduction fields on the final printed 2026 Form 1040"
+    formula: "Print nonitemizer cash gifts at 12f, Schedule 1-A additional deductions at 13a, and the qualified business income deduction at 13b. Line 14 sums lines 12e, 12f, 13a and 13b."
+    testRef: "tests/apps/web/ordinary-w2-side-business.test.ts::reconciles the printed QBI floor and zero carryovers on either side of the active income threshold"
   - line: "private-download"
     description: "Download the physical forms from the reopened return in a private rehearsal"
     formula: |
