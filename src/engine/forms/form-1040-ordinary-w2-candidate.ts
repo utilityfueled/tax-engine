@@ -1,3 +1,4 @@
+import { calculateOrdinaryCashGift, CashGiftEvidence, OrdinaryCashGift } from "./ordinary-w2-cash-gift.js";
 import {RetirementEvidence, RetirementStatement, reconcileRetirementBenefits} from "./ordinary-retirement-benefits.js";
 import { calculateOrdinarySideBusiness, SideBusinessRecords, SideBusinessProof } from "./ordinary-w2-side-business.js";
 /** Source-bound Form 1040 workpapers for ordinary wages, bank interest and classroom expenses. */
@@ -248,7 +249,7 @@ export type OrdinaryW2Form1040Workpaper = z.input<typeof ordinaryWageWorkpaper>;
 export type OrdinaryW2EducatorForm1040Sources = z.input<typeof educatorSourcesSchema>;
 export type OrdinaryW2EducatorForm1040Workpaper = z.input<typeof educatorWorkpaperSchema>;
 type OrdinaryW2Form1040Line =
-  | "6a" | "6b" | "13a" | "13b"
+  | "6a" | "6b" | "12f" | "13a" | "13b"
   | "1a" | "1z" | "2b" | "3a" | "3b" | "8" | "9" | "10" | "11a" | "11b" | "12e" | "14" | "15" | "16" | "17" | "18" | "19" | "20" | "21" | "22" | "23"
   | "24" | "24a" | "24b" | "24c" | "25a" | "25b" | "25c" | "25d" | "26" | "27a" | "28" | "29" | "30" | "31"
   | "32" | "32a" | "32b" | "32c" | "33" | "34" | "35a" | "37";
@@ -556,6 +557,22 @@ export function calculateOrdinaryW2Form1040(rawSources: unknown, rawWorkpaper: u
   return projectOrdinaryW2(sources, workpaper.data, observedThrough, { claimedStudent: Boolean(dependentStudent), traditionalDeferral: Boolean(traditional401k), minimumTax: workpaper.data.minimumTax });
 }
 
+const cashGiftSources = sourcesSchema.extend({ cashGift: OrdinaryCashGift });
+const cashGiftOriginals = workpaperSchema.omit({ noOtherTaxDeductionsCreditsOrPaymentsConfirmed: true })
+  .extend({ cashGiftEvidence: CashGiftEvidence });
+
+export function digestOrdinaryCashGiftSources(raw: unknown) {
+  return sourceDigest(cashGiftSources.parse(raw));
+}
+
+export function calculateOrdinaryW2WithCashGift(raw: unknown, original: unknown, observedThrough: string) {
+  const sources = cashGiftSources.parse(raw);
+  const work = cashGiftOriginals.parse(original);
+  const gift = calculateOrdinaryCashGift(sources.taxpayer, sources.w2.wages, sources.cashGift,
+    work.cashGiftEvidence, work.originalW2.sourceReference, observedThrough);
+  return projectOrdinaryW2(sources, work, observedThrough, { cashGift: gift });
+}
+
 const retirementSources = sourcesSchema.extend({retirementStatement:RetirementStatement, seniorWorksheet:OrdinarySeniorWorksheet.optional()});
 const retirementOriginals = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdingConfirmed:true,noOtherTaxDeductionsCreditsOrPaymentsConfirmed:true})
   .extend({retirementEvidence:RetirementEvidence, seniorEvidence:SeniorEvidence.optional()});
@@ -705,8 +722,9 @@ function projectOrdinaryW2(
   originals: Pick<z.output<typeof workpaperSchema>, "taxYear" | "canonicalInputSha256" | "fullRefundRequested"> &
     (Pick<z.output<typeof workpaperSchema>, "originalW2"> | Pick<z.output<typeof jointWageWorkpaper>, "originalW2s">),
   observedThrough: string,
-  { claimedStudent = false, senior, retirement, overtime, educator, studentLoan, bankInterest, dividend, allowEarnedIncomeCredit = false, traditionalDeferral = false, minimumTax, joint = false, headOfHousehold = false, government }: {
+  { claimedStudent = false, senior, retirement, cashGift, overtime, educator, studentLoan, bankInterest, dividend, allowEarnedIncomeCredit = false, traditionalDeferral = false, minimumTax, joint = false, headOfHousehold = false, government }: {
     claimedStudent?: boolean;
+    cashGift?: ReturnType<typeof d>;
     senior?: ReturnType<typeof d>;
     retirement?: {total:ReturnType<typeof d>; taxable:ReturnType<typeof d>; withheld:ReturnType<typeof d>};
     overtime?: ReturnType<typeof d>;
@@ -815,7 +833,7 @@ function projectOrdinaryW2(
   const totalIncome = reportedWages.plus(retirement?.taxable ?? 0).plus(reportedInterest).plus(benefits).plus(roundDollar(d(dividend?.ordinary)));
   const agi = totalIncome.minus(adjustment);
   const schedule1A = overtime ?? senior;
-  const totalDeductions = standard.standardDeduction.plus(schedule1A ?? 0);
+  const totalDeductions = standard.standardDeduction.plus(schedule1A ?? 0).plus(cashGift ?? 0);
   const taxable = zeroFloor(agi.minus(totalDeductions));
   const capital = dividend && calculateCapitalGainsTax(taxable, dividend.qualified, d(0), taxpayer.filingStatus, constants);
   const tax = roundDollar(capital?.tax ?? calculateRegularIncomeTax(taxable, taxpayer.filingStatus, constants));
@@ -842,6 +860,7 @@ function projectOrdinaryW2(
       ...(retirement ? {"6a":retirement.total.toFixed(),"6b":retirement.taxable.toFixed()} : {}), "9": totalIncome.toFixed(),
       "10": adjustment.toFixed(), "11a": agi.toFixed(), "11b": agi.toFixed(),
       ...(schedule1A ? { [taxYear === 2025 ? "13b" : "13a"]: schedule1A.toFixed() } : {}),
+      ...(cashGift && taxYear === 2026 ? { "12f": cashGift.toFixed() } : {}),
       "12e": deduction, "14": totalDeductions.toFixed(), "15": taxable.toFixed(), "16": assessed, "17": "0", "18": assessed,
       "21": "0", "22": assessed, "23": "0",
       ...(taxYear === 2025 ? { "24": assessed, "32": "0" } : { "24a": assessed, "24b": "0", "24c": assessed, "32a": "0", "32b": "0", "32c": "0" }),

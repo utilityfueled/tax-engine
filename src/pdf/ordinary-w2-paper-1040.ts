@@ -1,3 +1,4 @@
+import { calculateOrdinaryW2WithCashGift } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import {renderRetirementBenefitsWorksheet} from "./ordinary-retirement-benefits-worksheet.js";
 import {calculateOrdinaryW2WithRetirementBenefits} from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { renderOrdinarySideBusinessAttachments, type SideBusinessTemplates } from "./ordinary-side-business-attachments.js";
@@ -434,4 +435,12 @@ export async function prepareOrdinaryUnemploymentPaperPacket(input: Schedule1Pap
 /** Complete private 1040 and Schedule 1 for a teacher with one W-2 and dated classroom receipts. */
 export async function prepareOrdinaryEducatorPaperPacket(input: Schedule1PaperInput) {
   return schedule1PaperPacket(input, calculateOrdinaryW2Form1040WithEducatorExpense(input.sources, input.workpaper, input.observedThrough));
+}
+
+export async function prepareOrdinaryCashGiftPaperPacket(input: WagePaperFormInput & { copyB?: Uint8Array }) {
+  const paper = z.union([uploadedCopyB, separateCopyB]).parse(input.paper);
+  const checked = checkPaperForm(input, paper);
+  const result = calculateOrdinaryW2WithCashGift(input.sources, input.workpaper, input.observedThrough);
+  const employeeCopyB = await originalAttachment(paper.originalW2, input.copyB);
+  return { ...await renderPaperForm(checked, result, input.refundElection), employeeCopyB };
 }
