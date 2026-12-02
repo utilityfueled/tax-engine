@@ -1,0 +1,172 @@
+/** Spec: spec/federal/form-1040-ordinary-w2-candidate.yaml. */
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { calculateFederalTax } from "@/engine/federal.js";
+import { calculateOrdinaryW2Form1040, digestOrdinaryW2Form1040Sources } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { StandardDeductionFactsSchema, TaxpayerSchema, TaxYearInputSchema, W2Schema } from "@/models/inputs.js";
+import { assertPdfExportAllowed } from "@/pdf/export-policy.js";
+
+const observed = "2026-12-01";
+
+function sources(taxYear: 2025 | 2026, federalWithheld: string) {
+  return {
+    taxpayer: {
+      taxYear,
+      filingStatus: "single" as const,
+      primary: { firstName: "Test A", lastName: "Taxpayer", ssn: "123-45-6789", dateOfBirth: "1980-01-01" },
+      address: { street: "1 Review St", city: "Harrisburg", state: "PA", zip: "17101" },
+      dependents: [],
+    },
+    standardDeductionFacts: {
+      primaryBlind: false, primaryCanBeClaimedAsDependent: false, dualStatusAlien: false,
+      nonresidentAlien: false, shortTaxYear: false, primaryDeathDate: null,
+    },
+    w2: {
+      taxYear, accountHolder: "primary" as const, employer: { name: "Example Employer", ein: "12-3456789" },
+      wages: "35000.00", federalWithheld, medicareWages: "35000.00", medicareWithheld: "507.50",
+    },
+  };
+}
+
+function workpaper(current: ReturnType<typeof sources>, fullRefundRequested = false) {
+  return {
+    taxYear: current.taxpayer.taxYear,
+    canonicalInputSha256: digestOrdinaryW2Form1040Sources(current),
+    originalW2: {
+      sourceTaxYear: current.taxpayer.taxYear,
+      sourceReference: "Actual retained W-2 copy",
+      originalEmployee: { firstName: "TEST A", lastName: "Taxpayer", ssn: "123456789" },
+      record: current.w2,
+    },
+    settlementWorkpaperReference: "Confirmed actual annual source inventory",
+    reconciledCurrentYearOriginalsConfirmed: true,
+    onlyOrdinaryWagesAndWithholdingConfirmed: true,
+    noQualifyingEicChildConfirmed: true,
+    noOtherTaxDeductionsCreditsOrPaymentsConfirmed: true,
+    noSection1062ElectionOrTransferConfirmed: true,
+    coveredCredits: { eic: "0.00", actc: "0", americanOpportunity: "0", adoption: "0" },
+    fullRefundRequested,
+  };
+}
+
+describe("Ordinary single W-2 Form 1040", () => {
+  it("uses the final 2025 Single Tax Table amount and exact printed lines", () => {
+    const current = sources(2025, "1900.49");
+    const ordinary = calculateOrdinaryW2Form1040(current, workpaper(current), observed);
+    // Final IRS 2025 Publication 1040: Single, $19,250–$19,300 = $2,075.
+    expect(ordinary).toEqual({
+      taxYear: 2025,
+      authority: { annualInstructions: "final", taxTable: "final-year-tax-table" },
+      lines: {
+        "1a": "35000", "1z": "35000", "9": "35000", "10": "0", "11a": "35000", "11b": "35000",
+        "12e": "15750", "14": "15750", "15": "19250", "16": "2075", "17": "0", "18": "2075",
+        "21": "0", "22": "2075", "23": "0", "24": "2075", "25a": "1900", "25b": "0", "25c": "0",
+        "25d": "1900", "26": "0", "27a": "0", "28": "0", "29": "0", "30": "0", "31": "0", "32": "0",
+        "33": "1900", "34": undefined, "35a": undefined, "37": "175",
+      },
+    });
+    const baseline = calculateFederalTax(TaxYearInputSchema.parse({
+      taxpayer: current.taxpayer, standardDeductionFacts: current.standardDeductionFacts, w2s: [current.w2],
+    }));
+    expect(baseline.totalTaxBeforeCredits.toString()).toBe("2075");
+    expect(baseline.taxableIncome.toString()).toBe("19250");
+  });
+
+  it("projects 2026 on the final blank with provisional authority and closed public gates", () => {
+    const blank = readFileSync(new URL("../../../forms/blank/2026/f1040.pdf", import.meta.url));
+    expect(createHash("sha256").update(blank).digest("hex")).toBe("b9c7d6f6027374fdd5dc4688bd9c8b1098084fabe719910aa2607c8e897ee2ef");
+    const current = sources(2026, "1800.49");
+    const ordinary = calculateOrdinaryW2Form1040(current, workpaper(current), observed);
+    expect(ordinary).toEqual({
+      taxYear: 2026,
+      authority: { annualInstructions: "awaiting-final", taxTable: "draft-year-tax-table" },
+      lines: {
+        "1a": "35000", "1z": "35000", "9": "35000", "10": "0", "11a": "35000", "11b": "35000",
+        "12e": "16100", "14": "16100", "15": "18900", "16": "2023", "17": "0", "18": "2023",
+        "21": "0", "22": "2023", "23": "0", "24a": "2023", "24b": "0", "24c": "2023", "25a": "1800",
+        "25b": "0", "25c": "0", "25d": "1800", "26": "0", "27a": "0", "28": "0", "29": "0", "30": "0", "31": "0",
+        "32a": "0", "32b": "0", "32c": "0", "33": "1800", "34": undefined, "35a": undefined, "37": "223",
+      },
+    });
+    expect(() => calculateFederalTax(TaxYearInputSchema.parse({
+      taxpayer: current.taxpayer, standardDeductionFacts: current.standardDeductionFacts, w2s: [current.w2],
+    }))).toThrow(/incomplete|not qualified/i);
+    expect(() => assertPdfExportAllowed(2026, 2026, "filing")).toThrow(/Filing exports are unavailable/);
+  });
+
+  it("calculates exact refund, even and amount owed across IRS cent boundaries", () => {
+    for (const [year, box2, payments, overpayment, owing] of [
+      [2025, "2074.49", "2074", undefined, "1"], [2025, "2074.50", "2075", undefined, undefined],
+      [2025, "2200.49", "2200", "125", undefined], [2026, "2022.49", "2022", undefined, "1"],
+      [2026, "2022.50", "2023", undefined, undefined], [2026, "2200.50", "2201", "178", undefined],
+    ] as const) {
+      const current = sources(year, box2);
+      const result = calculateOrdinaryW2Form1040(current, workpaper(current), observed);
+      expect([result.lines["33"], result.lines["34"], result.lines["35a"], result.lines["37"]]).toEqual([payments, overpayment, undefined, owing]);
+      expect(calculateOrdinaryW2Form1040(current, workpaper(current, true), observed).lines["35a"]).toBe(overpayment);
+    }
+    for (const [year, belowBoundary, taxable, tax] of [[2025, "34999.50", "19250", "2075"], [2026, "34999.50", "18900", "2023"]] as const) {
+      const current = sources(year, "1800");
+      current.w2.wages = belowBoundary;
+      const { lines } = calculateOrdinaryW2Form1040(current, workpaper(current), observed);
+      expect([lines["1a"], lines["15"], lines["16"]]).toEqual(["35000", taxable, tax]);
+    }
+  });
+
+  it("binds the original employee and exact canonical source without exposing private material", () => {
+    const current = sources(2025, "1900");
+    const original = workpaper(current);
+    const canonical = {
+      taxpayer: TaxpayerSchema.parse(current.taxpayer),
+      standardDeductionFacts: StandardDeductionFactsSchema.parse(current.standardDeductionFacts),
+      w2: W2Schema.parse(current.w2),
+    };
+    expect(original.canonicalInputSha256).toBe(createHash("sha256").update(JSON.stringify(canonical)).digest("hex"));
+    const result = calculateOrdinaryW2Form1040(current, original, observed);
+    for (const secret of ["Test A", "Taxpayer", "123456789", "123-45-6789", "12-3456789", "Actual retained W-2 copy", original.canonicalInputSha256]) {
+      expect(JSON.stringify(result)).not.toContain(secret);
+    }
+    expect(() => calculateOrdinaryW2Form1040({ ...current, w2: { ...current.w2, federalWithheld: "1900.01" } }, original, observed)).toThrow(/source facts/);
+    for (const mutation of [
+      { sourceTaxYear: 2026 },
+      { originalEmployee: { ...original.originalW2.originalEmployee, ssn: "123456788" } },
+      { originalEmployee: { ...original.originalW2.originalEmployee, firstName: " " } },
+      { record: { ...current.w2, employer: { ...current.w2.employer, ein: "12-3456788" } } },
+      { record: { ...current.w2, wages: "35000.01" } },
+      { record: { ...current.w2, box12CodeTT: "1.00" } },
+    ]) {
+      expect(() => calculateOrdinaryW2Form1040(current, { ...original, originalW2: { ...original.originalW2, ...mutation } }, observed)).toThrow(/Form 1040/);
+    }
+  });
+
+  it("holds unsupported or unconfirmed household and payroll facts", () => {
+    const current = sources(2026, "1800");
+    const { dependents: _omitted, ...withoutDependents } = current.taxpayer;
+    const original = workpaper(current);
+    for (const raw of [
+      { ...current, taxpayer: withoutDependents },
+      { ...current, w2: { ...current.w2, federalWithheld: undefined } },
+      { ...current, w2: { ...current.w2, medicareWithheld: undefined } },
+      { ...current, w2: { ...current.w2, wages: "35000.001" } },
+      { ...current, form1099Int: [{ interestIncome: "20" }] },
+    ]) expect(() => digestOrdinaryW2Form1040Sources(raw)).toThrow(/actual ordinary/);
+    for (const unsupported of [
+      { ...current, taxpayer: { ...current.taxpayer, primary: { ...current.taxpayer.primary, dateOfBirth: "2026-12-02" } } },
+      { ...current, taxpayer: { ...current.taxpayer, primary: { ...current.taxpayer.primary, dateOfBirth: "1962-01-01" } } },
+      { ...current, standardDeductionFacts: { ...current.standardDeductionFacts, primaryBlind: true } },
+      { ...current, w2: { ...current.w2, taxYear: 2025 as const } },
+      { ...current, w2: { ...current.w2, wages: "19539.99" } },
+      { ...current, w2: { ...current.w2, wages: "90100.01" } },
+      { ...current, w2: { ...current.w2, medicareWages: "200001" } },
+      { ...current, w2: { ...current.w2, medicareWithheld: "1500" } },
+      { ...current, w2: { ...current.w2, box12CodeTT: "1" } },
+    ]) expect(() => calculateOrdinaryW2Form1040(unsupported, workpaper(unsupported), observed)).toThrow(/Form 1040/);
+    const historical = sources(2025, "1900");
+    historical.taxpayer.primary.dateOfBirth = "2026-01-01";
+    expect(() => calculateOrdinaryW2Form1040(historical, workpaper(historical), observed)).toThrow(/birth date/);
+    expect(() => calculateOrdinaryW2Form1040(current, original, "2026-02-29")).toThrow(/observation date/);
+    expect(() => calculateOrdinaryW2Form1040(current, { ...original, noSection1062ElectionOrTransferConfirmed: false }, observed)).toThrow(/confirmed/);
+    expect(() => calculateOrdinaryW2Form1040(current, { ...original, coveredCredits: { ...original.coveredCredits, eic: "0.01" } }, observed)).toThrow(/zero/);
+  });
+});

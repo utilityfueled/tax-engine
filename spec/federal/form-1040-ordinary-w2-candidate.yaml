@@ -1,0 +1,63 @@
+form: "Form 1040"
+fullName: "Source-complete ordinary single W-2 Form 1040 calculation"
+taxYear: 2026
+irsReference: "https://www.irs.gov/pub/irs-prior/f1040--2026.pdf"
+reviewStatus: "independent-review-pending"
+notes: |
+  Support 2025 as a final-instructions and final-table control. The 2026 blank
+  is final (Created 11/17/26), while the annual instructions and year-specific
+  tax table still lack final publication. A 2026 result explicitly carries
+  provisional authority. This finite calculation supplies line amounts only
+  and does not authorize filing, paper generation, or a federal rule pack.
+lines:
+  - line: "originals"
+    description: "Reconcile the W-2 and single-filer facts to one current return"
+    formula: |
+      Validate the same year on the taxpayer, canonical W-2 and independent
+      original. Match the original employee name and Box a SSN, payer name
+      and Box b EIN, and actual federal economic contents. The workpaper's
+      SHA-256 must match the schema-normalized canonical sources. Require an
+      actual birth date by the observation date and by tax-year end, no spouse,
+      explicitly no dependents, full-year eligibility for the base standard
+      deduction and confirmation of the complete original annual source
+      inventory. Hold other income, deductions, adjustments, payments, taxes,
+      credits, special payroll facts and section 1062 election or transfer.
+      Keep identity, references and source digest out of calculation output.
+    testRef: "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::binds the original employee and exact canonical source without exposing private material"
+    testRefs:
+      - "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::holds unsupported or unconfirmed household and payroll facts"
+  - line: "1a, 1z, 9-16"
+    description: "Project wages, income, standard deduction, taxable income and ordinary tax"
+    formula: |
+      Apply the whole-dollar election to actual W-2 Box 1. Lines 1a, 1z and
+      9 equal rounded wages, and line 10 is zero. Lines 11a and 11b are this
+      same income. The existing standard deduction worksheet determines line
+      12e and line 14: $15,750 for 2025 and $16,100 for 2026. Line 15 is the
+      nonnegative difference between lines 11b and 14. Line 16 equals the
+      Single Tax Table entry for line 15. Hold raw wages below the childless
+      EIC end ($19,104 final 2025 or $19,540 indexed 2026) and above the Single
+      AMT exemption. Require no additional Medicare tax or withholding.
+    irsRef: "https://www.irs.gov/pub/irs-pdf/i1040gi.pdf; https://www.irs.gov/pub/irs-pdf/p1040.pdf; https://www.irs.gov/pub/irs-pdf/p596.pdf; https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
+    testRef: "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::uses the final 2025 Single Tax Table amount and exact printed lines"
+  - line: "16 authority"
+    description: "Expose the actual annual authority for each calculation"
+    formula: |
+      2025 uses final annual instructions and the final year Tax Table. 2026
+      uses the pinned 2026 draft Tax Table with awaiting-final instructions.
+      The final 2026 blank does not qualify those instructions or tables or
+      enable the separate public federal calculation or filing export.
+    irsRef: "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf; https://www.irs.gov/pub/irs-dft/p1040--dft.pdf"
+    testRef: "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::projects 2026 on the final blank with provisional authority and closed public gates"
+  - line: "17-37"
+    description: "Project tax, payments, and the refund or balance before any penalty"
+    formula: |
+      Lines 17 and 21 are zero; lines 18 and 22 equal line 16. Line 23 is zero.
+      Total tax is line 24 in 2025 and lines 24a and 24c in 2026. The 2026
+      deferral line 24b is zero. Lines 25a and 25d use whole-dollar Box 2.
+      Lines 25b, 25c and 26 are zero. Require exact zero originals on 27a,
+      28, 29 and 30. Line 31 and 2025 line 32 are zero. Lines 32a through
+      32c are zero in 2026. Payments on line 33 equal withholding. Line 34
+      contains a positive overpayment; include it on line 35a only if that
+      full refund was confirmed. Line 37 contains a positive balance due.
+      No bank instruction, amount applied forward, or penalty is computed.
+    testRef: "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::calculates exact refund, even and amount owed across IRS cent boundaries"
