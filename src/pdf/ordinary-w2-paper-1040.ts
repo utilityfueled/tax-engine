@@ -22,6 +22,7 @@ import { renderOrdinarySchedule1 } from "./single-educator-schedule-1.js";
 import { readOrdinaryW2RefundElection, type OrdinaryW2RefundElection } from "./ordinary-w2-refund-election.js";
 import { renderOrdinaryFamilyScheduleEic } from "./ordinary-family-schedule-eic.js";
 import { renderOrdinaryFamilySchedule8812 } from "./ordinary-family-schedule-8812.js";
+import { ordinary1040MonetaryPages, ordinary1040WidgetName } from "./ordinary-1040-monetary-fields.js";
 import { officialPaperTextWriter } from "./official-paper-text.js";
 import { flattenForm } from "./flatten-form.js";
 import { removeTrustedTemplateLegacyFormData } from "./trusted-review-template-cleanup.js";
@@ -65,20 +66,6 @@ const sourceIdentity = z.object({ taxpayer: TaxpayerSchema, w2: W2Schema });
 const workpaperIdentity = z.object({ originalW2: z.object({ sourceReference: text }) });
 const normalized = (value: string) => value.normalize("NFKC").trim().replace(/\s+/gu, " ").toUpperCase();
 const pg = (number: 1 | 2, field: string) => `topmostSubform[0].Page${number}[0].${field}`;
-const annualCells = {
-  2025: {
-    "11b": "f2_01", "12e": "f2_02", "13a": "f2_03", "13b": "f2_04", "14": "f2_05", "15": "f2_06", "16": "f2_08", "18": "f2_10",
-    "19": "f2_11", "20": "f2_12", "21": "f2_13", "22": "f2_14", "24": "f2_16", "25a": "f2_17", "25d": "f2_20",
-    "32": "f2_28", "33": "f2_29", "34": "f2_30", "35a": "f2_31", "37": "f2_35",
-  },
-  2026: {
-    "11b": "f2_01", "12e": "f2_02", "12f": "f2_03", "13a": "f2_04", "13b": "f2_05", "14": "f2_06", "15": "f2_07", "16": "f2_09", "18": "f2_11",
-    "19": "f2_12", "20": "f2_13", "21": "f2_14", "22": "f2_15", "24a": "f2_17", "24c": "f2_19", "25a": "Line25_ReadOrder[0].f2_20",
-    "25d": "f2_23", "32a": "Line31-32_ReadOrder[0].f2_31", "32c": "f2_33", "33": "f2_34", "34": "f2_35", "35a": "f2_36", "37": "f2_40",
-  },
-} as const;
-const wageCells = { "1a": "f1_47", "1z": "f1_57", "2b": "f1_59", "3a": "f1_60", "3b": "f1_61", "6a":"f1_68", "6b":"f1_69", "8": "f1_72", "9": "f1_73", "10": "f1_74", "11a": "f1_75" } as const;
-
 export interface OrdinaryW2PaperFormInput {
   readonly sources: unknown;
   readonly workpaper: unknown;
@@ -162,27 +149,23 @@ async function renderPaperForm({ paper, name, template, jointSpouse }: ReturnTyp
   form.getCheckBox(pg(1, "c1_10[1]")).check(); // Digital assets: No.
   if (paper.taxYear === 2026) form.getCheckBox(pg(1, "c1_11[0]")).check(); // Taxpayer work authorization: Yes.
   if (result.primaryClaimedAsDependent) form.getCheckBox(pg(2, "c2_1[0]")).check();
-  if (result.lines["23"] && result.lines["23"] !== "0") write(pg(2,paper.taxYear === 2025 ? "f2_15[0]" : "f2_16[0]"),result.lines["23"]!);
   if (primaryAgeBox) form.getCheckBox(pg(2, "c2_5[0]")).check();
   if (paper.usMainHomeMoreThanHalfYear && (!jointSpouse || jointSpouse.usMainHomeMoreThanHalfYear)) form.getCheckBox(pg(1, "c1_5[0]")).check();
   if (paper.presidentialElectionFund) form.getCheckBox(pg(1, "c1_6[0]")).check();
   form.getCheckBox(pg(2, paper.taxYear === 2026 ? "c2_16[1]" : "c2_17[1]")).check();
-  for (const [page, cells] of [[1, wageCells], [2, annualCells[paper.taxYear]]] as const) {
+  for (const [page, cells] of ordinary1040MonetaryPages(paper.taxYear)) {
     for (const [line, field] of Object.entries(cells)) {
       const amount = result.lines[line as keyof typeof result.lines];
-      if (amount !== undefined) write(pg(page, field + "[0]"), amount);
+      if (line === "32b") {
+        const eic = result.lines["27a"];
+        if (!eic || !d(eic).gt(0)) continue;
+        if (amount === undefined) throw new Error("Missing Form 1040 line 32b for positive earned income credit.");
+      }
+      if (amount === undefined) continue;
+      if (line === "23" && (!amount || amount === "0")) continue;
+      if (["25b", "27a", "28"].includes(line) && (!amount || !d(amount).gt(0))) continue;
+      write(ordinary1040WidgetName(page, field), amount);
     }
-  }
-  const eic = result.lines["27a"];
-  if (eic && d(eic).gt(0)) {
-    write(pg(2, paper.taxYear === 2025 ? "f2_23[0]" : "f2_26[0]"), eic);
-    if (paper.taxYear === 2026) write(pg(2, "f2_32[0]"), result.lines["32b"]!);
-  }
-  const actc = result.lines["28"];
-  if (actc && d(actc).gt(0)) write(pg(2, paper.taxYear === 2025 ? "f2_24[0]" : "f2_27[0]"), actc);
-  const form1099Withholding = result.lines["25b"];
-  if (form1099Withholding && d(form1099Withholding).gt(0)) {
-    write(pg(2, paper.taxYear === 2025 ? "f2_18[0]" : "f2_21[0]"), form1099Withholding);
   }
   if (refund) {
     const final2025 = paper.taxYear === 2025;
