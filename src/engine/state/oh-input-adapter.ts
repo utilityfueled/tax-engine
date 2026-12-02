@@ -767,6 +767,14 @@ export function buildOhioResidentReturnInput(
   // Spec state/oh-business-confirmation-conflict.yaml: never pick a side between a confirmed no-business inventory and business originals.
   // Part-year and nonresident households already reject this pair through the IT NRC Section II/III guard.
   if(residency?.noBusinessIncomeConfirmed===true&&residency.owners.every(owner=>owner.status==='full_year_resident')&&(taxInput.scheduleC||taxInput.scheduleF))throw new Error("Ohio actual residency sources: confirmed no business income conflicts with the Schedule C or Schedule F originals on this return");
+  // Spec state/oh-business-confirmation-conflict.yaml#other-business-originals: the same hold for the other business
+  // originals the school district source already names (1099-NEC, 1099-K, Schedule K-1, business crypto activity).
+  // A school district packet always confirms no self-employment, and its source holds the same list with its own message.
+  const crypto=taxInput.cryptoIncome;
+  const otherBusiness=[(taxInput.form1099Nec?.length??0)>0&&'1099-NEC',(taxInput.form1099K?.length??0)>0&&'1099-K',(taxInput.scheduleK1?.length??0)>0&&'Schedule K-1',
+    crypto!==undefined&&(crypto.isMiningBusiness||crypto.isStakingBusiness||crypto.nftTransactions.some(row=>row.isBusiness))&&'business crypto activity'].filter(Boolean);
+  if(residency?.noBusinessIncomeConfirmed===true&&residency.owners.every(owner=>owner.status==='full_year_resident')&&otherBusiness.length&&!taxInput.ohioSchoolDistrict)
+    throw new Error(`Ohio actual residency sources: confirmed no business income conflicts with the ${otherBusiness.join(', ')} originals on this return`);
   const canonicalPayments=(taxInput as TaxYearInput&{ohioPayments?:OhioPaymentFacts}).ohioPayments;
   if(canonicalPayments&&overlay.payments&&JSON.stringify(canonicalPayments)!==JSON.stringify(overlay.payments))throw new Error('Ohio actual payment sources: canonical and overlay payment packets conflict');
   const paymentFacts=canonicalPayments??overlay.payments;

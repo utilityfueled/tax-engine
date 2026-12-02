@@ -48,10 +48,10 @@ lines:
     testRef: "tests/pdf/oh-multiple-w2-official-review.test.ts::fills all seven Schedule of Withholding W-2 rows"
   - line: "held-statements"
     description: "W-2 inventories outside the physical method keep only reference summaries"
-    formula: "Eight W-2s reject at header confirmation with an explicit seven-row message; a full-year resident W-2 whose Ohio row differs from its box 1 wages emits no official review pages."
+    formula: "Eight W-2s reject at header confirmation with an explicit seven-row message. Changed 2026-12-02 (adversarial F3, state/oh-official-review-hold.yaml#resident-w2-rows): a full-year resident W-2 whose Ohio row is below its box 1 wages now prints, with its box 16 on Schedule W."
     testRef: "tests/pdf/oh-multiple-w2-official-review.test.ts::rejects eight W-2 originals at header confirmation"
     testRefs:
-      - "tests/pdf/oh-multiple-w2-official-review.test.ts::omits official pages for a resident Ohio row below box 1 wages"
+      - "tests/pdf/oh-multiple-w2-official-review.test.ts::prints official pages for a resident Ohio row below box 1 wages"
   - line: "guided-packet"
     description: "The guided interview carries each W-2 original into the review packet"
     formula: "Saved and reopened interviews with two W-2s produce the same official review pages and amounts."

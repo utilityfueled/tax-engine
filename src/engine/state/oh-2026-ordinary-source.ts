@@ -548,7 +548,9 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
     if ((!allowEmploymentBoundaryGaps && next !== nextYearStart) || !wages.eq(cash(w2.wages))) {
       fail('complete actual service wages differ from original W2');
     }
-    if (otherDomicileRowWages.gt(nonOhioPeriodWages)) fail('wages reported to another state overlap Ohio resident-period payroll; the resident credit requires its separate method');
+    // Spec state/oh-official-review-hold.yaml#other-state-box16: another state's box 16 can exceed box 1 (NJ adds 403(b)
+    // and 457 deferrals); a W-2 paid only outside the Ohio period cannot overlap Ohio resident-period payroll.
+    if (otherDomicileRowWages.gt(nonOhioPeriodWages) && wages.gt(nonOhioPeriodWages)) fail('wages reported to another state overlap Ohio resident-period payroll; the resident credit requires its separate method');
     wageTotals[employment.accountHolder] = wageTotals[employment.accountHolder].plus(wages);
   }
   for (const owner of facts.owners) {
