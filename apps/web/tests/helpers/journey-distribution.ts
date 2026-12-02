@@ -1,18 +1,20 @@
 // Starts, seeds and reads a guided return under the self-host or hosted distribution, selected at runtime by the server's
 // TAX_ENGINE_DEPLOYMENT_MODE (docs/self-hosting.md). Set PLAYWRIGHT_TAX_ENGINE_DISTRIBUTION=hosted when the server under test
-// runs hosted. Self-host keeps the guided draft under the return ID; hosted keeps it under the signed-in account, the return
+// runs hosted, and PLAYWRIGHT_TAX_ENGINE_HOSTED_ACTOR=preview when it runs with the development-only
+// TAX_ENGINE_HOSTED_PREVIEW_ACTOR_ID (hosted workspaces otherwise need a paid plan from Stripe checkout). Self-host keeps the guided draft under the return ID; hosted keeps it under the signed-in account, the return
 // and the shell revision (apps/web/src/lib/hosted-workspace-browser-state.ts). Fictional account data only.
 import { expect, type Page } from '@playwright/test';
 import type { GuidedFlowState } from '../../src/lib/guided-interview-flow';
 
 export type Distribution = 'self-host' | 'hosted';
 export const distribution: Distribution = process.env.PLAYWRIGHT_TAX_ENGINE_DISTRIBUTION === 'hosted' ? 'hosted' : 'self-host';
+const previewActor = process.env.PLAYWRIGHT_TAX_ENGINE_HOSTED_ACTOR === 'preview';
 
 const required = <T,>(value: T | null | undefined): T => { if (value == null) throw new Error('Fictional source required'); return value; };
 
-/** Hosted: creates a fictional in-memory account first (sign-up, as apps/web/tests/hosted-happy-paths.spec.ts does). */
+/** Hosted: signs up a fictional account first (as apps/web/tests/hosted-happy-paths.spec.ts does), unless the server's preview actor is the owner. */
 export async function startGuidedReturn(page: Page) {
-  if (distribution === 'hosted') {
+  if (distribution === 'hosted' && !previewActor) {
     await page.goto('/account?mode=sign-up');
     await page.getByRole('textbox', { name: /^name$/i }).fill('Fictional Cross Lane');
     await page.getByRole('textbox', { name: /^email$/i }).fill(`cross-lane-${crypto.randomUUID()}@example.test`);
@@ -22,7 +24,8 @@ export async function startGuidedReturn(page: Page) {
     await expect(page).toHaveURL(/\/billing(?:\?.*)?$/i);
   }
   await page.goto('/returns/new');
-  await expect(page).toHaveURL(/\/returns\/(?!new(?:[/?#]|$))[a-z0-9-]+(?:\?create=1)?$/i);
+  // Hosted creates the shell on the server first; a development server also compiles the route on first use.
+  await expect(page).toHaveURL(/\/returns\/(?!new(?:[/?#]|$))[a-z0-9-]+(?:\?create=1)?$/i, { timeout: distribution === 'hosted' ? 60_000 : 5_000 });
   const id = required(new URL(page.url()).pathname.split('/').at(-1));
   if (distribution === 'self-host') {
     await expect.poll(() => page.evaluate(id => Boolean(JSON.parse(localStorage.getItem('tax-engine.return-workspaces.v1') ?? '{}').workspaces?.[id]), id)).toBe(true);
