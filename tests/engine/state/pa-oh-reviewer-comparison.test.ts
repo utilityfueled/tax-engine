@@ -68,3 +68,17 @@ describe('Reviewer taxpayers 1, 2, 3 and 5: 401(k) deferrals are outside the adm
     expect(() => calculatePAOrdinaryReturn(pa.input, pa.facts, pa.sources)).toThrow(/nonordinary PA\/federal wage adjustment requires its actual source method/);
   });
 });
+
+describe('Ohio IT 1040 line 1 cents (booklet p.7 says round all figures; R.C. 5747.025 tiers use actual MAGI)', () => {
+  it('keeps a cents federal AGI on line 1 so 40,000.40 takes the 2,150 exemption tier', () => {
+    // Recorded, not changed: the Ohio lane decided on Oct 25 (aea07797) that the exemption tiers use actual MAGI with cents.
+    // As engine: MAGI 40,000.40 > 40,000, exemption 2,150; 342 + 2.75% x (37,850.40 - 26,050) = 666.511, reported 667, refund 33.
+    // A return rounded first would show 40,000, exemption 2,400 and 342 + 2.75% x (37,600 - 26,050) = 659.63, reported 660, refund 40.
+    const input = ohioResidentWageEarner2025('40000.40', '700');
+    const result = calculateOhioResidentReturnFromFederal({ taxInput: input, federalResult: calculateFederalTax(input) });
+    expect(result.it1040.line1_federalAgi.toFixed()).toBe('40000.4');
+    expect(result.it1040.line4_exemptions.toFixed()).toBe('2150');
+    expect(result.it1040.line8c_totalTax.toFixed()).toBe('667');
+    expect(result.it1040.line26_refund.toFixed()).toBe('33');
+  });
+});

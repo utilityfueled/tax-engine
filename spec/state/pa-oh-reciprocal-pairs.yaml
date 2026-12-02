@@ -165,8 +165,11 @@ lines:
     formula: |
       Filled 2025 PA-40 review: line 1a 0, line 12 0, line 13 1075, line 22 0,
       line 29 1075, line 30 1075. The Ohio withholding 600 never prints;
-      35000 prints only as Schedule SP eligibility income (SP counts all
-      income). The PA lane's private paper printer
+      35000 prints only as line 20 Schedule SP eligibility income: PA-40 IN
+      2025 p.37 (SHA-256 e8996504a4302a65055e697ba6301a3e41a411a4802645a5fc5f653f7538c172)
+      says nonresidents include all income whether earned within or outside
+      Pennsylvania, including compensation not taxable to a reciprocal-state
+      resident. The PA lane's private paper printer
       (src/pdf/ordinary-w2-paper-pa40.ts) rejects reciprocity packets and
       two-row W-2s, so the paper filing packet with the W-2, Ohio return copy
       and residence statement remains a dependency.
@@ -183,3 +186,17 @@ lines:
       so a snapshot taken from the schema-shaped input reopens through the
       schema with the same return (tax 522, withholding 600, refund 78).
     testRef: "tests/engine/state/pa-oh-reciprocal-reopen.test.ts::reopens through the schema when the snapshot was taken from the schema-shaped input"
+  - line: "ohio-line1-cents"
+    description: "Ohio IT 1040 line 1 keeps cents; recorded against the booklet rounding rule"
+    formula: |
+      Ohio 2025 IT 1040 booklet p.7 (SHA-256 931b21e7...f50e): round all
+      figures to the nearest dollar. The engine keeps cents on line 1 for the
+      ordinary resident path (49,300.8 for reviewer taxpayer 4) because the Ohio
+      lane decided on 2026-10-25 (aea07797, docs/upgrade-2026-state-source-work.md)
+      that R.C. 5747.025 tiers use actual MAGI; its boundary tests pin 749,999.99.
+      The difference matters only within 50 cents above a tier edge: W-2
+      40,000.40 takes exemption 2,150 and tax 342 + 2.75% x (37,850.40 -
+      26,050) = 666.511, reported 667, refund 33; rounded first it would be
+      2,400, tax 659.63 reported 660, refund 40. Not changed here; routed to
+      the Ohio lane.
+    testRef: "tests/engine/state/pa-oh-reviewer-comparison.test.ts::keeps a cents federal AGI on line 1 so 40,000.40 takes the 2,150 exemption tier"
