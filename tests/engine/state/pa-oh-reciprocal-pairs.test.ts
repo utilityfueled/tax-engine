@@ -1,0 +1,194 @@
+/** Spec: spec/state/pa-oh-reciprocal-pairs.yaml. Both returns of one fictional taxpayer from one W-2 original.
+ * Expected amounts are derived by hand in the spec before running either engine. */
+import Decimal from 'decimal.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { calculateFederalTax } from '@/engine/federal.js';
+import { calculateW2StateLocalSources } from '@/engine/forms/w2-state-local.js';
+import { calculateOhio2026ReturnDraftFromSources, calculateOhioResidentReturnFromFederal } from '@/engine/state/oh-engine.js';
+import { calculatePA2026OrdinaryDraft, calculatePAOrdinaryReturn, type PAOrdinaryReturnResult } from '@/engine/state/pa-ordinary-return.js';
+import { calculatePAReciprocalCompensation } from '@/engine/state/pa-reciprocity.js';
+import { TaxYearInputSchema, type TaxYearInput } from '@/models/inputs.js';
+import {
+  addPennsylvaniaRowToOhio2026Reciprocal, federalOriginals, ohio2026PaReciprocalCommuter, ohioResidentPennsylvaniaCommuter2025,
+  ohioResidentPennsylvaniaCommuterPair2026, paResidentFromOriginals, paResidentOhioCommuter2025, paResidentOhioCommuter2026,
+} from '../../fixtures/pa-oh-reciprocal-pairs.js';
+
+beforeEach(() => vi.setSystemTime(new Date(2027, 2, 2, 12)));
+afterEach(() => vi.useRealTimers());
+
+const whole = (value: Decimal) => value.toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toFixed();
+const stable = (value: unknown): string => JSON.stringify(value, (_key, child: unknown) => child && typeof child === 'object' && !Array.isArray(child)
+  ? Object.fromEntries(Object.entries(child as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b))) : child);
+
+interface Claimed { paWages: string; paWithholding: string; paResidentCredit: string; ohioWages: string; ohioWithholding: string; ohioResidentCredit: string }
+/** Scenario 3: both returns tie to the same original Box 1 and Box 16 rows; each state claims only its own Box 17 rows. */
+function reconcile(paInput: TaxYearInput, ohioInput: TaxYearInput, claimed: Claimed) {
+  const [paW2] = paInput.w2s, [ohioW2] = ohioInput.w2s;
+  expect(paInput.w2s).toHaveLength(1);
+  expect(ohioInput.w2s).toHaveLength(1);
+  expect(stable(paW2)).toBe(stable(ohioW2));
+  // Same federal originals once each state's own packets are set aside.
+  const federalOnly = (input: TaxYearInput) => Object.fromEntries(Object.entries(TaxYearInputSchema.parse(input)).filter(([key]) => !/^(ohio|pa[A-Z])/.test(key)));
+  expect(stable(federalOnly(paInput))).toBe(stable(federalOnly(ohioInput)));
+  if (!paW2?.stateLocalSources) throw new Error('Fictional W-2 state rows required');
+  const rows = calculateW2StateLocalSources(paInput, 0, paW2.stateLocalSources).stateRows;
+  const sum = (state: string, key: 'wages' | 'withheld') => rows.filter(row => row.state === state).reduce((total, row) => total.plus(row[key]), new Decimal(0));
+  const box1 = whole(new Decimal(paW2.wages));
+  // Wages: each return reports all of Box 1 (resident) or the matching Box 16 row (nonresident), never an invented amount.
+  expect([box1, whole(sum('PA', 'wages')), '0']).toContain(claimed.paWages);
+  expect([box1, whole(sum('OH', 'wages'))]).toContain(claimed.ohioWages);
+  // Withholding: PA claims exactly the PA rows and Ohio exactly the OH rows, so none is claimed twice or dropped.
+  expect(claimed.paWithholding).toBe(whole(sum('PA', 'withheld')));
+  expect(claimed.ohioWithholding).toBe(whole(sum('OH', 'withheld')));
+  expect(new Decimal(claimed.paWithholding).plus(claimed.ohioWithholding).toFixed()).toBe(
+    new Decimal(whole(sum('PA', 'withheld'))).plus(whole(sum('OH', 'withheld'))).toFixed());
+  // Neither state gives a resident credit for tax the other state must refund under the agreement.
+  expect(claimed.paResidentCredit).toBe('0');
+  expect(claimed.ohioResidentCredit).toBe('0');
+}
+const paClaimed = (r: PAOrdinaryReturnResult) => ({ paWages: r.pa40.compensation.toFixed(), paWithholding: r.pa40.stateWithholding.toFixed(), paResidentCredit: r.pa40.residentCredit.toFixed() });
+const pa2025 = (p: { input: TaxYearInput; facts: unknown; sources: unknown }) => calculatePAOrdinaryReturn(p.input, p.facts, p.sources);
+const pa2026 = (p: { input: TaxYearInput; facts: unknown; sources: unknown }) => calculatePA2026OrdinaryDraft(p.input, p.facts, p.sources).pa;
+const ohio2025 = (input: TaxYearInput) => calculateOhioResidentReturnFromFederal({ taxInput: input, federalResult: calculateFederalTax(input) });
+
+describe('Scenario 1: full-year PA resident working in Ohio', () => {
+  it('2025 case B: PA-40 taxes all wages and Ohio refunds its erroneous withholding', () => {
+    const { ohio, pa } = paResidentOhioCommuter2025();
+    const paResult = pa2025(pa), ohioResult = ohio2025(ohio.input);
+    expect(paResult.pa40.taxLiability.toFixed()).toBe('1842');
+    expect(paResult.pa40.totalAmountDue.toFixed()).toBe('1919');
+    expect(ohioResult.it1040.line3_ohioAgi.toFixed()).toBe('0');
+    expect(ohioResult.it1040.line10_taxAfterCredits.toFixed()).toBe('0');
+    expect(ohioResult.it1040.line26_refund.toFixed()).toBe('2001');
+    expect(paResult.reciprocalOhioRefund?.expectedOhioRefund.toFixed()).toBe(ohioResult.it1040.line26_refund.toFixed());
+    expect(paResult.reciprocalOhioRefund?.ohioReciprocityWages.toFixed()).toBe(ohioResult.scheduleOfAdjustments.line47_totalDeductions.toFixed());
+    reconcile(pa.input, ohio.input, { ...paClaimed(paResult), ohioWages: ohioResult.it1040.line1_federalAgi.toFixed(),
+      ohioWithholding: ohioResult.it1040.line14_ohioWithholding.toFixed(), ohioResidentCredit: ohioResult.scheduleOfCredits.line39_residentCredit.toFixed() });
+  });
+
+  it('2025 case A: PA withholding only, so no Ohio return or refund claim exists', () => {
+    const { ohio } = paResidentOhioCommuter2025();
+    const originals = federalOriginals(ohio.input);
+    const w2 = originals.w2s[0];
+    const reporting = w2?.stateLocalSources;
+    if (!w2 || !reporting) throw new Error('Fictional W-2 rows required');
+    reporting.stateRows = reporting.stateRows.filter(row => row.state === 'PA').map(row => ({ ...row, printedRow: 1, withheld: '1842.01' }));
+    reporting.stateReporting = 'single';
+    Object.assign(w2, { state: 'PA', stateWages: '60000.25', stateTaxWithheld: '1842.01' });
+    const { stateLocalSources: _rows, ...record } = w2;
+    reporting.originalW2 = structuredClone(record);
+    const pa = paResidentFromOriginals(originals, { remainingTax: '0', otherState: 'none_paid' });
+    const paResult = pa2025(pa);
+    expect(paResult.pa40.taxLiability.toFixed()).toBe('1842');
+    expect(paResult.pa40.stateWithholding.toFixed()).toBe('1842');
+    expect(paResult.pa40.totalAmountDue.toFixed()).toBe('0');
+    expect(paResult.reciprocalOhioRefund).toBeUndefined();
+    // Ohio booklet p.12: a full-year PA resident whose only Ohio income is wages need not file. No Ohio row exists to refund,
+    // so the pair is the PA-40 alone; a PA history with positive Ohio withholding would need the case B refund proof.
+    expect(calculateW2StateLocalSources(originals, 0, reporting).stateRows.map(row => row.state)).toEqual(['PA']);
+  });
+
+  it('2026 case B: both rows withheld; PA keeps its own row and Ohio refunds its row', () => {
+    const { ohio, pa } = paResidentOhioCommuter2026();
+    const paResult = pa2026(pa);
+    const ohioResult = calculateOhio2026ReturnDraftFromSources({ taxInput: ohio.input, sources: ohio.sources });
+    expect(paResult.pa40.taxLiability.toFixed()).toBe('2303');
+    expect(paResult.pa40.totalAmountDue.toFixed()).toBe('0');
+    expect(ohioResult.ohioAgi.toFixed()).toBe('0');
+    expect(ohioResult.refund.toFixed()).toBe('1000');
+    expect(paResult.reciprocalOhioRefund?.expectedOhioRefund.toFixed()).toBe(ohioResult.refund.toFixed());
+    reconcile(pa.input, ohio.input, { ...paClaimed(paResult), ohioWages: ohioResult.federalAgi.toFixed(), ohioWithholding: ohioResult.withholding.toFixed(),
+      ohioResidentCredit: ohioResult.residentCredit?.toFixed() ?? '0' });
+  });
+
+  it('2026 case A: Ohio row withheld zero, so the Ohio draft is zero and PA owes nothing more', () => {
+    const ohio = ohio2026PaReciprocalCommuter('75000', '0');
+    addPennsylvaniaRowToOhio2026Reciprocal(ohio, '75000', '2303');
+    const pa = paResidentFromOriginals(federalOriginals(ohio.input), { remainingTax: '0', otherState: 'none_paid' });
+    const paResult = pa2026(pa);
+    const ohioResult = calculateOhio2026ReturnDraftFromSources({ taxInput: ohio.input, sources: ohio.sources });
+    expect(paResult.pa40.totalAmountDue.toFixed()).toBe('0');
+    expect(ohioResult.incomeTax.toFixed()).toBe('0');
+    expect(ohioResult.refund.toFixed()).toBe('0');
+    reconcile(pa.input, ohio.input, { ...paClaimed(paResult), ohioWages: ohioResult.federalAgi.toFixed(), ohioWithholding: ohioResult.withholding.toFixed(),
+      ohioResidentCredit: ohioResult.residentCredit?.toFixed() ?? '0' });
+  });
+});
+
+describe('Scenario 2: full-year Ohio resident working in PA', () => {
+  it('2025 case B: Ohio taxes all wages and PA refunds its erroneous withholding', () => {
+    const { ohio, pa } = ohioResidentPennsylvaniaCommuter2025();
+    const ohioResult = ohio2025(ohio);
+    const paResult = pa2025(pa);
+    expect(ohioResult.it1040.line8c_totalTax.toFixed()).toBe('522');
+    expect(ohioResult.it1040.line26_refund.toFixed()).toBe('78');
+    // PA-40 nonresident: line 1a 0, line 13 1074.50 rounded to 1075, refund 1075.
+    expect(paResult.residencyStatus).toBe('nonresident');
+    expect(paResult.pa40.compensation.toFixed()).toBe('0');
+    expect(paResult.pa40.taxLiability.toFixed()).toBe('0');
+    expect(paResult.pa40.stateWithholding.toFixed()).toBe('1075');
+    expect(paResult.refundDisposition.refund.toFixed()).toBe('1075');
+    const exclusion = calculatePAReciprocalCompensation(pa.input, pa.input.paResidencySources, pa.input.paReciprocitySources);
+    expect(exclusion.totalExcludedPACompensation.toFixed()).toBe('35000');
+    expect(exclusion.originals[0]?.refundSupportStatus).toBe('complete');
+    reconcile(pa.input, ohio, { ...paClaimed(paResult), ohioWages: ohioResult.it1040.line1_federalAgi.toFixed(), ohioWithholding: ohioResult.it1040.line14_ohioWithholding.toFixed(),
+      ohioResidentCredit: ohioResult.scheduleOfCredits.line39_residentCredit.toFixed() });
+  });
+
+  it('2025 case A: Ohio withholding only, so the PA-40 has no tax and nothing to refund', () => {
+    const { ohio, pa } = ohioResidentPennsylvaniaCommuter2025('0');
+    const ohioResult = ohio2025(ohio);
+    const paResult = pa2025(pa);
+    expect(ohioResult.it1040.line26_refund.toFixed()).toBe('78');
+    expect(paResult.pa40.taxLiability.toFixed()).toBe('0');
+    expect(paResult.pa40.stateWithholding.toFixed()).toBe('0');
+    expect(paResult.pa40.netOverpayment.toFixed()).toBe('0');
+    const exclusion = calculatePAReciprocalCompensation(pa.input, pa.input.paResidencySources, pa.input.paReciprocitySources);
+    expect(exclusion.originals[0]?.refundSupportStatus).toBe('not_requested');
+    reconcile(pa.input, ohio, { ...paClaimed(paResult), ohioWages: ohioResult.it1040.line1_federalAgi.toFixed(), ohioWithholding: ohioResult.it1040.line14_ohioWithholding.toFixed(),
+      ohioResidentCredit: ohioResult.scheduleOfCredits.line39_residentCredit.toFixed() });
+  });
+
+  it('2026 case B: Ohio draft taxes all wages and the PA draft refunds the PA row', () => {
+    const { ohio, pa } = ohioResidentPennsylvaniaCommuterPair2026();
+    const ohioResult = calculateOhio2026ReturnDraftFromSources({ taxInput: ohio.input, sources: ohio.sources as unknown });
+    const paResult = pa2026(pa);
+    expect(ohioResult.incomeTax.toFixed()).toBe('1619');
+    expect(ohioResult.refund.toFixed()).toBe('81');
+    expect(paResult.pa40.compensation.toFixed()).toBe('0');
+    expect(paResult.pa40.stateWithholding.toFixed()).toBe('2303');
+    expect(paResult.refundDisposition.refund.toFixed()).toBe('2303');
+    reconcile(pa.input, ohio.input, { ...paClaimed(paResult), ohioWages: ohioResult.federalAgi.toFixed(), ohioWithholding: ohioResult.withholding.toFixed(),
+      ohioResidentCredit: ohioResult.residentCredit?.toFixed() ?? '0' });
+  });
+
+  it('2026 case A: Ohio withholding only; the PA draft has no tax and no refund', () => {
+    const { ohio, pa } = ohioResidentPennsylvaniaCommuterPair2026('0');
+    const ohioResult = calculateOhio2026ReturnDraftFromSources({ taxInput: ohio.input, sources: ohio.sources as unknown });
+    const paResult = pa2026(pa);
+    expect(ohioResult.refund.toFixed()).toBe('81');
+    expect(paResult.pa40.taxLiability.toFixed()).toBe('0');
+    expect(paResult.pa40.netOverpayment.toFixed()).toBe('0');
+    reconcile(pa.input, ohio.input, { ...paClaimed(paResult), ohioWages: ohioResult.federalAgi.toFixed(), ohioWithholding: ohioResult.withholding.toFixed(),
+      ohioResidentCredit: ohioResult.residentCredit?.toFixed() ?? '0' });
+  });
+});
+
+describe('Scenario 6: conflicting facts and unknown versus zero withholding in a pair', () => {
+  it('rejects a PA history that disagrees with the Ohio resident home-state withholding', () => {
+    for (const recorded of ['0', '600.01', '']) {
+      const { pa } = ohioResidentPennsylvaniaCommuter2025();
+      const [row] = pa.sources.otherStateTaxes.jurisdictions;
+      if (!row) throw new Error('Fictional Ohio history required');
+      row.incomeTaxWithheld = recorded;
+      expect(() => pa2025(pa), recorded).toThrow(recorded === '' ? /unknown/ : /exact home-state withholding/);
+    }
+  });
+
+  it('rejects an Ohio-domiciled PA-40 whose reciprocal proof is missing even when Ohio rows are exact', () => {
+    const { pa } = ohioResidentPennsylvaniaCommuter2025();
+    const { paReciprocitySources: _proof, ...input } = pa.input;
+    const bare = { ...pa, input: input as TaxYearInput };
+    expect(() => pa2025(bare)).toThrow(/reciprocal compensation requires actual employee and owner exception sources/);
+  });
+});

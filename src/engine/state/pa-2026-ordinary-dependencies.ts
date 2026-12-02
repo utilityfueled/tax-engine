@@ -68,6 +68,8 @@ export function calculatePA2026OrdinaryDependencies(input:TaxYearInput,p:PAOrdin
  if (bankInterest) roots.add('form1099Int');
  if (cashDividend) roots.add('form1099Div');
  if(actualCare)roots.add('dependentCare');
+ // Spec: state/pa-oh-reciprocal-pairs.yaml. A full-year reciprocal-state resident's exclusion is replayed by the residency sources.
+ if(input.paReciprocitySources!==undefined&&income.residencyStatus==='nonresident')roots.add('paReciprocitySources');
  if (unemployment && readPA2026GovernmentUnemployment(input, unemployment)) roots.add('form1099G');
  const emptyDocumentRoots=new Set(['form1099Int','form1099Div','form1099B','form1099DA','form1099Nec','form1099Misc','form1099G','form1099OID','formW2G','form1099K','form1099C','form1099Q','form1099R','form1099SA','formSSA1099','formRRB1099','paScheduleGLStatements','paScheduleJStatements','paPassThroughStatements','scheduleK1','scheduleK1Form1041','form1098','form1098E','form1095A','donations','rentalProperties','savingsBondRedemptions','form6252','form8814','homeSales','form8824']);
  for(const[key,value]of Object.entries(input))if(!roots.has(key)&&value!==undefined&&!(emptyDocumentRoots.has(key)&&Array.isArray(value)&&value.length===0))fail('retained unsupported original or federal dependency: '+key);

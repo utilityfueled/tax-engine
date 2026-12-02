@@ -28,6 +28,7 @@ import {currentLocalCivilDate} from '@/utils/civil-date.js';
 import {ordinarySourcePrecision,publicOrdinaryMoney} from './pa-ordinary-source-precision.js';
 import {calculatePAOrdinaryReturnFacts,reconcilePAOrdinaryReturnDisposition,snapshotPAOrdinaryReturnOriginals} from './pa-ordinary-return-facts.js';
 import {calculatePAResidencySources,validatePAOutboundNonresidentJurisdictions,type PAResidencySourcesResult} from './pa-residency-sources.js';
+import {paReciprocalHomeStateWithholding} from './pa-reciprocity.js';
 import type {PAScheduleAResult} from './pa-schedule-a.js';
 import type {PAScheduleBResult} from './pa-schedule-b.js';
 import type {PAScheduleCResult} from './pa-schedule-c.js';
@@ -68,6 +69,8 @@ function completeCreditSources(input:TaxYearInput,sources:PAOrdinaryReturnComple
  const pendingNY=pendingBusinessAccounts[0];
  const other=sources.otherStateTaxes;ref(other.sourceReference);
  validatePAOutboundNonresidentJurisdictions(input,other.jurisdictions);
+ // Spec: state/pa-oh-reciprocal-pairs.yaml. A reciprocal-state resident's home-state withholding is neither PA cash nor creditable.
+ const homeState=paReciprocalHomeStateWithholding(input,(input as TaxYearInput&{paResidencySources?:unknown}).paResidencySources,(input as TaxYearInput&{paReciprocitySources?:unknown}).paReciprocitySources);
  // Spec: state/pa-reciprocal-ohio-refund.yaml. Ohio refunds this withholding; never PA cash or credit.
  const reciprocalOhio=other.reciprocalOhioRefundSources===undefined?undefined:calculatePAReciprocalOhioRefundSources(input,other.reciprocalOhioRefundSources,asOf);
  const pendingOH=other.pendingOIDOHSources===undefined?undefined:calculatePAOIDPendingOHAccount(input,other.pendingOIDOHSources,asOf);
@@ -92,6 +95,8 @@ function completeCreditSources(input:TaxYearInput,sources:PAOrdinaryReturnComple
    const original=other.residentCreditSources?.claims.find(claim=>claim.state===row.state);if(!original)return fail('actual claimed state originals are missing');
    const withheld=original.payments.filter(payment=>payment.kind==='withholding').reduce((total,payment)=>total.plus(payment.amountAppliedToTax),new CreditMoney(0));
    if(!money(row.taxPaid).eq(actual.actualNetPayments)||!money(row.incomeTaxWithheld).eq(withheld))fail('complete other-state history does not reconcile actual net payments and withholding originals');
+  }else if(homeState&&row.state===homeState.state){
+   money(row.taxPaid);if(!money(row.incomeTaxWithheld).eq(homeState.withheld))fail('home-state history must record the exact home-state withholding on the reciprocal originals');
   }else if(reciprocalOhio&&row.state==='OH'){
    if(!money(row.taxPaid).isZero()||!money(row.incomeTaxWithheld).eq(reciprocalOhio.ohioWithholding))fail('Ohio history must record the exact reciprocal withholding and zero Ohio tax');
   }else if(pendingOH&&row.state==='OH'){
@@ -120,7 +125,7 @@ function completeCreditSources(input:TaxYearInput,sources:PAOrdinaryReturnComple
  for(const [index,w] of input.w2s.entries()){
   const actualRows=actualW2Rows[index];
   if(actualRows!==undefined){
-   if(actualRows.stateRows.some(row=>row.state!=='PA'&&row.withheld.gt(0)&&!residentCredit?.perState.some(claim=>claim.state===row.state)&&!(row.state==='OH'&&reciprocalOhio?.coveredOriginalIndices.includes(index))))fail('actual positive other-state withholding requires its source-qualified credit/refund successor');
+   if(actualRows.stateRows.some(row=>row.state!=='PA'&&row.withheld.gt(0)&&!residentCredit?.perState.some(claim=>claim.state===row.state)&&!(row.state==='OH'&&reciprocalOhio?.coveredOriginalIndices.includes(index))&&!(row.state===homeState?.state&&homeState.originalIndices.includes(index))))fail('actual positive other-state withholding requires its source-qualified credit/refund successor');
   }else if(w.state&&w.state!=='PA'&&money(w.stateTaxWithheld).gt(0)&&!residentCredit?.perState.some(claim=>claim.state===w.state))fail('actual other-state withholding requires its source-qualified credit successor');
  }
  for(const b of input.form1099Int)if(b.state&&b.state!=='PA'&&money(b.stateWithheld).gt(0))fail('actual other-state bank withholding requires its credit successor');

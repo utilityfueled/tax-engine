@@ -26,3 +26,79 @@ lines:
       Box 17 is never Ohio withholding. With OH 1000 and PA 1535 on 50000
       wages: Ohio AGI 0, tax 0, withholding 1000, refund 1000.
     testRef: "tests/engine/state/oh-2026-reciprocal-pa-row.test.ts::keeps a separate PA row out of the 2026 Ohio reciprocal refund"
+  - line: "pair-1b-2025"
+    description: "PA resident working in Ohio, Ohio withheld in error (2025)"
+    formula: |
+      W-2 Box 1 60000.25; OH row 60000.25/2000.60, no PA row. PA-40 resident:
+      line 1a 60000 (whole dollars half-up), tax 60000 x 3.07% = 1842, line 13
+      0, no Schedule G-L credit, REV-1630 interest 77, total due 1919. Ohio IT
+      1040 nonresident: line 1 60000, Schedule of Adjustments line 14 60000,
+      Ohio AGI 0, tax 0, line 14 withholding 2001, refund 2001.
+    testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2025 case B: PA-40 taxes all wages and Ohio refunds its erroneous withholding"
+  - line: "pair-1a-2025"
+    description: "PA resident working in Ohio, PA withheld correctly (2025)"
+    formula: |
+      W-2 Box 1 60000.25; PA row 60000.25/1842.01, no OH row. PA-40 tax 1842,
+      withholding 1842, amount due 0. Ohio booklet printed page 12: a full-year
+      PA resident whose only Ohio income is wages need not file, so the pair is
+      the PA-40 alone.
+    testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2025 case A: PA withholding only, so no Ohio return or refund claim exists"
+  - line: "pair-1b-2026"
+    description: "PA resident working in Ohio, both states withheld (provisional 2026)"
+    formula: |
+      W-2 Box 1 75000; OH row 75000/1000, PA row 75000/2303. PA-40 draft tax
+      75000 x 3.07% = 2302.50, reported 2303; withholding 2303; due 0. Ohio
+      draft Ohio AGI 0, tax 0, withholding 1000, refund 1000.
+    testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2026 case B: both rows withheld; PA keeps its own row and Ohio refunds its row"
+  - line: "pair-1a-2026"
+    description: "PA resident working in Ohio, PA withheld correctly (provisional 2026)"
+    formula: |
+      Same W-2 with OH Box 17 0: Ohio draft tax 0 and refund 0 (the filing
+      exception applies; the zero draft is shown for reconciliation only); PA
+      draft due 0.
+    testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2026 case A: Ohio row withheld zero, so the Ohio draft is zero and PA owes nothing more"
+  - line: "pair-2b-2025"
+    description: "Ohio resident working in PA, PA withheld in error (2025)"
+    formula: |
+      W-2 Box 1 35000; OH row 35000/600, PA row 35000/1074.50, all services
+      in PA, C-corporation employer. Ohio IT 1040: exemption 2400 (MAGI at
+      most 40000), taxable 32600, tax 342 + 2.75% x (32600 - 26050) = 522.13,
+      reported 522; withholding 600; refund 78; IT RC 0. PA-40 nonresident:
+      reciprocal exclusion 35000, line 1a 0, tax 0, line 13 1074.50 reported
+      1075, refund 1075. The Ohio withholding is Ohio resident tax: it is
+      neither PA withholding nor creditable on the PA-40, and the PA history
+      must record its exact amount.
+    testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2025 case B: Ohio taxes all wages and PA refunds its erroneous withholding"
+  - line: "pair-2a-2025"
+    description: "Ohio resident working in PA, Ohio withheld correctly (2025)"
+    formula: |
+      Same W-2 without the PA row: Ohio refund 78; PA-40 nonresident tax 0,
+      withholding 0, no overpayment.
+    testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2025 case A: Ohio withholding only, so the PA-40 has no tax and nothing to refund"
+  - line: "pair-2b-2026"
+    description: "Ohio resident working in PA, PA withheld in error (provisional 2026)"
+    formula: |
+      W-2 Box 1 75000; OH row 75000/1700, PA row 75000/2303. Ohio draft tax
+      1619, withholding 1700, refund 81 (see
+      oh-pa-reciprocal-withholding-refund.yaml). PA-40 nonresident draft:
+      line 1a 0, withholding 2303, refund 2303.
+    testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2026 case B: Ohio draft taxes all wages and the PA draft refunds the PA row"
+  - line: "pair-2a-2026"
+    description: "Ohio resident working in PA, Ohio withheld correctly (provisional 2026)"
+    formula: |
+      Same W-2 without the PA row: Ohio refund 81; PA draft tax 0, no
+      overpayment.
+    testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2026 case A: Ohio withholding only; the PA draft has no tax and no refund"
+  - line: "pair-home-state-history"
+    description: "The PA-40 nonresident history must record the exact home-state withholding"
+    formula: |
+      For a full-year IN/MD/NJ/OH/VA/WV-domiciled nonresident whose originals
+      are covered by the reciprocal exclusion, the home-state history row must
+      record exactly the home-state W-2 Box 17 rows on those originals. A
+      recorded 0 or a cent off rejects; an unknown amount rejects as unknown.
+      Without the reciprocal proof the PA compensation is not admitted at all.
+    testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::rejects a PA history that disagrees with the Ohio resident home-state withholding"
+  - line: "pair-missing-reciprocal-proof"
+    description: "An Ohio-domiciled PA-40 without the reciprocal proof rejects"
+    formula: "Removing paReciprocitySources rejects before any withholding is considered."
+    testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::rejects an Ohio-domiciled PA-40 whose reciprocal proof is missing even when Ohio rows are exact"
