@@ -1,4 +1,5 @@
 form: "Form 1040, one sole proprietorship with one Form 1099-NEC"
+irsReference: "https://www.irs.gov/instructions/i1040sc"
 description: >
   A single full-year U.S. resident with one ordinary W-2, one domestic cash-basis design services business,
   and business supplies used and paid during the year. The sole owner materially participates. There is no

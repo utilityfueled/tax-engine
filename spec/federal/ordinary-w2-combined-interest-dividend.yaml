@@ -1,4 +1,5 @@
 form: "Form 1040 and Schedule B, domestic interest and dividends"
+irsReference: "https://www.irs.gov/pub/irs-pdf/i1040sb.pdf"
 description: "One ordinary W-2, one primary-owner domestic savings statement and one domestic dividend statement. No nominee income, foreign accounts, foreign trusts or special Schedule B triggers. Hold 2026 filing pending final Form 1040 instructions and tax table."
 irs_instructions:
   - https://www.irs.gov/pub/irs-prior/i1040sb--2025.pdf
