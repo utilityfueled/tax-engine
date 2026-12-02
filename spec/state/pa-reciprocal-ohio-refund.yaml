@@ -26,8 +26,9 @@ notes: |
   Ohio withholding (IT 1040 line 14, whole dollars, refund line 26).
   2026: the same agreement and statutes apply; no 2026 PA-40 or Ohio booklet
   revision was published at retrieval, so 2026 results stay provisional and
-  draft-only. This method admits only a full-year PA-domiciled single owner
-  whose Ohio rows cover employee compensation for Ohio services, whose Ohio
+  draft-only. This method admits a full-year PA-domiciled single owner, or a
+  single owner with one move between Ohio and PA (see
+  pa-oh-reciprocal-pairs.yaml#pair-mover-2026), whose Ohio rows cover employee compensation for Ohio services, whose Ohio
   refund return reports no other Ohio income, and who is not a 20%-or-more
   pass-through owner of the employer. Everything else rejects explicitly.
 lines:
@@ -61,8 +62,9 @@ lines:
     formula: |
       Unknown ownership, or a 20%-or-more owner of a pass-through employer,
       is not reciprocal compensation; reject and route to the Ohio business
-      income return and PA Schedule G-L. Part-year or statutory residents,
-      spouses, unknown claim status, other Ohio income, a mismatched refund
+      income return and PA Schedule G-L. A mover claiming a nonresident Ohio
+      return, part-year residents of any other state pairing, statutory
+      residents, spouses, unknown claim status, other Ohio income, a mismatched refund
       or deduction, missing proof, a duplicate proof, or a proof for an
       original without positive Ohio withholding all reject.
     testRef: "tests/engine/state/pa-reciprocal-ohio-refund.test.ts::rejects compensation and facts outside the reciprocal agreement"

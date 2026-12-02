@@ -290,3 +290,61 @@ export function ohioResidentPennsylvaniaCommuterPair2026(paWithheld = '2303') {
   const pa = paOhioResidentFromOriginals(federalOriginals(ohio.input));
   return { ohio, pa };
 }
+
+/** Scenario 5, provisional 2026: Ohio-to-PA mover on July 1 with the same employer, all services in Ohio.
+ * Ohio period 40000 (Ohio withheld 800); PA period 25000 (Ohio withheld 200 in error, PA withheld 767.50).
+ * Mirrors the Ohio lane's part-year reciprocal test fixture so the pair uses the same originals. */
+export function ohioToPennsylvaniaMover2026(ohWages = '40000', paWages = '25000', paWithheld = '767.50') {
+  const annualWages = new Decimal(ohWages).plus(paWages).toFixed();
+  const p = ohio2026OrdinaryFixture('part_year_resident', annualWages, ohWages);
+  p.input.taxpayer.stateResidency = 'part-year';
+  const owner = p.input.ohioResidency?.owners[0];
+  const w2 = p.input.w2s[0], stateLocal = w2?.stateLocalSources, ohioRow = stateLocal?.stateRows[0];
+  const [reciprocalPayroll] = ohio2026PaReciprocalFixture().sources.reciprocalWageSources.payrollRows;
+  if (!owner || !w2 || !stateLocal || !ohioRow || !reciprocalPayroll) throw new Error('Fictional 2026 mover originals required');
+  (['OH', 'PA'] as const).forEach((state, index) => { const period = owner.periods[index]; if (period) period.domicileState = state; });
+  w2.stateWages = ohWages; stateLocal.originalW2.stateWages = ohWages; ohioRow.wages = ohWages;
+  stateLocal.stateReporting = 'multiple';
+  stateLocal.stateRows.push({ printedRow: 2, sourceReference: 'FICTIONAL-PA-PRINTED-ROW', state: 'PA', employerStateIDStatus: 'reported', employerStateID: 'FICTIONAL-PA-EMPLOYER-ID', wages: paWages, withheld: paWithheld });
+  const { domicileOriginal, ...reciprocal } = ohio2026PaReciprocalFixture().sources.reciprocalWageSources;
+  const { completeYearDomicileConfirmed: _yearOnly, ...periodOriginal } = domicileOriginal;
+  const payroll = p.sources.employmentOriginals[0]?.serviceRows ?? [];
+  const partYearReciprocalWageSources = {
+    ...reciprocal, originalW2: structuredClone(w2),
+    serviceOriginal: { ...reciprocal.serviceOriginal, totalCompensation: annualWages },
+    domicileOriginals: owner.periods.map((period, index) => ({ ...periodOriginal, ...period, sourceId: `FICTIONAL-DOMICILE-${index}`, completeDomicilePeriodConfirmed: true as const })),
+    payrollRows: payroll.map((row, index) => {
+      const isOhio = index === 0;
+      row.serviceState = 'OH'; row.wages = isOhio ? ohWages : paWages;
+      return { ...reciprocalPayroll, sourceId: row.sourceId, sourceReference: row.sourceReference, servicePeriodFrom: row.from, servicePeriodTo: row.to, paymentDate: row.paymentDate,
+        serviceState: 'OH' as const, wages: row.wages, ohioWithheld: isOhio ? '800' : '200', pennsylvaniaWithheld: isOhio ? '0' : paWithheld };
+    }),
+  };
+  const packet = { input: p.input, sources: { ...p.sources, methodId: 'oh-2026-pa-part-year-reciprocal-employee-draft-v1' as const, partYearReciprocalWageSources } };
+  rebindOhio2026Ordinary(packet as unknown as Parameters<typeof rebindOhio2026Ordinary>[0]);
+  return packet;
+}
+
+/** Scenario 5 PA side: the mover's PA-40 part-year return from the same originals as the Ohio mover draft.
+ * Ohio period 1/1-6/30 (40000, nonresident of PA); PA period 7/1-12/31 (25000 for Ohio services, PA resident). */
+export function paMoverFromOriginals(originals: TaxYearInput, ohioRefund: string, ohWages = '40000', paWages = '25000') {
+  const year = originals.taxpayer.taxYear;
+  const packet = paResidentFromOriginals(originals, { remainingTax: '0', otherState: 'ohio_reciprocal_refund' });
+  const residency = packet.input.paResidencySources as { residency: Record<string, unknown>; wages: Array<{ payroll: unknown[] }> };
+  Object.assign(residency.residency, { status: 'part_year', domicilePeriods: [
+    { from: `${year}-01-01`, through: `${year}-06-30`, state: 'OH', daysInPA: 0 }, { from: `${year}-07-01`, through: `${year}-12-31`, state: 'PA', daysInPA: 150 }],
+  paPermanentAbodePeriods: [{ from: `${year}-07-01`, through: `${year}-12-31` }], outsidePAPermanentAbodePeriods: [{ from: `${year}-01-01`, through: `${year}-06-30` }],
+  moveAbandonmentNewDomicileAndPresenceConfirmed: true });
+  const [wage] = residency.wages;
+  if (!wage) throw new Error('Fictional PA wage source required');
+  wage.payroll = [
+    { sourceReference: 'Fictional Ohio-period payroll', paidOn: `${year}-06-30`, serviceFrom: `${year}-01-01`, serviceThrough: `${year}-06-30`, grossCompensation: ohWages, paServicesCompensation: '0', outsidePAServicesCompensation: ohWages },
+    { sourceReference: 'Fictional PA-period payroll', paidOn: `${year}-12-31`, serviceFrom: `${year}-07-01`, serviceThrough: `${year}-12-31`, grossCompensation: paWages, paServicesCompensation: '0', outsidePAServicesCompensation: paWages }];
+  const proof = packet.sources.otherStateTaxes.reciprocalOhioRefundSources;
+  const [history] = packet.sources.otherStateTaxes.jurisdictions;
+  if (!proof || !history) throw new Error('Fictional Ohio refund proof required');
+  Object.assign(proof.ohioRefundClaim, { ohioResidency: 'part_year_resident', reciprocityWagesDeducted: new Decimal(paWages).toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toFixed(), refundRequested: ohioRefund });
+  history.taxPaid = new Decimal(history.incomeTaxWithheld).toDecimalPlaces(0, Decimal.ROUND_HALF_UP).minus(ohioRefund).toFixed();
+  rebindPAResident(packet);
+  return packet;
+}

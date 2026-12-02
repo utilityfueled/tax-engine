@@ -98,7 +98,7 @@ function completeCreditSources(input:TaxYearInput,sources:PAOrdinaryReturnComple
   }else if(homeState&&row.state===homeState.state){
    money(row.taxPaid);if(!money(row.incomeTaxWithheld).eq(homeState.withheld))fail('home-state history must record the exact home-state withholding on the reciprocal originals');
   }else if(reciprocalOhio&&row.state==='OH'){
-   if(!money(row.taxPaid).isZero()||!money(row.incomeTaxWithheld).eq(reciprocalOhio.ohioWithholding))fail('Ohio history must record the exact reciprocal withholding and zero Ohio tax');
+   if(!money(row.taxPaid).eq(reciprocalOhio.ohioTax)||!money(row.incomeTaxWithheld).eq(reciprocalOhio.ohioWithholding))fail('Ohio history must record the exact reciprocal withholding and zero Ohio tax (for a mover, the Ohio tax kept after the part-year refund)');
   }else if(pendingOH&&row.state==='OH'){
    if(!money(row.taxPaid).eq(pendingOH.actualNetRemittances)||!money(row.incomeTaxWithheld).eq(pendingOH.actualWithholding)||!pendingOH.paCredit.isZero())fail('actual pending Ohio OID cash history must reconcile exact net remittances and gross withholding');
   }else if(pendingNY&&row.state==='NY'){

@@ -132,7 +132,12 @@ describe('PA resident with Ohio tax withheld from reciprocal wages', () => {
     const { stateLocalSources: _rows, ...original } = w2;
     reporting.originalW2 = structuredClone(original);
     rebindPAResident(partYear.pa);
-    expect(() => run(partYear.pa)).toThrow(/only a full-year PA-domiciled resident/);
+    expect(() => run(partYear.pa)).toThrow(/mover between Ohio and Pennsylvania files the Ohio refund claim as a part-year Ohio resident/);
+    const periods = residency.residency.domicilePeriods as Array<{ state: string }>;
+    if (!periods[0]) throw new Error('Fictional domicile period required');
+    periods[0].state = 'VA';
+    rebindPAResident(partYear.pa);
+    expect(() => run(partYear.pa)).toThrow(/only a full-year PA-domiciled resident or a single move between Ohio and Pennsylvania/);
   });
 
   it('applies the same reciprocal refund method to the provisional 2026 PA draft', () => {

@@ -60,8 +60,15 @@ export function calculatePAReciprocalOhioRefundSources(input: TaxYearInput, raw:
   const residencyRaw = (input as TaxYearInput & { paResidencySources?: unknown }).paResidencySources;
   const residency = PAResidencySourcesSchema.parse(residencyRaw);
   const income = calculatePAResidencySources(input, residencyRaw);
-  if (income.residencyStatus !== 'resident' || residency.residency.domicilePeriods.some(period => period.state !== 'PA'))
-    fail('only a full-year PA-domiciled resident is admitted; part-year or statutory residents need their mover or dual-residence method');
+  const domiciles = residency.residency.domicilePeriods;
+  const fullYear = income.residencyStatus === 'resident' && domiciles.every(period => period.state === 'PA');
+  // Spec: state/pa-oh-reciprocal-pairs.yaml#pair-mover-2026. One move between Ohio and PA: Ohio refunds only the
+  // withholding left after its part-year tax on the Ohio-resident period, which PA never credits.
+  const mover = income.residencyStatus === 'part_year' && domiciles.length === 2 && domiciles.some(period => period.state === 'PA') && domiciles.some(period => period.state === 'OH');
+  if (!fullYear && !mover)
+    fail('only a full-year PA-domiciled resident or a single move between Ohio and Pennsylvania is admitted; other part-year or statutory residents need their mover or dual-residence method');
+  const paPeriod = domiciles.find(period => period.state === 'PA');
+  const inPAPeriod = (date: string) => !paPeriod || (day(date) >= day(paPeriod.from) && day(date) <= day(paPeriod.through));
 
   const ohioRows = input.w2s.map((w2, index) => {
     if (w2.stateLocalSources === undefined) {
@@ -99,14 +106,17 @@ export function calculatePAReciprocalOhioRefundSources(input: TaxYearInput, raw:
     const outside = wage.payroll.reduce((sum, row) => sum.plus(money(row.outsidePAServicesCompensation)), new Money(0));
     if (actual.wages.gt(outside)) fail('Ohio Box 16 wages exceed the actual outside-PA service compensation');
     withholding = withholding.plus(actual.withheld);
-    reciprocityWages = reciprocityWages.plus(actual.wages);
+    reciprocityWages = reciprocityWages.plus(mover
+      ? wage.payroll.filter(row => inPAPeriod(row.paidOn)).reduce((sum, row) => sum.plus(money(row.outsidePAServicesCompensation)), new Money(0))
+      : actual.wages);
   }
   if (seen.size !== required.size) fail('every original with actual Ohio withholding needs its proof');
 
   const claim = source.ohioRefundClaim;
   reference(claim.sourceReference);
   if (claim.sourceTaxYear !== year || claim.form !== 'IT 1040') fail('the actual same-year Ohio IT 1040 refund return is required');
-  if (claim.ohioResidency !== 'nonresident') fail('a PA resident files the Ohio refund claim as a nonresident; Ohio residency contradicts the PA domicile');
+  if (fullYear && claim.ohioResidency !== 'nonresident') fail('a PA resident files the Ohio refund claim as a nonresident; Ohio residency contradicts the PA domicile');
+  if (mover && claim.ohioResidency !== 'part_year_resident') fail('a mover between Ohio and Pennsylvania files the Ohio refund claim as a part-year Ohio resident');
   const claimStatus = claim.status;
   if (claimStatus === '') return fail('the Ohio refund claim status is unknown');
   if (claimStatus === 'filed') {
@@ -115,19 +125,27 @@ export function calculatePAReciprocalOhioRefundSources(input: TaxYearInput, raw:
   } else if (claim.filedOn !== '') fail('an unfiled Ohio claim cannot carry a filing date');
   if (claim.noOtherOhioIncomeConfirmed !== true)
     fail('other Ohio-source income makes Ohio tax payable; it needs the Ohio nonresident return and PA Schedule G-L method');
-  const ohioReciprocityWages = whole(reciprocityWages), expectedOhioRefund = whole(withholding);
-  if (!money(claim.reciprocityWagesDeducted).eq(ohioReciprocityWages)) fail('Ohio Schedule of Adjustments line 14 must deduct the actual Ohio Box 16 wages in whole dollars');
-  if (!money(claim.refundRequested).eq(expectedOhioRefund)) fail('the Ohio refund must equal the actual Ohio withholding in whole dollars');
+  const ohioReciprocityWages = whole(reciprocityWages);
+  if (!money(claim.reciprocityWagesDeducted).eq(ohioReciprocityWages))
+    fail(mover ? 'Ohio Schedule of Adjustments line 14 must deduct the actual Ohio-service compensation paid while a PA resident in whole dollars' : 'Ohio Schedule of Adjustments line 14 must deduct the actual Ohio Box 16 wages in whole dollars');
+  const requested = money(claim.refundRequested);
+  if (!requested.isInteger()) fail('the Ohio refund is whole dollars');
+  if (fullYear && !requested.eq(whole(withholding))) fail('the Ohio refund must equal the actual Ohio withholding in whole dollars');
+  if (mover && requested.gt(whole(withholding))) fail('the part-year Ohio refund cannot exceed the actual Ohio withholding in whole dollars');
+  const expectedOhioRefund = requested;
 
   const zero = new Money(0);
+  // Ohio tax kept on the Ohio-resident period income: never PA tax and never a Schedule G-L credit.
+  const ohioTax = whole(withholding).minus(expectedOhioRefund);
   const audit = new AuditTrail();
   audit.record('PA-Reciprocal-Ohio-Refund', 'ohio-withholding', 'Actual Ohio withholding on reciprocal compensation', withholding, 'Refunded by Ohio under the PA/Ohio reciprocal agreement; not PA withholding and not tax paid to another state');
   audit.record('PA-Reciprocal-Ohio-Refund', 'ohio-refund', 'Expected Ohio IT 1040 refund', expectedOhioRefund, 'Ohio IT 1040 line 14 whole dollars; Schedule of Adjustments line 14 deducts the reciprocal wages');
+  if (mover) audit.record('PA-Reciprocal-Ohio-Refund', 'ohio-part-year-tax', 'Ohio tax kept on the Ohio-resident period', ohioTax, 'Whole-dollar Ohio withholding minus the part-year refund; Ohio-period income is not PA income, so no Schedule G-L credit');
   audit.record('PA-Reciprocal-Ohio-Refund', 'pa-resident-credit', 'PA Schedule G-L credit for the Ohio withholding', zero, 'PA DOR: a PA resident must obtain the refund from the reciprocal state');
   const sourceCommitment = bytesToHex(sha256(new TextEncoder().encode(stable({ method: 'pa-reciprocal-ohio-refund-v1', year, source, w2s: input.w2s }))));
   return {
     state: 'OH', methodVersion: 'pa-reciprocal-ohio-refund-v1', ohioWithholding: withholding, ohioReciprocityWages, expectedOhioRefund,
-    ohioTax: zero, paResidentCredit: zero, claimStatus, coveredOriginalIndices: [...seen].sort((a, b) => a - b),
+    ohioTax, paResidentCredit: zero, claimStatus, coveredOriginalIndices: [...seen].sort((a, b) => a - b),
     sourceCommitment, lines: audit.getLines(),
   };
 }

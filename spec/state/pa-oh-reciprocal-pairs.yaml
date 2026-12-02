@@ -102,3 +102,17 @@ lines:
     description: "An Ohio-domiciled PA-40 without the reciprocal proof rejects"
     formula: "Removing paReciprocitySources rejects before any withholding is considered."
     testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::rejects an Ohio-domiciled PA-40 whose reciprocal proof is missing even when Ohio rows are exact"
+  - line: "pair-mover-2026"
+    description: "Mover from Ohio to PA on July 1, same employer, all services in Ohio (provisional 2026)"
+    formula: |
+      W-2 Box 1 75000; OH row 50000/1000 (payroll: 800 in the Ohio period, 200
+      in the PA period); PA row 25000/767.50. Ohio part-year draft (Ohio
+      lane method): Ohio AGI 75000 - 25000 reciprocity wages = 50000,
+      exemption 2150, tax 332 + 2.75% x (47850 - 26050) = 931.50 reported 932,
+      withholding 1000, refund 68. PA-40 part-year: compensation for the PA
+      period 25000, tax 767.50 reported 768, line 13 767.50 reported 768, due
+      0, no Schedule G-L credit. The PA Ohio-refund proof for a mover must name
+      a part-year Ohio IT 1040, deduct the whole-dollar Ohio-service pay of the
+      PA period (25000), request at most the whole-dollar Ohio withholding,
+      and the PA history must record Ohio tax paid 1000 - 68 = 932.
+    testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2026: Ohio part-year draft refunds the PA-period withholding and the PA-40 taxes the PA period"

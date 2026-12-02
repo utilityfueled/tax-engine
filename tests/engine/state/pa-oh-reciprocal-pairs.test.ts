@@ -10,7 +10,7 @@ import { calculatePAReciprocalCompensation } from '@/engine/state/pa-reciprocity
 import { TaxYearInputSchema, type TaxYearInput } from '@/models/inputs.js';
 import {
   addPennsylvaniaRowToOhio2026Reciprocal, federalOriginals, ohio2026PaReciprocalCommuter, ohioResidentPennsylvaniaCommuter2025,
-  ohioResidentPennsylvaniaCommuterPair2026, paResidentFromOriginals, paResidentOhioCommuter2025, paResidentOhioCommuter2026,
+  ohioResidentPennsylvaniaCommuterPair2026, ohioToPennsylvaniaMover2026, paMoverFromOriginals, paResidentFromOriginals, paResidentOhioCommuter2025, paResidentOhioCommuter2026,
 } from '../../fixtures/pa-oh-reciprocal-pairs.js';
 
 beforeEach(() => vi.setSystemTime(new Date(2027, 2, 2, 12)));
@@ -171,6 +171,49 @@ describe('Scenario 2: full-year Ohio resident working in PA', () => {
     expect(paResult.pa40.netOverpayment.toFixed()).toBe('0');
     reconcile(pa.input, ohio.input, { ...paClaimed(paResult), ohioWages: ohioResult.federalAgi.toFixed(), ohioWithholding: ohioResult.withholding.toFixed(),
       ohioResidentCredit: ohioResult.residentCredit?.toFixed() ?? '0' });
+  });
+});
+
+describe('Scenario 5: mover from Ohio to PA on July 1 with the same employer, all services in Ohio', () => {
+  it('2026: Ohio part-year draft refunds the PA-period withholding and the PA-40 taxes the PA period', () => {
+    const ohio = ohioToPennsylvaniaMover2026('50000', '25000');
+    const ohioResult = calculateOhio2026ReturnDraftFromSources({ taxInput: ohio.input, sources: ohio.sources as unknown });
+    // Ohio: AGI 75000 less 25000 reciprocity wages = 50000; exemption 2150 (40001-80000 tier); tax 332 + 2.75% x 21800 = 931.50,
+    // reported 932; withholding 1000 (800 Ohio period, 200 PA period); refund 68. 75000 clears the PA 2026 draft EIC phase-out proof.
+    expect(ohioResult.federalAgi.toFixed()).toBe('75000');
+    expect(ohioResult.ohioAgi.toFixed()).toBe('50000');
+    expect(ohioResult.incomeTax.toFixed()).toBe('932');
+    expect(ohioResult.withholding.toFixed()).toBe('1000');
+    expect(ohioResult.refund.toFixed()).toBe('68');
+    const pa = paMoverFromOriginals(federalOriginals(ohio.input), ohioResult.refund.toFixed(), '50000', '25000');
+    const paResult = pa2026(pa);
+    // PA: part-year resident compensation 25000; tax 767.50 reported 768; PA row 767.50 reported 768; nothing due.
+    expect(paResult.residencyStatus).toBe('part_year');
+    expect(paResult.pa40.compensation.toFixed()).toBe('25000');
+    expect(paResult.pa40.taxLiability.toFixed()).toBe('768');
+    expect(paResult.pa40.stateWithholding.toFixed()).toBe('768');
+    expect(paResult.pa40.totalAmountDue.toFixed()).toBe('0');
+    expect(paResult.reciprocalOhioRefund?.ohioReciprocityWages.toFixed()).toBe('25000');
+    expect(paResult.reciprocalOhioRefund?.expectedOhioRefund.toFixed()).toBe('68');
+    expect(paResult.reciprocalOhioRefund?.ohioTax.toFixed()).toBe('932');
+    reconcile(pa.input, ohio.input, { ...paClaimed(paResult), ohioWages: ohioResult.federalAgi.toFixed(), ohioWithholding: ohioResult.withholding.toFixed(),
+      ohioResidentCredit: ohioResult.residentCredit?.toFixed() ?? '0' });
+    // The PA proof must agree with the Ohio return it summarises.
+    const wrong = paMoverFromOriginals(federalOriginals(ohio.input), '68', '50000', '25000');
+    const proof = wrong.sources.otherStateTaxes.reciprocalOhioRefundSources;
+    if (!proof) throw new Error('Fictional proof required');
+    proof.ohioRefundClaim.refundRequested = '1001';
+    expect(() => pa2026(wrong)).toThrow(/cannot exceed the actual Ohio withholding/);
+    const deducted = paMoverFromOriginals(federalOriginals(ohio.input), '68', '50000', '25000');
+    const deductedProof = deducted.sources.otherStateTaxes.reciprocalOhioRefundSources;
+    if (!deductedProof) throw new Error('Fictional proof required');
+    deductedProof.ohioRefundClaim.reciprocityWagesDeducted = '50000';
+    expect(() => pa2026(deducted)).toThrow(/compensation paid while a PA resident/);
+    const history = paMoverFromOriginals(federalOriginals(ohio.input), '68', '50000', '25000');
+    const [row] = history.sources.otherStateTaxes.jurisdictions;
+    if (!row) throw new Error('Fictional history required');
+    row.taxPaid = '0';
+    expect(() => pa2026(history)).toThrow(/Ohio tax kept after the part-year refund/);
   });
 });
 
