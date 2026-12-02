@@ -1,0 +1,82 @@
+/** Spec: spec/federal/guided-ordinary-w2-paper-sources.yaml. */
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { describe, expect, it } from "vitest";
+import { confirmGuidedFederalOrdinaryPaperDraft, inspectGuidedFederalOrdinaryW2Attachment } from "@/lib/guided-federal-ordinary-paper-sources";
+import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
+import { prepareSavedOrdinaryW2PaperPacket } from "@/lib/saved-ordinary-w2-paper-packet";
+import { cacheWorkspaceDocumentFiles, deleteCachedWorkspaceDocumentFiles } from "@/lib/workspace-document-file-cache";
+import { createWorkspaceRecord, ingestFilesIntoWorkspace } from "@/lib/workspace-storage";
+import { prepareUploadableFiles } from "@/lib/uploaded-document-detection";
+import { ordinaryW2CopyB } from "../../fixtures/ordinary-w2-copy-b";
+import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
+
+async function withOriginal(year: 2025 | 2026, overrides: Parameters<typeof ordinaryW2CopyB>[1]) {
+  const state = ordinaryW2Interview(year);
+  const bytes = await ordinaryW2CopyB(year, overrides);
+  const file = new File([bytes], "employee-copy-b.pdf", {type: "application/pdf"});
+  const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord("identity-" + year), await prepareUploadableFiles([file]));
+  workspace.returnSummary.targetTaxYear = year;
+  const [document] = workspace.documents;
+  const documentId = document.id;
+  expect(document).toMatchObject({kind: "w2", taxYear: year, matchedFixtureId: null});
+  await cacheWorkspaceDocumentFiles(workspace.id, [{documentId, file}]);
+  const answers = { ...ordinaryW2PaperFacts(year), sourceReference: "workspace-copy-b:" + documentId,
+    copyBDelivery: "uploaded-original" as const, copyBDocumentId: documentId };
+  state.federalOrdinaryPaperDraft = answers;
+  async function firstConfirmation() {
+    const attachment = await inspectGuidedFederalOrdinaryW2Attachment(state, workspace, workspace.id, documentId);
+    return confirmGuidedFederalOrdinaryPaperDraft(state, answers, attachment);
+  }
+  async function reopen(confirmation: ReturnType<typeof confirmGuidedFederalOrdinaryPaperDraft>) {
+    const saved = parseGuidedFlowState(JSON.stringify({...state, federalOrdinaryPaperDraft: confirmation}));
+    if (!saved) throw new Error("Expected the confirmed return to reopen");
+    return prepareSavedOrdinaryW2PaperPacket({state: saved, workspace, cacheWorkspaceId: workspace.id,
+      observedThrough: "2026-12-02", template: await readFile(`forms/blank/${year}/f1040.pdf`)});
+  }
+  const attachment = {documentId, sha256: createHash("sha256").update(bytes).digest("hex")};
+  return { workspace, bytes, firstConfirmation, reopen,
+    legacyConfirmation: () => confirmGuidedFederalOrdinaryPaperDraft(state, answers, attachment) };
+}
+
+describe.each([2025, 2026] as const)("annual %i Copy B", year => {
+  describe.each([
+    ["different employer", {employerEin: "98-7654321"}],
+    ["different employee SSN", {employeeSsn: "222-33-4444"}],
+    ["different employee given name", {firstNameAndInitial: "Alex A"}],
+    ["different employee middle initial", {firstNameAndInitial: "Jordan B"}],
+    ["different employee surname", {lastName: "Different"}],
+    ["missing employer EIN", {employerEin: ""}],
+  ] as const)("%s", (_case, change) => {
+    it("rejects same-money Copy B identity conflicts at confirmation and after reopening", async () => {
+      const source = await withOriginal(year, change);
+      try {
+        const decision = (job: Promise<unknown>) => job.then(() => "accepted", (error: Error) => error.message);
+        expect.soft(await decision(source.firstConfirmation()), "first confirmation").toMatch(/identity|employee|employer|SSN|EIN/i);
+        // The old version stored a valid hash of the mismatched file alongside the taxpayer's confirmed answers.
+        expect.soft(await decision(source.reopen(source.legacyConfirmation())), "reopened return").toMatch(/identity|employee|employer|SSN|EIN/i);
+      } finally {
+        await deleteCachedWorkspaceDocumentFiles(source.workspace.id);
+      }
+    });
+  });
+
+  it("retains the matching identified Copy B after confirmation and reopening", async () => {
+    const source = await withOriginal(year, {});
+    try {
+      const packet = await source.reopen(await source.firstConfirmation());
+      expect(packet.employeeCopyB).toEqual(source.bytes);
+      expect(packet.lines).toMatchObject({"1a": "35000", "25a": "2000", "16": year === 2025 ? "2075" : "2023"});
+    } finally {
+      await deleteCachedWorkspaceDocumentFiles(source.workspace.id);
+    }
+  });
+});
+
+it.each([2025, 2026] as const)("requires dependent-care benefits review for the single W-2 worker in %i", async year => {
+  const source = await withOriginal(year, {dependentCareBenefits: "1200.00"});
+  try {
+    await expect(source.firstConfirmation()).rejects.toThrow(/Box 10|dependent care benefits/i);
+    await expect(source.reopen(source.legacyConfirmation())).rejects.toThrow(/Box 10|dependent care benefits/i);
+  } finally { await deleteCachedWorkspaceDocumentFiles(source.workspace.id); }
+});

@@ -143,6 +143,26 @@
       ]
     },
     {
+      "key": "federal/ai-income-printed-money",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": null,
+      "specPath": "spec/federal/ai-income-printed-money.yaml",
+      "enginePath": null,
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": false,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing engine implementation",
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/ai-income-source-box-grounding",
       "jurisdiction": "federal",
       "taxYear": 2026,
@@ -3162,6 +3182,29 @@
         "tests/pdf/ordinary-w2-paper-1040.test.ts::prints combined wage and withholding totals while preserving each employer attachment"
       ],
       "implementationNote": "Private identified Form 1040 with two reconciled wage statements from different employers.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/form-1040-v",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-prior/f1040v--2025.pdf; https://www.irs.gov/pub/irs-pdf/f1040v.pdf",
+      "specPath": "spec/federal/form-1040-v.yaml",
+      "enginePath": "src/engine/forms/form-1040-v.ts",
+      "packetPath": "src/pdf/ordinary-w2-payment-voucher.ts",
+      "implementationTestRefs": [
+        "tests/pdf/ordinary-w2-payment-voucher.test.ts::prints the confirmed single filer and the chosen payment on the original annual voucher",
+        "tests/pdf/ordinary-w2-payment-voucher.test.ts::rejects a mismatched year or invalid payment before producing a voucher"
+      ],
+      "implementationNote": "Prints the identified annual voucher from the prepared single return and the chosen paper payment.",
       "specExists": true,
       "engineExists": true,
       "packetGenerationExists": true,
@@ -10327,6 +10370,26 @@
       "knownGaps": []
     },
     {
+      "key": "federal/hosted-account-sign-out",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": null,
+      "specPath": "spec/browser/hosted-account-sign-out.yaml",
+      "enginePath": null,
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": false,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing engine implementation",
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/hosted-ai-checkout-cache-privacy",
       "jurisdiction": "federal",
       "taxYear": 2026,
@@ -13075,6 +13138,67 @@
       ]
     },
     {
+      "key": "federal/ordinary-daycare",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": null,
+      "specPath": null,
+      "enginePath": "src/engine/forms/ordinary-daycare.ts",
+      "packetPath": null,
+      "specExists": false,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": false,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing spec coverage",
+        "Missing packet generation or inclusion rule",
+        "Missing complete spec-linked regression coverage",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-daycare-benefits-filing-copy",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": "https://www.irs.gov/instructions/i2441",
+      "specPath": "spec/federal/ordinary-daycare-benefits-filing-copy.yaml",
+      "enginePath": null,
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": false,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing engine implementation",
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-daycare-employee-benefits",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": "https://www.irs.gov/instructions/i2441",
+      "specPath": "spec/federal/ordinary-daycare-employee-benefits.yaml",
+      "enginePath": null,
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": false,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing engine implementation",
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/ordinary-dependent-student",
       "jurisdiction": "federal",
       "taxYear": null,
@@ -13092,6 +13216,70 @@
         "Missing spec coverage",
         "Missing packet generation or inclusion rule",
         "Missing complete spec-linked regression coverage",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-employer-hsa",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": null,
+      "specPath": null,
+      "enginePath": "src/engine/forms/ordinary-employer-hsa.ts",
+      "packetPath": null,
+      "specExists": false,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": false,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing spec coverage",
+        "Missing packet generation or inclusion rule",
+        "Missing complete spec-linked regression coverage",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-employer-pension",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": null,
+      "specPath": null,
+      "enginePath": "src/engine/forms/ordinary-employer-pension.ts",
+      "packetPath": null,
+      "specExists": false,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": false,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing spec coverage",
+        "Missing packet generation or inclusion rule",
+        "Missing complete spec-linked regression coverage",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-head-household-daycare",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": "https://www.irs.gov/instructions/i2441",
+      "specPath": "spec/federal/ordinary-head-household-daycare.yaml",
+      "enginePath": "src/engine/forms/ordinary-daycare.ts",
+      "packetPath": "src/pdf/ordinary-family-daycare.ts",
+      "implementationTestRefs": [
+        "tests/engine/forms/ordinary-head-household-daycare.test.ts::matches the daycare originals to the qualifying child and limits the care credit"
+      ],
+      "implementationNote": "Matches the child, provider, work-related care and paid expenses to Form 2441, then transfers the limited credit through Schedule 3.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
         "Missing e-file and business-rule validation coverage"
       ]
     },
@@ -13273,6 +13461,51 @@
       ]
     },
     {
+      "key": "federal/ordinary-w2-employer-hsa",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-prior/i8889--2025.pdf",
+      "specPath": "spec/federal/ordinary-w2-employer-hsa.yaml",
+      "enginePath": "src/engine/forms/ordinary-employer-hsa.ts",
+      "packetPath": "src/pdf/ordinary-employer-hsa-paper.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-w2-employer-hsa.test.ts::prepares both annual returns from the reopened employer HSA facts",
+        "tests/apps/web/ordinary-w2-personal-hsa.test.ts::transfers the verified personal deposit only and retains both HSA contribution sources"
+      ],
+      "implementationNote": "Reconciles employer Code W and documented personal HSA contributions with Form 8889; only eligible personal contributions transfer to Schedule 1.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-w2-employer-pension",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": "https://www.irs.gov/instructions/i1040gi",
+      "specPath": "spec/federal/ordinary-w2-employer-pension.yaml",
+      "enginePath": "src/engine/forms/ordinary-employer-pension.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-w2-employer-pension.test.ts::reports a checked fully taxable employer pension once on the filing copy"
+      ],
+      "implementationNote": "Reconciles one fully taxable original employer pension and its withholding with Form 1040 and the employee copies.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/ordinary-w2-health-coverage",
       "jurisdiction": "federal",
       "taxYear": 2026,
@@ -13285,6 +13518,28 @@
         "tests/guided-interview/w2-code-dd.test.ts::holds duplicate wages and other unqualified Box 12 codes when DD is present"
       ],
       "implementationNote": "Retains the reported Code DD amount and original Copy B while keeping the employer coverage cost out of taxable wages.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-w2-homeowner",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": "IRS 2025 Schedule A instructions, lines 5a–7, 8a, 8e, 10, 17; IRS Publications 530 and 936; draft 2026 Schedule A, line 18.",
+      "specPath": "spec/federal/ordinary-w2-homeowner.yaml",
+      "enginePath": "src/engine/forms/ordinary-w2-homeowner.ts",
+      "packetPath": "src/pdf/ordinary-homeowner-schedule-a.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-w2-homeowner.test.ts::prints the beneficial itemized deduction from original loan and property tax records"
+      ],
+      "implementationNote": "Reconciles the original mortgage statement, debt worksheet and property tax records with Schedule A and Form 1040.",
       "specExists": true,
       "engineExists": true,
       "packetGenerationExists": true,
@@ -13351,9 +13606,10 @@
         "tests/apps/web/ordinary-w2-paper-refund.test.ts::prints both full refund amounts and one deposit instruction on the reopened annual Form 1040",
         "tests/apps/web/ordinary-w2-paper-refund.test.ts::holds unconfirmed stale and invalid deposit elections before emitting private papers",
         "tests/apps/web/private-w2-refund-election.test.tsx::clears bank entries on preparation and requires reconfirmation after editing",
-        "tests/apps/web/private-w2-refund-election.test.tsx::shows the transient deposit election for a confirmed wage overpayment in the private download panel"
+        "tests/apps/web/private-w2-refund-election.test.tsx::shows the transient deposit election for a confirmed wage overpayment in the private download panel",
+        "tests/apps/web/ordinary-w2-paper-refund.test.ts::prints the full overpayment on line 36 with no refund or bank fields"
       ],
-      "implementationNote": "Single wage return with a freshly confirmed direct deposit election.",
+      "implementationNote": "Single wage return with a freshly confirmed direct deposit election. The wage-only path also accepts an explicit full credit to next year on line 36.",
       "specExists": true,
       "engineExists": true,
       "packetGenerationExists": true,
@@ -13602,6 +13858,51 @@
         "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::retains box 1 wages for a confirmed traditional 401(k) deferral"
       ],
       "implementationNote": "Single traditional non-SIMPLE plan with a zero income-based Saver’s Credit rate.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-w2-traditional-ira",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": "https://www.irs.gov/instructions/i1040gi",
+      "specPath": "spec/federal/ordinary-w2-traditional-ira.yaml",
+      "enginePath": "src/engine/forms/ordinary-employer-pension.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-w2-traditional-ira.test.ts::places a single fully taxable traditional IRA on its actual 1040 row"
+      ],
+      "implementationNote": "Matches one fully taxable traditional IRA distribution and withholding with the original Form 1099-R and the correct Form 1040 retirement lines.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-w2-withholding-safe-harbor",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-prior/f2210--2025.pdf",
+      "specPath": "spec/federal/ordinary-w2-withholding-safe-harbor.yaml",
+      "enginePath": "src/engine/forms/ordinary-w2-withholding-safe-harbor.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-w2-withholding-safe-harbor.test.ts::uses exact original cents and declines missing or changed Part II evidence",
+        "tests/apps/web/ordinary-w2-withholding-safe-harbor.test.ts::prepares the single wage balance with the verified original and both annual returns"
+      ],
+      "implementationNote": "Checks ordinary annual W-2 withholding and explicit Form 2210 facts before rendering a balance of at least $1,000.",
       "specExists": true,
       "engineExists": true,
       "packetGenerationExists": true,

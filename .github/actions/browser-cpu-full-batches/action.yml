@@ -35,7 +35,7 @@ runs:
       run: node scripts/browser-cpu-diagnostics/full-batch.mjs
     - name: Retain sanitized full-batch sampling evidence
       if: ${{ !cancelled() && inputs.enabled == 'true' && inputs.original-outcome == 'failure' && inputs.trace-pair != 'true' }}
-      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
       with:
         name: browser-cpu-full-batch-${{ inputs.batch }}-${{ github.run_id }}-${{ github.run_attempt }}
         path: artifacts/browser-cpu-full-batch-${{ inputs.batch }}/
@@ -43,7 +43,7 @@ runs:
         retention-days: 3
     - name: Retain sanitized Ohio trace comparison evidence
       if: ${{ !cancelled() && inputs.enabled == 'true' && inputs.original-outcome == 'failure' && inputs.trace-pair == 'true' }}
-      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
       with:
         name: browser-ohio-trace-pair-${{ github.run_id }}-${{ github.run_attempt }}
         path: artifacts/browser-ohio-trace-pair/

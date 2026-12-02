@@ -5,7 +5,7 @@ import { expect, it } from "vitest";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
 import { confirmJointWagePaperDraft, prepareGuidedJointWageReturn } from "@/lib/guided-joint-wage-paper";
 import { prepareSavedJointWagePacket } from "@/lib/saved-joint-wage-paper";
-import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
+import { emptyCreditsData, parseGuidedFlowState } from "@/lib/guided-interview-flow";
 import { prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { createWorkspaceRecord } from "@/lib/workspace-storage";
 import { printedRows, type PrintedItem } from "../../pdf/printed-page-text";
@@ -110,8 +110,7 @@ it("reopens a joint family's complete dependent and Schedule 8812 on the annual 
   }
 });
 
-it("reopens an unmarried parent's completed return and qualifying child schedule", async () => {
-  const year = 2025;
+function unmarriedParent(year:2025|2026) {
   const state = ordinaryW2Interview(year);
   state.segmentation.filingStatus = "hoh";
   const personal = state.sectionData["personal-info"]!;
@@ -125,6 +124,11 @@ it("reopens an unmarried parent's completed return and qualifying child schedule
     sourceReference: "Annual household cost ledger", totalCost: "30000", paidByTaxpayer: "22000", unmarriedAtYearEnd: true,
     child: { sourceReference: "Family records", relationship: "Daughter" as const, sharedUsHomeConfirmed: true,
       dependencyTestsConfirmed: true, noForm8862Required: true, fullTimeStudent: true, permanentlyDisabled: false, ordinaryWagesAndChildCreditOnly: true } } };
+  return { state, facts };
+}
+it("reopens an unmarried parent's completed return and qualifying child schedule", async () => {
+  const year = 2025;
+  const {state,facts} = unmarriedParent(year);
   state.federalOrdinaryPaperDraft = confirmJointWagePaperDraft(state, facts);
   const reopened = parseGuidedFlowState(JSON.stringify(state));
   assert.ok(reopened);
@@ -176,4 +180,34 @@ it("reopens both original children in the correct Form 1040 columns", async () =
   expect(printed(schedule,504,336,576,11.5)).toBe("4400");
   personal.dependents.reverse();
   expect(prepareGuidedJointWageReturn(state)).toBeNull();
+});
+
+// Spec: spec/federal/ordinary-head-household-daycare.yaml
+it.each([2025,2026] as const)("reopens the parent's documented care payment and prints the provider and care credit for %i", async year => {
+  const {state,facts} = unmarriedParent(year);
+  const dependentCare = { expenses:"3600", qualifyingIndividuals:"1", primaryEarnedIncome:"70000", excludedDependentCareBenefits:"0",
+    eligibilityConfirmed:true, priorYearExpenseCredit:"0", sourceFactsConfirmed:true, receivedBenefits:false, usesDeemedIncome:false,
+    providers:[{name:"Example Daycare",address:"100 Example St, Harrisburg, PA 17101",identifierType:"tin" as const,taxId:"23-4567890",householdEmployee:false,amountPaid:"3600"}],
+    qualifyingPersons:[{firstName:"Avery",lastName:"Example",identifierType:"tax_id" as const,taxId:"345-67-8910",over12Disabled:false,qualifyingPersonConfirmed:true,qualifiedExpenses:"3600"}] };
+  state.sectionData.credits = {...structuredClone(emptyCreditsData),dependentCare};
+  const daycare = {reference:"Settled daycare payment 19",careFrom:year+"-06-01",careThrough:year+"-08-31",paidOn:year+"-09-01",
+    street:"100 Example St",city:"Harrisburg",state:"PA",zip:"17101",eligibleCenterAndWorkConfirmed:true,taxpayerPaidEligibleExpensesConfirmed:true,onlyDaycareAndChildCreditConfirmed:true};
+  expect(()=>confirmJointWagePaperDraft(state,facts)).toThrow();
+  const draft = {...facts,household:{...facts.household,child:{...facts.household.child,ordinaryWagesAndChildCreditOnly:undefined},daycare}};
+  state.federalOrdinaryPaperDraft = confirmJointWagePaperDraft(state,draft);
+  const reopened = parseGuidedFlowState(JSON.stringify(state));
+  assert.ok(reopened);
+  const workspace=createWorkspaceRecord("single-parent-with-care");
+  workspace.returnSummary.targetTaxYear=year;
+  const blank = (form:string) => readFile("forms/blank/"+year+"/"+form+".pdf");
+  const input = {state:reopened,workspace,cacheWorkspaceId:null,observedThrough:"2026-12-02",template:await blank("f1040"),
+    schedule8812Template:await blank("f1040s8"),form2441Template:await blank(year===2025?"f2441":"f2441-draft"),schedule3Template:await blank("f1040s3"),
+    refundElection:{taxYear:year,refundAmount:year===2025?"1575":"2099",routingNumber:"021000021",accountNumber:"0007654",accountType:"checking" as const,confirmed:true as const}};
+  const packet = await prepareSavedJointWagePacket(input);
+  assert.ok("form2441" in packet && packet.form2441 && "schedule3" in packet && packet.schedule3);
+  const [care] = await printedRows(packet.form2441,[year===2025?1:2]);
+  for(const value of ["Example Daycare","234567890","Avery","345678910","100 Example St","3600",year===2025?"600":"1050"]) expect(care.map(item=>item.str)).toContain(value);
+  await expect(prepareSavedJointWagePacket({...input,form2441Template:await blank("f1040")})).rejects.toThrow(/annual/);
+  reopened.sectionData.credits!.dependentCare.providers![0].name = "Different provider";
+  expect(prepareGuidedJointWageReturn(reopened)).toBeNull();
 });

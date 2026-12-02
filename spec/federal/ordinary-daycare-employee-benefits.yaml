@@ -1,0 +1,18 @@
+form: "Form 2441, Schedule 3, Schedule 8812 and Form 1040"
+taxYears: [2025, 2026]
+irsReference: "https://www.irs.gov/instructions/i2441"
+references:
+  - "https://www.irs.gov/pub/irs-pdf/f2441.pdf"
+  - "https://www.irs.gov/pub/irs-dft/f2441--dft.pdf"
+  - "https://www.irs.gov/pub/irs-dft/i2441--dft.pdf"
+scope: "Unmarried head of household with one W-2, one qualifying child under 13 and one independent daycare center. The employee personally paid the entire eligible charge to enable work, then obtained one current-year reimbursement for the same care from their employer's dependent-care FSA. All benefits are excludable, with no carryover, forfeiture, employer-furnished care, business deduction, other reimbursement or prior-year care. Retain the draft 2026 Form 2441 and annual Form 1040 instructions/table hold."
+lines:
+  - line: "Form 2441 Part I 1(e), Part II 2(d), Part III 12–20"
+    formula: "Match the gross charge to the center receipt, child and actual payment. Match the original taxpayer-owned W-2 Box 10 to the employee's annual employer plan statement, source, reimbursement amount, settled date and plan limit. Exclude zero Box 1 inclusion and zero prior-year/forfeited amounts from the current benefit. Line 16 uses gross eligible expenses. Lines 18 and 19 repeat actual Box 1 earned income. Only the verified unreimbursed remainder appears for the child on 2(d)."
+    testRef: "tests/engine/forms/ordinary-daycare-employee-benefits.test.ts::reconciles gross daycare payment, employee reimbursement and credit expenses"
+  - line: "Form 2441 Part III 21–31, Part II 3–11"
+    formula: "Apply the lower of the actual plan ceiling and statutory ceiling ($5,000 for 2025, $7,500 for 2026). Line 22 and line 24 are zero; line 23 is the current benefit and line 25 is the excludable benefit. Line 26 must be zero. With one child the line 27 cap is $3,000. Line 28 is the excluded benefit, line 29 the remaining cap, line 30 the net cash expense, and line 31 the nonnegative smaller of lines 29 and 30. Transfer line 31 to Part II line 3 once. Require the net/gross records to reconcile to the cent before form rounding."
+    testRef: "tests/engine/forms/ordinary-daycare-employee-benefits.test.ts::holds missing, contradictory and unsupported employee benefits"
+  - line: "Schedule 3 lines 2 and 8, Schedule 8812 lines 13 and 14, Form 1040 lines 1a, 19, 20, 24 and 35a"
+    formula: "With $70,000 Box 1, $4,000 withheld, $3,600 paid and $1,200 reimbursed, line 2(d)/30 is $2,400 and line 3/31 is $1,800. In 2025 $360 care credit plus $2,200 child credit yields $2,665 tax and $1,335 refund. In provisional 2026, $630 care credit plus $2,200 child credit yields $2,321 tax and $1,679 refund. Do not add the benefits to wages or subtract them again from the credit."
+    testRef: "tests/engine/forms/ordinary-daycare-employee-benefits.test.ts::reconciles gross daycare payment, employee reimbursement and credit expenses"

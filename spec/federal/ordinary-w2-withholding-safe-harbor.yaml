@@ -1,0 +1,18 @@
+form: "Form 1040, one W-2 and the current-year withholding exception"
+taxYear: 2026
+irsReference: "https://www.irs.gov/pub/irs-prior/f2210--2025.pdf"
+notes: |
+  Final 2025 control. The 2026 Form 1040 instructions, tax table and annual Form 2210 authority require final review before filing.
+  One single taxpayer, standard deduction, wages alone, only federal payment is this employer's Box 2. Require the prior year's filing record showing no joint return,
+  neither year qualifying under the farming or fishing rules, ordinary equal withholding installments and no Part II waiver, annualization or actual-withholding-date elections. No prior-tax amount or penalty rate is needed.
+lines:
+  - line: "Form 2210 Part I lines 4–9, Part II A–E"
+    description: "Use withholding alone to prove no installment penalty or required attachment"
+    formula: "IRC 6654(d)(1) and (g)(1): each of four installments is 25% of the required annual payment, which is at most 90% of current tax. Require both exact original Box 2 and its reported whole-dollar amount to cover 0.90 × printed tax; a rounding gain cannot qualify. Exclude prior joint returns, even where the smaller prior-year tax is unknown."
+    irsRef: "https://www.irs.gov/instructions/i2210"
+    testRef: "tests/apps/web/ordinary-w2-withholding-safe-harbor.test.ts::uses exact original cents and declines missing or changed Part II evidence"
+  - line: "Form 1040 lines 24, 25a, 33, 37 and 38"
+    description: "Print a wage-only balance and leave estimated tax penalty blank"
+    formula: "For an identified confirmed one-employer wage-only packet with a verified exception, line 37 is total tax less W-2 withholding, including a balance of $1,000 or more. Leave line 38 blank and attach employee Copy B. Keep other return types under their existing settlement gate."
+    irsRef: "https://www.irs.gov/instructions/i1040gi"
+    testRef: "tests/apps/web/ordinary-w2-withholding-safe-harbor.test.ts::prepares the single wage balance with the verified original and both annual returns"
