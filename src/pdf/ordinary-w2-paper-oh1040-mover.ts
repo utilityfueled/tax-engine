@@ -44,7 +44,7 @@ export async function prepareOhioMoverW2PaperPacket(args: { input: TaxYearInput;
   const otherPeriods = owner?.periods.filter(period => period.domicileState !== "OH") ?? [];
   const otherState = otherPeriods[0]?.domicileState ?? "";
   if (taxpayer.taxYear !== 2025 || taxpayer.filingStatus !== "single" || taxpayer.spouse || taxpayer.dependents.length
-    || !input.w2s.length || input.w2s.length !== copies.length || copies.length > 7
+    || !input.w2s.length || input.w2s.length > 7
     || input.w2s.some(item => item.accountHolder !== "primary" || item.taxYear !== 2025 || !item.stateLocalSources)
     || input.standardDeductionFacts?.primaryCanBeClaimedAsDependent !== false || input.standardDeductionFacts.primaryDeathDate
     || !residence || residence.owners.length !== 1 || !owner || !(owner.status === "part_year_resident" || owner.status === "nonresident")
@@ -65,10 +65,16 @@ export async function prepareOhioMoverW2PaperPacket(args: { input: TaxYearInput;
     throw new Error("Confirm your original 2025 Ohio W-2 Copy 2 and match its employee boxes to the return.");
   }
   // Spec #copy-2: each Copy 2 shows box 1 and the Ohio row (boxes 15-17). A mover's Ohio row may be below box 1; any other
-  // row must be the other state of residence. Only the Ohio row goes on the Schedule of Withholding.
+  // row must be the other state of residence. Only the Ohio row goes on the Schedule of Withholding. Spec #two-employers:
+  // a W-2 with no Ohio row (an employer in the other state) has no Ohio Copy 2; it must carry only the other state's rows.
+  const ohioW2s = input.w2s.filter(item => item.stateLocalSources?.stateRows.some(row => row.state === "OH"));
+  if (!ohioW2s.length || ohioW2s.length !== copies.length || input.w2s.some(item => !ohioW2s.includes(item)
+    && (!item.stateLocalSources || item.stateLocalSources.localRows.length || item.stateLocalSources.stateRows.some(row => row.state !== otherState)))) {
+    throw new Error("Enter one Ohio W-2 Copy 2 for each W-2 with an Ohio row (boxes 15-17); a W-2 with no Ohio row may show only the other state.");
+  }
   const ohioRows = [];
   for (const [index, copy] of copies.entries()) {
-    const item = input.w2s[index], sources = item?.stateLocalSources;
+    const item = ohioW2s[index], sources = item?.stateLocalSources;
     const oh = sources?.stateRows.filter(row => row.state === "OH") ?? [];
     const row = oh[0];
     const copyEin = copy.employerEin.trim().replaceAll("-", "");
@@ -130,7 +136,7 @@ export async function prepareOhioMoverW2PaperPacket(args: { input: TaxYearInput;
     L7a: it.line7_taxableNonbusinessIncome.toFixed(0), SchedW_A: it.line14_ohioWithholding.toFixed(0),
   };
   for (const [index, copy] of copies.entries()) {
-    const item = input.w2s[index], row = ohioRows[index];
+    const item = ohioW2s[index], row = ohioRows[index];
     if (!item || !row) continue;
     const line = `SchedW_B_L${index + 1}_`;
     Object.assign(values, { [`${line}PS`]: "P", [`${line}EIN`]: copy.employerEin.trim().replaceAll("-", ""), [`${line}OHID`]: copy.ohioEmployerID.slice(0, 8),

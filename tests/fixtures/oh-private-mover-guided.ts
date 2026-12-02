@@ -8,6 +8,7 @@ import { confirmGuidedOhioPaymentFacts, type OhioPaymentDraft } from "@/lib/guid
 import { confirmGuidedOhioResidencyFacts } from "@/lib/guided-ohio-residency-facts";
 import { confirmGuidedOhioReturnHeaderSources } from "@/lib/guided-ohio-return-header-sources";
 import { confirmGuidedW2StateLocalSources } from "@/lib/guided-w2-state-local-facts";
+import { confirmTwoEmployerPaperDraft } from "@/lib/guided-two-employer-paper";
 import { W2_SOURCE_BOX12_FIELDS } from "@/lib/guided-w2-facts";
 import { TaxYearInputSchema } from "@/models/inputs";
 import { required } from "./guided-oh-resident-credit-complete";
@@ -26,6 +27,8 @@ export interface OhioMoverPaperShape {
   residentWages: string; nonresidentOhioWages: string;
   mailing: { street: string; city: string; state: string; zip: string };
   balanceDue?: string;
+  /** Separate W-2s (each with its own printed rows); when present, wages and rows above are the totals and unused. */
+  statements?: Array<{ ein: string; wages: string; federalWithheld: string; rows: OhioMoverPaperShape["rows"] }>;
 }
 
 export const paperMoverIntoOhio: OhioMoverPaperShape = {
@@ -55,7 +58,13 @@ export const paperNewYorkNonresident: OhioMoverPaperShape = {
   mailing: { street: "300 FICTIONAL LAKE AVENUE", city: "Buffalo", state: "NY", zip: "14202" },
 };
 
-/** The guided interview data the web app saves for one fictional mover or nonresident with one W-2. */
+/** Mover into Ohio with a Virginia employer (no Ohio row) and a Columbus employer (Ohio row only). */
+export const paperMoverIntoOhioTwoEmployers: OhioMoverPaperShape = { ...paperMoverIntoOhio, statements: [
+  { ein: "90-7000614", wages: "24400", federalWithheld: "2000", rows: [{ state: "VA", id: "71000414", wages: "24400", withheld: "900" }] },
+  { ein: "90-7000615", wages: "36600", federalWithheld: "3000", rows: [{ state: "OH", id: "07100415", wages: "36600", withheld: "800" }] },
+] };
+
+/** The guided interview data the web app saves for one fictional mover or nonresident with one or two W-2s. */
 export function ohioPrivateMoverGuided(shape: OhioMoverPaperShape, planned = { asOfDate: "2026-04-01", expectedDate: "2026-04-10" }) {
   const state = ordinaryW2Interview(2025);
   state.segmentation.stateCode = "OH";
@@ -63,31 +72,41 @@ export function ohioPrivateMoverGuided(shape: OhioMoverPaperShape, planned = { a
     addressLine1: shape.mailing.street, addressLine2: "", city: shape.mailing.city, state: shape.mailing.state, zip: shape.mailing.zip });
   const source = required(ohioOrdinaryOfficialReviewFixture().w2s[0]);
   const proof = required(source.stateLocalSources);
-  const first = required(shape.rows[0]);
-  const entry = required(state.sectionData["income-w2"]?.entries[0]);
-  Object.assign(entry, { wages: shape.wages, federalWithheld: shape.federalWithheld, socialSecurityWages: shape.wages,
-    socialSecurityWithheld: (Number(shape.wages) * 0.062).toFixed(2), medicareWages: shape.wages, medicareWithheld: (Number(shape.wages) * 0.0145).toFixed(2),
-    employerName: source.employer.name, employerEin: source.employer.ein, stateTaxReporting: "multiple", state: first.state,
-    stateWages: first.wages, stateWithheld: first.withheld, localWages: "0", localTaxWithheld: "0", localityName: "" });
-  for (const key of [...W2_SOURCE_BOX12_FIELDS, "allocatedTips"] as const) entry[key] = required(source[key]);
-  const { stateLocalSources: _proof, ...base } = structuredClone(source);
-  const record = { ...base, wages: shape.wages, federalWithheld: shape.federalWithheld, socialSecurityWages: shape.wages, medicareWages: shape.wages,
-    socialSecurityWithheld: entry.socialSecurityWithheld, medicareWithheld: entry.medicareWithheld, state: first.state, stateWages: first.wages, stateTaxWithheld: first.withheld };
-  entry.stateLocalSources = {
-    ...structuredClone(proof), sourceReference: "PRIVATE-FICTIONAL-MOVER-W2", originalW2: record, stateReporting: "multiple",
-    stateRows: shape.rows.map((row, index) => ({ printedRow: index + 1, sourceReference: `PRIVATE-FICTIONAL-MOVER-ROW-${index + 1}`, state: row.state as "OH",
-      employerStateIDStatus: "reported" as const, employerStateID: row.id, wages: row.wages, withheld: row.withheld })),
-  };
-  entry.stateLocalSources = confirmGuidedW2StateLocalSources(required(buildGuidedW2SourceContext(state)), 0, entry.stateLocalSources);
+  const statements = shape.statements ?? [{ ein: source.employer.ein, wages: shape.wages, federalWithheld: shape.federalWithheld, rows: shape.rows }];
+  const wageSection = required(state.sectionData["income-w2"]);
+  const template = required(wageSection.entries[0]);
+  wageSection.entries = statements.map(() => structuredClone(template));
+  for (const [index, statement] of statements.entries()) {
+    const first = required(statement.rows[0]);
+    const entry = required(wageSection.entries[index]);
+    Object.assign(entry, { wages: statement.wages, federalWithheld: statement.federalWithheld, socialSecurityWages: statement.wages,
+      socialSecurityWithheld: (Number(statement.wages) * 0.062).toFixed(2), medicareWages: statement.wages, medicareWithheld: (Number(statement.wages) * 0.0145).toFixed(2),
+      employerName: statements.length === 1 ? source.employer.name : `FICTIONAL MOVER EMPLOYER ${index + 1}`, employerEin: statement.ein,
+      stateTaxReporting: statement.rows.length === 1 ? "single" : "multiple", state: first.state,
+      stateWages: first.wages, stateWithheld: first.withheld, localWages: "0", localTaxWithheld: "0", localityName: "" });
+    for (const key of [...W2_SOURCE_BOX12_FIELDS, "allocatedTips"] as const) entry[key] = required(source[key]);
+    const { stateLocalSources: _proof, ...base } = structuredClone(source);
+    const record = { ...base, employer: { name: entry.employerName, ein: statement.ein }, wages: statement.wages, federalWithheld: statement.federalWithheld,
+      socialSecurityWages: statement.wages, medicareWages: statement.wages, socialSecurityWithheld: entry.socialSecurityWithheld, medicareWithheld: entry.medicareWithheld,
+      state: first.state, stateWages: first.wages, stateTaxWithheld: first.withheld };
+    entry.stateLocalSources = {
+      ...structuredClone(proof), sourceReference: `PRIVATE-FICTIONAL-MOVER-W2-${index + 1}`, originalW2: record, stateReporting: statement.rows.length === 1 ? "single" : "multiple",
+      stateRows: statement.rows.map((row, position) => ({ printedRow: position + 1, sourceReference: `PRIVATE-FICTIONAL-MOVER-W2-${index + 1}-ROW-${position + 1}`, state: row.state as "OH",
+        employerStateIDStatus: "reported" as const, employerStateID: row.id, wages: row.wages, withheld: row.withheld })),
+    };
+  }
+  for (const [index, entry] of wageSection.entries.entries()) {
+    entry.stateLocalSources = confirmGuidedW2StateLocalSources(required(buildGuidedW2SourceContext(state)), index, required(entry.stateLocalSources));
+  }
   state.sectionData["state-return"] = { stateEstimatedPayments: [], additionalStateWithholding: "" };
   const input = TaxYearInputSchema.parse(required(buildTaxInputFromGuidedData(state)));
-  const template = ohioPaymentFixture("full_year_resident");
-  const owner = required(template.ohioResidency.owners[0]);
+  const facts = ohioPaymentFixture("full_year_resident");
+  const owner = required(facts.ohioResidency.owners[0]);
   Object.assign(owner.amounts.wages, { federalAmount: shape.wages, residentAmount: shape.residentWages, nonresidentOhioAmount: shape.nonresidentOhioWages });
   const data = required(state.sectionData["state-return"]);
-  data.ohioResidency = confirmGuidedOhioResidencyFacts(input, { ...template.ohioResidency, taxYear: "2025",
+  data.ohioResidency = confirmGuidedOhioResidencyFacts(input, { ...facts.ohioResidency, taxYear: "2025",
     owners: [{ ...owner, status: shape.status, periods: structuredClone(shape.periods) }] });
-  const payment: OhioPaymentDraft = { ...template.ohioPayments, taxYear: "2025", currentTiming: { kind: "expected", ...planned },
+  const payment: OhioPaymentDraft = { ...facts.ohioPayments, taxYear: "2025", currentTiming: { kind: "expected", ...planned },
     specialFacts: { farmingFishingIncome: "known_none", militaryDisasterRelief: "known_none" }, paymentRows: [],
     remainingTaxPayment: shape.balanceDue
       ? { status: "expected_payment", sourceReference: "PRIVATE-FICTIONAL-APRIL-BALANCE-PLAN", sourceFactsConfirmed: true, date: "2026-04-15", amountAppliedToTax: shape.balanceDue }
@@ -101,6 +120,11 @@ export function ohioPrivateMoverGuided(shape: OhioMoverPaperShape, planned = { a
       residence: { ...header.residence, periods: [{ from: ohio.from, through: ohio.to, sourceReference: "PRIVATE-FICTIONAL-OHIO-RESIDENCE-PERIOD" }] } });
     data.ohioReturnHeaderSources = confirmGuidedOhioReturnHeaderSources(input, header, data.ohioResidency, data.ohioPayments);
   }
-  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, ordinaryW2PaperFacts(2025));
+  const base = ordinaryW2PaperFacts(2025);
+  state.federalOrdinaryPaperDraft = statements.length === 1 ? confirmGuidedFederalOrdinaryPaperDraft(state, base)
+    : confirmTwoEmployerPaperDraft(state, { ...base, sourceReference: "FICTIONAL MOVER EMPLOYER 1 W-2", twoEmployersConfirmed: true,
+      secondW2: { copyBDelivery: "separate-paper" as const, copyBDocumentId: "", sourceReference: "FICTIONAL MOVER EMPLOYER 2 W-2",
+        employeeFirstName: base.employeeFirstName, employeeMiddleInitial: base.employeeMiddleInitial, employeeLastName: base.employeeLastName,
+        employeeSsn: base.employeeSsn, copyBConfirmed: true } });
   return state;
 }

@@ -39,7 +39,9 @@ export function OhioW2PaperCopy(props: Props) {
 function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
   const [paper, setPaper] = useState(empty);
   // Spec state/oh-w2-paper-extensions.yaml#saved-two-employers: a second employer confirmed on the federal path.
-  const twoEmployers = (state.sectionData["income-w2"]?.entries.length ?? 0) === 2;
+  // A mover's W-2 from an employer in the other state has no Ohio row and no Ohio Copy 2 (spec state/oh-mover-paper.yaml#two-employers).
+  const wageEntries = state.sectionData["income-w2"]?.entries ?? [];
+  const twoEmployers = wageEntries.length === 2 && wageEntries.every(entry => entry.state === "OH" || entry.stateLocalSources?.stateRows.some(row => row.state === "OH"));
   // Spec state/oh-mover-paper.yaml: a part-year resident or nonresident also needs the IT NRC page.
   const residency = state.sectionData["personal-info"]?.stateResidency;
   const mover = residency === "part-year" || residency === "nonresident";

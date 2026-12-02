@@ -62,3 +62,28 @@ it('OH 2025 Ohio-to-PA mover whose job moves to PA prints the IT NRC credit with
     for (const value of ['62150', '37290', '24860', '.4000', '510']) expect(nrc, value).toContain(value);
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
+
+it('OH 2025 reviewer taxpayer 5 (Ohio home to Jul 11, PA from Jul 12, Youngstown job all year) prints line 14 and the interest credit', async () => {
+  // Same originals as tests/engine/state/pa-oh-reviewer-comparison.test.ts (cross lane). By hand: line 1 74,880 + 354.36 =
+  // 75,234; line 14 36,675.38 -> 36,675; Ohio AGI 38,559; exemption 2,400; taxable 36,159; tax 342 + 0.0275 x 10,109 =
+  // 620.00 -> 620; IT NRC 1b 38,205 (Ohio-period wages 38,204.62), 10a 354, 10b 128 (interest while an Ohio resident),
+  // line 17 38,333, line 18 226, ratio .0058 (truncated), credit 3.60 -> 4; tax 616; withholding 1,688; refund 1,072.
+  const input = ohioMoverWithHeader({ status: 'part_year_resident',
+    periods: [{ from: '2025-01-01', to: '2025-07-11', domicileState: 'OH' }, { from: '2025-07-12', to: '2025-12-31', domicileState: 'PA' }],
+    wages: '74880', rows: [{ state: 'OH', wages: '74880', withheld: '1688.12' }], residentWages: '38204.62', nonresidentOhioWages: '36675.38',
+    interest: { amount: '354.36', residentAmount: '128.11' }, box12: { box12CodeD: '3000' },
+    mailing: { street: '2715 FICTIONAL LAMOR RD', city: 'Hermitage', state: 'PA', zip: '16148' } });
+  const dir = await mkdtemp(join(tmpdir(), 'oh-mover-reciprocity-'));
+  try {
+    const packet = await fillOhioReferenceForms(redactReviewIdentifiers(input), calculateFederalTax(input), dir, {}, prepareOhioResidencyReview(input));
+    expect(packet.officialReviewHold).toBeUndefined();
+    expect(packet.filledForms.map(file => basename(file)).filter(name => name.endsWith('-review.pdf')).sort()).toEqual([
+      'oh-it-1040-review.pdf', 'oh-it-nrc-review.pdf', 'oh-schedule-adjustments-review.pdf', 'oh-schedule-credits-review.pdf', 'oh-schedule-of-withholding-review.pdf']);
+    const it1040 = words(join(dir, 'oh-it-1040-review.pdf'));
+    for (const value of ['75234', '36675', '38559', '2400', '36159', '620', '4', '616', '1688', '1072', 'PA']) expect(it1040, value).toContain(value);
+    expect(words(join(dir, 'oh-schedule-adjustments-review.pdf')).filter(value => value === '36675').length).toBeGreaterThanOrEqual(2);
+    const nrc = words(join(dir, 'oh-it-nrc-review.pdf'));
+    for (const value of ['07', '11', '354', '128', '38205', '38333', '226', '.0058', '4']) expect(nrc, value).toContain(value);
+    expect(words(join(dir, 'oh-schedule-of-withholding-review.pdf'))).toEqual(expect.arrayContaining(['74880', '1688']));
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
