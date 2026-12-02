@@ -43,6 +43,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/workspace/filled-return": ["../../forms/blank/**/*"],
     "/api/workspace/paper-rehearsal-blank": [
+      "../../forms/blank/{2025,2026}/f1040v.pdf",
       "../../forms/blank/2026/f1040s3a-draft.pdf",
       "../../forms/blank/{2025,2026}/f1040sc.pdf", "../../forms/blank/{2025,2026}/f1040sse.pdf", "../../forms/blank/{2025,2026}/f1040s2.pdf",
       "../../forms/blank/2025/f1040sa.pdf", "../../forms/blank/2026/f1040sa-draft.pdf",
