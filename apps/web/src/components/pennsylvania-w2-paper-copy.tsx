@@ -18,7 +18,7 @@ interface PreparedCopy {
   workspace: ReturnWorkspaceRecord;
   asOf: string;
   pa40: string;
-  w2: string;
+  w2s: string[];
   amountDue: string;
 }
 
@@ -49,7 +49,7 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
   useEffect(() => () => {
     if (prepared) {
       URL.revokeObjectURL(prepared.pa40);
-      URL.revokeObjectURL(prepared.w2);
+      for (const w2 of prepared.w2s) URL.revokeObjectURL(w2);
     }
   }, [prepared]);
 
@@ -90,7 +90,7 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
         paper: { daytimeTelephone, suffix, paperIdentityConfirmed: confirmed, payment: separatePayment && paySeparately ? "mypath" : "none" },
       });
       if (request.current !== id) return;
-      setPrepared({ state, workspace, asOf, pa40: pdfURL(packet.pa40), w2: pdfURL(packet.wageStatement), amountDue: packet.payment.amountDue });
+      setPrepared({ state, workspace, asOf, pa40: pdfURL(packet.pa40), w2s: packet.wageStatements.map(pdfURL), amountDue: packet.payment.amountDue });
     } catch (failure) {
       if (request.current === id) setError(failure instanceof Error ? failure.message : "Unable to prepare the Pennsylvania paper return.");
     } finally {
@@ -101,7 +101,7 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
   return (
     <section aria-label="Private Pennsylvania paper return">
       <h3>2025 Pennsylvania PA-40</h3>
-      <p>Prepare the two-page state return and original W-2 for a single filer who was a full-year resident, part-year resident or nonresident of Pennsylvania.</p>
+      <p>Prepare the state return and original W-2s for a single filer with one or two employers who was a full-year resident, part-year resident or nonresident of Pennsylvania.</p>
       {!current ? <p role="status">In State Return, confirm your account information through today and your expected filing date.</p> :
         <fieldset disabled={pending}>
           <legend>Confirm your Pennsylvania print details</legend>
@@ -119,8 +119,9 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
         </fieldset>}
       {error && <p role="alert">{error}</p>}
       {latest && <>
-        <p>Print both files. Sign and date page two and include the W-2 with the state return.</p>
-        <p><a href={latest.pa40} download="2025-PA-40.pdf">Download PA-40</a> · <a href={latest.w2} download="2025-PA-W-2.pdf">Download original W-2</a></p>
+        <p>Print every file. Sign and date page two and include {latest.w2s.length > 1 ? "each W-2 and the compensation statement page" : "the W-2"} with the state return.</p>
+        <p><a href={latest.pa40} download="2025-PA-40.pdf">Download PA-40</a>{latest.w2s.map((w2, index) => <span key={w2}> · <a href={w2}
+          download={latest.w2s.length > 1 ? `2025-PA-W-2-${index + 1}.pdf` : "2025-PA-W-2.pdf"}>Download original W-2{latest.w2s.length > 1 ? ` ${index + 1}` : ""}</a></span>)}</p>
         <p>PA-40 payment due: ${latest.amountDue}.{separatePayment && " Make your selected payment separately through myPATH."} Check your local earned income tax filing obligation separately.</p>
       </>}
     </section>

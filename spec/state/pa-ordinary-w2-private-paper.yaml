@@ -139,3 +139,47 @@ lines:
       - "tests/apps/web/pa-private-w2-paper-residency.test.ts::holds %s on the private 2025 PA-40"
       - "tests/apps/web/pa-private-w2-paper-copy-balance.test.tsx::asks for the separate myPATH balance payment before preparing the private PA-40"
       - "tests/apps/web/pa-private-w2-paper-copy-balance.test.tsx::omits the payment confirmation for a one-dollar or no balance"
+  - line: "two-w2-physical"
+    description: "Print line 1a and line 13 from two summed original W-2s, attach the compensation statement and return both originals"
+    formula: |
+      PA-40 IN 2025 (PA-40 IN 04-25, SHA-256
+      e8996504a4302a65055e697ba6301a3e41a411a4802645a5fc5f653f7538c172) page 4:
+      "show money amounts in whole-dollars. Eliminate any amount less than $0.50
+      and increase any amount that is $0.50 or more to the next highest dollar";
+      line 1a is the summed PA compensation (Box 16 of each PA row) rounded once
+      and line 13 the summed Box 17 withholding rounded once. Page 10: "If you file
+      your PA-40 return in paper format, you must include actual copies or
+      photocopies of all Forms W-2" and "IMPORTANT: Taxpayers with multiple W-2s
+      and multiple types of compensation should submit a statement that lists the
+      amounts and payors of the compensation along with the total amount reported
+      on Line 1a." The packet appends one statement page listing each payor, EIN,
+      state, amount and amount included on line 1a, with the unrounded total and
+      the printed line 1a, and returns both original Copy B PDFs unchanged. Both
+      Copy B originals are first matched through the federal two-employer
+      confirmation (employer EIN, employee name and SSN, Boxes 1 and 2); each PA
+      row is then read from its original. Page 42: a part-year resident reports
+      all income while a PA resident and only PA-source income while not, so a
+      second W-2 whose only state row is another state is admitted for a
+      part-year resident only when every payroll period on it was worked and paid
+      while domiciled outside PA with no PA services; it is listed with $0.00
+      included and the explanation (page 10 item 10: a W-2 with no PA
+      compensation needs an explanation of why the amount is not taxable).
+      Hand-derived: resident, Scranton, 48,988.50 + 8,431.70 = 57,420.20 -> 1a
+      57420 (rounding each W-2 first gives 57,421); 57,420 x 3.07% = 1,762.794 ->
+      12 1763; 1,503.40 + 258.40 = 1,761.80 -> 13 1762 (each first 1,761); 24
+      1762, 26 1, 28 1 with no payment (page 24). Inbound July 15 NY-to-PA mover:
+      PA W-2 24,000.00 and 736.80, pre-move NY W-2 15,000.00 excluded: 1a 24000,
+      12/13/24 737, 28 and 29 0. NY commuter with two PA employers: 52,000.40 +
+      7,250.40 = 59,250.80 -> 1a 59251 (each first 59,250); 59,251 x 3.07% =
+      1,819.0057 -> 12 1819; 1,596.40 + 222.30 = 1,818.70 -> 13 1819 (each first
+      1,818). Holds: a full-year resident's W-2 with only another state's row (a
+      resident's out-of-state wages need the W-2 RW and Schedule G-L, page 10
+      items 7 and 9); NY withholding on the mover's pre-move W-2 (resident-credit
+      decision); a W-2 RW with two W-2s. The confirmed 2026 two-employer interview
+      stays unprinted because the 2026 PA-40 is unpublished.
+    testRef: "tests/apps/web/pa-private-two-w2-paper.test.ts::prints the %s two W-2 PA-40 with once-rounded totals, the compensation statement and both originals"
+    testRefs:
+      - "tests/apps/web/pa-private-two-w2-paper.test.ts::holds a full-year resident whose second W-2 has only a New York row"
+      - "tests/apps/web/pa-private-two-w2-paper.test.ts::holds a mover whose pre-move New York W-2 shows New York withholding"
+      - "tests/apps/web/pa-private-two-w2-paper.test.ts::holds two W-2s when one needs the W-2 Reconciliation Worksheet"
+      - "tests/apps/web/pa-private-two-w2-paper.test.ts::keeps the 2026 two W-2 Pennsylvania return unprinted"

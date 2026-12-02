@@ -11,6 +11,7 @@ import { flattenForm } from "./flatten-form.js";
 import { PA_40_FIELDS as fields, preparePA40OfficialWidget, selectPA40OfficialWidget } from "./mappings/2025/pa-40-fields.js";
 import { removeTrustedTemplateLegacyFormData } from "./trusted-review-template-cleanup.js";
 import { fillPAW2ReconciliationWorksheet, reconcilePAW2 } from "./pa-w2-rw-paper.js";
+import { preparePACompensationStatement } from "./pa-compensation-statement-paper.js";
 
 const pa40TemplateSha256 = "fcd7648601f3ce5a7a258be49c54aa1c604e1c61c1fe9175351451ac6087d8b3";
 const text = (value: string) => value.normalize("NFKC").trim().replace(/\s+/gu, " ").toUpperCase();
@@ -38,6 +39,38 @@ export interface PennsylvaniaPaperW2Original {
   stateWithholding: string;
   /** Box 5, when the inspected original prints Medicare wages above PA wages. */
   medicareWages?: string;
+}
+
+/** One confirmed original W-2. A W-2 without a Pennsylvania row has no inspected PA original. */
+export interface PennsylvaniaPaperW2Statement {
+  original: PennsylvaniaPaperW2Original | null;
+  wageStatement: Uint8Array;
+  wageStatementSha256: string;
+}
+
+type PaperW2 = TaxYearInput["w2s"][number];
+type PaperResidency = NonNullable<TaxYearInput["paResidencySources"]>;
+const printedDate = (date: string) => `${date.slice(5, 7)}/${date.slice(8, 10)}/${date.slice(0, 4)}`;
+
+/**
+ * PA-40 IN 2025 page 42: a part-year resident reports income from all sources while a PA resident and
+ * only PA-source income while not. A second W-2 with no PA row is admitted only when every payroll period
+ * on it was for work outside Pennsylvania, worked and paid while domiciled outside Pennsylvania.
+ */
+function outOfStateW2Reason(residence: PaperResidency, index: number, state: string, twoW2s: boolean) {
+  const { status, domicilePeriods } = residence.residency;
+  const payroll = residence.wages.find(row => row.originalIndex === index)?.payroll ?? [];
+  const home = payroll.map(period => domicilePeriods.find(row => row.state !== "PA" && row.from <= period.serviceFrom
+    && period.serviceThrough <= row.through && row.from <= period.paidOn && period.paidOn <= row.through));
+  const pa = domicilePeriods.find(row => row.state === "PA");
+  if (status !== "part_year" || !twoW2s || !pa || !payroll.length || home.some(row => !row)
+    || payroll.some(period => !d(period.paServicesCompensation).isZero())) {
+    throw new Error("An out-of-state W-2 is printed here only for a part-year resident's employer that paid for work outside Pennsylvania while domiciled outside Pennsylvania.");
+  }
+  const from = payroll.map(period => period.serviceFrom).sort()[0] ?? "", through = payroll.map(period => period.serviceThrough).sort().at(-1) ?? "";
+  const domicile = home[0]?.state ?? state;
+  const move = through < pa.from ? `before the ${printedDate(pa.from)} move into Pennsylvania` : `after the ${printedDate(pa.through)} end of Pennsylvania residence`;
+  return `NOT PA COMPENSATION: paid for work outside Pennsylvania from ${printedDate(from)} to ${printedDate(through)} while domiciled in ${domicile}, ${move}. A part-year resident reports only PA-source income for the time not a PA resident (PA-40 IN page 42).`;
 }
 
 // Official 2025 PA-40 residency ovals: R, N and P (PA-40 IN page 6).
@@ -71,23 +104,23 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   wageStatementSha256: string;
   /** Official PA-40 W-2 RW (09-25); required only when Box 5 exceeds Box 16. */
   w2rwTemplate?: Uint8Array;
+  /** The second original W-2 of a two-employer return. */
+  secondW2?: PennsylvaniaPaperW2Statement;
 }) {
-  const { input, original, paper, occupation } = args;
+  const { input, paper, occupation } = args;
   const template = Uint8Array.from(args.template);
-  const wageStatement = Uint8Array.from(args.wageStatement);
+  const statements = [{ original: args.original, wageStatement: args.wageStatement, wageStatementSha256: args.wageStatementSha256 },
+    ...(args.secondW2 ? [args.secondW2] : [])].map(statement => ({ ...statement, wageStatement: Uint8Array.from(statement.wageStatement) }));
   if (bytesToHex(sha256(template)) !== pa40TemplateSha256) throw new Error("Unexpected final 2025 PA-40 template revision.");
-  if (bytesToHex(sha256(wageStatement)) !== args.wageStatementSha256) throw new Error("The confirmed Pennsylvania W-2 has changed.");
+  if (statements.some(statement => bytesToHex(sha256(statement.wageStatement)) !== statement.wageStatementSha256)) throw new Error("The confirmed Pennsylvania W-2 has changed.");
   const { taxpayer, paResidencySources: residence, paOrdinaryReturnFacts: facts, paOrdinaryReturnCompletionSources: completion } = input;
   const { primary, address } = taxpayer;
-  const [w2] = input.w2s;
-  const stateSources = w2?.stateLocalSources;
-  const [row] = stateSources?.stateRows ?? [];
   const name = facts?.paperName;
-  if (taxpayer.taxYear !== 2025 || !w2 || input.w2s.length !== 1 || w2.taxYear !== 2025 || w2.accountHolder !== "primary"
+  if (taxpayer.taxYear !== 2025 || input.w2s.length !== statements.length || input.w2s.some(w2 => w2.taxYear !== 2025 || w2.accountHolder !== "primary")
     || taxpayer.filingStatus !== "single" || taxpayer.spouse || taxpayer.dependents.length || !facts || !completion || !residence
     || !paperResidencyOvals.has(residence.residency.status)
     || (residence.residency.status === "resident" && residence.residency.dec31PrincipalResidenceState !== "PA")
-    || residence.wages.length !== 1 || residence.employeeSources || input.paReciprocitySources
+    || residence.wages.length !== input.w2s.length || residence.employeeSources || input.paReciprocitySources
     || facts.filing.choice !== "S" || facts.filing.claimedAsDependentOnAnotherReturn !== false || facts.filing.aliveEntireYear !== true
     || facts.timing.returnKind !== "original" || facts.timing.kind !== "expected" || facts.timing.filingExtension !== "none" || facts.timing.paymentExtension !== "none"
     || facts.payments.rows.length || !["no_overpayment", "allocation"].includes(facts.disposition.kind) || !name || name.sourceFactsConfirmed !== true) {
@@ -103,44 +136,64 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   const suffix = text(paper.suffix).replace(/\.$/u, "");
   if (name.sourceTaxYear !== 2025 || !name.sourceReference.trim() || !name.firstName.trim() || !/^[A-Z]?$/u.test(text(name.middleInitial))
     || text([name.firstName, name.middleInitial].filter(Boolean).join(" ")) !== text(primary.firstName)
-    || text(name.lastName) !== text(primary.lastName) || text(original.firstNameAndInitial) !== text(primary.firstName)
-    || text(original.lastName) !== text(primary.lastName) || text(original.suffix).replace(/\.$/u, "") !== suffix
-    || !/^\d{9}$/u.test(original.employeeSsn) || original.employeeSsn !== primary.ssn.replaceAll("-", "")
-    || original.employeeSsn !== name.ssn.replaceAll("-", "") || original.employerEin !== w2.employer.ein.replaceAll("-", "")) {
+    || text(name.lastName) !== text(primary.lastName) || primary.ssn.replaceAll("-", "") !== name.ssn.replaceAll("-", "")) {
     throw new Error("The original W-2 employee and employer must match the confirmed Pennsylvania paper identity.");
   }
-  // PA-40 W-2 RW instructions (09-25): the worksheet is required when Box 5 exceeds Box 16 and the
-  // W-2 itself cannot reconcile the difference. Box 1 below Box 16 is explained by Box 12 deferrals.
-  const box5 = d(w2.medicareWages), box16 = d(w2.stateWages ?? "0");
-  if (box16.gt(box5)) throw new Error("This W-2's Pennsylvania wages exceed its Medicare wages. Reconcile it with the employer before preparing these papers.");
-  let w2rw: ReturnType<typeof reconcilePAW2> | undefined;
-  if (box5.gt(box16)) {
-    const status = residence.residency.status;
-    // Out-of-state services while domiciled outside Pennsylvania are not PA compensation (PA-40 IN page 42).
-    const periods = residence.residency.domicilePeriods;
-    const outside = (residence.wages[0]?.payroll ?? []).reduce((sum, period) => {
-      const domicile = periods.find(row => row.from <= period.serviceFrom && period.serviceThrough <= row.through);
-      return domicile && domicile.state !== "PA" ? sum.plus(period.outsidePAServicesCompensation) : sum;
-    }, d(0));
-    if (status !== "part_year" || !args.w2rwTemplate) {
-      throw new Error("This W-2's Medicare wages exceed its Pennsylvania wages. The W-2 Reconciliation Worksheet is prepared here only for a part-year resident's out-of-state wages before or after the move.");
+  let w2rw: { lines: ReturnType<typeof reconcilePAW2>; original: PennsylvaniaPaperW2Original } | undefined;
+  const statementRows = input.w2s.map((w2: PaperW2, index) => {
+    const { original } = statements[index] ?? { original: null };
+    const stateSources = w2.stateLocalSources;
+    const [row] = stateSources?.stateRows ?? [];
+    if (!stateSources || stateSources.stateRows.length !== 1 || stateSources.localRows.length || !row) {
+      throw new Error("The printed W-2 state wages and withholding must match the confirmed Pennsylvania row exactly.");
     }
-    w2rw = reconcilePAW2(w2, outside);
-  }
-  if (!stateSources || stateSources.stateRows.length !== 1 || stateSources.localRows.length || row?.state !== "PA"
-    || row.employerStateIDStatus !== "reported" || row.employerStateID !== original.employerStateId
-    || ![original.wages, original.federalWithholding, original.stateWages, original.stateWithholding].every(value => sourceAmountPattern.test(value))
-    || !d(original.wages).eq(w2.wages) || !d(original.medicareWages ?? original.stateWages).eq(w2.medicareWages)
-    || !d(original.stateWages).eq(box16) || !d(original.federalWithholding).eq(w2.federalWithheld)
-    || !d(original.stateWages).eq(row.wages) || !d(original.stateWithholding).eq(row.withheld)) {
-    throw new Error("The printed W-2 state wages and withholding must match the confirmed Pennsylvania row exactly.");
-  }
+    if (row.state !== "PA") {
+      // The second original carries no PA row to inspect; its identity and Boxes 1 and 2 were matched at the federal Copy B step.
+      if (original) throw new Error("The printed W-2 state wages and withholding must match the confirmed Pennsylvania row exactly.");
+      return { w2, state: row.state, paWages: d(0), paWithheld: d(0), amount: d(w2.wages), withheld: d(0),
+        excludedReason: outOfStateW2Reason(residence, index, row.state, statements.length > 1) };
+    }
+    if (!original || text(original.firstNameAndInitial) !== text(primary.firstName)
+      || text(original.lastName) !== text(primary.lastName) || text(original.suffix).replace(/\.$/u, "") !== suffix
+      || !/^\d{9}$/u.test(original.employeeSsn) || original.employeeSsn !== primary.ssn.replaceAll("-", "")
+      || original.employeeSsn !== name.ssn.replaceAll("-", "") || original.employerEin !== w2.employer.ein.replaceAll("-", "")) {
+      throw new Error("The original W-2 employee and employer must match the confirmed Pennsylvania paper identity.");
+    }
+    // PA-40 W-2 RW instructions (09-25): the worksheet is required when Box 5 exceeds Box 16 and the
+    // W-2 itself cannot reconcile the difference. Box 1 below Box 16 is explained by Box 12 deferrals.
+    const box5 = d(w2.medicareWages), box16 = d(w2.stateWages ?? "0");
+    if (box16.gt(box5)) throw new Error("This W-2's Pennsylvania wages exceed its Medicare wages. Reconcile it with the employer before preparing these papers.");
+    if (box5.gt(box16)) {
+      const status = residence.residency.status;
+      // Out-of-state services while domiciled outside Pennsylvania are not PA compensation (PA-40 IN page 42).
+      const periods = residence.residency.domicilePeriods;
+      const outside = (residence.wages.find(wageRow => wageRow.originalIndex === index)?.payroll ?? []).reduce((sum, period) => {
+        const domicile = periods.find(period2 => period2.from <= period.serviceFrom && period.serviceThrough <= period2.through);
+        return domicile && domicile.state !== "PA" ? sum.plus(period.outsidePAServicesCompensation) : sum;
+      }, d(0));
+      if (status !== "part_year" || !args.w2rwTemplate || statements.length !== 1) {
+        throw new Error("This W-2's Medicare wages exceed its Pennsylvania wages. The W-2 Reconciliation Worksheet is prepared here only for a part-year resident's single W-2 with out-of-state wages before or after the move.");
+      }
+      w2rw = { lines: reconcilePAW2(w2, outside), original };
+    }
+    if (row.employerStateIDStatus !== "reported" || row.employerStateID !== original.employerStateId
+      || ![original.wages, original.federalWithholding, original.stateWages, original.stateWithholding].every(value => sourceAmountPattern.test(value))
+      || !d(original.wages).eq(w2.wages) || !d(original.medicareWages ?? original.stateWages).eq(w2.medicareWages)
+      || !d(original.stateWages).eq(box16) || !d(original.federalWithholding).eq(w2.federalWithheld)
+      || !d(original.stateWages).eq(row.wages) || !d(original.stateWithholding).eq(row.withheld)) {
+      throw new Error("The printed W-2 state wages and withholding must match the confirmed Pennsylvania row exactly.");
+    }
+    return { w2, state: "PA", paWages: d(original.stateWages), paWithheld: d(original.stateWithholding),
+      amount: d(original.stateWages), withheld: d(original.stateWithholding), excludedReason: undefined };
+  });
   const result = calculatePAOrdinaryReturn(input, facts, completion);
   const pa = result.pa40;
   if (result.residencyStatus !== residence.residency.status) {
     throw new Error("The calculated Pennsylvania residency differs from the confirmed residency records.");
   }
-  const wages = d(original.stateWages), withholding = d(original.stateWithholding);
+  // PA-40 IN page 4: whole dollars. Line 1a and Line 13 round the summed W-2 amounts once.
+  const wages = statementRows.reduce((sum, row) => sum.plus(row.paWages), d(0));
+  const withholding = statementRows.reduce((sum, row) => sum.plus(row.paWithheld), d(0));
   if (!wages.gt(0)
     || ![pa.compensation, pa.netCompensation, pa.totalPATaxableIncome, pa.adjustedPATaxableIncome].every(value => value.eq(roundDollar(wages)))
     || !pa.stateWithholding.eq(roundDollar(withholding)) || !pa.totalPaymentsAndCredits.eq(pa.stateWithholding)
@@ -192,7 +245,7 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   }
   for (const [field, value] of Object.entries({
     [fields.primaryFirstName]: text(name.firstName), [fields.primaryMiddleInitial]: text(name.middleInitial),
-    [fields.primaryLastName]: text(name.lastName), [fields.primarySuffix]: suffix, [fields.primarySSN]: original.employeeSsn,
+    [fields.primaryLastName]: text(name.lastName), [fields.primarySuffix]: suffix, [fields.primarySSN]: primary.ssn.replaceAll("-", ""),
     [fields.addressLine1]: text(address.apt?.trim() || address.street), [fields.addressLine2]: address.apt?.trim() ? text(address.street) : "",
     [fields.city]: text(address.city), [fields.state]: address.state, [fields.zip]: address.zip,
     [fields.phone]: paper.daytimeTelephone.replace(/\D/gu, ""), [fields.yourOccupation]: text(occupation),
@@ -234,12 +287,25 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   for (const page of await print.copyPages(doc, [0, 1])) print.addPage(page);
   if (w2rw && args.w2rwTemplate) {
     const worksheet = await fillPAW2ReconciliationWorksheet({ template: Uint8Array.from(args.w2rwTemplate),
-      name: `${text(primary.firstName)} ${text(primary.lastName)}`, ssn: original.employeeSsn, ein: original.employerEin, lines: w2rw });
+      name: `${text(primary.firstName)} ${text(primary.lastName)}`, ssn: w2rw.original.employeeSsn, ein: w2rw.original.employerEin, lines: w2rw.lines });
     const [page] = await print.copyPages(worksheet, [0]);
     print.addPage(page);
   }
-  return { pa40: await print.save(), wageStatement, lines, residency, taxpayerSignatureRequired: true as const,
-    w2rw: w2rw && Object.fromEntries(Object.entries({ startA: w2rw.startA, startC: w2rw.startC, additions: w2rw.additions,
-      outsidePA: w2rw.outsidePA, finishA: w2rw.finishA, finishB: w2rw.finishB, finishC: w2rw.finishC }).map(([key, value]) => [key, value.toFixed(0)])),
-    payment: { kind: paper.payment, amountDue: pa.totalAmountDue.toFixed(0) } };
+  let compensationStatement: { rows: Array<{ payor: string; includedOnLine1a: string }>; total: string; line1a: string } | undefined;
+  if (statementRows.length > 1) {
+    // PA-40 IN page 10: multiple W-2s need a statement of payors and amounts with the Line 1a total.
+    const rows = statementRows.map(row => ({ payor: text(row.w2.employer.name), ein: row.w2.employer.ein.replaceAll("-", ""), amount: row.amount,
+      withheld: row.withheld, state: row.state, includedOnLine1a: row.paWages, ...(row.excludedReason ? { excludedReason: row.excludedReason } : {}) }));
+    const statement = await preparePACompensationStatement({ name: `${text(name.lastName)}, ${text(primary.firstName)}${suffix ? ` ${suffix}` : ""}`,
+      ssn: primary.ssn.replaceAll("-", ""), rows, total: wages, line1a: pa.compensation });
+    const [page] = await print.copyPages(statement, [0]);
+    print.addPage(page);
+    compensationStatement = { rows: rows.map(row => ({ payor: row.payor, includedOnLine1a: row.includedOnLine1a.toFixed(2) })),
+      total: wages.toFixed(2), line1a: pa.compensation.toFixed(0) };
+  }
+  const wageStatements = statements.map(statement => statement.wageStatement);
+  return { pa40: await print.save(), wageStatement: wageStatements[0] ?? args.wageStatement, wageStatements, lines, residency, taxpayerSignatureRequired: true as const,
+    w2rw: w2rw && Object.fromEntries(Object.entries({ startA: w2rw.lines.startA, startC: w2rw.lines.startC, additions: w2rw.lines.additions,
+      outsidePA: w2rw.lines.outsidePA, finishA: w2rw.lines.finishA, finishB: w2rw.lines.finishB, finishC: w2rw.lines.finishC }).map(([key, value]) => [key, value.toFixed(0)])),
+    compensationStatement, payment: { kind: paper.payment, amountDue: pa.totalAmountDue.toFixed(0) } };
 }
