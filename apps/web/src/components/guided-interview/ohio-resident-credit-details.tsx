@@ -20,7 +20,7 @@ export function OhioResidentCreditDetails({data,residency,payments,originalInput
   const name=label(path),key=path.at(-1),id=path.join('.');if(typeof key!=='string')return null;
   if(key.endsWith('Confirmed'))return <BooleanFact key={id} label={name} value={typeof value==='boolean'?value:null} onChange={next=>edit(path,next)}/>;
   const text=typeof value==='string'?value:'';
-  if(moneyKeys.has(key))return <CurrencyField key={id} label={name} value={text} onChange={next=>edit(path,next)}/>;
+  if(moneyKeys.has(key))return <CurrencyField key={id} confirmed={data?.sourceFactsConfirmed===true} label={name} value={text} onChange={next=>edit(path,next)}/>;
   const options=key==='kind'?(path.includes('transactionOriginals')?[['settled_ach_credit','Settled ACH-credit bank and applied agency records']]:[['withholding','Withholding'],['estimated','Estimated payment'],['balance','Balance payment'],['refund','Received refund']]):choices[key];
   if(options)return <label key={id} className="guided-field"><span className="guided-field-label">{name}</span><select className="guided-input" value={text} onChange={event=>edit(path,event.target.value)}><option value="">Confirm from actual records</option>{options.map(([option,title])=><option key={option} value={option}>{title}</option>)}</select></label>;
   const date=key==='date'||key.endsWith('Date')||['periodFrom','periodTo','servicePeriodFrom','servicePeriodTo','taxPeriodEnd'].includes(key);

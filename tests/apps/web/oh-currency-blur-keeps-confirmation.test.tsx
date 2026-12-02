@@ -78,6 +78,35 @@ it("OH business panel keeps confirmed property, payroll and receipt amounts and 
     <OhioBusinessDetails data={data} residency={f.residency} originalInput={f.input} onChange={onChange} />);
 });
 
+/** Before confirmation the regroup is saved as before (Codex's oh-business-native journey pins the grouped text). */
+async function blurAll<T>(initial: T, render: (data: T, onChange: (next: T) => void) => ReactNode) {
+  const { log, element } = harness(structuredClone(initial), render);
+  const panel = await mountGuidedPanel(element);
+  try {
+    for (const input of panel.container.querySelectorAll<HTMLInputElement>("input.guided-input-currency")) {
+      await act(async () => { input.dispatchEvent(new FocusEvent("focusin", { bubbles: true })); });
+      await act(async () => { input.dispatchEvent(new FocusEvent("focusout", { bubbles: true })); });
+    }
+    return log;
+  } finally {
+    await panel.dispose();
+  }
+}
+
+it("OH business and interest panels save the grouped text on blur before confirmation, as before", async () => {
+  const f = julyNativeFixture();
+  const entered = { ...structuredClone(f.entered), sourceFactsConfirmed: null };
+  const property = required(entered.facts.businesses[0]).property;
+  property.ownedBeginning = { ohio: "10000", everywhere: "20000" };
+  const business = await blurAll(entered, (data, onChange) =>
+    <OhioBusinessDetails data={data} residency={f.residency} originalInput={f.input} onChange={onChange} />);
+  expect(required(business.latest.facts.businesses[0]).property.ownedBeginning).toEqual({ ohio: "10,000", everywhere: "20,000" });
+  expect(business.latest.sourceFactsConfirmed).toBeNull();
+  const interest = await blurAll<OhioInterestAllocation>({ ...emptyOhioInterestAllocation, taxYear: "2025", federalTaxExemptInterest: "1500.25" },
+    (data, onChange) => <OhioInterestDetails data={data} onChange={next => { if (next) onChange(next); }} />);
+  expect(interest.latest.federalTaxExemptInterest).toBe("1,500.25");
+});
+
 it("OH residency panel keeps confirmed owner amounts and its confirmation when tabbed through", async () => {
   const state = ohioPrivateMoverGuided(paperMoverIntoOhio);
   const input = TaxYearInputSchema.parse(required(buildTaxInputFromGuidedData(state)));

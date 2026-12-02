@@ -134,7 +134,7 @@ export function Ohio2026OrdinaryEmploymentDetails({ originalInput, data, onChang
               {text('from', 'service start', 'date')}
               {text('to', 'service end', 'date')}
               {text('paymentDate', 'paid date', 'date')}
-              <CurrencyField label={`${label} wages`} value={row.wages} onChange={value => update('wages', value)} />
+              <CurrencyField confirmed={Boolean(draft?.confirmation)} label={`${label} wages`} value={row.wages} onChange={value => update('wages', value)} />
               <button type="button" className="utility-button" onClick={() => updateEmployment(index, { serviceRows: record.serviceRows.filter((_, i) => i !== rowIndex) })}>Remove {label}</button>
             </fieldset>;
           })}
@@ -159,7 +159,7 @@ export function Ohio2026OrdinaryEmploymentDetails({ originalInput, data, onChang
                   <option key={w2Index} value={w2Index}>{w2Index + 1}. {w2.employer.name} ({w2.accountHolder}) · {w2.stateLocalSources.sourceReference}</option>)}
               </OriginalSelect>
               <TextFact label={`${label} reference`} value={row.sourceReference} onChange={sourceReference => updateRefundOriginal(index, { sourceReference })} />
-              <CurrencyField label={`${label} Pennsylvania tax withheld`} value={row.paWithheld} onChange={paWithheld => updateRefundOriginal(index, { paWithheld })} />
+              <CurrencyField confirmed={Boolean(draft?.confirmation)} label={`${label} Pennsylvania tax withheld`} value={row.paWithheld} onChange={paWithheld => updateRefundOriginal(index, { paWithheld })} />
               <BooleanFact label={`${label} employee pay only (no business or 20 percent owner pay)`} value={row.employeeCompensationOnlyConfirmed}
                 onChange={employeeCompensationOnlyConfirmed => updateRefundOriginal(index, { employeeCompensationOnlyConfirmed })} />
               <BooleanFact label={`${label} Pennsylvania work while an Ohio resident`} value={row.paServicesWhileOhioResidentConfirmed}
@@ -186,7 +186,7 @@ export function Ohio2026OrdinaryEmploymentDetails({ originalInput, data, onChang
           <TextFact label="PA-40 W-2 copy reference" value={refund.claim.w2CopySourceReference} onChange={w2CopySourceReference => updateRefundClaim({ w2CopySourceReference })} />
           <TextFact label="PA-40 Ohio resident return copy reference" value={refund.claim.ohioResidentReturnCopySourceReference}
             onChange={ohioResidentReturnCopySourceReference => updateRefundClaim({ ohioResidentReturnCopySourceReference })} />
-          <CurrencyField label="PA-40 refund requested" value={refund.claim.refundRequested} onChange={refundRequested => updateRefundClaim({ refundRequested })} />
+          <CurrencyField confirmed={Boolean(draft?.confirmation)} label="PA-40 refund requested" value={refund.claim.refundRequested} onChange={refundRequested => updateRefundClaim({ refundRequested })} />
           <button type="button" className="utility-button" onClick={() => edit({ paWithholdingRefund: undefined })}>Remove Pennsylvania withholding refund records</button>
         </>}
       </fieldset>

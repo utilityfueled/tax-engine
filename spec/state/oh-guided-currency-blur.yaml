@@ -9,10 +9,13 @@ notes: |
   CurrencyField regroups an ungrouped amount of 1,000 or more on blur (60000.25 -> 60,000.25) by calling onChange. Five
   Ohio panels treated that as an edit and cleared their confirmation, so a keyboard user tabbing through could not finish:
   ohio-interest-details, ohio-business-details, ohio-residency-details, ohio-resident-credit-details and
-  ohio-2026-ordinary-employment-details (each audit test failed on the old import: 5 failed, 3 passed). Every Ohio panel
-  with a currency input now imports CurrencyField from source-currency-field, which drops a change that only adds or
-  removes thousands separators. ohio-reciprocal-wages-details, ohio-school-district-details and
-  ohio-2026-school-source-details already kept the confirmation (their own normalisation) and are audited too. The Ohio
+  ohio-2026-ordinary-employment-details (each audit test failed on the old import: 5 failed, 3 passed). Those five
+  import CurrencyField from source-currency-field and pass `confirmed`: once the draft is confirmed a change that only
+  adds or removes thousands separators is dropped; before confirmation the regroup is saved exactly as before, so the
+  taxpayer confirms the grouped text (Codex's apps/web/tests/oh-business-native.spec.ts pins '10,000'; bcaa6949 dropped
+  it unconditionally and broke that journey). ohio-reciprocal-wages-details, ohio-school-district-details and
+  ohio-2026-school-source-details already kept the confirmation (their own normalisation), keep the original
+  CurrencyField import, and are audited too. The Ohio
   retirement credit, payment and return header panels have no currency input (text and yes/no facts only); Social Security
   and household amounts are entered in the federal sections, not in an Ohio panel. No label text changed.
 lines:
@@ -48,3 +51,7 @@ lines:
     description: "2026 school source panel (already safe) writes nothing when tabbed through"
     formula: "Confirmed 2026 school settlement draft: zero writes."
     testRef: "tests/apps/web/oh-currency-blur-keeps-confirmation.test.tsx::OH 2026 school source panel keeps the confirmed settlement amounts and its confirmation when tabbed through"
+  - line: "unconfirmed-regroup"
+    description: "Before confirmation a blur regroup is saved as before (grouped text)"
+    formula: "Unconfirmed business draft 10000/20000 saves 10,000/20,000; unconfirmed interest 1500.25 saves 1,500.25; confirmation stays null."
+    testRef: "tests/apps/web/oh-currency-blur-keeps-confirmation.test.tsx::OH business and interest panels save the grouped text on blur before confirmation, as before"

@@ -5,8 +5,7 @@ import type {OhioResidencyDraft} from '@/lib/guided-ohio-residency-facts';
 import type {OhioPaymentDraft} from '@/lib/guided-ohio-payment-facts';
 import {emptyGuidedOhioReciprocalWages,emptyOhioReciprocalPayroll,copySelectedGuidedOhioReciprocalW2,confirmGuidedOhioReciprocalWages,buildGuidedOhioReciprocalWages,type OhioReciprocalWagesDraft} from '@/lib/guided-oh-reciprocal-wages';
 import {TextFact,BooleanFact} from './fact-fields';
-import {parseCurrencyInput} from './currency-field';
-import {CurrencyField} from './source-currency-field';
+import {CurrencyField,parseCurrencyInput} from './currency-field';
 import {matchesGuidedOhioReciprocalDisplayObservation} from '@/lib/guided-interview-flow';
 type Path=Array<string|number>;
 function read(value:unknown,path:Path):unknown{let current=value;for(const key of path){if(!current||typeof current!=='object')return undefined;current=Reflect.get(current,key);}return current;}
