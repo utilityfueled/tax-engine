@@ -15,6 +15,34 @@ const boxes = {
     gross:[305,720,395,732], taxable:[305,690,395,702], withheld:[406,630,496,642], code:[296,552,345,564]},
 } as const;
 
+// These are the writing areas of Boxes 3, 5, 6, 7d (2026), 8, 9 and 10.
+// In this particular return both the worksheet and these source boxes must be zero.
+const additionalAmounts: Record<2025 | 2026, readonly Rect[]> = {
+  2025: [[302.4,612,395,624],[302.4,564,395,576],[403.2,564,495.8,576],[403.2,528,452.6,540],
+    [454.6,528,486.8,540],[352.8,504,386,516],[403.2,504,495.8,516],[57.6,468,164.6,480]],
+  2026: [[305.2,630,395,642],[305.2,588,395,600],[406,588,495.8,600],[449.2,552,495.8,564],
+    [305.2,528,395,540],[454.6,528,486.8,540],[352.8,504,386,516],[406,504,495.8,516],[60.4,468,164.6,480]],
+};
+const amountText = /^\$?\s*(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/u;
+
+export function reconcileRetirementOriginalBoxes(year: 2025 | 2026, text: (rect: Rect) => string, hasInk: (rect: Rect) => boolean) {
+  const amounts = [...additionalAmounts[year]];
+  // Boxes 14–19 can contain two state and two local records. Positive
+  // withholding/distributions and actual jurisdiction IDs require state review.
+  const empty: Rect[] = [[166.6,468,236.6,480],[238.6,432,294.4,444]];
+  for (const bottom of [480,468,444,432]) {
+    amounts.push([year === 2025 ? 302.4 : 305.2,bottom,395,bottom+12], [year === 2025 ? 504 : 506.8,bottom,576,bottom+12]);
+    empty.push([397,bottom,495.8,bottom+12]);
+  }
+  for (const rect of amounts) {
+    const printed = text(rect).trim();
+    if (printed ? !(printed === "-0-" || amountText.test(printed) && d(printed.replace(/[$,\s]/gu,"")).isZero()) : hasInk(rect)) {
+      throw new Error(mismatch);
+    }
+  }
+  for (const rect of empty) if (text(rect).trim() || hasInk(rect)) throw new Error(mismatch);
+}
+
 export async function inspectEmployerPensionCopyB(file: Blob, state: GuidedFlowState, proof: GuidedEmployerPension) {
   const year = state.taxYear, row = state.sectionData["income-retirement"]?.entries[0];
   const ssn = state.sectionData["personal-info"]?.ssn?.replace(/\D/gu, "");
@@ -30,19 +58,31 @@ export async function inspectEmployerPensionCopyB(file: Blob, state: GuidedFlowS
     const items = (await page.getTextContent()).items.flatMap(item => "str" in item && item.str.trim() ? [item] : []);
     const entries = (rect: Rect) => items.filter(item => item.transform[4] >= rect[0]-0.5 && item.transform[4] < rect[2] &&
       item.transform[5] > rect[1] && item.transform[5] <= rect[3]).map(item => item.str.trim());
-    const field = (rect:Rect) => entries(rect).join(" ");
+    const annotations = await page.getAnnotations({intent:"any"});
+    const field = (rect: Rect) => {
+      const printed = entries(rect).join(" ");
+      for (const widget of annotations) {
+        if (widget.subtype !== "Widget" || !widget.rect || widget.rect[0] >= rect[2]-0.01 || widget.rect[2] <= rect[0]+0.01 ||
+            widget.rect[1] >= rect[3]-0.01 || widget.rect[3] <= rect[1]+0.01) continue;
+        const saved = widget.fieldValue;
+        if (saved == null || saved === "") continue;
+        if (typeof saved !== "string" || (saved.trim() !== printed && !(amountText.test(saved) && amountText.test(printed) &&
+            d(saved.replace(/[$,\s]/gu,"")).eq(printed.replace(/[$,\s]/gu,""))))) throw new Error(mismatch);
+      }
+      return printed;
+    };
     const equals = (a:string, b:string) => a.trim().replace(/\s+/gu," ").toUpperCase() === b.trim().replace(/\s+/gu," ").toUpperCase();
     const money = (rect:Rect, expected:string) => {
-      const value = field(rect).replace(/[$,\s]/gu,"");
-      return /^\d+(?:\.\d{1,2})?$/u.test(value) && d(value).eq(expected.replaceAll(",",""));
+      const value = field(rect);
+      return amountText.test(value) && d(value.replace(/[$,\s]/gu,"")).eq(expected.replaceAll(",",""));
     };
     const b = boxes[year];
     const recipientTin = field(b.recipientTin).replace(/[-\s]/gu,"");
     const payerLines = entries(b.payer);
     if (!items.some(item => item.str.trim() === "Copy B") || !items.some(item => item.str.trim() === "1099-R") ||
         !entries([400,709,460,730]).some(item => item === String(year).slice(2) || item === String(year)) ||
-        !payerLines.some(item => equals(item, row.payer)) || !equals(field(b.recipient), proof.recipientName) ||
-        field(b.payerTin).replace(/\D/gu,"") !== row.payerTin?.replace(/\D/gu,"") ||
+        !equals(payerLines[0] ?? "", row.payer) || !equals(field(b.recipient), proof.recipientName) ||
+        !/^\d{2}-?\d{7}$/u.test(field(b.payerTin)) || field(b.payerTin).replace("-","") !== row.payerTin?.replace("-","") ||
         !(recipientTin === ssn || /^[*Xx]{5}\d{4}$/u.test(recipientTin) && recipientTin.endsWith(ssn.slice(-4))) ||
         !recipientTin.endsWith(proof.recipientTinLast4) || !equals(field(b.account), row.accountReference ?? "") ||
         field(b.code) !== "7" || !money(b.gross,row.grossDistribution) || !money(b.taxable,row.taxableAmount) || !money(b.withheld,row.federalWithheld)) {
@@ -67,6 +107,13 @@ export async function inspectEmployerPensionCopyB(file: Blob, state: GuidedFlowS
         if (ink>2 && ink<14) throw new Error(mismatch);
         return ink>=14;
       };
+      // An empty text extraction can also mean a scanned number or a drawn glyph.
+      const hasInteriorInk = ([left,bottom,right,top]: Rect) => {
+        const [x,y] = viewport.convertToViewportPoint(left+1,top-1);
+        const pixels=context.getImageData(Math.ceil(x),Math.ceil(y),Math.floor((right-left-2)*3),Math.floor((top-bottom-2)*3)).data;
+        return pixels.some((value,index) => index%4===0 && value<140 && pixels[index+1]<140 && pixels[index+2]<140);
+      };
+      reconcileRetirementOriginalBoxes(year, field, hasInteriorInk);
       const ira = year===2025 ? checked(377.3,529.501) : checked(364.4,556.501);
       const row2b = year===2025 ? 664.5 : 670.501;
       if (ira !== row.isIraSepSimple || checked(374.8,row2b) !== row.taxableAmountNotDetermined ||
