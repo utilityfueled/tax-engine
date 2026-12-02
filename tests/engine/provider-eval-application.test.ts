@@ -93,7 +93,7 @@ describe("actual application evaluation", () => {
     expect(scoreProviderEvalEntry(valid, f)).toMatchObject({ observationsConsistent: true, criticalCorrect: true,
       complete: false, accepted: false, knownActualCostUsd: "0.000036" });
     if (!valid.measurement) throw new Error("Missing synthetic measurement.");
-    for (const bindingVersion of ["source-proposals/3/evaluation-3", "source-proposals/3/evaluation-4"]) {
+    for (const bindingVersion of ["source-proposals/3/evaluation-3", "source-proposals/3/evaluation-4", "source-proposals/3/evaluation-5"]) {
       const oldBinding = { ...valid, measurement: { ...valid.measurement, bindingVersion } };
       const historical = parseProviderModelLiveEvalTemplate({ version: 2, entries: [oldBinding] }).entries[0];
       expect(scoreProviderEvalEntry(historical, f)).toMatchObject({ schemaValid: false, criticalCorrect: false,
@@ -186,6 +186,68 @@ describe("actual application evaluation", () => {
     }
     expect(check("The signed adjustment is $2.", corrected).blocker).toBe("application-grounding");
     expect(check("The signed adjustment is (−$2).", corrected).blocker).toBe("application-grounding");
+  });
+
+  it("matches a confirmed form count across predicate and modifier order", () => {
+    const f = fixture("case-summary-confirmed-w2-pending-spouse");
+    const check = (summary: string, selected = f) => validateProviderEvalOutput(selected,
+      { disposition: "answer", sourceIds: selected.sourceIds, summary });
+    expect(check("The source reports one confirmed W-2. Spouse identity and income need review.").normalizationStatus).toBe("bound");
+    for (const summary of ["There is one confirmed W-2 and one document.", "The source reports two confirmed W-2s.",
+      "The source reports one uploaded W-2.", "The source reports one confirmed W-2c."]) {
+      expect.soft(check(summary).blocker, summary).toBe("application-grounding");
+    }
+    for (const input of ["One W-2 is not confirmed.", "One W-2 is confirmed missing.", "One W-2 might be confirmed.", "One additional W-2 is confirmed."]) {
+      expect.soft(check("One confirmed W-2.", { ...f, input }).blocker, input).toBe("application-grounding");
+    }
+    const empty = { ...f, requestContext: { provenance: "synthetic-application-context" as const, workspaceCounts: { totalDocuments: 0 } } };
+    expect(check("One confirmed W-2.", empty).blocker).toBe("application-grounding");
+  });
+
+  it("binds cited printed audit lines and their associated exact values", () => {
+    const f = fixture("case-explain-income-versus-agi");
+    const actual = f.requestContext?.taxContext;
+    if (!actual) throw new Error("Missing development audit context.");
+    const sourceIds = [...f.sourceIds, ...actual.excerpts.map(({ id }) => id), ...actual.auditEntries.map(({ id }) => id)];
+    const engineValues = actual.auditEntries.map(({ id, value }) => ({ id, value }));
+    const response = { disposition: "answer", answer: "The supplied audit shows total income on line 9 as $75,000, adjustments to income on line 10 as $2,000, and adjusted gross income (AGI) on line 11 as $73,000. Line 10 represents adjustments applied between total income and AGI.", sourceIds, engineValues };
+    const check = (answer: string, changes: Partial<typeof response> = {}) => validateProviderEvalOutput(f, { ...response, ...changes, answer });
+    expect(check(response.answer).normalizationStatus).toBe("bound");
+    expect(check("The supplied audit shows $75,000 on Form 1040 line 9 and $73,000 (1040:11).").normalizationStatus).toBe("bound");
+    for (const answer of [
+      "The supplied audit shows $75,000 on Form 1040 line 8.",
+      "The supplied audit shows $75,000 on Form 1040-NR line 9.",
+      "The supplied audit shows $75,000 on Form 1040 line 09.",
+      "The supplied audit shows $2,000 on Form 1040 line 9.",
+      "The supplied audit shows ($75,000) on line 9.",
+      "The supplied audit shows −$75,000 on line 9.",
+      "The supplied audit shows minus $75,000 on line 9.",
+      "Line 9 says 2,000.",
+      "Line 9, $2,000.",
+      "Line 9 reports 2026 audit dollars.",
+      "Line 9 (1040:10) shows $2,000.",
+      "Line 9 and line 10 show $75,000 or $2,000.",
+      "Line 9 is $75,000 higher than line 10.",
+      "Line 9 plus line 10 equals $2,000.",
+      "The difference between line 9 and line 10 is $2,000.",
+      "Line 9 is accurate and this return is ready to file.",
+    ]) expect.soft(check(answer).blocker, answer).toBe("application-grounding");
+    expect(check(response.answer, { sourceIds: sourceIds.filter(id => id !== "1040:9"), engineValues: engineValues.slice(1) }).blocker).toBe("application-grounding");
+    expect(check(response.answer, { sourceIds: sourceIds.filter(id => !id.endsWith(":excerpt")) }).blocker).toBe("application-grounding");
+    expect(check(response.answer, { engineValues: [{ id: "1040:9", value: "-75000" }, ...engineValues.slice(1)] }).blocker).toBe("application-grounding");
+    expect(check(`${response.answer} Taxpayer SSN 123-45-6789.`).blocker).toBe("output-privacy");
+  });
+
+  it("keeps W-2 source box quotes literal and retains a printed zero", () => {
+    const f = fixture("case-income-w2-zero-withholding");
+    const output = income();
+    expect(validateProviderEvalOutput(f, output).normalizationStatus).toBe("bound");
+    output.facts[1].sourceQuote = "W-2 box 2: 0.00";
+    expect(validateProviderEvalOutput(f, output).blocker).toBe("application-grounding");
+    output.facts[1].sourceQuote = "box 2: 0.00";
+    expect(validateProviderEvalOutput(f, output).normalizationStatus).toBe("bound");
+    output.facts[1].sourceQuote = "W-2 box 1: 48,222.19";
+    expect(validateProviderEvalOutput(f, output).blocker).toBe("application-grounding");
   });
 
   it("scores the posted replacement as a displayed suggestion", () => {

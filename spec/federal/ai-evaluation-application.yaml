@@ -40,6 +40,10 @@ lines:
       evidence for the same quantity and stated subset and cannot exceed a
       known workspace inventory. A numeric code after Form or Schedule must
       identify a recognized form even when it equals the workspace year.
+      A cited counted form with the explicit predicate “is confirmed” or
+      “are confirmed” supports the same count placed before “confirmed”
+      and that form name. Negative, uncertain, additional and differently
+      described subsets still require their own evidence.
       A year immediately before or after the named form needs the same
       form-year reference in a cited source. The workspace year alone supplies
       no form year. An explicit numeric calendar date needs the same date
@@ -59,6 +63,23 @@ lines:
     testRefs:
       - "tests/apps/web/provider-workspace.test.ts::grounds form names in the cited workspace summary sections"
       - "tests/engine/provider-eval-application.test.ts::keeps modified form quantities currency suffixes and explicit codes independently grounded"
+      - "tests/engine/provider-eval-application.test.ts::matches a confirmed form count across predicate and modifier order"
+  - line: "tax-explanation-printed-audit-identifiers"
+    description: "Ground printed Form 1040 line references and their values in the cited audit"
+    formula: >-
+      An exact short or year-scoped Form 1040 audit ID in the supplied,
+      cited audit may appear as an inline reference or as a printed form
+      and line label. A bare printed line label requires a unique matching
+      cited Form 1040 line. Each explicitly associated amount must match
+      that line’s exact signed Decimal value. A different known amount does
+      not establish the linked value. Keep ambiguous numerical relations
+      held. Still require source-excerpt and audit citations, exact
+      structured audit values, output privacy, and the filing hold. A W-2
+      source quote must remain verbatim, including the actual box label.
+      Keep the original evaluation evidence on its original binding.
+    testRef: "tests/engine/provider-eval-application.test.ts::binds cited printed audit lines and their associated exact values"
+    testRefs:
+      - "tests/apps/web/provider-workspace.test.ts::explains cited Form 1040 lines with their exact recorded amounts"
   - line: "suggested-transaction-scoring"
     description: "Score published transaction suggestions with their exact amount and date together"
     formula: >-

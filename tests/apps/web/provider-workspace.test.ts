@@ -498,7 +498,8 @@ describe("provider workspace request path", () => {
   it("grounds form names in the cited workspace summary sections", async () => {
     const workspace = createWorkspace();
     workspace.returnSummary.targetTaxYear = 2026;
-    workspace.seededReturn.interviewQuestions[1].prompt = "Review the W-2 withholding.";
+    workspace.summary.totalDocuments = 1;
+    workspace.seededReturn.interviewQuestions[1].prompt = "One W-2 is confirmed. Review the W-2 withholding.";
     workspace.seededReturn.interviewQuestions.push({ ...workspace.seededReturn.interviewQuestions[1], id: "next-question" });
     const fetchFn = vi.fn();
     const recordAttempt = vi.fn(async () => {});
@@ -510,6 +511,9 @@ describe("provider workspace request path", () => {
     const cases = [
       ["Review the W-2 withholding.", "workspace:questions", true],
       ["Review the W‑2 withholding.", "workspace:questions", true],
+      ["Review the one confirmed W-2.", "workspace:questions", true],
+      ["Review the one confirmed W-2.", "workspace:status", false],
+      ["Review the one pending W-2.", "workspace:questions", false],
       ["Review the W-2 withholding.", "workspace:status", false],
       ["Review the W-2c withholding.", "workspace:questions", false],
       ["Review 2 W-2s.", "workspace:questions", false],
@@ -610,6 +614,35 @@ describe("provider workspace request path", () => {
     const response = await second.POST(new Request("http://localhost/api/provider/workspace", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(request) }));
     expect(await response.json()).toMatchObject({ provider: "openai-responses", modelId: "gpt-6.1-sol", usage: { providerCostUsd: "0.00072", usageKind: "reported" } });
     expect(JSON.parse(fetchFn.mock.calls[0][1].body).reasoning).toEqual({ effort: "low" });
+  });
+
+  it("explains cited Form 1040 lines with their exact recorded amounts", async () => {
+    const auditEntries = [
+      { id: "audit:2025:1040:11", taxYear: 2025, value: "73000", explanation: "Adjusted gross income." },
+      { id: "audit:2025:1040:15", taxYear: 2025, value: "52000", explanation: "Taxable income." },
+    ];
+    const excerpts = [{ id: "spec:2025:1040:11", taxYear: 2025, text: "Synthetic reviewed source." }];
+    const sourceIds = [...excerpts, ...auditEntries].map(({ id }) => id);
+    const engineValues = auditEntries.map(({ id, value }) => ({ id, value }));
+    const fetchFn = vi.fn();
+    const { POST: route } = createProviderWorkspaceRouteHandlers({ fetchFn,
+      execution: { mode: "evaluation", syntheticFixtureId: "workspace-help-synthetic", apiKey: "fixture-key" },
+      resolveTaxContext: () => ({ taxYear: 2025, ruleVersion: "2025.3", excerpts, auditEntries }),
+    });
+    const request = buildProviderWorkspaceRequest(createWorkspace(), { task: "workspace-help", question: "Explain adjusted gross income and taxable income." });
+    for (const [answer, accepted] of [
+      ["Form 1040 line 11 shows $73,000. The supplied taxable income is $52,000 (audit:2025:1040:15).", true],
+      ["Form 1040 line 11 shows $52,000.", false],
+      ["Form 1040 line 11 shows ($73,000).", false],
+      ["Form 1040 line 11 shows $73,000. There are 52000 uploaded documents.", false],
+    ] as const) {
+      fetchFn.mockResolvedValueOnce(Response.json({ status: "completed", model: "gpt-6.1-sol", usage: { input_tokens: 120, output_tokens: 48 },
+        output_text: JSON.stringify({ disposition: "answer", answer, sourceIds, engineValues }) }));
+      const response = await route(new Request("http://localhost/api/provider/workspace", { method: "POST",
+        headers: { "content-type": "application/json" }, body: JSON.stringify(request) }));
+      expect(await response.json(), answer).toMatchObject({ provider: accepted ? "openai-responses" : "mock-local",
+        usage: { providerCostUsd: "0.00072", usageKind: "reported" }, ...(accepted ? { answer } : {}) });
+    }
   });
 
   it("surfaces structured provider request errors to the client", async () => {

@@ -1,6 +1,7 @@
 import Decimal from "decimal.js";
 import { z } from "zod";
 import { validateIncomeSourceBox } from "./ai-income-source-box-grounding";
+import { validateForm1040AuditProse } from "./ai-form-1040-audit-grounding";
 import { AI_DOCUMENT_CLASSIFICATION_LABELS } from "./ai-document-classification-catalog";
 import { AI_TASKS, type AiTask } from "./ai-task-registry";
 import { documentClassificationSchema, documentExpenseSchema, documentIncomeSchema, documentSummarySchema,
@@ -107,10 +108,12 @@ function workspaceFormReferences(text: string) {
     const count = labeledYear ? adjacentFormCount.exec(prefix.slice(0, nearbyCount.index)) : nearbyCount;
     const end = match.index + match[0].length;
     const precedingYear = labeledYear ? Number(nearbyCount[1]) : undefined;
-    const following = followingFormYear.exec(standardHyphens.slice(end));
+    const suffix = standardHyphens.slice(end);
+    const following = followingFormYear.exec(suffix);
     const followingYear = following ? Number(following[1]) : undefined;
-    return [{ id, start: count?.index ?? match.index, end,
-      count: count ? quantityValue(count[1]) : undefined, descriptors: count?.[2].trim().toLowerCase().replace(/\s+/g, " "),
+    const descriptors = count?.[2].trim().toLowerCase().replace(/\s+/g, " ");
+    return [{ id, start: count?.index ?? match.index, end, count: count ? quantityValue(count[1]) : undefined, descriptors,
+      confirmsCount: descriptors === "" && /^\s+(?:is|are)\s+confirmed\s*(?:[.!?](?=\s|["\]}]|$)|$)/i.test(suffix),
       year: precedingYear ?? followingYear,
       conflictingYears: precedingYear !== undefined && followingYear !== undefined && precedingYear !== followingYear }];
   });
@@ -129,7 +132,8 @@ function withoutVerifiedFormReferences(text: string, citedSources: readonly stri
     const count = reference.count;
     if (count !== undefined && (!count || !count.isInteger() || count.isNegative()
       || (facts.totalDocuments !== undefined && count.gt(facts.totalDocuments))
-      || !sources.some(item => item.count?.eq(count) && item.descriptors === reference.descriptors))) {
+      || !sources.some(item => item.count?.eq(count) && (item.descriptors === reference.descriptors
+          || (reference.descriptors === "confirmed" && item.confirmsCount))))) {
       throw new Error("Unverified form quantity.");
     }
     remainder += text.slice(cursor, reference.start) + " tax form ";
@@ -163,6 +167,19 @@ function withoutVerifiedSummaryAmounts(text: string, auditValues: readonly Decim
   });
 }
 
+function validateWorkspaceDocumentCounts(text: string, facts: WorkspaceNumericFacts, writtenCounts: boolean): void {
+  const documentCounts = text.matchAll(writtenCounts
+    ? summaryDocumentCount : /(?<![\w.,+-])([-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s+(?:uploaded\s+)?documents?\b/gi);
+  for (const match of documentCounts) {
+    const claimedCount = quantityValue(match[1]);
+    if (!claimedCount) throw new Error("Unverified document count.");
+    // "Tax year 2026 documents" names the year, not a document count.
+    if (facts.taxYear !== null && claimedCount.eq(facts.taxYear) && /\byear\s+$/i.test(text.slice(0, match.index))) continue;
+    if (facts.totalDocuments === undefined || !claimedCount.eq(facts.totalDocuments)) {
+      throw new Error("Unverified document count.");
+    }
+  }
+}
 export function validateWorkspaceNumericClaims(text: string, facts: WorkspaceNumericFacts,
   taxContext?: ApplicationTaxContext, citedSummarySources?: readonly string[]): void {
   const auditValues = taxContext?.auditEntries.map(entry => new Money(entry.value)) ?? [];
@@ -177,17 +194,7 @@ export function validateWorkspaceNumericClaims(text: string, facts: WorkspaceNum
       if (!auditValues.some(actual => actual.eq(value))) throw new Error("Unverified monetary claim.");
     }
   }
-  const documentCounts = numericText.matchAll(citedSummarySources
-    ? summaryDocumentCount : /(?<![\w.,+-])([-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s+(?:uploaded\s+)?documents?\b/gi);
-  for (const match of documentCounts) {
-    const claimedCount = quantityValue(match[1]);
-    if (!claimedCount) throw new Error("Unverified document count.");
-    // "Tax year 2026 documents" names the year, not a document count.
-    if (facts.taxYear !== null && claimedCount.eq(facts.taxYear) && /\byear\s+$/i.test(numericText.slice(0, match.index))) continue;
-    if (facts.totalDocuments === undefined || !claimedCount.eq(facts.totalDocuments)) {
-      throw new Error("Unverified document count.");
-    }
-  }
+  validateWorkspaceDocumentCounts(numericText, facts, Boolean(citedSummarySources));
   const workspaceValues = [facts.taxYear, facts.totalDocuments, facts.pendingQuestionCount, facts.unsupportedRouteCount]
     .filter(value => value !== null && value !== undefined).map(value => new Money(value));
   const supportedValues = [...workspaceValues, ...auditValues];
@@ -272,14 +279,17 @@ export function parseApplicationTaskOutput(task: AiTask, payload: unknown, conte
       if (!actual || !new Money(actual.value).eq(entry.value) || !value.sourceIds.includes(entry.id)) throw new Error("Changed or uncited audit value.");
     }
     const text = "answer" in value ? value.answer : value.summary;
-    for (const amount of text.match(/(?:\$|USD\s*)[-+]?\d[\d,]*(?:\.\d+)?/g) ?? []) {
-      const amountValue = amount.replace(/USD|\$|,|\s/g, "");
-      if (!tax?.auditEntries.some(item => new Money(item.value).eq(amountValue))) throw new Error("Unverified monetary claim.");
-    }
-    const allowedNumbers = [String(tax?.taxYear), ...(tax?.auditEntries.map(item => item.value) ?? []),
-      ...("facts" in value ? value.facts.flatMap(fact => fact.kind === "money" && fact.value !== null ? [fact.value] : []) : [])];
-    for (const token of text.match(/(?<![\w])[-+]?\d[\d,]*(?:\.\d+)?/g) ?? []) {
-      if (!allowedNumbers.some(number => numeric.test(number) && new Money(number).eq(token.replaceAll(",", "")))) throw new Error("Unverified numeric audit claim.");
+    if (task === "tax-explanation") validateWorkspaceDocumentCounts(text, context.workspaceNumericFacts ?? { taxYear: tax?.taxYear ?? null }, true);
+    if (task !== "tax-explanation" || !tax || !validateForm1040AuditProse(text, tax, value.sourceIds)) {
+      for (const amount of text.match(/(?:\$|USD\s*)[-+]?\d[\d,]*(?:\.\d+)?/g) ?? []) {
+        const amountValue = amount.replace(/USD|\$|,|\s/g, "");
+        if (!tax?.auditEntries.some(item => new Money(item.value).eq(amountValue))) throw new Error("Unverified monetary claim.");
+      }
+      const allowedNumbers = [String(tax?.taxYear), ...(tax?.auditEntries.map(item => item.value) ?? []),
+        ...("facts" in value ? value.facts.flatMap(fact => fact.kind === "money" && fact.value !== null ? [fact.value] : []) : [])];
+      for (const token of text.match(/(?<![\w])[-+]?\d[\d,]*(?:\.\d+)?/g) ?? []) {
+        if (!allowedNumbers.some(number => numeric.test(number) && new Money(number).eq(token.replaceAll(",", "")))) throw new Error("Unverified numeric audit claim.");
+      }
     }
   }
   if (task === "expense-categorization") {

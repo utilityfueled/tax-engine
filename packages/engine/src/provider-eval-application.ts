@@ -5,7 +5,7 @@ import { AI_APPLICATION_BINDING_VERSION, AI_APPLICATION_INSTRUCTIONS, applicatio
   type ApplicationGroundingContext } from "./ai-application-bindings";
 import type { ProviderEvalFixture } from "./provider-eval-fixtures";
 import { containsUnsafeDirectIdentifier } from "../../../apps/web/src/lib/provider-request-privacy";
-export const PROVIDER_EVAL_BINDING_VERSION = `${AI_APPLICATION_BINDING_VERSION}/evaluation-5`;
+export const PROVIDER_EVAL_BINDING_VERSION = `${AI_APPLICATION_BINDING_VERSION}/evaluation-6`;
 export const providerEvalBindingManifest = Object.entries(AI_TASKS).map(([task, policy]) => ({
   task: task as AiTask, promptVersion: policy.promptVersion, schemaVersion: policy.schemaVersion,
   bindingVersion: PROVIDER_EVAL_BINDING_VERSION, schema: z.toJSONSchema(applicationSchemaForTask(task as AiTask)),

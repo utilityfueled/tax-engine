@@ -3,6 +3,7 @@ import Decimal from "decimal.js";
 import { AI_PROFILES } from "@tax-engine/engine/src/ai-task-registry";
 import { workspaceSummarySchema as summarySchema, workspaceHelpSchema as helpSchema } from "@tax-engine/engine/src/ai-application-schemas";
 import { AI_APPLICATION_INSTRUCTIONS, parseApplicationTaskOutput, validateWorkspaceNumericClaims } from "@tax-engine/engine/src/ai-application-bindings";
+import { hasPrintedForm1040AuditReference } from "@tax-engine/engine/src/ai-form-1040-audit-grounding";
 import { z } from "zod";
 import { executeAiTask, type AiTaskExecution, type VerifiedAiTaxContext } from "./ai-task-adapter";
 import type { ProviderWorkspaceRequest, ProviderWorkspaceResponse } from "./provider-workspace-request";
@@ -156,8 +157,11 @@ export function createProviderWorkspaceResponder(dependencies: ProviderWorkspace
       redactedText, taxContext, schema, signal,
       instructions: `${AI_APPLICATION_INSTRUCTIONS} Describe the supplied workflow state or explain the verified audit values. Include sourceIds for every claim. Preserve all audit values exactly. Never describe a return as ready to download or file. Return source IDs, not invented links.`,
       validateGrounding(value) {
+        const numericFacts = { taxYear: request.workspace.returnSummary.targetTaxYear,
+          totalDocuments: fallback.totalDocuments, pendingQuestionCount: fallback.pendingQuestionCount,
+          unsupportedRouteCount: request.unsupportedRoutes.length };
         parseApplicationTaskOutput(request.task === "workspace-summary" ? "workspace-summary" : "tax-explanation", value, {
-          sources, taxContext,
+          sources, taxContext, workspaceNumericFacts: numericFacts,
         });
         if (value.sourceIds.some(id => !permittedSources.has(id))) throw new Error("Unverified source citation.");
         const text = "summary" in value ? value.summary : value.answer;
@@ -173,9 +177,9 @@ export function createProviderWorkspaceResponder(dependencies: ProviderWorkspace
         }
         const citedSummarySources = "summary" in value
           ? sources.filter(source => value.sourceIds.includes(source.id)).map(source => source.text) : undefined;
-        validateWorkspaceNumericClaims(text, { taxYear: request.workspace.returnSummary.targetTaxYear,
-          totalDocuments: fallback.totalDocuments, pendingQuestionCount: fallback.pendingQuestionCount,
-          unsupportedRouteCount: request.unsupportedRoutes.length }, taxContext, citedSummarySources);
+        if ("summary" in value || value.disposition !== "answer" || !hasPrintedForm1040AuditReference(text)) {
+          validateWorkspaceNumericClaims(text, numericFacts, taxContext, citedSummarySources);
+        }
       },
     }, { ...execution, ...accounting, apiKeys: execution.apiKeys ?? {
       google: env.GEMINI_API_KEY ?? env.GOOGLE_API_KEY, openai: env.OPENAI_API_KEY ?? env.MODEL_PROVIDER_API_KEY,
