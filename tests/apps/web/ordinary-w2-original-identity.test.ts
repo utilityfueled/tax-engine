@@ -74,6 +74,16 @@ describe.each([2025, 2026] as const)("annual %i Copy B", year => {
     });
   });
 
+  it("checks printed Box 8 before accepting or reopening a wage-only return", async () => {
+    const source = await withOriginal(year, { allocatedTips: "1000.00" });
+    try {
+      await expect.soft(source.firstConfirmation()).rejects.toThrow(/Box 8.*Form 4137/);
+      await expect.soft(source.reopen(source.legacyConfirmation())).rejects.toThrow(/Box 8.*Form 4137/);
+    } finally {
+      await deleteCachedWorkspaceDocumentFiles(source.workspace.id);
+    }
+  });
+
   it("retains the matching identified Copy B after confirmation and reopening", async () => {
     const source = await withOriginal(year, {});
     try {

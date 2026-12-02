@@ -1,8 +1,9 @@
 /** Spec: spec/federal/ordinary-head-household-daycare.yaml. */
+import { ok } from "node:assert/strict";
 import { PDFDocument, PDFTextField, rgb } from "pdf-lib";
 import { expect, it } from "vitest";
 import { inspectFederalW2PaperOriginal } from "@/lib/uploaded-document-detection";
-import { checkDependentCareBenefits } from "@/lib/verified-federal-w2-original";
+import { checkDependentCareBenefits, checkWageOnlyAllocatedTips } from "@/lib/verified-federal-w2-original";
 import { ordinaryW2CopyB } from "../../fixtures/ordinary-w2-copy-b";
 
 const inspect = (bytes: Uint8Array<ArrayBuffer>) =>
@@ -21,8 +22,22 @@ it.each([2025, 2026] as const)("distinguishes a visible blank from unreadable or
   expect((await inspect(Uint8Array.from(await conflicting.save())))?.dependentCareBenefits).toBeNull();
 });
 
+it.each([2025, 2026] as const)("distinguishes zero from unreadable allocated tips on the annual W-2 in %i", async year => {
+  const zero = await inspect(await ordinaryW2CopyB(year, { allocatedTips: "0.00" }));
+  ok(zero);
+  expect(zero.allocatedTips).toBe("0.00");
+  expect(() => checkWageOnlyAllocatedTips(zero)).not.toThrow();
+
+  const marked = await PDFDocument.load(await ordinaryW2CopyB(year));
+  marked.getPage(0).drawRectangle({x: 465, y: 638, width: 12, height: 5, color: rgb(0,0,0)});
+  const unreadable = await inspect(Uint8Array.from(await marked.save()));
+  ok(unreadable);
+  expect(unreadable.allocatedTips).toBeNull();
+  expect(() => checkWageOnlyAllocatedTips(unreadable)).toThrow(/Check the allocated tips in Box 8/);
+});
+
 it("reads the 2026 employee's lower Copy B panel without borrowing the blank upper Box 10", async () => {
-  const doc = await PDFDocument.load(await ordinaryW2CopyB(2026, {dependentCareBenefits: "1200.35"}));
+  const doc = await PDFDocument.load(await ordinaryW2CopyB(2026, {dependentCareBenefits: "1200.35", allocatedTips: "900.27"}));
   const form = doc.getForm();
   for (const field of form.getFields()) {
     if (!(field instanceof PDFTextField) || !field.getName().includes("CopyB_Top[0]") || !field.getText()) continue;
@@ -31,7 +46,7 @@ it("reads the 2026 employee's lower Copy B panel without borrowing the blank upp
     form.getTextField(bottom).setText(field.getText());
     field.setText("");
   }
-  expect((await inspect(Uint8Array.from(await doc.save())))?.dependentCareBenefits).toBe("1200.35");
+  expect(await inspect(Uint8Array.from(await doc.save()))).toMatchObject({ dependentCareBenefits: "1200.35", allocatedTips: "900.27" });
 });
 
 it("matches original dependent care benefits to an explicit expected amount to the cent", () => {

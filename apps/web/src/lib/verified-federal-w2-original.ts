@@ -11,6 +11,13 @@ type PrintedCopyB = NonNullable<Awaited<ReturnType<typeof inspectFederalW2PaperO
 type Employee = { givenName: string; lastName: string; ssn: string };
 const canonicalName = (name: string) => name.trim().normalize("NFKC").replace(/\s+/gu, " ").toUpperCase();
 
+export function checkWageOnlyAllocatedTips(actual: Pick<PrintedCopyB, "allocatedTips">) {
+  if (actual.allocatedTips === null) throw new Error("Check the allocated tips in Box 8 on your original W-2 Copy B.");
+  if (!parseGuidedCurrency(actual.allocatedTips).isZero()) {
+    throw new Error("Review the allocated tips in Box 8 with your tip records to determine what to report on Form 4137.");
+  }
+}
+
 export function checkDependentCareBenefits(actual: Pick<PrintedCopyB, "dependentCareBenefits">, expected: string) {
   const reported = actual.dependentCareBenefits;
   if (reported === null || !/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/u.test(expected.trim())
@@ -81,6 +88,7 @@ export async function readSingleW2CopyB(
   }, payroll[0])) {
     throw new Error("Check the employer EIN, employee name and SSN, and Boxes 1 and 2 on the original W-2 Copy B. Reconfirm the correct PDF or use the separate paper copy.");
   }
+  checkWageOnlyAllocatedTips(actual);
   checkDependentCareBenefits(actual, "0");
   assertGuidedHsaCopyB(state, actual);
   checkPrintedPayrollCodes(actual, payroll[0]);

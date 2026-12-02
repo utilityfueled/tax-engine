@@ -67,3 +67,14 @@ lines:
       An informational Code DD on the same W-2 does not supersede these forms.
     irsRef: "https://www.irs.gov/instructions/i1040gi; https://www.irs.gov/instructions/i8839"
     testRef: "tests/apps/web/ordinary-w2-original-identity.test.ts::identifies the additional federal form required by the original W-2"
+  - line: "copy-b-allocated-tips"
+    description: "Check allocated tips on the employee Copy B before using a wage-only packet."
+    formula: |
+      Read Box 8 from the same annual Copy B as wages and withholding, including
+      when reopening an older saved return. A verified blank or explicit zero
+      adds no allocated tips. An unreadable box remains unknown. A positive
+      amount requires the worker's tip records and Form 4137 review before the
+      wage-only packet can proceed. Allocated tips are separate from Box 1.
+      The amount reportable can differ when adequate tip records support it.
+    irsRef: "https://www.irs.gov/faqs/interest-dividends-other-types-of-income/tips"
+    testRef: "tests/apps/web/ordinary-w2-original-identity.test.ts::checks printed Box 8 before accepting or reopening a wage-only return"
