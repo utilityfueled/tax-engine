@@ -92,6 +92,17 @@ lines:
       3,946 = 450.52 -> 451; credit 20 (29,996 < 30,000); L10 431; L14 350; L22 81. Zero tax: W-2 20,000 (OH 100); L5 17,600;
       L8c 0; Credits L9 20, L40 20; IT 1040 L9 20, L10 0; refund 100.
     testRef: "tests/pdf/oh-official-review-hold.test.ts::OH exemption credit prints %s"
+  - line: "exemption-credit-reciprocal"
+    description: "A PA reciprocal filer with zero tax prints the exemption credit on IT 1040 line 9 and zero on IT NRC lines 1, 16, 19, 20"
+    formula: |
+      Official 2025 Schedule of Credits: "9. Exemption credit"; "10. Total (add lines 2 through 9)"; "40. Total nonrefundable
+      credits (add lines 10, 36, 38, and 39; enter here and on Ohio IT 1040, line 9)". IT 1040: "9. Ohio nonrefundable
+      credits - Ohio Schedule of Credits, line 40"; "10. ... (line 8c minus line 9; if negative, enter zero)". Booklet p.28:
+      "The credit equals $20 for each exemption claimed on your return" when MAGI less exemptions is under $30,000. Federal
+      AGI 60,000, line 14 60,000, Ohio AGI 0, MAGI less exemptions -2,400: Credits L9 20, L10 20, L11 0, L38 0, L40 20;
+      IT 1040 L9 20, L10 0, refund 2,001; IT NRC L1, L16, L19, L20 all 0. Since line40-nominal (32a02638) the browser
+      journey apps/web/tests/oh-reciprocal-native.spec.ts expects IT 1040 line 9 = 20 (it expected 0 under the old cap).
+    testRef: "tests/engine/state/oh-reciprocal-zero-tax-credits.test.ts::OH 2025 PA reciprocal filer with zero tax prints the 20 exemption credit on IT 1040 line 9, line 10 0, and IT NRC lines 1, 16, 19, 20 at 0"
   - line: "resident-w2-rows"
     description: "Full-year resident W-2 without an Ohio row, or with Ohio box 16 below box 1, prints"
     formula: |
