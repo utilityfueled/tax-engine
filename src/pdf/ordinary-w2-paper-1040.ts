@@ -3,7 +3,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { PDFDocument } from "pdf-lib";
 import { z } from "zod";
-import { calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense, type OrdinaryW2Form1040Result } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense, type OrdinaryW2Form1040Result } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { TaxpayerSchema, W2Schema } from "@/models/inputs.js";
 import { d } from "@/utils/decimal.js";
 import { renderSingleEducatorSchedule1 } from "./single-educator-schedule-1.js";
@@ -76,7 +76,9 @@ export interface OrdinaryW2PaperPacketInput extends WagePaperFormInput {
   readonly copyB: Uint8Array;
 }
 
-function checkPaperForm(input: OrdinaryW2PaperFormInput, paper: z.infer<typeof uploadedCopyB> | z.infer<typeof separateCopyB>) {
+function checkPaperForm(input: OrdinaryW2PaperFormInput, paper: z.infer<typeof paperFacts> & {
+  originalW2: z.infer<typeof uploadedCopyB>["originalW2"] | z.infer<typeof separateCopyB>["originalW2"];
+}) {
   const { taxpayer, w2 } = sourceIdentity.parse(input.sources);
   const workpaper = workpaperIdentity.parse(input.workpaper);
   const name = [paper.firstName, paper.middleInitial].filter(Boolean).join(" ");
@@ -161,6 +163,40 @@ async function verifiedCopyB(bytes: Uint8Array, expectedSha256: string) {
   const originalDocument = await PDFDocument.load(employeeCopyB);
   if (originalDocument.getPageCount() !== 1) throw new Error("Choose the single employee Copy B page confirmed for this workpaper.");
   return employeeCopyB;
+}
+
+const paperOriginal = z.discriminatedUnion("copyBDelivery", [uploadedCopyB.shape.originalW2, separateCopyB.shape.originalW2]);
+const twoStatementPaper = paperFacts.extend({ originalW2s: z.tuple([paperOriginal, paperOriginal]) });
+
+export async function prepareTwoOrdinaryW2PaperPacket(input: WagePaperFormInput & {
+  copyBs: readonly [Uint8Array | undefined, Uint8Array | undefined];
+}) {
+  const result = calculateTwoOrdinaryW2Form1040(input.sources, input.workpaper, input.observedThrough);
+  const sources = z.object({ taxpayer: TaxpayerSchema, w2s: z.tuple([W2Schema, W2Schema]) }).parse(input.sources);
+  const reference = workpaperIdentity.shape.originalW2;
+  const workpaper = z.object({ originalW2s: z.tuple([reference, reference]) }).parse(input.workpaper);
+  const { originalW2s, ...paper } = twoStatementPaper.parse(input.paper);
+  const [first, second] = originalW2s;
+  if (first.copyBDelivery === "uploaded-original" && second.copyBDelivery === "uploaded-original" &&
+      (first.copyBDocumentId === second.copyBDocumentId || first.copyBDocumentSha256 === second.copyBDocumentSha256)) {
+    throw new Error("Confirm a distinct employee Copy B from each employer.");
+  }
+  const checked = originalW2s.map((originalW2, index) => checkPaperForm({
+    ...input, sources: { taxpayer: sources.taxpayer, w2: sources.w2s[index] },
+    workpaper: { originalW2: workpaper.originalW2s[index] },
+  }, { ...paper, originalW2 }));
+  async function copyAt(index: 0 | 1) {
+    const original = originalW2s[index];
+    const bytes = input.copyBs[index];
+    if (original.copyBDelivery === "separate-paper") {
+      if (bytes) throw new Error("Attach the separately confirmed paper Copy B.");
+      return undefined;
+    }
+    if (!bytes) throw new Error("The confirmed W-2 Copy B is missing.");
+    return verifiedCopyB(bytes, original.copyBDocumentSha256);
+  }
+  const employeeCopyBs = await Promise.all([copyAt(0), copyAt(1)]);
+  return { ...await renderPaperForm(checked[0], result, input.refundElection), employeeCopyBs };
 }
 
 export async function prepareOrdinaryBankInterestPaperPacket(input: WagePaperFormInput & { copyB?: Uint8Array }) {

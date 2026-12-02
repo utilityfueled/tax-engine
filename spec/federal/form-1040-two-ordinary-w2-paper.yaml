@@ -1,0 +1,30 @@
+form: "Form 1040"
+fullName: "Single taxpayer with ordinary wages from two different employers"
+taxYear: 2026
+irsReference: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+reviewStatus: "independent-review-pending"
+notes: |
+  Final 2025 instructions provide the control. Retain the annual authority
+  reported by the ordinary wage calculation for 2026.
+lines:
+  - line: "1a, 1z, 25a"
+    description: "Combine both original wage statements before rounding each total"
+    formula: |
+      Match each original employee name, SSN, tax year, employer EIN and all
+      economic fields to its own W-2. Require two distinct employers and
+      original references. Add both box 1 amounts in Decimal, then apply
+      whole-dollar rounding once. Independently add and round both box 2
+      amounts. Require confirmed boxes 3 and 4, and exclude excess Social
+      Security withholding and any additional Medicare tax or credit.
+    testRef: "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::adds two original wage and withholding amounts before rounding each line"
+  - line: "9-37"
+    description: "Calculate and print the single-filer standard deduction and settlement"
+    formula: |
+      Apply the ordinary single-filer tax table and settlement rules to the
+      combined wages and withholding. For the final 2025 control, box 1 of
+      $15,000.25 plus $20,000.25 prints as $35,001. With $2,000 displayed
+      federal withholding and $2,075 tax, line 37 is $75. For a paper copy,
+      match both confirmed attachments individually to their employer. Retain
+      each uploaded Copy B unchanged or record that the taxpayer will attach
+      the separately held paper original.
+    testRef: "tests/pdf/ordinary-w2-paper-1040.test.ts::prints combined wage and withholding totals while preserving each employer attachment"
