@@ -15,7 +15,10 @@ Sources (retrieved 2026-12-02):
 - Lancaster County Tax Collection Bureau 2025 rate table: Lancaster City 1.1% municipal + 0.5% Lancaster SD = 1.6% from 01/01/2025.
 - Ohio DRAFT 2026 SD 100 bundle, https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/sd100bundle-draft.pdf (SHA-256 `52e08566b85c964497caf46f74b25176c4447c7a7dd25a48cdeb93d8938e2f98`, Last-Modified 05 Nov 2026), and the 2026 rate list Rev. 3/26 (SHA-256 `3b13e9c6fd9ee63392401035322082b89ce9764a777c9637a0ef15a50a3d80e2`), still the latest on 2026-12-02.
 
-Verified environment: macOS worktree `tax-engine-claude-lanes/local`, Node 26.13.1 (`tax-engine-claude-state/.local/toolchain`), Vitest, and the pypdf venv in `tax-engine-claude-state/.local/pdf-test-venv`. Browser journeys are not covered.
+- LTEA (Act 511 of 1965), https://www.legis.state.pa.us/WU01/LI/LI/US/HTM/1965/0/0511..HTM: section 501 "net profits" and "earned income" ("Offsets for business losses" excluded), 301.1(b) low-income exemption "per annum", 502(b) partial domicile ("more than half the calendar month"; the day of change counts in the new domicile), 502(c)(2)(i) quarterly estimates.
+- CLGS-32-1 page 4: "The calculations reported in the first column MUST pertain to the name printed in the column ... Combining income is NOT permitted." Lines 5 and 6: "A taxpayer may NOT offset a business loss against wages".
+
+Verified environment: macOS worktree `tax-engine-claude-lanes/local`, Node 26.13.1 (`tax-engine-claude-state/.local/toolchain`), Vitest, the pypdf venv in `tax-engine-claude-state/.local/pdf-test-venv`, and Playwright (chromium, `next start` on the production build) for the PA local journey and the Ohio school-district journeys.
 
 ## Taxpayers
 
@@ -53,6 +56,30 @@ Verified environment: macOS worktree `tax-engine-claude-lanes/local`, Node 26.13
 | Cheltenham full-year resident entered in the guided interview, Box 19 475 | 2025 | PA local (guided section) | Guided preview, review page, review packet page via `fillReturn` | L1 30000; L9 450; L10 475; L14 refund 25 | d554c892 | Collector forms; no estimated payments or prior credits in the section |
 | Talawanda 0909 full-year, Box 19 820.40 | 2026 | OH, provisional DRAFT SD 100 | Engine only | L4 80000; L5 2150; L6 77850; L26-L29 779; L12 820; L20/L22 refund 41 (Box 19 700: L17/L19 79 due) | ab2a2152 | Final 2026 SD 100; filing gates |
 | Wooster 8510 (non-taxing) full-year, Box 19 625.25 withheld for Hillsdale 0302 | 2026 | OH, provisional DRAFT SD 100 | Engine only | L7-L11 0; L12 625; L22 refund 625 | ab2a2152 | Same |
+| Cheltenham resident with a Cheltenham sole proprietorship, Schedule C net 10,000 | 2025 | PA local, net profits | Engine | L4 60000; L5 10000; L7 10000; L8 70000; L9 1050; L10 950; L16 100 (150 of estimates: refund 50) | adbc513f | Collector forms |
+| Same with a 3,000 Schedule C loss | 2025 | PA local | Engine | L5 0; L6 3000; L7 0; L8 60000; L9 900; refund 50 (loss does not offset wages) | adbc513f | Same |
+| Abington to Cheltenham, move June 15 or June 16 | 2025 | PA local, part year (LTEA 502(b)) | Engine | Abington 5 months: L1 25000, L9 250, L10 313, refund 63; Cheltenham 7: L1 35000, L9 525, L10 438, due 87 | f66751f0 | Same |
+| Same, move June 17 | 2025 | PA local, part year | Engine | 6 and 6 months, as a July 1 move | f66751f0 | Same |
+| Cheltenham married couple: taxpayer Box 16 60,000 / Box 19 950, spouse Box 16 40,000 / Box 19 500 | 2025 | PA local, two columns on one return | Engine; review page with both columns | Taxpayer L9 900, L10 950, refund 50; spouse L9 600, L10 500, due 100 (no offset). A 100 spouse estimate: spouse L11 100, 0 due | 5dfad1b5 | Same |
+| Cheltenham guided resident with a 50 estimated payment | 2025 | PA local (guided section) | Guided preview, review page, browser journey | L9 450; L10 475; L11 50; L13 525; refund 75 (unit test: 100 estimate plus 25 prior credit, L11 125, refund 150) | 79a80de1, 7a275c85 | Same |
+| Adversarial F6: Abington 11 months then Cheltenham, annual earned 20,000 | 2025 | PA local, part year | Engine | Abington L1 18333, L9 183, L10 183; Cheltenham L1 1667, L9 25, L10 17, due 8 (low-income test on annual income) | caae2e0a | Same |
+| Adversarial F7: Cheltenham then Abington (same collector), Box 16 58,800.36, Box 19 759.50 | 2025 | PA local, part year | Engine | Cheltenham L9 441, L10 380, due 61; Abington L9 294, L10 380, refund 86 (one return per municipality) | caae2e0a | Same |
+| Adversarial F8: Box 20 printed as "CHELTENHAM TOWNSHIP", "CHELTENHAM TWP.", LST rows "EMST", "LOCAL SVC TAX" | 2025 | PA local | Engine | L9 900; L10 950; refund 50 | caae2e0a | Same |
+| Avery and Jordan School, married filing jointly, Talawanda 0909, W-2s 50,000 / 30,000 | 2025 | OH full year, joint | Engine; SD 100 review (box 2, spouse name, both residency boxes, P/S withholding rows) | L1 80000; L4 4300; L5 75700; L6 757; L11 800; refund 43 | 116a1ce0 | Same as other Ohio cohorts |
+| Same couple, Crestline 1704 (earned 0.25%), withholding 150 / 100 | 2025 | OH full year, joint | Engine | Earned base 80000; L7 200; L11 250; refund 50 | 116a1ce0 | Same |
+| Adversarial F2 variant A: Talawanda resident with a second employer | 2025 | OH full year | Engine; SD 100 review with both W-2s in the withholding schedule | MAGI 83000; L4 1900; L5 81100; L6 811; L11 800; due 11 | c13c1c75 | Same |
+| Adversarial F2 variant B: Crestline resident, W-2 with no school row | 2025 | OH full year | Engine; review | L7 200; L11 0; due 200 | c13c1c75 | Same |
+| County box: Talawanda with confirmed Butler county; Wyoming (one-county Hamilton) | 2025 | OH | SD 100 review | COUNTY prints BUTL / HAMI; a multi-county district without the fact stays blank | c13c1c75 | Guided county question (item e) |
+
+Changed behavior (round three):
+
+- PA local admits one sole proprietorship operated only in the resident municipality (lines 5-7 from PA Schedule C line 39; a loss is line 6 and never offsets wages). Home office, standard mileage, depreciation-family expenses, other owners, other municipalities and part-year net profits hold with the collector to contact.
+- PA local admits mid-month moves by LTEA 502(b) (more than half the month; ties and the move day go to the new municipality). Two moves in one month, or a residence with no assigned month, hold.
+- PA local admits a married couple on one return with separate taxpayer and spouse columns; nothing is combined or offset. A spouse business, a spouse without W-2s or a spouse identity that differs holds.
+- The guided PA section collects quarterly estimated payments and prior-year credits per municipality. The "any payments" question has no default: unanswered holds ("unknown is not none") and a blank amount holds (never zero). A draft saved before the question is treated as none only if it had confirmed no payments.
+- PA local: a W-2 without a PA Box 15-16 row now holds (F3); the low-income exemption test uses annual earned income (F6); printed Box 20 spellings TOWNSHIP/TWP./BOROUGH and LST spellings EMST/LOCAL SVC are accepted (F8); the workspace review packet now includes the PA local pages (F1).
+- Ohio SD 100: married filing jointly for one full-year district (one return, two exemptions, both residency boxes). The official SD 100 review prints or holds with a reason; it never silently drops (F2). Multiple W-2s are printed in the withholding schedule. COUNTY prints from the part-year header, a confirmed county fact or a one-county district (F4). A municipal row whose declared code is the printed city name is accepted (F5); Box 20 "SD0909" is read as 0909 (F8).
+- SD 100 line 1 equals the IT 1040 line 3 amount, whole dollars (booklet p.5 "Round all figures to the nearest dollar"); `tests/engine/forms/form-1099-da-market-discount.test.ts` now expects the line 3 difference 200 (85,200 − 85,000) instead of 200.02 (7a275c85).
 
 Changed behavior (round two):
 
@@ -65,7 +92,7 @@ Changed behavior (round two):
 
 Changed behavior (round one): full-year Ohio school withholding with cents is now rounded half-up per W-2 row (booklet p.5) instead of rejected. Two earlier rejection cases were turned into positive tests: `oh-sd-100-sources.test.ts` (1100.49 → line 11 1100) and `oh-sd-100-independent.test.ts` (1100.50 → line 11 1101). The part-year specific-payroll method still requires whole dollars.
 
-Save and reopen: each Ohio cohort above (plus existing Hillsdale) round-trips through the saved guided-interview state (`tests/apps/web/oh-sd-100-district-register-saved-round-trip.test.ts`), and the reopened guided preview shows the district, base type, tax, withholding and refund. The PA Act 32 return now has a guided-interview section (d554c892): register-only municipality choice, residency dates, Boxes 18-20 per printed W-2 row (blank is unknown, never zero, and must equal the W-2 in Wages), confirmation, preview per municipality, review page and save/reopen through `parseGuidedFlowState`. A held local return shows its message without hiding the PA-40 preview. Covered by `tests/apps/web/guided-pa-local-eit.test.ts` and the DOM test `tests/apps/web/guided-pa-local-eit-panel.test.tsx`. No Playwright spec: the web build fails at the merged base (see Blocked cases).
+Save and reopen: each Ohio cohort above (plus existing Hillsdale) round-trips through the saved guided-interview state (`tests/apps/web/oh-sd-100-district-register-saved-round-trip.test.ts`), and the reopened guided preview shows the district, base type, tax, withholding and refund. The PA Act 32 return now has a guided-interview section (d554c892): register-only municipality choice, residency dates, Boxes 18-20 per printed W-2 row (blank is unknown, never zero, and must equal the W-2 in Wages), confirmation, preview per municipality, review page and save/reopen through `parseGuidedFlowState`. A held local return shows its message without hiding the PA-40 preview. Covered by `tests/apps/web/guided-pa-local-eit.test.ts`, `tests/apps/web/guided-pa-local-eit-payments.test.ts`, the DOM test `tests/apps/web/guided-pa-local-eit-panel.test.tsx`, and the Playwright journey `apps/web/tests/pa-local-eit-native.spec.ts` (1280 px and 390 px; keyboard confirmation; unknown payment answer and blank amount hold; reopen; review page). The Ohio browser journeys `oh-school-district-native`, `-native-geometry`, `-part-year-native`, `-remaining-balance` and `oh-2026-school-native` pass on the merged build (14 of 14 with the PA journey).
 
 ## Independent reviewer comparison (expected.md, Part A and B)
 
@@ -81,6 +108,19 @@ Save and reopen: each Ohio cohort above (plus existing Hillsdale) round-trips th
 | B4a Wyoming → Cincinnati | Yes | Specific identification 477 / 11 due; proration alternative 474 / 8 due | With pay records 477 / 11 due; without them 474 / 8 due | Agree. Printed factor for 3101: reviewer .4192 (rounded), product .4191 (truncated, like the Department's calculator and form script). |
 | B4b Athens 0502 → Yellow Springs 2907 | Yes | 979 / 2 due | With pay records 979 / 2 due; proration 980 / 3 due | Agree on specific identification. |
 
+## Adversarial review triage
+
+| Item | Reproduced | Fixed SHA or evidence |
+|---|---|---|
+| F1 web filled-return export failed for every saved return with PA local sources | Yes (owner-identity throw) | caae2e0a (`workspace-filled-return.ts` prepares the PA local review from the resolved input; `tests/apps/web/pa-local-eit-workspace-export.test.ts`) |
+| F2 Ohio official SD 100 review and withholding schedule silently dropped | Yes | c13c1c75: prints or holds with a reason for every admitted cohort (`tests/pdf/oh-sd-100-adversarial.test.ts`, 16 cohorts) |
+| F3 W-2 without a PA Box 15-16 row dropped from line 1 | Yes | caae2e0a: holds |
+| F4 Ohio COUNTY box blank | Yes | c13c1c75: prints from the part-year header, a confirmed county fact or a one-county district; a multi-county district without the fact stays blank |
+| F5 Ohio municipal row printed as a city name rejected | Yes | c13c1c75 |
+| F6 PA low-income exemption tested on the prorated part-year share | Yes | caae2e0a: annual earned income (LTEA 301.1(b) "per annum") |
+| F7 same-collector move should be one return | Reviewer numbers reproduce | Not changed. LTEA 502(b) apportions per political subdivision; Keystone: "File one local earned income tax return for each municipality"; the Berkheimer e-file instructions state no part-year rule. Pinned by `pa-local-eit-adversarial.test.ts` (due 61 / refund 86). |
+| F8 printed spellings (PA TOWNSHIP, EMST, LOCAL SVC; Ohio "SD0909") | Yes | caae2e0a (PA), c13c1c75 (Ohio); a postal place name such as ELKINS PARK still holds |
+
 ## Blocked cases
 
 | Case | Year | Exact dependency |
@@ -89,8 +129,9 @@ Save and reopen: each Ohio cohort above (plus existing Hillsdale) round-trips th
 | Ohio IT 1040 line 3 printed with cents | 2025 | Ohio IT 1040 lane: `line3_ohioAgi` is unrounded (68450.37) for cents wages; the SD 100 now rounds its own line 1. |
 | Ohio non-W-2 income other than 1099-INT ordinary interest and 1099-R code 7, or any non-wage income with a move or part-year residence | 2025 | Each needs its separate SD method; rejects with "needs its separate method". |
 | Ohio 2026 earned-income districts with withholding, moves, part-year, seniors, estimates | 2026 | DRAFT 2026 SD 100 only covers the full-year traditional and non-taxing drafts here; Codex's earned draft is separate. Final 2026 SD 100 not published. |
-| PA local estimated payments and prior-year credits in the guided section | 2025, 2026 | Not collected in the section; the taxpayer must confirm none. The engine accepts them through the persisted input. |
-| PA local Playwright browser spec | 2025 | `pnpm build` in `apps/web` fails at the merged base: `src/pdf/pa-schedule-a-paper.ts` imports `node:crypto`/`node:path` into the client bundle through `apps/web/src/lib/saved-pennsylvania-w2-paper-packet.ts` (commit 5d140e40 on claude/2026-state-returns). |
-| PA local mid-month moves, low-income exemption claims, out-of-state or Act 172 credits, net profits, spouse returns, late returns | 2025, 2026 | Each rejects explicitly; needs the collector's allocation method or the exemption/credit worksheets. |
+| PA local low-income exemption claims, out-of-state or Act 172 credits, partnership or S corporation net profits, a business outside the resident municipality, part-year net profits, two moves in one month, a spouse business or a spouse without W-2s, late returns, the line 15 "credit to spouse" option | 2025, 2026 | Each holds explicitly; needs the collector's allocation method or the exemption/credit worksheets. |
+| Ohio married filing jointly with different residence dates, dependents, a spouse 65 or older, a move or part-year calendar, non-W-2 income, or joint estimated/prior/balance payments | 2025 | Holds; booklet p.59 sends joint filers with different dates to tax.ohio.gov/schooldistrict. |
+| Ohio official IT 1040 review when the school district is present | 2025 | Ohio IT 1040 lane: `fill-oh-reference-forms.ts` (around line 627) skips the official IT 1040 review when `ohioSchoolDistrict` is present. Reported, not changed here. |
+| Ohio COUNTY for a multi-county district without a confirmed county | 2025 | Needs the taxpayer's county fact (`residence.county`); the box stays blank otherwise. |
 | PA local review PDF for 2026 | 2026 | 2026 collector forms unpublished; `assertPdfExportAllowed` rejects 2026. |
 
