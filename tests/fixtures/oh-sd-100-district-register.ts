@@ -1,0 +1,31 @@
+/** Fictional full-year Ohio district cohorts. Spec: state/oh-sd-100-district-register.yaml.
+ * Every amount is supplied as an original; nothing is derived from engine output.
+ */
+import { bindSchoolDistrictFixture, schoolDistrictSourcesFixture, schoolW2, schoolW2Packet, type SchoolDistrictFixtureInput } from './oh-school-district-sources.js';
+
+type Cohort = { residence: { code: string; name: string; city: string; zip: string }; withheldFor: { code: string; locality: string }; withheld: string };
+
+/** Re-points the existing Hillsdale originals at another verified residence and withholding row. */
+export function ohioDistrictCohortFixture({ residence, withheldFor, withheld }: Cohort): SchoolDistrictFixtureInput {
+  const input = schoolDistrictSourcesFixture(withheld);
+  const w2 = schoolW2(input), packet = schoolW2Packet(input), local = packet.localRows[0], coverage = input.ohioSchoolDistrict.w2Sources[0];
+  if (!local || !coverage?.localRows[0]) throw new Error('Fictional district original rows missing');
+  local.localityName = withheldFor.locality; local.withheld = withheld;
+  Object.assign(w2, { localityName: withheldFor.locality, localTaxWithheld: withheld });
+  coverage.localRows[0].districtCode = withheldFor.code;
+  const sd = input.ohioSchoolDistrict;
+  input.taxpayer.address = { street: `${residence.code} Fictional Residence Road`, city: residence.city, state: 'OH', zip: residence.zip };
+  sd.residence.originalAddress = structuredClone(input.taxpayer.address);
+  sd.residence.lookup.originalAddress = structuredClone(input.taxpayer.address);
+  for (const period of sd.residence.periods) period.districtCode = residence.code;
+  Object.assign(sd.residence.lookup, { districtCode: residence.code, districtName: residence.name });
+  bindSchoolDistrictFixture(input);
+  return input;
+}
+
+export const talawandaTraditional = () => ohioDistrictCohortFixture({
+  residence: { code: '0909', name: 'Talawanda CSD', city: 'Oxford', zip: '45056' }, withheldFor: { code: '0909', locality: 'TALAWANDA CSD 0909' }, withheld: '800' });
+export const crestlineEarned = () => ohioDistrictCohortFixture({
+  residence: { code: '1704', name: 'Crestline EVSD', city: 'Crestline', zip: '44827' }, withheldFor: { code: '1704', locality: '1704' }, withheld: '250' });
+export const woosterNonTaxingErroneous = () => ohioDistrictCohortFixture({
+  residence: { code: '8510', name: 'Wooster CSD', city: 'Wooster', zip: '44691' }, withheldFor: { code: '0302', locality: 'HILLSDALE LSD 0302' }, withheld: '1100' });

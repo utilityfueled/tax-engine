@@ -14,6 +14,8 @@ import { redactReviewIdentifiers } from '@/pdf/redact-review-identifiers.js';
 import { assertPdfExportAllowed, markReviewPdf } from '@/pdf/export-policy.js';
 import { resolveReviewTemplateDirectory } from '@/pdf/template-registry.js';
 import { d, roundDollar } from '@/utils/decimal.js';
+import Decimal from 'decimal.js';
+import { lookupOhio2025RegisteredDistrict } from '@/engine/state/oh-sd-100-district-register.js';
 
 const sourceHash = '4b065c66f85d9f732e52bc45c78f5ba2d9439c10a9ee1da5dbb95a35bea38a5e';
 const templateCounts: Record<string, number> = { '1380 0 R': 53, '1462 0 R': 53, '1296 0 R': 16 };
@@ -125,22 +127,28 @@ export async function fillOhioSchoolDistrictOfficialReview(
     ohioId = actual.slice(0, 8);
   }
   if (!sd.line11_sdWithholding.eq(local.withheld)) throw new Error('Ohio school official local withholding differs from fresh return.');
+  // Spec: state/oh-sd-100-district-register.yaml#official-review-output.
+  const residence = lookupOhio2025RegisteredDistrict(facts.residence.lookup.districtCode);
+  const withheldFor = declared.districtCode === undefined ? undefined : lookupOhio2025RegisteredDistrict(declared.districtCode);
   const detail = sd.districtDetails[0];
-  if (sd.districtDetails.length !== 1 || !detail || detail.districtNumber !== '0302' || detail.taxType !== 'earned_income')
+  if (!residence || !withheldFor?.taxing || (partYear && residence.code !== '0302')
+      || (residence.taxing ? sd.districtDetails.length !== 1 || !detail || detail.districtNumber !== residence.code || detail.taxType !== residence.taxType || !detail.rate.eq(residence.rate)
+        : sd.districtDetails.length !== 0))
     throw new Error('Ohio school official district result differs from its actual source cohort.');
   const display = redactReviewIdentifiers(original), primary = display.taxpayer.primary, address = display.taxpayer.address;
   const doc = await loadOfficialSource(resolveReviewTemplateDirectory(blankFormsDir,input.taxpayer.taxYear));
   // Pinned2025 source COLA37 incorrectly allows4chars; the official table's
-  // exact0302 decimal .0125 needs5. Only this marked review-copy field changes.
-  const rateField = doc.getForm().getTextField('COLA37');
-  if (rateField.getMaxLength() !== 4 || !detail.rate.eq('0.0125'))
-    throw new Error('Ohio school official rate source representation changed.');
-  const rateText = detail.rate.toFixed(4).replace(/^0(?=\.)/, '');
-  if (rateText !== '.0125') throw new Error('Ohio school official rate notation changed.');
-  rateField.setMaxLength(5);
+  // four-place earned decimals (.0125, .0025) need5. Only this marked review-copy field changes.
+  const earned = detail?.taxType === 'earned_income', rateText = detail ? detail.rate.toFixed(4).replace(/^0(?=\.)/, '') : '';
+  if (detail) {
+    // Traditional column A rate (printed line 24) is field COLA25 with the same four-character limit.
+    const rateField = doc.getForm().getTextField(earned ? 'COLA37' : 'COLA25');
+    if (rateField.getMaxLength() !== 4 || !/^\.\d{4}$/.test(rateText)) throw new Error('Ohio school official rate source representation changed.');
+    rateField.setMaxLength(5);
+  }
   for (const [name, value] of Object.entries({ TP_FN:primary.firstName.toUpperCase(), TP_LN:primary.lastName.toUpperCase(),
     ADDRESS1:address.street.toUpperCase(), ADDRESS2:address.apt?.toUpperCase() ?? '', CITY:address.city.toUpperCase(), STATE:address.state,
-    ZIP:address.zip, SD_NUM0:'0302', RES_END0:partYear?'07-31':'12-31', day0:partYear?'212':'365',
+    ZIP:address.zip, SD_NUM0:residence.code, RES_END0:partYear?'07-31':'12-31', day0:partYear?'212':'365',
     res_factor0:partYear?'.5808':source.residentIncome.residencyFactor.toFixed(4),
     ...(partYear?{COUNTY:header?.header.ohioCounty??'',SD_NUM1A:'9999',RES_START1:'08-01',RES_END1:'12-31',day1:'153',res_factor1:'.4191'}:{}),
   })) text(doc, name, value);
@@ -150,15 +158,20 @@ export async function fillOhioSchoolDistrictOfficialReview(
     if (name && !(skipAmountDue && ['16','17','18'].includes(line.line))) text(doc, name, line.value.toFixed(0));
   }
   const income = source.residentIncome;
-  for (const [name, value] of Object.entries({ COLASD2:'0302', COLA30:income.line29.toFixed(0), COLA31:income.line30.toFixed(0),
+  if (detail && earned) for (const [name, value] of Object.entries({ COLASD2:detail.districtNumber, COLA30:income.line29.toFixed(0), COLA31:income.line30.toFixed(0),
     COLA32:income.line31.toFixed(0), COLA35:income.line32.toFixed(0), COLA36:income.line33.toFixed(0),
     COLA37:rateText, COLA38:detail.grossTax.toFixed(0),
     COLA39:detail.seniorCredit.toFixed(0), COLA40:detail.taxAfterCredits.toFixed(0),
     LINE41:sd.line7_earnedIncomeTax.toFixed(0),
   })) text(doc, name, value);
+  // Traditional column A: printed lines 22-28 use fields COLA23-COLA28 and LINE29.
+  if (detail && !earned) for (const [name, value] of Object.entries({ COLASD:detail.districtNumber, COLA23:detail.taxBase.toFixed(0),
+    COLA24:Decimal.min(detail.taxBase, sd.line5_magiLessExemptions).toFixed(0), COLA25:rateText, COLA26:detail.grossTax.toFixed(0),
+    COLA27:detail.seniorCredit.toFixed(0), COLA28:detail.taxAfterCredits.toFixed(0), LINE29:sd.line6_traditionalTax.toFixed(0),
+  })) text(doc, name, value);
   const hasWithholding = sd.line11_sdWithholding.gt(0);
   if (hasWithholding) for (const [name, value] of Object.entries({ TotalWithholding:sd.line11_sdWithholding.toFixed(0), SchedW_B_L1_PS:'P',
-    SchedW_B_L1_SD:'0302', SchedW_B_L1_EIN:display.w2s[0]?.employer.ein ?? '', SchedW_B_L1_WAGE:roundDollar(d(w2.wages)).toFixed(0),
+    SchedW_B_L1_SD:withheldFor.code, SchedW_B_L1_EIN:display.w2s[0]?.employer.ein ?? '', SchedW_B_L1_WAGE:roundDollar(d(w2.wages)).toFixed(0),
     SchedW_B_L1_FITW:roundDollar(d(w2.federalWithheld)).toFixed(0), SchedW_B_L1_OHID:ohioId,
     SchedW_B_L1_OHWAGE:roundDollar(d(local.wages)).toFixed(0), SchedW_B_L1_OHIT:sd.line11_sdWithholding.toFixed(0),
   })) text(doc, name, value);

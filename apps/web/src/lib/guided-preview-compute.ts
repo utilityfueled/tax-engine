@@ -394,7 +394,7 @@ function runGuidedPreview(state: GuidedFlowState | null | undefined, onBlocked: 
           const ohio = calculateOhioResidentReturn(replayed?.adapted??buildOhioResidentReturnInput(currentOriginals,result,buildGuidedOhioOverlay(currentOriginals,state,result.taxExemptInterest)));
           const oh=ohio.it1040,sd=ohio.sd100,source=ohio.schoolDistrictSource,schoolPacket=currentOriginals.ohioSchoolDistrict;
           if(currentOriginals.ohioSchoolDistrict&&(!sd||!source))throw new Error('Actual required school district result is unavailable.');
-          if(sd&&source&&(source.district.districtNumber!=='0302'||!schoolPacket))throw new Error('Verified finite school district review context is unavailable.');
+          if(sd&&source&&(source.district?.districtNumber!=='0302'||!schoolPacket))throw new Error('Verified finite school district review context is unavailable.');
           stateResult = { stateCode, stateName: "Ohio", stateTax: oh.line13_totalLiability,
             refund: oh.line26_refund, balanceDue: oh.line22_totalAmountDue, totalPayments: oh.line17_totalPayments,
             ...(sd&&source&&schoolPacket?{schoolDistrict:{districtCode:'0302',districtName:'Hillsdale LSD',taxYear:schoolPacket.taxYear,taxType:'earned_income' as const,
