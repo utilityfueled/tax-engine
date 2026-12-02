@@ -1,0 +1,172 @@
+/** Private complete-data PA-40. Spec: spec/state/pa-ordinary-w2-private-paper.yaml. */
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex } from "@noble/hashes/utils.js";
+import { PDFButton, PDFCheckBox, PDFDocument, PDFName } from "pdf-lib";
+import { calculatePAOrdinaryReturn } from "@/engine/state/pa-ordinary-return.js";
+import type { TaxYearInput } from "@/models/inputs.js";
+import { isActualDate } from "@/utils/civil-date.js";
+import { d, roundDollar } from "@/utils/decimal.js";
+import { officialPaperTextWriter } from "./official-paper-text.js";
+import { flattenForm } from "./flatten-form.js";
+import { PA_40_FIELDS as fields, preparePA40OfficialWidget, selectPA40OfficialWidget } from "./mappings/2025/pa-40-fields.js";
+import { removeTrustedTemplateLegacyFormData } from "./trusted-review-template-cleanup.js";
+
+const pa40TemplateSha256 = "fcd7648601f3ce5a7a258be49c54aa1c604e1c61c1fe9175351451ac6087d8b3";
+const text = (value: string) => value.normalize("NFKC").trim().replace(/\s+/gu, " ").toUpperCase();
+const sourceAmountPattern = /^\d+(?:\.\d{1,2})?$/u;
+const phonePattern = /^(?:\d{10}|\(\d{3}\) ?\d{3}-\d{4}|\d{3}-\d{3}-\d{4})$/u;
+
+export interface OrdinaryPennsylvaniaPaperIdentity {
+  daytimeTelephone: string;
+  suffix: string;
+  paperIdentityConfirmed: boolean;
+}
+
+type PennsylvaniaPaperPayment = "none" | "mypath";
+
+export interface PennsylvaniaPaperW2Original {
+  firstNameAndInitial: string;
+  lastName: string;
+  suffix: string;
+  employeeSsn: string;
+  employerEin: string;
+  employerStateId: string;
+  wages: string;
+  federalWithholding: string;
+  stateWages: string;
+  stateWithholding: string;
+}
+
+/** Renders the same source-qualified account using the PA-40 IN whole-dollar method. */
+export async function preparePennsylvaniaW2PaperPacket(args: {
+  input: TaxYearInput;
+  paper: OrdinaryPennsylvaniaPaperIdentity & { payment: PennsylvaniaPaperPayment };
+  occupation: string;
+  observedThrough: string;
+  original: PennsylvaniaPaperW2Original;
+  template: Uint8Array;
+  wageStatement: Uint8Array;
+  wageStatementSha256: string;
+}) {
+  const { input, original, paper, occupation } = args;
+  const template = Uint8Array.from(args.template);
+  const wageStatement = Uint8Array.from(args.wageStatement);
+  if (bytesToHex(sha256(template)) !== pa40TemplateSha256) throw new Error("Unexpected final 2025 PA-40 template revision.");
+  if (bytesToHex(sha256(wageStatement)) !== args.wageStatementSha256) throw new Error("The confirmed Pennsylvania W-2 has changed.");
+  const { taxpayer, paResidencySources: residence, paOrdinaryReturnFacts: facts, paOrdinaryReturnCompletionSources: completion } = input;
+  const { primary, address } = taxpayer;
+  const [w2] = input.w2s;
+  const stateSources = w2?.stateLocalSources;
+  const [row] = stateSources?.stateRows ?? [];
+  const name = facts?.paperName;
+  if (taxpayer.taxYear !== 2025 || !w2 || input.w2s.length !== 1 || w2.taxYear !== 2025 || w2.accountHolder !== "primary"
+    || taxpayer.filingStatus !== "single" || taxpayer.spouse || taxpayer.dependents.length || !facts || !completion || !residence
+    || residence.residency.status !== "resident" || residence.residency.dec31PrincipalResidenceState !== "PA"
+    || residence.wages.length !== 1 || residence.employeeSources || input.paReciprocitySources
+    || facts.filing.choice !== "S" || facts.filing.claimedAsDependentOnAnotherReturn !== false || facts.filing.aliveEntireYear !== true
+    || facts.timing.returnKind !== "original" || facts.timing.kind !== "expected" || facts.timing.filingExtension !== "none" || facts.timing.paymentExtension !== "none"
+    || facts.payments.rows.length || facts.disposition.kind !== "no_overpayment" || !name || name.sourceFactsConfirmed !== true) {
+    throw new Error("Complete the confirmed single resident 2025 Pennsylvania W-2 return to prepare these private papers.");
+  }
+  if (paper.paperIdentityConfirmed !== true || !phonePattern.test(paper.daytimeTelephone.trim())
+    || !/^[A-Za-z0-9]{0,5}\.?$/u.test(paper.suffix.trim()) || !occupation.trim()) {
+    throw new Error("Confirm your daytime telephone number, suffix and occupation for the Pennsylvania paper return.");
+  }
+  if (!isActualDate(args.observedThrough) || facts.timing.asOfDate !== args.observedThrough || facts.timing.date < args.observedThrough) {
+    throw new Error("Confirm the current planned filing date and the actual observation date before printing the Pennsylvania return.");
+  }
+  const suffix = text(paper.suffix).replace(/\.$/u, "");
+  if (name.sourceTaxYear !== 2025 || !name.sourceReference.trim() || !name.firstName.trim() || !/^[A-Z]?$/u.test(text(name.middleInitial))
+    || text([name.firstName, name.middleInitial].filter(Boolean).join(" ")) !== text(primary.firstName)
+    || text(name.lastName) !== text(primary.lastName) || text(original.firstNameAndInitial) !== text(primary.firstName)
+    || text(original.lastName) !== text(primary.lastName) || text(original.suffix).replace(/\.$/u, "") !== suffix
+    || !/^\d{9}$/u.test(original.employeeSsn) || original.employeeSsn !== primary.ssn.replaceAll("-", "")
+    || original.employeeSsn !== name.ssn.replaceAll("-", "") || original.employerEin !== w2.employer.ein.replaceAll("-", "")) {
+    throw new Error("The original W-2 employee and employer must match the confirmed Pennsylvania paper identity.");
+  }
+  if (!stateSources || stateSources.stateRows.length !== 1 || stateSources.localRows.length || row?.state !== "PA"
+    || row.employerStateIDStatus !== "reported" || row.employerStateID !== original.employerStateId
+    || ![original.wages, original.federalWithholding, original.stateWages, original.stateWithholding].every(value => sourceAmountPattern.test(value))
+    || !d(original.wages).eq(w2.wages) || !d(original.stateWages).eq(w2.medicareWages) || !d(original.federalWithholding).eq(w2.federalWithheld)
+    || !d(original.stateWages).eq(row.wages) || !d(original.stateWithholding).eq(row.withheld)) {
+    throw new Error("The printed W-2 state wages and withholding must match the confirmed Pennsylvania row exactly.");
+  }
+  const result = calculatePAOrdinaryReturn(input, facts, completion);
+  const pa = result.pa40;
+  const wages = d(original.stateWages), withholding = d(original.stateWithholding);
+  if (!wages.gt(0) || !wages.eq(original.wages)
+    || ![pa.compensation, pa.netCompensation, pa.totalPATaxableIncome, pa.adjustedPATaxableIncome].every(value => value.eq(roundDollar(wages)))
+    || !pa.taxLiability.eq(pa.stateWithholding) || !pa.stateWithholding.eq(roundDollar(withholding)) || !pa.totalPaymentsAndCredits.eq(pa.stateWithholding)
+    || [pa.interest, pa.dividends, pa.netBusinessIncome, pa.netGainOrLoss, pa.netRentalIncome, pa.estateTrustIncome, pa.gamblingIncome,
+      pa.unreimbursedExpenses, pa.otherDeductions, pa.useTax, pa.totalCredits, pa.refundableCredits, pa.totalEstimatedPaymentsAndCredits,
+      pa.taxDue, pa.netOverpayment, result.wptcProcessing.credit].some(value => !value.isZero())
+    || result.scheduleC || result.scheduleD || result.scheduleE || result.scheduleDC || result.residentCreditSources || result.rev1630.penaltyRequired) {
+    throw new Error("This Pennsylvania paper return requires a separate schedule, payment or refund decision.");
+  }
+  const late = facts.timing.date > "2026-04-15";
+  if (late ? result.penaltyCode !== "L" || !pa.penaltiesAndInterest.eq(5) || !pa.totalAmountDue.eq(5)
+    : !pa.penaltiesAndInterest.isZero() || !pa.totalAmountDue.isZero()) {
+    throw new Error("This Pennsylvania paper return needs a separate penalty calculation.");
+  }
+  if (paper.payment !== (late ? "mypath" : "none")) {
+    throw new Error("Confirm the separate myPATH payment for a late return, or confirm no payment due for a timely return.");
+  }
+  const district = residence.residency;
+  if (!/^\d{5}$/u.test(district.schoolDistrictCode) || district.schoolDistrictCode === "99999" || !district.schoolDistrictName.trim()) {
+    throw new Error("Confirm the actual December 31 Pennsylvania school district before preparing the form.");
+  }
+
+  const doc = await PDFDocument.load(template);
+  removeTrustedTemplateLegacyFormData(doc);
+  const form = doc.getForm();
+  const write = await officialPaperTextWriter(doc);
+  // Flatten only printable appearances. The state's screen-only buttons include
+  // red guidance that would otherwise cover the taxpayer's signature line.
+  for (const field of form.getFields()) {
+    const screenOnlyButton = field instanceof PDFButton && field.acroField.getWidgets().every(widget => (widget.getFlags() & 4) === 0);
+    // The original paper already contains empty ovals. Regenerating unused
+    // checkbox appearances paints extra rectangles around those ovals.
+    if (screenOnlyButton) form.removeField(field);
+    else if (field instanceof PDFCheckBox) preparePA40OfficialWidget(form, field.getName());
+  }
+  for (const [field, value] of Object.entries({
+    [fields.primaryFirstName]: text(name.firstName), [fields.primaryMiddleInitial]: text(name.middleInitial),
+    [fields.primaryLastName]: text(name.lastName), [fields.primarySuffix]: suffix, [fields.primarySSN]: original.employeeSsn,
+    [fields.addressLine1]: text(address.apt?.trim() || address.street), [fields.addressLine2]: address.apt?.trim() ? text(address.street) : "",
+    [fields.city]: text(address.city), [fields.state]: address.state, [fields.zip]: address.zip,
+    [fields.phone]: paper.daytimeTelephone.replace(/\D/gu, ""), [fields.yourOccupation]: text(occupation),
+    [fields.schoolCode]: district.schoolDistrictCode, [fields.schoolDistrictName]: text(district.schoolDistrictName),
+    [fields.page2Names]: `${text(name.lastName)}, ${text(primary.firstName)}${suffix ? ` ${suffix}` : ""}`,
+  })) if (value) write(field, value);
+  selectPA40OfficialWidget(form, fields.residencyStatus, "1");
+  selectPA40OfficialWidget(form, fields.filingStatus, "1");
+  const lines: Record<string, string> = {};
+  function writeLine(number: string, field: string, value: string) {
+    write(field, value);
+    lines[number] = value;
+  }
+  writeLine("1a", fields.line1a, pa.compensation.toFixed(0));
+  writeLine("1c", fields.line1c, pa.netCompensation.toFixed(0));
+  writeLine("9", fields.line9, pa.totalPATaxableIncome.toFixed(0));
+  writeLine("11", fields.line11, pa.adjustedPATaxableIncome.toFixed(0));
+  writeLine("12", fields.line12, pa.taxLiability.toFixed(0));
+  writeLine("13", fields.line13, pa.stateWithholding.toFixed(0));
+  writeLine("24", fields.line24, pa.totalPaymentsAndCredits.toFixed(0));
+  writeLine("25", fields.line25, pa.useTax.toFixed(0));
+  writeLine("28", fields.line28, pa.totalAmountDue.toFixed(0));
+  if (late) {
+    writeLine("27", fields.line27, pa.penaltiesAndInterest.toFixed(0));
+    writeLine("27-code", fields.line27Code, "L");
+  } else {
+    writeLine("29", fields.line29, pa.netOverpayment.toFixed(0));
+  }
+  await flattenForm(form, { requireCurrentAppearances: true });
+  // Copy the two physical pages into a fresh static document to leave the form's UI behind.
+  // Removing shared pushbutton widgets can leave dangling annotation references.
+  // All printable form data is now page content on this fixed, two-page blank.
+  for (const page of doc.getPages()) page.node.delete(PDFName.of("Annots"));
+  const print = await PDFDocument.create();
+  for (const page of await print.copyPages(doc, [0, 1])) print.addPage(page);
+  return { pa40: await print.save(), wageStatement, lines, taxpayerSignatureRequired: true as const,
+    payment: { kind: paper.payment, amountDue: pa.totalAmountDue.toFixed(0) } };
+}

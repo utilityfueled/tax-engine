@@ -1,0 +1,118 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
+import type { GuidedFlowState } from "@/lib/guided-interview-flow";
+import { currentLocalCivilDate } from "@/utils/civil-date.js";
+
+interface PaperCopyProps {
+  state: GuidedFlowState;
+  workspace: ReturnWorkspaceRecord;
+  cacheWorkspaceId: string | null;
+  templateURL: string;
+}
+
+interface PreparedCopy {
+  state: GuidedFlowState;
+  workspace: ReturnWorkspaceRecord;
+  asOf: string;
+  pa40: string;
+  w2: string;
+  amountDue: string;
+}
+
+function pdfURL(bytes: Uint8Array) {
+  return URL.createObjectURL(new Blob([Uint8Array.from(bytes)], { type: "application/pdf" }));
+}
+
+/** Mounted by the private paper rehearsal only. Taxpayer data stays in this browser. */
+export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, templateURL }: PaperCopyProps) {
+  const [daytimeTelephone, setPhone] = useState("");
+  const [suffix, setSuffix] = useState("");
+  const [confirmed, setConfirmed] = useState(false);
+  const [paySeparately, setPaySeparately] = useState(false);
+  const [prepared, setPrepared] = useState<PreparedCopy | null>(null);
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  const request = useRef(0);
+  useEffect(() => {
+    setPending(false);
+    setPrepared(null);
+    setConfirmed(false);
+    setPaySeparately(false);
+    setPhone("");
+    setSuffix("");
+    setError("");
+    return () => { request.current += 1; };
+  }, [state, workspace, cacheWorkspaceId, templateURL]);
+  useEffect(() => () => {
+    if (prepared) {
+      URL.revokeObjectURL(prepared.pa40);
+      URL.revokeObjectURL(prepared.w2);
+    }
+  }, [prepared]);
+
+  if (state.taxYear !== 2025 || workspace.returnSummary.targetTaxYear !== 2025
+    || state.segmentation.filingStatus !== "single" || state.segmentation.stateCode !== "PA") return null;
+
+  const stateReturn = state.sectionData["state-return"];
+  const timing = stateReturn?.paOrdinaryReturnFacts?.timing;
+  const asOf = currentLocalCivilDate();
+  const current = timing?.kind === "expected" && timing.asOfDate === asOf && timing.date >= asOf;
+  const late = timing !== undefined && timing.date > "2026-04-15";
+  const usable = cacheWorkspaceId && current && confirmed && (!late || paySeparately);
+  const latest = prepared?.state === state && prepared.workspace === workspace && prepared.asOf === asOf ? prepared : null;
+  function edit() {
+    setPrepared(null);
+    setConfirmed(false);
+    setError("");
+  }
+  async function prepare() {
+    if (!usable || !cacheWorkspaceId) return;
+    const id = ++request.current;
+    setPending(true);
+    setError("");
+    setPrepared(null);
+    try {
+      const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+      const blank = await fetch(templateURL, { cache: "no-store" });
+      if (!blank.ok) throw new Error("The official 2025 PA-40 is unavailable for this private rehearsal.");
+      const packet = await prepareSavedPennsylvaniaW2PaperPacket({
+        state, workspace, cacheWorkspaceId, template: new Uint8Array(await blank.arrayBuffer()),
+        paper: { daytimeTelephone, suffix, paperIdentityConfirmed: confirmed, payment: late && paySeparately ? "mypath" : "none" },
+      });
+      if (request.current !== id) return;
+      setPrepared({ state, workspace, asOf, pa40: pdfURL(packet.pa40), w2: pdfURL(packet.wageStatement), amountDue: packet.payment.amountDue });
+    } catch (failure) {
+      if (request.current === id) setError(failure instanceof Error ? failure.message : "Unable to prepare the Pennsylvania paper return.");
+    } finally {
+      if (request.current === id) setPending(false);
+    }
+  }
+
+  return (
+    <section aria-label="Private Pennsylvania paper return">
+      <h3>2025 Pennsylvania PA-40</h3>
+      <p>Prepare the two-page state return and original W-2 for a single, full-year Pennsylvania resident.</p>
+      {!current ? <p role="status">In State Return, confirm your account information through today and your expected filing date.</p> :
+        <fieldset disabled={pending}>
+          <legend>Confirm your Pennsylvania print details</legend>
+          <label>Daytime telephone <input type="tel" value={daytimeTelephone} onChange={event => { edit(); setPhone(event.target.value); }} /></label>
+          <label>Name suffix, if any <input value={suffix} onChange={event => { edit(); setSuffix(event.target.value); }} /></label>
+          {late && <label><input type="checkbox" checked={paySeparately} onChange={event => { edit(); setPaySeparately(event.target.checked); }} />
+            I will pay the $5 late filing penalty separately through myPATH.</label>}
+          <label><input type="checkbox" checked={confirmed} onChange={event => { setPrepared(null); setConfirmed(event.target.checked); }} />
+            I checked my telephone and suffix against my paper return details.</label>
+          <button type="button" className="utility-button" disabled={!usable || pending} onClick={() => void prepare()}>
+            {pending ? "Preparing Pennsylvania papers…" : "Prepare PA-40 and W-2"}
+          </button>
+        </fieldset>}
+      {error && <p role="alert">{error}</p>}
+      {latest && <>
+        <p>Print both files. Sign and date page two and include the W-2 with the state return.</p>
+        <p><a href={latest.pa40} download="2025-PA-40.pdf">Download PA-40</a> · <a href={latest.w2} download="2025-PA-W-2.pdf">Download original W-2</a></p>
+        <p>PA-40 payment due: ${latest.amountDue}.{late && " Make your selected payment separately through myPATH."} Check your local earned income tax filing obligation separately.</p>
+      </>}
+    </section>
+  );
+}

@@ -1,0 +1,183 @@
+/** Spec: spec/state/pa-ordinary-w2-private-paper.yaml. */
+import { readFile } from "node:fs/promises";
+import { bytesToHex } from "@noble/hashes/utils.js";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { PDFDocument, PDFName, StandardFonts } from "pdf-lib";
+import { expect, it } from "vitest";
+import { buildGuidedW2SourceContext, buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
+import { loadGuidedFlowState, saveGuidedFlowState } from "@/lib/guided-interview-flow";
+import { confirmGuidedFederalOrdinaryPaperDraft } from "@/lib/guided-federal-ordinary-paper-sources";
+import { confirmGuidedPAOrdinaryReturnFacts } from "@/lib/guided-pa-ordinary-return-facts";
+import { confirmGuidedPAOrdinaryReturnCompletionSources } from "@/lib/guided-pa-ordinary-return-completion";
+import { confirmGuidedPAResidencySources } from "@/lib/guided-pa-residency-facts";
+import { confirmGuidedW2StateLocalSources } from "@/lib/guided-w2-state-local-facts";
+import { W2_SOURCE_BOX12_FIELDS } from "@/lib/guided-w2-facts";
+import { cacheWorkspaceDocumentFiles, deleteCachedWorkspaceDocumentFiles } from "@/lib/workspace-document-file-cache";
+import { createWorkspaceRecord, ingestFilesIntoWorkspace } from "@/lib/workspace-storage";
+import { prepareUploadableFiles } from "@/lib/uploaded-document-detection";
+import { TaxYearInputSchema } from "@/models/inputs.js";
+import { QUALIFIED_FILING_SCENARIOS } from "@/pdf/filing-registry.js";
+import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
+import { paOrdinaryReturnFixture } from "../../fixtures/pa-ordinary-return";
+import { printedRows } from "../../pdf/printed-page-text";
+
+const stateId = "00000001";
+const documentName = "Fictional-original-2025-W-2.pdf";
+const needed = <T,>(value: T | null | undefined): T => {
+  if (value == null) throw new Error("Expected complete fictional source");
+  return value;
+};
+
+async function originalW2(withheld = "1074.50", includeEmployer = true, medicareWages = "35000.00") {
+  // Print a completed employee Copy B on the archived IRS 2025 W-2 itself.
+  const official = await PDFDocument.load(await readFile(new URL("../../../sample-documents/downloads/irs-w2-2025.pdf", import.meta.url)));
+  const doc = await PDFDocument.create();
+  const [copyB] = await doc.copyPages(official, [3]);
+  const page = doc.addPage(copyB);
+  page.node.delete(PDFName.of("Annots"));
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  for (const [str, x, y] of [
+    ["111-22-3333", 155, 735], ["12-3456789", 40, 711], ["Jordan A", 40, 592], ["Example", 176, 592],
+    [includeEmployer ? "Synthetic Employer" : "", 40, 684], [includeEmployer ? "100 Payroll Ave, Harrisburg PA 17101" : "", 40, 670],
+    ["100 Example Avenue Apt 12B", 40, 570], ["Harrisburg PA 17101", 40, 558],
+    ["35000.00", 336, 711], ["2000.00", 458, 711], ["35000.00", 336, 688], ["2170.00", 458, 688],
+    [medicareWages, 336, 664], ["507.50", 458, 664], ["PA", 40, 484], [stateId, 68, 484],
+    ["35000.00", 198, 484], [withheld, 284, 484],
+  ] as const) if (str) page.drawText(str, { x, y, font, size: 7 });
+  const contents = await doc.save();
+  const file = new File([Uint8Array.from(contents)], documentName, { type: "application/pdf" });
+  return { contents, file };
+}
+
+async function preparedWorkspace(workspaceId: string, printedWithholding = "1074.50", late = false) {
+  const state = ordinaryW2Interview(2025);
+  state.segmentation.stateCode = "PA";
+  const person = needed(state.sectionData["personal-info"]);
+  Object.assign(person, { addressLine1: "100 Example Avenue", addressLine2: "APT 12B", city: "Harrisburg", state: "PA", zip: "17101" });
+  const entry = needed(needed(state.sectionData["income-w2"]).entries[0]);
+  Object.assign(entry, { wages: "35000", federalWithheld: "2000", socialSecurityWages: "35000", socialSecurityWithheld: "2170",
+    medicareWages: "35000", allocatedTips: "0", state: "PA", stateTaxReporting: "single", stateWages: "35000", stateWithheld: "1074.50",
+    localWages: "0", localTaxWithheld: "0" });
+  for (const key of W2_SOURCE_BOX12_FIELDS) entry[key] = "0";
+  entry.stateLocalSources = confirmGuidedW2StateLocalSources(needed(buildGuidedW2SourceContext(state)), 0, {
+    sourceTaxYear: 2025, sourceReference: "Fictional physically reviewed PA W-2", sourceFactsConfirmed: false,
+    owner: { accountHolder: "primary" }, currentUncorrectedNonvoidOriginalConfirmed: true, allOriginalBoxesKnownConfirmed: true,
+    singleOriginalWithoutContinuationConfirmed: true, allOriginalPagesAndCopiesCheckedConfirmed: true,
+    stateReporting: "single", localReporting: "none", legacyScalarProjection: "first_entered_rows", localRows: [],
+    stateRows: [{ printedRow: 1, sourceReference: "Fictional actual PA row", state: "PA", employerStateIDStatus: "reported",
+      employerStateID: stateId, wages: "35000", withheld: "1074.50" }],
+  });
+  const base = TaxYearInputSchema.parse(needed(buildTaxInputFromGuidedData(state)));
+  const { input: fixtureInput, facts, sources } = paOrdinaryReturnFixture("resident");
+  facts.timing.asOfDate = "2026-04-10";
+  if (late) Object.assign(facts.timing, { date: "2026-12-02", asOfDate: "2026-12-01" });
+  const residence = fixtureInput.paResidencySources;
+  residence.interest = [];
+  Object.assign(residence.residency, { schoolDistrictCode: "22275", schoolDistrictName: "Harrisburg City" });
+  Object.assign(needed(needed(residence.wages[0]).payroll[0]), { grossCompensation: "35000", paServicesCompensation: "35000", outsidePAServicesCompensation: "0" });
+  const paResidencySources = confirmGuidedPAResidencySources(base, residence);
+  const current = { ...base, paResidencySources };
+  const paOrdinaryReturnFacts = confirmGuidedPAOrdinaryReturnFacts(current, facts, person);
+  const paOrdinaryReturnCompletionSources = confirmGuidedPAOrdinaryReturnCompletionSources(current, {
+    ...sources, otherStateTaxes: { ...sources.otherStateTaxes, jurisdictions: [] },
+  }, paOrdinaryReturnFacts);
+  state.sectionData["state-return"] = { stateEstimatedPayments: [], additionalStateWithholding: "", paResidencySources,
+    paOrdinaryReturnFacts, paOrdinaryReturnCompletionSources };
+  const { contents, file } = await originalW2(printedWithholding);
+  const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord(workspaceId), await prepareUploadableFiles([file]));
+  const { id: documentId } = needed(workspace.documents[0]);
+  await cacheWorkspaceDocumentFiles(workspace.id, [{ documentId, file }]);
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
+    ...ordinaryW2PaperFacts(2025), occupation: "Office clerk", copyBDelivery: "uploaded-original", copyBDocumentId: documentId,
+  }, { documentId, sha256: bytesToHex(sha256(contents)) });
+  const wires = new Map<string, string>();
+  const storage = { getItem: (key: string) => wires.get(key) ?? null, setItem: (key: string, value: string) => wires.set(key, value),
+    removeItem: (key: string) => wires.delete(key) } as Storage;
+  expect(saveGuidedFlowState(storage, workspace.id, state)).toBe(true);
+  return { workspace, state: needed(loadGuidedFlowState(storage, workspace.id)), contents, documentId,
+    cacheWorkspaceId: workspace.id, template: await readFile(new URL("../../../forms/blank/2025/pa-40.pdf", import.meta.url)),
+    observedThrough: late ? "2026-12-01" : "2026-04-10",
+    paper: { daytimeTelephone: "7175550138", suffix: "", paperIdentityConfirmed: true, payment: "none" as const } };
+}
+
+it("reopens one completed resident PA-40 with the identical original W-2", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedWorkspace("private-pa-resident-exact");
+  try {
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket(prepared);
+    expect(packet.lines).toEqual({ "1a": "35000", "1c": "35000", "9": "35000", "11": "35000",
+      "12": "1075", "13": "1075", "24": "1075", "25": "0", "28": "0", "29": "0" });
+    expect(packet.wageStatement).toEqual(prepared.contents);
+    const saved = await PDFDocument.load(packet.pa40);
+    expect(saved.getPageCount()).toBe(2);
+    for (const page of saved.getPages()) expect(page.node.Annots()?.size() ?? 0).toBe(0);
+    expect(saved.getForm().getFields()).toHaveLength(0);
+    const [first, second] = await printedRows(packet.pa40, [1, 2]);
+    const page = first.map(item => item.str).join(" ");
+    expect(page).toMatch(/JORDAN/);
+    expect([...first, ...second].map(item => item.str).join(" ")).not.toMatch(/please sign after printing|prior to completing/i);
+    expect(page).toMatch(/EXAMPLE/);
+    expect(page.replaceAll(/\s/gu, "")).toContain("111223333");
+    expect(page.replaceAll(/\s/gu, "")).toContain("7175550138");
+    expect(page).toContain("22275");
+    const wageLineBottoms = [360, 318, 144, 101]; // 1a, 1c, 9, 11 on official page one
+    for (const bottom of wageLineBottoms) {
+      expect(first.filter(({ str, transform: [, , , , x, y] }) =>
+        str === "35000" && x >= 420 && x <= 555 && y >= bottom && y < bottom + 20)).toHaveLength(1);
+    }
+    expect(second.map(item => item.str).join("").replaceAll(/\s/gu, "")).toContain("111223333");
+    for (const [value, bottom] of [["1075", 686], ["1075", 664], ["1075", 425], ["0", 403], ["0", 340], ["0", 317]] as const) {
+      expect(second.filter(({ str, transform: [, , , , x, y] }) =>
+        str === value && x >= 420 && x <= 557 && y >= bottom && y < bottom + 20)).toHaveLength(1);
+    }
+    expect(first.some(({ str, transform }) => str.includes("12B") && transform[5] > 489 && transform[5] < 508)).toBe(true);
+    expect(Object.keys(QUALIFIED_FILING_SCENARIOS)).toHaveLength(0);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
+});
+
+it("prints the late filing minimum only with current timing and confirmed separate payment", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const late = await preparedWorkspace("private-pa-resident-late", "1074.50", true);
+  const oldPlan = await preparedWorkspace("private-pa-resident-old-plan");
+  try {
+    await expect(prepareSavedPennsylvaniaW2PaperPacket({ ...oldPlan, observedThrough: late.observedThrough })).rejects.toThrow(/planned filing date|current filing date/i);
+    await expect(prepareSavedPennsylvaniaW2PaperPacket({ ...oldPlan, observedThrough: "2026-04-11" })).rejects.toThrow(/observation date/i);
+    await expect(prepareSavedPennsylvaniaW2PaperPacket(late)).rejects.toThrow(/confirm.*payment/i);
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket({ ...late, paper: { ...late.paper, payment: "mypath" } });
+    expect(packet.lines).toMatchObject({ "12": "1075", "13": "1075", "27": "5", "27-code": "L", "28": "5" });
+    expect(packet.payment).toEqual({ kind: "mypath", amountDue: "5" });
+    expect(packet.wageStatement).toEqual(late.contents);
+    const [second] = await printedRows(packet.pa40, [2]);
+    expect(second.filter(({ str }) => str === "5").length).toBeGreaterThanOrEqual(2);
+    expect(second.some(({ str }) => str === "L")).toBe(true);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(late.workspace.id);
+    await deleteCachedWorkspaceDocumentFiles(oldPlan.workspace.id);
+  }
+});
+
+it("holds missing conflicting and replaced private Pennsylvania paper sources", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedWorkspace("private-pa-resident-hold");
+  const differentPrinted = await preparedWorkspace("private-pa-resident-different-cents", "1074.51");
+  try {
+    await expect(prepareSavedPennsylvaniaW2PaperPacket({ ...prepared, paper: { ...prepared.paper, daytimeTelephone: "" } })).rejects.toThrow(/telephone|phone/i);
+    await expect(prepareSavedPennsylvaniaW2PaperPacket(differentPrinted)).rejects.toThrow(/withhold|W-2|printed/i);
+    await expect(prepareSavedPennsylvaniaW2PaperPacket({ ...prepared, template: prepared.contents })).rejects.toThrow(/revision|source|template/i);
+    await cacheWorkspaceDocumentFiles(prepared.workspace.id, [{ documentId: prepared.documentId, file: (await originalW2("1074.49")).file }]);
+    await expect(prepareSavedPennsylvaniaW2PaperPacket(prepared)).rejects.toThrow(/changed|replaced/i);
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+    await expect(prepareSavedPennsylvaniaW2PaperPacket(prepared)).rejects.toThrow(/restore|missing/i);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+    await deleteCachedWorkspaceDocumentFiles(differentPrinted.workspace.id);
+  }
+});
+
+it("requires employer and employee address blocks on the W-2 attachment", async () => {
+  const { inspectPennsylvaniaW2PaperOriginal } = await import("@/lib/uploaded-document-detection");
+  expect(await inspectPennsylvaniaW2PaperOriginal((await originalW2("1074.50", false)).file)).toBeNull();
+  expect(await inspectPennsylvaniaW2PaperOriginal((await originalW2("1074.50", true, "36000.00")).file)).toBeNull();
+});

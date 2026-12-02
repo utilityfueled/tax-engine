@@ -1,0 +1,55 @@
+form: "Private complete-data resident PA-40 with one original W-2"
+taxYear: 2025
+reference: "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
+notes: |
+  The final 2025 PA-40 is pinned by its physical source bytes. This private,
+  unsigned specimen is separate from the redacted preview and grants no public
+  filing qualification. Under Pennsylvania's printed pages 4, 5, 10 and 25,
+  provide both PA-40 pages and the actual legible Form W-2 copy, including the
+  true separate given name and middle initial, address, daytime telephone,
+  actual Dec. 31 school district and applicable signature fields. The preparer
+  fields remain blank for a self-prepared return. The taxpayer signs and dates
+  the printout. Leave signature space clear, preserving the state template
+  print flags for screen-only buttons and instructions. A local income tax return may be required independently.
+lines:
+  - line: "resident-physical"
+    description: "Print resident Single identity, whole-dollar compensation and zero settlement"
+    formula: |
+      Take only one actual 2025 primary W-2 with one PA statutory withholding row,
+      no local rows or other applicable schedules. Box 5, Box 1 and PA Box 16
+      must agree so no PA W-2 Reconciliation Worksheet applies. Reconcile the original
+      household, the income class and 3.07 percent tax to the current ordinary
+      return replay. Under PA-40 IN printed pages 4 and 25, round the return to
+      whole dollars. For $35,000 wages and $1,074.50 withholding on the actual
+      W-2, lines 1a, 1c, 9 and 11 are $35,000 and lines 12, 13 and 24 are $1,075.
+      Keep the source attachment and the exact cents comparison unchanged even
+      if rounded amounts agree. Print the confirmed zero use tax on Line 25 as required on page 23.
+      Page 26 describes the equal-settlement return with zeros on Lines 28 and 29.
+      Place any apartment or suite on the first address line above the street.
+      No payment voucher or refund schedule applies
+      to this zero-balance return.
+    testRef: "tests/apps/web/pa-private-w2-paper-packet.test.ts::reopens one completed resident PA-40 with the identical original W-2"
+  - line: "attachment"
+    description: "Bind the saved private W-2 to physical employee, employer and Pennsylvania boxes"
+    formula: |
+      Require the single upright annual Copy B with unique actual visible or
+      agreeing native Boxes a, b, e, 1, 2 and 15–17. No second state or local row
+      may be present. The physical PDF digest, workspace document ID, taxpayer,
+      employer, state account and exact amounts must agree with current saved
+      facts. Do not export missing or replaced originals or guess their values.
+      Check that the original has its employer and employee address blocks.
+      Default upload summaries do not acquire the private inspection data.
+    testRef: "tests/apps/web/pa-private-w2-paper-packet.test.ts::holds missing conflicting and replaced private Pennsylvania paper sources"
+  - line: "late-payment"
+    description: "Print a source-supported late return with separate electronic payment"
+    formula: |
+      The confirmed expected filing and tax-source observation dates must still
+      cover the actual paper preparation date. The account observation must be made
+      on that date and the expected filing date must be that day or later. If the ordinary return
+      shows the $5 late filing minimum as the only payment due, PA-40 IN printed
+      pages 23–26 and 42 require Lines 27 and 28 of $5 and penalty code L. Require
+      the taxpayer's explicit choice to pay separately via myPATH for this
+      packet. No PA-40 V applies to a separate electronic payment. Printing
+      does not execute or confirm any payment. Hold stale dates, additional
+      penalties or tax, and any other or unknown payment method.
+    testRef: "tests/apps/web/pa-private-w2-paper-packet.test.ts::prints the late filing minimum only with current timing and confirmed separate payment"

@@ -39,7 +39,11 @@ interface ExtractedTextItem {
 }
 
 type NecCopyB = { amount: string | null; taxYear: number | null };
-type W2CopyB = { taxYear: 2025 | 2026; wages: string | null; withheld: string | null; informationalPacket?: boolean };
+type PennsylvaniaW2CopyB = {
+  firstNameAndInitial: string; lastName: string; suffix: string; employeeSsn: string; employerEin: string;
+  employerStateId: string; stateWages: string; stateWithholding: string;
+};
+type W2CopyB = { taxYear: 2025 | 2026; wages: string | null; withheld: string | null; informationalPacket?: boolean; pennsylvania?: PennsylvaniaW2CopyB };
 type PdfRectangle = readonly [number, number, number, number];
 type PdfAnnotation = {
   subtype?: string;
@@ -76,7 +80,7 @@ function parseNecCopyBWidgetAmount(text: string) {
 }
 
 function readTextWidget(
-  annotations: PdfAnnotation[], fieldName: string, expected: PdfRectangle, parse: NecFieldParser,
+  annotations: PdfAnnotation[], fieldName: string, expected: PdfRectangle, parse: NecFieldParser, multiline = false,
 ): NecFieldEvidence {
   const [left, bottom, right, top] = expected;
   const candidates = annotations.filter(({ fieldName: name, rect }) => name === fieldName || (
@@ -96,10 +100,10 @@ function readTextWidget(
   const value = widget.fieldValue.trim();
   const appearance = widget.textContent;
   if (value === "" && (appearance === undefined || (Array.isArray(appearance) && appearance.length === 0))) return undefined;
-  if (!widget.hasAppearance || !Array.isArray(appearance) || appearance.length !== 1
-    || typeof appearance[0] !== "string") return null;
+  if (!widget.hasAppearance || !Array.isArray(appearance) || appearance.length === 0 || (!multiline && appearance.length !== 1)
+    || !appearance.every(line => typeof line === "string")) return null;
   const parsed = parse(value);
-  return parsed === parse(appearance[0].trim()) ? parsed : null;
+  return parsed === parse(appearance.join(" ").trim()) ? parsed : null;
 }
 
 function agreeNecCopyBField(text: NecFieldEvidence, widget: NecFieldEvidence): string | null {
@@ -248,6 +252,7 @@ function readW2CopyBPrintedAmount(positioned: ReturnType<typeof positionW2CopyB>
 
 async function read2025W2CopyB(
   items: ExtractedTextItem[], singleUprightLetterPage: boolean, readAnnotations: () => Promise<PdfAnnotation[]>,
+  inspectPennsylvania = false,
 ): Promise<W2CopyB | null> {
   const positioned = positionW2CopyB(items);
   if (!hasW2CopyBAnchors(positioned, 2025, 396)) return null;
@@ -280,7 +285,58 @@ async function read2025W2CopyB(
     taxYear: 2025,
     wages: readAmount("Box1_ReadOrder[0].f2_09[0]", [333.2, 708.001, 451.6, 720]),
     withheld: readAmount("f2_10[0]", [455.6, 708.001, 574, 720]),
+    ...(inspectPennsylvania ? { pennsylvania: readPennsylvaniaW2CopyB(positioned, annotations, widgets.length > 0) } : {}),
   };
+}
+
+// Exact 2025 employee Copy B rectangles. Private inspection does not flow into upload summaries.
+function readPennsylvaniaW2CopyB(
+  positioned: ReturnType<typeof positionW2CopyB>, annotations: PdfAnnotation[], native: boolean,
+): PennsylvaniaW2CopyB | undefined {
+  const cells = (field: string, rect: PdfRectangle, parse: NecFieldParser = value => value.trim().replace(/\s+/gu, " ") || null) => [
+    readW2CopyBPrintedAmount(positioned, rect, parse), readTextWidget(annotations, copyBFieldPrefix + field, rect, parse),
+  ] as const;
+  const read = (field: string, rect: PdfRectangle, parse?: NecFieldParser) => agreeNecCopyBField(...cells(field, rect, parse));
+  const addressBlock = (field: string, rect: PdfRectangle) => {
+    const rows = w2CopyBTextInRect(positioned, rect);
+    const normalize = (value: string) => value.trim().replace(/\s+/gu, " ");
+    if (rows.some(item => !item.horizontal || item.width <= 0 || item.x < rect[0] || item.x + item.width > rect[2])) return null;
+    const printed = rows.length ? normalize(rows.map(item => item.text).join(" ")) : undefined;
+    const widget = readTextWidget(annotations, copyBFieldPrefix + "Col_Left[0]." + field, rect, normalize, true);
+    return agreeNecCopyBField(printed, widget);
+  };
+  const employerAddress = addressBlock("f2_03[0]", [38, 635.998, 330.2, 695.999]);
+  const employeeAddress = addressBlock("f2_08[0]", [38, 515.999, 330.2, 585.999]);
+  if (![employerAddress, employeeAddress].every(address => address && /[A-Za-z]/u.test(address) && /\b\d{5}(?:-\d{4})?\b/u.test(address))) return;
+  const ssn = read("BoxA_ReadOrder[0].f2_01[0]", [153.2, 732.002, 278.8, 744.001],
+    value => /^(?:\d{9}|\d{3}-\d{2}-\d{4})$/u.test(value) ? value.replaceAll("-", "") : null);
+  const ein = read("Col_Left[0].f2_02[0]", [38, 708.001, 330.2, 720],
+    value => /^\d{2}-?\d{7}$/u.test(value) ? value.replaceAll("-", "") : null);
+  const firstNameAndInitial = read("Col_Left[0].FirstName_ReadOrder[0].f2_05[0]", [38, 588.002, 171.8, 600.001]);
+  const lastName = read("Col_Left[0].LastName_ReadOrder[0].f2_06[0]", [173.8, 588.002, 308.6, 600.001]);
+  const suffixCells = cells("Col_Left[0].f2_07[0]", [310.6, 588.002, 330.2, 600.001]);
+  const suffix = suffixCells.every(value => value === undefined) ? "" : agreeNecCopyBField(...suffixCells);
+  const state = read("Boxes15_ReadOrder[0].Box15_ReadOrder[0].f2_29[0]", [38, 480.002, 63.8, 492.001]);
+  const employerStateId = read("Boxes15_ReadOrder[0].f2_30[0]", [65.8, 480.002, 193.4, 492.001]);
+  const parseAmount = native ? parseNecCopyBWidgetAmount : parseNecCopyBAmount;
+  const medicareWages = read("Col_Right[0].Box5_ReadOrder[0].f2_13[0]", [332.2, 660.002, 452.6, 672.001], parseAmount);
+  const stateWages = read("Box16_ReadOrder[0].f2_33[0]", [195.4, 480.002, 279.8, 492.001], parseAmount);
+  const stateWithholding = read("Box17_ReadOrder[0].f2_35[0]", [281.8, 480.002, 359, 492.001], parseAmount);
+  const otherRows: readonly (readonly [string, PdfRectangle])[] = [
+    ["Boxes15_ReadOrder[0].f2_31[0]", [38, 455.998, 63.8, 467.999]],
+    ["Boxes15_ReadOrder[0].f2_32[0]", [65.8, 456.001, 193.4, 468]],
+    ["Box16_ReadOrder[0].f2_34[0]", [195.4, 455.998, 279.8, 467.999]],
+    ["Box17_ReadOrder[0].f2_36[0]", [281.8, 455.998, 359, 467.999]],
+    ["Box18_ReadOrder[0].f2_37[0]", [361, 480.002, 445.4, 492.001]],
+    ["Box18_ReadOrder[0].f2_38[0]", [361, 455.998, 445.4, 467.999]],
+    ["Box19_ReadOrder[0].f2_39[0]", [447.4, 480.002, 524.6, 492.001]],
+    ["Box19_ReadOrder[0].f2_40[0]", [447.4, 455.998, 524.6, 467.999]],
+    ["f2_41[0]", [526.6, 480.002, 574, 492.001]],
+    ["f2_42[0]", [526.6, 455.998, 574, 467.999]],
+  ];
+  if (!firstNameAndInitial || !lastName || suffix === null || !ssn || !ein || state !== "PA" || !employerStateId
+    || !stateWages || medicareWages !== stateWages || !stateWithholding || otherRows.some(([field, rect]) => cells(field, rect).some(value => value !== undefined))) return;
+  return { firstNameAndInitial, lastName, suffix, employeeSsn: ssn, employerEin: ein, employerStateId, stateWages, stateWithholding };
 }
 
 async function read2026W2CopyB(
@@ -338,7 +394,12 @@ async function read2026W2CopyB(
   };
 }
 
-async function readPdf(file: File, detectOriginal: boolean) {
+async function readPdf(file: File, detectOriginal: boolean, inspectPennsylvania = false): Promise<{
+  text: string;
+  necCopyB: NecCopyB | null;
+  w2CopyB: W2CopyB | null;
+  reviewStatement: ParsedUploadedDocument | null;
+}> {
   const pdfjs = await loadPdfJs();
   const buffer = await file.arrayBuffer();
   const data = new Uint8Array(buffer);
@@ -377,7 +438,7 @@ async function readPdf(file: File, detectOriginal: boolean) {
         }
         if (items.some(({ str }) => str === w2CopyBLabel)) {
           w2CopyB ??= await read2026W2CopyB(items, singleUprightLetterPage, readAnnotations)
-            ?? await read2025W2CopyB(items, singleUprightLetterPage, readAnnotations);
+            ?? await read2025W2CopyB(items, singleUprightLetterPage, readAnnotations, inspectPennsylvania);
         }
       }
       page.cleanup();
@@ -387,6 +448,12 @@ async function readPdf(file: File, detectOriginal: boolean) {
   } finally {
     await task.destroy();
   }
+}
+
+export async function inspectPennsylvaniaW2PaperOriginal(file: File) {
+  const { w2CopyB } = await readPdf(file, true, true);
+  if (w2CopyB?.taxYear !== 2025 || !w2CopyB.pennsylvania || !w2CopyB.wages || !w2CopyB.withheld) return null;
+  return { ...w2CopyB.pennsylvania, wages: w2CopyB.wages, federalWithholding: w2CopyB.withheld };
 }
 
 export async function extractPdfTextFromFile(file: File) {
