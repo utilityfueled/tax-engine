@@ -3,7 +3,10 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { calculateFederalTax } from "@/engine/federal.js";
-import { calculateOrdinaryW2Form1040, digestOrdinaryW2Form1040Sources } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import {
+  calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense,
+  digestOrdinaryW2EducatorForm1040Sources, digestOrdinaryW2Form1040Sources,
+} from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { StandardDeductionFactsSchema, TaxpayerSchema, TaxYearInputSchema, W2Schema } from "@/models/inputs.js";
 import { assertPdfExportAllowed } from "@/pdf/export-policy.js";
 
@@ -168,5 +171,109 @@ describe("Ordinary single W-2 Form 1040", () => {
     expect(() => calculateOrdinaryW2Form1040(current, original, "2026-02-29")).toThrow(/observation date/);
     expect(() => calculateOrdinaryW2Form1040(current, { ...original, noSection1062ElectionOrTransferConfirmed: false }, observed)).toThrow(/confirmed/);
     expect(() => calculateOrdinaryW2Form1040(current, { ...original, coveredCredits: { ...original.coveredCredits, eic: "0.01" } }, observed)).toThrow(/zero/);
+  });
+});
+
+function educatorSources(taxYear: 2025 | 2026) {
+  return {
+    ...sources(taxYear, "1900.49"),
+    educatorExpenseSource: {
+      taxYear, accountHolder: "primary", schoolYear: `${taxYear - 1}-${taxYear}`, sourceFactsConfirmed: true,
+      schools: [{ name: "Example Grade School", role: "teacher", level: "k12", schoolEligible: true, hoursWorked: "1000" }],
+      expenses: [{
+        sourceId: "School supply receipt 1", datePaid: `${taxYear}-02-11`, description: "Classroom teaching supplies", category: "classroom",
+        amount: "410.25", ordinaryAndNecessary: true, qualifyingUse: true, healthOrPhysicalEducation: false,
+        deductedElsewhere: false, itemizedReimbursements: "0.00", itemizedTaxFreeFunding: "0.00",
+      }],
+      reimbursementsNotInWages: "0.00", excludedSavingsBondInterest: "0.00",
+      nontaxableQualifiedTuitionProgramAmount: "0.00", nontaxableCoverdellEarnings: "0.00",
+    },
+  };
+}
+
+function educatorWorkpaper(current: ReturnType<typeof educatorSources>) {
+  const { educatorExpenseSource, ...wageOnly } = current;
+  const { onlyOrdinaryWagesAndWithholdingConfirmed: _wagesOnly, ...confirmed } = workpaper(wageOnly);
+  return {
+    ...confirmed,
+    canonicalInputSha256: digestOrdinaryW2EducatorForm1040Sources(current),
+    onlyOrdinaryWagesWithholdingAndEducatorExpenseConfirmed: true,
+    originalEducatorExpense: { sourceReference: "Confirmed educator worksheet", taxpayerSsn: "123-45-6789", record: educatorExpenseSource },
+  };
+}
+
+describe("Ordinary single W-2 with classroom educator expenses", () => {
+  it("pairs Schedule 1 and Form 1040 for an actual K–12 teacher in both years", () => {
+    for (const [year, adjustment, agi, taxable, tax, balance, annualInstructions, taxTable] of [
+      [2025, "300", "34700", "18950", "2039", "139", "final", "final-year-tax-table"],
+      [2026, "350", "34650", "18550", "1981", "81", "awaiting-final", "draft-year-tax-table"],
+    ] as const) {
+      const current = educatorSources(year);
+      const { form1040, schedule1 } = calculateOrdinaryW2Form1040WithEducatorExpense(current, educatorWorkpaper(current), observed);
+      expect(schedule1.lines).toEqual({ "9": "0", "10": "0", "11": adjustment, "25": "0", "26": adjustment });
+      expect(form1040).toMatchObject({
+        taxYear: year, authority: { annualInstructions, taxTable },
+        lines: { "1a": "35000", "9": "35000", "10": adjustment, "11a": agi, "11b": agi, "15": taxable, "16": tax, "25a": "1900", "33": "1900", "37": balance },
+      });
+      const fullReturnInput = TaxYearInputSchema.parse({
+        taxpayer: current.taxpayer, standardDeductionFacts: current.standardDeductionFacts, w2s: [current.w2],
+        adjustments: { educatorExpenseSources: [current.educatorExpenseSource] },
+      });
+      if (year === 2025) {
+        const baseline = calculateFederalTax(fullReturnInput);
+        expect(baseline.schedule1?.totalAdjustments.toFixed()).toBe(adjustment);
+        expect(baseline.agi.toFixed()).toBe(agi);
+        expect(baseline.taxableIncome.toFixed()).toBe(taxable);
+        expect(baseline.totalTaxBeforeCredits.toFixed()).toBe(tax);
+      } else {
+        expect(() => calculateFederalTax(fullReturnInput)).toThrow(/incomplete|not qualified/i);
+      }
+      expect(() => calculateOrdinaryW2Form1040(current, educatorWorkpaper(current), observed)).toThrow(/actual ordinary/);
+    }
+  });
+
+  it("rounds the sum of exact receipts once and holds an itemized result", () => {
+    const current = educatorSources(2026);
+    const receipt = current.educatorExpenseSource.expenses[0];
+    current.educatorExpenseSource.expenses = [
+      { ...receipt, amount: "100.26" }, { ...receipt, sourceId: "Actual second receipt", amount: "50.24" },
+    ];
+    const { form1040, schedule1 } = calculateOrdinaryW2Form1040WithEducatorExpense(current, educatorWorkpaper(current), observed);
+    expect([schedule1.lines["11"], schedule1.lines["26"], form1040.lines["10"], form1040.lines["11a"]]).toEqual(["151", "151", "151", "34849"]);
+    receipt.amount = "20000";
+    current.educatorExpenseSource.expenses = [receipt];
+    expect(() => calculateOrdinaryW2Form1040WithEducatorExpense(current, educatorWorkpaper(current), observed)).toThrow(/itemized/);
+  });
+
+  it("holds a changed, future, misbound or unsupported educator record", () => {
+    const current = educatorSources(2026);
+    const confirmed = educatorWorkpaper(current);
+    const educator = current.educatorExpenseSource;
+    const receipt = educator.expenses[0];
+    const original = confirmed.originalEducatorExpense;
+    const alternate = (record: typeof educator) => ({ ...current, educatorExpenseSource: record });
+    const changed = alternate({ ...educator, expenses: [{ ...receipt, amount: "410.26" }] });
+    expect(() => calculateOrdinaryW2Form1040WithEducatorExpense(changed, confirmed, observed)).toThrow(/source facts/);
+    const directOriginalMismatch = { ...confirmed, originalEducatorExpense: { ...original, record: changed.educatorExpenseSource } };
+    expect(() => calculateOrdinaryW2Form1040WithEducatorExpense(current, directOriginalMismatch, observed)).toThrow(/educator original/);
+    for (const mismatched of [
+      { ...original, taxpayerSsn: "123-45-6788" }, { ...original, sourceReference: confirmed.originalW2.sourceReference },
+      { ...original, record: { ...educator, taxYear: 2025 } },
+    ]) expect(() => calculateOrdinaryW2Form1040WithEducatorExpense(current, { ...confirmed, originalEducatorExpense: mismatched }, observed)).toThrow(/educator original/);
+    const future = alternate({ ...educator, expenses: [{ ...receipt, datePaid: "2026-12-02" }] });
+    expect(() => calculateOrdinaryW2Form1040WithEducatorExpense(future, educatorWorkpaper(future), observed)).toThrow(/paid date/);
+    const otherYear = alternate({ ...educator, expenses: [{ ...receipt, datePaid: "2025-12-01" }] });
+    expect(() => calculateOrdinaryW2Form1040WithEducatorExpense(otherYear, educatorWorkpaper(otherYear), observed)).toThrow(/paid date/);
+    const insufficient = alternate({ ...educator, schools: [{ ...educator.schools[0], hoursWorked: "899.99" }] });
+    expect(() => calculateOrdinaryW2Form1040WithEducatorExpense(insufficient, educatorWorkpaper(insufficient), observed)).toThrow(/eligible|positive/);
+    for (const unsupported of [
+      alternate({ ...educator, sourceFactsConfirmed: false }),
+      alternate({ ...educator, reimbursementsNotInWages: "0.01" }),
+      alternate({ ...educator, excludedSavingsBondInterest: "0.01" }),
+      alternate({ ...educator, expenses: [{ ...receipt, deductedElsewhere: true }] }),
+      alternate({ ...educator, expenses: [{ ...receipt, amount: "410.251" }] }),
+    ]) expect(() => digestOrdinaryW2EducatorForm1040Sources(unsupported)).toThrow(/confirmed educator/);
+    expect(() => digestOrdinaryW2EducatorForm1040Sources({ ...current, adjustments: { educatorExpenses: "350" } })).toThrow(/confirmed educator/);
+    expect(() => calculateOrdinaryW2Form1040WithEducatorExpense(current, { ...confirmed, onlyOrdinaryWagesWithholdingAndEducatorExpenseConfirmed: false }, observed)).toThrow(/confirmed/);
   });
 });

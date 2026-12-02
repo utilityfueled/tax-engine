@@ -1,13 +1,14 @@
-/** Spec: spec/federal/form-1040-ordinary-w2-candidate.yaml. */
+/** Specs: form-1040-ordinary-w2-candidate.yaml and form-1040-ordinary-w2-educator-candidate.yaml. */
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { z } from "zod";
 import { getConstants } from "@/models/constants.js";
 import { FEDERAL_2026_CONSTANTS, FEDERAL_2026_INDEXED } from "@/models/federal-2026-indexed.js";
-import { DependentSchema, StandardDeductionFactsSchema, TaxpayerSchema, TaxYearInputSchema, W2Schema } from "@/models/inputs.js";
+import { DependentSchema, EducatorExpenseSourceSchema, StandardDeductionFactsSchema, TaxpayerSchema, TaxYearInputSchema, W2Schema } from "@/models/inputs.js";
 import { isActualDate } from "@/utils/civil-date.js";
 import { d, roundDollar, zeroFloor } from "@/utils/decimal.js";
 import { calculateRegularIncomeTax, regularIncomeTaxSource, type RegularIncomeTaxSource } from "@/utils/tax-math.js";
+import { calculateEducatorExpensesDeduction } from "./educator-expenses.js";
 import { calculateForm8959 } from "./form-8959.js";
 import { calculateStandardDeduction } from "./standard-deduction.js";
 import { w2FederalEconomicIdentity } from "./w2-state-local.js";
@@ -57,10 +58,33 @@ const workpaperSchema = z.strictObject({
   fullRefundRequested: z.boolean(),
 });
 
+const classroomSchool = EducatorExpenseSourceSchema.shape.schools.unwrap().element.strict().extend({
+  role: z.literal("teacher"), level: z.literal("k12"), schoolEligible: z.literal(true),
+});
+const classroomReceipt = EducatorExpenseSourceSchema.shape.expenses.unwrap().element.strict().extend({
+  category: z.literal("classroom"), amount: dollarsAndCents,
+  ordinaryAndNecessary: z.literal(true), qualifyingUse: z.literal(true),
+  healthOrPhysicalEducation: z.literal(false), deductedElsewhere: z.literal(false),
+  itemizedReimbursements: originalZero, itemizedTaxFreeFunding: originalZero,
+});
+const educatorExpenseSchema = EducatorExpenseSourceSchema.omit({ savingsBondReductionMethod: true }).strict().extend({
+  taxYear: supportedYear, accountHolder: z.literal("primary"), sourceFactsConfirmed: z.literal(true),
+  schools: z.array(classroomSchool).length(1), expenses: z.array(classroomReceipt).min(1),
+  reimbursementsNotInWages: originalZero, excludedSavingsBondInterest: originalZero,
+  nontaxableQualifiedTuitionProgramAmount: originalZero, nontaxableCoverdellEarnings: originalZero,
+});
+const educatorSourcesSchema = sourcesSchema.extend({ educatorExpenseSource: educatorExpenseSchema });
+const educatorWorkpaperSchema = workpaperSchema.omit({ onlyOrdinaryWagesAndWithholdingConfirmed: true }).extend({
+  onlyOrdinaryWagesWithholdingAndEducatorExpenseConfirmed: z.literal(true),
+  originalEducatorExpense: z.strictObject({ sourceReference: reference, taxpayerSsn: ssn, record: educatorExpenseSchema }),
+});
+
 export type OrdinaryW2Form1040Sources = z.input<typeof sourcesSchema>;
 export type OrdinaryW2Form1040Workpaper = z.input<typeof workpaperSchema>;
+export type OrdinaryW2EducatorForm1040Sources = z.input<typeof educatorSourcesSchema>;
+export type OrdinaryW2EducatorForm1040Workpaper = z.input<typeof educatorWorkpaperSchema>;
 type OrdinaryW2Form1040Line =
-  | "1a" | "1z" | "9" | "10" | "11a" | "11b" | "12e" | "14" | "15" | "16" | "17" | "18" | "21" | "22" | "23"
+  | "1a" | "1z" | "8" | "9" | "10" | "11a" | "11b" | "12e" | "14" | "15" | "16" | "17" | "18" | "21" | "22" | "23"
   | "24" | "24a" | "24b" | "24c" | "25a" | "25b" | "25c" | "25d" | "26" | "27a" | "28" | "29" | "30" | "31"
   | "32" | "32a" | "32b" | "32c" | "33" | "34" | "35a" | "37";
 export interface OrdinaryW2Form1040Result {
@@ -70,6 +94,11 @@ export interface OrdinaryW2Form1040Result {
     taxTable: RegularIncomeTaxSource;
   };
   lines: Readonly<Partial<Record<OrdinaryW2Form1040Line, string | undefined>>>;
+}
+
+export interface OrdinaryW2EducatorForm1040Result {
+  form1040: OrdinaryW2Form1040Result;
+  schedule1: { lines: Readonly<Record<"9" | "10" | "11" | "25" | "26", string>> };
 }
 
 const specialW2Boxes = [
@@ -88,6 +117,12 @@ function readSources(rawSources: unknown) {
   return sources.data;
 }
 
+function readEducatorSources(rawSources: unknown) {
+  const sources = educatorSourcesSchema.safeParse(rawSources);
+  if (!sources.success) throw new Error("Form 1040 requires the confirmed educator, payroll and classroom receipts.");
+  return sources.data;
+}
+
 function sourceDigest(sources: z.output<typeof sourcesSchema>): string {
   return bytesToHex(sha256(new TextEncoder().encode(JSON.stringify(sources))));
 }
@@ -95,6 +130,11 @@ function sourceDigest(sources: z.output<typeof sourcesSchema>): string {
 /** Bind a privately retained workpaper to the current schema-normalized source facts. */
 export function digestOrdinaryW2Form1040Sources(rawSources: unknown): string {
   return sourceDigest(readSources(rawSources));
+}
+
+/** Bind both the W-2 and educator evidence before preparing the paired calculation. */
+export function digestOrdinaryW2EducatorForm1040Sources(rawSources: unknown): string {
+  return sourceDigest(readEducatorSources(rawSources));
 }
 
 function hasSpecialPayroll(w2: z.output<typeof ordinaryW2Schema>): boolean {
@@ -107,8 +147,34 @@ export function calculateOrdinaryW2Form1040(rawSources: unknown, rawWorkpaper: u
   const sources = readSources(rawSources);
   const workpaper = workpaperSchema.safeParse(rawWorkpaper);
   if (!workpaper.success) throw new Error("Form 1040 requires confirmed originals and each covered credit to equal zero.");
+  return projectOrdinaryW2(sources, workpaper.data, observedThrough);
+}
+
+/** Project an ordinary W-2 with one eligible classroom educator adjustment. */
+export function calculateOrdinaryW2Form1040WithEducatorExpense(
+  rawSources: unknown, rawWorkpaper: unknown, observedThrough: string,
+): OrdinaryW2EducatorForm1040Result {
+  const sources = readEducatorSources(rawSources);
+  const workpaper = educatorWorkpaperSchema.safeParse(rawWorkpaper);
+  if (!workpaper.success) throw new Error("Form 1040 requires confirmed educator and payroll originals and zero other credits.");
+  const form1040 = projectOrdinaryW2(sources, workpaper.data, observedThrough, {
+    source: sources.educatorExpenseSource,
+    original: workpaper.data.originalEducatorExpense,
+  });
+  const adjustment = form1040.lines["10"];
+  return { form1040, schedule1: { lines: { "9": "0", "10": "0", "11": adjustment, "25": "0", "26": adjustment } } };
+}
+
+function projectOrdinaryW2(
+  sources: z.output<typeof sourcesSchema>,
+  originals: Pick<z.output<typeof workpaperSchema>, "taxYear" | "canonicalInputSha256" | "originalW2" | "fullRefundRequested">,
+  observedThrough: string,
+  educator?: {
+    source: z.output<typeof educatorExpenseSchema>;
+    original: z.output<typeof educatorWorkpaperSchema>["originalEducatorExpense"];
+  },
+): OrdinaryW2Form1040Result & { lines: { readonly "10": string } } {
   const { taxpayer, standardDeductionFacts, w2 } = sources;
-  const originals = workpaper.data;
   const { taxYear } = originals;
   if (originals.canonicalInputSha256 !== sourceDigest(sources)) {
     throw new Error("Form 1040 workpaper does not match the current source facts.");
@@ -153,15 +219,39 @@ export function calculateOrdinaryW2Form1040(rawSources: unknown, rawWorkpaper: u
   if (!standard.eligibleForStandardDeduction || standard.additionalBoxes !== 0) {
     throw new Error("Form 1040 requires eligibility for the ordinary base standard deduction.");
   }
-  const ordinaryInput = TaxYearInputSchema.safeParse({ taxpayer, standardDeductionFacts, w2s: [w2] });
+  const ordinaryInput = TaxYearInputSchema.safeParse({
+    taxpayer, standardDeductionFacts, w2s: [w2],
+    ...(educator ? { adjustments: { educatorExpenseSources: [educator.source] } } : {}),
+  });
   if (!ordinaryInput.success) throw new Error("Form 1040 requires valid original payroll data.");
   const medicare = calculateForm8959(ordinaryInput.data, d(0), taxpayer.filingStatus, constants);
   if (!medicare.additionalMedicareTax.isZero() || !medicare.withholdingCredit.isZero()) {
     throw new Error("Form 1040 does not cover additional Medicare tax or withholding.");
   }
 
+  let adjustment = d(0);
+  if (educator) {
+    const { source, original } = educator;
+    if (source.taxYear !== taxYear || original.taxpayerSsn !== employeeId.data ||
+        original.sourceReference === originals.originalW2.sourceReference || JSON.stringify(source) !== JSON.stringify(original.record)) {
+      throw new Error("Form 1040 requires a distinct educator original for the same taxpayer, year and actual record.");
+    }
+    if (source.expenses.some(({ datePaid }) => !isActualDate(datePaid) || !datePaid.startsWith(`${taxYear}-`) || datePaid > observedThrough)) {
+      throw new Error("Form 1040 requires an actual educator paid date in the selected year on or before observation.");
+    }
+    const deduction = calculateEducatorExpensesDeduction(ordinaryInput.data.adjustments, taxpayer.filingStatus, taxYear);
+    adjustment = roundDollar(deduction.amount);
+    if (!deduction.sourceFactsVerified || !adjustment.gt(0)) {
+      throw new Error("Form 1040 educator calculation requires a positive adjustment from eligible original expenses.");
+    }
+    if (taxYear === 2026 && (!deduction.itemizedCalculationComplete || !deduction.itemizedDeduction ||
+        deduction.itemizedDeduction.gt(standard.standardDeduction))) {
+      throw new Error("Form 1040 educator calculation requires the standard deduction after the itemized comparison.");
+    }
+  }
   const reportedWages = roundDollar(wages);
-  const taxable = zeroFloor(reportedWages.minus(standard.standardDeduction));
+  const agi = reportedWages.minus(adjustment);
+  const taxable = zeroFloor(agi.minus(standard.standardDeduction));
   const tax = roundDollar(calculateRegularIncomeTax(taxable, taxpayer.filingStatus, constants));
   const payments = roundDollar(withholding);
   const overpayment = payments.gt(tax) ? payments.minus(tax).toFixed() : undefined;
@@ -174,7 +264,8 @@ export function calculateOrdinaryW2Form1040(rawSources: unknown, rawWorkpaper: u
     taxYear,
     authority: { annualInstructions: taxYear === 2025 ? "final" : "awaiting-final", taxTable: regularIncomeTaxSource(constants) },
     lines: {
-      "1a": income, "1z": income, "9": income, "10": "0", "11a": income, "11b": income,
+      "1a": income, "1z": income, ...(educator ? { "8": "0" } : {}), "9": income,
+      "10": adjustment.toFixed(), "11a": agi.toFixed(), "11b": agi.toFixed(),
       "12e": deduction, "14": deduction, "15": taxable.toFixed(), "16": assessed, "17": "0", "18": assessed,
       "21": "0", "22": assessed, "23": "0",
       ...(taxYear === 2025 ? { "24": assessed, "32": "0" } : { "24a": assessed, "24b": "0", "24c": assessed, "32a": "0", "32b": "0", "32c": "0" }),

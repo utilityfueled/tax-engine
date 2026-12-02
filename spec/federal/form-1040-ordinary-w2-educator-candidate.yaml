@@ -1,0 +1,53 @@
+form: "Schedule 1 / Form 1040"
+fullName: "Single W-2 return with actual classroom educator expenses"
+taxYear: 2026
+irsReference: "https://www.irs.gov/pub/irs-pdf/f1040s1.pdf"
+reviewStatus: "independent-review-pending"
+notes: |
+  This paired calculation covers the ordinary base-standard-deduction single
+  W-2 return plus one positive Schedule 1 educator adjustment, from actual
+  classroom-supply receipts. Use the same final 2025 and provisional 2026
+  authority distinctions as the ordinary W-2 calculation. The final printed
+  Schedule 1 revisions have the same transfer for this fact pattern. This
+  calculation supplies paired lines without generating a PDF or enabling filing.
+lines:
+  - line: "11 sources"
+    description: "Bind the eligible primary teacher, actual school-year hours and paid receipts"
+    formula: |
+      In addition to the ordinary W-2 source requirements, require a confirmed
+      original educator workpaper for the same employee SSN and tax year.
+      Reconcile its complete record, including receipt identities, dates and
+      amounts, to the digest-bound current facts. Require one eligible K–12
+      teacher's school-year record and at least 900 actual hours for the
+      positive deduction. Include only actual checked classroom receipts paid
+      in the selected year by the observation date. Require explicit zero
+      reimbursements and education-benefit offsets and explicit absence of
+      another deduction of the same receipts. Hold other income or adjustments.
+    irsRef: "https://www.irs.gov/pub/irs-pdf/i1040gi.pdf#page=93; https://www.irs.gov/taxtopics/tc458"
+    testRef: "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::holds a changed, future, misbound or unsupported educator record"
+  - line: "11, 26; Form 1040 10"
+    description: "Transfer only the computed and rounded above-the-line educator deduction"
+    formula: |
+      Use the shared educator worksheet to sum verified exact costs and apply
+      the per-educator cap of $300 in 2025 and $350 in 2026. Choose only the
+      ordinary standard-deduction cohort, holding where the eligible 2026
+      remaining itemized educator deduction exceeds the standard deduction.
+      Round the exact allowable amount once. Schedule 1 lines 9, 10 and 25
+      are zero. Lines 11 and 26 equal the allowable amount and transfer to
+      Form 1040 line 10. The separate one-W-2 entry continues to hold this
+      case until the adjustment's own source check is present.
+    irsRef: "https://www.irs.gov/pub/irs-prior/f1040s1--2025.pdf; https://www.irs.gov/pub/irs-pdf/f1040s1.pdf; https://www.irs.gov/pub/irs-drop/rp-25-32.pdf#page=17"
+    testRef: "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::rounds the sum of exact receipts once and holds an itemized result"
+  - line: "Form 1040 11a-b, 15, 16, 37"
+    description: "Recalculate taxable income and settlement after the actual transfer"
+    formula: |
+      Subtract the printed line 10 adjustment from ordinary wages to obtain
+      adjusted gross income. Apply the existing standard deduction and the
+      year-specific Single tax table to taxable income. With $35,000 wages,
+      $1,900.49 of W-2 Box 2 withholding and $410.25 of qualified unreimbursed
+      classroom supplies, the final 2025 result is $34,700 AGI, $18,950 taxable,
+      $2,039 tax and $139 owed. The provisional 2026 result is $34,650 AGI,
+      $18,550 taxable, $1,981 draft tax and $81 owed. The separate 2026
+      public whole-return and filing gates still require qualification.
+    irsRef: "https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=4; https://www.irs.gov/pub/irs-dft/p1040--dft.pdf#page=5"
+    testRef: "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::pairs Schedule 1 and Form 1040 for an actual K–12 teacher in both years"
