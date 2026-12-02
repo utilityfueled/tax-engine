@@ -157,6 +157,13 @@ export function buildOhioSchoolDistrictSource(
 
   }
 
+  // Spec: state/oh-sd-100-district-register.yaml#stale-confirmations. Earned-income districts tax net
+  // self-employment earnings (SD 100 line 30), so any current business original contradicts the confirmation.
+  const crypto = input.cryptoIncome;
+  const selfEmployment = [input.scheduleC !== undefined && 'Schedule C', input.scheduleF !== undefined && 'Schedule F', (input.form1099Nec?.length ?? 0) > 0 && '1099-NEC',
+    (input.form1099K?.length ?? 0) > 0 && '1099-K', (input.scheduleK1?.length ?? 0) > 0 && 'Schedule K-1',
+    crypto !== undefined && (crypto.isMiningBusiness || crypto.isStakingBusiness || crypto.nftTransactions.some(row => row.isBusiness)) && 'business crypto activity'].filter(Boolean);
+  if (selfEmployment.length) fail(`the saved return has ${selfEmployment.join(', ')} originals that contradict the confirmed no self-employment income; net self-employment earnings (SD 100 line 30) need their separate source method`);
   // Presence of any other actual original requires its own method, even a zero.
   const otherArrays = ['form1099Div','form1099B','form1099DA','form1099Nec','form1099Misc','form1099G','form1099OID',
     'formW2G','form1099K','form1099C','form1099SA','form1099Q','formSSA1099','formRRB1099','scheduleK1','scheduleK1Form1041','rentalProperties',

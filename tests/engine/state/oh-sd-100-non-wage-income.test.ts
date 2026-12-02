@@ -4,7 +4,8 @@ import { calculateFederalTax } from '@/engine/federal.js';
 import { buildOhioResidentReturnInput } from '@/engine/state/oh-input-adapter.js';
 import { calculateOhioResidentReturn } from '@/engine/state/oh-return.js';
 import { bindSchoolDistrictFixture, type SchoolDistrictFixtureInput } from '../../fixtures/oh-school-district-sources.js';
-import { hillsdaleToWooster } from '../../fixtures/oh-sd-100-district-register.js';
+import { CryptoIncomeInputSchema, Form1099NecSchema, ScheduleCInputSchema } from '@/models/inputs.js';
+import { crestlineEarned, hillsdaleToWooster, talawandaTraditional } from '../../fixtures/oh-sd-100-district-register.js';
 import { retireeCrestline, retireeTalawanda, reviewerB2, talawandaWithInterest, withInterest } from '../../fixtures/oh-sd-100-non-wage-income.js';
 
 function calculate(input: SchoolDistrictFixtureInput) {
@@ -51,5 +52,19 @@ describe('OH SD non-wage income', () => {
   it.each(rejections)('OH SD non-wage income rejects %s', (_label, build, message) => {
     const input = build();
     expect(() => calculate(input)).toThrow(message);
+  });
+
+  // Spec: state/oh-sd-100-district-register.yaml#stale-confirmations.
+  const selfEmployed: Array<[string, () => SchoolDistrictFixtureInput]> = [
+    ['a Schedule C in the earned-income Crestline district', () => { const f = crestlineEarned(); f.scheduleC = ScheduleCInputSchema.parse({ accountHolder: 'primary', businessName: 'FICTIONAL CRESTLINE REPAIR', accountingMethod: 'cash', grossReceipts: '10000', expenses: {} }); bindSchoolDistrictFixture(f); return f; }],
+    ['a 1099-NEC in the earned-income Crestline district', () => { const f = crestlineEarned(); f.form1099Nec = [Form1099NecSchema.parse({ payer: 'FICTIONAL CLIENT', nonemployeeCompensation: '3000' })]; bindSchoolDistrictFixture(f); return f; }],
+    ['a business crypto mining activity in Crestline', () => { const f = crestlineEarned(); f.cryptoIncome = CryptoIncomeInputSchema.parse({ isMiningBusiness: true }); bindSchoolDistrictFixture(f); return f; }],
+    ['a Schedule C in the traditional Talawanda district', () => { const f = talawandaTraditional(); f.scheduleC = ScheduleCInputSchema.parse({ accountHolder: 'primary', businessName: 'FICTIONAL OXFORD DESIGN', accountingMethod: 'cash', grossReceipts: '10000', expenses: {} }); bindSchoolDistrictFixture(f); return f; }],
+  ];
+  it.each(selfEmployed)('OH SD holds %s beside the confirmed no-self-employment scope', (_label, build) => {
+    const input = build();
+    expect(input.ohioSchoolDistrict.income.noSelfEmploymentIncomeConfirmed).toBe(true);
+    // The Ohio IT residency source holds a Schedule C or F first with its own message; the SD source holds the rest.
+    expect(() => calculate(input)).toThrow(/contradict the confirmed no self-employment income|confirmed no business income conflicts with the Schedule C or Schedule F originals/);
   });
 });
