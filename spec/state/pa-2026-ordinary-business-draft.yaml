@@ -1,0 +1,79 @@
+form: "PA-2026-Ordinary-Business-Draft"
+fullName: "State-only 2026 PA-40 draft for a full-year resident's ordinary PA Schedule C"
+taxYear: 2026
+reference: "https://www.palegis.us/statutes/unconsolidated/law-information/view-statute?txtType=PDF&SessYr=1971&SessInd=0&ActNum=0002."
+reviewStatus: "Provisional, non-filing state-only draft; the 2026 PA-40, its instructions and schedules are unpublished as of 2026-12-02"
+notes: |
+  Authority relied on, settled law only:
+  - Rate: Tax Reform Code of 1971 (Act 2 of 1971) section 302(a), compiled text
+    PDF page 118, "a tax upon each dollar of income received by that resident ...
+    at the rate of three and seven hundredths per cent" (no sunset); PA DoR
+    "Personal Income Tax Rates" page "2004 - Present 3.07%"; REV-413 (I) IN 04-25
+    (headed 2026) page 1, "multiplying ... by 3.07 percent (0.0307)".
+  - Net profits: TRC section 303(a)(2), PDF pages 119-120, "The net income from the
+    operation of a business, profession, or other activity, after provision for all
+    costs and expenses incurred in the conduct thereof, determined either on a cash
+    or accrual basis ... but without deduction of taxes based on income."
+  - Schedule SP: TRC section 304(d)(1)-(2), PDF pages 127-128, $6,500 unmarried base,
+    90 percent down to 10 percent "if not in excess of" each further $250, not indexed.
+  - Layout and line numbers: 2025 PA-40 (PA-40 IN 04-25) and PA Schedule C revision
+    PA-40 C (EX) 03-26 (undated year box) used as a PROVISIONAL 2026 layout only.
+    Whole-dollar rounding carried from PA-40 IN 04-25 page 4, "Eliminate any amount
+    less than $0.50 and increase any amount that is $0.50 or more to the next highest
+    dollar" (provisional for 2026).
+  The 2026 state-only draft keeps readiness.filingEligible false and the
+  final-2026-forms-unqualified blocker. No export or filing path is opened.
+lines:
+  - line: "schedule-c-admission"
+    description: "Admit one complete 2025-method Schedule C for a full-year PA resident in the 2026 state-only draft"
+    formula: |
+      Replay the unchanged 2025 PA ordinary business source method with actual 2026
+      originals: current federal Schedule C (cash method, no COGS/inventory, no other
+      income, no home office), every Form 1099-NEC original reconciled to dated receipts,
+      a complete manual cashbook, and dated expense receipts in the supported cost classes
+      (advertising, office expense, supplies, travel, meals, utilities, other expenses).
+      PA Schedule C rounds each line half-up to whole dollars, line 38 sums the rounded
+      lines 6-37 and line 39 = line 5 - line 38; PA-40 line 4 = line 39, line 9 sums the
+      positive classes and line 12 = round(line 11 x 0.0307). Meals count at 100 percent
+      on line 31. Schedule SP line 1 = PA-40 line 9.
+      Example: receipts 28,750.00 + 19,400.00 + 6,215.50 = 54,365.50 -> 54,366; expenses
+      1,180 + round(438.27)=438 + 640 + 1,476 = 3,734; line 39 = 50,632 (not the unrounded
+      50,631.23). With 75,000 of wages, line 9 = 125,632 and line 12 = 3,856.9024 -> 3,857.
+      The draft requires a full-year resident with one continuous PA domicile period,
+      every operating location in PA, no pending other-state account, filing choice S
+      and no other special source or payment method.
+    sources:
+      - "TRC 1971 section 303(a)(2), compiled PDF pages 119-120"
+      - "TRC 1971 section 302(a), compiled PDF page 118"
+      - "PA-40 C (EX) 03-26 and PA-40 C IN (EX+) 03-26, provisional 2026 layout"
+      - "PA-40 IN 04-25 page 4 Rounding Numbers, provisional 2026 rule"
+    testRef: "tests/engine/state/pa-2026-ordinary-business-draft.test.ts::PA2026 resident Schedule C draft composes the hand-derived Schedule C and PA-40 lines"
+  - line: "unsupported-cost-classes"
+    description: "Cost classes the 2025 method rejects stay rejected in 2026"
+    formula: |
+      Insurance, legal and professional fees, dues and publications, telephone,
+      depreciation and every other class outside the supported set require their
+      separately sourced deduction method and throw. Inventory/COGS, accrual method,
+      unconfirmed cash method, an operating location outside PA and a business loss
+      also throw. A loss is held because federal EIC earned income includes net
+      self-employment earnings, so a loss could lower earned income below wages and
+      the wage-only EIC proof would no longer hold.
+    testRef: "tests/engine/state/pa-2026-ordinary-business-draft.test.ts::PA2026 Schedule C draft rejects the %s cost class the 2025 method rejects"
+    testRefs:
+      - "tests/engine/state/pa-2026-ordinary-business-draft.test.ts::PA2026 Schedule C draft rejects %s"
+  - line: "eic-dependency"
+    description: "The Working Pennsylvanians Tax Credit stays zero only when wages alone prove the completed federal EIC phaseout"
+    formula: |
+      IRC section 32(a)(2) limits the credit by the excess of the greater of AGI or
+      earned income over the phaseout amount. With nonnegative business net, earned
+      income is at least W-2 Box 1 wages, so W-2 wages strictly greater than 70,244
+      (largest completed 2026 phaseout, Rev. Proc. 2025-32 section 4.06) give EIC 0 and
+      WPTC 0. Otherwise the draft rejects; no draft 2026 federal EIC table is used.
+    testRef: "tests/engine/state/pa-2026-ordinary-business-draft.test.ts::PA2026 Schedule C draft still requires the high-wage EIC proof"
+  - line: "residency-scope"
+    description: "Part-year and nonresident Schedule C holders stay rejected in the 2026 draft"
+    formula: |
+      An inbound mover or a full-year nonresident with complete Schedule C originals
+      throws until a 2026 part-year or nonresident business allocation method is
+      qualified. The code 7 pension row keeps rejecting.
+    testRef: "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA 2026 draft holds a %s for the %s shape"

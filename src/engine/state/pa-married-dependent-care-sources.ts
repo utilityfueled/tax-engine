@@ -32,21 +32,23 @@ export function calculatePAMarriedDependentSources(input:TaxYearInput,sources:PA
  return indices.size;
 }
 /** Called only after the married composer validates both household and W2 originals. */
-export function calculatePAMarriedCareSources(input:TaxYearInput,sources:PAMarriedOrdinarySources,federal:TaxReturnResult,asOf:string):ScheduleDCResult|undefined{
+export function calculatePAMarriedCareSources(input:TaxYearInput,sources:PAMarriedOrdinarySources,federal:TaxReturnResult|undefined,asOf:string):ScheduleDCResult|undefined{
  const care=sources.care;
  const Money=Decimal.clone({precision:ordinarySourcePrecision(input,sources),rounding:Decimal.ROUND_HALF_UP});
  const money=(value:unknown):Decimal=>{if(typeof value!=='string'||!/^\d+(\.\d+)?$/.test(value))return fail('actual nonnegative amount is missing; known zero must be explicit');const n=new Money(value);if(!n.isFinite())return fail('actual amount is nonfinite');return n;};
  if(!care){
-  if(sources.coverage.allCareExpensesAndEmployerBenefitsKnownNoneConfirmed!==true||input.dependentCare!==undefined||input.dependentCareBenefits!==undefined||input.w2s.some(w=>!money(w.box10DependentCareBenefits).isZero())||federal.form2441?.credit.gt(0))return fail('complete actual care sources are required instead of known-none');
+  if(sources.coverage.allCareExpensesAndEmployerBenefitsKnownNoneConfirmed!==true||input.dependentCare!==undefined||input.dependentCareBenefits!==undefined||input.w2s.some(w=>!money(w.box10DependentCareBenefits).isZero())||federal?.form2441?.credit.gt(0))return fail('complete actual care sources are required instead of known-none');
   return undefined;
  }
  ref(care.sourceReference);
  if(care.allCarePaymentSourcesReviewedConfirmed!==true||care.allEmployerBenefitsIncludedConfirmed!==true)return fail('complete actual payment and employer-benefit source review is required');
  if(care.status==='no_qualifying_expenses'){
-  if(sources.coverage.allCareExpensesAndEmployerBenefitsKnownNoneConfirmed!==true||care.payerAssignments.length||care.careSources!==undefined||care.originalCarePayments.length||input.dependentCare!==undefined||input.dependentCareBenefits!==undefined||input.w2s.some(w=>!money(w.box10DependentCareBenefits).isZero())||federal.form2441?.credit.gt(0))return fail('no-expense status contradicts retained care or benefit originals');
+  if(sources.coverage.allCareExpensesAndEmployerBenefitsKnownNoneConfirmed!==true||care.payerAssignments.length||care.careSources!==undefined||care.originalCarePayments.length||input.dependentCare!==undefined||input.dependentCareBenefits!==undefined||input.w2s.some(w=>!money(w.box10DependentCareBenefits).isZero())||federal?.form2441?.credit.gt(0))return fail('no-expense status contradicts retained care or benefit originals');
   return undefined;
  }
  if(sources.coverage.allCareExpensesAndEmployerBenefitsKnownNoneConfirmed!==false||care.status!=='actual_expenses')return fail('actual care status is unknown');
+ // Spec: state/pa-2026-married-ordinary-draft.yaml. Schedule DC needs the federal Form 2441 credit.
+ if(!federal)return fail('actual married care requires the full federal Form 2441 calculation');
  const parsed=PAOrdinaryCareSourcesSchema.safeParse(care.careSources);if(!parsed.success)return fail('complete actual care source packet is required');const source=parsed.data,y=input.taxpayer.taxYear,c=input.dependentCare;
  if(source.sourceTaxYear!==y||source.sourceFactsConfirmed!==true)return fail('confirm the actual current-year care originals');ref(source.sourceReference);
  if(!c||stable(source.originalDependentCare)!==stable(c))return fail('current care originals differ from the retained snapshot');

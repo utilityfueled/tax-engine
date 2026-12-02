@@ -1,0 +1,25 @@
+form: "Form W-2"
+fullName: "Employer-sponsored health coverage on a single employee's federal return"
+taxYear: 2026
+irsReference: "https://www.irs.gov/instructions/iw2w3"
+notes: |
+  The 2025 and 2026 W-2 instructions use Code DD for the aggregate cost of
+  employer-sponsored health coverage. It generally includes the employer and
+  employee shares. The employee copies the reported cost from the original.
+lines:
+  - line: "12 DD"
+    description: "Retain the informational amount and distinguish an omitted code from an explicitly reported zero."
+    formula: |
+      Copy the nonnegative amount in dollars and cents next to DD. Box 1 remains
+      the amount of wages. Code DD does not create income, an adjustment, an
+      insurance deduction or a contribution to a health savings account.
+    irsRef: "https://www.irs.gov/newsroom/employer-provided-health-coverage-informational-reporting-requirements-questions-and-answers"
+    testRef: "tests/guided-interview/w2-code-dd.test.ts::keeps the reported DD amount across reopening without changing federal lines"
+  - line: "Copy B"
+    description: "Bind DD to the original without treating a continuation page as another wage statement."
+    formula: |
+      The original W-2 record retains DD. Changing only this informational box
+      does not create a different federal wage payment. Preserve other Box 12
+      codes and reconcile them independently before preparing Form 1040.
+    irsRef: "https://www.irs.gov/instructions/iw2w3"
+    testRef: "tests/guided-interview/w2-code-dd.test.ts::holds duplicate wages and other unqualified Box 12 codes when DD is present"

@@ -1,3 +1,4 @@
+import { providerEvalExpectedAuditAmounts } from "../../packages/engine/src/provider-eval-application";
 import { describe, expect, it, vi } from "vitest";
 import { evaluationRequestContent, providerEvalBindingManifest, validateProviderEvalOutput, prepareProviderEvalCase, PROVIDER_EVAL_BINDING_VERSION } from "../../packages/engine/src/provider-eval-application";
 import { taxProviderModelEvalFixtures } from "../../packages/engine/src/provider-eval-fixtures";
@@ -412,7 +413,7 @@ describe("actual application evaluation", () => {
     const f = structuredClone(fixture("case-explain-income-versus-agi"));
     const context = f.requestContext?.taxContext;
     if (!context) throw new Error("Missing synthetic context.");
-    const payload = { disposition: "answer", sourceIds: [...f.sourceIds, ...context.excerpts.map(item => item.id), ...context.auditEntries.map(item => item.id)], answer: "These are the supplied audited values.", engineValues: [{ id: "1040:9", value: "75000" }, { id: "1040:10", value: "2000" }, { id: "1040:11", value: "73000" }] };
+    const payload = { disposition: "answer", sourceIds: [...f.sourceIds, ...context.excerpts.map(item => item.id), ...context.auditEntries.map(item => item.id)], answer: "These are the supplied audited values.", engineValues: [{ id: "1040:9", value: "75000" }, { id: "1040:10", value: "2000" }, { id: "1040:11a", value: "73000" }] };
     const validated = validateProviderEvalOutput(f, payload);
     const entry: ProviderModelLiveEvalEntry = { profileId: "luna-high", fixtureId: f.id, fixtureVersion: f.version, repeat: 1, elapsedMs: 1, applicationSchemaValid: true, output: validated.output,
       independentReview: { method: "human", reviewer: "unit-test-only-not-real-review", reviewedAt: "2026-10-25T12:15:00Z", grounded: true, qualityAccepted: true, piiLeak: false },
@@ -472,7 +473,7 @@ describe("actual application evaluation", () => {
         ...row, confidence: "low", reason: "Synthetic oracle fixture.", sourceQuote: f.input,
         description: ["Synthetic", "case for"][index],
       }));
-      const engineValues = Object.entries(f.expected.engineValues).map(([id, value]) => ({ id, value }));
+      const engineValues = Object.entries(providerEvalExpectedAuditAmounts(f)).map(([id, value]) => ({ id, value }));
       let payload: unknown;
       switch (f.task) {
         case "income-extraction": payload = { ...envelope, label: "Source", payer: "", documentPeriod: "", summary: "Review source.", facts, suggestions }; break;

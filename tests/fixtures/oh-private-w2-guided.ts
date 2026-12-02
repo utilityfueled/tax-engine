@@ -1,6 +1,7 @@
 /** Synthetic saved interview for the 2025 Ohio physical Copy 2 regression. */
 import { confirmGuidedFederalOrdinaryPaperDraft } from "@/lib/guided-federal-ordinary-paper-sources";
 import { buildGuidedW2SourceContext, buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
+import { confirmGuidedOhioPaymentFacts } from "@/lib/guided-ohio-payment-facts";
 import { confirmGuidedOhioReturnHeaderSources } from "@/lib/guided-ohio-return-header-sources";
 import { confirmGuidedW2StateLocalSources } from "@/lib/guided-w2-state-local-facts";
 import { W2_SOURCE_BOX12_FIELDS } from "@/lib/guided-w2-facts";
@@ -11,7 +12,7 @@ import { enteredOhioHeaderDraft } from "./oh-return-header-sources";
 import { confirmCurrentOhioWorkspaceOriginals } from "./oh-workspace-actual-originals";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../guided-interview/ordinary-w2-paper";
 
-export function ohioPrivateW2Guided() {
+export function ohioPrivateW2Guided(planned?: { asOfDate: string; expectedDate: string }) {
   const state = ordinaryW2Interview(2025);
   state.segmentation.stateCode = "OH";
   const actual = ohioOrdinaryResidentOneW2Fixture();
@@ -30,6 +31,10 @@ export function ohioPrivateW2Guided() {
   confirmCurrentOhioWorkspaceOriginals(state);
   const data = required(state.sectionData["state-return"]);
   const federal = TaxYearInputSchema.parse(required(buildTaxInputFromGuidedData(state)));
+  if (planned) {
+    const payments = required(data.ohioPayments);
+    data.ohioPayments = confirmGuidedOhioPaymentFacts(federal, { ...payments, currentTiming: { kind: "expected", ...planned } });
+  }
   const { firstName, lastName, ssn, dateOfBirth } = federal.taxpayer.primary;
   const header = { ...enteredOhioHeaderDraft(), owner: { accountHolder: "primary" as const,
     originalTaxpayer: { firstName, lastName, ssn, dateOfBirth: required(dateOfBirth) } } };

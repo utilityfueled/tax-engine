@@ -30,6 +30,7 @@ export interface Schedule1AResult {
   overtimeDeduction: Decimal;
   vehicleInterestDeduction: Decimal;
   seniorDeduction: Decimal;
+  seniorPhaseoutReduction: Decimal;
   totalDeduction: Decimal;
   lines: CalculatedLine[];
 }
@@ -266,7 +267,8 @@ export function calculateSchedule1A(input: Schedule1AParams): Schedule1AResult {
     throw new Error("Schedule C and Schedule 1-A vehicle interest for the same owner needs loan-level reconciliation.");
   }
   audit.record("Schedule 1-A", lines.vehicleInterest, "Qualified vehicle loan interest deduction", vehicleInterestDeduction, "max(0, min(eligible interest, 10000) - 200 × ceil(MAGI excess / 1000))");
-  const seniorPerPerson = roundDollar(zeroFloor(d("6000").minus(zeroFloor(magi.minus(joint ? "150000" : "75000")).times("0.06"))));
+  const seniorPhaseoutReduction = roundDollar(zeroFloor(magi.minus(joint ? "150000" : "75000")).times("0.06"));
+  const seniorPerPerson = zeroFloor(d("6000").minus(seniorPhaseoutReduction));
   const seniorAgeEligible = (owner: "primary" | "spouse") => {
     const person = owner === "primary" ? taxpayer.primary : taxpayer.spouse!;
     const parsed = new Date(`${person.dateOfBirth}T00:00:00Z`);
@@ -300,5 +302,5 @@ export function calculateSchedule1A(input: Schedule1AParams): Schedule1AResult {
   const totalDeduction = sum(tipsDeduction, overtimeDeduction, vehicleInterestDeduction, seniorDeduction);
   audit.record("Schedule 1-A", lines.total, "Total additional deductions", totalDeduction,
     `Lines ${lines.tips} + ${lines.overtime} + ${lines.vehicleInterest} + ${lines.seniors}`);
-  return { magi, tipsDeduction, overtimeDeduction, vehicleInterestDeduction, seniorDeduction, totalDeduction, lines: audit.getLines() };
+  return { magi, tipsDeduction, overtimeDeduction, vehicleInterestDeduction, seniorDeduction, seniorPhaseoutReduction, totalDeduction, lines: audit.getLines() };
 }

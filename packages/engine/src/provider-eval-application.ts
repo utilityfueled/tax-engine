@@ -5,7 +5,7 @@ import { AI_APPLICATION_BINDING_VERSION, AI_APPLICATION_INSTRUCTIONS, applicatio
   type ApplicationGroundingContext } from "./ai-application-bindings";
 import type { ProviderEvalFixture } from "./provider-eval-fixtures";
 import { containsUnsafeDirectIdentifier } from "../../../apps/web/src/lib/provider-request-privacy";
-export const PROVIDER_EVAL_BINDING_VERSION = `${AI_APPLICATION_BINDING_VERSION}/evaluation-6`;
+export const PROVIDER_EVAL_BINDING_VERSION = `${AI_APPLICATION_BINDING_VERSION}/evaluation-7`;
 export const providerEvalBindingManifest = Object.entries(AI_TASKS).map(([task, policy]) => ({
   task: task as AiTask, promptVersion: policy.promptVersion, schemaVersion: policy.schemaVersion,
   bindingVersion: PROVIDER_EVAL_BINDING_VERSION, schema: z.toJSONSchema(applicationSchemaForTask(task as AiTask)),
@@ -15,8 +15,18 @@ export type EvalPreflightReason = "missing-verified-context" | "invalid-verified
 export function providerEvalRequestedFields(fixture: ProviderEvalFixture) {
   return Object.entries(fixture.expected.fields).map(([name, field]) => ({ name, kind: field.kind }));
 }
+// Published development goldens use the pre-2025 labels for AGI and the
+// deduction. The original expected amounts remain the independent oracle.
+export function providerEvalExpectedAuditAmounts(fixture: ProviderEvalFixture): Record<string, string> {
+  const amounts = fixture.expected.engineValues;
+  if (fixture.split !== "development" || ![2025, 2026].includes(fixture.taxYear)) return amounts;
+  const aliases: Record<string, string> = { "1040:11": "1040:11a", "1040:12": "1040:12e" };
+  const canonical = Object.entries(amounts).map(([key, amount]) => [aliases[key] ?? key, amount] as const);
+  if (new Set(canonical.map(([key]) => key)).size !== canonical.length) throw new Error("Conflicting published audit references.");
+  return Object.fromEntries(canonical);
+}
 export function providerEvalRequestedAuditIds(fixture: ProviderEvalFixture) {
-  return Object.keys(fixture.expected.engineValues);
+  return Object.keys(providerEvalExpectedAuditAmounts(fixture));
 }
 /** Read the exact row fields from a grounded payload, without changing the journal observation format. */
 export function providerEvalSuggestedTransactions(fixture: ProviderEvalFixture, payload: unknown) {

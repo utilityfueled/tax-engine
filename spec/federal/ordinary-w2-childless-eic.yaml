@@ -1,0 +1,22 @@
+form: "Form 1040, single worker with no qualifying children and one W-2"
+taxYear: 2026
+irsReference: "https://www.irs.gov/publications/p596"
+notes: |
+  The final 2025 Publication 596, Rules 1–7 and 10–15 and Worksheet A, provides the 2025 control.
+  The November 24, 2026 draft Form 1040 instructions supply the provisional EIC table. The August 20
+  draft Schedule 3-A must accompany the private 2026 test packet. Final 2026 instructions, EIC table
+  and Schedule 3-A are outstanding as of December 2, 2026. Neither scenario enables public filing.
+lines:
+  - line: "Form 1040 27a"
+    description: "Claimant eligibility and the annual zero-child EIC table"
+    formula: "Require a single, adult age-eligible claimant with no dependents or qualifying children, a timely employment-valid SSN, U.S. main home for more than half of the year, no qualifying-child-of-another status, complete negative IRS disallowance and allowance records, and one ordinary W-2. Confirm zero investment income including nontaxable interest, no foreign earnings/Form 2555, and all wages eligible. Use existing EIC eligibility, history and annual table rules. In the $15,000–$15,049 interval, childless Single credit is $312 final 2025 or $345 draft 2026."
+    testRef: "tests/apps/web/ordinary-w2-childless-eic.test.ts::checks the childless claimant and actual IRS history before allowing the earned income credit"
+  - line: "Form 1040 32, 33, 34 and 35a"
+    description: "Refund $500 of withholding plus the allowed refundable earned income credit"
+    formula: "At $15,000 wages for the single standard deduction the tax is zero. The final 2025 credit and refund are $312 and $812. The provisional 2026 credit and refund are $345 and $845 with an affirmative complete federal public benefit election and U.S. citizenship. Fresh refund-election data is needed after reopening."
+    testRef: "tests/apps/web/ordinary-w2-childless-eic.test.ts::prints the annual EIC, total payments and refund on the saved single worker return"
+  - line: "2026 Schedule 3-A 1a, 1b, 2, 3, 4, 5, 6, 7, 8"
+    description: "Original return for citizen who elects to receive the full federal public benefit"
+    formula: "1a = 1040 line 32a. 1b = 1040 line 31. 2 = 1a minus 1b. 3 = 1040 line 24a. 4 = Schedule 2 line 20. 5 = 3 minus 4. 6 = positive part of 2 minus 5. Confirm the line 7 receive election and line 8 citizen status on original records when a benefit exists. Enter 0 on line 8 and 1040 line 32b. Line 32c equals 32a. Preserve all draft warnings on the annual private attachment."
+    irsRef: "https://www.irs.gov/pub/irs-dft/f1040s3a--dft.pdf"
+    testRef: "tests/apps/web/ordinary-w2-childless-eic.test.ts::prints the annual EIC, total payments and refund on the saved single worker return"

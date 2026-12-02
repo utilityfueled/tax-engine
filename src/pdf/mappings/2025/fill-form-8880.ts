@@ -15,42 +15,8 @@ import {
   setCurrencyField,
 } from "../../pdf-utils.js";
 
-// ─── PDF Field Name Helpers ────────────────────────────────────────────────
-
-const p1 = (n: string) => `topmostSubform[0].Page1[0].${n}`;
-const tbl = (row: string, n: string) =>
-  `topmostSubform[0].Page1[0].Table_Ln1-6[0].${row}.${n}`;
-
-// ─── Field Mapping ─────────────────────────────────────────────────────────
-// Verified against 2025 Form 8880 fillable PDF debug labels.
-
-export const FORM_8880_FIELDS = {
-  // ── Header ──
-  name: p1("f1_1[0]"),
-  ssn: p1("f1_2[0]"),
-
-  // ── Lines 1–6: Table with (a) You and (b) Your spouse columns ──
-  line1a: tbl("BodyRow1[0]", "f1_3[0]"),   // Traditional/Roth IRA + ABLE contributions (You)
-  line1b: tbl("BodyRow1[0]", "f1_4[0]"),   // Traditional/Roth IRA + ABLE contributions (Spouse)
-  line2a: tbl("BodyRow2[0]", "f1_5[0]"),   // Elective deferrals to 401(k), 403(b), etc. (You)
-  line2b: tbl("BodyRow2[0]", "f1_6[0]"),   // Elective deferrals (Spouse)
-  line3a: tbl("BodyRow3[0]", "f1_7[0]"),   // Add lines 1 and 2 (You)
-  line3b: tbl("BodyRow3[0]", "f1_8[0]"),   // Add lines 1 and 2 (Spouse)
-  line4a: tbl("BodyRow4[0]", "f1_9[0]"),   // Certain distributions received (You)
-  line4b: tbl("BodyRow4[0]", "f1_10[0]"),  // Certain distributions received (Spouse)
-  line5a: tbl("BodyRow5[0]", "f1_11[0]"),  // Line 3 minus line 4 (You)
-  line5b: tbl("BodyRow5[0]", "f1_12[0]"),  // Line 3 minus line 4 (Spouse)
-  line6a: tbl("BodyRow6[0]", "f1_13[0]"),  // Smaller of line 5 or $2,000 (You)
-  line6b: tbl("BodyRow6[0]", "f1_14[0]"),  // Smaller of line 5 or $2,000 (Spouse)
-
-  // ── Lines 7–12: Computation ──
-  line7: p1("f1_15[0]"),   // Add lines 6a and 6b
-  line8: p1("f1_16[0]"),   // AGI (Form 1040, line 11)
-  line9: p1("f1_17[0]"),   // Applicable decimal amount from rate table
-  line10: p1("f1_18[0]"),  // Multiply line 7 by line 9
-  line11: p1("f1_19[0]"),  // Tax liability limitation
-  line12: p1("f1_20[0]"),  // Credit (smaller of line 10 or line 11)
-} as const;
+import { FORM_8880_FIELDS } from "../saver-credit-fields.js";
+export { FORM_8880_FIELDS };
 
 // ─── Fill Logic ────────────────────────────────────────────────────────────
 

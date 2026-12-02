@@ -1,0 +1,12 @@
+form: Form 1040 with traditional employer 401(k) deferrals from one W-2
+taxYear: 2026
+irsReference: https://www.irs.gov/taxtopics/tc424
+lines:
+  - line: "1a, 15 and 37"
+    description: Confirm ordinary pretax deferrals on the employee's W-2 against the employer's plan records.
+    formula: Bind the verified non-SIMPLE plan type, one-plan confirmation, annual elective deferral amount, absence of corrections and source reference to this original W-2. After reopening, use the Box 1 taxable wage amount without any additional deduction. Use the existing current-year contribution limit, credit eligibility and final 2025 or provisional 2026 table.
+    testRef: "tests/apps/web/ordinary-w2-traditional-401k.test.ts::reopens the one-plan W-2 and prints its taxable wages without a second deduction"
+  - line: "eligibility"
+    description: Hold additional plans and income, stale or inconsistent plan facts, excess contributions and a possible retirement savings contributions credit.
+    formula: Reject a change to the plan record, taxpayer or wages until the updated original is confirmed. Only expose these private plan details locally. At or below the applicable Form 8880 cutoff a different calculation is required.
+    testRef: "tests/apps/web/ordinary-w2-traditional-401k.test.ts::holds incomplete plan records and taxpayers who need a different retirement worksheet"

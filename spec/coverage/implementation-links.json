@@ -3,6 +3,200 @@
   "purpose": "Explicit implementation traceability; not legal review, scenario qualification, filing readiness or e-file support.",
   "entries": [
     {
+      "key": "federal/ordinary-w2-student-loan-interest",
+      "enginePath": "src/engine/forms/student-loan-interest.ts",
+      "packetPath": "src/pdf/single-educator-schedule-1.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-w2-student-loan.test.ts::reopens the source-confirmed student loan and prepares both official forms"
+      ],
+      "note": "Carries the eligible borrower’s net interest from original lender and assistance records to Schedule 1 and Form 1040."
+    },
+    {
+      "key": "federal/ordinary-w2-dependent-student",
+      "enginePath": "src/engine/forms/ordinary-dependent-student.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-dependent-student.test.ts::reopens the claimed student wage return and reconciles original earnings",
+        "tests/apps/web/ordinary-dependent-student.test.ts::prints the student's own dependent checkbox and withholding refund"
+      ],
+      "note": "Uses the claimable worker’s earned-income deduction and marks the taxpayer box on the annual Form 1040."
+    },
+    {
+      "key": "federal/ordinary-w2-health-coverage",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/guided-interview/w2-code-dd.test.ts::keeps the reported DD amount across reopening without changing federal lines",
+        "tests/guided-interview/w2-code-dd.test.ts::holds duplicate wages and other unqualified Box 12 codes when DD is present"
+      ],
+      "note": "Retains the reported Code DD amount and original Copy B while keeping the employer coverage cost out of taxable wages."
+    },
+    {
+      "key": "federal/ordinary-head-household-refundable-child",
+      "enginePath": "src/engine/forms/ordinary-refundable-child.ts",
+      "packetPath": "src/pdf/ordinary-family-schedule-8812.ts",
+      "testRefs": [
+        "tests/engine/forms/head-household-child.test.ts::reconciles one child's earned income and additional child tax credits"
+      ],
+      "note": "Connects the one-child EIC and additional child credit to Schedule EIC, Schedule 8812 and Form 1040."
+    },
+    {
+      "key": "federal/ordinary-w2-senior-paper",
+      "enginePath": "src/engine/forms/ordinary-w2-senior.ts",
+      "packetPath": "src/pdf/ordinary-qualified-overtime-schedule-1a.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-w2-senior-paper.test.ts::reconciles January 1, source dates, identity and single-filer phaseout",
+        "tests/apps/web/ordinary-w2-senior-paper.test.ts::prints the independently sourced age allowance and senior deduction after reopening"
+      ],
+      "note": "Checks age, filing status and modified AGI, then prints the age allowance and enhanced senior deduction on their separate annual lines."
+    },
+    {
+      "key": "federal/ordinary-w2-qualified-overtime",
+      "enginePath": "src/engine/forms/schedule-1-a-return.ts",
+      "packetPath": "src/pdf/ordinary-qualified-overtime-schedule-1a.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-w2-qualified-overtime.test.ts::reconciles qualified premium to the employer, dated annual evidence and W-2",
+        "tests/apps/web/ordinary-w2-qualified-overtime.test.ts::prints the annual overtime schedule, taxable income, tax and refund after reopening"
+      ],
+      "note": "Reconciles the FLSA premium to payroll records and the annual Schedule 1-A."
+    },
+    {
+      "key": "federal/ordinary-w2-qualified-dividend-paper",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-qualified-dividend-worksheet.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::prints the source-confirmed ordinary and qualified portions and worksheet tax"
+      ],
+      "note": "Reconciles the eligible portion against the payer statement and prints the taxpayer worksheet separately."
+    },
+    {
+      "key": "federal/ordinary-w2-childless-eic",
+      "enginePath": "src/engine/forms/ordinary-w2-childless-eic.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-w2-childless-eic.test.ts::checks the childless claimant and actual IRS history before allowing the earned income credit",
+        "tests/apps/web/ordinary-w2-childless-eic.test.ts::prints the annual EIC, total payments and refund on the saved single worker return"
+      ],
+      "note": "Checks the childless claimant and earned income credit; includes the draft Schedule 3-A election on the provisional 2026 copy."
+    },
+    {
+      "key": "federal/ordinary-w2-alternative-minimum-tax-check",
+      "enginePath": "src/engine/forms/ordinary-w2-minimum-tax.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::checks alternative minimum tax and the computation worksheet for higher ordinary wages"
+      ],
+      "note": "The wage-only return screens documented Form 6251 facts and shows the tax computation worksheet method above its threshold."
+    },
+    {
+      "key": "federal/ordinary-bank-interest-schedule-b-paper",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-bank-interest-schedule-b.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-bank-interest-paper.test.ts::attaches the identified Schedule B only above the exact threshold",
+        "tests/apps/web/ordinary-bank-interest-paper.test.ts::requires actual annual foreign account and trust answers above the threshold"
+      ],
+      "note": "One confirmed domestic bank payer above $1,500 with explicit Part III answers."
+    },
+    {
+      "key": "federal/ordinary-w2-saver-credit-paper",
+      "enginePath": "src/engine/forms/form-8880.ts",
+      "packetPath": "src/pdf/ordinary-w2-saver-credit-paper.ts",
+      "testRefs": [
+        "tests/pdf/ordinary-w2-saver-credit-paper.test.ts::prints the actual annual filing cells and separates the retained credit-limit worksheet in %i",
+        "tests/pdf/ordinary-w2-paper-1040.test.ts::prints the Saver's Credit through Form 1040 line 20 and the confirmed refund with both identified filing attachments"
+      ],
+      "note": "Identified filing attachments and a separate taxpayer records worksheet."
+    },
+    {
+      "key": "federal/guided-ordinary-w2-saver-credit",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-w2-saver-credit.test.ts::requires complete observed distribution records and fresh original credit facts",
+        "tests/apps/web/ordinary-w2-saver-credit.test.ts::prints the reopened credit return and its attachments with the confirmed refund election"
+      ],
+      "note": "Source evidence for the distribution period travels with the reopened return."
+    },
+    {
+      "key": "federal/ordinary-w2-saver-credit",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::reconciles the Saver's Credit through Schedule 3 to the refund"
+      ],
+      "note": "Transfers reconciled Form 8880 and Schedule 3 to the single worker’s Form 1040."
+    },
+    {
+      "key": "federal/guided-ordinary-w2-traditional-401k",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-w2-traditional-401k.test.ts::reopens the one-plan W-2 and prints its taxable wages without a second deduction",
+        "tests/apps/web/ordinary-w2-traditional-401k.test.ts::holds incomplete plan records and taxpayers who need a different retirement worksheet"
+      ],
+      "note": "Reopens the separately confirmed plan statement and original W-2."
+    },
+    {
+      "key": "federal/ordinary-w2-traditional-401k",
+      "enginePath": "src/engine/forms/ordinary-w2-traditional-401k.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::retains box 1 wages for a confirmed traditional 401(k) deferral"
+      ],
+      "note": "Single traditional non-SIMPLE plan with a zero income-based Saver’s Credit rate."
+    },
+    {
+      "key": "federal/guided-ordinary-unemployment-paper",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-unemployment-paper.test.ts::reconciles the current unemployment original before preparing either form",
+        "tests/apps/web/ordinary-unemployment-paper.test.ts::prepares the identified 1040 and Schedule 1 from a reopened unemployment interview"
+      ],
+      "note": "Saved W-2 and government benefit sources flow to the annual Form 1040 and Schedule 1."
+    },
+    {
+      "key": "federal/form-1040-joint-two-children",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/engine/forms/joint-two-children.test.ts::reconciles both child originals and the two-child EIC boundary",
+        "tests/engine/forms/joint-two-children.test.ts::transfers the two-child Schedule 8812 credit"
+      ],
+      "note": "Two independently verified qualifying children and the joint Schedule 8812."
+    },
+    {
+      "key": "federal/form-1040-head-household-child",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/engine/forms/head-household-child.test.ts::requires more than half the actual eligible household costs",
+        "tests/engine/forms/head-household-child.test.ts::uses the head of household deduction, tax table and credit threshold"
+      ],
+      "note": "Head of household, wages, household expenses and one qualifying child."
+    },
+    {
+      "key": "federal/form-1040-ordinary-family-child",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/engine/forms/ordinary-family-child.test.ts::requires a current qualifying child and excludes possible EIC",
+        "tests/engine/forms/ordinary-family-child.test.ts::reconciles the annual child credit and settlement"
+      ],
+      "note": "Joint wages and one qualifying child with Schedule 8812."
+    },
+    {
+      "key": "federal/form-1040-joint-ordinary-wages",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/apps/web/joint-ordinary-wage-paper.test.ts::prints both joint-return identities and their occupations after reopen",
+        "tests/apps/web/joint-ordinary-wage-paper.test.ts::requires separate original W-2 ownership and each spouse’s filing choices"
+      ],
+      "note": "Both spouses and their confirmed wage statements appear on the identified joint federal paper return."
+    },
+    {
       "key": "federal/form-1040-ordinary-bank-interest",
       "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
       "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
@@ -11,6 +205,16 @@
         "tests/apps/web/ordinary-bank-interest-paper.test.ts::prints bank interest on the annual identified Form 1040"
       ],
       "note": "Private single W-2 and domestic bank interest return with no Schedule B trigger."
+    },
+    {
+      "key": "federal/form-1040-ordinary-unemployment",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::transfers government unemployment and its withholding to separate printed lines",
+        "tests/pdf/ordinary-w2-paper-1040.test.ts::prints unemployment and both withholding sources on Form 1040 and Schedule 1"
+      ],
+      "note": "Benefits and their withholding transfer to identified Schedule 1 and Form 1040."
     },
     {
       "key": "federal/form-1040-two-ordinary-w2-paper",
@@ -1804,6 +2008,18 @@
         "tests/engine/state/oh-2026-resident-credit-draft.test.ts::binds current originals privately and preserves historical and filing gates"
       ],
       "note": "Links the enacted-law 2026 Ohio resident-credit draft calculation and its own-spec actual-original settlement/binding regressions. Composition separately requires oh-2026-resident-credit-source.ts and oh-2026-ordinary-source.ts; the historical worksheet rounding continuity remains provisional. No final 2026 form, packet, complete 2026 return, legal review or filing qualification is claimed."
+    },
+    {
+      "key": "state/oh-late-ordinary-w2-refund",
+      "enginePath": "src/engine/state/oh-late-ordinary-w2-refund.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-oh1040.ts",
+      "testRefs": [
+        "tests/engine/state/oh-late-ordinary-w2-refund.test.ts::uses the actual late original filing date for a withholding-only resident refund",
+        "tests/engine/state/oh-late-ordinary-w2-refund.test.ts::holds late dates and settlements outside the wage refund case",
+        "tests/apps/web/saved-ohio-w2-paper-packet.test.ts::prints the Ohio refund from a reopened interview with separate physical Copy 2",
+        "tests/engine/state/oh-late-ordinary-w2-refund.test.ts::holds additional original sources even when federal AGI equals wages"
+      ],
+      "note": "Single late Ohio wage refund from independently dated state account and withholding."
     },
     {
       "key": "state/oh-ordinary-w2-private-paper",

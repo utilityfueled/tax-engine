@@ -1,0 +1,22 @@
+form: "Form 1040 with the additional standard deduction for age and Schedule 1-A enhanced senior deduction"
+taxYear: 2026
+irsReference: "https://www.irs.gov/instructions/i1040gi"
+notes: |
+  Final 2025 and 2026 annual Schedule 1-A blanks. The 2026 Form 1040 instructions and tax table remain provisional.
+  One living single employee with original W-2 wages only, no dependents, legal blindness, foreign income exclusions, other tax items or credits.
+  Reconcile the actual birth record, timely employment-valid SSN, annual W-2 and MAGI worksheet. Ages use the day before the 65th birthday.
+lines:
+  - line: "Form 1040 line 12d and 12e"
+    description: "Age and standard deduction"
+    irsRef: "https://www.irs.gov/irb/2025-45_IRB, Revenue Procedure 2025-32 section 4.14"
+    formula: "Check primary age only for births through January 1, 1961 (2025) or January 1, 1962 (2026). Single base plus one additional amount: 15750 + 2000 = 17750 in 2025; 16100 + 2050 = 18150 in 2026."
+    testRef: "tests/apps/web/ordinary-w2-senior-paper.test.ts::reconciles January 1, source dates, identity and single-filer phaseout"
+  - line: "Schedule 1-A lines 1–3 and Part V (31–37 for 2025, 37–43 for 2026)"
+    description: "Enhanced senior deduction"
+    formula: "Line 1 federal AGI. Lines 2a–e zero from confirmed exclusion records. Line 3 MAGI equals AGI. Part V inputs MAGI and 75000 threshold, subtract threshold. If excess is positive, round the 6 percent reduction on its printed line, subtract it from 6000 and floor the result at zero. A MAGI of 75025 produces a 1.50 reduction rounded to 2, for a deduction of 5998. Primary receives the allowed amount, spouse entry blank. Part V total and Part VI line 38 or 44 equal the primary amount."
+    irsRef: "https://www.irs.gov/pub/irs-pdf/f1040s1a.pdf"
+    testRef: "tests/apps/web/ordinary-w2-senior-paper.test.ts::reconciles January 1, source dates, identity and single-filer phaseout"
+  - line: "Form 1040 13b (2025) or 13a (2026), 14–16, 24, 25a, 34–35a"
+    description: "Filing originals and settlement"
+    formula: "At 35000 wages and 2000 withheld, line 13 receives 6000; line 14 total deductions 23750/24150; taxable 11250/10850; tax 1128/1088; refund 872/912. Confirm the actual W-2, saved proof and fresh bank election before and after reopening."
+    testRef: "tests/apps/web/ordinary-w2-senior-paper.test.ts::prints the independently sourced age allowance and senior deduction after reopening"

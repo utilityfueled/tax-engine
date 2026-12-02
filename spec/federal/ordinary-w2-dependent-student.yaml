@@ -1,0 +1,18 @@
+form: "Single Form 1040, dependent student with ordinary employment wages"
+taxYear: 2026
+irsReference: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+notes: |
+  The student can be claimed by a parent. Use the student's household, enrollment and support answers to verify the qualifying-child relationship, whether or not the parent has filed. The dependent standard deduction and primary checkbox use claimability. An actual parental claim or the absence of any qualifying education expenses accounts for no education credit.
+  This path covers ages 19–23, ordinary wages only, no dependents of their own, no taxable scholarships, unearned income, retirement contributions, or other credits and payments beyond withholding.
+  Use the official prior-year filing layout and current annual layout. The current-date 2026 control uses claimability and no qualifying education expenses while the parent has not filed; 2026 final instructions and filing release are pending.
+lines:
+  - line: "Form 1040 line 12a, dependent standard deduction worksheet, 12e/14/15"
+    description: "Identity and dependent worksheet"
+    formula: "Check the primary dependent box. The one original W-2 must match the actual dependent earned-income worksheet, including cents, before dollar rounding. The deduction is the smaller of the regular single amount (15750 for 2025, 16100 for 2026) and the greater of 1350 or earned income plus 450. Taxable income is at least zero. With 4000 wages, 12e and 14 are 4450 and 15 is zero. Test the 1350 floor and the annual cap."
+    irsRef: "https://www.irs.gov/publications/p501; https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
+    testRef: "tests/apps/web/ordinary-dependent-student.test.ts::reopens the claimed student wage return and reconciles original earnings"
+  - line: "1a/1z/9/11a/11b, tax, credits, withholding, and 34/35a"
+    description: "Student's wages, tax and refund"
+    formula: "4000 of W-2 wages is the student's income. No EIC for this parent's qualifying child and no education credit when the parent actually claims the student or the student has no qualified education expenses paid by anyone. No other tax or payments. At 300 withheld, lines 25a/25d/33/34/35a are 300, with actual separately confirmed account election."
+    irsRef: "https://www.irs.gov/pub/irs-prior/p596--2025.pdf; https://www.irs.gov/pub/irs-prior/p970--2025.pdf"
+    testRef: "tests/apps/web/ordinary-dependent-student.test.ts::prints the student's own dependent checkbox and withholding refund"

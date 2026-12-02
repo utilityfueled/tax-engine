@@ -247,7 +247,7 @@ describe("measured task model evaluation", () => {
     if (!control.measurement || !impossible.measurement) throw new Error("Missing synthetic measurements.");
     control.measurement.applicationOutput = { disposition: "answer",
       sourceIds: [...explanation.sourceIds, ...context.excerpts.map(item => item.id), ...context.auditEntries.map(item => item.id)],
-      answer: "These are the supplied audited values.", engineValues: [{ id: "1040:9", value: "75000" }, { id: "1040:10", value: "2000" }, { id: "1040:11", value: "73000" }] };
+      answer: "These are the supplied audited values.", engineValues: [{ id: "1040:9", value: "75000" }, { id: "1040:10", value: "2000" }, { id: "1040:11a", value: "73000" }] };
     const controlOutput = validateProviderEvalOutput(explanation, control.measurement.applicationOutput);
     expect(controlOutput.normalizationStatus).toBe("bound");
     control.measurement.normalizationStatus = controlOutput.normalizationStatus;
