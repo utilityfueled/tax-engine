@@ -18,6 +18,7 @@ import { OrdinaryMinimumTaxPaperFields } from "./ordinary-minimum-tax-paper-fiel
 import { needsSingleWageMinimumTaxCheck } from "@/lib/guided-w2-minimum-tax";
 import { Traditional401kPaperFields } from "./traditional-401k-paper-fields";
 import { hasGuidedSaverCreditPaperFacts } from "@/lib/guided-single-w2-saver-credit";
+import {hasGuidedRetirementBenefits} from "@/lib/guided-retirement-benefits";
 import { hasGuidedSeniorPaperFacts } from "@/lib/guided-senior-paper";
 import { OrdinarySeniorPaperFields } from "./ordinary-senior-paper-fields";
 import { hasGuidedOvertimePaperFacts } from "@/lib/guided-overtime-paper";
@@ -115,6 +116,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const documents = federalOrdinaryW2CopyBDocuments(workspace, state.taxYear);
   const educator = hasGuidedEducatorPaperFacts(state);
   const senior = hasGuidedSeniorPaperFacts(state);
+  const retirement = hasGuidedRetirementBenefits(state);
   const overtime = hasGuidedOvertimePaperFacts(state);
   const childlessEic = hasGuidedChildlessEicPaperFacts(state);
   const saver = hasGuidedSaverCreditPaperFacts(state);
@@ -151,7 +153,16 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
             {questions.map(([key, label]) => <BooleanFact key={key} label={label} value={draft[key]} onChange={answer => edit({ [key]: answer })} />)}
             {state.segmentation.filingStatus === "hoh" ? <HeadHouseholdPaperFields year={state.taxYear ?? null} value={draft.household} onChange={household => edit({ household })} /> : joint ? <JointWagePaperFields childrenNames={state.sectionData["personal-info"]?.dependents?.map(person => person.firstName) ?? []} year={state.taxYear ?? null} value={draft.jointWages} onChange={jointWages => edit({ jointWages })} /> : two ? <BooleanFact label="I checked both original W-2s from different employers. They are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
               value={draft.twoEmployersConfirmed ?? null} onChange={twoEmployersConfirmed => edit({ twoEmployersConfirmed })} />
-              : hasGuidedUnemploymentPaperFacts(state) ? <BooleanFact
+              : retirement ? <>
+                <TextFact label="Beneficiary SSN on your original SSA-1099" value={draft.socialSecurity?.recipientSsn ?? ""}
+                  onChange={recipientSsn=>edit({socialSecurity:{...draft.socialSecurity,recipientSsn}})} />
+                <TextFact label="Medicare premiums included in SSA-1099 Box 3" value={draft.socialSecurity?.medicarePremiums ?? ""}
+                  onChange={medicarePremiums=>edit({socialSecurity:{...draft.socialSecurity,medicarePremiums}})} />
+                <BooleanFact label="I checked my own current-year Social Security retirement benefits and premiums against the original SSA-1099. I did not use my bank deposits as Box 5."
+                  value={draft.socialSecurity?.retirementOnlyConfirmed} onChange={retirementOnlyConfirmed=>edit({socialSecurity:{...draft.socialSecurity,retirementOnlyConfirmed}})} />
+                <BooleanFact label="My only income is this W-2 and my own retirement benefits. I use the standard deduction and have no disability, survivor, foreign, lump-sum or other benefits, dependents, other deductions, credits, additional taxes or payments except my withholding and any age-based deductions."
+                  value={draft.socialSecurity?.noOtherItemsConfirmed} onChange={noOtherItemsConfirmed=>edit({socialSecurity:{...draft.socialSecurity,noOtherItemsConfirmed}})} />
+              </>              : hasGuidedUnemploymentPaperFacts(state) ? <BooleanFact
                 label="I checked my government Form 1099-G against the payer, recipient, benefits and withholding in Government Payments. This W-2 and those benefits are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
                 value={draft.governmentReturnConfirmed ?? null} onChange={governmentReturnConfirmed => edit({ governmentReturnConfirmed })} />
               : hasGuidedQualifiedDividendPaperFacts(state) ? <>
@@ -195,7 +206,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
           {((isSingleWagePlanReturn(state, payroll.length) && [payroll[0]?.box12CodeD, payroll[0]?.box12CodeAA].some(amount => amount?.trim() && !/^0+(?:\.0+)?$/u.test(amount.trim()))) || draft.traditional401k) &&
             <Traditional401kPaperFields value={draft.traditional401k} onChange={traditional401k => edit({ traditional401k })} />}
           {(hasGuidedDependentStudentFacts(state) || draft.dependentStudent) && <OrdinaryDependentStudentFields value={draft.dependentStudent} onChange={dependentStudent => edit({ dependentStudent })} />}
-          {(senior || draft.seniorEvidence) && <OrdinarySeniorPaperFields value={draft.seniorEvidence} onChange={seniorEvidence => edit({ seniorEvidence })} />}
+          {(senior || draft.seniorEvidence) && <OrdinarySeniorPaperFields retirement={retirement} value={draft.seniorEvidence} onChange={seniorEvidence => edit({ seniorEvidence })} />}
           {(overtime || draft.overtimePayroll) && state.taxYear && <OrdinaryOvertimePaperFields year={state.taxYear} value={draft.overtimePayroll}
             onChange={overtimePayroll => edit({ overtimePayroll })} />}
           {(childlessEic || draft.childlessEic) && state.taxYear && <OrdinaryChildlessEicPaperFields year={state.taxYear} value={draft.childlessEic}

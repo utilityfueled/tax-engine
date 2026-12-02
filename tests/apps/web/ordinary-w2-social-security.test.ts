@@ -1,0 +1,100 @@
+/** Spec: spec/federal/ordinary-w2-social-security.yaml */
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {expect,it} from "vitest";
+import {ordinaryW2Interview,ordinaryW2PaperFacts} from "../../guided-interview/ordinary-w2-paper";
+import {emptySchedule1AData} from "@/lib/guided-schedule-1-a-facts";
+import {confirmGuidedFederalOrdinaryPaperDraft,prepareGuidedFederalSocialSecurityReturn} from "@/lib/guided-federal-ordinary-paper-sources";
+import {calculateOrdinaryW2WithRetirementBenefits} from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import {prepareSavedSocialSecurityPacket} from "@/lib/saved-social-security-paper";
+import {createWorkspaceRecord} from "@/lib/workspace-storage";
+import {parseGuidedFlowState} from "@/lib/guided-interview-flow";
+import {printedRows} from "../../pdf/printed-page-text";
+
+function benefitReturn(year:2025|2026, senior=true, zeroTaxable=false) {
+  const state = ordinaryW2Interview(year);
+  const dateOfBirth = senior?"1958-01-15":"1963-01-15";
+  state.segmentation.incomeTypes.push("social-security");
+  const personal=state.sectionData["personal-info"];
+  const source=state.sectionData["income-w2"]?.entries[0];
+  assert.ok(personal && source);
+  Object.assign(personal,{dateOfBirth,employmentValidSsnIssuedByDueDate:true});
+  Object.assign(source,zeroTaxable?{wages:"20000",federalWithheld:"150",socialSecurityWages:"20000",socialSecurityWithheld:"1240",medicareWages:"20000",medicareWithheld:"290"}:
+    {wages:"35000",federalWithheld:"2000",socialSecurityWages:"35000",socialSecurityWithheld:"2170",medicareWages:"35000",medicareWithheld:"507.50"});
+  if(senior){
+    state.segmentation.lifeEvents=["additional-deductions"];
+    state.sectionData["additional-deductions"]={schedule1A:{...emptySchedule1AData,sourceTaxYear:String(year),sourceReference:"Annual MAGI worksheet",sourceFactsConfirmed:true,allSourcesIncluded:true,
+      excludedPuertoRicoIncome:"0",form4563Exclusion:"0",seniorOwners:["primary"]}};
+  }
+  const net=zeroTaxable?"10000":"20000";
+  state.sectionData["income-social-security"]={netBenefits:"",federalWithheld:"",entries:[{sourceType:"ssa-1099",sourceTaxYear:String(year),accountReference:"SSA retirement annual statement",
+    beneficiaryRole:"primary",recipient:"Jordan A Example",beneficiaryTaxIdLast4:"3333",benefitsPaid:net,benefitsRepaid:"0",netBenefits:net,federalWithheld:zeroTaxable?"0":"500",priorYearBenefits:false,sourceFactsConfirmed:true}],
+    residentTreatmentConfirmed:true,puertoRicoIncomeExclusion:"0",americanSamoaIncomeExclusion:"0",sourceFactsConfirmed:true};
+  const draft={...ordinaryW2PaperFacts(year),ordinaryReturnConfirmed:null,
+    socialSecurity:{retirementOnlyConfirmed:true,recipientSsn:"111-22-3333",medicarePremiums:senior?"2100":"0",noOtherItemsConfirmed:true},
+    ...(senior?{seniorEvidence:{sourceTaxYear:String(year),dateOfBirth,ssn:"111-22-3333",identityReference:"Original Social Security card and DOB record",noForeignExclusionsConfirmed:true,noOtherItemsExceptSeniorConfirmed:true}}:{})};
+  return {state,draft};
+}
+it("retains original retirement benefit boxes and reconciles the worksheet and senior deductions",async()=>{
+  for(const year of [2025,2026] as const){
+    for(const zero of [false,true]){
+      const {state,draft}=benefitReturn(year,!zero,zero);
+      state.federalOrdinaryPaperDraft=confirmGuidedFederalOrdinaryPaperDraft(state,draft);
+      const restored=parseGuidedFlowState(JSON.stringify(state));
+      assert.ok(restored);
+      const confirmed=prepareGuidedFederalSocialSecurityReturn(restored);
+      assert.ok(confirmed);
+      const result=calculateOrdinaryW2WithRetirementBenefits(confirmed.sources,confirmed.workpaper,"2026-12-02");
+      expect(result.form1040.lines).toMatchObject({"6a":zero?"10000":"20000","6b":zero?"0":"13850","11b":zero?"20000":"48850","25a":zero?"150":"2000","25b":zero?"0":"500","25d":zero?"150":"2500"});
+      if(!zero)expect(result.form1040.lines).toMatchObject({"12e":year===2025?"17750":"18150",[year===2025?"13b":"13a"]:"6000","16":year===2025?"2777":"2719","37":year===2025?"277":"219"});
+      const workspace=createWorkspaceRecord("retirement");workspace.returnSummary.targetTaxYear=year;
+      const packet=await prepareSavedSocialSecurityPacket({state:restored,workspace,cacheWorkspaceId:null,
+        template:await readFile(`forms/blank/${year}/f1040.pdf`),schedule1ATemplate:!zero?await readFile(`forms/blank/${year}/f1040s1a.pdf`):undefined,observedThrough:"2026-12-02"});
+      expect(Boolean(packet.schedule1A)).toBe(!zero);
+      const [page]=await printedRows(packet.form1040,[1]);
+      for(const [x,val] of [[252,zero?"10000":"20000"],[504,zero?"0":"13850"]] as const)
+        expect(page.some(i=>i.str.trim()===val && i.transform[4]>=x && i.transform[4]<x+72 && i.transform[5]>=126 && i.transform[5]<138)).toBe(true);
+      const [sheet]=await printedRows(packet.benefitsWorksheet,[1]);
+      expect(sheet.some(i=>i.str.includes("Keep for your records"))).toBe(true);
+    }
+  }
+});
+
+it("holds changed or ineligible originals and uses taxable benefits in the senior phaseout", () => {
+  const {state,draft}=benefitReturn(2025);
+  for(const patch of [{recipientSsn:"111229999"},{medicarePremiums:""},{medicarePremiums:"21000"},{retirementOnlyConfirmed:false},{noOtherItemsConfirmed:false}]){
+    expect(()=>confirmGuidedFederalOrdinaryPaperDraft(state,{...draft,socialSecurity:{...draft.socialSecurity,...patch}})).toThrow();
+  }
+  state.federalOrdinaryPaperDraft=confirmGuidedFederalOrdinaryPaperDraft(state,draft);
+  for(const patch of [{recipient:"Different Taxpayer"},{beneficiaryRole:"other"},{sourceTaxYear:"2024"},{priorYearBenefits:true},
+    {sourceFactsConfirmed:false},{benefitsPaid:"15000"},{sourceType:"rrb-1099"},{benefitsRepaid:"21000",netBenefits:"-1000"}]) {
+    const changed=structuredClone(state);
+    const source=changed.sectionData["income-social-security"]?.entries?.[0];
+    assert.ok(source);
+    Object.assign(source,patch);
+    expect(prepareGuidedFederalSocialSecurityReturn(changed)).toBeNull();
+    expect(()=>confirmGuidedFederalOrdinaryPaperDraft(changed,draft)).toThrow();
+  }
+  const w2=state.sectionData["income-w2"]?.entries[0];
+  assert.ok(w2);
+  Object.assign(w2,{wages:"70000",socialSecurityWages:"70000",medicareWages:"70000",socialSecurityWithheld:"4340",medicareWithheld:"1015",federalWithheld:"6000"});
+  state.federalOrdinaryPaperDraft=confirmGuidedFederalOrdinaryPaperDraft(state,draft);
+  const confirmed=prepareGuidedFederalSocialSecurityReturn(state);
+  assert.ok(confirmed);
+  const result=calculateOrdinaryW2WithRetirementBenefits(confirmed.sources,confirmed.workpaper,"2026-12-02");
+  expect(result.form1040.lines).toMatchObject({"6b":"17000","11b":"87000","13b":"5280"});
+});
+
+it("preserves source cents until transfer across the taxable benefits threshold", () => {
+  const {state,draft}=benefitReturn(2025,false,true);
+  const w2=state.sectionData["income-w2"]?.entries[0],ssa=state.sectionData["income-social-security"]?.entries?.[0];
+  assert.ok(w2 && ssa);
+  Object.assign(w2,{wages:"20000.49",socialSecurityWages:"20000.49",medicareWages:"20000.49",socialSecurityWithheld:"1240.03",medicareWithheld:"290.01"});
+  Object.assign(ssa,{benefitsPaid:"10001.49",netBenefits:"10001.49"});
+  state.federalOrdinaryPaperDraft=confirmGuidedFederalOrdinaryPaperDraft(state,draft);
+  const input=prepareGuidedFederalSocialSecurityReturn(state);
+  assert.ok(input);
+  const result=calculateOrdinaryW2WithRetirementBenefits(input.sources,input.workpaper,"2026-12-02");
+  expect(result.worksheet.taxableBenefits.toFixed()).toBe("0.6175");
+  expect(result.form1040.lines).toMatchObject({"1z":"20000","6a":"10001","6b":"1","11b":"20001"});
+});

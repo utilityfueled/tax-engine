@@ -1,3 +1,5 @@
+import {renderRetirementBenefitsWorksheet} from "./ordinary-retirement-benefits-worksheet.js";
+import {calculateOrdinaryW2WithRetirementBenefits} from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { renderOrdinarySideBusinessAttachments, type SideBusinessTemplates } from "./ordinary-side-business-attachments.js";
 import { calculateOrdinaryW2WithSideBusiness } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { SideBusinessRecords } from "@/engine/forms/ordinary-w2-side-business.js";
@@ -75,7 +77,7 @@ const annualCells = {
     "25d": "f2_23", "32a": "Line31-32_ReadOrder[0].f2_31", "32c": "f2_33", "33": "f2_34", "34": "f2_35", "35a": "f2_36", "37": "f2_40",
   },
 } as const;
-const wageCells = { "1a": "f1_47", "1z": "f1_57", "2b": "f1_59", "3a": "f1_60", "3b": "f1_61", "8": "f1_72", "9": "f1_73", "10": "f1_74", "11a": "f1_75" } as const;
+const wageCells = { "1a": "f1_47", "1z": "f1_57", "2b": "f1_59", "3a": "f1_60", "3b": "f1_61", "6a":"f1_68", "6b":"f1_69", "8": "f1_72", "9": "f1_73", "10": "f1_74", "11a": "f1_75" } as const;
 
 export interface OrdinaryW2PaperFormInput {
   readonly sources: unknown;
@@ -359,6 +361,20 @@ async function schedule1PaperPacket(input: Schedule1PaperInput, calculation: Par
     originalAttachment(paper.originalW2, input.copyB),
   ]);
   return { ...return1040, schedule1, employeeCopyB, copyBDelivery: paper.originalW2.copyBDelivery };
+}
+
+export async function prepareRetirementBenefitsPaperPacket(input:WagePaperFormInput & {schedule1ATemplate?:Uint8Array;copyB?:Uint8Array}) {
+  const paper=z.union([uploadedCopyB,separateCopyB]).parse(input.paper);
+  const checked=checkPaperForm(input,paper);
+  const {form1040,worksheet,senior}=calculateOrdinaryW2WithRetirementBenefits(input.sources,input.workpaper,input.observedThrough);
+  if(senior && !input.schedule1ATemplate) throw new Error("Restore the official senior deduction Schedule 1-A.");
+  const name=[checked.name,paper.lastName].join(" ");
+  const [form,employeeCopyB,benefitsWorksheet,schedule1A]=await Promise.all([
+    renderPaperForm(checked,form1040,input.refundElection,[],Boolean(senior)), originalAttachment(paper.originalW2,input.copyB),
+    renderRetirementBenefitsWorksheet(paper.taxYear,name,worksheet),
+    senior && input.schedule1ATemplate ? renderEnhancedSeniorSchedule1A(paper.taxYear,input.schedule1ATemplate,name,paper.ssn,senior) : undefined,
+  ]);
+  return {...form,employeeCopyB,benefitsWorksheet,schedule1A,copyBDelivery:paper.originalW2.copyBDelivery};
 }
 
 export async function prepareOrdinaryW2SeniorPaperPacket(input: WagePaperFormInput & { schedule1ATemplate: Uint8Array; copyB?: Uint8Array }) {

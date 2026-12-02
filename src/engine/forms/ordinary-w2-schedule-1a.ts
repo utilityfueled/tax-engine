@@ -23,9 +23,9 @@ export const ordinarySchedule1AFields = {
   form4563Exclusion: noExclusion,
 };
 
-export function calculateWageSchedule1A(canonical: z.output<typeof TaxYearInputSchema>) {
+export function calculateWageSchedule1A(canonical: z.output<typeof TaxYearInputSchema>, additionalTaxableIncome = d(0)) {
   return calculateSchedule1AReturn({
-    input: canonical, agi: roundDollar(d(canonical.w2s[0].wages)), foreignExcludedIncome: d(0),
+    input: canonical, agi: roundDollar(d(canonical.w2s[0].wages)).plus(additionalTaxableIncome), foreignExcludedIncome: d(0),
     tipPayroll: calculateUnreportedTipPayroll(canonical, canonical.taxpayer.taxYear === 2025 ? getConstants(2025) : FEDERAL_2026_CONSTANTS),
     scheduleC: calculateScheduleC(canonical, canonical.scheduleC),
     businessSources: [], adjustedBusinessSources: [], businessDeductionsVerified: true,
