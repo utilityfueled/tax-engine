@@ -4,12 +4,14 @@
 
 A qualified tax reviewer is needed for the open interpretations and expected
 amounts in the [tax review packet](upgrade-2026-human-tax-review-packet.md).
-Public filing also requires the final year-specific federal, Pennsylvania and
-Ohio forms, instructions and validated mappings for the supported scenarios.
+The IRS published the final 1040 and Schedules 1, 1-A, 2 and 3 on December 1.
+The annual 1040 instructions and tax tables still identify 2025. The Pennsylvania
+and Ohio annual returns, remaining instructions, scenario mappings and independent
+expected amounts still need qualification.
 
 The blinded AI case packet contains 160 development cases and 80 held-out
-cases. The December 1 response packet has 12 actual development answers
-ready for independent review. No decisions have been recorded. Both
+cases. The December 1 response packets include the earlier 12 answers and two new
+blinded batches of 24 and 18 actual development answers. No decisions have been recorded. Both
 OpenAI and Google model catalog reads now work with the protected Preview
 configuration. Known usage through the two-profile development comparison
 is $0.27641950 for 197 requests.

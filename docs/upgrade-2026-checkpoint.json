@@ -1,5 +1,13 @@
 {
   "resume": {
+    "nextCommonReturns": [
+      "single W-2 classroom teacher with unreimbursed eligible supplies",
+      "single full-year Pennsylvania and Ohio wage earners"
+    ],
+    "currentMilestone": "dec01SingleW2OrdinaryPaper",
+    "latestLiveDevelopmentComparisonEvidenceKey": "activeContinuation.dec01FundedDevelopmentComparison48",
+    "latestAnnualFormBatchEvidenceKey": "activeContinuation.dec01IrsFinal1040Batch",
+    "latestOrdinaryHostedPreviewEvidenceKey": "activeContinuation.dec01OrdinaryHosted8f",
     "exactPreviewMigrationRestoreEvidenceKey": "activeContinuation.dec01PersistentPreviewSchema8f",
     "latestCompletedArmBrowserEvidenceKey": "activeContinuation.dec01ActualNative316aBrowser",
     "currentGoogleCatalogEvidenceKey": "activeContinuation.dec01ActualPreviewGoogleCatalog",
@@ -21,7 +29,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "8f178b3981b30ecf85f9ea7a39ac3009d04124ae",
+    "latestScopedApplicationCommit": "88284e3f6",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -30,11 +38,10 @@
     "latestSpecReferenceEvidenceKey": "activeContinuation.dec01SupplementalSpecReferences",
     "latestOhioTraditionalLevyEvidenceKey": "activeContinuation.dec01TraditionalSchoolGuidedLevy",
     "currentLocalReleaseCheck": {
-      "source": "8f178b3981b30ecf85f9ea7a39ac3009d04124ae",
+      "source": "c1314956f45cb51f7a5e42645847ca67ff008a29",
+      "status": "Full frozen release checks running after the IRS final form candidate updates.",
+      "path": ".local/upgrade-evidence/dec01-release-verification/c1314956f45cb51f7a5e42645847ca67ff008a29/frozen-parallel-checks",
       "workers": 2,
-      "status": "Passed both full Mac test lanes, static checks, audits, strict browser suite and cleanup.",
-      "path": ".local/upgrade-evidence/dec01-release-verification/8f178b3981b30ecf85f9ea7a39ac3009d04124ae/frozen-parallel-checks",
-      "precedingSource": "2a82dc3eabaa55a2e6774913c02760c31ecfed10",
       "lastPassingCombinedEvidenceKey": "activeContinuation.dec01CompleteMac8f"
     },
     "latestExactBillingPostgresEvidenceKey": "activeContinuation.dec01FinalOrdinaryPostgres",
@@ -460,6 +467,182 @@
     ]
   },
   "activeContinuation": {
+    "dec01SingleW2OrdinaryPaper": {
+      "taxpayer": "Single domestic adult under 65, one ordinary W-2, standard deduction and small balance due",
+      "calculator": "970133734",
+      "physicalForm": "88284e3f6",
+      "physicalControls": "Both official pages, full identity, $35000 wages, $2000 withholding. Printed final 2025 tax $2075/$75 due. Printed provisional 2026 tax $2023/$23 due. Seven PDF suites: 48 passing tests.",
+      "irsBlank": "https://www.irs.gov/pub/irs-prior/f1040--2026.pdf",
+      "awaitingAnnualSources": [
+        "https://www.irs.gov/pub/irs-pdf/i1040gi.pdf",
+        "https://www.irs.gov/pub/irs-pdf/p1040.pdf"
+      ],
+      "remaining": [
+        "ordinary guided original W-2 -> save/reopen -> printed packet on both distributions",
+        "independent review and controlled filing release"
+      ]
+    },
+    "dec01FundedDevelopmentComparison48": {
+      "source": "8f178b3981b30ecf85f9ea7a39ac3009d04124ae",
+      "accountingCommit": "316dbc123029588576f99c56f5aea127d0245ce8",
+      "dispatchedRequests": 48,
+      "responsesReportingUsage": 46,
+      "actualCaseAnswers": 42,
+      "v5Bound": 25,
+      "actualMeteredUsd": "0.06645250",
+      "firstGoogleProbeHttpStatus": 402,
+      "fundedGeminiBaselineProbeAndSixSummariesSucceeded": true,
+      "laterGoogleW2HttpStatus": 400,
+      "laterRequestInitialMaximumHeldUsd": "0.036576",
+      "planUsdLimit": "3.65",
+      "planRequestLimit": 65,
+      "responseReceiptsSha256": "8e5044422b6f57c585589b1beee86400d9f1850140852486522b0a411c43f029",
+      "resultFile": ".local/ai-eval/dec01-current-cross-provider-dev/post-funding-results.json",
+      "independentReview": ".local/ai-eval/dec01-current-cross-provider-dev/independent-review/post-funding",
+      "humanDecisionsRecorded": 0,
+      "laterRefusalAccountingCommit": "208b17d05",
+      "laterRefusalDisposition": "Google unary HTTP 400 policy-nonbillable, preserved failed attempt and null usage; no repeat",
+      "currentPlanUnresolvedUsd": "0",
+      "journalRecordsAfterReconciliation": 99
+    },
+    "dec01DevelopmentComparisonInitialV5": {
+      "planDigest": "fa284aeb61207412664d419daca491f0b91225bbd540d7d6ccd3bfe85edb5759",
+      "source": "8f178b3981b30ecf85f9ea7a39ac3009d04124ae",
+      "approvedUsd": "3.65",
+      "maximumRequests": 65,
+      "firstDispatches": 27,
+      "providerResultsWithUsage": 26,
+      "knownProviderUsd": "0.03865450",
+      "retainedMaximumUsd": "0.006912",
+      "developmentAnswers": 24,
+      "answeredSchemasValid": 24,
+      "initialBound": 15,
+      "initialHeld": 9,
+      "lunaBound": 8,
+      "solBound": 7,
+      "caseRefs": {
+        "luna": "12 answers, $0.00332450 including probe",
+        "sol": "12 answers, $0.03533000 including probe"
+      },
+      "initialGoogleCapability": "HTTP 402 on the first generation, no usage/model receipt. Preserved the failed attempt and hold. Owner reports adding funds.",
+      "billingPolicy": "https://aistudio.google.com/docs/billing#am-i-charged-for-failed-requests",
+      "sourceAndCostReceipt": ".local/ai-eval/dec01-current-cross-provider-dev/independent-review/independent-cost-and-latency.json",
+      "sourceAndCostReceiptSha256": "738cf44f8a26c764f96f2f511d4d2d8214abe233b00235f502ddddc88cb0d4f6",
+      "humanGrades": 0,
+      "knownCumulativeRequestsWithUsage": 223,
+      "knownCumulativeUsd": "0.31507400"
+    },
+    "dec01IrsFinal1040Batch": {
+      "source": "c1314956f45cb51f7a5e42645847ca67ff008a29",
+      "retrievedAtUtc": "2026-12-01T23:37:49Z",
+      "officialCurrentBase": "https://www.irs.gov/pub/irs-pdf/",
+      "finalBlankSha256": {
+        "f1040": "b9c7d6f6027374fdd5dc4688bd9c8b1098084fabe719910aa2607c8e897ee2ef",
+        "f1040s1": "975a0829bf951d2fd8e9120a7e24b795eed4d7651b0fd5969cca2c7188cb62c7",
+        "f1040s1a": "d9fa8bcd087b92d10cad7be644b7369e18ecd719d9524f5b0849d2a9a2840b54",
+        "f1040s2": "f77ecdf5d4cd5096e544e4f93c3263bbb0bd444f4dc20b08c627b6d01190ae88",
+        "f1040s3": "86c6d0c15c80a287c61cbc01fa9c15690aaa4bec6f4d5a918eef2c3b1703f92c",
+        "f1040s": "17b661981490833a336288a334f7625b5599440cf765025e359f659daf217032",
+        "f1040nr": "53aa0b5ecd9e2730156d0bed5707be4a23b31cdbbb83be0ba69934dbb16457b0",
+        "f1065sk1": "a58d19ac9f6833957a1b76bf405578a6b72bed6f9f4f8542ece1cf2ed4da56b5"
+      },
+      "federalInstructionsAndTables": "The current i1040gi and p1040 PDF titles still identify 2025.",
+      "candidateCommits": {
+        "1040": "fd3fa1225",
+        "schedule1": "1b20d1883",
+        "schedule1A": "9884671a1",
+        "schedule2": "b163badd7",
+        "schedule2InventoryReference": "d0cd1b87f",
+        "schedule3": "0d4c454be",
+        "schedule3Companions": "75b65499a",
+        "coverageInventory": "c1314956f"
+      },
+      "focusedResults": {
+        "1040": "18 tests, three independently reopened settlement outcomes",
+        "schedule1": "150 tests, three paired physical renders, 18 amounts and 12 review notices",
+        "schedule1A": "78 tests and ten spec references. Reopened all six field values and their appearance streams. Independently reconciled $7,000 on 44 and Form 1040 line 13a, including $5,400 of senior deduction. The callable private workpaper projection needs no test replacement for the public federal calculator.",
+        "schedule2": "27 tests, two supported child forms. Confirmed both parent transfers and 80 widget geometries.",
+        "schedule3": "111 tests including ATS 13. Six companion suites passed 100 tests. Both private credit transfers use the final blank."
+      },
+      "officialReceipt": ".local/upgrade-evidence/dec01-irs-final-1040-batch/source-receipt.json",
+      "officialReceiptSha256": "cd80a07b5ff2520eb2227802236cdb23d57d39156f1bcbdd61cea2b13ffa48d8",
+      "publicFilingEnabled": false
+    },
+    "dec01OrdinaryHosted8f": {
+      "source": "8f178b3981b30ecf85f9ea7a39ac3009d04124ae",
+      "result": "pass",
+      "protectedPreviewReadyAt": "2026-12-01T23:41:42.408620+00:00",
+      "noProductionAlias": true,
+      "serialJobsPassed": 7,
+      "crossRevisionChecksPassed": 12,
+      "w2": [
+        {
+          "case": "w2-desktop",
+          "estimatedRefundUsd": "885",
+          "reviewPdfPages": 12,
+          "viewportWidth": 1280
+        },
+        {
+          "case": "w2-mobile",
+          "estimatedRefundUsd": "885",
+          "reviewPdfPages": 12,
+          "viewportWidth": 412
+        }
+      ],
+      "ohio": [
+        {
+          "cohort": "part_year_resident",
+          "case": "part-year-desktop",
+          "confirmedOriginals": 2,
+          "viewportWidth": 1280
+        },
+        {
+          "cohort": "full_year_resident",
+          "case": "full-year-mobile",
+          "confirmedOriginals": 2,
+          "viewportWidth": 412
+        },
+        {
+          "cohort": "nonresident",
+          "case": "nonresident-desktop",
+          "confirmedOriginals": 2,
+          "viewportWidth": 1280
+        }
+      ],
+      "billing": {
+        "starterCanceled": true,
+        "period": "recorded",
+        "displayedCents": {
+          "included remaining": 1000,
+          "top-up remaining": 0,
+          "total remaining": 1000
+        },
+        "displayedTotalReconciles": true,
+        "recordedCreditDisclosure": true,
+        "aiQualificationHoldVisible": true,
+        "aiPurchaseButtonAbsent": true
+      },
+      "billingHttpRequests": 6,
+      "paidRequests": 0,
+      "providerRequests": 0,
+      "checkoutRequests": 0,
+      "stripeDirectRequests": 0,
+      "fixtureCleanupVerified": true,
+      "browserAndSessionCleanupVerified": true,
+      "receiptSha256": {
+        "w2-desktop": "2ee92a8e6b36adcf92515d4de82def8bb7b5d7662799fae7297a607144423ee6",
+        "w2-mobile": "2fb316f311fb09a6d08aec2cce8a3db2f08aeda7e59600a7ca0653e7c159b032",
+        "part-year-desktop": "04e3fafec67b9cf089df849dee58958b6752e18bca1b02d92f32964c0c1dc08f",
+        "full-year-mobile": "39f31004d11ffa07d38a8aba6f4b0d50093d714d6773cd5379894ffc4c090e0c",
+        "nonresident-desktop": "729b04fc2ab24fa16bbc3d70c385c21482f62a9bed5a6e38af8cf18ed2a0e8a7",
+        "cross-revision": "fa8ef906556b63861e34d40b2ab1d83ded018177d30bbe4792771efd286f5c55",
+        "billing-page": "4655f48d6d467d2577577a64ea77fe6e16b23717bc4e42fca6249f87fff5a188",
+        "ready-binding": "9d76e87d1874637bc60d280171909c2ffad64edda44b9d7e9ded55390d1b7ebd",
+        "verified-ready-metadata": "4e58c2a3da324edb709ac6ce73f89b8dc8024a1df1779fe8adc79a2912fc771d"
+      },
+      "aggregateSha256": "6dd7215bb5320fff232cbd8816544bf984e043e5461f282130800280ec9761ee",
+      "aggregatePath": ".local/upgrade-evidence/dec01-ordinary-preview-8f178-final/verified-serial-ordinary-aggregate.json"
+    },
     "dec01NativeArm64Release8f": {
       "source": "8f178b3981b30ecf85f9ea7a39ac3009d04124ae",
       "platform": "linux/arm64",

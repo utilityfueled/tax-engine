@@ -56,3 +56,33 @@ The existing protected Preview credential returned both `gemini-3.8-flash` and
 `gemini-3-flash-preview` from Google's model catalog on December 1. Each
 listing included the generation method. These two reads generated no content.
 [Google model metadata](https://aistudio.google.com/api-reference/models)
+
+
+## Five-model comparison after Google funding
+
+The owner approved four fictional development cases, five profiles, 65 requests
+and $3.65 total. The first Google capability call returned HTTP 402. Google's
+billing FAQ classifies that HTTP response as unbilled for input, output and
+thinking tokens. The evaluator recorded that policy determination next to the
+failed request. No token counts or returned model were available for it.
+[Gemini API billing](https://aistudio.google.com/docs/billing#am-i-charged-for-failed-requests).
+
+After the owner funded the Google project, the original plan resumed. It skipped
+the earlier high-effort Gemini probe. GPT-5 Mini returned its probe and all 12
+case answers. The Gemini baseline returned its probe and six summaries. Its
+first W-2 extraction request returned HTTP 400. At that point the journal held
+48 dispatched requests, including 46 metered successes and two HTTP refusals.
+Known provider cost was $0.06645250. The evaluator reconciled the initial $0.036576 reserve on the second refusal under the same published nonbillable HTTP-error policy. Both refusals remain in the journal with unavailable usage. There is no unresolved reserve in this comparison.
+
+| Profile | Case answers through the first Google W-2 request | Known cost including probe |
+| --- | ---: | ---: |
+| Luna High | 12 | $0.00332450 |
+| Sol Low | 12 | $0.03533000 |
+| GPT-5 Mini | 12 | $0.00647800 |
+| Gemini 3 Flash Preview baseline | 6 | $0.02132000 |
+| Gemini 3.8 Flash High | 0 | $0 under the published 402 policy |
+
+The frozen evaluation-5 checker accepted 25 of 42 returned answers against
+their supplied sources. Human reviewers have separate blinded packets of 24
+and 18 answers. The packets contain no human grades. The original comparison,
+its two provider refusals and subsequent offline replays remain distinguishable.

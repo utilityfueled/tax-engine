@@ -6,6 +6,20 @@ Use the `resume` object in the [checkpoint](upgrade-2026-checkpoint.json) for
 the latest application revision, exact-source runs and open dependencies. The
 [execution brief](upgrade-2026-execution-brief.md) defines completion.
 
+**First filing milestone.** A single filer with one W-2, the standard deduction,
+$35,000 of wages and $2,000 withheld has a two-page identified Form 1040
+control. The physical 2025 return shows $2,075 tax and $75 due. The final
+2026 blank shows $2,023 tax and $23 due using the draft table. The final
+annual 2026 Form 1040 instructions and tax table, independent sign-off and
+the ordinary save/reopen/print journey on both distributions are outstanding.
+A redacted review download does not complete this milestone.
+[IRS instructions](https://www.irs.gov/pub/irs-pdf/i1040gi.pdf) ·
+[IRS tax tables](https://www.irs.gov/pub/irs-pdf/p1040.pdf).
+
+The next common returns are a single W-2 classroom teacher with eligible
+supplies and a full-year Pennsylvania or Ohio wage earner. All three requested
+residency categories for both states remain in the release scope.
+
 To resume, read the active checklist and the small checkpoint selection below.
 The verification path contains the current run's stage results. Open older
 evidence by key when a particular package needs investigation.
@@ -20,9 +34,38 @@ jq '.resume | {application: .latestScopedApplicationCommit, verification: (.curr
 | Baseline and advisories | On `8f178b398`, unit and coverage each passed 32,553 tests with 96 skips. Branch coverage was 89.18%. Both registry audits reported zero findings (550 full and 457 production dependencies). Final public Linux x86-64 CI and runtime advisory dispositions remain open. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Final Schedule H instructions match the draft used to build the private candidate. The paired Form 8815 and Schedule B also have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
-| AI routing and evaluation | The approved two-case development run settled 14 requests for $0.00356460. Independent human decisions are still needed for the 160 development and 80 held-out cases. The configured Preview Google key returned both model listings. Comparable generation runs and human reviews remain open before promotion. |
-| Hosted qualification | Protected Preview on `6749cb4d4` passed all three ordinary Ohio payroll cohorts, cross-version save/reopen/delete, and desktop and mobile upload-to-review-PDF journeys. Independent security review and the deferred security rehearsals remain open. |
+| AI routing and evaluation | The five-model development comparison reached 48 dispatches after Google funding. Four profiles returned 42 answers in total, at $0.06645250 in metered cost including probes. The high-effort Google probe and one later baseline request returned HTTP errors. The 160 development and 80 held-out cases still require independent decisions. |
+| Hosted qualification | Protected Preview `8f178b398` passed seven ordinary jobs covering three Ohio residency cohorts, cross-version persistence, two W-2 to PDF journeys and the recorded billing balance. Independent security review and the owner-deferred security rehearsals remain open. |
 | Self-host release | On `8f178b398`, Mac and native ARM64 each passed 657 strict browser cases with five expected skips. ARM64 also passed the desktop, mobile and touch W-2 journeys, upgrade, rollback, re-upgrade and encrypted backup restoration. The exact runtime image produced a 2,868-component CycloneDX inventory. |
+
+## December 1 final 1040 and Schedules 1, 1-A, 2 and 3
+
+The IRS published final 2026 blanks for all five forms. The private mappings
+in `c1314956f` now use their exact revisions. The 1040 refund, balance-due
+and zero-balance cases passed. Schedule 1 transfers its amounts to 1040
+lines 8 and 10. Schedule 1-A matched all six printed summary fields and
+the $7,000 deduction on 1040 line 13a. Schedule 2's two totals link to
+1040 lines 17 and 23. The published ATS 13 example transfers $14,628
+from Schedule 3 to 1040 line 31. Checks on Forms 5695 and 8911 also used
+the final Schedule 3 parent. Full frozen checks on the combined revision
+are tracked in the checkpoint. The IRS annual instructions and tax tables
+still identify 2025. Filing qualification awaits those publications,
+complete scenario mappings and independent review.
+[Form 1040](https://www.irs.gov/pub/irs-pdf/f1040.pdf) ·
+[Schedule 1](https://www.irs.gov/pub/irs-pdf/f1040s1.pdf) ·
+[Schedule 1-A](https://www.irs.gov/pub/irs-pdf/f1040s1a.pdf) ·
+[Schedule 2](https://www.irs.gov/pub/irs-pdf/f1040s2.pdf) ·
+[Schedule 3](https://www.irs.gov/pub/irs-pdf/f1040s3.pdf).
+
+## December 1 ordinary hosted workflows on the verified release
+
+Protected Preview `8f178b398` passed all 12 cross-version save, reopen
+and deletion checks. Desktop and mobile W-2 journeys each produced a
+12-page review PDF and an estimated $885 refund. All three Ohio residency
+cohorts preserved both payroll originals. The billing page showed 1,000
+included cents, zero top-up cents and a 1,000-cent total for the canceled
+Starter account. All workspaces were removed and the sessions signed
+out. The seven workflows sent zero provider, checkout or Stripe requests.
 
 ## December 1 current Preview database restore
 

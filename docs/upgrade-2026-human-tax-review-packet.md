@@ -13,6 +13,28 @@ PDF cannot substitute for the required human work.
 
 ## What the reviewer would approve
 
+### December 1 final federal form transfers
+
+Use the newly published blanks for these checks. Record the year and
+revision of any companion instructions you use. The current Form 1040
+annual instructions and tax tables still identify 2025.
+
+- **Schedule 1-A.** A single taxpayer born January 1, 1962 has a valid
+  employment SSN, $85,000 MAGI and no foreign or territory exclusions.
+  A W-2 reports $500 of eligible tips and $200 of qualified overtime.
+  A confirmed qualifying personal vehicle loan has $900 of eligible
+  interest. Independently determine lines 3, 15, 27, 36, 43 and 44 and
+  the receiving Form 1040 line. Record any missing eligibility facts
+  or instruction-dependent treatment before accepting the example.
+  [Final Schedule 1-A](https://www.irs.gov/pub/irs-pdf/f1040s1a.pdf) ·
+  [Final Form 1040](https://www.irs.gov/pub/irs-pdf/f1040.pdf).
+- **Schedule 3.** For IRS ATS scenario 13, independently trace the fuel
+  credit and first installment election to Schedule 3 lines 12, 13e,
+  14 and 15 and then to Form 1040. Record separately whether each source
+  amount, each transfer and the later installment obligation are supported.
+  [Final Schedule 3](https://www.irs.gov/pub/irs-pdf/f1040s3.pdf) ·
+  [Form 1062](https://www.irs.gov/forms-pubs/about-form-1062).
+
 ### December 1 ordinary W-2 settlements
 
 Record the expected amounts and the official revision used for each case
