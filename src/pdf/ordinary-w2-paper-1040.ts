@@ -320,7 +320,8 @@ export async function prepareOrdinaryQualifiedDividendPaperPacket(input: WagePap
   const checked = checkPaperForm(input, paper);
   const result = calculateOrdinaryW2WithQualifiedDividends(input.sources, input.workpaper, input.observedThrough);
   const employeeCopyB = await originalAttachment(paper.originalW2, input.copyB);
-  const dividendWorksheet = await renderQualifiedDividendWorksheet(paper.taxYear, checked.name + " " + paper.lastName, result.dividendWorksheet);
+  const dividendWorksheet = result.dividendWorksheet?.length
+    ? await renderQualifiedDividendWorksheet(paper.taxYear, checked.name + " " + paper.lastName, result.dividendWorksheet) : undefined;
   const scheduleB = await renderOrdinaryDividendScheduleB(input.sources, checked.name + " " + paper.lastName, paper.ssn, result.lines["3b"]!, input.scheduleBTemplate);
   return {...await renderPaperForm(checked, result, input.refundElection), employeeCopyB, dividendWorksheet, scheduleB};
 }

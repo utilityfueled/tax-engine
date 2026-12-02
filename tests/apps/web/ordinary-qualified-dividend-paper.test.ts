@@ -11,13 +11,13 @@ import {completeDividendEntry} from "../../guided-interview/complete-facts";
 import {confirmedQualifiedDividend2026} from "../../fixtures/qualified-dividend-2026";
 import {printedRows, type PrintedItem} from "../../pdf/printed-page-text";
 
-function fixture(year:2025|2026) {
+function fixture(year:2025|2026, qualified = "600") {
   const state=ordinaryW2Interview(year);
   state.segmentation.incomeTypes.push("investments");
   if(year===2026)state.sectionData.review={qof2026Disclosure:false};
-  const lot=confirmedQualifiedDividend2026("600");
+  const lot=confirmedQualifiedDividend2026(qualified);
   const entry={...completeDividendEntry,sourceTaxYear:String(year),payer:"Synthetic Domestic Corporation",
-    ordinaryDividends:"1000",qualifiedDividends:"600",accountReference:lot.accountReference,
+    ordinaryDividends:"1000",qualifiedDividends:qualified,accountReference:lot.accountReference,
     ...(year===2026?{originalStatementReference:lot.originalStatementReference,directQualifiedDividendFacts2026:{...lot.directQualifiedDividendFacts2026,sourceTaxYear:"2026",positionEnded:false}}:{})};
   state.sectionData["income-investments"]={interestEntries:[],dividendEntries:[entry],brokerageEntries:[]};
   const draft={...ordinaryW2PaperFacts(year),ordinaryReturnConfirmed:null,dividendStatementReference:lot.originalStatementReference,
@@ -40,6 +40,7 @@ it("prints the source-confirmed ordinary and qualified portions and worksheet ta
     expect(cell(front,504,30,72)).toBe("36000");
     expect(cell(back,504,year===2025?624:612,72)).toBe(year===2025?"2123":"2071");
     expect(cell(back,504,year===2025?228:198,72)).toBe(year===2025?"123":"71");
+    assert.ok(packet.dividendWorksheet);
     const [sheet] = await printedRows(packet.dividendWorksheet,[1]);
     for (const [row,expected] of [[1, year===2025?"20250":"19900"], [2,"600"], [5,year===2025?"19650":"19300"], [22,year===2025?"2123":"2071"], [25,year===2025?"2123":"2071"]] as const) {
       expect(cell(sheet,513,662-(row-1)*23,62)).toBe(expected);
@@ -90,5 +91,25 @@ it("prints Schedule B for ordinary dividends over the threshold and keeps the qu
     entry.ordinaryDividends = "1500";
     delete state.sectionData.review.scheduleBPartThreeByYear;
     expect(() => confirmGuidedFederalOrdinaryPaperDraft(state,draft)).not.toThrow();
+  }
+});
+
+it("uses ordinary tax when source-confirmed qualified dividends round to zero", async () => {
+  for (const year of [2025, 2026] as const) {
+    const {state, draft, entry} = fixture(year, "0.49");
+    entry.ordinaryDividends = "1500.01";
+    state.sectionData.review = { ...state.sectionData.review, scheduleBPartThreeByYear: {[year]:{hasForeignAccounts:false, hasForeignTrust:false}} };
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state,draft);
+    const reopened = parseGuidedFlowState(JSON.stringify(state));
+    assert.ok(reopened);
+    const workspace = createWorkspaceRecord("small-qualified-dividend");
+    workspace.returnSummary.targetTaxYear=year;
+    const packet = await prepareSavedQualifiedDividendPaperPacket({state:reopened, workspace, cacheWorkspaceId:null,
+      template:await readFile(`forms/blank/${year}/f1040.pdf`), scheduleBTemplate:await readFile(`forms/blank/${year}/f1040sb.pdf`),
+      observedThrough:"2026-12-02"});
+    expect(packet.lines).toMatchObject({"3a":"0","3b":"1500","15": year === 2025 ? "20750" : "20400",
+      "16": year === 2025 ? "2255" : "2203", "37": year === 2025 ? "255" : "203"});
+    expect(packet.scheduleB).toBeDefined();
+    expect(packet.dividendWorksheet).toBeUndefined();
   }
 });

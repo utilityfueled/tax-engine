@@ -296,10 +296,9 @@ export function calculateOrdinaryW2WithQualifiedDividends(raw: unknown, original
       proof.sourceReference === workpaper.originalW2.sourceReference || proof.taxpayerSsn !== sources.taxpayer.primary.ssn.replaceAll("-", "") ||
       JSON.stringify(proof.record) !== JSON.stringify(row)) throw new Error("Reconcile the original dividend statement with the taxpayer and year.");
   const qualified = resolveDirectQualifiedDividend(row,{taxYear:row.taxYear, filingStatus:"single",spousePresent:false,asOfDate:observedThrough}).amount;
-  if (!qualified.eq(row.qualifiedDividends) || roundDollar(qualified).isZero()) throw new Error("Check the original qualified dividend and lot records.");
+  if (!qualified.eq(row.qualifiedDividends)) throw new Error("Check the original qualified dividend and lot records.");
   const result = projectOrdinaryW2(sources, workpaper, observedThrough, {dividend:{ordinary:d(row.ordinaryDividends),qualified}});
-  if (!result.dividendWorksheet?.length) throw new Error("Check the ordinary dividend tax worksheet.");
-  return {...result, dividendWorksheet:result.dividendWorksheet};
+  return result;
 }
 
 export function digestBankInterestForm1040Sources(rawSources: unknown): string {
