@@ -33,3 +33,7 @@ lines:
     description: Send only the exact final 2025 state blank to the private paper workspace.
     formula: Resolve the 2025 bundle through the existing gated blank service. A public context or a 2026 request cannot retrieve the Ohio blank.
     testRef: "tests/apps/web/private-paper-rehearsal-blank.test.ts::delivers the final Ohio bundle only in the private 2025 rehearsal"
+  - line: "resident-interview"
+    description: Let a 2025 full-year resident in a verified non-taxing district answer the income coverage and business-income questions required for the return header.
+    formula: Show the two original-source questions when non-taxing district residency has been selected; preserve unknown until the taxpayer answers. Reconfirm the residence, tax account and header after changes.
+    testRef: "tests/apps/web/oh-private-residency-controls.test.tsx::asks the full-year resident for the actual source confirmations needed by the paper return"
