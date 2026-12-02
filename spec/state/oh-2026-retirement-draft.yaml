@@ -1,0 +1,69 @@
+form: "OH 2026 full-year resident pension and Social Security draft"
+fullName: "Provisional 2026 Ohio IT 1040 draft for a single full-year resident 65 or older with one employer pension (Form 1099-R) and Social Security (Form SSA-1099): Social Security deduction, retirement income credit, senior citizen credit and exemption credit"
+taxYear: 2026
+reference: "https://codes.ohio.gov/ohio-revised-code/section-5747.055"
+status: incomplete
+filingQualified: false
+sources:
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.01 (version effective March 5, 2026; division (A)(5)(a): deduct 'Benefits under Title II of the Social Security Act and tier 1 railroad retirement' to the extent not otherwise deducted or excluded; division (II): MAGI)"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.055 (version effective October 17, 2019; division (B): retirement income credit table, MAGI less exemptions under $100,000, 'Only one such credit shall be allowed for each return'; division (F): $50 senior citizen credit for a taxpayer 65 or older with MAGI less exemptions under $100,000)"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.022 (exemption credit: $20 per exemption when MAGI less exemptions is under $30,000)"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.02 (2026 nonbusiness tax $332 plus 2.75% above $26,050; constants in src/models/ohio-2026-baseline.ts, pinned in spec/state/oh-2026-household-draft.yaml)"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.025 (2026 exemptions $2,400 / $2,150 / $1,900 by MAGI)"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.98 (credit order: retirement income credit, senior citizen credit, then the exemption credit)"
+  - "https://www.irs.gov/pub/irs-pdf/i1040gi.pdf (Social Security Benefits Worksheet, lines 1-18; single base $25,000 and $9,000 second tier, not indexed)"
+notes: |
+  Retrieved 2026-12-02. The statute settles every amount; no 2026 Ohio form is produced and no line number is final.
+  Federal: taxable Social Security comes from the existing Social Security Benefits Worksheet (2026, single) with the
+  taxable pension as other income. Federal AGI = whole-dollar pension (1099-R box 2a) + whole-dollar taxable benefits
+  (each federal line is whole dollars). Ohio: the taxable benefits are deducted in full (R.C. 5747.01(A)(5)(a)), so Ohio
+  AGI = MAGI = the pension. Tax from the 2026 baseline. Credits in R.C. 5747.98 order, each limited to the tax left:
+  retirement income credit on the pension received on account of retirement and included in Ohio AGI (division (B)
+  table: 500 or less 0; to 1,500 25; to 3,000 50; to 5,000 80; to 8,000 130; over 8,000 200), senior citizen credit 50,
+  both only if MAGI less exemptions is under 100,000; exemption credit 20 if under 30,000. Withholding is the 1099-R box
+  14 Ohio amount. Scope: single, no dependents, 65 or older by the end of 2026 (born on or before 1961-12-31),
+  full-year Ohio resident, no taxing school district, exactly one employer pension 1099-R (code 7, not IRA/SEP/SIMPLE,
+  taxable amount determined and equal to the gross distribution, no employee contributions) and one SSA-1099; nothing
+  else. Withholding must cover the tax: a balance due needs the IT/SD 2210 method (2026 not published) and holds. Every
+  result is calculationStatus incomplete and filingQualified false. Expected amounts were derived by hand before the run.
+lines:
+  - line: "retirement-low-income"
+    description: "Pension 31,000 and benefits 18,000: retirement, senior and exemption credits"
+    formula: |
+      Worksheet: line 2 9,000; line 8 31,000 + 9,000 = 40,000; line 10 40,000 - 25,000 = 15,000; line 12 15,000 - 9,000 = 6,000;
+      line 13 9,000; line 14 4,500; line 15 min(9,000, 4,500) = 4,500; line 16 .85 x 6,000 = 5,100; line 17 9,600;
+      line 18 .85 x 18,000 = 15,300; taxable 9,600. Federal AGI 40,600; Social Security deduction 9,600; Ohio AGI 31,000;
+      exemption 2,400 (MAGI at most 40,000); taxable 28,600; tax 332 + .0275 x 2,550 = 402.125 -> 402. MAGI less exemptions
+      28,600: retirement credit 200 (over 8,000), senior 50, exemption credit 20. Income tax 132; withholding 200; refund 68.
+    testRef: "tests/engine/state/oh-2026-retirement-draft.test.ts::drafts the full-year resident pension and Social Security example $label"
+  - line: "retirement-middle-income"
+    description: "Pension 52,100 and benefits 30,000: no exemption credit"
+    formula: |
+      Worksheet line 8 52,100 + 15,000 = 67,100; line 10 42,100; line 12 33,100; line 15 4,500; line 16 28,135; line 17 32,635;
+      line 18 25,500; taxable 25,500. Federal AGI 77,600; Ohio AGI 52,100; exemption 2,150; taxable 49,950; tax
+      332 + .0275 x 23,900 = 989.25 -> 989. MAGI less exemptions 49,950: retirement 200, senior 50, no exemption credit.
+      Income tax 739; withholding 1,000; refund 261.
+    testRef: "tests/engine/state/oh-2026-retirement-draft.test.ts::drafts the full-year resident pension and Social Security example $label"
+  - line: "retirement-over-100000"
+    description: "MAGI less exemptions of 100,000 or more: no retirement or senior credit"
+    formula: |
+      Pension 110,000, benefits 40,000: worksheet line 8 130,000; line 10 105,000; line 12 96,000; line 15 4,500; line 16
+      81,600; line 17 86,100; line 18 34,000; taxable 34,000. Federal AGI 144,000; Ohio AGI 110,000; exemption 1,900;
+      taxable 108,100; tax 332 + .0275 x 82,050 = 2,588.375 -> 2,588. MAGI less exemptions 108,100: no credits.
+      Withholding 4,000; refund 1,412.
+    testRef: "tests/engine/state/oh-2026-retirement-draft.test.ts::drafts the full-year resident pension and Social Security example $label"
+  - line: "retirement-credit-table"
+    description: "Retirement income credit table, R.C. 5747.055(B)"
+    formula: "500 -> 0; 501 -> 25; 1,500 -> 25; 1,501 -> 50; 3,000 -> 50; 3,001 -> 80; 5,000 -> 80; 5,001 -> 130; 8,000 -> 130; 8,001 -> 200."
+    testRef: "tests/engine/state/oh-2026-retirement-draft.test.ts::applies the R.C. 5747.055(B) retirement income credit table"
+  - line: "retirement-holds"
+    description: "Combinations outside the method hold with a specific message"
+    formula: |
+      Hold: an owner under 65; an IRA/SEP/SIMPLE distribution; a non-code-7 distribution; a taxable amount not determined;
+      a part-year owner; a W-2 beside the pension; dependents; a balance due (withholding below the tax); a changed original
+      after the snapshot; a residency allocation that differs from the originals; a missing pension or benefits original.
+    testRef: "tests/engine/state/oh-2026-retirement-draft.test.ts::holds the retirement neighbor $label"
+  - line: "retirement-status"
+    description: "The draft never qualifies for filing and keeps private references out of the result"
+    formula: "calculationStatus incomplete, filingQualified false; no SSN, last name or source reference in the serialized result; inputs are not mutated."
+    testRef: "tests/engine/state/oh-2026-retirement-draft.test.ts::keeps the retirement draft non-filing and private"
