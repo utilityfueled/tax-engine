@@ -1,4 +1,4 @@
-import { OrdinaryDaycareFacts, DaycareReceipt, calculateOrdinaryDaycare } from "./ordinary-daycare.js";
+import { OrdinaryDaycareFacts, DaycareReceipt, DaycareEmployeeBenefits, calculateOrdinaryDaycare } from "./ordinary-daycare.js";
 import { EmployerHsaFacts, calculateEmployerHsa } from "./ordinary-employer-hsa.js";
 import { calculateOrdinaryEmployerPension, PensionEvidence, PensionStatement } from "./ordinary-employer-pension.js";
 import { calculateOrdinaryHomeowner, HomeownerRecords, HomeownerEvidence } from "./ordinary-w2-homeowner.js";
@@ -127,7 +127,7 @@ const headHouseholdWorkpaper = jointFamilyWorkpaper.omit({ bothSpousesAgreeToFil
   originalW2s: z.tuple([employerOriginal]),
   homeRecord: z.strictObject({ sourceReference: reference, unmarriedAtYearEnd: z.literal(true), totalCost: dollarsAndCents, paidByTaxpayer: dollarsAndCents }),
 });
-const daycareSources = headHouseholdSources.extend({ dependentCare: OrdinaryDaycareFacts });
+const daycareSources = headHouseholdSources.extend({ dependentCare: OrdinaryDaycareFacts, dependentCareBenefits: DaycareEmployeeBenefits.optional() });
 const daycareWorkpaper = headHouseholdWorkpaper.omit({ ordinaryWagesAndChildCreditOnly: true }).extend({ daycareReceipt: DaycareReceipt });
 const refundableHeadSources = headHouseholdSources.extend({ refundableChild: RefundableChildSources });
 const refundableHeadWorkpaper = headHouseholdWorkpaper.omit({ ordinaryWagesAndChildCreditOnly: true, coveredCredits: true })
@@ -537,12 +537,12 @@ function calculateFamilyCredit(sources: z.output<typeof jointFamilySources> | z.
   if (!refundable && wages.lt(eicLimit)) {
     throw new Error("Review the EIC when income falls below the annual filing-status limit.");
   }
-  const regular = projectOrdinaryW2(sources, originals, observedThrough, { joint, headOfHousehold: !joint, allowEarnedIncomeCredit: Boolean(refundable) });
+  const regular = projectOrdinaryW2(sources, originals, observedThrough, { joint, headOfHousehold: !joint, allowEarnedIncomeCredit: Boolean(refundable), employeeDaycare: "dependentCareBenefits" in sources && Boolean(sources.dependentCareBenefits) });
   const agi = d(regular.lines["11b"]!);
   const tax = d(regular.lines["18"]!);
   const constants = taxYear === 2025 ? getConstants(taxYear) : FEDERAL_2026_CONSTANTS;
   const daycare = "dependentCare" in sources && "daycareReceipt" in originals
-    ? calculateOrdinaryDaycare({ source: sources.dependentCare, receipt: originals.daycareReceipt, year: taxYear, observedThrough,
+    ? calculateOrdinaryDaycare({ source: sources.dependentCare, benefits:sources.dependentCareBenefits, box10:w2s[0].box10DependentCareBenefits, receipt: originals.daycareReceipt, year: taxYear, observedThrough,
         child: originals.childRecord, wages, agi, tax, otherReferences: [originals.originalW2s[0].sourceReference,
           originals.homeRecord.sourceReference, originals.childRecord.sourceReference] }) : undefined;
   const taxAfterCare = tax.minus(daycare?.calculation.credit ?? 0);
@@ -567,8 +567,8 @@ function calculateFamilyCredit(sources: z.output<typeof jointFamilySources> | z.
   return { form1040, schedule8812, childRecords, familyCredits, daycare };
 }
 
-function hasSpecialPayroll(w2: z.output<typeof ordinaryW2Schema>, traditionalDeferral = false, overtime = false, employerHsa = false): boolean {
-  return specialW2Boxes.some(box => !(employerHsa && box === "box12CodeW") && !(overtime && box === "box12CodeTT") && !(traditionalDeferral && (box === "box12CodeD" || box === "box12CodeAA")) && w2[box] !== undefined && !originalZero.safeParse(w2[box]).success) ||
+function hasSpecialPayroll(w2: z.output<typeof ordinaryW2Schema>, traditionalDeferral = false, overtime = false, employerHsa = false, employeeDaycare = false): boolean {
+  return specialW2Boxes.some(box => !(employeeDaycare && box === "box10DependentCareBenefits") && !(employerHsa && box === "box12CodeW") && !(overtime && box === "box12CodeTT") && !(traditionalDeferral && (box === "box12CodeD" || box === "box12CodeAA")) && w2[box] !== undefined && !originalZero.safeParse(w2[box]).success) ||
     Boolean(w2.treasuryTippedOccupationCodes?.length || w2.militaryService);
 }
 
@@ -781,7 +781,8 @@ function projectOrdinaryW2(
   originals: Pick<z.output<typeof workpaperSchema>, "taxYear" | "canonicalInputSha256" | "fullRefundRequested"> &
     (Pick<z.output<typeof workpaperSchema>, "originalW2"> | Pick<z.output<typeof jointWageWorkpaper>, "originalW2s">),
   observedThrough: string,
-  { employerHsa = false, personalHsa, claimedStudent = false, senior, pension, retirement, cashGift, itemized, overtime, educator, studentLoan, bankInterest, dividend, allowEarnedIncomeCredit = false, traditionalDeferral = false, minimumTax, joint = false, headOfHousehold = false, government }: {
+  { employeeDaycare = false, employerHsa = false, personalHsa, claimedStudent = false, senior, pension, retirement, cashGift, itemized, overtime, educator, studentLoan, bankInterest, dividend, allowEarnedIncomeCredit = false, traditionalDeferral = false, minimumTax, joint = false, headOfHousehold = false, government }: {
+    employeeDaycare?: boolean;
     employerHsa?: boolean;
     personalHsa?: ReturnType<typeof d>;
     claimedStudent?: boolean;
@@ -841,7 +842,7 @@ function projectOrdinaryW2(
         w2FederalEconomicIdentity(w2, taxYear) !== w2FederalEconomicIdentity(originalW2, taxYear)) {
       throw new Error("Form 1040 requires the original W-2 employee, employer, year, and federal boxes to match.");
     }
-    if (hasSpecialPayroll(w2, traditionalDeferral, Boolean(overtime), employerHsa) || hasSpecialPayroll(originalW2, traditionalDeferral, Boolean(overtime), employerHsa)) throw new Error("Form 1040 requires ordinary W-2 boxes and exact original amounts.");
+    if (hasSpecialPayroll(w2, traditionalDeferral, Boolean(overtime), employerHsa, employeeDaycare) || hasSpecialPayroll(originalW2, traditionalDeferral, Boolean(overtime), employerHsa, employeeDaycare)) throw new Error("Form 1040 requires ordinary W-2 boxes and exact original amounts.");
   }
 
   const constants = taxYear === 2025 ? getConstants(taxYear) : FEDERAL_2026_CONSTANTS;
