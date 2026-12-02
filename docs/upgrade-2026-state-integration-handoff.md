@@ -41,24 +41,21 @@ tested for seven of these cohorts on both storage adapters.
 
 ## Verification
 
-Final verified state: `18916b33` plus this document (documentation only).
-On `18916b33`, under Node 26.13.1: `pnpm typecheck`, `typecheck:web`,
-`spec:validate:pa`, `spec:validate:oh`, `spec:inventory:check` and
-`build:web` all exit 0. Complete unit suite: 33,837 passed, 96 skipped,
-36 failed across 2,490 files.
+The final SHA and the exact counts on that commit are in the last
+"Ready for Codex integration" comment on PR #14; this file is part of that
+commit, so it does not restate them. Method: Node 26.13.1; `pnpm typecheck`,
+`typecheck:web`, `spec:validate:pa`, `spec:validate:oh`,
+`spec:inventory:check`, `build:web`, and the complete unit suite.
 
-All 36 failures are SHA digest mismatches in four Ohio predecessor tests
-(`oh-source-material-equality`, `oh-school-source-same-invocation`,
-`oh-school-source-material-equality`, `oh-resident-credit-validation-cost`)
-and they reproduce on `origin/main` alone at `c52e119b` (36 failed, 84
-passed) with no state-lane code. Bisected to main commit `92ac0b27`: three
-2025 EIC audit strings in `src/engine/forms/eic-credit-table.ts` and
-`schedule-eic.ts` were reworded ("Published2025 EIC table amount" became
-"Published 2025 EIC table amount"), and those tests hash the federal audit
-trail. At `92ac0b27~1` the four files pass 120 of 120. No amount, line or
-Ohio field differs. This branch did not edit the wording or the digests.
-The last revision of this branch before that main commit, `e03ceac5`,
-passed the complete suite with 0 failures (33,860 passed, 96 skipped).
+Main commit `92ac0b27` reworded three 2025 EIC audit strings in
+`src/engine/forms/eic-credit-table.ts` and `schedule-eic.ts`
+("Published2025 EIC table amount" became "Published 2025 EIC table
+amount"). Four Ohio predecessor tests hash the federal audit trail, so 36
+digests failed on `origin/main` itself (36 failed, 84 passed at `c52e119b`;
+120 of 120 at `92ac0b27~1`). This branch restores the 2025 wording byte for
+byte and keeps the new wording for 2026, which main's tests assert; no
+digest was edited. If you prefer the new 2025 wording, revert that commit
+and re-pin the 36 digests instead.
 
 The complete unit runs used `--testTimeout=30000` because several agents
 shared the machine; the lanes separately ran their own files at the default
@@ -95,7 +92,8 @@ reciprocal journey's line 9 expectation described below (4 of 4 after
 28 of 28 on fresh servers); and `pa-mover-two-w2-paper.spec.ts`, which
 needs a server started with `TAX_ENGINE_PRIVATE_PAPER_REHEARSAL=1` and now
 skips with that reason otherwise (4 of 4 with the flag). The whole suite
-has not been rerun as one run on the final commit.
+was then rerun on the final commit in batches, each against a fresh
+server started with the rehearsal flag; the counts are in the PR comment.
 
 Hosted distribution: exercised with a development server, in-memory
 persistence and the preview actor. Hosted production (Postgres, Upstash,
@@ -108,6 +106,7 @@ Edits outside the state lanes' own files that need your eyes at merge:
 | File | Change |
 | --- | --- |
 | `scripts/browser-request-budgets.json` | Not changed. Needs rebinding for this branch's sources before the strict browser run. |
+| `src/engine/forms/eic-credit-table.ts`, `schedule-eic.ts` | 2025 audit wording restored byte for byte (see Verification). |
 | `scripts/browser-cpu-diagnostics/cases.json` | One pinned SHA-256 rebound for `apps/web/tests/oh-reciprocal-native.spec.ts`. |
 | `apps/web/tests/oh-reciprocal-native.spec.ts` | IT 1040 line 9 expectation for the zero-tax reciprocal filer changed from 0 to 20 (see human review 1). |
 | `apps/web/next.config.ts`, `apps/web/src/lib/private-paper-rehearsal.ts` | PA blanks (`pa-40-w2-rw`, `pa-schedule-a`, `pa-schedule-c`) and `oh-it-nrc` added to the rehearsal list and route tracing; a guard test checks the two lists agree. |
