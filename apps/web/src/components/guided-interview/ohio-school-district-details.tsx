@@ -6,7 +6,7 @@ import type {OhioResidencyDraft} from '@/lib/guided-ohio-residency-facts';
 import type {OhioPaymentDraft} from '@/lib/guided-ohio-payment-facts';
 import {emptyOhioSchoolDistrictDraft,emptySchoolPeriod,emptySchoolW2,emptySchoolLocalRow,emptySchoolReceipt,emptySchoolPartYearWages,emptySchoolPartYearHome,emptySchoolPartYearPayroll,emptySchoolPartYearState,emptySchoolInOhioMove,emptySchoolPayCheck,emptySchoolSpouse,normalizeSchoolCurrency,confirmGuidedOhioSchoolDistrictFacts,buildGuidedOhioSchoolDistrictFacts,type OhioSchoolDistrictDraft} from '@/lib/guided-ohio-school-district-facts';
 import {BooleanFact,TextFact} from './fact-fields';
-import {CurrencyField} from './currency-field';
+import {CurrencyField} from './source-currency-field';
 import {editOhioSourceDraft,type OhioSourceDraftPath as Path} from './ohio-source-draft-edit';
 function read(value:unknown,path:Path):unknown{let v=value;for(const key of path){if(!v||typeof v!=='object')return undefined;v=Reflect.get(v,key);}return v;}
 const returnTypes=[['sd100','School district income tax (SD100)'],['it1040','Individual income tax (IT1040) — different account']]as const;

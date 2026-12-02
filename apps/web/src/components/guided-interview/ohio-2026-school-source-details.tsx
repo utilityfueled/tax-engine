@@ -7,7 +7,7 @@ import { emptyOhioResidencyOwner } from '@/lib/guided-ohio-residency-facts';
 import { emptyOhio2026SchoolDraft, emptyOhio2026SchoolEmployment, emptyOhio2026SchoolPayroll, captureGuidedOhio2026SchoolOriginals, confirmGuidedOhio2026SchoolSource, buildGuidedOhio2026SchoolSource, normalizeOhio2026SchoolCash, emptyOhio2026SchoolSettlement, confirmGuidedOhio2026SchoolSettlement, buildGuidedOhio2026SchoolSettlement, confirmGuidedOhio2026TraditionalSchoolLevy, buildGuidedOhio2026TraditionalSchoolLevy, type Ohio2026SchoolDraft } from '@/lib/guided-ohio-2026-school-sources';
 import type { OhioPaymentDraft } from '@/lib/guided-ohio-payment-facts';
 import { BooleanFact, TextFact } from './fact-fields';
-import { CurrencyField } from './currency-field';
+import { CurrencyField } from './source-currency-field';
 type Path = Array<string | number>;
 const emptyTraditionalLevy = { coverageReference: '', fullYearConfirmed: null, wholeDollarsConfirmed: null };
 function read(value: unknown, path: Path): unknown {

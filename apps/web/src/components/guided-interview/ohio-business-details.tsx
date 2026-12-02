@@ -5,7 +5,7 @@ import type {TaxYearInput} from '@/models/inputs';
 import {emptyOhioBusinessDraft,emptyOhioBusinessReceipt,emptyOhioBusinessDeduction,confirmGuidedOhioBusinessFacts,type OhioBusinessDraft} from '@/lib/guided-ohio-business-facts';
 import {confirmGuidedOhioResidencyFacts,type OhioResidencyDraft} from '@/lib/guided-ohio-residency-facts';
 import {BooleanFact,TextFact} from './fact-fields';
-import {CurrencyField} from './currency-field';
+import {CurrencyField} from './source-currency-field';
 type Path=Array<string|number>;
 function read(value:unknown,path:Path):unknown{let current=value;for(const key of path){if(!current||typeof current!=='object')return undefined;current=Reflect.get(current,key);}return current;}
 function write(value:unknown,path:Path,next:unknown):void{let current=value;for(const key of path.slice(0,-1)){if(!current||typeof current!=='object')throw Error('Retained actual business source structure is incomplete.');current=Reflect.get(current,key);}const last=path.at(-1);if(!current||typeof current!=='object'||last===undefined)throw Error('Actual source field is required.');Reflect.set(current,last,next);}

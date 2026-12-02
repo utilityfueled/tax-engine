@@ -1,7 +1,7 @@
 "use client";
 
 import { emptyOhioInterestAllocation, ohioInterestAmounts, type OhioInterestAllocation } from "@/lib/guided-ohio-interest-facts";
-import { CurrencyField } from "./currency-field";
+import { CurrencyField } from "./source-currency-field";
 import { BooleanFact, TextFact } from "./fact-fields";
 
 export function OhioInterestDetails({ data, onChange }: {
