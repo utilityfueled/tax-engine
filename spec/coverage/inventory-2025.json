@@ -13386,6 +13386,26 @@
       ]
     },
     {
+      "key": "federal/ordinary-joint-daycare-paper",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": "https://www.irs.gov/instructions/i2441",
+      "specPath": "spec/federal/ordinary-joint-daycare-paper.yaml",
+      "enginePath": null,
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": false,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing engine implementation",
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/ordinary-joint-wages-bank-interest",
       "jurisdiction": "federal",
       "taxYear": 2026,
