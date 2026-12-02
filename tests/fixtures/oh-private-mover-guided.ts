@@ -64,6 +64,18 @@ export const paperMoverIntoOhioTwoEmployers: OhioMoverPaperShape = { ...paperMov
   { ein: "90-7000615", wages: "36600", federalWithheld: "3000", rows: [{ state: "OH", id: "07100415", wages: "36600", withheld: "800" }] },
 ] };
 
+/** Inspector D1 (round four): the same mover with the inspector's employer numbers, VA job 90-7000703, Columbus job 90-7000704. */
+export const paperMoverIntoOhioInspector: OhioMoverPaperShape = { ...paperMoverIntoOhio, statements: [
+  { ein: "90-7000703", wages: "24400", federalWithheld: "2000", rows: [{ state: "VA", id: "71000703", wages: "24400", withheld: "900" }] },
+  { ein: "90-7000704", wages: "36600", federalWithheld: "3000", rows: [{ state: "OH", id: "07100704", wages: "36600", withheld: "800" }] },
+] };
+
+/** Mover out of Ohio with an Ohio employer (Ohio row only) and then a North Carolina employer (no Ohio row). */
+export const paperMoverOutOfOhioTwoEmployers: OhioMoverPaperShape = { ...paperMoverOutOfOhio, statements: [
+  { ein: "90-7000705", wages: "37290", federalWithheld: "3000", rows: [{ state: "OH", id: "07100705", wages: "37290", withheld: "700" }] },
+  { ein: "90-7000706", wages: "24860", federalWithheld: "2000", rows: [{ state: "NC", id: "71000706", wages: "24860", withheld: "1000" }] },
+] };
+
 /** The guided interview data the web app saves for one fictional mover or nonresident with one or two W-2s. */
 export function ohioPrivateMoverGuided(shape: OhioMoverPaperShape, planned = { asOfDate: "2026-04-01", expectedDate: "2026-04-10" }) {
   const state = ordinaryW2Interview(2025);

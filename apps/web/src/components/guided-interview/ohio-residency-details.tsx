@@ -5,7 +5,7 @@ import { ohioNrcCategories, type OhioNrcCategory } from '@/models/ohio-residency
 import type { OhioUnemploymentReceipt } from '@/engine/state/oh-residency-source';
 import { emptyOhioResidencyDraft, emptyOhioResidencyOwner, confirmGuidedOhioResidencyFacts, guidedOhio2026ResidencyReviewError, guidedOhioUnemploymentStatement, hasCurrentGuidedOhioUnemploymentEvidence, hasGuidedOhio2026UnemploymentReceiptScope, type OhioResidencyDraft, type OhioUnemploymentPaymentDraft, type OhioUnemploymentPaymentScheduleDraft } from '@/lib/guided-ohio-residency-facts';
 import { BooleanFact, TextFact } from './fact-fields';
-import { CurrencyField } from './currency-field';
+import { CurrencyField } from './source-currency-field';
 
 type Owner = OhioResidencyDraft['owners'][number];
 const emptyUnemploymentReceipt = (): OhioUnemploymentReceipt => ({ sourceReference: '', paidOrAccruedOn: '', amount: '' });

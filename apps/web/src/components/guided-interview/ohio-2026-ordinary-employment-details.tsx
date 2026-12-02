@@ -8,7 +8,7 @@ import {
   emptyOhio2026OrdinaryEmploymentDraft, emptyOhio2026PaWithholdingRefundDraft, emptyOhioEmploymentOriginal, emptyOhioPaRefundOriginal, emptyOhioPayrollOriginal,
   type Ohio2026OrdinaryEmploymentDraft, type Ohio2026PaRefundClaimDraft, type Ohio2026PaRefundOriginalDraft,
 } from '@/lib/guided-ohio-2026-ordinary-employment';
-import { CurrencyField } from './currency-field';
+import { CurrencyField } from './source-currency-field';
 import { BooleanFact, TextFact } from './fact-fields';
 
 type EmploymentDraft = Ohio2026OrdinaryEmploymentDraft['employmentOriginals'][number];
