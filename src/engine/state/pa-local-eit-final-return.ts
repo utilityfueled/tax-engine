@@ -5,7 +5,8 @@ import Decimal from 'decimal.js';
 import { calculateW2StateLocalSources } from '@/engine/forms/w2-state-local.js';
 import type { TaxYearInput } from '@/models/inputs.js';
 import type { CalculatedLine } from '@/models/outputs.js';
-import { PALocalEITSourcesSchema } from '@/models/pa-local-eit-sources.js';
+import { PALocalEITSourcesSchema, type PALocalEITSources } from '@/models/pa-local-eit-sources.js';
+import { calculatePAScheduleC } from './pa-schedule-c.js';
 import { AuditTrail } from '@/utils/audit.js';
 import { lookupPALocalEITRegister, PHILADELPHIA_PSD_CODE, type PALocalEITRegisterRow } from './pa-local-eit-register.js';
 
@@ -54,6 +55,35 @@ function amount(value: string | undefined, role: string): Decimal {
   return new Exact(value.trim());
 }
 
+const heldExpenses = ['depreciation', 'section179Expense', 'amortization', 'depletion', 'idcsAmortization', 'idcsCurrentExpensing'] as const;
+/** Spec: state/pa-local-eit-final-return.yaml#net-profits. PA Schedule C net of the one sole proprietorship. */
+function netProfitLines(input: TaxYearInput, s: PALocalEITSources, residence: PALocalEITRegisterRow[]): { line5: Decimal; line6: Decimal } {
+  const zero = new Exact(0);
+  if (!s.netProfits) return { line5: zero, line6: zero };
+  const [business] = s.netProfits.businesses, c = input.scheduleC;
+  if (!business || !c) fail('the net-profit facts name a Schedule C that is not on the return');
+  if (business.owner !== 'primary' || (c.accountHolder ?? 'primary') !== business.owner) fail('the Schedule C owner differs from the net-profit facts; a spouse business needs the spouse column');
+  const [home] = residence;
+  if (!home || residence.length !== 1) fail(`a part-year residence with net profits needs the collector's allocation; contact ${home?.collector ?? 'the resident collector'}`);
+  if (business.operatedAtPsdCode !== home.psdCode) fail(`a business operated outside the resident municipality (PSD ${business.operatedAtPsdCode}) needs the nonresident net-profit and credit method; contact ${home.collector ?? 'the resident collector'} (${home.taxCollectionDistrict})`);
+  if (c.homeOffice !== undefined) fail('a Schedule C home office needs the PA home office method');
+  if (c.standardMileage !== undefined) fail('Schedule C standard mileage needs the PA vehicle method');
+  if (c.professionalWagering !== undefined || c.form6198PartII2026 !== undefined || c.sourceFacts !== undefined) fail('this Schedule C needs its separate PA business source method');
+  const expenses: Record<string, unknown> = c.expenses ?? {};
+  for (const key of heldExpenses) if (expenses[key] !== undefined && !new Exact(String(expenses[key])).isZero()) fail(`Schedule C ${key === 'section179Expense' ? 'section 179' : key} needs the PA depreciation method; PA rules differ from federal`);
+  const owned = (holder: 'primary' | 'spouse' | undefined) => (holder ?? 'primary') === business.owner;
+  const reported = [...input.form1099Nec.map(f => ({ owner: f.accountHolder, amount: f.nonemployeeCompensation })), ...input.form1099K.map(f => ({ owner: f.accountHolder, amount: f.grossAmount }))];
+  if (reported.some(row => !owned(row.owner))) fail('a 1099-NEC or 1099-K must belong to the same owner as the Schedule C');
+  const receipts = new Exact(c.grossReceipts ?? 0);
+  if (reported.reduce((sum, row) => sum.plus(row.amount ?? 0), new Exact(0)).gt(receipts)) fail('the 1099-NEC and 1099-K amounts exceed the Schedule C gross receipts; reconcile the business receipts');
+  const toDecimal = (value: unknown) => value === undefined || value === null || value === '' ? undefined : new Decimal(String(value));
+  const pa = calculatePAScheduleC({ taxYear: input.taxpayer.taxYear, grossReceipts: toDecimal(c.grossReceipts), returnsAndAllowances: toDecimal(c.returnsAndAllowances),
+    costOfGoodsSold: toDecimal(c.costOfGoodsSold), otherIncome: toDecimal(c.otherIncome),
+    expenses: Object.fromEntries(Object.entries(expenses).map(([key, value]) => [key, toDecimal(value)])) });
+  const net = new Exact(pa.line39);
+  return net.gte(0) ? { line5: whole(net), line6: zero } : { line5: zero, line6: whole(net.negated()) };
+}
+
 /** Computes one CLGS-32-1 return for each municipality of PA residence during the year. */
 export function calculatePALocalEITFinalReturns(input: TaxYearInput, raw: unknown): PALocalEITFinalReturnsResult {
   const parsed = PALocalEITSourcesSchema.safeParse(raw);
@@ -63,9 +93,18 @@ export function calculatePALocalEITFinalReturns(input: TaxYearInput, raw: unknow
   // W-2-only scope says does not exist holds the return before any W-2-only projection is prepared.
   const crypto = input.cryptoIncome;
   const businessCrypto = crypto !== undefined && (crypto.isMiningBusiness || crypto.isStakingBusiness || crypto.nftTransactions.some(row => row.isBusiness));
-  const business = [input.scheduleC !== undefined && 'Schedule C', input.scheduleF !== undefined && 'Schedule F', input.form1099Nec.length > 0 && '1099-NEC',
-    input.form1099K.length > 0 && '1099-K', input.scheduleK1.length > 0 && 'Schedule K-1', businessCrypto && 'business crypto activity'].filter(Boolean);
-  if (business.length) fail(`the saved return has ${business.join(', ')} originals that contradict the confirmed no net profit or loss; local net profits (CLGS-32-1 lines 5-7) need the separate net-profit method`);
+  if (s.netProfits === undefined) {
+    const business = [input.scheduleC !== undefined && 'Schedule C', input.scheduleF !== undefined && 'Schedule F', input.form1099Nec.length > 0 && '1099-NEC',
+      input.form1099K.length > 0 && '1099-K', input.scheduleK1.length > 0 && 'Schedule K-1', businessCrypto && 'business crypto activity'].filter(Boolean);
+    if (business.length) fail(`the saved return has ${business.join(', ')} originals that contradict the confirmed no net profit or loss; local net profits (CLGS-32-1 lines 5-7) need the net-profit facts`);
+    if (s.income.noNetProfitsOrLossesConfirmed !== true) fail('confirm no net profits or losses, or enter the net-profit facts');
+  } else {
+    if (s.income.noNetProfitsOrLossesConfirmed !== undefined) fail('the net-profit facts contradict the confirmed no net profit or loss');
+    // Spec #net-profits: finite sole-proprietor method; everything else keeps its hold.
+    const held = [input.scheduleF !== undefined && 'Schedule F', input.scheduleK1.length > 0 && 'Schedule K-1 (partnership or S corporation; the partnership net-profit method is separate)',
+      input.scheduleK1Form1041.length > 0 && 'estate or trust K-1', businessCrypto && 'business crypto activity'].filter(Boolean);
+    if (held.length) fail(`the saved return has ${held.join(', ')} originals; only one sole proprietor's Schedule C is supported for local net profits`);
+  }
   const otherEarned = [input.form4137 !== undefined || input.form4137ByOwner !== undefined ? 'Form 4137' : false, input.form8919 !== undefined && 'Form 8919',
     input.form1099Misc.length > 0 && '1099-MISC'].filter(Boolean);
   if (otherEarned.length) fail(`the saved return has ${otherEarned.join(', ')} originals that contradict the confirmed no other earned income; CLGS-32-1 line 2 needs the separate other earned income method`);
@@ -140,6 +179,8 @@ export function calculatePALocalEITFinalReturns(input: TaxYearInput, raw: unknow
   const act32 = rows.filter(row => row.classification === 'act32_eit');
   if (philadelphia.length && act32.some(row => row.withheld.gt(0))) fail('Philadelphia credit together with Act 32 withholding needs the separate ordering method');
 
+  const profit = netProfitLines(input, s, residences.map(r => r.row));
+
   const used = new Set<string>();
   for (const payment of [...s.payments.estimatedPayments, ...s.payments.priorYearCredits]) {
     if (!residences.some(r => r.row.psdCode === payment.psdCode)) fail('a payment names a municipality outside the residence calendar');
@@ -155,7 +196,8 @@ export function calculatePALocalEITFinalReturns(input: TaxYearInput, raw: unknow
   const returns = residences.map(({ from, through, months, row }): PALocalEITFinalReturn => {
     const share = new Exact(months).div(12);
     const line1 = whole(gross.times(share));
-    const line4 = line1, line7 = zero, line8 = line4.plus(line7);
+    // Spec #net-profits / #net-loss-no-offset: a loss is line 6 and never reduces line 4.
+    const { line5, line6 } = profit, line4 = line1, line7 = Exact.max(0, line5.minus(line6)), line8 = line4.plus(line7);
     if (row.municipalLowIncomeExemption.gt(0) && line8.lte(row.municipalLowIncomeExemption)) fail('earned income at or below the register low-income exemption needs the separate exemption method');
     const line9 = whole(line8.times(row.residentRate));
     const detail = rows.map(local => {
@@ -182,7 +224,10 @@ export function calculatePALocalEITFinalReturns(input: TaxYearInput, raw: unknow
     const form = `PA-Local-EIT ${row.psdCode}`;
     for (const [line, label, value, formula] of [
       ['1', 'Gross compensation (W-2 Box 16)', line1, `PA state wages x ${months}/12 full months, whole dollars`],
-      ['8', 'Total taxable earned income', line8, 'Line 4 plus line 7; no other earned income or net profits'],
+      ['5', 'Net profit', line5, 'PA Schedule C line 39 when positive (LTEA section 501 net profits, Tax Reform Code section 303)'],
+      ['6', 'Net loss', line6, 'PA Schedule C loss; may not offset wages (CLGS-32-1 lines 5 & 6 rule)'],
+      ['7', 'Total taxable net profit', line7, 'Line 5 minus line 6, not less than zero'],
+      ['8', 'Total taxable earned income and net profit', line8, 'Line 4 plus line 7'],
       ['9', 'Tax liability', line9, `Line 8 x ${row.residentRate.times(100).toString()}% total resident rate`],
       ['10', 'Earned income tax withheld', line10, 'Box 19 less disallowed work-location nonresident excess'],
       ['11', 'Estimated payments and prior-year credit', line11, 'Actual payments to this municipality'],
@@ -194,7 +239,7 @@ export function calculatePALocalEITFinalReturns(input: TaxYearInput, raw: unknow
     ] as const) audit.record(form, line, label, value, formula);
     return { psdCode: row.psdCode, municipality: row.municipality, schoolDistrict: row.schoolDistrict, county: row.county,
       collector: row.collector, taxCollectionDistrict: row.taxCollectionDistrict, from, through, months, residentRate: row.residentRate,
-      line1, line2: zero, line3: zero, line4, line5: zero, line6: zero, line7, line8, line9, line10, line11, line12, line13,
+      line1, line2: zero, line3: zero, line4, line5, line6, line7, line8, line9, line10, line11, line12, line13,
       line14, line15, line16, line17, line18, line19, w2Rows: detail };
   });
 
