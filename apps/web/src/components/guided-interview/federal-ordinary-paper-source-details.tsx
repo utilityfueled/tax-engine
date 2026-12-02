@@ -1,5 +1,6 @@
 "use client";
 
+import { hasGuidedBankInterestPaperFacts } from "@/lib/guided-bank-interest-paper";
 import { useEffect, useRef, useState } from "react";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import {
@@ -138,7 +139,14 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
             {questions.map(([key, label]) => <BooleanFact key={key} label={label} value={draft[key]} onChange={answer => edit({ [key]: answer })} />)}
             <BooleanFact label="I checked the original Copy B against the W-2 information entered above." value={draft.copyBConfirmed}
               onChange={copyBConfirmed => edit({ copyBConfirmed })} />
-            {educator ? <>
+            {hasGuidedBankInterestPaperFacts(state) ? <>
+              <TextFact label="Reference for your original bank Form 1099-INT" value={draft.bankStatementReference ?? ""}
+                onChange={bankStatementReference => edit({ bankStatementReference, bankInterestReturnConfirmed: null })} />
+              <BooleanFact label="I checked my domestic bank statement. Box 1 is my only interest, all other boxes are empty or zero, and this W-2 and bank interest are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
+                value={draft.bankInterestReturnConfirmed ?? null} onChange={bankInterestReturnConfirmed => edit({ bankInterestReturnConfirmed })} />
+              <BooleanFact label="I have no seller-financed mortgage interest, accrued bond interest, original issue discount adjustment, bond premium adjustment, savings bond exclusion, nominee income, foreign account or signature authority, or foreign trust activity."
+                value={draft.noScheduleBTriggersConfirmed ?? null} onChange={noScheduleBTriggersConfirmed => edit({ noScheduleBTriggersConfirmed })} />
+            </> : educator ? <>
               <TextFact label="Reference for your educator worksheet and receipts" value={draft.educatorWorksheetReference ?? ""}
                 onChange={educatorWorksheetReference => edit({ educatorWorksheetReference, educatorReturnConfirmed: null })} />
               <BooleanFact label="I checked that this W-2 covers my work at the school on my worksheet, and I checked the receipts. My classroom expenses are my only adjustment, and I have no dependents, other income, credits, additional taxes or other federal payments."

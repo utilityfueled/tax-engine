@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { hasGuidedBankInterestPaperFacts } from "@/lib/guided-bank-interest-paper";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import type { GuidedFlowState } from "@/lib/guided-interview-flow";
-import { hasGuidedEducatorPaperFacts, prepareGuidedFederalEducatorPaperReturn, prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
-import { calculateOrdinaryW2Form1040 } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { hasGuidedEducatorPaperFacts, prepareGuidedFederalEducatorPaperReturn, prepareGuidedFederalBankInterestReturn, prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
+import { calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040 } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import type { OrdinaryW2RefundElection } from "@/pdf/ordinary-w2-refund-election.js";
 import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
 import { PrivateW2RefundElection } from "./private-w2-refund-election";
@@ -37,7 +38,8 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
   const [error, setError] = useState("");
   const [copy, setCopy] = useState<(Props & { form1040: Uint8Array; schedule1?: Uint8Array; employeeCopyB?: Uint8Array }) | null>(null);
   const teacher = hasGuidedEducatorPaperFacts(state);
-  const confirmed = teacher ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
+  const bank = hasGuidedBankInterestPaperFacts(state);
+  const confirmed = bank ? prepareGuidedFederalBankInterestReturn(state) : teacher ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
   if (!confirmed || !workspaceMatchesOrdinaryW2Original(workspace, confirmed.paper)) return null;
   const year = confirmed.paper.taxYear;
   const separate = confirmed.paper.originalW2.copyBDelivery === "separate-paper";
@@ -46,7 +48,7 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
   let refundAmount: string | undefined;
   if (!teacher) {
     try {
-      refundAmount = calculateOrdinaryW2Form1040(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).lines["34"];
+      refundAmount = (bank ? calculateOrdinaryW2WithBankInterest : calculateOrdinaryW2Form1040)(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).lines["34"];
     } catch {
       return null;
     }
@@ -59,7 +61,11 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
     try {
       const template = await loadAnnualBlank(year, "f1040");
       const input = { state, workspace, template, observedThrough: currentLocalCivilDate() };
-      if (teacher) {
+      if (bank) {
+        const { prepareSavedBankInterestPaperPacket } = await import("@/lib/saved-bank-interest-paper-packet");
+        const packet = await prepareSavedBankInterestPaperPacket({ ...input, refundElection, cacheWorkspaceId });
+        setCopy({ state, workspace, cacheWorkspaceId, ...packet });
+      } else if (teacher) {
         const { prepareSavedOrdinaryEducatorPaperPacket } = await import("@/lib/saved-ordinary-educator-paper-packet");
         const schedule1Template = await loadAnnualBlank(year, "f1040s1");
         const packet = await prepareSavedOrdinaryEducatorPaperPacket({ ...input, schedule1Template, cacheWorkspaceId });

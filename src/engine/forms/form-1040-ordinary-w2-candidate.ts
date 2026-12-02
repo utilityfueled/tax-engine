@@ -1,3 +1,4 @@
+import { OrdinaryBankInterestSchema } from "@/models/ordinary-bank-interest.js";
 /** Specs: form-1040-ordinary-w2-candidate.yaml and form-1040-ordinary-w2-educator-candidate.yaml. */
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
@@ -79,12 +80,19 @@ const educatorWorkpaperSchema = workpaperSchema.omit({ onlyOrdinaryWagesAndWithh
   originalEducatorExpense: z.strictObject({ sourceReference: reference, taxpayerSsn: ssn, record: educatorExpenseSchema }),
 });
 
+const bankSourcesSchema = sourcesSchema.extend({bankInterest: OrdinaryBankInterestSchema});
+const bankWorkpaperSchema = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdingConfirmed: true}).extend({
+  onlyWagesAndDomesticBankInterestConfirmed: z.literal(true),
+  noScheduleBTriggersConfirmed: z.literal(true),
+  originalInterest: z.strictObject({ sourceReference: reference, taxpayerSsn: ssn, record: OrdinaryBankInterestSchema }),
+});
+
 export type OrdinaryW2Form1040Sources = z.input<typeof sourcesSchema>;
 export type OrdinaryW2Form1040Workpaper = z.input<typeof workpaperSchema>;
 export type OrdinaryW2EducatorForm1040Sources = z.input<typeof educatorSourcesSchema>;
 export type OrdinaryW2EducatorForm1040Workpaper = z.input<typeof educatorWorkpaperSchema>;
 type OrdinaryW2Form1040Line =
-  | "1a" | "1z" | "8" | "9" | "10" | "11a" | "11b" | "12e" | "14" | "15" | "16" | "17" | "18" | "21" | "22" | "23"
+  | "1a" | "1z" | "2b" | "8" | "9" | "10" | "11a" | "11b" | "12e" | "14" | "15" | "16" | "17" | "18" | "21" | "22" | "23"
   | "24" | "24a" | "24b" | "24c" | "25a" | "25b" | "25c" | "25d" | "26" | "27a" | "28" | "29" | "30" | "31"
   | "32" | "32a" | "32b" | "32c" | "33" | "34" | "35a" | "37";
 export interface OrdinaryW2Form1040Result {
@@ -137,6 +145,22 @@ export function digestOrdinaryW2EducatorForm1040Sources(rawSources: unknown): st
   return sourceDigest(readEducatorSources(rawSources));
 }
 
+export function digestBankInterestForm1040Sources(rawSources: unknown): string {
+  return sourceDigest(bankSourcesSchema.parse(rawSources));
+}
+
+export function calculateOrdinaryW2WithBankInterest(rawSources: unknown, rawWorkpaper: unknown, observedThrough: string): OrdinaryW2Form1040Result {
+  const sources = bankSourcesSchema.parse(rawSources);
+  const originals = bankWorkpaperSchema.parse(rawWorkpaper);
+  const record = originals.originalInterest;
+  if (record.sourceReference === originals.originalW2.sourceReference ||
+      record.taxpayerSsn !== sources.taxpayer.primary.ssn.replaceAll("-", "") ||
+      sources.bankInterest.taxYear !== originals.taxYear || JSON.stringify(record.record) !== JSON.stringify(sources.bankInterest)) {
+    throw new Error("Reconcile the bank statement with the actual taxpayer, year and interest source.");
+  }
+  return projectOrdinaryW2(sources, originals, observedThrough, undefined, d(sources.bankInterest.interestIncome));
+}
+
 function hasSpecialPayroll(w2: z.output<typeof ordinaryW2Schema>): boolean {
   return specialW2Boxes.some(box => w2[box] !== undefined && !originalZero.safeParse(w2[box]).success) ||
     Boolean(w2.treasuryTippedOccupationCodes?.length || w2.militaryService);
@@ -173,6 +197,7 @@ function projectOrdinaryW2(
     source: z.output<typeof educatorExpenseSchema>;
     original: z.output<typeof educatorWorkpaperSchema>["originalEducatorExpense"];
   },
+  bankInterest?: ReturnType<typeof d>,
 ): OrdinaryW2Form1040Result & { lines: { readonly "10": string } } {
   const { taxpayer, standardDeductionFacts, w2 } = sources;
   const { taxYear } = originals;
@@ -211,7 +236,7 @@ function projectOrdinaryW2(
   const withholding = d(w2.federalWithheld);
   // Final 2025 Publication 596 sets the first ineligible childless Single amount.
   const childlessEicEnd = taxYear === 2025 ? d("19104") : FEDERAL_2026_INDEXED.eitc.completedPhaseOutSingleHoH[0];
-  if (wages.lt(childlessEicEnd) || wages.gt(constants.amt.exemption.single) || withholding.gt(wages) ||
+  if (wages.lt(childlessEicEnd) || wages.plus(bankInterest ?? 0).gt(constants.amt.exemption.single) || withholding.gt(wages) ||
       d(w2.medicareWages).gt(constants.additionalMedicareTax.threshold.single)) {
     throw new Error("Form 1040 sources are outside the bounded ordinary wage range.");
   }
@@ -250,7 +275,9 @@ function projectOrdinaryW2(
     }
   }
   const reportedWages = roundDollar(wages);
-  const agi = reportedWages.minus(adjustment);
+  const reportedInterest = roundDollar(bankInterest ?? d(0));
+  const totalIncome = reportedWages.plus(reportedInterest);
+  const agi = totalIncome.minus(adjustment);
   const taxable = zeroFloor(agi.minus(standard.standardDeduction));
   const tax = roundDollar(calculateRegularIncomeTax(taxable, taxpayer.filingStatus, constants));
   const payments = roundDollar(withholding);
@@ -264,7 +291,8 @@ function projectOrdinaryW2(
     taxYear,
     authority: { annualInstructions: taxYear === 2025 ? "final" : "awaiting-final", taxTable: regularIncomeTaxSource(constants) },
     lines: {
-      "1a": income, "1z": income, ...(educator ? { "8": "0" } : {}), "9": income,
+      "1a": income, "1z": income, ...(educator ? { "8": "0" } : {}),
+      ...(bankInterest ? { "2b": reportedInterest.toFixed() } : {}), "9": totalIncome.toFixed(),
       "10": adjustment.toFixed(), "11a": agi.toFixed(), "11b": agi.toFixed(),
       "12e": deduction, "14": deduction, "15": taxable.toFixed(), "16": assessed, "17": "0", "18": assessed,
       "21": "0", "22": assessed, "23": "0",

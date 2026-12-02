@@ -3,7 +3,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { PDFDocument } from "pdf-lib";
 import { z } from "zod";
-import { calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense, type OrdinaryW2Form1040Result } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense, type OrdinaryW2Form1040Result } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { TaxpayerSchema, W2Schema } from "@/models/inputs.js";
 import { d } from "@/utils/decimal.js";
 import { renderSingleEducatorSchedule1 } from "./single-educator-schedule-1.js";
@@ -60,7 +60,7 @@ const annualCells = {
     "25d": "f2_23", "32a": "Line31-32_ReadOrder[0].f2_31", "32c": "f2_33", "33": "f2_34", "34": "f2_35", "35a": "f2_36", "37": "f2_40",
   },
 } as const;
-const wageCells = { "1a": "f1_47", "1z": "f1_57", "8": "f1_72", "9": "f1_73", "10": "f1_74", "11a": "f1_75" } as const;
+const wageCells = { "1a": "f1_47", "1z": "f1_57", "2b": "f1_59", "8": "f1_72", "9": "f1_73", "10": "f1_74", "11a": "f1_75" } as const;
 
 export interface OrdinaryW2PaperFormInput {
   readonly sources: unknown;
@@ -161,6 +161,21 @@ async function verifiedCopyB(bytes: Uint8Array, expectedSha256: string) {
   const originalDocument = await PDFDocument.load(employeeCopyB);
   if (originalDocument.getPageCount() !== 1) throw new Error("Choose the single employee Copy B page confirmed for this workpaper.");
   return employeeCopyB;
+}
+
+export async function prepareOrdinaryBankInterestPaperPacket(input: WagePaperFormInput & { copyB?: Uint8Array }) {
+  const paper = z.union([uploadedCopyB, separateCopyB]).parse(input.paper);
+  const checked = checkPaperForm(input, paper);
+  const result = calculateOrdinaryW2WithBankInterest(input.sources, input.workpaper, input.observedThrough);
+  const original = paper.originalW2;
+  let employeeCopyB: Uint8Array | undefined;
+  if (original.copyBDelivery === "uploaded-original") {
+    if (!input.copyB) throw new Error("The confirmed W-2 Copy B is missing.");
+    employeeCopyB = await verifiedCopyB(input.copyB, original.copyBDocumentSha256);
+  } else if (input.copyB) {
+    throw new Error("Attach the separately confirmed paper Copy B.");
+  }
+  return { ...await renderPaperForm(checked, result, input.refundElection), employeeCopyB };
 }
 
 /** Complete private 1040 and Schedule 1 for a teacher with one W-2 and dated classroom receipts. */
