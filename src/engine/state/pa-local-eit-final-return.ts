@@ -125,17 +125,28 @@ export function calculatePALocalEITFinalReturns(input: TaxYearInput, raw: unknow
   for (const period of periods) {
     const from = day(period.from), through = day(period.through);
     if (from !== cursor || through < from) fail('the residence calendar must cover the whole year without gaps or overlaps');
-    if (!from.endsWith('-01') || through !== monthEnd(through)) fail('a mid-month move needs the collector\'s separate allocation method; full-month periods are required');
     if (period.psdCode === PHILADELPHIA_PSD_CODE) fail('Philadelphia residents are outside Act 32; the Philadelphia wage tax is a separate system');
     const row = lookupPALocalEITRegister(year, period.psdCode);
     if (!row) fail(`PSD ${period.psdCode} is not in the verified ${year} register`);
     if (normalized(period.municipalityName) !== row.municipality) fail('the residence municipality name differs from the register row for its PSD code');
     if (residences.at(-1)?.row.psdCode === row.psdCode) fail('consecutive periods in the same municipality must be one period');
-    const months = Number(through.slice(5, 7)) - Number(from.slice(5, 7)) + 1;
-    residences.push({ from, through, months, row });
+    residences.push({ from, through, months: 0, row });
     cursor = new Date(Date.parse(`${through}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
   }
   if (cursor !== `${year + 1}-01-01`) fail('the residence calendar must cover the whole year without gaps or overlaps');
+  // Spec #partial-month-move (round three g). LTEA 502(b): a month counts where the taxpayer was domiciled "for more than half
+  // the calendar month"; the day of the change counts in the new domicile (each period's \`from\` is that day); equal days go
+  // to the new domicile. Full-month periods give the same months as before.
+  for (let month = 1; month <= 12; month += 1) {
+    const start = `${year}-${String(month).padStart(2, '0')}-01`, end = monthEnd(start);
+    const present = residences.filter(r => r.from <= end && r.through >= start);
+    if (present.length > 2) fail('more than one move in a calendar month needs the collector\'s separate allocation method');
+    const daysIn = (r: (typeof residences)[number]) => (Date.parse(`${r.through < end ? r.through : end}T00:00:00Z`) - Date.parse(`${r.from > start ? r.from : start}T00:00:00Z`)) / 86_400_000 + 1;
+    const [old, next] = present;
+    const owner = next && old && daysIn(old) > daysIn(next) ? old : (next ?? old);
+    if (owner) owner.months += 1;
+  }
+  if (residences.some(r => r.months === 0)) fail('a residence with no assigned calendar month needs the collector\'s separate allocation method');
   if (new Set(residences.map(r => r.row.psdCode)).size !== residences.length) fail('returning to an earlier municipality needs the separate multi-period method');
 
   // Actual W-2 originals: Box 16 PA wages for line 1, every local row classified once.
@@ -255,7 +266,7 @@ export function calculatePALocalEITFinalReturns(input: TaxYearInput, raw: unknow
     limitations: [
       'Review only. Each return is filed with the collector for its tax collection district; no submission or payment is made here.',
       'Single primary taxpayer with ordinary W-2 compensation; unreimbursed expenses, other earned income, net profits, out-of-state, Act 172 and low-income exemption claims need separate methods.',
-      'Part-year returns use the full-month proration schedule printed on the DCED and Keystone forms; some collectors also accept specific allocation from pay records.',
+      'Part-year returns use the full-month proration schedule printed on the DCED and Keystone forms; a move month counts where the taxpayer lived more than half of it (LTEA 502(b)); some collectors also accept specific allocation from pay records.',
       ...(year === 2026 ? ['2026 uses the January 2026 DCED register; the 2026 return form revision and any mid-year rate change are not yet published.'] : []),
     ],
     lines: audit.getLines(),
