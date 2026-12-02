@@ -68,6 +68,9 @@ export function calculatePA2026OrdinaryDependencies(input:TaxYearInput,p:PAOrdin
  if (bankInterest) roots.add('form1099Int');
  if (cashDividend) roots.add('form1099Div');
  if(actualCare)roots.add('dependentCare');
+ // Spec: state/pa-2026-ordinary-business-draft.yaml. The 2025 business method replays these originals.
+ const soleProprietor = input.scheduleC !== undefined;
+ if (soleProprietor) { roots.add('scheduleC'); roots.add('form1099Nec'); }
  if (unemployment && readPA2026GovernmentUnemployment(input, unemployment)) roots.add('form1099G');
  const emptyDocumentRoots=new Set(['form1099Int','form1099Div','form1099B','form1099DA','form1099Nec','form1099Misc','form1099G','form1099OID','formW2G','form1099K','form1099C','form1099Q','form1099R','form1099SA','formSSA1099','formRRB1099','paScheduleGLStatements','paScheduleJStatements','paPassThroughStatements','scheduleK1','scheduleK1Form1041','form1098','form1098E','form1095A','donations','rentalProperties','savingsBondRedemptions','form6252','form8814','homeSales','form8824']);
  for(const[key,value]of Object.entries(input))if(!roots.has(key)&&value!==undefined&&!(emptyDocumentRoots.has(key)&&Array.isArray(value)&&value.length===0))fail('retained unsupported original or federal dependency: '+key);
@@ -80,8 +83,31 @@ export function calculatePA2026OrdinaryDependencies(input:TaxYearInput,p:PAOrdin
  }
  if(input.deductionElection!==undefined&&!['automatic','standard','itemized','nonitemized'].includes(input.deductionElection))fail('retained deduction election is unknown');
  const r=PAResidencySourcesSchema.parse(input.paResidencySources);
- const allowed=new Set(['sourceTaxYear','sourceReference','sourceFactsConfirmed','owner','residency','wages','interest','dividends','otherPAIncomeClassesConfirmedNone','otherPAAdjustmentsConfirmedNone']);
+ const allowed=new Set(['sourceTaxYear','sourceReference','sourceFactsConfirmed','owner','residency','wages','interest','dividends','otherPAIncomeClassesConfirmedNone','otherPAAdjustmentsConfirmedNone',...(soleProprietor?['businesses']:[])]);
  for(const[key,value]of Object.entries(r))if(!allowed.has(key)&&value!==undefined&&!(Array.isArray(value)&&value.length===0))fail('specialized residency originals require their actual successor: '+key);
+ if (soleProprietor) {
+  // The composer has already replayed the 2025 business method (cash, no inventory/home office, supported cost classes).
+  const [domicile] = r.residency.domicilePeriods;
+  if (income.residencyStatus !== 'resident' || r.residency.domicilePeriods.length !== 1 || domicile?.state !== 'PA'
+    || domicile.from !== '2026-01-01' || domicile.through !== '2026-12-31') {
+   fail('a 2026 Schedule C requires a full-year Pennsylvania resident with continuous PA domicile');
+  }
+  const [business] = r.businesses ?? [];
+  if (r.businesses?.length !== 1 || !business || business.pendingNYAccountSources !== undefined
+    || business.allocation.locations.some(location => location.state !== 'PA')) {
+   fail('a 2026 Schedule C requires every operating location in Pennsylvania and one business without a pending other-state account');
+  }
+  const retainedCompletion = input.paOrdinaryReturnCompletionSources;
+  if (p.paFilingChoice !== 'S' || actualCare || unemployment || bankInterest || cashDividend
+    || sources.eitcChildInventory || retainedCompletion?.eitcChildInventory || retainedCompletion?.care?.status === 'actual_expenses'
+    || sources.estimatedTaxReview2026 || retainedCompletion?.estimatedTaxReview2026) {
+   fail('a 2026 Schedule C requires the ordinary high-wage single method without another special source or payment method');
+  }
+  // Federal EIC earned income includes net self-employment earnings; only a nonnegative business keeps it at or above wages.
+  if (income.netBusinessIncome.lt(0) || income.reportedBusinessIncome.lt(0) || (income.worldwideScheduleC?.line39.lt(0) ?? false)) {
+   fail('a 2026 business loss requires the federal self-employment earned-income method');
+  }
+ }
  if(!input.w2s.length||(!bankInterest&&r.interest.length)||r.otherPAIncomeClassesConfirmedNone!==true||r.otherPAAdjustmentsConfirmedNone!==true)fail('complete ordinary wage and income source coverage is required');
  const Money=Decimal.clone({precision:ordinarySourcePrecision(input,p,sources),rounding:Decimal.ROUND_HALF_UP});
  const amount=(raw:unknown):Decimal=>{if(typeof raw!=='string'||!/^\d+(\.\d+)?$/.test(raw))return fail('actual wage/benefit amount is unknown');const n=new Money(raw);return n.isFinite()?n:fail('actual wage amount is nonfinite');};

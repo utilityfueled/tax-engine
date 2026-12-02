@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { calculatePA2026OrdinaryDraft, calculatePAOrdinaryReturn } from '@/engine/state/pa-ordinary-return.js';
 import { calculatePARetirementSources } from '@/engine/state/pa-retirement-sources.js';
 import { guidedPARetirementSourceFixture } from '../../fixtures/guided-pa-bridge-complete.js';
-import { paOrdinaryBusinessFixture } from '../../fixtures/pa-ordinary-business-sources.js';
+import { pa2026OrdinaryBusinessDraftFixture } from '../../fixtures/pa-2026-ordinary-business-draft.js';
 import { paMoverNonresidentFixture, paResidentBaseFixture, rebindPAMover, withSecondW2 } from '../../fixtures/pa-ordinary-movers-nonresidents.js';
 
 afterEach(() => vi.useRealTimers());
@@ -87,16 +87,19 @@ it.each((['inbound', 'nonresident-ny'] as const).flatMap(shape => [['Schedule C 
   'PA 2026 draft holds a %s for the %s shape', (kind, shape) => {
     const f = paMoverNonresidentFixture(shape, 2026);
     if (kind === 'Schedule C business') {
-      const b = paOrdinaryBusinessFixture('part_year');
+      // The complete 2026 resident Schedule C originals are admitted for a full-year resident only.
+      const b = pa2026OrdinaryBusinessDraftFixture();
+      const t = f.input.taxpayer.primary;
       f.input.form1099Nec = b.input.form1099Nec;
-      f.input.paResidencySources.businesses = b.input.paResidencySources.businesses;
+      f.input.scheduleC = b.input.scheduleC;
+      f.input.paResidencySources.businesses = [{ ...b.business, owner: { ...b.business.owner, originalTaxpayer: { firstName: t.firstName, lastName: t.lastName, ssn: t.ssn } } }];
     } else {
       const r = guidedPARetirementSourceFixture();
       f.input.form1099R = r.input.form1099R;
       f.input.paResidencySources.retirementSources = r.source;
     }
     rebindPAMover(f);
-    expect(() => compose(f)).toThrow(kind === 'Schedule C business' ? /complete current Schedule C source method/ : /complete actual2025 source confirmations required/);
+    expect(() => compose(f)).toThrow(kind === 'Schedule C business' ? /Schedule C requires a full-year Pennsylvania resident/ : /complete actual2025 source confirmations required/);
   });
 
 // PA-40 IN 2025 page 12: employee contributions to an employer plan are PA compensation even when excluded from
