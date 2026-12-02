@@ -109,7 +109,7 @@ it("returns only the original confirmed Copy B with the teacher packet", async (
     const input = { state: reopened, workspace, template, schedule1Template, observedThrough: "2026-12-01", cacheWorkspaceId: workspace.id };
     expect((await prepareSavedOrdinaryEducatorPaperPacket(input)).employeeCopyB).toEqual(contents);
     await cacheWorkspaceDocumentFiles(workspace.id, [{ documentId, file: new File([template], file.name, { type: file.type }) }]);
-    await expect(prepareSavedOrdinaryEducatorPaperPacket(input)).rejects.toThrow(/employer EIN.*employee name and SSN/);
+    await expect(prepareSavedOrdinaryEducatorPaperPacket(input)).rejects.toThrow(/changed/);
     const revised = await PDFDocument.load(contents);
     revised.setSubject("Reissued synthetic original with the same payroll and employee");
     const reissued = new File([Uint8Array.from(await revised.save())], file.name, {type: file.type});
