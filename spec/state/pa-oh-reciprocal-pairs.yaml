@@ -406,8 +406,9 @@ lines:
       2026 mover whose Ohio-period paycheck is paid after the move date: the
       Ohio part-year reciprocal method rejects a payment that crosses domicile
       periods. Bank interest beside the 2026 Ohio-resident PA refund method or
-      the 2025 PA-resident Ohio refund claim rejects as an uncomposed other
-      income original.
+      the 2025 PA-resident Ohio refund claim is now admitted by the Ohio lane
+      (spec oh-pa-reciprocal-bank-interest.yaml) when its sources are complete;
+      without them it holds by name.
     testRef: "tests/engine/state/pa-oh-adversarial-triage.test.ts::F5: 2026 mover whose Ohio-period paycheck is paid after the move date"
     testRefs:
       - "tests/engine/state/pa-oh-adversarial-triage.test.ts::F6: bank interest on the 2026 Ohio-resident PA refund draft and on the 2025 PA-resident Ohio refund claim"
