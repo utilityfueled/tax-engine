@@ -6,6 +6,11 @@ Use the `resume` object in the [checkpoint](upgrade-2026-checkpoint.json) for
 the latest application revision, exact-source runs and open dependencies. The
 [execution brief](upgrade-2026-execution-brief.md) defines completion.
 
+- **One W-2 and a cash side business.** A graphic designer saved, reopened and downloaded both annual self-hosted returns with the original W-2, Schedules C, SE, 1 and 2, and Form 8995. The $5,000 profit yields $707 self-employment tax and $929 QBI deduction. The final 2025 return shows $226 due. Provisional 2026 shows $174 due. All 362 printed amounts and marks checked on `fa62d72cb`. The final 2026 Schedule C instructions, Form 8995 and its instructions, and Form 1040 instructions/tax table are pending.
+- **One W-2 and domestic dividends.** With $1,500.01 ordinary dividends, the self-hosted app prints $1,500 on Schedule B and Form 1040. With $2,000 withheld, final 2025 shows $255 due and provisional 2026 shows $203 due (`c795ca73c`). Packaged Linux separately passed the qualified-dividend example, including the reopened W-2 and preferential worksheet (`78530e616`).
+- **Packaged Linux.** Both the ordinary-only dividend and graphic-design business returns passed on ARM64 `c795ca73c`. Four clean-user journeys produced 40 verified original and reopened downloads, including all six official forms for the business.
+- **Hosted filing and qualification.** The first W-2 still needs a protected Preview bound to the authorized synthetic taxpayer, final 2026 IRS instructions and tax table, and independent filing review. Five PA/OH defects on draft PR #14 were reproduced and sent to Claude. The corrected OpenAI development comparison has spent $0. Both executable plan digests and the $134.84 combined limit are in the checkpoint.
+
 **First filing milestone.** A single adult with one W-2, $35,000 in wages
 and $2,000 withheld can confirm the original, save and reopen the interview
 and calculate the return. The Linux ARM64 app completed this journey on

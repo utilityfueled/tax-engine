@@ -31,7 +31,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "78530e616",
+    "latestScopedApplicationCommit": "c795ca73c",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -470,6 +470,12 @@
   },
   "activeContinuation": {
     "dec02CommonPaperReturns": {
+      "nativeBusinessAndOrdinaryDividend": "c795ca73c. Packaged Linux ARM64 verified 40 downloads in one isolated guest across four actual saved/reopened returns. W-2 with ordinary dividends: 2025 $255 due and provisional 2026 $203 due. W-2 with one cash graphic-design business: 2025 $226 due and provisional 2026 $174 due. Checked 362 business cells, 116 dividend 1040 cells, four Schedule Bs, original Copy B hashes and guest cleanup. .local/upgrade-evidence/dec02-native-business-ordinary-dividend-c795ca73c/native-c795ca73c-2SwlnGB7/native-printed-receipt.json",
+      "combinedMacRun": "98e606e83. Frozen full release verification started. The prior completed successful release evidence is 020dcb4c1. Do not infer current-source success until the new controller and every required gate pass.",
+      "stateIntegration": "Draft PR #14 at b8da02c69. Five state defects reproduced and reported. Private fixes cover two-employer Ohio withholding/refund, PA local business conflicts, PA mover W-2 ordering and pre-move withholding, and OH reciprocal wages with no withholding. 126 targeted tests and both type checks passed. Claude handoff and integrated final-source verification pending.",
+      "nativeDividendScheduleB": "78530e616. Packaged Linux ARM64 verified 16 downloads of the annual 1040, Schedule B, preferential worksheet and original Copy B. $35,000 wages, $2,000 withheld, $2,000 ordinary/$600 qualified yields final 2025 $2,243 tax/$243 due and provisional 2026 $2,191/$191. Isolated guest and volume cleaned up.",
+      "soleProprietor": "fa62d72cb/96904c443. $35,000 wages, $6,000 graphic design receipts and $1,000 supplies. 2025 $3,226 tax/$226 due; provisional 2026 $3,174/$174. W-2 plus six annual forms, 28 downloads and 362 physical checks before and after reopen. Requires final 2026 Schedule C instructions, Form 8995 and its instructions, and Form 1040 instructions/tax table. .local/upgrade-evidence/dec02-sole-proprietor/independent-printed-receipt.json",
+      "ordinaryOnlyDividend": "c795ca73c. $35,000 wages, $2,000 withheld, $1,500.01 domestic ordinary dividends and explicit $0.00 qualified. Saved/reopened both annual 1040s show $36,500 AGI. Tax/due: final 2025 $2,255/$255, provisional 2026 $2,203/$203. Checked Schedule B parts II and III and original Copy B. .local/upgrade-evidence/dec02-ordinary-dividend-browser/summary.json",
       "federal": "Final 2025 self-host print after reopen: two W-2s $35,001 total/$2,000 withheld/$2,075 tax/$75 due (14d7b3120, 22bdba702). Domestic box 1 interest $250.49 plus $35,000 wages/$2,000 withheld -> $2,105 tax/$105 due (a1aa887ff). On the 2026 blank the balances are $23 and $53 pending final annual instructions and tables.",
       "states": "2025 full-year resident private copies: PA wages $35,000, tax and withholding each $1,075, $5 late-filing minimum due in the confirmed December scenario (1154612e7). OH timely original IT 1040/Schedule W, $522 tax/$600 withheld/$78 refund, with separately held state Copy 2 (7006f5dc5, dcb8abf70). Timely April 1 to April 15 blank interview verified on dcb8abf70. Shared Linux ARM64 rehearsal passed both state returns. The December 2 Ohio withholding-only original also reopened and printed all four pages on optimized self-host at 713e17348 ($522 tax, $600 withheld, $78 refund).",
       "receiptDirectories": [
@@ -503,7 +509,7 @@
       ],
       "joint": "ea0ec5b02. Optimized self-host reopened both spouses and two originals, $70,000 wages/$4,000 withheld. 2025 tax $4,146/$146 due, provisional 2026 $4,043/$43 due. Evidence in .local/upgrade-evidence/dec02-joint-wages/artifacts/.",
       "backup": "Optimized self-host f2796a34b: fresh-browser encrypted restore for 2025 and 2026 reproduced the identified single W-2 Form 1040 and byte-identical original attachment.",
-      "next": "First filing gates: hosted private Preview test actor, final 2026 IRS instructions/tax table and independent filing review. In progress: the ordinary side business and correcting the state PR before integration.",
+      "next": "First W-2 gates: protected Preview of admitted source bound to its synthetic taxpayer, final 2026 1040 instructions/tax table and independent filing review. Integrate PA/OH once Claude hands off. Validate corrected AI plans and the combined release.",
       "jointRecovery": "Fresh Chromium encrypted restore on ac22d1be3 reproduced both spouses, both original W-2 PDFs and every checked 1040 amount in 2025 and 2026. Each test draft and local attachment was removed after verification.",
       "unemployment": "65ac44959 and d5bbc46b1. Single W-2 and government unemployment: 1040 and Schedule 1 printed $2,500 unemployment and $2,250 total withholding after reopen. Tax/balance due $2,375/$125 for 2025 and provisionally $2,323/$73 for 2026.",
       "oneChild": "1f23af3de. Married joint W-2 household with one qualifying child: 1040 and Schedule 8812 printed $2,200 credit. Tax/refund $1,946/$2,054 for 2025 and provisionally $1,843/$2,157 for 2026.",
@@ -531,9 +537,10 @@
       "smallQualifiedDividends": "78530e616. A W-2 worker with $1,500.01 ordinary dividends and an eligible $0.49 qualified portion still receives Schedule B. On the saved paper return, line 3a rounds to zero and the regular table tax is $2,255 for 2025 and provisional $2,203 for 2026. Checked both annual PDFs without fabricating a preferential worksheet."
     },
     "dec02OpenAiDevelopment": {
+      "correctedPlans": {"core": "3eb3707535a36eda52a9e50e9495df6ed71dd1e7b722e5a41c8103e3d31b24c1", "reconciliation": "b2a97894c09eaf303b53eb320560a3e7140e0e332985e0397dc0ef8bab703401", "requests": 1504, "capUsd": "134.84", "expiresAt": "2026-12-07T05:00:00Z", "verification": ".local/ai-eval/dec02-openai-development-corrected/verification.json"},
       "plan": "b1a9db5774dd703fc9eb6ae3d6cc1f813c5a9e4deca870ee431613c3eedf76ad",
       "scope": "160 synthetic development cases across eight tasks, three profiles and three repetitions. Up to 1,443 requests including probes; $200 owner ceiling, $116.0672256 estimated maximum at frozen rates.",
-      "status": "Held before first dispatch. Offline validation identified wrong annual 1040 line references, citation and negative-currency false rejections, and synthetic source IDs carrying expected document-class information. Correct and independently recheck development fixtures before requesting approval for revised inputs. Zero journaled requests or costs. Secure selected-project access and exact final-plan authorization are pending.",
+      "status": "Earlier plan held and superseded before dispatch. Corrected development inputs and opaque references at 702559aa4/be9f66b98. All 240 expectations and 80 held-out cases preserved. Corrected plans await exact owner approval and privately configured project credentials. Zero requests or charges on the new allocation.",
       "launchNotes": ".local/ai-eval/dec02-openai-development/launch.md"
     },
     "dec02ClaudeStateIntegration": {
