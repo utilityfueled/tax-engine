@@ -166,7 +166,7 @@ it.each(Object.keys(cases))("prints the %s on the private PA-40 and attaches Sch
   } finally {
     await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }
-}, 30_000);
+});
 
 it("holds a required Schedule A when the official Schedule A template is missing", async () => {
   const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
@@ -179,7 +179,7 @@ it("holds a required Schedule A when the official Schedule A template is missing
   } finally {
     await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }
-}, 30_000);
+});
 
 // U.S. Treasury interest (Box 3) is the case that would put an amount on Schedule A Line 7. Both the PA ordinary interest
 // method and the identified federal bank-interest step admit only Box 1, so this return stops at each.

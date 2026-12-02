@@ -5,7 +5,7 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { preparePennsylvaniaW2PaperPacket, type OrdinaryPennsylvaniaPaperIdentity, type PennsylvaniaPaperW2Statement } from "@/pdf/ordinary-w2-paper-pa40.js";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
-import { prepareGuidedFederalBankInterestReturn, prepareGuidedFederalSideBusinessReturn, readGuidedFederalOrdinaryPaperSources } from "./guided-federal-ordinary-paper-sources";
+import { prepareGuidedEmployerHsaReturn, prepareGuidedFederalBankInterestReturn, prepareGuidedFederalSideBusinessReturn, readGuidedFederalOrdinaryPaperSources } from "./guided-federal-ordinary-paper-sources";
 import { buildTaxInputFromGuidedData } from "./guided-interview-bridge";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { buildGuidedStateOriginals } from "./guided-state-engine-inputs";
@@ -35,6 +35,13 @@ function confirmedOriginals(state: GuidedFlowState, workspace: ReturnWorkspaceRe
   if (interest) {
     return { taxYear: interest.paper.taxYear, occupation: interest.paper.occupation, originals: [interest.paper.originalW2] as ConfirmedOriginal[],
       inWorkspace: workspaceMatchesOrdinaryW2Original(workspace, interest.paper) };
+  }
+  // One W-2 with an employer HSA contribution (code W) confirmed through the identified federal Form 8889 step. The PA
+  // engine excludes code W only when the Form 8889 reconciles it (72 P.S. 7303(a.6)); a personal deposit holds for Schedule O.
+  const hsa = prepareGuidedEmployerHsaReturn(state);
+  if (hsa) {
+    return { taxYear: hsa.paper.taxYear, occupation: hsa.paper.occupation, originals: [hsa.paper.originalW2] as ConfirmedOriginal[],
+      inWorkspace: workspaceMatchesOrdinaryW2Original(workspace, hsa.paper) };
   }
   const two = prepareGuidedTwoEmployerPaperReturn(state);
   if (!two) return null;
