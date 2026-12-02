@@ -291,3 +291,17 @@ lines:
       (federal files, outside this lane), then a married PA paper path built
       on the married engine.
     testRef: "tests/apps/web/pa-private-married-sp-paper.test.ts::holds the married joint %s return at the identified federal joint paper step"
+  - line: "client-bundle-boundary"
+    description: The private PA-40 paper builder reachable from the browser panel imports no Node builtin
+    formula: >-
+      The paper panel dynamically imports the saved packet builder, so the web
+      production build bundles everything it reaches. Blank templates arrive
+      as bytes from /api/workspace/paper-rehearsal-blank. The Schedule A field
+      names and the Schedule A inclusion rule live in pure modules
+      (pa-ordinary-schedule-a-fields.ts, pa-schedule-a-inclusion.ts) that the
+      review renderers re-export, so the paper path never reaches fs, path,
+      node:crypto or node:util. A static and dynamic import walk from the
+      panel and from the saved packet fails on any Node builtin.
+    testRef: "tests/apps/web/pa-paper-client-import-boundary.test.ts::the private PA-40 paper path from %s reaches no Node builtin"
+    testRefs:
+      - "tests/apps/web/pa-paper-client-import-boundary.test.ts::the import walk detects a Node builtin behind the PA review renderer"

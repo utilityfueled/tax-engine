@@ -4,7 +4,7 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { PDFButton, PDFCheckBox, PDFDocument, PDFName } from "pdf-lib";
 import type { PAScheduleAResult } from "@/engine/state/pa-schedule-a.js";
 import { flattenForm } from "./flatten-form.js";
-import { PA_ORDINARY_A_FIELDS as fields } from "./mappings/2025/fill-pa-ordinary-schedule-a.js";
+import { PA_ORDINARY_A_FIELDS as fields } from "./mappings/2025/pa-ordinary-schedule-a-fields.js";
 import { preparePA40OfficialWidget, selectPA40OfficialWidget } from "./mappings/2025/pa-40-fields.js";
 import { officialPaperTextWriter } from "./official-paper-text.js";
 import { removeTrustedTemplateLegacyFormData } from "./trusted-review-template-cleanup.js";
