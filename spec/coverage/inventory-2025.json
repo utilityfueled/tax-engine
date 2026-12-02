@@ -13119,6 +13119,27 @@
       ]
     },
     {
+      "key": "federal/ordinary-employer-hsa",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": null,
+      "specPath": null,
+      "enginePath": "src/engine/forms/ordinary-employer-hsa.ts",
+      "packetPath": null,
+      "specExists": false,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": false,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing spec coverage",
+        "Missing packet generation or inclusion rule",
+        "Missing complete spec-linked regression coverage",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/ordinary-employer-pension",
       "jurisdiction": "federal",
       "taxYear": null,
@@ -13317,6 +13338,28 @@
       ]
     },
     {
+      "key": "federal/ordinary-w2-employer-hsa",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-prior/i8889--2025.pdf",
+      "specPath": "spec/federal/ordinary-w2-employer-hsa.yaml",
+      "enginePath": "src/engine/forms/ordinary-employer-hsa.ts",
+      "packetPath": "src/pdf/ordinary-employer-hsa-paper.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-w2-employer-hsa.test.ts::prepares both annual returns from the reopened employer HSA facts"
+      ],
+      "implementationNote": "Reconciles Code W on the original W-2 with full-year self-only coverage and the employer HSA contribution on Form 8889.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/ordinary-w2-employer-pension",
       "jurisdiction": "federal",
       "taxYear": null,
@@ -13439,9 +13482,10 @@
         "tests/apps/web/ordinary-w2-paper-refund.test.ts::prints both full refund amounts and one deposit instruction on the reopened annual Form 1040",
         "tests/apps/web/ordinary-w2-paper-refund.test.ts::holds unconfirmed stale and invalid deposit elections before emitting private papers",
         "tests/apps/web/private-w2-refund-election.test.tsx::clears bank entries on preparation and requires reconfirmation after editing",
-        "tests/apps/web/private-w2-refund-election.test.tsx::shows the transient deposit election for a confirmed wage overpayment in the private download panel"
+        "tests/apps/web/private-w2-refund-election.test.tsx::shows the transient deposit election for a confirmed wage overpayment in the private download panel",
+        "tests/apps/web/ordinary-w2-paper-refund.test.ts::prints the full overpayment on line 36 with no refund or bank fields"
       ],
-      "implementationNote": "Single wage return with a freshly confirmed direct deposit election.",
+      "implementationNote": "Single wage return with a freshly confirmed direct deposit election. The wage-only path also accepts an explicit full credit to next year on line 36.",
       "specExists": true,
       "engineExists": true,
       "packetGenerationExists": true,
