@@ -2,8 +2,7 @@
 """Compare the ordinary tax table in two independently retained IRS PDFs with the year's checked rows.
 
 Run with the pypdf version from requirements-test.txt. This offline command reads files only.
-For 2026 the repository comparison is against the independently transcribed draft; a difference
-requires review. Even a complete match does not certify source provenance or change filing status.
+A difference between the current year’s final publication, instructions, or transcribed rows requires review. Even a complete match does not certify source provenance or change filing status.
 """
 import argparse
 import hashlib
@@ -24,7 +23,8 @@ WORKSHEET_NOTE = ("$100,000", "or over", "use the Tax", "Computation", "Workshee
 
 def draft_marked(text):
     # Official final PDF press metadata may say "Draft Ok to Print" outside the cropped page.
-    return re.search(r"\bdraft\b|do not file", text.replace("Draft Ok to Print", ""), re.IGNORECASE)
+    without_press_boxes = re.sub(r"□\s*Draft\s*□\s*Ok to Print", "", text)
+    return re.search(r"\bdraft\b|do not file", without_press_boxes.replace("Draft Ok to Print", ""), re.IGNORECASE)
 
 
 def panel_rows(lines):
@@ -152,7 +152,7 @@ def main():
     args = parser.parse_args()
     instructions, ipdf = extract(args.instructions, args.year, "instructions")
     publication, ppdf = extract(args.publication, args.year, "publication")
-    reference = "2025" if args.year == 2025 else "2026-draft"
+    reference = str(args.year)
     fixture = ROOT / f"tests/fixtures/tax-tables/{reference}.json"
     fixture_bytes = fixture.read_bytes()
     comparisons = compare_sources(instructions, publication, json.loads(fixture_bytes))

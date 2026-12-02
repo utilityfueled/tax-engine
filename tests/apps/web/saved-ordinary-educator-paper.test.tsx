@@ -63,7 +63,7 @@ it("reopens the teacher's original sources and displays the resulting Schedule 1
     const summary = renderToStaticMarkup(<OrdinaryW2FilingSummary state={state} workspace={workspace} />);
     expect(summary).toContain("Schedule 1");
     for (const amount of (year === 2025 ? ["300", "2039", "139"] : ["350", "1981", "81"])) expect(summary).toContain(`<dd>$${amount}</dd>`);
-    expect(summary).toContain(year === 2025 ? "final 2025 IRS tax table" : "draft 2026 IRS tax table");
+    expect(summary).toContain(`final ${year} IRS tax table`);
     expect(summary).not.toContain("111223333");
     expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, educatorReturnConfirmed: false })).toThrow();
     expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, educatorWorksheetReference: draft.sourceReference })).toThrow();

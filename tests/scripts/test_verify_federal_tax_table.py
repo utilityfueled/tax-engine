@@ -66,6 +66,10 @@ least      less                 filing     filing     a
 
     def test_draft_labels_survive_printer_metadata(self):
         self.assertFalse(verify.draft_marked("Draft Ok to Print"))
+        press_header = "Userid: CPM Schema: tipx Leadpct: 100% Pt. size: 10 □  Draft □ Ok to Print"
+        self.assertFalse(verify.draft_marked(press_header))
+        self.assertTrue(verify.draft_marked(press_header + "\nDRAFT—DO NOT FILE"))
+        self.assertTrue(verify.draft_marked(press_header.replace("□  Draft", "☒ Draft")))
         for label in ("DRAFT AS OF", "DO NOT FILE", "TREASURY/IRS AND OMB USE ONLY DRAFT"):
             self.assertTrue(verify.draft_marked(f"Draft Ok to Print\n{label}"))
 

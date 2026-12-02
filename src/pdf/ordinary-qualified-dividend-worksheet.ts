@@ -26,7 +26,7 @@ export async function renderQualifiedDividendWorksheet(year: 2025 | 2026, name: 
   const font = await doc.embedFont(StandardFonts.Helvetica);
   page.drawText(title, {x:40,y:740,size:18,font});
   page.drawText(year + " | " + name + " | Keep for your records", {x:40,y:715,size:11,font});
-  page.drawText(year === 2025 ? "Final 2025 Form 1040 instructions" : "Provisional 2026 calculation using the draft tax table", {x:40,y:696,size:10,font});
+  page.drawText(year === 2025 ? "Final 2025 Form 1040 instructions" : "2026 IRS tax table. Final Form 1040 instructions pending.", {x:40,y:696,size:10,font});
   rows.forEach((row,index) => {
     const y = 662-index*23;
     const amount = row.value.toFixed(0);

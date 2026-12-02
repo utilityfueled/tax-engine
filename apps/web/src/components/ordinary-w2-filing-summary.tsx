@@ -120,7 +120,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
       <h3>Federal Form 1040</h3>
       {lines ? (
         <>
-          <p>{annualHold ? `Estimated amounts using the draft 2026 IRS ${method}.` : `Amounts using the final 2025 IRS ${method}.`}</p>
+          <p>{annualHold ? `Estimated amounts using the final 2026 IRS ${method}.` : `Amounts using the final 2025 IRS ${method}.`}</p>
           {summary.stockSale && lines["7a"] !== "0" && <p>Line 16 uses the Qualified Dividends and Capital Gain Tax Worksheet.</p>}
           <dl className="fact-list">
             <div><dt>Wages · line 1a</dt><dd>${lines["1a"]}</dd></div>
@@ -164,7 +164,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
             {lines["34"] ? <div><dt>Overpayment · line 34</dt><dd>${lines["34"]}</dd></div>
               : <div><dt>Amount due · line 37</dt><dd>${lines["37"] ?? "0"}</dd></div>}
           </dl>
-          {(summary.childlessEic || refundableFamily) && <p>{annualHold ? "The 2026 EIC table and Schedule 3-A are drafts. The final annual instructions, EIC table and Schedule 3-A must be verified before filing." : "The earned income credit uses the final 2025 IRS EIC table."}</p>}
+          {(summary.childlessEic || refundableFamily) && <p>{annualHold ? "The IRS has published the 2026 EIC table. Filing still requires the final annual instructions and verification of any required Schedule 3-A." : "The earned income credit uses the final 2025 IRS EIC table."}</p>}
           {summary.pension && state.federalOrdinaryPaperDraft?.pension?.copyBDelivery !== "not-required" &&
             <p>Attach the payer’s Form 1099-R Copy B showing federal income tax withheld.</p>}
           <p>{summary.stockSale ? "Attach Schedule D and your original W-2 Copy B to Form 1040. Keep the brokerage statement and any capital gain tax worksheet with your records." : summary.saver ? "Attach Schedule 3, Form 8880 and the W-2 Copy B to the signed Form 1040. Keep the credit limit worksheet with your records." : summary.daycare && summary.joint ? "Both spouses must sign and date Form 1040. Attach Form 2441, Schedule 3, Schedule 8812 and both original W-2 Copies B." : summary.daycare ? "Sign and date Form 1040. Attach Schedule 3, Form 2441, Schedule 8812 and the original W-2 Copy B." : refundableFamily ? "Sign and date Form 1040. Attach Schedule EIC, Schedule 8812, your W-2 Copy B and any applicable Schedule 3-A." : summary.headHousehold ? "Sign and date Form 1040 and attach Schedule 8812 and your W-2 Copy B." : summary.jointScheduleB ? "Both spouses must sign and date Form 1040. Attach Schedule B and each employee Copy B." : summary.joint ? "Both spouses must sign and date the printed Form 1040. Attach each employee Copy B." : summary.two ? "Keep both employers’ confirmed W-2 Copy B originals to attach to your signed return." : summary.delivery === "separate-paper" ? "Keep your paper W-2 Copy B to attach to your signed return." : "Keep the confirmed W-2 Copy B with your return."}</p>
@@ -172,7 +172,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
       ) : <p>{summary.message}</p>}
       {annualHold && summary.stockSale && <p>The 2026 Schedule D is a draft. The final schedule is required for filing.</p>}
       <p>{annualHold
-        ? "A filing copy is unavailable until the final 2026 IRS Form 1040 instructions and tax table have been verified and this return has passed independent filing review."
+        ? "A filing copy is unavailable until the final 2026 Form 1040 instructions are verified and this return passes independent filing review."
         : "A filing copy is unavailable until this return has passed independent filing review."}</p>
     </section>
   );

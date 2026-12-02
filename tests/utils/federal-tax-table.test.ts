@@ -74,14 +74,14 @@ describe("Federal tax tables", () => {
     expect(() => calculateRegularIncomeTax(d("Infinity"), "single", c)).toThrow(/finite/);
     expect(() => calculateRegularIncomeTax(d("100"), "single", {...c, taxYear: 2027})).toThrow(/year/);
   });
-  it("matches every 2026 draft IRS row while keeping final-year qualification blocked", () => {
-    checkPrintedRows("2026-draft", FEDERAL_2026_CONSTANTS);
+  it("matches every final 2026 IRS row while keeping annual filing qualification blocked", () => {
+    checkPrintedRows("2026", FEDERAL_2026_CONSTANTS);
     expect(regularIncomeTaxSource(getConstants(2025))).toBe("final-year-tax-table");
-    expect(regularIncomeTaxSource(FEDERAL_2026_CONSTANTS)).toBe("draft-year-tax-table");
+    expect(regularIncomeTaxSource(FEDERAL_2026_CONSTANTS)).toBe("final-year-tax-table");
     expect(() => getConstants(2026)).toThrow();
   });
 
-  it("uses the draft joint example and switches to the 2026 worksheet at one hundred thousand", () => {
+  it("uses the published joint example and switches to the 2026 worksheet at one hundred thousand", () => {
     const c = FEDERAL_2026_CONSTANTS;
     expect(calculateRegularIncomeTax(d("25299.49"), "married_filing_jointly", c).toString()).toBe("2537");
     expect(calculateRegularIncomeTax(d("25299.50"), "married_filing_jointly", c).toString()).toBe("2543");

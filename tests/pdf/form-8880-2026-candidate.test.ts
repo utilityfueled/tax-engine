@@ -274,8 +274,8 @@ describe("Final 2026 Form 8880 physical candidate", () => {
     const { input, source } = ordinarySourceFixture();
     const result = calculateFederalTax(TaxYearInputSchema.parse(input));
     const value = (form: string, line: string) => result.allLines.find(row => row.form === form && row.line === line)?.value.toFixed();
-    expect(result.incomeTaxSourceStatus).toBe("draft-year-tax-table");
-    expect(value("1040", "18")).toBe("2503"); // Draft Tax Table, $22,900–$22,950, single.
+    expect(result.incomeTaxSourceStatus).toBe("final-year-tax-table");
+    expect(value("1040", "18")).toBe("2503"); // Final Tax Table, $22,900–$22,950, single.
     expect(value("Sched 3", "4")).toBe("200");
 
     const { document, schedule3Line4 } = await fillForm88802026OrdinaryCandidate(input, source, await readFile(blank));
@@ -436,7 +436,7 @@ describe("Final 2026 Form 8880 physical candidate", () => {
     expect(federal.totalIncome.toFixed()).toBe("30500");
     expect(federal.agi.toFixed()).toBe("30500");
     expect(federal.form8880?.line4a.toFixed()).toBe("500");
-    expect(value("1040", "18")).toBe("1483"); // Draft Tax Table, $14,400–$14,450, single.
+    expect(value("1040", "18")).toBe("1483"); // Final Tax Table, $14,400–$14,450, single.
     expect(value("Sched 3", "4")).toBe("150");
     const { document, schedule3Line4 } = await fillForm88802026OrdinaryCandidate(parsed, source, await readFile(blank));
     expect(schedule3Line4.toFixed()).toBe("150");
