@@ -176,15 +176,16 @@ lines:
     testRefs:
       - "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA ordinary two W-2 return rejects %s"
   - line: "retirement-residency-and-year-holds"
-    description: "Hold PA retirement exclusion for part-year, nonresident and 2026 returns"
+    description: "Retirement residency boundaries and the 2026 hold"
     formula: |
-      The admitted PA retirement method covers only a 2025 full-year unmarried resident's
-      code 7 distribution from an eligible employer plan after retirement age (PA-40 IN
-      Line 4 instructions). Part-year residents must split distributions by domicile period
-      and nonresidents need the PA-source test, neither of which is implemented, and no 2026
-      retirement method is qualified. These shapes reject explicitly; the 2026 draft also
-      holds 2025-method Schedule C business packets for movers and nonresidents.
-    testRef: "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA retirement exclusion holds a code 7 pension for a %s return"
+      2025 unmarried returns: the eligible code 7 exclusion (PA-40 IN 2025 p.13) applies to a
+      nonresident too (5000 excluded, 500 PA withholding kept); a part-year return needs the
+      actual resident periods to date each distribution (PA-40 IN 2025 p.42) and rejects
+      without them. The cost-recovery, nonresident-source and part-year split methods are
+      specified in spec/state/pa-retirement-sources.yaml. No 2026 retirement method is
+      qualified, so 2026 still rejects; the 2026 draft also holds 2025-method Schedule C
+      business packets for movers and nonresidents.
+    testRef: "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA retirement exclusion admits an eligible code 7 pension for a nonresident and holds a part-year one without resident periods"
     testRefs:
       - "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA retirement exclusion holds a 2026 pension until a 2026 method is qualified"
       - "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA 2026 draft holds a %s for the %s shape"

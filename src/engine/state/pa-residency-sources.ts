@@ -579,6 +579,11 @@ function amount(value: unknown): Decimal {
     line11:publicOrdinaryMoney(scheduleB.line11),
     line12:publicOrdinaryMoney(scheduleB.line12),
     additionAdjustments:scheduleB.additionAdjustments.map(entry=>({...entry,amount:publicOrdinaryMoney(entry.amount)})),reductionAdjustments:scheduleB.reductionAdjustments.map(entry=>({...entry,amount:publicOrdinaryMoney(entry.amount)})),lines:publicOrdinaryLines(scheduleB.lines)};
+  // PA-40 IN 2025 p.13 1099-R Filing Tip 1: resident-period Code 1/2 cost-recovery amounts are line 1a compensation.
+  if (retirementSources.paTaxableCompensation.gt(0)) {
+    if (employeeSources) return error("retirement cost-recovery compensation with Schedule UE employee sources requires its separate method");
+    compensation = compensation.plus(retirementSources.paTaxableCompensation);
+  }
   const reportedCompensation = roundDollar(compensation), reportedInterest = scheduleA.line16,reportedDividends=scheduleB.line12;
   if (employeeSources && !reportedCompensation.minus(unreimbursedEmployeeExpenses).eq(employeeNetTotal)) return error("actual per-employer versus aggregate printed compensation precision requires its separate method");
   const reportedBusinessIncome = nrk1?.businessIncome ?? business.reportedBusinessIncome;

@@ -69,9 +69,12 @@ it.each([
   }
 });
 
-it.each(['part_year', 'nonresident'] as const)('PA retirement exclusion holds a code 7 pension for a %s return', status => {
+// The eligible code 7 exclusion applies to everyone; part-year needs actual resident periods to date the receipt.
+it('PA retirement exclusion admits an eligible code 7 pension for a nonresident and holds a part-year one without resident periods', () => {
   const f = guidedPARetirementSourceFixture();
-  expect(() => calculatePARetirementSources(f.input, f.source, { status })).toThrow(/primary full-year unmarried method required/);
+  const r = calculatePARetirementSources(f.input, f.source, { status: 'nonresident' });
+  expect([r.excludedEligibleRetirement, r.paTaxableCompensation, r.paWithholding].map(v => v.toFixed())).toEqual(['5000', '0', '500']);
+  expect(() => calculatePARetirementSources(f.input, f.source, { status: 'part_year' })).toThrow(/actual part-year resident periods required/);
 });
 
 it('PA retirement exclusion holds a 2026 pension until a 2026 method is qualified', () => {
