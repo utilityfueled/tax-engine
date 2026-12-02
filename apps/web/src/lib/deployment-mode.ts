@@ -119,10 +119,10 @@ export function buildDeploymentModeViewModel(
       },
       {
         id: "filing-pack-export",
-        label: "Download completed return",
+        label: "Download return review materials",
         badgeLabel: "Free",
         badgeTone: "ungated",
-        summary: "Export your completed tax return documents — no subscription required."
+        summary: "Save the workspace summary, checklist and review notes. Eligible 2025 returns also have a PDF for review."
       }
     ]
   };

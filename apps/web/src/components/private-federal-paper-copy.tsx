@@ -1,5 +1,14 @@
 "use client";
 
+import type { PaperInstrument, SingleWageVoucherIdentity } from "@/pdf/ordinary-w2-payment-voucher";
+import { hasGuidedEmployerHsa, prepareGuidedEmployerHsaReturn } from "@/lib/guided-federal-ordinary-paper-sources";
+import { calculateOrdinaryW2WithEmployerHsa } from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import { hasGuidedEmployerPension } from "@/lib/guided-employer-pension";
+import { prepareGuidedEmployerPensionReturn } from "@/lib/guided-federal-ordinary-paper-sources";
+import { calculateOrdinaryW2WithEmployerPension } from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import { hasGuidedHomeowner } from "@/lib/guided-homeowner-paper";
+import { prepareGuidedFederalHomeownerReturn } from "@/lib/guided-federal-ordinary-paper-sources";
+import { calculateOrdinaryW2WithHomeowner } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedOrdinaryCashGift } from "@/lib/guided-ordinary-cash-gift";
 import { calculateOrdinaryW2WithCashGift } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { prepareGuidedFederalCashGiftReturn } from "@/lib/guided-federal-ordinary-paper-sources";
@@ -8,7 +17,7 @@ import {prepareGuidedFederalSocialSecurityReturn} from "@/lib/guided-federal-ord
 import {calculateOrdinaryW2WithRetirementBenefits} from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { calculateOrdinaryW2WithSideBusiness } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedSideBusinessPaperFacts, prepareGuidedFederalSideBusinessReturn } from "@/lib/guided-federal-ordinary-paper-sources";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { calculateGuidedJointReturn, hasHouseholdWagePaperFacts, prepareGuidedJointWageReturn } from "@/lib/guided-joint-wage-paper";
 import { hasTwoEmployerPaperFacts, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
 import { hasGuidedSeniorPaperFacts } from "@/lib/guided-senior-paper";
@@ -22,8 +31,8 @@ import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import type { GuidedFlowState } from "@/lib/guided-interview-flow";
 import { prepareGuidedFederalSeniorReturn, prepareGuidedFederalOvertimeReturn, prepareGuidedFederalChildlessEicReturn, prepareGuidedFederalSaverCreditReturn, prepareGuidedFederalUnemploymentReturn, hasGuidedStudentLoanPaperFacts, prepareGuidedFederalStudentLoanReturn, hasGuidedEducatorPaperFacts, prepareGuidedFederalEducatorPaperReturn, prepareGuidedFederalQualifiedDividendReturn, prepareGuidedFederalBankInterestReturn, prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { calculateOrdinaryW2WithStudentLoan } from "@/engine/forms/form-1040-ordinary-w2-candidate";
-import { calculateOrdinaryW2WithSeniorDeduction, calculateOrdinaryW2WithOvertime, calculateOrdinaryW2WithChildlessEic, calculateOrdinaryW2Form1040WithSaverCredit, calculateOrdinaryW2WithUnemployment, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithQualifiedDividends, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040 } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
-import type { OrdinaryW2RefundElection } from "@/pdf/ordinary-w2-refund-election.js";
+import { calculateOrdinaryW2Form1040WithEducatorExpense, calculateOrdinaryW2WithSeniorDeduction, calculateOrdinaryW2WithOvertime, calculateOrdinaryW2WithChildlessEic, calculateOrdinaryW2Form1040WithSaverCredit, calculateOrdinaryW2WithUnemployment, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithQualifiedDividends, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040 } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import type { OrdinaryW2CreditElection, OrdinaryW2RefundElection } from "@/pdf/ordinary-w2-refund-election.js";
 import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
 import { PrivateW2RefundElection } from "./private-w2-refund-election";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
@@ -34,7 +43,7 @@ interface Props {
   cacheWorkspaceId: string | null;
 }
 
-async function loadAnnualBlank(year: number, form: "f1040sc" | "f1040sse" | "f1040s2" | "f8995" | "f8995-draft" | "f1040s1a" | "f1040s3a-draft" | "f1040" | "f1040s1" | "f1040sb" | "f1040s3" | "f1040s8" | "f1040sei" | "f8880") {
+async function loadAnnualBlank(year: number, form: "f2441" | "f2441-draft" | "f1040v" | "f1040sa" | "f1040sa-draft" | "f1040sc" | "f1040sse" | "f1040s2" | "f8995" | "f8995-draft" | "f1040s1a" | "f1040s3a-draft" | "f1040" | "f1040s1" | "f1040sb" | "f1040s3" | "f1040s8" | "f1040sei" | "f8880" | "f8889") {
   const response = await fetch(`/api/workspace/paper-rehearsal-blank?year=${year}&form=${form}`, { cache: "no-store" });
   if (!response.ok) throw new Error("The private rehearsal blank is unavailable.");
   return new Uint8Array(await response.arrayBuffer());
@@ -50,10 +59,60 @@ function Download({ bytes, name, label }: { bytes: Uint8Array; name: string; lab
   return href ? <a href={href} download={name}>{label}</a> : null;
 }
 
+function SingleWageVoucher({ identity, amountOwed }: { identity: SingleWageVoucherIdentity; amountOwed: string }) {
+  const methodId = useId();
+  const [method, setMethod] = useState<PaperInstrument["method"] | "">("");
+  const [amount, setAmount] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const [bytes, setBytes] = useState<Uint8Array | null>(null);
+
+  async function prepareVoucher() {
+    if (!method) return;
+    setPending(true);
+    setBytes(null);
+    setError("");
+    try {
+      const { renderSingleWagePaymentVoucher } = await import("@/pdf/ordinary-w2-payment-voucher");
+      const template = await loadAnnualBlank(identity.taxYear, "f1040v");
+      setBytes(await renderSingleWagePaymentVoucher(template, identity, amountOwed, { method, amount }));
+    } catch {
+      setError("Check the payment amount against Form 1040 line 37 and confirm the annual voucher is available.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return <details>
+    <summary>Mail a check or money order with Form 1040-V</summary>
+    <p>Line 37 shows ${amountOwed} due. Enter the amount of the single payment you plan to enclose.</p>
+    <fieldset disabled={pending}>
+      <label htmlFor={methodId}>Payment method</label>
+      <select id={methodId} value={method} onChange={event => {
+        setMethod(event.target.value as typeof method); setBytes(null); setError("");
+      }}>
+        <option value="">Select a method</option>
+        <option value="check">Check</option>
+        <option value="money-order">Money order</option>
+      </select>
+      <label>Amount on the check or money order <input inputMode="decimal" value={amount} onChange={event => {
+        setAmount(event.target.value); setBytes(null); setError("");
+      }} /></label>
+      <button type="button" disabled={!method || !amount} onClick={() => void prepareVoucher()}>Prepare payment voucher</button>
+    </fieldset>
+    {error && <p role="alert">{error}</p>}
+    {bytes && <p><Download bytes={bytes} name={`form-1040-v-${identity.taxYear}.pdf`} label="Download Form 1040-V" />
+      {" · "}Enclose the voucher loose with your payment. The mailing addresses are on page 2.</p>}
+  </details>;
+}
+
 export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: Props) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [copy, setCopy] = useState<(Props & { form1040: Uint8Array; benefitsWorksheet?:Uint8Array; dividendWorksheet?: Uint8Array; schedule1A?: Uint8Array; schedule3A?: Uint8Array; schedule1?: Uint8Array; scheduleC?:Uint8Array; scheduleSE?:Uint8Array; schedule2?:Uint8Array; form8995?:Uint8Array; scheduleB?: Uint8Array; schedule3?: Uint8Array; form8880?: Uint8Array; creditLimitWorksheet?: Uint8Array; schedule8812?: Uint8Array; scheduleEic?: Uint8Array; employeeCopyB?: Uint8Array; employeeCopyBs?: readonly (Uint8Array | undefined)[] }) | null>(null);
+  const [copy, setCopy] = useState<(Props & { form1040: Uint8Array; lines?: { "37"?: string }; benefitsWorksheet?:Uint8Array; dividendWorksheet?: Uint8Array; schedule1A?: Uint8Array; schedule3A?: Uint8Array; schedule1?: Uint8Array; scheduleA?: Uint8Array; scheduleC?:Uint8Array; scheduleSE?:Uint8Array; schedule2?:Uint8Array; form8995?:Uint8Array; scheduleB?: Uint8Array; schedule3?: Uint8Array; form8880?: Uint8Array; form8889?: Uint8Array; form2441?: Uint8Array; creditLimitWorksheet?: Uint8Array; schedule8812?: Uint8Array; scheduleEic?: Uint8Array; pensionCopyB?: Uint8Array; pensionCopyBDelivery?: string; employeeCopyB?: Uint8Array; employeeCopyBs?: readonly (Uint8Array | undefined)[] }) | null>(null);
+  const hsa = hasGuidedEmployerHsa(state);
+  const pension = hasGuidedEmployerPension(state);
+  const homeowner = hasGuidedHomeowner(state);
   const cashGift = hasGuidedOrdinaryCashGift(state);
   const retirement = hasGuidedRetirementBenefits(state);
   const senior = hasGuidedSeniorPaperFacts(state);
@@ -68,7 +127,7 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
   const government = hasGuidedUnemploymentPaperFacts(state);
   const joint = hasHouseholdWagePaperFacts(state);
   const two = joint ? prepareGuidedJointWageReturn(state) : hasTwoEmployerPaperFacts(state) ? prepareGuidedTwoEmployerPaperReturn(state) : null;
-  const one = cashGift ? prepareGuidedFederalCashGiftReturn(state) : retirement ? prepareGuidedFederalSocialSecurityReturn(state) : senior ? prepareGuidedFederalSeniorReturn(state) : overtime ? prepareGuidedFederalOvertimeReturn(state) : childlessEic ? prepareGuidedFederalChildlessEicReturn(state) : saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : dividend ? prepareGuidedFederalQualifiedDividendReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : business ? prepareGuidedFederalSideBusinessReturn(state) : loan ? prepareGuidedFederalStudentLoanReturn(state) : teacher ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
+  const one = hsa ? prepareGuidedEmployerHsaReturn(state) : pension ? prepareGuidedEmployerPensionReturn(state) : homeowner ? prepareGuidedFederalHomeownerReturn(state) : cashGift ? prepareGuidedFederalCashGiftReturn(state) : retirement ? prepareGuidedFederalSocialSecurityReturn(state) : senior ? prepareGuidedFederalSeniorReturn(state) : overtime ? prepareGuidedFederalOvertimeReturn(state) : childlessEic ? prepareGuidedFederalChildlessEicReturn(state) : saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : dividend ? prepareGuidedFederalQualifiedDividendReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : business ? prepareGuidedFederalSideBusinessReturn(state) : loan ? prepareGuidedFederalStudentLoanReturn(state) : teacher ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
   const confirmed = two ?? one;
   if (!confirmed || (two ? !workspaceMatchesTwoW2Originals(workspace, two.paper) : !one || !workspaceMatchesOrdinaryW2Original(workspace, one.paper))) return null;
   const year = confirmed.paper.taxYear;
@@ -77,23 +136,22 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
   const current = copy?.state === state && copy.workspace === workspace && copy.cacheWorkspaceId === cacheWorkspaceId ? copy : null;
 
   let refundAmount: string | undefined;
-  if (!teacher) {
-    try {
-      const result = cashGift ? calculateOrdinaryW2WithCashGift(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()) : retirement ? calculateOrdinaryW2WithRetirementBenefits(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040 : senior ? calculateOrdinaryW2WithSeniorDeduction(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
-        : overtime ? calculateOrdinaryW2WithOvertime(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
-        : childlessEic ? calculateOrdinaryW2WithChildlessEic(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
-        : saver ? calculateOrdinaryW2Form1040WithSaverCredit(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
-        : business ? calculateOrdinaryW2WithSideBusiness(confirmed.sources,confirmed.workpaper,currentLocalCivilDate()).form1040
-        : loan ? calculateOrdinaryW2WithStudentLoan(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
-        : government ? calculateOrdinaryW2WithUnemployment(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
-        : (joint ? calculateGuidedJointReturn : two ? calculateTwoOrdinaryW2Form1040 : dividend ? calculateOrdinaryW2WithQualifiedDividends : bank ? calculateOrdinaryW2WithBankInterest : calculateOrdinaryW2Form1040)(confirmed.sources, confirmed.workpaper, currentLocalCivilDate());
-      refundAmount = result.lines["34"];
-    } catch {
-      return null;
-    }
+  try {
+    const result = hsa ? calculateOrdinaryW2WithEmployerHsa(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040 : pension ? calculateOrdinaryW2WithEmployerPension(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()) : homeowner ? calculateOrdinaryW2WithHomeowner(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040 : cashGift ? calculateOrdinaryW2WithCashGift(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()) : retirement ? calculateOrdinaryW2WithRetirementBenefits(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040 : senior ? calculateOrdinaryW2WithSeniorDeduction(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
+      : overtime ? calculateOrdinaryW2WithOvertime(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
+      : childlessEic ? calculateOrdinaryW2WithChildlessEic(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
+      : saver ? calculateOrdinaryW2Form1040WithSaverCredit(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
+      : business ? calculateOrdinaryW2WithSideBusiness(confirmed.sources,confirmed.workpaper,currentLocalCivilDate()).form1040
+      : loan ? calculateOrdinaryW2WithStudentLoan(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
+      : teacher ? calculateOrdinaryW2Form1040WithEducatorExpense(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
+      : government ? calculateOrdinaryW2WithUnemployment(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
+      : (joint ? calculateGuidedJointReturn : two ? calculateTwoOrdinaryW2Form1040 : dividend ? calculateOrdinaryW2WithQualifiedDividends : bank ? calculateOrdinaryW2WithBankInterest : calculateOrdinaryW2Form1040)(confirmed.sources, confirmed.workpaper, currentLocalCivilDate());
+    refundAmount = result.lines["34"];
+  } catch {
+    return null;
   }
 
-  async function prepare(refundElection?: OrdinaryW2RefundElection) {
+  async function prepare(refundElection?: OrdinaryW2RefundElection, creditElection?: OrdinaryW2CreditElection) {
     setPending(true);
     setCopy(null);
     setError("");
@@ -103,14 +161,32 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
       if (joint) {
         const { prepareSavedJointWagePacket } = await import("@/lib/saved-joint-wage-paper");
         const schedule8812Template = two && "childRecord" in two.workpaper ? await loadAnnualBlank(year, "f1040s8") : undefined;
+        const daycare = two && "dependentCare" in two.sources;
+        const form2441Template = daycare ? await loadAnnualBlank(year, year === 2025 ? "f2441" : "f2441-draft") : undefined;
+        const schedule3Template = daycare ? await loadAnnualBlank(year, "f1040s3") : undefined;
         const refundable = two && "refundableChild" in two.sources;
         const scheduleEicTemplate = refundable ? await loadAnnualBlank(year, "f1040sei") : undefined;
         const schedule3ATemplate = refundable && year === 2026 ? await loadAnnualBlank(year, "f1040s3a-draft") : undefined;
-        const packet = await prepareSavedJointWagePacket({ ...input, schedule8812Template, scheduleEicTemplate, schedule3ATemplate, refundElection, cacheWorkspaceId });
+        const packet = await prepareSavedJointWagePacket({ ...input, schedule8812Template, scheduleEicTemplate, schedule3ATemplate, form2441Template, schedule3Template, refundElection, cacheWorkspaceId });
         setCopy({ state, workspace, cacheWorkspaceId, ...packet });
       } else if (two) {
         const { prepareSavedTwoEmployerPaperPacket } = await import("@/lib/saved-two-employer-paper-packet");
         const packet = await prepareSavedTwoEmployerPaperPacket({ ...input, refundElection, cacheWorkspaceId });
+        setCopy({ state, workspace, cacheWorkspaceId, ...packet });
+      } else if (hsa) {
+        const { prepareSavedEmployerHsaPacket } = await import("@/lib/saved-employer-hsa-paper");
+        const hsaTemplate = await loadAnnualBlank(year,"f8889");
+        const schedule1Template = state.federalOrdinaryPaperDraft?.personalHsaDeposit ? await loadAnnualBlank(year,"f1040s1") : undefined;
+        const packet = await prepareSavedEmployerHsaPacket({...input,hsaTemplate,schedule1Template,refundElection,cacheWorkspaceId});
+        setCopy({state, workspace, cacheWorkspaceId, ...packet});
+      } else if (pension) {
+        const { prepareSavedEmployerPensionPacket } = await import("@/lib/saved-employer-pension-paper");
+        const packet = await prepareSavedEmployerPensionPacket({ ...input, refundElection, cacheWorkspaceId });
+        setCopy({ state, workspace, cacheWorkspaceId, ...packet });
+      } else if (homeowner) {
+        const { prepareSavedHomeownerPacket } = await import("@/lib/saved-homeowner-paper");
+        const scheduleATemplate = await loadAnnualBlank(year, year === 2025 ? "f1040sa" : "f1040sa-draft");
+        const packet = await prepareSavedHomeownerPacket({ ...input, scheduleATemplate, refundElection, cacheWorkspaceId });
         setCopy({ state, workspace, cacheWorkspaceId, ...packet });
       } else if (cashGift) {
         const { prepareSavedCashGiftPacket } = await import("@/lib/saved-cash-gift-paper");
@@ -168,12 +244,12 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
       } else if (teacher) {
         const { prepareSavedOrdinaryEducatorPaperPacket } = await import("@/lib/saved-ordinary-educator-paper-packet");
         const schedule1Template = await loadAnnualBlank(year, "f1040s1");
-        const packet = await prepareSavedOrdinaryEducatorPaperPacket({ ...input, schedule1Template, cacheWorkspaceId });
+        const packet = await prepareSavedOrdinaryEducatorPaperPacket({ ...input, schedule1Template, refundElection, cacheWorkspaceId });
         setCopy({ state, workspace, cacheWorkspaceId, ...packet });
       } else {
         const { prepareSavedOrdinaryW2PaperPacket, prepareSavedOrdinaryW2PaperSpecimen } = await import("@/lib/saved-ordinary-w2-paper-packet");
-        const packet = separate ? await prepareSavedOrdinaryW2PaperSpecimen({ ...input, refundElection })
-          : await prepareSavedOrdinaryW2PaperPacket({ ...input, refundElection, cacheWorkspaceId: cacheWorkspaceId ?? "" });
+        const packet = separate ? await prepareSavedOrdinaryW2PaperSpecimen({ ...input, refundElection, creditElection })
+          : await prepareSavedOrdinaryW2PaperPacket({ ...input, refundElection, creditElection, cacheWorkspaceId: cacheWorkspaceId ?? "" });
         setCopy({ state, workspace, cacheWorkspaceId, ...packet });
       }
     } catch {
@@ -190,26 +266,34 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
       : "Use these copies to verify the printed 2025 test return. Independent filing review is pending."}</p>
     {refundAmount
       ? <PrivateW2RefundElection key={JSON.stringify([workspace.id, state.federalOrdinaryPaperDraft?.confirmation, refundAmount])}
-          year={year} refundAmount={refundAmount} pending={pending} onPrepare={prepare} onEdit={() => { setCopy(null); setError(""); }} />
+          year={year} refundAmount={refundAmount} pending={pending} onPrepare={prepare}
+          onCredit={!two && state.segmentation.filingStatus === "single" && prepareGuidedFederalOrdinaryPaperReturn(state)
+            ? election => { void prepare(undefined, election); } : undefined}
+          onEdit={() => { setCopy(null); setError(""); }} />
       : <button type="button" disabled={pending} onClick={() => void prepare()}>{pending ? "Preparing forms…" : "Prepare federal paper copies"}</button>}
     {error && <p role="alert">{error}</p>}
     {current && <ul>
       <li><Download bytes={current.form1040} name={`form-1040-${year}.pdf`} label="Download Form 1040" /></li>
       {current.benefitsWorksheet && <li><Download bytes={current.benefitsWorksheet} name={`benefits-worksheet-${year}.pdf`} label="Download Social Security Benefits Worksheet for your records" /></li>}
       {current.dividendWorksheet && <li><Download bytes={current.dividendWorksheet} name={`qualified-dividends-worksheet-${year}.pdf`} label="Download Qualified Dividends and Capital Gain Tax Worksheet for your records" /></li>}
+      {current.scheduleA && <li><Download bytes={current.scheduleA} name={`schedule-a-${year}.pdf`} label="Download Schedule A" />{year === 2026 ? " · IRS draft. Do not file." : " · Attach to Form 1040."}</li>}
       {current.scheduleB && <li><Download bytes={current.scheduleB} name={`schedule-b-${year}.pdf`} label="Download Schedule B" /> · Attach to Form 1040.</li>}
       {current.schedule1A && <li><Download bytes={current.schedule1A} name={`schedule-1a-${year}.pdf`} label="Download Schedule 1-A" /></li>}
+      {current.form2441 && <li><Download bytes={current.form2441} name={`form-2441${year === 2026 ? "-draft" : ""}-${year}.pdf`} label={year === 2026 ? "Download draft Form 2441" : "Download Form 2441"} /></li>}
       {current.schedule3A && <li><Download bytes={current.schedule3A} name={`schedule-3a-draft-${year}.pdf`} label="Download draft Schedule 3-A" /></li>}
       {current.schedule3 && <li><Download bytes={current.schedule3} name={`schedule-3-${year}.pdf`} label="Download Schedule 3" /></li>}
       {current.schedule2 && <li><Download bytes={current.schedule2} name={`schedule-2-${year}.pdf`} label="Download Schedule 2" /></li>}
       {current.scheduleC && <li><Download bytes={current.scheduleC} name={`schedule-c-${year}.pdf`} label="Download Schedule C" /></li>}
       {current.scheduleSE && <li><Download bytes={current.scheduleSE} name={`schedule-se-${year}.pdf`} label="Download Schedule SE" /></li>}
       {current.form8995 && <li><Download bytes={current.form8995} name={`form-8995-${year}.pdf`} label={year===2025?"Download Form 8995":"Download draft Form 8995"} /></li>}
+      {current.form8889 && <li><Download bytes={current.form8889} name={`form-8889-${year}.pdf`} label="Download Form 8889" /></li>}
       {current.form8880 && <li><Download bytes={current.form8880} name={`form-8880-${year}.pdf`} label="Download Form 8880" /></li>}
       {current.creditLimitWorksheet && <li><Download bytes={current.creditLimitWorksheet} name={`credit-limit-worksheet-${year}.pdf`} label="Download credit limit worksheet for your records" /></li>}
       {current.scheduleEic && <li><Download bytes={current.scheduleEic} name={`schedule-eic-${year}.pdf`} label="Download Schedule EIC" /></li>}
       {current.schedule8812 && <li><Download bytes={current.schedule8812} name={`schedule-8812-${year}.pdf`} label="Download Schedule 8812" /></li>}
       {current.schedule1 && <li><Download bytes={current.schedule1} name={`schedule-1-${year}.pdf`} label="Download Schedule 1" /></li>}
+      {current.pensionCopyB ? <li><Download bytes={current.pensionCopyB} name={`form-1099-r-copy-b-${year}.pdf`} label="Download original Form 1099-R Copy B" /></li>
+      : current.pensionCopyBDelivery === "separate-paper" && <li>Attach the payer’s original Form 1099-R Copy B showing federal tax withheld.</li>}
       {current.employeeCopyBs && two ? two.paper.originalW2s.map((original, index) => {
         const bytes = current.employeeCopyBs?.[index];
         return <li key={original.sourceReference}>{bytes
@@ -218,5 +302,7 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
       }) : current.employeeCopyB ? <li><Download bytes={current.employeeCopyB} name={`w2-copy-b-${year}.pdf`} label="Download original W-2 Copy B" /></li>
         : <li>Attach your separately confirmed paper W-2 Copy B.</li>}
     </ul>}
+    {current?.lines?.["37"] && one && !two && state.segmentation.filingStatus === "single" &&
+      <SingleWageVoucher identity={one.paper} amountOwed={current.lines["37"]} />}
   </section>;
 }

@@ -28,3 +28,27 @@ lines:
       each uploaded Copy B unchanged or record that the taxpayer will attach
       the separately held paper original.
     testRef: "tests/pdf/ordinary-w2-paper-1040.test.ts::prints combined wage and withholding totals while preserving each employer attachment"
+  - line: "34, 35a–d, 36"
+    description: "Request the full overpayment from two employers in one taxpayer-owned account"
+    formula: |
+      Two different employers paid $15,000.25 and $20,000.25 and withheld
+      $899.25 and $1,600.25, respectively. The combined wages round to
+      $35,001 and total withholding to $2,500. The 2025 single-filer tax
+      table gives $2,075 and the full refund is $425. Under the provisional
+      2026 table the tax is $2,023 and the refund is $477. Carry the full
+      overpayment to line 35a only when the taxpayer elects the matching
+      direct deposit, with none applied to next year. On reopening, require
+      a new election and match both originals to their own employer.
+    testRef: "tests/apps/web/two-employer-paper.test.ts::prints the full refund from both employers after reopening"
+  - line: "Employee Copy B and Form 8889"
+    description: "Reconcile Box 12 on each uploaded statement for a two-employer or family wage return"
+    formula: |
+      Read the employee's own Copy B on confirmation and again before creating a saved packet. A positive
+      code W reports HSA contributions for that employee and requires review for Form 8889, including its
+      line 9 and any allocation to another year. The ordinary two-employer, joint, and head-of-household
+      packets do not include that form. Hold those wage-only packets when code W is positive or Box 12 is
+      unreadable, even when the saved document digest, employee, EIN, Box 1, and Box 2 still match.
+      Reportable Box 12 amounts beyond these wage-only returns, including code D retirement deferrals,
+      require the corresponding payroll and tax review. Informational code DD alone and zero amounts
+      do not require an additional schedule. Reference: https://www.irs.gov/instructions/i8889
+    testRef: "tests/apps/web/household-w2-original-boxes.test.ts::requires HSA review for the employee's uploaded Code W before confirmation and on reopened paper"

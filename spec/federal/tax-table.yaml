@@ -40,3 +40,16 @@ lines:
     formula: "Current-year line4 uses the TaxTable; base-year recomputation explicitly uses TaxRateSchedules, including its preferential worksheets. Base years are actual current year minus3/minus2/minus1. The2026 calculation remains preview."
     irsRef: "https://www.irs.gov/instructions/i1040sj, lines4/8/12/16"
     testRef: "tests/engine/federal-tax-table-integration.test.ts::keeps ScheduleJ base years on actual rate schedules"
+  - line: "annual-pdf-reconciliation"
+    description: "Offline comparison of the annual Form 1040 instructions and Publication 1040 before filing review"
+    formula: "Read the identified tax-table pages of both final-source PDFs, including every printed filing column, QSS footnote and income range. Compare the two independent tables and their 8,248 tax amounts with the selected year's repository fixture. A changed boundary, amount, classification or year requires reconciliation. This check cannot qualify a return or promote provisional tax rules."
+    testRef: "tests/utils/federal-tax-table.test.ts::runs the annual PDF reconciliation controls"
+  - line: "tax-computation-worksheet-bands"
+    description: "Ordinary taxable income of $100,000 or more"
+    formula: >-
+      Use the printed section for single, married filing jointly or qualifying surviving spouse, married filing
+      separately, or head of household. Multiply whole-dollar taxable income by column (b), then subtract the
+      dollar-and-cent amount in column (d) before rounding the tax. Test the endpoints, neighboring dollars,
+      and interior of each band against both IRS products. Use 2025 final and 2026 provisional coefficients.
+    irsRef: "https://www.irs.gov/instructions/i1040gi; https://www.irs.gov/pub/irs-dft/p1040--dft.pdf"
+    testRef: "tests/utils/federal-tax-table.test.ts::matches each printed computation worksheet band for all five filing statuses"

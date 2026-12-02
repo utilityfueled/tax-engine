@@ -1,5 +1,12 @@
 "use client";
 
+import { OrdinaryWithholdingReview } from "./ordinary-withholding-review";
+import { OrdinaryHsaDepositFields } from "./ordinary-hsa-deposit-fields";
+import { hasGuidedEmployerHsa } from "@/lib/guided-federal-ordinary-paper-sources";
+import { hasGuidedEmployerPension } from "@/lib/guided-employer-pension";
+import { OrdinaryEmployerPensionFields } from "./ordinary-employer-pension-fields";
+import { hasGuidedHomeowner } from "@/lib/guided-homeowner-paper";
+import { OrdinaryHomeownerFields } from "./ordinary-homeowner-fields";
 import { OrdinaryCashGiftFields } from "./ordinary-cash-gift-fields";
 import { hasGuidedOrdinaryCashGift } from "@/lib/guided-ordinary-cash-gift";
 import { OrdinarySideBusinessFields } from "./ordinary-side-business-fields";
@@ -102,6 +109,10 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
         save((joint ? confirmJointWagePaperDraft : confirmTwoEmployerPaperDraft)(state, { ...paper, ...first, secondW2: second }));
         return;
       }
+      if (paper.pension?.copyBDelivery === "local-copy-b") {
+        const { readConfirmedPensionCopyB } = await import("@/lib/ordinary-pension-copy-b");
+        await readConfirmedPensionCopyB(state, paper.pension, cache);
+      }
       const attachment = paper.copyBDelivery === "uploaded-original"
         ? await inspectGuidedFederalOrdinaryW2Attachment(state, workspace, cache, paper.copyBDocumentId) : undefined;
       if (currentProbe.current !== probe) return;
@@ -153,8 +164,10 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
             {state.taxYear === 2026 && <BooleanFact label="At filing, are you a U.S. citizen, U.S. national, or an alien lawfully authorized to work in the United States?"
               value={draft.workAuthorizedAtFiling} onChange={workAuthorizedAtFiling => edit({ workAuthorizedAtFiling })} />}
             {questions.map(([key, label]) => <BooleanFact key={key} label={label} value={draft[key]} onChange={answer => edit({ [key]: answer })} />)}
-            {state.segmentation.filingStatus === "hoh" ? <HeadHouseholdPaperFields year={state.taxYear ?? null} value={draft.household} onChange={household => edit({ household })} /> : joint ? <JointWagePaperFields childrenNames={state.sectionData["personal-info"]?.dependents?.map(person => person.firstName) ?? []} year={state.taxYear ?? null} value={draft.jointWages} onChange={jointWages => edit({ jointWages })} /> : two ? <BooleanFact label="I checked both original W-2s from different employers. They are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
+            {state.segmentation.filingStatus === "hoh" ? <HeadHouseholdPaperFields employeeBenefits={Boolean(state.sectionData.credits?.dependentCareBenefits)} year={state.taxYear ?? null} value={draft.household} onChange={household => edit({ household })} /> : joint ? <JointWagePaperFields childrenNames={state.sectionData["personal-info"]?.dependents?.map(person => person.firstName) ?? []} year={state.taxYear ?? null} value={draft.jointWages} onChange={jointWages => edit({ jointWages })} /> : two ? <BooleanFact label="I checked both original W-2s from different employers. They are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
               value={draft.twoEmployersConfirmed ?? null} onChange={twoEmployersConfirmed => edit({ twoEmployersConfirmed })} />
+              : hasGuidedEmployerPension(state) ? <OrdinaryEmployerPensionFields state={state} cacheId={cache} value={draft.pension} onChange={pension => edit({pension})} />
+              : hasGuidedHomeowner(state) ? <OrdinaryHomeownerFields year={state.taxYear ?? null} value={draft.homeowner} onChange={homeowner => edit({ homeowner })} />
               : hasGuidedOrdinaryCashGift(state) ? <OrdinaryCashGiftFields value={draft.cashGift}
                 acknowledgmentRequired={state.taxYear === 2026 && parseGuidedDisplayAmount(state.sectionData.deductions?.donationEntries?.[0]?.amount).gte(250)}
                 onChange={cashGift => edit({ cashGift })} />
@@ -195,7 +208,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                 value={draft.bankInterestReturnConfirmed ?? null} onChange={bankInterestReturnConfirmed => edit({ bankInterestReturnConfirmed })} />
               <BooleanFact label="I have no seller-financed mortgage interest, accrued bond interest, original issue discount adjustment, bond premium adjustment, savings bond exclusion, nominee income, foreign account or signature authority, or foreign trust activity."
                 value={draft.noScheduleBTriggersConfirmed ?? null} onChange={noScheduleBTriggersConfirmed => edit({ noScheduleBTriggersConfirmed })} />
-            </> : hasGuidedSideBusinessPaperFacts(state) ? <OrdinarySideBusinessFields value={draft.sideBusiness ?? {}} onChange={sideBusiness=>edit({sideBusiness})}/> : hasGuidedStudentLoanPaperFacts(state) ? <BooleanFact label="I checked that my name and taxpayer ID match my borrower Form 1098-E and that the loan worksheet matches my records. This W-2 is my only income and withholding. Student loan interest is my only adjustment. I have no dependents, credits, additional taxes or other payments."
+            </> : hasGuidedSideBusinessPaperFacts(state) ? <OrdinarySideBusinessFields value={draft.sideBusiness ?? {}} onChange={sideBusiness=>edit({sideBusiness})}/> : hasGuidedEmployerHsa(state) ? <OrdinaryHsaDepositFields contributionsMade={state.sectionData.adjustments?.hsaAccounts?.[0]?.contributionsMade} draft={draft} edit={edit} /> : hasGuidedStudentLoanPaperFacts(state) ? <BooleanFact label="I checked that my name and taxpayer ID match my borrower Form 1098-E and that the loan worksheet matches my records. This W-2 is my only income and withholding. Student loan interest is my only adjustment. I have no dependents, credits, additional taxes or other payments."
               value={draft.studentLoanReturnConfirmed ?? null} onChange={studentLoanReturnConfirmed => edit({ studentLoanReturnConfirmed })} /> : educator ? <>
               <TextFact label="Reference for your educator worksheet and receipts" value={draft.educatorWorksheetReference ?? ""}
                 onChange={educatorWorksheetReference => edit({ educatorWorksheetReference, educatorReturnConfirmed: null })} />
@@ -203,8 +216,11 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                 value={draft.educatorReturnConfirmed ?? null} onChange={educatorReturnConfirmed => edit({ educatorReturnConfirmed })} />
             </> : childlessEic || overtime || senior ? null : saver ? <BooleanFact label="I checked my federal records. My only income and withholding are on this W-2 and my only credit is the retirement savings contributions credit. I have no dependents, adjustments or additional taxes or payments."
               value={draft.noOtherItemsExceptSaverCreditConfirmed} onChange={noOtherItemsExceptSaverCreditConfirmed => edit({ noOtherItemsExceptSaverCreditConfirmed })} />
-            : <BooleanFact label="I reviewed my federal records and confirm I have no dependents, other income, adjustments, credits, additional taxes or other federal payments."
-              value={draft.ordinaryReturnConfirmed} onChange={ordinaryReturnConfirmed => edit({ ordinaryReturnConfirmed })} />}
+            : <><BooleanFact label="I reviewed my federal records and confirm I have no dependents, other income, adjustments, credits, additional taxes or other federal payments."
+              value={draft.ordinaryReturnConfirmed} onChange={ordinaryReturnConfirmed => edit({ ordinaryReturnConfirmed })} />
+              {state.taxYear && isSingleWagePlanReturn(state, payroll.length) && <OrdinaryWithholdingReview year={state.taxYear}
+                value={draft.withholdingReview} onChange={withholdingReview => edit({ withholdingReview })} />}
+            </>}
           </div>
           {needsSingleWageMinimumTaxCheck(state, payroll.length, payroll[0]?.wages) &&
             <OrdinaryMinimumTaxPaperFields value={draft.minimumTax} onChange={minimumTax => edit({ minimumTax })} />}

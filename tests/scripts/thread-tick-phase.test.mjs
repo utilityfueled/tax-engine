@@ -226,6 +226,8 @@ test('workflow phase observer requires explicit full-batch dispatch opt-in',asyn
  const input="      cpu_phase_metrics:\n        description: Observe original resident-entry threadTicks inside approved full-batch diagnostics\n        type: boolean\n        required: false\n        default: false\n";
  const forwarding="          TAX_BROWSER_PHASE_DIAGNOSTICS: ${{ inputs.cpu_full_batches && inputs.cpu_phase_metrics && '1' || '0' }}\n";
  assert.equal(source.split(input).length,2);assert.equal(source.split(forwarding).length,3);
+ // Bind the complete current Web workflow, including its Node 24 action versions.
+ assert.equal(createHash('sha256').update(source).digest('hex'),'b1cc1d01a5343058c1dc563810f7893e616cb2adbf5ae7a860014e554a886447');
  let original=source.replace(input,'').replaceAll(forwarding,'');
  const traceInput=/^ {6}ohio_trace_pair:\n(?:^ {8}[^\n]*\n){4}/m;
  const traceBlock=/^ {6}- name: Compare trace capture in the original failing Ohio window\n[\s\S]*?(?=^ {6}- name: Compare focused Ohio journeys)/m;
@@ -239,11 +241,11 @@ test('workflow phase observer requires explicit full-batch dispatch opt-in',asyn
  const traceExclusion=schedulerValue('!apps/web/test-results/**/trace.zip');
  const managed=workflow.jobs.browser.steps.find(step=>step.env?.TAX_BROWSER_OHIO_SCHEDULER_MODE===schedulerValue('managed'));
  const container=workflow.jobs.container.steps.find(step=>step.id==='container_browser');
- const managedCheckout=workflow.jobs.browser.steps.find(step=>step.uses==='actions/checkout@v4');
+ const managedCheckout=workflow.jobs.browser.steps.find(step=>step.uses==='actions/checkout@v7');
  assert.equal(managedCheckout?.with?.['fetch-depth'],0);
  assert.equal(managed?.run,matchedRun,'Ordinary and diagnostic managed runs must use the strict browser command');
  assert.equal(container.run,matchedRun);
- const managedArtifact=workflow.jobs.browser.steps.find(step=>step.uses==='actions/upload-artifact@v4'&&step.with?.name==='browser-failures');
+ const managedArtifact=workflow.jobs.browser.steps.find(step=>step.uses==='actions/upload-artifact@v7'&&step.with?.name==='browser-failures');
  assert.equal(managedArtifact?.with.path,`apps/web/playwright-report/\napps/web/test-results/\n${traceExclusion}\n`);
  for(const job of Object.values(workflow.jobs)){
   assert.equal(job.env?.TAX_BROWSER_OHIO_SCHEDULER_MODE,undefined);
@@ -293,6 +295,11 @@ test('workflow phase observer requires explicit full-batch dispatch opt-in',asyn
   assert.equal(original.split(after).length,2);
   original=original.replace(after,before);
  }
+ // Reconstruct the historical Web file for its independent, pre-migration checksum.
+ for(const [action,prior,current] of [
+  ['actions/checkout','v4','v7'], ['actions/setup-node','v4','v7'], ['actions/setup-python','v5','v7'],
+  ['actions/upload-artifact','v4','v7'], ['pnpm/action-setup','v4','v6'],
+ ]) original=original.replaceAll(`uses: ${action}@${current}\n`,`uses: ${action}@${prior}\n`);
  // The reviewed scanner extraction in 5380da8c replaces one AMD64 scanner block.
  assert.equal(createHash('sha256').update(original).digest('hex'),'38c2c8eb8997b35d0121f33e75b817d73f186ceb225d66a8d5f26ad90405ed4b');
 });
@@ -307,13 +314,10 @@ test('diagnostic source pins refresh without changing original budgets or collec
   assert.equal(audit.sourceHashes[path],sha(source),path);
   assert.equal(hash,sha(source.replace('../scripts/browser-cpu-diagnostics/fixture','@playwright/test')),path);
  }
- for(const [path, archived] of Object.entries(full.sourceSha256)) {
-  const current=sha(await read(path));
-  assert.equal(audit.sourceHashes[path],current,path);
-  // The current Pennsylvania childless EIC fixture was revised after the 655-case replay was frozen.
-  const expected=path==='apps/web/tests/pa-2026-childless-eic-native.spec.ts'
-   ? '1eb3c3b71bb403f2f1fa88eb397b2ac2444844f79a80ac7b8c9f8b97f8fd3dfb' : current;
-  assert.equal(archived,expected,path);
+ // The archived 655-case manifest stays byte-for-byte identical to its reviewed revision.
+ assert.equal(sha(fullText),'f383b85d3b126dcb68486de1b7153d15fe2b91425c15f9cc74dce76c7e6a8ea2');
+ for(const path of Object.keys(full.sourceSha256)) {
+  assert.equal(audit.sourceHashes[path],sha(await read(path)),path);
  }
  const project=(data,keys)=>Object.fromEntries(Object.entries(data).filter(([key])=>!keys.includes(key)));
  // The local upload follow-up adds one browser case without protected requests.

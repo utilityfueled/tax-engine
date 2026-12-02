@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { decodePDFRawStream, PDFArray, PDFAcroCheckBox, PDFDict, PDFDocument, PDFName, PDFRawStream } from "pdf-lib";
-import type { PDFAcroField, PDFPageLeaf, PDFRef } from "pdf-lib";
+import type { PDFAcroField, PDFPageLeaf } from "pdf-lib";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 
 interface CoveredPersonConfirmation {
@@ -22,7 +22,7 @@ interface Form1095BReviewSource2026 {
 
 type Rectangle = readonly [number, number, number, number];
 type PdfAnnotation = Awaited<ReturnType<PDFPageProxy["getAnnotations"]>>[number];
-type AcroFields = readonly [PDFAcroField, PDFRef][];
+type FieldsByName = ReadonlyMap<string, PDFAcroField | null>;
 
 const pagePrefix = "topmostSubform[0].Page1[0].";
 const voidBox = { name: `${pagePrefix}Pg1Header[0].cb_1[0]`, rect: [561.6, 551.251, 574.1, 563.751] as const };
@@ -119,14 +119,13 @@ function matchesPrintedContent(page: PDFPageLeaf): boolean {
 }
 
 function checkboxState(
-  annotations: readonly PdfAnnotation[], rawFields: AcroFields, rawPageWidgets: ReadonlySet<unknown>,
+  annotations: readonly PdfAnnotation[], rawFields: FieldsByName, rawPageWidgets: ReadonlySet<unknown>,
   name: string, rect: Rectangle, exportValue = "1",
 ): boolean | undefined {
   const visible = visibleWidget(annotations, name, "Btn", rect);
   if (visible?.checkBox !== true || visible.exportValue !== exportValue) return undefined;
-  const matches = rawFields.filter(([field]) => field.getFullyQualifiedName() === name);
-  if (matches.length !== 1 || !(matches[0][0] instanceof PDFAcroCheckBox)) return undefined;
-  const [field] = matches[0];
+  const field = rawFields.get(name);
+  if (!(field instanceof PDFAcroCheckBox)) return undefined;
   const widgets = field.getWidgets();
   if (widgets.length !== 1 || !rawPageWidgets.has(widgets[0].dict)) return undefined;
   const [widget] = widgets;
@@ -164,9 +163,16 @@ export async function read20261095BReviewSource(
     const raw = await PDFDocument.load(await pdf.getData(), { updateMetadata: false });
     const rawPage = raw.getPage(0).node;
     if (!matchesPrintedContent(rawPage)) return null;
-    const fields = raw.catalog.getAcroForm()?.getAllFields();
+    const form = raw.catalog.getAcroForm();
+    if (!form) return null;
+    // The same annual form fields serve all 15 boxes. A duplicate name cannot identify a unique widget.
+    const fields = new Map<string, PDFAcroField | null>();
+    for (const [field] of form.getAllFields()) {
+      const name = field.getFullyQualifiedName();
+      if (name !== undefined) fields.set(name, fields.has(name) ? null : field);
+    }
     const widgets = new Set(rawPage.Annots()?.asArray().map(object => raw.context.lookup(object)));
-    if (!fields || checkboxState(annotations, fields, widgets, voidBox.name, voidBox.rect) !== false
+    if (checkboxState(annotations, fields, widgets, voidBox.name, voidBox.rect) !== false
       || checkboxState(annotations, fields, widgets, correctedBox.name, correctedBox.rect, "2") !== false) return null;
 
     const boxes = [0, ...months].map(month => {

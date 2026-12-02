@@ -1,14 +1,14 @@
 /** Spec: spec/federal/ordinary-w2-paper-refund.yaml. Synthetic bank data only. */
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
-import { confirmGuidedFederalOrdinaryPaperDraft } from "@/lib/guided-federal-ordinary-paper-sources";
+import { confirmGuidedFederalOrdinaryPaperDraft, inspectGuidedFederalOrdinaryW2Attachment } from "@/lib/guided-federal-ordinary-paper-sources";
 import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
 import { cacheWorkspaceDocumentFiles, deleteCachedWorkspaceDocumentFiles } from "@/lib/workspace-document-file-cache";
 import { prepareSavedOrdinaryW2PaperPacket, prepareSavedOrdinaryW2PaperSpecimen } from "@/lib/saved-ordinary-w2-paper-packet";
 import { createWorkspaceRecord } from "@/lib/workspace-storage";
+import { ordinaryW2CopyB } from "../../fixtures/ordinary-w2-copy-b";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
 import { printedRows, type PrintedItem } from "../../pdf/printed-page-text";
 
@@ -96,21 +96,21 @@ it("holds unconfirmed stale and invalid deposit elections before emitting privat
 it("retains the verified uploaded Copy B when a saved W-2 return requests a full refund", async () => {
   const input = await refundCase(2025);
   const documentId = "refund-copy-b";
-  const doc = await PDFDocument.create();
-  doc.addPage().drawText("Synthetic retained W-2 Copy B");
-  const original = Uint8Array.from(await doc.save());
+  const original = await ordinaryW2CopyB(2025, { federalWithheld: "2500.00" });
   const file = new File([original], "employee-copy-b.pdf", { type: "application/pdf" });
   const { workspace, state } = input;
   workspace.documents = [{ id: documentId, name: file.name, size: file.size, uploadedAt: "2026-01-02", taxYear: 2025,
     kind: "w2", coverage: "supported", label: "W-2", notes: "", matchedFixtureId: null, seededFactIds: [] }];
-  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, { ...ordinaryW2PaperFacts(2025),
-    sourceReference: "workspace-copy-b:" + documentId, copyBDelivery: "uploaded-original", copyBDocumentId: documentId },
-  { documentId, sha256: createHash("sha256").update(original).digest("hex") });
-  const reopened = parseGuidedFlowState(JSON.stringify(state));
-  if (!reopened) throw new Error("Missing saved upload");
-  const request = { ...input, state: reopened, cacheWorkspaceId: workspace.id, refundElection: election(2025) };
   try {
     await cacheWorkspaceDocumentFiles(workspace.id, [{ documentId, file }]);
+    const answers = { ...ordinaryW2PaperFacts(2025), sourceReference: "workspace-copy-b:" + documentId,
+      copyBDelivery: "uploaded-original" as const, copyBDocumentId: documentId };
+    state.federalOrdinaryPaperDraft = answers;
+    const attachment = await inspectGuidedFederalOrdinaryW2Attachment(state, workspace, workspace.id, documentId);
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, answers, attachment);
+    const reopened = parseGuidedFlowState(JSON.stringify(state));
+    if (!reopened) throw new Error("Missing saved upload");
+    const request = { ...input, state: reopened, cacheWorkspaceId: workspace.id, refundElection: election(2025) };
     const packet = await prepareSavedOrdinaryW2PaperPacket(request);
     expect(packet.employeeCopyB).toEqual(original);
     expect(packet.lines["35a"]).toBe("425");
@@ -118,5 +118,34 @@ it("retains the verified uploaded Copy B when a saved W-2 return requests a full
     await expect(prepareSavedOrdinaryW2PaperPacket(request)).rejects.toThrow(/restore/i);
   } finally {
     await deleteCachedWorkspaceDocumentFiles(workspace.id);
+  }
+});
+
+it("prints the full overpayment on line 36 with no refund or bank fields", async () => {
+  for (const year of [2025, 2026] as const) {
+    const input = await refundCase(year);
+    const amount = year === 2025 ? "425" : "477";
+    const creditElection = { taxYear: year, estimatedTaxYear: year + 1, amount, confirmed: true as const };
+    const packet = await prepareSavedOrdinaryW2PaperSpecimen({ ...input, creditElection });
+    expect(packet.lines["34"]).toBe(amount);
+    expect(packet.lines["35a"]).toBeUndefined();
+    expect(packet.lines["36"]).toBe(amount);
+    const [rows] = await printedRows(packet.form1040, [2]);
+    const line = rows.find(item => item.str.trim() === "36" && item.transform[4] > 340)!;
+    expect(line).toBeDefined();
+    expect(cell(rows, line.transform[4] + 17, line.transform[5] - 2, 97, 7)).toBe(amount);
+    const final = year === 2025;
+    expect(cell(rows, 504, final ? 288 : 246, 72)).toBe("");
+    expect(cell(rows, 180, final ? 276 : 234, 130)).toBe("");
+    expect(cell(rows, 180, final ? 265 : 223, 245)).toBe("");
+    for (const change of [{ confirmed: false }, { amount: "1" }, { taxYear: year + 1 },
+      { estimatedTaxYear: year + 2 }, { amount: "0" }, { accountNumber: "1234" }]) {
+      const stale = { ...input, creditElection: { ...creditElection, ...change } } as typeof input & { creditElection: typeof creditElection };
+      await expect(prepareSavedOrdinaryW2PaperSpecimen(stale)).rejects.toThrow(/overpayment|estimated tax/i);
+    }
+    await expect(prepareSavedOrdinaryW2PaperSpecimen({ ...input, creditElection, refundElection: election(year) }))
+      .rejects.toThrow(/refund|overpayment/i);
+    await expect(prepareSavedOrdinaryW2PaperSpecimen({ ...await refundCase(year, "0"), creditElection }))
+      .rejects.toThrow();
   }
 });

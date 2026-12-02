@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { HostedSignOutButton } from "./hosted-sign-out-button";
 import { NavigationScrollBoundary } from "./navigation-scroll-boundary";
 import Link from "next/link";
 import { resolveDeploymentMode } from "@/lib/deployment-mode";
@@ -51,9 +52,7 @@ export async function NavBar() {
               <Link href="/billing" className="site-nav-link site-nav-link-small">
                 Billing
               </Link>
-              <Link href="/api/auth/sign-out" className="site-nav-link site-nav-link-small">
-                Sign Out
-              </Link>
+              <HostedSignOutButton />
             </span>
           ) : (
             <Link href="/account?mode=sign-in" className="site-nav-link">
