@@ -97,6 +97,15 @@ const jointFamilyWorkpaper = jointWageWorkpaper.omit({
   }),
 });
 
+const headHouseholdSources = jointFamilySources.extend({
+  w2s: z.tuple([twoEmployerW2]), standardDeductionFacts: sourcesSchema.shape.standardDeductionFacts,
+});
+const headHouseholdWorkpaper = jointFamilyWorkpaper.omit({ bothSpousesAgreeToFile: true }).extend({
+  originalW2s: z.tuple([employerOriginal]),
+  homeRecord: z.strictObject({ sourceReference: reference, unmarriedAtYearEnd: z.literal(true), totalCost: dollarsAndCents, paidByTaxpayer: dollarsAndCents }),
+});
+type ProjectedWageSources = z.output<typeof sourcesSchema> | z.output<typeof twoW2Sources> | z.output<typeof jointWageSources> | z.output<typeof headHouseholdSources>;
+
 const classroomSchool = EducatorExpenseSourceSchema.shape.schools.unwrap().element.strict().extend({
   role: z.literal("teacher"), level: z.literal("k12"), schoolEligible: z.literal(true),
 });
@@ -189,7 +198,7 @@ function readEducatorSources(rawSources: unknown) {
   return sources.data;
 }
 
-function sourceDigest(sources: z.output<typeof sourcesSchema> | z.output<typeof twoW2Sources> | z.output<typeof jointWageSources>): string {
+function sourceDigest(sources: ProjectedWageSources): string {
   return bytesToHex(sha256(new TextEncoder().encode(JSON.stringify(sources))));
 }
 
@@ -302,12 +311,41 @@ export function calculateJointFamilyForm1040(rawSources: unknown, rawWorkpaper: 
   const sources = jointFamilySources.parse(rawSources);
   const originals = jointFamilyWorkpaper.parse(rawWorkpaper);
   checkJointOriginals(sources, originals, observedThrough);
+  return calculateFamilyCredit(sources, originals, observedThrough);
+}
+
+export function digestHeadOfHouseholdChildSources(raw: unknown) {
+  return sourceDigest(headHouseholdSources.parse(raw));
+}
+
+export function calculateHeadOfHouseholdChildForm1040(rawSources: unknown, rawWorkpaper: unknown, observedThrough: string) {
+  const sources = headHouseholdSources.parse(rawSources);
+  const originals = headHouseholdWorkpaper.parse(rawWorkpaper);
+  const { homeRecord: home } = originals;
+  const { taxpayer } = sources;
+  const total = d(home.totalCost);
+  const paid = d(home.paidByTaxpayer);
+  const w2 = sources.w2s[0];
+  const constants = originals.taxYear === 2025 ? getConstants(2025) : FEDERAL_2026_CONSTANTS;
+  if (taxpayer.filingStatus !== "head_of_household" || taxpayer.spouse || w2.accountHolder !== "primary" ||
+      taxpayer.primary.dateOfBirth > `${originals.taxYear-18}-12-31` || taxpayer.primary.dateOfBirth <= `${originals.taxYear-64}-01-01` ||
+      paid.gt(total) || paid.times(2).lte(total) || home.sourceReference === originals.originalW2s[0].sourceReference ||
+      d(w2.socialSecurityWages).gt(constants.selfEmploymentTax.socialSecurityWageBase) ||
+      d(w2.socialSecurityWithheld).gt(d(w2.socialSecurityWages).times(constants.selfEmploymentTax.socialSecurityRate).div(2).toDecimalPlaces(2))) {
+    throw new Error("Review unmarried filing status, qualifying household costs, birth date and the original W-2.");
+  }
+  return calculateFamilyCredit(sources, originals, observedThrough);
+}
+
+function calculateFamilyCredit(sources: z.output<typeof jointFamilySources> | z.output<typeof headHouseholdSources>,
+  originals: z.output<typeof jointFamilyWorkpaper> | z.output<typeof headHouseholdWorkpaper>, observedThrough: string) {
+  const joint = sources.taxpayer.filingStatus === "married_filing_jointly";
   const { childRecord: record, taxYear } = originals;
   const { taxpayer, w2s } = sources;
   const child = taxpayer.dependents[0];
-  if (!taxpayer.primary.employmentValidSsnIssuedByDueDate || !taxpayer.spouse?.employmentValidSsnIssuedByDueDate ||
+  if (!taxpayer.primary.employmentValidSsnIssuedByDueDate || (joint && !taxpayer.spouse?.employmentValidSsnIssuedByDueDate) ||
       record.sourceTaxYear !== taxYear || originals.originalW2s.some(w => w.sourceReference === record.sourceReference) ||
-      ssn.parse(child.ssn) !== record.ssn || [taxpayer.primary, taxpayer.spouse].some(person => ssn.parse(person.ssn) === record.ssn) ||
+      ssn.parse(child.ssn) !== record.ssn || [taxpayer.primary, taxpayer.spouse].some(person => person && ssn.parse(person.ssn) === record.ssn) ||
       normalizeName(child.firstName) !== normalizeName(record.firstName) || normalizeName(child.lastName) !== normalizeName(record.lastName) ||
       child.relationship !== "child" || child.dateOfBirth !== record.dateOfBirth || !isActualDate(child.dateOfBirth) ||
       child.dateOfBirth <= `${taxYear-17}-12-31` || child.dateOfBirth > observedThrough || child.dateOfBirth > `${taxYear}-12-31` ||
@@ -315,10 +353,12 @@ export function calculateJointFamilyForm1040(rawSources: unknown, rawWorkpaper: 
     throw new Error("Reconcile each family member’s timely SSN and the qualifying child's age, identity, relationship and residency.");
   }
   const wages = sumStrings(...w2s.map(w2 => w2.wages));
-  if (wages.lt(taxYear === 2025 ? "57554" : FEDERAL_2026_INDEXED.eitc.completedPhaseOutMFJ[1])) {
-    throw new Error("Review the one-child EIC when income falls below the annual joint limit.");
+  const eicLimit = joint ? taxYear === 2025 ? "57554" : FEDERAL_2026_INDEXED.eitc.completedPhaseOutMFJ[1]
+    : taxYear === 2025 ? "50434" : FEDERAL_2026_INDEXED.eitc.completedPhaseOutSingleHoH[1];
+  if (wages.lt(eicLimit)) {
+    throw new Error("Review the one-child EIC when income falls below the annual filing-status limit.");
   }
-  const regular = projectOrdinaryW2(sources, originals, observedThrough, { joint: true });
+  const regular = projectOrdinaryW2(sources, originals, observedThrough, { joint, headOfHousehold: !joint });
   const agi = d(regular.lines["11b"]!);
   const tax = d(regular.lines["18"]!);
   const constants = taxYear === 2025 ? getConstants(taxYear) : FEDERAL_2026_CONSTANTS;
@@ -368,15 +408,16 @@ export function calculateOrdinaryW2Form1040WithEducatorExpense(
 }
 
 function projectOrdinaryW2(
-  sources: z.output<typeof sourcesSchema> | z.output<typeof twoW2Sources> | z.output<typeof jointWageSources>,
+  sources: ProjectedWageSources,
   originals: Pick<z.output<typeof workpaperSchema>, "taxYear" | "canonicalInputSha256" | "fullRefundRequested"> &
     (Pick<z.output<typeof workpaperSchema>, "originalW2"> | Pick<z.output<typeof jointWageWorkpaper>, "originalW2s">),
   observedThrough: string,
-  { educator, bankInterest, traditionalDeferral = false, joint = false, government }: {
+  { educator, bankInterest, traditionalDeferral = false, joint = false, headOfHousehold = false, government }: {
     educator?: { source: z.output<typeof educatorExpenseSchema>; original: z.output<typeof educatorWorkpaperSchema>["originalEducatorExpense"] };
     bankInterest?: ReturnType<typeof d>;
     traditionalDeferral?: boolean;
     joint?: boolean;
+    headOfHousehold?: boolean;
     government?: Pick<ReturnType<typeof calculateForm1099G>, "taxableUnemployment" | "federalWithheld">;
   } = {},
 ): OrdinaryW2Form1040Result & { lines: { readonly "10": string } } {
@@ -387,7 +428,7 @@ function projectOrdinaryW2(
   if (originals.canonicalInputSha256 !== sourceDigest(sources)) {
     throw new Error("Form 1040 workpaper does not match the current source facts.");
   }
-  if (taxpayer.taxYear !== taxYear || (joint ? taxpayer.filingStatus !== "married_filing_jointly" || !taxpayer.spouse : taxpayer.filingStatus !== "single" || taxpayer.spouse) ||
+  if (taxpayer.taxYear !== taxYear || (joint ? taxpayer.filingStatus !== "married_filing_jointly" || !taxpayer.spouse : taxpayer.filingStatus !== (headOfHousehold ? "head_of_household" : "single") || taxpayer.spouse) ||
       standardDeductionFacts.primaryDeathDate !== null || standardDeductionFacts.primaryBlind !== false ||
       standardDeductionFacts.primaryCanBeClaimedAsDependent !== false || standardDeductionFacts.shortTaxYear !== false ||
       standardDeductionFacts.nonresidentAlien !== false || standardDeductionFacts.dualStatusAlien !== false) {

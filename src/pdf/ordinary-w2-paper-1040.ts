@@ -3,7 +3,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { PDFDocument } from "pdf-lib";
 import { z } from "zod";
-import { calculateOrdinaryW2WithUnemployment, calculateJointFamilyForm1040, calculateJointOrdinaryWageForm1040, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense, type OrdinaryW2Form1040Result } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { calculateOrdinaryW2WithUnemployment, calculateHeadOfHouseholdChildForm1040, calculateJointFamilyForm1040, calculateJointOrdinaryWageForm1040, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense, type OrdinaryW2Form1040Result } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { TaxpayerSchema, W2Schema } from "@/models/inputs.js";
 import { d } from "@/utils/decimal.js";
 import { renderOrdinarySchedule1 } from "./single-educator-schedule-1.js";
@@ -138,7 +138,9 @@ async function renderPaperForm({ paper, name, template, jointSpouse }: ReturnTyp
     dependentBox(7, 28 + shift);
   }
   const status = jointSpouse ? "c1_8[1]" : "c1_8[0]";
-  form.getCheckBox(pg(1, paper.taxYear === 2026 ? status : "Checkbox_ReadOrder[0]." + status)).check();
+  const statusField = child && !jointSpouse ? (paper.taxYear === 2026 ? "HOH-QSS_ReadOrder[0].c1_8[0]" : "c1_8[0]")
+    : paper.taxYear === 2026 ? status : "Checkbox_ReadOrder[0]." + status;
+  form.getCheckBox(pg(1, statusField)).check();
   if (jointSpouse) {
     write(pg(2, paper.taxYear === 2026 ? "f2_47[0]" : "f2_42[0]"), jointSpouse.occupation);
     if (jointSpouse.presidentialElectionFund) form.getCheckBox(pg(1, "c1_7[0]")).check();
@@ -246,6 +248,23 @@ export async function prepareJointFamilyPaperPacket(input: WagePaperFormInput & 
   const names = [taxpayer.primary, taxpayer.spouse].map(person => `${person.firstName} ${person.lastName}`).join(" & ");
   const schedule = await renderOrdinaryFamilySchedule8812(input.schedule8812Template, form1040.taxYear, names, taxpayer.primary.ssn.replaceAll("-", ""), schedule8812);
   return { ...packet, schedule8812: schedule };
+}
+
+export async function prepareHeadOfHouseholdChildPacket(input: WagePaperFormInput & {
+  copyBs: readonly (Uint8Array | undefined)[]; schedule8812Template: Uint8Array;
+}) {
+  const { form1040, schedule8812, childRecord } = calculateHeadOfHouseholdChildForm1040(input.sources, input.workpaper, input.observedThrough);
+  const { taxpayer, w2s: [w2] } = z.object({ taxpayer: TaxpayerSchema, w2s: z.tuple([W2Schema]) }).parse(input.sources);
+  const { originalW2s: [proof] } = z.object({ originalW2s: z.tuple([workpaperIdentity.shape.originalW2]) }).parse(input.workpaper);
+  const { originalW2s: [originalW2], ...identity } = paperFacts.extend({ spouse: z.never().optional(), originalW2s: z.tuple([paperOriginal]) }).parse(input.paper);
+  if (!identity.usMainHomeMoreThanHalfYear || input.copyBs.length !== 1) throw new Error("Confirm the original W-2 and the qualifying shared home.");
+  const checked = checkPaperForm({ ...input, sources: { taxpayer, w2 }, workpaper: { originalW2: proof } }, { ...identity, originalW2 });
+  const bytes = input.copyBs[0];
+  if ((originalW2.copyBDelivery === "uploaded-original") !== Boolean(bytes)) throw new Error("Reconcile the wage statement attachment.");
+  const copy = bytes && originalW2.copyBDelivery === "uploaded-original" ? await verifiedCopyB(bytes, originalW2.copyBDocumentSha256) : undefined;
+  const schedule = await renderOrdinaryFamilySchedule8812(input.schedule8812Template, form1040.taxYear,
+    `${taxpayer.primary.firstName} ${taxpayer.primary.lastName}`, identity.ssn, schedule8812);
+  return { ...await renderPaperForm(checked, form1040, input.refundElection, childRecord), employeeCopyBs: [copy], schedule8812: schedule };
 }
 
 async function renderJointPacket(input: WagePaperFormInput & { copyBs: readonly (Uint8Array | undefined)[] }, result: OrdinaryW2Form1040Result,

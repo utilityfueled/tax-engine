@@ -1,6 +1,7 @@
+import { headHouseholdPaperInputs } from "./guided-head-household-child";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { calculateJointFamilyForm1040, digestJointFamilySources, calculateJointOrdinaryWageForm1040, digestJointWageSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import { calculateHeadOfHouseholdChildForm1040, calculateJointFamilyForm1040, digestJointFamilySources, calculateJointOrdinaryWageForm1040, digestJointWageSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { currentLocalCivilDate } from "@/utils/civil-date";
 import { collectJointWageOriginal, type GuidedFederalOrdinaryPaperDraft } from "./guided-federal-ordinary-paper-sources";
 import type { GuidedFlowState } from "./guided-interview-flow";
@@ -83,29 +84,35 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
   } } };
 }
 
-function binding(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft, current: ReturnType<typeof inputs>) {
+function binding(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft, current: ReturnType<typeof inputs> | ReturnType<typeof headHouseholdPaperInputs>) {
   const { confirmation: _previous, ...facts } = draft;
   const { "state-return": _state, ...federalSections } = state.sectionData;
   return bytesToHex(sha256(new TextEncoder().encode(guidedSourceValuesSnapshot({ current, facts, federalSections }))));
 }
 
 export function confirmJointWagePaperDraft(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) {
-  const current = inputs(state, draft);
+  const current = state.segmentation.filingStatus === "hoh" ? headHouseholdPaperInputs(state, draft) : inputs(state, draft);
   calculateGuidedJointReturn(current.sources, current.workpaper, currentLocalCivilDate());
   return { ...draft, confirmation: binding(state, draft, current) };
 }
 
 export function prepareGuidedJointWageReturn(state: GuidedFlowState) {
   const draft = state.federalOrdinaryPaperDraft;
-  if (!draft?.confirmation || !hasJointWagePaperFacts(state)) return null;
+  if (!draft?.confirmation || !hasHouseholdWagePaperFacts(state)) return null;
   try {
-    const current = inputs(state, draft);
+    const current = state.segmentation.filingStatus === "hoh" ? headHouseholdPaperInputs(state, draft) : inputs(state, draft);
     return binding(state, draft, current) === draft.confirmation ? current : null;
   } catch { return null; }
 }
 
 export function calculateGuidedJointReturn(sources: unknown, workpaper: unknown, observedThrough: string) {
+  if (workpaper && typeof workpaper === "object" && "homeRecord" in workpaper) return calculateHeadOfHouseholdChildForm1040(sources, workpaper, observedThrough).form1040;
   return workpaper && typeof workpaper === "object" && "childRecord" in workpaper
     ? calculateJointFamilyForm1040(sources, workpaper, observedThrough).form1040
     : calculateJointOrdinaryWageForm1040(sources, workpaper, observedThrough);
+}
+
+export function hasHouseholdWagePaperFacts(state: GuidedFlowState) {
+  return hasJointWagePaperFacts(state) || (state.segmentation.filingStatus === "hoh" && state.segmentation.incomeTypes.length === 1 &&
+    state.segmentation.incomeTypes[0] === "w2-wages" && state.segmentation.lifeEvents.length === 0);
 }

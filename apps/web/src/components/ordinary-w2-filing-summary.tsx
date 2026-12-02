@@ -1,6 +1,6 @@
 "use client";
 
-import { calculateGuidedJointReturn, hasJointWagePaperFacts, prepareGuidedJointWageReturn } from "@/lib/guided-joint-wage-paper";
+import { calculateGuidedJointReturn, hasHouseholdWagePaperFacts, prepareGuidedJointWageReturn } from "@/lib/guided-joint-wage-paper";
 import { hasTwoEmployerPaperFacts, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
 import { hasGuidedBankInterestPaperFacts } from "@/lib/guided-bank-interest-paper";
 import { hasGuidedUnemploymentPaperFacts } from "@/lib/guided-unemployment-paper";
@@ -18,7 +18,7 @@ import { currentLocalCivilDate } from "@/utils/civil-date.js";
 export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlowState; workspace: ReturnWorkspaceRecord }) {
   const summary = useMemo(() => {
     if (!canCollectGuidedFederalOrdinaryPaperSources(state)) return null;
-    const joint = hasJointWagePaperFacts(state);
+    const joint = hasHouseholdWagePaperFacts(state);
     if (joint || hasTwoEmployerPaperFacts(state)) {
       const inputs = joint ? prepareGuidedJointWageReturn(state) : prepareGuidedTwoEmployerPaperReturn(state);
       if (!inputs || !workspaceMatchesTwoW2Originals(workspace, inputs.paper)) {
@@ -26,7 +26,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
       }
       try {
         const result = (joint ? calculateGuidedJointReturn : calculateTwoOrdinaryW2Form1040)(inputs.sources, inputs.workpaper, currentLocalCivilDate());
-        return { result, joint, two: true, delivery: inputs.paper.originalW2s.some(w2 => w2.copyBDelivery === "separate-paper") ? "separate-paper" : "uploaded-original" };
+        return { result, joint: state.segmentation.filingStatus === "mfj", headHousehold: state.segmentation.filingStatus === "hoh", two: true, delivery: inputs.paper.originalW2s.some(w2 => w2.copyBDelivery === "separate-paper") ? "separate-paper" : "uploaded-original" };
       } catch {
         return { message: "Review both original W-2s and the federal paper return details." };
       }
@@ -78,7 +78,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
             {lines["34"] ? <div><dt>Overpayment · line 34</dt><dd>${lines["34"]}</dd></div>
               : <div><dt>Amount due · line 37</dt><dd>${lines["37"] ?? "0"}</dd></div>}
           </dl>
-          <p>{summary.joint ? "Both spouses must sign and date the printed Form 1040. Attach each employee Copy B." : summary.two ? "Keep both employers’ confirmed W-2 Copy B originals to attach to your signed return." : summary.delivery === "separate-paper" ? "Keep your paper W-2 Copy B to attach to your signed return." : "Keep the confirmed W-2 Copy B with your return."}</p>
+          <p>{summary.headHousehold ? "Sign and date Form 1040 and attach Schedule 8812 and your W-2 Copy B." : summary.joint ? "Both spouses must sign and date the printed Form 1040. Attach each employee Copy B." : summary.two ? "Keep both employers’ confirmed W-2 Copy B originals to attach to your signed return." : summary.delivery === "separate-paper" ? "Keep your paper W-2 Copy B to attach to your signed return." : "Keep the confirmed W-2 Copy B with your return."}</p>
         </>
       ) : <p>{summary.message}</p>}
       <p>{annualHold

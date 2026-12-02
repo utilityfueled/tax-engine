@@ -109,3 +109,35 @@ it("reopens a joint family's complete dependent and Schedule 8812 on the annual 
     expect(prepareGuidedJointWageReturn(state)).toBeNull();
   }
 });
+
+it("reopens an unmarried parent's completed return and qualifying child schedule", async () => {
+  const year = 2025;
+  const state = ordinaryW2Interview(year);
+  state.segmentation.filingStatus = "hoh";
+  const personal = state.sectionData["personal-info"]!;
+  personal.dependentCount = "1";
+  personal.employmentValidSsnIssuedByDueDate = true;
+  personal.childTaxCredit = { bonaFidePuertoRicoResident: false, puertoRicoExcludedIncome: "0", form4563ExcludedIncome: "0" };
+  personal.dependents = [{ firstName: "Avery", lastName: "Example", ssn: "345-67-8910", dateOfBirth: "2017-04-07",
+    monthsLivedWithYou: "12", relationship: "child", qualifiesForCTC: true, ctcSsnEligible: true, qualifiesForEIC: true, qualifiesForODC: false }];
+  Object.assign(state.sectionData["income-w2"]!.entries[0], { wages: "70000", federalWithheld: "4000" });
+  const facts = { ...ordinaryW2PaperFacts(year), household: {
+    sourceReference: "Annual household cost ledger", totalCost: "30000", paidByTaxpayer: "22000", unmarriedAtYearEnd: true,
+    child: { sourceReference: "Family records", relationship: "Daughter" as const, sharedUsHomeConfirmed: true,
+      dependencyTestsConfirmed: true, noForm8862Required: true, fullTimeStudent: true, permanentlyDisabled: false, ordinaryWagesAndChildCreditOnly: true } } };
+  state.federalOrdinaryPaperDraft = confirmJointWagePaperDraft(state, facts);
+  const reopened = parseGuidedFlowState(JSON.stringify(state));
+  assert.ok(reopened);
+  const workspace = createWorkspaceRecord("unmarried-parent");
+  workspace.returnSummary.targetTaxYear = year;
+  const packet = await prepareSavedJointWagePacket({ state: reopened, workspace, cacheWorkspaceId: null, observedThrough: "2026-12-02",
+    template: await readFile("forms/blank/2025/f1040.pdf"), schedule8812Template: await readFile("forms/blank/2025/f1040s8.pdf"),
+    refundElection: { taxYear: year, refundAmount: "975", routingNumber: "021000021", accountNumber: "0007654", accountType: "checking", confirmed: true } });
+  assert.ok("schedule8812" in packet && packet.schedule8812 instanceof Uint8Array);
+  const [front,back] = await printedRows(packet.form1040, [1,2]);
+  expect(printed(front,145,471,251,11.5)).toBe("Avery");
+  expect(printed(front,36,660,251)).toBe("");
+  expect(printed(back,504,552,576,11.5)).toBe("3025");
+  const [schedule] = await printedRows(packet.schedule8812, [1,2]);
+  expect(printed(schedule,504,456,576,11.5)).toBe("200000");
+});

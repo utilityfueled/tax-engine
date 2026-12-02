@@ -1,5 +1,5 @@
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
-import { prepareJointFamilyPaperPacket, prepareJointOrdinaryWagePaperPacket } from "@/pdf/ordinary-w2-paper-1040";
+import { prepareHeadOfHouseholdChildPacket, prepareJointFamilyPaperPacket, prepareJointOrdinaryWagePaperPacket } from "@/pdf/ordinary-w2-paper-1040";
 import type { OrdinaryW2RefundElection } from "@/pdf/ordinary-w2-refund-election";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { prepareGuidedJointWageReturn } from "./guided-joint-wage-paper";
@@ -27,7 +27,8 @@ export async function prepareSavedJointWagePacket(input: {
   };
   if ("childRecord" in confirmed.workpaper) {
     if (!input.schedule8812Template) throw new Error("Load the annual Schedule 8812 for the child credit.");
-    return prepareJointFamilyPaperPacket({ ...payload, schedule8812Template: input.schedule8812Template });
+    const prepare = "homeRecord" in confirmed.workpaper ? prepareHeadOfHouseholdChildPacket : prepareJointFamilyPaperPacket;
+    return prepare({ ...payload, schedule8812Template: input.schedule8812Template });
   }
   return prepareJointOrdinaryWagePaperPacket(payload);
 }

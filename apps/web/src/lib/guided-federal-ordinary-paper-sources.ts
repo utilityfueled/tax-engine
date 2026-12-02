@@ -36,6 +36,7 @@ export interface GuidedFederalOrdinaryPaperDraft {
   selfPrepared: boolean | null;
   ordinaryReturnConfirmed: boolean | null;
   governmentReturnConfirmed?: boolean | null;
+  household?: import("./guided-head-household-child").HeadHouseholdDraft;
   jointWages?: import("./guided-joint-wage-paper").JointWageDraft;
   secondW2?: GuidedW2OriginalDraft;
   twoEmployersConfirmed?: boolean | null;
@@ -95,7 +96,7 @@ function sameName(left: string, right: string): boolean {
 
 export function canCollectGuidedFederalOrdinaryPaperSources(state: GuidedFlowState): boolean {
   return (state.taxYear === 2025 || state.taxYear === 2026) && (state.segmentation.filingStatus === "single"
-    || (state.segmentation.filingStatus === "mfj" && state.segmentation.incomeTypes.length === 1 && !state.segmentation.lifeEvents.length))
+    || (["mfj","hoh"].includes(state.segmentation.filingStatus ?? "") && state.segmentation.incomeTypes.length === 1 && !state.segmentation.lifeEvents.length))
     && ((state.segmentation.incomeTypes.length === 1 && state.segmentation.incomeTypes[0] === "w2-wages")
       || hasGuidedBankInterestPaperFacts(state) || hasGuidedUnemploymentPaperFacts(state));
 }
@@ -152,14 +153,14 @@ export function hasGuidedEducatorPaperFacts(state: GuidedFlowState): boolean {
     || Boolean(state.sectionData.adjustments?.educatorExpenseSources?.length);
 }
 
-function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft, employerIndex?: 0 | 1, joint = false) {
+function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft, employerIndex?: 0 | 1, joint = false, headOfHousehold = false) {
   const taxYear = state.taxYear;
-  if ((taxYear !== 2025 && taxYear !== 2026) || !canCollectGuidedFederalOrdinaryPaperSources(state) || (joint ? state.segmentation.filingStatus !== "mfj" : state.segmentation.filingStatus !== "single")) {
+  if ((taxYear !== 2025 && taxYear !== 2026) || !canCollectGuidedFederalOrdinaryPaperSources(state) || (joint ? state.segmentation.filingStatus !== "mfj" : state.segmentation.filingStatus !== (headOfHousehold ? "hoh" : "single"))) {
     throw new Error("This paper source check supports a single filer with one ordinary W-2.");
   }
   const personal = state.sectionData["personal-info"];
   const standard = personal?.standardDeductionFacts;
-  const family = joint && personal?.dependentCount === "1";
+  const family = (joint || headOfHousehold) && personal?.dependentCount === "1";
   if (!personal || personal.dependentCount !== (family ? "1" : "0") || (personal.dependents?.length ?? 0) !== (family ? 1 : 0)
     || (!family && taxYear === 2026 && personal.dependentCountConfirmedForYear !== 2026)
     || standard?.primaryBlind !== false || standard.primaryCanBeClaimedAsDependent !== false
@@ -183,10 +184,10 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     || !/^\d{5}(?:-\d{4})?$/.test(zip)) throw new Error("Complete your legal name, SSN and U.S. mailing address in About You.");
 
   const originals = state.sectionData["income-w2"]?.entries.filter(isStartedW2) ?? [];
-  const expectedCount = joint ? originals.length : employerIndex === undefined ? 1 : 2;
+  const expectedCount = headOfHousehold ? 1 : joint ? originals.length : employerIndex === undefined ? 1 : 2;
   const original = originals[employerIndex ?? 0];
   if (!original || (employerIndex === undefined && draft.secondW2) || originals.length !== expectedCount || original.sourceTaxYear?.trim() !== String(taxYear)
-    || Object.keys(w2FactErrors(originals, joint ? "mfj" : "single", taxYear)).length) {
+    || Object.keys(w2FactErrors(originals, joint ? "mfj" : headOfHousehold ? "hoh" : "single", taxYear)).length) {
     throw new Error("Review one original same-year W-2, including the federal boxes and any detected values, in W-2 Income.");
   }
   const input = buildTaxInputFromGuidedData(state);
@@ -317,7 +318,7 @@ function payrollInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaper
   const sources: OrdinaryW2Form1040Sources = {
     taxpayer: TaxpayerSchema.parse({
       taxYear: paper.taxYear,
-      filingStatus: joint ? "married_filing_jointly" : "single",
+      filingStatus: joint ? "married_filing_jointly" : state.segmentation.filingStatus === "hoh" ? "head_of_household" : "single",
       ...(joint && personal?.spouse ? { spouse: { firstName: combineGivenNameWithMiddleInitial(personal.spouse.firstName, joint.spouseMiddleInitial),
         lastName: personal.spouse.lastName, ssn: personal.spouse.ssn, dateOfBirth: personal.spouse.dateOfBirth,
         usResidencyMonths: Number(personal.spouse.usResidencyMonths), employmentValidSsnIssuedByDueDate: personal.spouse.employmentValidSsnIssuedByDueDate ?? undefined,
@@ -329,7 +330,7 @@ function payrollInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaper
         tinIssuedByDueDate: personal?.tinIssuedByDueDate ?? undefined,
       },
       address: { street: paper.street, apt: paper.apt, city: paper.city, state: paper.state, zip: paper.zip },
-      dependents: joint ? buildDependents(personal?.dependentCount, personal?.dependents) : [],
+      dependents: joint || state.segmentation.filingStatus === "hoh" ? buildDependents(personal?.dependentCount, personal?.dependents) : [],
     }),
     standardDeductionFacts: {
       primaryBlind: primary?.primaryBlind ?? undefined, primaryCanBeClaimedAsDependent: primary?.primaryCanBeClaimedAsDependent ?? undefined,
@@ -339,7 +340,7 @@ function payrollInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaper
     w2: record,
   };
   const workpaper: OrdinaryW2Form1040Workpaper = {
-    taxYear: paper.taxYear, canonicalInputSha256: joint ? "" : digestOrdinaryW2Form1040Sources(sources),
+    taxYear: paper.taxYear, canonicalInputSha256: joint || state.segmentation.filingStatus === "hoh" ? "" : digestOrdinaryW2Form1040Sources(sources),
     originalW2: { originalEmployee, sourceReference, sourceTaxYear, record },
     settlementWorkpaperReference: sourceReference,
     reconciledCurrentYearOriginalsConfirmed: true, onlyOrdinaryWagesAndWithholdingConfirmed: true,
@@ -349,6 +350,10 @@ function payrollInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaper
     fullRefundRequested: false,
   };
   return { paper, sources, workpaper };
+}
+
+export function collectHeadHouseholdOriginal(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) {
+  return payrollInputs(state, collect(state, draft, 0, false, true));
 }
 
 export function collectJointWageOriginal(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft, index: 0 | 1, spouseMiddleInitial: string) {
