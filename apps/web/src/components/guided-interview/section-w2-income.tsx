@@ -646,6 +646,8 @@ function W2Card({
           <CurrencyField label="Box 12 code W — Employer HSA contributions" hint="Include cafeteria-plan contributions. Enter actual zero if no code W is reported; HSA employer worksheet reconciliation requires this source amount." value={entry.box12CodeW ?? ""} onChange={value => onUpdate("box12CodeW", value)}
             fieldClassName={entry.aiSuggestedFields?.box12CodeW?.status === "pending-confirmation" ? "guided-field-ai-pending" : entry.aiSuggestedFields?.box12CodeW?.status === "confirmed" ? "guided-field-ai-confirmed" : undefined}
             footer={<SuggestedFieldNotice suggestion={entry.aiSuggestedFields?.box12CodeW} availableSuggestions={availableSuggestions} onConfirm={() => onConfirmField("box12CodeW")} />} />
+          {entry.stateLocalSources === undefined && <CurrencyField label="Actual Box 12 code D" hint="Enter the elective deferrals printed next to code D on this W-2."
+            value={entry.box12CodeD ?? ""} onChange={value => onUpdate("box12CodeD", value)} />}
           {(taxYear === 2026 || entry.box12CodeP) && (
             <CurrencyField label="Box 12 Code P — Qualified moving expense reimbursements"
               hint="Use the original 2026 W-2 and confirm its recipient and year. Leave unknown amounts blank."

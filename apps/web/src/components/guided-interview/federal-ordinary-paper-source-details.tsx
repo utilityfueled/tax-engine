@@ -7,6 +7,8 @@ import { hasTwoEmployerPaperFacts, inspectTwoEmployerOriginal, confirmTwoEmploye
 import { PaperW2OriginalFields, blankW2Original } from "./paper-w2-original-fields";
 import { hasGuidedBankInterestPaperFacts } from "@/lib/guided-bank-interest-paper";
 import { hasGuidedUnemploymentPaperFacts } from "@/lib/guided-unemployment-paper";
+import { isSingleWagePlanReturn } from "@/lib/guided-traditional-401k-paper";
+import { Traditional401kPaperFields } from "./traditional-401k-paper-fields";
 import { useEffect, useRef, useState } from "react";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import {
@@ -144,6 +146,8 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
             </> : <BooleanFact label="I reviewed my federal records and confirm I have no dependents, other income, adjustments, credits, additional taxes or other federal payments."
               value={draft.ordinaryReturnConfirmed} onChange={ordinaryReturnConfirmed => edit({ ordinaryReturnConfirmed })} />}
           </div>
+          {((isSingleWagePlanReturn(state, payroll.length) && payroll[0]?.box12CodeD?.trim() && !/^0+(?:\.0+)?$/u.test(payroll[0].box12CodeD.trim())) || draft.traditional401k) &&
+            <Traditional401kPaperFields value={draft.traditional401k} onChange={traditional401k => edit({ traditional401k })} />}
           <p>Check that the original has no payroll items that require additional federal reporting. If you use a separate paper Copy B, keep it to attach to the signed Form 1040.</p>
           <button className="utility-button" type="button" onClick={() => { void confirm(draft); }}>
             {pending ? "Checking the original Copy B…" : "Confirm federal paper sources"}

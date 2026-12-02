@@ -2,8 +2,9 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { hasGuidedBankInterestPaperFacts, readBankInterestPaperSource } from "./guided-bank-interest-paper";
 import { hasGuidedUnemploymentPaperFacts, readUnemploymentPaperSource } from "./guided-unemployment-paper";
+import { readTraditional401kPlan, type GuidedTraditional401kDraft } from "./guided-traditional-401k-paper";
 import Decimal from "decimal.js";
-import { calculateOrdinaryW2WithUnemployment, digestOrdinaryUnemploymentSources, calculateOrdinaryW2WithBankInterest, digestBankInterestForm1040Sources, calculateOrdinaryW2Form1040WithEducatorExpense, digestOrdinaryW2EducatorForm1040Sources, digestOrdinaryW2Form1040Sources, type OrdinaryW2Form1040Sources, type OrdinaryW2Form1040Workpaper } from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import { calculateOrdinaryW2Form1040, calculateOrdinaryW2WithUnemployment, digestOrdinaryUnemploymentSources, calculateOrdinaryW2WithBankInterest, digestBankInterestForm1040Sources, calculateOrdinaryW2Form1040WithEducatorExpense, digestOrdinaryW2EducatorForm1040Sources, digestOrdinaryW2Form1040Sources, type OrdinaryW2Form1040Sources, type OrdinaryW2Form1040Workpaper } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { currentLocalCivilDate } from "@/utils/civil-date";
 import { TaxpayerSchema, W2Schema } from "@/models/inputs";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
@@ -36,6 +37,7 @@ export interface GuidedFederalOrdinaryPaperDraft {
   selfPrepared: boolean | null;
   ordinaryReturnConfirmed: boolean | null;
   governmentReturnConfirmed?: boolean | null;
+  traditional401k?: GuidedTraditional401kDraft;
   household?: import("./guided-head-household-child").HeadHouseholdDraft;
   jointWages?: import("./guided-joint-wage-paper").JointWageDraft;
   secondW2?: GuidedW2OriginalDraft;
@@ -214,7 +216,8 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   }
   const { stateLocalSources: _stateLocalSources, ...federalW2 } = input.w2s[employerIndex ?? 0];
   const record = W2Schema.parse({ ...federalW2, accountHolder: joint ? federalW2.accountHolder : "primary" });
-  if (record.treasuryTippedOccupationCodes?.length || specialBoxes.some(key => meaningful(record[key]))) {
+  const traditional401k = readTraditional401kPlan(state, originals.length, record.box12CodeD, draft.traditional401k);
+  if (record.treasuryTippedOccupationCodes?.length || specialBoxes.some(key => !(traditional401k && key === "box12CodeD") && meaningful(record[key]))) {
     throw new Error("Use a separate return path for W-2 tips, benefits or other reportable payroll adjustments.");
   }
   if (record.employer.ein.replaceAll("-", "") === "000000000" || new Decimal(record.wages).lte(0)
@@ -249,6 +252,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
 
   return {
     ...(government ? { government } : {}),
+    ...(traditional401k ? { traditional401k } : {}),
     ...(bankInterest ? { bankInterest } : {}),
     ...(educator && educatorSources?.length === 1 ? { educatorWorksheet: educatorSources[0] } : {}),
     taxYear, firstName, middleInitial, lastName, ssn, street, ...(apt ? { apt } : {}), city, state: addressState, zip,
@@ -280,6 +284,10 @@ export function confirmGuidedFederalOrdinaryPaperDraft(
 ): GuidedFederalOrdinaryPaperDraft {
   const current = { ...draft, attachment };
   const sources = collect(state, current);
+  if (sources.traditional401k) {
+    const candidate = payrollInputs(state, sources);
+    calculateOrdinaryW2Form1040(candidate.sources, candidate.workpaper, currentLocalCivilDate());
+  }
   if (sources.government) {
     const candidate = unemploymentInputs(state, sources, sources.government);
     calculateOrdinaryW2WithUnemployment(candidate.sources, candidate.workpaper, currentLocalCivilDate());
@@ -340,6 +348,7 @@ function payrollInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaper
     w2: record,
   };
   const workpaper: OrdinaryW2Form1040Workpaper = {
+    ...(paper.traditional401k ? { traditional401k: paper.traditional401k } : {}),
     taxYear: paper.taxYear, canonicalInputSha256: joint || state.segmentation.filingStatus === "hoh" ? "" : digestOrdinaryW2Form1040Sources(sources),
     originalW2: { originalEmployee, sourceReference, sourceTaxYear, record },
     settlementWorkpaperReference: sourceReference,
