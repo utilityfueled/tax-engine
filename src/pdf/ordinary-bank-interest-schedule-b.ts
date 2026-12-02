@@ -2,14 +2,15 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { PDFDocument } from "pdf-lib";
 import { z } from "zod";
-import { DomesticScheduleBAnswersSchema, OrdinaryBankInterestSchema, exceedsScheduleBIncomeThreshold } from "@/models/ordinary-bank-interest.js";
+import { DomesticScheduleBAnswersSchema, JointOrdinaryBankInterestSchema, OrdinaryBankInterestSchema, exceedsScheduleBIncomeThreshold } from "@/models/ordinary-bank-interest.js";
 import { OrdinaryQualifiedDividendSchema } from "@/models/ordinary-qualified-dividend.js";
 import { d, roundDollar } from "@/utils/decimal.js";
 import { flattenForm } from "./flatten-form.js";
 import { officialPaperTextWriter } from "./official-paper-text.js";
 import { removeTrustedTemplateLegacyFormData } from "./trusted-review-template-cleanup.js";
 
-const sources = z.object({bankInterest: OrdinaryBankInterestSchema, scheduleBPartThree: DomesticScheduleBAnswersSchema.optional()});
+const sources = z.object({bankInterest: z.union([OrdinaryBankInterestSchema, JointOrdinaryBankInterestSchema]),
+  scheduleBPartThree: DomesticScheduleBAnswersSchema.optional()});
 const blanks = { 2025: "dd1ec3719954532bd219343d81385a2ada3c8e9573fc755a3893f1fbbecc63e2",
   2026: "f4b1827b12113dcdc2b5e14181b3c658fa5553a277dea02e5106000b592815af" };
 
