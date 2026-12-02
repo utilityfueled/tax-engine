@@ -10,7 +10,7 @@ import { calculatePAReciprocalCompensation } from '@/engine/state/pa-reciprocity
 import { TaxYearInputSchema, type TaxYearInput } from '@/models/inputs.js';
 import {
   addPennsylvaniaRowToOhio2026Reciprocal, federalOriginals, ohio2026PaReciprocalCommuter, ohioResidentPennsylvaniaCommuter2025,
-  ohioResidentPennsylvaniaCommuterPair2026, ohioToPennsylvaniaMover2026, paMoverFromOriginals, paResidentFromOriginals, paResidentOhioCommuter2025, paResidentOhioCommuter2026,
+  ohioResidentPennsylvaniaCommuterPair2026, ohioToPennsylvaniaMover2025, ohioToPennsylvaniaMover2026, paMoverFromOriginals, paOhioToPennsylvaniaMover2025, paResidentFromOriginals, paResidentOhioCommuter2025, paResidentOhioCommuter2026,
 } from '../../fixtures/pa-oh-reciprocal-pairs.js';
 
 beforeEach(() => vi.setSystemTime(new Date(2027, 2, 2, 12)));
@@ -214,6 +214,58 @@ describe('Scenario 5: mover from Ohio to PA on July 1 with the same employer, al
     if (!row) throw new Error('Fictional history required');
     row.taxPaid = '0';
     expect(() => pa2026(history)).toThrow(/Ohio tax kept after the part-year refund/);
+  });
+});
+
+describe('Scenario 5, 2025: Ohio-to-PA mover on August 1 with one employer (Ohio lane mover-out dates)', () => {
+  it('2025: the job moves to a PA worksite with the home', () => {
+    // Work location (stated fact): Ohio worksite 1/1-7/31 while an Ohio resident; PA worksite 8/1-12/31 while a PA resident.
+    const ohio = ohioToPennsylvaniaMover2025('workMovesToPA');
+    const ohioResult = ohio2025(ohio);
+    expect(ohioResult.it1040.line1_federalAgi.toFixed()).toBe('62150');
+    expect(ohioResult.it1040.line3_ohioAgi.toFixed()).toBe('62150');
+    expect(ohioResult.it1040.line4_exemptions.toFixed()).toBe('2150');
+    expect(ohioResult.it1040.line8c_totalTax.toFixed()).toBe('1276');
+    expect(ohioResult.nonresidentCreditResult?.line18.toFixed()).toBe('24860');
+    expect(ohioResult.nonresidentCreditResult?.line19.toFixed()).toBe('0.4');
+    expect(ohioResult.nonresidentCreditResult?.line20.toFixed()).toBe('510');
+    expect(ohioResult.it1040.line10_taxAfterCredits.toFixed()).toBe('766');
+    expect(ohioResult.it1040.line14_ohioWithholding.toFixed()).toBe('700');
+    expect(ohioResult.it1040.line22_totalAmountDue.toFixed()).toBe('66');
+    const pa = paOhioToPennsylvaniaMover2025(federalOriginals(ohio), 'workMovesToPA', { refund: '0', taxPaid: '766', withheld: '700' });
+    const paResult = pa2025(pa);
+    expect(paResult.residencyStatus).toBe('part_year');
+    expect(paResult.pa40.compensation.toFixed()).toBe('24860');
+    expect(paResult.pa40.taxLiability.toFixed()).toBe('763');
+    expect(paResult.pa40.stateWithholding.toFixed()).toBe('763');
+    expect(paResult.pa40.residentCredit.toFixed()).toBe('0');
+    expect(paResult.pa40.totalAmountDue.toFixed()).toBe('0');
+    expect(paResult.reciprocalOhioRefund).toBeUndefined();
+    reconcile(pa.input, ohio, { ...paClaimed(paResult), ohioWages: ohioResult.it1040.line1_federalAgi.toFixed(),
+      ohioWithholding: ohioResult.it1040.line14_ohioWithholding.toFixed(), ohioResidentCredit: '0' });
+  });
+
+  it('2025: the job stays in Ohio after the move', () => {
+    // Work location (stated fact): Ohio worksite all year; the home moves to PA on 8/1 and Ohio withholding continues.
+    const ohio = ohioToPennsylvaniaMover2025('workStaysInOhio');
+    expect(() => ohio2025(ohio)).toThrow('Ohio actual residency sources: actual reciprocal-period Ohio compensation requires its separate exemption allocation sources');
+    // Ohio by hand (blocked above): line 14 24860, Ohio AGI 37290, exemption 2400, tax 585, withholding 1200, refund 615.
+    const pa = paOhioToPennsylvaniaMover2025(federalOriginals(ohio), 'workStaysInOhio', { refund: '615', taxPaid: '585', withheld: '1200' });
+    const paResult = pa2025(pa);
+    expect(paResult.pa40.compensation.toFixed()).toBe('24860');
+    expect(paResult.pa40.taxLiability.toFixed()).toBe('763');
+    expect(paResult.pa40.stateWithholding.toFixed()).toBe('763');
+    expect(paResult.pa40.residentCredit.toFixed()).toBe('0');
+    expect(paResult.pa40.totalAmountDue.toFixed()).toBe('0');
+    expect(paResult.reciprocalOhioRefund?.ohioReciprocityWages.toFixed()).toBe('24860');
+    expect(paResult.reciprocalOhioRefund?.expectedOhioRefund.toFixed()).toBe('615');
+    expect(paResult.reciprocalOhioRefund?.ohioTax.toFixed()).toBe('585');
+  });
+
+  it('2025: an Ohio row covering PA-period pay needs the reciprocal refund method', () => {
+    const ohio = ohioToPennsylvaniaMover2025('workStaysInOhio');
+    const pa = paOhioToPennsylvaniaMover2025(federalOriginals(ohio), 'workMovesToPA', { refund: '0', taxPaid: '585', withheld: '1200' });
+    expect(() => pa2025(pa)).toThrow('PA ordinary return composition sources: a part-year prior-home W-2 row may cover only pay for the non-PA domicile period; Ohio withholding on PA-period pay needs the reciprocal refund method');
   });
 });
 

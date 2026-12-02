@@ -200,3 +200,66 @@ lines:
       2,400, tax 659.63 reported 660, refund 40. Not changed here; routed to
       the Ohio lane.
     testRef: "tests/engine/state/pa-oh-reviewer-comparison.test.ts::keeps a cents federal AGI on line 1 so 40,000.40 takes the 2,150 exemption tier"
+  - line: "mover-2025-wage-sourcing"
+    description: "How an Ohio-to-PA mover's wages are sourced, by work location"
+    formula: |
+      Sources (retrieved 2026-12-02): Ohio 2025 IT 1040 booklet (SHA-256
+      931b21e7484ba96e561cf2346d8a7d2a8005bd990724b5903c9a90acede5f50e)
+      printed page 20, Schedule of Adjustments line 14: deduct compensation
+      earned in Ohio during the portion of the year you were a resident of
+      Pennsylvania (or IN, KY, MI, WV); printed page 35, IT NRC line 1:
+      Column B holds compensation paid while an Ohio resident or for Ohio
+      services while a nonresident, and never compensation deducted on line 14.
+      PA-40 IN 2025 (SHA-256
+      e8996504a4302a65055e697ba6301a3e41a411a4802645a5fc5f653f7538c172) page 6:
+      PA taxes part-year residents on all income from all sources while a PA
+      resident and on PA-source income while a nonresident. PA PIT Guide,
+      Deductions and Credits
+      (https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/deductions-and-credits.html,
+      SHA-256 d52813f3fa7fb8988e9f85dec32c3db3c8a895a28eed26335c6261b5011cc649):
+      the resident credit needs income subject to both PA tax and the other
+      state's tax, and no credit is allowed for Ohio tax on compensation
+      earned in Ohio. So: Ohio-period pay (Ohio resident, Ohio work) is Ohio
+      resident income and not PA income. PA-period pay for Ohio services is PA
+      income only (Ohio line 14 deducts it). PA-period pay for PA services is
+      PA income, and Ohio excludes it through the IT NRC credit.
+    testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2025: the job moves to a PA worksite with the home"
+    testRefs:
+      - "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2025: the job stays in Ohio after the move"
+  - line: "mover-2025-work-moves-to-pa"
+    description: "2025 Ohio-to-PA mover whose job moves to a PA worksite with the home"
+    formula: |
+      Ohio lane mover-out dates: Ohio domicile 1/1-7/31 (212 days), PA 8/1-12/31.
+      One W-2, Box 1 62150; OH row 37290 / 700 (Ohio-period pay); PA row 24860 /
+      763.20 (PA-period pay for PA services, 3.07%). Ohio (Ohio lane's 2025
+      part-year path): AGI 62150, exemption 2150, taxable 60000, tax 342 +
+      2.75% x 33950 = 1275.625 reported 1276; IT NRC non-Ohio income 24860,
+      ratio .4000, credit round(510.40) = 510; tax after credits 766, withholding
+      700, balance due 66. PA-40 part-year: line 1a 24860, tax 763.202 reported
+      763, withholding 763, nothing due, Schedule G-L 0. The Ohio account (tax
+      766, withheld 700) covers only the Ohio period, so it is complete history
+      with no PA credit; the Ohio W-2 row may not exceed the Ohio-period pay.
+      Only an Ohio other domicile is admitted (Ohio sources a nonresident's
+      pay by work location); other states keep the PA lane's hold, for example
+      a New York employer's convenience rule.
+      The Ohio official paper review stays held by the Ohio lane (a move to a
+      reciprocal state needs the separate reciprocal method).
+    testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2025: the job moves to a PA worksite with the home"
+  - line: "mover-2025-work-stays-in-ohio"
+    description: "2025 Ohio-to-PA mover who keeps working in Ohio"
+    formula: |
+      Same dates and Box 1; OH row 62150 / 1200 (Ohio withheld all year); PA row
+      24860 / 763.20. Ohio by hand: line 14 deducts 24860, Ohio AGI 37290,
+      exemption 2400, taxable 34890, tax 342 + 2.75% x 8840 = 585.10 reported
+      585, IT NRC credit 0, withholding 1200, refund 615. The Ohio lane's 2025
+      path rejects reciprocal-period Ohio compensation
+      (oh-residency-source.ts "requires its separate exemption allocation
+      sources"), so the Ohio return is blocked. PA-40 part-year: line 1a 24860,
+      tax 763, withholding 763, nothing due; the part-year Ohio refund claim
+      (reciprocity wages 24860, refund 615, Ohio tax kept 585) is recorded with
+      status will_file from the hand-derived Ohio return.
+    testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2025: the job stays in Ohio after the move"
+  - line: "mover-2025-overlapping-ohio-row"
+    description: "A part-year Ohio account whose W-2 row covers PA-period pay needs the reciprocal method"
+    formula: "With the job in PA, an Ohio W-2 row larger than the Ohio-period pay (Ohio withheld on PA-period pay) rejects: the prior-home history cannot cover PA-period withholding."
+    testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2025: an Ohio row covering PA-period pay needs the reciprocal refund method"

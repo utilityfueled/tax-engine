@@ -7,6 +7,7 @@ import { snapshotPAOrdinaryReturnOriginals } from '@/engine/state/pa-ordinary-re
 import { reciprocalOhioWageFixture } from './oh-reciprocal-wage-sources.js';
 import { ohio2026PaReciprocalFixture } from './oh-2026-pa-reciprocal-return.js';
 import { ohioOrdinaryResidentOneW2Fixture } from './oh-ordinary-official-review.js';
+import { ohioMoverFixture, type OhioMoverShape } from './oh-mover-official-review.js';
 import { ohio2026OrdinaryFixture, rebindOhio2026Ordinary } from './oh-2026-ordinary-return.js';
 import type { OhioReciprocalWageSources } from '@/models/ohio-reciprocal-wage-sources.js';
 
@@ -330,19 +331,24 @@ export function ohioToPennsylvaniaMover2026(ohWages = '40000', paWages = '25000'
 
 /** Scenario 5 PA side: the mover's PA-40 part-year return from the same originals as the Ohio mover draft.
  * Ohio period 1/1-6/30 (40000, nonresident of PA); PA period 7/1-12/31 (25000 for Ohio services, PA resident). */
-export function paMoverFromOriginals(originals: TaxYearInput, ohioRefund: string, ohWages = '40000', paWages = '25000') {
+export function paMoverFromOriginals(originals: TaxYearInput, ohioRefund: string, ohWages = '40000', paWages = '25000',
+  options: { ohThrough?: string; paPeriodServices?: 'OH' | 'PA' } = {}) {
   const year = originals.taxpayer.taxYear;
+  const ohThrough = options.ohThrough ?? `${year}-06-30`;
+  const paFrom = new Date(Date.parse(`${ohThrough}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+  const paServices = options.paPeriodServices === 'PA';
   const packet = paResidentFromOriginals(originals, { remainingTax: '0', otherState: 'ohio_reciprocal_refund' });
   const residency = packet.input.paResidencySources as { residency: Record<string, unknown>; wages: Array<{ payroll: unknown[] }> };
   Object.assign(residency.residency, { status: 'part_year', domicilePeriods: [
-    { from: `${year}-01-01`, through: `${year}-06-30`, state: 'OH', daysInPA: 0 }, { from: `${year}-07-01`, through: `${year}-12-31`, state: 'PA', daysInPA: 150 }],
-  paPermanentAbodePeriods: [{ from: `${year}-07-01`, through: `${year}-12-31` }], outsidePAPermanentAbodePeriods: [{ from: `${year}-01-01`, through: `${year}-06-30` }],
+    { from: `${year}-01-01`, through: ohThrough, state: 'OH', daysInPA: 0 }, { from: paFrom, through: `${year}-12-31`, state: 'PA', daysInPA: 150 }],
+  paPermanentAbodePeriods: [{ from: paFrom, through: `${year}-12-31` }], outsidePAPermanentAbodePeriods: [{ from: `${year}-01-01`, through: ohThrough }],
   moveAbandonmentNewDomicileAndPresenceConfirmed: true });
   const [wage] = residency.wages;
   if (!wage) throw new Error('Fictional PA wage source required');
   wage.payroll = [
-    { sourceReference: 'Fictional Ohio-period payroll', paidOn: `${year}-06-30`, serviceFrom: `${year}-01-01`, serviceThrough: `${year}-06-30`, grossCompensation: ohWages, paServicesCompensation: '0', outsidePAServicesCompensation: ohWages },
-    { sourceReference: 'Fictional PA-period payroll', paidOn: `${year}-12-31`, serviceFrom: `${year}-07-01`, serviceThrough: `${year}-12-31`, grossCompensation: paWages, paServicesCompensation: '0', outsidePAServicesCompensation: paWages }];
+    { sourceReference: 'Fictional Ohio-period payroll', paidOn: ohThrough, serviceFrom: `${year}-01-01`, serviceThrough: ohThrough, grossCompensation: ohWages, paServicesCompensation: '0', outsidePAServicesCompensation: ohWages },
+    { sourceReference: 'Fictional PA-period payroll', paidOn: `${year}-12-31`, serviceFrom: paFrom, serviceThrough: `${year}-12-31`, grossCompensation: paWages,
+      paServicesCompensation: paServices ? paWages : '0', outsidePAServicesCompensation: paServices ? '0' : paWages }];
   const proof = packet.sources.otherStateTaxes.reciprocalOhioRefundSources;
   const [history] = packet.sources.otherStateTaxes.jurisdictions;
   if (!proof || !history) throw new Error('Fictional Ohio refund proof required');
@@ -370,4 +376,34 @@ export function ohioResidentWageEarner2025(wages: string, ohioWithheld: string) 
   ohioPayments.originalFederalSources = structuredClone(original);
   Object.assign(ohioReturnHeaderSources, { originalFederalSources: structuredClone(original), originalOhioResidencySources: structuredClone(ohioResidency), originalOhioPaymentSources: structuredClone(ohioPayments) });
   return ohio;
+}
+
+/** 2025 Ohio-to-PA movers on the Ohio lane's mover-out dates: Ohio domicile 1/1-7/31 (212 days), PA 8/1-12/31.
+ * One employer, Box 1 62150; Ohio-period wages 37290; PA-period wages 24860 with 763.20 PA withheld (3.07%).
+ * The work location is a stated fact: either the job moves to a PA worksite with the home, or it stays in Ohio. */
+const ohioToPennsylvania2025 = { status: 'part_year_resident' as const,
+  periods: [{ from: '2025-01-01', to: '2025-07-31', domicileState: 'OH' }, { from: '2025-08-01', to: '2025-12-31', domicileState: 'PA' }],
+  wages: '62150', residentWages: '37290', mailing: { street: '7 FICTIONAL RIVER STREET', city: 'Pittsburgh', state: 'PA', zip: '15222' } };
+export const ohioToPennsylvaniaMover2025Shapes: Record<'workMovesToPA' | 'workStaysInOhio', OhioMoverShape> = {
+  // Ohio row is the Ohio-period pay only; the PA-period pay is for PA services. Ohio balance due 66.
+  workMovesToPA: { ...ohioToPennsylvania2025, rows: [{ state: 'OH', wages: '37290', withheld: '700' }, { state: 'PA', wages: '24860', withheld: '763.20' }],
+    nonresidentOhioWages: '0', balanceDue: '66' },
+  // Ohio services all year; the employer kept withholding Ohio tax after the move (1200 for the year).
+  workStaysInOhio: { ...ohioToPennsylvania2025, rows: [{ state: 'OH', wages: '62150', withheld: '1200' }, { state: 'PA', wages: '24860', withheld: '763.20' }],
+    nonresidentOhioWages: '24860' },
+};
+export function ohioToPennsylvaniaMover2025(variant: keyof typeof ohioToPennsylvaniaMover2025Shapes) {
+  return ohioMoverFixture(ohioToPennsylvaniaMover2025Shapes[variant]);
+}
+/** The PA-40 side of the 2025 mover from the same originals. With the job in PA, the Ohio account holds the Ohio tax on
+ * the Ohio period only (no reciprocal refund); with the job in Ohio, the Ohio part-year claim refunds the PA-period withholding. */
+export function paOhioToPennsylvaniaMover2025(originals: TaxYearInput, variant: keyof typeof ohioToPennsylvaniaMover2025Shapes, ohio: { refund: string; taxPaid: string; withheld: string }) {
+  const packet = paMoverFromOriginals(originals, ohio.refund, '37290', '24860', { ohThrough: '2025-07-31', paPeriodServices: variant === 'workMovesToPA' ? 'PA' : 'OH' });
+  const other = packet.sources.otherStateTaxes as { reciprocalOhioRefundSources?: unknown; jurisdictions: Array<{ taxPaid: string; incomeTaxWithheld: string }> };
+  const [history] = other.jurisdictions;
+  if (!history) throw new Error('Fictional Ohio account history required');
+  if (variant === 'workMovesToPA') delete other.reciprocalOhioRefundSources;
+  Object.assign(history, { taxPaid: ohio.taxPaid, incomeTaxWithheld: ohio.withheld });
+  rebindPAResident(packet);
+  return packet;
 }

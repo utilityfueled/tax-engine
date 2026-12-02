@@ -58,7 +58,7 @@ function money(value:unknown):Decimal{if(typeof value!=='string'||!/^\d+(\.\d+)?
 function stable(value:unknown):string{if(Array.isArray(value))return '['+value.map(stable).join(',')+']';if(value&&typeof value==='object')return '{'+Object.entries(value).filter(([,v])=>v!==undefined).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>JSON.stringify(k)+':'+stable(v)).join(',')+'}';return JSON.stringify(value)??'null';}
 const ssn=(value:string)=>value.replace(/\D/g,'');
 const name=(value:string)=>value.trim().replace(/\s+/g,' ').toUpperCase();
-function completeCreditSources(input:TaxYearInput,sources:PAOrdinaryReturnCompletionSources,asOf:string,ordinaryRaw:unknown,unemployment?:PA2026GovernmentUnemploymentContext):{residentCredit:PAResidentCreditSourcesResult|undefined;reciprocalOhio:PAReciprocalOhioRefundResult|undefined;localBoundary:PAOrdinaryReturnResult['localBoundary'];nonresidentHomePayments?:Decimal}{
+function completeCreditSources(input:TaxYearInput,sources:PAOrdinaryReturnCompletionSources,asOf:string,ordinaryRaw:unknown,unemployment?:PA2026GovernmentUnemploymentContext):{residentCredit:PAResidentCreditSourcesResult|undefined;reciprocalOhio:PAReciprocalOhioRefundResult|undefined;localBoundary:PAOrdinaryReturnResult['localBoundary'];nonresidentHomePayments?:Decimal;partYearHomePayments?:Decimal}{
  const t=input.taxpayer.primary,y=input.taxpayer.taxYear;
  if(sources.sourceTaxYear!==y||sources.sourceFactsConfirmed!==true||stable(sources.owner)!==stable({firstName:t.firstName,lastName:t.lastName,ssn:t.ssn}))fail('confirm complete actual owner/year sources');ref(sources.sourceReference);
  if(stable(sources.originalFederalSources)!==stable(snapshotPAOrdinaryReturnOriginals(input)))fail('completion original snapshot is stale; reconfirm actual original sources');
@@ -73,6 +73,16 @@ function completeCreditSources(input:TaxYearInput,sources:PAOrdinaryReturnComple
  // Existing credit, refund and pending-account packets keep their own source methods.
  const nonresidentHome=other.status==='actual_payments'&&residency.residency.status==='nonresident'&&domicileStates.size>0&&!domicileStates.has('PA')
   &&other.residentCreditSources===undefined&&other.refundedDigitalSources===undefined&&other.refundedRoyaltySources===undefined&&other.pendingOIDOHSources===undefined&&!pendingNY&&settledInvestmentAccounts.length===0;
+ // Spec: state/pa-oh-reciprocal-pairs.yaml mover-2025-work-moves-to-pa. A part-year resident whose other domicile is Ohio, when every
+ // PA-period payroll row is PA-service pay: Ohio sources a nonresident's pay by work location (IT NRC line 1), so Ohio taxed no
+ // PA-taxed income and line 22 stays zero. Other states (for example New York's convenience rule) stay held.
+ const paPeriods=residency.residency.domicilePeriods.filter(period=>period.state==='PA');
+ const inPAPeriod=(from:string,through:string)=>paPeriods.some(period=>from<=period.through&&through>=period.from);
+ const partYearHome=other.status==='actual_payments'&&residency.residency.status==='part_year'&&paPeriods.length>0&&!(residency.businesses?.length)
+  &&residency.residency.domicilePeriods.every(period=>period.state==='PA'||period.state==='OH')
+  &&other.residentCreditSources===undefined&&other.reciprocalOhioRefundSources===undefined&&other.refundedDigitalSources===undefined&&other.refundedRoyaltySources===undefined&&other.pendingOIDOHSources===undefined&&!pendingNY&&settledInvestmentAccounts.length===0
+  &&residency.wages.every(w=>w.payroll.every(p=>!inPAPeriod(p.serviceFrom,p.serviceThrough)||money(p.outsidePAServicesCompensation).isZero()));
+ const homeStates=new Set([...domicileStates].filter(state=>state!=='PA'));
  const homeWithholding=new Map<string,Decimal>();let nonresidentHomePayments:Decimal|undefined;
  validatePAOutboundNonresidentJurisdictions(input,other.jurisdictions);
  // Spec: state/pa-reciprocal-ohio-refund.yaml. Ohio refunds this withholding; never PA cash or credit.
@@ -87,7 +97,7 @@ function completeCreditSources(input:TaxYearInput,sources:PAOrdinaryReturnComple
  if([reciprocalOhio,other.residentCreditSources,other.refundedDigitalSources,other.refundedRoyaltySources,...(settledInvestmentAccounts.length?[settledInvestmentAccounts]:[])].filter(value=>value!==undefined).length>1)fail('mixed resident-credit and actual refund packets or settled investment payment methods require their actual source successor');
  const refundedRoyalty=other.refundedRoyaltySources===undefined?undefined:calculatePARoyaltyTaxRefundSources(input,ordinaryRaw,other.refundedRoyaltySources);
  const refundedDigital=other.refundedDigitalSources===undefined?undefined:calculatePADigitalTaxRefundSources(input,ordinaryRaw,other.refundedDigitalSources);
- if(other.status==='actual_payments'&&!reciprocalOhio&&!nonresidentHome&&!other.residentCreditSources&&!refundedDigital&&!refundedRoyalty&&!settledInvestmentAccounts.length&&!pendingNY&&!pendingOH)fail('actual paid history requires complete original resident-credit or actual full-refund sources');
+ if(other.status==='actual_payments'&&!reciprocalOhio&&!nonresidentHome&&!partYearHome&&!other.residentCreditSources&&!refundedDigital&&!refundedRoyalty&&!settledInvestmentAccounts.length&&!pendingNY&&!pendingOH)fail('actual paid history requires complete original resident-credit or actual full-refund sources');
  const residentCredit=other.status==='actual_payments'&&other.residentCreditSources!==undefined?calculatePAResidentCreditSources(input,ordinaryRaw,other.residentCreditSources):undefined;
  if(residentCredit&&!residentCredit.perState.length)fail('empty actual credit claims cannot establish positive complete other-state payment history');
  const states=new Set<string>();
@@ -109,9 +119,9 @@ function completeCreditSources(input:TaxYearInput,sources:PAOrdinaryReturnComple
    if(!money(row.taxPaid).eq(refundedDigital.actualNetTaxPaid)||!money(row.incomeTaxWithheld).eq(refundedDigital.actualVAWithholding))fail('complete VA history must reconcile exact original withholding and actually received full refund separately');
   }else if(refundedRoyalty&&row.state==='MI'){
    if(!money(row.taxPaid).eq(refundedRoyalty.actualNetTaxPaid)||!money(row.incomeTaxWithheld).eq(refundedRoyalty.actualMIWithholding))fail('complete MI history must reconcile exact original withholding and actually received full refund separately');
-  }else{const settled=settledInvestmentAccounts.find(account=>account.state===row.state);if(settled){if(!money(row.taxPaid).eq(settled.netTaxPayments)||!money(row.incomeTaxWithheld).eq(settled.grossWithholding))fail('actual settled investment account does not reconcile complete jurisdiction history');}else if(nonresidentHome&&domicileStates.has(row.state)){nonresidentHomePayments=(nonresidentHomePayments??new CreditMoney(0)).plus(money(row.taxPaid));homeWithholding.set(row.state,money(row.incomeTaxWithheld));}else if(!money(row.taxPaid).isZero()||!money(row.incomeTaxWithheld).isZero())fail(nonresidentHome?'a full-year nonresident payment history outside the domicile state requires its separate source method':'positive other-state history requires a matching source-qualified original return');}
+  }else{const settled=settledInvestmentAccounts.find(account=>account.state===row.state);if(settled){if(!money(row.taxPaid).eq(settled.netTaxPayments)||!money(row.incomeTaxWithheld).eq(settled.grossWithholding))fail('actual settled investment account does not reconcile complete jurisdiction history');}else if((nonresidentHome||partYearHome)&&homeStates.has(row.state)){nonresidentHomePayments=(nonresidentHomePayments??new CreditMoney(0)).plus(money(row.taxPaid));homeWithholding.set(row.state,money(row.incomeTaxWithheld));}else if(!money(row.taxPaid).isZero()||!money(row.incomeTaxWithheld).isZero())fail(nonresidentHome?'a full-year nonresident payment history outside the domicile state requires its separate source method':'positive other-state history requires a matching source-qualified original return');}
  }
- if(nonresidentHome&&!(nonresidentHomePayments?.gt(0)||[...homeWithholding.values()].some(value=>value.gt(0))))fail('an actual paid home-state history requires a positive actual payment; use the no-paid history otherwise');
+ if((nonresidentHome||partYearHome)&&!(nonresidentHomePayments?.gt(0)||[...homeWithholding.values()].some(value=>value.gt(0))))fail('an actual paid home-state history requires a positive actual payment; use the no-paid history otherwise');
  if(residentCredit?.perState.some(claim=>!states.has(claim.state)))fail('each actual claimed jurisdiction requires matching complete payment history');
  if(refundedRoyalty&&!states.has('MI'))fail('actual MI refunded royalty originals require complete matching jurisdiction history');
  if(refundedDigital&&!states.has('VA'))fail('actual VA refunded digital originals require complete matching jurisdiction history');
@@ -132,6 +142,11 @@ function completeCreditSources(input:TaxYearInput,sources:PAOrdinaryReturnComple
   }else if(w.state&&w.state!=='PA'&&money(w.stateTaxWithheld).gt(0)&&!residentCredit?.perState.some(claim=>claim.state===w.state)&&!homeWithholding.has(w.state))fail('actual other-state withholding requires its source-qualified credit successor');
  }
  for(const [state,reported] of homeWithholding){
+  if(partYearHome){
+   const homePay=residency.wages.flatMap(w=>w.payroll).filter(p=>!inPAPeriod(p.serviceFrom,p.serviceThrough)).reduce((total,p)=>total.plus(money(p.grossCompensation)),new CreditMoney(0));
+   const rowWages=input.w2s.reduce((total,w,index)=>{const rows=actualW2Rows[index];return rows!==undefined?rows.stateRows.filter(row=>row.state===state).reduce((sum,row)=>sum.plus(row.wages),total):w.state===state?total.plus(money(w.stateWages)):total;},new CreditMoney(0));
+   if(rowWages.gt(homePay))fail(`a part-year prior-home W-2 row may cover only pay for the non-PA domicile period; ${state==='OH'?'Ohio':state} withholding on PA-period pay needs the reciprocal refund method`);
+  }
   const w2Withheld=input.w2s.reduce((total,w,index)=>{const rows=actualW2Rows[index];return rows!==undefined?rows.stateRows.filter(row=>row.state===state).reduce((sum,row)=>sum.plus(row.withheld),total):w.state===state?total.plus(money(w.stateTaxWithheld)):total;},new CreditMoney(0));
   if(!w2Withheld.eq(reported))fail('home-state W-2 withholding must equal the actual home-state account withholding exactly');
  }
@@ -168,7 +183,7 @@ function completeCreditSources(input:TaxYearInput,sources:PAOrdinaryReturnComple
   status: 'separate_return_required', jurisdictions,
   ...(reportedW2LocalRows.length ? {reportedW2LocalRows} : {}),
  };
- const relief=sources.lateFilingRelief;ref(relief.sourceReference);if(relief.status!=='no_actual_relief_records'||relief.allActualReliefSourcesReviewedConfirmed!==true||relief.originalAgencyRelief.length)fail('actual late-filing relief records require their separate source method'); return {residentCredit,reciprocalOhio,localBoundary,...(nonresidentHomePayments?{nonresidentHomePayments}:{})};
+ const relief=sources.lateFilingRelief;ref(relief.sourceReference);if(relief.status!=='no_actual_relief_records'||relief.allActualReliefSourcesReviewedConfirmed!==true||relief.originalAgencyRelief.length)fail('actual late-filing relief records require their separate source method'); return {residentCredit,reciprocalOhio,localBoundary,...(nonresidentHomePayments?(partYearHome?{partYearHomePayments:nonresidentHomePayments}:{nonresidentHomePayments}):{})};
 }
 export interface PA2026OrdinaryDraftResult {
  kind:'pa-2026-ordinary-source-draft';taxYear:2026;pa:PAOrdinaryReturnResult;
@@ -205,7 +220,7 @@ function composePAOrdinaryReturn(input:TaxYearInput,ordinaryRaw:unknown,completi
  const zeroFloor=(value:Decimal):Decimal=>publicOrdinaryMoney(Money.max(value,0));
  const parsed=PAOrdinaryReturnCompletionSourcesSchema.safeParse(completionRaw);if(!parsed.success)return fail('complete actual completion source shape is unknown or unsupported');const sources=parsed.data;
  const p=calculatePAOrdinaryReturnFacts(input,ordinaryRaw,unemployment),year=p.taxYear;
- const {residentCredit,reciprocalOhio,localBoundary,nonresidentHomePayments}=completeCreditSources(input,sources,p.timing.asOfDate,ordinaryRaw,unemployment);
+ const {residentCredit,reciprocalOhio,localBoundary,nonresidentHomePayments,partYearHomePayments}=completeCreditSources(input,sources,p.timing.asOfDate,ordinaryRaw,unemployment);
  if(p.timing.date<`${year+1}-01-01`)return fail('an original annual filing cannot predate the end of its actual tax year');
  const income=calculatePAResidencySources(input,(input as TaxYearInput&{paResidencySources?:unknown}).paResidencySources,unemployment);
  const today=year===2026&&sources.care.status==='actual_expenses'?currentLocalCivilDate():p.timing.asOfDate;
@@ -280,6 +295,7 @@ function composePAOrdinaryReturn(input:TaxYearInput,ordinaryRaw:unknown,completi
  if(residentCredit)audit.merge(residentCredit.lines);
  if(reciprocalOhio)audit.merge(reciprocalOhio.lines);
  if(nonresidentHomePayments)audit.record('PA-Ordinary-Return','nonresident-home-state-payments','Actual home-state tax paid by a full-year nonresident',nonresidentHomePayments,'Complete actual home-state account; PA Schedule G-L allows the line 22 credit only to residents and part-year residents, so line 22 stays zero');
+ if(partYearHomePayments)audit.record('PA-Ordinary-Return','part-year-home-state-payments','Actual other-state tax for the non-PA domicile period of a part-year resident',partYearHomePayments,'Complete actual account for the other domicile period only; every PA-period payroll row is PA-service pay, so no income is taxed by both states and line 22 stays zero');
  const pendingBusinessAccounts=(input.paResidencySources?.businesses??[]).flatMap(b=>b.pendingNYAccountSources===undefined?[]:[calculatePABusinessPendingAccountSources(input,b.pendingNYAccountSources,p.timing.asOfDate)]);
  const pendingOIDOHAccount=sources.otherStateTaxes.pendingOIDOHSources===undefined?undefined:calculatePAOIDPendingOHAccount(input,sources.otherStateTaxes.pendingOIDOHSources,p.timing.asOfDate);
  if(pendingOIDOHAccount)audit.merge(pendingOIDOHAccount.lines);
