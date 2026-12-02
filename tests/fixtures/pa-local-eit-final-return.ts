@@ -93,3 +93,22 @@ export const harrisburgTwoEmployers = () => paLocalFixture(2025, fullYear(2025, 
 /** 2026: Upper Darby adopted a 1% EIT effective January 1, 2026. */
 export const upperDarby2026 = () => paLocalFixture(2026, fullYear(2026, '231303', 'UPPER DARBY TWP'),
   [employer([{ locality: '231303', wages: '60000', withheld: '600.00', classification: 'act32_eit', workPsdCode: '231303' }])]);
+
+/** Spec #married-columns: Cheltenham couple; taxpayer Box 16 60,000 / Box 19 950, spouse Box 16 40,000 / Box 19 spouseWithheld. */
+export function cheltenhamCouple(spouseWithheld = '500.00') {
+  const f = cheltenhamFullYear(), base = f.input.w2s[0], packet = base?.stateLocalSources;
+  if (!base || !packet) throw new Error('Fictional primary W-2 required');
+  f.input.taxpayer.filingStatus = 'married_filing_jointly';
+  f.input.taxpayer.spouse = { firstName: 'Jordan', lastName: 'Township', ssn: '900-71-0033', dateOfBirth: '1988-05-05' };
+  const spouseW2 = { ...structuredClone(base), accountHolder: 'spouse' as const, employer: { name: 'FICTIONAL SPOUSE EMPLOYER', ein: '91-0000033' },
+    wages: '40000', socialSecurityWages: '40000', medicareWages: '40000', stateWages: '40000', stateTaxWithheld: '1228', localWages: '40000', localTaxWithheld: spouseWithheld, localityName: '460301' };
+  spouseW2.stateLocalSources = { ...structuredClone(packet), sourceReference: 'PRIVATE-SPOUSE-W2-ALL-PAGES',
+    owner: { accountHolder: 'spouse', originalTaxpayer: { firstName: 'Jordan', lastName: 'Township', ssn: '900-71-0033' } },
+    stateRows: [{ printedRow: 1, sourceReference: 'PRIVATE-SPOUSE-PA-ROW', state: 'PA', employerStateIDStatus: 'reported', employerStateID: 'PRIVATE-PA-ACCOUNT-2', wages: '40000', withheld: '1228' }],
+    localRows: [{ printedRow: 1, sourceReference: 'PRIVATE-SPOUSE-LOCAL-ROW', localityNameStatus: 'reported', localityName: '460301', wages: '40000', withheld: spouseWithheld }] };
+  f.input.w2s.push(spouseW2);
+  bindPALocalW2s(f.input);
+  f.sources.spouse = { originalTaxpayer: { firstName: 'Jordan', lastName: 'Township', ssn: '900-71-0033' }, sameResidenceCalendarConfirmed: true };
+  f.sources.w2LocalRows.push({ w2Index: 1, printedRow: 1, sourceReference: 'PRIVATE-SPOUSE-CLASSIFY', classification: 'act32_eit', workPsdCode: '460301' });
+  return f;
+}
