@@ -1,10 +1,14 @@
 "use client";
 
+import { HeadHouseholdPaperFields } from "./head-household-paper-fields";
 import { JointWagePaperFields } from "./joint-wage-paper-fields";
-import { hasJointWagePaperFacts, confirmJointWagePaperDraft, prepareGuidedJointWageReturn } from "@/lib/guided-joint-wage-paper";
+import { hasHouseholdWagePaperFacts, confirmJointWagePaperDraft, prepareGuidedJointWageReturn } from "@/lib/guided-joint-wage-paper";
 import { hasTwoEmployerPaperFacts, inspectTwoEmployerOriginal, confirmTwoEmployerPaperDraft, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
 import { PaperW2OriginalFields, blankW2Original } from "./paper-w2-original-fields";
 import { hasGuidedBankInterestPaperFacts } from "@/lib/guided-bank-interest-paper";
+import { hasGuidedUnemploymentPaperFacts } from "@/lib/guided-unemployment-paper";
+import { isSingleWagePlanReturn } from "@/lib/guided-traditional-401k-paper";
+import { Traditional401kPaperFields } from "./traditional-401k-paper-fields";
 import { useEffect, useRef, useState } from "react";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import {
@@ -43,7 +47,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
 
   const draft = state.federalOrdinaryPaperDraft;
   const two = hasTwoEmployerPaperFacts(state);
-  const joint = hasJointWagePaperFacts(state);
+  const joint = hasHouseholdWagePaperFacts(state);
   const payroll = state.sectionData["income-w2"]?.entries.filter(isStartedW2) ?? [];
   const multiple = two || (joint && payroll.length === 2);
   const supported = canCollectGuidedFederalOrdinaryPaperSources(state);
@@ -122,8 +126,11 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
             {state.taxYear === 2026 && <BooleanFact label="At filing, are you a U.S. citizen, U.S. national, or an alien lawfully authorized to work in the United States?"
               value={draft.workAuthorizedAtFiling} onChange={workAuthorizedAtFiling => edit({ workAuthorizedAtFiling })} />}
             {questions.map(([key, label]) => <BooleanFact key={key} label={label} value={draft[key]} onChange={answer => edit({ [key]: answer })} />)}
-            {joint ? <JointWagePaperFields year={state.taxYear ?? null} value={draft.jointWages} onChange={jointWages => edit({ jointWages })} /> : two ? <BooleanFact label="I checked both original W-2s from different employers. They are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
+            {state.segmentation.filingStatus === "hoh" ? <HeadHouseholdPaperFields value={draft.household} onChange={household => edit({ household })} /> : joint ? <JointWagePaperFields hasChild={state.sectionData["personal-info"]?.dependentCount === "1"} year={state.taxYear ?? null} value={draft.jointWages} onChange={jointWages => edit({ jointWages })} /> : two ? <BooleanFact label="I checked both original W-2s from different employers. They are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
               value={draft.twoEmployersConfirmed ?? null} onChange={twoEmployersConfirmed => edit({ twoEmployersConfirmed })} />
+              : hasGuidedUnemploymentPaperFacts(state) ? <BooleanFact
+                label="I checked my government Form 1099-G against the payer, recipient, benefits and withholding in Government Payments. This W-2 and those benefits are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
+                value={draft.governmentReturnConfirmed ?? null} onChange={governmentReturnConfirmed => edit({ governmentReturnConfirmed })} />
               : hasGuidedBankInterestPaperFacts(state) ? <>
               <TextFact label="Reference for your original bank Form 1099-INT" value={draft.bankStatementReference ?? ""}
                 onChange={bankStatementReference => edit({ bankStatementReference, bankInterestReturnConfirmed: null })} />
@@ -139,6 +146,8 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
             </> : <BooleanFact label="I reviewed my federal records and confirm I have no dependents, other income, adjustments, credits, additional taxes or other federal payments."
               value={draft.ordinaryReturnConfirmed} onChange={ordinaryReturnConfirmed => edit({ ordinaryReturnConfirmed })} />}
           </div>
+          {((isSingleWagePlanReturn(state, payroll.length) && payroll[0]?.box12CodeD?.trim() && !/^0+(?:\.0+)?$/u.test(payroll[0].box12CodeD.trim())) || draft.traditional401k) &&
+            <Traditional401kPaperFields value={draft.traditional401k} onChange={traditional401k => edit({ traditional401k })} />}
           <p>Check that the original has no payroll items that require additional federal reporting. If you use a separate paper Copy B, keep it to attach to the signed Form 1040.</p>
           <button className="utility-button" type="button" onClick={() => { void confirm(draft); }}>
             {pending ? "Checking the original Copy B…" : "Confirm federal paper sources"}

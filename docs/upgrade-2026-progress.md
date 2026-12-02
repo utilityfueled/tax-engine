@@ -39,8 +39,8 @@ A full-year Ohio wage earner with a timely original 2025 refund return can
 download the identified IT 1040 and Schedule W from a reopened local interview.
 They show $522 tax, $600 withheld and a $78 refund by mail. The taxpayer
 attaches the employer’s state Copy 2. The April 1 control exercised the complete blank interview for an expected
-April 15 filing, including its four printed pages. A late original refund is
-a separate verification.
+April 15 filing, including its four printed pages. The December 2 withholding-only original also
+printed all four pages with the same $78 refund after reopen.
 
 On the optimized self-host, a single taxpayer with two employers can confirm
 both original W-2s, save, reopen and download both unchanged copies and their
@@ -52,7 +52,13 @@ A joint household with two wages and no dependents reopened both original
 W-2s and its identified return. With $70,000 of wages and $4,000 withheld,
 the printed 2025 tax is $4,146 and the balance is $146. Provisional 2026 tax
 is $4,043 and the balance is $43. The [checkpoint](upgrade-2026-checkpoint.json)
-records commits and receipt locations.
+records commits and receipt locations. Restoring an encrypted backup in a
+fresh browser reproduced both spouses, both original W-2s and each balance.
+
+| Other self-host returns verified after reopen | 2025 final form | 2026 provisional form |
+| --- | --- | --- |
+| W-2 and $2,500 government unemployment, $2,250 total withheld | Schedule 1 and 1040, $2,375 tax, $125 due | $2,323 tax, $73 due |
+| Married joint, $70,000 wages, one qualifying child, $4,000 withheld | Schedule 8812 and 1040, $2,200 credit, $1,946 tax, $2,054 refund | $2,200 credit, $1,843 tax, $2,157 refund |
 
 [Claude’s overnight assignment](upgrade-2026-claude-overnight.md) covers the remaining PA and Ohio returns, including local taxes, school districts and cross-state households. Codex owns the first full-year wage controls, federal returns and shared release work, and will review and merge Claude’s completed [PR #14](https://github.com/utilityfueled/tax-engine/pull/14).
 

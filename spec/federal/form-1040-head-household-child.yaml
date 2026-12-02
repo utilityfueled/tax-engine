@@ -1,0 +1,39 @@
+form: "Form 1040 and Schedule 8812"
+fullName: "Unmarried wage earner maintaining a home for one dependent child"
+taxYear: 2026
+irsReference: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+reviewStatus: "independent-review-pending"
+notes: |
+  One unmarried adult under 65, one original W-2 and one qualifying biological child younger
+  than 17. The taxpayer and child lived together in the United States more than half the
+  year. Require actual household costs and personal contributions. Exclude married persons
+  considered unmarried, shared parental claims, legally released dependency, and a possible
+  earned income credit. Preserve the no-dependent and joint household scopes.
+lines:
+  - line: "Filing status, dependents, 1a, 1z, 9, 11a, 11b, 12e, 14–18"
+    description: "Verify unmarried status, household costs, child's identity and tax status."
+    formula: |
+      The taxpayer's qualifying payments must exceed half of total qualifying home costs,
+      measured in dollars and cents before any rounding. Include rent, property tax, mortgage
+      interest, insurance on the home, repairs, utilities and food consumed in the home.
+      Exclude clothing, education, medical expenses, vacations, life insurance,
+      transportation and the value of services. Confirm unmarried at year end, timely
+      employment-valid SSNs, the shared home, the child's age, residency, dependency and
+      ability to claim the credit. At $70,000 wages the 2025 head-of-household standard
+      deduction is $23,625, taxable income $46,375, regular tax $5,225. Provisional
+      2026 figures are $24,150, $45,850 and $5,151. Hold wages below the first ineligible
+      one-child EIC amounts of $50,434 for 2025 and $51,593 for 2026.
+    irsRef: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf; https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf"
+    testRef: "tests/engine/forms/head-household-child.test.ts::requires more than half the actual eligible household costs"
+  - line: "Schedule 8812 lines 1–14; Form 1040 lines 19, 21–25, 33–37"
+    description: "Apply the confirmed qualifying child to the credit and full requested settlement."
+    formula: |
+      Use the same Part I line calculations as form-1040-ordinary-family-child.yaml,
+      with the $200,000 line 9 threshold. The one-child credit is $2,200. With $4,000
+      federal withholding, net tax is $3,025 and refund $975 in 2025; provisional 2026
+      net tax is $2,951 and refund $1,049. Page 2 of Schedule 8812 remains unused where
+      lines 12 and 14 agree. Print the unmarried parent's occupation and leave the spouse
+      fields empty. The qualifying child listed as a dependent does not also go on the
+      filing-status line for a child who is not a dependent.
+    irsRef: "https://www.irs.gov/pub/irs-prior/i1040s8--2025.pdf; https://www.irs.gov/pub/irs-dft/i1040s8--dft.pdf"
+    testRef: "tests/engine/forms/head-household-child.test.ts::uses the head of household deduction, tax table and credit threshold"

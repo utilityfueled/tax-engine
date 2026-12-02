@@ -1,0 +1,73 @@
+form: "Ohio 2026 mover and nonreciprocal nonresident employee draft"
+fullName: "Provisional 2026 Ohio part-year and nonresident ordinary employee drafts whose W-2 reports the other domicile state"
+taxYear: 2026
+irsReference: "https://codes.ohio.gov/ohio-revised-code/section-5747.02"
+sources:
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.02"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.025"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.05"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.20"
+  - "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf"
+notes: |
+  Retrieved 2026-12-02. R.C. 5747.02(A)(3)(c), effective September 30, 2025
+  (HB 96): for 2026 the tax on taxable nonbusiness income is $332 plus 2.75% of
+  the amount over $26,050. R.C. 5747.025 keeps the $2,150 exemption for MAGI
+  $40,001-$80,000 (indexing suspended for 2026 by HB 96 section 757.120). The IT
+  NRC method (R.C. 5747.05(A), 5747.20) is unchanged from 2025: line 19 carried
+  to four digits without rounding, credit rounded to whole dollars. The 2026 IT
+  1040 booklet is a published draft only; no final 2026 Ohio form is pinned, so
+  these are provisional draft results with filingQualified false.
+
+  A W-2 for a mover or nonresident routinely reports the other domicile state
+  with that state's withholding. That withholding is not an Ohio payment. The
+  ordinary method now admits a positive-withholding W-2 row for a nonreciprocal
+  state that is one of the owner's actual domicile states, provided the wages on
+  such rows do not exceed the owner's dated payroll wages paid while domiciled
+  outside Ohio for that W-2. Larger other-state wages overlap Ohio resident
+  income and need the resident credit method. Reciprocal states and states that
+  are not an actual domicile state of the owner keep the existing rejection.
+  Expected values were derived by hand before reading engine output.
+lines:
+  - line: "mover-in-2026"
+    description: "Single employee moves from Virginia into Ohio on July 1, 2026"
+    formula: |
+      Payroll ledger: VA service 2026-01-01..06-30 $24,400; OH service 07-01..12-31
+      $36,600. W-2 rows VA $24,400 ($900 VA withholding) and OH $36,600 ($800).
+      AGI $61,000; exemption $2,150; taxable $58,850; tax $332 + 0.0275 x $32,800
+      = $1,234. NRC ratio 24,400/61,000 = .4000; credit round($493.60) = $494.
+      Ohio tax $740; withholding $800; provisional refund $60.
+    testRef: "tests/engine/state/oh-2026-mover-nonresident-draft.test.ts::drafts the 2026 mover into Ohio with Virginia withholding on the W-2"
+  - line: "mover-out-2026"
+    description: "Single employee moves from Ohio to North Carolina on August 1, 2026"
+    formula: |
+      Payroll: OH 01-01..07-31 $37,290; NC 08-01..12-31 $24,860. W-2 rows OH $37,290
+      ($700) and NC $24,860 ($1,000). Taxable $60,000; tax $332 + $933.625 =
+      $1,265.625, rounded $1,266; NRC .4000, round($506.40) = $506; Ohio tax $760;
+      withholding $700; balance $60 paid in full on April 15, 2027 (actual receipt).
+    testRef: "tests/engine/state/oh-2026-mover-nonresident-draft.test.ts::drafts the 2026 mover out of Ohio with a paid balance"
+  - line: "ny-nonresident-2026"
+    description: "New York resident with first-quarter Ohio service"
+    formula: |
+      Payroll: OH service 01-01..03-31 $14,040; NY 04-01..12-31 $56,160. W-2 rows NY
+      $70,200 ($2,600 NY) and OH $14,040 ($350). Taxable $68,050; tax $332 + $1,155 =
+      $1,487; NRC .8000, round($1,189.60) = $1,190; Ohio tax $297; withholding $350;
+      provisional refund $53.
+    testRef: "tests/engine/state/oh-2026-mover-nonresident-draft.test.ts::drafts the 2026 New York nonresident with New York withholding on the W-2"
+  - line: "held-other-state-rows"
+    description: "Other-state withholding that may relate to Ohio resident income stays held"
+    formula: "Reject a positive-withholding row whose wages exceed the owner's non-Ohio-period payroll for that W-2, a row for a state that is not an actual domicile state, and a reciprocal-state row."
+    testRef: "tests/engine/state/oh-2026-mover-nonresident-draft.test.ts::holds 2026 other-state withholding for %s"
+  - line: "guided-2026-intake"
+    description: "The guided state section confirms the mover and nonresident payroll originals and reopens them"
+    formula: "Enter the two-row W-2, confirmed residency and payments, then the employer and dated payroll originals in the 2026 Ohio employment panel; confirmation succeeds, the panel shows no tax amount, the saved interview replays to the same internal draft ($740 tax and $60 refund for the mover; $297 and $53 for New York) and stays filingQualified false."
+    testRef: "tests/apps/web/ohio-2026-mover-employment.test.tsx::enters and reopens the 2026 %s payroll originals through the guided state section"
+  - line: "two-employers-2026"
+    description: "Two employers: a full-year resident and a mover with separate before- and after-move employers"
+    formula: |
+      Resident: W-2s $30,000 ($500 Ohio) and $20,200 ($450 Ohio), full-year Ohio payroll.
+      AGI $50,200; exemption $2,150; taxable $48,050; tax $332 + 0.0275 x $22,000 =
+      $937; withholding $950; provisional refund $13. Mover: Virginia employer $24,400
+      (VA row, $900 VA) for January-June service and Columbus employer $36,600 ($800
+      Ohio) for July-December; same result as the one-W-2 mover ($740 tax, $60
+      refund). The existing method already admitted these; this records verification.
+    testRef: "tests/engine/state/oh-2026-mover-nonresident-draft.test.ts::drafts 2026 returns with two employers for a full-year resident and a mover"

@@ -30,10 +30,23 @@ const partYearWageSources = z.object({
     schoolReporting: z.discriminatedUnion('status', [z.object({status: z.literal('none')}).strict(),z.object({status: z.literal('reported'),districtCode: district,wages: money,withheld: money}).strict()]),
   }).strict()).min(1),
 }).strict();
+const districtLookup = z.object({ sourceReference: reference, taxYear: z.number().int(), lookupDate: date,
+  originalAddress: address, districtCode: district, districtName: reference, officialResultMatchedConfirmed: z.literal(true),
+}).strict();
+/** Spec: state/oh-sd-100-district-register.yaml#in-ohio-move. A full-year Ohio resident who moved
+ * between two Ohio school districts once. The earlier home is a separate original with its own
+ * official lookup; the current home stays in residence/lookup. Booklet proration by residency
+ * factor applies only when specific identification is confirmed unavailable. */
+const inOhioMove = z.object({
+  method: z.literal('residency_factor_proration'), sourceReference: reference,
+  specificIdentificationUnavailableConfirmed: z.literal(true),
+  priorHome: z.object({ sourceReference: reference, from: date, through: date, originalAddress: address, lookup: districtLookup }).strict(),
+}).strict();
 export const OhioSchoolDistrictFactsSchema = z.object({
   taxYear: z.number().int().min(2025).max(2026), sourceReference: reference, sourceFactsConfirmed: z.literal(true),
   originalFederalSources: z.record(z.string(), z.unknown()),
   partYearWageSources: partYearWageSources.optional(),
+  inOhioMove: inOhioMove.optional(),
   owner: z.object({ accountHolder: z.literal('primary'), originalTaxpayer: identity }).strict(),
   residence: z.object({
     sourceReference: reference, originalAddress: address,

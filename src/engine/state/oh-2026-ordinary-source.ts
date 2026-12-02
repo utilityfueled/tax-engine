@@ -483,11 +483,21 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
     const originalKey = JSON.stringify([employment.accountHolder, employerTin, originalReference]);
     if (originalW2References.has(originalKey)) fail('reconcile a repeated W-2 original reference for the same taxpayer and employer');
     originalW2References.add(originalKey);
+    // Spec state/oh-2026-mover-nonresident-draft.yaml: the owner's other actual nonreciprocal domicile state
+    // may report its own withholding; it is never an Ohio payment and is bounded by non-Ohio-period payroll below.
+    const domicileRow = (row: { state: string; withheld: Decimal }) => !school && !residentCredit && !reciprocal && !paWithholdingRefund && !row.withheld.isZero()
+      && row.state !== 'OH' && !['IN', 'KY', 'MI', 'PA', 'WV'].includes(row.state) && owner.periods.some(period => period.domicileState === row.state);
     if ((!school && (actual.localRows.length || !cash(w2.localTaxWithheld).isZero() || !cash(w2.localWages).isZero()))
       || actual.stateRows.some(row => row.state !== 'OH' && !(residentCredit && row.state === 'VA')
-        && !((reciprocal || paWithholdingRefund) && row.state === 'PA') && !row.withheld.isZero())) fail('local school or other-state tax source requires its separate method');
+        && !((reciprocal || paWithholdingRefund) && row.state === 'PA') && !row.withheld.isZero() && !domicileRow(row))) fail('local school or other-state tax source requires its separate method');
+    const otherDomicileRowWages = actual.stateRows.filter(domicileRow).reduce((sum, row) => sum.plus(row.wages), new Decimal(0));
+    let nonOhioPeriodWages = new Decimal(0);
     withholding = withholding.plus(actual.stateRows.filter(row => row.state === 'OH').reduce((sum, row) => sum.plus(row.withheld), new Decimal(0)));
-    for (const key of ['socialSecurityTips', 'allocatedTips', 'box10DependentCareBenefits', 'box12CodeW', 'box12CodeD', 'box12CodeE', 'box12CodeF', 'box12CodeG', 'box12CodeH', 'box12CodeS', 'box12CodeAA', 'box12CodeBB', 'box12CodeEE', 'box12CodeT'] as const) if (!cash(w2[key]).isZero()) fail('actual nonspecial W2 boxes including known zero required');
+    // Spec state/oh-w2-box12-retirement-codes.yaml: elective deferrals (D, E, G, S) are already outside box 1 and
+    // designated Roth amounts (AA, BB) already inside it; Ohio line 1 is federal AGI, so they only need known amounts.
+    for (const key of ['box12CodeD', 'box12CodeE', 'box12CodeG', 'box12CodeS', 'box12CodeAA', 'box12CodeBB'] as const) cash(w2[key]);
+    if (!cash(w2.box12CodeW).isZero()) fail('box 12 code W employer HSA contributions need the separate Form 8889 method');
+    for (const key of ['socialSecurityTips', 'allocatedTips', 'box10DependentCareBenefits', 'box12CodeF', 'box12CodeH', 'box12CodeEE', 'box12CodeT'] as const) if (!cash(w2[key]).isZero()) fail('actual nonspecial W2 boxes including known zero required');
     for (const key of ['federalWithheld', 'socialSecurityWages', 'socialSecurityWithheld', 'medicareWages', 'medicareWithheld'] as const) cash(w2[key]);
     if (w2.box12CodeQ !== undefined && cash(w2.box12CodeQ).gt(0)) fail('reported combat pay requires its separate military compensation method');
     if (w2.militaryService || (w2.box12CodeP !== undefined && !cash(w2.box12CodeP).isZero()) || w2.box12CodeTP !== undefined || w2.box12CodeTT !== undefined || w2.treasuryTippedOccupationCodes !== undefined) fail('special compensation requires its separate source method');
@@ -508,6 +518,7 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
       }
       const value = cash(row.wages);
       wages = wages.plus(value);
+      if (period.domicileState !== 'OH') nonOhioPeriodWages = nonOhioPeriodWages.plus(value);
       if (period.domicileState === 'OH') residentWages[employment.accountHolder] = residentWages[employment.accountHolder].plus(value);
       else if (row.serviceState === 'OH' && !partYearReciprocal) nonresidentWages[employment.accountHolder] = nonresidentWages[employment.accountHolder].plus(value);
       next = to + 86400000;
@@ -515,6 +526,7 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
     if ((!allowEmploymentBoundaryGaps && next !== nextYearStart) || !wages.eq(cash(w2.wages))) {
       fail('complete actual service wages differ from original W2');
     }
+    if (otherDomicileRowWages.gt(nonOhioPeriodWages)) fail('wages reported to another state overlap Ohio resident-period payroll; the resident credit requires its separate method');
     wageTotals[employment.accountHolder] = wageTotals[employment.accountHolder].plus(wages);
   }
   for (const owner of facts.owners) {

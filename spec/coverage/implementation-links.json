@@ -3,6 +3,16 @@
   "purpose": "Explicit implementation traceability; not legal review, scenario qualification, filing readiness or e-file support.",
   "entries": [
     {
+      "key": "federal/form-1040-joint-ordinary-wages",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/apps/web/joint-ordinary-wage-paper.test.ts::prints both joint-return identities and their occupations after reopen",
+        "tests/apps/web/joint-ordinary-wage-paper.test.ts::requires separate original W-2 ownership and each spouse’s filing choices"
+      ],
+      "note": "Both spouses and their confirmed wage statements appear on the identified joint federal paper return."
+    },
+    {
       "key": "federal/form-1040-ordinary-bank-interest",
       "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
       "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
@@ -11,6 +21,16 @@
         "tests/apps/web/ordinary-bank-interest-paper.test.ts::prints bank interest on the annual identified Form 1040"
       ],
       "note": "Private single W-2 and domestic bank interest return with no Schedule B trigger."
+    },
+    {
+      "key": "federal/form-1040-ordinary-unemployment",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::transfers government unemployment and its withholding to separate printed lines",
+        "tests/pdf/ordinary-w2-paper-1040.test.ts::prints unemployment and both withholding sources on Form 1040 and Schedule 1"
+      ],
+      "note": "Benefits and their withholding transfer to identified Schedule 1 and Form 1040."
     },
     {
       "key": "federal/form-1040-two-ordinary-w2-paper",
@@ -1804,6 +1824,18 @@
         "tests/engine/state/oh-2026-resident-credit-draft.test.ts::binds current originals privately and preserves historical and filing gates"
       ],
       "note": "Links the enacted-law 2026 Ohio resident-credit draft calculation and its own-spec actual-original settlement/binding regressions. Composition separately requires oh-2026-resident-credit-source.ts and oh-2026-ordinary-source.ts; the historical worksheet rounding continuity remains provisional. No final 2026 form, packet, complete 2026 return, legal review or filing qualification is claimed."
+    },
+    {
+      "key": "state/oh-late-ordinary-w2-refund",
+      "enginePath": "src/engine/state/oh-late-ordinary-w2-refund.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-oh1040.ts",
+      "testRefs": [
+        "tests/engine/state/oh-late-ordinary-w2-refund.test.ts::uses the actual late original filing date for a withholding-only resident refund",
+        "tests/engine/state/oh-late-ordinary-w2-refund.test.ts::holds late dates and settlements outside the wage refund case",
+        "tests/apps/web/saved-ohio-w2-paper-packet.test.ts::prints the Ohio refund from a reopened interview with separate physical Copy 2",
+        "tests/engine/state/oh-late-ordinary-w2-refund.test.ts::holds additional original sources even when federal AGI equals wages"
+      ],
+      "note": "Single late Ohio wage refund from independently dated state account and withholding."
     },
     {
       "key": "state/oh-ordinary-w2-private-paper",

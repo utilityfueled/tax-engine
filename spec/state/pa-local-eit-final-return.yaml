@@ -1,0 +1,122 @@
+form: "PA-Local-EIT-Final-Return"
+fullName: "Pennsylvania Act 32 taxpayer annual local earned income tax return (DCED CLGS-32-1)"
+taxYear: 2025
+reference: "https://dced.pa.gov/download/gclgs-32-1-2024f-pdf/?wpdmdl=57777"
+sources:
+  - "https://apps.dced.pa.gov/munstats-public/ReportInformation2.aspx?report=EitWithCollector_Dyn_Excel_Historic&type=O"
+  - "https://keystonecollects.com/download/EITR.pdf"
+  - "https://keystonecollects.com/download/ITRInstructions.pdf"
+  - "https://www.hab-inc.com/wp-content/uploads/FinalWEBDCEDFPM.pdf"
+  - "https://www.legis.state.pa.us/WU01/LI/LI/US/HTM/1965/0/0511..HTM"
+  - "https://www.phila.gov/departments/department-of-revenue/forms-documents/regulations-rulings/tax-rate-history/"
+notes: |
+  Retrieved 2026-12-02. Uniform DCED Taxpayer Annual Local Earned Income Tax Return,
+  CLGS-32-1 (04/2024), SHA-256 92aaa92cf0b0df342b67d86c2fe5ed44e48d72f96c66851615e7be58b12f346f;
+  Keystone form CLGS-32-1 (12-25), SHA-256 34e89f63..., instructions CLGS-32-1 (04-24),
+  SHA-256 4198e251...; Berkheimer DCED form dced-f1-25. All three use lines 1-19 below.
+
+  DCED Municipal Statistics EIT register exports (official, with collector):
+  "2025 - January" SHA-256 be26dbeec35e79faa2862a1193f924f1847a4d93d95ae791e401de01df5eccf9,
+  "2025 - July" SHA-256 db9bcbb0b50b661ab671c47bcc273dc4454f22869af3e47eb8f8978f06ace4e8,
+  "2026 - January" SHA-256 a72a1a57d418df64f25b87d6f0e0055be14657d76023f6adceba57ce2dd339c2 (CSV exports).
+  A 2025 row is admitted only where the January and July 2025 registers agree on rates.
+  2026 uses the January 2026 register; no July 2026 register period is offered, so 2026
+  results are provisional. Admitted PSD rows (total resident % / municipal nonresident %):
+  460301 Cheltenham Twp 1.5/1 (Berkheimer, Montgomery TCD, municipal LIE 2000);
+  460101 Abington Twp 1/1 (Berkheimer); 460701 Lower Merion Twp 0/0 (no EIT levied);
+  220401 Harrisburg City 2/1 (Keystone, Dauphin TCD); 220102 Lower Paxton Twp 2/1 (Keystone);
+  140407 State College Boro 2.25/1 (Centre Tax Agency, Centre TCD);
+  231303 Upper Darby Twp 0/0 in 2025, 1/1 from 01/01/2026 (Keystone, LIE 12000 in 2026).
+  Lancaster City is excluded: the January and July 2025 registers disagree (0.6 vs 1.1).
+  510101 Philadelphia is outside Act 32 (LTEA "tax officer" excludes a county of the
+  first class; LTEA 512(a)(3)(iii)); a Philadelphia residence rejects here.
+
+  Line rules quoted from the forms: Line 1 "Gross Compensation as reported on W-2: Use PA
+  State Wages: W-2 Box 16 (if W-2 has PA in Box 15)... do not use the figure listed on your
+  PA W-2 in Box 18" (Keystone). Line 9 = line 8 times the resident rate. Line 10 = Box 19
+  unless the work location nonresident rate exceeds the home resident rate; then the
+  worksheet disallows Col1 local wages (Box 16 or 18) x (nonresident - resident). Line 12:
+  "You may use any wage tax paid to Philadelphia as a credit toward your local earned income
+  tax liability... No refunds or credits will be allowed for any overpayment made to
+  Philadelphia"; "Credit cannot exceed local tax liability" (Keystone). Rounding: "ROUND OFF
+  CENTS to the nearest whole dollar" (DCED A.7). Line 14: an overpayment of more than $1.00
+  (DCED) / $2 or more (Keystone) is refunded or credited; in whole dollars both mean >= 2.
+  Line 16: under $1.00 enter zero. Part-year: "File one local earned income tax return for
+  each municipality... Base calculations on full months; do not use fractions of a month.
+  You must account for the entire (12 months) tax year" (Keystone); DCED worksheet
+  "Local Income $ / 12 X months = ", same for withholding. Local Services Tax (LST) rows are
+  not earned income tax and never enter line 10.
+
+  Finite cohort: single primary taxpayer, ordinary W-2 compensation only (no Schedule UE,
+  other earned income, net profits, out-of-state credit, Act 172 credit, LIE claim, penalty or
+  interest), complete calendar of full-month PA residence periods in admitted PSDs, every
+  W-2 local row classified. No filing, e-file or collector submission is enabled.
+lines:
+  - line: "register"
+    description: "Year-keyed verified PSD register with collector and TCD"
+    formula: "2025 and 2026 rows as listed in notes; Upper Darby 0 in 2025 and 1 in 2026; unknown PSD or Lancaster City returns undefined; Philadelphia 510101 is identified as outside Act 32"
+    testRef: "tests/engine/state/pa-local-eit-final-return.test.ts::PA local register returns only verified year-keyed rows"
+  - line: "1-16-full-year"
+    description: "Full-year Cheltenham resident, one W-2, work location Abington"
+    formula: "Box16=60000; line1=line4=line8=60000; line9=round(60000x.015)=900; work nonresident 1% < resident 1.5% so nothing disallowed; Box19 950 => line10=950; line13=950; overpayment 50 => line14 refund 50; line16=0"
+    testRef: "tests/engine/state/pa-local-eit-final-return.test.ts::PA local full-year Cheltenham resident return matches the hand-derived lines"
+  - line: "no-eit-municipality"
+    description: "Lower Merion resident (0%) working in Harrisburg (nonresident 1%)"
+    formula: "line9=0; worksheet disallows 60000 x (1%-0%)=600 of Box19 600 => line10=0; line13=0; line14=0; line16=0; the work-location nonresident tax is not refundable on the resident return"
+    testRef: "tests/engine/state/pa-local-eit-final-return.test.ts::PA local zero-rate residence disallows the work-location nonresident tax"
+  - line: "part-year-move"
+    description: "Abington Jan 1-Jun 30 then Cheltenham Jul 1-Dec 31, one W-2 Box16 60000, Box19 750"
+    formula: "Each return 6/12: income 30000, withholding 375. Abington: line9=300, line10=375, refund 75. Cheltenham: line9=450, line10=375, line16=75. Two returns, one per PSD, both Montgomery TCD"
+    testRef: "tests/engine/state/pa-local-eit-final-return.test.ts::PA local mid-year move prorates by full months into one return per municipality"
+  - line: "philadelphia-credit"
+    description: "Cheltenham resident working in Philadelphia; Philadelphia wage tax row 2061"
+    formula: "line1=60000; line9=900; line10=0 (no Act 32 row); line12=min(2061,900)=900; line13=900; line14=0; line16=0; the 1161 Philadelphia excess is not refunded"
+    testRef: "tests/engine/state/pa-local-eit-final-return.test.ts::PA local Philadelphia wage tax credit is limited to the resident liability"
+  - line: "multiple-employers"
+    description: "Harrisburg resident, two employers, Box16 differs from Box18, an LST row"
+    formula: "W2 A Box16 40000, Box18 40000, Box19 800 (Harrisburg); W2 B Box16 20000, Box18 19500, Box19 390 (Lower Paxton), LST row 52. line1=60000 (Box16); line9=1200; line10=800+390=1190 (LST excluded, both nonresident rates 1% < 2%); line16=10"
+    testRef: "tests/engine/state/pa-local-eit-final-return.test.ts::PA local multiple employers use Box 16 wages and exclude the LST row"
+  - line: "provisional-2026"
+    description: "2026 uses the January 2026 register and is labelled provisional"
+    formula: "Same full-year Cheltenham facts give the same 900 liability under the January 2026 register; Upper Darby (1% resident and nonresident from 2026-01-01, 0 in 2025) resident with Box16 60000 and Box19 600 gives line9=600, line10=600, line16=0. Status provisional_2026_review_only; the review PDF rejects 2026"
+    testRef: "tests/engine/state/pa-local-eit-final-return.test.ts::PA local 2026 is provisional and year-keyed"
+  - line: "payments-and-credit-election"
+    description: "Line 11 estimates and the line 15 credit-forward election"
+    formula: "Cheltenham full-year with a 100 estimate paid 2025-04-15: line11=100; line13=950+100=1050; overpayment 150 with credit elected => line14=0, line15=150"
+    testRef: "tests/engine/state/pa-local-eit-final-return.test.ts::PA local estimated payments and credit election follow the actual account"
+  - line: "rejections"
+    description: "Unsupported or contradictory facts reject explicitly"
+    formula: "Philadelphia residence, unknown PSD, mid-month move, calendar gap, unclassified or duplicate local row, Act 32 row without a registered work PSD or naming another location, wage rows for another state, spouse owner, unconfirmed income scope, late return, an original changed after confirmation, earned income at or below a register low-income exemption, Philadelphia credit on a part-year return"
+    testRef: "tests/engine/state/pa-local-eit-final-return.test.ts::PA local final return rejects %s"
+  - line: "review-pdf"
+    description: "One identified review page per municipality return"
+    formula: "Page prints FOR REVIEW ONLY - NOT FOR FILING, taxpayer name, PSD, municipality, school district, TCD, collector, residence dates and months, lines 1-19 and W-2 rows; SSN is not printed"
+    testRef: "tests/pdf/pa-local-eit-final-return-review.test.ts::PA local final return review prints each municipality return"
+  - line: "ordinary-integration"
+    description: "The PA-40 ordinary review packet and the Act 32 return share one W-2 original"
+    formula: "Existing ordinary local W-2 fixture re-pointed to Cheltenham 460301: PA-40 compensation 50000 and PA withholding 1539 unchanged; local line1=50000; line9=round(50000x.015)=750; line10=round(500.25)=500; line16=line19=250. fillReturn adds the local review page from a prepared, unredacted context; without it the redacted packet rejects on owner identity, and a changed packet rejects against the prepared digest"
+    testRef: "tests/pdf/pa-local-eit-ordinary-integration.test.ts::PA ordinary return and the Act 32 return reconcile the same W-2 and both print"
+  - line: "saved-input-round-trip"
+    description: "The persisted TaxYearInput (with paLocalEITSources) reopens to the same returns"
+    formula: "JSON save and TaxYearInputSchema reparse keep paLocalEITSources byte-equal; every municipality return's lines 1-19 recompute identically. No guided-interview section exists for the Act 32 return"
+    testRef: "tests/engine/state/pa-local-eit-final-return.test.ts::PA local return survives a saved input JSON round trip: %s"
+  - line: "box20-and-philadelphia-locality"
+    description: "W-2 Box 20 may print the work PSD, the resident PSD or the name; PHILA identifies Philadelphia"
+    formula: "An Act 32 row must name its declared work PSD or a residence PSD (code or exact register name); the work-location nonresident rate still comes from the separately declared work PSD. A Philadelphia row prints PHILA, PHILADELPHIA or 510101"
+    testRef: "tests/engine/state/pa-local-eit-reviewer-crosscheck.test.ts::PA local reviewer A1 Norristown resident working in Upper Merion matches: %s"
+  - line: "reviewer-crosscheck-a1"
+    description: "Reviewer A1: Norristown (2.1%) resident, Upper Merion (0) work site, Box 16 64,382.62, Box 19 1,352.04"
+    formula: "L1 64,383; L9 round(64,383 x .021) = 1,352; L10 1,352; L13 1,352; L14 0; L16 0 (2025 and provisional 2026)"
+    testRef: "tests/engine/state/pa-local-eit-reviewer-crosscheck.test.ts::PA local reviewer A1 Norristown resident working in Upper Merion matches: %s"
+  - line: "reviewer-crosscheck-a2"
+    description: "Reviewer A2: Cheltenham Jan-Jun then Abington Jul-Dec, Box 16 58,800.36, Box 19 759.50, work Upper Dublin"
+    formula: "Product: one return per municipality (Keystone instructions; DCED back-page proration): Cheltenham L1 29,400, L9 441, L10 380, L16 61; Abington L1 29,400, L9 294, L10 380, L14 86. Reviewer: a single Berkheimer F-1 with L9 735, L10 760, L14 25. Totals agree; the filing format differs (Berkheimer F-1 back page unreadable to both sides)"
+    testRef: "tests/engine/state/pa-local-eit-reviewer-crosscheck.test.ts::PA local reviewer A2 mover gives one return per municipality, netting to the reviewer refund"
+  - line: "reviewer-crosscheck-a3"
+    description: "Reviewer A3: Upper Moreland (1%) resident working in Philadelphia, wage tax 2,638.08 (2025) / 2,632.32 (2026)"
+    formula: "L1 76,800; L9 768; L10 0; L12 min(paid, 768) = 768; L13 768; L14 0; L16 0"
+    testRef: "tests/engine/state/pa-local-eit-reviewer-crosscheck.test.ts::PA local reviewer A3 Philadelphia worker credit is capped at the resident liability: %s"
+  - line: "reviewer-crosscheck-a4"
+    description: "Reviewer A4: Whitemarsh (1.25%) resident; Allentown (NR 1.28%) employer and a Box 16 41,250.05 / Box 18 35,250.05 employer"
+    formula: "L1 28,640.40 + 41,250.05 = 69,890; L9 874; worksheet 28,640.40 x .0003 = 8.59 disallowed, 358.01 allowed; L10 round(358.01 + 440.63) = 799; L16 75; L19 75"
+    testRef: "tests/engine/state/pa-local-eit-reviewer-crosscheck.test.ts::PA local reviewer A4 two employers use Box 16 and disallow the Allentown increment: %s"

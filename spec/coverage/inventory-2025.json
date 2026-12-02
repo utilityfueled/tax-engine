@@ -2902,11 +2902,11 @@
       ]
     },
     {
-      "key": "federal/form-1040-joint-ordinary-wages",
+      "key": "federal/form-1040-head-household-child",
       "jurisdiction": "federal",
       "taxYear": 2026,
       "sourceAuthority": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf",
-      "specPath": "spec/federal/form-1040-joint-ordinary-wages.yaml",
+      "specPath": "spec/federal/form-1040-head-household-child.yaml",
       "enginePath": null,
       "packetPath": null,
       "specExists": true,
@@ -2918,6 +2918,29 @@
       "knownGaps": [
         "Missing engine implementation",
         "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/form-1040-joint-ordinary-wages",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf",
+      "specPath": "spec/federal/form-1040-joint-ordinary-wages.yaml",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/joint-ordinary-wage-paper.test.ts::prints both joint-return identities and their occupations after reopen",
+        "tests/apps/web/joint-ordinary-wage-paper.test.ts::requires separate original W-2 ownership and each spouse’s filing choices"
+      ],
+      "implementationNote": "Both spouses and their confirmed wage statements appear on the identified joint federal paper return.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
         "Missing e-file and business-rule validation coverage"
       ]
     },
@@ -2934,6 +2957,49 @@
         "tests/apps/web/ordinary-bank-interest-paper.test.ts::prints bank interest on the annual identified Form 1040"
       ],
       "implementationNote": "Private single W-2 and domestic bank interest return with no Schedule B trigger.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/form-1040-ordinary-family-child",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-prior/i1040s8--2025.pdf",
+      "specPath": "spec/federal/form-1040-ordinary-family-child.yaml",
+      "enginePath": null,
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": false,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing engine implementation",
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/form-1040-ordinary-unemployment",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf",
+      "specPath": "spec/federal/form-1040-ordinary-unemployment.yaml",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::transfers government unemployment and its withholding to separate printed lines",
+        "tests/pdf/ordinary-w2-paper-1040.test.ts::prints unemployment and both withholding sources on Form 1040 and Schedule 1"
+      ],
+      "implementationNote": "Benefits and their withholding transfer to identified Schedule 1 and Form 1040.",
       "specExists": true,
       "engineExists": true,
       "packetGenerationExists": true,
@@ -9375,6 +9441,26 @@
       ]
     },
     {
+      "key": "federal/guided-ordinary-unemployment-paper",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/taxtopics/tc418",
+      "specPath": "spec/federal/guided-ordinary-unemployment-paper.yaml",
+      "enginePath": null,
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": false,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing engine implementation",
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/guided-ordinary-w2-paper-sources",
       "jurisdiction": "federal",
       "taxYear": 2026,
@@ -9396,6 +9482,26 @@
       "efileBusinessRuleCoverageExists": false,
       "status": "partial",
       "knownGaps": [
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/guided-ordinary-w2-traditional-401k",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/taxtopics/tc424",
+      "specPath": "spec/federal/guided-ordinary-w2-traditional-401k.yaml",
+      "enginePath": null,
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": false,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing engine implementation",
         "Missing packet generation or inclusion rule",
         "Missing e-file and business-rule validation coverage"
       ]
@@ -12892,6 +12998,25 @@
       "efileBusinessRuleCoverageExists": false,
       "status": "partial",
       "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-w2-traditional-401k",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/instructions/iw2w3",
+      "specPath": "spec/federal/ordinary-w2-traditional-401k.yaml",
+      "enginePath": "src/engine/forms/ordinary-w2-traditional-401k.ts",
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing packet generation or inclusion rule",
         "Missing e-file and business-rule validation coverage"
       ]
     },
@@ -18954,6 +19079,26 @@
       ]
     },
     {
+      "key": "state/oh-2026-mover-nonresident-draft",
+      "jurisdiction": "state",
+      "taxYear": 2026,
+      "sourceAuthority": "https://codes.ohio.gov/ohio-revised-code/section-5747.02",
+      "specPath": "spec/state/oh-2026-mover-nonresident-draft.yaml",
+      "enginePath": null,
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": false,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing engine implementation",
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "state/oh-2026-ordinary-estimated-tax",
       "jurisdiction": "state",
       "taxYear": 2026,
@@ -19360,6 +19505,26 @@
       ]
     },
     {
+      "key": "state/oh-business-confirmation-conflict",
+      "jurisdiction": "state",
+      "taxYear": 2025,
+      "sourceAuthority": "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf",
+      "specPath": "spec/state/oh-business-confirmation-conflict.yaml",
+      "enginePath": null,
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": false,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing engine implementation",
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "state/oh-business-native-browser",
       "jurisdiction": "state",
       "taxYear": 2025,
@@ -19758,6 +19923,31 @@
       ]
     },
     {
+      "key": "state/oh-late-ordinary-w2-refund",
+      "jurisdiction": "state",
+      "taxYear": 2025,
+      "sourceAuthority": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf",
+      "specPath": "spec/state/oh-late-ordinary-w2-refund.yaml",
+      "enginePath": "src/engine/state/oh-late-ordinary-w2-refund.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-oh1040.ts",
+      "implementationTestRefs": [
+        "tests/engine/state/oh-late-ordinary-w2-refund.test.ts::uses the actual late original filing date for a withholding-only resident refund",
+        "tests/engine/state/oh-late-ordinary-w2-refund.test.ts::holds late dates and settlements outside the wage refund case",
+        "tests/apps/web/saved-ohio-w2-paper-packet.test.ts::prints the Ohio refund from a reopened interview with separate physical Copy 2",
+        "tests/engine/state/oh-late-ordinary-w2-refund.test.ts::holds additional original sources even when federal AGI equals wages"
+      ],
+      "implementationNote": "Single late Ohio wage refund from independently dated state account and withholding.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "state/oh-lump-sum-distribution-credit",
       "jurisdiction": "state",
       "taxYear": 2025,
@@ -19790,6 +19980,26 @@
       "knownGaps": []
     },
     {
+      "key": "state/oh-mover-nonresident-official-review",
+      "jurisdiction": "state",
+      "taxYear": 2025,
+      "sourceAuthority": "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf",
+      "specPath": "spec/state/oh-mover-nonresident-official-review.yaml",
+      "enginePath": null,
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": false,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing engine implementation",
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "state/oh-official-ordinary-physical-independent",
       "jurisdiction": "state",
       "taxYear": 2025,
@@ -19815,6 +20025,46 @@
       "taxYear": 2025,
       "sourceAuthority": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/ohio_individual/individual/2025/1040-bundle-original-fi.pdf",
       "specPath": "spec/state/oh-official-physical-candidates.yaml",
+      "enginePath": null,
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": false,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing engine implementation",
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "state/oh-ordinary-interest-retirement-official-review",
+      "jurisdiction": "state",
+      "taxYear": 2025,
+      "sourceAuthority": "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf",
+      "specPath": "spec/state/oh-ordinary-interest-retirement-official-review.yaml",
+      "enginePath": null,
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": false,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing engine implementation",
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "state/oh-ordinary-multiple-w2-official-review",
+      "jurisdiction": "state",
+      "taxYear": 2025,
+      "sourceAuthority": "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf",
+      "specPath": "spec/state/oh-ordinary-multiple-w2-official-review.yaml",
       "enginePath": null,
       "packetPath": null,
       "specExists": true,
@@ -20452,6 +20702,26 @@
       ]
     },
     {
+      "key": "state/oh-saved-input-reopen",
+      "jurisdiction": "state",
+      "taxYear": 2025,
+      "sourceAuthority": "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf",
+      "specPath": "spec/state/oh-saved-input-reopen.yaml",
+      "enginePath": null,
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": false,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing engine implementation",
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "state/oh-schedule-adjustments",
       "jurisdiction": "state",
       "taxYear": 2025,
@@ -20834,6 +21104,25 @@
       "knownGaps": []
     },
     {
+      "key": "state/oh-sd-100-district-register",
+      "jurisdiction": "state",
+      "taxYear": 2025,
+      "sourceAuthority": "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf",
+      "specPath": "spec/state/oh-sd-100-district-register.yaml",
+      "enginePath": "src/engine/state/oh-sd-100-district-register.ts",
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "state/oh-sd-100-federal-schedule-a",
       "jurisdiction": "state",
       "taxYear": 2025,
@@ -21001,6 +21290,26 @@
       "taxYear": 2025,
       "sourceAuthority": "spec/state/oh-input-adapter.yaml",
       "specPath": "spec/state/oh-source-material-equality.yaml",
+      "enginePath": null,
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": false,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing engine implementation",
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "state/oh-w2-box12-retirement-codes",
+      "jurisdiction": "state",
+      "taxYear": 2026,
+      "sourceAuthority": "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf",
+      "specPath": "spec/state/oh-w2-box12-retirement-codes.yaml",
       "enginePath": null,
       "packetPath": null,
       "specExists": true,
@@ -21944,6 +22253,45 @@
       "efileBusinessRuleCoverageExists": true,
       "status": "supported",
       "knownGaps": []
+    },
+    {
+      "key": "state/pa-local-eit-final-return",
+      "jurisdiction": "state",
+      "taxYear": 2025,
+      "sourceAuthority": "https://dced.pa.gov/download/gclgs-32-1-2024f-pdf/?wpdmdl=57777",
+      "specPath": "spec/state/pa-local-eit-final-return.yaml",
+      "enginePath": "src/engine/state/pa-local-eit-final-return.ts",
+      "packetPath": "src/pdf/fill-pa-local-eit-final-return.ts",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "state/pa-local-eit-register",
+      "jurisdiction": "state",
+      "taxYear": null,
+      "sourceAuthority": null,
+      "specPath": null,
+      "enginePath": "src/engine/state/pa-local-eit-register.ts",
+      "packetPath": null,
+      "specExists": false,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": false,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing spec coverage",
+        "Missing packet generation or inclusion rule",
+        "Missing complete spec-linked regression coverage",
+        "Missing e-file and business-rule validation coverage"
+      ]
     },
     {
       "key": "state/pa-married-child-local-official-review",

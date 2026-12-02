@@ -20,6 +20,7 @@ import { assertClaimOfRightStateMethod } from "@/engine/forms/claim-of-right";
 import { canUseOhioEstimatesForScheduleA, canUsePennsylvaniaPaymentsForScheduleA } from "@/engine/forms/state-tax-payment-year";
 import { buildOhioResidentReturnInput } from "@/engine/state/oh-input-adapter";
 import { calculateOhioResidentReturn } from "@/engine/state/oh-return";
+import { lookupOhio2025RegisteredDistrict } from "@/engine/state/oh-sd-100-district-register";
 import { buildGuidedOhioOverlay, buildGuidedStateOriginals, readGuidedPAMarriedDraft, tryBuildGuidedOhioStandaloneSchoolPreviewInput } from "./guided-state-engine-inputs";
 import { buildGuidedOhioPaymentFacts, guidedOhioScheduleAPaymentClaim } from "./guided-ohio-payment-facts";
 import { buildGuidedOhioSchoolScheduleAOriginals, guidedOhioSchoolScheduleAPaymentClaim } from "./guided-ohio-school-district-facts";
@@ -394,11 +395,14 @@ function runGuidedPreview(state: GuidedFlowState | null | undefined, onBlocked: 
           const ohio = calculateOhioResidentReturn(replayed?.adapted??buildOhioResidentReturnInput(currentOriginals,result,buildGuidedOhioOverlay(currentOriginals,state,result.taxExemptInterest)));
           const oh=ohio.it1040,sd=ohio.sd100,source=ohio.schoolDistrictSource,schoolPacket=currentOriginals.ohioSchoolDistrict;
           if(currentOriginals.ohioSchoolDistrict&&(!sd||!source))throw new Error('Actual required school district result is unavailable.');
-          if(sd&&source&&(source.district.districtNumber!=='0302'||!schoolPacket))throw new Error('Verified finite school district review context is unavailable.');
+          // Spec: state/oh-sd-100-district-register.yaml#guided-preview. The one page-3 column, or the non-taxing residence.
+          const column=source?(source.district??source.districts?.[0]):undefined,detail=sd?.districtDetails[0];
+          const shown=schoolPacket?lookupOhio2025RegisteredDistrict(column?.districtNumber??schoolPacket.residence.lookup.districtCode):undefined;
+          if(sd&&source&&(!schoolPacket||!shown||(source.districts?.length??0)>1||(column?(!detail||detail.districtNumber!==shown.code):sd.districtDetails.length!==0)))throw new Error('Verified finite school district review context is unavailable.');
           stateResult = { stateCode, stateName: "Ohio", stateTax: oh.line13_totalLiability,
             refund: oh.line26_refund, balanceDue: oh.line22_totalAmountDue, totalPayments: oh.line17_totalPayments,
-            ...(sd&&source&&schoolPacket?{schoolDistrict:{districtCode:'0302',districtName:'Hillsdale LSD',taxYear:schoolPacket.taxYear,taxType:'earned_income' as const,
-              earnedIncome:source.residentIncome.line33.toString(),tax:sd.line10_totalLiability.toString(),withholding:sd.line11_sdWithholding.toString(),
+            ...(sd&&source&&schoolPacket&&shown?{schoolDistrict:{districtCode:shown.code,districtName:shown.name,taxYear:schoolPacket.taxYear,taxType:shown.taxing?shown.taxType:'none' as const,
+              earnedIncome:(detail?.taxBase??new Decimal(0)).toString(),tax:sd.line10_totalLiability.toString(),withholding:sd.line11_sdWithholding.toString(),
               estimatedPayments:schoolPacket.payments.account.estimatedPaymentsCredited,priorCredit:schoolPacket.payments.account.priorCreditApplied,totalPayments:sd.line13_totalPayments.toString(),
               overpayment:sd.line19_overpayment.toString(),outgoingCarryforward:sd.line20_creditCarryforward.toString(),refund:sd.line21_refund.toString(),amountOwed:sd.line18_totalAmountDue.toString()}}: {}) };
         } else {

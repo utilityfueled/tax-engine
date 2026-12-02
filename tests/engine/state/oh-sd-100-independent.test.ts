@@ -61,10 +61,14 @@ const sourceCases: [string,(p:Packet)=>void][]=[
  ['missing W2 original',p=>{Reflect.deleteProperty(schoolW2(p),'stateLocalSources');bind(p);}],
  ['IT penalty cannot be hidden by school refund',p=>{schoolW2(p).stateTaxWithheld='0';first(schoolW2Packet(p).stateRows).withheld='0';bind(p);}],
  ['missing W2 source coverage',p=>{p.ohioSchoolDistrict.w2Sources=[];}],
- ['school cents not whole',p=>{local(p).withheld='1100.50';schoolW2(p).localTaxWithheld='1100.50';bind(p);}],
  ['source unknown is not actualzero',p=>{Reflect.set(local(p),'withheld',undefined);bind(p);}],
 ];
 it.each(sourceCases)('OH SD distinct rejects source contradiction %s',(_name,mutate)=>{const p=fixture();mutate(p);rejects(p);});
+// Spec: state/oh-sd-100-district-register.yaml#withholding-cents. A half-cent school row rounds half-up (booklet p.5).
+it('OH SD distinct rounds school withholding cents half-up',()=>{
+ const p=fixture();local(p).withheld='1100.50';schoolW2(p).localTaxWithheld='1100.50';bind(p);
+ expect(canonical(p).sd100?.line11_sdWithholding.toString()).toBe('1101');
+});
 const retainedCases: [string,unknown][]=[
  ['form4797',{netSection1231GainOrLoss:'0',nonrecapturedNetSection1231Losses:'0',propertySales:[]}],
  ['homeSales',[{accountHolder:'primary',salePrice:'100',purchasePrice:'100',daysOwned:730,daysUsedAsResidence:730,usedExclusionInPrior2Years:false}]],
