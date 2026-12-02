@@ -35,6 +35,52 @@ lines:
       1040 nonresident: line 1 60000, Schedule of Adjustments line 14 60000,
       Ohio AGI 0, tax 0, line 14 withholding 2001, refund 2001.
     testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2025 case B: PA-40 taxes all wages and Ohio refunds its erroneous withholding"
+  - line: "pair-two-ohio-employers-2025"
+    description: "PA resident with two Ohio jobs, only one withholding Ohio tax (PR #14 review)"
+    formula: |
+      Full-year PA resident, two ordinary C-corporation employers, all services
+      in Ohio all year. Employer A: Box 1 60000.25, OH row 60000.25/2000.60,
+      PA row 60000.25/0. Employer B: Box 1 10000.00, OH row 10000.00/0, PA row
+      10000.00/0. Ohio 2025 IT 1040 booklet printed page 20: Schedule of
+      Adjustments line 14 deducts the compensation earned in Ohio while a PA
+      resident, which is every reciprocal job, not only jobs with Ohio
+      withholding. Ohio IT 1040 nonresident: line 1 70000.25 reported 70000,
+      line 14 deduction 70000 (both jobs, rounded once), Ohio AGI 0, tax 0,
+      line 14 withholding 2000.60 reported 2001 (employer A only), refund 2001.
+      PA-40 resident: line 1a 70000.25 reported 70000, tax 70000 x 3.07% =
+      2149.00, PA withholding 0, Schedule G-L credit 0. REV-1630 interest:
+      90% x 2149 / 4 = 483.525 per installment x (365 + 304 + 212 + 90) days
+      x 0.000192 daily rate = 90.14, printed 90 (as pa-compensation-unchanged
+      in pa-reciprocal-ohio-refund.yaml); total due 2239. The PA proof covers both
+      originals; employer B's employee and ownership facts are verified even
+      though B withheld nothing, and B's proof records zero Ohio withholding.
+      The PA history row for OH records withholding 2000.60 and Ohio tax 0.
+    testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2025: Ohio line 14 deducts both Ohio jobs and Ohio refunds only employer A withholding"
+  - line: "pair-two-ohio-employers-2025-rejections"
+    description: "Dropping the zero-withholding employer or its facts rejects"
+    formula: |
+      The previous calculator selected proofs by positive withholding and so
+      accepted a 60000 line 14 and rejected 70000. Now line 14 of 60000
+      rejects; a missing proof for employer B rejects; B with unknown employee
+      compensation, unknown ownership or a 20%-or-more pass-through owner
+      rejects; a B proof claiming 0.01 of Ohio withholding rejects. The Ohio
+      return without employer B's own entity, service and payroll originals
+      rejects.
+    testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2025: rejects the 60000 line 14 that dropped employer B, and verifies B employee and ownership facts"
+  - line: "pair-two-pa-employers-2025-mirror"
+    description: "Mirror: Ohio resident with two PA jobs, only one withholding PA tax"
+    formula: |
+      Full-year Ohio resident. Employer A is pair-2b-2025 (35000 for PA
+      services, OH 600, PA 1074.50 in error). Employer B: 10000.00 for PA
+      services, OH and PA rows withholding 0. The PA reciprocal exclusion
+      selects payroll segments by PA-service compensation, not by withholding,
+      so both jobs need segment proof: excluded 45000, PA-40 line 1a 0, tax 0,
+      line 13 1074.50 reported 1075, refund 1075; B's refund status is
+      not_requested. Dropping B's segment proof rejects. The 2026 Ohio-side
+      PA refund proof only gates withholding (the Ohio resident is taxed on all
+      wages), so no Ohio amount depends on the selection. Ohio tax on 45000 is
+      history only: exemption 2150, 342 + 2.75% x (42850 - 26050) = 804.
+    testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2025 mirror: the Ohio resident PA-40 excludes both PA jobs, including the one that withheld no PA tax"
   - line: "pair-1a-2025"
     description: "PA resident working in Ohio, PA withheld correctly (2025)"
     formula: |

@@ -7,7 +7,7 @@ import type { TaxReturnResult } from '@/models/outputs.js';
 import type { OhioResidentReturnInput } from './oh-return.js';
 import type { OhioResidencyFacts } from '@/models/ohio-residency.js';
 import { ohioNrcCategories } from '@/models/ohio-residency.js';
-import { OhioReciprocalWageSourcesSchema } from '@/models/ohio-reciprocal-wage-sources.js';
+import { Ohio2025ReciprocalWageSourcesSchema } from '@/models/ohio-reciprocal-wage-sources.js';
 import { calculateW2StateLocalSources } from '@/engine/forms/w2-state-local.js';
 import { calculateOhioITNRC } from './oh-it-nrc.js';
 import { buildOhioPaymentSource } from './oh-payment-source.js';
@@ -58,54 +58,67 @@ export function calculateOhioReciprocalWageSource(input:TaxYearInput,result:TaxR
 /** Return the freshly validated payment projection for the current Ohio adapter invocation. */
 export function calculateOhioReciprocalWageSourceWithPayment(taxInput:TaxYearInput,result:TaxReturnResult,facts:OhioResidencyFacts) {
   const {scheduleBPartThree:_disclosure,...input}=taxInput;
-  const parsed=OhioReciprocalWageSourcesSchema.safeParse(facts.reciprocalWageSources);
+  const parsed=Ohio2025ReciprocalWageSourcesSchema.safeParse(facts.reciprocalWageSources);
   if(!parsed.success)fail('complete confirmed current ordinary employee originals required');
-  const source=parsed.data,person=input.taxpayer.primary,owner=facts.owners[0],w2=input.w2s[0];
-  if(input.taxpayer.taxYear!==2025||result.taxYear!==2025||facts.taxYear!==2025||input.taxpayer.filingStatus!=='single'||input.taxpayer.spouse||facts.owners.length!==1||owner?.accountHolder!=='primary'||owner.status!=='nonresident'||input.w2s.length!==1||!w2)fail('only current2025 single primary full-year PA employee admitted');
+  const source=parsed.data,person=input.taxpayer.primary,owner=facts.owners[0];
+  // Spec: state/pa-oh-reciprocal-pairs.yaml#pair-two-ohio-employers-2025. Every current W-2 is one employer with its own
+  // originals, including an employer that withheld no Ohio tax: its Ohio compensation is still reciprocity wages.
+  const employers=[{w2Index:0,originalW2:source.originalW2,employerEntityOriginal:source.employerEntityOriginal,serviceOriginal:source.serviceOriginal,payrollRows:source.payrollRows},...(source.additionalEmployers??[])];
+  if(input.taxpayer.taxYear!==2025||result.taxYear!==2025||facts.taxYear!==2025||input.taxpayer.filingStatus!=='single'||input.taxpayer.spouse||facts.owners.length!==1||owner?.accountHolder!=='primary'||owner.status!=='nonresident'||input.w2s.length!==employers.length||employers.some((employer,index)=>employer.w2Index!==index))fail('only current2025 single primary full-year PA employee admitted, with one employer original per current W2 in order');
   if(facts.businessSources||facts.allFederalSourcesIncludedConfirmed!==true||facts.noBusinessIncomeConfirmed!==true)fail('complete nonbusiness income inventory required');
   if(source.sourceTaxYear!==2025||source.accountHolder!=='primary')fail('current2025 primary employee source required');
-  if(digest(source.originalTaxpayer)!==digest({firstName:person.firstName,lastName:person.lastName,ssn:person.ssn})||digest(source.originalW2)!==digest(w2)||w2.accountHolder!=='primary'||w2.taxYear!==2025)fail('current actual full W2 owner year or identity differs');
-  const actual=calculateW2StateLocalSources(input,0,w2.stateLocalSources);
-  const ohio=actual.stateRows.find(row=>row.state==='OH'),pa=actual.stateRows.find(row=>row.state==='PA');
-  // The original-row validator already requires finite nonnegative source strings.
-  // PA cash remains separate; this finite method admits at most two significant decimal places.
-  if(actual.stateRows.length!==2||!ohio||!pa||actual.localRows.length||pa.withheld.decimalPlaces()>2||!ohio.wages.eq(w2.wages)||!pa.wages.eq(w2.wages))fail('complete actual PA/OH wage rows and no local reporting required');
+  if(digest(source.originalTaxpayer)!==digest({firstName:person.firstName,lastName:person.lastName,ssn:person.ssn}))fail('current actual full W2 owner year or identity differs');
   const nonwageArrays=['form1099Int','form1099Div','form1099B','form1099DA','form1099Nec','form1099Misc','form1099G','form1099OID','formW2G','form1099K','form1099C','form1099Q','form1099R','form1099SA','formSSA1099','formRRB1099','scheduleK1','scheduleK1Form1041','rentalProperties','homeSales','form6252','form8814','form8824','savingsBondRedemptions'] as const;
   if(nonwageArrays.some(key=>(input[key]?.length??0)>0)||input.scheduleC||input.scheduleF||input.netOperatingLoss||input.form172||input.cryptoIncome||input.form4797||input.form6781||input.form4137||input.form8919||input.socialSecurityLumpSumElection||input.royaltyPropertySources||input.adjustments)fail('retained other income originals need their separate source composition even when zero or cancelling');
   if(Object.entries(input).some(([key,value])=>/^(?:form|schedule)/.test(key)&&value!==undefined&&value!==null&&(!Array.isArray(value)||value.length>0)))fail('other retained form or schedule originals require separate composition');
-  if(w2.militaryService||!/^\d{9}$/.test(tin(w2.employer.ein)))fail('actual ordinary employer TIN and nonspecial services required');
-  for(const key of ['federalWithheld','socialSecurityWages','socialSecurityWithheld','medicareWages','medicareWithheld'] as const){
-    const value=w2[key];if(value===undefined||!new Decimal(value).isFinite()||new Decimal(value).isNegative())fail('actual modeled original W2 boxes including known zero are required');
-  }
-  for(const key of ['socialSecurityTips','allocatedTips','box10DependentCareBenefits','box12CodeW','box12CodeD','box12CodeE','box12CodeF','box12CodeG','box12CodeH','box12CodeS','box12CodeAA','box12CodeBB','box12CodeEE','box12CodeT'] as const){
-    const value=w2[key];if(value===undefined||!new Decimal(value).isZero())fail('actual all-box known zero and ordinary compensation classification required');
-  }
-  if(w2.box12CodeQ!==undefined&&new Decimal(w2.box12CodeQ).gt(0))fail('reported combat pay requires its separate military compensation method');
-  if((w2.box12CodeP!==undefined&&!new Decimal(w2.box12CodeP).isZero())||w2.box12CodeTP!==undefined||w2.box12CodeTT!==undefined||(w2.treasuryTippedOccupationCodes?.length??0)>0)fail('special compensation needs its separate source method');
-  if(!result.totalIncome.eq(w2.wages)||!result.totalWages.eq(w2.wages)||!result.agi.eq(w2.wages)||!result.adjustmentsToIncome.isZero())fail('actual complete federal wage and adjustment totals differ');
-  const domicile=source.domicileOriginal,entity=source.employerEntityOriginal,services=source.serviceOriginal;
+  const domicile=source.domicileOriginal;
   const periods=owner.periods;
-  if(domicile.sourceTaxYear!==2025||domicile.accountHolder!=='primary'||domicile.domicileState!=='PA'||services.sourceTaxYear!==2025||services.accountHolder!=='primary'||entity.sourceTaxYear!==2025||entity.entityType!=='c_corporation')fail('actual primary ordinary corporation and reciprocal domicile proof required');
+  if(domicile.sourceTaxYear!==2025||domicile.accountHolder!=='primary'||domicile.domicileState!=='PA')fail('actual primary ordinary corporation and reciprocal domicile proof required');
   if(periods.length!==1||periods[0]?.from!=='2025-01-01'||periods[0]?.to!=='2025-12-31'||periods[0]?.domicileState!=='PA'||domicile.from!=='2025-01-01'||domicile.to!=='2025-12-31'||identity(domicile.name)!==identity(person.firstName+' '+person.lastName)||tin(domicile.ssn)!==tin(person.ssn))fail('complete actual current PA domicile originals differ');
-  for(const original of [entity,services])if(original.from!=='2025-01-01'||original.to!=='2025-12-31'||tin(original.employerTin)!==tin(w2.employer.ein))fail('complete full-year employer identity and ordinary services required');
-  if(identity(entity.employerName)!==identity(w2.employer.name))fail('current actual employer entity differs');
   const paymentOriginal = input.ohioPayments;
   const payments = buildOhioPaymentSource(input, paymentOriginal);
   if(payments.facts.remainingTaxPayment.status!=='no_remaining_tax'||payments.facts.paymentRows.length||!payments.estimatedPayments.isZero()||!payments.useTax.isZero()||!payments.creditCarryforward.isZero()||!payments.donations.isZero()||!payments.latePaymentInterest.isZero())fail('actual zero remaining-tax and complete account/refund elections required');
-  for(const original of [domicile,entity,services])if(day(original.documentDate)>day(payments.asOfDate)||day(original.documentDate)<day('2025-01-01'))fail('actual documentary evidence must exist by current as-of');
-  const values=[w2.wages,ohio.withheld.toFixed(),services.totalCompensation,...source.payrollRows.flatMap(row=>[row.wages,row.ohioWithheld])];
+  if(day(domicile.documentDate)>day(payments.asOfDate)||day(domicile.documentDate)<day('2025-01-01'))fail('actual documentary evidence must exist by current as-of');
+  const values=employers.flatMap(employer=>[employer.serviceOriginal.totalCompensation,...employer.payrollRows.flatMap(row=>[row.wages,row.ohioWithheld])]).concat(input.w2s.map(w2=>w2.wages));
   const integerDigits=Math.max(...values.map(v=>v.split('.')[0]?.length??1)),scale=Math.max(...values.map(v=>v.split('.')[1]?.length??0));
-  const D=Decimal.clone({precision:Math.max(100,integerDigits+scale+String(source.payrollRows.length).length+32)});
-  let wages=new D(0),withheld=new D(0),next=day('2025-01-01');const ids=new Set<string>(),documents=new Set<string>();
-  for(const row of [...source.payrollRows].sort((a,b)=>a.servicePeriodFrom.localeCompare(b.servicePeriodFrom))){
-    const id=identity(row.sourceId),document=identity(row.sourceReference);
-    if(ids.has(id)||documents.has(document))fail('duplicated actual payroll identity');ids.add(id);documents.add(document);
-    const from=day(row.servicePeriodFrom),to=day(row.servicePeriodTo),paid=day(row.paymentDate);
-    if(row.sourceTaxYear!==2025||row.accountHolder!=='primary'||row.serviceState!=='OH')fail('actual payroll owner year and Ohio services required');
-    if(from!==next||to<from||row.servicePeriodTo>'2025-12-31'||row.paymentDate<'2025-01-01'||row.paymentDate>'2025-12-31'||paid<from||paid<to||tin(row.employerTin)!==tin(w2.employer.ein))fail('actual unique payroll periods dates and employer must reconcile');
-    next=to+86400000;wages=wages.plus(row.wages);withheld=withheld.plus(row.ohioWithheld);
+  const D=Decimal.clone({precision:Math.max(100,integerDigits+scale+String(employers.reduce((n,employer)=>n+employer.payrollRows.length,0)).length+32)});
+  let wages=new D(0),withheld=new D(0),boxOne=new D(0);const ids=new Set<string>(),documents=new Set<string>(),employerTins=new Set<string>();
+  for(const employer of employers){
+    const w2=input.w2s[employer.w2Index];
+    if(!w2||digest(employer.originalW2)!==digest(w2)||w2.accountHolder!=='primary'||w2.taxYear!==2025)fail('current actual full W2 owner year or identity differs');
+    const actual=calculateW2StateLocalSources(input,employer.w2Index,w2.stateLocalSources);
+    const ohio=actual.stateRows.find(row=>row.state==='OH'),pa=actual.stateRows.find(row=>row.state==='PA');
+    // The original-row validator already requires finite nonnegative source strings.
+    // PA cash remains separate; this finite method admits at most two significant decimal places.
+    if(actual.stateRows.length!==2||!ohio||!pa||actual.localRows.length||pa.withheld.decimalPlaces()>2||!ohio.wages.eq(w2.wages)||!pa.wages.eq(w2.wages))fail('complete actual PA/OH wage rows and no local reporting required');
+    if(w2.militaryService||!/^\d{9}$/.test(tin(w2.employer.ein)))fail('actual ordinary employer TIN and nonspecial services required');
+    if(employerTins.has(tin(w2.employer.ein)))fail('each current W2 must be a distinct actual employer');employerTins.add(tin(w2.employer.ein));
+    for(const key of ['federalWithheld','socialSecurityWages','socialSecurityWithheld','medicareWages','medicareWithheld'] as const){
+      const value=w2[key];if(value===undefined||!new Decimal(value).isFinite()||new Decimal(value).isNegative())fail('actual modeled original W2 boxes including known zero are required');
+    }
+    for(const key of ['socialSecurityTips','allocatedTips','box10DependentCareBenefits','box12CodeW','box12CodeD','box12CodeE','box12CodeF','box12CodeG','box12CodeH','box12CodeS','box12CodeAA','box12CodeBB','box12CodeEE','box12CodeT'] as const){
+      const value=w2[key];if(value===undefined||!new Decimal(value).isZero())fail('actual all-box known zero and ordinary compensation classification required');
+    }
+    if(w2.box12CodeQ!==undefined&&new Decimal(w2.box12CodeQ).gt(0))fail('reported combat pay requires its separate military compensation method');
+    if((w2.box12CodeP!==undefined&&!new Decimal(w2.box12CodeP).isZero())||w2.box12CodeTP!==undefined||w2.box12CodeTT!==undefined||(w2.treasuryTippedOccupationCodes?.length??0)>0)fail('special compensation needs its separate source method');
+    const entity=employer.employerEntityOriginal,services=employer.serviceOriginal;
+    if(services.sourceTaxYear!==2025||services.accountHolder!=='primary'||entity.sourceTaxYear!==2025||entity.entityType!=='c_corporation')fail('actual primary ordinary corporation and reciprocal domicile proof required');
+    for(const original of [entity,services])if(original.from!=='2025-01-01'||original.to!=='2025-12-31'||tin(original.employerTin)!==tin(w2.employer.ein))fail('complete full-year employer identity and ordinary services required');
+    if(identity(entity.employerName)!==identity(w2.employer.name))fail('current actual employer entity differs');
+    for(const original of [entity,services])if(day(original.documentDate)>day(payments.asOfDate)||day(original.documentDate)<day('2025-01-01'))fail('actual documentary evidence must exist by current as-of');
+    let employerWages=new D(0),employerWithheld=new D(0),next=day('2025-01-01');
+    for(const row of [...employer.payrollRows].sort((a,b)=>a.servicePeriodFrom.localeCompare(b.servicePeriodFrom))){
+      const id=identity(row.sourceId),document=identity(row.sourceReference);
+      if(ids.has(id)||documents.has(document))fail('duplicated actual payroll identity');ids.add(id);documents.add(document);
+      const from=day(row.servicePeriodFrom),to=day(row.servicePeriodTo),paid=day(row.paymentDate);
+      if(row.sourceTaxYear!==2025||row.accountHolder!=='primary'||row.serviceState!=='OH')fail('actual payroll owner year and Ohio services required');
+      if(from!==next||to<from||row.servicePeriodTo>'2025-12-31'||row.paymentDate<'2025-01-01'||row.paymentDate>'2025-12-31'||paid<from||paid<to||tin(row.employerTin)!==tin(w2.employer.ein))fail('actual unique payroll periods dates and employer must reconcile');
+      next=to+86400000;employerWages=employerWages.plus(row.wages);employerWithheld=employerWithheld.plus(row.ohioWithheld);
+    }
+    if(next!==day('2026-01-01')||!employerWages.eq(w2.wages)||!employerWages.eq(services.totalCompensation)||!employerWithheld.eq(ohio.withheld.toFixed()))fail('complete actual payroll wages and withholding do not reconcile original W2');
+    wages=wages.plus(employerWages);withheld=withheld.plus(employerWithheld);boxOne=boxOne.plus(w2.wages);
   }
-  if(next!==day('2026-01-01')||!wages.eq(w2.wages)||!wages.eq(services.totalCompensation)||!withheld.eq(ohio.withheld.toFixed()))fail('complete actual payroll wages and withholding do not reconcile original W2');
+  if(!result.totalIncome.eq(boxOne)||!result.totalWages.eq(boxOne)||!result.agi.eq(boxOne)||!result.adjustmentsToIncome.isZero())fail('actual complete federal wage and adjustment totals differ');
   for(const category of ohioNrcCategories){const amount=owner.amounts?.[category];if(!amount||!new D(amount.federalAmount).eq(category==='wages'?wages:0)||!new D(amount.residentAmount).isZero()||!new D(amount.nonresidentOhioAmount).eq(category==='wages'?wages:0))fail('actual raw owner income and Ohio services allocation differs');}
   if((owner.stateAdditions?.length??0)||(owner.stateDeductions?.length??0))fail('other actual state adjustment originals require separate classification');
   const reported=wages.toDecimalPlaces(0,D.ROUND_HALF_UP).toFixed(0),reportedWithholding=withheld.toDecimalPlaces(0,D.ROUND_HALF_UP).toFixed(0);

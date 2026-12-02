@@ -10,7 +10,7 @@ import { calculatePAReciprocalCompensation } from '@/engine/state/pa-reciprocity
 import { TaxYearInputSchema, type TaxYearInput } from '@/models/inputs.js';
 import {
   addPennsylvaniaRowToOhio2026Reciprocal, federalOriginals, ohio2026PaReciprocalCommuter, ohioResidentPennsylvaniaCommuter2025,
-  ohioResidentPennsylvaniaCommuterPair2026, ohioToPennsylvaniaMover2025, ohioToPennsylvaniaMover2026, paMoverFromOriginals, paOhioToPennsylvaniaMover2025, paResidentFromOriginals, paResidentOhioCommuter2025, paResidentOhioCommuter2026,
+  ohioResidentPennsylvaniaCommuterPair2026, ohioToPennsylvaniaMover2025, paOhioResidentTwoPennsylvaniaEmployers2025, paResidentTwoOhioEmployers2025, ohioToPennsylvaniaMover2026, paMoverFromOriginals, paOhioToPennsylvaniaMover2025, paResidentFromOriginals, paResidentOhioCommuter2025, paResidentOhioCommuter2026,
 } from '../../fixtures/pa-oh-reciprocal-pairs.js';
 
 beforeEach(() => vi.setSystemTime(new Date(2027, 2, 2, 12)));
@@ -23,17 +23,19 @@ const stable = (value: unknown): string => JSON.stringify(value, (_key, child: u
 interface Claimed { paWages: string; paWithholding: string; paResidentCredit: string; ohioWages: string; ohioWithholding: string; ohioResidentCredit: string }
 /** Scenario 3: both returns tie to the same original Box 1 and Box 16 rows; each state claims only its own Box 17 rows. */
 function reconcile(paInput: TaxYearInput, ohioInput: TaxYearInput, claimed: Claimed) {
-  const [paW2] = paInput.w2s, [ohioW2] = ohioInput.w2s;
-  expect(paInput.w2s).toHaveLength(1);
-  expect(ohioInput.w2s).toHaveLength(1);
-  expect(stable(paW2)).toBe(stable(ohioW2));
+  expect(paInput.w2s.length).toBeGreaterThan(0);
+  expect(paInput.w2s).toHaveLength(ohioInput.w2s.length);
+  paInput.w2s.forEach((paW2, index) => expect(stable(paW2)).toBe(stable(ohioInput.w2s[index])));
   // Same federal originals once each state's own packets are set aside.
   const federalOnly = (input: TaxYearInput) => Object.fromEntries(Object.entries(TaxYearInputSchema.parse(input)).filter(([key]) => !/^(ohio|pa[A-Z])/.test(key)));
   expect(stable(federalOnly(paInput))).toBe(stable(federalOnly(ohioInput)));
-  if (!paW2?.stateLocalSources) throw new Error('Fictional W-2 state rows required');
-  const rows = calculateW2StateLocalSources(paInput, 0, paW2.stateLocalSources).stateRows;
+  // Every original's rows, so a second employer that withheld nothing still counts toward the wages.
+  const rows = paInput.w2s.flatMap((w2, index) => {
+    if (!w2.stateLocalSources) throw new Error('Fictional W-2 state rows required');
+    return calculateW2StateLocalSources(paInput, index, w2.stateLocalSources).stateRows;
+  });
   const sum = (state: string, key: 'wages' | 'withheld') => rows.filter(row => row.state === state).reduce((total, row) => total.plus(row[key]), new Decimal(0));
-  const box1 = whole(new Decimal(paW2.wages));
+  const box1 = whole(paInput.w2s.reduce((total, w2) => total.plus(w2.wages), new Decimal(0)));
   // Wages: each return reports all of Box 1 (resident) or the matching Box 16 row (nonresident), never an invented amount.
   expect([box1, whole(sum('PA', 'wages')), '0']).toContain(claimed.paWages);
   expect([box1, whole(sum('OH', 'wages'))]).toContain(claimed.ohioWages);
@@ -112,6 +114,71 @@ describe('Scenario 1: full-year PA resident working in Ohio', () => {
     expect(ohioResult.refund.toFixed()).toBe('0');
     reconcile(pa.input, ohio.input, { ...paClaimed(paResult), ohioWages: ohioResult.federalAgi.toFixed(), ohioWithholding: ohioResult.withholding.toFixed(),
       ohioResidentCredit: ohioResult.residentCredit?.toFixed() ?? '0' });
+  });
+});
+
+describe('Two employers, only one withholding the other state (PR #14 review)', () => {
+  it('2025: Ohio line 14 deducts both Ohio jobs and Ohio refunds only employer A withholding', () => {
+    const { ohio, pa } = paResidentTwoOhioEmployers2025();
+    const paResult = pa2025(pa), ohioResult = ohio2025(ohio.input);
+    // PA-40: 70000.25 reported 70000, tax 2149, no PA withholding, no G-L credit, REV-1630 interest 90, due 2239.
+    expect([paResult.pa40.compensation, paResult.pa40.taxLiability, paResult.pa40.stateWithholding, paResult.pa40.residentCredit,
+      paResult.rev1630.totalInterest, paResult.pa40.totalAmountDue].map(value => value.toFixed())).toEqual(['70000', '2149', '0', '0', '90', '2239']);
+    const refund = paResult.reciprocalOhioRefund;
+    expect([refund?.ohioReciprocityWages, refund?.ohioWithholding, refund?.expectedOhioRefund, refund?.ohioTax].map(value => value?.toFixed()))
+      .toEqual(['70000', '2000.6', '2001', '0']);
+    expect(refund?.coveredOriginalIndices).toEqual([0, 1]);
+    // Ohio IT 1040 nonresident: line 1 70000, Schedule of Adjustments line 14 70000, Ohio AGI 0, tax 0, withholding 2001 (A only), refund 2001.
+    expect([ohioResult.it1040.line1_federalAgi, ohioResult.scheduleOfAdjustments.line47_totalDeductions, ohioResult.it1040.line3_ohioAgi,
+      ohioResult.it1040.line10_taxAfterCredits, ohioResult.it1040.line14_ohioWithholding, ohioResult.it1040.line26_refund].map(value => value.toFixed()))
+      .toEqual(['70000', '70000', '0', '0', '2001', '2001']);
+    expect(refund?.expectedOhioRefund.toFixed()).toBe(ohioResult.it1040.line26_refund.toFixed());
+    expect(refund?.ohioReciprocityWages.toFixed()).toBe(ohioResult.scheduleOfAdjustments.line47_totalDeductions.toFixed());
+    reconcile(pa.input, ohio.input, { ...paClaimed(paResult), ohioWages: ohioResult.it1040.line1_federalAgi.toFixed(),
+      ohioWithholding: ohioResult.it1040.line14_ohioWithholding.toFixed(), ohioResidentCredit: ohioResult.scheduleOfCredits.line39_residentCredit.toFixed() });
+  });
+
+  it('2025: rejects the 60000 line 14 that dropped employer B, and verifies B employee and ownership facts', () => {
+    const claim = (edit: (packet: ReturnType<typeof paResidentTwoOhioEmployers2025>['pa']) => void) => {
+      const { pa } = paResidentTwoOhioEmployers2025();
+      edit(pa);
+      return () => pa2025(pa);
+    };
+    const proof = (packet: ReturnType<typeof paResidentTwoOhioEmployers2025>['pa']) => {
+      const source = packet.sources.otherStateTaxes.reciprocalOhioRefundSources;
+      if (!source) throw new Error('Fictional reciprocal proof required');
+      return source;
+    };
+    expect(claim(packet => { proof(packet).ohioRefundClaim.reciprocityWagesDeducted = '60000'; }))
+      .toThrow('Ohio Schedule of Adjustments line 14 must deduct the actual Ohio Box 16 wages in whole dollars');
+    expect(claim(packet => { proof(packet).originals.pop(); }))
+      .toThrow('every original with actual Ohio wages or withholding needs its proof, including one whose employer withheld no Ohio tax');
+    expect(claim(packet => { Object.assign(proof(packet).originals[1] ?? {}, { employeeCompensationOnlyConfirmed: null }); }))
+      .toThrow('confirm employee compensation for Ohio services earned while a PA resident');
+    expect(claim(packet => { Object.assign(proof(packet).originals[1] ?? {}, { employerOwnership: '' }); })).toThrow('the employer ownership fact is unknown');
+    expect(claim(packet => { Object.assign(proof(packet).originals[1] ?? {}, { employerOwnership: 'pass_through_owner_20_percent_or_more' }); }))
+      .toThrow('compensation from a pass-through entity owned 20% or more is not covered');
+    expect(claim(packet => { Object.assign(proof(packet).originals[1] ?? {}, { ohioWithheld: '0.01' }); }))
+      .toThrow('proof Ohio withholding must equal the actual Ohio Box 17 rows in cents');
+    // The Ohio return needs employer B's own originals too.
+    const { ohio } = paResidentTwoOhioEmployers2025();
+    delete (ohio.facts.reciprocalWageSources as { additionalEmployers?: unknown }).additionalEmployers;
+    expect(() => ohio2025(ohio.input)).toThrow('one employer original per current W2 in order');
+  });
+
+  it('2025 mirror: the Ohio resident PA-40 excludes both PA jobs, including the one that withheld no PA tax', () => {
+    const pa = paOhioResidentTwoPennsylvaniaEmployers2025();
+    const result = pa2025(pa);
+    // PA-40 nonresident: 35000 + 10000 reciprocal compensation excluded, line 1a 0, tax 0, line 13 1074.50 reported 1075, refund 1075.
+    expect([result.residencyStatus, result.pa40.compensation.toFixed(), result.pa40.taxLiability.toFixed(), result.pa40.stateWithholding.toFixed(),
+      result.refundDisposition.refund.toFixed()]).toEqual(['nonresident', '0', '0', '1075', '1075']);
+    const exclusion = calculatePAReciprocalCompensation(pa.input, pa.input.paResidencySources, pa.input.paReciprocitySources);
+    expect(exclusion.totalExcludedPACompensation.toFixed()).toBe('45000');
+    expect(exclusion.originals.map(original => original.refundSupportStatus)).toEqual(['complete', 'not_requested']);
+    // Employer B's PA services need their own segment proof even though B withheld nothing.
+    (pa.input.paReciprocitySources as { segments: unknown[] }).segments.pop();
+    expect(() => calculatePAReciprocalCompensation(pa.input, pa.input.paResidencySources, pa.input.paReciprocitySources))
+      .toThrow('complete reciprocal positive-service segment coverage required');
   });
 });
 

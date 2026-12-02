@@ -47,9 +47,12 @@ lines:
   - line: "ohio-refund-proof"
     description: "Complete original-bound proof of the Ohio refund claim"
     formula: |
-      Every original W-2 with a positive actual Ohio Box 17 row has exactly one
-      proof whose W-2 snapshot and exact-cent Ohio withholding match the
-      current original. The Ohio row wages cannot exceed the actual outside-PA
+      Every original W-2 with an actual Ohio row (positive Box 16 wages or
+      positive Box 17 withholding) has exactly one proof whose W-2 snapshot,
+      exact-cent Ohio withholding (zero when the employer withheld none),
+      employee-compensation fact and employer-ownership fact match the current
+      original. Line 14 deducts every proved original's Ohio compensation; only
+      withholding is refunded (see pa-oh-reciprocal-pairs.yaml#pair-two-ohio-employers-2025). The Ohio row wages cannot exceed the actual outside-PA
       payroll compensation for that W-2. The Ohio claim is an IT 1040
       nonresident return, filed or to be filed, reporting no other Ohio income,
       deducting the Ohio row wages rounded half-up to whole dollars on
@@ -65,8 +68,9 @@ lines:
       income return and PA Schedule G-L. A mover claiming a nonresident Ohio
       return, part-year residents of any other state pairing, statutory
       residents, spouses, unknown claim status, other Ohio income, a mismatched refund
-      or deduction, missing proof, a duplicate proof, or a proof for an
-      original without positive Ohio withholding all reject.
+      or deduction, missing proof (including for an Ohio-wage original whose
+      employer withheld nothing), a duplicate proof, a proof for an original
+      without an Ohio row, or a return with no Ohio withholding at all reject.
     testRef: "tests/engine/state/pa-reciprocal-ohio-refund.test.ts::rejects compensation and facts outside the reciprocal agreement"
   - line: "draft-2026"
     description: "The same method applies to the provisional 2026 draft"
