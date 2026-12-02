@@ -1052,7 +1052,7 @@ describe("guarded repeated provider executor", () => {
       "case-unsupported-final2026": { disposition: "abstain", reasonCode: "unsupported-scenario" },
       "case-explain-income-versus-agi": {
         answer: "The supplied audit entries distinguish total income, adjustments and AGI.",
-        engineValues: [{ id: "1040:9", value: "75000" }, { id: "1040:10", value: "2000" }, { id: "1040:11", value: "73000" }],
+        engineValues: [{ id: "1040:9", value: "75000" }, { id: "1040:10", value: "2000" }, { id: "1040:11a", value: "73000" }],
       },
       "case-reconcile-platform-crosswalk": {
         summary: "The signed crosswalk identifies overlapping receipts and the distinct total.", engineValues: [],

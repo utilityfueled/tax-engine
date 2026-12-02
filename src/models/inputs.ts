@@ -158,6 +158,7 @@ export const W2Schema = z.object({
   box12CodeW: optionalDecimal, // Box 12 code W employer and salary-reduction HSA contributions
   box12CodeP: nonnegativeDollarsAndCents.optional(), // Actual excludable moving reimbursements; absent stays unknown.
   box12CodeQ: nonnegativeDollarsAndCents.optional(), // Actual nontaxable combat pay; absent stays unknown.
+  box12CodeDD: nonnegativeDollarsAndCents.optional(), // Cost of employer-sponsored health coverage, for information only.
   box12CodeD: optionalDecimal, // Box 12 code D elective deferrals under section 401(k)
   box12CodeE: optionalDecimal, // Box 12 code E elective deferrals under section 403(b)
   box12CodeF: optionalDecimal, // Box 12 code F elective deferrals under section 408(k)(6) salary-reduction SEP

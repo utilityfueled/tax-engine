@@ -1,3 +1,4 @@
+import { ordinaryGovernmentUnemployment } from "../../fixtures/ordinary-government-unemployment.js";
 import { ordinaryClassroomSupplies } from "../../fixtures/ordinary-classroom-supplies.js";
 /** Spec: spec/federal/form-1040-ordinary-w2-candidate.yaml. */
 import { createHash } from "node:crypto";
@@ -5,8 +6,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { calculateFederalTax } from "@/engine/federal.js";
 import {
-  calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense,
+  calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense, calculateOrdinaryW2Form1040WithSaverCredit,
   calculateTwoOrdinaryW2Form1040, digestTwoOrdinaryW2Form1040Sources,
+  calculateOrdinaryW2WithUnemployment, digestOrdinaryUnemploymentSources,
   digestOrdinaryW2EducatorForm1040Sources, digestOrdinaryW2Form1040Sources,
 } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { StandardDeductionFactsSchema, TaxpayerSchema, TaxYearInputSchema, W2Schema } from "@/models/inputs.js";
@@ -56,6 +58,121 @@ function workpaper(current: ReturnType<typeof sources>, fullRefundRequested = fa
 }
 
 describe("Ordinary single W-2 Form 1040", () => {
+  it("reconciles the Saver's Credit through Schedule 3 to the refund", () => {
+    for (const year of [2025, 2026] as const) {
+      const base = sources(year, "2000");
+      const w2 = { ...base.w2, box12CodeD: "1000", socialSecurityWages: "36000", socialSecurityWithheld: "2232",
+        medicareWages: "36000", medicareWithheld: "522" };
+      const current = { ...base, w2 };
+      const { noOtherTaxDeductionsCreditsOrPaymentsConfirmed: _, ...originals } = workpaper(current, true);
+      const cutoff = `${year + 1}-04-14`;
+      const asOf = `${year + 1}-04-15`;
+      const saverCredit = { sourceReference: "Annual retirement and distribution records", notFullTimeStudentConfirmed: true,
+        noOtherRetirementOrAbleContributionsConfirmed: true, noAgiRestorationsConfirmed: true,
+        noCountableRecentDistributionsConfirmed: true, ordinaryUnextendedDueDateConfirmed: true,
+        distributionRecordsFrom: `${year - 2}-01-01`, distributionRecordsThrough: cutoff };
+      const traditional401k = { plan: "traditional-non-simple-401k", planSourceReference: "Plan annual statement",
+        totalElectiveDeferrals: "1000", onlyPlanConfirmed: true, noExcessOrCorrectiveDistributionsConfirmed: true };
+      const work = { ...originals, traditional401k, noOtherItemsExceptSaverCreditConfirmed: true, saverCredit };
+      const { form1040, schedule3, form8880 } = calculateOrdinaryW2Form1040WithSaverCredit(current, work, asOf);
+      expect(form8880.line12.toFixed()).toBe("100");
+      expect(schedule3.lines).toEqual({ "4": "100", "8": "100" });
+      expect(form1040.lines).toMatchObject({ "1a": "35000", "20": "100", "21": "100", "22": year === 2025 ? "1975" : "1923",
+        "25a": "2000", "34": year === 2025 ? "25" : "77", "35a": year === 2025 ? "25" : "77" });
+      expect(form1040.lines["37"]).toBeUndefined();
+      const capped = { ...current, w2: { ...w2, box12CodeD: "2200.50" } };
+      const withCap = calculateOrdinaryW2Form1040WithSaverCredit(capped, { ...work,
+        canonicalInputSha256: digestOrdinaryW2Form1040Sources(capped),
+        originalW2: { ...work.originalW2, record: capped.w2 },
+        traditional401k: { ...traditional401k, totalElectiveDeferrals: "2200.50" },
+      }, asOf);
+      expect(withCap.form8880.line6a.toFixed()).toBe("2000");
+      expect(withCap.form1040.lines["20"]).toBe("200");
+      expect(() => calculateOrdinaryW2Form1040WithSaverCredit(capped, work, asOf)).toThrow();
+      expect(() => calculateOrdinaryW2Form1040(current, work, asOf)).toThrow();
+      expect(() => calculateOrdinaryW2Form1040WithSaverCredit(current, work, `${year + 1}-04-13`)).toThrow();
+      for (const changes of [{ noAgiRestorationsConfirmed: false }, { notFullTimeStudentConfirmed: false },
+        { noCountableRecentDistributionsConfirmed: false }, { ordinaryUnextendedDueDateConfirmed: false },
+        { distributionRecordsFrom: `${year - 1}-01-01` }, { distributionRecordsThrough: `${year + 1}-04-13` }]) {
+        expect(() => calculateOrdinaryW2Form1040WithSaverCredit(current, { ...work, saverCredit: { ...saverCredit, ...changes } }, asOf)).toThrow();
+      }
+    }
+  });
+  it("checks alternative minimum tax and the computation worksheet for higher ordinary wages", () => {
+    for (const year of [2025, 2026] as const) {
+      const base = sources(year, "24000");
+      const current = { ...base, w2: { ...base.w2, wages: "130000", socialSecurityWages: "130000",
+        socialSecurityWithheld: "8060", medicareWages: "130000", medicareWithheld: "1885" } };
+      const work = workpaper(current, true);
+      const minimumTax = { sourceReference: "Payroll, option and prior-return reconciliation",
+        noOptionExerciseConfirmed: true, noOtherAmtAdjustmentsOrPreferencesConfirmed: true,
+        noSeparateForm6251CreditRequirementsConfirmed: true };
+      const projected = calculateOrdinaryW2Form1040(current, { ...work, minimumTax }, observed);
+      expect(projected.authority.regularTaxMethod).toBe("computation-worksheet");
+      expect(projected.lines).toMatchObject({ "1a": "130000", "15": year === 2025 ? "114250" : "113900",
+        "16": year === 2025 ? "20267" : "19934", "25a": "24000", "35a": year === 2025 ? "3733" : "4066" });
+      expect(() => calculateOrdinaryW2Form1040(current, work, observed)).toThrow();
+      for (const bad of [{ noOptionExerciseConfirmed: false }, { noOtherAmtAdjustmentsOrPreferencesConfirmed: false },
+        { noSeparateForm6251CreditRequirementsConfirmed: false }, { sourceReference: " " }]) {
+        expect(() => calculateOrdinaryW2Form1040(current, { ...work, minimumTax: { ...minimumTax, ...bad } }, observed)).toThrow();
+      }
+    }
+  });
+  it("retains box 1 wages for a confirmed traditional 401(k) deferral", () => {
+    for (const year of [2025, 2026] as const) {
+      const base = sources(year, "4400");
+      const w2 = { ...base.w2, wages: "55000", socialSecurityWages: "58000", socialSecurityWithheld: "3596",
+        medicareWages: "58000", medicareWithheld: "841", box12CodeD: "3000.00" };
+      const current = { ...base, w2 };
+      const facts = { plan: "traditional-non-simple-401k", planSourceReference: "Year-end employer account statement",
+        totalElectiveDeferrals: "3000", onlyPlanConfirmed: true, noExcessOrCorrectiveDistributionsConfirmed: true };
+      const work = { ...workpaper(current), traditional401k: facts };
+      expect(calculateOrdinaryW2Form1040(current, work, observed).lines).toMatchObject({
+        "1a": "55000", "11a": "55000", "15": year === 2025 ? "39250" : "38900",
+        "16": year === 2025 ? "4475" : "4423", "25a": "4400", "37": year === 2025 ? "75" : "23",
+      });
+      for (const traditional401k of [undefined, { ...facts, totalElectiveDeferrals: "3000.01" },
+        { ...facts, onlyPlanConfirmed: false }, { ...facts, plan: "simple-401k" },
+        { ...facts, noExcessOrCorrectiveDistributionsConfirmed: false }]) {
+        expect(() => calculateOrdinaryW2Form1040(current, { ...work, traditional401k }, observed)).toThrow();
+      }
+      const mixedPlans = { ...current, w2: { ...w2, box12CodeE: "1" } };
+      expect(() => calculateOrdinaryW2Form1040(mixedPlans, { ...workpaper(mixedPlans), traditional401k: facts }, observed)).toThrow(/ordinary W-2 boxes/);
+      expect(() => calculateOrdinaryW2Form1040(current, { ...work, traditional401k: {
+        ...facts, planSourceReference: work.originalW2.sourceReference,
+      } }, observed)).toThrow(/separate plan statement/);
+      const threshold = { ...current, w2: { ...w2, wages: year === 2025 ? "39500.49" : "40250.49" } };
+      expect(() => calculateOrdinaryW2Form1040(threshold, { ...workpaper(threshold), traditional401k: facts }, observed)).toThrow(/8880/);
+      const above = { ...threshold, w2: { ...threshold.w2, wages: year === 2025 ? "39500.50" : "40250.50" } };
+      expect(calculateOrdinaryW2Form1040(above, { ...workpaper(above), traditional401k: facts }, observed).lines["11a"]).toBe(year === 2025 ? "39501" : "40251");
+      const excess = { ...current, w2: { ...w2, box12CodeD: year === 2025 ? "23500.01" : "24500.01" } };
+      expect(() => calculateOrdinaryW2Form1040(excess, { ...workpaper(excess), traditional401k: {
+        ...facts, totalElectiveDeferrals: excess.w2.box12CodeD,
+      } }, observed)).toThrow(/deferral/);
+    }
+  });
+  it("transfers government unemployment and its withholding to separate printed lines", () => {
+    for (const taxYear of [2025, 2026] as const) {
+      const payroll = sources(taxYear, "2000.00");
+      const unemployment = ordinaryGovernmentUnemployment(taxYear);
+      const current = { ...payroll, unemployment };
+      const { onlyOrdinaryWagesAndWithholdingConfirmed, ...proof } = workpaper(payroll);
+      const originalGovernment = { sourceReference: "Original state recipient statement", taxpayerSsn: "123456789", record: unemployment };
+      const work = { ...proof, canonicalInputSha256: digestOrdinaryUnemploymentSources(current), originalGovernment,
+        onlyWagesAndGovernmentUnemploymentConfirmed: onlyOrdinaryWagesAndWithholdingConfirmed };
+      const { form1040, schedule1 } = calculateOrdinaryW2WithUnemployment(current, work, observed);
+      expect(schedule1.lines).toMatchObject({ "7": "2500", "10": "2500", "26": "0" });
+      expect(form1040.lines).toMatchObject({ "1a": "35000", "8": "2500", "9": "37500", "25a": "2000", "25b": "250", "25d": "2250",
+        "15": taxYear === 2025 ? "21750" : "21400", "16": taxYear === 2025 ? "2375" : "2323", "37": taxYear === 2025 ? "125" : "73" });
+      expect(() => calculateOrdinaryW2WithUnemployment(current, { ...work, originalGovernment: {
+        ...originalGovernment, taxpayerSsn: "234567890",
+      } }, observed)).toThrow();
+      for (const extra of [{ currentYearRepaid: "100" }, { taxableGrants: "1" }, { additionalWorksheetRequired: true },
+        { federalWithheld: undefined }, { familyLeaveBenefits: "35" }, { stateTaxReporting: "single" }]) {
+        expect(() => digestOrdinaryUnemploymentSources({ ...current, unemployment: { ...unemployment, ...extra } })).toThrow();
+      }
+    }
+  });
   it("adds two original wage and withholding amounts before rounding each line", () => {
     for (const taxYear of [2025, 2026] as const) {
       const base = sources(taxYear, "899.25");

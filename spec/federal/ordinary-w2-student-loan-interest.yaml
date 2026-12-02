@@ -1,0 +1,16 @@
+form: "Single Form 1040 with Form 1098-E student loan interest"
+taxYear: 2026
+irsReference: "https://www.irs.gov/taxtopics/tc456"
+notes: |
+  One ordinary employee, one original 1098-E and one qualified loan. Retain the lender statement in the taxpayer's records. Attach Schedule 1 and the employer's Copy B. The 2025 control uses the final tax table; the 2026 calculation remains provisional until final instructions and tax tables are available.
+lines:
+  - line: "Schedule 1 lines 21 and 26"
+    description: "Qualified student loan interest and adjustments to income"
+    formula: "Use the source-reconciled Publication 970 worksheet, subtracting tax-free or overlapping benefits before the $2,500 cap and filing-status MAGI phaseout. Verify original borrower, lender, year, loan eligibility, Box 2 and payment records. With $1,200 of interest and $200 excluded employer assistance, both lines equal $1,000 before any phaseout."
+    irsRef: "https://www.irs.gov/publications/p970"
+    testRef: "tests/apps/web/ordinary-w2-student-loan.test.ts::reopens the source-confirmed student loan and prepares both official forms"
+  - line: "Form 1040 lines 9, 10, 11a, 15, 16, 25a and 35a"
+    description: "Student loan interest transfer and regular tax"
+    formula: "Subtract the Schedule 1 adjustment from $35,000 wages for $34,000 AGI. For a single worker using the standard deduction the final 2025 taxable income is $18,250, tax $1,955 and refund $45 from $2,000 withheld. Apply the annual table independently in 2026."
+    irsRef: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+    testRef: "tests/apps/web/ordinary-w2-student-loan.test.ts::reopens the source-confirmed student loan and prepares both official forms"

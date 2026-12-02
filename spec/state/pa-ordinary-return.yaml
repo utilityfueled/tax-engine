@@ -176,15 +176,73 @@ lines:
     testRefs:
       - "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA ordinary two W-2 return rejects %s"
   - line: "retirement-residency-and-year-holds"
-    description: "Hold PA retirement exclusion for part-year, nonresident and 2026 returns"
+    description: "Retirement residency boundaries and the 2026 hold"
     formula: |
-      The admitted PA retirement method covers only a 2025 full-year unmarried resident's
-      code 7 distribution from an eligible employer plan after retirement age (PA-40 IN
-      Line 4 instructions). Part-year residents must split distributions by domicile period
-      and nonresidents need the PA-source test, neither of which is implemented, and no 2026
-      retirement method is qualified. These shapes reject explicitly; the 2026 draft also
-      holds 2025-method Schedule C business packets for movers and nonresidents.
-    testRef: "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA retirement exclusion holds a code 7 pension for a %s return"
+      2025 unmarried returns: the eligible code 7 exclusion (PA-40 IN 2025 p.13) applies to a
+      nonresident too (5000 excluded, 500 PA withholding kept); a part-year return needs the
+      actual resident periods to date each distribution (PA-40 IN 2025 p.42) and rejects
+      without them. The cost-recovery, nonresident-source and part-year split methods are
+      specified in spec/state/pa-retirement-sources.yaml. No 2026 retirement method is
+      qualified, so 2026 still rejects; the 2026 draft also holds 2025-method Schedule C
+      business packets for movers and nonresidents.
+    testRef: "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA retirement exclusion admits an eligible code 7 pension for a nonresident and holds a part-year one without resident periods"
     testRefs:
       - "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA retirement exclusion holds a 2026 pension until a 2026 method is qualified"
       - "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA 2026 draft holds a %s for the %s shape"
+  - line: "nonresident-home-state-payment-guidance"
+    description: "Do not tell a nonresident commuter that home-state tax needs a PA credit method"
+    formula: |
+      PA-40 IN 2025 Line 22: the resident credit is for PA residents (and part-year
+      residents for their resident period). A full-year nonresident's tax paid to the
+      home state earns no PA credit, so once every positive other-state account is a
+      domicile state of a full-year nonresident, the completion step records the tax and
+      shows no "credit source method required" warning. A third-state account or a
+      part-year return keeps the warning.
+    testRef: "tests/apps/web/pa-nonresident-home-state-warning.test.ts::PA completion does not ask a nonresident commuter for a credit method for home-state tax"
+    testRefs:
+      - "tests/apps/web/pa-nonresident-home-state-warning.test.ts::PA completion keeps the credit method warning for %s"
+  - line: "elective-deferral-compensation"
+    description: "Count W-2 Box 12 elective deferrals as PA compensation and settle each neighbouring Box 12 code"
+    formula: |
+      PA-40 IN 2025 (rev 04-25) page 12, "Contributions": "The contributions you make
+      to your employer's sponsored retirement plan are PA-taxable compensation, even if
+      your contributions are not taxable for federal purposes or included in the state
+      wages shown on your W-2." PA PIT Guide, Gross Compensation chapter (pa.gov, read
+      2026-12-02), "Contributions to a Retirement Plan": "Employee contributions to any
+      retirement plan are always taxable as compensation"; "Employee Contributions -
+      Taxable": 401(k) and 403(b) cash or deferred contributions are "not excludable
+      from the employee's Pennsylvania income."
+      Codes D (401(k)), E (403(b)), F (SARSEP), G (457(b)) and S (SIMPLE) are left
+      out of Box 1 and included in Box 5 (General Instructions for Forms W-2 and W-3,
+      box 1 and box 12). They are admitted when Box 5 equals Box 1 plus those
+      deferrals exactly; PA compensation is then Box 1 plus the deferrals, the payroll
+      ledger reconciles to that amount, and Box 16 must equal the payroll's PA
+      compensation, so Box 16 below Box 1 plus the deferrals holds. A W-2 RW is not
+      required when Box 5 equals Box 16 (PA-40 IN 2025 page 11 item 6 requires it only
+      when Box 5 exceeds Box 16). Codes H (501(c)(18)(D)), AA and BB (designated Roth)
+      are already in Box 1 and are admitted with no adjustment; a code H amount
+      treated as outside Box 1 fails reconciliation and holds. Code W (HSA) holds with
+      its own message until a PA HSA contribution method exists. Code DD is not taxable
+      and the W-2 source model has no DD field, so it cannot reach PA compensation.
+      Hand-derived: resident Box 1 77,000.00 + 3,000.00 = 80,000.00, with 120 interest
+      80,120 x 3.07% = 2,459.684 -> 2,460; PA-to-NC mover 29,500.00 + 2,000.00 =
+      31,500.00, x 3.07% = 967.05 -> 967; DE commuter 42,000.00 + 3,000.00 = 45,000.00,
+      x 3.07% = 1,381.50 -> 1,382. Private paper builds on the federal traditional
+      401(k) intake (federal/ordinary-w2-traditional-401k.yaml): without the confirmed
+      traditional non-SIMPLE plan record it holds at the identified federal step; with
+      it the PA-40 prints Box 16 while Form 1040 line 1a keeps Box 1. NY commuter Box 1
+      49,000.00 + 3,000.00 = Box 16 52,000.00 -> PA 1a 52000, tax 1596, no W-2 RW;
+      Form 1040 1a 49000. Inbound mover Box 1 51,000.00 + 3,000.00 = Box 5 54,000.00,
+      Box 16 24,000.00 -> W-2 RW line 2 3000 in A and B, finish 54000/24000/24000.
+    irsRef: "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf; https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation; https://www.irs.gov/instructions/iw2w3"
+    testRef: "tests/engine/state/pa-elective-deferrals.test.ts::PA ordinary %s return counts a Box 12 %s elective deferral as compensation for %s"
+    testRefs:
+      - "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA ordinary counts a 401k elective deferral as compensation for %s"
+      - "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA ordinary rejects deferrals that do not explain the Box 1 to Box 5 difference"
+      - "tests/engine/state/pa-elective-deferrals.test.ts::PA ordinary admits Box 12 %s already reflected in Box 1 without an adjustment for %s"
+      - "tests/engine/state/pa-elective-deferrals.test.ts::PA ordinary holds a code H deferral treated as if it were outside Box 1"
+      - "tests/engine/state/pa-elective-deferrals.test.ts::PA ordinary holds %s"
+      - "tests/engine/state/pa-elective-deferrals.test.ts::PA ordinary carries no code DD amount and refuses an unmodeled DD key"
+      - "tests/apps/web/pa-private-w2-paper-residency.test.ts::holds a 401k deferral W-2 at the identified federal paper step without the plan record"
+      - "tests/apps/web/pa-private-w2-paper-residency.test.ts::prints Box 16 with the 401k deferral on the private PA-40 for a nonresident commuter after a save and reopen"
+      - "tests/apps/web/pa-private-w2-paper-residency.test.ts::prints the W-2 Reconciliation Worksheet with the 401k addition for a mover"

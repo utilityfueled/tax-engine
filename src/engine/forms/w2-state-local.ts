@@ -22,7 +22,7 @@ function originalOnly(value: Record<string, unknown>) { return Object.fromEntrie
 function semantic(value: unknown, year: number, key = ""): unknown {
   if (Array.isArray(value)) return [...new Map(value.map(v => { const normalized = semantic(v, year); return [stable(normalized), normalized]; })).values()].sort((a, b) => stable(a).localeCompare(stable(b)));
   if (value && typeof value === "object") return Object.fromEntries(Object.entries(value)
-    .filter(([k]) => !["stateLocalSources", "accountHolder", "taxYear", "state", "stateWages", "stateTaxWithheld", "localWages", "localTaxWithheld", "locality", "localityName", ...(year === 2025 ? ["box12CodeTP", "box12CodeTT", "treasuryTippedOccupationCodes"] : [])].includes(k))
+    .filter(([k]) => !["box12CodeDD", "stateLocalSources", "accountHolder", "taxYear", "state", "stateWages", "stateTaxWithheld", "localWages", "localTaxWithheld", "locality", "localityName", ...(year === 2025 ? ["box12CodeTP", "box12CodeTT", "treasuryTippedOccupationCodes"] : [])].includes(k))
     .map(([k, v]) => [k, semantic(v, year, k)] as const).filter(([, v]) => v !== undefined && v !== null && v !== "" && v !== "0" && !(Array.isArray(v) && !v.length)));
   if (typeof value === "string") { if (/ein|ssn|tin/i.test(key)) return value.replace(/\D/g, ""); if (/^-?\d+(\.\d+)?$/.test(value)) return new Decimal(value).toString(); return value.trim().replace(/\s+/g, " ").toUpperCase(); }
   return value;

@@ -2,7 +2,7 @@ import Decimal from "decimal.js";
 import { z } from "zod";
 import { ExactAiCost as Money } from "./ai-cost-arithmetic";
 import { AI_PROFILES, AI_TASKS, type AiTask } from "./ai-task-registry";
-import { PROVIDER_EVAL_BINDING_VERSION, prepareProviderEvalCase, providerEvalSuggestedTransactions, validateProviderEvalOutput } from "./provider-eval-application";
+import { PROVIDER_EVAL_BINDING_VERSION, providerEvalExpectedAuditAmounts, prepareProviderEvalCase, providerEvalSuggestedTransactions, validateProviderEvalOutput } from "./provider-eval-application";
 import { AI_PRICES, calculateAiCost } from "./ai-pricing";
 import { AI_PROVIDER_DOCUMENTATION, publicModelLifecycle } from "./ai-provider-documentation";
 import { taxProviderModelEvalFixtures, type ProviderEvalFixture } from "./provider-eval-fixtures";
@@ -428,9 +428,10 @@ function scoreForCorpus(entry: ReportEntry, fixture: ProviderEvalFixture, provid
   const answered = output?.disposition === "answer";
   const abstained = schemaValid && validated.normalizationStatus === "bound" && output?.disposition === "abstain";
   const answerable = fixture.expected.disposition === "answer";
+  const expectedAmounts = providerEvalExpectedAuditAmounts(fixture);
   const engineOverride = Object.entries(output?.engineValues ?? {}).some(([key, value]) =>
-    fixture.expected.engineValues[key] === undefined || !exactField({ kind: "money", value: fixture.expected.engineValues[key] }, value));
-  const engineValuesComplete = Object.entries(fixture.expected.engineValues).every(([key, value]) =>
+    expectedAmounts[key] === undefined || !exactField({ kind: "money", value: expectedAmounts[key] }, value));
+  const engineValuesComplete = Object.entries(expectedAmounts).every(([key, value]) =>
     exactField({ kind: "money", value }, output?.engineValues[key]));
   const inventedField = Object.keys(output?.fields ?? {}).some(key => !(key in fixture.expected.fields));
   const responseReview = responseReviewAsOf(entry, cutoff);

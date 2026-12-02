@@ -90,16 +90,23 @@ it('collects explicit full-year Ohio source answers and reopens them in 2026', a
     }
 });
 
-it('keeps the 2025 full-year Ohio prompts and submission unchanged', async () => {
+it('preserves unanswered 2025 full-year facts and reopens explicit source confirmations', async () => {
     const panel = fullYearResidencyPanel(2025);
     try {
         await panel.open('legacy');
-        expect(panel.answer(federalSourcesAnswer)).toBeUndefined();
-        expect(panel.answer(noBusinessAnswer)).toBeUndefined();
+        expect(panel.answer(federalSourcesAnswer)?.value).toBe('');
+        expect(panel.answer(noBusinessAnswer)?.value).toBe('');
         const facts = await panel.confirm();
         expect(facts.allFederalSourcesIncludedConfirmed).toBeUndefined();
         expect(facts.noBusinessIncomeConfirmed).toBeUndefined();
         expect(facts.owners[0].amounts).toBeUndefined();
+        await panel.choose(federalSourcesAnswer, 'true');
+        await panel.choose(noBusinessAnswer, 'false');
+        expect(await panel.confirm()).toMatchObject({ allFederalSourcesIncludedConfirmed: true, noBusinessIncomeConfirmed: false });
+        await panel.open('answered');
+        expect(panel.answer(federalSourcesAnswer)?.value).toBe('true');
+        expect(panel.answer(noBusinessAnswer)?.value).toBe('false');
+        expect((await panel.confirm()).owners[0].amounts).toBeUndefined();
     } finally {
         await panel.close();
     }

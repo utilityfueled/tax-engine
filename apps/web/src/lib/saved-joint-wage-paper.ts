@@ -1,5 +1,5 @@
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
-import { prepareJointOrdinaryWagePaperPacket } from "@/pdf/ordinary-w2-paper-1040";
+import { prepareHeadOfHouseholdChildPacket, prepareJointFamilyPaperPacket, prepareJointOrdinaryWagePaperPacket } from "@/pdf/ordinary-w2-paper-1040";
 import type { OrdinaryW2RefundElection } from "@/pdf/ordinary-w2-refund-election";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { prepareGuidedJointWageReturn } from "./guided-joint-wage-paper";
@@ -8,7 +8,7 @@ import { getCachedWorkspaceDocumentFile } from "./workspace-document-file-cache"
 
 export async function prepareSavedJointWagePacket(input: {
   state: GuidedFlowState; workspace: ReturnWorkspaceRecord; cacheWorkspaceId: string | null;
-  template: Uint8Array; observedThrough: string; refundElection?: OrdinaryW2RefundElection;
+  template: Uint8Array; schedule8812Template?: Uint8Array; scheduleEicTemplate?: Uint8Array; schedule3ATemplate?: Uint8Array; observedThrough: string; refundElection?: OrdinaryW2RefundElection;
 }) {
   const confirmed = prepareGuidedJointWageReturn(input.state);
   if (!confirmed || !workspaceMatchesTwoW2Originals(input.workspace, confirmed.paper)) {
@@ -21,8 +21,16 @@ export async function prepareSavedJointWagePacket(input: {
     return new Uint8Array(await file.arrayBuffer());
   }
   const copyBs = await Promise.all(confirmed.paper.originalW2s.map(read));
-  return prepareJointOrdinaryWagePaperPacket({
+  const payload = {
     ...confirmed, workpaper: { ...confirmed.workpaper, fullRefundRequested: Boolean(input.refundElection) },
     template: input.template, observedThrough: input.observedThrough, copyBs, refundElection: input.refundElection,
-  });
+  };
+  if ("childRecord" in confirmed.workpaper) {
+    if (!input.schedule8812Template) throw new Error("Load the annual Schedule 8812 for the child credit.");
+    const family = { ...payload, schedule8812Template: input.schedule8812Template };
+    return "homeRecord" in confirmed.workpaper
+      ? prepareHeadOfHouseholdChildPacket({ ...family, scheduleEicTemplate: input.scheduleEicTemplate, schedule3ATemplate: input.schedule3ATemplate })
+      : prepareJointFamilyPaperPacket(family);
+  }
+  return prepareJointOrdinaryWagePaperPacket(payload);
 }

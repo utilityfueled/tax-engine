@@ -83,7 +83,8 @@ describe('Reviewer taxpayers 1, 2, 3 and 5 after the Ohio lane admitted Box 12 D
     // the 2025 reciprocal wage source (oh-reciprocal-wage-source.ts requires a zero code D); its message is still generic.
     expect(() => ohio2025(t1.input)).toThrow(/Ohio actual residency sources: complete actual owner facts are required/);
     const pa = paResidentFromOriginals(federalOriginals(t1.input), { remainingTax: '2217', otherState: 'ohio_reciprocal_refund' });
-    expect(() => calculatePAOrdinaryReturn(pa.input, pa.facts, pa.sources)).toThrow(/nonordinary PA\/federal wage adjustment requires its actual source method/);
+    // PA admits code D only when Box 5 equals Box 1 plus the deferral (PA lane 1a2631b6); this fixture leaves Box 5 at Box 1.
+    expect(() => calculatePAOrdinaryReturn(pa.input, pa.facts, pa.sources)).toThrow(/elective deferrals require Box 5 Medicare wages equal to Box 1 plus the Box 12 deferrals/);
   });
 
   it('matches the reviewer 2025 Ohio IT 1040 for taxpayer 3 with Box 12 D: tax 1161, IT/SD 2210 interest 52, due 1213', () => {

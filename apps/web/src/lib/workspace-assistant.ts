@@ -106,6 +106,7 @@ function sanitizeW2SummarySuggestion(summary: WorkspaceStructuredFactMachineValu
       summary.stateWithheld,
       parseSuggestionAmount(stateWages) ?? box1Wages
     ) ? { stateWithheld: summary.stateWithheld } : {}),
+    ...(summary.box12CodeDD !== undefined ? { box12CodeDD: summary.box12CodeDD } : {}),
     ...(summary.box12CodeW !== undefined ? { box12CodeW: summary.box12CodeW } : {}),
     ...(summary.accountHolder !== undefined ? { accountHolder: summary.accountHolder } : {}),
     ...(summary.state !== undefined ? { state: summary.state } : {}),

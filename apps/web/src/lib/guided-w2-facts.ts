@@ -115,6 +115,12 @@ export function w2FactErrors(entries: W2EntryData[] | undefined, filingStatus?: 
     }
     if (hasEnteredAmount(entry.allocatedTips)) { const error = amountError(entry.allocatedTips, "Box 8 allocated tips"); if (error) errors[`${prefix}-allocatedTips`] = error; }
     if (hasEnteredAmount(entry.box12CodeW)) { const error = amountError(entry.box12CodeW, "Box 12 code W"); if (error) errors[`${prefix}-box12CodeW`] = error; }
+    if (hasEnteredAmount(entry.box12CodeDD)) {
+      const error = amountError(entry.box12CodeDD, "Box 12 Code DD cost of employer-sponsored health coverage");
+      if (error || !W2Schema.shape.box12CodeDD.safeParse(entry.box12CodeDD?.trim().replaceAll(",", "")).success) {
+        errors[`${prefix}-box12CodeDD`] = error ?? "Enter the reported Code DD amount in nonnegative dollars and cents.";
+      }
+    }
     if (hasEnteredAmount(entry.box12CodeP)) {
       try { enteredCodeP(entry); }
       catch { errors[`${prefix}-box12CodeP`] = "Enter the actual nonnegative Box 12 Code P in dollars and cents."; }

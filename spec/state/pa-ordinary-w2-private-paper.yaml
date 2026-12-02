@@ -84,16 +84,34 @@ lines:
       commuter with an actual NY tax account, $52,000.00 and $1,596.40: N,
       99999, 52000 and 1596. Lines 25, 28 and 29 print 0.
     testRef: "tests/apps/web/pa-private-w2-paper-residency.test.ts::prints the confirmed %s residency, wages and even settlement on the private 2025 PA-40"
-  - line: "w2-reconciliation-hold"
-    description: "Hold paper W-2s that need the PA-40 W-2 Reconciliation Worksheet"
+  - line: "w2-reconciliation-worksheet"
+    description: "Attach the PA-40 W-2 RW when a part-year resident's single W-2 has Box 5 above Box 16"
     formula: |
-      PA-40 W-2 RW instructions (09-25) require the worksheet when Medicare
-      wages exceed PA Box 16 without enough information on the W-2. A mover
-      whose single W-2 includes pre-move outside-PA wages (Box 1 or Box 5 above
-      Box 16) is held with a specific message until the worksheet is prepared.
-      Contradictory residency status or December 31 school code also hold.
-    testRef: "tests/apps/web/pa-private-w2-paper-residency.test.ts::holds a part-year W-2 whose Pennsylvania wages need the W-2 Reconciliation Worksheet"
+      PA-40 IN 2025 page 11 item 6 (SHA-256
+      e8996504a4302a65055e697ba6301a3e41a411a4802645a5fc5f653f7538c172): "The
+      Medicare wages in Box 5 on your Form W-2 are greater than your PA wages in
+      Box 16. In this case, complete and include with your return the PA-40 W-2
+      Reconciliation Worksheet." PA-40 W-2 RW (EX) 09-25 instructions (SHA-256
+      9caa71974bbc0bcc7fbd7850942c952c3ffeab7b29476b7e973997f2e1137aa9): whole
+      dollars; starting point Box 1 in columns A and B and Box 5 in column C;
+      Box 12 codes D, E, F, G and H on lines 2-6 (columns A and B); column B and C
+      subtract what is not PA wages; "all three columns of the W-2 RW must be
+      completed". For a part-year resident, wages for services outside PA while
+      domiciled outside PA go on line 19a (columns B and C). Section IV must give
+      Box 5 in column A and Box 16 in columns B and C from the rounded lines, or
+      the packet holds. Box 1 below Box 5 = Box 16 needs no worksheet, because Box
+      12 explains it. Hand-derived: NY-to-PA mover, Box 1 = Box 5 = 54,000.00,
+      Box 16 24,000.00, pre-move NY payroll 30,000.00: start 54000/54000/54000,
+      19a 30000 (B, C), line 20 0/30000/30000, finish 54000/24000/24000; PA-40 1a
+      24000, 12 and 13 737. Box 5 above Box 16 for a resident or nonresident, and
+      a missing official worksheet template, hold. A W-2 with Box 12 deferrals
+      holds at the identified federal paper step, which does not yet admit Box 12
+      amounts. Contradictory residency status or December 31 school code also hold.
+    testRef: "tests/apps/web/pa-private-w2-paper-residency.test.ts::prints the W-2 Reconciliation Worksheet for a mover whose single W-2 includes pre-move New York wages"
     testRefs:
+      - "tests/apps/web/pa-private-w2-paper-residency.test.ts::holds a W-2 Reconciliation Worksheet whose rounded columns do not reach Box 16"
+      - "tests/apps/web/pa-private-w2-paper-residency.test.ts::holds a part-year W-2 needing the W-2 Reconciliation Worksheet when its official template is missing"
+      - "tests/apps/web/pa-private-w2-paper-residency.test.ts::holds a 401k deferral W-2 at the identified federal paper step without the plan record"
       - "tests/apps/web/pa-private-w2-paper-residency.test.ts::holds contradictory residency and school district records on the private PA-40"
   - line: "timely-balance-and-refund"
     description: "Print a timely balance due paid separately through myPATH, or an overpayment allocated to refund and 2026 credit"
@@ -121,3 +139,145 @@ lines:
       - "tests/apps/web/pa-private-w2-paper-residency.test.ts::holds %s on the private 2025 PA-40"
       - "tests/apps/web/pa-private-w2-paper-copy-balance.test.tsx::asks for the separate myPATH balance payment before preparing the private PA-40"
       - "tests/apps/web/pa-private-w2-paper-copy-balance.test.tsx::omits the payment confirmation for a one-dollar or no balance"
+  - line: "two-w2-physical"
+    description: "Print line 1a and line 13 from two summed original W-2s, attach the compensation statement and return both originals"
+    formula: |
+      PA-40 IN 2025 (PA-40 IN 04-25, SHA-256
+      e8996504a4302a65055e697ba6301a3e41a411a4802645a5fc5f653f7538c172) page 4:
+      "show money amounts in whole-dollars. Eliminate any amount less than $0.50
+      and increase any amount that is $0.50 or more to the next highest dollar";
+      line 1a is the summed PA compensation (Box 16 of each PA row) rounded once
+      and line 13 the summed Box 17 withholding rounded once. Page 10: "If you file
+      your PA-40 return in paper format, you must include actual copies or
+      photocopies of all Forms W-2" and "IMPORTANT: Taxpayers with multiple W-2s
+      and multiple types of compensation should submit a statement that lists the
+      amounts and payors of the compensation along with the total amount reported
+      on Line 1a." The packet appends one statement page listing each payor, EIN,
+      state, amount and amount included on line 1a, with the unrounded total and
+      the printed line 1a, and returns both original Copy B PDFs unchanged. Both
+      Copy B originals are first matched through the federal two-employer
+      confirmation (employer EIN, employee name and SSN, Boxes 1 and 2); each PA
+      row is then read from its original. Page 42: a part-year resident reports
+      all income while a PA resident and only PA-source income while not, so a
+      second W-2 whose only state row is another state is admitted for a
+      part-year resident only when every payroll period on it was worked and paid
+      while domiciled outside PA with no PA services; it is listed with $0.00
+      included and the explanation (page 10 item 10: a W-2 with no PA
+      compensation needs an explanation of why the amount is not taxable).
+      Hand-derived: resident, Scranton, 48,988.50 + 8,431.70 = 57,420.20 -> 1a
+      57420 (rounding each W-2 first gives 57,421); 57,420 x 3.07% = 1,762.794 ->
+      12 1763; 1,503.40 + 258.40 = 1,761.80 -> 13 1762 (each first 1,761); 24
+      1762, 26 1, 28 1 with no payment (page 24). Inbound July 15 NY-to-PA mover:
+      PA W-2 24,000.00 and 736.80, pre-move NY W-2 15,000.00 excluded: 1a 24000,
+      12/13/24 737, 28 and 29 0. NY commuter with two PA employers: 52,000.40 +
+      7,250.40 = 59,250.80 -> 1a 59251 (each first 59,250); 59,251 x 3.07% =
+      1,819.0057 -> 12 1819; 1,596.40 + 222.30 = 1,818.70 -> 13 1819 (each first
+      1,818). Holds: a full-year resident's W-2 with only another state's row (a
+      resident's out-of-state wages need the W-2 RW and Schedule G-L, page 10
+      items 7 and 9); NY withholding on the mover's pre-move W-2 (resident-credit
+      decision); a W-2 RW with two W-2s. The confirmed 2026 two-employer interview
+      stays unprinted because the 2026 PA-40 is unpublished.
+    testRef: "tests/apps/web/pa-private-two-w2-paper.test.ts::prints the %s two W-2 PA-40 with once-rounded totals, the compensation statement and both originals"
+    testRefs:
+      - "tests/apps/web/pa-private-two-w2-paper.test.ts::holds a full-year resident whose second W-2 has only a New York row"
+      - "tests/apps/web/pa-private-two-w2-paper.test.ts::holds a mover whose pre-move New York W-2 shows New York withholding"
+      - "tests/apps/web/pa-private-two-w2-paper.test.ts::holds two W-2s when one needs the W-2 Reconciliation Worksheet"
+      - "tests/apps/web/pa-private-two-w2-paper.test.ts::keeps the 2026 two W-2 Pennsylvania return unprinted"
+  - line: "bank-interest-and-schedule-a"
+    description: "Print PA-40 Line 2 for one bank statement and attach the official Schedule A only when Lines 2-15 carry an amount"
+    formula: |
+      Settled rule (no dollar threshold). PA-40 A (EX) 04-25 (FI), page 1
+      (SHA-256 dd32da96a856d033725e772c9a7dc4339131b4abe776e4caa4e7de722c0cbfce):
+      "If your total PA-taxable interest income ... is equal to the amount
+      reported on your federal return and you have no amounts for Lines 2
+      through 15 (not including subtotal Lines 4 and 10) of PA Schedule A, you
+      must report your income on Line 2 of the PA-40, but you do not have to
+      submit PA Schedule A." Instructions PA-40 A (EX) IN 04-25 page 1, "WHO
+      MUST COMPLETE": residents and part-year residents "must complete and
+      include PA-40 Schedule A ... if there are any amounts on Lines 2 through 15
+      (not including subtotal Lines 4 and 10)"; "Nonresident taxpayers are not
+      required to complete PA-40 Schedule A." PA-40 IN 04-25 page 31 repeats the
+      rule. A search of the 2025 booklet and Schedule A finds "$2,500" only for
+      the student loan interest deduction. The product already applies this rule
+      (spec/state/pa-schedule-a.yaml packetRules, shouldIncludePAScheduleAReferenceSummary,
+      tests/pdf/pa-schedule-a-2025-trigger.test.ts), so nothing was corrected;
+      the paper path reuses that predicate. PA-40 IN page 14: Forms 1099-INT
+      need not be submitted. The 1099-INT comes from the identified federal
+      bank-interest step (one statement, Box 1 only, at most $1,500 because
+      larger interest needs federal Schedule B). Line 2 is Schedule A Line 16;
+      Lines 9 and 11 are Line 1c plus Line 2. Schedule A Line 8 instructions
+      (IN page 2): reductions include "interest income earned while a
+      nonresident", described as "Non-Residency Period Interest"; that is the
+      only Schedule A adjustment printed here. The official Schedule A page 1 is
+      filled for the taxpayer oval with all sixteen whole-dollar lines,
+      flattened without review marks, and appended after the PA-40.
+      Hand-derived: Reading resident, W-2 58,936.00 and 1,809.34, bank interest
+      1,234.56: Line 2 1235, 9 and 11 60171, 60,171 x 3.07% = 1,847.2497 -> 12
+      1847, 13 and 24 1809, 26 and 28 38 paid separately, no Schedule A. July 15
+      NY-to-PA mover, W-2 24,000.00 and 736.80, interest 1,250.60 with 830.40
+      credited March 31 (NY domicile) and 420.20 September 30: Schedule A lines
+      from rounded lines 1 1251, 4 1251, 8 830, 9 830, 10 421, 16 421 (other
+      lines 0); PA-40 Line 2 421, 9 and 11 24421, 24,421 x 3.07% = 749.7247 -> 12
+      750, 13 737, 26 and 28 13. Holds: a required Schedule A with no or a
+      changed official template; U.S. Treasury interest (Box 3, a Line 7 case),
+      which both the PA ordinary interest method and the federal step reject.
+      The 2026 wage and interest interview stays unprinted.
+    testRef: "tests/apps/web/pa-private-bank-interest-paper.test.ts::prints the %s on the private PA-40 and attaches Schedule A only when required"
+    testRefs:
+      - "tests/apps/web/pa-private-bank-interest-paper.test.ts::holds a required Schedule A when the official Schedule A template is missing"
+      - "tests/apps/web/pa-private-bank-interest-paper.test.ts::holds U.S. Treasury interest at the PA interest method and the identified federal bank-interest step"
+      - "tests/apps/web/pa-private-bank-interest-paper.test.ts::keeps the 2026 wage and bank interest Pennsylvania return unprinted"
+      - "tests/apps/web/pa-private-bank-interest-paper.test.ts::serves the official 2025 Schedule A blank to the private paper panel and no 2026 Schedule A"
+  - line: "schedule-c-held"
+    description: "Hold the private PA-40 with PA Schedule C until an identified federal paper step admits self-employment"
+    formula: |
+      Held, not printed. The PA engine admits an ordinary 1099-NEC sole
+      proprietor through its actual cash-books method
+      (src/engine/state/pa-ordinary-business-sources.ts; PA Schedule C Line 31
+      aggregates travel and 100 percent of meals; no SE tax, health insurance or
+      SEP deduction) and PA-40 Line 4 is PA Schedule C Line 39. The saved
+      interview binds the original Copy B to the paper return only through the
+      identified federal paper step, and canCollectGuidedFederalOrdinaryPaperSources
+      admits only incomeTypes ["w2-wages"] or one bank statement, so a wage and
+      Schedule C or Schedule C only interview stops there with "This paper source
+      check supports a single filer with one ordinary W-2." and the saved PA
+      packet rejects. The paper PA-40 core also rejects any result.scheduleC.
+      Dependency: a federal identified Schedule C and Schedule SE paper step
+      (a federal file, outside this lane). The official PA Schedule C blank was
+      not added to forms/blank.
+    testRef: "tests/apps/web/pa-private-schedule-c-paper.test.ts::holds the %s Pennsylvania paper return at the identified federal paper step"
+  - line: "married-schedule-sp-held"
+    description: "Hold the private PA-40 J with Schedule SP and the federal Form 1040 copy until the federal joint paper step admits the family"
+    formula: |
+      Held, not printed. MFJ full-year residents, two dependent children, one
+      spouse's W-2. Schedule SP (PA-40 SP 2025): married eligibility income
+      limit 13,000 + 9,500 per dependent = 32,000 for two children, 10 percent
+      less forgiveness per 250 above it. Hand-derived: 33,124.60 -> 33,125
+      (50 percent band 33,001 to 33,250); 33,125 x 3.07% = 1,016.9375 -> 1,017;
+      50 percent = 508.5 -> 509. 34,250.49 -> 34,250 (10 percent band); 1,051 x
+      10% = 105.1 -> 105. 34,250.50 -> 34,251, above 34,250, no Schedule SP.
+      The married engine matches these values
+      (tests/engine/state/pa-independent-reviewer-taxpayers.test.ts 5A to 5C).
+      Attachment rule, PA-40 IN 04-25 page 37 (SHA-256
+      e8996504...c172): "If claiming an adult child, an adopted child, a
+      foster child or a child with a different last name than yours, you must
+      include a copy of Pages 1 and 2 of your 2025 federal income tax return",
+      and "Nonresident and part-year resident taxpayers who file paper copies of
+      the PA-40 must also include a copy of Pages 1 and 2 of their federal
+      income tax return along with their completed PA Schedule SP". The
+      residents' own same-surname children need no federal copy for Schedule SP
+      alone. The family's positive federal EIC makes the Working Pennsylvanians
+      Tax Credit apply (spec/state/pa-working-pennsylvanians-tax-credit.yaml:
+      DOR FAQ 4256 needs the federal return; FAQ 4255 says DOR adds WPTC during
+      processing, not on the 2025 paper PA-40), and the engine raises
+      filed-federal1040-copy-required-for-department-processing. The identified
+      federal joint paper step admits at most one child and only when wages are
+      at least 57,554 (no EIC). Two children stop at "Check About You and
+      deductions for a single adult under 65, no dependents and the ordinary
+      standard deduction."; one child below 57,554 stops at "Review the one-child
+      EIC when income falls below the annual filing-status limit.". The saved PA
+      packet then rejects, and the paper PA-40 core prints only filing status 1
+      (single). Dependency: a federal joint paper step with two children and
+      EIC (federal files, outside this lane), then a married PA paper path built
+      on the married engine.
+    testRef: "tests/apps/web/pa-private-married-sp-paper.test.ts::holds the married joint %s return at the identified federal joint paper step"

@@ -1,0 +1,33 @@
+form: "Form 1040 and Schedule 1"
+fullName: "Single wage earner with one government unemployment statement"
+taxYear: 2026
+irsReference: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+reviewStatus: "independent-review-pending"
+notes: |
+  Use the final 2025 annual instructions and table as the historical control.
+  The final 2026 Form 1099-G uses revision December 2026. The 2026 annual
+  Form 1040 instructions and table are still pending.
+lines:
+  - line: "Schedule 1 lines 7 and 10, Form 1040 line 8"
+    description: "Transfer the verified ordinary government unemployment compensation"
+    formula: |
+      Match the original recipient and year to the taxpayer and reconcile
+      one confirmed Form 1099-G separately from the wage statement. Use the
+      existing government payment worksheet. With no repayments, after-tax
+      program contributions or other benefits, taxable unemployment equals
+      box 1. Round to the nearest dollar and carry Schedule 1 line 10 to
+      Form 1040 line 8. Add wages to determine income. Keep the original
+      W-2 and standard deduction. Use the applicable single tax table.
+    testRef: "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::transfers government unemployment and its withholding to separate printed lines"
+  - line: "Form 1040 lines 25a, 25b, 25d and 37"
+    description: "Report withholding at its actual sources"
+    formula: |
+      Put W-2 box 2 on line 25a and government statement box 4 on line
+      25b. Add the printed amounts on 25d and 33. With $35,000 wages,
+      $2,000 wage withholding, $2,500.49 benefits and $249.50 withheld
+      from benefits, 2025 total income is $37,500, taxable income $21,750,
+      tax $2,375 and balance $125. Provisional 2026 taxable income is
+      $21,400, tax $2,323 and balance $73.
+    testRef: "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::transfers government unemployment and its withholding to separate printed lines"
+    testRefs:
+      - "tests/pdf/ordinary-w2-paper-1040.test.ts::prints unemployment and both withholding sources on Form 1040 and Schedule 1"

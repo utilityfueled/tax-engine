@@ -1,0 +1,34 @@
+form: "Form 8880, Schedule 3 and Form 1040"
+fullName: "Single wage earner with a traditional 401(k) deferral and a retirement savings contributions credit"
+taxYear: 2026
+irsReference: "https://www.irs.gov/pub/irs-pdf/f8880.pdf"
+reviewStatus: "independent-review-pending"
+notes: |
+  One W-2 and one non-SIMPLE traditional 401(k). Verify the sole contribution
+  with the original plan statement and W-2 and preserve box 1 wages. The
+  taxpayer must be eligible by age, dependency, and student status. Confirm
+  no other retirement or ABLE contributions, MAGI additions, or credits.
+  This control uses a calendar-year individual with an ordinary unextended
+  April 15 due date and actual distribution records for the complete period.
+lines:
+  - line: "8880 lines 1-12"
+    description: "Calculate eligible contributions and the nonrefundable credit limit"
+    formula: |
+      Line 2 reports the elective deferral. For the zero-distribution cohort
+      verify records from January 1 of the second preceding year through the
+      day before the unextended due date. Do not accept future evidence.
+      Cap eligible contributions on line 6 at $2,000. Apply the annual rate
+      at printed AGI and limit the credit to available tax. With $35,000
+      wages and $1,000 deferral the 2025 and 2026 rates are both 0.1.
+    irsRef: "https://www.irs.gov/pub/irs-prior/f8880--2025.pdf"
+    testRef: "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::reconciles the Saver's Credit through Schedule 3 to the refund"
+  - line: "Schedule 3 lines 4/8 and Form 1040 lines 20-22, 34-35a"
+    description: "Transfer the credit once before settling payments"
+    formula: |
+      With no other credits, carry Form 8880 line 12 through Schedule 3
+      lines 4/8 to 1040 line 20. Apply the $100 to regular tax of $2,075
+      for 2025 or provisionally $2,023 for 2026. With $2,000 withheld, the
+      refund is $25 or provisionally $77. Mark 2026 dates beyond the actual
+      observation date as synthetic future controls only.
+    irsRef: "https://www.irs.gov/pub/irs-pdf/f1040s3.pdf"
+    testRef: "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::reconciles the Saver's Credit through Schedule 3 to the refund"

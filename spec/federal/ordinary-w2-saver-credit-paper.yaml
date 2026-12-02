@@ -1,0 +1,48 @@
+form: "Form 8880 and Schedule 3, single worker with one traditional 401(k) deferral"
+fullName: "Identified Saver's Credit paper filing attachments"
+taxYear: 2026
+irsReference: "https://www.irs.gov/pub/irs-prior/f8880--2026.pdf"
+reviewStatus: "independent-review-pending"
+notes: |
+  Use the final annual IRS blanks for both years. Federal Form 1040 tax and
+  the resulting Form 8880 line 11 remain provisional for 2026 pending final
+  Form 1040 instructions and tax table. For the final 2025 comparison see
+  https://www.irs.gov/pub/irs-prior/f8880--2025.pdf and
+  https://www.irs.gov/pub/irs-prior/f1040s3--2025.pdf.
+lines:
+  - line: "8880-lines-1-through-8"
+    description: "Report the eligible single taxpayer and actual plan contributions"
+    formula: |
+      Use the verified 1040 name and SSN. Copy the engine's calculated lines rounded
+      to whole dollars for this one-Code-D case. Line 1(a) IRA/ABLE contributions and line
+      4(a) testing-period distributions are zero. Line 2(a) is the deferral,
+      line 3(a) adds lines 1(a) and 2(a), line 5(a) subtracts distributions,
+      and line 6(a) limits the contribution to $2,000. Leave the spouse column
+      empty. Line 7 equals line 6(a). Line 8 uses Form 1040 line 11a.
+    irsRef: "https://www.irs.gov/pub/irs-prior/f8880--2026.pdf"
+    testRef: "tests/pdf/ordinary-w2-saver-credit-paper.test.ts::prints the actual annual filing cells and separates the retained credit-limit worksheet in %i"
+  - line: "8880-lines-9-through-12"
+    description: "Apply the annual credit rate and tax liability limit"
+    formula: |
+      Line 9 uses the single-filer rate at line 8 AGI, printed as one digit
+      after the IRS preprinted 0. Line 10 multiplies lines 7 and 9. Line 11
+      uses the credit-limit worksheet. Its first row is Form 1040 line 18,
+      second row is the applicable preceding credits (zero for this scope),
+      and third row subtracts the second from the first. Line 12 is the
+      smaller of lines 10 and 11. Page one of Form 8880 is the return
+      attachment. Keep page two, instructions and completed worksheet, with
+      the taxpayer's records as a separate PDF.
+    irsRef: "https://www.irs.gov/pub/irs-prior/f8880--2025.pdf"
+    testRef: "tests/pdf/ordinary-w2-saver-credit-paper.test.ts::prints the actual annual filing cells and separates the retained credit-limit worksheet in %i"
+  - line: "schedule-3-lines-4-and-8"
+    description: "Carry the credit to Schedule 3 and Form 1040"
+    formula: |
+      On Schedule 3 print the taxpayer name and SSN. Copy Form 8880 line 12
+      to Schedule 3 line 4 and total it on line 8. For this sole credit, the
+      amount also equals Form 1040 line 20. Mail Schedule 3 (sequence 03) and
+      Form 8880 (sequence 54) behind the signed federal return. A $35,000
+      wage earner with an eligible $1,000 deferral receives a $100 credit in
+      either year. The final 2025 line 11 is $2,075. The provisional 2026
+      line 11 is $2,023.
+    irsRef: "https://www.irs.gov/pub/irs-prior/f1040s3--2026.pdf"
+    testRef: "tests/pdf/ordinary-w2-paper-1040.test.ts::prints the Saver's Credit through Form 1040 line 20 and the confirmed refund with both identified filing attachments"

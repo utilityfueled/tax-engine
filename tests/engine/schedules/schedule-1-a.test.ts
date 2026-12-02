@@ -69,6 +69,9 @@ describe("Schedule 1-A additional deductions", () => {
     const joint = { ...taxpayer, filingStatus: "married_filing_jointly" as const, spouse: { ...taxpayer.primary, firstName: "Spouse" } };
     expect(calc({ seniorOwners: ["primary", "spouse"], spouseSsnEligible: true }, "200000", joint).seniorDeduction.toString()).toBe("6000");
   });
+  it("rounds the printed senior income reduction before subtracting it", () => {
+    expect(calc({ seniorOwners: ["primary"] }, "75025").seniorDeduction.toFixed()).toBe("5998");
+  });
   it("rounds the shared per-person senior amount before adding spouses", () => {
     const joint = { ...taxpayer, filingStatus: "married_filing_jointly" as const, spouse: { ...taxpayer.primary, firstName: "Spouse" } };
     expect(calc({ seniorOwners: ["primary", "spouse"], spouseSsnEligible: true }, "200008.33", joint).seniorDeduction.toString()).toBe("6000");

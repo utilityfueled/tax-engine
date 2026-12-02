@@ -2,11 +2,13 @@
 import { readFile } from "node:fs/promises";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { sha256 } from "@noble/hashes/sha2.js";
+import Decimal from "decimal.js";
 import { PDFDocument, PDFName, StandardFonts } from "pdf-lib";
 import { expect, it } from "vitest";
 import { buildGuidedW2SourceContext, buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
 import { loadGuidedFlowState, saveGuidedFlowState } from "@/lib/guided-interview-flow";
-import { confirmGuidedFederalOrdinaryPaperDraft } from "@/lib/guided-federal-ordinary-paper-sources";
+import { confirmGuidedFederalOrdinaryPaperDraft, prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
+import { calculateOrdinaryW2Form1040 } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { confirmGuidedPAOrdinaryReturnFacts } from "@/lib/guided-pa-ordinary-return-facts";
 import { confirmGuidedPAOrdinaryReturnCompletionSources } from "@/lib/guided-pa-ordinary-return-completion";
 import { confirmGuidedPAResidencySources } from "@/lib/guided-pa-residency-facts";
@@ -35,7 +37,7 @@ const w2Amounts: Record<Exclude<PAMoverShape, "nonresident-de">, { wages: string
   "nonresident-ny": { wages: "52000.00", federal: "5000.00", ss: "3224.00", medicare: "754.00", pa: "1596.40", street: "9 Fictional Court", city: "Binghamton", state: "NY", zip: "13901" },
 };
 
-async function originalW2(shape: keyof typeof w2Amounts, boxes: Partial<{ box1: string; box16: string; box17: string }> = {}) {
+async function originalW2(shape: keyof typeof w2Amounts, boxes: Partial<{ box1: string; box5: string; box16: string; box17: string }> = {}) {
   const a = { ...w2Amounts[shape], ...(boxes.box17 ? { pa: boxes.box17 } : {}) };
   const official = await PDFDocument.load(await readFile(new URL("../../../sample-documents/downloads/irs-w2-2025.pdf", import.meta.url)));
   const doc = await PDFDocument.create();
@@ -47,16 +49,23 @@ async function originalW2(shape: keyof typeof w2Amounts, boxes: Partial<{ box1: 
     ["111-22-3333", 155, 735], ["12-3456789", 40, 711], ["Jordan A", 40, 592], ["Example", 176, 592],
     ["Synthetic Keystone Employer", 40, 684], ["100 Payroll Ave, Harrisburg PA 17101", 40, 670],
     [a.street, 40, 570], [`${a.city} ${a.state} ${a.zip}`, 40, 558],
-    [boxes.box1 ?? a.wages, 336, 711], [a.federal, 458, 711], [a.wages, 336, 688], [a.ss, 458, 688],
-    [a.wages, 336, 664], [a.medicare, 458, 664], ["PA", 40, 484], [stateId, 68, 484],
+    [boxes.box1 ?? a.wages, 336, 711], [a.federal, 458, 711], [boxes.box5 ?? a.wages, 336, 688], [a.ss, 458, 688],
+    [boxes.box5 ?? a.wages, 336, 664], [a.medicare, 458, 664], ["PA", 40, 484], [stateId, 68, 484],
     [boxes.box16 ?? a.wages, 198, 484], [a.pa, 284, 484],
   ] as const) page.drawText(str, { x, y, font, size: 7 });
   const contents = await doc.save();
   return { contents, file: new File([Uint8Array.from(contents)], `Fictional-${shape}-2025-W-2.pdf`, { type: "application/pdf" }) };
 }
 
+interface PayrollRow { sourceReference: string; paidOn: string; serviceFrom: string; serviceThrough: string;
+  grossCompensation: string; paServicesCompensation: string; outsidePAServicesCompensation: string }
+
 interface Settlement {
   box17?: string;
+  /** A W-2 whose Box 1, Box 5 and Box 16 differ, with Box 12 code D and the payroll that explains it. */
+  w2?: { box1: string; box5: string; box16: string; box12D: string; payroll: PayrollRow[] };
+  /** Codex's traditional 401(k) plan-record facts for the identified federal paper draft. */
+  traditional401k?: boolean;
   remaining?: { status: "expected_payment"; date: string; amountAppliedToTax: string; sourceReference: string };
   disposition?: { kind: "allocation"; sourceReference: string; refundRequested: string; nextYearCreditRequested: string; donations: Array<{ code: string; amount: string }> };
 }
@@ -68,23 +77,26 @@ async function preparedWorkspace(shape: keyof typeof w2Amounts, homeStateTaxPaid
   const person = needed(state.sectionData["personal-info"]);
   Object.assign(person, { addressLine1: a.street, addressLine2: "", city: a.city, state: a.state, zip: a.zip });
   const entry = needed(needed(state.sectionData["income-w2"]).entries[0]);
-  Object.assign(entry, { wages: a.wages, federalWithheld: a.federal, socialSecurityWages: a.wages, socialSecurityWithheld: a.ss,
-    medicareWages: a.wages, medicareWithheld: a.medicare, allocatedTips: "0", state: "PA", stateTaxReporting: "single",
-    stateWages: a.wages, stateWithheld: a.pa, localWages: "0", localTaxWithheld: "0" });
+  const box = settlement.w2 ?? { box1: a.wages, box5: a.wages, box16: a.wages, box12D: "0", payroll: undefined };
+  Object.assign(entry, { wages: box.box1, federalWithheld: a.federal, socialSecurityWages: box.box5, socialSecurityWithheld: a.ss,
+    medicareWages: box.box5, medicareWithheld: a.medicare, allocatedTips: "0", state: "PA", stateTaxReporting: "single",
+    stateWages: box.box16, stateWithheld: a.pa, localWages: "0", localTaxWithheld: "0" });
   for (const key of W2_SOURCE_BOX12_FIELDS) entry[key] = "0";
+  entry.box12CodeD = box.box12D;
   entry.stateLocalSources = confirmGuidedW2StateLocalSources(needed(buildGuidedW2SourceContext(state)), 0, {
     sourceTaxYear: 2025, sourceReference: "Fictional physically reviewed PA W-2", sourceFactsConfirmed: false,
     owner: { accountHolder: "primary" }, currentUncorrectedNonvoidOriginalConfirmed: true, allOriginalBoxesKnownConfirmed: true,
     singleOriginalWithoutContinuationConfirmed: true, allOriginalPagesAndCopiesCheckedConfirmed: true,
     stateReporting: "single", localReporting: "none", legacyScalarProjection: "first_entered_rows", localRows: [],
     stateRows: [{ printedRow: 1, sourceReference: "Fictional actual PA row", state: "PA", employerStateIDStatus: "reported",
-      employerStateID: stateId, wages: a.wages, withheld: a.pa }],
+      employerStateID: stateId, wages: box.box16, withheld: a.pa }],
   });
   const base = TaxYearInputSchema.parse(needed(buildTaxInputFromGuidedData(state)));
   const { input: fixtureInput, facts, sources } = paMoverNonresidentFixture(shape);
   facts.timing.asOfDate = "2026-04-10";
   if (settlement.remaining) facts.timing.remainingTaxPayment = settlement.remaining;
   if (settlement.disposition) facts.disposition = settlement.disposition;
+  if (box.payroll) needed(fixtureInput.paResidencySources.wages[0]).payroll = box.payroll;
   const paResidencySources = confirmGuidedPAResidencySources(base, fixtureInput.paResidencySources);
   const current = { ...base, paResidencySources };
   const paOrdinaryReturnFacts = confirmGuidedPAOrdinaryReturnFacts(current, facts, person);
@@ -97,12 +109,14 @@ async function preparedWorkspace(shape: keyof typeof w2Amounts, homeStateTaxPaid
   }, paOrdinaryReturnFacts);
   state.sectionData["state-return"] = { stateEstimatedPayments: [], additionalStateWithholding: "", paResidencySources,
     paOrdinaryReturnFacts, paOrdinaryReturnCompletionSources };
-  const { contents, file } = await originalW2(shape, { box17: a.pa });
+  const { contents, file } = await originalW2(shape, { box17: a.pa, box1: box.box1, box5: box.box5, box16: box.box16 });
   const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord(`private-pa-${shape}-${a.pa}`), await prepareUploadableFiles([file]));
   const { id: documentId } = needed(workspace.documents[0]);
   await cacheWorkspaceDocumentFiles(workspace.id, [{ documentId, file }]);
   state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
     ...ordinaryW2PaperFacts(2025), occupation: "Office clerk", copyBDelivery: "uploaded-original", copyBDocumentId: documentId,
+    ...(settlement.traditional401k ? { traditional401k: { plan: "traditional-non-simple-401k" as const, planSourceReference: "Fictional annual 401(k) plan statement",
+      totalElectiveDeferrals: box.box12D, onlyPlanConfirmed: true, noExcessOrCorrectiveDistributionsConfirmed: true } } : {}),
   }, { documentId, sha256: bytesToHex(sha256(contents)) });
   const wires = new Map<string, string>();
   const storage = { getItem: (key: string) => wires.get(key) ?? null, setItem: (key: string, value: string) => wires.set(key, value),
@@ -110,6 +124,7 @@ async function preparedWorkspace(shape: keyof typeof w2Amounts, homeStateTaxPaid
   expect(saveGuidedFlowState(storage, workspace.id, state)).toBe(true);
   return { workspace, state: needed(loadGuidedFlowState(storage, workspace.id)), contents, documentId,
     cacheWorkspaceId: workspace.id, template: await readFile(new URL("../../../forms/blank/2025/pa-40.pdf", import.meta.url)),
+    w2rwTemplate: await readFile(new URL("../../../forms/blank/2025/pa-40-w2-rw.pdf", import.meta.url)),
     observedThrough: "2026-04-10",
     paper: { daytimeTelephone: "7175550138", suffix: "", paperIdentityConfirmed: true, payment: "none" as const } };
 }
@@ -195,7 +210,7 @@ it.each(["inbound", "outbound", "nonresident-ny"] as const)("prints the confirme
   }
 });
 
-it("holds a part-year W-2 whose Pennsylvania wages need the W-2 Reconciliation Worksheet", async () => {
+it("holds a part-year W-2 needing the W-2 Reconciliation Worksheet when its official template is missing", async () => {
   const { preparePennsylvaniaW2PaperPacket } = await import("@/pdf/ordinary-w2-paper-pa40.js");
   const prepared = await preparedWorkspace("inbound");
   try {
@@ -275,6 +290,99 @@ it.each([
   const prepared = await preparedWorkspace(shape, undefined, settlement);
   try {
     await expect(prepareSavedPennsylvaniaW2PaperPacket({ ...prepared, paper: { ...prepared.paper, payment } })).rejects.toThrow(message);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
+});
+
+// Inbound NY-to-PA mover on July 15 whose one employer paid $30,000.00 for New York work before the move
+// and $24,000.00 for Pennsylvania work after it. Box 1 = Box 5 = 54,000.00; Box 16 24,000.00.
+// W-2 RW: start A/B 54000, C 54000; line 10 0; line 19a 30000 (B, C); line 20 0/30000/30000;
+// finish A 54000, B 24000, C 24000. PA-40 1a 24000; 24,000 x 3.07% = 736.80 -> 737.
+const moverW2 = {
+  box1: "54000.00", box5: "54000.00", box16: "24000.00", box12D: "0", payroll: [
+    { sourceReference: "Fictional pre-move NY office payroll", paidOn: "2025-07-11", serviceFrom: "2025-01-01", serviceThrough: "2025-07-11",
+      grossCompensation: "30000.00", paServicesCompensation: "0", outsidePAServicesCompensation: "30000.00" },
+    { sourceReference: "Fictional post-move PA office payroll", paidOn: "2025-12-31", serviceFrom: "2025-07-21", serviceThrough: "2025-12-31",
+      grossCompensation: "24000.00", paServicesCompensation: "24000.00", outsidePAServicesCompensation: "0" },
+  ],
+};
+
+it("prints the W-2 Reconciliation Worksheet for a mover whose single W-2 includes pre-move New York wages", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedWorkspace("inbound", undefined, { w2: moverW2 });
+  try {
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket(prepared);
+    expect(packet.lines).toMatchObject({ "1a": "24000", "9": "24000", "12": "737", "13": "737", "24": "737", "28": "0", "29": "0" });
+    expect(packet.w2rw).toEqual({ startA: "54000", startC: "54000", additions: "0", outsidePA: "30000", finishA: "54000", finishB: "24000", finishC: "24000" });
+    const saved = await PDFDocument.load(packet.pa40);
+    expect(saved.getPageCount()).toBe(3);
+    const [worksheet] = await printedRows(packet.pa40, [3]);
+    const cell = (value: string, x0: number, x1: number, y0: number, y1: number) =>
+      worksheet.filter(({ str, transform: [, , , , x, y] }) => str === value && x >= x0 && x <= x1 && y >= y0 && y <= y1).length;
+    // Starting point, line 19a and Section IV in columns A (x 290), B (x 386) and C (x 482).
+    expect([cell("54000", 288, 382, 668, 688), cell("54000", 384, 478, 668, 688), cell("54000", 480, 573, 668, 688)]).toEqual([1, 1, 1]);
+    expect([cell("30000", 384, 478, 142, 162), cell("30000", 480, 573, 142, 162)]).toEqual([1, 1]);
+    expect([cell("30000", 384, 478, 64, 84), cell("30000", 480, 573, 64, 84)]).toEqual([1, 1]);
+    expect([cell("54000", 288, 382, 43, 64), cell("24000", 384, 478, 43, 64), cell("24000", 480, 573, 43, 64)]).toEqual([1, 1, 1]);
+    expect(worksheet.map(item => item.str).join(" ")).toContain("WAGES FOR SERVICES OUTSIDE PA WHILE NONRESIDENT");
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
+});
+
+it("holds a W-2 Reconciliation Worksheet whose rounded columns do not reach Box 16", async () => {
+  const { reconcilePAW2 } = await import("@/pdf/pa-w2-rw-paper.js");
+  const w2 = { wages: "53000.00", medicareWages: "54000.00", stateWages: "24000.00", box12CodeD: "1000.00" } as Parameters<typeof reconcilePAW2>[0];
+  // 53,000 + 1,000 = 54,000 = Box 5; less 30,000 out-of-state = 24,000 = Box 16.
+  expect(reconcilePAW2(w2, new Decimal("30000.00"))).toMatchObject({ additions: new Decimal(1000), finishB: new Decimal(24000) });
+  expect(() => reconcilePAW2(w2, new Decimal("29000.00"))).toThrow(/do not reconcile/);
+  expect(() => reconcilePAW2({ ...w2, box12CodeD: "0" }, new Decimal("30000.00"))).toThrow(/do not reconcile/);
+});
+
+// Box 12 code D is PA compensation (PA-40 IN 2025 page 12, "Contributions"), so PA-40 line 1a comes from Box 16
+// (Box 1 plus the deferral) while the federal return keeps Box 1. The federal paper step admits the deferral only
+// with Codex's confirmed traditional non-SIMPLE 401(k) plan record (federal/ordinary-w2-traditional-401k.yaml).
+const commuterDeferralW2 = {
+  box1: "49000.00", box5: "52000.00", box16: "52000.00", box12D: "3000.00", payroll: [{ sourceReference: "Fictional full-year PA worksite payroll",
+    paidOn: "2025-12-31", serviceFrom: "2025-01-01", serviceThrough: "2025-12-31", grossCompensation: "52000.00", paServicesCompensation: "52000.00", outsidePAServicesCompensation: "0" }],
+};
+
+it("holds a 401k deferral W-2 at the identified federal paper step without the plan record", async () => {
+  await expect(preparedWorkspace("nonresident-ny", undefined, { w2: commuterDeferralW2 }))
+    .rejects.toThrow(/Review the plan type, annual deferrals and corrections on the employer plan record/);
+});
+
+// NY commuter: Box 1 49,000.00 + code D 3,000.00 = Box 5 = Box 16 52,000.00. PA-40 1a 52000; 52,000 x 3.07% =
+// 1,596.40 -> 1,596; withheld 1,596.40 -> 1,596. Box 5 equals Box 16, so no W-2 RW (IN25 page 11 item 6).
+it("prints Box 16 with the 401k deferral on the private PA-40 for a nonresident commuter after a save and reopen", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedWorkspace("nonresident-ny", undefined, { w2: commuterDeferralW2, traditional401k: true });
+  try {
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket(prepared);
+    expect(packet.lines).toMatchObject({ "1a": "52000", "9": "52000", "12": "1596", "13": "1596", "24": "1596", "28": "0", "29": "0" });
+    expect(packet.w2rw).toBeUndefined();
+    // The federal return from the same reopened interview keeps Box 1 on Form 1040 line 1a.
+    const federal = prepareGuidedFederalOrdinaryPaperReturn(prepared.state);
+    if (!federal) throw new Error("federal paper inputs expected");
+    expect(calculateOrdinaryW2Form1040(federal.sources, federal.workpaper, prepared.observedThrough).lines["1a"]).toBe("49000");
+    expect((await PDFDocument.load(packet.pa40)).getPageCount()).toBe(2);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
+});
+
+// Inbound mover with a 401(k): Box 1 51,000.00 + code D 3,000.00 = Box 5 54,000.00; NY payroll 30,000 before the
+// move; Box 16 24,000.00. W-2 RW: start A 51000, C 54000; line 2 (401(k)) 3000 in A and B; line 19a 30000 in B
+// and C; finish A 54000, B 51,000 + 3,000 - 30,000 = 24000, C 54,000 - 30,000 = 24000. PA-40 1a 24000; 12 737.
+it("prints the W-2 Reconciliation Worksheet with the 401k addition for a mover", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedWorkspace("inbound", undefined, { w2: { ...moverW2, box1: "51000.00", box12D: "3000.00" }, traditional401k: true });
+  try {
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket(prepared);
+    expect(packet.lines).toMatchObject({ "1a": "24000", "12": "737", "13": "737", "29": "0" });
+    expect(packet.w2rw).toEqual({ startA: "51000", startC: "54000", additions: "3000", outsidePA: "30000", finishA: "54000", finishB: "24000", finishC: "24000" });
+    expect((await PDFDocument.load(packet.pa40)).getPageCount()).toBe(3);
   } finally {
     await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }
