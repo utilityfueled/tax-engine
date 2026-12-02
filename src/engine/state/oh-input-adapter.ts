@@ -764,6 +764,9 @@ export function buildOhioResidentReturnInput(
   const canonical=(taxInput as TaxYearInput&{ohioResidency?:OhioResidencyFacts}).ohioResidency;
   if(canonical&&overlay.residency&&JSON.stringify(canonical)!==JSON.stringify(overlay.residency))throw new Error("Ohio canonical and overlay residency originals conflict");
   const residency=canonical??overlay.residency;
+  // Spec state/oh-business-confirmation-conflict.yaml: never pick a side between a confirmed no-business inventory and business originals.
+  // Part-year and nonresident households already reject this pair through the IT NRC Section II/III guard.
+  if(residency?.noBusinessIncomeConfirmed===true&&residency.owners.every(owner=>owner.status==='full_year_resident')&&(taxInput.scheduleC||taxInput.scheduleF))throw new Error("Ohio actual residency sources: confirmed no business income conflicts with the Schedule C or Schedule F originals on this return");
   const canonicalPayments=(taxInput as TaxYearInput&{ohioPayments?:OhioPaymentFacts}).ohioPayments;
   if(canonicalPayments&&overlay.payments&&JSON.stringify(canonicalPayments)!==JSON.stringify(overlay.payments))throw new Error('Ohio actual payment sources: canonical and overlay payment packets conflict');
   const paymentFacts=canonicalPayments??overlay.payments;
