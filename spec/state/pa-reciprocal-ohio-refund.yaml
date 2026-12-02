@@ -96,3 +96,18 @@ lines:
       blank or 0, line 22 blank or 0, line 26 1842, line 27 77, line 28 1919.
       Neither the Ohio withholding 2000.60 nor the Ohio refund 2001 prints.
     testRef: "tests/pdf/pa-reciprocal-ohio-refund-review.test.ts::prints the PA resident return without Ohio withholding or a resident credit"
+  - line: "guided-intake"
+    description: "Guided PA completion panel captures, confirms, saves and reopens the Ohio refund records"
+    formula: |
+      The PA completion panel's other-state section takes one record per W-2
+      with an Ohio row (current W-2, reference, exact Ohio withholding, records
+      checked, employee pay only, Ohio work while a PA resident, employer
+      ownership, and for movers with deferrals the Box 1 wages paid while a PA
+      resident) and the Ohio IT 1040 claim. Blank answers stay unknown. Confirm
+      binds the current taxpayer and W-2 snapshots and runs the calculator: a
+      2000 refund on 2000.60 of withholding is refused with the whole-dollar
+      message; any edit clears confirmation. Saved through the guided flow
+      storage and reopened, the records give pair-1b-2025: PA tax 1842, PA
+      withholding 0, G-L 0, due 1919, Ohio line 14 60000, refund 2001, not
+      filing eligible.
+    testRef: "tests/apps/web/pa-reciprocal-ohio-refund-guided.test.tsx::enters, confirms, saves, reopens and calculates the PA resident Ohio refund cohort"
