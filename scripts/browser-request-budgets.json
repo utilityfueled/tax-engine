@@ -277,7 +277,7 @@
     "apps/web/src/components/nav-bar.tsx": "348ba6dab62693bec2ab699cbb73761edaa30a20dbaf1ba9d2f8067c9b3d8a72",
     "apps/web/src/components/navigation-scroll-boundary.tsx": "0821ea7c45584f7170ed7d7c991881dbeb18007b36ed512d05e3160c0101c8e5",
     "apps/web/src/components/ohio-w2-paper-copy.tsx": "d09fa3355caed190008e3566b108183bbfc6090b7829e169e27440fe3e3c383e",
-    "apps/web/src/components/ordinary-w2-filing-summary.tsx": "ec7542c4691a40f1a919ec03c3eb7da62e7607771e58186b995c218e9e208e48",
+    "apps/web/src/components/ordinary-w2-filing-summary.tsx": "2d6bdbea2df959a049a6af5369a9274bca3db9ba2f4a54f46c85f24d0346fcbe",
     "apps/web/src/components/pa-minimum-refund-notice.tsx": "48d3a2a4e6b9d521a78b5d37d94688b85d74b36fcceb7732a61b022b8b02aa93",
     "apps/web/src/components/pa-separate-return-preview.tsx": "6eab1523fd5b342e5f300bb7e8643f69947b4f5b683b6f3ed0818c31526c076c",
     "apps/web/src/components/pennsylvania-w2-paper-copy.tsx": "3ac87025a7e87927c7705d67862d68410e34d4eaf327eaf330b771394ba4648c",

@@ -471,6 +471,16 @@
   },
   "activeContinuation": {
     "dec02CommonPaperReturns": {
+      "ordinaryReviewScreen": {
+        "source": "c6724217f37dca1ab84932e6406c784feee1dcae",
+        "receipt": ".local/upgrade-evidence/dec02-w2-review-screen/summary.json",
+        "result": "Four private self-host returns, eight fresh and reopened review screens and eight physical 1040s. For $35,000 wages, the 2026 screen and original form both showed $16,100 standard deduction, $18,900 taxable income and $2,023 tax. $2,000 withheld resulted in $23 due, and $2,500 withheld resulted in a $477 refund. Uploaded or paper Copy B had the corresponding sign, date and attachment instructions."
+      },
+      "freshCheckoutW2Fixtures": {
+        "source": "3478489c76d2a3cf5e1684d99c91b82900e179d9",
+        "receipt": ".local/upgrade-evidence/dec02-w2-clean-test-setup",
+        "result": "A clean test:setup retrieved both exact year-specific IRS W-2 originals and verified SHA-256. Two new tests cover selection, digest mismatch and preservation of an existing original. The related PDF and provenance suites passed 131 tests."
+      },
       "absorbedCoveredStockLoss": {
         "source": "557b3f5f2323f1130e236b65b9e9461fedad8659",
         "receipt": ".local/upgrade-evidence/dec02-covered-loss-browser/summary.json",
