@@ -3,13 +3,13 @@ taxYear: 2026
 irsReference: "https://www.irs.gov/publications/p596"
 notes: |
   The final 2025 Publication 596, Rules 1–7 and 10–15 and Worksheet A, provides the 2025 control.
-  The November 24, 2026 draft Form 1040 instructions supply the provisional EIC table. The August 20
-  draft Schedule 3-A must accompany the private 2026 test packet. Final 2026 instructions, EIC table
+  Final 2026 Publication 1040 supplies the EIC table on pages 16–27. The August 20
+  draft Schedule 3-A must accompany the private 2026 test packet. Final 2026 instructions
   and Schedule 3-A are outstanding as of December 2, 2026. Neither scenario enables public filing.
 lines:
   - line: "Form 1040 27a"
     description: "Claimant eligibility and the annual zero-child EIC table"
-    formula: "Require a single, adult age-eligible claimant with no dependents or qualifying children, a timely employment-valid SSN, U.S. main home for more than half of the year, no qualifying-child-of-another status, complete negative IRS disallowance and allowance records, and one ordinary W-2. Confirm zero investment income including nontaxable interest, no foreign earnings/Form 2555, and all wages eligible. Use existing EIC eligibility, history and annual table rules. In the $15,000–$15,049 interval, childless Single credit is $312 final 2025 or $345 draft 2026."
+    formula: "Require a single, adult age-eligible claimant with no dependents or qualifying children, a timely employment-valid SSN, U.S. main home for more than half of the year, no qualifying-child-of-another status, complete negative IRS disallowance and allowance records, and one ordinary W-2. Confirm zero investment income including nontaxable interest, no foreign earnings/Form 2555, and all wages eligible. Use existing EIC eligibility, history and annual table rules. In the $15,000–$15,049 interval, childless Single credit is $312 final 2025 or $345 final 2026 table amount."
     testRef: "tests/apps/web/ordinary-w2-childless-eic.test.ts::checks the childless claimant and actual IRS history before allowing the earned income credit"
   - line: "Form 1040 32, 33, 34 and 35a"
     description: "Refund $500 of withholding plus the allowed refundable earned income credit"

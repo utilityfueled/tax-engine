@@ -5,11 +5,11 @@ notes: |
   One unmarried parent previously verified as head of household, one ordinary W-2, one under-17 son or daughter, both with timely employment-valid SSNs.
   Use actual birth and residency records, an undisputed claim, a complete dated IRS history for EIC, no child-credit disallowance, no investment income, combat pay, foreign income or Form 2555.
   The child lived in the parent's US home for the documented period. No overlapping absences, special residency methods, death, birth in the tax year, competing claimants or other dependents.
-  Final 2025 Publication 596, Form 1040, Schedule EIC and Schedule 8812. For 2026 use the final annual Schedule EIC and Schedule 8812 blanks, draft EIC and tax tables and draft Schedule 3-A.
+  Final 2025 Publication 596, Form 1040, Schedule EIC and Schedule 8812. For 2026 use the final annual Schedule EIC and Schedule 8812 blanks, final EIC and tax tables and draft Schedule 3-A.
 lines:
   - line: "Schedule EIC lines 1–6 and Form 1040 line 27a"
     description: "Qualifying child and earned income credit"
-    formula: "Reconcile complete year-specific child identity, relationship, birth, timely SSN and time spent in the US with the sole actual claimant. For a child aged under 17 and younger than the parent, skip lines 4a and 4b. Print actual relationship and full months on line 6 (7 when more than half the year but less than 7 months). Use the final 2025 or draft 2026 EIC table one-child nonjoint column. At 30000 wages and AGI the [30000,30050) row gives 3261 or provisional 3447."
+    formula: "Reconcile complete year-specific child identity, relationship, birth, timely SSN and time spent in the US with the sole actual claimant. For a child aged under 17 and younger than the parent, skip lines 4a and 4b. Print actual relationship and full months on line 6 (7 when more than half the year but less than 7 months). Use the final annual EIC table one-child nonjoint column. At 30000 wages and AGI the [30000,30050) row gives 3261 in 2025 or 3447 in 2026."
     testRef: "tests/engine/forms/head-household-child.test.ts::reconciles one child's earned income and additional child tax credits"
   - line: "Schedule 8812 Parts I, II-A and II-C to Form 1040 lines 19 and 28"
     description: "Used and unused child tax credit"

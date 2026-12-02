@@ -9,8 +9,8 @@ import { d } from "@/utils/decimal.js";
 import { fictionalEmptyEicHistory } from "../../fixtures/eic-disallowance.js";
 
 const published: { rows: string[][] } = JSON.parse(readFileSync(new URL("../../fixtures/eic-table-2025.json", import.meta.url), "utf8"));
-const draft: { rows: string[][]; partialIntervals: Array<{ lower: string; cutoff: string; column: number; credit: string }> } =
-  JSON.parse(readFileSync(new URL("../../fixtures/eic-table-2026-draft.json", import.meta.url), "utf8"));
+const published2026: { rows: string[][]; partialIntervals: Array<{ lower: string; cutoff: string; column: number; credit: string }> } =
+  JSON.parse(readFileSync(new URL("../../fixtures/eic-table-2026.json", import.meta.url), "utf8"));
 const limits = [["19104", "50434", "57310", "61555"], ["26214", "57554", "64430", "68675"]];
 function result(income: string, children = 0, joint = false, agi = income) {
   return calculateEic({ filingStatus: joint ? "married_filing_jointly" : "single", qualifyingChildren: children,
@@ -59,7 +59,7 @@ it("preserves cents and applies every final interval cutoff", () => {
   }
 });
 
-it("uses the 2026 draft table for separate earned and AGI lookups", () => {
+it("uses the final 2026 table for separate earned and AGI lookups", () => {
   const claimantInput = { taxpayer: { taxYear: 2026, filingStatus: "single" as const,
     primary: { firstName: "Fictional", lastName: "Claimant", ssn: "111-22-3333", dateOfBirth: "1990-01-02", employmentValidSsnIssuedByDueDate: true } },
     eic: { claimantEligibility: { sourceTaxYear: 2026, sourceReference: "Actual synthetic claimant record", sourceFactsConfirmed: true,
@@ -69,7 +69,7 @@ it("uses the 2026 draft table for separate earned and AGI lookups", () => {
     disallowanceInput: { taxpayer: claimantInput.taxpayer, sources: fictionalEmptyEicHistory(claimantInput.taxpayer) } };
   const actual = calculateEic(base, FEDERAL_2026_CONSTANTS);
   expect(actual.credit.toFixed()).toBe("349");
-  expect(actual.lines.find(row => row.form === "EIC" && row.line === "27a")?.formula).toContain("2026 draft EIC table");
+  expect(actual.lines.find(row => row.form === "EIC" && row.line === "27a")?.formula).toContain("final 2026 EIC table");
   expect(actual.lines.filter(row => row.form === "EIC Table" && row.line.endsWith(":credit")).map(row => row.value.toFixed()))
     .toEqual(["349", "3447"]);
   const firstBoundary = calculateEic({ ...base, earnedIncome: d("100"), agi: d("100") }, FEDERAL_2026_CONSTANTS);
@@ -79,27 +79,31 @@ it("uses the 2026 draft table for separate earned and AGI lookups", () => {
   expect(maximum.maxCredit.toFixed()).toBe("8231");
 });
 
-it("matches every published 2026 draft EIC table cell and partial interval", () => {
-  expect(draft.rows).toHaveLength(1405);
-  expect(draft.partialIntervals).toHaveLength(8);
+it("matches every published 2026 EIC table cell and partial interval", () => {
+  expect(published2026.rows).toHaveLength(1405);
+  expect(published2026.partialIntervals).toHaveLength(8);
   function lookup(income: string, column: number) {
     return calculateEicCreditTable({ income: d(income), filingStatus: column < 4 ? "single" : "married_filing_jointly",
       qualifyingChildren: column % 4, lookup: "earned" }, FEDERAL_2026_CONSTANTS).credit.toFixed();
   }
-  for (const [lower, upper, ...credits] of draft.rows) {
+  for (const [lower, upper, ...credits] of published2026.rows) {
     expect(credits).toHaveLength(8);
     for (const [column, expected] of credits.entries()) {
-      const partial = draft.partialIntervals.find(row => row.lower === lower && row.column === column);
+      const partial = published2026.partialIntervals.find(row => row.lower === lower && row.column === column);
       const lastEligible = d(partial?.cutoff ?? upper).minus(1).toFixed();
       expect(lookup(lower, column), `${lower}, column ${column}`).toBe(expected);
       expect(lookup(lastEligible, column), `${lastEligible}, column ${column}`).toBe(expected);
     }
   }
-  for (const { lower, cutoff, column, credit } of draft.partialIntervals) {
+  for (const { lower, cutoff, column, credit } of published2026.partialIntervals) {
     expect(lookup(d(lower).minus(".50").toFixed(), column)).toBe(credit);
     expect(lookup(d(cutoff).minus(".51").toFixed(), column)).toBe(credit);
     expect(lookup(d(cutoff).minus(".50").toFixed(), column)).toBe("0");
     expect(lookup(cutoff, column)).toBe("0");
+  }
+  for (const filingStatus of ["single", "head_of_household", "qualifying_surviving_spouse", "married_filing_separately"] as const) {
+    const nonjoint = calculateEicCreditTable({ income: d("30000"), filingStatus, qualifyingChildren: 1, lookup: "agi" }, FEDERAL_2026_CONSTANTS);
+    expect(nonjoint.credit.toFixed()).toBe("3447");
   }
   expect(lookup(".49", 0)).toBe("0");
   expect(lookup(".50", 0)).toBe("2");
