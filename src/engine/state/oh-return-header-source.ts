@@ -84,7 +84,8 @@ function calculateHeader(input:TaxYearInput,raw:unknown,proof?:OhioSourceAdapter
   if(!completedSchool) buildOhioPaymentSource(context,paid);
  }else{
   if(facts.businessSources||facts.noBusinessIncomeConfirmed!==true)return fail('separate actual district or income method composition is required');
-  if(context.w2s.length!==1||context.w2s[0]?.accountHolder!=='primary')return fail('this finite header method requires one actual primary ordinary W2');
+  // Spec state/oh-ordinary-multiple-w2-official-review.yaml: up to the seven printed Schedule of Withholding W-2 rows.
+  if(context.w2s.length<1||context.w2s.length>7||context.w2s.some(w2=>w2.accountHolder!=='primary'))return fail('this finite header method requires one to seven actual primary ordinary W2s');
   if(owner.periods.length!==1||owner.periods[0]?.from!=='2025-01-01'||owner.periods[0]?.to!=='2025-12-31'||owner.periods[0]?.domicileState!=='OH')return fail('complete actual full-year Ohio domicile originals are required');
   try{buildOhioPaymentSource(context,paid);if(facts.residentCreditSources)buildOhioResidentCreditSource(context,calculateFederalTax(context),facts);}catch{return fail('current complete payment and resident-credit source replay must be valid');}
   const periods=source.residence.periods,period=periods[0];

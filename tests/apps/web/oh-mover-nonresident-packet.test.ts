@@ -16,26 +16,29 @@ import { TaxYearInputSchema } from '@/models/inputs';
 import { stateOriginalsReviewWorkspace } from '../../fixtures/guided-state-originals';
 import { enteredOhioHeaderDraft } from '../../fixtures/oh-return-header-sources';
 import { required } from '../../fixtures/guided-oh-resident-credit-complete';
-import { moverIntoOhio, moverOutOfOhio, newYorkNonresident, ohioMoverFixture, type OhioMoverShape } from '../../fixtures/oh-mover-official-review';
+import { moverIntoOhio, moverIntoOhioTwoEmployers, moverOutOfOhio, newYorkNonresident, ohioMoverFixture, residentTwoEmployers, type OhioMoverShape } from '../../fixtures/oh-mover-official-review';
 import { completeW2Entry, startCompleteInterview } from '../../guided-interview/complete-facts';
 vi.mock('server-only', () => ({}));
 
 /** Enter the same fictional originals through the guided interview data the web app saves. */
 function guidedMover(shape: OhioMoverShape): GuidedFlowState {
-  const actual = ohioMoverFixture(shape), taxpayer = actual.taxpayer, w2 = required(actual.w2s[0]);
+  const actual = ohioMoverFixture(shape), taxpayer = actual.taxpayer;
   const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: ['w2-wages'], lifeEvents: [], stateCode: 'OH' });
   const personal = required(state.sectionData['personal-info']);
-  Object.assign(personal, { ...taxpayer.primary, stateResidency: shape.status === 'part_year_resident' ? 'part-year' : 'nonresident',
+  Object.assign(personal, { ...taxpayer.primary, stateResidency: { full_year_resident: 'full-year', part_year_resident: 'part-year', nonresident: 'nonresident' }[shape.status],
     addressLine1: taxpayer.address.street, addressLine2: '', city: taxpayer.address.city, state: taxpayer.address.state, zip: taxpayer.address.zip });
-  const first = required(shape.rows[0]);
-  const entry = { ...structuredClone(completeW2Entry), employerName: w2.employer.name, employerEin: w2.employer.ein, accountHolder: 'primary' as const,
-    sourceTaxYear: '2025', wages: w2.wages, federalWithheld: w2.federalWithheld, socialSecurityWages: w2.socialSecurityWages,
-    socialSecurityWithheld: w2.socialSecurityWithheld, medicareWages: w2.medicareWages, medicareWithheld: w2.medicareWithheld,
-    stateTaxReporting: shape.rows.length === 1 ? 'single' as const : 'multiple' as const, state: first.state, stateWages: first.wages, stateWithheld: first.withheld,
-    localWages: '0', localTaxWithheld: '0', localityName: '', stateLocalSources: required(w2.stateLocalSources) };
-  for (const key of [...W2_SOURCE_BOX12_FIELDS, 'allocatedTips', 'socialSecurityTips', 'box10DependentCareBenefits'] as const) entry[key] = required(w2[key]);
-  state.sectionData['income-w2'] = { entries: [entry] };
-  entry.stateLocalSources = confirmGuidedW2StateLocalSources(required(buildGuidedW2SourceContext(state)), 0, entry.stateLocalSources);
+  const entries = actual.w2s.map(w2 => {
+    const rows = required(w2.stateLocalSources).stateRows, first = required(rows[0]);
+    const entry = { ...structuredClone(completeW2Entry), employerName: w2.employer.name, employerEin: w2.employer.ein, accountHolder: 'primary' as const,
+      sourceTaxYear: '2025', wages: w2.wages, federalWithheld: w2.federalWithheld, socialSecurityWages: w2.socialSecurityWages,
+      socialSecurityWithheld: w2.socialSecurityWithheld, medicareWages: w2.medicareWages, medicareWithheld: w2.medicareWithheld,
+      stateTaxReporting: rows.length === 1 ? 'single' as const : 'multiple' as const, state: first.state, stateWages: first.wages, stateWithheld: first.withheld,
+      localWages: '0', localTaxWithheld: '0', localityName: '', stateLocalSources: required(w2.stateLocalSources) };
+    for (const key of [...W2_SOURCE_BOX12_FIELDS, 'allocatedTips', 'socialSecurityTips', 'box10DependentCareBenefits'] as const) entry[key] = required(w2[key]);
+    return entry;
+  });
+  state.sectionData['income-w2'] = { entries };
+  for (const [index, entry] of entries.entries()) entry.stateLocalSources = confirmGuidedW2StateLocalSources(required(buildGuidedW2SourceContext(state)), index, entry.stateLocalSources);
   const original = TaxYearInputSchema.parse(required(buildTaxInputFromGuidedData(state)));
   const data = { stateEstimatedPayments: [], additionalStateWithholding: '',
     ohioResidency: confirmGuidedOhioResidencyFacts(original, { ...structuredClone(actual.ohioResidency), taxYear: '2025' }),
@@ -73,14 +76,18 @@ function pdfWords(bytes: Uint8Array): string[] {
 }
 
 const official = ['oh-it-1040-review.pdf', 'oh-it-nrc-review.pdf', 'oh-schedule-credits-review.pdf', 'oh-schedule-of-withholding-review.pdf'];
+const residentForms = ['oh-it-1040-review.pdf', 'oh-schedule-of-withholding-review.pdf'];
 it.each([
-  ['mover into Ohio', moverIntoOhio, ['2503', 'FRAN', 'VA', '36600', '.4000', '1244', '498', '746', '800', '54']],
-  ['mover out of Ohio', moverOutOfOhio, ['2503', 'FRAN', 'NC', '37290', '.4000', '1276', '510', '766', '700', '66']],
-  ['New York nonresident', newYorkNonresident, ['9999', 'NY', '14040', '.8000', '1497', '1198', '299', '350', '51']],
-] as const)('exports the guided %s review packet after save and reopen', async (_label, shape, printed) => {
+  ['mover into Ohio', moverIntoOhio, official, ['2503', 'FRAN', 'VA', '36600', '.4000', '1244', '498', '746', '800', '54']],
+  ['mover out of Ohio', moverOutOfOhio, official, ['2503', 'FRAN', 'NC', '37290', '.4000', '1276', '510', '766', '700', '66']],
+  ['New York nonresident', newYorkNonresident, official, ['9999', 'NY', '14040', '.8000', '1497', '1198', '299', '350', '51']],
+  // Spec: spec/state/oh-ordinary-multiple-w2-official-review.yaml (guided-packet).
+  ['two-employer resident', residentTwoEmployers, residentForms, ['2503', 'FRAN', '50200', '48050', '947', '1000', '53', '35000', '600', '15200', '400']],
+  ['two-employer mover', moverIntoOhioTwoEmployers, official, ['2503', 'FRAN', 'VA', '36600', '.4000', '1244', '498', '746', '800', '54']],
+] as const)('exports the guided %s review packet after save and reopen', async (_label, shape, forms, printed) => {
   const state = guidedMover(shape);
   const first = await buildWorkspaceFilledReturnDownload(stateOriginalsReviewWorkspace(), state);
-  for (const name of official) expect(first.includedForms).toContain(name);
+  for (const name of forms) expect(first.includedForms).toContain(name);
   expect(first.includedForms).not.toContain('oh-sd-100-review.pdf');
   const words = pdfWords(first.contents);
   for (const value of printed) expect(words, value).toContain(value);
