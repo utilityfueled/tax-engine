@@ -340,6 +340,64 @@ it("holds a W-2 Reconciliation Worksheet whose rounded columns do not reach Box 
   expect(() => reconcilePAW2({ ...w2, box12CodeD: "0" }, new Decimal("30000.00"))).toThrow(/do not reconcile/);
 });
 
+// Adversarial review item 1. W-2 RW IN (09-25) "Recording dollar amounts" rounds each entry on its own, and Section IV
+// is "Section I and Section II, Line 10 then subtract Section III, Line 20". The W-2 must reconcile exactly in cents;
+// the printed columns then follow the form's own arithmetic, which can sit $1 from rounded Box 16.
+// A: Box 1 = Box 5 54,000.50, NY payroll 30,000.25, Box 16 24,000.25 (54,000.50 - 30,000.25 = 24,000.25):
+//    start 54,001 / 54,001 / 54,001; 19a 30,000; finish 54,001 / 24,001 / 24,001.
+// B: Box 1 51,000.40 + D 3,000.40 = Box 5 54,000.80; NY 30,000.00; Box 16 24,000.80:
+//    start 51,000 / 51,000 / 54,001; line 2 3,000; 19a 30,000; finish 54,000 / 24,000 / 24,001.
+it.each([
+  ["cents", { wages: "54000.50", medicareWages: "54000.50", stateWages: "24000.25" }, "30000.25", ["54001", "54001", "54001", "0", "30000", "54001", "24001", "24001"]],
+  ["cents and a 401k deferral", { wages: "51000.40", medicareWages: "54000.80", stateWages: "24000.80", box12CodeD: "3000.40" }, "30000.00", ["51000", "51000", "54001", "3000", "30000", "54000", "24000", "24001"]],
+] as const)("reconciles a mover W-2 with %s from exact cents and prints each rounded W-2 RW line", async (_name, boxes, outside, want) => {
+  const { reconcilePAW2 } = await import("@/pdf/pa-w2-rw-paper.js");
+  const r = reconcilePAW2(boxes as Parameters<typeof reconcilePAW2>[0], new Decimal(outside));
+  expect([r.startA, r.startB, r.startC, r.additions, r.outsidePA, r.finishA, r.finishB, r.finishC].map(v => v.toFixed(0))).toEqual(want);
+  // One cent off still fails: the reconciliation is exact before any rounding.
+  expect(() => reconcilePAW2({ ...boxes, stateWages: new Decimal(boxes.stateWages).plus("0.01").toFixed(2) } as Parameters<typeof reconcilePAW2>[0], new Decimal(outside)))
+    .toThrow(/do not reconcile/);
+});
+
+// Item 1 through the saved packet: reviewer's mover W-2 with cents, Box 17 736.81. PA-40 1a 24,000.25 -> 24,000;
+// 24,000 x 3.07% = 736.80 -> 737; withholding 736.81 -> 737; line 28 0. W-2 RW as derived above (finish 54,001 / 24,001 / 24,001).
+it("prints the PA-40 and W-2 RW for the reviewer's mover W-2 with cents", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const [ny, pa] = moverW2.payroll;
+  const prepared = await preparedWorkspace("inbound", undefined, { box17: "736.81", w2: { box1: "54000.50", box5: "54000.50", box16: "24000.25", box12D: "0",
+    payroll: [{ ...ny, grossCompensation: "30000.25", outsidePAServicesCompensation: "30000.25" }, { ...pa, grossCompensation: "24000.25", paServicesCompensation: "24000.25" }] } });
+  try {
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket(prepared);
+    expect(packet.lines).toMatchObject({ "1a": "24000", "9": "24000", "12": "737", "13": "737", "24": "737", "28": "0", "29": "0" });
+    expect(packet.w2rw).toEqual({ startA: "54001", startC: "54001", additions: "0", outsidePA: "30000", finishA: "54001", finishB: "24001", finishC: "24001" });
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
+}, 30_000);
+
+// Adversarial review item 8. General Instructions for Forms W-2 and W-3 (2026), box 12: code H deferrals are included
+// in boxes 1, 3 and 5 (deducted on Schedule 1), so they are not an addition from Box 1; code S SIMPLE deferrals are
+// excluded from box 1 and go on W-2 RW line 9a (the form has no code S line). Matches the engine (pa-residency-sources).
+it("adds a code S deferral on W-2 RW line 9a and never adds a code H amount already inside Box 1", async () => {
+  const { reconcilePAW2 } = await import("@/pdf/pa-w2-rw-paper.js");
+  type W2 = Parameters<typeof reconcilePAW2>[0];
+  // S: Box 1 40,000 + S 2,000 = Box 5 42,000; outside 20,000; Box 16 22,000.
+  const s = reconcilePAW2({ wages: "40000.00", medicareWages: "42000.00", stateWages: "22000.00", box12CodeS: "2000.00" } as W2, new Decimal("20000.00"));
+  expect(s.deferrals.map(row => [row.line, row.amount.toFixed(0)])).toEqual([["9a", "2000"]]);
+  expect([s.finishA, s.finishB, s.finishC].map(v => v.toFixed(0))).toEqual(["42000", "22000", "22000"]);
+  // H: Box 1 = Box 5 41,000 includes H 1,000; outside 20,000; Box 16 21,000.
+  const h = reconcilePAW2({ wages: "41000.00", medicareWages: "41000.00", stateWages: "21000.00", box12CodeH: "1000.00" } as W2, new Decimal("20000.00"));
+  expect(h.deferrals).toEqual([]);
+  expect([h.finishA, h.finishB, h.finishC].map(v => v.toFixed(0))).toEqual(["41000", "21000", "21000"]);
+  const { fillPAW2ReconciliationWorksheet } = await import("@/pdf/pa-w2-rw-paper.js");
+  const doc = await fillPAW2ReconciliationWorksheet({ template: await readFile(new URL("../../../forms/blank/2025/pa-40-w2-rw.pdf", import.meta.url)),
+    name: "EXAMPLE, JORDAN A", ssn: "111223333", ein: "123456789", lines: s });
+  const [page] = await printedRows(await doc.save(), [1]);
+  const text = page.map(item => item.str).join(" ");
+  expect(text).toContain("SIMPLE ELECTIVE DEFERRALS - CODE S IN BOX 12");
+  expect(page.filter(item => item.str === "2000")).toHaveLength(4);
+});
+
 // Box 12 code D is PA compensation (PA-40 IN 2025 page 12, "Contributions"), so PA-40 line 1a comes from Box 16
 // (Box 1 plus the deferral) while the federal return keeps Box 1. The federal paper step admits the deferral only
 // with Codex's confirmed traditional non-SIMPLE 401(k) plan record (federal/ordinary-w2-traditional-401k.yaml).

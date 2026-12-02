@@ -123,6 +123,11 @@ export function SectionDeductions({
         </fieldset>
 
         {current.method === "nonitemized" && <p className="guided-hint">This choice claims no standard or itemized deduction. Confirm why the standard deduction is unavailable in your personal information, then enter actual current charitable sources below.</p>}
+        {current.method === "standard" && taxYear === 2025 && <details className="guided-expand">
+          <summary className="guided-expand-trigger">Record charitable contributions</summary>
+          <p className="guided-hint">A cash gift does not reduce your 2025 federal tax when you take the standard deduction.</p>
+          <DeductionSourceDetails taxYear={taxYear} filingStatus={filingStatus} data={current} onChange={onDataChange} includeMortgages={false} />
+        </details>}
         {current.method !== "itemized" && taxYear === 2026 && <DeductionSourceDetails taxYear={taxYear} filingStatus={filingStatus} data={current} onChange={onDataChange} includeMortgages={false} />}
         {current.method !== "itemized" && <details className="guided-expand"><summary className="guided-expand-trigger">Earlier-year mortgage refunds and recoveries</summary><div className="guided-expand-body">
           <p className="guided-hint">An earlier-year refund can create taxable income even when you do not itemize this year. Enter the original records and completed tax-benefit worksheet here.</p>

@@ -108,7 +108,8 @@ it('PA2026 native source actions capture confirm edit reconfirm without confirmi
 });
 it('PA2026 childless known zero PA source is retained and withholding coverage stays exact',()=>{
  const f=pa2026ChildlessEicFixture('nonresident'),w=f.input.w2s[0];w.stateWages='0';w.stateTaxWithheld='0';Object.assign(f.input.paResidencySources.wages[0].payroll[0],{paServicesCompensation:'0',outsidePAServicesCompensation:'50000'});rebindPA2026Childless(f);f.sources.eitcChildInventory=native.confirmGuidedPA2026EicChildInventory(f.input,native.captureGuidedPA2026EicChildInventory(f.input,f.sources.eitcChildInventory));const r=calculatePA2026OrdinaryDraft(f.input,f.facts,f.sources);expect(r.pa.pa40.taxLiability.toFixed()).toBe('0');expect(r.pa.pa40.totalPATaxableIncome.toFixed()).toBe('0');
- const insufficient=pa2026ChildlessEicFixture('resident','50000','1534');expect(()=>calculatePA2026OrdinaryDraft(insufficient.input,insufficient.facts,insufficient.sources)).toThrow(/withholding/);
+ // Adversarial review item 5: a wage-only under-withholding is a plain balance due; it now holds only for its missing remaining-payment record.
+ const insufficient=pa2026ChildlessEicFixture('resident','50000','1534');expect(()=>calculatePA2026OrdinaryDraft(insufficient.input,insufficient.facts,insufficient.sources)).toThrow(/actual or expected remaining payment principal must equal fresh printed tax due/);
 });
 it('PA2026 childless draft preserves old cohorts and public gates',()=>{
  const old=pa2026OrdinaryDraftFixture(),oldResult=calculatePA2026OrdinaryDraft(old.input,old.facts,old.sources);expect(oldResult.pa.pa40.taxLiability.toFixed()).toBe('2303');expect(oldResult.dependencyProof).not.toHaveProperty('confirmedChildlessCompletedEitcPhaseout');

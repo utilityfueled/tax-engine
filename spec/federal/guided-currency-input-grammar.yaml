@@ -22,3 +22,9 @@ lines:
   - line: "actual-whitespace-unknown"
     formula: "Actual whitespace remains optional unknown and native blur normalizes it to empty without an invalid-input error. Existing zero, decimal precision, grouping and signed policies remain governed by existing cases."
     testRef: "tests/guided-interview/currency-field.test.ts::native whitespace blur remains optional empty input"
+  - line: "unrelated-source-edits"
+    formula: >-
+      While a populated currency control stays mounted, an edit to a sibling source
+      leaves its validity intact. Reevaluate the current raw value and negative
+      policy on change and expose errors only while the control is unfocused.
+    testRef: "tests/guided-interview/currency-field.test.ts::validates an untouched amount once while editing a sibling source"

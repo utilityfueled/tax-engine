@@ -128,6 +128,9 @@ try {
   const expectedGlibcVersion = hasUpstreamFixes ? "2.41-12+deb13u5" : "2.41-12+deb13u4";
   const fixedZlibVersion = "1:1.3.dfsg+really1.3.1-1+deb13u1";
   const basePackageVersions = [
+    ["libzstd1", "1.5.7+dfsg-1"],
+    ["login.defs", "1:4.17.4-2"],
+    ["passwd", "1:4.17.4-2"],
     ["libc-bin", expectedGlibcVersion],
     ["libc6", expectedGlibcVersion],
     ["zlib1g", hasUpstreamFixes ? fixedZlibVersion : "1:1.3.dfsg+really1.3.1-1+b1"],
@@ -140,12 +143,24 @@ try {
   const removedPackages = beforePackages.filter(([name]) => targets.has(name.split(":")[0]));
   assert.deepEqual(removedPackages.map(([name]) => name.split(":")[0]).sort(), [...targets].sort());
   assert.ok(removedPackages.every(([, , status]) => status === "installed"));
-  const zlibBefore = beforePackages.find(([name]) => name.split(":")[0] === "zlib1g");
-  const zlibAfter = [zlibBefore[0], fixedZlibVersion, "installed"];
+  const upgrades = new Map([
+    ["libzstd1", "1.5.7+dfsg-1+deb13u1"],
+    ["login.defs", "1:4.17.4-2+deb13u1"],
+    ["passwd", "1:4.17.4-2+deb13u1"],
+  ]);
+  if (!hasUpstreamFixes) upgrades.set("zlib1g", fixedZlibVersion);
+  const updatedPackages = [];
   const expectedPackages = beforePackages.filter(([name]) => !targets.has(name.split(":")[0]))
-    .map(row => !hasUpstreamFixes && row === zlibBefore ? zlibAfter : row);
+    .map(before => {
+      const fixedVersion = upgrades.get(before[0].split(":")[0]);
+      if (!fixedVersion) return before;
+      const after = [before[0], fixedVersion, "installed"];
+      updatedPackages.push({ before, after });
+      return after;
+    });
+  assert.equal(updatedPackages.length, upgrades.size);
   assert.deepEqual(afterPackages, expectedPackages,
-    "Require the reviewed Debian packages, the architecture-specific zlib update and the APT and mount purges.");
+    "Require the exact security updates and the APT and mount purges relative to the immutable base.");
   const planArguments = ["run", "--rm", "--network", "none", "--user", "0", "--entrypoint", "/usr/bin/dpkg",
     baseline.Id, "--no-act", "--purge", ...targets];
   const removalPlan = spawnSync(runtime, [...connection.args, ...planArguments], { encoding: "utf8", env: connection.env });
@@ -158,7 +173,7 @@ try {
     candidate: { id: candidate.Id, os: candidate.Os, architecture: candidate.Architecture, layers: candidate.RootFS.Layers,
       sourceRevision: candidate.Config?.Labels?.["org.opencontainers.image.revision"] ?? null },
     beforePackages, afterPackages, removedPackages,
-    updatedPackages: hasUpstreamFixes ? [] : [{ before: zlibBefore, after: zlibAfter }],
+    updatedPackages,
     removalPlan: { arguments: planArguments, status: removalPlan.status, stdout: removalPlan.stdout, stderr: removalPlan.stderr },
   };
   assert.equal(processEvidence.providerKeys, false);

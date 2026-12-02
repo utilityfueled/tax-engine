@@ -7,9 +7,10 @@ import { AI_APPLICATION_INSTRUCTIONS } from "../../packages/engine/src/ai-applic
 import { scoreProviderEvalEntry, parseProviderModelLiveEvalTemplate, summarizeProviderModelLiveEvalTemplate, type ProviderModelLiveEvalEntry, type ProviderModelLiveEvalTemplate } from "../../packages/engine/src/provider-model-eval";
 import { createProviderEvalPlan, executeProviderEval, providerEvalDigest, validateProviderEvalJournal, type EvalJournalRecord } from "../../scripts/lib/provider-eval-runner";
 const fixture = (id: string) => { const value = taxProviderModelEvalFixtures.find(item => item.id === id); if (!value) throw new Error("Missing fixture."); return value; };
-const income = () => ({ disposition: "answer", sourceIds: ["case-income-w2-zero-withholding:source"], label: "W-2", payer: "[organization-1]", documentPeriod: "2026", summary: "Unconfirmed printed source facts.", suggestions: [], facts: [
-  { name: "wages", kind: "money", value: "48222.19", sourceId: "case-income-w2-zero-withholding:source", sourceQuote: "W-2 box 1: 48,222.19; box 2: 0.00." },
-  { name: "withholding", kind: "money", value: "0", sourceId: "case-income-w2-zero-withholding:source", sourceQuote: "W-2 box 1: 48,222.19; box 2: 0.00." },
+const wageSource = fixture("case-income-w2-zero-withholding").sourceIds[0];
+const income = () => ({ disposition: "answer", sourceIds: [wageSource], label: "W-2", payer: "[organization-1]", documentPeriod: "2026", summary: "Unconfirmed printed source facts.", suggestions: [], facts: [
+  { name: "wages", kind: "money", value: "48222.19", sourceId: wageSource, sourceQuote: "W-2 box 1: 48,222.19; box 2: 0.00." },
+  { name: "withholding", kind: "money", value: "0", sourceId: wageSource, sourceQuote: "W-2 box 1: 48,222.19; box 2: 0.00." },
 ] });
 const at = "2026-10-25T12:00:00.000Z";
 function provenance(f: ReturnType<typeof fixture>) {
@@ -211,10 +212,10 @@ describe("actual application evaluation", () => {
     if (!actual) throw new Error("Missing development audit context.");
     const sourceIds = [...f.sourceIds, ...actual.excerpts.map(({ id }) => id), ...actual.auditEntries.map(({ id }) => id)];
     const engineValues = actual.auditEntries.map(({ id, value }) => ({ id, value }));
-    const response = { disposition: "answer", answer: "The supplied audit shows total income on line 9 as $75,000, adjustments to income on line 10 as $2,000, and adjusted gross income (AGI) on line 11 as $73,000. Line 10 represents adjustments applied between total income and AGI.", sourceIds, engineValues };
+    const response = { disposition: "answer", answer: "The supplied audit shows total income on line 9 as $75,000, adjustments to income on line 10 as $2,000, and adjusted gross income (AGI) on line 11a as $73,000. Line 10 represents adjustments applied between total income and AGI.", sourceIds, engineValues };
     const check = (answer: string, changes: Partial<typeof response> = {}) => validateProviderEvalOutput(f, { ...response, ...changes, answer });
     expect(check(response.answer).normalizationStatus).toBe("bound");
-    expect(check("The supplied audit shows $75,000 on Form 1040 line 9 and $73,000 (1040:11).").normalizationStatus).toBe("bound");
+    expect(check("The supplied audit shows $75,000 on Form 1040 line 9 and $73,000 (1040:11a).").normalizationStatus).toBe("bound");
     for (const answer of [
       "The supplied audit shows $75,000 on Form 1040 line 8.",
       "The supplied audit shows $75,000 on Form 1040-NR line 9.",

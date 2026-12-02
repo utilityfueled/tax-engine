@@ -50,19 +50,19 @@ describe("Node 26 runtime source contract", () => {
     expect(docker.match(/^FROM node:\S+ AS (?:base|runner)$/gmu)).toEqual([
       `FROM ${base} AS base`, `FROM ${base} AS runner`,
     ]);
-    const install = "node /tmp/install-debian-zlib.mjs";
-    expect(docker.match(/source=scripts\/install-debian-zlib\.mjs,target=\/tmp\/install-debian-zlib\.mjs,readonly/g)).toHaveLength(2);
+    const install = "node /tmp/install-debian-updates.mjs";
+    expect(docker.match(/source=scripts\/install-debian-updates\.mjs,target=\/tmp\/install-debian-updates\.mjs,readonly/g)).toHaveLength(2);
     const [buildStage, runnerStage] = docker.split(`FROM ${base} AS runner`);
     expect(buildStage.indexOf(install)).toBeGreaterThan(buildStage.indexOf(`FROM ${base} AS base`));
     expect(buildStage.indexOf(install)).toBeLessThan(buildStage.indexOf("npm pack"));
     expect(runnerStage.indexOf(install)).toBeGreaterThanOrEqual(0);
     expect(runnerStage.indexOf(install)).toBeLessThan(runnerStage.indexOf("dpkg --purge apt libapt-pkg7.0"));
 
-    const helper = read("scripts/install-debian-zlib.mjs");
-    expect(helper).toContain('architecture === "amd64" || architecture === "arm64"');
+    const helper = read("scripts/install-debian-updates.mjs");
     expect(helper).toContain(fixedZlib);
-    expect(helper).toContain('installedPackage() !== `${expectedVersion}\\tinstall ok installed`');
-    expect(helper.indexOf('if (hasUpstreamFix) process.exit(0)')).toBeLessThan(helper.indexOf('await fetch('));
+    expect(helper).toContain('if (!pin) continue;');
+    expect(helper).toContain('for (const { name, from } of packages) requireInstalled(name, from)');
+    expect(helper).toContain('for (const { name, to } of packages) requireInstalled(name, to)');
     for (const [architecture, snapshot, size, hash] of [
       ["ppc64el", "9bb7bc7fd22cb73ca85eb7163277e97a6218d4ae", 87340, "b78324aed52229bf4b984553f68bf710b2faa41da43250355d072d2ab2f2d11c"],
       ["s390x", "a1b69065c75effb594bdd7b972e0241b16e3a70d", 86816, "b1ba54fa14d8bd9ecb4ef322ca4bc5abb67a68ce5914712bacd401b122d959e5"],
@@ -73,7 +73,7 @@ describe("Node 26 runtime source contract", () => {
     expect(helper).toContain('redirect: "error"');
     expect(helper).toContain("AbortSignal.timeout(");
     expect(helper).toContain('createHash("sha256")');
-    expect(helper).toContain('execFileSync("dpkg", ["--install", archive]');
+    expect(helper).toContain('execFileSync("dpkg", ["--install", ...archives]');
 
     const smoke = read("scripts/smoke-container.mjs");
     expect(smoke).toContain(`const expectedGlibcVersion = hasUpstreamFixes ? "${fixedGlibc}" : "2.41-12+deb13u4"`);
@@ -82,7 +82,27 @@ describe("Node 26 runtime source contract", () => {
     expect(smoke).toContain('["libc6", expectedGlibcVersion]');
     expect(smoke).toContain('["zlib1g", hasUpstreamFixes ? fixedZlibVersion : "1:1.3.dfsg+really1.3.1-1+b1"]');
     expect(smoke).toContain('assert.deepEqual(matchingRows.map(row => row.slice(1)), [[version, "installed"]]');
-    expect(smoke).toContain('updatedPackages: hasUpstreamFixes ? [] : [{ before: zlibBefore, after: zlibAfter }]');
+    expect(smoke).toContain('if (!hasUpstreamFixes) upgrades.set("zlib1g", fixedZlibVersion)');
+    expect(smoke).toContain("assert.equal(updatedPackages.length, upgrades.size)");
+  });
+  it("pins the December security packages for every runner architecture", async () => {
+    const { reviewedPackages } = await import("../../scripts/install-debian-updates.mjs");
+    const expectedByArch = {
+      amd64: ["23a6f8a774d5dceda5f759b4ecdcdd652dfbefbf8271912e6a7ab0ee3250dc75", "e7f364ab275542ba9cfdf0c6bec9276fbac3ef6fe27d3a65674bd29ba3d32096"],
+      arm64: ["ab5ad90f986b315bfa12be50f438aa3453e32da3b29540844d2d847800d2ce08", "49acfe766c3dea4f760e330ff9f1142c052ba2198442a35ad7d22ecf65508f6f"],
+      ppc64el: ["bff52a18585d4c058931aa38ac15f3fefff5950ce3dac851c0b2363473ea5f8d", "f94b4555303a36557adde0d5cfd724e98be892d68ff71889f355910ef8467daa"],
+      s390x: ["f30e485432664ede848d91386d9c2402cd549eb9538a795c4456454cb3fcc482", "4cbba318ad706378b392b4cf139da61c27f037e4f989d89042b41f52bb65d1e7"],
+    };
+    for (const [arch, [zstdDigest, passwdDigest]] of Object.entries(expectedByArch)) {
+      const updates = reviewedPackages(arch);
+      expect(updates.map(row => [row.name, row.to, row.pin?.sha256])).toEqual([
+        ["zlib1g", fixedZlib, { ppc64el: "b78324aed52229bf4b984553f68bf710b2faa41da43250355d072d2ab2f2d11c", s390x: "b1ba54fa14d8bd9ecb4ef322ca4bc5abb67a68ce5914712bacd401b122d959e5" }[arch as "s390x" | "ppc64el"]],
+        ["libzstd1", "1.5.7+dfsg-1+deb13u1", zstdDigest],
+        ["login.defs", "1:4.17.4-2+deb13u1", "5573474d7bdfab60b27abdb6cbd5c5d4bf898e86d17fd8956eed6a4ebf1a4246"],
+        ["passwd", "1:4.17.4-2+deb13u1", passwdDigest],
+      ]);
+    }
+    expect(() => reviewedPackages("unknown")).toThrow(/architecture/);
   });
   it("retains source guards for actual runtime identity and Linux dependency proof", () => {
     const smoke = read("scripts/smoke-container.mjs");
