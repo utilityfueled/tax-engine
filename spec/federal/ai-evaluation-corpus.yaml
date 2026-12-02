@@ -33,7 +33,9 @@ lines:
     formula: >-
       Generate a source packet and a blank decision worksheet from the frozen
       corpus. Both keep the fixture identity, case digest, corpus digest and
-      original split. The source packet shows source input, references and
+      original split. Version 3 includes the application evaluation binding that
+      produced the requested audit IDs. Archived version 2 handoffs retain
+      their original corpus. The source packet shows source input, references and
       application context, requested field names and kinds, and requested
       audit IDs. Document worksheets allow independent amount/date suggestion
       rows, including an explicit empty selection. The packet omits the draft
