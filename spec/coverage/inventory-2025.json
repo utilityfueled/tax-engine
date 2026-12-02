@@ -13119,6 +13119,27 @@
       ]
     },
     {
+      "key": "federal/ordinary-employer-pension",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": null,
+      "specPath": null,
+      "enginePath": "src/engine/forms/ordinary-employer-pension.ts",
+      "packetPath": null,
+      "specExists": false,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": false,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing spec coverage",
+        "Missing packet generation or inclusion rule",
+        "Missing complete spec-linked regression coverage",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/ordinary-head-household-refundable-child",
       "jurisdiction": "federal",
       "taxYear": 2026,
@@ -13285,6 +13306,28 @@
         "tests/apps/web/ordinary-dependent-student.test.ts::prints the student's own dependent checkbox and withholding refund"
       ],
       "implementationNote": "Uses the claimable worker’s earned-income deduction and marks the taxpayer box on the annual Form 1040.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-w2-employer-pension",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": "https://www.irs.gov/instructions/i1040gi",
+      "specPath": "spec/federal/ordinary-w2-employer-pension.yaml",
+      "enginePath": "src/engine/forms/ordinary-employer-pension.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-w2-employer-pension.test.ts::reports a checked fully taxable employer pension once on the filing copy"
+      ],
+      "implementationNote": "Reconciles one fully taxable original employer pension and its withholding with Form 1040 and the employee copies.",
       "specExists": true,
       "engineExists": true,
       "packetGenerationExists": true,
