@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { hasJointWagePaperFacts, prepareGuidedJointWageReturn } from "@/lib/guided-joint-wage-paper";
 import { hasTwoEmployerPaperFacts, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
 import { hasGuidedBankInterestPaperFacts } from "@/lib/guided-bank-interest-paper";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import type { GuidedFlowState } from "@/lib/guided-interview-flow";
 import { hasGuidedEducatorPaperFacts, prepareGuidedFederalEducatorPaperReturn, prepareGuidedFederalBankInterestReturn, prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
-import { calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040 } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { calculateJointOrdinaryWageForm1040, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040 } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import type { OrdinaryW2RefundElection } from "@/pdf/ordinary-w2-refund-election.js";
 import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
 import { PrivateW2RefundElection } from "./private-w2-refund-election";
@@ -40,7 +41,8 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
   const [copy, setCopy] = useState<(Props & { form1040: Uint8Array; schedule1?: Uint8Array; employeeCopyB?: Uint8Array; employeeCopyBs?: readonly (Uint8Array | undefined)[] }) | null>(null);
   const teacher = hasGuidedEducatorPaperFacts(state);
   const bank = hasGuidedBankInterestPaperFacts(state);
-  const two = hasTwoEmployerPaperFacts(state) ? prepareGuidedTwoEmployerPaperReturn(state) : null;
+  const joint = hasJointWagePaperFacts(state);
+  const two = joint ? prepareGuidedJointWageReturn(state) : hasTwoEmployerPaperFacts(state) ? prepareGuidedTwoEmployerPaperReturn(state) : null;
   const one = bank ? prepareGuidedFederalBankInterestReturn(state) : teacher ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
   const confirmed = two ?? one;
   if (!confirmed || (two ? !workspaceMatchesTwoW2Originals(workspace, two.paper) : !one || !workspaceMatchesOrdinaryW2Original(workspace, one.paper))) return null;
@@ -51,7 +53,7 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
   let refundAmount: string | undefined;
   if (!teacher) {
     try {
-      refundAmount = (two ? calculateTwoOrdinaryW2Form1040 : bank ? calculateOrdinaryW2WithBankInterest : calculateOrdinaryW2Form1040)(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).lines["34"];
+      refundAmount = (joint ? calculateJointOrdinaryWageForm1040 : two ? calculateTwoOrdinaryW2Form1040 : bank ? calculateOrdinaryW2WithBankInterest : calculateOrdinaryW2Form1040)(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).lines["34"];
     } catch {
       return null;
     }
@@ -64,7 +66,11 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
     try {
       const template = await loadAnnualBlank(year, "f1040");
       const input = { state, workspace, template, observedThrough: currentLocalCivilDate() };
-      if (two) {
+      if (joint) {
+        const { prepareSavedJointWagePacket } = await import("@/lib/saved-joint-wage-paper");
+        const packet = await prepareSavedJointWagePacket({ ...input, refundElection, cacheWorkspaceId });
+        setCopy({ state, workspace, cacheWorkspaceId, ...packet });
+      } else if (two) {
         const { prepareSavedTwoEmployerPaperPacket } = await import("@/lib/saved-two-employer-paper-packet");
         const packet = await prepareSavedTwoEmployerPaperPacket({ ...input, refundElection, cacheWorkspaceId });
         setCopy({ state, workspace, cacheWorkspaceId, ...packet });
@@ -104,7 +110,7 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
       {current.schedule1 && <li><Download bytes={current.schedule1} name={`schedule-1-${year}.pdf`} label="Download Schedule 1" /></li>}
       {current.employeeCopyBs && two ? two.paper.originalW2s.map((original, index) => {
         const bytes = current.employeeCopyBs?.[index];
-        return <li key={original.employerEin}>{bytes
+        return <li key={original.sourceReference}>{bytes
           ? <Download bytes={bytes} name={`w2-copy-b-${index + 1}-${year}.pdf`} label={`Download original W-2 Copy B · ${original.employerName}`} />
           : <>Attach the separate W-2 Copy B from {original.employerName}.</>}</li>;
       }) : current.employeeCopyB ? <li><Download bytes={current.employeeCopyB} name={`w2-copy-b-${year}.pdf`} label="Download original W-2 Copy B" /></li>

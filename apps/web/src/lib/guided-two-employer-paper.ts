@@ -12,7 +12,7 @@ import { isStartedW2 } from "./guided-w2-facts";
 import { isGuidedSyntheticDocument } from "./workspace-status-copy";
 
 export function hasTwoEmployerPaperFacts(state: GuidedFlowState) {
-  return state.segmentation.incomeTypes.length === 1 && state.segmentation.incomeTypes[0] === "w2-wages"
+  return state.segmentation.filingStatus === "single" && state.segmentation.incomeTypes.length === 1 && state.segmentation.incomeTypes[0] === "w2-wages"
     && state.segmentation.lifeEvents.length === 0 && state.sectionData["income-w2"]?.entries.filter(isStartedW2).length === 2;
 }
 
@@ -56,7 +56,7 @@ export function prepareGuidedTwoEmployerPaperReturn(state: GuidedFlowState) {
   }
 }
 
-export function workspaceMatchesTwoW2Originals(workspace: ReturnWorkspaceRecord, paper: ReturnType<typeof inputs>["paper"]) {
+export function workspaceMatchesTwoW2Originals(workspace: ReturnWorkspaceRecord, paper: { taxYear: number; originalW2s: ReadonlyArray<ReturnType<typeof inputs>["paper"]["originalW2s"][number]> }) {
   if (workspace.returnSummary.targetTaxYear !== paper.taxYear) return false;
   const selected = paper.originalW2s.flatMap(original => original.copyBDelivery === "uploaded-original" ? [original.copyBDocumentId] : []);
   const actual = workspace.documents.filter(doc => !isGuidedSyntheticDocument(doc));

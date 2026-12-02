@@ -34,6 +34,7 @@ export interface GuidedFederalOrdinaryPaperDraft {
   ipPinAssigned: boolean | null;
   selfPrepared: boolean | null;
   ordinaryReturnConfirmed: boolean | null;
+  jointWages?: import("./guided-joint-wage-paper").JointWageDraft;
   secondW2?: GuidedW2OriginalDraft;
   twoEmployersConfirmed?: boolean | null;
   bankStatementReference?: string;
@@ -91,7 +92,8 @@ function sameName(left: string, right: string): boolean {
 }
 
 export function canCollectGuidedFederalOrdinaryPaperSources(state: GuidedFlowState): boolean {
-  return (state.taxYear === 2025 || state.taxYear === 2026) && state.segmentation.filingStatus === "single"
+  return (state.taxYear === 2025 || state.taxYear === 2026) && (state.segmentation.filingStatus === "single"
+    || (state.segmentation.filingStatus === "mfj" && state.segmentation.incomeTypes.length === 1 && !state.segmentation.lifeEvents.length))
     && ((state.segmentation.incomeTypes.length === 1 && state.segmentation.incomeTypes[0] === "w2-wages") || hasGuidedBankInterestPaperFacts(state));
 }
 
@@ -147,9 +149,9 @@ export function hasGuidedEducatorPaperFacts(state: GuidedFlowState): boolean {
     || Boolean(state.sectionData.adjustments?.educatorExpenseSources?.length);
 }
 
-function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft, employerIndex?: 0 | 1) {
+function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft, employerIndex?: 0 | 1, joint = false) {
   const taxYear = state.taxYear;
-  if ((taxYear !== 2025 && taxYear !== 2026) || !canCollectGuidedFederalOrdinaryPaperSources(state)) {
+  if ((taxYear !== 2025 && taxYear !== 2026) || !canCollectGuidedFederalOrdinaryPaperSources(state) || (joint ? state.segmentation.filingStatus !== "mfj" : state.segmentation.filingStatus !== "single")) {
     throw new Error("This paper source check supports a single filer with one ordinary W-2.");
   }
   const personal = state.sectionData["personal-info"];
@@ -177,10 +179,10 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     || !/^\d{5}(?:-\d{4})?$/.test(zip)) throw new Error("Complete your legal name, SSN and U.S. mailing address in About You.");
 
   const originals = state.sectionData["income-w2"]?.entries.filter(isStartedW2) ?? [];
-  const expectedCount = employerIndex === undefined ? 1 : 2;
+  const expectedCount = joint ? originals.length : employerIndex === undefined ? 1 : 2;
   const original = originals[employerIndex ?? 0];
-  if ((employerIndex === undefined && draft.secondW2) || originals.length !== expectedCount || original.sourceTaxYear?.trim() !== String(taxYear)
-    || Object.keys(w2FactErrors(originals, "single", taxYear)).length) {
+  if (!original || (employerIndex === undefined && draft.secondW2) || originals.length !== expectedCount || original.sourceTaxYear?.trim() !== String(taxYear)
+    || Object.keys(w2FactErrors(originals, joint ? "mfj" : "single", taxYear)).length) {
     throw new Error("Review one original same-year W-2, including the federal boxes and any detected values, in W-2 Income.");
   }
   const input = buildTaxInputFromGuidedData(state);
@@ -203,7 +205,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     throw new Error("Reconcile the guided federal sources. This path supports wages, withholding and the standard deduction only.");
   }
   const { stateLocalSources: _stateLocalSources, ...federalW2 } = input.w2s[employerIndex ?? 0];
-  const record = W2Schema.parse({ ...federalW2, accountHolder: "primary" });
+  const record = W2Schema.parse({ ...federalW2, accountHolder: joint ? federalW2.accountHolder : "primary" });
   if (record.treasuryTippedOccupationCodes?.length || specialBoxes.some(key => meaningful(record[key]))) {
     throw new Error("Use a separate return path for W-2 tips, benefits or other reportable payroll adjustments.");
   }
@@ -217,9 +219,11 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   const employeeMiddleInitial = text(draft.employeeMiddleInitial).toUpperCase();
   const employeeSsn = text(draft.employeeSsn).replaceAll("-", "");
   const sourceReference = text(draft.sourceReference);
-  if (!sourceReference || draft.copyBConfirmed !== true || !hasTaxId(draft.employeeSsn)
-    || employeeSsn !== ssn || !sameName(firstName, employeeFirstName) || !sameName(lastName, employeeLastName)
-    || employeeMiddleInitial !== middleInitial) {
+  const recipient = joint && record.accountHolder === "spouse" ? personal.spouse : personal;
+  const recipientMiddle = joint && record.accountHolder === "spouse" ? text(draft.jointWages?.spouseMiddleInitial).toUpperCase() : middleInitial;
+  if (!recipient || !sourceReference || draft.copyBConfirmed !== true || !hasTaxId(draft.employeeSsn)
+    || employeeSsn !== text(recipient.ssn).replaceAll("-", "") || !sameName(text(recipient.firstName), employeeFirstName) || !sameName(text(recipient.lastName), employeeLastName)
+    || employeeMiddleInitial !== recipientMiddle) {
     throw new Error("Use employee Boxes a and e from the actual Copy B and check that they match the taxpayer before confirming.");
   }
 
@@ -294,14 +298,18 @@ export function readGuidedFederalOrdinaryPaperSources(state: GuidedFlowState | n
   return readConfirmedGuidedFederalPaperSources(state);
 }
 
-function payrollInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSources) {
+function payrollInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSources, joint?: { spouseMiddleInitial: string }) {
   const personal = state.sectionData["personal-info"];
   const primary = personal?.standardDeductionFacts;
   const { originalEmployee, sourceReference, sourceTaxYear, record } = paper.originalW2;
   const sources: OrdinaryW2Form1040Sources = {
     taxpayer: TaxpayerSchema.parse({
       taxYear: paper.taxYear,
-      filingStatus: "single",
+      filingStatus: joint ? "married_filing_jointly" : "single",
+      ...(joint && personal?.spouse ? { spouse: { firstName: combineGivenNameWithMiddleInitial(personal.spouse.firstName, joint.spouseMiddleInitial),
+        lastName: personal.spouse.lastName, ssn: personal.spouse.ssn, dateOfBirth: personal.spouse.dateOfBirth,
+        usResidencyMonths: Number(personal.spouse.usResidencyMonths), employmentValidSsnIssuedByDueDate: personal.spouse.employmentValidSsnIssuedByDueDate ?? undefined,
+      } } : {}),
       primary: {
         firstName: combineGivenNameWithMiddleInitial(paper.firstName, paper.middleInitial), lastName: paper.lastName, ssn: paper.ssn,
         dateOfBirth: personal?.dateOfBirth, usResidencyMonths: Number(personal?.usResidencyMonths),
@@ -329,6 +337,11 @@ function payrollInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaper
     fullRefundRequested: false,
   };
   return { paper, sources, workpaper };
+}
+
+export function collectJointWageOriginal(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft, index: 0 | 1, spouseMiddleInitial: string) {
+  const paper = collect(state, draft, index, true);
+  return payrollInputs(state, paper, { spouseMiddleInitial });
 }
 
 /** Reconcile each employer against the complete two-statement interview before combining. */

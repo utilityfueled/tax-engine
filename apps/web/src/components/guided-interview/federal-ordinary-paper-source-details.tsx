@@ -1,5 +1,7 @@
 "use client";
 
+import { JointWagePaperFields } from "./joint-wage-paper-fields";
+import { hasJointWagePaperFacts, confirmJointWagePaperDraft, prepareGuidedJointWageReturn } from "@/lib/guided-joint-wage-paper";
 import { hasTwoEmployerPaperFacts, inspectTwoEmployerOriginal, confirmTwoEmployerPaperDraft, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
 import { PaperW2OriginalFields, blankW2Original } from "./paper-w2-original-fields";
 import { hasGuidedBankInterestPaperFacts } from "@/lib/guided-bank-interest-paper";
@@ -41,6 +43,9 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
 
   const draft = state.federalOrdinaryPaperDraft;
   const two = hasTwoEmployerPaperFacts(state);
+  const joint = hasJointWagePaperFacts(state);
+  const payroll = state.sectionData["income-w2"]?.entries.filter(isStartedW2) ?? [];
+  const multiple = two || (joint && payroll.length === 2);
   const supported = canCollectGuidedFederalOrdinaryPaperSources(state);
   if (!draft && !supported) return null;
 
@@ -64,14 +69,14 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
     setError(null);
     setPending(true);
     try {
-      if (two) {
-        if (!paper.secondW2) throw new Error("Enter the second employer’s Copy B details.");
+      if (joint || two) {
+        if (multiple && !paper.secondW2) throw new Error("Enter the second employer’s Copy B details.");
         const [first, second] = await Promise.all([
           inspectTwoEmployerOriginal(state, workspace, cache, paper, 0),
-          inspectTwoEmployerOriginal(state, workspace, cache, paper.secondW2, 1),
+          paper.secondW2 ? inspectTwoEmployerOriginal(state, workspace, cache, paper.secondW2, 1) : undefined,
         ]);
         if (currentProbe.current !== probe) return;
-        save(confirmTwoEmployerPaperDraft(state, { ...paper, ...first, secondW2: second }));
+        save((joint ? confirmJointWagePaperDraft : confirmTwoEmployerPaperDraft)(state, { ...paper, ...first, secondW2: second }));
         return;
       }
       const attachment = paper.copyBDelivery === "uploaded-original"
@@ -90,9 +95,8 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const documents = federalOrdinaryW2CopyBDocuments(workspace, state.taxYear);
   const educator = hasGuidedEducatorPaperFacts(state);
   const sources = readConfirmedGuidedFederalPaperSources(state);
-  const combined = two && prepareGuidedTwoEmployerPaperReturn(state);
+  const combined = joint ? prepareGuidedJointWageReturn(state) : two && prepareGuidedTwoEmployerPaperReturn(state);
   const confirmed = combined ? workspaceMatchesTwoW2Originals(workspace, combined.paper) : sources && (sources.originalW2.copyBDelivery === "separate-paper" || documents.some(document => document.id === sources.originalW2.copyBDocumentId));
-  const payroll = state.sectionData["income-w2"]?.entries.filter(isStartedW2) ?? [];
 
   return (
     <section className="guided-form-section" aria-label="Federal paper return details">
@@ -102,7 +106,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
         <fieldset disabled={pending}>
           <legend>Review the original W-2 and your filing answers</legend>
           <PaperW2OriginalFields draft={draft} documents={documents} entry={payroll[0]} number={1} edit={edit} />
-          {two && <PaperW2OriginalFields draft={draft.secondW2 ?? blankW2Original} documents={documents} entry={payroll[1]} number={2}
+          {multiple && <PaperW2OriginalFields draft={draft.secondW2 ?? blankW2Original} documents={documents} entry={payroll[1]} number={2}
             edit={patch => edit({ secondW2: { ...(draft.secondW2 ?? blankW2Original), ...patch, attachment: undefined }, twoEmployersConfirmed: null })} />}
           <div className="guided-form-grid">
             <TextFact label="Your occupation" value={draft.occupation} onChange={occupation => edit({ occupation })} />
@@ -118,7 +122,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
             {state.taxYear === 2026 && <BooleanFact label="At filing, are you a U.S. citizen, U.S. national, or an alien lawfully authorized to work in the United States?"
               value={draft.workAuthorizedAtFiling} onChange={workAuthorizedAtFiling => edit({ workAuthorizedAtFiling })} />}
             {questions.map(([key, label]) => <BooleanFact key={key} label={label} value={draft[key]} onChange={answer => edit({ [key]: answer })} />)}
-            {two ? <BooleanFact label="I checked both original W-2s from different employers. They are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
+            {joint ? <JointWagePaperFields year={state.taxYear ?? null} value={draft.jointWages} onChange={jointWages => edit({ jointWages })} /> : two ? <BooleanFact label="I checked both original W-2s from different employers. They are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
               value={draft.twoEmployersConfirmed ?? null} onChange={twoEmployersConfirmed => edit({ twoEmployersConfirmed })} />
               : hasGuidedBankInterestPaperFacts(state) ? <>
               <TextFact label="Reference for your original bank Form 1099-INT" value={draft.bankStatementReference ?? ""}
