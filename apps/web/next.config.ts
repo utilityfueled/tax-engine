@@ -42,6 +42,9 @@ const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingIncludes: {
     "/api/workspace/filled-return": ["../../forms/blank/**/*"],
+    "/api/workspace/paper-rehearsal-blank": [
+      "../../forms/blank/{2025,2026}/f1040.pdf", "../../forms/blank/{2025,2026}/f1040s1.pdf", "../../forms/blank/2025/pa-40.pdf",
+    ],
   },
   poweredByHeader: false,
   reactStrictMode: true,

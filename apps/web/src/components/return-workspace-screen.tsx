@@ -3,6 +3,7 @@ import {isSeparateStatePreview} from '@/lib/guided-interview-bridge';
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import type {
   ProviderFacingPayloadRedaction,
   ReturnWorkspaceRecord,
@@ -412,14 +413,19 @@ function resolveDownloadFileName(
   return fileNameMatch?.[1] ?? fallbackFileName;
 }
 
+const PrivateFederalPaperCopy = dynamic(() => import("./private-federal-paper-copy").then(module => module.PrivateFederalPaperCopy));
+const PennsylvaniaW2PaperCopy = dynamic(() => import("./pennsylvania-w2-paper-copy").then(module => module.PennsylvaniaW2PaperCopy));
+
 export function ReturnWorkspaceScreen({
   workspaceId,
   createIfMissing = false,
-  deploymentMode
+  deploymentMode,
+  privatePaperRehearsal = false
 }: {
   workspaceId: string;
   createIfMissing?: boolean;
   deploymentMode: WorkspaceDeploymentMode;
+  privatePaperRehearsal?: boolean;
 }) {
   const [{ workspace, workspaceRevision, ownerScopeKey, hasPrivateSnapshot }, setWorkspaceSnapshot] = useState<{
     workspace: ReturnWorkspaceRecord | null;
@@ -1377,6 +1383,11 @@ export function ReturnWorkspaceScreen({
           </div>
           {persistedGuidedFlowState && persistedGuidedFlowState.taxYear === workspace.returnSummary.targetTaxYear
             ? <OrdinaryW2FilingSummary state={persistedGuidedFlowState} workspace={workspace} /> : null}
+          {privatePaperRehearsal && persistedGuidedFlowState && persistedGuidedFlowState.taxYear === workspace.returnSummary.targetTaxYear && <>
+            <PrivateFederalPaperCopy state={persistedGuidedFlowState} workspace={workspace} cacheWorkspaceId={documentCacheWorkspaceId} />
+            {persistedGuidedFlowState.taxYear === 2025 && <PennsylvaniaW2PaperCopy state={persistedGuidedFlowState} workspace={workspace}
+              cacheWorkspaceId={documentCacheWorkspaceId} templateURL="/api/workspace/paper-rehearsal-blank?year=2025&form=pa-40" />}
+          </>}
           {persistedGuidedFlowState ? (
             <p className="answer-note">The JSON summary does not include your private guided answers. Use the encrypted recovery backup to save and restore those answers and original files.</p>
           ) : null}

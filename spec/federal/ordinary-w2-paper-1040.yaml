@@ -10,6 +10,18 @@ notes: |
   2025 instructions and table for the positive control. The taxpayer must
   sign and date the printed return and attach the employee Copy B.
 lines:
+  - line: "private-download"
+    description: "Download the physical forms from the reopened return in a private rehearsal"
+    formula: |
+      An explicitly enabled loopback self-host or designated signed-in Preview
+      tester can prepare the physical forms within the normal workspace. Fetch
+      only fixed annual blank templates. Fill them locally from the confirmed
+      taxpayer record and return the original Copy B byte-for-byte, or prompt
+      attachment of the taxpayer's separately confirmed paper Copy B. Ordinary
+      public hosting retains its filing gate. Provisional 2026 amounts stay
+      labeled, and no release or filing status changes.
+    irsRef: "https://www.irs.gov/forms-pubs/about-form-1040"
+    testRef: "tests/apps/web/private-paper-rehearsal.test.ts::enables only the designated private distribution and actor"
   - line: "single-w2-paper"
     description: "Fill both official pages for a single domestic wage earner with a small balance due or zero balance"
     formula: >-

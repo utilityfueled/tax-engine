@@ -14,7 +14,8 @@ import { assertSupportedWholeReturnAccountingPeriod } from "./guided-standard-de
 import "server-only";
 import Decimal from "decimal.js";
 
-import { mkdir, mkdtemp, readFile, rm, stat } from "fs/promises";
+import { resolveBlankFormsDir } from "./blank-forms-dir";
+import { mkdir, mkdtemp, readFile, rm } from "fs/promises";
 import { tmpdir } from "os";
 import { basename, join } from "path";
 import {
@@ -160,25 +161,6 @@ function sanitizeFileToken(value: string) {
     .replace(/-+/g, "-")
     .replace(/^-+|-+$/g, "")
     || "return";
-}
-
-async function resolveBlankFormsDir() {
-  const candidates = [
-    join(process.cwd(), "forms", "blank"),
-    join(process.cwd(), "..", "forms", "blank"),
-    join(process.cwd(), "..", "..", "forms", "blank"),
-  ];
-
-  for (const candidate of candidates) {
-    try {
-      await stat(join(candidate, "2025", "f1040.pdf"));
-      return candidate;
-    } catch {
-      // Try the next possible workspace root.
-    }
-  }
-
-  throw new Error("Could not locate the blank PDF form templates.");
 }
 
 async function mergeReviewPdf(cover: PDFDocument, pdfPaths: string[], referenceDocuments?: ReadonlyMap<string, PDFDocument>) {

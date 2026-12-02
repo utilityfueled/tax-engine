@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { ReturnWorkspaceScreen } from "@/components/return-workspace-screen";
 import { resolveDeploymentMode } from "@/lib/deployment-mode";
+import { privatePaperRehearsalEnabled } from "@/lib/private-paper-rehearsal-access";
 
 export async function generateMetadata({
   params
@@ -27,6 +29,7 @@ export default async function ReturnWorkspacePage({
       workspaceId={id}
       createIfMissing={create === "1"}
       deploymentMode={deploymentMode}
+      privatePaperRehearsal={process.env.TAX_ENGINE_PRIVATE_PAPER_REHEARSAL === "1" && await privatePaperRehearsalEnabled(await headers())}
     />
   );
 }

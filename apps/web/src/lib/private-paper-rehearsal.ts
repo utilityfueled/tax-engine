@@ -1,0 +1,23 @@
+import { resolveDeploymentMode } from "./deployment-mode";
+
+type Environment = Record<string, string | undefined>;
+type Actor = (requestHeaders: Headers) => Promise<{ id: string } | null>;
+
+export async function canAccessPrivatePaperRehearsal(env: Environment, headers: Headers, resolveActor: Actor) {
+  if (env.TAX_ENGINE_PRIVATE_PAPER_REHEARSAL !== "1") return false;
+  if (resolveDeploymentMode(env) === "self-host") {
+    return !env.VERCEL && !env.VERCEL_ENV && /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/iu.test(headers.get("host") ?? "");
+  }
+  if (env.VERCEL_ENV !== "preview" || !env.TAX_ENGINE_PRIVATE_PAPER_ACTOR_ID || env.TAX_ENGINE_HOSTED_PREVIEW_ACTOR_ID) return false;
+  try {
+    return (await resolveActor(headers))?.id === env.TAX_ENGINE_PRIVATE_PAPER_ACTOR_ID;
+  } catch {
+    return false;
+  }
+}
+
+export function rehearsalBlankFile(year: string | null, form: string | null): [string, string] | null {
+  if (year !== "2025" && year !== "2026") return null;
+  if (form === "f1040" || form === "f1040s1" || (year === "2025" && form === "pa-40")) return [year, form + ".pdf"];
+  return null;
+}
