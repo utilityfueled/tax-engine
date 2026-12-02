@@ -1,18 +1,42 @@
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import { sha256 } from "@noble/hashes/sha2.js";
+import Decimal from "decimal.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
-import { preparePennsylvaniaW2PaperPacket, type OrdinaryPennsylvaniaPaperIdentity } from "@/pdf/ordinary-w2-paper-pa40.js";
+import { preparePennsylvaniaW2PaperPacket, type OrdinaryPennsylvaniaPaperIdentity, type PennsylvaniaPaperW2Statement } from "@/pdf/ordinary-w2-paper-pa40.js";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
-import { readGuidedFederalOrdinaryPaperSources } from "./guided-federal-ordinary-paper-sources";
+import { prepareGuidedFederalBankInterestReturn, readGuidedFederalOrdinaryPaperSources } from "./guided-federal-ordinary-paper-sources";
 import { buildTaxInputFromGuidedData } from "./guided-interview-bridge";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { buildGuidedStateOriginals } from "./guided-state-engine-inputs";
+import { prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "./guided-two-employer-paper";
 import { workspaceMatchesOrdinaryW2Original } from "./ordinary-w2-workspace-original";
 import { inspectPennsylvaniaW2PaperOriginal } from "./uploaded-document-detection";
 import { getCachedWorkspaceDocumentFile } from "./workspace-document-file-cache";
 
-/** Prepare private physical papers from the saved 2025 interview and the original in local storage. */
+type ConfirmedOriginal = { copyBDelivery: "uploaded-original"; copyBDocumentId: string; copyBDocumentSha256: string }
+  | { copyBDelivery: "separate-paper" };
+
+/** The confirmed federal Copy B originals: one W-2, or two employers through the two-employer confirmation. */
+function confirmedOriginals(state: GuidedFlowState, workspace: ReturnWorkspaceRecord) {
+  const single = readGuidedFederalOrdinaryPaperSources(state);
+  if (single) {
+    return { taxYear: single.taxYear, occupation: single.occupation, originals: [single.originalW2] as ConfirmedOriginal[],
+      inWorkspace: workspaceMatchesOrdinaryW2Original(workspace, single) };
+  }
+  // Wages and one bank statement confirmed through the identified federal bank-interest step.
+  const interest = prepareGuidedFederalBankInterestReturn(state);
+  if (interest) {
+    return { taxYear: interest.paper.taxYear, occupation: interest.paper.occupation, originals: [interest.paper.originalW2] as ConfirmedOriginal[],
+      inWorkspace: workspaceMatchesOrdinaryW2Original(workspace, interest.paper) };
+  }
+  const two = prepareGuidedTwoEmployerPaperReturn(state);
+  if (!two) return null;
+  return { taxYear: two.paper.taxYear, occupation: two.paper.occupation, originals: [...two.paper.originalW2s] as ConfirmedOriginal[],
+    inWorkspace: workspaceMatchesTwoW2Originals(workspace, two.paper) };
+}
+
+/** Prepare private physical papers from the saved 2025 interview and the originals in local storage. */
 export async function prepareSavedPennsylvaniaW2PaperPacket(args: {
   state: GuidedFlowState;
   workspace: ReturnWorkspaceRecord;
@@ -20,14 +44,15 @@ export async function prepareSavedPennsylvaniaW2PaperPacket(args: {
   template: Uint8Array;
   paper: OrdinaryPennsylvaniaPaperIdentity & { payment: "none" | "mypath" };
   observedThrough?: string;
+  w2rwTemplate?: Uint8Array;
+  scheduleATemplate?: Uint8Array;
 }) {
   const { state, workspace, cacheWorkspaceId } = args;
-  const confirmed = readGuidedFederalOrdinaryPaperSources(state);
+  const confirmed = confirmedOriginals(state, workspace);
   if (confirmed?.taxYear !== 2025 || workspace.returnSummary.targetTaxYear !== 2025 || state.segmentation.stateCode !== "PA") {
     throw new Error("Confirm the 2025 taxpayer, original W-2 and Pennsylvania return before preparing these private papers.");
   }
-  const source = confirmed.originalW2;
-  if (source.copyBDelivery !== "uploaded-original" || !cacheWorkspaceId || !workspaceMatchesOrdinaryW2Original(workspace, confirmed)) {
+  if (!cacheWorkspaceId || !confirmed.inWorkspace || confirmed.originals.some(original => original.copyBDelivery !== "uploaded-original")) {
     throw new Error("This Pennsylvania packet needs the confirmed original W-2 in the current workspace.");
   }
   const draft = buildTaxInputFromGuidedData(state);
@@ -36,14 +61,28 @@ export async function prepareSavedPennsylvaniaW2PaperPacket(args: {
   const observedThrough = args.observedThrough ?? currentLocalCivilDate();
   const paper = { ...args.paper };
   const template = Uint8Array.from(args.template);
-  const file = await getCachedWorkspaceDocumentFile(cacheWorkspaceId, source.copyBDocumentId);
-  if (!file) throw new Error("Restore the original W-2 in this browser before preparing the Pennsylvania packet.");
-  const wageStatement = new Uint8Array(await file.arrayBuffer());
-  if (bytesToHex(sha256(wageStatement)) !== source.copyBDocumentSha256) {
-    throw new Error("The confirmed Pennsylvania W-2 has changed.");
+  const statements: PennsylvaniaPaperW2Statement[] = [];
+  for (const [index, source] of confirmed.originals.entries()) {
+    if (source.copyBDelivery !== "uploaded-original") throw new Error("This Pennsylvania packet needs the confirmed original W-2 in the current workspace.");
+    const file = await getCachedWorkspaceDocumentFile(cacheWorkspaceId, source.copyBDocumentId);
+    if (!file) throw new Error("Restore the original W-2 in this browser before preparing the Pennsylvania packet.");
+    const wageStatement = new Uint8Array(await file.arrayBuffer());
+    if (bytesToHex(sha256(wageStatement)) !== source.copyBDocumentSha256) {
+      throw new Error("The confirmed Pennsylvania W-2 has changed.");
+    }
+    const w2 = input.w2s[index];
+    // A W-2 whose only state row is another state has no Pennsylvania row to read.
+    const pennsylvaniaRow = w2?.stateLocalSources?.stateRows.some(row => row.state === "PA") ?? true;
+    const medicareAboveStateWages = input.w2s.length === 1 && new Decimal(w2?.medicareWages ?? "0").gt(w2?.stateWages ?? "0");
+    const original = pennsylvaniaRow ? await inspectPennsylvaniaW2PaperOriginal(file, { medicareAboveStateWages }).catch(() => null) : null;
+    if (pennsylvaniaRow && !original) throw new Error("Use the complete printed W-2 with its single Pennsylvania wages and withholding row.");
+    statements.push({ original, wageStatement, wageStatementSha256: source.copyBDocumentSha256 });
   }
-  const original = await inspectPennsylvaniaW2PaperOriginal(file).catch(() => null);
-  if (!original) throw new Error("Use the complete printed W-2 with its single Pennsylvania wages and withholding row.");
-  return preparePennsylvaniaW2PaperPacket({ input, paper, observedThrough, occupation: confirmed.occupation, original, template,
-    wageStatement, wageStatementSha256: source.copyBDocumentSha256 });
+  const [first, second] = statements;
+  if (!first) throw new Error("This Pennsylvania packet needs the confirmed original W-2 in the current workspace.");
+  if (!first.original) throw new Error("Use the complete printed W-2 with its single Pennsylvania wages and withholding row.");
+  return preparePennsylvaniaW2PaperPacket({ input, paper, observedThrough, occupation: confirmed.occupation, original: first.original, template,
+    wageStatement: first.wageStatement, wageStatementSha256: first.wageStatementSha256, ...(second ? { secondW2: second } : {}),
+    ...(args.w2rwTemplate ? { w2rwTemplate: Uint8Array.from(args.w2rwTemplate) } : {}),
+    ...(args.scheduleATemplate ? { scheduleATemplate: Uint8Array.from(args.scheduleATemplate) } : {}) });
 }
