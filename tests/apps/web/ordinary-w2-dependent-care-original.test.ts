@@ -1,0 +1,34 @@
+/** Spec: spec/federal/ordinary-head-household-daycare.yaml. */
+import { PDFDocument, PDFTextField, rgb } from "pdf-lib";
+import { expect, it } from "vitest";
+import { inspectFederalW2PaperOriginal } from "@/lib/uploaded-document-detection";
+import { ordinaryW2CopyB } from "../../fixtures/ordinary-w2-copy-b";
+
+const inspect = (bytes: Uint8Array<ArrayBuffer>) =>
+  inspectFederalW2PaperOriginal(new File([bytes], "employee.pdf", {type: "application/pdf"}));
+
+it.each([2025, 2026] as const)("distinguishes a visible blank from unreadable or conflicting Box 10 ink for %i", async year => {
+  const blank = await ordinaryW2CopyB(year);
+  expect((await inspect(blank))?.dependentCareBenefits).toBe("0.00");
+  const printed = await ordinaryW2CopyB(year, {dependentCareBenefits: "1200.35"});
+  expect((await inspect(printed))?.dependentCareBenefits).toBe("1200.35");
+  const marked = await PDFDocument.load(blank);
+  marked.getPage(0).drawRectangle({x: 465, y: 614, width: 12, height: 5, color: rgb(0,0,0)});
+  expect((await inspect(Uint8Array.from(await marked.save())))?.dependentCareBenefits).toBeNull();
+  const conflicting = await PDFDocument.load(printed);
+  conflicting.getPage(0).drawText("1.00", {x: 475, y: 615, size: 7});
+  expect((await inspect(Uint8Array.from(await conflicting.save())))?.dependentCareBenefits).toBeNull();
+});
+
+it("reads the 2026 employee's lower Copy B panel without borrowing the blank upper Box 10", async () => {
+  const doc = await PDFDocument.load(await ordinaryW2CopyB(2026, {dependentCareBenefits: "1200.35"}));
+  const form = doc.getForm();
+  for (const field of form.getFields()) {
+    if (!(field instanceof PDFTextField) || !field.getName().includes("CopyB_Top[0]") || !field.getText()) continue;
+    const bottom = field.getName().replace("CopyB_Top[0]", "CopyB_Bottom[0]")
+      .replace(/f2_(\d+)\[0\]$/u, (_, slot: string) => "f2_" + (Number(slot) + 44) + "[0]");
+    form.getTextField(bottom).setText(field.getText());
+    field.setText("");
+  }
+  expect((await inspect(Uint8Array.from(await doc.save())))?.dependentCareBenefits).toBe("1200.35");
+});

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
-import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
+import { parseGuidedFlowState, emptyCreditsData } from "@/lib/guided-interview-flow";
 import type { GuidedFederalOrdinaryPaperDraft } from "@/lib/guided-federal-ordinary-paper-sources";
 import { confirmJointWagePaperDraft } from "@/lib/guided-joint-wage-paper";
 import { confirmTwoEmployerPaperDraft, inspectTwoEmployerOriginal } from "@/lib/guided-two-employer-paper";
@@ -13,11 +13,12 @@ import { cacheWorkspaceDocumentFiles, deleteCachedWorkspaceDocumentFiles } from 
 import { createWorkspaceRecord, ingestFilesIntoWorkspace } from "@/lib/workspace-storage";
 import { prepareUploadableFiles } from "@/lib/uploaded-document-detection";
 import { ordinaryW2CopyB } from "../../fixtures/ordinary-w2-copy-b";
+import { printedRows } from "../../pdf/printed-page-text";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
 
 type Household = "single" | "mfj" | "hoh";
 
-async function withCopyB(year: 2025 | 2026, status: Household, box12: readonly (readonly [string, string])[]) {
+async function withCopyB(year: 2025 | 2026, status: Household, box12: readonly (readonly [string, string])[], daycareBenefits?: string) {
   const state = ordinaryW2Interview(year);
   const facts: GuidedFederalOrdinaryPaperDraft = ordinaryW2PaperFacts(year);
   const person = state.sectionData["personal-info"];
@@ -57,13 +58,27 @@ async function withCopyB(year: 2025 | 2026, status: Household, box12: readonly (
     }
   }
 
+  if (daycareBenefits !== undefined && facts.household?.child) {
+    wages.entries[0].federalWithheld = "1900";
+    state.sectionData.credits = {...structuredClone(emptyCreditsData), dependentCare: {
+      expenses: "3600", qualifyingIndividuals: "1", primaryEarnedIncome: "70000", excludedDependentCareBenefits: "0",
+      eligibilityConfirmed: true, priorYearExpenseCredit: "0", sourceFactsConfirmed: true, receivedBenefits: false, usesDeemedIncome: false,
+      providers: [{name: "Example Daycare", address: "100 Example St, Harrisburg, PA 17101", identifierType: "tin", taxId: "23-4567890", householdEmployee: false, amountPaid: "3600"}],
+      qualifyingPersons: [{firstName: "Avery", lastName: "Example", identifierType: "tax_id", taxId: "345-67-8910", over12Disabled: false, qualifyingPersonConfirmed: true, qualifiedExpenses: "3600"}],
+    }};
+    facts.household.child.ordinaryWagesAndChildCreditOnly = undefined;
+    facts.household.daycare = {reference: "Settled daycare payment", careFrom: year + "-06-01", careThrough: year + "-08-31", paidOn: year + "-09-01",
+      street: "100 Example St", city: "Harrisburg", state: "PA", zip: "17101", eligibleCenterAndWorkConfirmed: true,
+      taxpayerPaidEligibleExpensesConfirmed: true, onlyDaycareAndChildCreditConfirmed: true};
+  }
+
   const index = status === "hoh" ? 0 : 1;
   const paper = facts.secondW2 ?? facts;
   const wage = wages.entries[index];
   const bytes = await ordinaryW2CopyB(year, {employeeSsn: paper.employeeSsn, employerEin: wage.employerEin,
     firstNameAndInitial: paper.employeeFirstName + " " + paper.employeeMiddleInitial, lastName: paper.employeeLastName,
     wages: wage.wages.includes(".") ? wage.wages : wage.wages + ".00",
-    federalWithheld: wage.federalWithheld.includes(".") ? wage.federalWithheld : wage.federalWithheld + ".00", box12});
+    federalWithheld: wage.federalWithheld.includes(".") ? wage.federalWithheld : wage.federalWithheld + ".00", box12, dependentCareBenefits: daycareBenefits});
   const file = new File([bytes], "employee-copy-b.pdf", {type: "application/pdf"});
   const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord("family-" + year + status), await prepareUploadableFiles([file]));
   workspace.returnSummary.targetTaxYear = year;
@@ -83,7 +98,9 @@ async function withCopyB(year: 2025 | 2026, status: Household, box12: readonly (
     const input = {state: saved, workspace, cacheWorkspaceId: workspace.id, observedThrough: "2026-12-02",
       template: await readFile(`forms/blank/${year}/f1040.pdf`)};
     if (status === "single") return prepareSavedTwoEmployerPaperPacket(input);
-    return prepareSavedJointWagePacket({...input, schedule8812Template: await readFile(`forms/blank/${year}/f1040s8.pdf`)});
+    const careForms = daycareBenefits === undefined ? {} : {form2441Template: await readFile(`forms/blank/${year}/${year === 2025 ? "f2441" : "f2441-draft"}.pdf`),
+      schedule3Template: await readFile(`forms/blank/${year}/f1040s3.pdf`)};
+    return prepareSavedJointWagePacket({...input, ...careForms, schedule8812Template: await readFile(`forms/blank/${year}/f1040s8.pdf`)});
   }
   return {workspace, index, bytes, confirm, packet, attachment: {documentId, sha256: createHash("sha256").update(bytes).digest("hex")}};
 }
@@ -119,3 +136,26 @@ it.each([["D", "650.25"], ["AA", "100.33"], ["TT", "450.00"], ["W", ""]] as cons
       await expect(source.packet(source.attachment)).rejects.toThrow(/Box 12/);
     } finally { await deleteCachedWorkspaceDocumentFiles(source.workspace.id); }
   });
+
+describe.each([2025, 2026] as const)("single parent's %i daycare records", year => {
+  it("checks original dependent-care benefits before confirming or printing the no-benefits Form 2441", async () => {
+    const source = await withCopyB(year, "hoh", [], "1200.00");
+    try {
+      const decision = (job: Promise<unknown>) => job.then(() => "accepted", (error: Error) => error.message);
+      expect.soft(await decision(source.confirm())).toMatch(/Box 10|dependent care benefits/i);
+      expect.soft(await decision(source.packet(source.attachment))).toMatch(/Box 10|dependent care benefits/i);
+    } finally { await deleteCachedWorkspaceDocumentFiles(source.workspace.id); }
+  });
+
+  it.each(["", "0.00"])("prints the unchanged daycare credit for a blank or zero Copy B benefit (%s)", async value => {
+    const source = await withCopyB(year, "hoh", [], value);
+    try {
+      const verified = await source.confirm();
+      assert.ok(verified.attachment);
+      const packet = await source.packet(verified.attachment);
+      assert.ok("form2441" in packet && packet.form2441);
+      const [page] = await printedRows(packet.form2441, [year === 2025 ? 1 : 2]);
+      expect(page.map(item => item.str)).toContain(year === 2025 ? "600" : "1050");
+    } finally { await deleteCachedWorkspaceDocumentFiles(source.workspace.id); }
+  });
+});

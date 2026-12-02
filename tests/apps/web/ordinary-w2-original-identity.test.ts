@@ -72,3 +72,11 @@ describe.each([2025, 2026] as const)("annual %i Copy B", year => {
     }
   });
 });
+
+it.each([2025, 2026] as const)("requires dependent-care benefits review for the single W-2 worker in %i", async year => {
+  const source = await withOriginal(year, {dependentCareBenefits: "1200.00"});
+  try {
+    await expect(source.firstConfirmation()).rejects.toThrow(/Box 10|dependent care benefits/i);
+    await expect(source.reopen(source.legacyConfirmation())).rejects.toThrow(/Box 10|dependent care benefits/i);
+  } finally { await deleteCachedWorkspaceDocumentFiles(source.workspace.id); }
+});

@@ -8,7 +8,7 @@ import { collectTwoEmployerOriginal, federalOrdinaryW2CopyBDocuments,
   type GuidedFederalOrdinaryPaperDraft, type GuidedW2OriginalDraft } from "./guided-federal-ordinary-paper-sources";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { guidedSourceValuesSnapshot } from "./guided-source-confirmation";
-import { matchesFederalW2Original } from "./verified-federal-w2-original";
+import { checkNoDependentCareBenefits, matchesFederalW2Original } from "./verified-federal-w2-original";
 import { isStartedW2 } from "./guided-w2-facts";
 import { isGuidedSyntheticDocument } from "./workspace-status-copy";
 
@@ -77,6 +77,7 @@ async function verifyHouseholdOriginal(file: File, state: GuidedFlowState, origi
   }, entry)) {
     throw new Error("Check the employer EIN, employee name and SSN, and Boxes 1 and 2 on this Copy B. If the PDF cannot be read, confirm the paper original separately.");
   }
+  checkNoDependentCareBenefits(actual);
   if (!actual.box12Entries || actual.box12Entries.some(row => row.code !== "DD" && d(row.amount).gt(0))) {
     throw new Error("Review the reported Box 12 codes for this employee. This wage-only return supports informational Code DD. Retirement deferrals and Code W HSA contributions need additional review.");
   }

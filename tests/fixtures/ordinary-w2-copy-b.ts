@@ -4,7 +4,7 @@ import { PDFDocument, PDFName, StandardFonts } from "pdf-lib";
 /** Synthetic employee values on the selected year's public IRS Copy B. */
 export async function ordinaryW2CopyB(year: 2025 | 2026, overrides: Partial<{
   employeeSsn: string; employerEin: string; firstNameAndInitial: string; lastName: string;
-  wages: string; federalWithheld: string; box12: readonly (readonly [string, string])[];
+  wages: string; federalWithheld: string; dependentCareBenefits: string; box12: readonly (readonly [string, string])[];
 }> = {}) {
   const payroll = { employeeSsn: "111-22-3333", employerEin: "12-3456789", firstNameAndInitial: "Jordan A",
     lastName: "Example", wages: "35000.22", federalWithheld: "2000.19", ...overrides };
@@ -22,6 +22,7 @@ export async function ordinaryW2CopyB(year: 2025 | 2026, overrides: Partial<{
       [payroll.firstNameAndInitial, 40, 592], [payroll.lastName, 176, 592],
       [payroll.wages, 336, 711], [payroll.federalWithheld, 458, 711],
     ] as const) page.drawText(text, { x, y, font, size: 7 });
+    if (overrides.dependentCareBenefits) page.drawText(overrides.dependentCareBenefits, {x: 458, y: 615, font, size: 7});
     for (const [index, [code, amount]] of box12.entries()) {
       const y = 591 - index * 24;
       if (code) page.drawText(code, {x: 465.8, y, font, size: 7});
@@ -42,6 +43,7 @@ export async function ordinaryW2CopyB(year: 2025 | 2026, overrides: Partial<{
     ["Col_Left[0].LastName_ReadOrder[0].f2_06[0]", payroll.lastName],
     ["Col_Right[0].Box1_ReadOrder[0].f2_09[0]", payroll.wages], ["Col_Right[0].f2_10[0]", payroll.federalWithheld],
   ]) form.getTextField(prefix + field).setText(value);
+  if (overrides.dependentCareBenefits) form.getTextField(prefix + "Col_Right[0].Box10_ReadOrder[0].f2_18[0]").setText(overrides.dependentCareBenefits);
   for (const [index, [code, amount]] of box12.entries()) {
     const path = prefix + "Col_Right[0].Box12_ReadOrder[0].f2_";
     if (code) form.getTextField(path + (20 + index * 2) + "[0]").setText(code);
