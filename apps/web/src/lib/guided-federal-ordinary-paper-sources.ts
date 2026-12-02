@@ -36,6 +36,7 @@ import { calculateOrdinaryW2WithStudentLoan, digestOrdinaryStudentLoanSources, c
 import { currentLocalCivilDate } from "@/utils/civil-date";
 import { TaxpayerSchema, W2Schema } from "@/models/inputs";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
+import { hasGuidedEmployerHsa } from "./guided-employer-hsa-original";
 import { parseGuidedCurrency } from "./guided-currency";
 import { buildDependents, buildTaxInputFromGuidedData } from "./guided-interview-bridge";
 import type { GuidedFlowState } from "./guided-interview-flow";
@@ -43,6 +44,8 @@ import { guidedSourceValuesSnapshot } from "./guided-source-confirmation";
 import { withoutPrivateShortAccountingPeriod } from "./guided-standard-deduction-facts";
 import { combineGivenNameWithMiddleInitial, hasTaxId, isActualBirthDate } from "./guided-taxpayer-identity";
 import { isStartedW2, w2FactErrors, W2_SOURCE_BOX12_FIELDS } from "./guided-w2-facts";
+
+export { hasGuidedEmployerHsa };
 
 export type FederalOrdinaryW2CopyBDelivery = "uploaded-original" | "separate-paper";
 
@@ -176,18 +179,9 @@ export async function inspectGuidedFederalOrdinaryW2Attachment(
   if (!cacheWorkspaceId || !federalOrdinaryW2CopyBDocuments(workspace, state.taxYear).some(document => document.id === documentId)) {
     throw new Error("Select the original W-2 Copy B PDF for this tax year or keep the separate paper copy.");
   }
-  const { getCachedWorkspaceDocumentFile } = await import("./workspace-document-file-cache");
-  const file = await getCachedWorkspaceDocumentFile(cacheWorkspaceId, documentId);
+  const { readSingleW2CopyB } = await import("./verified-federal-w2-original");
+  const file = await readSingleW2CopyB(state, cacheWorkspaceId, documentId);
   if (!file) throw new Error("The original Copy B PDF is missing from this browser. Reattach it or keep the separate paper copy.");
-  const { detectUploadedDocumentFromFile } = await import("./uploaded-document-detection");
-  const detected = await detectUploadedDocumentFromFile(file);
-  const summary = detected?.detectedFacts.map(fact => fact.machineValue).find(value => value?.entryKind === "w2-summary");
-  const [w2] = state.sectionData["income-w2"]?.entries.filter(isStartedW2) ?? [];
-  if (detected?.kind !== "w2" || !detected.w2OfficialCopyB || detected.taxYear !== state.taxYear || !summary?.wages || !summary.federalWithheld
-    || !w2 || !parseGuidedCurrency(summary.wages).eq(parseGuidedCurrency(w2.wages))
-    || !parseGuidedCurrency(summary.federalWithheld).eq(parseGuidedCurrency(w2.federalWithheld))) {
-    throw new Error("The browser could not match Boxes 1 and 2 on this PDF. Check that it is the completed Copy B, or keep the separate paper copy.");
-  }
   return { documentId, sha256: bytesToHex(sha256(new Uint8Array(await file.arrayBuffer()))) };
 }
 
@@ -202,10 +196,6 @@ function documentDelivery(draft: GuidedFederalOrdinaryPaperDraft) {
       copyBDocumentSha256: draft.attachment.sha256 };
   }
   throw new Error("Select and check the original Copy B PDF, or choose the separate paper Copy B you will attach.");
-}
-
-export function hasGuidedEmployerHsa(state: GuidedFlowState) {
-  return state.segmentation.lifeEvents.includes("hsa-contributions") || Boolean(state.sectionData.adjustments?.hsaAccounts?.length);
 }
 
 export function hasGuidedStudentLoanPaperFacts(state: GuidedFlowState): boolean {

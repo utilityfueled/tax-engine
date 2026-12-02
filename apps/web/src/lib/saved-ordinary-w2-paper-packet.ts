@@ -4,7 +4,7 @@ import { prepareOrdinaryW2PaperPacket, prepareOrdinaryW2PaperSpecimen } from "@/
 import { prepareGuidedFederalOrdinaryPaperReturn } from "./guided-federal-ordinary-paper-sources";
 import { workspaceMatchesOrdinaryW2Original } from "./ordinary-w2-workspace-original";
 import type { GuidedFlowState } from "./guided-interview-flow";
-import { getCachedWorkspaceDocumentFile } from "./workspace-document-file-cache";
+import { readSingleW2CopyB } from "./verified-federal-w2-original";
 
 interface SavedOrdinaryW2PaperInput {
   state: GuidedFlowState;
@@ -44,7 +44,7 @@ export async function prepareSavedOrdinaryW2PaperPacket(input: SavedOrdinaryW2Pa
       !workspaceMatchesOrdinaryW2Original(input.workspace, confirmed.paper)) {
     throw new Error("This packet requires the confirmed employee Copy B in the current workspace.");
   }
-  const file = await getCachedWorkspaceDocumentFile(input.cacheWorkspaceId, original.copyBDocumentId);
+  const file = await readSingleW2CopyB(input.state, input.cacheWorkspaceId, original.copyBDocumentId, original.copyBDocumentSha256);
   if (!file) throw new Error("Restore the original employee Copy B in this browser before preparing the packet.");
   return prepareOrdinaryW2PaperPacket({
     ...confirmed, copyB: new Uint8Array(await file.arrayBuffer()),

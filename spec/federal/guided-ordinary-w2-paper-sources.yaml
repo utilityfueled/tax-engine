@@ -25,3 +25,11 @@ lines:
     testRef: "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::keeps private paper facts in revision-scoped browser recovery and out of review and AI payloads"
     testRefs:
       - "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::keeps private paper details out of the actual conventional review download request"
+  - line: "uploaded-copy-b-identity"
+    description: "Confirm that the uploaded wage statement belongs to the employee and employer on this return"
+    formula: >-
+      Read the identifiable annual Copy B itself. Compare the employer EIN, employee SSN, given name and middle
+      initial, surname, Box 1 wages and Box 2 withholding against the confirmed taxpayer and payroll. Recheck
+      the stored original before creating the filing copy, including previously saved returns. If the document
+      cannot be matched, require a corrected original or confirmation of the separately held paper Copy B.
+    testRef: "tests/apps/web/ordinary-w2-original-identity.test.ts::rejects same-money Copy B identity conflicts at confirmation and after reopening"

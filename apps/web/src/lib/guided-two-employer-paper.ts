@@ -7,7 +7,7 @@ import { collectTwoEmployerOriginal, federalOrdinaryW2CopyBDocuments,
   type GuidedFederalOrdinaryPaperDraft, type GuidedW2OriginalDraft } from "./guided-federal-ordinary-paper-sources";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { guidedSourceValuesSnapshot } from "./guided-source-confirmation";
-import { parseGuidedCurrency } from "./guided-currency";
+import { matchesFederalW2Original } from "./verified-federal-w2-original";
 import { isStartedW2 } from "./guided-w2-facts";
 import { isGuidedSyntheticDocument } from "./workspace-status-copy";
 
@@ -64,8 +64,6 @@ export function workspaceMatchesTwoW2Originals(workspace: ReturnWorkspaceRecord,
   return actual.length === selected.length && selected.every(id => eligible.some(doc => doc.id === id));
 }
 
-const name = (value: string) => value.trim().normalize("NFKC").replace(/\s+/gu, " ").toUpperCase();
-
 export async function inspectTwoEmployerOriginal(state: GuidedFlowState, workspace: ReturnWorkspaceRecord,
   cache: string | null, original: GuidedW2OriginalDraft, index: 0 | 1) {
   if (original.copyBDelivery !== "uploaded-original") return { ...original, attachment: undefined };
@@ -78,11 +76,10 @@ export async function inspectTwoEmployerOriginal(state: GuidedFlowState, workspa
   const { inspectFederalW2PaperOriginal } = await import("./uploaded-document-detection");
   const actual = file && await inspectFederalW2PaperOriginal(file);
   const entry = state.sectionData["income-w2"]?.entries.filter(isStartedW2)[index];
-  if (!file || !actual || !entry || actual.year !== state.taxYear || actual.employerEin !== entry.employerEin.replaceAll("-", "") ||
-      actual.employeeSsn !== original.employeeSsn.replaceAll("-", "") || actual.lastName !== name(original.employeeLastName) ||
-      actual.firstNameAndInitial !== name([original.employeeFirstName, original.employeeMiddleInitial].filter(Boolean).join(" ")) ||
-      !parseGuidedCurrency(actual.wages).eq(parseGuidedCurrency(entry.wages)) ||
-      !parseGuidedCurrency(actual.federalWithholding).eq(parseGuidedCurrency(entry.federalWithheld))) {
+  if (!file || !actual || !entry || !matchesFederalW2Original(actual, state.taxYear, {
+    givenName: [original.employeeFirstName, original.employeeMiddleInitial].filter(Boolean).join(" "),
+    lastName: original.employeeLastName, ssn: original.employeeSsn,
+  }, entry)) {
     throw new Error("Check the employer EIN, employee name and SSN, and Boxes 1 and 2 on this Copy B. If the PDF cannot be read, confirm the paper original separately.");
   }
   const attachment = { documentId: id, sha256: bytesToHex(sha256(new Uint8Array(await file.arrayBuffer()))) };
