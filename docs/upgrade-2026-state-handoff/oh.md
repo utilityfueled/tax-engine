@@ -66,7 +66,7 @@ Verified environment:
 
 ## Independent reviewer comparison
 
-The reviewer's worksheet is `scratchpad/reviewers/oh/expected.md`, prepared from official sources without reading the code. Its facts were entered where the product admits them; the probes are in the git-excluded `tests/zz-oh-probe/review/`. No calculation disagreements were found.
+The reviewer's worksheet is `scratchpad/reviewers/oh/expected.md`, prepared from official sources without reading the code. Its facts were entered where the product admits them; the probe tests (run from the worktree, since removed) are kept outside Git in `scratchpad/oh/review-probes/`. No calculation disagreements were found.
 
 | Taxpayer | 2025 | 2026 |
 |---|---|---|
@@ -84,3 +84,12 @@ The reviewer's worksheet is `scratchpad/reviewers/oh/expected.md`, prepared from
 | TP8 above the $250,000 BID cap | Match: L8b 661 (3%), refund 39 | Not run; inferred not admitted |
 
 The reviewer said ODT had published no 2026 forms, including a draft. The draft booklet URL above does exist, so the reviewer is wrong on that point. Neither side used the draft's figures.
+
+## Final verification (2026-12-02, Node 26.13.1)
+
+- `pnpm typecheck` and `pnpm typecheck:web`: exit 0.
+- `pnpm spec:validate:oh`: 100% coverage, 0 missing and 0 broken refs.
+- `pnpm spec:inventory:check`: exit 0.
+- Focused Ohio Vitest run: 162 files and 3,834 tests; 3,833 passed and 1 failed.
+  - The failure is `tests/apps/web/ohio-residency-interactions.test.tsx` > "keeps the 2025 full-year Ohio prompts and submission unchanged".
+  - It also fails with every lane-changed `src/` file reset to the merged `claude/2026-state-returns` tip (5eb96d1c^2), so this lane did not cause it.
