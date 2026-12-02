@@ -16,6 +16,13 @@ export function hasGuidedCurrency(value: string | undefined): boolean {
   return !parseGuidedCurrency(value).isZero();
 }
 
+/** Keep original decimal precision and blanks when translating formatted source fields. */
+export function ungroupGuidedSourceAmount(value: string): string {
+  if (!value.includes(",")) return value;
+  parseGuidedCurrency(value);
+  return value.trim().replaceAll(",", "");
+}
+
 export function formatGuidedDollars(amount: Decimal): string {
   // Formatting is not a calculation input. No conversion through JS Number.
   const [whole, cents] = amount.toFixed(2, Decimal.ROUND_HALF_UP).split(".");

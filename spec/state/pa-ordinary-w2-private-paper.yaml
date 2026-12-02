@@ -53,3 +53,10 @@ lines:
       does not execute or confirm any payment. Hold stale dates, additional
       penalties or tax, and any other or unknown payment method.
     testRef: "tests/apps/web/pa-private-w2-paper-packet.test.ts::prints the late filing minimum only with current timing and confirmed separate payment"
+  - line: "guided-original-amounts"
+    description: "Confirm payroll and W-2 amounts after ordinary field formatting"
+    formula: |
+      The interview may group thousands when the taxpayer leaves a money field.
+      Confirm Box 16 and Box 17 and actual payroll allocations at their original
+      precision. Preserve unknown amounts and reject malformed grouping.
+    testRef: "tests/apps/web/pa-private-w2-paper-packet.test.ts::accepts normally formatted guided W-2 and payroll money and rejects malformed originals"
