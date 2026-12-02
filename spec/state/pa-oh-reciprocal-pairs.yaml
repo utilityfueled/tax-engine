@@ -141,3 +141,22 @@ lines:
       sources reject Box 12 D and the Ohio 2025 reciprocal packet does not
       parse. Both returns reject; no amounts are compared.
     testRef: "tests/engine/state/pa-oh-reviewer-comparison.test.ts::rejects the reviewer W-2 with Box 12 D on both returns with a specific message"
+  - line: "saved-reopen"
+    description: "Save and reopen evidence for each completed cohort"
+    formula: |
+      The PA facts and completion sources (including the reciprocal Ohio
+      refund proof and the PA reciprocity packet) are saved on the tax input,
+      serialized to JSON, reopened through the strict input schema and
+      recomputed: residency, line 1a, tax, line 13, credit, amount due,
+      refund, expected Ohio refund and the source commitment are identical.
+      The Ohio packets reopen from the stored JSON with the same results:
+      1B (2025 and 2026), 2B (2025 and 2026) and the 2026 mover.
+    testRef: "tests/engine/state/pa-oh-reciprocal-reopen.test.ts::PA resident working in Ohio with Ohio withheld in error, 2025 and 2026"
+  - line: "saved-reopen-ohio-resident"
+    description: "Save and reopen, Ohio resident working in PA"
+    formula: "See saved-reopen."
+    testRef: "tests/engine/state/pa-oh-reciprocal-reopen.test.ts::Ohio resident working in PA with PA withheld in error, 2025 and 2026"
+  - line: "saved-reopen-mover"
+    description: "Save and reopen, 2026 mover"
+    formula: "See saved-reopen."
+    testRef: "tests/engine/state/pa-oh-reciprocal-reopen.test.ts::mover from Ohio to PA, 2026"
