@@ -393,12 +393,12 @@ lines:
       - "tests/engine/state/pa-oh-adversarial-triage.test.ts::reads a printed PA row as PA compensation: Box 1 plus Box 12 elective deferrals"
       - "tests/engine/state/pa-oh-adversarial-triage.test.ts::2026: a PA row printed at Box 1 plus deferrals is admitted by the Ohio reciprocal method (Ohio lane, spec state/oh-employee-entity.yaml)"
   - line: "non-ohio-w2-2025"
-    description: "A second W-2 for work outside Ohio is refused with a specific message"
+    description: "A second W-2 for work outside Ohio that is not listed holds with a specific message"
     formula: |
-      PA wages of a PA resident stay in Ohio AGI and need the IT NRC
-      allocation, which the reciprocal method does not carry. A 1B claim with
-      a second W-2 (8000.00, PA row only) rejects naming the W-2 without an
-      Ohio row, not the taxpayer's residency.
+      PA wages of a PA resident stay in Ohio AGI and the IT NRC credits them;
+      the Ohio lane admits them when listed (spec oh-pa-reciprocal-outside-w2.yaml).
+      A 1B claim with a second W-2 (8000.00, PA row only) that is not listed in
+      outsideOhioW2s rejects naming the W-2 without an Ohio row, not residency.
     testRef: "tests/engine/state/pa-oh-adversarial-triage.test.ts::F4: a second W-2 for PA work is refused on the 2025 Ohio claim with a message naming the W-2, not residency"
   - line: "reciprocal-limits-adversarial"
     description: "Held cases from the adversarial review, each with its rejection"

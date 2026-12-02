@@ -68,10 +68,24 @@ export function calculateOhio2026ReciprocalWageSource(taxInput: TaxYearInput, ra
   if (!parsed.success) fail('complete confirmed current reciprocal originals required');
   const source = parsed.data.reciprocalWageSources;
   const facts = input.ohioResidency, person = input.taxpayer.primary, owner = facts?.owners[0], w2 = input.w2s[0];
-  // Spec state/oh-employee-entity.yaml#second-w2-message: name the missing allocation instead of the residency cohort.
-  if (input.w2s.length > 1) fail('a second W-2 (another employer, or pay for work outside Ohio) needs the IT NRC allocation of non-Ohio income, which this 2026 reciprocal method does not carry; it admits one W-2 for Ohio work');
+  // Spec state/oh-pa-reciprocal-outside-w2.yaml (was oh-employee-entity.yaml#second-w2-message): the first W-2 is the Ohio
+  // work; each further W-2 is for work done entirely outside Ohio (no Ohio row, every dated service row outside Ohio). It
+  // is not line 14 compensation; it stays in Ohio AGI and the IT NRC credits it. A second Ohio employer still holds.
+  const others = input.w2s.slice(1);
+  if (others.length > 6) fail('at most six W-2s for work outside Ohio beside the Ohio W-2');
+  for (const [offset, other] of others.entries()) {
+    const index = offset + 1;
+    if ((other.stateLocalSources?.stateRows.map(row => row.state) ?? [other.state]).includes('OH')) fail('a second W-2 with an Ohio row (another Ohio employer) needs the multi-employer 2026 reciprocal payroll originals, which this method does not carry; it admits one W-2 for Ohio work and W-2s for work outside Ohio');
+    const rows = other.stateLocalSources ? calculateW2StateLocalSources(input, index, other.stateLocalSources) : undefined;
+    const employment = parsed.data.employmentOriginals.find(original => original.w2Index === index);
+    if (!rows) fail('a W-2 for work outside Ohio needs its printed state row sources');
+    const [row] = rows.stateRows;
+    if (rows.stateRows.length !== 1 || !row || rows.localRows.length || (row.state === 'PA' && (!row.wages.eq(paCompensation(other)) || row.withheld.decimalPlaces() > 2))
+      || !employment || !employment.serviceRows.length || employment.serviceRows.some(service => service.serviceState === 'OH' || service.serviceState !== row.state))
+      fail('a W-2 for work outside Ohio needs exactly one printed state row, for its work state, no local rows, and dated service rows all in that state');
+  }
   if (input.taxpayer.taxYear !== 2026 || input.taxpayer.filingStatus !== 'single' || input.taxpayer.spouse || facts?.taxYear !== 2026
-    || facts.owners.length !== 1 || owner?.accountHolder !== 'primary' || owner.status !== 'nonresident' || input.w2s.length !== 1 || !w2
+    || facts.owners.length !== 1 || owner?.accountHolder !== 'primary' || owner.status !== 'nonresident' || input.w2s.length < 1 || !w2
     || w2.taxYear !== 2026 || w2.accountHolder !== 'primary' || source.accountHolder !== 'primary') fail('only current2026 single primary PA employee cohort available');
   if (digest(source) !== digest(facts.reciprocalWageSources) || digest(source.originalW2) !== digest(w2)
     || digest(source.originalTaxpayer) !== digest({ firstName: person.firstName, lastName: person.lastName, ssn: person.ssn })) fail('current original source packets or taxpayer/W2 identity differ');
@@ -93,8 +107,8 @@ export function calculateOhio2026ReciprocalWageSource(taxInput: TaxYearInput, ra
   const [ohio] = ohioRows, [pennsylvania] = paRows;
   if (ohioRows.length !== 1 || !ohio || paRows.length > 1 || actual.stateRows.length !== ohioRows.length + paRows.length || actual.localRows.length || !ohio.wages.eq(w2.wages)
     || (pennsylvania && (!pennsylvania.wages.eq(paCompensation(w2)) || pennsylvania.withheld.decimalPlaces() > 2))) fail('finite actual OH wage row equal to Box 1, at most one PA row equal to Box 1 plus the Box 12 D, E, G and S elective deferrals, and no local reporting required');
-  const employment = parsed.data.employmentOriginals[0];
-  if (parsed.data.employmentOriginals.length !== 1 || !employment || employment.serviceRows.length !== source.payrollRows.length) fail('complete matching ordinary and reciprocal payroll inventories required');
+  const employment = parsed.data.employmentOriginals.find(original => original.w2Index === 0);
+  if (parsed.data.employmentOriginals.length !== input.w2s.length || !employment || employment.serviceRows.length !== source.payrollRows.length) fail('complete matching ordinary and reciprocal payroll inventories required');
   const payroll = [...source.payrollRows].sort((a, b) => a.servicePeriodFrom.localeCompare(b.servicePeriodFrom));
   const ordinary = [...employment.serviceRows].sort((a, b) => a.from.localeCompare(b.from));
   let wages = new Decimal(0), withheld = new Decimal(0), next = day('2026-01-01');

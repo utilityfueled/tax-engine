@@ -362,6 +362,9 @@ async function renderOhioOrdinaryOfficialReview(
   const businessProfit=scheduleC&&federal.scheduleC?federal.scheduleC.netProfit:d(0);
   const halfSelfEmploymentTax=scheduleC&&federal.scheduleSE?federal.scheduleSE.deductibleHalf:d(0);
   const retirementOnly=w2s.length===0&&resident&&(pensionForms.length>0||ssaForms.length>0||scheduleC!==undefined);
+  // Spec state/oh-pa-reciprocal-outside-w2.yaml and oh-pa-reciprocal-bank-interest.yaml: the calculation admits other Ohio AGI
+  // beside reciprocal wages, but the reciprocal official review prints no IT NRC page, so it holds by name.
+  if(reciprocal&&!result.scheduleOfAdjustments.line14_reciprocityWages.eq(adapted.federalAgi))return held('reciprocal wages beside other Ohio AGI (bank interest or a W-2 for work outside Ohio) need the IT NRC page on the reciprocal official review, which is not built; the reference summaries carry the calculation');
   if((w2s.length<1&&!retirementOnly)||w2s.length>(reciprocal?1:7))return held(w2s.length>7?'more than seven W-2s need a continuation Schedule of Withholding':'the W-2 count is outside the method');
   if(w2s.some(item=>(item.accountHolder!=='primary'&&!(joint&&item.accountHolder==='spouse'))||item.stateLocalSources===undefined))return held('a W-2 is not the primary taxpayer\'s (or the spouse\'s on a joint return) with confirmed state rows');
   if(original.ohioResidency?.owners.length!==(joint?2:1)||owner?.accountHolder!=='primary'||(!resident&&!partYear&&owner.status!=='nonresident')||

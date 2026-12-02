@@ -5,9 +5,10 @@ import { calculateFederalTax } from '@/engine/federal.js';
 import { calculateOhio2026ReturnDraftFromSources, calculateOhioResidentReturnFromFederal } from '@/engine/state/oh-engine.js';
 import type { TaxYearInput } from '@/models/inputs.js';
 import { rebindOhio2026Ordinary } from '../../fixtures/oh-2026-ordinary-return.js';
+import { reciprocalWithBankInterest2025 } from '../../fixtures/oh-pa-reciprocal-other-income.js';
 import { rebindReciprocalOuter } from '../../fixtures/oh-reciprocal-wage-sources.js';
 import {
-  ohioResidentPennsylvaniaCommuter2026, ohioToPennsylvaniaMover2026, paResidentOhioCommuter2025, paResidentOhioCommuter2026,
+  ohioResidentPennsylvaniaCommuter2026, ohioToPennsylvaniaMover2026, paResidentOhioCommuter2026,
 } from '../../fixtures/pa-oh-reciprocal-pairs.js';
 
 beforeEach(() => vi.setSystemTime(new Date(2027, 3, 16, 12)));
@@ -93,16 +94,7 @@ it('OH 2026 Ohio resident with PA withholding refunded taxes the bank interest a
   expect(result).toMatchObject({ ruleVersion: 'oh-2026-pa-withholding-refund-resident-draft-v1', filingQualified: false });
 });
 
-/** The 2025 PA-resident claim (Box 1 60,000.25, OH row withheld 2,000.60) with one Form 1099-INT. */
-function reciprocal2025(interest: string, category = interest) {
-  const { ohio } = paResidentOhioCommuter2025();
-  ohio.input.form1099Int = [bankForm(2025, interest)];
-  const owner = ohio.facts.owners[0];
-  if (!owner?.amounts) throw new Error('Fictional owner categories required');
-  Object.assign(owner.amounts.interestDividends, { federalAmount: category, residentAmount: '0', nonresidentOhioAmount: '0' });
-  rebindReciprocalOuter(ohio);
-  return ohio;
-}
+const reciprocal2025 = reciprocalWithBankInterest2025;
 const ohio2025 = (input: TaxYearInput) => calculateOhioResidentReturnFromFederal({ taxInput: input, federalResult: calculateFederalTax(input) });
 
 it('OH 2025 PA reciprocal claim with bank interest refunds all Ohio withholding', () => {

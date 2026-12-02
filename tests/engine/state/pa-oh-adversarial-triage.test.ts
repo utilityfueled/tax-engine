@@ -139,7 +139,8 @@ it('F4: a second W-2 for PA work is refused on the 2025 Ohio claim with a messag
     stateRows: [{ printedRow: 1, sourceReference: 'FICTIONAL-PA-ONLY-ROW', state: 'PA', employerStateIDStatus: 'reported', employerStateID: 'FICTIONAL-PA-613', wages: '8000.00', withheld: '245.60' }] };
   ohio.input.w2s.push(second);
   rebindReciprocalOuter(ohio);
-  expect(() => ohio2025(ohio.input)).toThrow('a W2 with no Ohio row (pay for work outside Ohio) needs the nonresident Ohio income allocation method');
+  // Ohio lane (spec state/oh-pa-reciprocal-outside-w2.yaml): the W-2 is admitted when listed in outsideOhioW2s; unlisted it holds.
+  expect(() => ohio2025(ohio.input)).toThrow('a W2 with no Ohio row (pay for work outside Ohio) must be listed with its work state');
 });
 
 describe('F1: 2026 Ohio resident whose employer withheld PA tax instead of enough Ohio tax', () => {

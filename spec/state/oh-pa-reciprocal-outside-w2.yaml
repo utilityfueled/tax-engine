@@ -1,0 +1,58 @@
+form: "Ohio PA reciprocal claim with a W-2 for work outside Ohio"
+fullName: "Ohio IT 1040 for a full-year PA resident with Ohio reciprocity wages and a second W-2 for work done in Pennsylvania (2025 claim and 2026 provisional draft)"
+taxYear: 2025
+reference: "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+sources:
+  - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.05"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.20"
+  - "forms/blank/2025/oh-it-nrc.pdf"
+notes: |
+  Retrieved 2026-12-02. Booklet p.20, Schedule of Adjustments line 14: the deduction is compensation earned in Ohio by a
+  full-year resident of a reciprocity state (IN, KY, MI, PA, WV), so pay for work done outside Ohio is not on line 14 and
+  stays in Ohio AGI. Booklet p.35, IT NRC line 1 column B: Ohio-sourced compensation excludes the line 14 compensation.
+  For a nonresident, wages for services performed outside Ohio are not allocable to Ohio (R.C. 5747.20 and the IT NRC
+  column B rule for compensation "earned in Ohio"), so Ohio-sourced income is 0, the IT NRC ratio is 1.0000 and the
+  nonresident credit (R.C. 5747.05(A)) equals the tax after the earlier credits. 2025 tax: $342 + 2.75% over $26,050;
+  2026: $332 + 2.75% over $26,050. Exemptions: $2,400 at MAGI of $40,000 or less, $2,150 from $40,001 to $80,000. The
+  exemption credit ($20 each) needs MAGI less exemptions under $30,000.
+  Sources required: 2025: each W-2 with no Ohio row is listed in outsideOhioW2s (w2Index after the Ohio W-2s, work state,
+  confirmation that every service was outside Ohio) and prints exactly one state row for that state; a PA row equals Box 1
+  plus the Box 12 D, E, G and S deferrals. The owner wage category's federal amount is all wages; its nonresident Ohio
+  amount is the Ohio W-2 wages only. 2026: the first W-2 is the Ohio W-2 with its reciprocal payroll; each further W-2 has
+  no Ohio row, one printed state row and dated service rows all in that state. A second W-2 with an Ohio row (another
+  Ohio employer) still holds on the 2026 method. Hand-derived before the engine was changed; fictional taxpayers.
+lines:
+  - line: "outside-w2-2025-zero-tax"
+    description: "2025: Ohio W-2 60,000.25 and a PA W-2 8,000.00; tax 0"
+    formula: |
+      Federal AGI round(68,000.25) = 68,000; line 14 round(60,000.25) = 60,000; Ohio AGI 8,000; exemption 2,400; taxable
+      5,600 (below 26,050) so tax 0; withholding round(2,000.60) = 2,001; refund 2,001.
+    testRef: "tests/engine/state/oh-pa-reciprocal-outside-w2.test.ts::OH 2025 PA reciprocal claim with a second W-2 for Pennsylvania work keeps it in Ohio AGI and the IT NRC credits it (tax 0)"
+  - line: "outside-w2-2025-nrc"
+    description: "2025: Ohio W-2 60,000.25 and a PA W-2 45,000.00; tax 804 credited in full by the IT NRC"
+    formula: |
+      Federal AGI 105,000; line 14 60,000; Ohio AGI 45,000; MAGI 45,000 so exemption 2,150; taxable 42,850; tax 342 +
+      0.0275 x 16,800 = 804; no exemption credit (42,850 >= 30,000); IT NRC ratio 1.0000, line 20 804; Ohio tax 0; refund 2,001.
+    testRef: "tests/engine/state/oh-pa-reciprocal-outside-w2.test.ts::OH 2025 PA reciprocal claim with a 45,000 Pennsylvania W-2 has tax 804 and an IT NRC credit of 804"
+  - line: "outside-w2-2025-holds"
+    description: "2025 holds: unlisted outside W-2, missing confirmation, work state not the printed row"
+    formula: "Each holds with its named message; the outside W-2 is never deducted on line 14."
+    testRef: "tests/engine/state/oh-pa-reciprocal-outside-w2.test.ts::OH 2025 PA reciprocal claim holds an unlisted outside W-2, a missing confirmation, and a work state that is not the printed row"
+  - line: "outside-w2-2026-nrc"
+    description: "2026 provisional: Ohio W-2 75,000 and a PA W-2 49,000; tax 904 credited in full by the IT NRC"
+    formula: |
+      Federal AGI 124,000; line 14 75,000; Ohio AGI 49,000; exemption 2,150; taxable 46,850; tax 332 + 0.0275 x 20,800 = 904;
+      no exemption credit; IT NRC ratio 1.0000, credit 904; Ohio tax 0; withholding 1,000; refund 1,000. Not filing-qualified.
+    testRef: "tests/engine/state/oh-pa-reciprocal-outside-w2.test.ts::OH 2026 PA reciprocal with a 49,000 Pennsylvania W-2 has tax 904 before the IT NRC, which credits all of it"
+  - line: "outside-w2-2026-holds"
+    description: "2026 holds: a second Ohio W-2, and an outside W-2 whose service rows include Ohio work"
+    formula: "Each holds with its named message."
+    testRef: "tests/engine/state/oh-pa-reciprocal-outside-w2.test.ts::OH 2026 PA reciprocal holds a second W-2 with an Ohio row and an outside W-2 whose service rows include Ohio work"
+  - line: "official-review-hold"
+    description: "The reciprocal official review holds by name when other Ohio AGI sits beside the reciprocal wages"
+    formula: |
+      Bank interest or a W-2 for work outside Ohio leaves Ohio AGI above zero and needs the IT NRC page, which the reciprocal
+      official review (one W-2, line 14 equal to federal AGI) does not print. The packet keeps the reference summaries and
+      names the hold: "reciprocal wages beside other Ohio AGI ... need the IT NRC page on the reciprocal official review".
+    testRef: "tests/pdf/oh-official-review-hold.test.ts::OH packet prints the IT 1040 or names its hold for %s"

@@ -106,10 +106,12 @@ export function calculateOhio2026ReturnDraft(input: TaxYearInput, sources: unkno
   // Spec state/oh-pa-reciprocal-bank-interest.yaml: beside the full-year PA reciprocal wages, Ohio AGI is the bank interest
   // of a PA domiciliary, which is not allocable to Ohio (RC5747.20(B)(6)); the line 14 compensation stays out of IT NRC
   // column B (2025 booklet p.35), so the IT NRC credits all of the tax.
+  // Spec state/oh-pa-reciprocal-outside-w2.yaml: the same holds for a W-2 for work outside Ohio (not Ohio-sourced).
   const reciprocalBankInterest = reciprocal && !partYearReciprocal && bankInterest;
-  const nrcFacts = reciprocalBankInterest ? { ...actual.residency, owners: actual.residency.owners.map(owner => owner.amounts
+  const reciprocalOtherIncome = reciprocal && !partYearReciprocal && !new Decimal(actual.reciprocalWageExclusion ?? '0').eq(federalAgi);
+  const nrcFacts = reciprocalOtherIncome ? { ...actual.residency, owners: actual.residency.owners.map(owner => owner.amounts
     ? { ...owner, amounts: { ...owner.amounts, wages: { ...owner.amounts.wages, nonresidentOhioAmount: '0' } } } : owner) } : actual.residency;
-  const nrc = ((reciprocal && !partYearReciprocal) && !reciprocalBankInterest) || actual.treasuryCoupon || fullYearBankInterest || fullYearCashDividend
+  const nrc = ((reciprocal && !partYearReciprocal) && !reciprocalOtherIncome) || actual.treasuryCoupon || fullYearBankInterest || fullYearCashDividend
     ? { line19: new Decimal(0), line20: new Decimal(0), lines: [] } : calculateOhioITNRC({ taxYear: 2026, filingStatus: actual.filingStatus,
     federalAgi, ohioAgi, taxRemainingBeforeResidencyCredits: taxAfterEarnedIncomeCredit,
     residencyFacts: nrcFacts });
@@ -136,8 +138,9 @@ export function calculateOhio2026ReturnDraft(input: TaxYearInput, sources: unkno
   if (partYearReciprocal && actual.reciprocalWageExclusion !== undefined) {
     audit.record('OH2026 enacted PA part-year reciprocal draft', 'reciprocal-exclusion', 'Actual Pennsylvania-resident Ohio compensation excluded once',
       new Decimal(actual.reciprocalWageExclusion), 'Sum exact ordinary Ohio wages earned and paid while domiciled in PA under RC5747.01(A)(33) and RC5747.05(A)(2). Exclude them from the Ohio AGI and NRC allocation.');
-  } else if (reciprocal) audit.record('OH2026 enacted PA reciprocal draft', 'reciprocal-exclusion', 'Actual reciprocal compensation excluded once', federalAgi,
-    'Current complete full-year PA ordinary employee originals; RC5747.05(A)(2). Ohio AGI0; excluded compensation creates neither NRC nor resident credit. No final2026 form qualification.');
+  } else if (reciprocal) audit.record('OH2026 enacted PA reciprocal draft', 'reciprocal-exclusion', 'Actual reciprocal compensation excluded once', new Decimal(actual.reciprocalWageExclusion ?? '0'),
+    reciprocalOtherIncome ? 'Ohio-service compensation of the full-year PA employee; RC5747.05(A)(2). The rest of federal AGI (bank interest, or wages for work outside Ohio) stays in Ohio AGI and the IT NRC credits it; the excluded compensation is not IT NRC column B. No final2026 form qualification.'
+      : 'Current complete full-year PA ordinary employee originals; RC5747.05(A)(2). Ohio AGI0; excluded compensation creates neither NRC nor resident credit. No final2026 form qualification.');
   if (treasuryCouponDeduction) audit.record('OH2026 enacted Treasury coupon draft', 'direct-treasury-coupon', 'Direct United States Treasury coupon exempt from Ohio income tax', treasuryCouponDeduction,
     'Subtract the exact source-qualified direct Treasury coupon from unrounded federal income included in AGI before rounding the Ohio amount; RC5747.01(A)(3) and 31 USC3124(a).');
   const paRefundBankInterest = bankInterest && context.methodId === 'oh-2026-pa-withholding-refund-resident-draft-v1';
