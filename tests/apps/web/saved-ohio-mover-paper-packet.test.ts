@@ -13,7 +13,8 @@ import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
 import { prepareSavedOhioW2PaperPacket } from "@/lib/saved-ohio-w2-paper-packet";
 import { createWorkspaceRecord } from "@/lib/workspace-storage";
 import { required } from "../../fixtures/guided-oh-resident-credit-complete";
-import { ohioPrivateMoverGuided, paperMoverIntoOhio, paperMoverIntoOhioTwoEmployers, paperMoverOutOfOhio, paperNewYorkNonresident, type OhioMoverPaperShape } from "../../fixtures/oh-private-mover-guided";
+import { ohioPrivateMoverGuided, paperMoverIntoOhio, paperMoverIntoOhioInspector, paperMoverIntoOhioTwoEmployers, paperMoverOutOfOhio, paperMoverOutOfOhioTwoEmployers,
+  paperNewYorkNonresident, type OhioMoverPaperShape } from "../../fixtures/oh-private-mover-guided";
 
 const bundlePath = "forms/blank/2025/oh-it1040-bundle.pdf", nrcPath = "forms/blank/2025/oh-it-nrc.pdf";
 const pages = [["bundle", 0], ["bundle", 1], ["bundle", 6], ["bundle", 7], ["bundle", 10], ["bundle", 11], ["nrc", 0]];
@@ -139,4 +140,48 @@ it("prints the identified part-year return for a mover with a Virginia employer 
   // Entering the Virginia W-2 as a second Ohio Copy 2 holds.
   await expect(prepareSavedOhioW2PaperPacket({ ...args, paper: { ...paper, additionalCopies: [{ employerEin: "90-7000614", ohioEmployerID: "71000414",
     wages: "24400", federalWithheld: "2000", stateWages: "24400", stateWithheld: "900" }] } })).rejects.toThrow("each W-2 with an Ohio row");
+});
+
+/** Saved two-employer mover: only the W-2 with an Ohio row has an Ohio Copy 2 (booklet p.17: the Schedule of Withholding
+ * lists "only income statements (W-2, W-2G, 1099) reporting Ohio income tax withheld" and the filer places "copies of your
+ * income statements after the last page of your return"; a W-2 with only the other state's row is neither listed nor
+ * attached). Its wages are in line 1 and IT NRC column A, not column B. */
+async function savedTwoEmployers(shape: OhioMoverPaperShape, ohioIndex: number) {
+  const statement = required(shape.statements?.[ohioIndex]), ohio = required(statement.rows[0]);
+  const reopened = required(parseGuidedFlowState(JSON.stringify(ohioPrivateMoverGuided(shape))));
+  const workspace = createWorkspaceRecord("ohio-mover-two-employers-" + ohioIndex);
+  workspace.returnSummary.targetTaxYear = 2025;
+  const paper = { firstName: "Jordan", middleInitial: "A", lastName: "Example", ssn: "111-22-3333", employerEin: statement.ein, ohioEmployerID: ohio.id,
+    wages: statement.wages, federalWithheld: statement.federalWithheld, stateWages: ohio.wages, stateWithheld: ohio.withheld,
+    street: shape.mailing.street, apartment: "", city: shape.mailing.city, state: shape.mailing.state, zip: shape.mailing.zip, telephone: "6145550174", confirmed: true };
+  return prepareSavedOhioW2PaperPacket({ state: reopened, workspace, observedThrough: "2026-04-01", cacheWorkspaceId: null, paper,
+    template: await readFile(bundlePath), nrcTemplate: await readFile(nrcPath) });
+}
+
+it("prints the identified return for the inspector's mover: old Virginia job 90-7000703, new Columbus job 90-7000704 (D1)", async () => {
+  // The inspector's direct call threw "Confirm your original 2025 Ohio W-2 Copy 2 number 1 ..." at 4cc5e07e; 731e0e7c admits
+  // a W-2 with only the other state's row. Line 1 61,000; tax 1,244; IT NRC 1a 61,000, 1b 36,600, .4000, 498; 746; refund 54.
+  const result = await savedTwoEmployers(paperMoverIntoOhioInspector, 1);
+  expect([result.refund, result.amountDue, result.pageCount, result.otherState]).toEqual(["54", "0", 7, "VA"]);
+  verify(result.packet, "2", [
+    { L1: "61000", L5: "58850", PRIM_NON_RES_STATE: "VA" }, { L8A: "1244", L9: "498", L10: "746", L14: "800", L26: "54" }, {}, { SchedC_L38: "498" },
+    { SchedW_A: "800", SchedW_B_L1_EIN: "907000704", SchedW_B_L1_OHID: "07100704", SchedW_B_L1_WAGE: "36600", SchedW_B_L1_OHWAGE: "36600",
+      SchedW_B_L1_OHIT: "800", SchedW_B_L2_WAGE: "" }, {},
+    { "1a": "61000", "1b": "36600", "18b": "24400", "19": ".4000", "20": "498" },
+  ]);
+});
+
+it("prints the identified part-year return for a mover out of Ohio with a Columbus employer and then a North Carolina employer", async () => {
+  // Mirror of the mover in, same amounts as the one-W-2 mover out: line 1 37,290 + 24,860 = 62,150; exemption 2,150; line 5
+  // 60,000; tax 342 + 0.0275 x 33,950 = 1,275.63 -> 1,276; IT NRC 1b 37,290, ratio 24,860 / 62,150 = .4000, credit 510.4 -> 510;
+  // line 10 766; Ohio withholding 700 (Ohio W-2 only; the NC 1,000 is not Ohio withholding); balance 66 paid with the return.
+  const result = await savedTwoEmployers(paperMoverOutOfOhioTwoEmployers, 0);
+  expect([result.refund, result.amountDue, result.pageCount, result.otherState]).toEqual(["0", "66", 7, "NC"]);
+  verify(result.packet, "2", [
+    { L1: "62150", L3: "62150", L4: "2150", L5: "60000", PRIM_NON_RES_STATE: "NC" },
+    { L8A: "1276", L9: "510", L10: "766", L14: "700", L20: "66", L22: "66", L26: "" }, {}, { SchedC_L38: "510", SchedC_L40: "510" },
+    { SchedW_A: "700", SchedW_B_L1_EIN: "907000705", SchedW_B_L1_OHID: "07100705", SchedW_B_L1_WAGE: "37290", SchedW_B_L1_OHWAGE: "37290",
+      SchedW_B_L1_OHIT: "700", SchedW_B_L2_WAGE: "" }, {},
+    { "prim-start": "01 01 25", "prim-end": "07 31 25", "1a": "62150", "1b": "37290", "18b": "24860", "19": ".4000", "20": "510" },
+  ]);
 });
