@@ -1,7 +1,7 @@
 // Spec: spec/state/oh-2026-mover-nonresident-draft.yaml. Hand-derived from R.C. 5747.02(A)(3)(c) and the IT NRC method.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { calculateOhio2026ReturnDraftFromSources } from '@/engine/state/oh-engine.js';
-import { mover2026Into, mover2026OutOf, newYork2026Nonresident, ohio2026MoverFixture, type Ohio2026MoverShape } from '../../fixtures/oh-2026-mover-draft.js';
+import { mover2026Into, mover2026IntoTwoEmployers, mover2026OutOf, newYork2026Nonresident, ohio2026MoverFixture, resident2026TwoEmployers, type Ohio2026MoverShape } from '../../fixtures/oh-2026-mover-draft.js';
 
 beforeEach(() => vi.setSystemTime(new Date(2027, 3, 16, 12)));
 afterEach(() => vi.useRealTimers());
@@ -39,4 +39,9 @@ it.each([
     service: [{ from: '2026-01-01', to: '2026-07-31', serviceState: 'OH', wages: '37290' }, { from: '2026-08-01', to: '2026-12-31', serviceState: 'IN', wages: '24860' }] }, /separate method/i],
 ] as const)('holds 2026 other-state withholding for %s', (_label, shape, message) => {
   expect(() => draft(shape as Ohio2026MoverShape)).toThrow(message);
+});
+
+it('drafts 2026 returns with two employers for a full-year resident and a mover', () => {
+  expect(money(draft(resident2026TwoEmployers))).toEqual({ agi: '50200', exemptions: '2150', tax: '937', ratio: '0.0000', credit: '0', incomeTax: '937', withholding: '950', due: '0', refund: '13' });
+  expect(money(draft(mover2026IntoTwoEmployers))).toEqual({ agi: '61000', exemptions: '2150', tax: '1234', ratio: '0.4000', credit: '494', incomeTax: '740', withholding: '800', due: '0', refund: '60' });
 });

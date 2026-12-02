@@ -61,3 +61,13 @@ lines:
     description: "The guided state section confirms the mover and nonresident payroll originals and reopens them"
     formula: "Enter the two-row W-2, confirmed residency and payments, then the employer and dated payroll originals in the 2026 Ohio employment panel; confirmation succeeds, the panel shows no tax amount, the saved interview replays to the same internal draft ($740 tax and $60 refund for the mover; $297 and $53 for New York) and stays filingQualified false."
     testRef: "tests/apps/web/ohio-2026-mover-employment.test.tsx::enters and reopens the 2026 %s payroll originals through the guided state section"
+  - line: "two-employers-2026"
+    description: "Two employers: a full-year resident and a mover with separate before- and after-move employers"
+    formula: |
+      Resident: W-2s $30,000 ($500 Ohio) and $20,200 ($450 Ohio), full-year Ohio payroll.
+      AGI $50,200; exemption $2,150; taxable $48,050; tax $332 + 0.0275 x $22,000 =
+      $937; withholding $950; provisional refund $13. Mover: Virginia employer $24,400
+      (VA row, $900 VA) for January-June service and Columbus employer $36,600 ($800
+      Ohio) for July-December; same result as the one-W-2 mover ($740 tax, $60
+      refund). The existing method already admitted these; this records verification.
+    testRef: "tests/engine/state/oh-2026-mover-nonresident-draft.test.ts::drafts 2026 returns with two employers for a full-year resident and a mover"

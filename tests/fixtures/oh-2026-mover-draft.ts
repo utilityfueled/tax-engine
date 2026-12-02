@@ -2,12 +2,14 @@
 import { ohio2026OrdinaryFixture, rebindOhio2026Ordinary } from './oh-2026-ordinary-return.js';
 
 export interface Ohio2026MoverShape {
-  status: 'part_year_resident' | 'nonresident';
+  status: 'full_year_resident' | 'part_year_resident' | 'nonresident';
   wages: string;
   ohioWages: string;
   periods: Array<{ from: string; to: string; domicileState: string }>;
   rows: Array<{ state: string; wages: string; withheld: string }>;
   service: Array<{ from: string; to: string; serviceState: string; wages: string }>;
+  /** Separate employers; when absent, one W-2 uses wages, rows and service above. */
+  employers?: Array<{ wages: string; rows: Ohio2026MoverShape['rows']; service: Ohio2026MoverShape['service'] }>;
 }
 
 export const mover2026Into: Ohio2026MoverShape = {
@@ -31,19 +33,31 @@ export const newYork2026Nonresident: Ohio2026MoverShape = {
 
 export function ohio2026MoverFixture(shape: Ohio2026MoverShape, balancePaid?: string) {
   const packet = ohio2026OrdinaryFixture(shape.status, shape.wages, shape.ohioWages);
-  packet.input.taxpayer.stateResidency = shape.status === 'part_year_resident' ? 'part-year' : 'nonresident';
-  const owner = packet.input.ohioResidency?.owners[0], w2 = packet.input.w2s[0], employment = packet.sources.employmentOriginals[0];
-  if (!owner || !w2?.stateLocalSources || !employment || !packet.input.ohioPayments) throw new Error('Explicit fictional 2026 originals required');
+  packet.input.taxpayer.stateResidency = { full_year_resident: 'full-year', part_year_resident: 'part-year', nonresident: 'nonresident' }[shape.status];
+  const owner = packet.input.ohioResidency?.owners[0], template = packet.input.w2s[0], templateEmployment = packet.sources.employmentOriginals[0];
+  if (!owner || !template?.stateLocalSources || !templateEmployment || !packet.input.ohioPayments) throw new Error('Explicit fictional 2026 originals required');
   owner.periods = structuredClone(shape.periods);
-  const first = shape.rows[0];
-  if (!first) throw new Error('Explicit fictional W-2 state row required');
-  Object.assign(w2, { state: first.state, stateWages: first.wages, stateTaxWithheld: first.withheld });
-  const { stateLocalSources: reporting, ...printed } = w2;
-  w2.stateLocalSources = { ...reporting, originalW2: structuredClone(printed), stateReporting: shape.rows.length > 1 ? 'multiple' : 'single',
-    stateRows: shape.rows.map((row, index) => ({ printedRow: index + 1, sourceReference: `PRIVATE-2026-ROW-${index + 1}`, state: row.state as 'OH',
-      employerStateIDStatus: 'reported' as const, employerStateID: `PRIVATE-${row.state}-2026-ID`, wages: row.wages, withheld: row.withheld })) };
-  employment.serviceRows = shape.service.map((row, index) => ({ sourceId: `PRIVATE-2026-PAYROLL-${index}`, sourceReference: `PRIVATE-2026-PAYROLL-ORIGINAL-${index}`,
-    from: row.from, to: row.to, paymentDate: row.to, serviceState: row.serviceState, wages: row.wages }));
+  const employers = shape.employers ?? [{ wages: shape.wages, rows: shape.rows, service: shape.service }];
+  packet.input.w2s = [];
+  packet.sources.employmentOriginals = [];
+  for (const [position, employer] of employers.entries()) {
+    const first = employer.rows[0];
+    if (!first) throw new Error('Explicit fictional W-2 state row required');
+    const { stateLocalSources: reporting, ...base } = structuredClone(template);
+    if (!reporting) throw new Error('Explicit fictional 2026 originals required');
+    const wages = employer.wages, name = position ? `Fictional Corporation ${position + 1}` : base.employer.name, ein = position ? `90-70009${position + 10}` : base.employer.ein;
+    const printed = { ...base, employer: { name, ein }, wages, socialSecurityWages: wages, medicareWages: wages,
+      socialSecurityWithheld: (Number(wages) * 0.062).toFixed(2), medicareWithheld: (Number(wages) * 0.0145).toFixed(2),
+      state: first.state, stateWages: first.wages, stateTaxWithheld: first.withheld };
+    packet.input.w2s.push({ ...printed, stateLocalSources: { ...reporting, sourceReference: `PRIVATE-CURRENT-W2-${position}`, originalW2: structuredClone(printed),
+      stateReporting: employer.rows.length > 1 ? 'multiple' : 'single',
+      stateRows: employer.rows.map((row, index) => ({ printedRow: index + 1, sourceReference: `PRIVATE-2026-ROW-${position}-${index + 1}`, state: row.state as 'OH',
+        employerStateIDStatus: 'reported' as const, employerStateID: `PRIVATE-${row.state}-2026-ID-${position}`, wages: row.wages, withheld: row.withheld })) } });
+    packet.sources.employmentOriginals.push({ ...structuredClone(templateEmployment), w2Index: position, sourceReference: `PRIVATE-EMPLOYER-${position}`,
+      employerTin: ein, employerName: name,
+      serviceRows: employer.service.map((row, index) => ({ sourceId: `PRIVATE-2026-PAYROLL-${position}-${index}`, sourceReference: `PRIVATE-2026-PAYROLL-ORIGINAL-${position}-${index}`,
+        from: row.from, to: row.to, paymentDate: row.to, serviceState: row.serviceState, wages: row.wages })) });
+  }
   if (balancePaid) {
     const person = packet.input.taxpayer.primary;
     packet.input.ohioPayments.currentTiming = { kind: 'filed', filedDate: '2027-04-15', asOfDate: '2027-04-15' };
@@ -54,3 +68,20 @@ export function ohio2026MoverFixture(shape: Ohio2026MoverShape, balancePaid?: st
   rebindOhio2026Ordinary(packet);
   return packet;
 }
+
+/** Full-year Ohio resident with two Ohio employers. */
+export const resident2026TwoEmployers: Ohio2026MoverShape = {
+  status: 'full_year_resident', wages: '50200', ohioWages: '50200', periods: [{ from: '2026-01-01', to: '2026-12-31', domicileState: 'OH' }],
+  rows: [], service: [],
+  employers: [
+    { wages: '30000', rows: [{ state: 'OH', wages: '30000', withheld: '500' }], service: [{ from: '2026-01-01', to: '2026-12-31', serviceState: 'OH', wages: '30000' }] },
+    { wages: '20200', rows: [{ state: 'OH', wages: '20200', withheld: '450' }], service: [{ from: '2026-01-01', to: '2026-12-31', serviceState: 'OH', wages: '20200' }] },
+  ],
+};
+
+/** The July 1 mover with a Virginia employer before the move and an Ohio employer after it. */
+export const mover2026IntoTwoEmployers: Ohio2026MoverShape = { ...mover2026Into, rows: [], service: [],
+  employers: [
+    { wages: '24400', rows: [{ state: 'VA', wages: '24400', withheld: '900' }], service: [{ from: '2026-01-01', to: '2026-06-30', serviceState: 'VA', wages: '24400' }] },
+    { wages: '36600', rows: [{ state: 'OH', wages: '36600', withheld: '800' }], service: [{ from: '2026-07-01', to: '2026-12-31', serviceState: 'OH', wages: '36600' }] },
+  ] };
