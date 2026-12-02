@@ -23,6 +23,11 @@ export interface OhioMoverShape {
   nonresidentOhioWages: string;
   mailing: { street: string; city: string; state: string; zip: string };
   balanceDue?: string;
+  /** Box 1 bank interest and the part credited while domiciled in Ohio. */
+  interest?: { amount: string; residentAmount: string; taxExempt?: string };
+  /** One code 7 non-IRA pension paid on account of retirement. */
+  pension?: { gross: string; federalWithheld: string; ohioWithheld: string; code?: string };
+  dateOfBirth?: string;
 }
 
 export const moverIntoOhio: OhioMoverShape = {
@@ -78,8 +83,18 @@ export function ohioMoverFixture(shape: OhioMoverShape) {
       stateRows: statement.rows.map((row, index) => ({ printedRow: index + 1, sourceReference: `PRIVATE-FICTIONAL-W2-${position + 1}-ROW-${index + 1}`, state: row.state as 'OH',
         employerStateIDStatus: 'reported' as const, employerStateID: `PRIVATE-${row.state}-ORIGINAL-ID-${position + 1}`, wages: row.wages, withheld: row.withheld })) } };
   });
+  if (shape.dateOfBirth) input.taxpayer.primary.dateOfBirth = shape.dateOfBirth;
+  input.form1099Int = shape.interest ? [{ taxYear: 2025, payer: 'FICTIONAL SAVINGS BANK', payerTin: '90-7000700', accountHolder: 'primary',
+    accountReference: 'PRIVATE-FICTIONAL-SAVINGS-ACCOUNT', interestIncome: shape.interest.amount, earlyWithdrawalPenalty: '0', usSavingsBondInterest: '0',
+    federalWithheld: '0', foreignTaxPaid: '0', taxExemptInterest: shape.interest.taxExempt ?? '0', privateActivityBondInterest: '0', stateWithheld: '0' }] : [];
+  if (shape.pension) input.form1099R = [{ taxYear: 2025, payer: 'FICTIONAL PENSION TRUST', payerTin: '90-7000701', accountHolder: 'primary',
+    grossDistribution: shape.pension.gross, taxableAmount: shape.pension.gross, distributionCode: shape.pension.code ?? '7', iraSepSimple: false,
+    federalWithheld: shape.pension.federalWithheld, stateWithheld: shape.pension.ohioWithheld, state: 'OH', stateDistribution: shape.pension.gross, localTaxWithheld: '0',
+  } as NonNullable<typeof input.form1099R>[number]];
   const owner = input.ohioResidency.owners[0];
   if (!owner) throw new Error('Fictional actual owner required');
+  if (shape.interest) Object.assign(owner.amounts.interestDividends, { federalAmount: shape.interest.amount, residentAmount: shape.interest.residentAmount, nonresidentOhioAmount: '0' });
+  if (shape.pension) Object.assign(owner.amounts.pensions, { federalAmount: shape.pension.gross, residentAmount: shape.pension.gross, nonresidentOhioAmount: '0' });
   owner.status = shape.status;
   owner.periods = structuredClone(shape.periods);
   Object.assign(owner.amounts.wages, { federalAmount: shape.wages, residentAmount: shape.residentWages, nonresidentOhioAmount: shape.nonresidentOhioWages });

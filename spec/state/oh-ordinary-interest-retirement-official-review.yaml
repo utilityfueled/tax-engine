@@ -1,0 +1,78 @@
+form: "Ohio ordinary interest and retirement official review"
+fullName: "Finite 2025 single Ohio review with Box 1 bank interest and one code 7 pension, including the retirement income and senior citizen credits"
+taxYear: 2025
+reference: "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+sources:
+  - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.055"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.025"
+notes: |
+  Retrieved 2026-12-02; booklet SHA-256 931b21e7484ba96e561cf2346d8a7d2a8005bd990724b5903c9a90acede5f50e.
+  Printed page 17: exemption $2,400 when MAGI is at most $40,000 and $2,150 from
+  $40,001 to $80,000. Printed page 18: $342 plus 2.75% over $26,050. Schedule of
+  Credits line 2 (printed page 28) and Table 2 (printed page 44): retirement
+  income included in Ohio AGI of $5,001-$8,000 gives $130 and $8,001 or more
+  gives $200, when MAGI less exemptions is under $100,000 and the income was
+  received on account of retirement. Line 4: $50 per return when 65 or older at
+  year end. The IT NRC puts resident-period interest on line 10 (column A the
+  federal amount, column B the Ohio-resident portion); nonresident interest is
+  not Ohio income. A Box 1-only Form 1099-INT and one code 7 non-IRA Form 1099-R
+  with taxable amount equal to gross are admitted; the pension only for a
+  full-year resident. Ohio withholding on the 1099-R prints in Schedule of
+  Withholding Part C. Other 1099-INT boxes, other 1099-R codes, IRA
+  distributions, Social Security benefits and part-year or nonresident pensions
+  keep only reference summaries. Expected values were derived by hand first.
+lines:
+  - line: "resident-interest-exemption-tier"
+    description: "Bank interest moves MAGI across the $40,000 exemption boundary"
+    formula: |
+      Columbus resident, W-2 $35,000 with $600 Ohio withholding.
+      Interest $5,000: AGI $40,000; exemption $2,400; taxable $37,600; tax
+      $342 + 0.0275 x $11,550 = $659.625, rounded $660; balance due $60.
+      Interest $5,001: AGI $40,001; exemption $2,150; taxable $37,851; tax
+      $342 + 0.0275 x $11,801 = $666.5275, rounded $667; balance due $67.
+    testRef: "tests/pdf/oh-interest-retirement-official-review.test.ts::renders resident bank interest at MAGI %s"
+  - line: "mover-interest"
+    description: "July 1 mover with interest credited in both domicile periods"
+    formula: |
+      Wages $61,000 (VA $24,400; OH $36,600) and interest $400, of which $200 was
+      credited while domiciled in Ohio. AGI $61,400; exemption $2,150; taxable
+      $59,250; tax $342 + 0.0275 x $33,200 = $1,255. IT NRC 10a $400, 10b $200,
+      15b $200, 17 $36,800, 16 $61,400, 18 $24,600, 19 = 0.40065 truncated to
+      .4006, 20 = round($502.753) = $503. Tax after credits $752; withholding
+      $800; refund $48.
+    testRef: "tests/pdf/oh-interest-retirement-official-review.test.ts::renders the mover with interest in both domicile periods"
+  - line: "nonresident-interest"
+    description: "New York nonresident with New York bank interest"
+    formula: |
+      Wages $70,200 with $14,040 Ohio-service wages and $500 interest (all while a
+      New York resident). AGI $70,700; taxable $68,550; tax $342 + 0.0275 x
+      $42,500 = $1,510.75, rounded $1,511. Only part-year residents complete IT NRC
+      Part B (booklet IT NRC instructions), so no interest line prints. 17 $14,040, 16 $70,700,
+      18 $56,660, 19 = 0.80141 truncated .8014, 20 = round($1,210.9154) = $1,211.
+      Tax after credits $300; withholding $350; refund $50.
+    testRef: "tests/pdf/oh-interest-retirement-official-review.test.ts::renders the New York nonresident with New York interest"
+  - line: "retiree-credits"
+    description: "Resident aged 67 with part-time wages and a pension"
+    formula: |
+      Born 1958-03-01. W-2 $35,000 ($600 Ohio withheld); pension $12,000 code 7
+      ($1,000 federal and $300 Ohio withheld). AGI $47,000; exemption $2,150;
+      taxable $44,850; tax $342 + 0.0275 x $18,800 = $859. Retirement income credit
+      $200; senior citizen credit $50; credits $250; tax after credits $609; Ohio
+      withholding $900 (W-2 $600 plus 1099-R $300 in Part C); refund $291.
+    testRef: "tests/pdf/oh-interest-retirement-official-review.test.ts::renders the retiree with retirement income and senior credits"
+  - line: "retirement-credit-tier"
+    description: "Table 2 boundary between $8,000 and $8,001 of retirement income"
+    formula: |
+      Pension $8,000: AGI $43,000; taxable $40,850; tax $342 + 0.0275 x $14,800 =
+      $749; credits $130 + $50 = $180; tax after credits $569; refund $331.
+      Pension $8,001: AGI $43,001; taxable $40,851; tax $749.0275, rounded $749;
+      credits $200 + $50 = $250; tax after credits $499; refund $401.
+    testRef: "tests/pdf/oh-interest-retirement-official-review.test.ts::applies the retirement income credit tier for a %s pension"
+  - line: "held-sources"
+    description: "Unsupported interest and retirement combinations keep only reference summaries"
+    formula: "An early code 1 distribution emits no official review pages; tax-exempt Box 8 interest without its issuer allocation and a pension for a New York nonresident are rejected by the existing source methods with specific messages."
+    testRef: "tests/pdf/oh-interest-retirement-official-review.test.ts::omits official pages for an early code 1 distribution"
+    testRefs:
+      - "tests/pdf/oh-interest-retirement-official-review.test.ts::rejects tax-exempt Box 8 interest without its issuer allocation"
+      - "tests/pdf/oh-interest-retirement-official-review.test.ts::rejects a nonresident pension at the residency source"

@@ -365,12 +365,22 @@ async function renderOhioOrdinaryOfficialReview(
   // A domicile label or caller deduction never selects the reciprocal physical method.
   const reciprocal=adapted.residencyReciprocalWageSource!==undefined;
   // Retained originals need their own physical companions even when net zero.
-  if(Object.entries(original).some(([key,value])=>key!=='scheduleBPartThree'&&/^(?:form|schedule)/.test(key)&&value!==undefined&&value!==null&&(!Array.isArray(value)||value.length>0))||
+  if(Object.entries(original).some(([key,value])=>key!=='scheduleBPartThree'&&key!=='form1099Int'&&key!=='form1099R'&&/^(?:form|schedule)/.test(key)&&value!==undefined&&value!==null&&(!Array.isArray(value)||value.length>0))||
     original.royaltyPropertySources||(original.rentalProperties?.length??0)>0||original.cryptoIncome||original.netOperatingLoss||original.adjustments||
     original.ohioResidency?.businessSources)return [];
   const owner=original.ohioResidency?.owners[0],nrc=result.nonresidentCreditResult;
   // Spec state/oh-ordinary-multiple-w2-official-review.yaml: Schedule of Withholding Part B prints seven W-2 rows.
   const w2s=original.w2s,w2Wages=w2s.reduce((sum,item)=>sum.plus(d(item.wages)),d(0));
+  // Spec state/oh-ordinary-interest-retirement-official-review.yaml: Box 1-only bank interest and one
+  // code 7 non-IRA pension (full-year residents only); every other box must be absent or zero.
+  const zeroOrAbsent=(...values:Array<string|undefined>)=>values.every(value=>value===undefined||d(value).isZero());
+  const interestForms=original.form1099Int??[],pensionForms=original.form1099R??[];
+  if(interestForms.some(form=>form.taxYear!==2025||form.accountHolder!=='primary'||!d(form.interestIncome).gt(0)||!zeroOrAbsent(form.earlyWithdrawalPenalty,form.usSavingsBondInterest,
+    form.federalWithheld,form.foreignTaxPaid,form.taxExemptInterest,form.privateActivityBondInterest,form.stateWithheld,form.paDirectObligationInterest)))return [];
+  if(pensionForms.length>1||pensionForms.some(form=>owner?.status!=='full_year_resident'||form.taxYear!==2025||form.accountHolder!=='primary'||form.distributionCode!=='7'||
+    form.iraSepSimple!==false||form.taxableAmount===undefined||!d(form.taxableAmount).eq(form.grossDistribution)||form.taxableAmountNotDetermined===true||
+    (!zeroOrAbsent(form.stateWithheld)&&form.state!=='OH')||!zeroOrAbsent(form.localTaxWithheld,form.rothConversionAmount,form.qualifiedCharitableDistribution,form.capitalGainIncluded)))return [];
+  const interestTotal=interestForms.reduce((sum,form)=>sum.plus(d(form.interestIncome)),d(0)),pensionTotal=pensionForms.reduce((sum,form)=>sum.plus(d(form.grossDistribution)),d(0));
   const resident=owner?.status==='full_year_resident',partYear=owner?.status==='part_year_resident';
   // Spec state/oh-mover-nonresident-official-review.yaml: a nonreciprocal other state prints on IT 1040 and
   // a part-year mover needs its separately confirmed majority-year Ohio residence header.
@@ -381,21 +391,28 @@ async function renderOhioOrdinaryOfficialReview(
   if(original.taxpayer.filingStatus!=='single'||original.taxpayer.spouse||original.taxpayer.dependents.length||w2s.length<1||w2s.length>(reciprocal?1:7)||w2s.some(item=>item.accountHolder!=='primary'||item.stateLocalSources===undefined)||
     original.ohioResidency?.owners.length!==1||owner?.accountHolder!=='primary'||(!resident&&!partYear&&owner.status!=='nonresident')||
     (!partYear&&(owner.periods.length!==1||owner.periods[0]?.from!=='2025-01-01'||owner.periods[0]?.to!=='2025-12-31'||owner.periods[0]?.domicileState!==fullYearDomicile))||
-    original.ohioSchoolDistrict||!nrc||nrc.fullResidentOnly!==resident||!federal.agi.eq(w2Wages)||!federal.adjustmentsToIncome.isZero()||
+    original.ohioSchoolDistrict||!nrc||nrc.fullResidentOnly!==resident||!federal.agi.eq(w2Wages.plus(interestTotal).plus(pensionTotal))||!federal.adjustmentsToIncome.isZero()||
     !result.scheduleOfAdjustments.line14_totalAdditions.isZero()||
     (reciprocal?(!result.scheduleOfAdjustments.line14_reciprocityWages.eq(adapted.federalAgi)||!result.scheduleOfAdjustments.line47_totalDeductions.eq(adapted.federalAgi)):!result.scheduleOfAdjustments.line47_totalDeductions.isZero())||
-    !result.scheduleOfCredits.line40_totalNonrefundableCredits.eq(nrc.line20)||!result.it1040.line16_refundableCredits.isZero()||
+    // The reciprocal method keeps its own nominal credit arithmetic; ordinary returns admit only lines 2 and 4 besides the NRC.
+    (reciprocal?!result.scheduleOfCredits.line40_totalNonrefundableCredits.eq(nrc.line20):
+      result.scheduleOfCredits.lines.some(line=>/^\d+$/.test(line.line)&&!['1','2','4','10','11','37','38','40'].includes(line.line)&&!line.value.isZero())||
+      !result.scheduleOfCredits.line40_totalNonrefundableCredits.eq(nrc.line20.plus(result.scheduleOfCredits.line10_totalFirstBatch)))||!result.it1040.line16_refundableCredits.isZero()||
     !result.it1040.line11_underpaymentPenalty.isZero()||!result.it1040.line12_useTax.isZero()||!result.it1040.line15_estimatedPayments.isZero()||
     !result.it1040.line18_amendedPriorOverpayment.isZero()||!result.it1040.line21_latePaymentInterest.isZero()||
     !result.it1040.line24_creditCarryforward.isZero()||!result.it1040.line25_donations.isZero()||result.it1040.line3_ohioAgi.isNegative())return [];
   const statements=w2s.map((item,index)=>{const sources=calculateW2StateLocalSources(original,index,item.stateLocalSources);return{w2:item,sources,oh:sources.stateRows.filter(row=>row.state==='OH')};});
-  if([nrc.line2,nrc.line3,nrc.line4,nrc.line5,nrc.line6,nrc.line7,nrc.line8,nrc.line10,nrc.line11,nrc.line12,nrc.line13,nrc.line14].some(value=>!value.isZero()))return [];
+  // Part B (lines 10-15) is completed only by part-year residents; its only admitted source is resident-period interest.
+  if([nrc.line2,nrc.line3,nrc.line4,nrc.line5,nrc.line6,nrc.line7,nrc.line8].some(value=>!value.isZero())||
+    (!resident&&([nrc.line11,nrc.line12,nrc.line13,nrc.line14].some(value=>!value.isZero())||nrc.line10.gt(roundDollar(interestTotal)))))return [];
   // Other-state withholding on the actual domicile-state row is not an Ohio payment and never prints here.
   if(statements.some(({sources,oh})=>oh.length>1||sources.localRows.length||!sources.stateRows.every(row=>row.state==='OH'||(reciprocal?row.state==='PA':row.state===otherState||row.withheld.isZero())))||
     !statements.some(({oh})=>oh.length===1))return [];
   // Each Schedule W row prints whole dollars; their sum must be the IT 1040 line 14 total.
   const withholdingRows=statements.flatMap(({w2,oh})=>oh.filter(row=>row.withheld.gt(0)).map(row=>({w2,row})));
-  const printedWithholding=withholdingRows.reduce((sum,{row})=>sum.plus(roundDollar(row.withheld)),d(0));
+  const pensionRows=pensionForms.filter(form=>d(form.stateWithheld??'0').gt(0));
+  const printedWithholding=withholdingRows.reduce((sum,{row})=>sum.plus(roundDollar(row.withheld)),d(0))
+    .plus(pensionRows.reduce((sum,form)=>sum.plus(roundDollar(d(form.stateWithheld??'0'))),d(0)));
   if(!result.it1040.line14_ohioWithholding.eq(printedWithholding))return [];
   if(resident&&(!original.ohioReturnHeaderSources||original.ohioResidency?.residentCreditSources||result.residentCredit||
     original.standardDeductionFacts?.primaryCanBeClaimedAsDependent!==false||
@@ -406,7 +423,8 @@ async function renderOhioOrdinaryOfficialReview(
   if(partYear&&!ohioPeriod)throw new Error('Actual Ohio residence dates required.');
   // Schedule W lists only statements with actual Ohio withholding; raw cents
   // remain source facts even when the reported whole-dollar total rounds to zero.
-  const includeWithholding=withholdingRows.length>0;
+  const includeWithholding=withholdingRows.length>0||pensionRows.length>0;
+  const includeCredits=!resident||!result.scheduleOfCredits.line40_totalNonrefundableCredits.isZero();
   // Printed Credits40 sums nominal lines10/36/38/39 and transfers to IT1040L9.
   // Canonical applied credits remain capped by tax; they are never mutated here.
   const printedCreditTotal=reciprocal?result.scheduleOfCredits.line10_totalFirstBatch
@@ -427,7 +445,7 @@ async function renderOhioOrdinaryOfficialReview(
   for(const line of result.it1040.lines){const name=itFields[line.line];if(name&&!(skipsAmountDue&&['20','21','22'].includes(line.line)))text(bundle,name,line.value.toFixed(0));}
   text(bundle,'L7a',result.it1040.line7_taxableNonbusinessIncome.toFixed(0));
   for(const name of ['L25A','L25B','L25C','L25D','L25E','L25F','L25G'])text(bundle,name,'0');
-  if(!resident)for(const line of result.scheduleOfCredits.lines){if(/^\d+$/.test(line.line))text(bundle,`SchedC_L${line.line}`,line.value.toFixed(0));}
+  if(includeCredits)for(const line of result.scheduleOfCredits.lines){if(/^\d+$/.test(line.line))text(bundle,`SchedC_L${line.line}`,line.value.toFixed(0));}
   if(printedCreditTotal!==undefined){
     text(bundle,'SchedC_L40',printedCreditTotal.toFixed(0));
     text(bundle,'L9',printedCreditTotal.toFixed(0));
@@ -443,9 +461,11 @@ async function renderOhioOrdinaryOfficialReview(
   if(includeWithholding)text(bundle,'SchedW_A',result.it1040.line14_ohioWithholding.toFixed(0));
   for(const[index,{w2,row}]of withholdingRows.entries()){const line=`SchedW_B_L${index+1}_`;
     for(const[name,value]of Object.entries({PS:'P',WAGE:roundDollar(d(w2.wages)).toFixed(0),FITW:roundDollar(d(w2.federalWithheld)).toFixed(0),OHWAGE:roundDollar(row.wages).toFixed(0),OHIT:roundDollar(row.withheld).toFixed(0)}))text(bundle,line+name,value);}
+  for(const[index,form]of pensionRows.entries()){const line=`SchedW_C_L${index+1}_`;
+    for(const[name,value]of Object.entries({PS:'P',GROSS:roundDollar(d(form.grossDistribution)).toFixed(0),DIST:form.distributionCode??'',FITW:roundDollar(d(form.federalWithheld??'0')).toFixed(0),OHTW:roundDollar(d(form.stateWithheld??'0')).toFixed(0)}))text(bundle,line+name,value);}
   const nrcDate=(value:string)=>`${value.slice(5,7)} ${value.slice(8,10)} ${value.slice(2,4)}`;
   if(nrcDoc&&ohioPeriod)for(const[name,value]of Object.entries({'prim-start':nrcDate(ohioPeriod.from),'prim-end':nrcDate(ohioPeriod.to),
-    '10a':'0','10b':'0','11a':'0','11b':'0','12a':'0','12b':'0','13a':'0','13b':'0','14a':'0','14b':'0','15b':nrc.line15.toFixed(0)}))text(nrcDoc,name,value);
+    '10a':roundDollar(interestTotal).toFixed(0),'10b':nrc.line10.toFixed(0),'11a':'0','11b':'0','12a':'0','12b':'0','13a':'0','13b':'0','14a':'0','14b':'0','15b':nrc.line15.toFixed(0)}))text(nrcDoc,name,value);
   if(nrcDoc)for(const[name,value]of Object.entries({'1a':roundDollar(federal.totalWages).toFixed(0),'1b':nrc.line1.toFixed(0),'2a':'0','2b':'0','3a':'0','3b':'0','4a':'0','4b':'0','5b':'0','6b':'0','7b':'0','8b':'0','9b':nrc.line9.toFixed(0),'16b':nrc.line16.toFixed(0),'17b':nrc.line17.toFixed(0),'18b':nrc.line18.toFixed(0),'19':nrc.line19.toFixed(4).replace(/^0\./,'.'),'20':nrc.line20.toFixed(0)}))text(nrcDoc,name,value);
   await bundle.getForm().updateFieldAppearances(await bundle.embedFont(StandardFonts.Helvetica));
   if(nrcDoc)await nrcDoc.getForm().updateFieldAppearances(await nrcDoc.embedFont(StandardFonts.Helvetica));
@@ -453,7 +473,7 @@ async function renderOhioOrdinaryOfficialReview(
   await flattenSource(bundle,true);if(nrcDoc)await flattenSource(nrcDoc,false);
   const plans=[{source:bundle,pages:[0,1],name:'oh-it-1040-review.pdf'},...(nrcDoc?[{source:nrcDoc,pages:[0],name:'oh-it-nrc-review.pdf'}]:[]),
     ...(reciprocal?[{source:bundle,pages:[2,3],name:'oh-schedule-adjustments-review.pdf'}]:[]),
-    ...(!resident?[{source:bundle,pages:[6,7],name:'oh-schedule-credits-review.pdf'}]:[]),
+    ...(includeCredits?[{source:bundle,pages:[6,7],name:'oh-schedule-credits-review.pdf'}]:[]),
     ...(includeWithholding?[{source:bundle,pages:[10,11],name:'oh-schedule-of-withholding-review.pdf'}]:[])];
   const prepared: Array<{path:string;bytes:Uint8Array}>=[];
   for(const plan of plans){
