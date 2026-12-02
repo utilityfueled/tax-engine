@@ -1,3 +1,4 @@
+import { ohioMoverReciprocity } from './oh-mover-reciprocity.js';
 import { OHIO_LATE_W2_REFUND } from './oh-late-ordinary-w2-refund.js';
 import { readOhioResidentCreditSource, type OhioResidentCreditSourceContext } from "./oh-resident-credit-source.js";
 import type { OhioSchoolDistrictSourceProjection } from './oh-sd-100-sources.js';
@@ -295,8 +296,10 @@ export function calculateOhioResidentReturn(
   const reciprocal = input.residencyReciprocalWageSource && input.residency
     ? readOhioReciprocalWageSource(input.residencyReciprocalWageSource, input.residency, input.federalAgi, input) : undefined;
   if (input.residencyReciprocalWageSource && !reciprocal) throw new Error('Ohio actual reciprocal wage owner originals required');
+  // Spec state/oh-mover-reciprocity.yaml: a part-year resident's reciprocal-period Ohio compensation (line 14, not IT NRC column B).
+  const mover = !reciprocal && input.residency && input.residencySourceDigest !== undefined ? ohioMoverReciprocity(input.residency) : undefined;
   const adjustments = calculateOhioScheduleOfAdjustments({
-    reciprocityWages: reciprocal?.deduction,
+    reciprocityWages: reciprocal?.deduction ?? mover?.deduction,
     taxYear: input.taxYear,
     filingStatus: input.filingStatus,
     federalAgi: input.federalAgi,
@@ -428,7 +431,7 @@ export function calculateOhioResidentReturn(
     ventureCapitalCredit: input.ventureCapitalCredit,
   });
 
-  const nonresidentCreditResult=input.residency?calculateOhioITNRC({taxYear:input.taxYear,filingStatus:input.filingStatus,federalAgi:input.federalAgi,ohioAgi:firstPass.line3_ohioAgi,taxRemainingBeforeResidencyCredits:creditsPreview.line37_taxLessAllCredits,residencyFacts:reciprocal?.nrcFacts??input.residency,businessSource:input.residencyBusinessSource}):null;
+  const nonresidentCreditResult=input.residency?calculateOhioITNRC({taxYear:input.taxYear,filingStatus:input.filingStatus,federalAgi:input.federalAgi,ohioAgi:firstPass.line3_ohioAgi,taxRemainingBeforeResidencyCredits:creditsPreview.line37_taxLessAllCredits,residencyFacts:reciprocal?.nrcFacts??mover?.nrcFacts??input.residency,businessSource:input.residencyBusinessSource}):null;
   const nonresidentCreditAmount=nonresidentCreditResult?.line20??input.nonresidentCredit;
   // Step 3b: Compute resident credit (if other-state taxes provided and no pass-through override)
   let residentCreditResult: OhioResidentCreditResult | null = null;

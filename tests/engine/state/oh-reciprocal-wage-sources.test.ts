@@ -126,7 +126,7 @@ it('binds an explicit same-money original replacement without mutating inputs',(
   expect(before.residencySourceDigest).toMatch(/^[a-f0-9]{64}$/);expect(after.residencySourceDigest).not.toBe(before.residencySourceDigest);
   expect(run(changed).it1040.line26_refund.toString()).toBe('2001');expect(JSON.stringify(changed)).toBe(saved);
 });
-it('retains the existing raw reciprocal compensation guard without exemption proof',()=>{const p=reciprocalOhioWageFixture();Reflect.deleteProperty(p.facts,'reciprocalWageSources');expect(()=>run(p)).toThrow(/actual reciprocal-period Ohio compensation requires its separate exemption allocation sources/);});
+it('retains the existing raw reciprocal compensation guard without exemption proof',()=>{const p=reciprocalOhioWageFixture();Reflect.deleteProperty(p.facts,'reciprocalWageSources');expect(()=>run(p)).toThrow(/only a part-year resident with one Ohio period and one reciprocity-state period is admitted/);});
 it('preserves public2026 federal rulepack denial',()=>{
   const packet=reciprocalOhioWageFixture();
   // Separately authored fictional2026 federal originals; 2025 Ohio source facts

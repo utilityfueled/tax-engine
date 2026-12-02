@@ -78,7 +78,7 @@ lines:
     testRef: "tests/engine/state/oh-part-year-ordinary-header.test.ts::Ohio part-year ordinary header accepts 183 Ohio days and rejects 182"
   - line: "held-combinations"
     description: "Unsupported part-year combinations reject explicitly at header confirmation"
-    formula: "Reject a move to a reciprocal state, an unrecognized other-state code, other-state W-2 wages overlapping Ohio resident-period wages, a residence period that differs from the Ohio domicile period, and a third domicile period."
+    formula: "Reject an unrecognized other-state code, other-state W-2 wages overlapping Ohio resident-period wages, a residence period that differs from the Ohio domicile period, and a third domicile period."
     testRef: "tests/engine/state/oh-part-year-ordinary-header.test.ts::Ohio part-year ordinary header rejects %s"
   - line: "nonresident-unrecognized-state"
     description: "A nonresident domicile outside the recognized states and DC gets no official review"

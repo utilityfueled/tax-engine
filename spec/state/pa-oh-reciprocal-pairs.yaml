@@ -219,8 +219,9 @@ lines:
       "complete actual owner facts" rejection was the fixture's negative
       December withholding row, not Box 12 D. Taxpayer 2 needs no Ohio return.
       Taxpayer 3 matches line for line (tax 1,161, IT/SD 2210 interest 52, due
-      1,213). Taxpayer 5 is blocked by the reciprocal period, with or without
-      Box 12 D. 2026 Ohio: taxpayer 1 (wages only) tax 0, refund 1,312;
+      1,213). Taxpayer 5 (Ohio lane, spec oh-mover-reciprocity.yaml) calculates
+      with or without Box 12 D: line 14 36,675, tax 620, IT NRC credit 4, tax
+      616, refund 1,072, as the reviewer. 2026 Ohio: taxpayer 1 (wages only) tax 0, refund 1,312;
       taxpayer 5 (wages only, fixture withholding) Ohio AGI 38,205, exemption
       2,400, tax 600 with or without Box 12 D; taxpayer 3 is held for its
       balance-due payment method.
@@ -231,7 +232,7 @@ lines:
       - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::matches the reviewer 2025 PA-40 for taxpayer 3 with Box 12 D: nonresident, 1a 0, withholding 1849 refunded"
       - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::matches the reviewer 2025 PA-40 for taxpayer 5 with Box 12 D through line 12 (1a 38145, tax 1178) and keeps four REV-1630 installments (48, due 1226)"
       - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::matches the reviewer 2025 Ohio IT 1040 for taxpayer 3 with Box 12 D: tax 1161, IT/SD 2210 interest 52, due 1213"
-      - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::keeps reviewer taxpayer 5 blocked in 2025 for the reciprocal period, not for Box 12 D"
+      - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::calculates reviewer taxpayer 5 in 2025 with line 14 for the PA period, with and without Box 12 D"
       - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::admits Box 12 D on the 2026 Ohio drafts for reviewer taxpayers 1 and 5 and holds taxpayer 3 for its balance due"
   - line: "saved-reopen"
     description: "Save and reopen evidence for each completed cohort"
@@ -331,8 +332,8 @@ lines:
       Only an Ohio other domicile is admitted (Ohio sources a nonresident's
       pay by work location); other states keep the PA lane's hold, for example
       a New York employer's convenience rule.
-      The Ohio official paper review stays held by the Ohio lane (a move to a
-      reciprocal state needs the separate reciprocal method).
+      The Ohio lane's header now accepts the PA move (spec oh-mover-reciprocity.yaml);
+      with no PA-period Ohio pay, line 14 is 0 and the IT NRC credit applies.
     testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2025: the job moves to a PA worksite with the home"
   - line: "mover-2025-work-stays-in-ohio"
     description: "2025 Ohio-to-PA mover who keeps working in Ohio"
@@ -341,9 +342,8 @@ lines:
       24860 / 763.20. Ohio by hand: line 14 deducts 24860, Ohio AGI 37290,
       exemption 2400, taxable 34890, tax 342 + 2.75% x 8840 = 585.10 reported
       585, IT NRC credit 0, withholding 1200, refund 615. The Ohio lane's 2025
-      path rejects reciprocal-period Ohio compensation
-      (oh-residency-source.ts "requires its separate exemption allocation
-      sources"), so the Ohio return is blocked. PA-40 part-year: line 1a 24860,
+      path now calculates and prints this (spec oh-mover-reciprocity.yaml: booklet
+      p.20 line 14, p.35 IT NRC line 1 leaves line 14 pay out of Column B). PA-40 part-year: line 1a 24860,
       tax 763, withholding 763, nothing due; the part-year Ohio refund claim
       (reciprocity wages 24860, refund 615, Ohio tax kept 585) is recorded with
       status will_file from the hand-derived Ohio return.

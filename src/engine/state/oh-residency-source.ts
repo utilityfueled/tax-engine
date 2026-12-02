@@ -1,3 +1,4 @@
+import { ohioMoverReciprocity } from './oh-mover-reciprocity.js';
 import { buildOhioResidentCreditSource, type OhioResidentCreditSourceContext } from './oh-resident-credit-source.js';
 import { buildOhioSchoolDistrictSource, ohioOriginalFederalSources, type OhioSchoolDistrictSourceProjection, type OhioSchoolSourceHandoff } from './oh-sd-100-sources.js';
 import { ownsOhioPendingFederalResult, readOhioCurrentFederalCalculation, type OhioCurrentFederalCalculation } from './oh-source-adapter-invocation.js';
@@ -280,11 +281,11 @@ export function buildOhioResidencySource(
         if (!business && !d(ohio.qualifyingBusinessIncome).isZero())
             fail('business income cannot be inferred zero');
 
-        for (const owner of facts.owners) {
-            if (d(owner.amounts?.wages.nonresidentOhioAmount).gt(0) && owner.periods.some(period => ['IN','KY','MI','PA','WV'].includes(period.domicileState))) {
-                fail('actual reciprocal-period Ohio compensation requires its separate exemption allocation sources');
-            }
-        }
+        // Spec state/oh-mover-reciprocity.yaml: reciprocal-period Ohio compensation of a part-year resident is deducted on
+        // Schedule of Adjustments line 14. A 20% pass-through owner's pay is business income (R.C. 5733.40(A)(7)), which the
+        // required no-business confirmation already excludes.
+        if (ohioMoverReciprocity(facts) && facts.noBusinessIncomeConfirmed !== true)
+            fail('reciprocal-period Ohio compensation needs the confirmed no-business inventory (a 20 percent pass-through owner is business income)');
         const categoryTotals = Object.fromEntries(ohioNrcCategories.map(k => [k, new Decimal(0)])) as Record<OhioNrcCategory, Decimal>;
         const ownerTotals = new Map(facts.owners.map(o => [o.accountHolder, Object.fromEntries(ohioNrcCategories.map(k => [k, new Decimal(0)])) as Record<OhioNrcCategory, Decimal>]));
         const add = (owner: 'primary' | 'spouse' | undefined, category: OhioNrcCategory, value: Decimal) => { if (!owner || !ownerTotals.has(owner))
