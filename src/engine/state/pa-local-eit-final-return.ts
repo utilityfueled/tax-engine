@@ -1,0 +1,199 @@
+/** Spec: state/pa-local-eit-final-return.yaml. DCED CLGS-32-1 lines 1-19 from actual W-2 rows.
+ * Review only: no collector submission, filing or payment is enabled.
+ */
+import Decimal from 'decimal.js';
+import { calculateW2StateLocalSources } from '@/engine/forms/w2-state-local.js';
+import type { TaxYearInput } from '@/models/inputs.js';
+import type { CalculatedLine } from '@/models/outputs.js';
+import { PALocalEITSourcesSchema } from '@/models/pa-local-eit-sources.js';
+import { AuditTrail } from '@/utils/audit.js';
+import { lookupPALocalEITRegister, PHILADELPHIA_PSD_CODE, type PALocalEITRegisterRow } from './pa-local-eit-register.js';
+
+const Exact = Decimal.clone({ precision: 64, rounding: Decimal.ROUND_HALF_UP });
+function fail(message: string): never { throw new Error(`PA local EIT final return: ${message}`); }
+const whole = (value: Decimal) => new Exact(value).toDecimalPlaces(0, Decimal.ROUND_HALF_UP);
+const normalized = (value: string) => value.normalize('NFKC').trim().replace(/\s+/gu, ' ').toUpperCase();
+const digits = (value: string) => value.replace(/\D/gu, '');
+
+export interface PALocalEITFinalReturnW2Row {
+  w2Index: number; printedRow: number; classification: 'act32_eit' | 'philadelphia_wage_tax' | 'local_services_tax';
+  workPsdCode: string | null; localWages: Decimal; withheld: Decimal;
+  /** Worksheet columns for this residence period (Act 32 rows only). */
+  proratedWages: Decimal; proratedWithheld: Decimal; disallowed: Decimal; allowed: Decimal;
+}
+export interface PALocalEITFinalReturn {
+  psdCode: string; municipality: string; schoolDistrict: string; county: string;
+  collector: string | null; taxCollectionDistrict: string;
+  from: string; through: string; months: number; residentRate: Decimal;
+  line1: Decimal; line2: Decimal; line3: Decimal; line4: Decimal; line5: Decimal; line6: Decimal; line7: Decimal;
+  line8: Decimal; line9: Decimal; line10: Decimal; line11: Decimal; line12: Decimal; line13: Decimal;
+  line14: Decimal; line15: Decimal; line16: Decimal; line17: Decimal; line18: Decimal; line19: Decimal;
+  w2Rows: PALocalEITFinalReturnW2Row[];
+}
+export interface PALocalEITFinalReturnsResult {
+  taxYear: 2025 | 2026;
+  methodVersion: 'pa-act32-final-return-v1';
+  status: 'actual_2025_review_only' | 'provisional_2026_review_only';
+  filingEligible: false;
+  returns: PALocalEITFinalReturn[];
+  limitations: string[];
+  lines: CalculatedLine[];
+}
+
+function day(value: string): string {
+  const stamp = Date.parse(`${value}T00:00:00Z`);
+  if (!Number.isFinite(stamp) || new Date(stamp).toISOString().slice(0, 10) !== value) fail('a real calendar date is required');
+  return value;
+}
+function monthEnd(value: string): string {
+  const [year, month] = value.split('-').map(Number);
+  return new Date(Date.UTC(year ?? 0, month ?? 0, 0)).toISOString().slice(0, 10);
+}
+function amount(value: string | undefined, role: string): Decimal {
+  if (typeof value !== 'string' || !/^\d+(?:\.\d{1,2})?$/u.test(value.trim())) fail(`actual ${role} is unknown or invalid`);
+  return new Exact(value.trim());
+}
+
+/** Computes one CLGS-32-1 return for each municipality of PA residence during the year. */
+export function calculatePALocalEITFinalReturns(input: TaxYearInput, raw: unknown): PALocalEITFinalReturnsResult {
+  const parsed = PALocalEITSourcesSchema.safeParse(raw);
+  if (!parsed.success) fail(`complete confirmed actual local sources required (${parsed.error.issues.map(issue => issue.path.join('.')).join('; ')})`);
+  const s = parsed.data, year = s.taxYear;
+  if ((year !== 2025 && year !== 2026) || input.taxpayer.taxYear !== year) fail('only the 2025 control and provisional 2026 years are available');
+  const person = input.taxpayer.primary, owner = s.owner.originalTaxpayer;
+  if (normalized(owner.firstName) !== normalized(person.firstName) || normalized(owner.lastName) !== normalized(person.lastName)
+      || digits(owner.ssn) !== digits(person.ssn)) fail('actual owner identity differs from the current taxpayer');
+  const timing = s.timing, due = `${year + 1}-04-15`;
+  day(timing.date);
+  if (timing.date < `${year + 1}-01-01` || timing.date > due) fail('a late or early return needs the separate penalty and interest method');
+
+  // Complete calendar of full months (Keystone: "Base calculations on full months").
+  const periods = [...s.residence.periods].sort((a, b) => a.from.localeCompare(b.from));
+  let cursor = `${year}-01-01`;
+  const residences: Array<{ from: string; through: string; months: number; row: PALocalEITRegisterRow }> = [];
+  for (const period of periods) {
+    const from = day(period.from), through = day(period.through);
+    if (from !== cursor || through < from) fail('the residence calendar must cover the whole year without gaps or overlaps');
+    if (!from.endsWith('-01') || through !== monthEnd(through)) fail('a mid-month move needs the collector\'s separate allocation method; full-month periods are required');
+    if (period.psdCode === PHILADELPHIA_PSD_CODE) fail('Philadelphia residents are outside Act 32; the Philadelphia wage tax is a separate system');
+    const row = lookupPALocalEITRegister(year, period.psdCode);
+    if (!row) fail(`PSD ${period.psdCode} is not in the verified ${year} register`);
+    if (normalized(period.municipalityName) !== row.municipality) fail('the residence municipality name differs from the register row for its PSD code');
+    if (residences.at(-1)?.row.psdCode === row.psdCode) fail('consecutive periods in the same municipality must be one period');
+    const months = Number(through.slice(5, 7)) - Number(from.slice(5, 7)) + 1;
+    residences.push({ from, through, months, row });
+    cursor = new Date(Date.parse(`${through}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  }
+  if (cursor !== `${year + 1}-01-01`) fail('the residence calendar must cover the whole year without gaps or overlaps');
+  if (new Set(residences.map(r => r.row.psdCode)).size !== residences.length) fail('returning to an earlier municipality needs the separate multi-period method');
+
+  // Actual W-2 originals: Box 16 PA wages for line 1, every local row classified once.
+  let gross = new Exact(0);
+  const rows: Array<Omit<PALocalEITFinalReturnW2Row, 'proratedWages' | 'proratedWithheld' | 'disallowed' | 'allowed'>> = [];
+  const declared = new Map(s.w2LocalRows.map(row => [`${row.w2Index}:${row.printedRow}`, row]));
+  if (declared.size !== s.w2LocalRows.length) fail('duplicate local row classification');
+  let classified = 0;
+  input.w2s.forEach((w2, index) => {
+    if (w2.taxYear !== undefined && w2.taxYear !== year) fail('a W-2 for another year is present');
+    if (w2.accountHolder !== undefined && w2.accountHolder !== 'primary') fail('spouse local returns need the separate owner method');
+    const packet = w2.stateLocalSources;
+    if (!packet) fail('every W-2 needs its complete original state and local rows');
+    const checked = calculateW2StateLocalSources(input, index, packet);
+    for (const state of checked.stateRows) {
+      if (state.state !== 'PA') fail('wages reported to another state need the separate out-of-state method');
+      gross = gross.plus(state.wages.toString());
+    }
+    checked.localRows.forEach(local => {
+      const original = packet.localRows.find(row => row.printedRow === local.printedRow);
+      const row = declared.get(`${index}:${local.printedRow}`);
+      if (!original || !row) fail('every printed W-2 local row needs a classification');
+      classified += 1;
+      if (original.localityNameStatus !== 'reported') fail('a blank local row needs its actual jurisdiction source');
+      const printed = normalized(original.localityName);
+      if (row.classification === 'act32_eit') {
+        const work = row.workPsdCode === undefined ? undefined : lookupPALocalEITRegister(year, row.workPsdCode);
+        if (!work || row.workPsdCode === PHILADELPHIA_PSD_CODE) fail('an Act 32 row needs a verified work-location PSD code');
+        if (!printed.includes(work.psdCode) && printed !== work.municipality) fail('the printed locality does not identify the declared work location');
+      } else if (row.classification === 'philadelphia_wage_tax') {
+        if (row.workPsdCode !== undefined || !(printed.includes('PHILADELPHIA') || printed.includes(PHILADELPHIA_PSD_CODE))) fail('a Philadelphia wage tax row must print Philadelphia');
+      } else if (row.workPsdCode !== undefined || !/\bLST\b|LOCAL SERVICES/u.test(printed)) fail('a Local Services Tax row must print LST');
+      rows.push({ w2Index: index, printedRow: local.printedRow, classification: row.classification, workPsdCode: row.workPsdCode ?? null,
+        localWages: new Exact(local.wages.toString()), withheld: new Exact(local.withheld.toString()) });
+    });
+  });
+  if (classified !== s.w2LocalRows.length) fail('a classification names a local row that is not on the W-2');
+  const philadelphia = rows.filter(row => row.classification === 'philadelphia_wage_tax');
+  if (philadelphia.length && residences.length > 1) fail('a part-year return with Philadelphia wage tax needs the separate allocation method');
+  const act32 = rows.filter(row => row.classification === 'act32_eit');
+  if (philadelphia.length && act32.some(row => row.withheld.gt(0))) fail('Philadelphia credit together with Act 32 withholding needs the separate ordering method');
+
+  const used = new Set<string>();
+  for (const payment of [...s.payments.estimatedPayments, ...s.payments.priorYearCredits]) {
+    if (!residences.some(r => r.row.psdCode === payment.psdCode)) fail('a payment names a municipality outside the residence calendar');
+    if ('confirmationNumber' in payment) {
+      const key = normalized(payment.confirmationNumber);
+      if (used.has(key)) fail('duplicate payment confirmation');
+      used.add(key);
+      if (day(payment.date) < `${year}-01-01` || payment.date > timing.date) fail('an estimated payment date is outside the tax year account');
+    }
+  }
+
+  const audit = new AuditTrail(), zero = new Exact(0);
+  const returns = residences.map(({ from, through, months, row }): PALocalEITFinalReturn => {
+    const share = new Exact(months).div(12);
+    const line1 = whole(gross.times(share));
+    const line4 = line1, line7 = zero, line8 = line4.plus(line7);
+    if (row.municipalLowIncomeExemption.gt(0) && line8.lte(row.municipalLowIncomeExemption)) fail('earned income at or below the register low-income exemption needs the separate exemption method');
+    const line9 = whole(line8.times(row.residentRate));
+    const detail = rows.map(local => {
+      const proratedWages = local.localWages.times(share), proratedWithheld = local.withheld.times(share);
+      const work = local.workPsdCode ? lookupPALocalEITRegister(year, local.workPsdCode) : undefined;
+      const excess = work ? Exact.max(0, work.nonresidentRate.minus(row.residentRate)) : zero;
+      const disallowed = local.classification === 'act32_eit' ? proratedWages.times(excess) : zero;
+      const allowed = local.classification === 'act32_eit' ? Exact.max(0, proratedWithheld.minus(disallowed)) : zero;
+      return { ...local, proratedWages, proratedWithheld, disallowed, allowed };
+    });
+    const line10 = whole(detail.reduce((sum, local) => sum.plus(local.allowed), new Exact(0)));
+    const paid = s.payments.estimatedPayments.filter(p => p.psdCode === row.psdCode).reduce((sum, p) => sum.plus(amount(p.amount, 'estimated payment')), new Exact(0))
+      .plus(s.payments.priorYearCredits.filter(p => p.psdCode === row.psdCode).reduce((sum, p) => sum.plus(amount(p.amount, 'prior-year credit')), new Exact(0)));
+    const line11 = whole(paid);
+    const philadelphiaPaid = whole(detail.filter(l => l.classification === 'philadelphia_wage_tax').reduce((sum, l) => sum.plus(l.proratedWithheld), new Exact(0)));
+    const line12 = Exact.min(philadelphiaPaid, line9);
+    const line13 = line10.plus(line11).plus(line12);
+    const overpayment = Exact.max(0, line13.minus(line9));
+    const returned = overpayment.gte(2) ? overpayment : zero;
+    const line14 = s.overpaymentDisposition === 'refund' ? returned : zero;
+    const line15 = s.overpaymentDisposition === 'credit_next_year' ? returned : zero;
+    const due16 = Exact.max(0, line9.minus(line13)), line16 = due16.gte(1) ? due16 : zero;
+    const line17 = zero, line18 = zero, line19 = line16.plus(line17).plus(line18).gte(1) ? line16.plus(line17).plus(line18) : zero;
+    const form = `PA-Local-EIT ${row.psdCode}`;
+    for (const [line, label, value, formula] of [
+      ['1', 'Gross compensation (W-2 Box 16)', line1, `PA state wages x ${months}/12 full months, whole dollars`],
+      ['8', 'Total taxable earned income', line8, 'Line 4 plus line 7; no other earned income or net profits'],
+      ['9', 'Tax liability', line9, `Line 8 x ${row.residentRate.times(100).toString()}% total resident rate`],
+      ['10', 'Earned income tax withheld', line10, 'Box 19 less disallowed work-location nonresident excess'],
+      ['11', 'Estimated payments and prior-year credit', line11, 'Actual payments to this municipality'],
+      ['12', 'Philadelphia credit', line12, 'Lesser of Philadelphia wage tax paid and line 9'],
+      ['13', 'Total payments and credits', line13, 'Lines 10 + 11 + 12'],
+      ['14', 'Refund', line14, 'Overpayment of $2 or more, refund elected'],
+      ['15', 'Credit to next year', line15, 'Overpayment of $2 or more, credit elected'],
+      ['16', 'Tax due', line16, 'Line 9 minus line 13; under $1 enter zero'],
+    ] as const) audit.record(form, line, label, value, formula);
+    return { psdCode: row.psdCode, municipality: row.municipality, schoolDistrict: row.schoolDistrict, county: row.county,
+      collector: row.collector, taxCollectionDistrict: row.taxCollectionDistrict, from, through, months, residentRate: row.residentRate,
+      line1, line2: zero, line3: zero, line4, line5: zero, line6: zero, line7, line8, line9, line10, line11, line12, line13,
+      line14, line15, line16, line17, line18, line19, w2Rows: detail };
+  });
+
+  return {
+    taxYear: year, methodVersion: 'pa-act32-final-return-v1',
+    status: year === 2025 ? 'actual_2025_review_only' : 'provisional_2026_review_only', filingEligible: false, returns,
+    limitations: [
+      'Review only. Each return is filed with the collector for its tax collection district; no submission or payment is made here.',
+      'Single primary taxpayer with ordinary W-2 compensation; unreimbursed expenses, other earned income, net profits, out-of-state, Act 172 and low-income exemption claims need separate methods.',
+      'Part-year returns use the full-month proration schedule printed on the DCED and Keystone forms; some collectors also accept specific allocation from pay records.',
+      ...(year === 2026 ? ['2026 uses the January 2026 DCED register; the 2026 return form revision and any mid-year rate change are not yet published.'] : []),
+    ],
+    lines: audit.getLines(),
+  };
+}
