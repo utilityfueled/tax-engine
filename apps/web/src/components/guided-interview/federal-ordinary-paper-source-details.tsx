@@ -20,7 +20,7 @@ import { hasTwoEmployerPaperFacts, inspectTwoEmployerOriginal, confirmTwoEmploye
 import { PaperW2OriginalFields, blankW2Original } from "./paper-w2-original-fields";
 import { hasGuidedQualifiedDividendPaperFacts } from "@/lib/guided-qualified-dividend-paper";
 import { parseGuidedDisplayAmount } from "@/lib/guided-currency";
-import { hasGuidedBankInterestPaperFacts, hasGuidedCombinedInvestmentPaperFacts } from "@/lib/guided-bank-interest-paper";
+import { hasJointBankInterestPaperFacts, hasGuidedBankInterestPaperFacts, hasGuidedCombinedInvestmentPaperFacts } from "@/lib/guided-bank-interest-paper";
 import { hasGuidedUnemploymentPaperFacts } from "@/lib/guided-unemployment-paper";
 import { isSingleWagePlanReturn } from "@/lib/guided-traditional-401k-paper";
 import { OrdinaryMinimumTaxPaperFields } from "./ordinary-minimum-tax-paper-fields";
@@ -171,7 +171,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
             {state.taxYear === 2026 && <BooleanFact label="At filing, are you a U.S. citizen, U.S. national, or an alien lawfully authorized to work in the United States?"
               value={draft.workAuthorizedAtFiling} onChange={workAuthorizedAtFiling => edit({ workAuthorizedAtFiling })} />}
             {questions.map(([key, label]) => <BooleanFact key={key} label={label} value={draft[key]} onChange={answer => edit({ [key]: answer })} />)}
-            {state.segmentation.filingStatus === "hoh" ? <HeadHouseholdPaperFields employeeBenefits={Boolean(state.sectionData.credits?.dependentCareBenefits)} year={state.taxYear ?? null} value={draft.household} onChange={household => edit({ household })} /> : joint ? <JointWagePaperFields childrenNames={state.sectionData["personal-info"]?.dependents?.map(person => person.firstName) ?? []} year={state.taxYear ?? null} value={draft.jointWages} onChange={jointWages => edit({ jointWages })} /> : two ? <BooleanFact label="I checked both original W-2s from different employers. They are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
+            {state.segmentation.filingStatus === "hoh" ? <HeadHouseholdPaperFields employeeBenefits={Boolean(state.sectionData.credits?.dependentCareBenefits)} year={state.taxYear ?? null} value={draft.household} onChange={household => edit({ household })} /> : joint ? <JointWagePaperFields bankInterest={hasJointBankInterestPaperFacts(state)} childrenNames={state.sectionData["personal-info"]?.dependents?.map(person => person.firstName) ?? []} year={state.taxYear ?? null} value={draft.jointWages} onChange={jointWages => edit({ jointWages })} /> : two ? <BooleanFact label="I checked both original W-2s from different employers. They are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
               value={draft.twoEmployersConfirmed ?? null} onChange={twoEmployersConfirmed => edit({ twoEmployersConfirmed })} />
               : hasGuidedEmployerPension(state) ? <OrdinaryEmployerPensionFields state={state} cacheId={cache} value={draft.pension} onChange={pension => edit({pension})} />
               : hasGuidedHomeowner(state) ? <OrdinaryHomeownerFields year={state.taxYear ?? null} value={draft.homeowner} onChange={homeowner => edit({ homeowner })} />

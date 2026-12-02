@@ -14,6 +14,13 @@ export const OrdinaryBankInterestSchema = z.strictObject({
   stateWithheld: zero, paDirectObligationInterest: zero.optional(),
 });
 
+export const JointOrdinaryBankInterestSchema = OrdinaryBankInterestSchema.extend({
+  accountHolder: z.enum(["primary", "spouse"]),
+  accountReference: z.string().trim().min(1),
+  payerTin: z.string().trim().regex(/^\d{2}-?\d{7}$/u)
+    .refine(value => value.replace("-", "") !== "000000000"),
+});
+
 export const DomesticScheduleBAnswersSchema = z.strictObject({
   hasForeignAccounts: z.literal(false), hasForeignTrust: z.literal(false),
 });

@@ -1,7 +1,10 @@
+import { DomesticScheduleBAnswersSchema, exceedsScheduleBIncomeThreshold } from "@/models/ordinary-bank-interest";
+import { hasJointBankInterestPaperFacts, readJointBankInterestPaperSource } from "./guided-bank-interest-paper";
+import { buildInterestInputs } from "./guided-interest-originals";
 import { headHouseholdPaperInputs } from "./guided-head-household-child";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { digestJointTwoChildSources, calculateJointTwoChildForm1040, calculateHeadOfHouseholdChildForm1040, calculateJointFamilyForm1040, digestJointFamilySources, calculateJointOrdinaryWageForm1040, digestJointWageSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import { calculateJointWagesWithBankInterest, digestJointBankInterestSources, digestJointTwoChildSources, calculateJointTwoChildForm1040, calculateHeadOfHouseholdChildForm1040, calculateJointFamilyForm1040, digestJointFamilySources, calculateJointOrdinaryWageForm1040, digestJointWageSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { currentLocalCivilDate } from "@/utils/civil-date";
 import { collectJointWageOriginal, type GuidedFederalOrdinaryPaperDraft } from "./guided-federal-ordinary-paper-sources";
 import type { GuidedFlowState } from "./guided-interview-flow";
@@ -17,18 +20,24 @@ export interface JointChildDraft {
 export interface JointWageDraft {
   child?: JointChildDraft;
   secondChild?: JointChildDraft;
+  bankStatementReference?: string; bankRecipientName?: string; bankRecipientLastFour?: string;
+  jointWagesAndInterestOnlyConfirmed?: boolean | null; noOtherScheduleBTriggersConfirmed?: boolean | null;
   spouseMiddleInitial: string; spouseOccupation: string;
   spouseMainHome?: boolean | null; spouseCampaignFund?: boolean | null; spouseWorkAuthorized?: boolean | null;
   spouseDigitalAssets?: boolean | null; spouseIpPin?: boolean | null; bothAgreeToFile?: boolean | null; onlyWagesConfirmed?: boolean | null;
 }
 
 export function hasJointWagePaperFacts(state: GuidedFlowState) {
-  return state.segmentation.filingStatus === "mfj" && state.segmentation.incomeTypes.length === 1 &&
-    state.segmentation.incomeTypes[0] === "w2-wages" && state.segmentation.lifeEvents.length === 0;
+  return hasJointBankInterestPaperFacts(state) || (state.segmentation.filingStatus === "mfj" && state.segmentation.incomeTypes.length === 1 &&
+    state.segmentation.incomeTypes[0] === "w2-wages" && state.segmentation.lifeEvents.length === 0);
 }
 
 function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) {
   const joint = draft.jointWages;
+  const bankMode = hasJointBankInterestPaperFacts(state);
+  const bankDraftStarted = Boolean(joint?.bankStatementReference || joint?.bankRecipientName || joint?.bankRecipientLastFour ||
+    joint?.jointWagesAndInterestOnlyConfirmed != null || joint?.noOtherScheduleBTriggersConfirmed != null);
+  if (!bankMode && bankDraftStarted) throw new Error("Review the saved bank evidence against the selected income sources.");
   const personal = state.sectionData["personal-info"];
   const children = personal?.dependents ?? [];
   const [child, secondChild] = children;
@@ -48,10 +57,11 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
     ? claimant.spouseChildless?.mainHomeInUnitedStatesMoreThanHalfYear : undefined;
   const middle = joint?.spouseMiddleInitial.trim().toUpperCase() ?? "";
   if (!hasJointWagePaperFacts(state) || !spouse?.firstName.trim() || !spouse.lastName.trim() || !spouse.ssn.trim() ||
-    !joint?.spouseOccupation.trim() || !/^(?:\p{L})?$/u.test(middle) || joint.bothAgreeToFile !== true || (child ? facts?.ordinaryWagesAndChildCreditOnly : joint.onlyWagesConfirmed) !== true ||
+    !joint?.spouseOccupation.trim() || !/^(?:\p{L})?$/u.test(middle) || joint.bothAgreeToFile !== true || (bankMode ? joint.jointWagesAndInterestOnlyConfirmed : child ? facts?.ordinaryWagesAndChildCreditOnly : joint.onlyWagesConfirmed) !== true ||
     joint.spouseIpPin !== false || joint.spouseDigitalAssets !== false || typeof joint.spouseCampaignFund !== "boolean" ||
     typeof joint.spouseMainHome !== "boolean" || (typeof spouseHome === "boolean" && spouseHome !== joint.spouseMainHome) || (state.taxYear === 2026 && joint.spouseWorkAuthorized !== true) ||
     standard?.spouseBlind !== false || standard.spouseCanBeClaimedAsDependent !== false || standard.spouseDeceased !== false ||
+    (bankMode && (wages.length !== 2 || children.length || joint.child || joint.onlyWagesConfirmed === true)) ||
     standard.spouseDeathDate?.trim() || standard.residentJointElection || wages.length < 1 || wages.length > 2 ||
     Boolean(draft.secondW2) !== (wages.length === 2) || wages.some(w => !["primary","spouse"].includes(w.accountHolder ?? ""))) {
     throw new Error("Complete both spouses’ identities, standard deduction facts, filing choices and original W-2 statements.");
@@ -66,7 +76,11 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
       new Set(uploaded.map(w2 => w2.copyBDocumentSha256)).size !== uploaded.length) throw new Error("Select a distinct original for each wage earner.");
   const { originalW2: _first, ...identity } = first.paper;
   const { w2: _w2, ...base } = first.sources;
-  const sources = { ...base, w2s: packets.map(packet => packet.sources.w2), standardDeductionFacts: {
+  const year=first.paper.taxYear;
+  const bankInterest = bankMode ? readJointBankInterestPaperSource(state,draft,buildInterestInputs(state.sectionData["income-investments"]?.interestEntries,year),year) : undefined;
+  const scheduleBPartThree = bankInterest && exceedsScheduleBIncomeThreshold(bankInterest.interestIncome)
+    ? DomesticScheduleBAnswersSchema.parse(state.sectionData.review?.scheduleBPartThreeByYear?.[year]) : undefined;
+  const sources = { ...base, ...(bankInterest ? {bankInterest} : {}), ...(scheduleBPartThree ? {scheduleBPartThree} : {}), w2s: packets.map(packet => packet.sources.w2), standardDeductionFacts: {
     ...base.standardDeductionFacts, spouseBlind: false, spouseCanBeClaimedAsDependent: false, spouseDeathDate: null,
   } };
   const { originalW2: _single, onlyOrdinaryWagesAndWithholdingConfirmed: _singleAttestation, ...common } = first.workpaper;
@@ -82,6 +96,11 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
     ...originals, canonicalInputSha256: secondChild ? digestJointTwoChildSources(sources) : digestJointFamilySources(sources),
     ordinaryWagesAndChildCreditOnly: facts.ordinaryWagesAndChildCreditOnly, childRecord: childRecord(child, facts),
     ...(secondChild && joint.secondChild ? { secondChildRecord: childRecord(secondChild, joint.secondChild) } : {}),
+  } : bankInterest ? {
+    ...originals, jointWagesAndInterestOnlyConfirmed:true, noOtherScheduleBTriggersConfirmed:joint.noOtherScheduleBTriggersConfirmed,
+    originalInterest:{sourceReference:joint.bankStatementReference, recipientName:joint.bankRecipientName,
+      recipientLastFour:joint.bankRecipientLastFour, record:bankInterest},
+    noQualifyingEicChildConfirmed, noOtherTaxDeductionsCreditsOrPaymentsConfirmed, canonicalInputSha256:digestJointBankInterestSources(sources),
   } : { ...originals, jointWagesOnlyConfirmed: true, canonicalInputSha256: digestJointWageSources(sources), noQualifyingEicChildConfirmed,
     noOtherTaxDeductionsCreditsOrPaymentsConfirmed };
   return { sources, workpaper, paper: { ...identity, originalW2s, spouse: {
@@ -113,6 +132,7 @@ export function prepareGuidedJointWageReturn(state: GuidedFlowState) {
 }
 
 export function calculateGuidedJointReturn(sources: unknown, workpaper: unknown, observedThrough: string) {
+  if (workpaper && typeof workpaper === "object" && "originalInterest" in workpaper) return calculateJointWagesWithBankInterest(sources,workpaper,observedThrough);
   if (workpaper && typeof workpaper === "object" && "homeRecord" in workpaper) return calculateHeadOfHouseholdChildForm1040(sources, workpaper, observedThrough).form1040;
   if (workpaper && typeof workpaper === "object" && "secondChildRecord" in workpaper) return calculateJointTwoChildForm1040(sources, workpaper, observedThrough).form1040;
   return workpaper && typeof workpaper === "object" && "childRecord" in workpaper

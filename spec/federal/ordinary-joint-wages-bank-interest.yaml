@@ -1,0 +1,36 @@
+form: "Married filing jointly with two W-2s and one savings 1099-INT"
+taxYear: 2026
+irsReference: "https://www.irs.gov/instructions/i1040gi"
+notes: |
+  Refer to Form 1040 lines 1a, 2b and 25a, the annual married filing jointly tax
+  table, and Schedule B instructions for Parts I and III. The taxpayer and spouse
+  each have one original W-2. Either can be the sole reported recipient of the
+  domestic savings interest. The final 2025 table in
+  https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf gives $4,350 of joint tax
+  for taxable income of $40,201. The 2026 draft table in
+  https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf gives $4,247 for $39,501.
+  Keep 2026 provisional pending the final annual instructions and table.
+  Schedule B authority: https://www.irs.gov/pub/irs-prior/i1040sb--2025.pdf
+lines:
+  - line: "1a, 2b, 9, 11b, 15, 16, 25a, 37"
+    formula: |
+      Sum the wages and withholding of the two verified spouses' originals before
+      rounding each total. Include rounded bank Box 1 interest once. Subtract the
+      joint standard deduction and apply the annual joint tax table. $70,000
+      wages, $4,000 withheld and $1,700.50 interest gives $71,701 income and
+      $40,201 (2025) or $39,501 (provisional 2026) taxable income.
+    testRef: "tests/apps/web/ordinary-joint-bank-interest.test.ts::reopens two spouses' wages and one spouse's original bank interest without double counting"
+  - line: "Schedule B sections I and III"
+    formula: |
+      Require source tax year, the named recipient with matching TIN ending, payer
+      and account (including a nonzero bank EIN), actual interest, two distinct W-2 originals and a third distinct
+      bank reference. Under the supported domestic answers, require Schedule B if
+      actual Box 1 exceeds $1,500 before rounding. Require checked foreign account
+      and trust answers and hold unknown, foreign, nominee or other source boxes.
+    testRef: "tests/apps/web/ordinary-joint-bank-interest.test.ts::requires the actual bank recipient, separate originals and annual Schedule B answers"
+  - line: "Originals at calculation"
+    formula: |
+      Compare both independently retained W-2 records and the domestic bank original
+      with the current canonical source digest and each named owner. Changes in owner,
+      year, payer, statement reference or amounts require reconciliation before export.
+    testRef: "tests/apps/web/ordinary-joint-bank-interest.test.ts::rechecks the selected bank owner and each original wage statement on the calculation boundary"

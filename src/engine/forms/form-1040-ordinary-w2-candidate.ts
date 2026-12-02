@@ -12,7 +12,7 @@ import { z } from "zod";
 import { getConstants } from "@/models/constants.js";
 import { FEDERAL_2026_CONSTANTS, FEDERAL_2026_INDEXED } from "@/models/federal-2026-indexed.js";
 import { DependentSchema, EducatorExpenseSourceSchema, StandardDeductionFactsSchema, TaxpayerSchema, TaxYearInputSchema, W2Schema } from "@/models/inputs.js";
-import { DomesticScheduleBAnswersSchema, OrdinaryBankInterestSchema, exceedsScheduleBIncomeThreshold } from "@/models/ordinary-bank-interest.js";
+import { JointOrdinaryBankInterestSchema, DomesticScheduleBAnswersSchema, OrdinaryBankInterestSchema, exceedsScheduleBIncomeThreshold } from "@/models/ordinary-bank-interest.js";
 import { isActualDate } from "@/utils/civil-date.js";
 import { CapitalDistributionExceptionSchema, OrdinaryQualifiedDividendSchema } from "@/models/ordinary-qualified-dividend.js";
 import { resolveDirectQualifiedDividend } from "../qualified-dividend-source.js";
@@ -98,6 +98,18 @@ const jointWageSources = sourcesSchema.omit({ w2: true }).extend({
 const jointWageWorkpaper = workpaperSchema.omit({ originalW2: true, onlyOrdinaryWagesAndWithholdingConfirmed: true }).extend({
   originalW2s: z.array(employerOriginal).min(1).max(2), jointWagesOnlyConfirmed: z.literal(true),
   bothSpousesAgreeToFile: z.literal(true),
+});
+
+const jointBankSources = jointWageSources.extend({
+  bankInterest: JointOrdinaryBankInterestSchema,
+  scheduleBPartThree: DomesticScheduleBAnswersSchema.optional(),
+});
+const jointBankOriginals = jointWageWorkpaper.omit({jointWagesOnlyConfirmed:true}).extend({
+  jointWagesAndInterestOnlyConfirmed: z.literal(true),
+  noOtherScheduleBTriggersConfirmed: z.literal(true),
+  originalInterest: z.strictObject({
+    sourceReference: reference, recipientName: reference, recipientLastFour: z.string().regex(/^\d{4}$/u), record: JointOrdinaryBankInterestSchema,
+  }),
 });
 
 const jointFamilySources = jointWageSources.extend({
@@ -450,6 +462,31 @@ export function calculateJointOrdinaryWageForm1040(rawSources: unknown, rawWorkp
   const originals = jointWageWorkpaper.parse(rawWorkpaper);
   checkJointOriginals(sources, originals, observedThrough);
   return projectOrdinaryW2(sources, originals, observedThrough, { joint: true });
+}
+
+export function digestJointBankInterestSources(raw: unknown) {
+  return sourceDigest(jointBankSources.parse(raw));
+}
+
+export function calculateJointWagesWithBankInterest(raw: unknown, original: unknown, observedThrough: string) {
+  const sources = jointBankSources.parse(raw), workpaper = jointBankOriginals.parse(original);
+  checkJointOriginals(sources, workpaper, observedThrough);
+  const bank = sources.bankInterest, proof = workpaper.originalInterest;
+  const recipient = bank.accountHolder === "primary" ? sources.taxpayer.primary : sources.taxpayer.spouse;
+  const namedSpouses = [sources.taxpayer.primary,sources.taxpayer.spouse].filter(person => {
+    if (!person || person.ssn.replaceAll("-", "").slice(-4) !== proof.recipientLastFour) return false;
+    const given = normalizeName(person.firstName), surname = normalizeName(person.lastName);
+    const printedName = normalizeName(proof.recipientName).replace(/\b(\p{L})\.(?=\s|$)/gu, "$1");
+    return [given, given.replace(/\s+\p{L}\.?$/u,"")].some(name => name + " " + surname === printedName);
+  });
+  if (sources.w2s.length !== 2 || bank.taxYear !== workpaper.taxYear || !recipient ||
+      namedSpouses.length !== 1 || namedSpouses[0] !== recipient ||
+      JSON.stringify(proof.record) !== JSON.stringify(bank) ||
+      new Set([proof.sourceReference, ...workpaper.originalW2s.map(row => row.sourceReference)]).size !== 3 ||
+      exceedsScheduleBIncomeThreshold(bank.interestIncome) !== Boolean(sources.scheduleBPartThree)) {
+    throw new Error("Reconcile both W-2s, the bank statement recipient and the annual Schedule B answers.");
+  }
+  return projectOrdinaryW2(sources, workpaper, observedThrough, {joint:true, bankInterest:d(bank.interestIncome)});
 }
 
 function checkJointOriginals(sources: z.output<typeof jointWageSources>, originals: Pick<z.output<typeof jointWageWorkpaper>, "taxYear" | "originalW2s">, observedThrough: string) {
