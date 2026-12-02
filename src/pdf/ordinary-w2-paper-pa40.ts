@@ -75,6 +75,11 @@ function outOfStateW2Reason(residence: PaperResidency, index: number, state: str
   return `NOT PA COMPENSATION: paid for work outside Pennsylvania from ${printedDate(from)} to ${printedDate(through)} while domiciled in ${domicile}, ${move}. A part-year resident reports only PA-source income for the time not a PA resident (PA-40 IN page 42).`;
 }
 
+/** Stable order for printed W-2 lists: Pennsylvania rows first, then out-of-state rows, each in entry order. */
+function paperOrder<T extends { state: string }>(rows: T[]): T[] {
+  return [...rows.filter(row => row.state === "PA"), ...rows.filter(row => row.state !== "PA")];
+}
+
 // Official 2025 PA-40 residency ovals: R, N and P (PA-40 IN page 6).
 const paperResidencyOvals = new Map<string, "1" | "2" | "3">([["resident", "1"], ["nonresident", "2"], ["part_year", "3"]]);
 
@@ -100,7 +105,8 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   paper: OrdinaryPennsylvaniaPaperIdentity & { payment: PennsylvaniaPaperPayment };
   occupation: string;
   observedThrough: string;
-  original: PennsylvaniaPaperW2Original;
+  /** The first entered W-2's inspected PA original; null when that W-2 has only another state's row. */
+  original: PennsylvaniaPaperW2Original | null;
   template: Uint8Array;
   wageStatement: Uint8Array;
   wageStatementSha256: string;
@@ -195,6 +201,7 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   if (result.residencyStatus !== residence.residency.status) {
     throw new Error("The calculated Pennsylvania residency differs from the confirmed residency records.");
   }
+  if (!statementRows.some(row => row.state === "PA")) throw new Error("Use the complete printed W-2 with its single Pennsylvania wages and withholding row.");
   // PA-40 IN page 4: whole dollars. Line 1a and Line 13 round the summed W-2 amounts once.
   const wages = statementRows.reduce((sum, row) => sum.plus(row.paWages), d(0));
   const withholding = statementRows.reduce((sum, row) => sum.plus(row.paWithheld), d(0));
@@ -323,7 +330,8 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   let compensationStatement: { rows: Array<{ payor: string; includedOnLine1a: string }>; total: string; line1a: string } | undefined;
   if (statementRows.length > 1) {
     // PA-40 IN page 10: multiple W-2s need a statement of payors and amounts with the Line 1a total.
-    const rows = statementRows.map(row => ({ payor: text(row.w2.employer.name), ein: row.w2.employer.ein.replaceAll("-", ""), amount: row.amount,
+    // The statement and the attached originals list W-2s with PA compensation first, so entry order never changes the papers.
+    const rows = paperOrder(statementRows).map(row => ({ payor: text(row.w2.employer.name), ein: row.w2.employer.ein.replaceAll("-", ""), amount: row.amount,
       withheld: row.withheld, state: row.state, includedOnLine1a: row.paWages, ...(row.excludedReason ? { excludedReason: row.excludedReason } : {}) }));
     const statement = await preparePACompensationStatement({ name: `${text(name.lastName)}, ${text(primary.firstName)}${suffix ? ` ${suffix}` : ""}`,
       ssn: primary.ssn.replaceAll("-", ""), rows, total: wages, line1a: pa.compensation });
@@ -332,7 +340,8 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
     compensationStatement = { rows: rows.map(row => ({ payor: row.payor, includedOnLine1a: row.includedOnLine1a.toFixed(2) })),
       total: wages.toFixed(2), line1a: pa.compensation.toFixed(0) };
   }
-  const wageStatements = statements.map(statement => statement.wageStatement);
+  const wageStatements = paperOrder(statementRows.map((row, index) => ({ ...row, statement: statements[index] })))
+    .flatMap(row => row.statement ? [row.statement.wageStatement] : []);
   return { pa40: await print.save(), wageStatement: wageStatements[0] ?? args.wageStatement, wageStatements, lines, residency, taxpayerSignatureRequired: true as const,
     w2rw: w2rw && Object.fromEntries(Object.entries({ startA: w2rw.lines.startA, startC: w2rw.lines.startC, additions: w2rw.lines.additions,
       outsidePA: w2rw.lines.outsidePA, finishA: w2rw.lines.finishA, finishB: w2rw.lines.finishB, finishC: w2rw.lines.finishC }).map(([key, value]) => [key, value.toFixed(0)])),
