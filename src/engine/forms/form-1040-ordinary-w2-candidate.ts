@@ -1,3 +1,4 @@
+import { EmployerHsaFacts, calculateEmployerHsa } from "./ordinary-employer-hsa.js";
 import { calculateOrdinaryEmployerPension, PensionEvidence, PensionStatement } from "./ordinary-employer-pension.js";
 import { calculateOrdinaryHomeowner, HomeownerRecords, HomeownerEvidence } from "./ordinary-w2-homeowner.js";
 import { calculateOrdinaryCashGift, CashGiftEvidence, OrdinaryCashGift } from "./ordinary-w2-cash-gift.js";
@@ -160,6 +161,19 @@ const loanWorksheet = StudentLoanInterestFactsSchema.strict().extend({
   })]),
 });
 const loanStatement = Form1098ESchema.strict().extend({ sourceId: reference, accountHolder: z.literal("primary") });
+const employerHsaSources = sourcesSchema.extend({ employerHsa: EmployerHsaFacts.strict() });
+const employerHsaWorkpaper = workpaperSchema.omit({ onlyOrdinaryWagesAndWithholdingConfirmed: true }).extend({
+  onlyWagesAndEmployerHsaConfirmed: z.literal(true),
+});
+export function digestOrdinaryEmployerHsaSources(raw: unknown) {
+  return sourceDigest(employerHsaSources.parse(raw));
+}
+export function calculateOrdinaryW2WithEmployerHsa(raw: unknown, original: unknown, observedThrough: string) {
+  const sources = employerHsaSources.parse(raw), workpaper = employerHsaWorkpaper.parse(original);
+  const form8889 = calculateEmployerHsa(sources.taxpayer, sources.w2, sources.employerHsa);
+  return { form1040: projectOrdinaryW2(sources, workpaper, observedThrough, { employerHsa: true }), form8889 };
+}
+
 const studentLoanSources = sourcesSchema.extend({ studentLoan: z.strictObject({ facts: loanWorksheet, form: loanStatement }) });
 const studentLoanWorkpaper = workpaperSchema.omit({ onlyOrdinaryWagesAndWithholdingConfirmed: true, noOtherTaxDeductionsCreditsOrPaymentsConfirmed: true }).extend({
   onlyWagesAndStudentLoanConfirmed: z.literal(true),
@@ -534,8 +548,8 @@ function calculateFamilyCredit(sources: z.output<typeof jointFamilySources> | z.
   return { form1040, schedule8812, childRecords, familyCredits };
 }
 
-function hasSpecialPayroll(w2: z.output<typeof ordinaryW2Schema>, traditionalDeferral = false, overtime = false): boolean {
-  return specialW2Boxes.some(box => !(overtime && box === "box12CodeTT") && !(traditionalDeferral && (box === "box12CodeD" || box === "box12CodeAA")) && w2[box] !== undefined && !originalZero.safeParse(w2[box]).success) ||
+function hasSpecialPayroll(w2: z.output<typeof ordinaryW2Schema>, traditionalDeferral = false, overtime = false, employerHsa = false): boolean {
+  return specialW2Boxes.some(box => !(employerHsa && box === "box12CodeW") && !(overtime && box === "box12CodeTT") && !(traditionalDeferral && (box === "box12CodeD" || box === "box12CodeAA")) && w2[box] !== undefined && !originalZero.safeParse(w2[box]).success) ||
     Boolean(w2.treasuryTippedOccupationCodes?.length || w2.militaryService);
 }
 
@@ -748,7 +762,8 @@ function projectOrdinaryW2(
   originals: Pick<z.output<typeof workpaperSchema>, "taxYear" | "canonicalInputSha256" | "fullRefundRequested"> &
     (Pick<z.output<typeof workpaperSchema>, "originalW2"> | Pick<z.output<typeof jointWageWorkpaper>, "originalW2s">),
   observedThrough: string,
-  { claimedStudent = false, senior, pension, retirement, cashGift, itemized, overtime, educator, studentLoan, bankInterest, dividend, allowEarnedIncomeCredit = false, traditionalDeferral = false, minimumTax, joint = false, headOfHousehold = false, government }: {
+  { employerHsa = false, claimedStudent = false, senior, pension, retirement, cashGift, itemized, overtime, educator, studentLoan, bankInterest, dividend, allowEarnedIncomeCredit = false, traditionalDeferral = false, minimumTax, joint = false, headOfHousehold = false, government }: {
+    employerHsa?: boolean;
     claimedStudent?: boolean;
     cashGift?: ReturnType<typeof d>;
     itemized?: ReturnType<typeof d>;
@@ -806,7 +821,7 @@ function projectOrdinaryW2(
         w2FederalEconomicIdentity(w2, taxYear) !== w2FederalEconomicIdentity(originalW2, taxYear)) {
       throw new Error("Form 1040 requires the original W-2 employee, employer, year, and federal boxes to match.");
     }
-    if (hasSpecialPayroll(w2, traditionalDeferral, Boolean(overtime)) || hasSpecialPayroll(originalW2, traditionalDeferral, Boolean(overtime))) throw new Error("Form 1040 requires ordinary W-2 boxes and exact original amounts.");
+    if (hasSpecialPayroll(w2, traditionalDeferral, Boolean(overtime), employerHsa) || hasSpecialPayroll(originalW2, traditionalDeferral, Boolean(overtime), employerHsa)) throw new Error("Form 1040 requires ordinary W-2 boxes and exact original amounts.");
   }
 
   const constants = taxYear === 2025 ? getConstants(taxYear) : FEDERAL_2026_CONSTANTS;

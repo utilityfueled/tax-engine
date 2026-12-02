@@ -1,3 +1,5 @@
+import { calculateOrdinaryW2WithEmployerHsa } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { renderEmployerHsaForm } from "./ordinary-employer-hsa-paper.js";
 import { calculateOrdinaryW2WithEmployerPension } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { PensionEvidence } from "@/engine/forms/ordinary-employer-pension.js";
 import { ordinaryWithholdingCoversInstallments } from "@/engine/forms/ordinary-w2-withholding-safe-harbor.js";
@@ -487,4 +489,16 @@ export async function prepareOrdinaryEmployerPensionPacket(input: WagePaperFormI
   const employeeCopyB = await originalAttachment(paper.originalW2, input.copyB);
   return { ...await renderPaperForm(checked,result,input.refundElection), employeeCopyB, pensionCopyB: input.pensionCopyB,
     pensionCopyBDelivery: pensionEvidence.copyBDelivery };
+}
+
+export async function prepareEmployerHsaPacket(input: WagePaperFormInput & { hsaTemplate: Uint8Array; copyB?: Uint8Array }) {
+  const paper = z.union([uploadedCopyB, separateCopyB]).parse(input.paper);
+  const checked = checkPaperForm(input, paper);
+  const result = calculateOrdinaryW2WithEmployerHsa(input.sources, input.workpaper, input.observedThrough);
+  const [federal, form8889, employeeCopyB] = await Promise.all([
+    renderPaperForm(checked,result.form1040,input.refundElection),
+    renderEmployerHsaForm(paper.taxYear,input.hsaTemplate,checked.name + " " + paper.lastName,paper.ssn,result.form8889),
+    originalAttachment(paper.originalW2,input.copyB),
+  ]);
+  return { ...federal, form8889, employeeCopyB };
 }

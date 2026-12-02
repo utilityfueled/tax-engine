@@ -1,0 +1,16 @@
+form: "Form 1040 with one W-2 and employer HSA contributions"
+taxYear: 2026
+irsReference: "https://www.irs.gov/pub/irs-prior/i8889--2025.pdf"
+notes: |
+  Single employee under 55, self-only HDHP on the first day of all twelve months, positive Code W, no other HSA activity. Verify the owner's W-2, monthly qualifying coverage, employer contribution timing and original account statement before preparing the identified Form 8889. The 2025 instructions are final. The 2026 Form 8889 is final and its instructions and ordinary 1040 tax table remain provisional.
+lines:
+  - line: "Form 8889 lines 1 through 13"
+    description: "Payroll-funded HSA with no separately deductible personal contribution"
+    formula: "Check self-only on line 1. Lines 2, 4, 7 and 10 are zero. Lines 3, 5, 6 and 8 use the annual full-year self-only limit. Reconcile W-2 Box 12 Code W to the employer worksheet for lines 9 and 11. Subtract line 11 from line 8 for line 12. The lesser of lines 2 and 12 is zero on line 13. With no distributions and no testing-period failure, Parts II and III do not apply."
+    irsRef: "https://www.irs.gov/pub/irs-pdf/f8889.pdf"
+    testRef: "tests/apps/web/ordinary-w2-employer-hsa.test.ts::prepares both annual returns from the reopened employer HSA facts"
+  - line: "Form 1040 lines 1a, 11a, 16 and 25a"
+    description: "Keep original taxable wages and withholding after reconciling the employer contribution"
+    formula: "Within the annual HSA contribution limit, preserve W-2 Boxes 1 and 2. The employer contribution produces no separate adjustment to income. Identify the beneficiary on Form 8889 and retain the employer's W-2 Copy B for attachment."
+    irsRef: "https://www.irs.gov/pub/irs-prior/i8889--2025.pdf"
+    testRef: "tests/apps/web/ordinary-w2-employer-hsa.test.ts::prepares both annual returns from the reopened employer HSA facts"

@@ -1,5 +1,7 @@
 "use client";
 
+import { hasGuidedEmployerHsa, prepareGuidedEmployerHsaReturn } from "@/lib/guided-federal-ordinary-paper-sources";
+import { calculateOrdinaryW2WithEmployerHsa } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedEmployerPension } from "@/lib/guided-employer-pension";
 import { prepareGuidedEmployerPensionReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { calculateOrdinaryW2WithEmployerPension } from "@/engine/forms/form-1040-ordinary-w2-candidate";
@@ -51,6 +53,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
         return { message: "Review both original W-2s and the federal paper return details." };
       }
     }
+    const hsa = hasGuidedEmployerHsa(state);
     const pension = hasGuidedEmployerPension(state);
   const homeowner = hasGuidedHomeowner(state);
     const cashGift = hasGuidedOrdinaryCashGift(state);
@@ -65,7 +68,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
     const dividend = hasGuidedQualifiedDividendPaperFacts(state);
     const bank = hasGuidedBankInterestPaperFacts(state);
     const government = hasGuidedUnemploymentPaperFacts(state);
-    const inputs = pension ? prepareGuidedEmployerPensionReturn(state) : homeowner ? prepareGuidedFederalHomeownerReturn(state) : cashGift ? prepareGuidedFederalCashGiftReturn(state) : retirement ? prepareGuidedFederalSocialSecurityReturn(state) : senior ? prepareGuidedFederalSeniorReturn(state) : overtime ? prepareGuidedFederalOvertimeReturn(state) : childlessEic ? prepareGuidedFederalChildlessEicReturn(state) : saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : dividend ? prepareGuidedFederalQualifiedDividendReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : business ? prepareGuidedFederalSideBusinessReturn(state) : loan ? prepareGuidedFederalStudentLoanReturn(state) : educator ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
+    const inputs = hsa ? prepareGuidedEmployerHsaReturn(state) : pension ? prepareGuidedEmployerPensionReturn(state) : homeowner ? prepareGuidedFederalHomeownerReturn(state) : cashGift ? prepareGuidedFederalCashGiftReturn(state) : retirement ? prepareGuidedFederalSocialSecurityReturn(state) : senior ? prepareGuidedFederalSeniorReturn(state) : overtime ? prepareGuidedFederalOvertimeReturn(state) : childlessEic ? prepareGuidedFederalChildlessEicReturn(state) : saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : dividend ? prepareGuidedFederalQualifiedDividendReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : business ? prepareGuidedFederalSideBusinessReturn(state) : loan ? prepareGuidedFederalStudentLoanReturn(state) : educator ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
     if (!inputs && pension) return { message: "Confirm the original W-2, Form 1099-R and employer pension eligibility in the guided interview." };
     if (!inputs && homeowner) return { message: "Review your Form 1098 and itemized deductions. Confirm sole ownership and assessment, payment with your own funds, and the original W-2 payroll amounts in federal paper return details." };
     if (!inputs && cashGift) return { message: "Confirm the cash payment, donor, qualifying recipient and W-2 before preparing the return." };
@@ -86,7 +89,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
     }
     try {
       const observedThrough = currentLocalCivilDate();
-      const result = pension ? calculateOrdinaryW2WithEmployerPension(inputs.sources, inputs.workpaper, observedThrough) : homeowner ? calculateOrdinaryW2WithHomeowner(inputs.sources, inputs.workpaper, observedThrough).form1040 : cashGift ? calculateOrdinaryW2WithCashGift(inputs.sources, inputs.workpaper, observedThrough) : retirement ? calculateOrdinaryW2WithRetirementBenefits(inputs.sources,inputs.workpaper,observedThrough).form1040 : senior ? calculateOrdinaryW2WithSeniorDeduction(inputs.sources, inputs.workpaper, observedThrough).form1040
+      const result = hsa ? calculateOrdinaryW2WithEmployerHsa(inputs.sources, inputs.workpaper, observedThrough).form1040 : pension ? calculateOrdinaryW2WithEmployerPension(inputs.sources, inputs.workpaper, observedThrough) : homeowner ? calculateOrdinaryW2WithHomeowner(inputs.sources, inputs.workpaper, observedThrough).form1040 : cashGift ? calculateOrdinaryW2WithCashGift(inputs.sources, inputs.workpaper, observedThrough) : retirement ? calculateOrdinaryW2WithRetirementBenefits(inputs.sources,inputs.workpaper,observedThrough).form1040 : senior ? calculateOrdinaryW2WithSeniorDeduction(inputs.sources, inputs.workpaper, observedThrough).form1040
         : overtime ? calculateOrdinaryW2WithOvertime(inputs.sources, inputs.workpaper, observedThrough).form1040
         : childlessEic ? calculateOrdinaryW2WithChildlessEic(inputs.sources, inputs.workpaper, observedThrough).form1040
         : saver ? calculateOrdinaryW2Form1040WithSaverCredit(inputs.sources, inputs.workpaper, observedThrough).form1040

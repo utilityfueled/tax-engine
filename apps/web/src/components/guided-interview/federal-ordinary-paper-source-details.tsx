@@ -1,6 +1,7 @@
 "use client";
 
 import { OrdinaryWithholdingReview } from "./ordinary-withholding-review";
+import { hasGuidedEmployerHsa } from "@/lib/guided-federal-ordinary-paper-sources";
 import { hasGuidedEmployerPension } from "@/lib/guided-employer-pension";
 import { OrdinaryEmployerPensionFields } from "./ordinary-employer-pension-fields";
 import { hasGuidedHomeowner } from "@/lib/guided-homeowner-paper";
@@ -206,7 +207,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                 value={draft.bankInterestReturnConfirmed ?? null} onChange={bankInterestReturnConfirmed => edit({ bankInterestReturnConfirmed })} />
               <BooleanFact label="I have no seller-financed mortgage interest, accrued bond interest, original issue discount adjustment, bond premium adjustment, savings bond exclusion, nominee income, foreign account or signature authority, or foreign trust activity."
                 value={draft.noScheduleBTriggersConfirmed ?? null} onChange={noScheduleBTriggersConfirmed => edit({ noScheduleBTriggersConfirmed })} />
-            </> : hasGuidedSideBusinessPaperFacts(state) ? <OrdinarySideBusinessFields value={draft.sideBusiness ?? {}} onChange={sideBusiness=>edit({sideBusiness})}/> : hasGuidedStudentLoanPaperFacts(state) ? <BooleanFact label="I checked that my name and taxpayer ID match my borrower Form 1098-E and that the loan worksheet matches my records. This W-2 is my only income and withholding. Student loan interest is my only adjustment. I have no dependents, credits, additional taxes or other payments."
+            </> : hasGuidedSideBusinessPaperFacts(state) ? <OrdinarySideBusinessFields value={draft.sideBusiness ?? {}} onChange={sideBusiness=>edit({sideBusiness})}/> : hasGuidedEmployerHsa(state) ? <BooleanFact label="I checked my W-2 Code W and HSA records. My employer funded the only HSA contributions, and I had no distributions or other federal items." value={draft.hsaReturnConfirmed ?? null} onChange={hsaReturnConfirmed=>edit({hsaReturnConfirmed})} /> : hasGuidedStudentLoanPaperFacts(state) ? <BooleanFact label="I checked that my name and taxpayer ID match my borrower Form 1098-E and that the loan worksheet matches my records. This W-2 is my only income and withholding. Student loan interest is my only adjustment. I have no dependents, credits, additional taxes or other payments."
               value={draft.studentLoanReturnConfirmed ?? null} onChange={studentLoanReturnConfirmed => edit({ studentLoanReturnConfirmed })} /> : educator ? <>
               <TextFact label="Reference for your educator worksheet and receipts" value={draft.educatorWorksheetReference ?? ""}
                 onChange={educatorWorksheetReference => edit({ educatorWorksheetReference, educatorReturnConfirmed: null })} />
