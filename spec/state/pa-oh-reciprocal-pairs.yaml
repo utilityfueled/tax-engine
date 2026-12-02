@@ -543,6 +543,24 @@ lines:
     testRefs:
       - "apps/web/tests/pa-oh-reciprocal-2b-refund.spec.ts::enters the PA reciprocity refund proof, confirms, reviews, saves and reopens"
       - "apps/web/tests/pa-oh-reciprocal-keyboard-focus.spec.ts::tabbing past a confirmed PA payroll amount keeps the amount and the confirmation"
+  - line: "browser-pa-mover-paper-2025"
+    description: "Browser journey: PA inbound mover with two W-2s, private PA-40 download, in both entry orders"
+    formula: |
+      2025 PA part-year resident (moved into Harrisburg July 15): NY W-2
+      $15,000 (work through July 11, not PA compensation) and PA W-2 $24,000
+      (from July 21, PA withheld 736.80), entered PA first and NY first. Both
+      original Copy B PDFs are uploaded in W-2 Income, chosen in the federal
+      paper details, confirmed, saved and reopened; the private PA-40 is then
+      prepared and downloaded at 1280px and 390px on a self-host localhost
+      server with TAX_ENGINE_PRIVATE_PAPER_REHEARSAL=1. Printed text read
+      back: EXAMPLE and 111223333 on page 1 with the P period 07/15 and 12/31;
+      lines 1a, 1c, 9 and 11 24000; 24,000 x 3.07% = 736.80 -> 737 on line 12;
+      line 13 737; lines 24 737, 25 0, 28 0, 29 0; the compensation statement
+      lists both employers with the NY wages as NOT PA COMPENSATION. Both
+      downloaded W-2s are byte-identical to the uploads in either order.
+      Hosted is skipped: the hosted rehearsal needs a Vercel preview actor and
+      the hosted shell renames uploads, so no Copy B can be chosen.
+    testRef: "apps/web/tests/pa-mover-two-w2-paper.spec.ts::uploads both originals, confirms the federal paper sources, reopens and downloads the private PA-40"
   - line: "recovery-2025"
     description: "Encrypted backup, wipe and restore of one saved return per state lane, self-host and hosted adapters"
     formula: |
