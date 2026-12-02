@@ -174,7 +174,9 @@ lines:
       1,819.0057 -> 12 1819; 1,596.40 + 222.30 = 1,818.70 -> 13 1819 (each first
       1,818). Holds: a full-year resident's W-2 with only another state's row (a
       resident's out-of-state wages need the W-2 RW and Schedule G-L, page 10
-      items 7 and 9); NY withholding on the mover's pre-move W-2 (resident-credit
+      items 7 and 9); NY withholding on the mover's pre-move W-2 without the settled NY account
+      (with it, the account is carried and the papers print unchanged; see
+      pa-ordinary-return.yaml part-year-outside-period-account) (resident-credit
       decision); a W-2 RW with two W-2s. Entry order does not matter: the W-2
       without a PA row may be entered first or second, and the statement and the
       attached originals list W-2s with PA compensation first, each group in entry
@@ -184,7 +186,8 @@ lines:
     testRefs:
       - "tests/apps/web/pa-private-two-w2-paper.test.ts::holds a full-year resident whose second W-2 has only a New York row"
       - "tests/apps/web/pa-private-two-w2-paper.test.ts::prints the same %s two W-2 PA-40 whichever W-2 is entered first"
-      - "tests/apps/web/pa-private-two-w2-paper.test.ts::holds a mover whose pre-move New York W-2 shows New York withholding"
+      - "tests/apps/web/pa-private-two-w2-paper.test.ts::holds a mover whose pre-move New York W-2 shows New York withholding without the New York account"
+      - "tests/apps/web/pa-private-two-w2-paper.test.ts::prints the mover with pre-move New York withholding and its settled account (NY entered first: %s)"
       - "tests/apps/web/pa-private-two-w2-paper.test.ts::holds two W-2s when one needs the W-2 Reconciliation Worksheet"
       - "tests/apps/web/pa-private-two-w2-paper.test.ts::keeps the 2026 two W-2 Pennsylvania return unprinted"
   - line: "bank-interest-and-schedule-a"

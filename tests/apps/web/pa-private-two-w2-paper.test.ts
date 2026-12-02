@@ -82,7 +82,8 @@ function paFacts(shape: Shape, year: 2025) {
   return paMoverNonresidentFixture(shape === "mover" ? "inbound" : "nonresident-ny", year);
 }
 
-function confirmPennsylvania(state: GuidedFlowState, shape: Shape, first: FictionalW2, second: FictionalW2, remaining?: string, rows = payroll[shape]) {
+function confirmPennsylvania(state: GuidedFlowState, shape: Shape, first: FictionalW2, second: FictionalW2, remaining?: string, rows = payroll[shape],
+  account?: { taxPaid: string; withheld: string }) {
   const person = needed(state.sectionData["personal-info"]);
   const base = TaxYearInputSchema.parse(needed(buildTaxInputFromGuidedData(state)));
   const { input: fixture, facts, sources } = paFacts(shape, 2025);
@@ -98,16 +99,17 @@ function confirmPennsylvania(state: GuidedFlowState, shape: Shape, first: Fictio
   const paOrdinaryReturnFacts = confirmGuidedPAOrdinaryReturnFacts(current, facts, person);
   const t = base.taxpayer.primary;
   const [jurisdiction] = sources.otherStateTaxes.jurisdictions;
-  const paid = shape === "commuter" ? "2510" : undefined;
+  const paid = shape === "commuter" ? "2510" : account?.taxPaid;
   const paOrdinaryReturnCompletionSources = confirmGuidedPAOrdinaryReturnCompletionSources(current, {
     ...sources, otherStateTaxes: { ...sources.otherStateTaxes, status: paid ? "actual_payments" : "none_paid",
       jurisdictions: shape === "resident" ? [] : [{ ...needed(jurisdiction), state: "NY", accountName: `${t.firstName} ${t.lastName}`, accountSsn: t.ssn,
-        completeThroughDate: "2026-04-10", taxPaid: paid ?? "0", incomeTaxWithheld: "0" }] },
+        completeThroughDate: "2026-04-10", taxPaid: paid ?? "0", incomeTaxWithheld: account?.withheld ?? "0" }] },
   }, paOrdinaryReturnFacts);
   state.sectionData["state-return"] = { stateEstimatedPayments: [], additionalStateWithholding: "", paResidencySources, paOrdinaryReturnFacts, paOrdinaryReturnCompletionSources };
 }
 
-async function preparedTwoW2(shape: Shape, change: { secondW2?: Partial<FictionalW2>; year?: 2025 | 2026; remaining?: string; reversed?: boolean } = {}) {
+async function preparedTwoW2(shape: Shape, change: { secondW2?: Partial<FictionalW2>; year?: 2025 | 2026; remaining?: string; reversed?: boolean;
+  account?: { taxPaid: string; withheld: string } } = {}) {
   const year = change.year ?? 2025;
   // `reversed` enters the second employer's original and payroll first; nothing else changes.
   const [pairFirst, pairSecond] = w2s[shape];
@@ -121,7 +123,7 @@ async function preparedTwoW2(shape: Shape, change: { secondW2?: Partial<Fictiona
   enterGuidedW2(state, 0, first);
   enterGuidedW2(state, 1, second);
   // The 2026 PA-40 is unpublished; the 2026 case keeps only the confirmed federal two-employer interview.
-  if (year === 2025) confirmPennsylvania(state, shape, first, second, change.remaining, rows);
+  if (year === 2025) confirmPennsylvania(state, shape, first, second, change.remaining, rows, change.account);
   // Both original Copy Bs go through the federal two-employer Copy B confirmation.
   const originals = await Promise.all([first, second].map((w, i) => drawOriginalW2(w, `Fictional-${shape}-${i + 1}-2025-W-2.pdf`)));
   const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord(`private-pa-two-${shape}`), await prepareUploadableFiles(originals.map(o => o.file)));
@@ -195,8 +197,8 @@ it("holds a full-year resident whose second W-2 has only a New York row", async 
   }
 });
 
-// New York tax on the pre-move W-2 needs a separate Schedule G-L decision this paper path does not make.
-it("holds a mover whose pre-move New York W-2 shows New York withholding", async () => {
+// New York tax on the pre-move W-2: without the settled NY account the return cannot tell credit from carried history.
+it("holds a mover whose pre-move New York W-2 shows New York withholding without the New York account", async () => {
   const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
   const prepared = await preparedTwoW2("mover", { secondW2: { box17: "650.00" } });
   try {
@@ -205,6 +207,24 @@ it("holds a mover whose pre-move New York W-2 shows New York withholding", async
     await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }
 });
+
+// Codex's PR #14 case: the $15,000 NY job (January 1 to July 11, $650 NY withheld) ended before the July 15 move, and the
+// settled NY account shows $650 withheld and $650 paid. PA taxes neither the wages nor the withholding, and no Schedule G-L
+// credit applies (G-L 03-24 page 3), so the papers equal the no-withholding mover in either entry order: 1a 24000, 12/13 737.
+it.each([false, true])("prints the mover with pre-move New York withholding and its settled account (NY entered first: %s)", async reversed => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedTwoW2("mover", { secondW2: { box17: "650.00" }, account: { taxPaid: "650", withheld: "650.00" }, reversed });
+  try {
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket(prepared);
+    expect(packet.lines).toEqual({ "1a": "24000", "1c": "24000", "9": "24000", "11": "24000", ...expected.mover.lines });
+    const [, , statement] = await printedRows(packet.pa40, [1, 2, 3]);
+    const text = statement.map(item => item.str).join(" ");
+    for (const value of expected.mover.statement) expect(text).toContain(value);
+    expect(packet.wageStatements).toHaveLength(2);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
+}, 30_000);
 
 it("holds two W-2s when one needs the W-2 Reconciliation Worksheet", async () => {
   const { preparePennsylvaniaW2PaperPacket } = await import("@/pdf/ordinary-w2-paper-pa40.js");
