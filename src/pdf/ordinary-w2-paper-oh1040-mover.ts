@@ -4,7 +4,8 @@
  * IT 1040, Schedule of Credits and Schedule of Withholding pages of the exact 2025 bundle, with the residency status
  * (booklet printed page 15: part-year resident or nonresident, and the other state of residence), the IT NRC Section I page
  * with the Ohio residence dates (printed page 35), and each W-2 Copy 2 matched to the return. Pages follow the booklet's
- * assembly order (printed page 5): IT 1040, Schedule of Credits, Schedule of Withholding, then the IT NRC.
+ * assembly order (printed page 5): IT 1040, Schedule of Adjustments (a part-year resident of a reciprocity state with Ohio
+ * pay earned while living there, line 14), Schedule of Credits, Schedule of Withholding, then the IT NRC.
  */
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
@@ -12,7 +13,8 @@ import { PDFDocument, StandardFonts } from "pdf-lib";
 import { calculateFederalTax } from "@/engine/federal.js";
 import { calculateW2StateLocalSources } from "@/engine/forms/w2-state-local.js";
 import { calculateOhioResidentReturnFromFederal } from "@/engine/state/oh-engine.js";
-import { calculateOhioReturnHeaderSource, isOhioNonreciprocalOtherState } from "@/engine/state/oh-return-header-source.js";
+import { ohioMoverReciprocity } from "@/engine/state/oh-mover-reciprocity.js";
+import { calculateOhioReturnHeaderSource, isOhioNonreciprocalOtherState, OHIO_RECIPROCAL_STATES } from "@/engine/state/oh-return-header-source.js";
 import type { TaxYearInput } from "@/models/inputs.js";
 import { d, roundDollar } from "@/utils/decimal.js";
 import { officialPaperTextWriter } from "./official-paper-text.js";
@@ -43,18 +45,21 @@ export async function prepareOhioMoverW2PaperPacket(args: { input: TaxYearInput;
   const ohioPeriod = owner?.periods.find(period => period.domicileState === "OH");
   const otherPeriods = owner?.periods.filter(period => period.domicileState !== "OH") ?? [];
   const otherState = otherPeriods[0]?.domicileState ?? "";
+  // Spec #reciprocity-mover: a part-year resident whose other home was a reciprocity state deducts the Ohio pay earned while
+  // living there on Schedule of Adjustments line 14 (booklet p.20), so that page is added after the IT 1040 when it is not 0.
+  const reciprocityMove = partYear && OHIO_RECIPROCAL_STATES.has(otherState);
   if (taxpayer.taxYear !== 2025 || taxpayer.filingStatus !== "single" || taxpayer.spouse || taxpayer.dependents.length
     || !input.w2s.length || input.w2s.length > 7
     || input.w2s.some(item => item.accountHolder !== "primary" || item.taxYear !== 2025 || !item.stateLocalSources)
     || input.standardDeductionFacts?.primaryCanBeClaimedAsDependent !== false || input.standardDeductionFacts.primaryDeathDate
     || !residence || residence.owners.length !== 1 || !owner || !(owner.status === "part_year_resident" || owner.status === "nonresident")
     || residence.residentCreditSources || residence.businessSources || residence.reciprocalWageSources
-    || otherPeriods.length !== 1 || !isOhioNonreciprocalOtherState(otherState)
+    || otherPeriods.length !== 1 || !(isOhioNonreciprocalOtherState(otherState) || reciprocityMove)
     || (partYear ? !ohioPeriod || !input.ohioReturnHeaderSources : ohioPeriod || otherPeriods[0]?.from !== "2025-01-01" || otherPeriods[0]?.to !== "2025-12-31")
     || input.ohioSchoolDistrict || !payments || payments.returnKind !== "original"
     || payments.currentTiming.kind !== "expected" || payments.filingExtension.kind !== "none" || payments.paymentExtension.kind !== "none"
     || payments.paymentRows.length || !(payments.remainingTaxPayment.status === "no_remaining_tax" || balance)) {
-    throw new Error("Complete the 2025 single part-year or nonresident Ohio wage return (one move, or a full year in one other state, not a reciprocity state), current payment records and Ohio residence sources.");
+    throw new Error("Complete the 2025 single part-year or nonresident Ohio wage return (one move, or a full year in one other state that is not a reciprocity state), current payment records and Ohio residence sources.");
   }
   const ssn = paper.ssn.trim().replaceAll("-", "");
   const phone = paper.telephone.trim().replace(/[ ()-]/gu, "");
@@ -97,7 +102,12 @@ export async function prepareOhioMoverW2PaperPacket(args: { input: TaxYearInput;
   if (partYear && header?.methodVersion !== "oh-2025-py-ordinary-header-v1") throw new Error("Confirm the Ohio residence records for the part of the year you lived in Ohio.");
   const federal = calculateFederalTax(input);
   const ohio = calculateOhioResidentReturnFromFederal({ taxInput: input, federalResult: federal });
-  const it = ohio.it1040, credits = ohio.scheduleOfCredits, nrc = ohio.nonresidentCreditResult;
+  const it = ohio.it1040, credits = ohio.scheduleOfCredits, nrc = ohio.nonresidentCreditResult, adjustments = ohio.scheduleOfAdjustments;
+  // Line 14 is the only adjustment: the reciprocity-period Ohio pay, rounded once (spec state/oh-mover-reciprocity.yaml).
+  const line14 = reciprocityMove ? ohioMoverReciprocity(residence)?.deduction ?? d(0) : d(0);
+  const adjustmentsOk = adjustments.line14_totalAdditions.isZero() && adjustments.line14_reciprocityWages.eq(line14)
+    && adjustments.line47_totalDeductions.eq(line14) && it.line2b_deductions.eq(line14);
+  const adjustmentsPage = !line14.isZero();
   const totalWages = input.w2s.reduce((sum, item) => sum.plus(item.wages), d(0));
   const totalWithheld = ohioRows.reduce((sum, row) => sum.plus(roundDollar(d(row.withheld))), d(0));
   // Spec #credits: the exemption credit (line 9) and the IT NRC credit (line 38) only; line 40 = 10 + 38 = IT 1040 line 9.
@@ -113,10 +123,9 @@ export async function prepareOhioMoverW2PaperPacket(args: { input: TaxYearInput;
   const balanceOk = balance && payments.remainingTaxPayment.status === "expected_payment" && due.gt(1) && due.lte(500)
     && d(payments.remainingTaxPayment.amountAppliedToTax).eq(due) && it.line26_refund.isZero() && it.line22_totalAmountDue.eq(due);
   const refundOk = !balance && it.line26_refund.gt(1) && it.line26_refund.eq(it.line14_ohioWithholding.minus(it.line13_totalLiability));
-  if (!federal.agi.eq(totalWages) || !federal.adjustmentsToIncome.isZero() || !nrcOk || !creditsOk
+  if (!federal.agi.eq(totalWages) || !federal.adjustmentsToIncome.isZero() || !nrcOk || !creditsOk || !adjustmentsOk
     || ohio.sd100 || ohio.residentCredit || !it.line14_ohioWithholding.eq(totalWithheld) || !(refundOk || balanceOk)
-    || [ohio.scheduleOfAdjustments.line14_totalAdditions, ohio.scheduleOfAdjustments.line47_totalDeductions,
-      it.line16_refundableCredits, it.line11_underpaymentPenalty, it.line12_useTax, it.line15_estimatedPayments,
+    || [it.line16_refundableCredits, it.line11_underpaymentPenalty, it.line12_useTax, it.line15_estimatedPayments,
       it.line18_amendedPriorOverpayment, it.line21_latePaymentInterest, it.line24_creditCarryforward, it.line25_donations].some(value => !value.isZero())) {
     if (balance && due.gt(500)) throw new Error("An Ohio balance above $500 needs the IT/SD 2210 interest penalty worksheet, which this paper return does not include.");
     throw new Error("This Ohio return needs another schedule, payment or refund choice before it can be printed.");
@@ -150,6 +159,8 @@ export async function prepareOhioMoverW2PaperPacket(args: { input: TaxYearInput;
   }
   for (const line of credits.lines) if (/^\d+$/u.test(line.line)) values[`SchedC_L${line.line}`] = line.value.toFixed(0);
   values.SchedC_L40 = credits.line40_totalNonrefundableCredits.toFixed(0);
+  // Schedule of Adjustments: line 14 reciprocity wages and line 47 total deductions; other lines stay blank.
+  if (adjustmentsPage) Object.assign(values, { SchedA_L14: line14.toFixed(0), SchedA_L47: line14.toFixed(0) });
   for (const [field, value] of Object.entries(values)) {
     // Some official fields have reversed bounds, including the primary SSN.
     for (const widget of bundle.getForm().getTextField(field).acroField.getWidgets()) {
@@ -176,9 +187,12 @@ export async function prepareOhioMoverW2PaperPacket(args: { input: TaxYearInput;
   await flattenOhioTemplate(bundle, true);
   await flattenOhioTemplate(nrcDoc, false);
   const packet = await PDFDocument.create();
-  for (const page of await packet.copyPages(bundle, [0, 1, 6, 7, 10, 11])) packet.addPage(page);
+  // Booklet p.5 order: IT 1040, Schedule of Adjustments, Schedule of Credits, Schedule of Withholding, then the IT NRC.
+  const bundlePages = adjustmentsPage ? [0, 1, 2, 3, 6, 7, 10, 11] : [0, 1, 6, 7, 10, 11];
+  for (const page of await packet.copyPages(bundle, bundlePages)) packet.addPage(page);
   for (const page of await packet.copyPages(nrcDoc, [0])) packet.addPage(page);
-  packet.setTitle("2025 Ohio IT 1040, Schedule of Credits, Schedule of Withholding and IT NRC");
-  return { packet: await packet.save(), refund: it.line26_refund.toFixed(0), amountDue: balance ? it.line22_totalAmountDue.toFixed(0) : "0", pageCount: 7,
+  packet.setTitle(adjustmentsPage ? "2025 Ohio IT 1040, Schedule of Adjustments, Schedule of Credits, Schedule of Withholding and IT NRC"
+    : "2025 Ohio IT 1040, Schedule of Credits, Schedule of Withholding and IT NRC");
+  return { packet: await packet.save(), refund: it.line26_refund.toFixed(0), amountDue: balance ? it.line22_totalAmountDue.toFixed(0) : "0", pageCount: bundlePages.length + 1,
     residency: owner.status, otherState };
 }

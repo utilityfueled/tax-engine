@@ -13,7 +13,9 @@ notes: |
   order (IT 1040, schedules, then the IT NRC). The saved-interview entry point (apps/web/src/lib/saved-ohio-w2-paper-packet.ts)
   dispatches to it when the saved Ohio residency is part-year or nonresident, and needs the IT NRC blank.
   Admitted: 2025 single, one to seven W-2s, wages only; one Ohio period and one other-state period, or a full year in one
-  other state; the other state must be a recognized nonreciprocal state; each W-2 has one Ohio row (it may be below box 1)
+  other state; the other state must be a recognized nonreciprocal state, or, for a part-year resident only, a reciprocity
+  state (IN, KY, MI, PA, WV), whose Ohio pay earned while living there goes on Schedule of Adjustments line 14 (booklet
+  p.20) and adds that page after the IT 1040 when it is not 0 (round four item 6); each W-2 has one Ohio row (it may be below box 1)
   and only the other domicile state's row besides; Schedule of Credits lines 9 and 38 only; refund, or a balance of at
   most $500 paid with the return. Everything else holds with a named message, including a reciprocity state (its line 14
   method is on the review path only), a balance above $500 (IT/SD 2210), interest, pensions and business income.
@@ -39,10 +41,21 @@ lines:
     description: "New York nonresident with Ohio-service wages: school district 9999, status 3"
     formula: "Line 1 70,200; exemption 2,150; line 5 68,050; tax 1,497; IT NRC 1b 14,040, line 18 56,160, .8000, credit 1,198; tax 299; withholding 350; refund 51."
     testRef: "tests/apps/web/saved-ohio-mover-paper-packet.test.ts::prints the identified nonresident return for a New York resident with Ohio-service wages"
+  - line: "reciprocity-move-no-line-14"
+    description: "A move to a reciprocity state with the later job there prints like any move out, without the Schedule of Adjustments"
+    formula: "Ohio to Indiana 8/1, Indiana-period pay for Indiana work: line 14 0; line 1 62,150; tax 1,276; IT NRC .4000, 510; 766; 66 due; 7 pages."
+    testRef: "tests/apps/web/saved-ohio-mover-paper-packet.test.ts::prints a move to a reciprocity state whose later job was there like any other move out (no Schedule of Adjustments)"
+  - line: "reciprocity-move-line-14"
+    description: "A move to Pennsylvania with the Ohio job kept adds the Schedule of Adjustments page (line 14 and line 47)"
+    formula: |
+      Booklet p.20 line 14 24,860 = line 47 = IT 1040 line 2b; Ohio AGI 37,290; exemption 2,400; line 5 34,890; tax
+      342 + 0.0275 x 8,840 = 585.10 -> 585; exemption credit 0; IT NRC 1b 37,290 (p.35: no line 14 pay in column B), line 18
+      0, .0000, credit 0; withholding 1,200; refund 615. 9 pages: IT 1040, Schedule of Adjustments, Credits, Withholding, IT NRC.
+    testRef: "tests/apps/web/saved-ohio-mover-paper-packet.test.ts::prints the Schedule of Adjustments page for a move to Pennsylvania with the Ohio job kept (reciprocity wages, line 14)"
   - line: "reciprocity-hold"
-    description: "A move to a reciprocity state is refused on this paper path"
-    formula: "Ohio to Indiana 8/1 throws '... not a reciprocity state ...'."
-    testRef: "tests/apps/web/saved-ohio-mover-paper-packet.test.ts::refuses a move to a reciprocity state on the identified mover paper"
+    description: "A full-year resident of a reciprocity state is still refused on this paper path"
+    formula: "Full-year Pennsylvania resident with an Ohio row throws '... not a reciprocity state ...' (the reciprocal method is not on this paper)."
+    testRef: "tests/apps/web/saved-ohio-mover-paper-packet.test.ts::still refuses a full-year resident of a reciprocity state on the identified mover paper"
   - line: "nrc-blank"
     description: "The private paper form fetches the exact 2025 IT NRC blank"
     formula: "rehearsalBlankFile('2025','oh-it-nrc') = ['2025','oh-it-nrc.pdf']; 2026 null."

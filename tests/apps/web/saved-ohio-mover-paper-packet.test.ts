@@ -35,10 +35,10 @@ async function saved(shape: OhioMoverPaperShape, options: { nrc?: boolean; state
   return result;
 }
 
-function verify(packet: Uint8Array, status: "2" | "3", expected: Array<Record<string, string>>) {
+function verify(packet: Uint8Array, status: "2" | "3", expected: Array<Record<string, string>>, pageList = pages) {
   const dir = mkdtempSync(join(tmpdir(), "oh-mover-paper-cells-")), plan = join(dir, "plan.json");
   try {
-    writeFileSync(plan, JSON.stringify({ pages, status, expected }));
+    writeFileSync(plan, JSON.stringify({ pages: pageList, status, expected }));
     execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? "python3", ["tests/pdf/verify-oh-mover-paper-cells.py", bundlePath, nrcPath, plan], { input: packet });
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
@@ -102,12 +102,49 @@ it("prints the identified nonresident return for a New York resident with Ohio-s
   ]);
 });
 
-it("refuses a move to a reciprocity state on the identified mover paper", async () => {
-  // Indiana is a reciprocity state: that method (Schedule of Adjustments line 14) is not part of this paper return.
+it("prints a move to a reciprocity state whose later job was there like any other move out (no Schedule of Adjustments)", async () => {
+  // Ohio to Indiana 8/1, the Indiana-period pay for Indiana work (no Ohio pay while an Indiana resident): line 14 is 0, so
+  // the amounts are the North Carolina mover's (line 1 62,150; tax 1,276; IT NRC .4000, 510; 766; 66 due) and no
+  // Schedule of Adjustments page is added.
   const shape: OhioMoverPaperShape = { ...paperMoverOutOfOhio, periods: [{ from: "2025-01-01", to: "2025-07-31", domicileState: "OH" },
     { from: "2025-08-01", to: "2025-12-31", domicileState: "IN" }], rows: [{ state: "OH", id: "07100432", wages: "37290", withheld: "700" },
-    { state: "IN", id: "71000432", wages: "24860", withheld: "1000" }] };
-  await expect(saved(shape)).rejects.toThrow("not a reciprocity state");
+    { state: "IN", id: "71000432", wages: "24860", withheld: "1000" }],
+    mailing: { street: "40 FICTIONAL MAPLE COURT", city: "Indianapolis", state: "IN", zip: "46204" } };
+  const result = await saved(shape);
+  expect([result.refund, result.amountDue, result.pageCount, result.otherState]).toEqual(["0", "66", 7, "IN"]);
+  verify(result.packet, "2", [
+    { ...person, L1: "62150", L3: "62150", L4: "2150", L5: "60000", PRIM_NON_RES_STATE: "IN" },
+    { L8A: "1276", L9: "510", L10: "766", L14: "700", L20: "66", L22: "66", L26: "" }, {}, { SchedC_L38: "510", SchedC_L40: "510" },
+    { SchedW_A: "700", SchedW_B_L1_OHWAGE: "37290", SchedW_B_L1_OHIT: "700" }, {},
+    { "1a": "62150", "1b": "37290", "18b": "24860", "19": ".4000", "20": "510" },
+  ]);
+});
+
+/** Ohio to Pittsburgh 8/1 with the Ohio job all year (the employer kept withholding Ohio tax, 1,200 for the year). */
+const paperMoverToPennsylvaniaWorkInOhio: OhioMoverPaperShape = { ...paperMoverOutOfOhio,
+  periods: [{ from: "2025-01-01", to: "2025-07-31", domicileState: "OH" }, { from: "2025-08-01", to: "2025-12-31", domicileState: "PA" }],
+  rows: [{ state: "OH", id: "07100434", wages: "62150", withheld: "1200" }, { state: "PA", id: "71000434", wages: "24860", withheld: "763.20" }],
+  nonresidentOhioWages: "24860", mailing: { street: "7 FICTIONAL RIVER STREET", city: "Pittsburgh", state: "PA", zip: "15222" } };
+delete paperMoverToPennsylvaniaWorkInOhio.balanceDue;
+
+it("prints the Schedule of Adjustments page for a move to Pennsylvania with the Ohio job kept (reciprocity wages, line 14)", async () => {
+  // Booklet p.20 line 14: "Enter compensation amounts earned in Ohio during the portion of the year that you were a resident
+  // of ... Pennsylvania" = 24,860; line 47 24,860 = IT 1040 line 2b. Ohio AGI 62,150 - 24,860 = 37,290; exemption 2,400
+  // (MAGI at most 40,000); line 5 34,890; tax 342 + 0.0275 x 8,840 = 585.10 -> 585; exemption credit 0 (34,890 is not less
+  // than 30,000). IT NRC p.35: "Do not enter in Column B any compensation deducted on lines 14 ..." so 1b 37,290, line 18 0,
+  // ratio .0000, credit 0. Line 10 585; withholding 1,200 (the Ohio row); refund 615. Pages in booklet p.5 order: IT 1040,
+  // Schedule of Adjustments, Schedule of Credits, Schedule of Withholding, IT NRC.
+  const result = await saved(paperMoverToPennsylvaniaWorkInOhio);
+  expect([result.refund, result.amountDue, result.pageCount, result.otherState]).toEqual(["615", "0", 9, "PA"]);
+  verify(result.packet, "2", [
+    { ...person, L2B: "24860", ADDRESS1: "7 FICTIONAL RIVER STREET", CITY: "PITTSBURGH", STATE: "PA", ZIP: "15222", PRIM_NON_RES_STATE: "PA",
+      L1: "62150", L3: "37290", L4: "2400", L5: "34890", L7: "34890" },
+    { L8A: "585", L9: "0", L10: "585", L14: "1200", L20: "", L23: "615", L26: "615" },
+    { SchedA_L1: "", SchedA_L13: "", SchedA_L14: "24860" }, { SchedA_L47: "24860" },
+    { SchedC_L9: "0", SchedC_L10: "0" }, { SchedC_L37: "585", SchedC_L38: "0", SchedC_L40: "0" },
+    { SchedW_A: "1200", SchedW_B_L1_OHID: "07100434", SchedW_B_L1_WAGE: "62150", SchedW_B_L1_OHWAGE: "62150", SchedW_B_L1_OHIT: "1200", SchedW_B_L2_WAGE: "" }, {},
+    { "prim-start": "01 01 25", "prim-end": "07 31 25", "1a": "62150", "1b": "37290", "16b": "37290", "17b": "37290", "18b": "0", "19": ".0000", "20": "0" },
+  ], [["bundle", 0], ["bundle", 1], ["bundle", 2], ["bundle", 3], ["bundle", 6], ["bundle", 7], ["bundle", 10], ["bundle", 11], ["nrc", 0]]);
 });
 
 it("serves the exact 2025 IT NRC blank to the private paper form", async () => {
@@ -184,4 +221,13 @@ it("prints the identified part-year return for a mover out of Ohio with a Columb
       SchedW_B_L1_OHIT: "700", SchedW_B_L2_WAGE: "" }, {},
     { "prim-start": "01 01 25", "prim-end": "07 31 25", "1a": "62150", "1b": "37290", "18b": "24860", "19": ".4000", "20": "510" },
   ]);
+});
+
+it("still refuses a full-year resident of a reciprocity state on the identified mover paper", async () => {
+  // A full-year Pennsylvania resident with Ohio pay uses the reciprocal method (IT 1040 with line 14 for the whole year
+  // and the IT NRC), which this paper path does not print.
+  const shape: OhioMoverPaperShape = { ...paperNewYorkNonresident, periods: [{ from: "2025-01-01", to: "2025-12-31", domicileState: "PA" }],
+    rows: [{ state: "PA", id: "71000435", wages: "70200", withheld: "2155.14" }, { state: "OH", id: "07100435", wages: "14040", withheld: "350" }],
+    mailing: { street: "9 FICTIONAL HILL ROAD", city: "Erie", state: "PA", zip: "16501" } };
+  await expect(saved(shape)).rejects.toThrow("not a reciprocity state");
 });
