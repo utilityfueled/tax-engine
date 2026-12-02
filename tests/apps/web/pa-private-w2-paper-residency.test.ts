@@ -384,8 +384,8 @@ it("prints the PA-40 and W-2 RW for the reviewer's mover W-2 with cents", async 
   }
 }, 30_000);
 
-// Adversarial review item 8. General Instructions for Forms W-2 and W-3 (2026), box 12: code H deferrals are included
-// in boxes 1, 3 and 5 (deducted on Schedule 1), so they are not an addition from Box 1; code S SIMPLE deferrals are
+// Adversarial review item 8. General Instructions for Forms W-2 and W-3 (2026), box 12 code H: "Be sure to include this
+// amount in box 1 as wages" (deducted on Form 1040), so it is not an addition from Box 1; code S SIMPLE deferrals are
 // excluded from box 1 and go on W-2 RW line 9a (the form has no code S line). Matches the engine (pa-residency-sources).
 it("adds a code S deferral on W-2 RW line 9a and never adds a code H amount already inside Box 1", async () => {
   const { reconcilePAW2 } = await import("@/pdf/pa-w2-rw-paper.js");

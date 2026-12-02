@@ -15,7 +15,7 @@ type W2 = TaxYearInput["w2s"][number];
 
 // Section II: elective deferrals in Box 12 are PA compensation but not federal wages. The set matches the engine
 // (pa-residency-sources: D, E, F, G and S). Code H is not added: General Instructions for Forms W-2 and W-3 (2026),
-// box 12 code H, include it in boxes 1, 3 and 5. Code S has no line of its own and goes on line 9a with its description.
+// box 12 code H: "Be sure to include this amount in box 1 as wages." Code S has no line of its own and goes on line 9a.
 const deferralLines = [
   ["2", "box12CodeD", '2. Elective deferrals to IRC Section 401 (K) - Code "D" in Box 12.'],
   ["3", "box12CodeE", '3. Elec. deferrals under IRC Section 403(b) salary reduction agreement - Code "E" in Box 12.'],
