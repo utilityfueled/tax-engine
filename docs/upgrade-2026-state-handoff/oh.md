@@ -8,7 +8,6 @@ Sources:
   - Exemptions are on printed page 17.
   - The rate table is on printed page 18: $342 plus 2.75% over $26,050.
   - Retirement income credit Table 2 is on printed page 44.
-  - Joint filing credit is on printed page 29.
   - The IT NRC instructions say to carry line 19 to four digits without rounding.
 - **2025 physical templates.** The exact-hash 2025 IT 1040 bundle (`4e6432e2…`) and IT NRC (`7e2f8355…`).
 - **2026 law.** R.C. 5747.02(A)(3)(c) as amended by HB 96: $332 plus 2.75% over $26,050. The exemption amounts are unchanged, and no exemption is allowed at MAGI of $500,000 or more.
