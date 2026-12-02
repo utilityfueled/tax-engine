@@ -42,6 +42,10 @@ type NecCopyB = { amount: string | null; taxYear: number | null };
 type PennsylvaniaW2CopyB = {
   firstNameAndInitial: string; lastName: string; suffix: string; employeeSsn: string; employerEin: string;
   employerStateId: string; stateWages: string; stateWithholding: string; medicareWages: string;
+  /** The second Box 15-17 row when the employer printed one (for example a commuter's home-state row). */
+  otherStateRows: Array<{ state: string; employerStateId: string; wages: string; withheld: string }>;
+  /** Box 18-20 rows as printed; they do not change PA-40 line 1a. */
+  localRows: Array<{ wages: string; withheld: string; name: string }>;
 };
 type FederalW2Identity = { firstNameAndInitial: string; lastName: string; employeeSsn: string; employerEin: string };
 type W2CopyB = { box12CodeDD?: string; federalIdentity?: FederalW2Identity; taxYear: 2025 | 2026; wages: string | null; withheld: string | null; informationalPacket?: boolean; pennsylvania?: PennsylvaniaW2CopyB };
@@ -347,25 +351,32 @@ function readPennsylvaniaW2CopyB(
   const state = read("Boxes15_ReadOrder[0].Box15_ReadOrder[0].f2_29[0]", [38, 480.002, 63.8, 492.001]);
   const employerStateId = read("Boxes15_ReadOrder[0].f2_30[0]", [65.8, 480.002, 193.4, 492.001]);
   const parseAmount = native ? parseNecCopyBWidgetAmount : parseNecCopyBAmount;
-  const medicareWages = read("Col_Right[0].Box5_ReadOrder[0].f2_13[0]", [332.2, 660.002, 452.6, 672.001], parseAmount);
+  // A blank Box 5 (a FICA-exempt employee, for example the student exception) is zero Medicare wages.
+  const box5: [string, PdfRectangle] = ["Col_Right[0].Box5_ReadOrder[0].f2_13[0]", [332.2, 660.002, 452.6, 672.001]];
+  const medicareWages = cells(...box5).every(value => value === undefined) ? "0" : read(...box5, parseAmount);
   const stateWages = read("Box16_ReadOrder[0].f2_33[0]", [195.4, 480.002, 279.8, 492.001], parseAmount);
   const stateWithholding = read("Box17_ReadOrder[0].f2_35[0]", [281.8, 480.002, 359, 492.001], parseAmount);
-  const otherRows: readonly (readonly [string, PdfRectangle])[] = [
-    ["Boxes15_ReadOrder[0].f2_31[0]", [38, 455.998, 63.8, 467.999]],
-    ["Boxes15_ReadOrder[0].f2_32[0]", [65.8, 456.001, 193.4, 468]],
-    ["Box16_ReadOrder[0].f2_34[0]", [195.4, 455.998, 279.8, 467.999]],
-    ["Box17_ReadOrder[0].f2_36[0]", [281.8, 455.998, 359, 467.999]],
-    ["Box18_ReadOrder[0].f2_37[0]", [361, 480.002, 445.4, 492.001]],
-    ["Box18_ReadOrder[0].f2_38[0]", [361, 455.998, 445.4, 467.999]],
-    ["Box19_ReadOrder[0].f2_39[0]", [447.4, 480.002, 524.6, 492.001]],
-    ["Box19_ReadOrder[0].f2_40[0]", [447.4, 455.998, 524.6, 467.999]],
-    ["f2_41[0]", [526.6, 480.002, 574, 492.001]],
-    ["f2_42[0]", [526.6, 455.998, 574, 467.999]],
+  // A row is absent only when every one of its cells is blank; a partly printed row must read completely.
+  const row = (fields: ReadonlyArray<readonly [string, PdfRectangle, NecFieldParser?]>) => {
+    if (fields.every(([field, rect]) => cells(field, rect).every(value => value === undefined))) return undefined;
+    return fields.map(([field, rect, parse]) => cells(field, rect).every(value => value === undefined) ? "" : read(field, rect, parse));
+  };
+  const second = row([["Boxes15_ReadOrder[0].f2_31[0]", [38, 455.998, 63.8, 467.999]], ["Boxes15_ReadOrder[0].f2_32[0]", [65.8, 456.001, 193.4, 468]],
+    ["Box16_ReadOrder[0].f2_34[0]", [195.4, 455.998, 279.8, 467.999], parseAmount], ["Box17_ReadOrder[0].f2_36[0]", [281.8, 455.998, 359, 467.999], parseAmount]]);
+  const locals = [
+    row([["Box18_ReadOrder[0].f2_37[0]", [361, 480.002, 445.4, 492.001], parseAmount], ["Box19_ReadOrder[0].f2_39[0]", [447.4, 480.002, 524.6, 492.001], parseAmount], ["f2_41[0]", [526.6, 480.002, 574, 492.001]]]),
+    row([["Box18_ReadOrder[0].f2_38[0]", [361, 455.998, 445.4, 467.999], parseAmount], ["Box19_ReadOrder[0].f2_40[0]", [447.4, 455.998, 524.6, 467.999], parseAmount], ["f2_42[0]", [526.6, 455.998, 574, 467.999]]]),
   ];
+  const otherStateRows = second ? [second] : [];
+  if (otherStateRows.some(([code, , wages, withheld]) => !code || !/^[A-Z]{2}$/u.test(code) || code === "PA" || !wages || !withheld)) return;
+  const localRows = locals.flatMap(cellsOfRow => cellsOfRow ? [cellsOfRow] : []);
+  if (localRows.some(([wages, withheld, name]) => !wages || !withheld || name === null)) return;
   if (!firstNameAndInitial || !lastName || suffix === null || !ssn || !ein || state !== "PA" || !employerStateId
-    // Box 5 may exceed Box 16 (the PA-40 W-2 RW then reconciles it); it may not fall below it.
-    || !stateWages || !medicareWages || new Decimal(medicareWages).lt(stateWages) || !stateWithholding || otherRows.some(([field, rect]) => cells(field, rect).some(value => value !== undefined))) return;
-  return { firstNameAndInitial, lastName, suffix, employeeSsn: ssn, employerEin: ein, employerStateId, stateWages, stateWithholding, medicareWages };
+    // Box 5 may exceed Box 16 (the PA-40 W-2 RW then reconciles it) or fall below it (PA-40 IN page 10 uses Box 16).
+    || !stateWages || !medicareWages || !stateWithholding) return;
+  return { firstNameAndInitial, lastName, suffix, employeeSsn: ssn, employerEin: ein, employerStateId, stateWages, stateWithholding, medicareWages,
+    otherStateRows: otherStateRows.map(([code, id, wages, withheld]) => ({ state: code ?? "", employerStateId: id ?? "", wages: wages ?? "", withheld: withheld ?? "" })),
+    localRows: localRows.map(([wages, withheld, name]) => ({ wages: wages ?? "", withheld: withheld ?? "", name: name ?? "" })) };
 }
 
 // Read identity only when privately reconciling two original W-2s. Both annual
@@ -519,7 +530,7 @@ export async function inspectPennsylvaniaW2PaperOriginal(file: File, options: { 
   const { w2CopyB } = await readPdf(file, true, true);
   if (w2CopyB?.taxYear !== 2025 || !w2CopyB.pennsylvania || !w2CopyB.wages || !w2CopyB.withheld) return null;
   const { medicareWages, stateWages } = w2CopyB.pennsylvania;
-  if (!options.medicareAboveStateWages && !new Decimal(medicareWages).eq(stateWages)) return null;
+  if (!options.medicareAboveStateWages && new Decimal(medicareWages).gt(stateWages)) return null;
   return { ...w2CopyB.pennsylvania, wages: w2CopyB.wages, federalWithholding: w2CopyB.withheld };
 }
 

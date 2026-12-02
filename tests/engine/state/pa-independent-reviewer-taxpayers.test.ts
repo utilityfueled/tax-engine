@@ -93,15 +93,21 @@ describe('single filers admitted with the reviewer facts in 2025', () => {
     expect(shouldIncludePAScheduleAReferenceSummary(r.scheduleA, r.residencyStatus)).toBe(false);
   });
 
-  const withholdingGap = 'PA2026 ordinary draft dependency sources: reported PA withholding must cover fresh PA tax without an unsourced interest dependency';
   const bankInterest = 'PA2026 ordinary draft dependency sources: bank interest requires the ordinary high-wage single method without another special source or payment method';
   it.each([
-    [admitted[0][0], admitted[0][1], withholdingGap],
-    [admitted[1][0], admitted[1][1], withholdingGap],
     [admitted[2][0], admitted[2][1], bankInterest],
     [admitted[3][0], admitted[3][1], bankInterest],
   ] as const)('%s 2026 draft is not admitted', (_name, build, message) => {
     expect(() => compose(build(2026))).toThrow(message);
+  });
+
+  // Adversarial review item 5: all of taxpayers 3 and 4's PA income is withheld-on W-2 compensation, so the employer's
+  // under-withholding is a plain balance due (REV-413(I) 2026). The reviewer gives the same lines for 2026 as for 2025.
+  it.each([admitted[0], admitted[1]])('%s 2026 draft matches the reviewer', (_name, build, residency, school, lines) => {
+    const r = compose(build(2026));
+    expect(r.residencyStatus).toBe(residency);
+    expect(r.schoolDistrictCode).toBe(school);
+    expect(printed(r.pa40)).toEqual([...lines]);
   });
 
   it('taxpayer 3 without the NY account is rejected', () => {
