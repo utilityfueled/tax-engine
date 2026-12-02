@@ -1,5 +1,7 @@
 // Spec: spec/federal/tax-table.yaml; fixtures are independently extracted published IRS rows.
 import { describe, expect, it } from "vitest";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
 import { getConstants, getBaseYearConstants } from "@/models/constants.js";
 import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed.js";
@@ -23,6 +25,11 @@ function checkPrintedRows(fixture: string, constants: Parameters<typeof calculat
 }
 
 describe("Federal tax tables", () => {
+  it("runs the annual PDF reconciliation controls", () => {
+    const script = fileURLToPath(new URL("../scripts/test_verify_federal_tax_table.py", import.meta.url));
+    execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? "python3", [script, "-q"], { stdio: "pipe" });
+  });
+
   it("matches every published IRS row for all four final years", () => {
     for (const year of [2022, 2023, 2024, 2025]) {
       const constants = year === 2025 ? getConstants(year) : getBaseYearConstants(year);
