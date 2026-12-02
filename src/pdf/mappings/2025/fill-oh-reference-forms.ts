@@ -3,7 +3,8 @@ import {prepareOhioBusinessOfficialReview,stageOhioBusinessOfficialReview,writeO
 import { prepareOhioResidentCreditOfficialReview, fillOhioResidentCreditOfficialReview } from './fill-oh-resident-credit-official-review.js';
 import { fillOhioSchoolDistrictOfficialReview } from './fill-oh-school-district-official-review.js';
 import {resolveOhioResidencyReview,type PreparedOhioResidencyReview} from "../../../engine/state/oh-residency-source.js";
-import {calculateOhioReturnHeaderSource,isOhioNonreciprocalOtherState} from "../../../engine/state/oh-return-header-source.js";
+import {calculateOhioReturnHeaderSource,isOhioNonreciprocalOtherState,OHIO_RECIPROCAL_STATES} from "../../../engine/state/oh-return-header-source.js";
+import { ohioMoverReciprocity } from "../../../engine/state/oh-mover-reciprocity.js";
 import { assertPdfExportAllowed, markReviewPdf } from "../../export-policy.js";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
@@ -339,7 +340,11 @@ async function renderOhioOrdinaryOfficialReview(
   const fullYearDomicile=resident?'OH':reciprocal?'PA':otherState;
   if(partYear&&reciprocal)return held('a part-year resident with reciprocal-state wages needs the separate reciprocal mover method');
   if(partYear&&!original.ohioReturnHeaderSources)return held('the part-year resident has no confirmed Ohio return header (majority-year school district and county)');
-  if(!resident&&!reciprocal&&(!otherState||!isOhioNonreciprocalOtherState(otherState)))return held('the other domicile state is outside the nonreciprocal nonresident method');
+  // Spec state/oh-mover-reciprocity.yaml: a part-year resident whose other domicile is a reciprocity state prints with
+  // Schedule of Adjustments line 14 for any Ohio pay earned during that period.
+  const moverReciprocity=partYear&&!reciprocal&&!!otherState&&OHIO_RECIPROCAL_STATES.has(otherState);
+  const moverLine14=moverReciprocity&&original.ohioResidency?ohioMoverReciprocity(original.ohioResidency)?.deduction??d(0):d(0);
+  if(!resident&&!reciprocal&&!moverReciprocity&&(!otherState||!isOhioNonreciprocalOtherState(otherState)))return held('the other domicile state is outside the nonreciprocal nonresident method');
   // Spec state/oh-joint-dependents-official-review.yaml: joint returns need both spouses as full-year residents;
   // dependents (Schedule of Dependents page 1, seven rows) print only for full-year residents.
   const spouseOwner=original.ohioResidency?.owners[1];
@@ -368,7 +373,7 @@ async function renderOhioOrdinaryOfficialReview(
     return held('federal AGI includes income other than the W-2, interest, pension, Social Security and Schedule C sources');
   if(!federal.adjustmentsToIncome.eq(halfSelfEmploymentTax))return held('federal adjustments other than the deductible half of self-employment tax are outside the method');
   if(!result.scheduleOfAdjustments.line14_totalAdditions.isZero())return held('Schedule of Adjustments additions are outside the method');
-  if(reciprocal?(!result.scheduleOfAdjustments.line14_reciprocityWages.eq(adapted.federalAgi)||!result.scheduleOfAdjustments.line47_totalDeductions.eq(adapted.federalAgi)):!result.scheduleOfAdjustments.line47_totalDeductions.eq(roundDollar(taxableBenefits).plus(result.scheduleOfAdjustments.line15_businessIncomeDeduction))||
+  if(reciprocal?(!result.scheduleOfAdjustments.line14_reciprocityWages.eq(adapted.federalAgi)||!result.scheduleOfAdjustments.line47_totalDeductions.eq(adapted.federalAgi)):!result.scheduleOfAdjustments.line47_totalDeductions.eq(roundDollar(taxableBenefits).plus(result.scheduleOfAdjustments.line15_businessIncomeDeduction).plus(roundDollar(moverLine14)))||!result.scheduleOfAdjustments.line14_reciprocityWages.eq(roundDollar(moverLine14))||
       (!scheduleC&&!result.scheduleOfAdjustments.line15_businessIncomeDeduction.isZero())||!result.scheduleOfAdjustments.line17_socialSecurityDeduction.eq(roundDollar(taxableBenefits)))
     return held('Schedule of Adjustments deductions other than Social Security, the business income deduction or reciprocal wages are outside the method');
   // Spec state/oh-official-review-hold.yaml#exemption-credit: line 9 (exemption credit) is admitted; every other
@@ -481,6 +486,7 @@ async function renderOhioOrdinaryOfficialReview(
     text(bundle,'SchedA_L16',result.scheduleOfAdjustments.line17_socialSecurityDeduction.toFixed(0));
     // Official line 13 is the business income deduction (IT BUS line 13; the engine's line15 field).
     text(bundle,'SchedA_L13',result.scheduleOfAdjustments.line15_businessIncomeDeduction.toFixed(0));
+    text(bundle,'SchedA_L14',result.scheduleOfAdjustments.line14_reciprocityWages.toFixed(0));
     text(bundle,'SchedA_L47',result.scheduleOfAdjustments.line47_totalDeductions.toFixed(0));
   }
   if(reciprocal){

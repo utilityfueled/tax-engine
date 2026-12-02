@@ -219,8 +219,9 @@ lines:
       "complete actual owner facts" rejection was the fixture's negative
       December withholding row, not Box 12 D. Taxpayer 2 needs no Ohio return.
       Taxpayer 3 matches line for line (tax 1,161, IT/SD 2210 interest 52, due
-      1,213). Taxpayer 5 is blocked by the reciprocal period, with or without
-      Box 12 D. 2026 Ohio: taxpayer 1 (wages only) tax 0, refund 1,312;
+      1,213). Taxpayer 5 (Ohio lane, spec oh-mover-reciprocity.yaml) calculates
+      with or without Box 12 D: line 14 36,675, tax 620, IT NRC credit 4, tax
+      616, refund 1,072, as the reviewer. 2026 Ohio: taxpayer 1 (wages only) tax 0, refund 1,312;
       taxpayer 5 (wages only, fixture withholding) Ohio AGI 38,205, exemption
       2,400, tax 600 with or without Box 12 D; taxpayer 3 is held for its
       balance-due payment method.
@@ -231,7 +232,7 @@ lines:
       - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::matches the reviewer 2025 PA-40 for taxpayer 3 with Box 12 D: nonresident, 1a 0, withholding 1849 refunded"
       - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::matches the reviewer 2025 PA-40 for taxpayer 5 with Box 12 D through line 12 (1a 38145, tax 1178) and keeps four REV-1630 installments (48, due 1226)"
       - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::matches the reviewer 2025 Ohio IT 1040 for taxpayer 3 with Box 12 D: tax 1161, IT/SD 2210 interest 52, due 1213"
-      - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::keeps reviewer taxpayer 5 blocked in 2025 for the reciprocal period, not for Box 12 D"
+      - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::calculates reviewer taxpayer 5 in 2025 with line 14 for the PA period, with and without Box 12 D"
       - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::admits Box 12 D on the 2026 Ohio drafts for reviewer taxpayers 1 and 5 and holds taxpayer 3 for its balance due"
   - line: "saved-reopen"
     description: "Save and reopen evidence for each completed cohort"
@@ -331,8 +332,8 @@ lines:
       Only an Ohio other domicile is admitted (Ohio sources a nonresident's
       pay by work location); other states keep the PA lane's hold, for example
       a New York employer's convenience rule.
-      The Ohio official paper review stays held by the Ohio lane (a move to a
-      reciprocal state needs the separate reciprocal method).
+      The Ohio lane's header now accepts the PA move (spec oh-mover-reciprocity.yaml);
+      with no PA-period Ohio pay, line 14 is 0 and the IT NRC credit applies.
     testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2025: the job moves to a PA worksite with the home"
   - line: "mover-2025-work-stays-in-ohio"
     description: "2025 Ohio-to-PA mover who keeps working in Ohio"
@@ -341,9 +342,8 @@ lines:
       24860 / 763.20. Ohio by hand: line 14 deducts 24860, Ohio AGI 37290,
       exemption 2400, taxable 34890, tax 342 + 2.75% x 8840 = 585.10 reported
       585, IT NRC credit 0, withholding 1200, refund 615. The Ohio lane's 2025
-      path rejects reciprocal-period Ohio compensation
-      (oh-residency-source.ts "requires its separate exemption allocation
-      sources"), so the Ohio return is blocked. PA-40 part-year: line 1a 24860,
+      path now calculates and prints this (spec oh-mover-reciprocity.yaml: booklet
+      p.20 line 14, p.35 IT NRC line 1 leaves line 14 pay out of Column B). PA-40 part-year: line 1a 24860,
       tax 763, withholding 763, nothing due; the part-year Ohio refund claim
       (reciprocity wages 24860, refund 615, Ohio tax kept 585) is recorded with
       status will_file from the hand-derived Ohio return.
@@ -411,3 +411,132 @@ lines:
     testRef: "tests/engine/state/pa-oh-adversarial-triage.test.ts::F5: 2026 mover whose Ohio-period paycheck is paid after the move date"
     testRefs:
       - "tests/engine/state/pa-oh-adversarial-triage.test.ts::F6: bank interest on the 2026 Ohio-resident PA refund draft and on the 2025 PA-resident Ohio refund claim"
+  - line: "part-year-precedence"
+    description: "When the PA lane's outside-period account and the Ohio prior-home method both apply"
+    formula: |
+      Ohio-to-PA mover on July 15: an Ohio-only W-2 of 15,000.00 for 1/1-7/11
+      paid 7/11 (Ohio withheld 650.00, Ohio tax kept 600.00) and a PA job from
+      7/21 of 24,000.00 (PA withheld 736.80). Both methods give no Schedule
+      G-L credit (G-L 03-24 p.3: only tax on income also subject to PA tax).
+      The outside-period account is used: it is stricter (each W-2 shows only
+      that state's row; pay earned and paid in its period) and reports the
+      account. 1a 24,000; 24,000 x 3.07% = 736.80 -> 737; line 13 737; line 22
+      0; due 0. A single W-2 printing OH and PA rows (mover-2025-work-moves-
+      to-pa) stays on the prior-home method: 1a 24,860, tax 763, line 22 0,
+      Ohio tax paid 766 recorded.
+    testRef: "tests/engine/state/pa-oh-part-year-precedence.test.ts::uses the outside-period account when the Ohio W-2 has only its Ohio row, earned and paid before the move"
+    testRefs:
+      - "tests/engine/state/pa-oh-part-year-precedence.test.ts::keeps the prior-home method for one W-2 that prints both OH and PA rows (job moves to PA with the home)"
+  - line: "mover-pay-after-move"
+    description: "PA side of adversarial F5, run: pay for one residency period received in the other"
+    formula: |
+      PA-to-Ohio mover (domicile PA to 6/30, Ohio from 7/1) whose services
+      1/1-6/30 are paid 7/3: the PA reciprocity method rejects cross-period
+      payroll (pa-reciprocity.ts). The 2026 Ohio-to-PA mover whose Ohio-period
+      paycheck is paid 7/3: the PA residency sources reject it as cross-period.
+      Both need a timing method (held, with the Ohio side's rejection).
+    testRef: "tests/engine/state/pa-oh-part-year-precedence.test.ts::pa-reciprocity: a PA-to-Ohio mover whose last PA-period paycheck is paid three days after the move"
+    testRefs:
+      - "tests/engine/state/pa-oh-part-year-precedence.test.ts::pa-residency-sources: the 2026 Ohio-to-PA mover whose Ohio-period paycheck is paid after the July 1 move"
+  - line: "guided-2b-2025"
+    description: "Guided 2025 entry of the Ohio resident's PA withholding refund (2B)"
+    formula: |
+      In 2025 the refund proof is the PA-40 reciprocity packet; the Ohio IT
+      1040 needs none. Entered in the PA reciprocity panel (W-2 with OH and PA
+      rows, so "zero or one state row" is No; PA Box 17 1074.50; refund
+      requested; W-2 copy, statement of Ohio residence and Ohio IT 1040 copy
+      references; one Ohio-resident employee segment), confirmed, saved through
+      the guided flow storage, reopened and bound by the guided builder:
+      PA-40 nonresident 1a 0, tax 0, line 13 1075, overpayment 1075 refunded,
+      not filing eligible. Same W-2 on the Ohio IT 1040: tax 522, withholding
+      600, refund 78. The 2026 Ohio side is guided-intake in
+      oh-pa-reciprocal-withholding-refund.yaml.
+    testRef: "tests/apps/web/oh-resident-pa-refund-2025-guided.test.tsx::enters, confirms, saves, reopens and calculates the 2025 Ohio resident PA withholding refund (2B)"
+  - line: "paper-2b-2025"
+    description: "Private PA-40 refund claim of an Ohio resident whose PA employer withheld PA tax (2B, 2025)"
+    reference: "PA-40 IN 2025 page 11, Resident of a Reciprocal State Filing for a Refund (2025_pa-40in.pdf sha256 e8996504a4302a65055e697ba6301a3e41a411a4802645a5fc5f653f7538c172)"
+    formula: |
+      PA-40 IN 2025 page 11 (verbatim): "If you are a resident of a reciprocal
+      state working in Pennsylvania and your employer withheld PA income tax,
+      you may request a refund of the PA tax. You report zero taxable
+      compensation on Line 1a, and the PA tax withheld on Line 13. You must
+      submit a legible photocopy of your Form W-2, a copy of the resident
+      income tax return that you filed with your resident state (without the
+      supporting forms and schedules), and a statement explaining that you are
+      a resident of a reciprocal state."
+      Hand-derived for the fictional W-2 (Box 1 35,000; Box 15 row 1 OH
+      35,000/600.00; row 2 PA 35,000/1,074.50): N oval, school district
+      99999; lines 1a, 1c, 9, 11, 12 = 0; line 13 = 1,074.50 -> 1,075 (whole
+      dollar, half up); line 24 1,075; line 25 0; line 28 0; line 29 1,075;
+      line 30 1,075 refund. The W-2 photocopy is in the packet; the filed Ohio
+      return copy and the statement of Ohio residence are listed for the
+      taxpayer to add (the product cannot produce the filed return). The
+      Copy B reader reads the home-state row only for that state's confirmed
+      reciprocal claim, in either printed order. Rejections: a printed Ohio
+      row that differs from the confirmed row; a claim that is not a
+      full-year nonresident's single W-2 fully excluded with complete refund
+      support (for example refund not requested).
+    testRef: "tests/apps/web/pa-private-reciprocal-refund-paper.test.ts::prints the Ohio resident's PA-40 refund claim: line 1a 0, line 13 the PA withholding, lines 29 and 30 the refund, the N oval"
+  - line: "guided-2b-grouped-amount"
+    description: "The 2B PA withholding is accepted as the currency field displays it after blur"
+    formula: |
+      Found by the 2B browser journey: the PA reciprocity panel's currency
+      field shows 1074.50 as 1,074.50 after blur, and confirmation refused it
+      ("actual nonnegative monetary amount is missing or invalid"), so no PA
+      withholding of $1,000 or more could be confirmed through the UI. The
+      guided confirm now ungroups it with ungroupGuidedSourceAmount, as the PA
+      residency panel already does for payroll amounts; the stored value is
+      1074.50.
+    testRef: "tests/apps/web/oh-resident-pa-refund-2025-guided.test.tsx::accepts the PA withholding as the currency field displays it after blur (1,074.50)"
+  - line: "browser-1b-2025"
+    description: "Browser journey: PA resident's Ohio refund records (1B) through the ordinary UI"
+    formula: |
+      Seeded with current fictional originals only (W-2 PA row 60,000.25/0 and
+      OH row 60,000.25/2,000.60, PA residency, PA facts, completion records
+      unconfirmed and without the Ohio refund packet). In the browser at
+      1280px and 390px: add the Ohio refund records, enter them (withholding
+      typed 2,000.60; refund 2,001; line 14 deduction 60,000), confirm,
+      confirm completion; the PA summary shows tax $1,842 and $1,919 due
+      (pair-1b-2025); Review shows the PA card; reload and reopen keep the
+      saved records identical.
+    testRef: "apps/web/tests/pa-oh-reciprocal-1b-refund.spec.ts::enters the Ohio refund records, confirms, reviews, saves and reopens"
+  - line: "browser-2b-2025"
+    description: "Browser journey: Ohio resident's PA reciprocity refund proof (2B) through the ordinary UI"
+    formula: |
+      Seeded with current fictional originals only (W-2 OH row 35,000/600 and
+      PA row 35,000/1,074.50, unconfirmed nonresident residency records, PA
+      facts and completion, no reciprocity proof). In the browser at 1280px
+      and 390px: add the reciprocity proof, enter the covered original,
+      support documents and employee segment, confirm both packets; the PA
+      summary shows $1,075 (line 13 and refund, pair-2b-2025); Review shows
+      the PA card; reload and reopen keep both packets identical.
+    testRef: "apps/web/tests/pa-oh-reciprocal-2b-refund.spec.ts::enters the PA reciprocity refund proof, confirms, reviews, saves and reopens"
+  - line: "recovery-2025"
+    description: "Encrypted backup, wipe and restore of one saved return per state lane, self-host and hosted adapters"
+    formula: |
+      docs/self-hosting.md (Back up this return / Restore an encrypted backup):
+      the backup holds the workspace, the guided answers and the original
+      document bytes, AES-256-GCM under a PBKDF2 passphrase key, and restores
+      as a new local return. For each cohort, through the self-host (browser
+      storage) and hosted (account and revision draft, account-scoped document
+      cache, sanitized shell) adapters: back up, wipe the device, refuse a wrong
+      passphrase with nothing written, restore on a new device, reopen, and
+      recalculate. Expected amounts are the cohort's own hand-derived values:
+      (a) PA inbound mover, two W-2s in either entry order: PA tax 737,
+      withheld 737; self-host papers 1a 24000, 12 737, 13 737, 28 0.
+      (b) Ohio New York nonresident: review packet prints NY, 14040, .8000,
+      1497, 1198, 299, 350, 51. (c) SD 100 Hillsdale LSD 0302 earned income
+      .0125: 80,000 x 1.25% = 1,000, withheld 1,100, refund 100. (d) PA local
+      Cheltenham: 30,000 x 1.5% = 450, withheld 475, refund 25. (e) 1B: PA tax
+      1842, due 1919; Ohio refund 2001. 2B: PA refund 1075; self-host papers
+      1a 0, 13/29/30 1075. Every restored original has the same SHA-256.
+      The hosted shell renames documents, so the private paper path cannot
+      select a hosted Copy B (characterized, reported).
+    testRef: "tests/apps/web/state-cohort-encrypted-recovery.test.ts::(a) PA inbound mover with two W-2s restores the same return (NY W-2 entered first: %s)"
+    testRefs:
+      - "tests/apps/web/state-cohort-encrypted-recovery.test.ts::(b) Ohio New York nonresident restores the same IT 1040 and IT NRC review packet"
+      - "tests/apps/web/state-cohort-encrypted-recovery.test.ts::(c) Ohio school-district SD 100 cohort restores the same Ohio and school-district amounts"
+      - "tests/apps/web/state-cohort-encrypted-recovery.test.ts::(d) PA local Cheltenham return from the guided section restores the same Act 32 final return"
+      - "tests/apps/web/state-cohort-encrypted-recovery.test.ts::(e) 1B pair: the PA-40 and the Ohio nonresident refund return restore to the same amounts"
+      - "tests/apps/web/state-cohort-encrypted-recovery.test.ts::(e) 2B: the Ohio resident PA-40 refund claim restores the same return and the uploaded W-2"
+      - "tests/apps/web/state-cohort-encrypted-recovery.test.ts::hosted: the private paper path cannot select an uploaded Copy B from the hosted shell"
