@@ -6,6 +6,7 @@ import { deleteCachedWorkspaceDocumentFiles } from "@/lib/workspace-document-fil
 import { inspectPennsylvaniaW2PaperOriginal } from "@/lib/uploaded-document-detection";
 import { printedRows } from "../../pdf/printed-page-text";
 import { ohioId, paId, preparedWorkspace, reciprocalW2 } from "../../fixtures/pa-oh-reciprocal-paper";
+import { atOneInstant, withUnfinishedLocalEITDraft } from "./pa-private-paper-sources";
 
 it("reads the reciprocal home-state row only for that state's refund claim, in either printed order", async () => {
   const ohioFirst = (await reciprocalW2()).file, paFirst = (await reciprocalW2("600.00", true)).file;
@@ -46,6 +47,20 @@ it("prints the Ohio resident's PA-40 refund claim: line 1a 0, line 13 the PA wit
     expect(second.filter(item => item.str.trim() === "1075")).toHaveLength(4);
   } finally {
     await deleteCachedWorkspaceDocumentFiles(prepared.cacheWorkspaceId);
+  }
+});
+
+// Spec: state/pa-ordinary-w2-private-paper.yaml#paper-ignores-local-eit-draft. An unfinished local EIT draft leaves the packet unchanged.
+it("prints the identical Ohio resident refund packet with an unfinished local EIT draft", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedWorkspace("private-pa-reciprocal-local-draft");
+  try {
+    const [none, unfinished] = await atOneInstant(async () => [await prepareSavedPennsylvaniaW2PaperPacket(prepared),
+      await prepareSavedPennsylvaniaW2PaperPacket(withUnfinishedLocalEITDraft(prepared))]);
+    expect(none.lines).toMatchObject({ "13": "1075", "30": "1075" });
+    expect(unfinished).toEqual(none);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }
 });
 

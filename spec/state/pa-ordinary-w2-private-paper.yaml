@@ -252,6 +252,30 @@ lines:
       - "tests/apps/web/pa-private-bank-interest-paper.test.ts::holds two bank statements at the identified federal bank-interest step"
       - "tests/apps/web/pa-private-bank-interest-paper.test.ts::keeps the 2026 wage and bank interest Pennsylvania return unprinted"
       - "tests/apps/web/pa-private-bank-interest-paper.test.ts::serves the official 2025 Schedule A blank to the private paper panel and no 2026 Schedule A"
+  - line: "paper-ignores-local-eit-draft"
+    description: "An unfinished or confirmed PA local EIT draft never changes or holds the private PA-40 paper packet"
+    formula: |
+      spec/state/pa-local-eit-final-return.yaml#guided-interview: local edits do
+      not invalidate the PA-40 records, and the PA-40 never reads the local
+      records (guided-interview-flow.ts strips paLocalEITSources from the PA-40
+      dependencies). The preview leaves the local draft out before building the
+      state originals (guided-preview-compute.ts); the paper packet now does the
+      same, so buildGuidedPALocalEITSources cannot throw a held local draft into
+      the PA-40 packet. The review export's local review page is unchanged.
+      Independent reviewer D3: the two-W-2 Scranton resident (1a 57420, 12 1763,
+      13 1762) with an unfinished local draft (only a source reference) threw
+      "answer whether you made local estimated payments ..." and printed no PA-40.
+      Packets prepared at one instant (pdf-lib stamps the save time) are equal
+      field for field and byte for byte with no local draft, an unfinished one
+      and, for the Harrisburg W-2 (Box 18 35,000.00, Box 19 700.00 = 2% of
+      Harrisburg City 220401), a confirmed one. The interest, Schedule C and
+      Ohio-resident refund packets go through the same function.
+    testRef: "tests/apps/web/pa-private-w2-paper-packet.test.ts::prints the identical PA-40 packet with no, an unfinished or a confirmed local EIT draft"
+    testRefs:
+      - "tests/apps/web/pa-private-two-w2-paper.test.ts::prints the identical resident two W-2 packet with an unfinished local EIT draft"
+      - "tests/apps/web/pa-private-bank-interest-paper.test.ts::prints the identical bank interest and Schedule A packet with an unfinished local EIT draft"
+      - "tests/apps/web/pa-private-schedule-c-paper.test.ts::prints the identical Schedule C packet with an unfinished local EIT draft"
+      - "tests/apps/web/pa-private-reciprocal-refund-paper.test.ts::prints the identical Ohio resident refund packet with an unfinished local EIT draft"
   - line: "treasury-interest-schedule-a-line-7"
     description: "A full-year resident's U.S. Treasury interest (Form 1099-INT Box 3) goes on PA Schedule A Lines 1 and 7 and stays off PA-40 Line 2"
     formula: |

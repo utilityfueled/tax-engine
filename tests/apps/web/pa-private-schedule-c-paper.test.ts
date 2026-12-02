@@ -23,7 +23,7 @@ import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-intervie
 import { fictionalBusinessSources } from "../../fixtures/pa-ordinary-business-sources";
 import { paOrdinaryReturnFixture } from "../../fixtures/pa-ordinary-return";
 import { printedRows } from "../../pdf/printed-page-text";
-import { blankTemplate, drawOriginalW2, enterGuidedW2, needed, page1Line, page2Line, paperPrint, printedAt, saveAndReopen, type FictionalW2 } from "./pa-private-paper-sources";
+import { blankTemplate, drawOriginalW2, enterGuidedW2, needed, page1Line, page2Line, paperPrint, printedAt, saveAndReopen, atOneInstant, withUnfinishedLocalEITDraft, type FictionalW2 } from "./pa-private-paper-sources";
 
 const reading = { street: "418 Fictional Penn St", city: "Reading", state: "PA", zip: "19601" };
 const w2: FictionalW2 = { employer: "Synthetic Nittany Instruments", ein: "25-0000111", employerAddress: "1 Fictional Research Dr, Reading PA 19601",
@@ -145,6 +145,20 @@ it("prints the resident's PA-40 Line 4 and PA Schedule C for the W-2 and busines
     }
     expect(text).not.toMatch(/REVIEW|NOT FOR FILING/u);
     expect(Object.keys(QUALIFIED_FILING_SCENARIOS)).toHaveLength(0);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
+});
+
+// Spec: state/pa-ordinary-w2-private-paper.yaml#paper-ignores-local-eit-draft. An unfinished local EIT draft leaves the packet unchanged.
+it("prints the identical Schedule C packet with an unfinished local EIT draft", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedBusiness({ receipts: "6250.40", supplies: "1040.45", due: "160" });
+  try {
+    const [none, unfinished] = await atOneInstant(async () => [await prepareSavedPennsylvaniaW2PaperPacket(prepared),
+      await prepareSavedPennsylvaniaW2PaperPacket(withUnfinishedLocalEITDraft(prepared))]);
+    expect(none.scheduleC).toEqual(expected.scheduleC);
+    expect(unfinished).toEqual(none);
   } finally {
     await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }
