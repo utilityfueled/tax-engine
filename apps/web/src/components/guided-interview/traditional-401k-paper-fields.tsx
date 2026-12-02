@@ -2,7 +2,7 @@
 
 import type { GuidedTraditional401kDraft } from "@/lib/guided-traditional-401k-paper";
 import { BooleanFact, TextFact } from "./fact-fields";
-import { CurrencyField } from "./currency-field";
+import { CurrencyField } from "./source-currency-field";
 
 export function Traditional401kPaperFields({ value = {}, onChange }: {
   value?: GuidedTraditional401kDraft;
