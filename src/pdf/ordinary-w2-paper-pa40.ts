@@ -39,8 +39,33 @@ export interface PennsylvaniaPaperW2Original {
   federalWithholding: string;
   stateWages: string;
   stateWithholding: string;
-  /** Box 5, when the inspected original prints Medicare wages above PA wages. */
+  /** Box 5 as printed ("0" when blank, for a FICA-exempt employee). */
   medicareWages?: string;
+  /** A second Box 15-17 row printed on the original (for example a commuter's home-state row). */
+  otherStateRows?: Array<{ state: string; employerStateId: string; wages: string; withheld: string }>;
+  /** Box 18-20 rows printed on the original; they do not change PA-40 line 1a (PA-40 IN 2025 page 10). */
+  localRows?: Array<{ wages: string; withheld: string; name: string }>;
+}
+
+const upper = (value: string) => value.trim().replace(/\s+/gu, " ").toUpperCase();
+
+/**
+ * The confirmed non-PA state rows and local rows must be exactly the rows printed on the original W-2 (adversarial review
+ * items 2 and 3). The PA local EIT return reads the same local rows.
+ */
+function otherRowsMatch(original: PennsylvaniaPaperW2Original, stateRows: ReadonlyArray<{ state: string; employerStateIDStatus: string; employerStateID: string; wages: string; withheld: string }>,
+  localRows: ReadonlyArray<{ localityNameStatus: string; localityName: string; wages: string; withheld: string }>) {
+  const printedStates = original.otherStateRows ?? [], printedLocals = original.localRows ?? [];
+  const amounts = (a: string, b: string) => sourceAmountPattern.test(a) && sourceAmountPattern.test(b) && d(a).eq(b);
+  return stateRows.length === printedStates.length && stateRows.every((row, index) => {
+    const printed = printedStates[index];
+    return printed !== undefined && row.state === printed.state && amounts(printed.wages, row.wages) && amounts(printed.withheld, row.withheld)
+      && (row.employerStateIDStatus === "reported" ? row.employerStateID === printed.employerStateId : printed.employerStateId === "");
+  }) && localRows.length === printedLocals.length && localRows.every((row, index) => {
+    const printed = printedLocals[index];
+    return printed !== undefined && amounts(printed.wages, row.wages) && amounts(printed.withheld, row.withheld)
+      && (row.localityNameStatus === "reported" ? upper(row.localityName) === upper(printed.name) : printed.name === "");
+  });
 }
 
 /** One confirmed original W-2. A W-2 without a Pennsylvania row has no inspected PA original. */
@@ -65,12 +90,16 @@ function outOfStateW2Reason(residence: PaperResidency, index: number, state: str
   const home = payroll.map(period => domicilePeriods.find(row => row.state !== "PA" && row.from <= period.serviceFrom
     && period.serviceThrough <= row.through && row.from <= period.paidOn && period.paidOn <= row.through));
   const pa = domicilePeriods.find(row => row.state === "PA");
-  if (status !== "part_year" || !twoW2s || !pa || !payroll.length || home.some(row => !row)
+  // A full-year nonresident (PA-40 IN 2025 pages 6 and 42) reports only PA-source income, so a W-2 for work outside PA
+  // with no PA services is listed at $0.00 (adversarial review item 4).
+  const nonresident = status === "nonresident" && !pa;
+  if ((status !== "part_year" && !nonresident) || !twoW2s || (!pa && !nonresident) || !payroll.length || home.some(row => !row)
     || payroll.some(period => !d(period.paServicesCompensation).isZero())) {
-    throw new Error("An out-of-state W-2 is printed here only for a part-year resident's employer that paid for work outside Pennsylvania while domiciled outside Pennsylvania.");
+    throw new Error("An out-of-state W-2 is printed here only for work outside Pennsylvania while domiciled outside Pennsylvania, with no Pennsylvania services.");
   }
   const from = payroll.map(period => period.serviceFrom).sort()[0] ?? "", through = payroll.map(period => period.serviceThrough).sort().at(-1) ?? "";
   const domicile = home[0]?.state ?? state;
+  if (!pa) return `NOT PA COMPENSATION: paid for work outside Pennsylvania from ${printedDate(from)} to ${printedDate(through)} while a nonresident domiciled in ${domicile}. A nonresident reports only PA-source income (PA-40 IN pages 6 and 42).`;
   const move = through < pa.from ? `before the ${printedDate(pa.from)} move into Pennsylvania` : `after the ${printedDate(pa.through)} end of Pennsylvania residence`;
   return `NOT PA COMPENSATION: paid for work outside Pennsylvania from ${printedDate(from)} to ${printedDate(through)} while domiciled in ${domicile}, ${move}. A part-year resident reports only PA-source income for the time not a PA resident (PA-40 IN page 42).`;
 }
@@ -153,8 +182,10 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   const statementRows = input.w2s.map((w2: PaperW2, index) => {
     const { original } = statements[index] ?? { original: null };
     const stateSources = w2.stateLocalSources;
-    const [row] = stateSources?.stateRows ?? [];
-    if (!stateSources || stateSources.stateRows.length !== 1 || stateSources.localRows.length || !row) {
+    const rows = stateSources?.stateRows ?? [];
+    const paRows = rows.filter(stateRow => stateRow.state === "PA");
+    const row = paRows[0] ?? (rows.length === 1 ? rows[0] : undefined);
+    if (!stateSources || !row || paRows.length > 1 || rows.length > 2 || (row.state !== "PA" && stateSources.localRows.length)) {
       throw new Error("The printed W-2 state wages and withholding must match the confirmed Pennsylvania row exactly.");
     }
     if (row.state !== "PA") {
@@ -171,8 +202,8 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
     }
     // PA-40 W-2 RW instructions (09-25): the worksheet is required when Box 5 exceeds Box 16 and the
     // W-2 itself cannot reconcile the difference. Box 1 below Box 16 is explained by Box 12 deferrals.
-    const box5 = d(w2.medicareWages), box16 = d(w2.stateWages ?? "0");
-    if (box16.gt(box5)) throw new Error("This W-2's Pennsylvania wages exceed its Medicare wages. Reconcile it with the employer before preparing these papers.");
+    // Box 5 below Box 16 (for example a FICA-exempt employee) needs nothing more: line 1a uses Box 16 (PA-40 IN 2025 page 10).
+    const box5 = d(w2.medicareWages), box16 = d(row.wages);
     if (box5.gt(box16)) {
       const status = residence.residency.status;
       // Out-of-state services while domiciled outside Pennsylvania are not PA compensation (PA-40 IN page 42).
@@ -190,7 +221,8 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
       || ![original.wages, original.federalWithholding, original.stateWages, original.stateWithholding].every(value => sourceAmountPattern.test(value))
       || !d(original.wages).eq(w2.wages) || !d(original.medicareWages ?? original.stateWages).eq(w2.medicareWages)
       || !d(original.stateWages).eq(box16) || !d(original.federalWithholding).eq(w2.federalWithheld)
-      || !d(original.stateWages).eq(row.wages) || !d(original.stateWithholding).eq(row.withheld)) {
+      || !d(original.stateWages).eq(row.wages) || !d(original.stateWithholding).eq(row.withheld)
+      || !otherRowsMatch(original, rows.filter(stateRow => stateRow.state !== "PA"), stateSources.localRows)) {
       throw new Error("The printed W-2 state wages and withholding must match the confirmed Pennsylvania row exactly.");
     }
     return { w2, state: "PA", paWages: d(original.stateWages), paWithheld: d(original.stateWithholding),

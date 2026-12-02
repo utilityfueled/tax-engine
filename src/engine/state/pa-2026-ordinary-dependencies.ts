@@ -270,7 +270,7 @@ export function calculatePA2026OrdinaryDependencies(input:TaxYearInput,p:PAOrdin
   // W-2 compensation and every W-2 with a PA row shows PA withholding, an employer's under-withholding is a plain
   // balance due with no estimate or underpayment interest dependency (adversarial review item 5). A W-2 with no PA
   // withholding stays on the separate small-balance estimate method, and PA payment receipts keep their own method.
-  && !(income.compensation.gt(0) && income.totalOrdinaryPATaxableIncome.eq(income.compensation) && everyPAW2Withheld(input)
+  && !(income.reportedCompensation.gt(0) && income.totalOrdinaryPATaxableIncome.eq(income.reportedCompensation) && everyPAW2Withheld(input)
    && p.facts.payments.rows.length === 0)) {
   fail('reported PA withholding must cover fresh PA tax without an unsourced interest dependency');
  }
