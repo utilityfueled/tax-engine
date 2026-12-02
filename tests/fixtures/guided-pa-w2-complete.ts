@@ -13,7 +13,8 @@ import { snapshotPAOrdinaryReturnOriginals } from '@/engine/state/pa-ordinary-re
 import { startCompleteInterview, completePersonalInfo, completeW2Entry } from '../guided-interview/complete-facts';
 import { paOrdinaryReturnFixture } from './pa-ordinary-return';
 
-export function guidedPAW2Complete(stateCode: 'NY' | 'PA') {
+/** `local` adds one printed W-2 local row (Boxes 18-20) for the Act 32 guided section; omitted, the W-2 prints none. */
+export function guidedPAW2Complete(stateCode: 'NY' | 'PA', local?: { locality: string; wages: string; withheld: string }) {
   const template = paOrdinaryReturnFixture();
   const state = startCompleteInterview({ filingStatus: 'single', incomeTypes: ['w2-wages'], lifeEvents: [], stateCode: 'PA' });
   state.sectionData['personal-info'] = { ...structuredClone(completePersonalInfo), addressLine1: '42 Fictional PA Road', city: 'Pittsburgh', state: 'PA', zip: '15213' };
@@ -24,6 +25,7 @@ export function guidedPAW2Complete(stateCode: 'NY' | 'PA') {
     box10DependentCareBenefits: '0', box12CodeD: '0', box12CodeE: '0', box12CodeF: '0', box12CodeG: '0',
     box12CodeH: '0', box12CodeS: '0', box12CodeAA: '0', box12CodeBB: '0', box12CodeEE: '0', box12CodeT: '0', box12CodeW: '0',
     stateTaxReporting: 'single' as const, state: stateCode, stateWages: '30000', stateWithheld: '123.45',
+    ...(local ? { localWages: local.wages, localTaxWithheld: local.withheld, localityName: local.locality } : {}),
   };
   state.sectionData['income-w2'] = { entries: [entry] };
   const raw = buildTaxInputFromGuidedData(state);
@@ -33,9 +35,10 @@ export function guidedPAW2Complete(stateCode: 'NY' | 'PA') {
     sourceTaxYear: 2025, sourceReference: `Fictional complete ${stateCode} W2 all pages`, sourceFactsConfirmed: true,
     owner: { accountHolder: 'primary' }, currentUncorrectedNonvoidOriginalConfirmed: true,
     allOriginalBoxesKnownConfirmed: true, singleOriginalWithoutContinuationConfirmed: true, allOriginalPagesAndCopiesCheckedConfirmed: true,
-    stateReporting: 'single', localReporting: 'none', legacyScalarProjection: 'first_entered_rows',
+    stateReporting: 'single', localReporting: local ? 'single' : 'none', legacyScalarProjection: 'first_entered_rows',
     stateRows: [{ printedRow: 1, sourceReference: `Fictional printed ${stateCode} Boxes15-17`, state: stateCode,
-      employerStateIDStatus: 'reported', employerStateID: 'Fictional state payroll identifier', wages: '30000', withheld: '123.45' }], localRows: [],
+      employerStateIDStatus: 'reported', employerStateID: 'Fictional state payroll identifier', wages: '30000', withheld: '123.45' }],
+    localRows: local ? [{ printedRow: 1, sourceReference: 'Fictional printed Boxes18-20', localityNameStatus: 'reported', localityName: local.locality, wages: local.wages, withheld: local.withheld }] : [],
   });
   state.sectionData['income-w2'] = { entries: [{ ...entry, stateLocalSources: w2Sources }] };
   const actual = buildTaxInputFromGuidedData(state);
@@ -81,6 +84,8 @@ export function guidedPAW2Complete(stateCode: 'NY' | 'PA') {
       jurisdictions: [{ ...owner, completeThroughDate: '2026-03-01', taxPaid: stateCode === 'NY' ? '1000' : '0', incomeTaxWithheld: stateCode === 'NY' ? '123.45' : '0' }],
       ...(stateCode === 'NY' ? { residentCreditSources: creditSources } : {}),
     },
+    ...(local ? { local: { status: 'separate_return_required', sourceReference: 'Fictional resident and work local obligation records', allResidentAndWorkJurisdictionsReviewedConfirmed: true,
+      jurisdictions: [{ name: local.locality, sourceReference: 'Fictional printed W-2 Box 20 locality', returnRequired: true }] } } : {}),
   }, facts);
   state.sectionData['state-return'] = { stateEstimatedPayments: [], additionalStateWithholding: '', paResidencySources: residency, paOrdinaryReturnFacts: facts, paOrdinaryReturnCompletionSources: completion };
   return { state, input: current, facts, completion, creditSources };

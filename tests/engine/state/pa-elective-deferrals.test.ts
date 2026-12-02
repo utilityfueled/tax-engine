@@ -7,7 +7,7 @@ import { paMoverNonresidentFixture, paResidentBaseFixture, rebindPAMover } from 
 afterEach(() => vi.useRealTimers());
 
 type Fixture = ReturnType<typeof paMoverNonresidentFixture>;
-type Box12 = 'box12CodeD' | 'box12CodeE' | 'box12CodeG' | 'box12CodeH' | 'box12CodeAA' | 'box12CodeBB' | 'box12CodeW';
+type Box12 = 'box12CodeD' | 'box12CodeE' | 'box12CodeG' | 'box12CodeH' | 'box12CodeAA' | 'box12CodeBB' | 'box12CodeDD' | 'box12CodeW';
 
 function compose(f: Fixture) {
   const year = f.input.taxpayer.taxYear;
@@ -75,13 +75,16 @@ it.each([
   }
 });
 
-// Code DD is the cost of employer health coverage and "is not taxable" (2026 General Instructions for Forms W-2 and
-// W-3, box 12 code DD). The W-2 source model has no DD field, so a W-2 showing DD is entered without it and its
-// amount cannot reach PA compensation; an unmodeled DD key is refused as an unsupported source fact.
-it('PA ordinary carries no code DD amount and refuses an unmodeled DD key', () => {
-  expect(Object.keys(W2Schema.shape)).not.toContain('box12CodeDD');
-  const f = paResidentBaseFixture(2025);
-  Object.assign(f.input.w2s[0], { box12CodeDD: '9000.00' });
-  rebindPAMover(f);
-  expect(() => compose(f)).toThrow(/original source shape contains missing or unsupported facts/);
+// Code DD is the cost of employer-sponsored health coverage, reported for information only and "not taxable" (2026
+// General Instructions for Forms W-2 and W-3, box 12 code DD). It is never PA compensation: 72 P.S. 7301(d)(vi), quoted
+// in the PA PIT Guide Gross Compensation chapter, says compensation "shall not mean or include ... payments made by
+// employers ... including payments made pursuant to a cafeteria plan qualifying under section 125 ... for employee
+// benefit programs covering hospitalization, sickness, disability or death". DD is outside Boxes 1, 5 and 16, so PA
+// compensation, tax and the payroll reconciliation are exactly what they are without it: 80,120 x 3.07% -> 2,460.
+it.each([2025, 2026] as const)('PA ordinary carries a code DD health coverage amount without changing PA compensation for %s', year => {
+  const baseline = compose(withBoxes(paResidentBaseFixture(year), { box1: '80000.00', box5: '80000.00', box16: '80000.00', withheld: '2460.00', code: 'box12CodeAA', amount: '0' }));
+  const pa = compose(withBoxes(paResidentBaseFixture(year), { box1: '80000.00', box5: '80000.00', box16: '80000.00', withheld: '2460.00', code: 'box12CodeDD', amount: '9123.45' }));
+  expect([pa.pa40.compensation, pa.pa40.taxLiability, pa.pa40.stateWithholding].map(v => v.toFixed())).toEqual(['80000', '2460', '2460']);
+  expect(pa.pa40.compensation.toFixed()).toBe(baseline.pa40.compensation.toFixed());
+  expect(W2Schema.shape.box12CodeDD.parse('9123.45')).toBe('9123.45');
 });

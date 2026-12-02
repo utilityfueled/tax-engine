@@ -80,7 +80,8 @@ export async function prepareSavedPennsylvaniaW2PaperPacket(args: {
   }
   const [first, second] = statements;
   if (!first) throw new Error("This Pennsylvania packet needs the confirmed original W-2 in the current workspace.");
-  if (!first.original) throw new Error("Use the complete printed W-2 with its single Pennsylvania wages and withholding row.");
+  // Either entered W-2 may be the one without a Pennsylvania row (for example a mover's earlier out-of-state job).
+  if (!statements.some(statement => statement.original)) throw new Error("Use the complete printed W-2 with its single Pennsylvania wages and withholding row.");
   return preparePennsylvaniaW2PaperPacket({ input, paper, observedThrough, occupation: confirmed.occupation, original: first.original, template,
     wageStatement: first.wageStatement, wageStatementSha256: first.wageStatementSha256, ...(second ? { secondW2: second } : {}),
     ...(args.w2rwTemplate ? { w2rwTemplate: Uint8Array.from(args.w2rwTemplate) } : {}),

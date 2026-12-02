@@ -22,6 +22,7 @@ import { PAReciprocityDetails } from "./pa-reciprocity-details";
 import { PAOrdinaryReturnDetails } from "./pa-ordinary-return-details";
 import { PAOrdinaryReturnCompletionDetails } from "./pa-ordinary-return-completion-details";
 import { PA2026OrdinaryDraftReview } from "./pa-2026-ordinary-draft-review";
+import { PALocalEITDetails } from "./pa-local-eit-details";
 import { Ohio2026OrdinaryEmploymentDetails } from "./ohio-2026-ordinary-employment-details";
 import { RetroShell } from "@/components/retro-shell";
 import type { GuidedPreviewMetrics } from "@/lib/guided-interview-bridge";
@@ -330,6 +331,8 @@ export function SectionStateReturn({
           <PAOrdinaryReturnCompletionDetails currentWorkspaceId={currentWorkspaceId} originalInput={ordinaryOriginalInput ?? null} ordinaryFacts={current.paOrdinaryReturnFacts} data={current.paOrdinaryReturnCompletionSources}
             onChange={paOrdinaryReturnCompletionSources => onDataChange({ ...current, paOrdinaryReturnCompletionSources })} />
           {taxYear === 2026 && <PA2026OrdinaryDraftReview originalInput={ordinaryOriginalInput ?? null} data={current} />}
+          <PALocalEITDetails originalInput={originalInput ?? null} taxYear={taxYear} data={current.paLocalEITSources} preview={stateMetrics?.paLocalEIT}
+            onChange={paLocalEITSources => onDataChange({ ...current, paLocalEITSources })} />
         </>}
 
         {stateCode === "OH" && <OhioInterestDetails data={current.ohioInterestAllocation} onChange={ohioInterestAllocation => onDataChange({ ...current, ohioInterestAllocation })} />}

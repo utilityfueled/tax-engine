@@ -12,10 +12,17 @@ import { blankTemplate, paperPrint, saveAndReopen } from "./pa-private-paper-sou
 // family has a positive federal EIC, so the Working Pennsylvanians Tax Credit applies and the department needs the
 // filed federal Form 1040. The identified federal joint paper step admits at most one child and refuses a child whose
 // EIC is not phased out, so the federal return and with it the private PA-40 J, Schedule SP and 1040 copy are held.
+// Main's joint step (1f23af3d, a4a5174a) now admits one or two qualifying children, but only once wages reach the 2025
+// joint EIC completed phase-out ($57,554 one child, $64,430 two); there is no joint EIC path. These SP families sit far
+// below it, so they stop at "Review the EIC when income falls below the annual filing-status limit."
 const children = [
   { firstName: "Avery", lastName: "River", ssn: "345-67-8910", dateOfBirth: "2017-04-07" },
   { firstName: "Rowan", lastName: "River", ssn: "345-67-8911", dateOfBirth: "2019-09-12" },
 ];
+
+const childFacts = (relationship: "Son" | "Daughter") => ({ sourceReference: `Fictional family records (${relationship})`, relationship,
+  sharedUsHomeConfirmed: true, dependencyTestsConfirmed: true, noForm8862Required: true, fullTimeStudent: false, permanentlyDisabled: false,
+  ordinaryWagesAndChildCreditOnly: true });
 
 function marriedFamily(count: 1 | 2, wages: string) {
   const state = ordinaryW2Interview(2025);
@@ -40,15 +47,14 @@ function marriedFamily(count: 1 | 2, wages: string) {
     spouseCampaignFund: false, spouseMainHome: true, spouseIpPin: false, spouseDigitalAssets: false, spouseWorkAuthorized: null,
     // A count other than one child skips the child facts, so the wages-only answer is what the joint step reads.
     onlyWagesConfirmed: count === 1 ? undefined : true,
-    child: { sourceReference: "Fictional family records", relationship: "Daughter" as const, sharedUsHomeConfirmed: true, dependencyTestsConfirmed: true,
-      noForm8862Required: true, fullTimeStudent: false, permanentlyDisabled: false, ordinaryWagesAndChildCreditOnly: true } } };
+    child: childFacts("Daughter"), ...(count === 2 ? { secondChild: childFacts("Son") } : {}) } };
   return { state, draft };
 }
 
 const shapes = {
   "two-child Schedule SP 50 percent": { count: 2, wages: "33124.60",
-    message: "Check About You and deductions for a single adult under 65, no dependents and the ordinary standard deduction." },
-  "one-child EIC below the phase-out": { count: 1, wages: "33124.60", message: "Review the one-child EIC when income falls below the annual filing-status limit." },
+    message: "Review the EIC when income falls below the annual filing-status limit." },
+  "one-child EIC below the phase-out": { count: 1, wages: "33124.60", message: "Review the EIC when income falls below the annual filing-status limit." },
 } as const;
 
 it.each(Object.keys(shapes))("holds the married joint %s return at the identified federal joint paper step", async name => {

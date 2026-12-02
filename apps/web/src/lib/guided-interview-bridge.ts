@@ -1301,9 +1301,15 @@ export interface SchoolDistrictPreviewMetrics {
   withholding:string;estimatedPayments:string;priorCredit:string;totalPayments:string;overpayment:string;
   outgoingCarryforward:string;refund:string;amountOwed:string;
 }
+/** Spec: state/pa-local-eit-final-return.yaml#guided-interview. Display-only Act 32 figures per municipality, or the hold. */
+export type PALocalEITPreviewMetrics =
+  | { status: 'held'; message: string }
+  | { status: 'calculated'; taxYear: number; provisional: boolean; returns: Array<{ psdCode: string; municipality: string; collector: string | null;
+      from: string; through: string; earnedIncome: string; tax: string; withholding: string; totalPayments: string; refund: string; creditNextYear: string; taxDue: string }> };
 export interface SingleStatePreviewMetrics {
   kind?: 'single-return';
   schoolDistrict?:SchoolDistrictPreviewMetrics;
+  paLocalEIT?: PALocalEITPreviewMetrics;
   stateCode: string;
   stateName: string;
   stateTax: string;
