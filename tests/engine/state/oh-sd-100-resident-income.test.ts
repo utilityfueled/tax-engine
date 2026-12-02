@@ -100,6 +100,15 @@ it("OH SD resident income handles actual full-year and zero-resident calendars",
   expect([actualZero.line29, actualZero.line30, actualZero.line31, actualZero.line32, actualZero.line33].map(v => v.toString())).toEqual(["0", "0", "0", "0", "0"]);
 });
 
+it("OH SD resident income truncates the residency factor to four places like the Department calculator", () => {
+  // Department calculator results (tax year 2025): 153 days .4191, 243 days .6657, 2 days .0054, 364 days .9972.
+  const factor = (through: string, from: string) => calculateOhioSDResidentIncome({ ...exampleInput, wages: { owner: "primary", method: "prorated", annualAmount: "0", specificIdentification: "unavailable" },
+    selfEmployment: { owner: "spouse", method: "prorated", annualAmount: "0", specificIdentification: "unavailable" }, magiComponents: [],
+    residency: exampleInput.residency.map(owner => ({ owner: owner.owner, periods: from === "2025-01-01" ? [{ from, through: "2025-12-31", districtCode: "3907" }]
+      : [{ from: "2025-01-01", through, districtCode: "9999" }, { from, through: "2025-12-31", districtCode: "3907" }] })) }).residencyFactor.toFixed(4);
+  expect([factor("2025-07-31", "2025-08-01"), factor("2025-05-02", "2025-05-03"), factor("2025-12-29", "2025-12-30"), factor("2025-01-01", "2025-01-02")]).toEqual(["0.4191", "0.6657", "0.0054", "0.9972"]);
+});
+
 it("OH SD resident income gives a one-day actual factor before monetary proration", () => {
   const input = { ...exampleInput, wages: { owner: "primary", method: "prorated", annualAmount: "100000", specificIdentification: "unavailable" }, selfEmployment: { owner: "spouse", method: "prorated", annualAmount: "0", specificIdentification: "unavailable" }, magiComponents: [], residency: exampleInput.residency.map(owner => ({ owner: owner.owner, periods: [
     { from: "2025-01-01", through: "2025-12-30", districtCode: "9999" },

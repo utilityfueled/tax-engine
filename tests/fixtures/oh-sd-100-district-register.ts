@@ -59,3 +59,31 @@ export const woosterToTalawanda = () => ohioInStateMoveFixture({ prior: wooster,
   withheldFor: { code: '0909', locality: 'TALAWANDA CSD 0909' }, withheld: '600' });
 export const hillsdaleToTalawanda = () => ohioInStateMoveFixture({ prior: hillsdale, current: talawanda, through: '2025-07-31',
   withheldFor: { code: '0302', locality: 'HILLSDALE LSD 0302' }, withheld: '1000' });
+
+/** Semi-monthly pay dates (the 15th and the last day of each month) of a 365-day year. */
+export function semiMonthlyPayDates(year = 2025): string[] {
+  const dates: string[] = [];
+  for (let month = 0; month < 12; month += 1) {
+    const last = new Date(Date.UTC(year, month + 1, 0)).toISOString().slice(0, 10);
+    dates.push(`${year}-${String(month + 1).padStart(2, '0')}-15`, last);
+  }
+  return dates;
+}
+/** Spec: state/oh-sd-100-district-register.yaml#in-ohio-move-specific-payroll. Replaces the move's
+ * proration confirmation with every dated pay check of the W-2s (fictional originals). */
+export function withSpecificPayroll(input: SchoolDistrictFixtureInput, checks: ReadonlyArray<{ paidOn: string; grossWages: string; w2Index?: number }>): SchoolDistrictFixtureInput {
+  const move: unknown = Reflect.get(input.ohioSchoolDistrict, 'inOhioMove');
+  const priorHome = move !== null && typeof move === 'object' ? Reflect.get(move, 'priorHome') : undefined;
+  if (priorHome === undefined) throw new Error('Fictional move originals missing');
+  Object.assign(input.ohioSchoolDistrict, { inOhioMove: {
+    method: 'specific_payroll', sourceReference: 'PRIVATE-ACTUAL-MOVE-AND-PAY-RECORDS', allOriginalPayrollIncludedConfirmed: true, priorHome,
+    payrollOriginals: checks.map((check, index) => {
+      const w2 = input.w2s[check.w2Index ?? 0];
+      if (!w2) throw new Error('Fictional pay check W-2 missing');
+      return { sourceReference: `PRIVATE-PAY-STUB-${index + 1}`, payrollId: `PRIVATE-PAYROLL-${index + 1}`, w2Index: check.w2Index ?? 0,
+        employer: { name: w2.employer.name, ein: w2.employer.ein }, paidOn: check.paidOn, grossWages: check.grossWages };
+    }),
+  } });
+  bindSchoolDistrictFixture(input);
+  return input;
+}

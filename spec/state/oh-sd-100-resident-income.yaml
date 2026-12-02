@@ -24,9 +24,15 @@ lines:
       Married-filing-jointly returns require spouse complete calendar and
       identical actual daily district timeline. Different joint timelines remain
       unavailable pending separate official method. W2locality proves no residence.
-      Selected actual district cannot9999. Factor=roundHalfUp(residentDays/365,4).
-      Do not accept a caller residency factor. Preserve inputs unchanged.
-    testRef: "tests/engine/state/oh-sd-100-resident-income.test.ts::OH SD resident income derives actual owner residency without factor override"
+      Selected actual district cannot9999. Factor=truncate(residentDays/365,4): the
+      Department's residency calculator (tax.ohio.gov/SDresidency, which the 2025 SD 100
+      page 1 and booklet p.57 point to; its result is the "Residency factor to enter on
+      your Schedule of School District Residency") shows 153 days 0.4191, 243 days 0.6657,
+      2 days 0.0054, 364 days 0.9972; the 2025 and 2024 fillable SD 100 factor scripts
+      floor to four places; the 2024 booklet p.60 example prints 214/366 as 0.5846 (rounding
+      would give 0.5847). No published sentence states a rounding rule and no Department
+      source rounds. Do not accept a caller residency factor. Preserve inputs unchanged.
+    testRef: "tests/engine/state/oh-sd-100-resident-income.test.ts::OH SD resident income truncates the residency factor to four places like the Department calculator"
   - line: "29-30"
     description: "Amount-specific resident compensation and net SE"
     formula: |
