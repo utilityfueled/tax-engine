@@ -227,8 +227,13 @@ lines:
       Hand-derived: resident Box 1 77,000.00 + 3,000.00 = 80,000.00, with 120 interest
       80,120 x 3.07% = 2,459.684 -> 2,460; PA-to-NC mover 29,500.00 + 2,000.00 =
       31,500.00, x 3.07% = 967.05 -> 967; DE commuter 42,000.00 + 3,000.00 = 45,000.00,
-      x 3.07% = 1,381.50 -> 1,382. Private paper for a deferral W-2 holds at the
-      identified federal paper step, which refuses any Box 12 amount.
+      x 3.07% = 1,381.50 -> 1,382. Private paper builds on the federal traditional
+      401(k) intake (federal/ordinary-w2-traditional-401k.yaml): without the confirmed
+      traditional non-SIMPLE plan record it holds at the identified federal step; with
+      it the PA-40 prints Box 16 while Form 1040 line 1a keeps Box 1. NY commuter Box 1
+      49,000.00 + 3,000.00 = Box 16 52,000.00 -> PA 1a 52000, tax 1596, no W-2 RW;
+      Form 1040 1a 49000. Inbound mover Box 1 51,000.00 + 3,000.00 = Box 5 54,000.00,
+      Box 16 24,000.00 -> W-2 RW line 2 3000 in A and B, finish 54000/24000/24000.
     irsRef: "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf; https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation; https://www.irs.gov/instructions/iw2w3"
     testRef: "tests/engine/state/pa-elective-deferrals.test.ts::PA ordinary %s return counts a Box 12 %s elective deferral as compensation for %s"
     testRefs:
@@ -238,4 +243,6 @@ lines:
       - "tests/engine/state/pa-elective-deferrals.test.ts::PA ordinary holds a code H deferral treated as if it were outside Box 1"
       - "tests/engine/state/pa-elective-deferrals.test.ts::PA ordinary holds %s"
       - "tests/engine/state/pa-elective-deferrals.test.ts::PA ordinary carries no code DD amount and refuses an unmodeled DD key"
-      - "tests/apps/web/pa-private-w2-paper-residency.test.ts::holds a 401k deferral W-2 at the identified federal paper step"
+      - "tests/apps/web/pa-private-w2-paper-residency.test.ts::holds a 401k deferral W-2 at the identified federal paper step without the plan record"
+      - "tests/apps/web/pa-private-w2-paper-residency.test.ts::prints Box 16 with the 401k deferral on the private PA-40 for a nonresident commuter after a save and reopen"
+      - "tests/apps/web/pa-private-w2-paper-residency.test.ts::prints the W-2 Reconciliation Worksheet with the 401k addition for a mover"

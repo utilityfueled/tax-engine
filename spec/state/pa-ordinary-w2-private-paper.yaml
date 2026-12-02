@@ -111,7 +111,7 @@ lines:
     testRefs:
       - "tests/apps/web/pa-private-w2-paper-residency.test.ts::holds a W-2 Reconciliation Worksheet whose rounded columns do not reach Box 16"
       - "tests/apps/web/pa-private-w2-paper-residency.test.ts::holds a part-year W-2 needing the W-2 Reconciliation Worksheet when its official template is missing"
-      - "tests/apps/web/pa-private-w2-paper-residency.test.ts::holds a 401k deferral W-2 at the identified federal paper step"
+      - "tests/apps/web/pa-private-w2-paper-residency.test.ts::holds a 401k deferral W-2 at the identified federal paper step without the plan record"
       - "tests/apps/web/pa-private-w2-paper-residency.test.ts::holds contradictory residency and school district records on the private PA-40"
   - line: "timely-balance-and-refund"
     description: "Print a timely balance due paid separately through myPATH, or an overpayment allocated to refund and 2026 credit"

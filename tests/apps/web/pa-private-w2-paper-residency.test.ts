@@ -7,7 +7,8 @@ import { PDFDocument, PDFName, StandardFonts } from "pdf-lib";
 import { expect, it } from "vitest";
 import { buildGuidedW2SourceContext, buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
 import { loadGuidedFlowState, saveGuidedFlowState } from "@/lib/guided-interview-flow";
-import { confirmGuidedFederalOrdinaryPaperDraft } from "@/lib/guided-federal-ordinary-paper-sources";
+import { confirmGuidedFederalOrdinaryPaperDraft, prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
+import { calculateOrdinaryW2Form1040 } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { confirmGuidedPAOrdinaryReturnFacts } from "@/lib/guided-pa-ordinary-return-facts";
 import { confirmGuidedPAOrdinaryReturnCompletionSources } from "@/lib/guided-pa-ordinary-return-completion";
 import { confirmGuidedPAResidencySources } from "@/lib/guided-pa-residency-facts";
@@ -63,6 +64,8 @@ interface Settlement {
   box17?: string;
   /** A W-2 whose Box 1, Box 5 and Box 16 differ, with Box 12 code D and the payroll that explains it. */
   w2?: { box1: string; box5: string; box16: string; box12D: string; payroll: PayrollRow[] };
+  /** Codex's traditional 401(k) plan-record facts for the identified federal paper draft. */
+  traditional401k?: boolean;
   remaining?: { status: "expected_payment"; date: string; amountAppliedToTax: string; sourceReference: string };
   disposition?: { kind: "allocation"; sourceReference: string; refundRequested: string; nextYearCreditRequested: string; donations: Array<{ code: string; amount: string }> };
 }
@@ -112,6 +115,8 @@ async function preparedWorkspace(shape: keyof typeof w2Amounts, homeStateTaxPaid
   await cacheWorkspaceDocumentFiles(workspace.id, [{ documentId, file }]);
   state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
     ...ordinaryW2PaperFacts(2025), occupation: "Office clerk", copyBDelivery: "uploaded-original", copyBDocumentId: documentId,
+    ...(settlement.traditional401k ? { traditional401k: { plan: "traditional-non-simple-401k" as const, planSourceReference: "Fictional annual 401(k) plan statement",
+      totalElectiveDeferrals: box.box12D, onlyPlanConfirmed: true, noExcessOrCorrectiveDistributionsConfirmed: true } } : {}),
   }, { documentId, sha256: bytesToHex(sha256(contents)) });
   const wires = new Map<string, string>();
   const storage = { getItem: (key: string) => wires.get(key) ?? null, setItem: (key: string, value: string) => wires.set(key, value),
@@ -335,11 +340,50 @@ it("holds a W-2 Reconciliation Worksheet whose rounded columns do not reach Box 
   expect(() => reconcilePAW2({ ...w2, box12CodeD: "0" }, new Decimal("30000.00"))).toThrow(/do not reconcile/);
 });
 
-// Box 12 code D (Box 1 below Box 5 = Box 16) is PA compensation, but the identified federal paper path these
-// papers depend on still holds W-2 Box 12 amounts, so the packet stops there with that message.
-it("holds a 401k deferral W-2 at the identified federal paper step", async () => {
-  await expect(preparedWorkspace("nonresident-ny", undefined, { w2: {
-    box1: "49000.00", box5: "52000.00", box16: "52000.00", box12D: "3000.00", payroll: [{ sourceReference: "Fictional full-year PA worksite payroll",
-      paidOn: "2025-12-31", serviceFrom: "2025-01-01", serviceThrough: "2025-12-31", grossCompensation: "52000.00", paServicesCompensation: "52000.00", outsidePAServicesCompensation: "0" }],
-  } })).rejects.toThrow(/separate return path for W-2 tips, benefits or other reportable payroll adjustments/);
+// Box 12 code D is PA compensation (PA-40 IN 2025 page 12, "Contributions"), so PA-40 line 1a comes from Box 16
+// (Box 1 plus the deferral) while the federal return keeps Box 1. The federal paper step admits the deferral only
+// with Codex's confirmed traditional non-SIMPLE 401(k) plan record (federal/ordinary-w2-traditional-401k.yaml).
+const commuterDeferralW2 = {
+  box1: "49000.00", box5: "52000.00", box16: "52000.00", box12D: "3000.00", payroll: [{ sourceReference: "Fictional full-year PA worksite payroll",
+    paidOn: "2025-12-31", serviceFrom: "2025-01-01", serviceThrough: "2025-12-31", grossCompensation: "52000.00", paServicesCompensation: "52000.00", outsidePAServicesCompensation: "0" }],
+};
+
+it("holds a 401k deferral W-2 at the identified federal paper step without the plan record", async () => {
+  await expect(preparedWorkspace("nonresident-ny", undefined, { w2: commuterDeferralW2 }))
+    .rejects.toThrow(/Review the plan type, annual deferrals and corrections on the employer plan record/);
+});
+
+// NY commuter: Box 1 49,000.00 + code D 3,000.00 = Box 5 = Box 16 52,000.00. PA-40 1a 52000; 52,000 x 3.07% =
+// 1,596.40 -> 1,596; withheld 1,596.40 -> 1,596. Box 5 equals Box 16, so no W-2 RW (IN25 page 11 item 6).
+it("prints Box 16 with the 401k deferral on the private PA-40 for a nonresident commuter after a save and reopen", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedWorkspace("nonresident-ny", undefined, { w2: commuterDeferralW2, traditional401k: true });
+  try {
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket(prepared);
+    expect(packet.lines).toMatchObject({ "1a": "52000", "9": "52000", "12": "1596", "13": "1596", "24": "1596", "28": "0", "29": "0" });
+    expect(packet.w2rw).toBeUndefined();
+    // The federal return from the same reopened interview keeps Box 1 on Form 1040 line 1a.
+    const federal = prepareGuidedFederalOrdinaryPaperReturn(prepared.state);
+    if (!federal) throw new Error("federal paper inputs expected");
+    expect(calculateOrdinaryW2Form1040(federal.sources, federal.workpaper, prepared.observedThrough).lines["1a"]).toBe("49000");
+    expect((await PDFDocument.load(packet.pa40)).getPageCount()).toBe(2);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
+});
+
+// Inbound mover with a 401(k): Box 1 51,000.00 + code D 3,000.00 = Box 5 54,000.00; NY payroll 30,000 before the
+// move; Box 16 24,000.00. W-2 RW: start A 51000, C 54000; line 2 (401(k)) 3000 in A and B; line 19a 30000 in B
+// and C; finish A 54000, B 51,000 + 3,000 - 30,000 = 24000, C 54,000 - 30,000 = 24000. PA-40 1a 24000; 12 737.
+it("prints the W-2 Reconciliation Worksheet with the 401k addition for a mover", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedWorkspace("inbound", undefined, { w2: { ...moverW2, box1: "51000.00", box12D: "3000.00" }, traditional401k: true });
+  try {
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket(prepared);
+    expect(packet.lines).toMatchObject({ "1a": "24000", "12": "737", "13": "737", "29": "0" });
+    expect(packet.w2rw).toEqual({ startA: "51000", startC: "54000", additions: "3000", outsidePA: "30000", finishA: "54000", finishB: "24000", finishC: "24000" });
+    expect((await PDFDocument.load(packet.pa40)).getPageCount()).toBe(3);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
 });
