@@ -3,15 +3,16 @@
 import { hasJointWagePaperFacts, prepareGuidedJointWageReturn } from "@/lib/guided-joint-wage-paper";
 import { hasTwoEmployerPaperFacts, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
 import { hasGuidedBankInterestPaperFacts } from "@/lib/guided-bank-interest-paper";
+import { hasGuidedUnemploymentPaperFacts } from "@/lib/guided-unemployment-paper";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
 import { useMemo } from "react";
 import type { GuidedFlowState } from "@/lib/guided-interview-flow";
 import {
-  canCollectGuidedFederalOrdinaryPaperSources,
+  prepareGuidedFederalUnemploymentReturn, canCollectGuidedFederalOrdinaryPaperSources,
   prepareGuidedFederalBankInterestReturn, prepareGuidedFederalOrdinaryPaperReturn, hasGuidedEducatorPaperFacts, prepareGuidedFederalEducatorPaperReturn,
 } from "@/lib/guided-federal-ordinary-paper-sources";
-import { calculateJointOrdinaryWageForm1040, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { calculateOrdinaryW2WithUnemployment, calculateJointOrdinaryWageForm1040, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
 
 export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlowState; workspace: ReturnWorkspaceRecord }) {
@@ -32,8 +33,9 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
     }
     const educator = hasGuidedEducatorPaperFacts(state);
     const bank = hasGuidedBankInterestPaperFacts(state);
-    const inputs = bank ? prepareGuidedFederalBankInterestReturn(state) : educator ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
-    if (!inputs) return { message: bank ? "Confirm your W-2, bank Form 1099-INT and federal paper return details in the guided interview." : educator
+    const government = hasGuidedUnemploymentPaperFacts(state);
+    const inputs = government ? prepareGuidedFederalUnemploymentReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : educator ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
+    if (!inputs) return { message: government ? "Confirm your W-2, government Form 1099-G and federal paper return details in the guided interview." : bank ? "Confirm your W-2, bank Form 1099-INT and federal paper return details in the guided interview." : educator
       ? "Confirm your W-2, educator worksheet and federal paper return details in the guided interview."
       : "Confirm your W-2 and federal paper return details in the guided interview." };
     if (!workspaceMatchesOrdinaryW2Original(workspace, inputs.paper)) {
@@ -41,9 +43,10 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
     }
     try {
       const observedThrough = currentLocalCivilDate();
-      const result = bank ? calculateOrdinaryW2WithBankInterest(inputs.sources, inputs.workpaper, observedThrough) : educator ? calculateOrdinaryW2Form1040WithEducatorExpense(inputs.sources, inputs.workpaper, observedThrough).form1040
+      const result = government ? calculateOrdinaryW2WithUnemployment(inputs.sources, inputs.workpaper, observedThrough).form1040
+        : bank ? calculateOrdinaryW2WithBankInterest(inputs.sources, inputs.workpaper, observedThrough) : educator ? calculateOrdinaryW2Form1040WithEducatorExpense(inputs.sources, inputs.workpaper, observedThrough).form1040
         : calculateOrdinaryW2Form1040(inputs.sources, inputs.workpaper, observedThrough);
-      return { result, educator, bank, delivery: inputs.paper.originalW2.copyBDelivery };
+      return { result, educator, bank, government, delivery: inputs.paper.originalW2.copyBDelivery };
     } catch {
       return { message: "Your confirmed facts require a calculation beyond the single-W-2 paper return." };
     }
@@ -59,6 +62,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
           <p>{annualHold ? "Estimated amounts using the draft 2026 IRS tax table." : "Amounts using the final 2025 IRS tax table."}</p>
           <dl className="fact-list">
             <div><dt>Wages · line 1a</dt><dd>${lines["1a"]}</dd></div>
+            {summary.government && <div><dt>Unemployment compensation · Schedule 1 line 7 and Form 1040 line 8</dt><dd>${lines["8"]}</dd></div>}
             {summary.bank && <>
               <div><dt>Taxable bank interest · line 2b</dt><dd>${lines["2b"]}</dd></div>
               <div><dt>Adjusted gross income · line 11b</dt><dd>${lines["11b"]}</dd></div>
@@ -66,6 +70,10 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
             {summary.educator && <div><dt>Educator expenses · Schedule 1 line 26 and Form 1040 line 10</dt><dd>${lines["10"]}</dd></div>}
             <div><dt>Tax · line 16</dt><dd>${lines["16"]}</dd></div>
             <div><dt>Federal withholding · line 25a</dt><dd>${lines["25a"]}</dd></div>
+            {summary.government && <>
+              <div><dt>Form 1099-G withholding · line 25b</dt><dd>${lines["25b"]}</dd></div>
+              <div><dt>Total withholding · line 25d</dt><dd>${lines["25d"]}</dd></div>
+            </>}
             {lines["34"] ? <div><dt>Overpayment · line 34</dt><dd>${lines["34"]}</dd></div>
               : <div><dt>Amount due · line 37</dt><dd>${lines["37"] ?? "0"}</dd></div>}
           </dl>
