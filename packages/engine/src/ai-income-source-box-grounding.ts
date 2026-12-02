@@ -7,9 +7,50 @@ const ssaBoxes: Readonly<Record<string, string>> = Object.freeze({
 });
 const printedNumber = String.raw`(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?`;
 const printedAmount = new RegExp(String.raw`^(?:\s+|[.:=]\s+)(\(\s*\$?\s*${printedNumber}\s*\)|[-+]?\s*\$?\s*${printedNumber})\s*[.;]?\s*$`);
-/** Finite explicit numbered-box text only; unsupported SSA layouts fail closed. */
+// These two proposal names are the federal W-2 fields used by the income extractor.
+const w2FederalFields = {
+  wages: { box: "1", caption: "wages(?:, tips, other compensation)?" },
+  withholding: { box: "2", caption: "federal (?:income tax withheld|withholding)" },
+} as const;
+const horizontal = String.raw`[ \t]*`;
+const delimiter = String.raw`(?=$|[;\r\n]|\.(?:\s|$)|,?\s*box\s*\d)`;
+const w2Amount = String.raw`(\(\s*\$?\s*${printedNumber}\s*\)|[-+]?\$?${horizontal}${printedNumber})`;
+const otherExplicitForm = /\b(?:Form\s+\d{3,5}|(?:SSA|RRB)-(?:1099(?:-R)?|1042S)|109[89]-[A-Z0-9]+|1042-S|5498-[A-Z0-9]+|(?:109[89]|5498|392[12])(?=\s+(?:box|form)\b))\b/i;
+
+function validateW2FederalField(sourceText: string, field: "wages" | "withholding", kind: string, value: string, quote: string): void {
+  const identities = [...sourceText.matchAll(/(?<![\w-])W[-‐‑–]?2(?:C|G)?(?![\w-])/gi)];
+  if (!identities.length) return;
+  function fail(): never { throw new Error("W-2 proposal lacks an unambiguous matching federal source box."); }
+  if (kind !== "money" || identities.length !== 1 || !/^W[-‐‑–]?2$/i.test(identities[0][0]) || otherExplicitForm.test(sourceText)) fail();
+
+  const { box, caption } = w2FederalFields[field];
+  const markers = [...sourceText.matchAll(new RegExp(String.raw`\bbox[ \t]*${box}\b`, "gi"))];
+  const headerEnd = identities[0].index + identities[0][0].length;
+  // In the multi-state layout only a labeled federal row can establish wages.
+  const federalLabels = field === "wages"
+    ? [...sourceText.slice(headerEnd).matchAll(/(?:^[ \t:]*|[;\n][ \t]*)(federal wages)\b/gi)]
+    : [];
+  if (markers.length + federalLabels.length !== 1) fail();
+  const federalLabel = federalLabels[0];
+  const start = federalLabel
+    ? headerEnd + federalLabel.index + federalLabel[0].length - federalLabel[1].length
+    : markers[0].index;
+  if (start < headerEnd) fail();
+  const label = federalLabel ? "federal wages" : String.raw`box[ \t]*${box}(?:${horizontal}:?${horizontal}(?:${caption}))?`;
+  const cell = new RegExp(String.raw`^${label}\b${horizontal}[:=]?${horizontal}${w2Amount}${horizontal}${delimiter}`, "i")
+    .exec(sourceText.slice(start));
+  if (!cell || !quote.includes(cell[0].trimEnd())) fail();
+  const printed = cell[1];
+  const plain = printed.replace(/[$,()\s]/g, "");
+  if (!new Money(printed.startsWith("(") ? `-${plain}` : plain).eq(value)) fail();
+}
+
+/** Check source field identities before a proposed value reaches the interview. */
 export function validateIncomeSourceBox(sourceText: string, field: string, kind: "money" | "date" | "text", value: string, sourceQuote: string): void {
-  if (!/\bSSA-1099\b/i.test(sourceText)) return;
+  if (!/\bSSA-1099\b/i.test(sourceText)) {
+    if (field === "wages" || field === "withholding") validateW2FederalField(sourceText, field, kind, value, sourceQuote);
+    return;
+  }
   function fail(): never { throw new Error("Known SSA-1099 fact lacks an unambiguous matching source box."); }
   const wanted = ssaBoxes[field];
   if (kind !== "money") {
