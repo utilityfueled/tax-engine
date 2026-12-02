@@ -1,0 +1,22 @@
+form: "Form 1040 and Schedule 1-A for single W-2 employee with qualified FLSA overtime"
+taxYear: 2026
+irsReference: "https://www.irs.gov/instructions/i1040gi"
+notes: |
+  Final 2025 Schedule 1-A SHA256 64f97b38ff4218e2f188fd55a8aab7043556687487c82bbefe0b6dd1a956ecd4.
+  Final 2026 Schedule 1-A blank SHA256 d9fa8bcd087b92d10cad7be644b7369e18ecd719d9524f5b0849d2a9a2840b54.
+  Use the final 2025 instructions, IRS Notice 2025-69 and General Instructions for Forms W-2/W-3 (2026).
+  The 2026 annual Form 1040 instructions and ordinary income tax table remain provisional.
+lines:
+  - line: "Schedule 1-A Part I lines 1–3"
+    description: "MAGI begins with federal AGI"
+    formula: "Line 1 = Form 1040 line 11b. Limited sole-job originals confirm zero Puerto Rico, Form 2555 and Form 4563 exclusions. Lines 2a–2e: zero. Line 3 = line 1 plus line 2e."
+    testRef: "tests/apps/web/ordinary-w2-qualified-overtime.test.ts::reconciles qualified premium to the employer, dated annual evidence and W-2"
+  - line: "2025 Schedule 1-A lines 14a–21, 38; 2026 lines 16–27, 44"
+    description: "Only the employer-stated FLSA premium above the regular rate is deductible"
+    formula: "For 2025 use a separately identified employer payroll statement of the FLSA premium included in W-2 box 1 under the transition rules. For 2026 require that qualified premium equal W-2 box 12 code TT and identify the actual employer and EIN on line 16a. No unreported compensation or other sources. Combine W-2 and zero nonemployee amounts, limit to $12,500, then reduce by $100 for each complete $1,000 of MAGI above $150,000, down to zero. The wage-plus-overtime packet requires wages within the current documented AMT-safe range. Part VI is the allowed deduction."
+    irsRef: "https://www.irs.gov/pub/irs-drop/n-25-69.pdf"
+    testRef: "tests/apps/web/ordinary-w2-qualified-overtime.test.ts::reconciles qualified premium to the employer, dated annual evidence and W-2"
+  - line: "Form 1040 13b (2025), 13a (2026), 14–16, 24, 25a and 34–35a"
+    description: "Additional deduction, tax, withholding and refund on identified paper forms"
+    formula: "Wages and AGI include the entire $35,000 of pay. Add a $1,000 substantiated premium deduction to the standard deduction, leaving $18,250 taxable in 2025 or $17,900 provisional in 2026. At $2,000 withheld the annual income-tax table gives $1,955 and a $45 refund for 2025 or $1,903 and a $97 provisional refund for 2026. After reopening reconcile the original W-2 and payroll evidence and require a fresh local refund election."
+    testRef: "tests/apps/web/ordinary-w2-qualified-overtime.test.ts::prints the annual overtime schedule, taxable income, tax and refund after reopening"

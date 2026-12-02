@@ -19,6 +19,7 @@ import { Traditional401kWorkpaperSchema, verifyOrdinaryW2TraditionalDeferral } f
 import { calculateForm8880, saverCreditRateAtIncome } from "./form-8880.js";
 import { checkOrdinaryW2MinimumTax, OrdinaryW2MinimumTaxSchema } from "./ordinary-w2-minimum-tax.js";
 import { calculateForm8959 } from "./form-8959.js";
+import { calculateOrdinaryOvertimeDeduction, OrdinaryOvertimeWorksheet, OvertimePayrollProof } from "./ordinary-w2-qualified-overtime.js";
 import { ChildlessEicPaperSources, calculateOrdinaryChildlessEic } from "./ordinary-w2-childless-eic.js";
 import { calculateStandardDeduction } from "./standard-deduction.js";
 import { w2FederalEconomicIdentity } from "./w2-state-local.js";
@@ -178,6 +179,7 @@ export type OrdinaryW2Form1040Workpaper = z.input<typeof ordinaryWageWorkpaper>;
 export type OrdinaryW2EducatorForm1040Sources = z.input<typeof educatorSourcesSchema>;
 export type OrdinaryW2EducatorForm1040Workpaper = z.input<typeof educatorWorkpaperSchema>;
 type OrdinaryW2Form1040Line =
+  | "13a" | "13b"
   | "1a" | "1z" | "2b" | "3a" | "3b" | "8" | "9" | "10" | "11a" | "11b" | "12e" | "14" | "15" | "16" | "17" | "18" | "19" | "20" | "21" | "22" | "23"
   | "24" | "24a" | "24b" | "24c" | "25a" | "25b" | "25c" | "25d" | "26" | "27a" | "28" | "29" | "30" | "31"
   | "32" | "32a" | "32b" | "32c" | "33" | "34" | "35a" | "37";
@@ -436,8 +438,8 @@ function calculateFamilyCredit(sources: z.output<typeof jointFamilySources> | z.
   return { form1040, schedule8812, childRecords };
 }
 
-function hasSpecialPayroll(w2: z.output<typeof ordinaryW2Schema>, traditionalDeferral = false): boolean {
-  return specialW2Boxes.some(box => !(traditionalDeferral && box === "box12CodeD") && w2[box] !== undefined && !originalZero.safeParse(w2[box]).success) ||
+function hasSpecialPayroll(w2: z.output<typeof ordinaryW2Schema>, traditionalDeferral = false, overtime = false): boolean {
+  return specialW2Boxes.some(box => !(overtime && box === "box12CodeTT") && !(traditionalDeferral && box === "box12CodeD") && w2[box] !== undefined && !originalZero.safeParse(w2[box]).success) ||
     Boolean(w2.treasuryTippedOccupationCodes?.length || w2.militaryService);
 }
 
@@ -454,6 +456,28 @@ export function calculateOrdinaryW2Form1040(rawSources: unknown, rawWorkpaper: u
     }
   }
   return projectOrdinaryW2(sources, workpaper.data, observedThrough, { traditionalDeferral: Boolean(traditional401k), minimumTax: workpaper.data.minimumTax });
+}
+
+const overtimeSources = sourcesSchema.extend({ overtimeWorksheet: OrdinaryOvertimeWorksheet });
+const overtimeWorkpaper = workpaperSchema.omit({ noOtherTaxDeductionsCreditsOrPaymentsConfirmed: true })
+  .extend({ overtimePayroll: OvertimePayrollProof });
+
+export function digestOrdinaryOvertimeSources(raw: unknown) {
+  return sourceDigest(overtimeSources.parse(raw));
+}
+
+export function calculateOrdinaryW2WithOvertime(rawSources: unknown, rawWorkpaper: unknown, observedThrough: string) {
+  const sources = overtimeSources.parse(rawSources);
+  const originals = overtimeWorkpaper.parse(rawWorkpaper);
+  if (originals.taxYear === 2025 && originals.originalW2.record.box12CodeTT !== undefined) {
+    throw new Error("Use the employer’s itemized 2025 payroll statement for the qualified overtime amount.");
+  }
+  const overtime = calculateOrdinaryOvertimeDeduction({
+    taxpayer: sources.taxpayer, standardDeductionFacts: sources.standardDeductionFacts,
+    w2s: [sources.w2], schedule1A: sources.overtimeWorksheet,
+  }, originals.overtimePayroll, originals.originalW2.sourceReference, observedThrough);
+  const form1040 = projectOrdinaryW2(sources, originals, observedThrough, { overtime: overtime.schedule1A.totalDeduction });
+  return { form1040, overtime };
 }
 
 const childlessEicSources = sourcesSchema.extend({ eic: ChildlessEicPaperSources });
@@ -544,7 +568,8 @@ function projectOrdinaryW2(
   originals: Pick<z.output<typeof workpaperSchema>, "taxYear" | "canonicalInputSha256" | "fullRefundRequested"> &
     (Pick<z.output<typeof workpaperSchema>, "originalW2"> | Pick<z.output<typeof jointWageWorkpaper>, "originalW2s">),
   observedThrough: string,
-  { educator, bankInterest, dividend, childlessEic = false, traditionalDeferral = false, minimumTax, joint = false, headOfHousehold = false, government }: {
+  { overtime, educator, bankInterest, dividend, childlessEic = false, traditionalDeferral = false, minimumTax, joint = false, headOfHousehold = false, government }: {
+    overtime?: ReturnType<typeof d>;
     educator?: { source: z.output<typeof educatorExpenseSchema>; original: z.output<typeof educatorWorkpaperSchema>["originalEducatorExpense"] };
     dividend?: {ordinary:ReturnType<typeof d>; qualified:ReturnType<typeof d>};
     bankInterest?: ReturnType<typeof d>;
@@ -592,7 +617,7 @@ function projectOrdinaryW2(
         w2FederalEconomicIdentity(w2, taxYear) !== w2FederalEconomicIdentity(originalW2, taxYear)) {
       throw new Error("Form 1040 requires the original W-2 employee, employer, year, and federal boxes to match.");
     }
-    if (hasSpecialPayroll(w2, traditionalDeferral) || hasSpecialPayroll(originalW2, traditionalDeferral)) throw new Error("Form 1040 requires ordinary W-2 boxes and exact original amounts.");
+    if (hasSpecialPayroll(w2, traditionalDeferral, Boolean(overtime)) || hasSpecialPayroll(originalW2, traditionalDeferral, Boolean(overtime))) throw new Error("Form 1040 requires ordinary W-2 boxes and exact original amounts.");
   }
 
   const constants = taxYear === 2025 ? getConstants(taxYear) : FEDERAL_2026_CONSTANTS;
@@ -646,7 +671,8 @@ function projectOrdinaryW2(
   const benefits = roundDollar(government?.taxableUnemployment ?? d(0));
   const totalIncome = reportedWages.plus(reportedInterest).plus(benefits).plus(roundDollar(d(dividend?.ordinary)));
   const agi = totalIncome.minus(adjustment);
-  const taxable = zeroFloor(agi.minus(standard.standardDeduction));
+  const totalDeductions = standard.standardDeduction.plus(overtime ?? 0);
+  const taxable = zeroFloor(agi.minus(totalDeductions));
   const capital = dividend && calculateCapitalGainsTax(taxable, dividend.qualified, d(0), taxpayer.filingStatus, constants);
   const tax = roundDollar(capital?.tax ?? calculateRegularIncomeTax(taxable, taxpayer.filingStatus, constants));
   if (minimumTax) checkOrdinaryW2MinimumTax(taxYear, agi, standard.standardDeduction, tax);
@@ -670,7 +696,8 @@ function projectOrdinaryW2(
       ...(dividend ? { "3a": roundDollar(dividend.qualified).toFixed(), "3b": roundDollar(dividend.ordinary).toFixed() } : {}),
       ...(bankInterest ? { "2b": reportedInterest.toFixed() } : {}), "9": totalIncome.toFixed(),
       "10": adjustment.toFixed(), "11a": agi.toFixed(), "11b": agi.toFixed(),
-      "12e": deduction, "14": deduction, "15": taxable.toFixed(), "16": assessed, "17": "0", "18": assessed,
+      ...(overtime ? { [taxYear === 2025 ? "13b" : "13a"]: overtime.toFixed() } : {}),
+      "12e": deduction, "14": totalDeductions.toFixed(), "15": taxable.toFixed(), "16": assessed, "17": "0", "18": assessed,
       "21": "0", "22": assessed, "23": "0",
       ...(taxYear === 2025 ? { "24": assessed, "32": "0" } : { "24a": assessed, "24b": "0", "24c": assessed, "32a": "0", "32b": "0", "32c": "0" }),
       "25a": payrollPaid.toFixed(), "25b": benefitsPaid.toFixed(), "25c": "0", "25d": paid, "26": "0", "27a": "0", "28": "0", "29": "0", "30": "0", "31": "0",

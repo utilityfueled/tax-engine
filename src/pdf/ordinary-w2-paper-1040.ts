@@ -9,6 +9,8 @@ import { d } from "@/utils/decimal.js";
 import { renderQualifiedDividendWorksheet } from "./ordinary-qualified-dividend-worksheet.js";
 import { calculateOrdinaryW2WithQualifiedDividends } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { renderOrdinaryBankInterestScheduleB } from "./ordinary-bank-interest-schedule-b.js";
+import { calculateOrdinaryW2WithOvertime } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { renderQualifiedOvertimeSchedule1A } from "./ordinary-qualified-overtime-schedule-1a.js";
 import { renderOrdinaryChildlessEicSchedule3A } from "./ordinary-childless-eic-schedule-3a.js";
 import { renderOrdinaryW2SaverCreditAttachments } from "./ordinary-w2-saver-credit-paper.js";
 import { renderOrdinarySchedule1 } from "./single-educator-schedule-1.js";
@@ -59,12 +61,12 @@ const normalized = (value: string) => value.normalize("NFKC").trim().replace(/\s
 const pg = (number: 1 | 2, field: string) => `topmostSubform[0].Page${number}[0].${field}`;
 const annualCells = {
   2025: {
-    "11b": "f2_01", "12e": "f2_02", "14": "f2_05", "15": "f2_06", "16": "f2_08", "18": "f2_10",
+    "11b": "f2_01", "12e": "f2_02", "13b": "f2_04", "14": "f2_05", "15": "f2_06", "16": "f2_08", "18": "f2_10",
     "19": "f2_11", "20": "f2_12", "21": "f2_13", "22": "f2_14", "24": "f2_16", "25a": "f2_17", "25d": "f2_20",
     "32": "f2_28", "33": "f2_29", "34": "f2_30", "35a": "f2_31", "37": "f2_35",
   },
   2026: {
-    "11b": "f2_01", "12e": "f2_02", "14": "f2_06", "15": "f2_07", "16": "f2_09", "18": "f2_11",
+    "11b": "f2_01", "12e": "f2_02", "13a": "f2_03", "14": "f2_06", "15": "f2_07", "16": "f2_09", "18": "f2_11",
     "19": "f2_12", "20": "f2_13", "21": "f2_14", "22": "f2_15", "24a": "f2_17", "24c": "f2_19", "25a": "Line25_ReadOrder[0].f2_20",
     "25d": "f2_23", "32a": "Line31-32_ReadOrder[0].f2_31", "32c": "f2_33", "33": "f2_34", "34": "f2_35", "35a": "f2_36", "37": "f2_40",
   },
@@ -342,6 +344,17 @@ async function schedule1PaperPacket(input: Schedule1PaperInput, calculation: Par
     originalAttachment(paper.originalW2, input.copyB),
   ]);
   return { ...return1040, schedule1, employeeCopyB, copyBDelivery: paper.originalW2.copyBDelivery };
+}
+
+export async function prepareOrdinaryW2OvertimePaperPacket(input: WagePaperFormInput & { schedule1ATemplate: Uint8Array; copyB?: Uint8Array }) {
+  const paper = z.union([uploadedCopyB, separateCopyB]).parse(input.paper);
+  const checked = checkPaperForm(input, paper);
+  const { form1040, overtime } = calculateOrdinaryW2WithOvertime(input.sources, input.workpaper, input.observedThrough);
+  const [return1040, employeeCopyB, schedule1A] = await Promise.all([
+    renderPaperForm(checked, form1040, input.refundElection), originalAttachment(paper.originalW2, input.copyB),
+    renderQualifiedOvertimeSchedule1A(paper.taxYear, input.schedule1ATemplate, [checked.name, paper.lastName].join(" "), paper.ssn, overtime),
+  ]);
+  return { ...return1040, employeeCopyB, schedule1A, copyBDelivery: paper.originalW2.copyBDelivery };
 }
 
 export async function prepareOrdinaryW2ChildlessEicPaperPacket(input: WagePaperFormInput & { schedule3ATemplate?: Uint8Array; copyB?: Uint8Array }) {
