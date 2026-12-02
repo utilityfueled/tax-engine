@@ -210,8 +210,11 @@ lines:
       tests/pdf/pa-schedule-a-2025-trigger.test.ts), so nothing was corrected;
       the paper path reuses that predicate. PA-40 IN page 14: Forms 1099-INT
       need not be submitted. The 1099-INT comes from the identified federal
-      bank-interest step (one statement, Box 1 only, at most $1,500 because
-      larger interest needs federal Schedule B). Line 2 is Schedule A Line 16;
+      bank-interest step (one statement, Box 1 only; above $1,500 that step now
+      attaches the federal Schedule B with the year's Part III answers,
+      2bd588c4, and the PA packet prints unchanged: reviewer taxpayer 6B,
+      3,456.78 -> line 2 3457, 9 62393, 12 1915, 13 1809, 26 106, no PA
+      Schedule A). Two bank statements hold at the federal step. Line 2 is Schedule A Line 16;
       Lines 9 and 11 are Line 1c plus Line 2. Schedule A Line 8 instructions
       (IN page 2): reductions include "interest income earned while a
       nonresident", described as "Non-Residency Period Interest"; that is the
@@ -232,6 +235,7 @@ lines:
     testRef: "tests/apps/web/pa-private-bank-interest-paper.test.ts::prints the %s on the private PA-40 and attaches Schedule A only when required"
     testRefs:
       - "tests/apps/web/pa-private-bank-interest-paper.test.ts::holds a required Schedule A when the official Schedule A template is missing"
+      - "tests/apps/web/pa-private-bank-interest-paper.test.ts::holds two bank statements at the identified federal bank-interest step"
       - "tests/apps/web/pa-private-bank-interest-paper.test.ts::holds U.S. Treasury interest at the PA interest method and the identified federal bank-interest step"
       - "tests/apps/web/pa-private-bank-interest-paper.test.ts::keeps the 2026 wage and bank interest Pennsylvania return unprinted"
       - "tests/apps/web/pa-private-bank-interest-paper.test.ts::serves the official 2025 Schedule A blank to the private paper panel and no 2026 Schedule A"
@@ -283,7 +287,7 @@ lines:
       one child, 64,430 two); it has no joint EIC path, so both families stop at
       "Review the EIC when income falls below the annual filing-status limit.". The saved PA
       packet then rejects, and the paper PA-40 core prints only filing status 1
-      (single). Dependency: a federal joint EIC path below the phase-out and
-      EIC (federal files, outside this lane), then a married PA paper path built
+      (single). Dependency: a federal joint EIC path below the phase-out
+      (federal files, outside this lane), then a married PA paper path built
       on the married engine.
     testRef: "tests/apps/web/pa-private-married-sp-paper.test.ts::holds the married joint %s return at the identified federal joint paper step"
