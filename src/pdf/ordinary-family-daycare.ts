@@ -3,6 +3,7 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import type { calculateOrdinaryDaycare } from "@/engine/forms/ordinary-daycare.js";
 import { d, roundDollar } from "@/utils/decimal.js";
+import { benefitLineNumbers, dependentCareBenefitFields } from "./mappings/form-2441-benefit-fields.js";
 import { flattenForm } from "./flatten-form.js";
 import { SCHEDULE_3_2025_FIELDS } from "./mappings/saver-credit-fields.js";
 import { officialPaperTextWriter } from "./official-paper-text.js";
@@ -42,14 +43,31 @@ export async function renderDaycareAttachments(year: 2025 | 2026, name: string, 
   write(providerTable+providerFields.ein, provider.taxId.replace(/-/gu,""));
   write(providerTable+providerFields.paid, payment);
   form.getForm().getCheckBox(providerTable+providerFields.no).check();
-  const childRow = page+"Table_Line2[0].Row1[0].";
-  for (const [index,value] of [person.firstName,person.lastName,person.taxId.replace(/-/gu,""),payment].entries()) {
-    write(childRow+"f1_"+(index+15)+"[0]",value);
+  const benefits = daycare.calculation.benefits;
+  const remainingLimit = benefits?.lines.find(line => line.line === "29")?.value;
+  const completeCreditPart = !benefits || (remainingLimit !== undefined && remainingLimit.gt(0));
+  if (completeCreditPart) {
+    const childRow = page+"Table_Line2[0].Row1[0].";
+    for (const [index,value] of [person.firstName,person.lastName,person.taxId.replace(/-/gu,""),roundDollar(d(person.qualifiedExpenses)).toFixed()].entries()) {
+      write(childRow+"f1_"+(index+15)+"[0]",value);
+    }
+    for (const [index,line] of ["3","4","5","6","7","8","9a","9b","9c","10","11"].entries()) {
+      const amount = daycare.calculation.lines.find(item => item.line === line)?.value;
+      if (amount === undefined) throw new Error("Complete the care credit worksheet before printing.");
+      write(page+"f1_"+(index+27)+"[0]",line === "8" ? amount.times(100).toFixed() : amount.toFixed());
+    }
   }
-  for (const [index,line] of ["3","4","5","6","7","8","9a","9b","9c","10","11"].entries()) {
-    const amount = daycare.calculation.lines.find(item => item.line === line)?.value;
-    if (amount === undefined) throw new Error("Complete the care credit worksheet before printing.");
-    write(page+"f1_"+(index+27)+"[0]",line === "8" ? amount.times(100).toFixed() : amount.toFixed());
+  if (benefits) {
+    if (benefits.taxYear !== year || !benefits.sourceFactsVerified || benefits.employeeSources.length !== 1 ||
+        benefits.businessSources.length !== 0) throw new Error("Confirm the employee dependent-care plan before printing Form 2441.");
+    const amounts = new Map(benefits.lines.map(line => [line.line, line.value]));
+    form.getForm().getCheckBox(dependentCareBenefitFields.line22No).check();
+    for (const line of benefitLineNumbers) {
+      if (line >= 30 && !completeCreditPart) continue;
+      const amount = amounts.get(String(line));
+      if (amount === undefined) throw new Error(`Complete Form 2441 Part III line ${line} before printing.`);
+      write(dependentCareBenefitFields[`line${line}`], amount.toFixed());
+    }
   }
   const rect = form.getForm().getTextField(providerTable+providerFields.address).acroField.getWidgets()[0]!.getRectangle();
   const font = await form.embedFont(StandardFonts.Helvetica);
@@ -64,9 +82,11 @@ export async function renderDaycareAttachments(year: 2025 | 2026, name: string, 
     if (font.widthOfTextAtSize(value,8) > rect.width-6) throw new Error("The complete provider address does not fit the selected Form 2441.");
     providerPage.drawText(value,{font,size:8,x:rect.x+3,y:rect.y+baseline});
   }
+  const form2441 = await form.save();
+  if (!completeCreditPart) return {form2441};
   writeSchedule(SCHEDULE_3_2025_FIELDS.name,name);
   writeSchedule(SCHEDULE_3_2025_FIELDS.ssn,ssn);
   for (const field of [SCHEDULE_3_2025_FIELDS.line2,SCHEDULE_3_2025_FIELDS.line8]) writeSchedule(field,daycare.calculation.credit.toFixed());
   await flattenForm(schedule.getForm(), {requireCurrentAppearances:true});
-  return { form2441:await form.save(), schedule3:await schedule.save() };
+  return { form2441, schedule3:await schedule.save() };
 }

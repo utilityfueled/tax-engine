@@ -1,0 +1,19 @@
+form: "Form 2441 employee dependent-care benefits filing copy"
+taxYears: [2025, 2026]
+irsReference: "https://www.irs.gov/instructions/i2441"
+references:
+  - "https://www.irs.gov/pub/irs-pdf/f2441.pdf"
+  - "https://www.irs.gov/pub/irs-dft/f2441--dft.pdf"
+scope: "One working head of household, one child, one employer dependent care assistance plan and one eligible care provider. 2025 final control and provisional 2026 draft."
+lines:
+  - line: "1(e), 2(d), 3, 11, 12–31"
+    formula: >-
+      For an employee who paid the provider and received a documented reimbursement, show the entire
+      provider payment in Part I. Print only eligible unreimbursed expenses for the child in Part II.
+      Use the verified Part III results for lines 12 through 31. Mark No on line 22 for the employee-only
+      plan. When line 29 exhausts the expense limit, leave the subsequent lines as directed by the form.
+      Transfer the remaining eligible expense base to Part II line 3, and transfer the resulting credit
+      from line 11 to Schedule 3. Keep Part III blank for a taxpayer who received no benefits.
+    testRef: "tests/pdf/ordinary-daycare-benefits-paper.test.ts::prints the employee benefit reconciliation and the net care credit on the annual official pages"
+    testRefs:
+      - "tests/pdf/ordinary-daycare-benefits-paper.test.ts::stops at line 29 when the dependent care exclusion uses the full credit limit"
