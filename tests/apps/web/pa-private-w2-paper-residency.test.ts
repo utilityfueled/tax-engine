@@ -35,8 +35,8 @@ const w2Amounts: Record<Exclude<PAMoverShape, "nonresident-de">, { wages: string
   "nonresident-ny": { wages: "52000.00", federal: "5000.00", ss: "3224.00", medicare: "754.00", pa: "1596.40", street: "9 Fictional Court", city: "Binghamton", state: "NY", zip: "13901" },
 };
 
-async function originalW2(shape: keyof typeof w2Amounts, boxes: Partial<{ box1: string; box16: string }> = {}) {
-  const a = w2Amounts[shape];
+async function originalW2(shape: keyof typeof w2Amounts, boxes: Partial<{ box1: string; box16: string; box17: string }> = {}) {
+  const a = { ...w2Amounts[shape], ...(boxes.box17 ? { pa: boxes.box17 } : {}) };
   const official = await PDFDocument.load(await readFile(new URL("../../../sample-documents/downloads/irs-w2-2025.pdf", import.meta.url)));
   const doc = await PDFDocument.create();
   const [copyB] = await doc.copyPages(official, [3]);
@@ -55,8 +55,14 @@ async function originalW2(shape: keyof typeof w2Amounts, boxes: Partial<{ box1: 
   return { contents, file: new File([Uint8Array.from(contents)], `Fictional-${shape}-2025-W-2.pdf`, { type: "application/pdf" }) };
 }
 
-async function preparedWorkspace(shape: keyof typeof w2Amounts, homeStateTaxPaid?: string) {
-  const a = w2Amounts[shape];
+interface Settlement {
+  box17?: string;
+  remaining?: { status: "expected_payment"; date: string; amountAppliedToTax: string; sourceReference: string };
+  disposition?: { kind: "allocation"; sourceReference: string; refundRequested: string; nextYearCreditRequested: string; donations: Array<{ code: string; amount: string }> };
+}
+
+async function preparedWorkspace(shape: keyof typeof w2Amounts, homeStateTaxPaid?: string, settlement: Settlement = {}) {
+  const a = { ...w2Amounts[shape], ...(settlement.box17 ? { pa: settlement.box17 } : {}) };
   const state = ordinaryW2Interview(2025);
   state.segmentation.stateCode = "PA";
   const person = needed(state.sectionData["personal-info"]);
@@ -77,6 +83,8 @@ async function preparedWorkspace(shape: keyof typeof w2Amounts, homeStateTaxPaid
   const base = TaxYearInputSchema.parse(needed(buildTaxInputFromGuidedData(state)));
   const { input: fixtureInput, facts, sources } = paMoverNonresidentFixture(shape);
   facts.timing.asOfDate = "2026-04-10";
+  if (settlement.remaining) facts.timing.remainingTaxPayment = settlement.remaining;
+  if (settlement.disposition) facts.disposition = settlement.disposition;
   const paResidencySources = confirmGuidedPAResidencySources(base, fixtureInput.paResidencySources);
   const current = { ...base, paResidencySources };
   const paOrdinaryReturnFacts = confirmGuidedPAOrdinaryReturnFacts(current, facts, person);
@@ -89,8 +97,8 @@ async function preparedWorkspace(shape: keyof typeof w2Amounts, homeStateTaxPaid
   }, paOrdinaryReturnFacts);
   state.sectionData["state-return"] = { stateEstimatedPayments: [], additionalStateWithholding: "", paResidencySources,
     paOrdinaryReturnFacts, paOrdinaryReturnCompletionSources };
-  const { contents, file } = await originalW2(shape);
-  const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord(`private-pa-${shape}`), await prepareUploadableFiles([file]));
+  const { contents, file } = await originalW2(shape, { box17: a.pa });
+  const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord(`private-pa-${shape}-${a.pa}`), await prepareUploadableFiles([file]));
   const { id: documentId } = needed(workspace.documents[0]);
   await cacheWorkspaceDocumentFiles(workspace.id, [{ documentId, file }]);
   state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
@@ -215,6 +223,58 @@ it("holds contradictory residency and school district records on the private PA-
     await expect(prepareSavedPennsylvaniaW2PaperPacket(prepared)).rejects.toThrow(/99999|school district|reconfirm/i);
     Object.assign(residency, { schoolDistrictCode: "99999", schoolDistrictName: "Non-Pennsylvania", status: "resident" });
     await expect(prepareSavedPennsylvaniaW2PaperPacket(prepared)).rejects.toThrow(/residency|reconfirm|contradicts/i);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
+});
+
+const allocation = (refund: string, credit: string, donations: Array<{ code: string; amount: string }> = []) => ({
+  kind: "allocation" as const, sourceReference: "Fictional confirmed overpayment allocation", refundRequested: refund, nextYearCreditRequested: credit, donations,
+});
+const balance = (amount: string) => ({ status: "expected_payment" as const, date: "2026-04-15", amountAppliedToTax: amount, sourceReference: "Fictional planned myPATH payment" });
+
+it.each([
+  // Withholding $600.50 rounds up to $601 on line 13; $737 tax leaves $136 due.
+  ["inbound balance due", "inbound", { box17: "600.50", remaining: balance("136") }, "mypath",
+    { "12": "737", "13": "601", "24": "601", "26": "136", "28": "136" }],
+  // $1,100.00 withheld against $967 tax: $133 overpayment, $100 refund and $33 credit.
+  ["outbound refund and credit", "outbound", { box17: "1100.00", disposition: allocation("100", "33") }, "none",
+    { "12": "967", "13": "1100", "24": "1100", "28": "0", "29": "133", "30": "100", "31": "33" }],
+  // Withholding $1,668.49 rounds down to $1,668; $72 refund.
+  ["nonresident refund", "nonresident-ny", { box17: "1668.49", disposition: allocation("72", "0") }, "none",
+    { "12": "1596", "13": "1668", "24": "1668", "28": "0", "29": "72", "30": "72" }],
+  // A $1 balance needs no payment with the return.
+  ["one-dollar balance", "inbound", { box17: "736.40", remaining: balance("1") }, "none",
+    { "12": "737", "13": "736", "24": "736", "26": "1", "28": "1" }],
+] as const)("prints the %s settlement on the private 2025 PA-40", async (_name, shape, settlement, payment, lines) => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedWorkspace(shape, shape === "nonresident-ny" ? "2510" : undefined, settlement);
+  try {
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket({ ...prepared, paper: { ...prepared.paper, payment } });
+    const comp = expected[shape].comp;
+    expect(packet.lines).toEqual({ "1a": comp, "1c": comp, "9": comp, "11": comp, "25": "0", ...lines });
+    expect(packet.payment).toEqual({ kind: payment, amountDue: lines["28"] });
+    const [second] = await printedRows(packet.pa40, [2]);
+    // Lines 26, 28, 29 and 30 on the official page two.
+    for (const [line, bottom] of [["26", 382], ["28", 340], ["29", 317], ["30", 296]] as const) {
+      const value = (lines as Record<string, string>)[line];
+      if (value) expect(second.filter(({ str, transform: [, , , , x, y] }) => str === value && x >= 420 && x <= 557 && y >= bottom && y < bottom + 20).length).toBeGreaterThanOrEqual(1);
+    }
+    if ("31" in lines) expect(second.some(({ str }) => str === lines["31"])).toBe(true);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
+});
+
+it.each([
+  ["a balance without the separate payment", "inbound", { box17: "600.50", remaining: balance("136") }, "none", /myPATH payment/],
+  ["a refund of one dollar", "inbound", { box17: "737.60", disposition: allocation("1", "0") }, "none", /\$1\.00 or less/],
+  ["a refund donation", "outbound", { box17: "1100.00", disposition: allocation("100", "23", [{ code: "A", amount: "10" }]) }, "none", /Donations/],
+] as const)("holds %s on the private 2025 PA-40", async (_name, shape, settlement, payment, message) => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedWorkspace(shape, undefined, settlement);
+  try {
+    await expect(prepareSavedPennsylvaniaW2PaperPacket({ ...prepared, paper: { ...prepared.paper, payment } })).rejects.toThrow(message);
   } finally {
     await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }

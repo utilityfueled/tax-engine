@@ -88,3 +88,29 @@ lines:
     testRef: "tests/apps/web/pa-private-w2-paper-residency.test.ts::holds a part-year W-2 whose Pennsylvania wages need the W-2 Reconciliation Worksheet"
     testRefs:
       - "tests/apps/web/pa-private-w2-paper-residency.test.ts::holds contradictory residency and school district records on the private PA-40"
+  - line: "timely-balance-and-refund"
+    description: "Print a timely balance due paid separately through myPATH, or an overpayment allocated to refund and 2026 credit"
+    formula: |
+      PA-40 IN pages 23-24 (PA-40 IN 2025, SHA-256
+      e8996504a4302a65055e697ba6301a3e41a411a4802645a5fc5f653f7538c172):
+      Line 26 is Lines 12 and 25 less Line 24 when positive, Line 28 adds
+      Lines 26 and 27, and Line 29 is Line 24 less Lines 12, 25 and 27. Lines
+      30 and 31 split Line 29 between a refund check and a 2026 estimated
+      credit. Withholding is rounded once to whole dollars (50 cents up).
+      Hand-derived: inbound mover with $600.50 withheld prints 13 601, 24 601,
+      26 136 and 28 136 and requires the taxpayer's separate myPATH payment;
+      outbound mover with $1,100.00 withheld prints 29 133, 30 100 and 31 33;
+      NY commuter with $1,668.49 withheld prints 13 1668, 29 72 and 30 72.
+      A balance of $1.00 or less needs no payment with the return (page 24),
+      so $736.40 withheld prints 13 736, 26 1 and 28 1 with no payment. The
+      department does not issue refunds of $1.00 or less, so a $1 refund holds
+      with a message to apply it as a 2026 credit. Refund donations on Lines
+      32-36, a balance without the confirmed separate payment, and late
+      returns with tax due or an overpayment hold. The private paper panel asks
+      for the separate balance payment only when the confirmed remaining
+      payment exceeds $1.
+    testRef: "tests/apps/web/pa-private-w2-paper-residency.test.ts::prints the %s settlement on the private 2025 PA-40"
+    testRefs:
+      - "tests/apps/web/pa-private-w2-paper-residency.test.ts::holds %s on the private 2025 PA-40"
+      - "tests/apps/web/pa-private-w2-paper-copy-balance.test.tsx::asks for the separate myPATH balance payment before preparing the private PA-40"
+      - "tests/apps/web/pa-private-w2-paper-copy-balance.test.tsx::omits the payment confirmation for a one-dollar or no balance"

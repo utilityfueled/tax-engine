@@ -85,7 +85,7 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
     || residence.wages.length !== 1 || residence.employeeSources || input.paReciprocitySources
     || facts.filing.choice !== "S" || facts.filing.claimedAsDependentOnAnotherReturn !== false || facts.filing.aliveEntireYear !== true
     || facts.timing.returnKind !== "original" || facts.timing.kind !== "expected" || facts.timing.filingExtension !== "none" || facts.timing.paymentExtension !== "none"
-    || facts.payments.rows.length || facts.disposition.kind !== "no_overpayment" || !name || name.sourceFactsConfirmed !== true) {
+    || facts.payments.rows.length || !["no_overpayment", "allocation"].includes(facts.disposition.kind) || !name || name.sourceFactsConfirmed !== true) {
     throw new Error("Complete the confirmed single 2025 Pennsylvania W-2 return to prepare these private papers.");
   }
   if (paper.paperIdentityConfirmed !== true || !phonePattern.test(paper.daytimeTelephone.trim())
@@ -123,20 +123,30 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   const wages = d(original.stateWages), withholding = d(original.stateWithholding);
   if (!wages.gt(0) || !wages.eq(original.wages)
     || ![pa.compensation, pa.netCompensation, pa.totalPATaxableIncome, pa.adjustedPATaxableIncome].every(value => value.eq(roundDollar(wages)))
-    || !pa.taxLiability.eq(pa.stateWithholding) || !pa.stateWithholding.eq(roundDollar(withholding)) || !pa.totalPaymentsAndCredits.eq(pa.stateWithholding)
+    || !pa.stateWithholding.eq(roundDollar(withholding)) || !pa.totalPaymentsAndCredits.eq(pa.stateWithholding)
     || [pa.interest, pa.dividends, pa.netBusinessIncome, pa.netGainOrLoss, pa.netRentalIncome, pa.estateTrustIncome, pa.gamblingIncome,
       pa.unreimbursedExpenses, pa.otherDeductions, pa.useTax, pa.totalCredits, pa.refundableCredits, pa.totalEstimatedPaymentsAndCredits,
-      pa.taxDue, pa.netOverpayment, result.wptcProcessing.credit].some(value => !value.isZero())
+      result.wptcProcessing.credit].some(value => !value.isZero())
     || result.scheduleC || result.scheduleD || result.scheduleE || result.scheduleDC || result.residentCreditSources || result.rev1630.penaltyRequired) {
     throw new Error("This Pennsylvania paper return requires a separate schedule, payment or refund decision.");
   }
   const late = facts.timing.date > "2026-04-15";
-  if (late ? result.penaltyCode !== "L" || !pa.penaltiesAndInterest.eq(5) || !pa.totalAmountDue.eq(5)
-    : !pa.penaltiesAndInterest.isZero() || !pa.totalAmountDue.isZero()) {
+  const due = pa.taxDue, overpayment = pa.netOverpayment;
+  if (late ? !due.isZero() || !overpayment.isZero() || result.penaltyCode !== "L" || !pa.penaltiesAndInterest.eq(5) || !pa.totalAmountDue.eq(5)
+    : !pa.penaltiesAndInterest.isZero() || !pa.totalAmountDue.eq(due)) {
     throw new Error("This Pennsylvania paper return needs a separate penalty calculation.");
   }
-  if (paper.payment !== (late ? "mypath" : "none")) {
-    throw new Error("Confirm the separate myPATH payment for a late return, or confirm no payment due for a timely return.");
+  // PA-40 IN page 24: no payment is required for $1.00 or less, and no refund of $1.00 or less is issued.
+  const refund = result.refundDisposition.refund, credit = result.refundDisposition.nextYearCredit;
+  if (overpayment.gt(0) && (facts.disposition.kind !== "allocation" || result.refundDisposition.donations.length)) {
+    throw new Error("Allocate the whole overpayment to a refund or a 2026 estimated credit. Donations on Lines 32 to 36 are not printed here.");
+  }
+  if (overpayment.isZero() && facts.disposition.kind !== "no_overpayment") throw new Error("This return has no overpayment to allocate.");
+  if (refund.gt(0) && refund.lte(1)) {
+    throw new Error("The department does not issue refunds of $1.00 or less. Apply this overpayment as a 2026 estimated credit instead.");
+  }
+  if (paper.payment !== (late || due.gt(1) ? "mypath" : "none")) {
+    throw new Error("Confirm the separate myPATH payment for a late return or a balance due, or confirm no payment due.");
   }
   const district = residence.residency;
   // PA-40 IN page 6: anyone not living in Pennsylvania on December 31 enters 99999.
@@ -185,12 +195,15 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   writeLine("13", fields.line13, pa.stateWithholding.toFixed(0));
   writeLine("24", fields.line24, pa.totalPaymentsAndCredits.toFixed(0));
   writeLine("25", fields.line25, pa.useTax.toFixed(0));
+  if (due.gt(0)) writeLine("26", fields.line26, due.toFixed(0));
   writeLine("28", fields.line28, pa.totalAmountDue.toFixed(0));
   if (late) {
     writeLine("27", fields.line27, pa.penaltiesAndInterest.toFixed(0));
     writeLine("27-code", fields.line27Code, "L");
-  } else {
-    writeLine("29", fields.line29, pa.netOverpayment.toFixed(0));
+  } else if (due.isZero()) {
+    writeLine("29", fields.line29, overpayment.toFixed(0));
+    if (refund.gt(0)) writeLine("30", fields.line30, refund.toFixed(0));
+    if (credit.gt(0)) writeLine("31", fields.line31, credit.toFixed(0));
   }
   await flattenForm(form, { requireCurrentAppearances: true });
   // Copy the two physical pages into a fresh static document to leave the form's UI behind.

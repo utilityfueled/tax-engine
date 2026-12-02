@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import type { GuidedFlowState } from "@/lib/guided-interview-flow";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
+import { d } from "@/utils/decimal.js";
 
 interface PaperCopyProps {
   state: GuidedFlowState;
@@ -60,7 +61,11 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
   const asOf = currentLocalCivilDate();
   const current = timing?.kind === "expected" && timing.asOfDate === asOf && timing.date >= asOf;
   const late = timing !== undefined && timing.date > "2026-04-15";
-  const usable = cacheWorkspaceId && current && confirmed && (!late || paySeparately);
+  const remaining = timing?.remainingTaxPayment;
+  const balance = !late && (remaining?.status === "expected_payment" || remaining?.status === "actual_payment")
+    && /^\d+(?:\.\d+)?$/u.test(remaining.amountAppliedToTax ?? "") && d(remaining.amountAppliedToTax ?? "0").gt(1) ? remaining.amountAppliedToTax : undefined;
+  const separatePayment = late || balance !== undefined;
+  const usable = cacheWorkspaceId && current && confirmed && (!separatePayment || paySeparately);
   const latest = prepared?.state === state && prepared.workspace === workspace && prepared.asOf === asOf ? prepared : null;
   function edit() {
     setPrepared(null);
@@ -79,7 +84,7 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
       if (!blank.ok) throw new Error("The official 2025 PA-40 is unavailable for this private rehearsal.");
       const packet = await prepareSavedPennsylvaniaW2PaperPacket({
         state, workspace, cacheWorkspaceId, template: new Uint8Array(await blank.arrayBuffer()),
-        paper: { daytimeTelephone, suffix, paperIdentityConfirmed: confirmed, payment: late && paySeparately ? "mypath" : "none" },
+        paper: { daytimeTelephone, suffix, paperIdentityConfirmed: confirmed, payment: separatePayment && paySeparately ? "mypath" : "none" },
       });
       if (request.current !== id) return;
       setPrepared({ state, workspace, asOf, pa40: pdfURL(packet.pa40), w2: pdfURL(packet.wageStatement), amountDue: packet.payment.amountDue });
@@ -101,6 +106,8 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
           <label>Name suffix, if any <input value={suffix} onChange={event => { edit(); setSuffix(event.target.value); }} /></label>
           {late && <label><input type="checkbox" checked={paySeparately} onChange={event => { edit(); setPaySeparately(event.target.checked); }} />
             I will pay the $5 late filing penalty separately through myPATH.</label>}
+          {balance !== undefined && <label><input type="checkbox" checked={paySeparately} onChange={event => { edit(); setPaySeparately(event.target.checked); }} />
+            I will pay the ${balance} balance due separately through myPATH by April 15, 2026.</label>}
           <label><input type="checkbox" checked={confirmed} onChange={event => { setPrepared(null); setConfirmed(event.target.checked); }} />
             I checked my telephone and suffix against my paper return details.</label>
           <button type="button" className="utility-button" disabled={!usable || pending} onClick={() => void prepare()}>
@@ -111,7 +118,7 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
       {latest && <>
         <p>Print both files. Sign and date page two and include the W-2 with the state return.</p>
         <p><a href={latest.pa40} download="2025-PA-40.pdf">Download PA-40</a> · <a href={latest.w2} download="2025-PA-W-2.pdf">Download original W-2</a></p>
-        <p>PA-40 payment due: ${latest.amountDue}.{late && " Make your selected payment separately through myPATH."} Check your local earned income tax filing obligation separately.</p>
+        <p>PA-40 payment due: ${latest.amountDue}.{separatePayment && " Make your selected payment separately through myPATH."} Check your local earned income tax filing obligation separately.</p>
       </>}
     </section>
   );
