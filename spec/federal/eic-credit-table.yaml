@@ -54,7 +54,7 @@ lines:
   - line: "final2026Table"
     description: "Use the final 2026 table for independent earned and applicable AGI lookups"
     formula: "Use 2026 indexed parameters and the printed $50 income intervals and partial interval cutoffs. Take min(table(earned income), table(max(earned income, AGI))). Retain exact inputs and identify the published table in the audit."
-    irsRef: "https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=16, final EIC table pp. 16–27; https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=51, Worksheet A/B; IRS Rev. Proc. 2025-32 section 3.06; IRC § 32(a)"
+    irsRef: "https://www.irs.gov/pub/irs-prior/p1040--2026.pdf#page=16, final EIC table pp. 16–27; https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=51, Worksheet A/B; IRS Rev. Proc. 2025-32 section 3.06; IRC § 32(a)"
     edgeCases:
       - "Every printed interval and column agrees at the first and last eligible dollar, including eight partial intervals"
       - "Single with one child credits $43 for $100 of earned income and AGI"
