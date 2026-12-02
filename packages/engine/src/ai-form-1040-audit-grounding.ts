@@ -2,8 +2,9 @@ import Decimal from "decimal.js";
 import type { ApplicationTaxContext } from "./ai-application-bindings";
 
 const Money = Decimal.clone({ precision: 80 });
-const auditId = /^(?:audit:(\d{4}):)?1040:(\d{1,3}[a-z]?)$/i;
-const printedReference = /(?<![\w:/-])(?:(?:audit:\d{4}:)?1040:(\d{1,3}[a-z]?)|(?:Form\s+([a-z\d-]+)\s*,?\s+)?line\s+(\d{1,3}[a-z]?))(?![\w:/-]|\.\d)/gi;
+// Explicit form references resolve only against an exact, cited, same-year audit entry.
+const auditId = /^(?:audit:(\d{4}):)?(\d{4}[a-z]?|Schedule[a-z\d]+):(\d{1,3}[a-z]?)$/i;
+const printedReference = /(?<![\w:/-])(?:(?:audit:\d{4}:)?(\d{4}[a-z]?|Schedule[a-z\d]+):(\d{1,3}[a-z]?)|(?:(?:Form\s+([a-z\d-]+)|Schedule\s+([a-z\d-]+))\s*,?\s+)?line\s+(\d{1,3}[a-z]?))(?![\w:/-]|\.\d)/gi;
 const numericAmount = /(?<![\w.,$+\u2212-])(\(\s*)?([+\u2212-]\s*|(?:minus|negative|plus|positive)\s+)?(\$\s*|USD\s*)?([+\u2212-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)(\s+(?:(?:U\.?S\.?\s+)?dollars?|USD)\b)?(\s*\))?(?![\w/-]|\.\d)/gi;
 const connectsAmountBefore = /^\s*(?:(?:on|from|at|in)\s+|\(\s*)$/i;
 const connectsAmountAfter = /^\s*\)?(?:\s*(?:as|is|equals|shows?|says?|lists?|reports?|[:,=])\s*|\s+)$/i;
@@ -33,12 +34,13 @@ export function validateForm1040AuditProse(text: string, tax: ApplicationTaxCont
   const cited = tax.auditEntries.flatMap(entry => {
     const id = auditId.exec(entry.id);
     return id && sourceIds.includes(entry.id) && (!id[1] || Number(id[1]) === tax.taxYear)
-      ? [{ entry, line: id[2].toLowerCase() }] : [];
+      ? [{ entry, form: id[2].toLowerCase(), line: id[3].toLowerCase() }] : [];
   });
   const references = matches.map(match => {
-    const [reference, inlineLine, form, printedLine] = match;
-    const matches = cited.filter(item => item.line === (inlineLine ?? printedLine).toLowerCase()
-      && (inlineLine ? item.entry.id === reference : !form || form === "1040"));
+    const [reference, inlineForm, inlineLine, form, schedule, printedLine] = match;
+    const formId = (inlineForm ?? form ?? (schedule ? "Schedule" + schedule : "1040")).toLowerCase();
+    const matches = cited.filter(item => item.form === formId && item.line === (inlineLine ?? printedLine).toLowerCase()
+      && (!inlineLine || item.entry.id === reference));
     if (matches.length !== 1) throw new Error("Unverified Form 1040 audit line citation.");
     return { entry: matches[0].entry, start: match.index, end: match.index + reference.length };
   });
