@@ -1,6 +1,6 @@
 "use client";
 
-import type { PaperInstrument, SingleWageVoucherIdentity } from "@/pdf/ordinary-w2-payment-voucher";
+import type { PaperInstrument, WageVoucherIdentity } from "@/pdf/ordinary-w2-payment-voucher";
 import { hasGuidedEmployerHsa, prepareGuidedEmployerHsaReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { calculateOrdinaryW2WithEmployerHsa } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedEmployerPension } from "@/lib/guided-employer-pension";
@@ -59,7 +59,7 @@ function Download({ bytes, name, label }: { bytes: Uint8Array; name: string; lab
   return href ? <a href={href} download={name}>{label}</a> : null;
 }
 
-function SingleWageVoucher({ identity, amountOwed }: { identity: SingleWageVoucherIdentity; amountOwed: string }) {
+function WagePaymentVoucher({ identity, amountOwed }: { identity: WageVoucherIdentity; amountOwed: string }) {
   const methodId = useId();
   const [method, setMethod] = useState<PaperInstrument["method"] | "">("");
   const [amount, setAmount] = useState("");
@@ -73,9 +73,9 @@ function SingleWageVoucher({ identity, amountOwed }: { identity: SingleWageVouch
     setBytes(null);
     setError("");
     try {
-      const { renderSingleWagePaymentVoucher } = await import("@/pdf/ordinary-w2-payment-voucher");
+      const { renderWagePaymentVoucher } = await import("@/pdf/ordinary-w2-payment-voucher");
       const template = await loadAnnualBlank(identity.taxYear, "f1040v");
-      setBytes(await renderSingleWagePaymentVoucher(template, identity, amountOwed, { method, amount }));
+      setBytes(await renderWagePaymentVoucher(template, identity, amountOwed, { method, amount }));
     } catch {
       setError("Check the payment amount against Form 1040 line 37 and confirm the annual voucher is available.");
     } finally {
@@ -304,7 +304,8 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
       }) : current.employeeCopyB ? <li><Download bytes={current.employeeCopyB} name={`w2-copy-b-${year}.pdf`} label="Download original W-2 Copy B" /></li>
         : <li>Attach your separately confirmed paper W-2 Copy B.</li>}
     </ul>}
-    {current?.lines?.["37"] && one && !two && state.segmentation.filingStatus === "single" &&
-      <SingleWageVoucher identity={one.paper} amountOwed={current.lines["37"]} />}
+    {current?.lines?.["37"] && (state.segmentation.filingStatus === "single" ||
+      (state.segmentation.filingStatus === "mfj" && "spouse" in confirmed.paper && confirmed.paper.spouse)) &&
+      <WagePaymentVoucher identity={confirmed.paper} amountOwed={current.lines["37"]} />}
   </section>;
 }
