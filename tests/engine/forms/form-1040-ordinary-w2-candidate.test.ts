@@ -58,6 +58,39 @@ function workpaper(current: ReturnType<typeof sources>, fullRefundRequested = fa
 }
 
 describe("Ordinary single W-2 Form 1040", () => {
+  it("retains box 1 wages for a confirmed traditional 401(k) deferral", () => {
+    for (const year of [2025, 2026] as const) {
+      const base = sources(year, "4400");
+      const w2 = { ...base.w2, wages: "55000", socialSecurityWages: "58000", socialSecurityWithheld: "3596",
+        medicareWages: "58000", medicareWithheld: "841", box12CodeD: "3000.00" };
+      const current = { ...base, w2 };
+      const facts = { plan: "traditional-non-simple-401k", planSourceReference: "Year-end employer account statement",
+        totalElectiveDeferrals: "3000", onlyPlanConfirmed: true, noExcessOrCorrectiveDistributionsConfirmed: true };
+      const work = { ...workpaper(current), traditional401k: facts };
+      expect(calculateOrdinaryW2Form1040(current, work, observed).lines).toMatchObject({
+        "1a": "55000", "11a": "55000", "15": year === 2025 ? "39250" : "38900",
+        "16": year === 2025 ? "4475" : "4423", "25a": "4400", "37": year === 2025 ? "75" : "23",
+      });
+      for (const traditional401k of [undefined, { ...facts, totalElectiveDeferrals: "3000.01" },
+        { ...facts, onlyPlanConfirmed: false }, { ...facts, plan: "simple-401k" },
+        { ...facts, noExcessOrCorrectiveDistributionsConfirmed: false }]) {
+        expect(() => calculateOrdinaryW2Form1040(current, { ...work, traditional401k }, observed)).toThrow();
+      }
+      const mixedPlans = { ...current, w2: { ...w2, box12CodeE: "1" } };
+      expect(() => calculateOrdinaryW2Form1040(mixedPlans, { ...workpaper(mixedPlans), traditional401k: facts }, observed)).toThrow(/ordinary W-2 boxes/);
+      expect(() => calculateOrdinaryW2Form1040(current, { ...work, traditional401k: {
+        ...facts, planSourceReference: work.originalW2.sourceReference,
+      } }, observed)).toThrow(/separate plan statement/);
+      const threshold = { ...current, w2: { ...w2, wages: year === 2025 ? "39500.49" : "40250.49" } };
+      expect(() => calculateOrdinaryW2Form1040(threshold, { ...workpaper(threshold), traditional401k: facts }, observed)).toThrow(/8880/);
+      const above = { ...threshold, w2: { ...threshold.w2, wages: year === 2025 ? "39500.50" : "40250.50" } };
+      expect(calculateOrdinaryW2Form1040(above, { ...workpaper(above), traditional401k: facts }, observed).lines["11a"]).toBe(year === 2025 ? "39501" : "40251");
+      const excess = { ...current, w2: { ...w2, box12CodeD: year === 2025 ? "23500.01" : "24500.01" } };
+      expect(() => calculateOrdinaryW2Form1040(excess, { ...workpaper(excess), traditional401k: {
+        ...facts, totalElectiveDeferrals: excess.w2.box12CodeD,
+      } }, observed)).toThrow(/deferral/);
+    }
+  });
   it("transfers government unemployment and its withholding to separate printed lines", () => {
     for (const taxYear of [2025, 2026] as const) {
       const payroll = sources(taxYear, "2000.00");

@@ -13,6 +13,7 @@ import { calculateEducatorExpensesDeduction } from "./educator-expenses.js";
 import { calculateForm1099G } from "./form-1099-g.js";
 import { Form1099GSchema } from "@/models/inputs.js";
 import { calculateForm8812 } from "./form-8812.js";
+import { Traditional401kWorkpaperSchema, verifyOrdinaryW2TraditionalDeferral } from "./ordinary-w2-traditional-401k.js";
 import { calculateForm8959 } from "./form-8959.js";
 import { calculateStandardDeduction } from "./standard-deduction.js";
 import { w2FederalEconomicIdentity } from "./w2-state-local.js";
@@ -142,8 +143,10 @@ const unemploymentWorkpaper = workpaperSchema.omit({ onlyOrdinaryWagesAndWithhol
   originalGovernment: z.strictObject({ sourceReference: reference, taxpayerSsn: ssn, record: unemploymentStatement }),
 });
 
+const ordinaryWageWorkpaper = workpaperSchema.extend({ traditional401k: Traditional401kWorkpaperSchema.optional() });
+
 export type OrdinaryW2Form1040Sources = z.input<typeof sourcesSchema>;
-export type OrdinaryW2Form1040Workpaper = z.input<typeof workpaperSchema>;
+export type OrdinaryW2Form1040Workpaper = z.input<typeof ordinaryWageWorkpaper>;
 export type OrdinaryW2EducatorForm1040Sources = z.input<typeof educatorSourcesSchema>;
 export type OrdinaryW2EducatorForm1040Workpaper = z.input<typeof educatorWorkpaperSchema>;
 type OrdinaryW2Form1040Line =
@@ -333,17 +336,21 @@ export function calculateJointFamilyForm1040(rawSources: unknown, rawWorkpaper: 
   return { form1040, schedule8812, childRecord: record };
 }
 
-function hasSpecialPayroll(w2: z.output<typeof ordinaryW2Schema>): boolean {
-  return specialW2Boxes.some(box => w2[box] !== undefined && !originalZero.safeParse(w2[box]).success) ||
+function hasSpecialPayroll(w2: z.output<typeof ordinaryW2Schema>, traditionalDeferral = false): boolean {
+  return specialW2Boxes.some(box => !(traditionalDeferral && box === "box12CodeD") && w2[box] !== undefined && !originalZero.safeParse(w2[box]).success) ||
     Boolean(w2.treasuryTippedOccupationCodes?.length || w2.militaryService);
 }
 
 /** Project printed amounts for the finite one-W-2, base-standard-deduction cohort. */
 export function calculateOrdinaryW2Form1040(rawSources: unknown, rawWorkpaper: unknown, observedThrough: string): OrdinaryW2Form1040Result {
   const sources = readSources(rawSources);
-  const workpaper = workpaperSchema.safeParse(rawWorkpaper);
+  const workpaper = ordinaryWageWorkpaper.safeParse(rawWorkpaper);
   if (!workpaper.success) throw new Error("Form 1040 requires confirmed originals and each covered credit to equal zero.");
-  return projectOrdinaryW2(sources, workpaper.data, observedThrough);
+  const { taxYear, originalW2, traditional401k } = workpaper.data;
+  if (traditional401k) {
+    verifyOrdinaryW2TraditionalDeferral(taxYear, sources.w2.wages, sources.w2.box12CodeD, originalW2.sourceReference, traditional401k);
+  }
+  return projectOrdinaryW2(sources, workpaper.data, observedThrough, { traditionalDeferral: Boolean(traditional401k) });
 }
 
 /** Project an ordinary W-2 with one eligible classroom educator adjustment. */
@@ -365,9 +372,10 @@ function projectOrdinaryW2(
   originals: Pick<z.output<typeof workpaperSchema>, "taxYear" | "canonicalInputSha256" | "fullRefundRequested"> &
     (Pick<z.output<typeof workpaperSchema>, "originalW2"> | Pick<z.output<typeof jointWageWorkpaper>, "originalW2s">),
   observedThrough: string,
-  { educator, bankInterest, joint = false, government }: {
+  { educator, bankInterest, traditionalDeferral = false, joint = false, government }: {
     educator?: { source: z.output<typeof educatorExpenseSchema>; original: z.output<typeof educatorWorkpaperSchema>["originalEducatorExpense"] };
     bankInterest?: ReturnType<typeof d>;
+    traditionalDeferral?: boolean;
     joint?: boolean;
     government?: Pick<ReturnType<typeof calculateForm1099G>, "taxableUnemployment" | "federalWithheld">;
   } = {},
@@ -408,7 +416,7 @@ function projectOrdinaryW2(
         w2FederalEconomicIdentity(w2, taxYear) !== w2FederalEconomicIdentity(originalW2, taxYear)) {
       throw new Error("Form 1040 requires the original W-2 employee, employer, year, and federal boxes to match.");
     }
-    if (hasSpecialPayroll(w2) || hasSpecialPayroll(originalW2)) throw new Error("Form 1040 requires ordinary W-2 boxes and exact original amounts.");
+    if (hasSpecialPayroll(w2, traditionalDeferral) || hasSpecialPayroll(originalW2, traditionalDeferral)) throw new Error("Form 1040 requires ordinary W-2 boxes and exact original amounts.");
   }
 
   const constants = taxYear === 2025 ? getConstants(taxYear) : FEDERAL_2026_CONSTANTS;
