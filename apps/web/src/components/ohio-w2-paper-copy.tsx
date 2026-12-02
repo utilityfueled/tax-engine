@@ -67,6 +67,8 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
       if (request.current === id) setPending(false);
     }
   }
+  const timing = state.sectionData["state-return"]?.ohioPayments?.currentTiming;
+  const late = timing?.kind === "expected" && typeof timing.expectedDate === "string" && timing.expectedDate > "2026-04-15";
   const latest = prepared?.state === state && prepared.workspace === workspace ? prepared : null;
   const input = ([key, label]: (typeof fields)[number] | (typeof contact)[number]) =>
     <label key={key}>{label} <input autoComplete="off" value={paper[key]} onChange={event => edit(key, event.target.value)} /></label>;
@@ -89,6 +91,7 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
     {error && <p role="alert">{error}</p>}
     {latest && <>
       <p><a href={latest.url} download="2025-Ohio-IT1040-and-Withholding.pdf">Download Ohio IT 1040 and Schedule of Withholding</a></p>
+      {late && <p>Ohio may assess a separate late-filing penalty after receiving your return.</p>}
       <p>Requested refund: ${latest.refund}. Print all four pages. Sign and date IT 1040 page two and place your employer-issued Copy 2 after the last page. Leave the pages unstapled.</p>
     </>}
   </section>;

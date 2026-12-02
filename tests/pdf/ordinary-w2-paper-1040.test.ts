@@ -6,8 +6,9 @@ import { StandardDeductionFactsSchema, TaxpayerSchema, W2Schema } from "@/models
 import { QUALIFIED_FILING_SCENARIOS } from "@/pdf/filing-registry.js";
 import { createHash } from "node:crypto";
 
+import { ordinaryGovernmentUnemployment } from "../fixtures/ordinary-government-unemployment.js";
 import { ordinaryClassroomSupplies } from "../fixtures/ordinary-classroom-supplies.js";
-import { digestTwoOrdinaryW2Form1040Sources, digestOrdinaryW2EducatorForm1040Sources } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { digestOrdinaryUnemploymentSources, digestTwoOrdinaryW2Form1040Sources, digestOrdinaryW2EducatorForm1040Sources } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { printedRows } from "./printed-page-text.js";
 
 const taxpayerSsn = "123456789";
@@ -45,6 +46,30 @@ async function papers(taxYear: 2025 | 2026, federalWithheld = "2000") {
 }
 
 describe.each([2025, 2026] as const)("complete ordinary paper form %i", taxYear => {
+  it("prints unemployment and both withholding sources on Form 1040 and Schedule 1", async () => {
+    const { prepareOrdinaryUnemploymentPaperPacket } = await import("@/pdf/ordinary-w2-paper-1040.js");
+    const base = await papers(taxYear);
+    const unemployment = ordinaryGovernmentUnemployment(taxYear);
+    const sources = { ...base.sources, unemployment };
+    const { onlyOrdinaryWagesAndWithholdingConfirmed, ...proof } = base.workpaper;
+    const workpaper = { ...proof, onlyWagesAndGovernmentUnemploymentConfirmed: onlyOrdinaryWagesAndWithholdingConfirmed,
+      canonicalInputSha256: digestOrdinaryUnemploymentSources(sources),
+      originalGovernment: { sourceReference: "State benefit statement", taxpayerSsn, record: unemployment } };
+    const schedule1Template = await readFile(new URL(`../../forms/blank/${taxYear}/f1040s1.pdf`, import.meta.url));
+    const result = await prepareOrdinaryUnemploymentPaperPacket({ ...base, sources, workpaper, schedule1Template });
+    const [income, payments] = await printedRows(result.form1040, [1, 2]);
+    const [benefits] = await printedRows(result.schedule1, [1]);
+    const final = taxYear === 2025;
+    for (const [page, amount, left, bottom] of [
+      [benefits, "2500", 504, 510], [income, "37500", 504, 54], [payments, "2000", 410, final ? 504 : 468],
+      [payments, "250", 410, final ? 492 : 456], [payments, "2250", 504, final ? 468 : 432],
+      [payments, final ? "125" : "73", 504, final ? 228 : 198],
+    ] as const) expect(page.filter(({ str, transform: [, , , , x, y] }) => str === amount &&
+      x >= left && x < left + 72 && y >= bottom && y < bottom + 12)).toHaveLength(1);
+    expect(result.employeeCopyB).toEqual(base.copyB);
+    expect((await PDFDocument.load(result.schedule1)).getPageCount()).toBe(2);
+  });
+
   it("prints combined wage and withholding totals while preserving each employer attachment", async () => {
     const { prepareTwoOrdinaryW2PaperPacket } = await import("@/pdf/ordinary-w2-paper-1040.js");
     const base = await papers(taxYear);

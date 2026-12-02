@@ -471,17 +471,24 @@
   "activeContinuation": {
     "dec02CommonPaperReturns": {
       "federal": "Final 2025 self-host print after reopen: two W-2s $35,001 total/$2,000 withheld/$2,075 tax/$75 due (14d7b3120, 22bdba702). Domestic box 1 interest $250.49 plus $35,000 wages/$2,000 withheld -> $2,105 tax/$105 due (a1aa887ff). On the 2026 blank the balances are $23 and $53 pending final annual instructions and tables.",
-      "states": "2025 full-year resident private copies: PA wages $35,000, tax and withholding each $1,075, $5 late-filing minimum due in the confirmed December scenario (1154612e7). OH timely original IT 1040/Schedule W, $522 tax/$600 withheld/$78 refund, with separately held state Copy 2 (7006f5dc5, dcb8abf70). Timely April 1 to April 15 blank interview verified on dcb8abf70. Shared Linux ARM64 rehearsal passed both state returns. Late Ohio original is a distinct case.",
+      "states": "2025 full-year resident private copies: PA wages $35,000, tax and withholding each $1,075, $5 late-filing minimum due in the confirmed December scenario (1154612e7). OH timely original IT 1040/Schedule W, $522 tax/$600 withheld/$78 refund, with separately held state Copy 2 (7006f5dc5, dcb8abf70). Timely April 1 to April 15 blank interview verified on dcb8abf70. Shared Linux ARM64 rehearsal passed both state returns. The December 2 Ohio withholding-only original also reopened and printed all four pages on optimized self-host at 713e17348 ($522 tax, $600 withheld, $78 refund).",
       "receiptDirectories": [
         ".local/upgrade-evidence/dec02-two-employer/",
         ".local/upgrade-evidence/dec02-bank-interest/",
         ".local/upgrade-evidence/dec02-ordinary-pa-browser/attempt.M6hIRq/",
         ".local/upgrade-evidence/dec02-ohio-w2-paper/",
-        ".local/upgrade-evidence/dec02-single-w2-recovery/"
+        ".local/upgrade-evidence/dec02-single-w2-recovery/",
+        ".local/upgrade-evidence/dec02-ohio-late-w2-paper/",
+        ".local/upgrade-evidence/dec02-joint-recovery-ac22d1be3/",
+        ".local/upgrade-evidence/dec02-ordinary-unemployment/",
+        ".local/upgrade-evidence/dec02-joint-child/"
       ],
       "joint": "ea0ec5b02. Optimized self-host reopened both spouses and two originals, $70,000 wages/$4,000 withheld. 2025 tax $4,146/$146 due, provisional 2026 $4,043/$43 due. Evidence in .local/upgrade-evidence/dec02-joint-wages/artifacts/.",
       "backup": "Optimized self-host f2796a34b: fresh-browser encrypted restore for 2025 and 2026 reproduced the identified single W-2 Form 1040 and byte-identical original attachment.",
-      "next": "Qualify the actual protected Preview single-W-2 download, finish shared state native and final annual checks, then continue joint wage returns and integrate Claude PR #14 when ready. Public filing remains gated."
+      "next": "Verify the protected Preview single W-2 download, final IRS instructions and tables, and independent review. Continue head-of-household and retirement-plan wages in parallel with Claude PR #14.",
+      "jointRecovery": "Fresh Chromium encrypted restore on ac22d1be3 reproduced both spouses, both original W-2 PDFs and every checked 1040 amount in 2025 and 2026. Each test draft and local attachment was removed after verification.",
+      "unemployment": "65ac44959 and d5bbc46b1. Single W-2 and government unemployment: 1040 and Schedule 1 printed $2,500 unemployment and $2,250 total withholding after reopen. Tax/balance due $2,375/$125 for 2025 and provisionally $2,323/$73 for 2026.",
+      "oneChild": "1f23af3de. Married joint W-2 household with one qualifying child: 1040 and Schedule 8812 printed $2,200 credit. Tax/refund $1,946/$2,054 for 2025 and provisionally $1,843/$2,157 for 2026."
     },
     "dec02ClaudeStateIntegration": {
       "assignment": "docs/upgrade-2026-claude-overnight.md",

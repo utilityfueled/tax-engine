@@ -184,7 +184,7 @@ export function calculateForm8880(input: Form8880CalculationInput): Form8880Resu
     ? sum(d(input.agi), ...Object.values(agiRestorations ?? {}))
     : zeroFloor(d(input.agi));
   const rateTableYear = input.taxYear === 2026 ? 2026 : 2025;
-  const line9 = getApplicableCreditRate(input.filingStatus, line8, rateTableYear);
+  const line9 = saverCreditRateAtIncome(input.filingStatus, line8, rateTableYear);
   const line10 = roundDollar(line7.times(line9));
   const taxLiabilityBeforeCredit = zeroFloor(d(input.taxLiabilityBeforeCredit));
   const priorNonrefundableCredits = zeroFloor(d(input.priorNonrefundableCredits));
@@ -362,7 +362,7 @@ function shouldIncludeSupportedW2RetirementContribution(
   return true;
 }
 
-function getApplicableCreditRate(
+export function saverCreditRateAtIncome(
   filingStatus: FilingStatus,
   line8Amount: Decimal,
   rateTableYear: keyof typeof RATE_THRESHOLDS,

@@ -1,0 +1,46 @@
+form: "Form 1040 and Schedule 8812"
+fullName: "Ordinary wages and one dependent child of a married couple filing jointly"
+taxYear: 2026
+irsReference: "https://www.irs.gov/pub/irs-prior/i1040s8--2025.pdf"
+reviewStatus: "independent-review-pending"
+notes: |
+  Both living spouses elect joint filing. The family confirms one biological son or daughter,
+  timely employment-valid SSNs for all three, residence with the parents in the United States
+  for more than half the year, child under 17, dependent support and joint return tests, no
+  competing claim or prior disallowance, and no other income, deductions, taxes or credits.
+  Exclude incomes below the first ineligible one-child EIC amount. Confirm original W-2s
+  for each earner and each spouse’s paper choices. Reconcile confirmations after reopening.
+  The 2026 Form 1040 instructions, Tax Table and Schedule 8812 instructions remain provisional.
+lines:
+  - line: "Form 1040 dependents, 1a–18"
+    description: "List the child's actual identifiers, relationship, applicable residency and credit boxes."
+    formula: |
+      Confirm the child's name, SSN, date of birth, relationship, residency, support and
+      dependency tests. Sum wage cents before rounding, take joint standard deduction and
+      find regular tax in that year's joint tax table. At $70,000 wages regular tax is
+      $4,146 in 2025 and provisionally $4,043 in 2026. Reject possible EIC instead of
+      omitting Schedule EIC; one-child joint cutoffs are $57,554 and $58,863 respectively.
+    irsRef: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf; https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf"
+    testRef: "tests/engine/forms/ordinary-family-child.test.ts::requires a current qualifying child and excludes possible EIC"
+  - line: "Schedule 8812 lines 1–14 and parts II-A through II-C"
+    description: "Apply the one-child nonrefundable credit; stop when line 12 equals line 14."
+    formula: |
+      Line 1 is return AGI. Lines 2a through 2d are zero for this domestic household.
+      Line 3 equals AGI. Line 4 is 1 and line 5 is $2,200. Lines 6 and 7 are zero.
+      Line 8 equals line 5. Line 9 is $400,000. Line 10 rounds positive excess
+      of line 3 above line 9 up to the next $1,000, otherwise zero. Line 11 equals
+      5% of line 10. Line 12 is line 8 less line 11, floored at zero. Line 13 equals
+      Form 1040 line 18 under Credit Limit Worksheet A with no other credits. Line 14
+      is the smaller of lines 12 and 13. The bounded family uses the full credit.
+      Line 15 is reserved and lines 16–27 are unused when lines 12 and 14 agree.
+    irsRef: "https://www.irs.gov/pub/irs-prior/i1040s8--2025.pdf; https://www.irs.gov/pub/irs-dft/i1040s8--dft.pdf"
+    testRef: "tests/engine/forms/ordinary-family-child.test.ts::reconciles the annual child credit and settlement"
+  - line: "Form 1040 lines 19, 21–25, 33–37"
+    description: "Carry line 14 to the return, reconcile tax and withholding, and honor the full refund election."
+    formula: |
+      Line 19 and 21 equal Schedule 8812 line 14. Lines 22 and total tax equal line 18
+      less line 21. At $4,000 withholding and $70,000 wages, final 2025 tax is $1,946
+      and refund $2,054; provisional 2026 tax is $1,843 and refund $2,157. Preserve both
+      signatures, separate original Copy Bs and the actual Schedule 8812 in the paper packet.
+    irsRef: "https://www.irs.gov/pub/irs-prior/f1040--2025.pdf; https://www.irs.gov/pub/irs-pdf/f1040s8.pdf"
+    testRef: "tests/engine/forms/ordinary-family-child.test.ts::reconciles the annual child credit and settlement"

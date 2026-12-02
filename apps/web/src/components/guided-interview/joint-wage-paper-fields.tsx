@@ -1,11 +1,13 @@
-import type { JointWageDraft } from "@/lib/guided-joint-wage-paper";
+import type { JointChildDraft, JointWageDraft } from "@/lib/guided-joint-wage-paper";
 import { BooleanFact, TextFact } from "./fact-fields";
 
-export function JointWagePaperFields({ value, year, onChange }: {
-  value?: JointWageDraft; year: number | null; onChange: (next: JointWageDraft) => void;
+export function JointWagePaperFields({ value, year, hasChild, onChange }: {
+  value?: JointWageDraft; hasChild: boolean; year: number | null; onChange: (next: JointWageDraft) => void;
 }) {
   const facts = value ?? { spouseMiddleInitial: "", spouseOccupation: "" };
   const edit = (patch: Partial<JointWageDraft>) => onChange({ ...facts, ...patch });
+  const child = facts.child ?? {};
+  const updateChild = (patch: Partial<JointChildDraft>) => edit({ child: { ...child, ...patch } });
   return <fieldset className="guided-fieldset"><legend>Joint return and spouse’s filing choices</legend>
     <TextFact label="Spouse middle initial, if any" value={facts.spouseMiddleInitial}
       onChange={spouseMiddleInitial => edit({ spouseMiddleInitial })} />
@@ -22,8 +24,33 @@ export function JointWagePaperFields({ value, year, onChange }: {
       value={facts.spouseWorkAuthorized} onChange={spouseWorkAuthorized => edit({ spouseWorkAuthorized })} />}
     <BooleanFact label="We were married at year-end, both agree to file jointly and neither spouse needs a nonresident or dual-status election."
       value={facts.bothAgreeToFile} onChange={bothAgreeToFile => edit({ bothAgreeToFile })} />
-    <BooleanFact label="We reviewed both spouses’ records. The W-2s entered here are all our income. We have no dependents, adjustments, credits, additional taxes or other federal payments."
-      value={facts.onlyWagesConfirmed} onChange={onlyWagesConfirmed => edit({ onlyWagesConfirmed })} />
+    {hasChild ? <ChildPaperFields child={child} updateChild={updateChild} joint /> : <BooleanFact label="We reviewed both spouses’ records. The W-2s entered here are all our income. We have no dependents, adjustments, credits, additional taxes or other federal payments."
+      value={facts.onlyWagesConfirmed} onChange={onlyWagesConfirmed => edit({ onlyWagesConfirmed })} />}
     <p>Both spouses must sign and date the printed joint return.</p>
   </fieldset>;
+}
+
+export function ChildPaperFields({ child, updateChild, joint }: {
+  child: JointChildDraft; updateChild: (patch: Partial<JointChildDraft>) => void; joint: boolean;
+}) {
+  return <>
+      <TextFact label="Record used to confirm the child’s identity, birth date and residence" value={child.sourceReference ?? ""}
+        onChange={sourceReference => updateChild({ sourceReference })} />
+      <label className="guided-field"><span className="guided-field-label">Relationship to print on Form 1040</span>
+        <select className="guided-input" value={child.relationship ?? ""} onChange={event => updateChild({ relationship: event.target.value as JointChildDraft["relationship"] })}>
+          <option value="">Select the relationship</option><option>Son</option><option>Daughter</option>
+        </select></label>
+      <BooleanFact label={joint ? "Did this child live with both of you in the United States for more than half the year?" : "Did this child live with you in the United States for more than half the year?"}
+        value={child.sharedUsHomeConfirmed} onChange={sharedUsHomeConfirmed => updateChild({ sharedUsHomeConfirmed })} />
+      <BooleanFact label={joint ? "We checked this child's name, SSN and date of birth. This is our U.S. citizen child, who did not pay over half their own support or file a joint return. No other taxpayer can claim this child and we did not release the claim." : "I checked this child’s name, SSN and birth date. This is my U.S. citizen child, who did not pay over half their own support or file a joint return. No other taxpayer can claim this child and I did not release the claim."}
+        value={child.dependencyTestsConfirmed} onChange={dependencyTestsConfirmed => updateChild({ dependencyTestsConfirmed })} />
+      <BooleanFact label={joint ? "Can we claim this child tax credit without a prior disallowance, credit ban or Form 8862?" : "Can you claim this child tax credit without a prior disallowance, credit ban or Form 8862?"}
+        value={child.noForm8862Required} onChange={noForm8862Required => updateChild({ noForm8862Required })} />
+      <BooleanFact label="Was the child a full-time student for part of at least five calendar months?"
+        value={child.fullTimeStudent} onChange={fullTimeStudent => updateChild({ fullTimeStudent })} />
+      <BooleanFact label="Was this child permanently and totally disabled?"
+        value={child.permanentlyDisabled} onChange={permanentlyDisabled => updateChild({ permanentlyDisabled })} />
+      <BooleanFact label={joint ? "These W-2s are all our income. We claim only this child and the standard deduction. We have no other adjustments, credits, taxes, elections or payments." : "My W-2 is all my income. I claim this child and the standard deduction, with no other adjustments, credits, taxes, elections or payments."}
+        value={child.ordinaryWagesAndChildCreditOnly} onChange={ordinaryWagesAndChildCreditOnly => updateChild({ ordinaryWagesAndChildCreditOnly })} />
+  </>;
 }

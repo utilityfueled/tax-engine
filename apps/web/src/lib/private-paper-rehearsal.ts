@@ -18,6 +18,6 @@ export async function canAccessPrivatePaperRehearsal(env: Environment, headers: 
 
 export function rehearsalBlankFile(year: string | null, form: string | null): [string, string] | null {
   if (year !== "2025" && year !== "2026") return null;
-  if (form === "f1040" || form === "f1040s1" || (year === "2025" && (form === "pa-40" || form === "oh-it1040-bundle"))) return [year, form + ".pdf"];
+  if (form === "f1040" || form === "f1040s1" || form === "f1040s8" || (year === "2025" && (form === "pa-40" || form === "oh-it1040-bundle"))) return [year, form + ".pdf"];
   return null;
 }
