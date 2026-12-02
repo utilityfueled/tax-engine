@@ -55,3 +55,17 @@ lines:
       2025 full-year Ohio resident, 35000 wages, OH row 600 and PA row
       1074.50: IT 1040 tax 522, line 14 withholding 600, refund 78, no IT RC.
     testRef: "tests/engine/state/oh-pa-reciprocal-withholding-refund.test.ts::2025 control counts only the Ohio row and claims no resident credit"
+  - line: "guided-intake"
+    description: "Guided 2026 Ohio employment panel captures, saves and reopens the PA refund proof"
+    formula: |
+      The 2026 Ohio ordinary employment panel takes one PA refund record per W-2
+      with a positive PA row (exact-cent PA withholding, employee-pay-only and
+      PA-work-while-Ohio-resident confirmations) and the PA-40 claim facts. The
+      confirmation hash covers these records, so an edit (refund requested 2302
+      instead of 2303) clears confirmation and reconfirming rejects with the
+      whole-dollar message. Without the records the PA payroll row is
+      unexplained and confirmation holds. Reopened from browser storage, the
+      saved shape builds the refund method and calculates the same draft as
+      ohio-resident-taxes-all-wages: Ohio AGI 75000, exemption 2150, tax 1619,
+      withholding 1700, refund 81, not filing qualified.
+    testRef: "tests/apps/web/oh-pa-withholding-refund-guided.test.tsx::enters, confirms, saves, reopens and calculates the Ohio resident PA withholding refund cohort"
