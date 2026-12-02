@@ -185,3 +185,7 @@ lines:
     description: "The review page prints the taxpayer and spouse columns"
     formula: "Taxpayer values at the first column, spouse values at the second, each labeled; no combined total is printed (no 100,000 line 1)."
     testRef: "tests/pdf/pa-local-eit-married-review.test.ts::PA local married review page prints both columns without combining"
+  - line: "guided-payments"
+    description: "Guided PA local section collects quarterly estimated payments and prior-year credit (CLGS-32-1 line 11), unknown kept distinct from zero"
+    formula: "LTEA 502(c)(2)(i) quarterly estimates (April 15, July 15, October 15, January 15) and the prior-year credit (prior CLGS-32-1 line 15) are entered per payment: municipality (a residence PSD), date, amount, confirmation or check number; credit: municipality, amount, source. The 'any payments' question has no default: unanswered holds ('unknown is not none'); 'none' with rows holds; 'some' without rows holds; a blank amount holds (never zero); zero or negative holds. A draft saved before this question is 'none' only if it confirmed no payments and lists none. Cheltenham Box 16 30,000 / Box 19 475 with a 100 estimate and a 25 credit: line 11 125, line 13 600, refund 150."
+    testRef: "tests/apps/web/guided-pa-local-eit-payments.test.ts::PA local guided payments carry an estimate and a prior-year credit to line 11 and survive save and reopen"
