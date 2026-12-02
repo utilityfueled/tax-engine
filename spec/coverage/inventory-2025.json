@@ -2933,21 +2933,21 @@
       "sourceAuthority": "https://www.irs.gov/pub/irs-pdf/f1040s1.pdf",
       "specPath": "spec/federal/form-1040-ordinary-w2-educator-candidate.yaml",
       "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
-      "packetPath": null,
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
       "implementationTestRefs": [
         "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::holds a changed, future, misbound or unsupported educator record",
         "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::rounds the sum of exact receipts once and holds an itemized result",
-        "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::pairs Schedule 1 and Form 1040 for an actual K–12 teacher in both years"
+        "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::pairs Schedule 1 and Form 1040 for an actual K–12 teacher in both years",
+        "tests/pdf/ordinary-w2-paper-1040.test.ts::prints the teacher's actual Schedule 1 deduction and the resulting Form 1040 balance"
       ],
       "implementationNote": "Paired Schedule 1 and Form 1040 calculation for a single W-2 teacher with qualified classroom supplies.",
       "specExists": true,
       "engineExists": true,
-      "packetGenerationExists": false,
+      "packetGenerationExists": true,
       "testCoverageExists": true,
       "efileBusinessRuleCoverageExists": false,
       "status": "partial",
       "knownGaps": [
-        "Missing packet generation or inclusion rule",
         "Missing e-file and business-rule validation coverage"
       ]
     },
@@ -9282,6 +9282,29 @@
       "knownGaps": [
         "Missing engine implementation",
         "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/guided-ordinary-educator-paper",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-pdf/f1040s1.pdf",
+      "specPath": "spec/federal/guided-ordinary-educator-paper.yaml",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/saved-ordinary-educator-paper.test.tsx::reopens the teacher's original sources and displays the resulting Schedule 1 transfer",
+        "tests/apps/web/saved-ordinary-educator-paper.test.tsx::prepares both private forms and rejects changed originals and wage-only exports"
+      ],
+      "implementationNote": "Reopened single teacher return with dated school receipts and paired private federal paper forms.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
         "Missing e-file and business-rule validation coverage"
       ]
     },
@@ -23079,6 +23102,30 @@
         "Missing spec coverage",
         "Missing packet generation or inclusion rule",
         "Missing complete spec-linked regression coverage",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "state/pa-ordinary-w2-private-paper",
+      "jurisdiction": "state",
+      "taxYear": 2025,
+      "sourceAuthority": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf",
+      "specPath": "spec/state/pa-ordinary-w2-private-paper.yaml",
+      "enginePath": "src/engine/state/pa-return-result.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-pa40.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/pa-private-w2-paper-packet.test.ts::reopens one completed resident PA-40 with the identical original W-2",
+        "tests/apps/web/pa-private-w2-paper-packet.test.ts::holds missing conflicting and replaced private Pennsylvania paper sources",
+        "tests/apps/web/pa-private-w2-paper-packet.test.ts::prints the late filing minimum only with current timing and confirmed separate payment"
+      ],
+      "implementationNote": "Private 2025 single full-year resident PA-40 with a confirmed original, whole-dollar amounts and a separately elected late payment.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
         "Missing e-file and business-rule validation coverage"
       ]
     },

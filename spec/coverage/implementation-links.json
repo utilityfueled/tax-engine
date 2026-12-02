@@ -298,7 +298,7 @@
       "key": "federal/defi-transactions",
       "enginePath": "src/engine/forms/crypto-lot-matching.ts",
       "testRefs": [
-        "tests/engine/forms/crypto-lot-matching.test.ts::DEX swap ETH\u2192USDC generates taxable disposition with correct gain/loss",
+        "tests/engine/forms/crypto-lot-matching.test.ts::DEX swap ETH→USDC generates taxable disposition with correct gain/loss",
         "tests/engine/forms/crypto-lot-matching.test.ts::DEX swap capitalizes gas fee into new token basis"
       ],
       "note": "Digital-asset income and original donation calculations are exported by the shared lot-matching module; this entry makes no packet or filing claim."
@@ -2008,6 +2008,27 @@
         "tests/apps/web/ordinary-w2-filing-summary.test.tsx::reconciles the reopened return to the original W-2 before showing its tax and settlement"
       ],
       "note": "Complete two-page physical control with a separate original Copy B. Filing release remains unqualified."
+    },
+    {
+      "key": "federal/guided-ordinary-educator-paper",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/apps/web/saved-ordinary-educator-paper.test.tsx::reopens the teacher's original sources and displays the resulting Schedule 1 transfer",
+        "tests/apps/web/saved-ordinary-educator-paper.test.tsx::prepares both private forms and rejects changed originals and wage-only exports"
+      ],
+      "note": "Reopened single teacher return with dated school receipts and paired private federal paper forms."
+    },
+    {
+      "key": "state/pa-ordinary-w2-private-paper",
+      "enginePath": "src/engine/state/pa-return-result.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-pa40.ts",
+      "testRefs": [
+        "tests/apps/web/pa-private-w2-paper-packet.test.ts::reopens one completed resident PA-40 with the identical original W-2",
+        "tests/apps/web/pa-private-w2-paper-packet.test.ts::holds missing conflicting and replaced private Pennsylvania paper sources",
+        "tests/apps/web/pa-private-w2-paper-packet.test.ts::prints the late filing minimum only with current timing and confirmed separate payment"
+      ],
+      "note": "Private 2025 single full-year resident PA-40 with a confirmed original, whole-dollar amounts and a separately elected late payment."
     }
   ]
 }
