@@ -90,7 +90,7 @@ lines:
   - line: "2026-misc-overtime-return-admission"
     description: "Hold a positive Form 1099-MISC overtime claim when the return cannot verify its income classification"
     formula: "For tax year 2026, a positive FLSA-required overtime claim linked to Form 1099-MISC requires a supported classification of its originating Box 3 gross payment and any applicable business and self-employment treatment. Until the return can reconcile that link, reject the claim before federal income aggregation. Keeping the original alongside the same Schedule C gross receipts otherwise counts Box 3 twice, while replacing Box 3 with zero contradicts the original and the premium source. Leave Box 14 amounts with no positive FLSA-required claim on their existing income path. Preserve stand-alone source conservation, Form W-2 and Form 1099-NEC claims, and 2025 transition treatment."
-    irsRef: "https://www.irs.gov/pub/taxpros/fs-2026-13.pdf (Topic C, Q7); https://www.irs.gov/instructions/i1099mec (MISC Box 14 and NEC Box 1a); https://www.irs.gov/pub/irs-dft/f1040s1a--dft.pdf (line 18)"
+    irsRef: "https://www.irs.gov/pub/taxpros/fs-2026-13.pdf (Topic C, Q7); https://www.irs.gov/instructions/i1099mec (MISC Box 14 and NEC Box 1a); https://www.irs.gov/pub/irs-prior/f1040s1a--2026.pdf (line 18)"
     testRef: "tests/engine/federal-schedule-1-a-sources.test.ts::holds positive 2026 MISC overtime without verified Box 3 income classification"
   - line: "2026-schedule-c-vehicle-interest-return-admission"
     description: "Require loan-level reconciliation of Schedule C and Schedule 1-A vehicle interest"
@@ -105,7 +105,7 @@ lines:
       same-owner mixed-use returns remain held. Prior years, zero
       Schedule 1-A vehicle deductions and returns with no same-owner vehicle
       interest on Schedule C keep their existing treatment.
-    irsRef: "https://www.irs.gov/irb/2026-39_irb (T.D. 10054, Treas. Reg. 1.163-16(g)(2)–(4), (i)); https://www.irs.gov/pub/irs-dft/f1040s1a--dft.pdf (line 28 columns ii and iii); https://www.irs.gov/pub/irs-dft/i1040sc--dft.pdf (line 16b)"
+    irsRef: "https://www.irs.gov/irb/2026-39_irb (T.D. 10054, Treas. Reg. 1.163-16(g)(2)–(4), (i)); https://www.irs.gov/pub/irs-prior/f1040s1a--2026.pdf (line 28 columns ii and iii); https://www.irs.gov/pub/irs-dft/i1040sc--dft.pdf (line 16b)"
     testRef: "tests/engine/federal-schedule-1-a-sources.test.ts::holds same-owner 2026 Schedule C and Schedule 1-A vehicle interest without a linked loan allocation"
   - line: "2026-schedule-c-vehicle-interest-same-loan"
     description: "Reconcile one original mixed-use vehicle loan to Schedule C and Schedule 1-A"
@@ -132,10 +132,10 @@ lines:
       and the amount deducted elsewhere in Schedule 1-A. Its product with
       total mileage cannot exceed Box 1 borrower interest times eligible
       business mileage. Use exact dollars and cents without rounding the
-      ratio. Record this amount for draft line 28 column (ii). Subtract it
+      ratio. Record this amount for final 2026 line 28 column (ii). Subtract it
       once from borrower interest for column (iii) before the existing cap
       and phaseout. Source references and identifiers remain private.
-    irsRef: "https://www.irs.gov/irb/2026-39_irb (T.D. 10054, Treas. Reg. 1.163-16(f), (g)(2)–(4), (h)); https://www.irs.gov/pub/irs-dft/f1040s1a--dft.pdf (line 28 columns ii and iii); https://www.irs.gov/pub/irs-dft/i1040sc--dft.pdf (line 16b); https://www.irs.gov/publications/p463 (chapter 4 business and personal use and chapter 5 recordkeeping)"
+    irsRef: "https://www.irs.gov/irb/2026-39_irb (T.D. 10054, Treas. Reg. 1.163-16(f), (g)(2)–(4), (h)); https://www.irs.gov/pub/irs-prior/f1040s1a--2026.pdf (line 28 columns ii and iii); https://www.irs.gov/pub/irs-dft/i1040sc--dft.pdf (line 16b); https://www.irs.gov/publications/p463 (chapter 4 business and personal use and chapter 5 recordkeeping)"
     testRef: "tests/engine/federal-schedule-1-a-sources.test.ts::reconciles the final Treasury same-loan vehicle interest example from 2026 sources"
   - line: "2026-schedule-c-vehicle-interest-allocation-election"
     description: "Conserve the same interest across either lawful allocation"
@@ -158,7 +158,7 @@ lines:
     testRef: "tests/engine/forms/schedule-1-a-return.test.ts::excludes allowable business tips from QBI and rejects an unresolved shared reduction"
   - line: "canonical-return"
     description: "Apply the deduction after AGI and before QBI"
-    formula: "Schedule 1-A line 38 (final 2025) or line 44 (draft 2026) reduces taxable income only. Actual ScheduleC tips already included in receipts remain taxable business income for AGI and SE tax; the allowable business tip deduction also reduces the business source QBI once."
+    formula: "Schedule 1-A line 38 (final 2025) or line 44 (final 2026) reduces taxable income only. Actual ScheduleC tips already included in receipts remain taxable business income for AGI and SE tax; the allowable business tip deduction also reduces the business source QBI once."
     testRef: "tests/engine/federal-schedule-1-a-sources.test.ts::deducts actual business tips once from taxable income and QBI without changing AGI or SE tax"
   - line: "source-conservation"
     description: "Validate whole information-return amounts before any deduction"
