@@ -66,9 +66,11 @@ interface PayrollRow { sourceReference: string; paidOn: string; serviceFrom: str
 interface Settlement {
   box17?: string;
   /** A W-2 whose Box 1, Box 5 and Box 16 differ, with Box 12 code D and the payroll that explains it. */
-  w2?: { box1: string; box5: string; box16: string; box12D: string; payroll: PayrollRow[] };
-  /** Codex's traditional 401(k) plan-record facts for the identified federal paper draft. */
-  traditional401k?: boolean;
+  w2?: { box1: string; box5: string; box16: string; box12D: string; box12AA?: string; payroll: PayrollRow[] };
+  /** Codex's traditional 401(k) plan-record facts for the identified federal paper draft; "roth" for a plan with designated Roth. */
+  traditional401k?: boolean | "roth";
+  /** Box 12 code DD, the cost of employer-sponsored health coverage. */
+  box12DD?: string;
   remaining?: { status: "expected_payment"; date: string; amountAppliedToTax: string; sourceReference: string };
   disposition?: { kind: "allocation"; sourceReference: string; refundRequested: string; nextYearCreditRequested: string; donations: Array<{ code: string; amount: string }> };
   /** A second Box 15-17 row for the home state, with the home-state account withholding that matches it. */
@@ -88,6 +90,8 @@ async function preparedWorkspace(shape: keyof typeof w2Amounts, homeStateTaxPaid
     stateWages: box.box16, stateWithheld: a.pa, localWages: "0", localTaxWithheld: "0" });
   for (const key of W2_SOURCE_BOX12_FIELDS) entry[key] = "0";
   entry.box12CodeD = box.box12D;
+  entry.box12CodeAA = settlement.w2?.box12AA ?? "0";
+  if (settlement.box12DD) entry.box12CodeDD = settlement.box12DD;
   entry.stateLocalSources = confirmGuidedW2StateLocalSources(needed(buildGuidedW2SourceContext(state)), 0, {
     sourceTaxYear: 2025, sourceReference: "Fictional physically reviewed PA W-2", sourceFactsConfirmed: false,
     owner: { accountHolder: "primary" }, currentUncorrectedNonvoidOriginalConfirmed: true, allOriginalBoxesKnownConfirmed: true,
@@ -124,8 +128,8 @@ async function preparedWorkspace(shape: keyof typeof w2Amounts, homeStateTaxPaid
   await cacheWorkspaceDocumentFiles(workspace.id, [{ documentId, file }]);
   state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
     ...ordinaryW2PaperFacts(2025), occupation: "Office clerk", copyBDelivery: "uploaded-original", copyBDocumentId: documentId,
-    ...(settlement.traditional401k ? { traditional401k: { plan: "traditional-non-simple-401k" as const, planSourceReference: "Fictional annual 401(k) plan statement",
-      totalElectiveDeferrals: box.box12D, onlyPlanConfirmed: true, noExcessOrCorrectiveDistributionsConfirmed: true } } : {}),
+    ...(settlement.traditional401k ? { traditional401k: { plan: settlement.traditional401k === "roth" ? "non-simple-401k-with-designated-roth" as const : "traditional-non-simple-401k" as const,
+      planSourceReference: "Fictional annual 401(k) plan statement", totalElectiveDeferrals: new Decimal(box.box12D).plus(settlement.w2?.box12AA ?? "0").toFixed(2), onlyPlanConfirmed: true, noExcessOrCorrectiveDistributionsConfirmed: true } } : {}),
   }, { documentId, sha256: bytesToHex(sha256(contents)) });
   const wires = new Map<string, string>();
   const storage = { getItem: (key: string) => wires.get(key) ?? null, setItem: (key: string, value: string) => wires.set(key, value),
@@ -434,6 +438,39 @@ it("prints Box 16 with the 401k deferral on the private PA-40 for a nonresident 
     if (!federal) throw new Error("federal paper inputs expected");
     expect(calculateOrdinaryW2Form1040(federal.sources, federal.workpaper, prepared.observedThrough).lines["1a"]).toBe("49000");
     expect((await PDFDocument.load(packet.pa40)).getPageCount()).toBe(2);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
+});
+
+// Main's federal step also admits a non-SIMPLE 401(k) with designated Roth (codes D and AA, readTraditional401kPlan).
+// NY commuter: Box 1 49,000.00 already includes the 1,000.00 Roth deferral (code AA, W-2/W-3 instructions 2026);
+// code D 3,000.00 is outside it, so Box 5 = Box 16 = 49,000.00 + 3,000.00 = 52,000.00. PA counts every employee
+// contribution (PA-40 IN 2025 p.12): 1a 52000; 1,596.40 -> 1,596; withheld 1,596. Form 1040 line 1a stays 49000.
+it("prints the PA-40 for a commuter whose 401k has designated Roth code AA inside Box 1 and code D outside it", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedWorkspace("nonresident-ny", undefined, { w2: { ...commuterDeferralW2, box12AA: "1000.00" }, traditional401k: "roth" });
+  try {
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket(prepared);
+    expect(packet.lines).toMatchObject({ "1a": "52000", "9": "52000", "12": "1596", "13": "1596", "24": "1596", "28": "0", "29": "0" });
+    expect(packet.w2rw).toBeUndefined();
+    const federal = prepareGuidedFederalOrdinaryPaperReturn(prepared.state);
+    if (!federal) throw new Error("federal paper inputs expected");
+    expect(calculateOrdinaryW2Form1040(federal.sources, federal.workpaper, prepared.observedThrough).lines["1a"]).toBe("49000");
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
+});
+
+// Code DD is reported for information only and is never PA compensation (72 P.S. 7301(d)(vi); PA PIT Guide, Gross
+// Compensation). The NY commuter's W-2 with DD 9,123.45 prints the same PA-40 as without it: 1a 52000, 12/13 1596.
+it("prints the commuter's PA-40 unchanged by a Box 12 code DD health coverage amount", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedWorkspace("nonresident-ny", undefined, { box12DD: "9123.45" });
+  try {
+    expect(buildTaxInputFromGuidedData(prepared.state)?.w2s[0]?.box12CodeDD).toBe("9123.45");
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket(prepared);
+    expect(packet.lines).toMatchObject({ "1a": "52000", "9": "52000", "12": "1596", "13": "1596", "24": "1596", "28": "0", "29": "0" });
   } finally {
     await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }

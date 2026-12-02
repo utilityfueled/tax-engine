@@ -192,14 +192,28 @@ lines:
       -> 276; withholding equals tax. 2025 code 7 eligible employer plan with
       $5,000 excluded: tax 1,842, withholding 2,500, refund 658. Reopening
       adds only the defaulted requiresIraConfirmation false to the pension
-      entry. Not yet round-tripped: the 2026 married draft (no guided entry
-      point calls it), the 2026 Schedule C draft (the guided business section
-      is not mapped to its receipt ledger here), and the code 1 retirement
-      cohorts (the guided retirement fixture builds only the code 7 packet).
+      entry. Cohorts with no guided entry for their federal originals (the
+      2026 married draft has no web caller; the 2026 Schedule C receipt ledger
+      and the code 1 retirement packets are engine fixtures) round-trip the PA
+      source packets the State Return section stores: saved as JSON, reopened
+      with parseGuidedFlowState, equal to what was saved, and giving the same
+      lines. Retirement: resident code 1 cost recovery 1a 54750, tax 1685,
+      withheld 1689, refund 4; nonresident excluded code 1 52000, 1596, 1696,
+      100, SP eligibility 60000; part-year split 27500, 844, 844, SP 32500.
+      Box 12 (2025 and 2026, resident, 80,120 x 3.07% -> 2,460): D, E and G
+      on Box 1 77,000.00 + 3,000.00; H and AA inside Box 1 80,000.00; DD
+      9,123.45 with no effect. 2026 Schedule C: line 39 50632; PA-40 9 125632,
+      12 3857. 2026 wage-only balance: 75,000, tax 2303, withheld 2284, due
+      19. 2026 married J (5A): 1a 33125, 12 1017, SP 509, refund 509.
     irsRef: "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
     testRef: "tests/apps/web/pa-engine-cohorts-saved-round-trip.test.ts::PA 2026 draft for a %s W-2 with a code D deferral gives the same lines after the interview is saved and reopened"
     testRefs:
       - "tests/apps/web/pa-engine-cohorts-saved-round-trip.test.ts::PA ordinary retirement exclusion gives the same lines after the interview is saved and reopened"
+      - "tests/apps/web/pa-engine-cohorts-saved-round-trip.test.ts::PA ordinary %s gives the same lines after the State Return packets are saved and reopened"
+      - "tests/apps/web/pa-engine-cohorts-saved-round-trip.test.ts::PA ordinary resident W-2 with %s gives the same lines after the State Return packets are saved and reopened (%s Box 1, %s Box 5, %s, %s)"
+      - "tests/apps/web/pa-engine-cohorts-saved-round-trip.test.ts::PA 2026 Schedule C draft gives the same lines after the State Return packets are saved and reopened"
+      - "tests/apps/web/pa-engine-cohorts-saved-round-trip.test.ts::PA 2026 wage-only balance due draft gives the same lines after the State Return packets are saved and reopened"
+      - "tests/apps/web/pa-engine-cohorts-saved-round-trip.test.ts::PA 2026 married joint draft gives the same lines after the State Return packet is saved and reopened"
   - line: "nonresident-home-state-payment-boundaries"
     description: Hold nonresident payment histories outside the finite home-state method
     formula: >-
@@ -315,6 +329,10 @@ lines:
       49,000.00 + 3,000.00 = Box 16 52,000.00 -> PA 1a 52000, tax 1596, no W-2 RW;
       Form 1040 1a 49000. Inbound mover Box 1 51,000.00 + 3,000.00 = Box 5 54,000.00,
       Box 16 24,000.00 -> W-2 RW line 2 3000 in A and B, finish 54000/24000/24000.
+      The federal intake also admits a non-SIMPLE 401(k) with designated Roth
+      (codes D and AA): NY commuter Box 1 49,000.00 including AA 1,000.00, D
+      3,000.00, Box 5 = Box 16 52,000.00 -> PA 1a 52000, tax 1596; Form 1040 1a
+      49000. The same commuter's W-2 with DD 9,123.45 prints 1a 52000, tax 1596.
     irsRef: "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf; https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation; https://www.irs.gov/instructions/iw2w3"
     testRef: "tests/engine/state/pa-elective-deferrals.test.ts::PA ordinary %s return counts a Box 12 %s elective deferral as compensation for %s"
     testRefs:
@@ -327,3 +345,5 @@ lines:
       - "tests/apps/web/pa-private-w2-paper-residency.test.ts::holds a 401k deferral W-2 at the identified federal paper step without the plan record"
       - "tests/apps/web/pa-private-w2-paper-residency.test.ts::prints Box 16 with the 401k deferral on the private PA-40 for a nonresident commuter after a save and reopen"
       - "tests/apps/web/pa-private-w2-paper-residency.test.ts::prints the W-2 Reconciliation Worksheet with the 401k addition for a mover"
+      - "tests/apps/web/pa-private-w2-paper-residency.test.ts::prints the PA-40 for a commuter whose 401k has designated Roth code AA inside Box 1 and code D outside it"
+      - "tests/apps/web/pa-private-w2-paper-residency.test.ts::prints the commuter's PA-40 unchanged by a Box 12 code DD health coverage amount"
