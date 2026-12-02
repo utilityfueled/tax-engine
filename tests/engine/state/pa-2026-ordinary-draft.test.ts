@@ -1209,12 +1209,15 @@ it('PA2026 full-year nonresident bank interest excludes the complete original fr
  expect(JSON.stringify(f.input)).toBe(before);
 });
 
-it.each(unsupportedBankInterest)('PA2026 full-year nonresident bank interest holds %s', (_scenario, change, expected) => {
+it.each(unsupportedBankInterest)('PA2026 full-year nonresident bank interest holds %s', (scenario, change, expected) => {
  const f = pa2026OrdinaryBankInterestFixture('nonresident');
  change(f);
  if (f.input.form1099Int.length) f.input.paResidencySources.interest[0].original = structuredClone(f.input.form1099Int[0]);
  rebindPA2026Draft(f);
- expect(() => calculatePA2026OrdinaryDraft(f.input, f.facts, f.sources)).toThrow(expected);
+ // Adversarial review item 5: a nonresident's bank interest is not PA income, so the under-withheld case is wage-only;
+ // it now holds only for its missing remaining-payment record.
+ const message = scenario === 'insufficient actual withholding' ? /actual or expected remaining payment principal must equal fresh printed tax due/ : expected;
+ expect(() => calculatePA2026OrdinaryDraft(f.input, f.facts, f.sources)).toThrow(message);
 });
 
 it('PA2026 full-year nonresident bank interest holds a statutory nonresident domiciled in Pennsylvania', () => {
@@ -2007,7 +2010,8 @@ it.each<[string, (f: FloridaMoveFixture) => void, RegExp]>([
  ['unconfirmed original', f => { f.input.paResidencySources.wages[0].allOriginalBoxesKnownConfirmed = false; }, /original.*confirm/i],
  ['other-state W-2', f => { f.input.w2s[0].state = 'FL'; }, /PA.*W-2|PA.*Box/i],
  ['unreconciled Box 16', f => { f.input.w2s[0].stateWages = '74999'; }, /reported compensation/i],
- ['underwithheld Box 17', f => { f.input.w2s[0].stateTaxWithheld = '2302'; }, /withholding/i],
+ // Adversarial review item 5: a wage-only under-withholding is a plain balance due; it now holds only for its missing remaining-payment record.
+ ['underwithheld Box 17', f => { f.input.w2s[0].stateTaxWithheld = '2302'; }, /actual or expected remaining payment principal must equal fresh printed tax due/],
  ['other income original', f => { f.input.form1099Int.push(Form1099IntSchema.parse({ payer: 'Other bank', interestIncome: '1' })); }, /wage.only|interest|unsupported original/i],
  ['unknown PA adjustments', f => { f.input.paResidencySources.otherPAAdjustmentsConfirmedNone = false; }, /adjustments are not zero/i],
  ['missing FL history', f => { f.sources.otherStateTaxes.jurisdictions = []; }, /Florida|jurisdiction/i],
@@ -2024,7 +2028,8 @@ function wage(f:ReturnType<typeof pa2026OrdinaryDraftFixture>,value:string,tax:s
 it('PA2026 draft preserves exact cents known zero and complete withholding',()=>{
  const f=pa2026OrdinaryDraftFixture();wage(f,'70244.01','2156');const r=calculatePA2026OrdinaryDraft(f.input,f.facts,f.sources);expect(r.dependencyProof.ordinaryWages.toFixed()).toBe('70244.01');expect(r.pa.pa40.compensation.toFixed()).toBe('70244');expect(r.pa.pa40.taxLiability.toFixed()).toBe('2156');
  const z=pa2026OrdinaryDraftFixture('nonresident');z.input.w2s[0].stateWages='0';z.input.w2s[0].stateTaxWithheld='0';Object.assign(z.input.paResidencySources.wages[0].payroll[0],{paServicesCompensation:'0',outsidePAServicesCompensation:'75000'});rebindPA2026Draft(z);const zero=calculatePA2026OrdinaryDraft(z.input,z.facts,z.sources);expect(zero.pa.pa40.taxLiability.toFixed()).toBe('0');expect(zero.pa.localBoundary.status).toBe('separate_return_required');
- const under=pa2026OrdinaryDraftFixture();under.input.w2s[0].stateTaxWithheld='2302.49';rebindPA2026Draft(under);expect(()=>calculatePA2026OrdinaryDraft(under.input,under.facts,under.sources)).toThrow(/withholding/i);
+ // Adversarial review item 5: a wage-only under-withholding is a plain balance due; it now holds only for its missing remaining-payment record.
+ const under=pa2026OrdinaryDraftFixture();under.input.w2s[0].stateTaxWithheld='2302.49';rebindPA2026Draft(under);expect(()=>calculatePA2026OrdinaryDraft(under.input,under.facts,under.sources)).toThrow(/actual or expected remaining payment principal must equal fresh printed tax due/);
  const half=pa2026OrdinaryDraftFixture();half.input.w2s[0].stateTaxWithheld='2302.50';rebindPA2026Draft(half);expect(calculatePA2026OrdinaryDraft(half.input,half.facts,half.sources).pa.pa40.stateWithholding.toFixed()).toBe('2303');
 });
 
