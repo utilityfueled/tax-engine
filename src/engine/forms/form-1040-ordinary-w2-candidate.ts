@@ -274,7 +274,7 @@ export type OrdinaryW2Form1040Workpaper = z.input<typeof ordinaryWageWorkpaper>;
 export type OrdinaryW2EducatorForm1040Sources = z.input<typeof educatorSourcesSchema>;
 export type OrdinaryW2EducatorForm1040Workpaper = z.input<typeof educatorWorkpaperSchema>;
 type OrdinaryW2Form1040Line =
-  | "5b" | "6a" | "6b" | "12f" | "13a" | "13b"
+  | "4b" | "5b" | "6a" | "6b" | "12f" | "13a" | "13b"
   | "1a" | "1z" | "2b" | "3a" | "3b" | "8" | "9" | "10" | "11a" | "11b" | "12e" | "14" | "15" | "16" | "17" | "18" | "19" | "20" | "21" | "22" | "23"
   | "24" | "24a" | "24b" | "24c" | "25a" | "25b" | "25c" | "25d" | "26" | "27a" | "28" | "29" | "30" | "31"
   | "32" | "32a" | "32b" | "32c" | "33" | "34" | "35a" | "36" | "37";
@@ -924,7 +924,7 @@ function projectOrdinaryW2(
       "1a": income, "1z": income, ...(educator || government || studentLoan || personalHsa ? { "8": benefits.toFixed() } : {}),
       ...(dividend ? { "3a": roundDollar(dividend.qualified).toFixed(), "3b": roundDollar(dividend.ordinary).toFixed() } : {}),
       ...(bankInterest ? { "2b": reportedInterest.toFixed() } : {}),
-      ...(pension ? { "5b": pension.taxable.toFixed() } : {}),
+      ...(pension?.ira ? { "4b": pension.taxable.toFixed() } : pension ? { "5b": pension.taxable.toFixed() } : {}),
       ...(retirement ? {"6a":retirement.total.toFixed(),"6b":retirement.taxable.toFixed()} : {}), "9": totalIncome.toFixed(),
       "10": adjustment.toFixed(), "11a": agi.toFixed(), "11b": agi.toFixed(),
       ...(schedule1A ? { [taxYear === 2025 ? "13b" : "13a"]: schedule1A.toFixed() } : {}),

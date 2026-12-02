@@ -48,6 +48,32 @@ export async function inspectEmployerPensionCopyB(file: Blob, state: GuidedFlowS
         field(b.code) !== "7" || !money(b.gross,row.grossDistribution) || !money(b.taxable,row.taxableAmount) || !money(b.withheld,row.federalWithheld)) {
       throw new Error(mismatch);
     }
+    // The same code and dollar boxes can identify either a pension or an IRA.
+    // Read the printed marks on the two annual IRS layouts, including flat payer copies.
+    const viewport = page.getViewport({scale: 3});
+    if (viewport.width !== 1836 || viewport.height !== 2376) throw new Error(mismatch);
+    const canvas = document.createElement("canvas");
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    const context = canvas.getContext("2d", {willReadFrequently:true});
+    if (!context) throw new Error(mismatch);
+    try {
+      await page.render({canvas, viewport}).promise;
+      const checked = (left: number, bottom: number) => {
+        const [x, y] = viewport.convertToViewportPoint(left + 2, bottom + 8);
+        const pixels = context.getImageData(Math.round(x),Math.round(y),18,18).data;
+        let ink = 0;
+        for (let i=0; i<pixels.length; i+=4) if (pixels[i]<110 && pixels[i+1]<110 && pixels[i+2]<110) ink++;
+        if (ink>2 && ink<14) throw new Error(mismatch);
+        return ink>=14;
+      };
+      const ira = year===2025 ? checked(377.3,529.501) : checked(364.4,556.501);
+      const row2b = year===2025 ? 664.5 : 670.501;
+      if (ira !== row.isIraSepSimple || checked(374.8,row2b) !== row.taxableAmountNotDetermined ||
+          checked(461.2,row2b) || (year===2026 && checked(411.6,556.501))) throw new Error(mismatch);
+    } finally {
+      canvas.width = canvas.height = 0;
+    }
     return hash;
   } finally {
     await task.destroy();
