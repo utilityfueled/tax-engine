@@ -69,12 +69,13 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
   if (!summary) return null;
   const lines = summary.result?.lines;
   const annualHold = state.taxYear === 2026;
+  const method = summary.result?.authority.regularTaxMethod === "computation-worksheet" ? "tax computation worksheet" : "tax table";
   return (
     <section aria-label="Federal paper filing copy">
       <h3>Federal Form 1040</h3>
       {lines ? (
         <>
-          <p>{annualHold ? "Estimated amounts using the draft 2026 IRS tax table." : "Amounts using the final 2025 IRS tax table."}</p>
+          <p>{annualHold ? `Estimated amounts using the draft 2026 IRS ${method}.` : `Amounts using the final 2025 IRS ${method}.`}</p>
           <dl className="fact-list">
             <div><dt>Wages · line 1a</dt><dd>${lines["1a"]}</dd></div>
             {summary.government && <div><dt>Unemployment compensation · Schedule 1 line 7 and Form 1040 line 8</dt><dd>${lines["8"]}</dd></div>}

@@ -1,3 +1,4 @@
+import { readSingleWageMinimumTax, type GuidedMinimumTaxDraft } from "./guided-w2-minimum-tax";
 import { hasGuidedQualifiedDividendPaperFacts, readQualifiedDividendPaperSource } from "./guided-qualified-dividend-paper";
 import { calculateOrdinaryW2WithQualifiedDividends, digestQualifiedDividendSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { DomesticScheduleBAnswersSchema, requiresOrdinaryBankScheduleB } from "@/models/ordinary-bank-interest";
@@ -45,6 +46,7 @@ export interface GuidedFederalOrdinaryPaperDraft {
   ordinaryReturnConfirmed: boolean | null;
   governmentReturnConfirmed?: boolean | null;
   traditional401k?: GuidedTraditional401kDraft;
+  minimumTax?: GuidedMinimumTaxDraft;
   childlessEic?: GuidedChildlessEicPaperDraft;
   saverCredit?: GuidedOrdinarySaverCreditDraft;
   noOtherItemsExceptSaverCreditConfirmed?: boolean | null;
@@ -233,6 +235,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   }
   const { stateLocalSources: _stateLocalSources, ...federalW2 } = input.w2s[employerIndex ?? 0];
   const record = W2Schema.parse({ ...federalW2, accountHolder: joint ? federalW2.accountHolder : "primary" });
+  const minimumTax = readSingleWageMinimumTax(state, originals.length, record.wages, draft.minimumTax);
   const traditional401k = readTraditional401kPlan(state, originals.length, record.box12CodeD, draft.traditional401k);
   const eligibleCredit = Boolean(traditional401k) && hasGuidedSaverCreditPaperFacts(state);
   if (eligibleCredit && (!draft.saverCredit || draft.noOtherItemsExceptSaverCreditConfirmed !== true || input.eic?.primaryIsFullTimeStudent === true)) {
@@ -276,6 +279,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     ...(eic ? { eic } : {}),
     ...(government ? { government } : {}),
     ...(traditional401k ? { traditional401k } : {}),
+    ...(minimumTax ? { minimumTax } : {}),
     ...(eligibleCredit ? { saverCredit: draft.saverCredit } : {}),
     ...(dividend ? { dividend } : {}),
     ...(bankInterest ? { bankInterest } : {}),
@@ -384,6 +388,7 @@ function payrollInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaper
   };
   const workpaper: OrdinaryW2Form1040Workpaper = {
     ...(paper.traditional401k ? { traditional401k: paper.traditional401k } : {}),
+    ...(paper.minimumTax ? { minimumTax: paper.minimumTax } : {}),
     taxYear: paper.taxYear, canonicalInputSha256: joint || state.segmentation.filingStatus === "hoh" ? "" : digestOrdinaryW2Form1040Sources(sources),
     originalW2: { originalEmployee, sourceReference, sourceTaxYear, record },
     settlementWorkpaperReference: sourceReference,

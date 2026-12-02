@@ -17,6 +17,7 @@ import { Form1099GSchema } from "@/models/inputs.js";
 import { calculateForm8812 } from "./form-8812.js";
 import { Traditional401kWorkpaperSchema, verifyOrdinaryW2TraditionalDeferral } from "./ordinary-w2-traditional-401k.js";
 import { calculateForm8880, saverCreditRateAtIncome } from "./form-8880.js";
+import { checkOrdinaryW2MinimumTax, OrdinaryW2MinimumTaxSchema } from "./ordinary-w2-minimum-tax.js";
 import { calculateForm8959 } from "./form-8959.js";
 import { ChildlessEicPaperSources, calculateOrdinaryChildlessEic } from "./ordinary-w2-childless-eic.js";
 import { calculateStandardDeduction } from "./standard-deduction.js";
@@ -168,7 +169,9 @@ const unemploymentWorkpaper = workpaperSchema.omit({ onlyOrdinaryWagesAndWithhol
   originalGovernment: z.strictObject({ sourceReference: reference, taxpayerSsn: ssn, record: unemploymentStatement }),
 });
 
-const ordinaryWageWorkpaper = workpaperSchema.extend({ traditional401k: Traditional401kWorkpaperSchema.optional() });
+const ordinaryWageWorkpaper = workpaperSchema.extend({
+  traditional401k: Traditional401kWorkpaperSchema.optional(), minimumTax: OrdinaryW2MinimumTaxSchema.optional(),
+});
 
 export type OrdinaryW2Form1040Sources = z.input<typeof sourcesSchema>;
 export type OrdinaryW2Form1040Workpaper = z.input<typeof ordinaryWageWorkpaper>;
@@ -183,6 +186,7 @@ export interface OrdinaryW2Form1040Result {
   authority: {
     annualInstructions: "final" | "awaiting-final";
     taxTable: RegularIncomeTaxSource;
+    regularTaxMethod?: "computation-worksheet";
   };
   lines: Readonly<Partial<Record<OrdinaryW2Form1040Line, string | undefined>>>;
 }
@@ -449,7 +453,7 @@ export function calculateOrdinaryW2Form1040(rawSources: unknown, rawWorkpaper: u
       throw new Error("Review eligibility and actual contributions on Form 8880 before preparing this return.");
     }
   }
-  return projectOrdinaryW2(sources, workpaper.data, observedThrough, { traditionalDeferral: Boolean(traditional401k) });
+  return projectOrdinaryW2(sources, workpaper.data, observedThrough, { traditionalDeferral: Boolean(traditional401k), minimumTax: workpaper.data.minimumTax });
 }
 
 const childlessEicSources = sourcesSchema.extend({ eic: ChildlessEicPaperSources });
@@ -540,12 +544,13 @@ function projectOrdinaryW2(
   originals: Pick<z.output<typeof workpaperSchema>, "taxYear" | "canonicalInputSha256" | "fullRefundRequested"> &
     (Pick<z.output<typeof workpaperSchema>, "originalW2"> | Pick<z.output<typeof jointWageWorkpaper>, "originalW2s">),
   observedThrough: string,
-  { educator, bankInterest, dividend, childlessEic = false, traditionalDeferral = false, joint = false, headOfHousehold = false, government }: {
+  { educator, bankInterest, dividend, childlessEic = false, traditionalDeferral = false, minimumTax, joint = false, headOfHousehold = false, government }: {
     educator?: { source: z.output<typeof educatorExpenseSchema>; original: z.output<typeof educatorWorkpaperSchema>["originalEducatorExpense"] };
     dividend?: {ordinary:ReturnType<typeof d>; qualified:ReturnType<typeof d>};
     bankInterest?: ReturnType<typeof d>;
     childlessEic?: boolean;
     traditionalDeferral?: boolean;
+    minimumTax?: z.output<typeof OrdinaryW2MinimumTaxSchema>;
     joint?: boolean;
     headOfHousehold?: boolean;
     government?: Pick<ReturnType<typeof calculateForm1099G>, "taxableUnemployment" | "federalWithheld">;
@@ -598,7 +603,7 @@ function projectOrdinaryW2(
   const childlessEicEnd = joint
     ? taxYear === 2025 ? d("26214") : FEDERAL_2026_INDEXED.eitc.completedPhaseOutMFJ[0]
     : taxYear === 2025 ? d("19104") : FEDERAL_2026_INDEXED.eitc.completedPhaseOutSingleHoH[0];
-  if ((!childlessEic && wages.lt(childlessEicEnd)) || wages.plus(bankInterest ?? 0).plus(dividend?.ordinary ?? 0).plus(government?.taxableUnemployment ?? 0).gt(constants.amt.exemption[taxpayer.filingStatus]) || withholding.gt(wages) ||
+  if ((!childlessEic && wages.lt(childlessEicEnd)) || (!minimumTax && wages.plus(bankInterest ?? 0).plus(dividend?.ordinary ?? 0).plus(government?.taxableUnemployment ?? 0).gt(constants.amt.exemption[taxpayer.filingStatus])) || withholding.gt(wages) ||
       medicareWages.gt(constants.additionalMedicareTax.threshold[taxpayer.filingStatus])) {
     throw new Error("Form 1040 sources are outside the bounded ordinary wage range.");
   }
@@ -644,6 +649,7 @@ function projectOrdinaryW2(
   const taxable = zeroFloor(agi.minus(standard.standardDeduction));
   const capital = dividend && calculateCapitalGainsTax(taxable, dividend.qualified, d(0), taxpayer.filingStatus, constants);
   const tax = roundDollar(capital?.tax ?? calculateRegularIncomeTax(taxable, taxpayer.filingStatus, constants));
+  if (minimumTax) checkOrdinaryW2MinimumTax(taxYear, agi, standard.standardDeduction, tax);
   const payrollPaid = roundDollar(withholding);
   const benefitsPaid = roundDollar(government?.federalWithheld ?? d(0));
   const payments = payrollPaid.plus(benefitsPaid);
@@ -655,7 +661,9 @@ function projectOrdinaryW2(
   const paid = payments.toFixed();
   return {
     taxYear,
-    authority: { annualInstructions: taxYear === 2025 ? "final" : "awaiting-final", taxTable: regularIncomeTaxSource(constants) },
+    authority: { annualInstructions: taxYear === 2025 ? "final" : "awaiting-final", taxTable: regularIncomeTaxSource(constants),
+      ...(minimumTax && taxable.gte("100000") ? { regularTaxMethod: "computation-worksheet" as const } : {}),
+    },
     ...(capital ? {dividendWorksheet:capital.lines} : {}),
     lines: {
       "1a": income, "1z": income, ...(educator || government ? { "8": benefits.toFixed() } : {}),

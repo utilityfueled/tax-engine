@@ -9,6 +9,8 @@ import { hasGuidedQualifiedDividendPaperFacts } from "@/lib/guided-qualified-div
 import { hasGuidedBankInterestPaperFacts } from "@/lib/guided-bank-interest-paper";
 import { hasGuidedUnemploymentPaperFacts } from "@/lib/guided-unemployment-paper";
 import { isSingleWagePlanReturn } from "@/lib/guided-traditional-401k-paper";
+import { OrdinaryMinimumTaxPaperFields } from "./ordinary-minimum-tax-paper-fields";
+import { needsSingleWageMinimumTaxCheck } from "@/lib/guided-w2-minimum-tax";
 import { Traditional401kPaperFields } from "./traditional-401k-paper-fields";
 import { hasGuidedSaverCreditPaperFacts } from "@/lib/guided-single-w2-saver-credit";
 import { hasGuidedChildlessEicPaperFacts } from "@/lib/guided-childless-eic-paper";
@@ -163,6 +165,8 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
             : <BooleanFact label="I reviewed my federal records and confirm I have no dependents, other income, adjustments, credits, additional taxes or other federal payments."
               value={draft.ordinaryReturnConfirmed} onChange={ordinaryReturnConfirmed => edit({ ordinaryReturnConfirmed })} />}
           </div>
+          {needsSingleWageMinimumTaxCheck(state, payroll.length, payroll[0]?.wages) &&
+            <OrdinaryMinimumTaxPaperFields value={draft.minimumTax} onChange={minimumTax => edit({ minimumTax })} />}
           {((isSingleWagePlanReturn(state, payroll.length) && payroll[0]?.box12CodeD?.trim() && !/^0+(?:\.0+)?$/u.test(payroll[0].box12CodeD.trim())) || draft.traditional401k) &&
             <Traditional401kPaperFields value={draft.traditional401k} onChange={traditional401k => edit({ traditional401k })} />}
           {(childlessEic || draft.childlessEic) && state.taxYear && <OrdinaryChildlessEicPaperFields year={state.taxYear} value={draft.childlessEic}

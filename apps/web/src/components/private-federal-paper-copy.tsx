@@ -55,6 +55,7 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
   const confirmed = two ?? one;
   if (!confirmed || (two ? !workspaceMatchesTwoW2Originals(workspace, two.paper) : !one || !workspaceMatchesOrdinaryW2Original(workspace, one.paper))) return null;
   const year = confirmed.paper.taxYear;
+  const minimumTaxReviewed = Boolean(state.federalOrdinaryPaperDraft?.minimumTax);
   const separate = one?.paper.originalW2.copyBDelivery === "separate-paper";
   const current = copy?.state === state && copy.workspace === workspace && copy.cacheWorkspaceId === cacheWorkspaceId ? copy : null;
 
@@ -132,7 +133,8 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
 
   return <section aria-label="Private federal paper rehearsal">
     <h3>Private paper rehearsal</h3>
-    <p>{year === 2026 ? "The 2026 tax table is provisional. Use these copies only to check this test return."
+    <p>{year === 2026 && minimumTaxReviewed ? "Final 2026 Form 1040 instructions are pending. Use these copies only to check this test return."
+      : year === 2026 ? "The 2026 tax table is provisional. Use these copies only to check this test return."
       : "Use these copies to verify the printed 2025 test return. Independent filing review is pending."}</p>
     {refundAmount
       ? <PrivateW2RefundElection key={JSON.stringify([workspace.id, state.federalOrdinaryPaperDraft?.confirmation, refundAmount])}

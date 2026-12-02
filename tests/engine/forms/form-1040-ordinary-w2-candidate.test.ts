@@ -98,6 +98,26 @@ describe("Ordinary single W-2 Form 1040", () => {
       }
     }
   });
+  it("checks alternative minimum tax and the computation worksheet for higher ordinary wages", () => {
+    for (const year of [2025, 2026] as const) {
+      const base = sources(year, "24000");
+      const current = { ...base, w2: { ...base.w2, wages: "130000", socialSecurityWages: "130000",
+        socialSecurityWithheld: "8060", medicareWages: "130000", medicareWithheld: "1885" } };
+      const work = workpaper(current, true);
+      const minimumTax = { sourceReference: "Payroll, option and prior-return reconciliation",
+        noOptionExerciseConfirmed: true, noOtherAmtAdjustmentsOrPreferencesConfirmed: true,
+        noSeparateForm6251CreditRequirementsConfirmed: true };
+      const projected = calculateOrdinaryW2Form1040(current, { ...work, minimumTax }, observed);
+      expect(projected.authority.regularTaxMethod).toBe("computation-worksheet");
+      expect(projected.lines).toMatchObject({ "1a": "130000", "15": year === 2025 ? "114250" : "113900",
+        "16": year === 2025 ? "20267" : "19934", "25a": "24000", "35a": year === 2025 ? "3733" : "4066" });
+      expect(() => calculateOrdinaryW2Form1040(current, work, observed)).toThrow();
+      for (const bad of [{ noOptionExerciseConfirmed: false }, { noOtherAmtAdjustmentsOrPreferencesConfirmed: false },
+        { noSeparateForm6251CreditRequirementsConfirmed: false }, { sourceReference: " " }]) {
+        expect(() => calculateOrdinaryW2Form1040(current, { ...work, minimumTax: { ...minimumTax, ...bad } }, observed)).toThrow();
+      }
+    }
+  });
   it("retains box 1 wages for a confirmed traditional 401(k) deferral", () => {
     for (const year of [2025, 2026] as const) {
       const base = sources(year, "4400");
