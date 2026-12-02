@@ -257,12 +257,14 @@ lines:
     description: "Printed PA-40 review of the Ohio resident's nonresident refund claim (2025)"
     formula: |
       Filled 2025 PA-40 review: line 1a 0, line 12 0, line 13 1075, line 22 0,
-      line 29 1075, line 30 1075. The Ohio withholding 600 never prints;
-      35000 prints only as line 20 Schedule SP eligibility income: PA-40 IN
-      2025 p.37 (SHA-256 e8996504a4302a65055e697ba6301a3e41a411a4802645a5fc5f653f7538c172)
-      says nonresidents include all income whether earned within or outside
-      Pennsylvania, including compensation not taxable to a reciprocal-state
-      resident. The PA lane's private paper printer
+      line 29 1075, line 30 1075. The Ohio withholding 600 never prints.
+      The 35000 is Schedule SP eligibility income (PA-40 IN 2025 p.37, SHA-256
+      e8996504a4302a65055e697ba6301a3e41a411a4802645a5fc5f653f7538c172: nonresidents
+      include all income whether earned within or outside Pennsylvania,
+      including compensation not taxable to a reciprocal-state resident), but
+      no Schedule SP is claimed, so lines 19a to 21 stay blank (PA-40 IN 2025
+      p.22: transfer lines 19 to 21 from the Schedule SP you submit; spec
+      pa-40.yaml review-schedule-sp-lines-only-when-claimed). The PA lane's private paper printer
       (src/pdf/ordinary-w2-paper-pa40.ts) rejects reciprocity packets and
       two-row W-2s, so the paper filing packet with the W-2, Ohio return copy
       and residence statement remains a dependency.

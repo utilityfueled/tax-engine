@@ -20,7 +20,7 @@ lines:
     testRef: "tests/pdf/pa-ordinary-source-pdf.test.ts::PA ordinary PDF prints all three actual residency tax oracles"
   - line: "filing-and-sp"
     description: "Actual S or F and actual Schedule SP dependent children"
-    formula: "Map exact actual filingChoice S/on1 or F/on4, final reason text (official recovered max15: longer complete reason goes on labelled review reference and field SEE REFERENCE, never truncated), and actual source-qualified SPdependentChildren rather than count all federal dependents. Keep actual ScheduleSP eligibility and forgiveness lines; field rendering cannot originate a credit."
+    formula: "Map exact actual filingChoice S/on1 or F/on4, final reason text (official recovered max15: longer complete reason goes on labelled review reference and field SEE REFERENCE, never truncated), and actual source-qualified SPdependentChildren rather than count all federal dependents. Keep actual ScheduleSP eligibility and forgiveness lines; field rendering cannot originate a credit. PA-40 lines 19a to 21 print only when Schedule SP is claimed and included (credit above zero; spec pa-40.yaml review-schedule-sp-lines-only-when-claimed): the final_children fixture has no credit, so Schedule SP keeps the child count 1 and line 19b is blank."
     testRef: "tests/pdf/pa-ordinary-source-pdf.test.ts::PA ordinary PDF uses actual final choice and SP child count"
   - line: "payments-and-elections"
     description: "Keep exact original paper lines and taxpayer refund allocation"

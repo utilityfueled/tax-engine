@@ -446,3 +446,37 @@ lines:
     description: "Accepted source digits survive reported class aggregation and tax computation"
     formula: "Use a local per-call Decimal context derived from actual admitted digit widths, scales and sum carry. No amount cap or global mutation. ActualOID reportedinterest10^140+123 pluswages50000 yieldsPAincome10^140+50123; exacttax307*10^136+1539. Preserve unchanged per-line rounding, all eligibility/credit/no-cross-class-loss rules and stable public results/audits."
     testRef: "tests/engine/state/pa-ordinary-oid-printed-boundaries.test.ts::preserves accepted OID printed inputs through standalone PA40"
+
+  - line: "review-schedule-sp-lines-only-when-claimed"
+    description: "The PA-40 review prints lines 19a to 21 only when Schedule SP is claimed and included"
+    formula: |
+      PA-40 2025 page 2 (official blank SHA-256
+      fcd7648601f3ce5a7a258be49c54aa1c604e1c61c1fe9175351451ac6087d8b3) heads
+      lines 19a to 21 "Tax Forgiveness Credit, submit PA Schedule SP". Line 19b
+      is "Dependents, Section II, Line 2, PA Schedule SP", line 20 is "Total
+      Eligibility Income from Section III, Line 11, PA Schedule SP" and line 21
+      is "Tax Forgiveness Credit from Section IV, Line 16, PA Schedule SP".
+      Schedule SP is claimed and included in the review packet when its credit
+      is above zero (the same rule that adds the Schedule SP reference to the
+      packet). Otherwise the 19a ovals, 19b, 20 and 21 stay blank, as on the
+      private paper path. A claimant's lines print unchanged: eligibility income
+      15,000 and credit 461 print 15000 and 461 with the 19a oval and the
+      Schedule SP dependents.
+    testRef: "tests/pdf/pa40-review-schedule-sp-and-address.test.ts::PA-40 review leaves lines 19a to 21 blank for an Ohio resident who claims no Schedule SP"
+    testRefs:
+      - "tests/pdf/pa40-review-schedule-sp-and-address.test.ts::PA-40 review prints lines 19a to 21 unchanged for a Schedule SP claimant with dependents"
+      - "tests/pdf/pa40-review-schedule-sp-and-address.test.ts::PA-40 review leaves the dependents line blank for a filer with children and no Schedule SP"
+
+  - line: "review-address-lines"
+    description: "The PA-40 review prints an apartment or suite on the first address line and the street on the second"
+    formula: |
+      PA-40 IN 2025 page 5 (SHA-256
+      e8996504a4302a65055e697ba6301a3e41a411a4802645a5fc5f653f7538c172), "DO":
+      "Print your apartment number, suite number, room number, rural route,
+      floor, etc. on the first line". With an apartment the first line is the
+      apartment and the second line the street; without one the street is on
+      the first line and the second is blank. This matches the private paper
+      path (src/pdf/ordinary-w2-paper-pa40.ts).
+    testRef: "tests/pdf/pa40-review-schedule-sp-and-address.test.ts::PA-40 review prints the apartment on the first address line and the street on the second"
+    testRefs:
+      - "tests/pdf/pa40-review-schedule-sp-and-address.test.ts::PA-40 review prints the street alone on the first address line"
