@@ -3,7 +3,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { PDFDocument } from "pdf-lib";
 import { z } from "zod";
-import { calculateOrdinaryW2WithUnemployment, calculateHeadOfHouseholdChildForm1040, calculateJointFamilyForm1040, calculateJointOrdinaryWageForm1040, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense, type OrdinaryW2Form1040Result } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { calculateOrdinaryW2WithUnemployment, calculateHeadOfHouseholdChildForm1040, calculateJointTwoChildForm1040, calculateJointFamilyForm1040, calculateJointOrdinaryWageForm1040, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense, type OrdinaryW2Form1040Result } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { TaxpayerSchema, W2Schema } from "@/models/inputs.js";
 import { d } from "@/utils/decimal.js";
 import { renderOrdinarySchedule1 } from "./single-educator-schedule-1.js";
@@ -105,7 +105,7 @@ function checkPaperForm(input: OrdinaryW2PaperFormInput, paper: z.infer<typeof p
 }
 
 async function renderPaperForm({ paper, name, template, jointSpouse }: ReturnType<typeof checkPaperForm>,
-  result: OrdinaryW2Form1040Result, refundElection?: OrdinaryW2RefundElection, child?: ReturnType<typeof calculateJointFamilyForm1040>["childRecord"]) {
+  result: OrdinaryW2Form1040Result, refundElection?: OrdinaryW2RefundElection, childRecords: ReturnType<typeof calculateJointFamilyForm1040>["childRecords"] = []) {
   const refund = refundElection === undefined ? undefined
     : readOrdinaryW2RefundElection(refundElection, paper.taxYear, result.lines["35a"]);
   if ((result.lines["34"] !== undefined && !refund) || d(result.lines["37"] ?? "0").gte(1000)) {
@@ -123,22 +123,22 @@ async function renderPaperForm({ paper, name, template, jointSpouse }: ReturnTyp
     "Address_ReadOrder[0].f1_23": paper.state, "Address_ReadOrder[0].f1_24": paper.zip,
   })) if (value) write(pg(1, id + "[0]"), value);
   write(pg(2, paper.taxYear === 2026 ? "f2_45[0]" : "f2_40[0]"), paper.occupation);
-  if (child) {
+  for (const [index, child] of childRecords.entries()) {
     const field = (row: number, id: string) => pg(1, `Table_Dependents[0].Row${row}[0].${id}[0]`);
-    const dependentBox = (row: number, id: number) => form.getCheckBox(field(row, `Dependent1[0].c1_${id}`)).check();
+    const dependentBox = (row: number, id: number) => form.getCheckBox(field(row, `Dependent${index+1}[0].c1_${id}`)).check();
     const shift = paper.taxYear === 2026 ? 2 : 0;
-    write(field(1, "f1_31"), child.firstName);
-    write(field(2, "f1_35"), child.lastName);
-    write(field(3, "f1_39"), child.ssn);
-    write(field(4, "f1_43"), child.relationship);
-    dependentBox(5, 12 + shift);
-    dependentBox(5, 13 + shift);
-    if (child.fullTimeStudent) dependentBox(6, 20 + shift);
-    if (child.permanentlyDisabled) dependentBox(6, 21 + shift);
-    dependentBox(7, 28 + shift);
+    write(field(1, `f1_${31+index}`), child.firstName);
+    write(field(2, `f1_${35+index}`), child.lastName);
+    write(field(3, `f1_${39+index}`), child.ssn);
+    write(field(4, `f1_${43+index}`), child.relationship);
+    dependentBox(5, 12 + 2*index + shift);
+    dependentBox(5, 13 + 2*index + shift);
+    if (child.fullTimeStudent) dependentBox(6, 20 + 2*index + shift);
+    if (child.permanentlyDisabled) dependentBox(6, 21 + 2*index + shift);
+    dependentBox(7, 28 + index + shift);
   }
   const status = jointSpouse ? "c1_8[1]" : "c1_8[0]";
-  const statusField = child && !jointSpouse ? (paper.taxYear === 2026 ? "HOH-QSS_ReadOrder[0].c1_8[0]" : "c1_8[0]")
+  const statusField = childRecords.length && !jointSpouse ? (paper.taxYear === 2026 ? "HOH-QSS_ReadOrder[0].c1_8[0]" : "c1_8[0]")
     : paper.taxYear === 2026 ? status : "Checkbox_ReadOrder[0]." + status;
   form.getCheckBox(pg(1, statusField)).check();
   if (jointSpouse) {
@@ -241,8 +241,9 @@ export async function prepareJointOrdinaryWagePaperPacket(input: WagePaperFormIn
 export async function prepareJointFamilyPaperPacket(input: WagePaperFormInput & {
   copyBs: readonly (Uint8Array | undefined)[]; schedule8812Template: Uint8Array;
 }) {
-  const { form1040, schedule8812, childRecord } = calculateJointFamilyForm1040(input.sources, input.workpaper, input.observedThrough);
-  const packet = await renderJointPacket(input, form1040, childRecord);
+  const two = input.workpaper && typeof input.workpaper === "object" && "secondChildRecord" in input.workpaper;
+  const { form1040, schedule8812, childRecords } = (two ? calculateJointTwoChildForm1040 : calculateJointFamilyForm1040)(input.sources, input.workpaper, input.observedThrough);
+  const packet = await renderJointPacket(input, form1040, childRecords);
   const { taxpayer } = z.object({ taxpayer: TaxpayerSchema }).parse(input.sources);
   if (!taxpayer.spouse) throw new Error("Missing joint spouse.");
   const names = [taxpayer.primary, taxpayer.spouse].map(person => `${person.firstName} ${person.lastName}`).join(" & ");
@@ -253,7 +254,7 @@ export async function prepareJointFamilyPaperPacket(input: WagePaperFormInput & 
 export async function prepareHeadOfHouseholdChildPacket(input: WagePaperFormInput & {
   copyBs: readonly (Uint8Array | undefined)[]; schedule8812Template: Uint8Array;
 }) {
-  const { form1040, schedule8812, childRecord } = calculateHeadOfHouseholdChildForm1040(input.sources, input.workpaper, input.observedThrough);
+  const { form1040, schedule8812, childRecords } = calculateHeadOfHouseholdChildForm1040(input.sources, input.workpaper, input.observedThrough);
   const { taxpayer, w2s: [w2] } = z.object({ taxpayer: TaxpayerSchema, w2s: z.tuple([W2Schema]) }).parse(input.sources);
   const { originalW2s: [proof] } = z.object({ originalW2s: z.tuple([workpaperIdentity.shape.originalW2]) }).parse(input.workpaper);
   const { originalW2s: [originalW2], ...identity } = paperFacts.extend({ spouse: z.never().optional(), originalW2s: z.tuple([paperOriginal]) }).parse(input.paper);
@@ -264,17 +265,17 @@ export async function prepareHeadOfHouseholdChildPacket(input: WagePaperFormInpu
   const copy = bytes && originalW2.copyBDelivery === "uploaded-original" ? await verifiedCopyB(bytes, originalW2.copyBDocumentSha256) : undefined;
   const schedule = await renderOrdinaryFamilySchedule8812(input.schedule8812Template, form1040.taxYear,
     `${taxpayer.primary.firstName} ${taxpayer.primary.lastName}`, identity.ssn, schedule8812);
-  return { ...await renderPaperForm(checked, form1040, input.refundElection, childRecord), employeeCopyBs: [copy], schedule8812: schedule };
+  return { ...await renderPaperForm(checked, form1040, input.refundElection, childRecords), employeeCopyBs: [copy], schedule8812: schedule };
 }
 
 async function renderJointPacket(input: WagePaperFormInput & { copyBs: readonly (Uint8Array | undefined)[] }, result: OrdinaryW2Form1040Result,
-  child?: ReturnType<typeof calculateJointFamilyForm1040>["childRecord"]) {
+  childRecords: ReturnType<typeof calculateJointFamilyForm1040>["childRecords"] = []) {
   const sources = z.object({ taxpayer: TaxpayerSchema, w2s: z.array(W2Schema) }).parse(input.sources);
   const originals = z.object({ originalW2s: z.array(workpaperIdentity.shape.originalW2) }).parse(input.workpaper).originalW2s;
   const { originalW2s, spouse, ...identity } = paperFacts.extend({ originalW2s: z.array(paperOriginal).min(1).max(2),
     spouse: spousePaperFacts }).parse(input.paper);
   const taxpayerSpouse = sources.taxpayer.spouse;
-  if (child && (!identity.usMainHomeMoreThanHalfYear || !spouse.usMainHomeMoreThanHalfYear)) throw new Error("Confirm the shared U.S. home for the joint family.");
+  if (childRecords.length && (!identity.usMainHomeMoreThanHalfYear || !spouse.usMainHomeMoreThanHalfYear)) throw new Error("Confirm the shared U.S. home for the joint family.");
   const uploads = originalW2s.filter(w2 => w2.copyBDelivery === "uploaded-original");
   if (!taxpayerSpouse || normalized([spouse.firstName, spouse.middleInitial].filter(Boolean).join(" ")) !== normalized(taxpayerSpouse.firstName) ||
       normalized(spouse.lastName) !== normalized(taxpayerSpouse.lastName) || spouse.ssn !== taxpayerSpouse.ssn.replaceAll("-", "") ||
@@ -290,7 +291,7 @@ async function renderJointPacket(input: WagePaperFormInput & { copyBs: readonly 
     if (original.copyBDelivery !== "uploaded-original" || !bytes) throw new Error("Reconcile each W-2 attachment against its delivery choice.");
     return verifiedCopyB(bytes, original.copyBDocumentSha256);
   }));
-  return { ...await renderPaperForm(checked[0], result, input.refundElection, child), employeeCopyBs };
+  return { ...await renderPaperForm(checked[0], result, input.refundElection, childRecords), employeeCopyBs };
 }
 
 export async function prepareOrdinaryBankInterestPaperPacket(input: WagePaperFormInput & { copyB?: Uint8Array }) {

@@ -1,7 +1,7 @@
 import { headHouseholdPaperInputs } from "./guided-head-household-child";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { calculateHeadOfHouseholdChildForm1040, calculateJointFamilyForm1040, digestJointFamilySources, calculateJointOrdinaryWageForm1040, digestJointWageSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import { digestJointTwoChildSources, calculateJointTwoChildForm1040, calculateHeadOfHouseholdChildForm1040, calculateJointFamilyForm1040, digestJointFamilySources, calculateJointOrdinaryWageForm1040, digestJointWageSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { currentLocalCivilDate } from "@/utils/civil-date";
 import { collectJointWageOriginal, type GuidedFederalOrdinaryPaperDraft } from "./guided-federal-ordinary-paper-sources";
 import type { GuidedFlowState } from "./guided-interview-flow";
@@ -16,6 +16,7 @@ export interface JointChildDraft {
 }
 export interface JointWageDraft {
   child?: JointChildDraft;
+  secondChild?: JointChildDraft;
   spouseMiddleInitial: string; spouseOccupation: string;
   spouseMainHome?: boolean | null; spouseCampaignFund?: boolean | null; spouseWorkAuthorized?: boolean | null;
   spouseDigitalAssets?: boolean | null; spouseIpPin?: boolean | null; bothAgreeToFile?: boolean | null; onlyWagesConfirmed?: boolean | null;
@@ -29,7 +30,9 @@ export function hasJointWagePaperFacts(state: GuidedFlowState) {
 function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) {
   const joint = draft.jointWages;
   const personal = state.sectionData["personal-info"];
-  const child = personal?.dependentCount === "1" ? personal.dependents?.[0] : undefined;
+  const children = personal?.dependents ?? [];
+  const [child, secondChild] = children;
+  if (children.length > 2 || Boolean(secondChild) !== Boolean(joint?.secondChild)) throw new Error("Confirm each dependent against their current records.");
   const facts = joint?.child;
   if (child && (!facts || joint?.spouseMainHome !== true || personal?.livedWithSpouseAtAnyTimeDuringYear !== true ||
       personal.childTaxCredit?.bonaFidePuertoRicoResident !== false ||
@@ -69,12 +72,16 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
   const { originalW2: _single, onlyOrdinaryWagesAndWithholdingConfirmed: _singleAttestation, ...common } = first.workpaper;
   const { noQualifyingEicChildConfirmed, noOtherTaxDeductionsCreditsOrPaymentsConfirmed, ...proof } = common;
   const originals = { ...proof, originalW2s: packets.map(packet => packet.workpaper.originalW2), bothSpousesAgreeToFile: true };
+  const childRecord = (entry: typeof children[number], checked: JointChildDraft) => ({
+    sourceTaxYear: state.taxYear, sourceReference: checked.sourceReference, relationship: checked.relationship,
+    firstName: entry.firstName, lastName: entry.lastName, dateOfBirth: entry.dateOfBirth, ssn: entry.ssn,
+    sharedUsHomeConfirmed: checked.sharedUsHomeConfirmed, dependencyTestsConfirmed: checked.dependencyTestsConfirmed,
+    fullTimeStudent: checked.fullTimeStudent, permanentlyDisabled: checked.permanentlyDisabled, noForm8862Required: checked.noForm8862Required,
+  });
   const workpaper = child && facts ? {
-    ...originals, canonicalInputSha256: digestJointFamilySources(sources), ordinaryWagesAndChildCreditOnly: facts.ordinaryWagesAndChildCreditOnly,
-    childRecord: { sourceTaxYear: state.taxYear, sourceReference: facts.sourceReference, relationship: facts.relationship,
-      firstName: child.firstName, lastName: child.lastName, dateOfBirth: child.dateOfBirth, ssn: child.ssn,
-      sharedUsHomeConfirmed: facts.sharedUsHomeConfirmed, dependencyTestsConfirmed: facts.dependencyTestsConfirmed,
-      fullTimeStudent: facts.fullTimeStudent, permanentlyDisabled: facts.permanentlyDisabled, noForm8862Required: facts.noForm8862Required },
+    ...originals, canonicalInputSha256: secondChild ? digestJointTwoChildSources(sources) : digestJointFamilySources(sources),
+    ordinaryWagesAndChildCreditOnly: facts.ordinaryWagesAndChildCreditOnly, childRecord: childRecord(child, facts),
+    ...(secondChild && joint.secondChild ? { secondChildRecord: childRecord(secondChild, joint.secondChild) } : {}),
   } : { ...originals, jointWagesOnlyConfirmed: true, canonicalInputSha256: digestJointWageSources(sources), noQualifyingEicChildConfirmed,
     noOtherTaxDeductionsCreditsOrPaymentsConfirmed };
   return { sources, workpaper, paper: { ...identity, originalW2s, spouse: {
@@ -107,6 +114,7 @@ export function prepareGuidedJointWageReturn(state: GuidedFlowState) {
 
 export function calculateGuidedJointReturn(sources: unknown, workpaper: unknown, observedThrough: string) {
   if (workpaper && typeof workpaper === "object" && "homeRecord" in workpaper) return calculateHeadOfHouseholdChildForm1040(sources, workpaper, observedThrough).form1040;
+  if (workpaper && typeof workpaper === "object" && "secondChildRecord" in workpaper) return calculateJointTwoChildForm1040(sources, workpaper, observedThrough).form1040;
   return workpaper && typeof workpaper === "object" && "childRecord" in workpaper
     ? calculateJointFamilyForm1040(sources, workpaper, observedThrough).form1040
     : calculateJointOrdinaryWageForm1040(sources, workpaper, observedThrough);

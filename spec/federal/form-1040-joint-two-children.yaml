@@ -1,0 +1,33 @@
+form: "Form 1040 and Schedule 8812"
+fullName: "Joint wage return claiming two qualifying children"
+taxYear: 2026
+irsReference: "https://www.irs.gov/pub/irs-prior/i1040s8--2025.pdf"
+reviewStatus: "independent-review-pending"
+notes: |
+  Two spouses, one or two ordinary W-2s, exactly two qualifying biological children under
+  seventeen, full standard deduction, no other income, deductions or credits. Independently
+  check the source identity, timely employment-valid SSN, residence, support, relationship,
+  student and disability status and credit eligibility for each child. Preserve their order
+  when binding the workpaper, saving the return and printing the dependent columns.
+lines:
+  - line: "Form 1040 dependent columns 1 and 2, lines 1a–18"
+    description: "Verify each distinct child's identity against its source."
+    formula: |
+      Both children meet the residency, support and joint-return tests and live with both
+      parents in the United States more than half the year. Both spouses agree to joint
+      filing. On $90,000 total wages final 2025 taxable income is $58,500 and the joint
+      tax table gives $6,546. The provisional 2026 taxable income is $57,800, tax $6,443.
+      Exclude incomes below the first ineligible two-child EIC amount, $64,430 for 2025
+      and $65,899 for 2026. Reject shared tax identifiers or unmatched source records.
+    irsRef: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf; https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf"
+    testRef: "tests/engine/forms/joint-two-children.test.ts::reconciles both child originals and the two-child EIC boundary"
+  - line: "Schedule 8812 lines 1–14 and Form 1040 lines 19, 21–25, 33–37"
+    description: "Count both qualifying children before applying the credit limit."
+    formula: |
+      Follow form-1040-ordinary-family-child.yaml for Part I. Line 4 counts two children,
+      line 5 equals 2 × $2,200, line 9 is $400,000 and line 13 is the regular tax. Within
+      the current scope line 14 uses all $4,400. Parts II-A through II-C are unused.
+      Transfer line 14 to Form 1040 line 19. With $4,000 withholding net tax is $2,146
+      and refund $1,854 in 2025. Provisional 2026 net tax is $2,043 and refund $1,957.
+    irsRef: "https://www.irs.gov/pub/irs-prior/i1040s8--2025.pdf; https://www.irs.gov/pub/irs-dft/i1040s8--dft.pdf"
+    testRef: "tests/engine/forms/joint-two-children.test.ts::transfers the two-child Schedule 8812 credit"

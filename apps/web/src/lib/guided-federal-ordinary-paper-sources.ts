@@ -162,8 +162,8 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   }
   const personal = state.sectionData["personal-info"];
   const standard = personal?.standardDeductionFacts;
-  const family = (joint || headOfHousehold) && personal?.dependentCount === "1";
-  if (!personal || personal.dependentCount !== (family ? "1" : "0") || (personal.dependents?.length ?? 0) !== (family ? 1 : 0)
+  const family = (joint || headOfHousehold) && personal?.dependentCount === "1" || joint && personal?.dependentCount === "2";
+  if (!personal || (!family && personal.dependentCount !== "0") || (personal.dependents?.length ?? 0) !== Number(personal.dependentCount)
     || (!family && taxYear === 2026 && personal.dependentCountConfirmedForYear !== 2026)
     || standard?.primaryBlind !== false || standard.primaryCanBeClaimedAsDependent !== false
     || standard.primaryDeceased !== false || standard.nonresidentAlien !== false || standard.dualStatusAlien !== false
