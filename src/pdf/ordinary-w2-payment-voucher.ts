@@ -2,7 +2,8 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { PDFDocument } from "pdf-lib";
-import { confirmedVoucherPaymentAmount, FORM_1040_V_2026_CANDIDATE } from "./mappings/2026/form-1040-v-candidate.js";
+import { confirmedVoucherPaymentAmount } from "@/engine/forms/form-1040-v.js";
+import { FORM_1040_V_2026_CANDIDATE } from "./mappings/2026/form-1040-v-candidate.js";
 import { flattenForm } from "./flatten-form.js";
 import { officialPaperTextWriter } from "./official-paper-text.js";
 import { removeTrustedTemplateLegacyFormData } from "./trusted-review-template-cleanup.js";

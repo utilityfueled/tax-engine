@@ -12,7 +12,7 @@ import {prepareGuidedFederalSocialSecurityReturn} from "@/lib/guided-federal-ord
 import {calculateOrdinaryW2WithRetirementBenefits} from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { calculateOrdinaryW2WithSideBusiness } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedSideBusinessPaperFacts, prepareGuidedFederalSideBusinessReturn } from "@/lib/guided-federal-ordinary-paper-sources";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { calculateGuidedJointReturn, hasHouseholdWagePaperFacts, prepareGuidedJointWageReturn } from "@/lib/guided-joint-wage-paper";
 import { hasTwoEmployerPaperFacts, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
 import { hasGuidedSeniorPaperFacts } from "@/lib/guided-senior-paper";
@@ -55,6 +55,7 @@ function Download({ bytes, name, label }: { bytes: Uint8Array; name: string; lab
 }
 
 function SingleWageVoucher({ identity, amountOwed }: { identity: SingleWageVoucherIdentity; amountOwed: string }) {
+  const methodId = useId();
   const [method, setMethod] = useState<PaperInstrument["method"] | "">("");
   const [amount, setAmount] = useState("");
   const [pending, setPending] = useState(false);
@@ -81,13 +82,14 @@ function SingleWageVoucher({ identity, amountOwed }: { identity: SingleWageVouch
     <summary>Mail a check or money order with Form 1040-V</summary>
     <p>Line 37 shows ${amountOwed} due. Enter the amount of the single payment you plan to enclose.</p>
     <fieldset disabled={pending}>
-      <label>Payment method <select value={method} onChange={event => {
+      <label htmlFor={methodId}>Payment method</label>
+      <select id={methodId} value={method} onChange={event => {
         setMethod(event.target.value as typeof method); setBytes(null); setError("");
       }}>
         <option value="">Select a method</option>
         <option value="check">Check</option>
         <option value="money-order">Money order</option>
-      </select></label>
+      </select>
       <label>Amount on the check or money order <input inputMode="decimal" value={amount} onChange={event => {
         setAmount(event.target.value); setBytes(null); setError("");
       }} /></label>
