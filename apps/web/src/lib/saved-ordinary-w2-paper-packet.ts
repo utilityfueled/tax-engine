@@ -1,5 +1,5 @@
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
-import type { OrdinaryW2RefundElection } from "@/pdf/ordinary-w2-refund-election.js";
+import type { OrdinaryW2CreditElection, OrdinaryW2RefundElection } from "@/pdf/ordinary-w2-refund-election.js";
 import { prepareOrdinaryW2PaperPacket, prepareOrdinaryW2PaperSpecimen } from "@/pdf/ordinary-w2-paper-1040.js";
 import { prepareGuidedFederalOrdinaryPaperReturn } from "./guided-federal-ordinary-paper-sources";
 import { workspaceMatchesOrdinaryW2Original } from "./ordinary-w2-workspace-original";
@@ -12,6 +12,7 @@ interface SavedOrdinaryW2PaperInput {
   template: Uint8Array;
   observedThrough: string;
   refundElection?: OrdinaryW2RefundElection;
+  creditElection?: OrdinaryW2CreditElection;
 }
 
 function requireConfirmedPaperReturn(input: SavedOrdinaryW2PaperInput) {
@@ -20,7 +21,7 @@ function requireConfirmedPaperReturn(input: SavedOrdinaryW2PaperInput) {
     throw new Error("Confirm the current return's federal paper details before preparing its Form 1040.");
   }
   return { ...confirmed, workpaper: { ...confirmed.workpaper, fullRefundRequested: input.refundElection !== undefined },
-    refundElection: input.refundElection };
+    refundElection: input.refundElection, creditElection: input.creditElection };
 }
 
 /** Prepare the Form 1040 for the taxpayer to sign, date and attach their physical Copy B. */

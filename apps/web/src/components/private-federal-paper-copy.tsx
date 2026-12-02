@@ -32,7 +32,7 @@ import type { GuidedFlowState } from "@/lib/guided-interview-flow";
 import { prepareGuidedFederalSeniorReturn, prepareGuidedFederalOvertimeReturn, prepareGuidedFederalChildlessEicReturn, prepareGuidedFederalSaverCreditReturn, prepareGuidedFederalUnemploymentReturn, hasGuidedStudentLoanPaperFacts, prepareGuidedFederalStudentLoanReturn, hasGuidedEducatorPaperFacts, prepareGuidedFederalEducatorPaperReturn, prepareGuidedFederalQualifiedDividendReturn, prepareGuidedFederalBankInterestReturn, prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { calculateOrdinaryW2WithStudentLoan } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { calculateOrdinaryW2Form1040WithEducatorExpense, calculateOrdinaryW2WithSeniorDeduction, calculateOrdinaryW2WithOvertime, calculateOrdinaryW2WithChildlessEic, calculateOrdinaryW2Form1040WithSaverCredit, calculateOrdinaryW2WithUnemployment, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithQualifiedDividends, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040 } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
-import type { OrdinaryW2RefundElection } from "@/pdf/ordinary-w2-refund-election.js";
+import type { OrdinaryW2CreditElection, OrdinaryW2RefundElection } from "@/pdf/ordinary-w2-refund-election.js";
 import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
 import { PrivateW2RefundElection } from "./private-w2-refund-election";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
@@ -151,7 +151,7 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
     return null;
   }
 
-  async function prepare(refundElection?: OrdinaryW2RefundElection) {
+  async function prepare(refundElection?: OrdinaryW2RefundElection, creditElection?: OrdinaryW2CreditElection) {
     setPending(true);
     setCopy(null);
     setError("");
@@ -244,8 +244,8 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
         setCopy({ state, workspace, cacheWorkspaceId, ...packet });
       } else {
         const { prepareSavedOrdinaryW2PaperPacket, prepareSavedOrdinaryW2PaperSpecimen } = await import("@/lib/saved-ordinary-w2-paper-packet");
-        const packet = separate ? await prepareSavedOrdinaryW2PaperSpecimen({ ...input, refundElection })
-          : await prepareSavedOrdinaryW2PaperPacket({ ...input, refundElection, cacheWorkspaceId: cacheWorkspaceId ?? "" });
+        const packet = separate ? await prepareSavedOrdinaryW2PaperSpecimen({ ...input, refundElection, creditElection })
+          : await prepareSavedOrdinaryW2PaperPacket({ ...input, refundElection, creditElection, cacheWorkspaceId: cacheWorkspaceId ?? "" });
         setCopy({ state, workspace, cacheWorkspaceId, ...packet });
       }
     } catch {
@@ -262,7 +262,10 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
       : "Use these copies to verify the printed 2025 test return. Independent filing review is pending."}</p>
     {refundAmount
       ? <PrivateW2RefundElection key={JSON.stringify([workspace.id, state.federalOrdinaryPaperDraft?.confirmation, refundAmount])}
-          year={year} refundAmount={refundAmount} pending={pending} onPrepare={prepare} onEdit={() => { setCopy(null); setError(""); }} />
+          year={year} refundAmount={refundAmount} pending={pending} onPrepare={prepare}
+          onCredit={!two && state.segmentation.filingStatus === "single" && prepareGuidedFederalOrdinaryPaperReturn(state)
+            ? election => { void prepare(undefined, election); } : undefined}
+          onEdit={() => { setCopy(null); setError(""); }} />
       : <button type="button" disabled={pending} onClick={() => void prepare()}>{pending ? "Preparing forms…" : "Prepare federal paper copies"}</button>}
     {error && <p role="alert">{error}</p>}
     {current && <ul>

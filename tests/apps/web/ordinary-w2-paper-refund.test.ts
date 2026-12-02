@@ -120,3 +120,32 @@ it("retains the verified uploaded Copy B when a saved W-2 return requests a full
     await deleteCachedWorkspaceDocumentFiles(workspace.id);
   }
 });
+
+it("prints the full overpayment on line 36 with no refund or bank fields", async () => {
+  for (const year of [2025, 2026] as const) {
+    const input = await refundCase(year);
+    const amount = year === 2025 ? "425" : "477";
+    const creditElection = { taxYear: year, estimatedTaxYear: year + 1, amount, confirmed: true as const };
+    const packet = await prepareSavedOrdinaryW2PaperSpecimen({ ...input, creditElection });
+    expect(packet.lines["34"]).toBe(amount);
+    expect(packet.lines["35a"]).toBeUndefined();
+    expect(packet.lines["36"]).toBe(amount);
+    const [rows] = await printedRows(packet.form1040, [2]);
+    const line = rows.find(item => item.str.trim() === "36" && item.transform[4] > 340)!;
+    expect(line).toBeDefined();
+    expect(cell(rows, line.transform[4] + 17, line.transform[5] - 2, 97, 7)).toBe(amount);
+    const final = year === 2025;
+    expect(cell(rows, 504, final ? 288 : 246, 72)).toBe("");
+    expect(cell(rows, 180, final ? 276 : 234, 130)).toBe("");
+    expect(cell(rows, 180, final ? 265 : 223, 245)).toBe("");
+    for (const change of [{ confirmed: false }, { amount: "1" }, { taxYear: year + 1 },
+      { estimatedTaxYear: year + 2 }, { amount: "0" }, { accountNumber: "1234" }]) {
+      const stale = { ...input, creditElection: { ...creditElection, ...change } } as typeof input & { creditElection: typeof creditElection };
+      await expect(prepareSavedOrdinaryW2PaperSpecimen(stale)).rejects.toThrow(/overpayment|estimated tax/i);
+    }
+    await expect(prepareSavedOrdinaryW2PaperSpecimen({ ...input, creditElection, refundElection: election(year) }))
+      .rejects.toThrow(/refund|overpayment/i);
+    await expect(prepareSavedOrdinaryW2PaperSpecimen({ ...await refundCase(year, "0"), creditElection }))
+      .rejects.toThrow();
+  }
+});

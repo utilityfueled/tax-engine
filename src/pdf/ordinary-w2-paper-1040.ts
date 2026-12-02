@@ -27,7 +27,7 @@ import { renderEnhancedSeniorSchedule1A, renderQualifiedOvertimeSchedule1A } fro
 import { renderOrdinaryChildlessEicSchedule3A } from "./ordinary-childless-eic-schedule-3a.js";
 import { renderOrdinaryW2SaverCreditAttachments } from "./ordinary-w2-saver-credit-paper.js";
 import { renderOrdinarySchedule1 } from "./single-educator-schedule-1.js";
-import { readOrdinaryW2RefundElection, type OrdinaryW2RefundElection } from "./ordinary-w2-refund-election.js";
+import { confirmedEstimatedTaxCredit, type OrdinaryW2CreditElection, readOrdinaryW2RefundElection, type OrdinaryW2RefundElection } from "./ordinary-w2-refund-election.js";
 import { renderOrdinaryFamilyScheduleEic } from "./ordinary-family-schedule-eic.js";
 import { renderOrdinaryFamilySchedule8812 } from "./ordinary-family-schedule-8812.js";
 import { ordinary1040MonetaryPages, ordinary1040WidgetName } from "./ordinary-1040-monetary-fields.js";
@@ -82,7 +82,7 @@ export interface OrdinaryW2PaperFormInput {
   readonly observedThrough: string;
 }
 
-type WagePaperFormInput = OrdinaryW2PaperFormInput & { readonly refundElection?: OrdinaryW2RefundElection; readonly withholdingReview?: unknown };
+type WagePaperFormInput = OrdinaryW2PaperFormInput & { readonly refundElection?: OrdinaryW2RefundElection; readonly creditElection?: OrdinaryW2CreditElection; readonly withholdingReview?: unknown };
 
 export interface OrdinaryW2PaperPacketInput extends WagePaperFormInput {
   readonly copyB: Uint8Array;
@@ -116,7 +116,7 @@ async function renderPaperForm({ paper, name, template, jointSpouse, withholding
   result: OrdinaryW2Form1040Result, refundElection?: OrdinaryW2RefundElection, childRecords: ReturnType<typeof calculateJointFamilyForm1040>["childRecords"] = [], primaryAgeBox = false) {
   const refund = refundElection === undefined ? undefined
     : readOrdinaryW2RefundElection(refundElection, paper.taxYear, result.lines["35a"]);
-  if ((result.lines["34"] !== undefined && !refund) || (d(result.lines["37"]).gte(1000) && !withholdingCoversInstallments)) {
+  if ((result.lines["34"] !== undefined && result.lines["36"] === undefined && !refund) || (d(result.lines["37"]).gte(1000) && !withholdingCoversInstallments)) {
     throw new Error("This paper return requires separate refund or estimated-payment instructions.");
   }
   const doc = await PDFDocument.load(template);
@@ -188,6 +188,13 @@ async function renderPaperForm({ paper, name, template, jointSpouse, withholding
 
 function renderSingleWagePaper(input: WagePaperFormInput, checked: ReturnType<typeof checkPaperForm>) {
   const result = calculateOrdinaryW2Form1040(input.sources, input.workpaper, input.observedThrough);
+  if (input.creditElection !== undefined) {
+    if (input.refundElection !== undefined || result.lines["35a"] !== undefined) {
+      throw new Error("The same overpayment cannot be refunded and fully applied to estimated tax.");
+    }
+    const credit = confirmedEstimatedTaxCredit(input.creditElection, result.taxYear, result.lines["34"]);
+    return renderPaperForm(checked, { ...result, lines: { ...result.lines, "36": credit } });
+  }
   let withholdingCoversInstallments = false;
   if (d(result.lines["37"]).gte(1000)) {
     const workpaper = input.workpaper as { canonicalInputSha256: string; dependentStudent?: unknown; traditional401k?: unknown; minimumTax?: unknown };

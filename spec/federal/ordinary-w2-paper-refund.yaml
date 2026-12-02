@@ -51,3 +51,13 @@ lines:
       Redo the election before creating another copy after reopening. Keep
       the existing teacher and nonrefund controls and the public release gates.
     testRef: "tests/apps/web/private-w2-refund-election.test.tsx::shows the transient deposit election for a confirmed wage overpayment in the private download panel"
+  - line: "34 through 36, full credit to next year"
+    description: "A single wage earner elects to apply the whole overpayment to their own following year's estimated tax."
+    formula: >-
+      Require an explicit election for the confirmed positive line 34 amount and consecutive tax year.
+      Keep line 34, print the same whole-dollar amount on line 36, and leave lines 35a through 35d empty.
+      Refuse conflicting deposit details, a stale amount or year, an unconfirmed election, or a return without an overpayment.
+      Explain that filing makes the election irrevocable. Preparing paper alone creates no subsequent-year payment record.
+      The 2026 result remains provisional pending final annual Form 1040 instructions and tax table.
+    irsRef: "https://www.irs.gov/instructions/i1040gi"
+    testRef: "tests/apps/web/ordinary-w2-paper-refund.test.ts::prints the full overpayment on line 36 with no refund or bank fields"

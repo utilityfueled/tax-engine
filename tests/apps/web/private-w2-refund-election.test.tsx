@@ -66,3 +66,27 @@ it("shows the transient deposit election for a confirmed wage overpayment in the
     await panel.dispose();
   }
 });
+
+it("discards bank details when the worker elects to credit the full overpayment", async () => {
+  const credit = vi.fn(), deposit = vi.fn(), edit = vi.fn();
+  const panel = await mountGuidedPanel(<PrivateW2RefundElection year={2025} refundAmount="425"
+    pending={false} onPrepare={deposit} onCredit={credit} onEdit={edit} />);
+  try {
+    await panel.change("Account number", "0012-test");
+    const toggle = Array.from(panel.container.querySelectorAll("label"))
+      .find(label => label.textContent?.includes("Apply my full overpayment to my 2026 estimated tax"))
+      ?.querySelector("input");
+    if (!toggle) throw new Error("Missing estimated tax choice");
+    await act(async () => toggle.click());
+    expect(panel.container.textContent).toContain("Once you file, you cannot change this election");
+    expect(panel.container.textContent).not.toContain("Account number");
+    await panel.click("Prepare Form 1040 with the estimated tax credit");
+    expect(credit).toHaveBeenCalledExactlyOnceWith({taxYear: 2025, estimatedTaxYear: 2026, amount: "425", confirmed: true});
+    expect(deposit).not.toHaveBeenCalled();
+    await act(async () => toggle.click());
+    expect(panel.control("Account number").value).toBe("");
+    expect(edit).toHaveBeenCalledTimes(3);
+  } finally {
+    await panel.dispose();
+  }
+});
