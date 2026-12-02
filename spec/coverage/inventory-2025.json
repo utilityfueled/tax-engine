@@ -3173,6 +3173,29 @@
       ]
     },
     {
+      "key": "federal/form-1040-v",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-prior/f1040v--2025.pdf; https://www.irs.gov/pub/irs-pdf/f1040v.pdf",
+      "specPath": "spec/federal/form-1040-v.yaml",
+      "enginePath": "src/engine/forms/form-1040-v.ts",
+      "packetPath": "src/pdf/ordinary-w2-payment-voucher.ts",
+      "implementationTestRefs": [
+        "tests/pdf/ordinary-w2-payment-voucher.test.ts::prints the confirmed single filer and the chosen payment on the original annual voucher",
+        "tests/pdf/ordinary-w2-payment-voucher.test.ts::rejects a mismatched year or invalid payment before producing a voucher"
+      ],
+      "implementationNote": "Prints the identified annual voucher from the prepared single return and the chosen paper payment.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/form-1040-v-2026-template",
       "jurisdiction": "federal",
       "taxYear": 2026,
@@ -13624,6 +13647,29 @@
         "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::retains box 1 wages for a confirmed traditional 401(k) deferral"
       ],
       "implementationNote": "Single traditional non-SIMPLE plan with a zero income-based Saver’s Credit rate.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-w2-withholding-safe-harbor",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-prior/f2210--2025.pdf",
+      "specPath": "spec/federal/ordinary-w2-withholding-safe-harbor.yaml",
+      "enginePath": "src/engine/forms/ordinary-w2-withholding-safe-harbor.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-w2-withholding-safe-harbor.test.ts::uses exact original cents and declines missing or changed Part II evidence",
+        "tests/apps/web/ordinary-w2-withholding-safe-harbor.test.ts::prepares the single wage balance with the verified original and both annual returns"
+      ],
+      "implementationNote": "Checks ordinary annual W-2 withholding and explicit Form 2210 facts before rendering a balance of at least $1,000.",
       "specExists": true,
       "engineExists": true,
       "packetGenerationExists": true,

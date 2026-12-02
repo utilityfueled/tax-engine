@@ -3,6 +3,26 @@
   "purpose": "Explicit implementation traceability; not legal review, scenario qualification, filing readiness or e-file support.",
   "entries": [
     {
+      "key": "federal/form-1040-v",
+      "enginePath": "src/engine/forms/form-1040-v.ts",
+      "packetPath": "src/pdf/ordinary-w2-payment-voucher.ts",
+      "testRefs": [
+        "tests/pdf/ordinary-w2-payment-voucher.test.ts::prints the confirmed single filer and the chosen payment on the original annual voucher",
+        "tests/pdf/ordinary-w2-payment-voucher.test.ts::rejects a mismatched year or invalid payment before producing a voucher"
+      ],
+      "note": "Prints the identified annual voucher from the prepared single return and the chosen paper payment."
+    },
+    {
+      "key": "federal/ordinary-w2-withholding-safe-harbor",
+      "enginePath": "src/engine/forms/ordinary-w2-withholding-safe-harbor.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-w2-withholding-safe-harbor.test.ts::uses exact original cents and declines missing or changed Part II evidence",
+        "tests/apps/web/ordinary-w2-withholding-safe-harbor.test.ts::prepares the single wage balance with the verified original and both annual returns"
+      ],
+      "note": "Checks ordinary annual W-2 withholding and explicit Form 2210 facts before rendering a balance of at least $1,000."
+    },
+    {
       "key": "federal/ordinary-w2-homeowner",
       "enginePath": "src/engine/forms/ordinary-w2-homeowner.ts",
       "packetPath": "src/pdf/ordinary-homeowner-schedule-a.ts",
