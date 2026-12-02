@@ -111,8 +111,12 @@ export function ohioMoverFixture(shape: OhioMoverShape) {
 
 /** Actual Ohio residence, Finder, county and booklet row records for the Ohio portion of a move. */
 export function ohioMoverWithHeader(shape: OhioMoverShape) {
-  const input = ohioMoverFixture(shape);
-  const ohio = shape.periods.find(period => period.domicileState === 'OH');
+  return withOhioHeader(ohioMoverFixture(shape));
+}
+
+/** Attach the actual residence, Finder, county and booklet row records to a built input (Ohio period from the primary owner). */
+export function withOhioHeader(input: ReturnType<typeof ohioMoverFixture>) {
+  const ohio = input.ohioResidency.owners[0]?.periods.find(period => period.domicileState === 'OH');
   if (!ohio) throw new Error('Fictional Ohio domicile period required');
   const { ohioResidency, ohioPayments, ...original } = input;
   const { header } = ohioReturnHeaderFixture();
