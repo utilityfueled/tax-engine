@@ -198,11 +198,17 @@ export function calculateOrdinaryW2WithSideBusiness(raw:unknown, original:unknow
     proof.originalW2.sourceReference,observedThrough,base,proof.fullRefundRequested);
 }
 
-const dividendSources = sourcesSchema.extend({ dividend: OrdinaryQualifiedDividendSchema, scheduleBPartThree: DomesticScheduleBAnswersSchema.optional() });
-const dividendOriginals = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdingConfirmed:true}).extend({
-  onlyDomesticDividendsAndWagesConfirmed:z.literal(true), holdingPeriodAndNoRelatedPaymentsConfirmed:z.literal(true).optional(),
+const dividendSources = sourcesSchema.extend({ dividend: OrdinaryQualifiedDividendSchema, bankInterest: OrdinaryBankInterestSchema.optional(), scheduleBPartThree: DomesticScheduleBAnswersSchema.optional() });
+const dividendEvidence = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdingConfirmed:true}).extend({
+  holdingPeriodAndNoRelatedPaymentsConfirmed:z.literal(true).optional(),
   originalDividend:z.strictObject({sourceReference:reference, taxpayerSsn:ssn, record:OrdinaryQualifiedDividendSchema}),
-}).refine(proof => d(proof.originalDividend.record.qualifiedDividends).isZero() || proof.holdingPeriodAndNoRelatedPaymentsConfirmed === true,
+});
+const interestEvidence = z.strictObject({sourceReference:reference, taxpayerSsn:ssn, record:OrdinaryBankInterestSchema});
+const dividendOriginals = z.union([
+  dividendEvidence.extend({onlyDomesticDividendsAndWagesConfirmed:z.literal(true)}),
+  dividendEvidence.extend({onlyDomesticInterestDividendsAndWagesConfirmed:z.literal(true),
+    noOtherScheduleBTriggersConfirmed:z.literal(true), originalInterest:interestEvidence}),
+]).refine(proof => d(proof.originalDividend.record.qualifiedDividends).isZero() || proof.holdingPeriodAndNoRelatedPaymentsConfirmed === true,
   "Confirm the holding period and related-payment facts for the reported qualified dividends.");
 
 const bankSourcesSchema = sourcesSchema.extend({bankInterest: OrdinaryBankInterestSchema, scheduleBPartThree: DomesticScheduleBAnswersSchema.optional()});
@@ -210,7 +216,7 @@ const bankWorkpaperSchema = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdin
   onlyWagesAndDomesticBankInterestConfirmed: z.literal(true),
   noScheduleBTriggersConfirmed: z.literal(true).optional(),
   noOtherScheduleBTriggersConfirmed: z.literal(true).optional(),
-  originalInterest: z.strictObject({ sourceReference: reference, taxpayerSsn: ssn, record: OrdinaryBankInterestSchema }),
+  originalInterest: interestEvidence,
 });
 
 const unemploymentStatement = z.strictObject({
@@ -304,7 +310,17 @@ export function digestQualifiedDividendSources(raw: unknown) {
 export function calculateOrdinaryW2WithQualifiedDividends(raw: unknown, original: unknown, observedThrough: string) {
   const sources = dividendSources.parse(raw), workpaper = dividendOriginals.parse(original);
   const row = sources.dividend, proof = workpaper.originalDividend;
-  if (exceedsScheduleBIncomeThreshold(row.ordinaryDividends) !== Boolean(sources.scheduleBPartThree)) {
+  const bank = sources.bankInterest;
+  const interestProof = "originalInterest" in workpaper ? workpaper.originalInterest : undefined;
+  if (Boolean(bank) !== Boolean(interestProof) || (bank && interestProof && (
+    bank.taxYear !== workpaper.taxYear ||
+    interestProof.taxpayerSsn !== sources.taxpayer.primary.ssn.replaceAll("-", "") ||
+    new Set([interestProof.sourceReference, proof.sourceReference, workpaper.originalW2.sourceReference]).size !== 3 ||
+    JSON.stringify(interestProof.record) !== JSON.stringify(bank)))) {
+    throw new Error("Reconcile the bank statement, dividend statement and W-2 to the same taxpayer and year.");
+  }
+  const scheduleRequired = exceedsScheduleBIncomeThreshold(row.ordinaryDividends) || Boolean(bank && exceedsScheduleBIncomeThreshold(bank.interestIncome));
+  if (scheduleRequired !== Boolean(sources.scheduleBPartThree)) {
     throw new Error("Review the Schedule B threshold and actual foreign account and trust answers for these dividends.");
   }
   if (row.taxYear !== workpaper.taxYear || proof.sourceReference !== row.originalStatementReference ||
@@ -312,7 +328,7 @@ export function calculateOrdinaryW2WithQualifiedDividends(raw: unknown, original
       JSON.stringify(proof.record) !== JSON.stringify(row)) throw new Error("Reconcile the original dividend statement with the taxpayer and year.");
   const qualified = resolveDirectQualifiedDividend(row,{taxYear:row.taxYear, filingStatus:"single",spousePresent:false,asOfDate:observedThrough}).amount;
   if (!qualified.eq(row.qualifiedDividends)) throw new Error("Check the original qualified dividend and lot records.");
-  const result = projectOrdinaryW2(sources, workpaper, observedThrough, {dividend:{ordinary:d(row.ordinaryDividends),qualified}});
+  const result = projectOrdinaryW2(sources, workpaper, observedThrough, {dividend:{ordinary:d(row.ordinaryDividends),qualified}, bankInterest:bank && d(bank.interestIncome)});
   return result;
 }
 

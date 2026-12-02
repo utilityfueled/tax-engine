@@ -9,7 +9,7 @@ import { hasGuidedOvertimePaperFacts } from "@/lib/guided-overtime-paper";
 import { hasGuidedChildlessEicPaperFacts } from "@/lib/guided-childless-eic-paper";
 import { hasGuidedSaverCreditPaperFacts } from "@/lib/guided-single-w2-saver-credit";
 import { hasGuidedQualifiedDividendPaperFacts } from "@/lib/guided-qualified-dividend-paper";
-import { hasGuidedBankInterestPaperFacts } from "@/lib/guided-bank-interest-paper";
+import { hasGuidedBankInterestPaperFacts, hasGuidedCombinedInvestmentPaperFacts } from "@/lib/guided-bank-interest-paper";
 import { hasGuidedUnemploymentPaperFacts } from "@/lib/guided-unemployment-paper";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
@@ -59,7 +59,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
         ? `The ${year} credit requires distribution records through April 14, ${year + 1}. Confirm the records on or after April 15, ${year + 1}.`
         : "Confirm your W-2, employer plan, distribution records and retirement savings credit eligibility in the guided interview." };
     }
-    if (!inputs) return { message: business ? "Confirm the original W-2, 1099-NEC and business ledger to prepare your schedules." : loan ? "Confirm your W-2, borrower Form 1098-E and student loan worksheet." : government ? "Confirm your W-2, government Form 1099-G and federal paper return details in the guided interview." : dividend ? "Confirm your W-2, Form 1099-DIV and stock holding details in the guided interview." : bank ? "Confirm your W-2, bank Form 1099-INT and federal paper return details in the guided interview." : educator
+    if (!inputs) return { message: business ? "Confirm the original W-2, 1099-NEC and business ledger to prepare your schedules." : loan ? "Confirm your W-2, borrower Form 1098-E and student loan worksheet." : government ? "Confirm your W-2, government Form 1099-G and federal paper return details in the guided interview." : hasGuidedCombinedInvestmentPaperFacts(state) ? "Confirm your W-2, domestic Form 1099-INT and Form 1099-DIV in the guided interview." : dividend ? "Confirm your W-2, Form 1099-DIV and stock holding details in the guided interview." : bank ? "Confirm your W-2, bank Form 1099-INT and federal paper return details in the guided interview." : educator
       ? "Confirm your W-2, educator worksheet and federal paper return details in the guided interview."
       : "Confirm your W-2 and federal paper return details in the guided interview." };
     if (!workspaceMatchesOrdinaryW2Original(workspace, inputs.paper)) {
@@ -99,7 +99,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
               <div><dt>Qualified dividends · line 3a</dt><dd>${lines["3a"]}</dd></div>
               <div><dt>Ordinary dividends · line 3b</dt><dd>${lines["3b"]}</dd></div>
             </>}
-            {summary.bank && <>
+            {lines["2b"] && <>
               <div><dt>Taxable bank interest · line 2b</dt><dd>${lines["2b"]}</dd></div>
               <div><dt>Adjusted gross income · line 11b</dt><dd>${lines["11b"]}</dd></div>
             </>}

@@ -12,7 +12,7 @@ export function hasGuidedQualifiedDividendPaperFacts(state: GuidedFlowState) {
 }
 
 export function readQualifiedDividendPaperSource(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
-  canonical: ReturnType<typeof buildDividendInputs> | undefined, year: 2025 | 2026) {
+  canonical: ReturnType<typeof buildDividendInputs> | undefined, year: 2025 | 2026, combined = false) {
   const entries = state.sectionData["income-investments"]?.dividendEntries.filter(isStartedInvestment);
   const entry = entries?.[0];
   const foreign = state.sectionData.review?.scheduleBPartThreeByYear?.[year];
@@ -22,7 +22,7 @@ export function readQualifiedDividendPaperSource(state: GuidedFlowState, draft: 
   if (!entry || entries?.length !== 1 || canonical?.length !== 1 || state.segmentation.lifeEvents.length ||
       !reference || reference === draft.sourceReference.trim() || (statedReference && reference !== statedReference) ||
       (year === 2026 && hasQualifiedAmount && reference !== canonical[0].originalStatementReference) ||
-      (hasQualifiedAmount && draft.dividendHoldingConfirmed !== true) || draft.dividendReturnConfirmed !== true ||
+      (hasQualifiedAmount && draft.dividendHoldingConfirmed !== true) || (combined ? draft.combinedInvestmentReturnConfirmed : draft.dividendReturnConfirmed) !== true ||
       (!hasQualifiedAmount && entry.directQualifiedDividendFacts2026?.sourceFactsConfirmed === true) ||
       foreign?.hasForeignAccounts || foreign?.hasForeignTrust || foreign?.fbarRequired || foreign?.foreignAccountCountries?.length ||
       entry.stateTaxReporting !== "none" || entry.foreignCountry?.trim() || entry.sourceTaxYear?.trim() !== String(year) ||

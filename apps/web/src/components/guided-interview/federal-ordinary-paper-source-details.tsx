@@ -11,7 +11,7 @@ import { hasTwoEmployerPaperFacts, inspectTwoEmployerOriginal, confirmTwoEmploye
 import { PaperW2OriginalFields, blankW2Original } from "./paper-w2-original-fields";
 import { hasGuidedQualifiedDividendPaperFacts } from "@/lib/guided-qualified-dividend-paper";
 import { parseGuidedDisplayAmount } from "@/lib/guided-currency";
-import { hasGuidedBankInterestPaperFacts } from "@/lib/guided-bank-interest-paper";
+import { hasGuidedBankInterestPaperFacts, hasGuidedCombinedInvestmentPaperFacts } from "@/lib/guided-bank-interest-paper";
 import { hasGuidedUnemploymentPaperFacts } from "@/lib/guided-unemployment-paper";
 import { isSingleWagePlanReturn } from "@/lib/guided-traditional-401k-paper";
 import { OrdinaryMinimumTaxPaperFields } from "./ordinary-minimum-tax-paper-fields";
@@ -118,6 +118,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const overtime = hasGuidedOvertimePaperFacts(state);
   const childlessEic = hasGuidedChildlessEicPaperFacts(state);
   const saver = hasGuidedSaverCreditPaperFacts(state);
+  const combinedInvestments = hasGuidedCombinedInvestmentPaperFacts(state);
   const hasQualifiedDividend = state.sectionData["income-investments"]?.dividendEntries?.some(
     entry => parseGuidedDisplayAmount(entry.qualifiedDividends).gt(0));
   const sources = readConfirmedGuidedFederalPaperSources(state);
@@ -154,15 +155,22 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                 label="I checked my government Form 1099-G against the payer, recipient, benefits and withholding in Government Payments. This W-2 and those benefits are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
                 value={draft.governmentReturnConfirmed ?? null} onChange={governmentReturnConfirmed => edit({ governmentReturnConfirmed })} />
               : hasGuidedQualifiedDividendPaperFacts(state) ? <>
-              <p className="guided-hint">If Box 1a exceeds $1,500, answer the annual foreign account and trust questions for Schedule B on this review screen.</p>
+              <p className="guided-hint">If taxable interest or ordinary dividends exceed $1,500, answer the annual foreign account and trust questions for Schedule B on this review screen.</p>
               <TextFact label="Reference for your original Form 1099-DIV" value={draft.dividendStatementReference ?? ""}
-                onChange={dividendStatementReference => edit({dividendStatementReference, dividendReturnConfirmed: null})} />
+                onChange={dividendStatementReference => edit({dividendStatementReference, dividendReturnConfirmed: null, combinedInvestmentReturnConfirmed:null})} />
               {hasQualifiedDividend && <BooleanFact label="I checked my stock records. I held the domestic common shares for more than 60 days in the 121-day period beginning 60 days before the ex-dividend date. I excluded purchase days and days with reduced risk. I had no sales or related payment obligations."
                 value={draft.dividendHoldingConfirmed ?? null} onChange={dividendHoldingConfirmed => edit({dividendHoldingConfirmed})} />}
-              <BooleanFact label={hasQualifiedDividend
+              {combinedInvestments ? <>
+                <TextFact label="Reference for your original bank Form 1099-INT" value={draft.bankStatementReference ?? ""}
+                  onChange={bankStatementReference => edit({bankStatementReference, combinedInvestmentReturnConfirmed:null})} />
+                <BooleanFact label="I matched the recipient, payer and amounts on both original statements to my records. My only income is this W-2, domestic bank interest in Box 1 of Form 1099-INT and domestic dividends in Boxes 1a and 1b of Form 1099-DIV. All other statement boxes are empty or zero. I had no sales, dependents, adjustments, credits, additional taxes or other payments."
+                  value={draft.combinedInvestmentReturnConfirmed ?? null} onChange={combinedInvestmentReturnConfirmed => edit({combinedInvestmentReturnConfirmed})} />
+                <BooleanFact label="I have no seller-financed mortgage interest, accrued bond interest, original issue discount adjustment, bond premium adjustment, savings bond exclusion, nominee income, foreign account or signature authority, or foreign trust activity."
+                  value={draft.noScheduleBTriggersConfirmed ?? null} onChange={noScheduleBTriggersConfirmed => edit({noScheduleBTriggersConfirmed})} />
+              </> : <BooleanFact label={hasQualifiedDividend
                 ? "I checked my only Form 1099-DIV. Only boxes 1a and 1b have amounts. This dividend and my W-2 are my only income. I have no nominee income, foreign accounts, signature authority, foreign trusts, dependents, adjustments, credits, additional taxes or other payments."
                 : "I checked my only Form 1099-DIV. Box 1a is my domestic ordinary dividend. Box 1b and all other boxes are empty or zero. I had no sales. This dividend and my W-2 are my only income. I have no nominee income, foreign accounts, signature authority, foreign trusts, dependents, adjustments, credits, additional taxes or other payments."}
-                value={draft.dividendReturnConfirmed ?? null} onChange={dividendReturnConfirmed => edit({dividendReturnConfirmed})} />
+                value={draft.dividendReturnConfirmed ?? null} onChange={dividendReturnConfirmed => edit({dividendReturnConfirmed})} />}
             </> : hasGuidedBankInterestPaperFacts(state) ? <>
               <p className="guided-hint">For more than $1,500 of taxable interest, answer both annual questions under Foreign accounts and trusts (Schedule B) on this review screen.</p>
               <TextFact label="Reference for your original bank Form 1099-INT" value={draft.bankStatementReference ?? ""}

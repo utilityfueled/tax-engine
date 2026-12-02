@@ -9,7 +9,7 @@ import { calculateOrdinaryW2WithQualifiedDividends, digestQualifiedDividendSourc
 import { DomesticScheduleBAnswersSchema, exceedsScheduleBIncomeThreshold } from "@/models/ordinary-bank-interest";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { hasGuidedBankInterestPaperFacts, readBankInterestPaperSource } from "./guided-bank-interest-paper";
+import { hasGuidedBankInterestPaperFacts, hasGuidedCombinedInvestmentPaperFacts, readBankInterestPaperSource } from "./guided-bank-interest-paper";
 import { hasGuidedUnemploymentPaperFacts, readUnemploymentPaperSource } from "./guided-unemployment-paper";
 import { readTraditional401kPlan, type GuidedTraditional401kDraft } from "./guided-traditional-401k-paper";
 import { hasGuidedSeniorPaperFacts, readGuidedSeniorProof, type GuidedSeniorEvidenceDraft } from "./guided-senior-paper";
@@ -68,6 +68,7 @@ export interface GuidedFederalOrdinaryPaperDraft {
   twoEmployersConfirmed?: boolean | null;
   dividendStatementReference?: string;
   dividendHoldingConfirmed?: boolean | null;
+  combinedInvestmentReturnConfirmed?: boolean | null;
   dividendReturnConfirmed?: boolean | null;
   bankStatementReference?: string;
   bankInterestReturnConfirmed?: boolean | null;
@@ -259,9 +260,10 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     throw new Error("Review one actual borrower statement, the student loan worksheet and the federal paper answers.");
   }
   const educator = hasGuidedEducatorPaperFacts(state);
+  const combinedInvestments = hasGuidedCombinedInvestmentPaperFacts(state);
   const dividend = hasGuidedQualifiedDividendPaperFacts(state)
-    ? readQualifiedDividendPaperSource(state, draft, input?.form1099Div, taxYear) : undefined;
-  const bankInterest = hasGuidedBankInterestPaperFacts(state)
+    ? readQualifiedDividendPaperSource(state, draft, input?.form1099Div, taxYear, combinedInvestments) : undefined;
+  const bankInterest = combinedInvestments || hasGuidedBankInterestPaperFacts(state)
     ? readBankInterestPaperSource(state, draft, input?.form1099Int, taxYear) : undefined;
   const adjustment = input?.adjustments;
   const government = hasGuidedUnemploymentPaperFacts(state)
@@ -393,10 +395,10 @@ export function confirmGuidedFederalOrdinaryPaperDraft(
     calculateOrdinaryW2WithUnemployment(candidate.sources, candidate.workpaper, currentLocalCivilDate());
   }
   if (sources.dividend) {
-    const candidate = dividendInputs(state, sources, sources.dividend);
+    const candidate = dividendInputs(state, sources, sources.dividend, current.bankStatementReference);
     calculateOrdinaryW2WithQualifiedDividends(candidate.sources, candidate.workpaper, currentLocalCivilDate());
   }
-  if (sources.bankInterest) {
+  if (sources.bankInterest && !sources.dividend) {
     const candidate = bankInputs(state, sources, current.bankStatementReference);
     calculateOrdinaryW2WithBankInterest(candidate.sources, candidate.workpaper, currentLocalCivilDate());
   }
@@ -568,14 +570,16 @@ export function prepareGuidedFederalUnemploymentReturn(state: GuidedFlowState) {
   return paper?.government ? unemploymentInputs(state, paper, paper.government) : null;
 }
 
-function dividendInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSources, dividend: NonNullable<GuidedFederalOrdinaryPaperSources["dividend"]>) {
+function dividendInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSources, dividend: NonNullable<GuidedFederalOrdinaryPaperSources["dividend"]>, bankReference?: string) {
   const payroll = payrollInputs(state, paper);
-  const scheduleBPartThree = exceedsScheduleBIncomeThreshold(dividend.ordinaryDividends)
+  const bank = paper.bankInterest;
+  const scheduleBPartThree = exceedsScheduleBIncomeThreshold(dividend.ordinaryDividends) || (bank && exceedsScheduleBIncomeThreshold(bank.interestIncome))
     ? DomesticScheduleBAnswersSchema.parse(state.sectionData.review?.scheduleBPartThreeByYear?.[paper.taxYear]) : undefined;
-  const sources = { ...payroll.sources, dividend, ...(scheduleBPartThree ? {scheduleBPartThree} : {}) };
+  const sources = { ...payroll.sources, dividend, ...(bank ? {bankInterest:bank} : {}), ...(scheduleBPartThree ? {scheduleBPartThree} : {}) };
   const {onlyOrdinaryWagesAndWithholdingConfirmed: _wagesOnly, ...originals} = payroll.workpaper;
   const workpaper = {...originals, canonicalInputSha256: digestQualifiedDividendSources(sources),
-    onlyDomesticDividendsAndWagesConfirmed: true as const,
+    ...(bank ? {onlyDomesticInterestDividendsAndWagesConfirmed:true as const, noOtherScheduleBTriggersConfirmed:true as const,
+      originalInterest:{sourceReference:bankReference?.trim(), taxpayerSsn:paper.ssn, record:bank}} : {onlyDomesticDividendsAndWagesConfirmed:true as const}),
     ...(new Decimal(dividend.qualifiedDividends).gt(0) ? {holdingPeriodAndNoRelatedPaymentsConfirmed:true as const} : {}),
     originalDividend: {sourceReference: dividend.originalStatementReference, taxpayerSsn: paper.ssn, record: dividend}};
   return {sources, workpaper, paper};
@@ -583,7 +587,7 @@ function dividendInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPape
 
 export function prepareGuidedFederalQualifiedDividendReturn(state: GuidedFlowState) {
   const paper = readConfirmedGuidedFederalPaperSources(state);
-  return paper?.dividend ? dividendInputs(state, paper, paper.dividend) : null;
+  return paper?.dividend ? dividendInputs(state, paper, paper.dividend, state.federalOrdinaryPaperDraft?.bankStatementReference) : null;
 }
 
 function bankInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSources, reference?: string) {
@@ -604,7 +608,7 @@ function bankInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSou
 
 export function prepareGuidedFederalBankInterestReturn(state: GuidedFlowState) {
   const paper = readConfirmedGuidedFederalPaperSources(state);
-  if (!paper?.bankInterest) return null;
+  if (!paper?.bankInterest || paper.dividend) return null;
   return bankInputs(state, paper, state.federalOrdinaryPaperDraft?.bankStatementReference);
 }
 
