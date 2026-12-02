@@ -21,6 +21,6 @@ export function rehearsalBlankFile(year: string | null, form: string | null): [s
   if ((year === "2025" && form === "f1040sa") || (year === "2026" && form === "f1040sa-draft")) return [year, form + ".pdf"];
   if (form === "f1040sc" || form === "f1040sse" || form === "f1040s2" || (year === "2025" && form === "f8995") || (year === "2026" && form === "f8995-draft")) return [year, form + ".pdf"];
   if (year === "2026" && form === "f1040s3a-draft") return [year, form + ".pdf"];
-  if (form === "f1040" || form === "f1040s1" || form === "f1040s1a" || form === "f1040sb" || form === "f1040sei" || form === "f1040s8" || form === "f1040s3" || form === "f8880" || (year === "2025" && (form === "pa-40" || form === "oh-it1040-bundle"))) return [year, form + ".pdf"];
+  if (form === "f1040v" || form === "f1040" || form === "f1040s1" || form === "f1040s1a" || form === "f1040sb" || form === "f1040sei" || form === "f1040s8" || form === "f1040s3" || form === "f8880" || (year === "2025" && (form === "pa-40" || form === "oh-it1040-bundle"))) return [year, form + ".pdf"];
   return null;
 }

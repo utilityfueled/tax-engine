@@ -1,5 +1,6 @@
 "use client";
 
+import type { PaperInstrument, SingleWageVoucherIdentity } from "@/pdf/ordinary-w2-payment-voucher";
 import { hasGuidedHomeowner } from "@/lib/guided-homeowner-paper";
 import { prepareGuidedFederalHomeownerReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { calculateOrdinaryW2WithHomeowner } from "@/engine/forms/form-1040-ordinary-w2-candidate";
@@ -37,7 +38,7 @@ interface Props {
   cacheWorkspaceId: string | null;
 }
 
-async function loadAnnualBlank(year: number, form: "f1040sa" | "f1040sa-draft" | "f1040sc" | "f1040sse" | "f1040s2" | "f8995" | "f8995-draft" | "f1040s1a" | "f1040s3a-draft" | "f1040" | "f1040s1" | "f1040sb" | "f1040s3" | "f1040s8" | "f1040sei" | "f8880") {
+async function loadAnnualBlank(year: number, form: "f1040v" | "f1040sa" | "f1040sa-draft" | "f1040sc" | "f1040sse" | "f1040s2" | "f8995" | "f8995-draft" | "f1040s1a" | "f1040s3a-draft" | "f1040" | "f1040s1" | "f1040sb" | "f1040s3" | "f1040s8" | "f1040sei" | "f8880") {
   const response = await fetch(`/api/workspace/paper-rehearsal-blank?year=${year}&form=${form}`, { cache: "no-store" });
   if (!response.ok) throw new Error("The private rehearsal blank is unavailable.");
   return new Uint8Array(await response.arrayBuffer());
@@ -53,10 +54,55 @@ function Download({ bytes, name, label }: { bytes: Uint8Array; name: string; lab
   return href ? <a href={href} download={name}>{label}</a> : null;
 }
 
+function SingleWageVoucher({ identity, amountOwed }: { identity: SingleWageVoucherIdentity; amountOwed: string }) {
+  const [method, setMethod] = useState<PaperInstrument["method"] | "">("");
+  const [amount, setAmount] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const [bytes, setBytes] = useState<Uint8Array | null>(null);
+
+  async function prepareVoucher() {
+    if (!method) return;
+    setPending(true);
+    setBytes(null);
+    setError("");
+    try {
+      const { renderSingleWagePaymentVoucher } = await import("@/pdf/ordinary-w2-payment-voucher");
+      const template = await loadAnnualBlank(identity.taxYear, "f1040v");
+      setBytes(await renderSingleWagePaymentVoucher(template, identity, amountOwed, { method, amount }));
+    } catch {
+      setError("Check the payment amount against Form 1040 line 37 and confirm the annual voucher is available.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return <details>
+    <summary>Mail a check or money order with Form 1040-V</summary>
+    <p>Line 37 shows ${amountOwed} due. Enter the amount of the single payment you plan to enclose.</p>
+    <fieldset disabled={pending}>
+      <label>Payment method <select value={method} onChange={event => {
+        setMethod(event.target.value as typeof method); setBytes(null); setError("");
+      }}>
+        <option value="">Select a method</option>
+        <option value="check">Check</option>
+        <option value="money-order">Money order</option>
+      </select></label>
+      <label>Amount on the check or money order <input inputMode="decimal" value={amount} onChange={event => {
+        setAmount(event.target.value); setBytes(null); setError("");
+      }} /></label>
+      <button type="button" disabled={!method || !amount} onClick={() => void prepareVoucher()}>Prepare payment voucher</button>
+    </fieldset>
+    {error && <p role="alert">{error}</p>}
+    {bytes && <p><Download bytes={bytes} name={`form-1040-v-${identity.taxYear}.pdf`} label="Download Form 1040-V" />
+      {" · "}Enclose the voucher loose with your payment. The mailing addresses are on page 2.</p>}
+  </details>;
+}
+
 export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: Props) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [copy, setCopy] = useState<(Props & { form1040: Uint8Array; benefitsWorksheet?:Uint8Array; dividendWorksheet?: Uint8Array; schedule1A?: Uint8Array; schedule3A?: Uint8Array; schedule1?: Uint8Array; scheduleA?: Uint8Array; scheduleC?:Uint8Array; scheduleSE?:Uint8Array; schedule2?:Uint8Array; form8995?:Uint8Array; scheduleB?: Uint8Array; schedule3?: Uint8Array; form8880?: Uint8Array; creditLimitWorksheet?: Uint8Array; schedule8812?: Uint8Array; scheduleEic?: Uint8Array; employeeCopyB?: Uint8Array; employeeCopyBs?: readonly (Uint8Array | undefined)[] }) | null>(null);
+  const [copy, setCopy] = useState<(Props & { form1040: Uint8Array; lines?: { "37"?: string }; benefitsWorksheet?:Uint8Array; dividendWorksheet?: Uint8Array; schedule1A?: Uint8Array; schedule3A?: Uint8Array; schedule1?: Uint8Array; scheduleA?: Uint8Array; scheduleC?:Uint8Array; scheduleSE?:Uint8Array; schedule2?:Uint8Array; form8995?:Uint8Array; scheduleB?: Uint8Array; schedule3?: Uint8Array; form8880?: Uint8Array; creditLimitWorksheet?: Uint8Array; schedule8812?: Uint8Array; scheduleEic?: Uint8Array; employeeCopyB?: Uint8Array; employeeCopyBs?: readonly (Uint8Array | undefined)[] }) | null>(null);
   const homeowner = hasGuidedHomeowner(state);
   const cashGift = hasGuidedOrdinaryCashGift(state);
   const retirement = hasGuidedRetirementBenefits(state);
@@ -228,5 +274,7 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
       }) : current.employeeCopyB ? <li><Download bytes={current.employeeCopyB} name={`w2-copy-b-${year}.pdf`} label="Download original W-2 Copy B" /></li>
         : <li>Attach your separately confirmed paper W-2 Copy B.</li>}
     </ul>}
+    {current?.lines?.["37"] && one && !two && state.segmentation.filingStatus === "single" &&
+      <SingleWageVoucher identity={one.paper} amountOwed={current.lines["37"]} />}
   </section>;
 }
