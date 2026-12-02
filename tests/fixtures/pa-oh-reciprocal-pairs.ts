@@ -168,3 +168,33 @@ export function ohio2026PaReciprocalCommuter(wages: string, withholding: string)
   return { input: ordinary.input, sources: { ...ordinary.sources,
     methodId: 'oh-2026-pa-reciprocal-employee-draft-v1' as const, reciprocalWageSources: reciprocal } };
 }
+
+/** Scenario 2, provisional 2026: full-year Ohio resident, 75000 for PA services, OH row 75000/1700 and, in error, PA row 75000/2303. */
+export function ohioResidentPennsylvaniaCommuter2026(paWithheld = '2303') {
+  const packet = ohio2026OrdinaryFixture('full_year_resident', '75000');
+  const w2 = packet.input.w2s[0];
+  const reporting = w2?.stateLocalSources;
+  const employment = packet.sources.employmentOriginals[0];
+  if (!w2 || !reporting || !employment) throw new Error('Fictional 2026 Ohio originals required');
+  w2.stateTaxWithheld = '1700';
+  reporting.stateRows[0].withheld = '1700';
+  if (paWithheld !== '0') {
+    reporting.stateReporting = 'multiple';
+    reporting.stateRows.push({ printedRow: 2, sourceReference: 'FICTIONAL-2026-PA-ROW', state: 'PA', employerStateIDStatus: 'reported', employerStateID: 'FICTIONAL-PA-ID', wages: '75000', withheld: paWithheld });
+  }
+  const { stateLocalSources: _rows, ...original } = w2;
+  reporting.originalW2 = structuredClone(original);
+  employment.serviceRows = [{ sourceId: 'FICTIONAL-2026-PA-SERVICE-PAYROLL', sourceReference: 'FICTIONAL-2026-PA-SERVICE-PAYROLL-ORIGINAL',
+    from: '2026-01-01', to: '2026-12-31', paymentDate: '2026-12-31', serviceState: 'PA', wages: '75000' }];
+  const person = packet.input.taxpayer.primary;
+  const sources = paWithheld === '0' ? packet.sources : { ...packet.sources, methodId: 'oh-2026-pa-withholding-refund-resident-draft-v1' as const,
+    paRefundOriginals: [{ w2Index: 0, sourceReference: 'FICTIONAL-PA-ROW-AND-EMPLOYER-STATEMENT', paWithheld, employeeCompensationOnlyConfirmed: true as const,
+      paServicesWhileOhioResidentConfirmed: true as const }],
+    paRefundClaim: { sourceTaxYear: 2026, sourceReference: 'FICTIONAL-PA-40-NONRESIDENT-REFUND', form: 'PA-40' as const, residency: 'nonresident' as const,
+      status: 'will_file' as const, filedOn: '', owner: { firstName: person.firstName, lastName: person.lastName, ssn: person.ssn },
+      reciprocalResidenceStatementSourceReference: 'FICTIONAL-OHIO-RESIDENCE-STATEMENT', w2CopySourceReference: 'FICTIONAL-W2-COPY',
+      ohioResidentReturnCopySourceReference: 'FICTIONAL-OHIO-IT1040-COPY', refundRequested: new Decimal(paWithheld).toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toFixed() } };
+  const result = { input: packet.input, sources };
+  rebindOhio2026Ordinary(result as typeof packet);
+  return result;
+}
