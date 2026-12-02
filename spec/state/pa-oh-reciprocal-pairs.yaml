@@ -171,3 +171,15 @@ lines:
       two-row W-2s, so the paper filing packet with the W-2, Ohio return copy
       and residence statement remains a dependency.
     testRef: "tests/pdf/pa-reciprocal-ohio-refund-review.test.ts::prints the PA-40 nonresident refund claim of an Ohio resident with PA withheld in error"
+  - line: "ohio-snapshot-schema-shape"
+    description: "Ohio original snapshots and the strict input schema"
+    formula: |
+      The Ohio packets compare their stored original snapshot with the current
+      input (oh-residency-source.ts sameSourceMaterial). A snapshot taken from
+      an unparsed fixture fails once the input passes TaxYearInputSchema
+      (defaults are added). The guided flow builds the input with
+      TaxYearInputSchema.parse before confirmation
+      (apps/web/src/lib/guided-interview-flow.ts), and parsing is idempotent,
+      so a snapshot taken from the schema-shaped input reopens through the
+      schema with the same return (tax 522, withholding 600, refund 78).
+    testRef: "tests/engine/state/pa-oh-reciprocal-reopen.test.ts::reopens through the schema when the snapshot was taken from the schema-shaped input"
