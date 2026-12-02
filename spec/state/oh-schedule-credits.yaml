@@ -615,11 +615,13 @@ lines:
       - "Line 38 (nonresident credit)"
       - "Line 39 (resident credit)"
     notes: |
-      This flows to IT 1040, line 9. Because lines 38 and 39 are each capped by
-      the tax remaining after earlier credits, the total cannot exceed line 1.
+      This flows to IT 1040, line 9. The 2025 form prints "40. Total nonrefundable credits (add lines 10,
+      36, 38, and 39; enter here and on Ohio IT 1040, line 9)" with no limit by the tax; line 10 ("Total (add
+      lines 2 through 9)") is not capped, so line 40 can exceed line 1. IT 1040 line 10 ("line 8c minus line 9;
+      if negative, enter zero") applies the floor. See spec state/oh-official-review-hold.yaml#line40-nominal.
     edgeCases:
-      - "Total credits capped at tax liability (cannot create negative tax)"
-    testRef: "tests/engine/state/oh-schedule-credits.test.ts::OH Schedule of Credits Line 40 - total nonrefundable credits capped at tax"
+      - "Total credits may exceed tax liability; IT 1040 line 10 floors at zero"
+    testRef: "tests/engine/state/oh-schedule-credits.test.ts::OH Schedule of Credits Line 40 - total nonrefundable credits is the printed sum, not capped at tax"
 
   - line: "41"
     description: "Refundable Ohio historic preservation credit"

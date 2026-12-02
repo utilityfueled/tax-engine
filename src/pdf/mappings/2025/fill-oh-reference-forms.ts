@@ -372,10 +372,9 @@ async function renderOhioOrdinaryOfficialReview(
       (!scheduleC&&!result.scheduleOfAdjustments.line15_businessIncomeDeduction.isZero())||!result.scheduleOfAdjustments.line17_socialSecurityDeduction.eq(roundDollar(taxableBenefits)))
     return held('Schedule of Adjustments deductions other than Social Security, the business income deduction or reciprocal wages are outside the method');
   // Spec state/oh-official-review-hold.yaml#exemption-credit: line 9 (exemption credit) is admitted; every other
-  // nonzero credit line outside the list holds by name. The reciprocal method keeps its own nominal credit arithmetic.
-  const otherCredit=reciprocal?undefined:result.scheduleOfCredits.lines.find(line=>/^\d+$/.test(line.line)&&!['1','2','4','9','10','11','37','38','40',...(joint?['12','36']:[])].includes(line.line)&&!line.value.isZero());
+  // nonzero credit line outside the list holds by name, on the reciprocal method too.
+  const otherCredit=result.scheduleOfCredits.lines.find(line=>/^\d+$/.test(line.line)&&!['1','2','4','9','10','11','37','38','40',...(joint?['12','36']:[])].includes(line.line)&&!line.value.isZero());
   if(otherCredit)return held(`Schedule of Credits line ${otherCredit.line} (${otherCredit.description}) is outside the method`);
-  if(reciprocal&&!result.scheduleOfCredits.line40_totalNonrefundableCredits.eq(nrc.line20))return held('the reciprocal method admits only the nonresident credit as an applied credit');
   if(!result.it1040.line16_refundableCredits.isZero())return held('refundable credits are outside the method');
   if(!result.it1040.line11_underpaymentPenalty.isZero())return held('an interest penalty (IT/SD 2210) is outside the method');
   if(!result.it1040.line12_useTax.isZero())return held('use tax is outside the method');
@@ -422,13 +421,15 @@ async function renderOhioOrdinaryOfficialReview(
   // remain source facts even when the reported whole-dollar total rounds to zero.
   const includeWithholding=withholdingRows.length>0||pensionRows.length>0;
   // Printed Credits40 sums nominal lines10/36/38/39 and transfers to IT1040L9.
-  // Canonical applied credits remain capped by tax; they are never mutated here.
-  // Spec state/oh-official-review-hold.yaml#exemption-credit: Schedule of Credits line 40 adds lines 10, 36, 38 and 39
-  // as printed (line 10 is not capped by the tax), and IT 1040 line 10 is line 8c minus line 9, not below zero.
+  // Spec state/oh-official-review-hold.yaml#line40-nominal: Schedule of Credits line 40 adds lines 10, 36, 38 and 39
+  // (no limit by the tax) and IT 1040 line 10 is line 8c minus line 9, not below zero. The engine's line 40 is that
+  // same sum, so the printed page and the engine agree; any disagreement holds.
   const printedCreditTotal=result.scheduleOfCredits.line10_totalFirstBatch
     .plus(result.scheduleOfCredits.line36_totalSecondBatch)
     .plus(result.scheduleOfCredits.line38_nonresidentCredit)
     .plus(result.scheduleOfCredits.line39_residentCredit);
+  if(!printedCreditTotal.eq(result.scheduleOfCredits.line40_totalNonrefundableCredits)||!printedCreditTotal.eq(result.it1040.line9_nonrefundableCredits))
+    return held('Schedule of Credits line 40 does not equal lines 10, 36, 38 and 39 and IT 1040 line 9');
   if(!result.it1040.line10_taxAfterCredits.eq(zeroFloor(result.it1040.line8c_totalTax.minus(printedCreditTotal))))
     throw new Error('Ohio printed review credit arithmetic disagrees with canonical tax.');
   const includeCredits=!resident||!printedCreditTotal.isZero();

@@ -65,14 +65,14 @@ describe('F3: Ohio line 14 follows the employee ownership, not the employer lega
     expect(() => ohioLines(withEntity({ notPassThroughOrPEOConfirmed: undefined }).input)).toThrow('confirm that the C corporation W2 employer is not a PEO');
   });
 
-  it('2026: every Ohio employee method still admits only a C corporation employer (Ohio lane)', () => {
+  it('2026: the Ohio employee methods admit any employer form and hold a 20% pass-through owner (Ohio lane, spec state/oh-employee-entity.yaml)', () => {
     const reciprocal = ohio2026PaReciprocalCommuter('75000', '1000');
     for (const holder of [reciprocal.sources.reciprocalWageSources, reciprocal.input.ohioResidency?.reciprocalWageSources])
       Object.assign(holder?.employerEntityOriginal ?? {}, { entityType: 'pass_through_20_percent_owner' });
-    expect(() => ohio2026(reciprocal)).toThrow('actual full-year PA domicile and ordinary corporate employer required');
+    expect(() => ohio2026(reciprocal)).toThrow('compensation of a 20 percent or more owner of a pass-through employer is not reciprocity compensation on Schedule of Adjustments line 14');
     const refund = ohioResidentPennsylvaniaCommuter2026();
     Object.assign(refund.sources.employmentOriginals[0] ?? {}, { entityType: 'pass_through_entity' });
-    expect(() => ohio2026(refund)).toThrow('complete confirmed current PA refund and residency originals required');
+    expect(() => ohio2026(refund)).toThrow('confirm the employee ownership of the employer and that the W-2 employer is not a PEO');
   });
 });
 
@@ -111,7 +111,7 @@ describe('F2 and F7: the 2025 Ohio refund claim needs only the Ohio row', () => 
     expect(() => ohioLines(build('60000.25').input)).toThrow('at most one PA row equal to Box 1 plus Box 12 elective deferrals');
   });
 
-  it('2026: a PA row printed at Box 1 plus deferrals is still refused by the Ohio reciprocal method (Ohio lane)', () => {
+  it('2026: a PA row printed at Box 1 plus deferrals is admitted by the Ohio reciprocal method (Ohio lane, spec state/oh-employee-entity.yaml)', () => {
     const p = ohio2026PaReciprocalCommuter('75000', '1000');
     const w2 = p.input.w2s[0];
     if (!w2?.stateLocalSources) throw new Error('Fictional W-2 rows required');
@@ -123,7 +123,8 @@ describe('F2 and F7: the 2025 Ohio refund claim needs only the Ohio row', () => 
     w2.stateLocalSources.originalW2 = structuredClone(record);
     for (const holder of [p.sources.reciprocalWageSources, p.input.ohioResidency?.reciprocalWageSources]) if (holder) holder.originalW2 = structuredClone(w2);
     rebindOhio2026Ordinary(p as unknown as Parameters<typeof rebindOhio2026Ordinary>[0]);
-    expect(() => ohio2026(p)).toThrow('finite actual OH wage row, at most one full-wage PA row and no local reporting required');
+    const r = ohio2026(p);
+    expect([r.federalAgi, r.ohioAgi, r.incomeTax, r.refund].map(value => value.toFixed())).toEqual(['75000', '0', '0', '1000']);
   });
 });
 
@@ -169,7 +170,7 @@ describe('F1: 2026 Ohio resident whose employer withheld PA tax instead of enoug
 
   it('rejects an unpaid balance and a balance over 500, which needs the IT/SD 2210 installment method (Ohio lane)', () => {
     expect(() => ohio2026(ohioResidentPennsylvaniaCommuter2026('2302.50', '75000', '0'))).toThrow('actual withholding coverage requires its separate payment method');
-    expect(() => ohio2026(withBalancePaid('1000', '619'))).toThrow('actual raw withholding shortfall exceeds statutory500 threshold');
+    expect(() => ohio2026(withBalancePaid('1000', '619'))).toThrow('an Ohio 2026 balance above $500 needs the IT/SD 2210 interest penalty method');
   });
 });
 
@@ -180,7 +181,7 @@ describe('F5 and F6: honest refusals that need other lanes', () => {
     if (!row || !payroll) throw new Error('Fictional payroll required');
     row.paymentDate = payroll.paymentDate = '2026-07-03';
     rebindOhio2026Ordinary(p as unknown as Parameters<typeof rebindOhio2026Ordinary>[0]);
-    expect(() => ohio2026(p)).toThrow('actual reciprocal service or payment crosses confirmed domicile periods');
+    expect(() => ohio2026(p)).toThrow('compensation whose service or payment crosses a move from or to a reciprocity state (IN, KY, MI, PA, WV) needs its separate reciprocal timing method');
   });
 
   it('F6: bank interest on the 2026 Ohio-resident PA refund draft and on the 2025 PA-resident Ohio refund claim', () => {
@@ -190,10 +191,10 @@ describe('F5 and F6: honest refusals that need other lanes', () => {
     const refund = ohioResidentPennsylvaniaCommuter2026();
     refund.input.form1099Int = [bank];
     rebindOhio2026Ordinary(refund as unknown as Parameters<typeof rebindOhio2026Ordinary>[0]);
-    expect(() => ohio2026(refund)).toThrow('retained other originals require their separate actual method even at zero');
+    expect(() => ohio2026(refund)).toThrow('bank interest (1099-INT) beside the PA reciprocal or PA withholding refund method needs the combined bank-interest method');
     const { ohio } = paResidentOhioCommuter2025();
     ohio.input.form1099Int = [{ ...bank, taxYear: 2025, state: 'PA' }];
     rebindReciprocalOuter(ohio);
-    expect(() => ohio2025(ohio.input)).toThrow('retained other income originals need their separate source composition');
+    expect(() => ohio2025(ohio.input)).toThrow('bank interest (1099-INT) beside the 2025 PA reciprocal wage claim needs the combined bank-interest method');
   });
 });

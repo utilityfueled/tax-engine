@@ -23,11 +23,25 @@ notes: |
   R.C. 5747.022. Schedule of Credits line 10 adds lines 2-9; line 40 "add lines 10, 36, 38, and 39;
   enter here and on Ohio IT 1040, line 9"; IT 1040 line 10 is "line 8c minus line 9; if negative,
   enter zero". Line 10 is not capped by the tax, so the printed line 40 and IT 1040 line 9 are the
-  nominal sum even when the tax is smaller (the engine keeps the applied amount; IT 1040 line 10 is
-  the same either way and is checked). Schedule of Credits line 9 is admitted on ordinary returns.
+  nominal sum even when the tax is smaller. Schedule of Credits line 9 is admitted on ordinary returns.
   F8 (cross-state lane): the PA-resident reciprocal packet already printed this nominal sum (20 on
-  IT 1040 line 9 and Schedule of Credits line 40 while the engine's applied line 40 is 0); that is the
+  IT 1040 line 9 and Schedule of Credits line 40 while the engine's line 40 was 0); that is the
   printed form arithmetic above, so it is kept, and ordinary returns now follow the same rule.
+
+  Line 40 in the engine (cross-state lead 7). The 2025 Schedule of Credits as printed
+  (forms/blank/2025/oh-it1040-bundle.pdf, Schedule of Credits pages, text extraction):
+    "10. Total (add lines 2 through 9)"
+    "11. Tax less credits (line 1 minus line 10; if negative, enter zero)"
+    "36. Total (add lines 12 through 35)"
+    "37. Tax less additional credits (line 11 minus line 36; if negative, enter zero)"
+    "40. Total nonrefundable credits (add lines 10, 36, 38, and 39; enter here and on Ohio IT 1040, line 9)"
+  and IT 1040 "10. Tax liability after nonrefundable credits (line 8c minus line 9; if negative, enter
+  zero)". Line 40 has no limit by the tax; the floor is on IT 1040 line 10. The engine capped line 40 at
+  line 1 (oh-schedule-credits.ts). It now computes line 40 as the printed sum, so the engine, IT 1040
+  line 9 and the printed page agree; IT 1040 line 10 is unchanged in every case (max(0, 8c - sum) equals
+  max(0, 8c - min(8c, sum))). The renderer holds if the three ever differ. Verified before re-baselining
+  the output-hash tests: with the old audit text and the new value, only the two reciprocal hash
+  cases (nominal 20 at zero tax) changed, so every other hash change is the audit formula text.
   Other nonzero credit lines (for example line 13, the Ohio earned income credit) hold by name.
 
   F3 resident W-2 rows. Booklet printed page 16: IT 1040 line 1 is federal AGI. The 2025 Schedule of
@@ -63,6 +77,12 @@ lines:
     description: "The ordinary renderer cannot return an empty page list without a reason"
     formula: "No 'return []' remains in renderOhioOrdinaryOfficialReview; every exit is held('<reason>')."
     testRef: "tests/pdf/oh-official-review-hold.test.ts::OH ordinary renderer has no silent empty return"
+  - line: "line40-nominal"
+    description: "Engine Schedule of Credits line 40 is lines 10 + 36 + 38 + 39, not capped by the tax"
+    formula: |
+      Tax 100; retirement income credit 200, senior 50, exemption credit 2 x $20 = 40 -> line 10 290; EIC 30% x 5,000
+      = 1,500 -> line 36 1,500; line 40 1,790 (was capped at 100). IT 1040 line 10 = max(0, 100 - 1,790) = 0.
+    testRef: "tests/engine/state/oh-schedule-credits.test.ts::OH Schedule of Credits Line 40 - total nonrefundable credits is the printed sum, not capped at tax"
   - line: "exemption-credit"
     description: "Exemption credit returns print (reviewer TP4, threshold, zero tax)"
     formula: |

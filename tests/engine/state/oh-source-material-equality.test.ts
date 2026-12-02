@@ -37,20 +37,20 @@ const cases: Array<{ name: string; input: () => TaxYearInput; tax: string }> = [
 // Six business cases were compared at 48723b483 and 5f5af1dee. Only the new zero REIT/PTP fields and corrected federal audit rows changed.
 // Compared at aa2d431bc and 182f240a7. Only the inapplicable numeric Ohio NRC audit rows changed.
 const baselineHashes: Readonly<Record<string, string>> = {
-  "july100k": "744522685e207a7a80181643abc09c2f47c63990a08ff09567cba0ef9a1a52a1",
-  "july400k": "30b7d2967909d38822964f28d54407db0a1ba0f97ed24aa688209bff8aebc2c5",
-  "nr100k": "6bd416db0afffa7fde5e70588e8f23681fabc5eb172c0351f1c2c3d3805a5a99",
-  "nr400k": "cd43c16751b39ca3ec1c8490b7cd86a2a5109ce35d745a1fc6bd1e56e3202d0e",
-  "ordinary-full_year_resident": "deaac42386ea754008c9638412d41f9d03eb37be96ccc2f95a03d3292fdd1a09",
-  "ordinary-nonresident": "91f4896e83949fcae9ae2833b85433bec8fc36e98ea87bbb8d21f8916b790124",
-  "ordinary-part_year_resident": "8b49a2ecff73e096dd31364684c624fba2242c47a94ee9643f28a5d2b4f34867",
-  "py100k": "08931fdad151ccc3c30fc99d5e61f5cd83ae4d330f2436db9a4dcdb4c7fd005b",
-  "py400k": "711f4ed9510a14e11ec73e9e7b9003d30751d53e429620feb41f1dc79a87c6d3",
-  "reciprocal-known-zero": "009f54a1814638711d46115f547b92da0815b2a11967ecfd9585eb7a4dbeffe8",
-  "reciprocal-refund": "8ddc1db91baf4c5aa74775e585c30c94193f9c93e6df9c092e78172afa936324",
-  "resident-credit": "9806c8eebf47efb2f5f628f851bbb43aa9ff4bf6ab131c541cd27e938518c118",
-  "school-full-year": "2e60704c880b9a7c632558c586e02f526e6a59e4166229fb580b413a256af374",
-  "school-part-year": "64d77ca3eecae11bb20059155bcb793bfa90866790a2c4a053897bc2bf243229"
+  "july100k": "6458caa4ba15b21c229ff9a589dbbe4850edef22ce29d4ae0e0f51980414a998",
+  "july400k": "e03df7a52477b2aed998c4a75acebfd8d712ce12f5caecba8586838de962f2dc",
+  "nr100k": "3ea91e9d3980a1998f9b772d3e1f174e895d254758c23c1bfbe5eb6d501cbd88",
+  "nr400k": "05c07927e3de48995f430c21f818d235c048a9aa9f54a77979344f09050dc457",
+  "ordinary-full_year_resident": "15a2d72f2b80e5e90c31edc21167d284b68005240c8fec9243d5ea5849884dce",
+  "ordinary-nonresident": "57a8fac1cf3e4f4a9bfa9c1677687eec624753b2dc22568ad4b2725761789b10",
+  "ordinary-part_year_resident": "bddcb3db21ad95a5f52f52430af791571623b0552e3ba24d7da4e146e2719bd4",
+  "py100k": "b40e23c86eb3468994b8d83f0cd0240c3de0310ad91e7dff1d91682609d9bc15",
+  "py400k": "521daddb217a96e3d098a52f829c047f77e3cb20c6840df02a8230390e0cd310",
+  "reciprocal-known-zero": "bf263b585bcd8266a0d2850617b316ba968ede9ee64f8f0b2d25900a9ce6488b",
+  "reciprocal-refund": "bb8b29cd14660943b7171709a2b0dc53006d00d3e2913a759cf57333ee246de4",
+  "resident-credit": "54274bec78d81098db7ba34c06d9cdcd9530b9c5703bdd5b5a4a6244c9a1d111",
+  "school-full-year": "19322c9f0c0e1121b4e6565416dfb042cf84ec1cb9b24a7d8615246f73a4cc53",
+  "school-part-year": "2aca2be1358cac4a28640c8b71360e00d1c2b71d6c979da5400336828410f8db"
 };
 function fingerprint(value: unknown): string { return createHash('sha256').update(JSON.stringify(value)).digest('hex'); }
 function calculation(input: TaxYearInput) {

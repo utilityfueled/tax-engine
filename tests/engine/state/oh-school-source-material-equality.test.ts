@@ -30,14 +30,14 @@ function copy<T>(value:T):T{
 // Full returns compared with 5a8384ec. Only Schedule B Part III answers and their audit lines changed.
 // Exact aa2d431bc and 182f240a7 outputs match after removing full-year resident IT NRC lines 1–20 from the aggregate audit.
 const baselineHashes:Readonly<Record<string,string>>={
-  "base": "f8cda64e133c0054c87549827e170414f863c3a81929fc63d7c34df6d81b0bec",
-  "estimates": "248ebd86023fbd637cc71b567dab35c8dd41aa87cf90898e4d75f39d688f3ddd",
-  "outgoing": "fa0b710337fd9977e783ab44f43adeae37c2514283b77a40f6e6ccb44528747f",
-  "prior": "4908da780f806dca55f2fbe93a0a19f073bc1f598be80c6ae1f17a5ade566024",
-  "zero-withholding": "2e19f02ba5b07803da78d17d52b68decc9c1e842fe5bc4fe3ea3c235a6b038fc",
-  "municipal-first": "ddc1600c59877de93c16be59583867b1b8120139da627064172a3574cac2b9dc",
-  "part-year-header-refund100": "8dfb33014be844c29bc1bbd3b363fbded41813c43c5ebd815f74e0af0211c121",
-  "part-year-header-covered": "b472fec86b3579c1263acc3106a1e1166ff8fecdfbcc6afa524c464cd5454d48"
+  "base": "59bb61118b8ae40a2484266ed9e249a671b325d9b1ee43557fe2f944afa41e07",
+  "estimates": "217aa4569a400dd3961197e9f93f075c4ed1abdb8e16ef7b484c5bf756dd0ebd",
+  "outgoing": "1295afdc3eb5b9361db68b3e6eea43d50ca0a3e26a8c12c1af768ef0f67be068",
+  "prior": "b93df5f8d7df674c262d5bbce86d51d844c7d3b5f9cd6dc51469e1c4bb58304b",
+  "zero-withholding": "5606f3edf269d1824a2bc96c10be739574f53b5b39e6b94b709eaf9cd16da67c",
+  "municipal-first": "27cb8042c1cad774fc5e28e877784356324b9dbdad3d2835c27078faddabcc8d",
+  "part-year-header-refund100": "2fb08a2f04d82e922aa3ab29bb7e27ba7db5e49cafc9302743bdf6b554447eb9",
+  "part-year-header-covered": "445881c81ded93c51c87e253a7cd3a98db6b34851790b1a54200bc8f902ea1d0"
 };
 const cases=[...schoolOfficialCases.map(kind=>({name:kind,input:()=>schoolOfficialFixture(kind),itTax:'1767',sdTax:'1000',withheld:schoolOfficialOracles[kind].withheld,refund:schoolOfficialOracles[kind].refund})),...schoolPyPaperCases.map(c=>({name:`part-year-header-${c.name}`,input:()=>schoolPyHeaderPacket(c).withHeader,itTax:'811',sdTax:'500',withheld:c.withheld,refund:c.refund}))];
 it('preserves padded school tax amounts and exact federal payments',()=>{

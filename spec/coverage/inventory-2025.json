@@ -20377,6 +20377,25 @@
       ]
     },
     {
+      "key": "state/oh-employee-entity",
+      "jurisdiction": "state",
+      "taxYear": 2026,
+      "sourceAuthority": "https://codes.ohio.gov/ohio-revised-code/section-5747.01",
+      "specPath": "spec/state/oh-employee-entity.yaml",
+      "enginePath": "src/engine/state/oh-employee-entity.ts",
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "state/oh-engine",
       "jurisdiction": "state",
       "taxYear": 2025,
@@ -23569,12 +23588,13 @@
       "specExists": true,
       "engineExists": false,
       "packetGenerationExists": false,
-      "testCoverageExists": true,
+      "testCoverageExists": false,
       "efileBusinessRuleCoverageExists": false,
       "status": "unsupported",
       "knownGaps": [
         "Missing engine implementation",
         "Missing packet generation or inclusion rule",
+        "Missing complete spec-linked regression coverage",
         "Missing e-file and business-rule validation coverage"
       ]
     },
