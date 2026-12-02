@@ -287,7 +287,12 @@ export function parseApplicationTaskOutput(task: AiTask, payload: unknown, conte
     if (task === "tax-explanation") validateWorkspaceDocumentCounts(text, context.workspaceNumericFacts ?? { taxYear: tax?.taxYear ?? null }, true);
     if (task !== "tax-explanation" || !tax || !validateForm1040AuditProse(text, tax, value.sourceIds)) {
       const auditEntries = tax?.auditEntries.filter(entry => value.sourceIds.includes(entry.id)) ?? [];
-      const numericProse = withoutVerifiedSummaryAmounts(text, auditEntries.map(entry => new Money(entry.value)));
+      let numericProse = withoutVerifiedSummaryAmounts(text, auditEntries.map(entry => new Money(entry.value)));
+      if (task === "complex-reconciliation" && tax) {
+        const citedSources = [...context.sources, ...tax.excerpts].filter(source => value.sourceIds.includes(source.id)).map(source => source.text);
+        const citedEvidence = [...citedSources, ...auditEntries.map(entry => entry.explanation)];
+        numericProse = withoutVerifiedFormReferences(numericProse, citedEvidence, { taxYear: tax.taxYear });
+      }
       const allowedNumbers = [String(tax?.taxYear), ...auditEntries.map(item => item.value),
         ...("facts" in value ? value.facts.flatMap(fact => fact.kind === "money" && fact.value !== null ? [fact.value] : []) : [])];
       for (const token of numericProse.match(/(?<![\w])[-+]?\d[\d,]*(?:\.\d+)?/g) ?? []) {
