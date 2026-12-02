@@ -2,6 +2,10 @@
 
 Open-source US federal and state tax engine. Spec-driven: every IRS rule maps to a spec entry and a unit test.
 
+## Active 2026 collaboration
+
+For the state-return assignment, follow [the overnight goal](docs/upgrade-2026-claude-overnight.md). Open your integration PR against `main` and mark it ready when your state packages are complete. Codex will review, verify and merge the completed work.
+
 ## Architecture
 
 - **Language**: TypeScript (strict mode, no `any`)

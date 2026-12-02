@@ -1,5 +1,6 @@
 {
   "resume": {
+    "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
     "nextCommonReturns": [
       "single W-2 classroom teacher with unreimbursed eligible supplies",
       "single full-year Pennsylvania and Ohio wage earners"
@@ -467,6 +468,16 @@
     ]
   },
   "activeContinuation": {
+    "dec02ClaudeStateIntegration": {
+      "assignment": "docs/upgrade-2026-claude-overnight.md",
+      "branchNames": [
+        "claude/2026-state-returns",
+        "claude/pa-residency-paper"
+      ],
+      "ownerInstruction": "Codex reviews and merges Claude’s completed state-return work into main, while keeping production deployments disabled.",
+      "completionSignal": "Draft PR becomes ready with Ready for Codex integration, final SHA, test evidence, and state filing dependencies.",
+      "status": "No matching remote branch or open PR at handoff. Check live PRs on resumption, inspect the exact diff and checks, coordinate shared integration, refresh main and verify the normal fast-forward/merge method and the production guard before integrating."
+    },
     "dec02Frozen5e09Result": {
       "source": "5e09ad5dfeb1e5b0abed8f7b15ec9a89f0aed975",
       "status": "Terminal. Unit and coverage passed (32,631 passed, 96 skipped). Types, build, lint, advisories, specs and PostgreSQL passed. Strict Chromium 643 passed, 14 failed, 5 skipped. Controller stopped and released the volume.",

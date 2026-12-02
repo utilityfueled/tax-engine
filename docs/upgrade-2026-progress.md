@@ -36,9 +36,7 @@ A full-year Ohio wage earner's 2025 IT 1040 and Schedule W review shows $522 tax
 $600 withheld and a $78 requested refund. The Ohio review copy redacts
 identifiers. All three requested residency categories remain in scope for both states.
 
-The parallel Claude assignment covers part-year and nonresident PA wage returns.
-Codex retains the full-year PA control, federal and Ohio returns, shared release checks,
-and integration. A change in ownership is recorded here when work is actually handed back.
+[Claude’s overnight assignment](upgrade-2026-claude-overnight.md) covers the remaining PA and Ohio returns, including local taxes, school districts and cross-state households. Codex owns the first full-year wage controls, federal returns and shared release work, and will review and merge Claude’s completed PR.
 
 To resume, read the active checklist and the small checkpoint selection below.
 The verification path contains the current run's stage results. Open older
