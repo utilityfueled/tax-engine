@@ -36,13 +36,14 @@ export function calculateEicCreditTable(params: {
     const phaseIn = upper.gt(earnedCeiling) ? maximum : rules.creditRate[children].times(midpoint);
     const reduction = lower.gte(phaseOutStart) ? rules.phaseOutRate[children].times(Decimal.max(0, midpoint.minus(phaseOutStart))) : d(0);
     credit = roundDollar(Decimal.max(0, Decimal.min(phaseIn, maximum.minus(reduction))));
-    audit.record("EIC Table", `${params.lookup}:interval`, `Published ${constants.taxYear} EIC income interval`, midpoint,
-      "The last eligible interval ends at the published cutoff", {
+    audit.record("EIC Table", `${params.lookup}:interval`, year2026 ? "Published 2026 EIC income interval" : "Published2025 income interval", midpoint,
+      year2026 ? "The last eligible interval ends at the published cutoff"
+        : "Final2025 table interval; last eligible interval ends at the published limit", {
         "Lower inclusive": Decimal.max(1, lower), "Upper exclusive": upper,
         "Published maximum": maximum, "Column": `${joint ? "Joint" : "Nonjoint"}, ${children} children`,
       });
   }
-  audit.record("EIC Table", `${params.lookup}:credit`, `Published ${constants.taxYear} EIC table amount`, credit,
+  audit.record("EIC Table", `${params.lookup}:credit`, year2026 ? "Published 2026 EIC table amount" : "Published2025 EIC table amount", credit,
     year2026 ? "Final 2026 Publication 1040, pages 16–27, including the partial-interval footnotes. Original income retained."
       : "Final2025 Pub596 table, including partial-row footnotes; source amount retained", {
       "Original income": params.income, "Whole-dollar lookup income": income, "Income limit": limit,
