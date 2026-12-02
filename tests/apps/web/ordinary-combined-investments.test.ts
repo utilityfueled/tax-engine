@@ -1,4 +1,6 @@
 /** Spec: spec/federal/ordinary-w2-combined-interest-dividend.yaml. */
+import assert from "node:assert/strict";
+import {confirmedQualifiedDividend2026} from "../../fixtures/qualified-dividend-2026";
 import {readFile} from "node:fs/promises";
 import {expect, it} from "vitest";
 import {ordinaryW2Interview, ordinaryW2PaperFacts} from "../../guided-interview/ordinary-w2-paper";
@@ -28,7 +30,8 @@ it("prints both income categories once and applies their separate thresholds",as
     ] as const) {
       const {state,draft}=investmentReturn(year,interest,dividends);
       state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state,draft);
-      const reopened = parseGuidedFlowState(JSON.stringify(state))!;
+      const reopened = parseGuidedFlowState(JSON.stringify(state));
+      assert.ok(reopened);
       expect(prepareGuidedFederalBankInterestReturn(reopened)).toBeNull();
       const workspace=createWorkspaceRecord("combined-return");workspace.returnSummary.targetTaxYear=year;
       const packet=await prepareSavedQualifiedDividendPaperPacket({state:reopened,workspace,cacheWorkspaceId:null,observedThrough:"2026-12-02",
@@ -56,7 +59,8 @@ it("holds unconfirmed, changed, foreign, nominee and mismatched-owner originals"
     {dividendStatementReference:draft.sourceReference},
   ]) expect(() => confirmGuidedFederalOrdinaryPaperDraft(state,{...draft,...changes})).toThrow();
   state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state,draft);
-  const saved = prepareGuidedFederalQualifiedDividendReturn(state)!;
+  const saved = prepareGuidedFederalQualifiedDividendReturn(state);
+  assert.ok(saved);
   for (const changes of [
     {originalInterest:undefined}, {originalInterest:{...saved.workpaper.originalInterest, taxpayerSsn:"333440001"}},
     {originalDividend:{...saved.workpaper.originalDividend,taxpayerSsn:"333440001"}},
@@ -69,14 +73,58 @@ it("holds unconfirmed, changed, foreign, nominee and mismatched-owner originals"
   }
   for(const patch of [{accountHolder:"spouse"},{interestIncome:"1750"},{taxExemptInterest:"5"},{stateTaxReporting:"single"}]){
     const changed = structuredClone(state);
-    Object.assign(changed.sectionData["income-investments"]!.interestEntries[0],patch);
+    const investments = changed.sectionData["income-investments"];
+    assert.ok(investments);
+    Object.assign(investments.interestEntries[0], patch);
     expect(prepareGuidedFederalQualifiedDividendReturn(changed)).toBeNull();
   }
-  state.sectionData["income-investments"]!.dividendEntries[0].qualifiedDividends="600";
+  const investments = state.sectionData["income-investments"];
+  assert.ok(investments);
+  investments.dividendEntries[0].qualifiedDividends = "600";
   expect(() => confirmGuidedFederalOrdinaryPaperDraft(state,draft)).toThrow();
   state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state,{...draft,dividendHoldingConfirmed:true});
-  const current=prepareGuidedFederalQualifiedDividendReturn(state)!;
+  const current = prepareGuidedFederalQualifiedDividendReturn(state);
+  assert.ok(current);
   const result=calculateOrdinaryW2WithQualifiedDividends(current.sources,current.workpaper,"2026-12-02");
   expect(result.lines).toMatchObject({"2b":"1700","3a":"600","3b":"1650","9":"38350","15":"22600","16":"2405","37":"405"});
   expect(result.dividendWorksheet?.length).toBeGreaterThan(0);
+});
+
+it("prints the qualified-dividend worksheet for the entire combined income", async () => {
+  for (const year of [2025, 2026] as const) {
+    const {state, draft} = investmentReturn(year, "1700", "1650");
+    const entries = state.sectionData["income-investments"];
+    assert.ok(entries);
+    const lot = confirmedQualifiedDividend2026("600");
+    const entry = entries.dividendEntries[0];
+    entry.qualifiedDividends = "600";
+    if (year === 2026) {
+      entry.accountReference = lot.accountReference;
+      entry.originalStatementReference = lot.originalStatementReference;
+      entry.directQualifiedDividendFacts2026 = {...lot.directQualifiedDividendFacts2026, sourceTaxYear:"2026", positionEnded:false};
+    }
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
+      ...draft, dividendStatementReference:lot.originalStatementReference, dividendHoldingConfirmed:true,
+    });
+    const reopened = parseGuidedFlowState(JSON.stringify(state));
+    assert.ok(reopened);
+    const workspace = createWorkspaceRecord("combined-qualified");
+    workspace.returnSummary.targetTaxYear = year;
+    const packet = await prepareSavedQualifiedDividendPaperPacket({
+      state:reopened, workspace, cacheWorkspaceId:null, observedThrough:"2026-12-02",
+      template:await readFile(`forms/blank/${year}/f1040.pdf`),
+      scheduleBTemplate:await readFile(`forms/blank/${year}/f1040sb.pdf`),
+    });
+    const expectedTax = year === 2025 ? "2405" : "2353";
+    expect(packet.lines).toMatchObject({"2b":"1700", "3a":"600", "3b":"1650", "11b":"38350", "16":expectedTax});
+    assert.ok(packet.dividendWorksheet && packet.scheduleB);
+    const [worksheet] = await printedRows(packet.dividendWorksheet,[1]);
+    for (const [line, value] of [[1, year===2025?"22600":"22250"], [2,"600"], [5,year===2025?"22000":"21650"], [25,expectedTax]] as const) {
+      const bottom = 662-(line-1)*23;
+      expect(worksheet.filter(({transform:[,,,,x,y]}) => x>=513 && x<575 && y>=bottom && y<bottom+12)
+        .map(item=>item.str.trim()).join("")).toBe(value);
+    }
+    const [schedule] = await printedRows(packet.scheduleB,[1]);
+    expect(schedule.map(item=>item.str)).not.toContain("600");
+  }
 });
