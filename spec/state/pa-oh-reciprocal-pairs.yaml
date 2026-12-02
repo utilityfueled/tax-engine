@@ -35,6 +35,52 @@ lines:
       1040 nonresident: line 1 60000, Schedule of Adjustments line 14 60000,
       Ohio AGI 0, tax 0, line 14 withholding 2001, refund 2001.
     testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2025 case B: PA-40 taxes all wages and Ohio refunds its erroneous withholding"
+  - line: "pair-two-ohio-employers-2025"
+    description: "PA resident with two Ohio jobs, only one withholding Ohio tax (PR #14 review)"
+    formula: |
+      Full-year PA resident, two ordinary C-corporation employers, all services
+      in Ohio all year. Employer A: Box 1 60000.25, OH row 60000.25/2000.60,
+      PA row 60000.25/0. Employer B: Box 1 10000.00, OH row 10000.00/0, PA row
+      10000.00/0. Ohio 2025 IT 1040 booklet printed page 20: Schedule of
+      Adjustments line 14 deducts the compensation earned in Ohio while a PA
+      resident, which is every reciprocal job, not only jobs with Ohio
+      withholding. Ohio IT 1040 nonresident: line 1 70000.25 reported 70000,
+      line 14 deduction 70000 (both jobs, rounded once), Ohio AGI 0, tax 0,
+      line 14 withholding 2000.60 reported 2001 (employer A only), refund 2001.
+      PA-40 resident: line 1a 70000.25 reported 70000, tax 70000 x 3.07% =
+      2149.00, PA withholding 0, Schedule G-L credit 0. REV-1630 interest:
+      90% x 2149 / 4 = 483.525 per installment x (365 + 304 + 212 + 90) days
+      x 0.000192 daily rate = 90.14, printed 90 (as pa-compensation-unchanged
+      in pa-reciprocal-ohio-refund.yaml); total due 2239. The PA proof covers both
+      originals; employer B's employee and ownership facts are verified even
+      though B withheld nothing, and B's proof records zero Ohio withholding.
+      The PA history row for OH records withholding 2000.60 and Ohio tax 0.
+    testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2025: Ohio line 14 deducts both Ohio jobs and Ohio refunds only employer A withholding"
+  - line: "pair-two-ohio-employers-2025-rejections"
+    description: "Dropping the zero-withholding employer or its facts rejects"
+    formula: |
+      The previous calculator selected proofs by positive withholding and so
+      accepted a 60000 line 14 and rejected 70000. Now line 14 of 60000
+      rejects; a missing proof for employer B rejects; B with unknown employee
+      compensation, unknown ownership or a 20%-or-more pass-through owner
+      rejects; a B proof claiming 0.01 of Ohio withholding rejects. The Ohio
+      return without employer B's own entity, service and payroll originals
+      rejects.
+    testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2025: rejects the 60000 line 14 that dropped employer B, and verifies B employee and ownership facts"
+  - line: "pair-two-pa-employers-2025-mirror"
+    description: "Mirror: Ohio resident with two PA jobs, only one withholding PA tax"
+    formula: |
+      Full-year Ohio resident. Employer A is pair-2b-2025 (35000 for PA
+      services, OH 600, PA 1074.50 in error). Employer B: 10000.00 for PA
+      services, OH and PA rows withholding 0. The PA reciprocal exclusion
+      selects payroll segments by PA-service compensation, not by withholding,
+      so both jobs need segment proof: excluded 45000, PA-40 line 1a 0, tax 0,
+      line 13 1074.50 reported 1075, refund 1075; B's refund status is
+      not_requested. Dropping B's segment proof rejects. The 2026 Ohio-side
+      PA refund proof only gates withholding (the Ohio resident is taxed on all
+      wages), so no Ohio amount depends on the selection. Ohio tax on 45000 is
+      history only: exemption 2150, 342 + 2.75% x (42850 - 26050) = 804.
+    testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2025 mirror: the Ohio resident PA-40 excludes both PA jobs, including the one that withheld no PA tax"
   - line: "pair-1a-2025"
     description: "PA resident working in Ohio, PA withheld correctly (2025)"
     formula: |
@@ -136,11 +182,57 @@ lines:
   - line: "reviewer-401k"
     description: "Reviewer taxpayers 1, 2, 3 and 5 carry 401(k) deferrals (Box 12 D)"
     formula: |
-      PA-40 line 1a is Box 5 (Box 1 plus elective deferrals), so these
-      taxpayers need the PA 401(k) compensation method; the PA residency
-      sources reject Box 12 D and the Ohio 2025 reciprocal packet does not
-      parse. Both returns reject; no amounts are compared.
-    testRef: "tests/engine/state/pa-oh-reviewer-comparison.test.ts::rejects the reviewer W-2 with Box 12 D on both returns with a specific message"
+      PA-40 line 1a is Box 5 (Box 1 plus elective deferrals, PA-40 IN 2025
+      p. 12, PA lane 1a2631b6). Ohio line 1 is federal AGI and Box 1 already
+      excludes deferrals (spec oh-w2-box12-retirement-codes.yaml). Reviewer file
+      scratchpad/reviewers/cross/expected.md, derived without the engine.
+      2025 PA side, exact reviewer W-2s and 1099-INTs:
+      taxpayer 1 (PA resident, OH row only): 1a 72,012, 2 212, 9 72,224, tax
+      2,217, 13 0, G-L 0, REV-1630 93, due 2,310; the bound Ohio claim deducts
+      Box 1 68,412 and refunds 1,312. Agrees line for line.
+      taxpayer 2 (PA resident, PA row 86,406.15 / 2,652.67): 1a 86,406, 2 95,
+      9 86,501, tax 2,656, 13 2,653, interest 0, due 3. Agrees.
+      taxpayer 3 (Ohio resident, PA row 60,240.92 / 1,849.40): nonresident, 1a
+      0, 2 0, tax 0, 13 1,849, refund 1,849; excluded 60,240.92. Agrees. The PA
+      reciprocal exclusion now admits D, E, F, G and S when Box 5 equals Box 1
+      plus the deferrals and reconciles payroll to Box 5 (pa-reciprocity.ts).
+      taxpayer 5 (Ohio to PA on 7/12): part-year, 1a 38,145 (36,675.38 +
+      1,470), 2 226, 9 38,371, tax 1,178 agree. REV-1630 disagrees: reviewer 31
+      (two installments, columns c and d); the 2025 REV-1630 instructions
+      (SHA256 49438a97fc8026ff763bd9d234d2493f0a988b9f9be4ca34391c9187ee710112)
+      say line 5 divides line 4 by 4 into all four columns, and fewer periods
+      apply only with a PA-40 ES (I) and full payment in the first required
+      period, which taxpayer 5 did not make. Four columns: 265 per installment,
+      13 + 5 + 10 + 5 + 5 + 5 + 5 = 48, due 1,226. The PA proof's mover branch
+      took line 14 from PA payroll, which includes the deferral (38,145); it
+      now requires the Box 1 wages paid while a PA resident (36,675.38) when the
+      W-2 has deferrals, bounded by PA-period payroll and that payroll less the
+      year's deferrals. Ohio claim: line 14 36,675, refund 1,072, Ohio tax kept
+      616 (reviewer IT 1040 lines 10 and 26).
+      2025 Ohio side: taxpayer 1 on the reciprocal method from the reviewer's
+      exact W-2 (OH row only, Box 12 D 3,600, payroll withholding 12 x 109.37;
+      wages only) gives line 1 68,412, line 14 deduction 68,412, Ohio AGI 0,
+      tax 0, withholding 1,312, refund 1,312 as the reviewer; the reviewer's
+      line 1 68,624 and line 3 212 include 211.84 of interest the reciprocal
+      method does not admit. A PA row printed at Box 1 beside Box 12 D is
+      refused (ohio-row-only-2025). The earlier
+      "complete actual owner facts" rejection was the fixture's negative
+      December withholding row, not Box 12 D. Taxpayer 2 needs no Ohio return.
+      Taxpayer 3 matches line for line (tax 1,161, IT/SD 2210 interest 52, due
+      1,213). Taxpayer 5 is blocked by the reciprocal period, with or without
+      Box 12 D. 2026 Ohio: taxpayer 1 (wages only) tax 0, refund 1,312;
+      taxpayer 5 (wages only, fixture withholding) Ohio AGI 38,205, exemption
+      2,400, tax 600 with or without Box 12 D; taxpayer 3 is held for its
+      balance-due payment method.
+    testRef: "tests/engine/state/pa-oh-reviewer-comparison.test.ts::matches the reviewer 2025 PA-40 for taxpayer 1 with Box 12 D: 1a 72012, interest 212, tax 2217, REV-1630 93, due 2310"
+    testRefs:
+      - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::matches the reviewer 2025 Ohio refund for taxpayer 1 from its exact OH-row-only W-2; the interest stays outside the reciprocal method"
+      - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::matches the reviewer 2025 PA-40 for taxpayer 2 with Box 12 D: 1a 86406, interest 95, tax 2656, withholding 2653, due 3"
+      - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::matches the reviewer 2025 PA-40 for taxpayer 3 with Box 12 D: nonresident, 1a 0, withholding 1849 refunded"
+      - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::matches the reviewer 2025 PA-40 for taxpayer 5 with Box 12 D through line 12 (1a 38145, tax 1178) and keeps four REV-1630 installments (48, due 1226)"
+      - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::matches the reviewer 2025 Ohio IT 1040 for taxpayer 3 with Box 12 D: tax 1161, IT/SD 2210 interest 52, due 1213"
+      - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::keeps reviewer taxpayer 5 blocked in 2025 for the reciprocal period, not for Box 12 D"
+      - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::admits Box 12 D on the 2026 Ohio drafts for reviewer taxpayers 1 and 5 and holds taxpayer 3 for its balance due"
   - line: "saved-reopen"
     description: "Save and reopen evidence for each completed cohort"
     formula: |
@@ -165,9 +257,155 @@ lines:
     formula: |
       Filled 2025 PA-40 review: line 1a 0, line 12 0, line 13 1075, line 22 0,
       line 29 1075, line 30 1075. The Ohio withholding 600 never prints;
-      35000 prints only as Schedule SP eligibility income (SP counts all
-      income). The PA lane's private paper printer
+      35000 prints only as line 20 Schedule SP eligibility income: PA-40 IN
+      2025 p.37 (SHA-256 e8996504a4302a65055e697ba6301a3e41a411a4802645a5fc5f653f7538c172)
+      says nonresidents include all income whether earned within or outside
+      Pennsylvania, including compensation not taxable to a reciprocal-state
+      resident. The PA lane's private paper printer
       (src/pdf/ordinary-w2-paper-pa40.ts) rejects reciprocity packets and
       two-row W-2s, so the paper filing packet with the W-2, Ohio return copy
       and residence statement remains a dependency.
     testRef: "tests/pdf/pa-reciprocal-ohio-refund-review.test.ts::prints the PA-40 nonresident refund claim of an Ohio resident with PA withheld in error"
+  - line: "ohio-snapshot-schema-shape"
+    description: "Ohio original snapshots and the strict input schema"
+    formula: |
+      The Ohio packets compare their stored original snapshot with the current
+      input (oh-residency-source.ts sameSourceMaterial). A snapshot taken from
+      an unparsed fixture fails once the input passes TaxYearInputSchema
+      (defaults are added). The guided flow builds the input with
+      TaxYearInputSchema.parse before confirmation
+      (apps/web/src/lib/guided-interview-flow.ts), and parsing is idempotent,
+      so a snapshot taken from the schema-shaped input reopens through the
+      schema with the same return (tax 522, withholding 600, refund 78).
+    testRef: "tests/engine/state/pa-oh-reciprocal-reopen.test.ts::reopens through the schema when the snapshot was taken from the schema-shaped input"
+  - line: "ohio-line1-cents"
+    description: "Ohio IT 1040 line 1 is the cents federal AGI rounded once"
+    formula: |
+      Ohio 2025 IT 1040 booklet p.7 (SHA-256 931b21e7...f50e): round all
+      figures to the nearest dollar; the p.17 exemption bands are whole-dollar
+      MAGI. The Ohio lane's round two (abaf2034, state/oh-cents-source-rounding.yaml)
+      rounds line 1 once, which settles the disagreement recorded earlier
+      (aea07797 kept cents). W-2 40,000.40: line 1 40,000, exemption 2,400,
+      tax 342 + 2.75% x (37,600 - 26,050) = 659.625, reported 660, refund
+      700 - 660 = 40.
+    testRef: "tests/engine/state/pa-oh-reviewer-comparison.test.ts::rounds a cents federal AGI once on line 1 so 40,000.40 takes the 2,400 exemption tier"
+  - line: "mover-2025-wage-sourcing"
+    description: "How an Ohio-to-PA mover's wages are sourced, by work location"
+    formula: |
+      Sources (retrieved 2026-12-02): Ohio 2025 IT 1040 booklet (SHA-256
+      931b21e7484ba96e561cf2346d8a7d2a8005bd990724b5903c9a90acede5f50e)
+      printed page 20, Schedule of Adjustments line 14: deduct compensation
+      earned in Ohio during the portion of the year you were a resident of
+      Pennsylvania (or IN, KY, MI, WV); printed page 35, IT NRC line 1:
+      Column B holds compensation paid while an Ohio resident or for Ohio
+      services while a nonresident, and never compensation deducted on line 14.
+      PA-40 IN 2025 (SHA-256
+      e8996504a4302a65055e697ba6301a3e41a411a4802645a5fc5f653f7538c172) page 6:
+      PA taxes part-year residents on all income from all sources while a PA
+      resident and on PA-source income while a nonresident. PA PIT Guide,
+      Deductions and Credits
+      (https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/deductions-and-credits.html,
+      SHA-256 d52813f3fa7fb8988e9f85dec32c3db3c8a895a28eed26335c6261b5011cc649):
+      the resident credit needs income subject to both PA tax and the other
+      state's tax, and no credit is allowed for Ohio tax on compensation
+      earned in Ohio. So: Ohio-period pay (Ohio resident, Ohio work) is Ohio
+      resident income and not PA income. PA-period pay for Ohio services is PA
+      income only (Ohio line 14 deducts it). PA-period pay for PA services is
+      PA income, and Ohio excludes it through the IT NRC credit.
+    testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2025: the job moves to a PA worksite with the home"
+    testRefs:
+      - "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2025: the job stays in Ohio after the move"
+  - line: "mover-2025-work-moves-to-pa"
+    description: "2025 Ohio-to-PA mover whose job moves to a PA worksite with the home"
+    formula: |
+      Ohio lane mover-out dates: Ohio domicile 1/1-7/31 (212 days), PA 8/1-12/31.
+      One W-2, Box 1 62150; OH row 37290 / 700 (Ohio-period pay); PA row 24860 /
+      763.20 (PA-period pay for PA services, 3.07%). Ohio (Ohio lane's 2025
+      part-year path): AGI 62150, exemption 2150, taxable 60000, tax 342 +
+      2.75% x 33950 = 1275.625 reported 1276; IT NRC non-Ohio income 24860,
+      ratio .4000, credit round(510.40) = 510; tax after credits 766, withholding
+      700, balance due 66. PA-40 part-year: line 1a 24860, tax 763.202 reported
+      763, withholding 763, nothing due, Schedule G-L 0. The Ohio account (tax
+      766, withheld 700) covers only the Ohio period, so it is complete history
+      with no PA credit; the Ohio W-2 row may not exceed the Ohio-period pay.
+      Only an Ohio other domicile is admitted (Ohio sources a nonresident's
+      pay by work location); other states keep the PA lane's hold, for example
+      a New York employer's convenience rule.
+      The Ohio official paper review stays held by the Ohio lane (a move to a
+      reciprocal state needs the separate reciprocal method).
+    testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2025: the job moves to a PA worksite with the home"
+  - line: "mover-2025-work-stays-in-ohio"
+    description: "2025 Ohio-to-PA mover who keeps working in Ohio"
+    formula: |
+      Same dates and Box 1; OH row 62150 / 1200 (Ohio withheld all year); PA row
+      24860 / 763.20. Ohio by hand: line 14 deducts 24860, Ohio AGI 37290,
+      exemption 2400, taxable 34890, tax 342 + 2.75% x 8840 = 585.10 reported
+      585, IT NRC credit 0, withholding 1200, refund 615. The Ohio lane's 2025
+      path rejects reciprocal-period Ohio compensation
+      (oh-residency-source.ts "requires its separate exemption allocation
+      sources"), so the Ohio return is blocked. PA-40 part-year: line 1a 24860,
+      tax 763, withholding 763, nothing due; the part-year Ohio refund claim
+      (reciprocity wages 24860, refund 615, Ohio tax kept 585) is recorded with
+      status will_file from the hand-derived Ohio return.
+    testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2025: the job stays in Ohio after the move"
+  - line: "mover-2025-overlapping-ohio-row"
+    description: "A part-year Ohio account whose W-2 row covers PA-period pay needs the reciprocal method"
+    formula: "With the job in PA, an Ohio W-2 row larger than the Ohio-period pay (Ohio withheld on PA-period pay) rejects: the prior-home history cannot cover PA-period withholding."
+    testRef: "tests/engine/state/pa-oh-reciprocal-pairs.test.ts::2025: an Ohio row covering PA-period pay needs the reciprocal refund method"
+  - line: "employer-entity-2025"
+    description: "Ohio line 14 follows the employee's ownership, not the employer's legal form (2025)"
+    formula: |
+      Ohio 2025 IT 1040 booklet p.20, Schedule of Adjustments line 14:
+      reciprocity covers employee compensation of a full-year resident of a
+      neighboring state; the only exception is a 20%-or-more owner of a
+      pass-through entity. An ordinary employee of an LLC or S corporation
+      (not an owner, or under 20%), of a government or of a tax-exempt employer
+      qualifies like a C-corporation employee. Same arithmetic as pair-1b-2025:
+      line 1 60000, line 14 60000, Ohio AGI 0, tax 0, withholding 2001,
+      refund 2001. A C corporation keeps its original confirmation; any other
+      employer states the employee's ownership and that the W-2 employer is
+      not a PEO. Rejections: a 20%-or-more owner of a pass-through employer
+      (line 14 exception); a pass-through employer with no ownership fact; an
+      owner of a government or tax-exempt employer; a C corporation without
+      the PEO confirmation. The 2026 Ohio methods still admit only a C
+      corporation (Ohio lane, held).
+    testRef: "tests/engine/state/pa-oh-adversarial-triage.test.ts::admits an ordinary employee of an LLC taxed as a partnership, and of a government employer, on the 1B refund claim"
+    testRefs:
+      - "tests/engine/state/pa-oh-adversarial-triage.test.ts::rejects a 20%-or-more owner of a pass-through employer and an employer without ownership or PEO facts"
+      - "tests/engine/state/pa-oh-adversarial-triage.test.ts::2026: every Ohio employee method still admits only a C corporation employer (Ohio lane)"
+  - line: "ohio-row-only-2025"
+    description: "The 2025 Ohio refund claim needs only the W-2's Ohio row"
+    formula: |
+      An employer that withheld Ohio tax in error often prints only an OH row.
+      Line 14 is Ohio-earned compensation whatever rows the W-2 prints. With
+      W-2 Box 1 60000.25 and one OH row 60000.25 / 2000.60: Ohio line 1 60000,
+      line 14 60000, Ohio AGI 0, tax 0, withholding 2001, refund 2001; PA-40
+      1a 60000, tax 1842, PA withholding 0, G-L 0, due 1919 (REV-1630 77).
+      When a PA row is printed it is PA compensation, Box 1 plus the Box 12 D,
+      E, G and S deferrals (PA-40 IN, line 1a): with Box 12 D 3000.00 the PA
+      row is 63000.25 and Ohio is unchanged; a PA row of 60000.25 beside that
+      deferral is refused. The 2026 Ohio reciprocal method still refuses a PA
+      row other than Box 1 (Ohio lane, held).
+    testRef: "tests/engine/state/pa-oh-adversarial-triage.test.ts::computes both returns from a W-2 that prints only the Ohio row"
+    testRefs:
+      - "tests/engine/state/pa-oh-adversarial-triage.test.ts::reads a printed PA row as PA compensation: Box 1 plus Box 12 elective deferrals"
+      - "tests/engine/state/pa-oh-adversarial-triage.test.ts::2026: a PA row printed at Box 1 plus deferrals is still refused by the Ohio reciprocal method (Ohio lane)"
+  - line: "non-ohio-w2-2025"
+    description: "A second W-2 for work outside Ohio is refused with a specific message"
+    formula: |
+      PA wages of a PA resident stay in Ohio AGI and need the IT NRC
+      allocation, which the reciprocal method does not carry. A 1B claim with
+      a second W-2 (8000.00, PA row only) rejects naming the W-2 without an
+      Ohio row, not the taxpayer's residency.
+    testRef: "tests/engine/state/pa-oh-adversarial-triage.test.ts::F4: a second W-2 for PA work is refused on the 2025 Ohio claim with a message naming the W-2, not residency"
+  - line: "reciprocal-limits-adversarial"
+    description: "Held cases from the adversarial review, each with its rejection"
+    formula: |
+      2026 mover whose Ohio-period paycheck is paid after the move date: the
+      Ohio part-year reciprocal method rejects a payment that crosses domicile
+      periods. Bank interest beside the 2026 Ohio-resident PA refund method or
+      the 2025 PA-resident Ohio refund claim rejects as an uncomposed other
+      income original.
+    testRef: "tests/engine/state/pa-oh-adversarial-triage.test.ts::F5: 2026 mover whose Ohio-period paycheck is paid after the move date"
+    testRefs:
+      - "tests/engine/state/pa-oh-adversarial-triage.test.ts::F6: bank interest on the 2026 Ohio-resident PA refund draft and on the 2025 PA-resident Ohio refund claim"

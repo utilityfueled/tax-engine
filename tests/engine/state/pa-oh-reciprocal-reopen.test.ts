@@ -80,3 +80,24 @@ describe('Saved and reopened cross-state cohorts recompute identically', () => {
     expect(ohio2026(reopenJson(ohio.input), reopenJson(ohio.sources))).toMatchObject({ agi: '50000', tax: '932', refund: '68' });
   });
 });
+
+describe('Ohio packets and the strict input schema', () => {
+  /** Rebind every Ohio 2025 snapshot to the given input, as the guided confirmation does from the current input. */
+  function bindOhio2025(input: TaxYearInput) {
+    const { ohioResidency, ohioPayments, ohioReturnHeaderSources, ...original } = input;
+    if (!ohioResidency || !ohioPayments || !ohioReturnHeaderSources) throw new Error('Fictional Ohio packets required');
+    ohioResidency.originalFederalSources = structuredClone(original);
+    ohioPayments.originalFederalSources = structuredClone(original);
+    Object.assign(ohioReturnHeaderSources, { originalFederalSources: structuredClone(original), originalOhioResidencySources: structuredClone(ohioResidency), originalOhioPaymentSources: structuredClone(ohioPayments) });
+    return input;
+  }
+  it('reopens through the schema when the snapshot was taken from the schema-shaped input', () => {
+    const { ohio } = ohioResidentPennsylvaniaCommuter2025();
+    // A snapshot of the unparsed fixture differs from the schema-defaulted input it is later compared with.
+    expect(() => ohio2025(TaxYearInputSchema.parse(reopenJson(ohio)))).toThrow(/federal original source snapshot is missing or changed/);
+    // The saved product shape is always schema-parsed before confirmation, and parsing is idempotent on reopen.
+    const confirmed = bindOhio2025(TaxYearInputSchema.parse(reopenJson(ohio)));
+    const reopened = TaxYearInputSchema.parse(JSON.parse(JSON.stringify(confirmed)));
+    expect(ohio2025(reopened)).toEqual({ agi: '35000', tax: '522', withheld: '600', refund: '78' });
+  });
+});

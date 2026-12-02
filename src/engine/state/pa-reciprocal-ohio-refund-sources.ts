@@ -35,9 +35,9 @@ function day(value: string): number {
 export interface PAReciprocalOhioRefundResult {
   state: 'OH';
   methodVersion: 'pa-reciprocal-ohio-refund-v1';
-  /** Exact cents from every covered actual Ohio Box 17 row. */
+  /** Exact cents from every covered actual Ohio Box 17 row; a covered original with zero Ohio withholding adds nothing. */
   ohioWithholding: Decimal;
-  /** Ohio Schedule of Adjustments line 14 and IT 1040 refund, whole dollars. */
+  /** Ohio Schedule of Adjustments line 14 (every covered original's Ohio compensation) and IT 1040 refund, whole dollars. */
   ohioReciprocityWages: Decimal;
   expectedOhioRefund: Decimal;
   ohioTax: Decimal;
@@ -78,14 +78,17 @@ export function calculatePAReciprocalOhioRefundSources(input: TaxYearInput, raw:
     const rows = calculateW2StateLocalSources(input, index, w2.stateLocalSources).stateRows.filter(row => row.state === 'OH');
     return { withheld: rows.reduce((sum, row) => sum.plus(row.withheld), new Money(0)), wages: rows.reduce((sum, row) => sum.plus(row.wages), new Money(0)) };
   });
-  const required = new Set(ohioRows.flatMap((row, index) => row.withheld.gt(0) ? [index] : []));
-  if (!required.size) fail('no actual Ohio withholding is present; use the no-payment other-state history');
+  // Spec: state/pa-oh-reciprocal-pairs.yaml#pair-two-ohio-employers-2025. Ohio Schedule of Adjustments line 14 deducts all
+  // reciprocal compensation earned in Ohio (2025 IT 1040 booklet p. 20), so every original with an Ohio row needs its
+  // employee and employer-ownership proof, including one whose employer withheld no Ohio tax. Only withholding is refunded.
+  const required = new Set(ohioRows.flatMap((row, index) => row.withheld.gt(0) || row.wages.gt(0) ? [index] : []));
+  if (!ohioRows.some(row => row.withheld.gt(0))) fail('no actual Ohio withholding is present; use the no-payment other-state history');
 
   const seen = new Set<number>(), references = new Set<string>();
   let withholding = new Money(0), reciprocityWages = new Money(0);
   for (const proof of source.originals) {
     const index = proof.originalIndex;
-    if (index === null || !required.has(index) || seen.has(index)) return fail('each original with actual Ohio withholding needs exactly one proof, and no other original may have one');
+    if (index === null || !required.has(index) || seen.has(index)) return fail('each original with actual Ohio wages or withholding needs exactly one proof, and no other original may have one');
     seen.add(index);
     reference(proof.sourceReference);
     const key = proof.sourceReference.trim().toUpperCase();
@@ -106,11 +109,27 @@ export function calculatePAReciprocalOhioRefundSources(input: TaxYearInput, raw:
     const outside = wage.payroll.reduce((sum, row) => sum.plus(money(row.outsidePAServicesCompensation)), new Money(0));
     if (actual.wages.gt(outside)) fail('Ohio Box 16 wages exceed the actual outside-PA service compensation');
     withholding = withholding.plus(actual.withheld);
-    reciprocityWages = reciprocityWages.plus(mover
-      ? wage.payroll.filter(row => inPAPeriod(row.paidOn)).reduce((sum, row) => sum.plus(money(row.outsidePAServicesCompensation)), new Money(0))
-      : actual.wages);
+    if (!mover) {
+      if (proof.paPeriodFederalWages !== undefined && proof.paPeriodFederalWages !== '') fail('only a mover states the Box 1 wages paid while a PA resident');
+      reciprocityWages = reciprocityWages.plus(actual.wages);
+      continue;
+    }
+    // Spec: state/pa-oh-reciprocal-pairs.yaml#reviewer-401k. PA payroll is PA compensation, which includes Box 12 elective
+    // deferrals (PA-40 IN 2025 p. 12); Ohio line 14 deducts Box 1 wages (2025 IT 1040 booklet p. 20), which exclude them.
+    const paPeriodPay = wage.payroll.filter(row => inPAPeriod(row.paidOn)).reduce((sum, row) => sum.plus(money(row.outsidePAServicesCompensation)), new Money(0));
+    const deferrals = (['box12CodeD', 'box12CodeE', 'box12CodeF', 'box12CodeG', 'box12CodeS'] as const)
+      .reduce((sum, key) => w2[key] === undefined ? sum : sum.plus(money(w2[key] as string)), new Money(0));
+    if (proof.paPeriodFederalWages === undefined || proof.paPeriodFederalWages === '') {
+      if (deferrals.gt(0)) fail('a mover whose W-2 has Box 12 elective deferrals needs the Box 1 wages paid while a PA resident from the payroll register; PA payroll includes the deferrals and Ohio line 14 does not');
+      reciprocityWages = reciprocityWages.plus(paPeriodPay);
+      continue;
+    }
+    const stated = money(proof.paPeriodFederalWages);
+    if (stated.gt(paPeriodPay) || stated.lt(paPeriodPay.minus(deferrals)) || (deferrals.isZero() && !stated.eq(paPeriodPay)))
+      fail('the Box 1 wages paid while a PA resident must equal the PA-period Ohio-service payroll less no more than the W-2 Box 12 elective deferrals');
+    reciprocityWages = reciprocityWages.plus(stated);
   }
-  if (seen.size !== required.size) fail('every original with actual Ohio withholding needs its proof');
+  if (seen.size !== required.size) fail('every original with actual Ohio wages or withholding needs its proof, including one whose employer withheld no Ohio tax');
 
   const claim = source.ohioRefundClaim;
   reference(claim.sourceReference);

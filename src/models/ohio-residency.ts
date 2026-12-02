@@ -1,7 +1,7 @@
 /** Actual Ohio domicile and IT NRC source facts. No address or day-ratio defaults. */
 import { z } from 'zod';
 import { OhioResidentCreditSourcesSchema } from './ohio-resident-credit-sources.js';
-import { OhioReciprocalWageSourcesSchema } from './ohio-reciprocal-wage-sources.js';
+import { Ohio2025ReciprocalWageSourcesSchema } from './ohio-reciprocal-wage-sources.js';
 import { OhioCanonicalBusinessSourcesSchema } from './ohio-canonical-business-sources.js';
 export const ohioNrcCategories = ['wages', 'capitalGains', 'rentsRoyalties', 'gambling', 'interestDividends', 'pensions', 'unemployment', 'otherIncome', 'federalAdjustments'] as const;
 export type OhioNrcCategory = typeof ohioNrcCategories[number];
@@ -31,7 +31,7 @@ export const OhioResidencyFactsSchema = z.object({
     allFederalSourcesIncludedConfirmed: z.boolean().optional(), noBusinessIncomeConfirmed: z.boolean().optional(),
     schoolDistrictStatus: z.enum(['no_ohio_taxing_district_residency', 'actual_district_sources_required']),
     businessSources: OhioCanonicalBusinessSourcesSchema.optional(),
-    reciprocalWageSources: OhioReciprocalWageSourcesSchema.optional(),
+    reciprocalWageSources: Ohio2025ReciprocalWageSourcesSchema.optional(),
     residentCreditSources: OhioResidentCreditSourcesSchema.optional(),
     unemploymentPaymentSource: unemploymentPaymentSource.optional(),
     unemploymentPaymentSchedule: unemploymentPaymentSchedule.optional(),

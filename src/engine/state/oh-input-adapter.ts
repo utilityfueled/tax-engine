@@ -744,6 +744,22 @@ export function mapFilingStatus(federalStatus: string): FilingStatus {
   }
 }
 
+/** Spec: pa-oh-reciprocity-limits.yaml. Local taxes are outside the PA/Ohio state agreement (R.C. 5747.05(A)(3)); route
+ * the two PA/Ohio local cases to the authority that refunds them instead of the generic district message. */
+function throwPennsylvaniaOhioLocalRouting(residency: OhioResidencyFacts, localRows: ReadonlyArray<{ localityName: string }>): void {
+  const owners = residency.owners;
+  const paResident = owners.length > 0 && owners.every(owner => owner.status === "nonresident" && owner.periods.every(period => period.domicileState === "PA"));
+  const ohioResident = owners.length > 0 && owners.every(owner => owner.status === "full_year_resident");
+  if (ohioResident && localRows.some(row => /^\s*PHILA(DELPHIA)?\b/iu.test(row.localityName))) {
+    throw new Error("Ohio actual local withholding: Philadelphia Wage Tax is a city tax, not Ohio withholding; the Pennsylvania-Ohio reciprocal agreement does not cover it and it is not an IT RC credit. Wage Tax withheld for days worked outside Philadelphia is refunded only by the City of Philadelphia through its Employee Wage Tax Refund Petition.");
+  }
+  const [row] = localRows;
+  if (paResident && row) {
+    const name = row.localityName.trim() || "The";
+    throw new Error(`Ohio actual local withholding: ${name} local tax withheld from a Pennsylvania resident is not Ohio income tax, the Pennsylvania-Ohio reciprocal agreement does not cover it, and it stays off the IT 1040. If it is Ohio municipal income tax, request any refund from that municipality's tax administrator (the city, RITA or CCA); it is not a PA-40 resident credit.`);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Main adapter
 // ---------------------------------------------------------------------------
@@ -803,6 +819,7 @@ export function buildOhioResidentReturnInput(
     throw new Error("Ohio actual W2 withholding sources do not accept a scalar withholding override");
   }
   if (residency && !schoolDistrictFacts && actualW2Rows.some(source => source?.localRows.some(row => row.withheld.gt(0)))) {
+    throwPennsylvaniaOhioLocalRouting(residency, w2s.flatMap(w2 => w2.stateLocalSources?.localRows.filter(row => d(row.withheld).gt(0)) ?? []));
     throw new Error("Ohio actual local/school withholding requires separate district reconciliation");
   }
   const actualOhioW2Withholding = actualW2Rows.flatMap(source => source?.stateRows ?? [])
