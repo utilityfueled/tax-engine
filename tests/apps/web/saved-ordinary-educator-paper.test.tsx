@@ -1,5 +1,7 @@
 /** Spec: spec/federal/guided-ordinary-educator-paper.yaml. */
 import React from "react";
+import { PrivateFederalPaperCopy } from "@/components/private-federal-paper-copy";
+import { printed1040Amount, printedRows } from "../../pdf/printed-page-text";
 import { readFile } from "node:fs/promises";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PDFDocument, StandardFonts } from "pdf-lib";
@@ -120,5 +122,31 @@ it("returns only the original confirmed Copy B with the teacher packet", async (
     await expect(prepareSavedOrdinaryEducatorPaperPacket(input)).rejects.toThrow(/Restore/);
   } finally {
     await deleteCachedWorkspaceDocumentFiles(workspace.id);
+  }
+});
+
+it("uses the educator adjustment for the private refund election and printed settlement", async () => {
+  for (const year of [2025, 2026] as const) {
+    const { state, workspace, draft, storage } = educatorInterview(year);
+    required(state.sectionData["income-w2"]).entries[0].federalWithheld = "2500";
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, draft);
+    expect(saveGuidedFlowState(storage, workspace.id, state)).toBe(true);
+    const reopened = required(loadGuidedFlowState(storage, workspace.id));
+    const refund = year === 2025 ? "461" : "519";
+    const copy = renderToStaticMarkup(<PrivateFederalPaperCopy state={reopened} workspace={workspace} cacheWorkspaceId={workspace.id} />);
+    expect(copy).toContain(`Direct deposit of your full $${refund} refund`);
+    const [template, schedule1Template] = await Promise.all(["f1040.pdf", "f1040s1.pdf"].map(file => readFile(`forms/blank/${year}/${file}`)));
+    const input = { state: reopened, workspace, template, schedule1Template, observedThrough: "2026-12-02", cacheWorkspaceId: workspace.id };
+    const election = { taxYear: year, refundAmount: refund, routingNumber: "021000021", accountNumber: "001234567",
+      accountType: "checking" as const, confirmed: true as const };
+    await expect(prepareSavedOrdinaryEducatorPaperPacket(input)).rejects.toThrow(/refund|deposit/i);
+    await expect(prepareSavedOrdinaryEducatorPaperPacket({ ...input, refundElection: { ...election, refundAmount: "1" } })).rejects.toThrow(/refund/i);
+    const packet = await prepareSavedOrdinaryEducatorPaperPacket({ ...input, refundElection: election });
+    const [front, back] = await printedRows(packet.form1040, [1, 2]);
+    expect(printed1040Amount(front, "10")).toBe(year === 2025 ? "300" : "350");
+    expect(printed1040Amount(back, "16")).toBe(year === 2025 ? "2039" : "1981");
+    expect(printed1040Amount(back, "35a")).toBe(refund);
+    expect(printed1040Amount(back, "37")).toBe("");
+    expect(JSON.stringify(reopened)).not.toContain(election.accountNumber);
   }
 });

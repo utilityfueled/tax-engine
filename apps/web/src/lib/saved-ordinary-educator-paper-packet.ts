@@ -1,3 +1,4 @@
+import type { OrdinaryW2RefundElection } from "@/pdf/ordinary-w2-refund-election";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import { prepareOrdinaryEducatorPaperPacket } from "@/pdf/ordinary-w2-paper-1040.js";
 import { prepareGuidedFederalEducatorPaperReturn } from "./guided-federal-ordinary-paper-sources";
@@ -7,7 +8,7 @@ import { getCachedWorkspaceDocumentFile } from "./workspace-document-file-cache"
 
 export async function prepareSavedOrdinaryEducatorPaperPacket(input: {
   state: GuidedFlowState; workspace: ReturnWorkspaceRecord; cacheWorkspaceId: string | null;
-  template: Uint8Array; schedule1Template: Uint8Array; observedThrough: string;
+  template: Uint8Array; schedule1Template: Uint8Array; observedThrough: string; refundElection?: OrdinaryW2RefundElection;
 }) {
   const confirmed = prepareGuidedFederalEducatorPaperReturn(input.state);
   if (!confirmed || !workspaceMatchesOrdinaryW2Original(input.workspace, confirmed.paper)) {
@@ -21,5 +22,6 @@ export async function prepareSavedOrdinaryEducatorPaperPacket(input: {
     copyB = new Uint8Array(await file.arrayBuffer());
   }
   return prepareOrdinaryEducatorPaperPacket({ ...confirmed, template: input.template,
-    schedule1Template: input.schedule1Template, observedThrough: input.observedThrough, copyB });
+    workpaper: { ...confirmed.workpaper, fullRefundRequested: Boolean(input.refundElection) },
+    schedule1Template: input.schedule1Template, observedThrough: input.observedThrough, refundElection: input.refundElection, copyB });
 }
