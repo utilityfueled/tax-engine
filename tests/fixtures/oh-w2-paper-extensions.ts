@@ -1,4 +1,5 @@
 /** FICTIONAL full-year Ohio resident W-2 returns for the additive paper extensions; no real taxpayer. */
+import Decimal from 'decimal.js';
 import { OhioReturnHeaderSourcesSchema } from '@/models/ohio-return-header-sources.js';
 import { ohioOrdinaryOfficialReviewFixture } from './oh-ordinary-official-review.js';
 import { ohioPaymentFixture } from './oh-payments.js';
@@ -18,13 +19,13 @@ export function ohioResidentPaperFixture(w2s: OhioPaperW2Shape[], balanceDue?: s
   original.w2s = w2s.map((shape, index) => {
     const record = { ...structuredClone(base), employer: { name: `FICTIONAL OHIO EMPLOYER ${index + 1}`, ein: shape.ein },
       wages: shape.wages, federalWithheld: shape.federalWithheld, socialSecurityWages: shape.wages,
-      socialSecurityWithheld: (Number(shape.wages) * 0.062).toFixed(2), medicareWages: shape.wages,
-      medicareWithheld: (Number(shape.wages) * 0.0145).toFixed(2), state: 'OH', stateWages: shape.wages, stateTaxWithheld: shape.ohioWithheld };
+      socialSecurityWithheld: new Decimal(shape.wages).times('0.062').toFixed(2), medicareWages: shape.wages,
+      medicareWithheld: new Decimal(shape.wages).times('0.0145').toFixed(2), state: 'OH', stateWages: shape.wages, stateTaxWithheld: shape.ohioWithheld };
     return { ...record, stateLocalSources: { ...structuredClone(proof), sourceReference: `PRIVATE-FICTIONAL-W2-${index + 1}`, originalW2: record,
       stateReporting: 'single' as const, stateRows: [{ printedRow: 1, sourceReference: `PRIVATE-FICTIONAL-OH-ROW-${index + 1}`, state: 'OH',
         employerStateIDStatus: 'reported' as const, employerStateID: shape.ohioId, wages: shape.wages, withheld: shape.ohioWithheld }] } };
   });
-  const total = w2s.reduce((sum, shape) => sum + Number(shape.wages), 0).toFixed(0);
+  const total = w2s.reduce((sum, shape) => sum.plus(shape.wages), new Decimal(0)).toFixed(0);
   const wages = ohioResidency.owners[0]?.amounts.wages;
   if (!wages) throw new Error('Fictional full-year Ohio wages required');
   Object.assign(wages, { federalAmount: total, residentAmount: total });

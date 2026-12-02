@@ -1,4 +1,5 @@
 /** Spec: state/pa-local-eit-final-return.yaml#guided-interview. Native drafts are private source records, never scalar overrides. */
+import Decimal from 'decimal.js';
 import { calculatePALocalEITFinalReturns, type PALocalEITFinalReturnsResult } from '@/engine/state/pa-local-eit-final-return';
 import { listPALocalEITRegister, lookupPALocalEITRegister, paLocalEITCollectorToContact, PHILADELPHIA_PSD_CODE } from '@/engine/state/pa-local-eit-register';
 import type { TaxYearInput } from '@/models/inputs';
@@ -74,7 +75,7 @@ export function guidedPALocalEITRowsFromW2s(input: TaxYearInput): GuidedPALocalE
 const box = (value: string) => value.trim().replaceAll(',', '');
 function sameAmount(entered: string, printed: string): boolean {
   const a = box(entered), b = box(printed);
-  return /^\d+(?:\.\d{1,2})?$/u.test(a) && /^\d+(?:\.\d{1,2})?$/u.test(b) && Number(a).toFixed(2) === Number(b).toFixed(2);
+  return /^\d+(?:\.\d{1,2})?$/u.test(a) && /^\d+(?:\.\d{1,2})?$/u.test(b) && new Decimal(a).eq(b);
 }
 
 /** Pure read of the draft against the current originals; nothing is refreshed here. */
@@ -164,7 +165,7 @@ function guidedPayments(draft: GuidedPALocalEITDraft, residencePsds: string[]): 
   const amount = (value: string, label: string) => {
     const v = money(value);
     if (v === '') fail(`${label} amount is unknown; enter it from the collector account (0 is not assumed)`);
-    if (!/^\d+(?:\.\d{1,2})?$/u.test(v) || Number(v) <= 0) fail(`${label} amount must be a positive dollar amount`);
+    if (!/^\d+(?:\.\d{1,2})?$/u.test(v) || new Decimal(v).lte(0)) fail(`${label} amount must be a positive dollar amount`);
     return v;
   };
   return { sourceReference: p.sourceReference, allPaymentsIncludedConfirmed: p.allPaymentsIncludedConfirmed,

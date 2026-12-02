@@ -105,3 +105,12 @@ it("prints a resident's exact and one-dollar settlements on the correct side of 
     ]);
   }
 });
+
+it("rounds the fictional original payroll at the exact half cent", () => {
+  const input = ohioResidentPaperFixture([
+    { wages: "2.50", federalWithheld: "0", ohioWithheld: "0", ein: "91-0000011", ohioId: "00000001" },
+    { wages: "30.00", federalWithheld: "0", ohioWithheld: "0", ein: "91-0000012", ohioId: "00000002" },
+  ]);
+  expect(input.w2s[0].socialSecurityWithheld).toBe("0.16");
+  expect(input.w2s[1].medicareWithheld).toBe("0.44");
+});

@@ -2,6 +2,7 @@
  * Adversarial review triage (scratchpad adv/pa/findings.md), engine items. Expected amounts were hand-derived first.
  * Spec: state/pa-ordinary-return.yaml (single-w2-mover-boundaries) and state/pa-2026-ordinary-draft.yaml.
  */
+import Decimal from 'decimal.js';
 import { afterEach, expect, it, vi } from 'vitest';
 import { calculatePA2026OrdinaryDraft, calculatePAOrdinaryReturn } from '@/engine/state/pa-ordinary-return.js';
 import { paMoverNonresidentFixture, rebindPAMover } from '../../fixtures/pa-ordinary-movers-nonresidents.js';
@@ -16,7 +17,7 @@ const lines = (pa40: ReturnType<typeof calculatePAOrdinaryReturn>['pa40']) =>
 function outboundFinalCheck(finalOutside = '0') {
   const f = paMoverNonresidentFixture('outbound');
   const [row] = f.input.paResidencySources.wages;
-  const finalPA = (1500 - Number(finalOutside)).toFixed(2);
+  const finalPA = new Decimal('1500').minus(finalOutside).toFixed(2);
   row.payroll = [
     { sourceReference: 'Fictional payroll through Jun 6', paidOn: '2025-06-06', serviceFrom: '2025-01-01', serviceThrough: '2025-06-06',
       grossCompensation: '30000.00', paServicesCompensation: '30000.00', outsidePAServicesCompensation: '0' },

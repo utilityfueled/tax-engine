@@ -68,3 +68,11 @@ lines:
       nor a refund check is required for these amounts.
     reference: "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/ohio_individual/individual/2025/1040-bundle.pdf#page=2"
     testRef: "tests/pdf/oh-w2-paper-extensions.test.ts::prints a resident's exact and one-dollar settlements on the correct side of page two"
+  - line: "fixture-payroll-cents"
+    description: "Fictional original W-2 payroll amounts preserve half-cent rounding."
+    formula: |
+      In the ordinary Ohio W-2 paper test originals, calculate employee Social
+      Security tax at 0.062 and regular Medicare tax at 0.0145 using decimal
+      arithmetic. Round each result to the nearest cent. At $2.50 of covered
+      wages the first amount is $0.16. At $30.00 the second amount is $0.44.
+    testRef: "tests/pdf/oh-w2-paper-extensions.test.ts::rounds the fictional original payroll at the exact half cent"

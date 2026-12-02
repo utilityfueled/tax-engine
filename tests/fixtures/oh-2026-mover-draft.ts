@@ -1,4 +1,5 @@
 /** Explicit fictional 2026 mover and nonresident payroll originals; expected tax lives in the spec and tests. */
+import Decimal from 'decimal.js';
 import { ohio2026OrdinaryFixture, rebindOhio2026Ordinary } from './oh-2026-ordinary-return.js';
 
 export interface Ohio2026MoverShape {
@@ -49,7 +50,7 @@ export function ohio2026MoverFixture(shape: Ohio2026MoverShape, balancePaid?: st
     if (!reporting) throw new Error('Explicit fictional 2026 originals required');
     const wages = employer.wages, name = position ? `Fictional Corporation ${position + 1}` : base.employer.name, ein = position ? `90-70009${position + 10}` : base.employer.ein;
     const printed = { ...base, employer: { name, ein }, wages, socialSecurityWages: wages, medicareWages: wages,
-      socialSecurityWithheld: (Number(wages) * 0.062).toFixed(2), medicareWithheld: (Number(wages) * 0.0145).toFixed(2),
+      socialSecurityWithheld: new Decimal(wages).times('0.062').toFixed(2), medicareWithheld: new Decimal(wages).times('0.0145').toFixed(2),
       state: first.state, stateWages: first.wages, stateTaxWithheld: first.withheld, ...(position === 0 ? shape.box12 : {}) };
     packet.input.w2s.push({ ...printed, stateLocalSources: { ...reporting, sourceReference: `PRIVATE-CURRENT-W2-${position}`, originalW2: structuredClone(printed),
       stateReporting: employer.rows.length > 1 ? 'multiple' : 'single',

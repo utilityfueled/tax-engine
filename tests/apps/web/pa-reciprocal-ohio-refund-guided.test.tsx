@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // Spec: state/pa-reciprocal-ohio-refund.yaml guided-intake. A full-year PA resident whose employer withheld Ohio tax in
 // error enters the Ohio refund records in the PA completion panel, confirms, saves, reopens and calculates the PA-40.
+import Decimal from 'decimal.js';
 import { act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -71,8 +72,8 @@ it('enters, confirms, saves, reopens and calculates the PA resident Ohio refund 
   }
   // The confirmed records match the reviewed fixture packet for the same facts.
   const packet = latest?.otherStateTaxes.reciprocalOhioRefundSources;
-  expect(packet?.originals.map(proof => [proof.originalIndex, Number(proof.ohioWithheld), proof.employerOwnership])).toEqual(
-    fixturePacket?.originals.map(proof => [proof.originalIndex, Number(proof.ohioWithheld), proof.employerOwnership]));
+  expect(packet?.originals.map(proof => [proof.originalIndex, new Decimal(proof.ohioWithheld).toFixed(), proof.employerOwnership])).toEqual(
+    fixturePacket?.originals.map(proof => [proof.originalIndex, new Decimal(proof.ohioWithheld).toFixed(), proof.employerOwnership]));
   expect(packet?.ohioRefundClaim).toEqual(fixturePacket?.ohioRefundClaim);
 
   // Save the guided state, reopen it from storage and calculate the PA-40 from the reopened records.

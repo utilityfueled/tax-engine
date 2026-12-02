@@ -1,5 +1,6 @@
 // Spec: spec/state/pa-oh-reciprocal-pairs.yaml browser-1b-2025. A full-year PA resident whose employer withheld Ohio tax
 // (2,000.60) in error enters the Ohio refund records in the ordinary PA completion panel, confirms, reviews, saves and reopens.
+import Decimal from 'decimal.js';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { journeyActor, type JourneyActor, type JourneyMode } from './helpers/journey-actor';
 import { distribution, savedGuidedState, seedGuidedState, startGuidedReturn } from './helpers/journey-distribution';
@@ -59,7 +60,7 @@ for (const { viewport, mode } of journeys) test.describe(`PA resident Ohio refun
     await expect.poll(async () => (await completion(page, id)).sourceFactsConfirmed).toBe(true);
     const confirmed = await completion(page, id);
     const packet = required(confirmed.otherStateTaxes.reciprocalOhioRefundSources);
-    expect(packet.originals.map(proof => [proof.originalIndex, Number(proof.ohioWithheld)])).toEqual([[0, 2000.6]]);
+    expect(packet.originals.map(proof => [proof.originalIndex, new Decimal(proof.ohioWithheld).toFixed()])).toEqual([[0, '2000.6']]);
     // pair-1b-2025: PA tax 1,842 with no PA withholding or G-L credit; REV-1630 77; 1,919 due.
     const summary = paSummary(page);
     await expect(summary).toHaveCount(1);
