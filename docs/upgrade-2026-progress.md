@@ -80,6 +80,15 @@ printed the 1040 with the paper attachment instruction. The desktop 2025
 control showed $75 due. The mobile 2026 control with $2,500 withheld showed
 a provisional $477 refund. Both checks used `f2e706c85`.
 
+The packaged Linux/ARM64 app at `a207ee459` reproduced the manual W-2,
+higher-wage, overtime and senior returns for both years. Both manually entered
+returns printed again after encrypted recovery in fresh browser profiles.
+A head of household with one child, $30,000 in wages and $1,000 withheld
+also completed the optimized self-host interview. The 2025 Form 1040,
+Schedule EIC and Schedule 8812 showed a $5,823 refund including $3,261 EIC
+and $1,562 additional child tax credit. The 2026 control showed a provisional
+$6,059 refund. That case also awaits final Schedule 3-A. See `4b7c2042c`.
+
 [Claude’s overnight assignment](upgrade-2026-claude-overnight.md) covers the remaining PA and Ohio returns, including local taxes, school districts and cross-state households. Codex owns the first full-year wage controls, federal returns and shared release work, and will review and merge Claude’s completed [PR #14](https://github.com/utilityfueled/tax-engine/pull/14).
 
 To resume, read the active checklist and the small checkpoint selection below.

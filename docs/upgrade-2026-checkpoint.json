@@ -31,7 +31,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "f2e706c85",
+    "latestScopedApplicationCommit": "de1505f21",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -491,7 +491,9 @@
         ".local/upgrade-evidence/dec02-higher-wage-worker/",
         ".local/upgrade-evidence/dec02-ordinary-overtime/",
         ".local/upgrade-evidence/dec02-ordinary-senior/",
-        ".local/upgrade-evidence/dec02-manual-w2/"
+        ".local/upgrade-evidence/dec02-manual-w2/",
+        ".local/upgrade-evidence/dec02-native-common-returns/",
+        ".local/upgrade-evidence/dec02-hoh-refundable-child/artifacts/"
       ],
       "joint": "ea0ec5b02. Optimized self-host reopened both spouses and two originals, $70,000 wages/$4,000 withheld. 2025 tax $4,146/$146 due, provisional 2026 $4,043/$43 due. Evidence in .local/upgrade-evidence/dec02-joint-wages/artifacts/.",
       "backup": "Optimized self-host f2796a34b: fresh-browser encrypted restore for 2025 and 2026 reproduced the identified single W-2 Form 1040 and byte-identical original attachment.",
@@ -509,7 +511,9 @@
       "overtime": "4687e2363. Single worker, $35,000 wages, $1,000 qualified FLSA premium, $2,000 withheld. Reopened 2025 Schedule 1-A/1040 tax $1,955/refund $45. Provisional 2026 Code TT tax $1,903/refund $97. Printed annual forms and four original W-2 downloads checked.",
       "combinedMacAndLinux": "b732e402e: 32,732 unit cases passed with 96 expected skips; unit and coverage each passed, branches 89.03%, lines 94.81%. All checked build, browser, type, model, audit, spec and lint exits 0. Two distinct PostgreSQL 16.16 ledgers 44/44 each. Mac and native ARM64 each reconciled 664 Chromium cases, 659 passed and five hosted-only skips. Native encrypted restore, application upgrade/rollback/re-upgrade and attachment SHA-256 passed. The Mac controller exited 1 at normal disk ejection because macOS spindump held disk10; cleanup remains open. Native cleanup passed. Sources and logs in .local/upgrade-evidence/dec01-release-verification/b732e402ed377ee5d8af91ad62015d880c5bd7f9/frozen-parallel-checks and .local/upgrade-evidence/dec02-native-release-b732e402/native-b732e402e-SDqSE93n/verification.json.",
       "senior": "f2e706c85. Single worker born January 1, 1961, $35,000 wages and $2,000 withholding. On the optimized self-host after reopen, Form 1040 and Schedule 1-A show the $6,000 senior deduction plus the annual age allowance: $1,128 tax/$872 refund for 2025, provisionally $1,088/$912 for 2026. Checked all 18 populated Schedule 1-A cells per PDF and original W-2s. Full working-tree suite passed 32,754 with 96 existing skips.",
-      "manualCopyB": "f2e706c85. Typed a separately held W-2 in a blank ordinary interview. Before and after reopen, actual 2025 desktop 1040 showed $35,000 wages, $2,000 withheld, $2,075 tax and $75 due. 2026 mobile showed $35,000 wages, $2,500 withheld, provisional $2,023 tax and $477 direct-deposit refund. Both rejected a mistyped employee SSN and preserved the attachment instruction with zero uploads."
+      "manualCopyB": "f2e706c85. Typed a separately held W-2 in a blank ordinary interview. Before and after reopen, actual 2025 desktop 1040 showed $35,000 wages, $2,000 withheld, $2,075 tax and $75 due. 2026 mobile showed $35,000 wages, $2,500 withheld, provisional $2,023 tax and $477 direct-deposit refund. Both rejected a mistyped employee SSN and preserved the attachment instruction with zero uploads.",
+      "nativeLatestCommon": "a207ee459. Dedicated packaged Linux ARM64, build R-YgdK32TnX74b_LGJwR0, printed both years for the manual, higher-wage, overtime and senior controls. Actual 2025 results were $75 due, $3,733 refund, $45 refund and $872 refund. The 2026 results remain provisional. Both manual W-2 encrypted backups restored into new browser profiles and identified Forms 1040 printed again. All ten synthetic records, the VM and volume were removed. Host sockets matched.",
+      "oneChildRefundable": "de1505f21 and 4b7c2042c. Head of household, one qualifying child, $30,000 wages and $1,000 withheld. Optimized self-host actual 2025 Form 1040, Schedule EIC and 8812 showed $3,261 EIC and $1,562 ACTC and a $5,823 refund. Provisional 2026 amounts were $3,447/$1,612 and a $6,059 refund, with $5,059 combined on draft Schedule 3-A. The browser entered the facts from scratch and reopened the saved return. Verified 84/87 annual PDF cells each time."
     },
     "dec02OpenAiDevelopment": {
       "plan": "b1a9db5774dd703fc9eb6ae3d6cc1f813c5a9e4deca870ee431613c3eedf76ad",
