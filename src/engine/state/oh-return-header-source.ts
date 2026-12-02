@@ -94,7 +94,9 @@ function calculateHeader(input:TaxYearInput,raw:unknown,proof?:OhioSourceAdapter
  }else{
   if(facts.businessSources||facts.noBusinessIncomeConfirmed!==true)return fail('separate actual district or income method composition is required');
   // Spec state/oh-ordinary-multiple-w2-official-review.yaml: up to the seven printed Schedule of Withholding W-2 rows.
-  if(context.w2s.length<1||context.w2s.length>7||context.w2s.some(w2=>w2.accountHolder!=='primary'&&!(joint&&w2.accountHolder==='spouse')))return fail('this finite header method requires one to seven actual primary ordinary W2s');
+  // Spec state/oh-retiree-social-security-official-review.yaml: a retiree with a 1099-R or SSA-1099 may have no W-2.
+  const retirementOnly=context.w2s.length===0&&((context.form1099R?.length??0)>0||(context.formSSA1099?.length??0)>0);
+  if((context.w2s.length<1&&!retirementOnly)||context.w2s.length>7||context.w2s.some(w2=>w2.accountHolder!=='primary'&&!(joint&&w2.accountHolder==='spouse')))return fail('this finite header method requires one to seven actual primary ordinary W2s');
   if(owner.periods.length!==1||owner.periods[0]?.from!=='2025-01-01'||owner.periods[0]?.to!=='2025-12-31'||owner.periods[0]?.domicileState!=='OH')return fail('complete actual full-year Ohio domicile originals are required');
   try{buildOhioPaymentSource(context,paid);if(facts.residentCreditSources)buildOhioResidentCreditSource(context,calculateFederalTax(context),facts);}catch{return fail('current complete payment and resident-credit source replay must be valid');}
   const periods=source.residence.periods,period=periods[0];
