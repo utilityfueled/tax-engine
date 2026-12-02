@@ -15,6 +15,8 @@ function fail(message: string): never { throw new Error(`PA local EIT final retu
 const whole = (value: Decimal) => new Exact(value).toDecimalPlaces(0, Decimal.ROUND_HALF_UP);
 const normalized = (value: string) => value.normalize('NFKC').trim().replace(/\s+/gu, ' ').toUpperCase();
 const digits = (value: string) => value.replace(/\D/gu, '');
+/** Box 20 spellings of the register's abbreviations (spec #printed-locality-spellings). */
+const municipalityName = (printed: string) => printed.replace(/\./gu, '').replace(/\bTOWNSHIP\b/gu, 'TWP').replace(/\bBOROUGH\b/gu, 'BORO').trim();
 
 export interface PALocalEITFinalReturnW2Row {
   w2Index: number; printedRow: number; classification: 'act32_eit' | 'philadelphia_wage_tax' | 'local_services_tax';
@@ -152,6 +154,8 @@ export function calculatePALocalEITFinalReturns(input: TaxYearInput, raw: unknow
       if (state.state !== 'PA') fail('wages reported to another state need the separate out-of-state method');
       gross = gross.plus(state.wages.toString());
     }
+    // Spec #w2-without-pa-row (adversarial F3): line 1 is PA compensation; CLGS-32-1 uses Box 16 only "if W-2 has PA in Box 15".
+    if (!checked.stateRows.some(state => state.state === 'PA')) fail(`W-2 ${index + 1} has no PA Box 15-16 row; line 1 needs its PA compensation from the separate method`);
     checked.localRows.forEach(local => {
       const original = packet.localRows.find(row => row.printedRow === local.printedRow);
       const row = declared.get(`${index}:${local.printedRow}`);
@@ -165,10 +169,10 @@ export function calculatePALocalEITFinalReturns(input: TaxYearInput, raw: unknow
         // Box 20 content is not prescribed: employers print the work or the resident PSD (or name).
         // The disallowance uses the separately declared work location; the printed row must name one of them.
         const named = [work, ...residences.map(r => r.row)];
-        if (!named.some(row => printed.includes(row.psdCode) || printed === row.municipality)) fail('the printed locality does not identify the declared work location or a residence');
+        if (!named.some(row => printed.includes(row.psdCode) || municipalityName(printed) === row.municipality)) fail('the printed locality does not identify the declared work location or a residence');
       } else if (row.classification === 'philadelphia_wage_tax') {
         if (row.workPsdCode !== undefined || !(/\bPHILA(?:DELPHIA)?\b/u.test(printed) || printed.includes(PHILADELPHIA_PSD_CODE))) fail('a Philadelphia wage tax row must print Philadelphia');
-      } else if (row.workPsdCode !== undefined || !/\bLST\b|LOCAL SERVICES/u.test(printed)) fail('a Local Services Tax row must print LST');
+      } else if (row.workPsdCode !== undefined || !/\b(?:LST|EMST)\b|\bLOCAL (?:SERVICES?|SVCS?)\b/u.test(printed)) fail('a Local Services Tax row must print LST');
       rows.push({ w2Index: index, printedRow: local.printedRow, classification: row.classification, workPsdCode: row.workPsdCode ?? null,
         localWages: new Exact(local.wages.toString()), withheld: new Exact(local.withheld.toString()) });
     });
@@ -193,12 +197,14 @@ export function calculatePALocalEITFinalReturns(input: TaxYearInput, raw: unknow
   }
 
   const audit = new AuditTrail(), zero = new Exact(0);
+  const annualEarned = gross.plus(Exact.max(0, profit.line5.minus(profit.line6)));
   const returns = residences.map(({ from, through, months, row }): PALocalEITFinalReturn => {
     const share = new Exact(months).div(12);
     const line1 = whole(gross.times(share));
     // Spec #net-profits / #net-loss-no-offset: a loss is line 6 and never reduces line 4.
     const { line5, line6 } = profit, line4 = line1, line7 = Exact.max(0, line5.minus(line6)), line8 = line4.plus(line7);
-    if (row.municipalLowIncomeExemption.gt(0) && line8.lte(row.municipalLowIncomeExemption)) fail('earned income at or below the register low-income exemption needs the separate exemption method');
+    // Spec #low-income-annual-test (adversarial F6): LTEA 301.1(b) "total income from all sources ... per annum".
+    if (row.municipalLowIncomeExemption.gt(0) && annualEarned.lte(row.municipalLowIncomeExemption)) fail('annual earned income at or below the register low-income exemption needs the separate exemption method');
     const line9 = whole(line8.times(row.residentRate));
     const detail = rows.map(local => {
       const proratedWages = local.localWages.times(share), proratedWithheld = local.withheld.times(share);
