@@ -222,8 +222,12 @@ lines:
       when Box 5 exceeds Box 16). Codes H (501(c)(18)(D)), AA and BB (designated Roth)
       are already in Box 1 and are admitted with no adjustment; a code H amount
       treated as outside Box 1 fails reconciliation and holds. Code W (HSA) holds with
-      its own message until a PA HSA contribution method exists. Code DD is not taxable
-      and the W-2 source model has no DD field, so it cannot reach PA compensation.
+      its own message until a PA HSA contribution method exists. Code DD (cost of
+      employer-sponsored health coverage) is informational and never PA compensation:
+      72 P.S. 7301(d)(vi), quoted in the PA PIT Guide Gross Compensation chapter,
+      excludes "payments made by employers ... for employee benefit programs covering
+      hospitalization, sickness, disability or death"; the W-2 model carries the amount
+      and PA compensation, tax and withholding are unchanged by it.
       Hand-derived: resident Box 1 77,000.00 + 3,000.00 = 80,000.00, with 120 interest
       80,120 x 3.07% = 2,459.684 -> 2,460; PA-to-NC mover 29,500.00 + 2,000.00 =
       31,500.00, x 3.07% = 967.05 -> 967; DE commuter 42,000.00 + 3,000.00 = 45,000.00,
@@ -242,7 +246,7 @@ lines:
       - "tests/engine/state/pa-elective-deferrals.test.ts::PA ordinary admits Box 12 %s already reflected in Box 1 without an adjustment for %s"
       - "tests/engine/state/pa-elective-deferrals.test.ts::PA ordinary holds a code H deferral treated as if it were outside Box 1"
       - "tests/engine/state/pa-elective-deferrals.test.ts::PA ordinary holds %s"
-      - "tests/engine/state/pa-elective-deferrals.test.ts::PA ordinary carries no code DD amount and refuses an unmodeled DD key"
+      - "tests/engine/state/pa-elective-deferrals.test.ts::PA ordinary carries a code DD health coverage amount without changing PA compensation for %s"
       - "tests/apps/web/pa-private-w2-paper-residency.test.ts::holds a 401k deferral W-2 at the identified federal paper step without the plan record"
       - "tests/apps/web/pa-private-w2-paper-residency.test.ts::prints Box 16 with the 401k deferral on the private PA-40 for a nonresident commuter after a save and reopen"
       - "tests/apps/web/pa-private-w2-paper-residency.test.ts::prints the W-2 Reconciliation Worksheet with the 401k addition for a mover"
