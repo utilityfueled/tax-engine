@@ -756,11 +756,20 @@ test.describe("Guided interview flow", () => {
     await page.getByRole("button", { name: /insert detected values/i }).click();
     await page.getByRole("button", { name: /confirm all \d+ highlighted document-detected values/i }).click();
     await fillRequiredW2Facts(page, "single");
-    await page.getByRole("button", { name: "Continue" }).click();
-    await page.getByRole("button", { name: "Continue" }).click();
-    await page.getByRole("button", { name: "Continue" }).click();
-    await page.getByRole("button", { name: "Continue" }).click();
+    for (const nextSection of ["Deductions", "Tax Credits", "Payments & Withholding"]) {
+      await page.getByRole("button", { name: /^continue$/i }).click();
+      await expect(page.getByRole("heading", { name: nextSection, exact: true })).toBeVisible();
+    }
+    await page.getByRole("button", { name: /^continue$/i }).click();
     await page.getByRole("button", { name: /skip this section/i }).click();
+    const review = page.locator("section.panel").filter({
+      has: page.getByRole("heading", { name: "Review & Summary", exact: true }),
+    });
+    await review.getByRole("button", { name: "Add federal paper return details", exact: true }).click();
+    const paperDetails = review.getByRole("region", { name: "Federal paper return details", exact: true });
+    await expect(paperDetails).toBeVisible();
+    await paperDetails.getByRole("button", { name: "Remove federal paper details", exact: true }).press("Enter");
+    await expect(paperDetails).toHaveCount(0);
     await page.getByRole("button", { name: /^continue$/i }).click();
     await page.getByRole("button", { name: /open full return/i }).click();
 

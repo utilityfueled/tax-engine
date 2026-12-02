@@ -15,7 +15,9 @@ lines:
     testRef: "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::holds conflicting incomplete changed and unsupported originals"
   - line: "paper-questions"
     description: "Collect only unresolved Form 1040 paper answers"
-    formula: "Ask main home in the United States unless already explicitly answered in guided claimant facts, occupation, digital asset answer, presidential election fund, third-party designee, IP PIN assignment, and self-preparation. Ask filing-time US citizenship, nationality or lawful US work authorization explicitly for 2026. Unknown stays unknown. Positive digital assets, third-party designee or IP PIN assignment and a paid preparer are held for a separate path."
+    formula: >-
+      Ask main home in the United States unless already explicitly answered in guided claimant facts, occupation, digital asset answer, presidential election fund, third-party designee, IP PIN assignment, and self-preparation. Ask filing-time US citizenship, nationality or lawful US work authorization explicitly for 2026. Unknown stays unknown. Positive digital assets, third-party designee or IP PIN assignment and a paid preparer are held for a separate path.
+      Keep the paper entry and expanded controls inside the Review panel so the separate navigation cannot cover them at desktop or mobile widths. Use native buttons for pointer and keyboard activation.
     testRef: "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::collects and restores private paper answers through the ordinary guided controls"
   - line: "private-custody"
     description: "Revalidate source-bound workpaper after reopen and restore"

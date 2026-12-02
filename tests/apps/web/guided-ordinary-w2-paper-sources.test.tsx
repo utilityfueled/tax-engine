@@ -103,7 +103,10 @@ it("collects and restores private paper answers through the ordinary guided cont
   let panel = await mount();
   const current = () => loadGuidedFlowState(localStorage, draftKey);
   try {
+    const reviewPanel = needed(panel.container.querySelector(".guided-section-transition > .panel"));
+    expect([...reviewPanel.querySelectorAll("button")].some(button => button.textContent?.trim() === "Add federal paper return details")).toBe(true);
     await panel.click("Add federal paper return details");
+    expect(reviewPanel.querySelector('[aria-label="Federal paper return details"]')).not.toBeNull();
     expect(readGuidedFederalOrdinaryPaperSources(current())).toBeNull();
     for (const [label, value] of [
       ["W-2 Copy B delivery", "separate-paper"], ["Reference for this W-2 original", "Private Copy B holder"],

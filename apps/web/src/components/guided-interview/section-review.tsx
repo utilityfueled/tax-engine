@@ -1,4 +1,5 @@
 "use client";
+import type { ReactNode } from "react";
 import {isSeparateStatePreview} from '@/lib/guided-interview-bridge';
 import {PASeparateReturnPreview} from '@/components/pa-separate-return-preview';
 import {PAMinimumRefundNotice} from '@/components/pa-minimum-refund-notice';
@@ -681,12 +682,14 @@ export function SectionReview({
   preview,
   onJumpToSection,
   onScheduleBPartThreeChange,
+  children,
 }: {
   analysis?: GuidedRenderAnalysis;
   state: GuidedFlowState;
   preview: GuidedPreviewMetrics | null;
   onJumpToSection: (sectionId: InterviewSectionId) => void;
   onScheduleBPartThreeChange?: (draft: ScheduleBPartThreeDraft) => void;
+  children?: ReactNode;
 }) {
   const sections = getGuidedSectionRoute(state);
   // Exclude the review section itself from the summary
@@ -838,6 +841,7 @@ export function SectionReview({
             </SectionReviewBlock>
           ))}
         </div>
+        {children}
       </div>
     </RetroShell>
   );

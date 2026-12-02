@@ -799,17 +799,16 @@ function SectionContent({
       );
     case "review":
       return (
-        <>
-          <SectionReview
-            analysis={analysis}
-            state={state}
-            preview={guidedPreview}
-            onJumpToSection={onJumpToSection}
-            onScheduleBPartThreeChange={draft => onStateChange(updateGuidedScheduleBPartThree(state, draft))}
-          />
+        <SectionReview
+          analysis={analysis}
+          state={state}
+          preview={guidedPreview}
+          onJumpToSection={onJumpToSection}
+          onScheduleBPartThreeChange={draft => onStateChange(updateGuidedScheduleBPartThree(state, draft))}
+        >
           <FederalOrdinaryPaperSourceDetails state={state} workspace={workspace}
             documentCacheWorkspaceId={documentCacheWorkspaceId} onStateChange={onStateChange} />
-        </>
+        </SectionReview>
       );
     case "state-return": {
       const originalInput = stateProjection.originalInput;
