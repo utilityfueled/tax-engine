@@ -1,3 +1,4 @@
+import { ordinaryWithholdingCoversInstallments } from "@/engine/forms/ordinary-w2-withholding-safe-harbor.js";
 import { renderOrdinaryHomeownerScheduleA } from "./ordinary-homeowner-schedule-a.js";
 import { calculateOrdinaryW2WithHomeowner } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { calculateOrdinaryW2WithCashGift } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
@@ -77,7 +78,7 @@ export interface OrdinaryW2PaperFormInput {
   readonly observedThrough: string;
 }
 
-type WagePaperFormInput = OrdinaryW2PaperFormInput & { readonly refundElection?: OrdinaryW2RefundElection };
+type WagePaperFormInput = OrdinaryW2PaperFormInput & { readonly refundElection?: OrdinaryW2RefundElection; readonly withholdingReview?: unknown };
 
 export interface OrdinaryW2PaperPacketInput extends WagePaperFormInput {
   readonly copyB: Uint8Array;
@@ -107,11 +108,11 @@ function checkPaperForm(input: OrdinaryW2PaperFormInput, paper: z.infer<typeof p
   return { paper, name, template, jointSpouse };
 }
 
-async function renderPaperForm({ paper, name, template, jointSpouse }: ReturnType<typeof checkPaperForm>,
+async function renderPaperForm({ paper, name, template, jointSpouse, withholdingCoversInstallments }: ReturnType<typeof checkPaperForm> & { withholdingCoversInstallments?: boolean },
   result: OrdinaryW2Form1040Result, refundElection?: OrdinaryW2RefundElection, childRecords: ReturnType<typeof calculateJointFamilyForm1040>["childRecords"] = [], primaryAgeBox = false) {
   const refund = refundElection === undefined ? undefined
     : readOrdinaryW2RefundElection(refundElection, paper.taxYear, result.lines["35a"]);
-  if ((result.lines["34"] !== undefined && !refund) || d(result.lines["37"] ?? "0").gte(1000)) {
+  if ((result.lines["34"] !== undefined && !refund) || (d(result.lines["37"]).gte(1000) && !withholdingCoversInstallments)) {
     throw new Error("This paper return requires separate refund or estimated-payment instructions.");
   }
   const doc = await PDFDocument.load(template);
@@ -181,21 +182,31 @@ async function renderPaperForm({ paper, name, template, jointSpouse }: ReturnTyp
   return { form1040: await doc.save(), lines: result.lines, authority: result.authority };
 }
 
+function renderSingleWagePaper(input: WagePaperFormInput, checked: ReturnType<typeof checkPaperForm>) {
+  const result = calculateOrdinaryW2Form1040(input.sources, input.workpaper, input.observedThrough);
+  let withholdingCoversInstallments = false;
+  if (d(result.lines["37"]).gte(1000)) {
+    const workpaper = input.workpaper as { canonicalInputSha256: string; dependentStudent?: unknown; traditional401k?: unknown; minimumTax?: unknown };
+    withholdingCoversInstallments = !workpaper.dependentStudent && !workpaper.traditional401k && !workpaper.minimumTax
+      && ordinaryWithholdingCoversInstallments(result, checked.paper.originalW2.box2FederalWithholding, workpaper.canonicalInputSha256, input.withholdingReview);
+    if (!withholdingCoversInstallments) throw new Error("Review estimated payments, your prior filing status and your withholding method for this balance.");
+  }
+  return renderPaperForm({ ...checked, withholdingCoversInstallments }, result, input.refundElection);
+}
+
 /** Prepare the private specimen for a taxpayer who will attach their own physical Copy B. */
 export async function prepareOrdinaryW2PaperSpecimen(input: WagePaperFormInput) {
   const paper = separateCopyB.parse(input.paper);
   const checked = checkPaperForm(input, paper);
-  const result = calculateOrdinaryW2Form1040(input.sources, input.workpaper, input.observedThrough);
-  return { ...await renderPaperForm(checked, result, input.refundElection), copyBDelivery: paper.originalW2.copyBDelivery };
+  return { ...await renderSingleWagePaper(input, checked), copyBDelivery: paper.originalW2.copyBDelivery };
 }
 
 /** Prepare the private Form 1040 and the verified, unchanged employee Copy B. */
 export async function prepareOrdinaryW2PaperPacket(input: OrdinaryW2PaperPacketInput) {
   const paper = uploadedCopyB.parse(input.paper);
   const checked = checkPaperForm(input, paper);
-  const result = calculateOrdinaryW2Form1040(input.sources, input.workpaper, input.observedThrough);
   const employeeCopyB = await verifiedCopyB(input.copyB, paper.originalW2.copyBDocumentSha256);
-  return { ...await renderPaperForm(checked, result, input.refundElection), employeeCopyB };
+  return { ...await renderSingleWagePaper(input, checked), employeeCopyB };
 }
 
 async function verifiedCopyB(bytes: Uint8Array, expectedSha256: string) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { OrdinaryWithholdingReview } from "./ordinary-withholding-review";
 import { hasGuidedHomeowner } from "@/lib/guided-homeowner-paper";
 import { OrdinaryHomeownerFields } from "./ordinary-homeowner-fields";
 import { OrdinaryCashGiftFields } from "./ordinary-cash-gift-fields";
@@ -206,8 +207,11 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                 value={draft.educatorReturnConfirmed ?? null} onChange={educatorReturnConfirmed => edit({ educatorReturnConfirmed })} />
             </> : childlessEic || overtime || senior ? null : saver ? <BooleanFact label="I checked my federal records. My only income and withholding are on this W-2 and my only credit is the retirement savings contributions credit. I have no dependents, adjustments or additional taxes or payments."
               value={draft.noOtherItemsExceptSaverCreditConfirmed} onChange={noOtherItemsExceptSaverCreditConfirmed => edit({ noOtherItemsExceptSaverCreditConfirmed })} />
-            : <BooleanFact label="I reviewed my federal records and confirm I have no dependents, other income, adjustments, credits, additional taxes or other federal payments."
-              value={draft.ordinaryReturnConfirmed} onChange={ordinaryReturnConfirmed => edit({ ordinaryReturnConfirmed })} />}
+            : <><BooleanFact label="I reviewed my federal records and confirm I have no dependents, other income, adjustments, credits, additional taxes or other federal payments."
+              value={draft.ordinaryReturnConfirmed} onChange={ordinaryReturnConfirmed => edit({ ordinaryReturnConfirmed })} />
+              {state.taxYear && isSingleWagePlanReturn(state, payroll.length) && <OrdinaryWithholdingReview year={state.taxYear}
+                value={draft.withholdingReview} onChange={withholdingReview => edit({ withholdingReview })} />}
+            </>}
           </div>
           {needsSingleWageMinimumTaxCheck(state, payroll.length, payroll[0]?.wages) &&
             <OrdinaryMinimumTaxPaperFields value={draft.minimumTax} onChange={minimumTax => edit({ minimumTax })} />}

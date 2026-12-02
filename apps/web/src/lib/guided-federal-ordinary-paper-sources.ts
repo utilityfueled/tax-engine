@@ -1,3 +1,4 @@
+import type { OrdinaryWithholdingReviewDraft } from "@/engine/forms/ordinary-w2-withholding-safe-harbor";
 import { hasGuidedHomeowner, readGuidedHomeowner, type GuidedHomeownerEvidence } from "./guided-homeowner-paper";
 import { calculateOrdinaryW2WithHomeowner, digestOrdinaryHomeownerSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedOrdinaryCashGift, readGuidedOrdinaryCashGift, type GuidedCashGiftEvidence } from "./guided-ordinary-cash-gift";
@@ -59,6 +60,7 @@ export interface GuidedFederalOrdinaryPaperDraft {
   ipPinAssigned: boolean | null;
   selfPrepared: boolean | null;
   ordinaryReturnConfirmed: boolean | null;
+  withholdingReview?: OrdinaryWithholdingReviewDraft;
   governmentReturnConfirmed?: boolean | null;
   traditional401k?: GuidedTraditional401kDraft;
   minimumTax?: GuidedMinimumTaxDraft;
@@ -535,7 +537,11 @@ export function prepareGuidedFederalOrdinaryPaperReturn(state: GuidedFlowState |
   const paper = readGuidedFederalOrdinaryPaperSources(state);
   if (!state || !paper) return null;
   try {
-    return payrollInputs(state, paper);
+    const candidate = payrollInputs(state, paper);
+    const review = state.federalOrdinaryPaperDraft?.withholdingReview;
+    return { ...candidate, ...(review && !state.sectionData.payments?.estimatedTaxFacts ? { withholdingReview: {
+      ...review, taxYear: paper.taxYear, sourceDigest: candidate.workpaper.canonicalInputSha256,
+    } } : {}) };
   } catch {
     return null;
   }
