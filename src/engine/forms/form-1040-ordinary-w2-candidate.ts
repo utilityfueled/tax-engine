@@ -14,6 +14,7 @@ import { calculateForm1099G } from "./form-1099-g.js";
 import { Form1099GSchema } from "@/models/inputs.js";
 import { calculateForm8812 } from "./form-8812.js";
 import { Traditional401kWorkpaperSchema, verifyOrdinaryW2TraditionalDeferral } from "./ordinary-w2-traditional-401k.js";
+import { calculateForm8880, saverCreditRateAtIncome } from "./form-8880.js";
 import { calculateForm8959 } from "./form-8959.js";
 import { calculateStandardDeduction } from "./standard-deduction.js";
 import { w2FederalEconomicIdentity } from "./w2-state-local.js";
@@ -159,7 +160,7 @@ export type OrdinaryW2Form1040Workpaper = z.input<typeof ordinaryWageWorkpaper>;
 export type OrdinaryW2EducatorForm1040Sources = z.input<typeof educatorSourcesSchema>;
 export type OrdinaryW2EducatorForm1040Workpaper = z.input<typeof educatorWorkpaperSchema>;
 type OrdinaryW2Form1040Line =
-  | "1a" | "1z" | "2b" | "8" | "9" | "10" | "11a" | "11b" | "12e" | "14" | "15" | "16" | "17" | "18" | "19" | "21" | "22" | "23"
+  | "1a" | "1z" | "2b" | "8" | "9" | "10" | "11a" | "11b" | "12e" | "14" | "15" | "16" | "17" | "18" | "19" | "20" | "21" | "22" | "23"
   | "24" | "24a" | "24b" | "24c" | "25a" | "25b" | "25c" | "25d" | "26" | "27a" | "28" | "29" | "30" | "31"
   | "32" | "32a" | "32b" | "32c" | "33" | "34" | "35a" | "37";
 export interface OrdinaryW2Form1040Result {
@@ -388,9 +389,54 @@ export function calculateOrdinaryW2Form1040(rawSources: unknown, rawWorkpaper: u
   if (!workpaper.success) throw new Error("Form 1040 requires confirmed originals and each covered credit to equal zero.");
   const { taxYear, originalW2, traditional401k } = workpaper.data;
   if (traditional401k) {
-    verifyOrdinaryW2TraditionalDeferral(taxYear, sources.w2.wages, sources.w2.box12CodeD, originalW2.sourceReference, traditional401k);
+    verifyOrdinaryW2TraditionalDeferral(taxYear, sources.w2.box12CodeD, originalW2.sourceReference, traditional401k);
+    if (!saverCreditRateAtIncome("single", roundDollar(d(sources.w2.wages)), taxYear).isZero()) {
+      throw new Error("Review eligibility and actual contributions on Form 8880 before preparing this return.");
+    }
   }
   return projectOrdinaryW2(sources, workpaper.data, observedThrough, { traditionalDeferral: Boolean(traditional401k) });
+}
+
+const saverWorkpaper = workpaperSchema.omit({ noOtherTaxDeductionsCreditsOrPaymentsConfirmed: true }).extend({
+  noOtherItemsExceptSaverCreditConfirmed: z.literal(true),
+  traditional401k: Traditional401kWorkpaperSchema,
+  saverCredit: z.strictObject({
+    sourceReference: reference, notFullTimeStudentConfirmed: z.literal(true),
+    noOtherRetirementOrAbleContributionsConfirmed: z.literal(true), noAgiRestorationsConfirmed: z.literal(true),
+    noCountableRecentDistributionsConfirmed: z.literal(true), ordinaryUnextendedDueDateConfirmed: z.literal(true),
+    distributionRecordsFrom: z.string(), distributionRecordsThrough: z.string(),
+  }),
+});
+
+/** One W-2, a traditional elective deferral and Form 8880 as the sole credit. */
+export function calculateOrdinaryW2Form1040WithSaverCredit(rawSources: unknown, rawWorkpaper: unknown, observedThrough: string) {
+  const sources = readSources(rawSources);
+  const originals = saverWorkpaper.parse(rawWorkpaper);
+  const { taxYear, originalW2, traditional401k, saverCredit } = originals;
+  if (saverCredit.distributionRecordsFrom !== `${taxYear - 2}-01-01` ||
+      saverCredit.distributionRecordsThrough !== `${taxYear + 1}-04-14` ||
+      !isActualDate(observedThrough) || observedThrough < `${taxYear + 1}-04-15`) {
+    throw new Error("Review all countable distributions before the ordinary return due date, including the two preceding years.");
+  }
+  verifyOrdinaryW2TraditionalDeferral(taxYear, sources.w2.box12CodeD, originalW2.sourceReference, traditional401k);
+  const base = projectOrdinaryW2(sources, originals, observedThrough, { traditionalDeferral: true });
+  const regularTax = d(base.lines["18"]!);
+  const form8880 = calculateForm8880({
+    filingStatus: "single", taxYear, primaryDateOfBirth: sources.taxpayer.primary.dateOfBirth,
+    primaryCanBeClaimedAsDependent: false, primaryIsFullTimeStudent: false,
+    primaryRecentDistributions: "0", supportedW2PrimaryElectiveDeferrals: roundDollar(d(traditional401k.totalElectiveDeferrals)),
+    agi: base.lines["11a"]!, taxLiabilityBeforeCredit: regularTax, priorNonrefundableCredits: "0",
+  });
+  if (!form8880.line12.gt(0)) throw new Error("This paper return requires a positive retirement savings contributions credit.");
+  const credit = form8880.line12.toFixed();
+  const assessed = regularTax.minus(form8880.line12);
+  const paid = d(base.lines["33"]!);
+  const refund = paid.gt(assessed) ? paid.minus(assessed).toFixed() : undefined;
+  const form1040 = { ...base, lines: { ...base.lines, "20": credit, "21": credit, "22": assessed.toFixed(),
+    ...(taxYear === 2025 ? { "24": assessed.toFixed() } : { "24a": assessed.toFixed(), "24c": assessed.toFixed() }),
+    "34": refund, "35a": originals.fullRefundRequested ? refund : undefined, "37": assessed.gt(paid) ? assessed.minus(paid).toFixed() : undefined,
+  } };
+  return { form1040, form8880, schedule3: { lines: { "4": credit, "8": credit } } };
 }
 
 /** Project an ordinary W-2 with one eligible classroom educator adjustment. */

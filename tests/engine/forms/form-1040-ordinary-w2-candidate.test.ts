@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { calculateFederalTax } from "@/engine/federal.js";
 import {
-  calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense,
+  calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense, calculateOrdinaryW2Form1040WithSaverCredit,
   calculateTwoOrdinaryW2Form1040, digestTwoOrdinaryW2Form1040Sources,
   calculateOrdinaryW2WithUnemployment, digestOrdinaryUnemploymentSources,
   digestOrdinaryW2EducatorForm1040Sources, digestOrdinaryW2Form1040Sources,
@@ -58,6 +58,46 @@ function workpaper(current: ReturnType<typeof sources>, fullRefundRequested = fa
 }
 
 describe("Ordinary single W-2 Form 1040", () => {
+  it("reconciles the Saver's Credit through Schedule 3 to the refund", () => {
+    for (const year of [2025, 2026] as const) {
+      const base = sources(year, "2000");
+      const w2 = { ...base.w2, box12CodeD: "1000", socialSecurityWages: "36000", socialSecurityWithheld: "2232",
+        medicareWages: "36000", medicareWithheld: "522" };
+      const current = { ...base, w2 };
+      const { noOtherTaxDeductionsCreditsOrPaymentsConfirmed: _, ...originals } = workpaper(current, true);
+      const cutoff = `${year + 1}-04-14`;
+      const asOf = `${year + 1}-04-15`;
+      const saverCredit = { sourceReference: "Annual retirement and distribution records", notFullTimeStudentConfirmed: true,
+        noOtherRetirementOrAbleContributionsConfirmed: true, noAgiRestorationsConfirmed: true,
+        noCountableRecentDistributionsConfirmed: true, ordinaryUnextendedDueDateConfirmed: true,
+        distributionRecordsFrom: `${year - 2}-01-01`, distributionRecordsThrough: cutoff };
+      const traditional401k = { plan: "traditional-non-simple-401k", planSourceReference: "Plan annual statement",
+        totalElectiveDeferrals: "1000", onlyPlanConfirmed: true, noExcessOrCorrectiveDistributionsConfirmed: true };
+      const work = { ...originals, traditional401k, noOtherItemsExceptSaverCreditConfirmed: true, saverCredit };
+      const { form1040, schedule3, form8880 } = calculateOrdinaryW2Form1040WithSaverCredit(current, work, asOf);
+      expect(form8880.line12.toFixed()).toBe("100");
+      expect(schedule3.lines).toEqual({ "4": "100", "8": "100" });
+      expect(form1040.lines).toMatchObject({ "1a": "35000", "20": "100", "21": "100", "22": year === 2025 ? "1975" : "1923",
+        "25a": "2000", "34": year === 2025 ? "25" : "77", "35a": year === 2025 ? "25" : "77" });
+      expect(form1040.lines["37"]).toBeUndefined();
+      const capped = { ...current, w2: { ...w2, box12CodeD: "2200.50" } };
+      const withCap = calculateOrdinaryW2Form1040WithSaverCredit(capped, { ...work,
+        canonicalInputSha256: digestOrdinaryW2Form1040Sources(capped),
+        originalW2: { ...work.originalW2, record: capped.w2 },
+        traditional401k: { ...traditional401k, totalElectiveDeferrals: "2200.50" },
+      }, asOf);
+      expect(withCap.form8880.line6a.toFixed()).toBe("2000");
+      expect(withCap.form1040.lines["20"]).toBe("200");
+      expect(() => calculateOrdinaryW2Form1040WithSaverCredit(capped, work, asOf)).toThrow();
+      expect(() => calculateOrdinaryW2Form1040(current, work, asOf)).toThrow();
+      expect(() => calculateOrdinaryW2Form1040WithSaverCredit(current, work, `${year + 1}-04-13`)).toThrow();
+      for (const changes of [{ noAgiRestorationsConfirmed: false }, { notFullTimeStudentConfirmed: false },
+        { noCountableRecentDistributionsConfirmed: false }, { ordinaryUnextendedDueDateConfirmed: false },
+        { distributionRecordsFrom: `${year - 1}-01-01` }, { distributionRecordsThrough: `${year + 1}-04-13` }]) {
+        expect(() => calculateOrdinaryW2Form1040WithSaverCredit(current, { ...work, saverCredit: { ...saverCredit, ...changes } }, asOf)).toThrow();
+      }
+    }
+  });
   it("retains box 1 wages for a confirmed traditional 401(k) deferral", () => {
     for (const year of [2025, 2026] as const) {
       const base = sources(year, "4400");
