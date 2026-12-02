@@ -6,7 +6,8 @@ import { parseGuidedCurrency } from "./guided-currency";
 export interface GuidedHomeownerEvidence {
   borrowerName?: string; borrowerTinLast4?: string; propertyAddress?: string; propertyTaxRecordReference?: string;
   taxingAuthority?: string; paidDate?: string; paidAmount?: string;
-  eligiblePropertyTaxConfirmed?: boolean | null; onlyHomeownerItemsConfirmed?: boolean | null;
+  soleOwnerAndAssessmentConfirmed?: boolean | null; paidFromOwnFundsConfirmed?: boolean | null;
+  allPayrollWithholdingReconciled?: boolean | null; eligiblePropertyTaxConfirmed?: boolean | null; onlyHomeownerItemsConfirmed?: boolean | null;
 }
 export function hasGuidedHomeowner(state: GuidedFlowState) {
   const details = state.sectionData.deductions;
@@ -25,6 +26,9 @@ export function readGuidedHomeowner(state: GuidedFlowState, proof: GuidedHomeown
       Object.entries(input.scheduleA ?? {}).some(([key, value]) => key !== "realEstateTaxes" &&
         (typeof value !== "string" || !/^0+(?:\.0+)?$/u.test(value)))) {
     throw new Error("Check the original W-2 state taxes, one Form 1098 and the completed annual loan worksheet.");
+  }
+  if (!proof?.soleOwnerAndAssessmentConfirmed || !proof.paidFromOwnFundsConfirmed || !proof.allPayrollWithholdingReconciled) {
+    throw new Error("Confirm sole ownership and assessment, payment with your own funds, and all W-2 payroll withholding before preparing Schedule A.");
   }
   const directPropertyTax = parseGuidedCurrency(details.realEstateTaxes).toFixed();
   return { records: HomeownerRecords.parse({ statement:input.form1098[0], worksheet:input.mortgageInterestWorksheet, directPropertyTax }),

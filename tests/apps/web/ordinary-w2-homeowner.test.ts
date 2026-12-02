@@ -19,7 +19,8 @@ function homeowner(year: 2025 | 2026) {
   const draft={...ordinaryW2PaperFacts(year),ordinaryReturnConfirmed:null,homeowner:{
     borrowerName:"Jordan A Example",borrowerTinLast4:"3333",propertyAddress:completeMortgageSource.propertyAddress,
     propertyTaxRecordReference:"County current tax receipt",taxingAuthority:"Franklin County",paidDate:year+"-09-10",paidAmount:"6100",
-    eligiblePropertyTaxConfirmed:true,onlyHomeownerItemsConfirmed:true,
+    eligiblePropertyTaxConfirmed:true,onlyHomeownerItemsConfirmed:true,soleOwnerAndAssessmentConfirmed:true,
+    paidFromOwnFundsConfirmed:true,allPayrollWithholdingReconciled:true,
   }};
   return {state,draft};
 }
@@ -87,4 +88,26 @@ it("requires itemizing to beat the annual standard and rechecks the saved paymen
   statement.propertyTaxPaid = "6100";
   statement.mortgageInterest = statement.interestPaidByReturnAmount = deductions.mortgageInterest = "7000";
   expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, draft)).toThrow(/standard deduction/iu);
+});
+
+it("requires fresh ownership, assessment, payment and payroll facts on a saved homeowner return", () => {
+  const { state, draft } = homeowner(2025);
+  const proof = { ...draft.homeowner };
+  for (const key of ["soleOwnerAndAssessmentConfirmed", "paidFromOwnFundsConfirmed", "allPayrollWithholdingReconciled"] as const) {
+    delete (proof as Record<string, unknown>)[key];
+  }
+  const legacy = { ...draft, homeowner: proof };
+  // This exact synthetic interview had a valid source digest before these three questions existed.
+  state.federalOrdinaryPaperDraft = { ...legacy, confirmation: "dffdc98618bfc01dbdce31ffefde5332cca7bd1f37cfb081c84e8850f1f529d7" };
+  const reopened = parseGuidedFlowState(JSON.stringify(state))!;
+  expect(prepareGuidedFederalHomeownerReturn(reopened)).toBeNull();
+  expect(() => confirmGuidedFederalOrdinaryPaperDraft(reopened, legacy)).toThrow(/sole ownership/i);
+  for (const key of ["soleOwnerAndAssessmentConfirmed", "paidFromOwnFundsConfirmed", "allPayrollWithholdingReconciled"] as const) {
+    for (const answer of [false, null, undefined]) {
+      const incomplete = { ...draft, homeowner: { ...draft.homeowner, [key]: answer } };
+      expect(() => confirmGuidedFederalOrdinaryPaperDraft(reopened, incomplete)).toThrow(/sole ownership/i);
+    }
+  }
+  reopened.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(reopened, draft);
+  expect(prepareGuidedFederalHomeownerReturn(parseGuidedFlowState(JSON.stringify(reopened))!)).toBeTruthy();
 });

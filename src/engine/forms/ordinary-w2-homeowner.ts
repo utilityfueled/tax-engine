@@ -17,7 +17,8 @@ export const HomeownerRecords = z.strictObject({
 export const HomeownerEvidence = z.strictObject({
   borrowerName: reference, borrowerTinLast4: z.string().regex(/^\d{4}$/u), propertyAddress: reference,
   propertyTaxRecordReference: reference, taxingAuthority: reference, paidDate: z.iso.date(), paidAmount: amount,
-  eligiblePropertyTaxConfirmed: z.literal(true), onlyHomeownerItemsConfirmed: z.literal(true),
+  soleOwnerAndAssessmentConfirmed: z.literal(true), paidFromOwnFundsConfirmed: z.literal(true),
+  allPayrollWithholdingReconciled: z.literal(true), eligiblePropertyTaxConfirmed: z.literal(true), onlyHomeownerItemsConfirmed: z.literal(true),
 });
 export function calculateOrdinaryHomeowner(taxpayer: Taxpayer, w2: W2, records: z.output<typeof HomeownerRecords>,
   proof: z.output<typeof HomeownerEvidence>, wageReference: string, observedThrough: string) {
