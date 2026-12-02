@@ -50,6 +50,7 @@ export function calculateOhio2026PaWithholdingRefundSource(taxInput: TaxYearInpu
     fail('only a full-year Ohio resident is admitted; part-year moves need the mover method');
   const paRows = input.w2s.map((w2, index) => {
     if (!w2.stateLocalSources) fail('complete actual W-2 state rows required');
+    if (w2.stateLocalSources.localRows.length) fail('W-2 local rows (for example Philadelphia wage tax) are neither Ohio withholding nor an IT RC credit; local tax needs its separate local method');
     const rows = calculateW2StateLocalSources(input, index, w2.stateLocalSources).stateRows.filter(row => row.state === 'PA');
     return { withheld: rows.reduce((sum, row) => sum.plus(row.withheld), new Decimal(0)), wages: rows.reduce((sum, row) => sum.plus(row.wages), new Decimal(0)) };
   });

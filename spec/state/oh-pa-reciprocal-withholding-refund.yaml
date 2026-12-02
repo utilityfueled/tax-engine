@@ -45,7 +45,9 @@ lines:
       half-up to whole dollars, with W-2 copy, Ohio return copy and
       reciprocal-residence statement references. Unknown or contradictory
       facts, part-year or nonresident Ohio owners, joint returns, and
-      combination with other credit or reciprocal methods reject.
+      combination with other credit or reciprocal methods reject. W-2 local
+      rows (for example Philadelphia wage tax) reject with a routing message;
+      see pa-oh-reciprocity-limits.yaml.
     testRef: "tests/engine/state/oh-pa-reciprocal-withholding-refund.test.ts::rejects incomplete or contradictory PA refund proof"
   - line: "control-2025"
     description: "The 2025 control counts only Ohio rows"
