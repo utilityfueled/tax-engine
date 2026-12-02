@@ -13035,6 +13035,49 @@
       ]
     },
     {
+      "key": "federal/ordinary-head-household-refundable-child",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-prior/p596--2025.pdf",
+      "specPath": "spec/federal/ordinary-head-household-refundable-child.yaml",
+      "enginePath": "src/engine/forms/ordinary-refundable-child.ts",
+      "packetPath": "src/pdf/ordinary-family-schedule-8812.ts",
+      "implementationTestRefs": [
+        "tests/engine/forms/head-household-child.test.ts::reconciles one child's earned income and additional child tax credits"
+      ],
+      "implementationNote": "Connects the one-child EIC and additional child credit to Schedule EIC, Schedule 8812 and Form 1040.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-refundable-child",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": null,
+      "specPath": null,
+      "enginePath": "src/engine/forms/ordinary-refundable-child.ts",
+      "packetPath": null,
+      "specExists": false,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": false,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing spec coverage",
+        "Missing packet generation or inclusion rule",
+        "Missing complete spec-linked regression coverage",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/ordinary-w2-alternative-minimum-tax-check",
       "jurisdiction": "federal",
       "taxYear": 2026,
@@ -13076,6 +13119,50 @@
       "efileBusinessRuleCoverageExists": false,
       "status": "partial",
       "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-w2-health-coverage",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/instructions/iw2w3",
+      "specPath": "spec/federal/ordinary-w2-health-coverage.yaml",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/guided-interview/w2-code-dd.test.ts::keeps the reported DD amount across reopening without changing federal lines",
+        "tests/guided-interview/w2-code-dd.test.ts::holds duplicate wages and other unqualified Box 12 codes when DD is present"
+      ],
+      "implementationNote": "Retains the reported Code DD amount and original Copy B while keeping the employer coverage cost out of taxable wages.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-w2-minimum-tax",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": null,
+      "specPath": null,
+      "enginePath": "src/engine/forms/ordinary-w2-minimum-tax.ts",
+      "packetPath": null,
+      "specExists": false,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": false,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing spec coverage",
+        "Missing packet generation or inclusion rule",
+        "Missing complete spec-linked regression coverage",
         "Missing e-file and business-rule validation coverage"
       ]
     },
@@ -13214,6 +13301,48 @@
       "efileBusinessRuleCoverageExists": false,
       "status": "partial",
       "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-w2-schedule-1a",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": null,
+      "specPath": null,
+      "enginePath": "src/engine/forms/ordinary-w2-schedule-1a.ts",
+      "packetPath": null,
+      "specExists": false,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": false,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing spec coverage",
+        "Missing packet generation or inclusion rule",
+        "Missing complete spec-linked regression coverage",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-w2-senior",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": null,
+      "specPath": null,
+      "enginePath": "src/engine/forms/ordinary-w2-senior.ts",
+      "packetPath": null,
+      "specExists": false,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": false,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing spec coverage",
+        "Missing packet generation or inclusion rule",
+        "Missing complete spec-linked regression coverage",
         "Missing e-file and business-rule validation coverage"
       ]
     },
