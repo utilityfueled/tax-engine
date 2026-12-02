@@ -51,6 +51,6 @@ lines:
       Use the printed section for single, married filing jointly or qualifying surviving spouse, married filing
       separately, or head of household. Multiply whole-dollar taxable income by column (b), then subtract the
       dollar-and-cent amount in column (d) before rounding the tax. Test the endpoints, neighboring dollars,
-      and interior of each band against both IRS products. Use 2025 final and 2026 provisional coefficients.
-    irsRef: "https://www.irs.gov/instructions/i1040gi; https://www.irs.gov/pub/irs-dft/p1040--dft.pdf"
+      and interior of each band against both IRS products. The final 2025 and 2026 publications give the verified coefficients. Final 2026 instructions still require separate comparison.
+    irsRef: "https://www.irs.gov/instructions/i1040gi; https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=14"
     testRef: "tests/utils/federal-tax-table.test.ts::matches each printed computation worksheet band for all five filing statuses"

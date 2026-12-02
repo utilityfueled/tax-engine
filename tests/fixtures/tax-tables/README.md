@@ -36,4 +36,6 @@ is inclusive. Section B also applies to qualifying surviving spouses.
 | 2026 draft, retrieved December 2 | [85](https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=85) | [15–16](https://www.irs.gov/pub/irs-dft/p1040--dft.pdf#page=15) |
 
 The two PDFs agreed on all 20 bands in 2025 and all 21 in the 2026 draft.
-Final 2026 filing review requires checking the final annual PDFs.
+Final 2026 Publication 1040, printed pages 14–15, also matches all 21 bands,
+including the exact cents to subtract. The final annual Form 1040 instructions
+remain outstanding.
