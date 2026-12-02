@@ -281,13 +281,11 @@ export function parseApplicationTaskOutput(task: AiTask, payload: unknown, conte
     const text = "answer" in value ? value.answer : value.summary;
     if (task === "tax-explanation") validateWorkspaceDocumentCounts(text, context.workspaceNumericFacts ?? { taxYear: tax?.taxYear ?? null }, true);
     if (task !== "tax-explanation" || !tax || !validateForm1040AuditProse(text, tax, value.sourceIds)) {
-      for (const amount of text.match(/(?:\$|USD\s*)[-+]?\d[\d,]*(?:\.\d+)?/g) ?? []) {
-        const amountValue = amount.replace(/USD|\$|,|\s/g, "");
-        if (!tax?.auditEntries.some(item => new Money(item.value).eq(amountValue))) throw new Error("Unverified monetary claim.");
-      }
-      const allowedNumbers = [String(tax?.taxYear), ...(tax?.auditEntries.map(item => item.value) ?? []),
+      const auditEntries = tax?.auditEntries.filter(entry => value.sourceIds.includes(entry.id)) ?? [];
+      const numericProse = withoutVerifiedSummaryAmounts(text, auditEntries.map(entry => new Money(entry.value)));
+      const allowedNumbers = [String(tax?.taxYear), ...auditEntries.map(item => item.value),
         ...("facts" in value ? value.facts.flatMap(fact => fact.kind === "money" && fact.value !== null ? [fact.value] : []) : [])];
-      for (const token of text.match(/(?<![\w])[-+]?\d[\d,]*(?:\.\d+)?/g) ?? []) {
+      for (const token of numericProse.match(/(?<![\w])[-+]?\d[\d,]*(?:\.\d+)?/g) ?? []) {
         if (!allowedNumbers.some(number => numeric.test(number) && new Money(number).eq(token.replaceAll(",", "")))) throw new Error("Unverified numeric audit claim.");
       }
     }

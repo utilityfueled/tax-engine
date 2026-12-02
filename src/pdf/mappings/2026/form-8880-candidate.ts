@@ -1,5 +1,6 @@
 /** Final annual Form 8880 source. See spec/federal/form-8880-2026-template.yaml. */
 import { createHash } from "node:crypto";
+import { FORM_8880_FIELDS, FORM_8880_WORKSHEET_FIELDS } from "../saver-credit-fields.js";
 import type Decimal from "decimal.js";
 import type { PDFDocument } from "pdf-lib";
 import { calculateFederalTax } from "@/engine/federal.js";
@@ -42,31 +43,7 @@ export const FORM_8880_2026_CANDIDATE = Object.freeze({
     ]),
   }),
   // Line 9 is a fractional digit after the preprinted x 0.; retain native MaxLen 1.
-  fields: Object.freeze({
-    name: "topmostSubform[0].Page1[0].f1_1[0]",
-    ssn: "topmostSubform[0].Page1[0].f1_2[0]",
-    line1a: "topmostSubform[0].Page1[0].Table_Ln1-6[0].BodyRow1[0].f1_3[0]",
-    line1b: "topmostSubform[0].Page1[0].Table_Ln1-6[0].BodyRow1[0].f1_4[0]",
-    line2a: "topmostSubform[0].Page1[0].Table_Ln1-6[0].BodyRow2[0].f1_5[0]",
-    line2b: "topmostSubform[0].Page1[0].Table_Ln1-6[0].BodyRow2[0].f1_6[0]",
-    line3a: "topmostSubform[0].Page1[0].Table_Ln1-6[0].BodyRow3[0].f1_7[0]",
-    line3b: "topmostSubform[0].Page1[0].Table_Ln1-6[0].BodyRow3[0].f1_8[0]",
-    line4a: "topmostSubform[0].Page1[0].Table_Ln1-6[0].BodyRow4[0].f1_9[0]",
-    line4b: "topmostSubform[0].Page1[0].Table_Ln1-6[0].BodyRow4[0].f1_10[0]",
-    line5a: "topmostSubform[0].Page1[0].Table_Ln1-6[0].BodyRow5[0].f1_11[0]",
-    line5b: "topmostSubform[0].Page1[0].Table_Ln1-6[0].BodyRow5[0].f1_12[0]",
-    line6a: "topmostSubform[0].Page1[0].Table_Ln1-6[0].BodyRow6[0].f1_13[0]",
-    line6b: "topmostSubform[0].Page1[0].Table_Ln1-6[0].BodyRow6[0].f1_14[0]",
-    line7: "topmostSubform[0].Page1[0].f1_15[0]",
-    line8: "topmostSubform[0].Page1[0].f1_16[0]",
-    line9: "topmostSubform[0].Page1[0].f1_17[0]",
-    line10: "topmostSubform[0].Page1[0].f1_18[0]",
-    line11: "topmostSubform[0].Page1[0].f1_19[0]",
-    line12: "topmostSubform[0].Page1[0].f1_20[0]",
-    worksheet1: "topmostSubform[0].Page2[0].Col2[0].Pg2Worksheet[0].f2_1[0]",
-    worksheet2: "topmostSubform[0].Page2[0].Col2[0].Pg2Worksheet[0].f2_2[0]",
-    worksheet3: "topmostSubform[0].Page2[0].Col2[0].Pg2Worksheet[0].f2_3[0]",
-  }),
+  fields: Object.freeze({ ...FORM_8880_FIELDS, ...FORM_8880_WORKSHEET_FIELDS }),
 });
 
 interface OrdinaryWageSource {

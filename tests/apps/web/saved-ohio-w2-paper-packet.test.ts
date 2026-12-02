@@ -13,10 +13,11 @@ it("prints the Ohio refund from a reopened interview with separate physical Copy
   const reopened = required(parseGuidedFlowState(JSON.stringify(state)));
   const workspace = createWorkspaceRecord("ohio-reopened");
   workspace.returnSummary.targetTaxYear = 2025;
-  const args = { state: reopened, workspace, cacheWorkspaceId: null, template: await readFile("forms/blank/2025/oh-it1040-bundle.pdf"),
+  const args = { state: reopened, workspace, observedThrough: "2026-04-01", cacheWorkspaceId: null, template: await readFile("forms/blank/2025/oh-it1040-bundle.pdf"),
     paper: { firstName: "Jordan", middleInitial: "A", lastName: "Example", ssn: "111-22-3333", employerEin: "90-7000612",
       ohioEmployerID: "071004129", wages: "35000.00", federalWithheld: "2000.00", stateWages: "35000.00", stateWithheld: "600.00",
       street: "PO Box 761", apartment: "", city: "Columbus", state: "OH", zip: "43216", telephone: "6145550174", confirmed: true } };
+  await expect(prepareSavedOhioW2PaperPacket({ ...args, observedThrough: "2026-12-02" })).rejects.toThrow(/filing date/i);
   const result = await prepareSavedOhioW2PaperPacket(args);
   expect(result.refund).toBe("78");
   const pages = await printedRows(result.packet, [1, 2, 3, 4]);
@@ -24,6 +25,11 @@ it("prints the Ohio refund from a reopened interview with separate physical Copy
   expect(pages[0].map(item => item.str).join("")).toContain("JORDAN");
   expect(JSON.stringify(reopened)).not.toContain("PO Box 761");
   expect(JSON.stringify(reopened)).not.toContain("6145550174");
+  const december = "2026-12-02";
+  const late = required(parseGuidedFlowState(JSON.stringify(ohioPrivateW2Guided({ asOfDate: december, expectedDate: december }))));
+  const latePacket = await prepareSavedOhioW2PaperPacket({ ...args, state: late, observedThrough: december });
+  expect(latePacket.refund).toBe("78");
+  expect((await printedRows(latePacket.packet, [2]))[0].some(item => item.str === "78")).toBe(true);
   delete reopened.sectionData["state-return"]?.ohioReturnHeaderSources;
   await expect(prepareSavedOhioW2PaperPacket(args)).rejects.toThrow(/Ohio|source/iu);
 });

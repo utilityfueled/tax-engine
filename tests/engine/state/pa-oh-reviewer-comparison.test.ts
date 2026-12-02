@@ -65,6 +65,7 @@ describe('Reviewer taxpayers 1, 2, 3 and 5: 401(k) deferrals are outside the adm
     // Ohio lane: the 2025 reciprocal packet does not parse with a 401(k) original; the message is generic (reported as a gap).
     expect(() => ohio2025(t1.input)).toThrow(/Ohio actual residency sources: complete actual owner facts are required/);
     const pa = paResidentFromOriginals(federalOriginals(t1.input), { remainingTax: '2217', otherState: 'ohio_reciprocal_refund' });
-    expect(() => calculatePAOrdinaryReturn(pa.input, pa.facts, pa.sources)).toThrow(/nonordinary PA\/federal wage adjustment requires its actual source method/);
+    // PA admits code D only when Box 5 equals Box 1 plus the deferral (PA lane 1a2631b6); this fixture leaves Box 5 at Box 1.
+    expect(() => calculatePAOrdinaryReturn(pa.input, pa.facts, pa.sources)).toThrow(/elective deferrals require Box 5 Medicare wages equal to Box 1 plus the Box 12 deferrals/);
   });
 });

@@ -10,10 +10,11 @@ import { buildGuidedOhioOverlay, buildGuidedStateOriginals } from "./guided-stat
 import { workspaceMatchesOrdinaryW2Original } from "./ordinary-w2-workspace-original";
 import { getCachedWorkspaceDocumentFile } from "./workspace-document-file-cache";
 import { d } from "@/utils/decimal.js";
+import { currentLocalCivilDate } from "@/utils/civil-date.js";
 
 export async function prepareSavedOhioW2PaperPacket(args: {
   state: GuidedFlowState; workspace: ReturnWorkspaceRecord; cacheWorkspaceId: string | null;
-  paper: OhioW2PaperDetails; template: Uint8Array;
+  paper: OhioW2PaperDetails; template: Uint8Array; observedThrough?: string;
 }) {
   const { state, workspace } = args;
   const sources = readGuidedFederalOrdinaryPaperSources(state);
@@ -23,6 +24,11 @@ export async function prepareSavedOhioW2PaperPacket(args: {
   const draft = buildTaxInputFromGuidedData(state);
   if (!draft) throw new Error("Complete the W-2, taxpayer and Ohio state sections before preparing the state return.");
   const input = buildGuidedStateOriginals(TaxYearInputSchema.parse(draft), state);
+  const observed = args.observedThrough ?? currentLocalCivilDate();
+  const timing = input.ohioPayments?.currentTiming;
+  if (timing?.kind !== "expected" || timing.asOfDate !== observed || timing.expectedDate < observed) {
+    throw new Error("In State Return, confirm the Ohio account through today and your actual planned filing date.");
+  }
   // This cohort has only wages. Check the saved state ledger against its primary
   // records and hold any additional withholding, allocation or other overlay.
   if (Object.keys(buildGuidedOhioOverlay(input, state, d(0))).length) {

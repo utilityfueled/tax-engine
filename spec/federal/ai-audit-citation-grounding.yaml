@@ -1,0 +1,16 @@
+form: "Annual tax explanation citations and student-loan source links"
+taxYear: 2026
+reference: "2025 and 2026 official Form 1040 annual layouts in forms/blank; repository Form 2441, Form 8960, Schedule D and Publication 970 student loan rules"
+lines:
+  - line: "Annual printed audit references"
+    description: "Bind substantive references to the cited year, form, line and signed value"
+    formula: "2026 gross income less adjustments is 1040 line 11a. On the 2025 deduction fixture, AGI is printed on 11a and carries to 11b and the single standard deduction is on 12e. A Form 2441, Form 8960 or Schedule D line may be mentioned only with that form's matching cited audit record. Bare line references retain their Form 1040 interpretation."
+    testRef: "tests/engine/ai-annual-audit-citations.test.ts::binds the printed annual form and line to the actual cited amount"
+  - line: "Signed audit prose"
+    description: "Equivalent dollar signs and accounting notation"
+    formula: "Accept negative signs before or after a currency marker and parenthesized accounting amounts when their signed value equals a cited audit amount. Reject wrong amounts, uncited amounts and conflicting signs."
+    testRef: "tests/engine/ai-annual-audit-citations.test.ts::preserves the sign in every supported tax explanation currency notation"
+  - line: "529 student-loan crosswalk"
+    description: "Supply the original owner in both synthetic source records"
+    formula: "Source and worksheet identify the same primary owner, loan, borrower and expense. Only 20 of tax-free earnings overlap 100 of interest paid."
+    testRef: "tests/engine/ai-annual-audit-citations.test.ts::identifies the primary owner of the linked 529 earnings and paid interest"

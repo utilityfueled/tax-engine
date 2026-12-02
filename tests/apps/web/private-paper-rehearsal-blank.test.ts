@@ -18,6 +18,21 @@ describe("private paper blank delivery", () => {
       .toBe("3d31c226df0d189ced80e039d01cf0f8820c1019681a0f0ca6264de277b7e982");
   });
 
+  it.each([
+    [2025, "f1040s3", "008cfd3fe3ebd0860452069b90fd0a3d53dda6dd8a5d870278370aa899a63f82"],
+    [2025, "f8880", "ba2b28770bc82d318ab0b884e56a572771030ce1a3ec80d85bafd2eea3a2778e"],
+    [2026, "f1040s3", "86c6d0c15c80a287c61cbc01fa9c15690aaa4bec6f4d5a918eef2c3b1703f92c"],
+    [2026, "f8880", "a85be44f0743eb3c4df9cb7523b452553275fc6725e6cf9ad28b63c7354a4802"],
+  ])("delivers the private %s %s credit attachment", async (year, form, digest) => {
+    const query = `year=${year}&form=${form}`;
+    vi.mocked(privatePaperRehearsalEnabled).mockResolvedValue(false);
+    expect((await GET(request(query))).status).toBe(404);
+    vi.mocked(privatePaperRehearsalEnabled).mockResolvedValue(true);
+    const response = await GET(request(query));
+    expect(response.status).toBe(200);
+    expect(createHash("sha256").update(new Uint8Array(await response.arrayBuffer())).digest("hex")).toBe(digest);
+  });
+
   it("delivers the final Ohio bundle only in the private 2025 rehearsal", async () => {
     const query = "year=2025&form=oh-it1040-bundle";
     vi.mocked(privatePaperRehearsalEnabled).mockResolvedValue(false);

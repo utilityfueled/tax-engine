@@ -591,6 +591,7 @@ export interface WorkspaceStructuredFactMachineValueW2Summary {
   state?: string;
   stateTaxReporting?: "none" | "single" | "multiple";
   box10DependentCareBenefits?: string;
+  box12CodeDD?: string;
   box12CodeW?: string;
   accountHolder?: "primary" | "spouse";
 }

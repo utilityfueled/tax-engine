@@ -39,8 +39,8 @@ A full-year Ohio wage earner with a timely original 2025 refund return can
 download the identified IT 1040 and Schedule W from a reopened local interview.
 They show $522 tax, $600 withheld and a $78 refund by mail. The taxpayer
 attaches the employer’s state Copy 2. The April 1 control exercised the complete blank interview for an expected
-April 15 filing, including its four printed pages. A late original refund is
-a separate verification.
+April 15 filing, including its four printed pages. The December 2 withholding-only original also
+printed all four pages with the same $78 refund after reopen.
 
 On the optimized self-host, a single taxpayer with two employers can confirm
 both original W-2s, save, reopen and download both unchanged copies and their
@@ -52,7 +52,63 @@ A joint household with two wages and no dependents reopened both original
 W-2s and its identified return. With $70,000 of wages and $4,000 withheld,
 the printed 2025 tax is $4,146 and the balance is $146. Provisional 2026 tax
 is $4,043 and the balance is $43. The [checkpoint](upgrade-2026-checkpoint.json)
-records commits and receipt locations.
+records commits and receipt locations. Restoring an encrypted backup in a
+fresh browser reproduced both spouses, both original W-2s and each balance.
+
+| Other self-host returns verified after reopen | 2025 final form | 2026 provisional form |
+| --- | --- | --- |
+| W-2 and $2,500 government unemployment, $2,250 total withheld | Schedule 1 and 1040, $2,375 tax, $125 due | $2,323 tax, $73 due |
+| Married joint, $70,000 wages, one qualifying child, $4,000 withheld | Schedule 8812 and 1040, $2,200 credit, $1,946 tax, $2,054 refund | $2,200 credit, $1,843 tax, $2,157 refund |
+
+The head-of-household wage earner with one qualifying child and the married
+couple with two qualifying children also reopened their identified Form 1040
+and Schedule 8812. Their 2025 refunds were $975 and $1,854 respectively.
+
+For a single worker with $55,000 taxable wages and $3,000 deferred to a
+traditional 401(k), the reopened 2025 return shows $4,475 tax and $75 due.
+At $35,000 wages and $1,000 deferred, an eligible worker’s actual Schedule 3
+and Form 8880 show a $100 credit. Form 1040 shows a $25 refund. On December 2
+the corresponding 2026 credit is held for the distribution period. A simulated
+April 15, 2027 run produced a provisional $77 refund.
+
+A single senior with $35,000 of wages and $2,000 withheld reopened the
+optimized self-host and printed Form 1040 and Schedule 1-A. The 2025 return
+showed $1,128 tax and an $872 refund. The 2026 control showed provisional
+tax of $1,088 and a $912 refund. Separately, a taxpayer holding a paper Copy B
+typed the W-2 into a blank desktop or mobile interview, saved, reopened and
+printed the 1040 with the paper attachment instruction. The desktop 2025
+control showed $75 due. The mobile 2026 control with $2,500 withheld showed
+a provisional $477 refund. Both checks used `f2e706c85`.
+
+The packaged Linux/ARM64 app at `a207ee459` reproduced the manual W-2,
+higher-wage, overtime and senior returns for both years. Both manually entered
+returns printed again after encrypted recovery in fresh browser profiles.
+A head of household with one child, $30,000 in wages and $1,000 withheld
+also completed the optimized self-host interview. The 2025 Form 1040,
+Schedule EIC and Schedule 8812 showed a $5,823 refund including $3,261 EIC
+and $1,562 additional child tax credit. The 2026 control showed a provisional
+$6,059 refund. That case also awaits final Schedule 3-A. See `4b7c2042c`.
+
+A worker with $55,000 in taxable wages including $3,000 of designated Roth
+401(k) contributions printed $75 due for 2025 and a provisional $23 due for
+2026. A separate $35,000 wage earner confirmed $8,123.45 of employer health
+coverage from their uploaded W-2. The informational amount stayed on the
+original and their 2025 Form 1040 showed $75 due. Both taxpayers reopened
+their saved returns and downloaded the original W-2. See `c65026289` and
+`a1351715f`.
+
+A claimable student earning $4,000 printed a $300 withholding refund even
+when the parent had yet to file. On packaged ARM64, the student, single
+parent, Roth contributor, worker with employer health coverage and mixed
+401(k) saver completed both years. The run verified 62 downloads on
+`a94f23716`, including every applicable schedule and the original W-2.
+
+A worker with $1,200 of student loan interest and $200 of excluded employer
+assistance printed a $1,000 adjustment and a $45 refund for 2025 ($97 for
+provisional 2026). Another worker with $2,000.49 in ordinary dividends,
+including $600 qualified, reopened Schedule B, Form 1040 and the dividends
+worksheet. The 2025 form showed $243 due, and the provisional 2026 form
+showed $191 due. See `80bd81232` and `db86fa7f0`.
 
 [Claude’s overnight assignment](upgrade-2026-claude-overnight.md) covers the remaining PA and Ohio returns, including local taxes, school districts and cross-state households. Codex owns the first full-year wage controls, federal returns and shared release work, and will review and merge Claude’s completed [PR #14](https://github.com/utilityfueled/tax-engine/pull/14).
 
@@ -62,12 +118,12 @@ evidence by key when a particular package needs investigation.
 
 ```sh
 git status --short --branch --untracked-files=no
-jq '.resume | {application: .latestScopedApplicationCommit, verification: (.currentLocalReleaseCheck | {source, status, path}), latestCombinedLocalEvidenceKey, remaining}' docs/upgrade-2026-checkpoint.json
+jq '{source: .resume.latestScopedApplicationCommit, release: .resume.currentLocalReleaseCheck.source, next: .activeContinuation.dec02CommonPaperReturns.next}' docs/upgrade-2026-checkpoint.json
 ```
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | On `8f178b398`, unit and coverage each passed 32,553 tests with 96 skips. Branch coverage was 89.18%. Both registry audits reported zero findings (550 full and 457 production dependencies). Final public Linux x86-64 CI and runtime advisory dispositions remain open. |
+| Baseline and advisories | On `020dcb4c1`, Mac unit and coverage each passed 32,763 tests with 96 expected skips. Branch coverage was 88.94%. Both package audits had zero findings, both PostgreSQL ledgers passed 44 cases, and all 664 Chromium cases reconciled. GitHub-hosted Linux jobs were queued with no runner assigned. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Final Schedule H instructions match the draft used to build the private candidate. The paired Form 8815 and Schedule B also have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | The five-model development comparison reached 48 dispatches after Google funding. Four profiles returned 42 answers in total, at $0.06645250 in metered cost including probes. The high-effort Google probe and one later baseline request returned HTTP errors. The 160 development and 80 held-out cases still require independent decisions. |

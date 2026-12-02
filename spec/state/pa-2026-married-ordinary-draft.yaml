@@ -1,0 +1,70 @@
+form: "PA-2026-Married-Ordinary-Draft"
+fullName: "State-only 2026 PA-40 joint (J) draft for a full-year resident married household with Schedule SP"
+taxYear: 2026
+reference: "https://www.palegis.us/statutes/unconsolidated/law-information/view-statute?txtType=PDF&SessYr=1971&SessInd=0&ActNum=0002."
+reviewStatus: "Provisional, non-filing state-only draft; the 2026 PA-40, PA-40 IN and Schedule SP are unpublished as of 2026-12-02"
+notes: |
+  Authority relied on, settled law only:
+  - Rate: Tax Reform Code of 1971 section 302(a), compiled PDF page 118, "at the rate of
+    three and seven hundredths per cent" (no sunset); PA DoR "Personal Income Tax Rates"
+    page "2004 - Present 3.07%"; REV-413 (I) IN 04-25 (headed 2026) page 1,
+    "multiplying ... by 3.07 percent (0.0307)".
+  - Schedule SP: TRC section 304(d)(1), compiled PDF page 127, "thirteen thousand dollars
+    ($13,000) or less" for the joint poverty income of a married claimant, "with an
+    additional income allowance of nine thousand five hundred dollars ($9,500) for each
+    dependent"; 304(d)(2), PDF page 128, "Ninety per cent if not in excess of two hundred
+    fifty dollars ($250)" down to "Ten per cent if not in excess of two thousand two
+    hundred fifty dollars ($2,250)". Dollar amounts are fixed in the statute, not indexed.
+  - Eligibility income line 1: 2025 PA-40 SP (PA-40 SP 04-25) line 1, "PA taxable income
+    from Line 9 of your PA-40" (provisional 2026 layout).
+  - WPTC: Act 45 of 2025, section 1603-W.2(c), page 26, "equal to 10% of the Federal
+    earned income tax credit received by the taxpayer for the same taxable year". The
+    federal 2026 EIC is not calculated here, so the credit is held, not computed.
+  - Rounding: PA-40 IN 04-25 page 4, "Eliminate any amount less than $0.50 and increase any
+    amount that is $0.50 or more to the next highest dollar" (provisional for 2026).
+  The full-federal married entrypoint keeps its 2026 denial. readiness.filingEligible stays
+  false and final-2026-forms-unqualified is kept. No export or filing path is opened.
+lines:
+  - line: "joint-schedule-sp"
+    description: "Joint full-year resident household: PA-40 lines from both spouses' W-2s and Schedule SP Table 2 from statutory thresholds"
+    formula: |
+      Replay the 2025 married source method (two living cohabiting owners, full-year PA
+      domicile/abode/day/school facts, every W-2 with dated payroll, reviewed dependent
+      children, known-none other classes, local obligations) without any federal
+      calculation. Line 1a sums both spouses' exact Box 16 compensation and rounds once;
+      line 13 does the same for PA withholding; line 12 = round(line 11 x 0.0307).
+      SP line 1 = PA-40 line 9; line 11 adds the reviewed SP categories; Table 2 base =
+      13,000 + 9,500 x dependents; 100 percent at or below the base, then 10 points less
+      per further $250 step "not in excess of" the step, 0 above base + 2,250;
+      SP line 16 = round(line 14 x decimal). Two children: base 32,000.
+      Examples: 33,124.60 -> 33,125, tax 1,017, 50 percent, credit 509, overpayment 509;
+      34,250.50 -> 34,251, 0 percent, tax 1,052 less 1,051 withheld = 1 due;
+      34,250.49 -> 34,250, 10 percent, credit 105; 32,250 -> 90 percent, credit 891;
+      32,251 -> 80 percent, credit 792.
+    sources:
+      - "TRC 1971 section 304(d)(1)-(2), compiled PDF pages 127-128"
+      - "TRC 1971 section 302(a), compiled PDF page 118"
+      - "PA-40 SP 04-25 line 1 and Table 2, provisional 2026 layout"
+    testRef: "tests/engine/state/pa-2026-married-ordinary-draft.test.ts::PA2026 married joint draft applies statutory Schedule SP for the %s family"
+  - line: "wptc-held"
+    description: "The Working Pennsylvanians Tax Credit is held until the federal 2026 EIC is calculated"
+    formula: |
+      The credit equals 10 percent of the federal EIC (Act 45 of 2025 s.1603-W.2(c)). The
+      draft computes neither a federal return nor an EIC, and never reads the draft 2026
+      federal EIC table. Each return omits workingCredit and wptcProcessing; the draft
+      reports workingCredit status held and the blocker
+      working-pennsylvanians-tax-credit-held-pending-federal-2026-eic, plus
+      state-only-source-draft, full-federal-calculation-unavailable and
+      final-2026-forms-unqualified. The full-federal married entrypoint still rejects 2026.
+    testRef: "tests/engine/state/pa-2026-married-ordinary-draft.test.ts::PA2026 married joint draft holds the Working Pennsylvanians Tax Credit until the federal 2026 EIC is calculated"
+  - line: "scope-rejections"
+    description: "Unsupported married combinations reject explicitly"
+    formula: |
+      Reject separate PA returns (M), a federal status other than married filing jointly,
+      mixed or part-year residency (an out-of-state domicile or any residency packet),
+      unreviewed, unconfirmed or unknown dependent children, actual care (needs the federal
+      Form 2441 credit), estimated, extension or prior-year payment accounts, retained
+      business or other income originals, and any tax year other than 2026.
+    testRef: "tests/engine/state/pa-2026-married-ordinary-draft.test.ts::PA2026 married draft rejects %s"
+    testRefs:
+      - "tests/engine/state/pa-2026-married-ordinary-draft.test.ts::PA2026 married draft entrypoint rejects a 2025 household"
