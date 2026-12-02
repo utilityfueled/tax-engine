@@ -1963,6 +1963,49 @@
         "tests/guided-interview/guided-education-distributions.test.ts::holds future actual 2026 cash 529 expense payments after reopening a saved interview"
       ],
       "note": "The saved guide validates observed cash education receipts before forwarding source facts. Qualified human review and filing export remain open."
+    },
+    {
+      "key": "federal/form-1040-ordinary-w2-candidate",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::binds the original employee and exact canonical source without exposing private material",
+        "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::uses the final 2025 Single Tax Table amount and exact printed lines",
+        "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::projects 2026 on the final blank with provisional authority and closed public gates",
+        "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::calculates exact refund, even and amount owed across IRS cent boundaries"
+      ],
+      "note": "Unregistered single-wage calculation with a final 2025 control and provisional 2026 tax table."
+    },
+    {
+      "key": "federal/form-1040-ordinary-w2-educator-candidate",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "testRefs": [
+        "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::holds a changed, future, misbound or unsupported educator record",
+        "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::rounds the sum of exact receipts once and holds an itemized result",
+        "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::pairs Schedule 1 and Form 1040 for an actual K–12 teacher in both years"
+      ],
+      "note": "Paired Schedule 1 and Form 1040 calculation for a single W-2 teacher with qualified classroom supplies."
+    },
+    {
+      "key": "federal/guided-ordinary-w2-paper-sources",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "testRefs": [
+        "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::uses ordinary identity address and exact current Copy B amounts for both paper years",
+        "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::holds conflicting incomplete changed and unsupported originals",
+        "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::collects and restores private paper answers through the ordinary guided controls",
+        "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::keeps private paper facts in revision-scoped browser recovery and out of review and AI payloads"
+      ],
+      "note": "The guided adapter builds confirmed source and workpaper inputs for the single-W-2 calculator in browser storage."
+    },
+    {
+      "key": "federal/ordinary-w2-paper-1040",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/pdf/ordinary-w2-paper-1040.test.ts::prints the identified taxpayer and the complete wage-to-balance calculation on both official pages",
+        "tests/apps/web/ordinary-w2-filing-summary.test.tsx::reconciles the reopened return to the original W-2 before showing its tax and settlement"
+      ],
+      "note": "Complete two-page physical control with a separate original Copy B. Filing release remains unqualified."
     }
   ]
 }
