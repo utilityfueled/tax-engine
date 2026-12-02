@@ -31,7 +31,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "979a9b254",
+    "latestScopedApplicationCommit": "8ea950aab",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -40,11 +40,11 @@
     "latestSpecReferenceEvidenceKey": "activeContinuation.dec01SupplementalSpecReferences",
     "latestOhioTraditionalLevyEvidenceKey": "activeContinuation.dec01TraditionalSchoolGuidedLevy",
     "currentLocalReleaseCheck": {
-      "source": "020dcb4c1c4beaf11404e82dc87b127170d4209a",
-      "status": "Mac release passed on 020dcb4c1. Unit and coverage each passed 32,763 tests with 96 expected skips; branches 88.94%. Both isolated PostgreSQL ledgers passed 44/44, both registry audits had zero findings, and 664 Chromium cases reconciled including five expected skips. Types, inventories, build and lint passed. All 21 exit receipts are zero. The private scratch checkout was removed.",
-      "path": ".local/upgrade-evidence/dec01-release-verification/020dcb4c1c4beaf11404e82dc87b127170d4209a/frozen-app-checks",
+      "source": "98e606e83d8c53e05faed6e3ff85b7571e1148a9",
+      "status": "Mac release passed on 98e606e83. Unit and coverage each passed 32,783 tests with 96 expected skips. Branch coverage was 88.89%. Both independent PostgreSQL runs passed 44 checks. Both dependency audits found zero advisories. Chromium passed 659 of 664 cases with five expected skips. All 21 exit receipts are zero and scratch cleanup passed. This source predates the corrected 2026 deduction placement and homeowner work.",
+      "path": ".local/upgrade-evidence/dec01-release-verification/98e606e83d8c53e05faed6e3ff85b7571e1148a9/frozen-app-checks",
       "workers": 2,
-      "lastPassingCombinedEvidenceKey": "activeContinuation.dec02CommonPaperReturns.mac020d"
+      "lastPassingCombinedEvidenceKey": "activeContinuation.dec02CommonPaperReturns.mac98e6"
     },
     "latestExactBillingPostgresEvidenceKey": "activeContinuation.dec01FinalOrdinaryPostgres",
     "latestOhioEarnedSchoolGuidedDraftEvidenceKey": "activeContinuation.dec01OhioEarnedSchoolGuidedSettlement",
@@ -470,6 +470,9 @@
   },
   "activeContinuation": {
     "dec02CommonPaperReturns": {
+      "homeownerItemized": {"source": "8ea950aabbd3877a9f40a6e1ef8c7d9108d3144a", "releaseBindings": "219b7b97a302712dd5baa5bda7d12ee576753f9d", "proof": "Two self-host browser interviews, manual mortgage/loan worksheet and property tax sources, uploaded W-2. Twelve downloads including save/reopen. Both Forms 1040 and Schedules A checked physically. Four Copy Bs match originals.", "expected": "Wages 35000; interest 15000; W-2 state withholding 1075; property tax 6100; itemized 22175; taxable 12825; federal withholding 1000. Final 2025 tax 1301, due 301. Provisional 2026 tax 1291, due 291.", "open": "Protected hosted filing copy, independent filing review, final 2026 Schedule A and instructions, final 1040 instructions and tax table.", "receipt": ".local/upgrade-evidence/dec02-ordinary-homeowner/printed-homeowner-receipt.json"},
+      "claude1c20": {"source": "1c20e668361196b5971133f590de138936965581", "status": "Draft, author explicitly holding handoff. All seven prior regression scenarios and additional reciprocity control passed. Independent 136 focused tests and 319 school-district tests passed with overlap. Ohio part-year and nonresident still review-only.", "receipt": ".local/upgrade-evidence/dec02-pr14-1c20e668-independent/summary.json"},
+      "mac98e6": {"source": "98e606e83d8c53e05faed6e3ff85b7571e1148a9", "receipt": ".local/upgrade-evidence/dec01-release-verification/98e606e83d8c53e05faed6e3ff85b7571e1148a9/frozen-app-checks", "scope": "Verified Mac and PostgreSQL release checks. Actual corrected form rendering on the successor revision has separate focused receipts and needs a combined successor run."},
       "amd64EmulatedW2": {"source": "979a9b25479248830b98ac6e0af8fb5cfc7bc287", "image": "sha256:19d4855bfa14d4c11a4879886bf5ca22de37aa4ad4ac7ac6a6e1611e090f3cf1", "server": "Linux amd64 via Rosetta on Apple ARM64, UID 1001", "proof": "2025 private self-host browser upload, confirm, download, save, reopen and redownload. Both Form 1040s show wages 35000, withholding 2000, tax 2075, balance 75. Both Copy Bs match upload exactly.", "inventory": "199 matches, 0 critical, 70 high, 0 vendor fixes. Exact target zlib1g already present in base. VM closed and host sockets restored. Native x86 CI remains pending.", "receipt": ".local/upgrade-evidence/dec02-amd64-rosetta-979a9b254/native-979a9b254-CioIT5e7/amd64-emulated-runtime.json"},
       "schedule1APrinted": {"scope": "Confirmed 142 printed Schedule 1-A cells and eight 1040 transfers for senior and overtime before and after reopen. Both households have MAGI 35000, below phaseouts. Senior 6000 and overtime 1000 transfer to 2025 line 13b and 2026 line 13a.", "receipt": ".local/upgrade-evidence/dec02-schedule1a-printed-rows/summary.json"},
       "ohNonresidentReviewCopy": {"scope": "Private PR integration specimen. Verified 43 physical fields across seven 2025 Ohio review pages for an NY resident. Ohio wages 14040, withholding 350, nonresident credit 1198, tax 299, refund 51. Filing-copy and identified attachment gate remains.", "receipt": ".local/upgrade-evidence/dec02-oh-nonresident-independent/receipt.json"},
