@@ -5,7 +5,7 @@ import type {TaxYearInput} from '@/models/inputs';
 import {emptyOhioBusinessDraft,emptyOhioBusinessReceipt,emptyOhioBusinessDeduction,confirmGuidedOhioBusinessFacts,type OhioBusinessDraft} from '@/lib/guided-ohio-business-facts';
 import {confirmGuidedOhioResidencyFacts,type OhioResidencyDraft} from '@/lib/guided-ohio-residency-facts';
 import {BooleanFact,TextFact} from './fact-fields';
-import {CurrencyField} from './source-currency-field';
+import { OhioCurrencyField } from './ohio-currency-field';
 type Path=Array<string|number>;
 function read(value:unknown,path:Path):unknown{let current=value;for(const key of path){if(!current||typeof current!=='object')return undefined;current=Reflect.get(current,key);}return current;}
 function write(value:unknown,path:Path,next:unknown):void{let current=value;for(const key of path.slice(0,-1)){if(!current||typeof current!=='object')throw Error('Retained actual business source structure is incomplete.');current=Reflect.get(current,key);}const last=path.at(-1);if(!current||typeof current!=='object'||last===undefined)throw Error('Actual source field is required.');Reflect.set(current,last,next);}
@@ -22,7 +22,7 @@ export function OhioBusinessDetails({data,residency,originalInput,onChange}:{dat
   setError(null);onChange(copy);
  }
  function text(label:string,path:Path,type:'text'|'date'='text'){const value=read(data,path);return <TextFact key={path.join('.')} label={label} type={type} value={typeof value==='string'?value:''} onChange={value=>edit(path,value)}/>;}
- function money(label:string,path:Path){const value=read(data,path);return <CurrencyField key={path.join('.')} confirmed={data?.sourceFactsConfirmed===true} label={label} value={typeof value==='string'?value:''} onChange={value=>edit(path,value)}/>;}
+ function money(label:string,path:Path){const value=read(data,path);return <OhioCurrencyField key={path.join('.')} confirmed={data?.sourceFactsConfirmed===true} label={label} value={typeof value==='string'?value:''} onChange={value=>edit(path,value)}/>;}
  function flag(label:string,path:Path){const value=read(data,path);return <BooleanFact key={path.join('.')} label={label} value={typeof value==='boolean'?value:null} onChange={value=>edit(path,value)}/>;}
  function choice(label:string,path:Path,options:[string,string][]){const value=read(data,path);return <label className="guided-field" key={path.join('.')}><span className="guided-field-label">{label}</span><select className="guided-input" value={typeof value==='string'?value:''} onChange={e=>edit(path,e.target.value)}><option value="">Select from actual records</option>{options.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>;}
  if(!data)return <section aria-label="Ohio actual business sources"><h3>Ohio business records</h3><p>For a current ordinary sole proprietorship, enter actual annual property, payroll and customer-benefit records. This does not add a second business income source.</p><button type="button" onClick={()=>onChange(emptyOhioBusinessDraft())}>Add actual Ohio business source facts</button></section>;

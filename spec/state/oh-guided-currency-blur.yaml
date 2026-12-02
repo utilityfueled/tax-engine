@@ -1,16 +1,16 @@
 form: "Ohio guided panels: confirmed currency amounts survive keyboard focus"
 fullName: "Ohio guided-interview panels keep a confirmed source draft and its confirmation when a currency input regroups on blur"
 taxYear: 2025
-reference: "apps/web/src/components/guided-interview/source-currency-field.tsx"
+reference: "apps/web/src/components/guided-interview/ohio-currency-field.tsx"
 sources:
-  - "apps/web/src/components/guided-interview/source-currency-field.tsx (PA lane 38738140)"
+  - "apps/web/src/components/guided-interview/source-currency-field.tsx (PA lane 38738140; pattern, not imported by Ohio panels)"
   - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx (PA lane audit pattern)"
 notes: |
   CurrencyField regroups an ungrouped amount of 1,000 or more on blur (60000.25 -> 60,000.25) by calling onChange. Five
   Ohio panels treated that as an edit and cleared their confirmation, so a keyboard user tabbing through could not finish:
   ohio-interest-details, ohio-business-details, ohio-residency-details, ohio-resident-credit-details and
   ohio-2026-ordinary-employment-details (each audit test failed on the old import: 5 failed, 3 passed). Those five
-  import CurrencyField from source-currency-field and pass `confirmed`: once the draft is confirmed a change that only
+  use OhioCurrencyField (ohio-currency-field.tsx) with `confirmed`: once the draft is confirmed a change that only
   adds or removes thousands separators is dropped; before confirmation the regroup is saved exactly as before, so the
   taxpayer confirms the grouped text (Codex's apps/web/tests/oh-business-native.spec.ts pins '10,000'; bcaa6949 dropped
   it unconditionally and broke that journey). ohio-reciprocal-wages-details, ohio-school-district-details and
