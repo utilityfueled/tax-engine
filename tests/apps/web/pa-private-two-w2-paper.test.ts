@@ -82,14 +82,14 @@ function paFacts(shape: Shape, year: 2025) {
   return paMoverNonresidentFixture(shape === "mover" ? "inbound" : "nonresident-ny", year);
 }
 
-function confirmPennsylvania(state: GuidedFlowState, shape: Shape, first: FictionalW2, second: FictionalW2, remaining?: string) {
+function confirmPennsylvania(state: GuidedFlowState, shape: Shape, first: FictionalW2, second: FictionalW2, remaining?: string, rows = payroll[shape]) {
   const person = needed(state.sectionData["personal-info"]);
   const base = TaxYearInputSchema.parse(needed(buildTaxInputFromGuidedData(state)));
   const { input: fixture, facts, sources } = paFacts(shape, 2025);
   facts.timing.asOfDate = "2026-04-10";
   if (remaining) facts.timing.remainingTaxPayment = { status: "expected_payment", date: "2026-04-15", amountAppliedToTax: remaining, sourceReference: "Fictional planned payment" };
   const [row] = fixture.paResidencySources.wages;
-  fixture.paResidencySources.wages = payroll[shape].map((p, originalIndex) => ({ ...needed(row), originalIndex,
+  fixture.paResidencySources.wages = rows.map((p, originalIndex) => ({ ...needed(row), originalIndex,
     sourceReference: `Fictional W-2 ${originalIndex + 1} original`, payroll: [{ sourceReference: `Fictional payroll register ${originalIndex + 1}`,
       paidOn: p.paidOn, serviceFrom: p.serviceFrom, serviceThrough: p.serviceThrough, grossCompensation: originalIndex ? second.box1 : first.box1,
       paServicesCompensation: p.pa, outsidePAServicesCompensation: p.outside }] }));
@@ -107,10 +107,13 @@ function confirmPennsylvania(state: GuidedFlowState, shape: Shape, first: Fictio
   state.sectionData["state-return"] = { stateEstimatedPayments: [], additionalStateWithholding: "", paResidencySources, paOrdinaryReturnFacts, paOrdinaryReturnCompletionSources };
 }
 
-async function preparedTwoW2(shape: Shape, change: { secondW2?: Partial<FictionalW2>; year?: 2025 | 2026; remaining?: string } = {}) {
+async function preparedTwoW2(shape: Shape, change: { secondW2?: Partial<FictionalW2>; year?: 2025 | 2026; remaining?: string; reversed?: boolean } = {}) {
   const year = change.year ?? 2025;
-  const [first, secondBase] = w2s[shape];
-  const second = { ...secondBase, ...change.secondW2 };
+  // `reversed` enters the second employer's original and payroll first; nothing else changes.
+  const [pairFirst, pairSecond] = w2s[shape];
+  const changed = { ...pairSecond, ...change.secondW2 };
+  const [first, second] = change.reversed ? [changed, pairFirst] : [pairFirst, changed];
+  const rows: [Payroll, Payroll] = change.reversed ? [payroll[shape][1], payroll[shape][0]] : payroll[shape];
   const state = ordinaryW2Interview(year);
   state.segmentation.stateCode = "PA";
   const person = needed(state.sectionData["personal-info"]);
@@ -118,7 +121,7 @@ async function preparedTwoW2(shape: Shape, change: { secondW2?: Partial<Fictiona
   enterGuidedW2(state, 0, first);
   enterGuidedW2(state, 1, second);
   // The 2026 PA-40 is unpublished; the 2026 case keeps only the confirmed federal two-employer interview.
-  if (year === 2025) confirmPennsylvania(state, shape, first, second, change.remaining);
+  if (year === 2025) confirmPennsylvania(state, shape, first, second, change.remaining, rows);
   // Both original Copy Bs go through the federal two-employer Copy B confirmation.
   const originals = await Promise.all([first, second].map((w, i) => drawOriginalW2(w, `Fictional-${shape}-${i + 1}-2025-W-2.pdf`)));
   const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord(`private-pa-two-${shape}`), await prepareUploadableFiles(originals.map(o => o.file)));
@@ -233,3 +236,36 @@ it("keeps the 2026 two W-2 Pennsylvania return unprinted", async () => {
     await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }
 });
+
+// Entry order must not matter (PR #14 review). The July 15 mover's NY job ($15,000, ended July 11) entered before the
+// PA job ($24,000 from July 21) still prints 1a 24000, the same compensation statement and both originals, PA first.
+it.each(["mover", "resident", "commuter"] as const)("prints the same %s two W-2 PA-40 whichever W-2 is entered first", async shape => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const remaining = shape === "resident" ? { remaining: "1" } : {};
+  const packets = [];
+  for (const reversed of [false, true]) {
+    const prepared = await preparedTwoW2(shape, { ...remaining, reversed });
+    try {
+      const packet = await prepareSavedPennsylvaniaW2PaperPacket(prepared);
+      const [, , statement] = await printedRows(packet.pa40, [1, 2, 3]);
+      packets.push({ packet, originals: prepared.originals, statement: statement.map(item => item.str).join(" ") });
+    } finally {
+      await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+    }
+  }
+  const [entered, reversed] = packets;
+  if (!entered || !reversed) throw new Error("two packets expected");
+  expect(reversed.packet.lines).toEqual(entered.packet.lines);
+  expect(reversed.packet.lines["1a"]).toBe(expected[shape].comp);
+  expect(reversed.packet.payment).toEqual(entered.packet.payment);
+  for (const value of expected[shape].statement) expect(reversed.statement).toContain(value);
+  expect(new Set(reversed.packet.wageStatements.map(bytes => bytesToHex(sha256(bytes)))))
+    .toEqual(new Set(reversed.originals.map(bytes => bytesToHex(sha256(bytes)))));
+  if (shape === "mover") {
+    expect(reversed.statement).toBe(entered.statement);
+    // Each run draws its own Copy Bs; the PA original is attached first either way.
+    expect(entered.packet.wageStatements).toEqual(entered.originals);
+    expect(reversed.packet.wageStatements).toEqual([reversed.originals[1], reversed.originals[0]]);
+    expect(reversed.packet.compensationStatement).toEqual(entered.packet.compensationStatement);
+  }
+}, 60_000);

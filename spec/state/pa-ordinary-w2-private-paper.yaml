@@ -175,11 +175,15 @@ lines:
       1,818). Holds: a full-year resident's W-2 with only another state's row (a
       resident's out-of-state wages need the W-2 RW and Schedule G-L, page 10
       items 7 and 9); NY withholding on the mover's pre-move W-2 (resident-credit
-      decision); a W-2 RW with two W-2s. The confirmed 2026 two-employer interview
+      decision); a W-2 RW with two W-2s. Entry order does not matter: the W-2
+      without a PA row may be entered first or second, and the statement and the
+      attached originals list W-2s with PA compensation first, each group in entry
+      order (PR #14 review). The confirmed 2026 two-employer interview
       stays unprinted because the 2026 PA-40 is unpublished.
     testRef: "tests/apps/web/pa-private-two-w2-paper.test.ts::prints the %s two W-2 PA-40 with once-rounded totals, the compensation statement and both originals"
     testRefs:
       - "tests/apps/web/pa-private-two-w2-paper.test.ts::holds a full-year resident whose second W-2 has only a New York row"
+      - "tests/apps/web/pa-private-two-w2-paper.test.ts::prints the same %s two W-2 PA-40 whichever W-2 is entered first"
       - "tests/apps/web/pa-private-two-w2-paper.test.ts::holds a mover whose pre-move New York W-2 shows New York withholding"
       - "tests/apps/web/pa-private-two-w2-paper.test.ts::holds two W-2s when one needs the W-2 Reconciliation Worksheet"
       - "tests/apps/web/pa-private-two-w2-paper.test.ts::keeps the 2026 two W-2 Pennsylvania return unprinted"
@@ -270,14 +274,13 @@ lines:
       Tax Credit apply (spec/state/pa-working-pennsylvanians-tax-credit.yaml:
       DOR FAQ 4256 needs the federal return; FAQ 4255 says DOR adds WPTC during
       processing, not on the 2025 paper PA-40), and the engine raises
-      filed-federal1040-copy-required-for-department-processing. The identified
-      federal joint paper step admits at most one child and only when wages are
-      at least 57,554 (no EIC). Two children stop at "Check About You and
-      deductions for a single adult under 65, no dependents and the ordinary
-      standard deduction."; one child below 57,554 stops at "Review the one-child
-      EIC when income falls below the annual filing-status limit.". The saved PA
+      filed-federal1040-copy-required-for-department-processing. Main's identified
+      federal joint paper step (1f23af3d, a4a5174a) admits one or two qualifying
+      children only when joint wages reach the 2025 EIC completed phase-out (57,554
+      one child, 64,430 two); it has no joint EIC path, so both families stop at
+      "Review the EIC when income falls below the annual filing-status limit.". The saved PA
       packet then rejects, and the paper PA-40 core prints only filing status 1
-      (single). Dependency: a federal joint paper step with two children and
+      (single). Dependency: a federal joint EIC path below the phase-out and
       EIC (federal files, outside this lane), then a married PA paper path built
       on the married engine.
     testRef: "tests/apps/web/pa-private-married-sp-paper.test.ts::holds the married joint %s return at the identified federal joint paper step"
