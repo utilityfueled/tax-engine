@@ -1,0 +1,46 @@
+form: "Ohio IT 1040 private paper return: additive extensions to Codex's one-W-2 refund packet"
+fullName: "Additional W-2 Copy 2 rows, a balance due of at most $500, the exemption-credit Schedule of Credits pages, blank 2a and 2b"
+taxYear: 2025
+reference: "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+sources:
+  - "2025 IT 1040 booklet: printed page 16 (lines 2a and 2b), page 29 (line 9 exemption credit, R.C. 5747.022)"
+  - "forms/blank/2025/oh-it1040-bundle.pdf: IT 1040 lines 20-22 ('22. TOTAL AMOUNT DUE (line 20 plus line 21). Pay electronically at tax.ohio.gov/pay'), Schedule of Credits lines 9-11, 36, 37, 40, Schedule of Withholding part B rows 1-7"
+  - "R.C. 5747.09: no estimated-tax interest penalty when the tax due after withholding is $500 or less"
+notes: |
+  Retrieved 2026-12-02. Codex's prepareOhioW2PaperPacket and its tests (tests/pdf/oh-ordinary-w2-private-paper.test.ts,
+  tests/apps/web/saved-ohio-w2-paper-packet.test.ts, verify-oh-private-w2-cells.py) are unchanged and pass. exportsEnabled
+  stays false; nothing here files anything.
+  - additional-copies: OhioW2PaperDetails.additionalCopies holds the employer and wage boxes of W-2s 2-7 in the return's
+    order; each must match its W-2 and its single Ohio row (box 16 = box 1, Ohio withholding above zero) and prints on
+    Schedule of Withholding part B rows 2-7. The saved-interview path still holds more than one W-2: its federal paper
+    sources (readGuidedFederalOrdinaryPaperSources) carry one Copy B, so the web form stays one W-2.
+  - balance-due: remainingTaxPayment expected_payment equal to IT 1040 line 20, above $1 and at most $500, prints
+    lines 20-22 and leaves the overpayment lines 23, 24 and 26 blank; the result returns amountDue. A larger balance
+    holds naming the IT/SD 2210 worksheet.
+  - exemption-credit: when the only nonrefundable credit is Schedule of Credits line 9 (line 10 = line 9; lines 36, 38
+    and 39 zero), the packet adds the two Schedule of Credits pages (bundle pages 7-8) and prints IT 1040 line 9.
+    Every other credit still holds.
+  - blank-lines: IT 1040 lines 2a and 2b stay blank when zero.
+  - Still blocked: IT NRC pages (the packet admits full-year residents only), any other schedule, joint returns.
+lines:
+  - line: "additional-copies"
+    description: "Two W-2s print two Schedule of Withholding rows"
+    formula: |
+      Box 1 20,000 + 15,000 = 35,000; exemption 2,400; line 5 32,600; tax 342 + 2.75% x 6,550 = 522.13 -> 522; no exemption
+      credit (32,600 is not under 30,000); withholding 350 + 250 = 600; refund 78. Rows 1 and 2 print; row 3 blank.
+    testRef: "tests/pdf/oh-w2-paper-extensions.test.ts::prints two W-2 Copy 2 rows on the Schedule of Withholding and leaves 2a and 2b blank"
+  - line: "balance-due"
+    description: "Balance of at most $500 prints lines 20-22"
+    formula: "Tax 522, withholding 300: line 20 222, line 21 0, line 22 222; lines 23, 24 and 26 blank; amountDue 222."
+    testRef: "tests/pdf/oh-w2-paper-extensions.test.ts::prints a balance due of at most $500 on lines 20 to 22 and leaves the overpayment lines blank"
+  - line: "balance-over-500"
+    description: "Balance above $500 holds"
+    formula: "Tax 522, withholding 10: balance 512 holds."
+    testRef: "tests/pdf/oh-w2-paper-extensions.test.ts::holds a balance above $500 for the IT/SD 2210 worksheet"
+  - line: "exemption-credit"
+    description: "Exemption credit prints the Schedule of Credits pages"
+    formula: |
+      Box 1 29,000; exemption 2,400; line 5 26,600; tax 342 + 2.75% x 550 = 357.13 -> 357; exemption credit $20 (26,600 under
+      30,000); Schedule of Credits lines 1 357, 9 20, 10 20, 11 337, 36 0, 37 337, 40 20; IT 1040 line 9 20, line 10 337;
+      withholding 400; refund 63.
+    testRef: "tests/pdf/oh-w2-paper-extensions.test.ts::prints the Schedule of Credits pages for the exemption credit"
