@@ -22,6 +22,9 @@ import { roundDollar } from "@/utils/decimal.js";
 import {readPA2026GovernmentUnemployment,type PA2026GovernmentUnemploymentContext} from './pa-2026-unemployment-source.js';
 import { AuditTrail } from "@/utils/audit.js";
 import { calculatePAReciprocalCompensation } from "./pa-reciprocity.js";
+import { getConstants } from "@/models/constants.js";
+import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed.js";
+import { calculateForm8889, mergeW2Box12CodeWIntoForm8889Input } from "../forms/form-8889.js";
 import { matchesPublishedPASchoolDistrict } from "./pa-school-district-catalog.js";
 import {calculatePAScheduleA,type PAScheduleAResult} from "./pa-schedule-a.js";
 import {calculatePAScheduleB,type PAScheduleBResult} from "./pa-schedule-b.js";
@@ -386,10 +389,12 @@ function amount(value: unknown): Decimal {
   let excludedReciprocalCompensation = new Money(0);
   // All wage rows have already been bound to the same confirmed taxpayer.
   const employersByPayrollReference = new Map<string, Set<string | undefined>>();
+  { const hold = paHsaAccountWithoutCodeWHold(input); if (hold) return error(hold); }
   for (const row of source.wages) {
     if (row.ordinaryCashCompensationOnlyConfirmed !== true || !row.payroll.length) return error("actual ordinary cash payroll and PA/federal compensation facts required");
     const w2 = input.w2s[row.originalIndex as number];
-    if (w2.box12CodeW !== undefined && !amount(w2.box12CodeW).isZero()) return error("W-2 Box 12 code W health savings account contributions require their PA HSA contribution source method");
+    // Code W is excluded from PA compensation as IRC 106(d) excludes it (72 P.S. 7303(a.6)); see paEmployerHsaHold.
+    if (w2.box12CodeW !== undefined && !amount(w2.box12CodeW).isZero()) { const hold = paEmployerHsaHold(input, w2.box12CodeW); if (hold) return error(hold); }
     for (const key of ["box12CodeP", "box12CodeT", "box10DependentCareBenefits", "allocatedTips"] as const) if (w2[key] !== undefined && !amount(w2[key]).isZero()) return error("retained nonordinary PA/federal wage adjustment requires its actual source method");
     // PA-40 IN 2025 page 12: employee contributions to an employer-sponsored retirement plan are PA compensation
     // even when excluded from federal wages. Box 12 codes D, E, F, G and S are deferrals left out of Box 1; Medicare
@@ -628,4 +633,47 @@ function amount(value: unknown): Decimal {
     ...(employeeSources?{employeeSources,actualPAServiceCompensation:publicOrdinaryMoney(actualPAServiceCompensation)}:{}),unreimbursedEmployeeExpenses:publicOrdinaryMoney(unreimbursedEmployeeExpenses),excludedNonPAEmployeeExpenses:publicOrdinaryMoney(excludedNonPAEmployeeExpenses),
     netBusinessIncome:nrk1?.businessIncome??business.netBusinessIncome,reportedBusinessIncome,excludedNonPABusinessIncome:business.excludedNonPABusinessIncome,actualPABusinessEarnedIncome:business.actualPABusinessEarnedIncome,businessPAWithholding:business.paWithholding,...(nrk1?{nrk1Withholding:nrk1.nonresidentWithholding}:{}),...(business.scheduleC?{scheduleC:business.scheduleC,worldwideScheduleC:business.worldwideScheduleC}:{}),
     excludedNonPACompensation:publicOrdinaryMoney(excludedCompensation),excludedReciprocalCompensation:publicOrdinaryMoney(excludedReciprocalCompensation),excludedNonPAInterest:publicOrdinaryMoney(excludedInterest),totalOrdinaryPATaxableIncome:publicOrdinaryMoney(taxable),taxBeforeCredits:publicOrdinaryMoney(tax),oidSources,...(source.digitalSources!==undefined||input.form1099DA.length?{digitalSources}:{}),...(source.retirementSources!==undefined||input.form1099R?.length?{retirementSources}:{}),...(source.royaltySources!==undefined?{royaltySources}:{}),sourceCommitment:commitment,lines:publicOrdinaryLines([...audit.getLines(),...(oidSources?.lines??[]),...digitalSources.lines]) };
+}
+
+/**
+ * Spec: spec/state/pa-ordinary-return.yaml (employer-hsa-exclusion).
+ *
+ * 72 P.S. 7303(a.6) (Act 2006-67; PA PIT Bulletin 2006-05, p.1): "the requirements of Sections 106(b) and (d), 220
+ * and 223 of the Internal Revenue Code of 1986 ... shall be applicable." Employer HSA contributions, including
+ * cafeteria-plan salary reductions, that IRC 106(d) excludes from federal wages (W-2 Box 12 code W) are therefore
+ * not PA compensation either. A personal contribution is instead a PA deduction on Schedule O line 6 ("Health
+ * Savings Account contributions allowed for federal purposes", PA-40 O 04-25), which this ordinary return does not
+ * carry, so it holds.
+ */
+
+export const PA_HSA_METHOD_REQUIRED = "W-2 Box 12 code W health savings account contributions require their PA HSA contribution source method";
+export const PA_HSA_SCHEDULE_O_REQUIRED = "a personal health savings account contribution requires PA Schedule O line 6 and PA-40 line 10 with copies of federal Form 1040 pages 1 and 2 and Schedule 1";
+export const PA_HSA_ACCOUNT_WITHOUT_CODE_W = "a federal Form 8889 health savings account without W-2 Box 12 code W requires PA Schedule O line 6 for a personal contribution, or its PA HSA distribution method";
+export const PA_HSA_EXCESS = "W-2 Box 12 code W above the federal Form 8889 line 8 limit, or HSA distributions, require their PA HSA method";
+
+/**
+ * Returns the reason the W-2's code W cannot be excluded from PA compensation, or undefined when the confirmed
+ * Form 8889 shows it as the primary owner's whole line 9 employer contribution within the federal limit, with no
+ * personal contribution, funding distribution or distribution.
+ */
+export function paEmployerHsaHold(input: TaxYearInput, codeW: string): string | undefined {
+  const account = input.form8889ByOwner?.primary ?? input.form8889;
+  const withW = input.w2s.filter(w2 => w2.box12CodeW !== undefined && new Decimal(w2.box12CodeW).gt(0));
+  if (!account || account.accountOwner !== "primary" || input.form8889ByOwner?.spouse || input.taxpayer.filingStatus !== "single"
+    || withW.length !== 1 || (withW[0].accountHolder !== undefined && withW[0].accountHolder !== "primary")) return PA_HSA_METHOD_REQUIRED;
+  const sourced = mergeW2Box12CodeWIntoForm8889Input(account, input.w2s, input.taxpayer.filingStatus);
+  if (!sourced) return PA_HSA_METHOD_REQUIRED;
+  const year = input.taxpayer.taxYear;
+  const result = calculateForm8889(input.taxpayer, sourced, year === 2026 ? FEDERAL_2026_CONSTANTS : getConstants(year));
+  const w = new Decimal(codeW);
+  if (!result.line9.eq(w) || w.gt(result.line8) || !result.line10.isZero() || !result.line14a.isZero()) return PA_HSA_EXCESS;
+  if (!result.line2.isZero() || !result.line13.isZero()) return PA_HSA_SCHEDULE_O_REQUIRED;
+  return undefined;
+}
+
+/** A Form 8889 with no code W W-2 carries only a personal deposit or distributions, which this return does not carry. */
+export function paHsaAccountWithoutCodeWHold(input: TaxYearInput): string | undefined {
+  const account = input.form8889ByOwner?.primary ?? input.form8889ByOwner?.spouse ?? input.form8889;
+  const codeW = input.w2s.some(w2 => w2.box12CodeW !== undefined && !new Decimal(w2.box12CodeW).isZero());
+  return account && !codeW ? PA_HSA_ACCOUNT_WITHOUT_CODE_W : undefined;
 }
