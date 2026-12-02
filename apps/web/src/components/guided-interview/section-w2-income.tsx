@@ -44,6 +44,7 @@ const confirmableFields: W2SuggestedField[] = [
   "socialSecurityWages",
   "socialSecurityTips",
   "box10DependentCareBenefits",
+  "box12CodeDD",
   "box12CodeW",
   "socialSecurityWithheld",
   "medicareWages",
@@ -76,6 +77,7 @@ function applySuggestionToEntry(
     socialSecurityWages: toCurrencyInput(suggestion.summary.socialSecurityWages),
     socialSecurityTips: toCurrencyInput(suggestion.summary.socialSecurityTips),
     box10DependentCareBenefits: toCurrencyInput(suggestion.summary.box10DependentCareBenefits),
+    box12CodeDD: toCurrencyInput(suggestion.summary.box12CodeDD),
     box12CodeW: toCurrencyInput(suggestion.summary.box12CodeW),
     socialSecurityWithheld: toCurrencyInput(suggestion.summary.socialSecurityWithheld),
     medicareWages: toCurrencyInput(suggestion.summary.medicareWages),
@@ -643,6 +645,9 @@ function W2Card({
             value={entry.box10DependentCareBenefits ?? ""} onChange={value => onUpdate("box10DependentCareBenefits", value)}
             fieldClassName={entry.aiSuggestedFields?.box10DependentCareBenefits?.status === "pending-confirmation" ? "guided-field-ai-pending" : entry.aiSuggestedFields?.box10DependentCareBenefits?.status === "confirmed" ? "guided-field-ai-confirmed" : undefined}
             footer={<SuggestedFieldNotice suggestion={entry.aiSuggestedFields?.box10DependentCareBenefits} availableSuggestions={availableSuggestions} onConfirm={() => onConfirmField("box10DependentCareBenefits")} />} />
+          <CurrencyField label="Box 12 code DD — Cost of employer-sponsored health coverage" hint="Copy the amount next to DD if shown. This informational amount does not change your federal tax." value={entry.box12CodeDD ?? ""} onChange={value => onUpdate("box12CodeDD", value)}
+            fieldClassName={entry.aiSuggestedFields?.box12CodeDD?.status === "pending-confirmation" ? "guided-field-ai-pending" : entry.aiSuggestedFields?.box12CodeDD?.status === "confirmed" ? "guided-field-ai-confirmed" : undefined}
+            footer={<SuggestedFieldNotice suggestion={entry.aiSuggestedFields?.box12CodeDD} availableSuggestions={availableSuggestions} onConfirm={() => onConfirmField("box12CodeDD")} />} />
           <CurrencyField label="Box 12 code W — Employer HSA contributions" hint="Include cafeteria-plan contributions. Enter actual zero if no code W is reported; HSA employer worksheet reconciliation requires this source amount." value={entry.box12CodeW ?? ""} onChange={value => onUpdate("box12CodeW", value)}
             fieldClassName={entry.aiSuggestedFields?.box12CodeW?.status === "pending-confirmation" ? "guided-field-ai-pending" : entry.aiSuggestedFields?.box12CodeW?.status === "confirmed" ? "guided-field-ai-confirmed" : undefined}
             footer={<SuggestedFieldNotice suggestion={entry.aiSuggestedFields?.box12CodeW} availableSuggestions={availableSuggestions} onConfirm={() => onConfirmField("box12CodeW")} />} />

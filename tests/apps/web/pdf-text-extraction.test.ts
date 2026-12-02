@@ -8,9 +8,10 @@ import { startCompleteInterview } from "../../guided-interview/complete-facts";
 vi.mock("server-only", () => ({}));
 
 async function w2CopyB2025({
-  layout = "printed", wageOverlay, extraPage, rotated, extraStatement, shiftedYear, hiddenWages,
+  layout = "printed", codeRows = [], wageOverlay, extraPage, rotated, extraStatement, shiftedYear, hiddenWages,
 }: {
   layout?: "printed" | "widgets" | "incomplete-widgets";
+  codeRows?: ReadonlyArray<readonly [string,string]>;
   wageOverlay?: string; extraPage?: boolean; rotated?: boolean; extraStatement?: boolean; shiftedYear?: boolean; hiddenWages?: boolean;
 } = {}) {
   const pdf = await PDFDocument.create();
@@ -23,6 +24,10 @@ async function w2CopyB2025({
     ["2025", shiftedYear ? 268 : 289.441, 432.828], [copyLabel, 36, 420.887],
   ] as const) page.drawText(line, { x, y, size: 7, font });
   if (layout === "printed") {
+    for (const [[code, amount], y] of codeRows.map((row,i)=>[row,[591,567,543,519][i]] as const)) {
+      page.drawText(code,{x:465.8,y,size:8,font});
+      page.drawText(amount,{x:493.6,y,size:8,font});
+    }
     page.drawText("35,000.91", { x: 336.2, y: 711, size: 8, font });
     page.drawText("0.00", { x: 458.6, y: 711, size: 8, font });
   } else {
@@ -48,6 +53,21 @@ async function w2CopyB2025({
   if (rotated) page.setRotation(degrees(90));
   return new File([new Uint8Array(await pdf.save())], "original-payroll-statement.pdf", { type: "application/pdf" });
 }
+
+it("reads only the amount paired with an unambiguous Box 12 Code DD", async () => {
+  for (const [codeRows, expected] of [
+    [[["D","750.00"], ["DD","8123.45"]],"8123.45"],
+    [[["DD","0.00"]],"0.00"],
+    [[["D","8123.45"]],undefined],
+    [[["DD","100.00"], ["DD","200.00"]],undefined],
+    [[["DD",""]],undefined],
+  ] as const) {
+    const [upload] = await prepareUploadableFiles([await w2CopyB2025({codeRows})]);
+    expect(upload.detectedDocument?.detectedFacts[0].machineValue).toMatchObject({wages:"35000.91",federalWithheld:"0.00"});
+    const summary=upload.detectedDocument?.detectedFacts[0].machineValue;
+    expect(summary?.entryKind==="w2-summary" ? summary.box12CodeDD : undefined).toBe(expected);
+  }
+});
 
 it("reads the printed 2025 W-2 Copy B through normal original upload", async () => {
   const uploads = await prepareUploadableFiles([await w2CopyB2025()]);

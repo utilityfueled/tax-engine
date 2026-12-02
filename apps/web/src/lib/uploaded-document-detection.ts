@@ -44,7 +44,7 @@ type PennsylvaniaW2CopyB = {
   employerStateId: string; stateWages: string; stateWithholding: string;
 };
 type FederalW2Identity = { firstNameAndInitial: string; lastName: string; employeeSsn: string; employerEin: string };
-type W2CopyB = { federalIdentity?: FederalW2Identity; taxYear: 2025 | 2026; wages: string | null; withheld: string | null; informationalPacket?: boolean; pennsylvania?: PennsylvaniaW2CopyB };
+type W2CopyB = { box12CodeDD?: string; federalIdentity?: FederalW2Identity; taxYear: 2025 | 2026; wages: string | null; withheld: string | null; informationalPacket?: boolean; pennsylvania?: PennsylvaniaW2CopyB };
 type PdfRectangle = readonly [number, number, number, number];
 type PdfAnnotation = {
   subtype?: string;
@@ -251,6 +251,31 @@ function readW2CopyBPrintedAmount(positioned: ReturnType<typeof positionW2CopyB>
     && entry.x >= left && entry.x + entry.width <= right ? parse(entry.text) : null;
 }
 
+// Both years use these four code/amount pairs on the checked employee Copy B panel.
+function readW2HealthCoverage(
+  positioned: ReturnType<typeof positionW2CopyB>, annotations: PdfAnnotation[], prefix: string, bottomPanel = false,
+): string | undefined {
+  const read = (slot: number, rect: PdfRectangle, parse: NecFieldParser) => {
+    const field = prefix + "Box12_ReadOrder[0].f2_" + (slot + (bottomPanel ? 44 : 0)) + "[0]";
+    const printed = readW2CopyBPrintedAmount(positioned, rect, parse);
+    const widget = readTextWidget(annotations, field, rect, parse);
+    return printed === undefined && widget === undefined ? undefined : agreeNecCopyBField(printed, widget);
+  };
+  let reported: string | undefined;
+  for (const [index, topPanelBottom] of [588.002, 564.001, 540, 516.002].entries()) {
+    const y = topPanelBottom - (bottomPanel ? 396 : 0);
+    const code = read(20 + 2 * index, [462.8, y, 488.6, y + 11.999], value => /^[A-Z]{1,2}$/u.test(value) ? value : null);
+    const amount = read(21 + 2 * index, [490.6, y, 574, y + 11.999], parseNecCopyBWidgetAmount);
+    if (code === undefined && amount === undefined) continue;
+    if (!code || !amount) return undefined;
+    if (code === "DD") {
+      if (reported !== undefined) return undefined;
+      reported = amount;
+    }
+  }
+  return reported;
+}
+
 async function read2025W2CopyB(
   items: ExtractedTextItem[], singleUprightLetterPage: boolean, readAnnotations: () => Promise<PdfAnnotation[]>,
   inspectPennsylvania = false, inspectFederal = false,
@@ -284,6 +309,7 @@ async function read2025W2CopyB(
   };
   return {
     taxYear: 2025,
+    box12CodeDD: readW2HealthCoverage(positioned, annotations, copyBFieldPrefix + "Col_Right[0]."),
     wages: readAmount("Box1_ReadOrder[0].f2_09[0]", [333.2, 708.001, 451.6, 720]),
     withheld: readAmount("f2_10[0]", [455.6, 708.001, 574, 720]),
     ...(inspectFederal ? { federalIdentity: readFederalW2Identity(positioned, annotations, copyBFieldPrefix, false) } : {}),
@@ -419,6 +445,7 @@ async function read2026W2CopyB(
     taxYear: 2026,
     ...(inspectFederal ? { federalIdentity: readFederalW2Identity(positioned, annotations,
       `topmostSubform[0].CopyB[0].CopyB_${name}[0].`, name === "Bottom") } : {}),
+    box12CodeDD: readW2HealthCoverage(positioned, annotations, prefix, name === "Bottom"),
     wages: readAmount("Box1_ReadOrder[0]." + wageField, 333.2, 451.6),
     withheld: readAmount(withheldField, 455.6, 574),
   };
@@ -710,7 +737,7 @@ function buildParsedW2(
   };
 }
 
-function parseW2CopyB({ taxYear, wages, withheld, informationalPacket }: W2CopyB): ParsedUploadedDocument {
+function parseW2CopyB({ taxYear, wages, withheld, informationalPacket, box12CodeDD }: W2CopyB): ParsedUploadedDocument {
   if (informationalPacket) return {
     kind: "w2",
     taxYear: 2026,
@@ -734,6 +761,7 @@ function parseW2CopyB({ taxYear, wages, withheld, informationalPacket }: W2CopyB
     sourceFactsVersion: 2,
     employerName: "",
     employerEin: "",
+    ...(box12CodeDD === undefined ? {} : { box12CodeDD }),
     wages: wages ?? "",
     federalWithheld: withheld ?? "",
   }, taxYear, "partially-supported");

@@ -40,7 +40,7 @@ const itemKinds: Record<string, WorkspaceStructuredFactMachineValue["entryKind"]
   "student-loan-interest": ["1098-e-summary"], "premium-tax-credit": ["1095-a-summary"],
 };
 const moneyFields = new Set([
-  "wages", "federalWithheld", "socialSecurityWages", "socialSecurityTips", "socialSecurityWithheld", "medicareWages", "medicareWithheld", "stateWages", "stateWithheld", "stateIncome", "box10DependentCareBenefits", "box12CodeW",
+  "wages", "federalWithheld", "socialSecurityWages", "socialSecurityTips", "socialSecurityWithheld", "medicareWages", "medicareWithheld", "stateWages", "stateWithheld", "stateIncome", "box10DependentCareBenefits", "box12CodeW", "box12CodeDD",
   "interestIncome", "earlyWithdrawalPenalty", "taxExemptInterest", "usSavingsBondInterest", "ordinaryDividends", "qualifiedDividends", "capitalGainDistributions", "section199ADividends", "foreignTaxPaid",
   "proceeds", "costBasis", "reportedCostBasis", "quantity", "marketDiscount", "gainOrLoss", "adjustments", "washSaleDisallowed", "nonemployeeCompensation", "unemploymentCompensation", "stateLocalIncomeTaxRefund",
   "originalIssueDiscount", "otherPeriodicInterest", "acquisitionPremium", "treasuryOID", "bondPremium", "taxExemptBondPremium", "taxExemptOID",

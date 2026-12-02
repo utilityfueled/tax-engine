@@ -651,6 +651,8 @@ function projectOrdinaryW2(
         normalizeName(owner.lastName) !== normalizeName(originalEmployee.lastName) ||
         !employerId.success || !originalEmployerId.success || employerId.data !== originalEmployerId.data ||
         !normalizeName(w2.employer.name) || normalizeName(w2.employer.name) !== normalizeName(originalW2.employer.name) ||
+        (w2.box12CodeDD === undefined) !== (originalW2.box12CodeDD === undefined) ||
+        !d(w2.box12CodeDD).eq(d(originalW2.box12CodeDD)) ||
         w2FederalEconomicIdentity(w2, taxYear) !== w2FederalEconomicIdentity(originalW2, taxYear)) {
       throw new Error("Form 1040 requires the original W-2 employee, employer, year, and federal boxes to match.");
     }
