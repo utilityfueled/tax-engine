@@ -55,3 +55,11 @@ lines:
     description: "Reviewer taxpayer 5's official review pages print line 14, the interest Part B and the credit"
     formula: "IT 1040 75234, 36675, 38559, 2400, 36159, 620, 4, 616, 1688, 1072; Schedule of Adjustments 36675 (lines 14 and 47); IT NRC 1b 38205, 10a 354, 10b 128, 17 38333, 18 226, .0058, 4."
     testRef: "tests/pdf/oh-mover-reciprocity-official-review.test.ts::OH 2025 reviewer taxpayer 5 (Ohio home to Jul 11, PA from Jul 12, Youngstown job all year) prints line 14 and the interest credit"
+  - line: "pass-through-owner"
+    description: "The Ohio-to-PA mover path keeps a 20 percent pass-through owner out of line 14"
+    formula: |
+      Booklet p.20 line 14: "Exception: This deduction does not apply to compensation from a pass-through entity in which you
+      directly or indirectly own at least 20%." Booklet p.10 classes that compensation as business income. The mover that
+      confirmed no business income deducts 24,860; the same mover without that confirmation holds by name: "reciprocal-period
+      Ohio compensation needs the confirmed no-business inventory (a 20 percent pass-through owner is business income)".
+    testRef: "tests/engine/state/oh-mover-reciprocity-pass-through.test.ts::OH 2025 Ohio-to-PA mover keeps a 20 percent pass-through owner out of Schedule of Adjustments line 14"
