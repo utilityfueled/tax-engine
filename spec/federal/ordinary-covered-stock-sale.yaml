@@ -20,10 +20,12 @@ lines:
   - line: "Schedule D 8a, 15 and 16"
     formula: |
       Match broker, statement, account, owner, acquisition and disposition dates,
-      reported proceeds and basis. Require a holding period longer than one year.
-      Enter the proceeds in column (d) and basis in (e); subtract basis from
-      proceeds for (h). Carry the gain to lines 15 and 16. With one transaction
-      and no other gains or losses, apply consistent whole-dollar rounding.
+      reported proceeds and basis. Require a holding period longer than one year
+      and a gain on the actual sale before rounding. Round proceeds and basis to
+      whole dollars in columns (d) and (e), then subtract (e) from (d) for (h).
+      Carry that difference to lines 15 and 16, including zero when a positive
+      sale gain has equal whole-dollar proceeds and basis. A loss or break-even
+      sale before rounding is outside this gain-only path.
     testRef: "tests/engine/forms/ordinary-covered-stock-sale.test.ts::requires a covered long-term sale with no adjustments"
   - line: "Form 1040 7a, 15, 16 and 37"
     formula: |

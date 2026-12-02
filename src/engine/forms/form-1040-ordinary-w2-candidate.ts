@@ -383,12 +383,16 @@ export function calculateOrdinaryW2WithStockSale(raw: unknown, original: unknown
       sale.sold > observedThrough || sale.sold <= anniversary) {
     throw new Error("Reconcile the covered stock sale dates, owner and proceeds against the original Form 1099-B.");
   }
-  const gain = d(sale.proceeds).minus(sale.costBasis);
-  if (!gain.gt(0)) throw new Error("Review the Schedule D loss and carryover rules for this sale.");
+  const proceeds = d(sale.proceeds);
+  const basis = d(sale.costBasis);
+  if (proceeds.lte(basis)) throw new Error("Review the Schedule D loss and carryover rules for this sale.");
+  const reportedProceeds = roundDollar(proceeds);
+  const reportedBasis = roundDollar(basis);
+  const gain = reportedProceeds.minus(reportedBasis);
   const form1040 = projectOrdinaryW2(sources, workpaper, observedThrough, { longTermCapitalGain: gain });
-  const scheduleD = { proceeds: roundDollar(d(sale.proceeds)).toFixed(), costBasis: roundDollar(d(sale.costBasis)).toFixed(),
-    gain: roundDollar(gain).toFixed() };
-  return { form1040, scheduleD };
+  const scheduleD = { proceeds: reportedProceeds.toFixed(), costBasis: reportedBasis.toFixed(), gain: gain.toFixed() };
+  // Line 16 of an attached Schedule D also transfers an explicit zero to Form 1040.
+  return { form1040: { ...form1040, lines: { ...form1040.lines, "7a": scheduleD.gain } }, scheduleD };
 }
 
 export function digestQualifiedDividendSources(raw: unknown) {

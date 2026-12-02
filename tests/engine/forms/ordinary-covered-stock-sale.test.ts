@@ -32,3 +32,18 @@ it("requires a covered long-term sale with no adjustments", () => {
   expect(() => calculateOrdinaryW2WithStockSale(sources, proof, "2025-04-30")).toThrow();
   expect(() => calculateOrdinaryW2WithStockSale(sources, { ...proof, noCapitalLossCarryoverConfirmed: false }, "2026-12-02")).toThrow();
 });
+
+it("subtracts the reported Schedule D columns only after confirming an actual gain", () => {
+  const base = ordinaryCoveredStockSale(2025, "2000");
+  function calculate(proceeds: string, costBasis = "10000.42") {
+    const stockSale = { ...base.sources.stockSale, proceeds, costBasis };
+    const sources = { ...base.sources, stockSale };
+    return calculateOrdinaryW2WithStockSale(sources, { ...base.workpaper, originalStockSale: stockSale,
+      canonicalInputSha256: digestCoveredStockSaleSources(sources) }, "2026-12-02");
+  }
+  expect(calculate("10000.85").scheduleD).toEqual({ proceeds: "10001", costBasis: "10000", gain: "1" });
+  expect(calculate("10000.49").form1040.lines["7a"]).toBe("0");
+  expect(calculate("10001.49", "10000.50").scheduleD.gain).toBe("0");
+  expect(() => calculate("10000.41")).toThrow(/loss/);
+  expect(() => calculate("10000.42")).toThrow(/loss/);
+});

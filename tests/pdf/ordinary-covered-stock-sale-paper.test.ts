@@ -41,15 +41,24 @@ it("prints the actual brokerage proceeds, basis and gain on the annual Schedule 
   }
 });
 
-it("skips the preferential worksheet when the sale gain rounds to zero", async () => {
+it.each([
+  { proceeds: "10000.49", printedProceeds: "10000", gain: "0" },
+  { proceeds: "10000.85", printedProceeds: "10001", gain: "1" },
+])("carries the printed Schedule D difference for proceeds of $proceeds to Form 1040", async ({ proceeds, printedProceeds, gain }) => {
   const base = ordinaryCoveredStockSale(2025, "2000");
-  const stockSale = { ...base.sources.stockSale, proceeds: "10000.85" };
+  const stockSale = { ...base.sources.stockSale, proceeds };
   const sources = { ...base.sources, stockSale };
   const packet = await prepareCoveredStockSalePaperPacket({ ...base, sources,
     workpaper: { ...base.workpaper, originalStockSale: stockSale, canonicalInputSha256: digestCoveredStockSaleSources(sources) },
     template: await readFile("forms/blank/2025/f1040.pdf"), scheduleDTemplate: await readFile("forms/blank/2025/f1040sd.pdf"),
     observedThrough: "2026-12-02" });
   const [income] = await printedRows(packet.form1040, [1]);
-  expect(printed1040Amount(income, "7a")).toBe("0");
-  expect(packet.dividendWorksheet).toBeUndefined();
+  const [front, back] = await printedRows(packet.scheduleD, [1, 2]);
+  expect(cell(front, 288, 360, 216)).toEqual([printedProceeds]);
+  expect(cell(front, 360, 432, 216)).toEqual(["10000"]);
+  expect(cell(front, 504, 576, 216)).toEqual([gain]);
+  expect(cell(front, 504, 576, 48)).toEqual([gain]);
+  expect(cell(back, 489, 576, 696)).toEqual([gain]);
+  expect(printed1040Amount(income, "7a")).toBe(gain);
+  expect(Boolean(packet.dividendWorksheet)).toBe(gain === "1");
 });
