@@ -386,7 +386,7 @@ it("prints the PA-40 and W-2 RW for the reviewer's mover W-2 with cents", async 
   } finally {
     await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }
-}, 30_000);
+});
 
 // Adversarial review item 8. General Instructions for Forms W-2 and W-3 (2026), box 12 code H: "Be sure to include this
 // amount in box 1 as wages" (deducted on Form 1040), so it is not an addition from Box 1; code S SIMPLE deferrals are
@@ -512,5 +512,5 @@ it("prints the NY commuter's PA-40 from a W-2 with a PA row and a NY row", async
   } finally {
     await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }
-}, 30_000);
+});
 

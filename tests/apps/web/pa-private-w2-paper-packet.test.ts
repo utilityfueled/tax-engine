@@ -253,7 +253,7 @@ it.each([
   } finally {
     await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }
-}, 30_000);
+});
 
 it("holds a W-2 whose printed local row differs from the confirmed local row", async () => {
   const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
@@ -264,7 +264,7 @@ it("holds a W-2 whose printed local row differs from the confirmed local row", a
   } finally {
     await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }
-}, 30_000);
+});
 
 
 // Main's employer HSA federal step (Form 8889): code W 900.35 is excluded from federal wages by IRC 106(d) and from PA

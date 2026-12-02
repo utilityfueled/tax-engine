@@ -148,7 +148,7 @@ it("prints the resident's PA-40 Line 4 and PA Schedule C for the W-2 and busines
   } finally {
     await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }
-}, 30_000);
+});
 
 it("holds the business return when the official PA Schedule C blank is missing", async () => {
   const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
@@ -158,7 +158,7 @@ it("holds the business return when the official PA Schedule C blank is missing",
   } finally {
     await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }
-}, 30_000);
+});
 
 it("serves the pinned PA Schedule C blank to the private paper panel for 2025 only", () => {
   expect(rehearsalBlankFile("2025", "pa-schedule-c")).toEqual(["2025", "pa-schedule-c.pdf"]);
@@ -186,7 +186,7 @@ it("holds the Schedule C only Pennsylvania paper return at the identified federa
   } finally {
     await deleteCachedWorkspaceDocumentFiles(workspace.id);
   }
-}, 30_000);
+});
 
 // PA-40 C instructions (03-26): PA allows 100 percent of actual meals, travel and entertainment (PDF page 4, "meals, travel,
 // and entertainment expense deduction of 100 percent"; Travel and Entertainment, PDF page 7), where federal Schedule C allows
