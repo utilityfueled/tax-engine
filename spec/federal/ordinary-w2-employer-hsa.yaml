@@ -19,3 +19,7 @@ lines:
     formula: "Reconcile the owner's SSN, designated contribution year, original deposit date, and after-tax cash amount. Exclude employer and cafeteria-plan salary reductions, rollovers, and prior-year deposits from Form 8889 line 2. Reject contributions exceeding the available annual limit before rounding. The deductible amount on Form 8889 line 13 transfers once to Schedule 1 lines 13 and 26, then Form 1040 line 10. With $35,000 wages, $2,000 withheld, a $900.35 Code W and a $1,000.25 personal deposit, 2025 tax is $1,955 and the refund is $45."
     irsRef: "https://www.irs.gov/instructions/i8889"
     testRef: "tests/apps/web/ordinary-w2-personal-hsa.test.ts::transfers the verified personal deposit only and retains both HSA contribution sources"
+
+  - line: "Original W-2 Copy B, Boxes 12a through 12d to Form 8889 line 9"
+    formula: "Read each code and paired amount on the selected employee panel. Require each reported Code W amount to reconcile to the guided employer payroll and contribution worksheet before confirmation and after reopening. A separately documented personal deposit never replaces Code W. An absent W on an otherwise readable complete panel supports zero. Hold ambiguous, duplicate or unsupported entries. A separately held paper original uses the filer’s explicit manual comparison."
+    testRef: "tests/apps/web/ordinary-hsa-original-boxes.test.ts::reconciles reported HSA codes separately from the personal deposit"

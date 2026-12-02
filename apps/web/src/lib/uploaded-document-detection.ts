@@ -44,7 +44,11 @@ type PennsylvaniaW2CopyB = {
   employerStateId: string; stateWages: string; stateWithholding: string;
 };
 type FederalW2Identity = { firstNameAndInitial: string; lastName: string; employeeSsn: string; employerEin: string };
-type W2CopyB = { box12CodeDD?: string; federalIdentity?: FederalW2Identity; taxYear: 2025 | 2026; wages: string | null; withheld: string | null; informationalPacket?: boolean; pennsylvania?: PennsylvaniaW2CopyB };
+export type W2Box12Entry = {code: string; amount: string};
+type PdfPageSurface = {canvas: HTMLCanvasElement; context: CanvasRenderingContext2D};
+type PdfSurfaceFactory = {create: (width:number,height:number) => PdfPageSurface; destroy: (surface:PdfPageSurface) => void};
+type W2Box12 = {entries: W2Box12Entry[]; blankCells: PdfRectangle[]};
+type W2CopyB = { box12?: W2Box12 | null; federalIdentity?: FederalW2Identity; taxYear: 2025 | 2026; wages: string | null; withheld: string | null; informationalPacket?: boolean; pennsylvania?: PennsylvaniaW2CopyB };
 type PdfRectangle = readonly [number, number, number, number];
 type PdfAnnotation = {
   subtype?: string;
@@ -252,28 +256,31 @@ function readW2CopyBPrintedAmount(positioned: ReturnType<typeof positionW2CopyB>
 }
 
 // Both years use these four code/amount pairs on the checked employee Copy B panel.
-function readW2HealthCoverage(
+function readW2Box12Entries(
   positioned: ReturnType<typeof positionW2CopyB>, annotations: PdfAnnotation[], prefix: string, bottomPanel = false,
-): string | undefined {
+): W2Box12 | null {
   const read = (slot: number, rect: PdfRectangle, parse: NecFieldParser) => {
     const field = prefix + "Box12_ReadOrder[0].f2_" + (slot + (bottomPanel ? 44 : 0)) + "[0]";
     const printed = readW2CopyBPrintedAmount(positioned, rect, parse);
     const widget = readTextWidget(annotations, field, rect, parse);
     return printed === undefined && widget === undefined ? undefined : agreeNecCopyBField(printed, widget);
   };
-  let reported: string | undefined;
+  const entries: W2Box12Entry[] = [];
+  const blankCells: PdfRectangle[] = [];
   for (const [index, topPanelBottom] of [588.002, 564.001, 540, 516.002].entries()) {
     const y = topPanelBottom - (bottomPanel ? 396 : 0);
-    const code = read(20 + 2 * index, [462.8, y, 488.6, y + 11.999], value => /^[A-Z]{1,2}$/u.test(value) ? value : null);
-    const amount = read(21 + 2 * index, [490.6, y, 574, y + 11.999], parseNecCopyBWidgetAmount);
-    if (code === undefined && amount === undefined) continue;
-    if (!code || !amount) return undefined;
-    if (code === "DD") {
-      if (reported !== undefined) return undefined;
-      reported = amount;
+    const codeCell: PdfRectangle = [462.8, y, 488.6, y + 11.999];
+    const amountCell: PdfRectangle = [490.6, y, 574, y + 11.999];
+    const code = read(20 + 2 * index, codeCell, value => /^[A-Z]{1,2}$/u.test(value) ? value : null);
+    const amount = read(21 + 2 * index, amountCell, parseNecCopyBWidgetAmount);
+    if (code === undefined && amount === undefined) {
+      blankCells.push(codeCell, amountCell);
+      continue;
     }
+    if (!code || !amount) return null;
+    entries.push({code,amount});
   }
-  return reported;
+  return {entries,blankCells};
 }
 
 async function read2025W2CopyB(
@@ -309,7 +316,7 @@ async function read2025W2CopyB(
   };
   return {
     taxYear: 2025,
-    box12CodeDD: readW2HealthCoverage(positioned, annotations, copyBFieldPrefix + "Col_Right[0]."),
+    box12: readW2Box12Entries(positioned, annotations, copyBFieldPrefix + "Col_Right[0]."),
     wages: readAmount("Box1_ReadOrder[0].f2_09[0]", [333.2, 708.001, 451.6, 720]),
     withheld: readAmount("f2_10[0]", [455.6, 708.001, 574, 720]),
     ...(inspectFederal ? { federalIdentity: readFederalW2Identity(positioned, annotations, copyBFieldPrefix, false) } : {}),
@@ -445,7 +452,7 @@ async function read2026W2CopyB(
     taxYear: 2026,
     ...(inspectFederal ? { federalIdentity: readFederalW2Identity(positioned, annotations,
       `topmostSubform[0].CopyB[0].CopyB_${name}[0].`, name === "Bottom") } : {}),
-    box12CodeDD: readW2HealthCoverage(positioned, annotations, prefix, name === "Bottom"),
+    box12: readW2Box12Entries(positioned, annotations, prefix, name === "Bottom"),
     wages: readAmount("Box1_ReadOrder[0]." + wageField, 333.2, 451.6),
     withheld: readAmount(withheldField, 455.6, 574),
   };
@@ -496,6 +503,26 @@ async function readPdf(file: File, detectOriginal: boolean, inspectPennsylvania 
         if (items.some(({ str }) => str === w2CopyBLabel)) {
           w2CopyB ??= await read2026W2CopyB(items, singleUprightLetterPage, readAnnotations, inspectFederal)
             ?? await read2025W2CopyB(items, singleUprightLetterPage, readAnnotations, inspectPennsylvania, inspectFederal);
+          if (inspectFederal && w2CopyB?.box12?.blankCells.length) {
+            // A flattened image or outline can contain a payroll code despite yielding no text.
+            const viewport = page.getViewport({scale:2});
+            const factory = pdf.canvasFactory as PdfSurfaceFactory;
+            const surface = factory.create(viewport.width,viewport.height);
+            try {
+              await page.render({canvas:surface.canvas,viewport}).promise;
+              for (const [left,bottom,right,top] of w2CopyB.box12.blankCells) {
+                const [x,y] = viewport.convertToViewportPoint(left+1,top-1);
+                const pixels: Uint8ClampedArray = surface.context.getImageData(Math.ceil(x), Math.ceil(y),
+                  Math.floor((right-left-2)*2), Math.floor((top-bottom-2)*2)).data;
+                if (pixels.some((v,i) => i%4===0 && (v+pixels[i+1]+pixels[i+2])<510)) {
+                  w2CopyB.box12 = null;
+                  break;
+                }
+              }
+            } finally {
+              factory.destroy(surface);
+            }
+          }
         }
       }
       page.cleanup();
@@ -510,7 +537,7 @@ async function readPdf(file: File, detectOriginal: boolean, inspectPennsylvania 
 export async function inspectFederalW2PaperOriginal(file: File) {
   const { w2CopyB } = await readPdf(file, true, false, true);
   if (!w2CopyB?.federalIdentity || !w2CopyB.wages || !w2CopyB.withheld) return null;
-  return { ...w2CopyB.federalIdentity, year: w2CopyB.taxYear, wages: w2CopyB.wages, federalWithholding: w2CopyB.withheld };
+  return { ...w2CopyB.federalIdentity, box12Entries: w2CopyB.box12?.entries ?? null, year: w2CopyB.taxYear, wages: w2CopyB.wages, federalWithholding: w2CopyB.withheld };
 }
 
 export async function inspectPennsylvaniaW2PaperOriginal(file: File) {
@@ -737,7 +764,9 @@ function buildParsedW2(
   };
 }
 
-function parseW2CopyB({ taxYear, wages, withheld, informationalPacket, box12CodeDD }: W2CopyB): ParsedUploadedDocument {
+function parseW2CopyB({ taxYear, wages, withheld, informationalPacket, box12 }: W2CopyB): ParsedUploadedDocument {
+  const dd = box12?.entries.filter(entry => entry.code === "DD");
+  const box12CodeDD = dd?.length === 1 ? dd[0].amount : undefined;
   if (informationalPacket) return {
     kind: "w2",
     taxYear: 2026,
