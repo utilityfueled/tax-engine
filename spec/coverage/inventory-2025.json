@@ -13184,6 +13184,29 @@
       ]
     },
     {
+      "key": "federal/ordinary-w2-combined-interest-dividend",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": null,
+      "specPath": "spec/federal/ordinary-w2-combined-interest-dividend.yaml",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-bank-interest-schedule-b.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-combined-investments.test.ts::prints both income categories once and applies their separate thresholds",
+        "tests/apps/web/ordinary-combined-investments.test.ts::prints the qualified-dividend worksheet for the entire combined income"
+      ],
+      "implementationNote": "Transfers interest and dividends from distinct confirmed statements to one Schedule B and Form 1040.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/ordinary-w2-dependent-student",
       "jurisdiction": "federal",
       "taxYear": 2026,

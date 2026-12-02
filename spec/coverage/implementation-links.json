@@ -3,6 +3,16 @@
   "purpose": "Explicit implementation traceability; not legal review, scenario qualification, filing readiness or e-file support.",
   "entries": [
     {
+      "key": "federal/ordinary-w2-combined-interest-dividend",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-bank-interest-schedule-b.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-combined-investments.test.ts::prints both income categories once and applies their separate thresholds",
+        "tests/apps/web/ordinary-combined-investments.test.ts::prints the qualified-dividend worksheet for the entire combined income"
+      ],
+      "note": "Transfers interest and dividends from distinct confirmed statements to one Schedule B and Form 1040."
+    },
+    {
       "key": "federal/ordinary-w2-side-business",
       "enginePath": "src/engine/forms/ordinary-w2-side-business.ts",
       "packetPath": "src/pdf/ordinary-side-business-attachments.ts",
