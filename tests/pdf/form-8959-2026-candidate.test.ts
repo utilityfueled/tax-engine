@@ -1,8 +1,7 @@
+import { printedRows, type PrintedItem } from "./printed-page-text.js";
 /** Spec: spec/federal/form-8959-2026-template.yaml. */
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { pathToFileURL } from "node:url";
 import { decodePDFRawStream, PDFCheckBox, PDFDocument, PDFHexString, PDFName, PDFRawStream, PDFString, PDFTextField } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { TaxYearInputSchema } from "@/models/inputs.js";
@@ -21,29 +20,6 @@ const childLine18 = "topmostSubform[0].Page1[0].f1_20[0]";
 const parentLine11 = "form1[0].Page1[0].f1_22[0]";
 const parentLine17b = "form1[0].Page2[0].f2_12[0]";
 
-type PrintedItem = { str: string; transform: number[] };
-type PdfTextTask = {
-  promise: Promise<{ getPage: (pageNumber: number) => Promise<{ getTextContent: () => Promise<{ items: unknown[] }> }> }>;
-  destroy: () => Promise<void>;
-};
-
-async function printedRows(bytes: Uint8Array, pageNumbers: number[]): Promise<PrintedItem[][]> {
-  const webRequire = createRequire(new URL("../../apps/web/package.json", import.meta.url));
-  const entry = pathToFileURL(webRequire.resolve("pdfjs-dist/legacy/build/pdf.mjs")).href;
-  const { getDocument }: { getDocument: (options: { data: Uint8Array; useWorkerFetch: boolean }) => PdfTextTask }
-    = await import(/* @vite-ignore */ entry);
-  const load = getDocument({ data: Uint8Array.from(bytes), useWorkerFetch: false });
-  try {
-    const doc = await load.promise;
-    return await Promise.all(pageNumbers.map(async pageNumber => {
-      const page = await doc.getPage(pageNumber);
-      const { items } = await page.getTextContent();
-      return items.filter((item): item is PrintedItem => typeof item === "object" && item !== null && "str" in item);
-    }));
-  } finally {
-    await load.destroy();
-  }
-}
 
 const input = TaxYearInputSchema.parse({
   ...simpleW2Fixture,

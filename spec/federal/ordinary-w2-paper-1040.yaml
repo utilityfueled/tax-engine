@@ -1,0 +1,33 @@
+form: "Federal Form 1040 ordinary W-2 paper return"
+fullName: "Complete domestic single-filer paper Form 1040 and original employee Copy B"
+taxYear: 2026
+irsReference: "https://www.irs.gov/pub/irs-prior/f1040--2026.pdf"
+reviewStatus: "independent-review-pending"
+notes: |
+  The final 2026 blank was published December 1. The currently posted annual
+  instructions and tax tables apply to 2025. A finished physical specimen
+  does not qualify a tax year or authorize a filing download. Use the final
+  2025 instructions and table for the positive control. The taxpayer must
+  sign and date the printed return and attach the employee Copy B.
+lines:
+  - line: "single-w2-paper"
+    description: "Fill both official pages for a single domestic wage earner with a small balance due or zero balance"
+    formula: >-
+      Use the confirmed taxpayer, employee Copy B, address, filing elections
+      and whole-dollar results of the bounded ordinary W-2 computation for
+      the same return year. Fill the actual taxpayer name, SSN, address,
+      occupation, single status, presidential election fund, main-home,
+      digital asset and third-party-designee answers. For 2026 fill the
+      taxpayer's citizenship/national/work-authorization answer at filing.
+      Reconcile lines 1a, 1z, 9, 11a, 11b, standard deduction, taxable income,
+      regular and total tax, withholding, payments and balance due to the
+      original W-2 and applicable annual computation. Keep the signature
+      and date available for handwriting. Limit the initial packet to a
+      taxpayer with no assigned IP PIN and no positive refund, estimated
+      tax penalty, paid preparer, third-party designee or required schedules.
+      Require a confirmed, content-bound original Copy B for the download
+      containing both documents. Keep the original Copy B bytes unchanged.
+      The public qualified-scenario registry and year-specific filing
+      evidence govern any user-facing release.
+    irsRef: "https://www.irs.gov/pub/irs-prior/f1040--2026.pdf; https://www.irs.gov/pub/irs-prior/f1040--2025.pdf; https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+    testRef: "tests/pdf/ordinary-w2-paper-1040.test.ts::prints the identified taxpayer and the complete wage-to-balance calculation on both official pages"

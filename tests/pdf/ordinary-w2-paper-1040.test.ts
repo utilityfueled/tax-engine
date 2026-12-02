@@ -1,0 +1,97 @@
+/** Spec: spec/federal/ordinary-w2-paper-1040.yaml. */
+import { readFile } from "node:fs/promises";
+import { describe, expect, it } from "vitest";
+import { PDFDocument } from "pdf-lib";
+import { StandardDeductionFactsSchema, TaxpayerSchema, W2Schema } from "@/models/inputs.js";
+import { QUALIFIED_FILING_SCENARIOS } from "@/pdf/filing-registry.js";
+import { createHash } from "node:crypto";
+
+import { printedRows } from "./printed-page-text.js";
+
+const taxpayerSsn = "123456789";
+const federalId = "123456780";
+const name = { firstName: "Fictional J", lastName: "Example", ssn: taxpayerSsn };
+async function papers(taxYear: 2025 | 2026) {
+  const w2 = W2Schema.parse({ taxYear, accountHolder: "primary", employer: { name: "Fictional Workshop", ein: "12-3456780" },
+    wages: "35000", federalWithheld: "2000", medicareWages: "35000", medicareWithheld: "507.50" });
+  const taxpayer = TaxpayerSchema.parse({ taxYear, filingStatus: "single", primary: { ...name, dateOfBirth: "1980-01-01" },
+    address: { street: "10 Sample St", city: "Harrisburg", state: "PA", zip: "17101" } });
+  const standardDeductionFacts = StandardDeductionFactsSchema.parse({ primaryBlind: false, primaryCanBeClaimedAsDependent: false,
+    dualStatusAlien: false, nonresidentAlien: false, shortTaxYear: false, primaryDeathDate: null });
+  const sources = { taxpayer, standardDeductionFacts, w2 };
+  const digest = (bytes: Uint8Array | string) => createHash("sha256").update(bytes).digest("hex");
+  const employee = { firstName: name.firstName, lastName: name.lastName, ssn: name.ssn };
+  const originalW2 = { sourceTaxYear: taxYear, sourceReference: "original-w2", originalEmployee: employee, record: w2 };
+  const workpaper = { taxYear, canonicalInputSha256: digest(JSON.stringify(sources)), originalW2,
+    settlementWorkpaperReference: "Confirmed wage and payment inventory", reconciledCurrentYearOriginalsConfirmed: true,
+    onlyOrdinaryWagesAndWithholdingConfirmed: true, noQualifyingEicChildConfirmed: true,
+    noOtherTaxDeductionsCreditsOrPaymentsConfirmed: true, noSection1062ElectionOrTransferConfirmed: true,
+    coveredCredits: { eic: "0", actc: "0", americanOpportunity: "0", adoption: "0" }, fullRefundRequested: true };
+  const copy = await PDFDocument.create();
+  const copyPage = copy.addPage();
+  copyPage.drawText(`Synthetic Form W-2 Copy B, ${taxYear}: Fictional J Example, 35000 wages, 2000 withholding`);
+  const copyB = await copy.save();
+  const paper = { taxYear, firstName: "Fictional", middleInitial: "J", lastName: name.lastName, ssn: taxpayerSsn,
+    street: "10 Sample St", city: "Harrisburg", state: "PA", zip: "17101", occupation: "Teacher",
+    usMainHomeMoreThanHalfYear: true, ...(taxYear === 2026 ? { workAuthorizedAtFiling: true } : {}), digitalAssetAnswer: false,
+    presidentialElectionFund: false, thirdPartyDesignee: false, ipPinAssigned: false, selfPrepared: true,
+    originalW2: { ...originalW2, employeeSsn: taxpayerSsn, employerEin: federalId, employerName: w2.employer.name,
+      box1Wages: "35000.00", box2FederalWithholding: "2000.00", copyBConfirmed: true,
+      copyBDelivery: "uploaded-original", copyBDocumentId: "original-w2", copyBDocumentSha256: digest(copyB) } };
+  const template = await readFile(new URL(`../../forms/blank/${taxYear}/f1040.pdf`, import.meta.url));
+  return { sources, workpaper, paper, template, copyB, observedThrough: "2026-12-01" };
+}
+
+describe.each([2025, 2026] as const)("complete ordinary paper form %i", taxYear => {
+  it("prints the identified taxpayer and the complete wage-to-balance calculation on both official pages", async () => {
+    const { prepareOrdinaryW2PaperPacket } = await import("@/pdf/ordinary-w2-paper-1040.js");
+    const inputs = await papers(taxYear);
+    const packet = await prepareOrdinaryW2PaperPacket(inputs);
+    const result = await PDFDocument.load(packet.form1040);
+    expect(result.getPageCount()).toBe(2);
+    expect(result.getForm().getFields()).toHaveLength(0);
+    const [identity, settlement] = await printedRows(packet.form1040, [1, 2]);
+    // PDF user-space points from the printed lines of the two official revisions.
+    // Compare positions as well as text: the same amount appears on several lines.
+    function expectCell(page: typeof identity, value: string, left: number, bottom: number, width: number) {
+      const hits = page.filter(({ str, transform: [, , , , x, y] }) => str.trim() === value
+        && x >= left && x < left + width && y >= bottom && y < bottom + 12);
+      expect(hits, `printed "${value}" at (${left}, ${bottom})`).toHaveLength(1);
+    }
+    expectCell(identity, "Fictional J", 36, 684, 215);
+    expectCell(identity, "Example", 253, 684, 214);
+    const ssnBox = identity.filter(({ transform: [, , , , x, y] }) => x >= 469 && x < 576 && y >= 684 && y < 696);
+    expect(ssnBox.map(item => item.str).join("").replaceAll(/\s/gu, "")).toBe(taxpayerSsn);
+    expectCell(identity, "10 Sample St", 36, 636, 275);
+    for (const bottom of [330, 222, 54, 30]) expectCell(identity, "35000", 504, bottom, 72);
+    const finalControl = taxYear === 2025;
+    expectCell(settlement, finalControl ? "15750" : "16100", 504, 684, 72);
+    expectCell(settlement, finalControl ? "19250" : "18900", 504, finalControl ? 636 : 624, 72);
+    const tax = finalControl ? "2075" : "2023";
+    expectCell(settlement, tax, 504, finalControl ? 624 : 612, 72);
+    expectCell(settlement, tax, 504, finalControl ? 528 : 492, 72);
+    expectCell(settlement, "2000", 410, finalControl ? 504 : 468, 66);
+    expectCell(settlement, "2000", 504, finalControl ? 468 : 432, 72);
+    expectCell(settlement, "2000", 504, finalControl ? 312 : 270, 72);
+    expectCell(settlement, finalControl ? "75" : "23", 504, finalControl ? 228 : 198, 72);
+    expectCell(settlement, "Teacher", finalControl ? 325 : 310, finalControl ? 126 : 114, 116);
+    expect(packet.employeeCopyB).toEqual(inputs.copyB);
+    expect(packet.authority.annualInstructions).toBe(taxYear === 2025 ? "final" : "awaiting-final");
+    expect(packet.lines["1a"]).toBe("35000");
+    expect(packet.lines["25a"]).toBe("2000");
+    expect(packet.lines["37"]).toBe(taxYear === 2025 ? "75" : "23");
+    expect(Object.keys(QUALIFIED_FILING_SCENARIOS)).toHaveLength(0);
+  });
+});
+
+
+it("requires the same confirmed original, taxpayer and annual blank", async () => {
+  const { prepareOrdinaryW2PaperPacket } = await import("@/pdf/ordinary-w2-paper-1040.js");
+  const inputs = await papers(2025);
+  const run = (overrides: Partial<typeof inputs>) => prepareOrdinaryW2PaperPacket({ ...inputs, ...overrides });
+  await expect(run({ copyB: new Uint8Array() })).rejects.toThrow("Copy B has changed");
+  await expect(run({ template: (await papers(2026)).template })).rejects.toThrow("revision");
+  await expect(run({ paper: { ...inputs.paper, ssn: "123456788" } })).rejects.toThrow("facts must match");
+  await expect(run({ paper: { ...inputs.paper, originalW2: { ...inputs.paper.originalW2, box1Wages: "35000.01" } } })).rejects.toThrow("facts must match");
+  await expect(run({ paper: { ...inputs.paper, ipPinAssigned: true } })).rejects.toThrow();
+});
