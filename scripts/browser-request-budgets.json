@@ -91,7 +91,7 @@
     "apps/web/src/components/guided-interview/coverage-family-health-details.tsx": "fc08adbf21812b474f43d01e2cee6a449af2a9890fcc4166e6ea4536dafe4202",
     "apps/web/src/components/guided-interview/coverdell-bank-interest-details.tsx": "86e06b98fe6843b4a6ab9b3b1f8f4328fa1136defe827f7488d3eb47310a8107",
     "apps/web/src/components/guided-interview/crypto-donation-details.tsx": "cb73df442108d2a01d35c37e4a29520d84eb08160a0f79808757e5a2a32a533c",
-    "apps/web/src/components/guided-interview/currency-field.tsx": "9b33e6075aebfea06ce89b6ef377294a08bbe74481046a533ce067d703e9fd0d",
+    "apps/web/src/components/guided-interview/currency-field.tsx": "80e88d92c355358677036738c2e490c793dff93601e388f09c5606f7d1cdad63",
     "apps/web/src/components/guided-interview/current-capital-origin-details.tsx": "ee002a7d6e8e7abeb39919e715ba20c61fe080f9e7270f45d4e9ae2971ffa164",
     "apps/web/src/components/guided-interview/current-loss-origin-details.tsx": "57331cb6d9336bbf11d44f00b63301288b0f24df38e933016ca411cdfdb6e78b",
     "apps/web/src/components/guided-interview/current-minimum-tax-credit-details.tsx": "ca3361a78f47014ae43b09ce264887496b63adf6b25a39a7256d8f11ac64f1d8",
