@@ -163,6 +163,7 @@ export function SectionStateReturn({
   onDataChange,
   originalInput,
   ordinaryOriginalInput,
+  primaryName,
   schoolDisplayObservation,
   reciprocalDisplayObservation,
   taxYear,
@@ -172,6 +173,7 @@ export function SectionStateReturn({
   currentWorkspaceId?: string;
   originalInput?: TaxYearInput | null;
   ordinaryOriginalInput?: TaxYearInput | null;
+  primaryName?: import('@/lib/guided-pa-ordinary-return-facts').GuidedPAPrimaryName;
   schoolDisplayObservation?: unknown;
   reciprocalDisplayObservation?: unknown;
   taxYear?: number | null;
@@ -323,7 +325,7 @@ export function SectionStateReturn({
           {current.paResidencySources && <PAReciprocityDetails originalInput={originalInput ?? null}
             residencySources={current.paResidencySources} data={current.paReciprocitySources}
             onChange={bound => onDataChange({...current,paResidencySources:bound.residencySources,paReciprocitySources:bound.reciprocitySources})} />}
-          <PAOrdinaryReturnDetails originalInput={ordinaryOriginalInput ?? null} data={current.paOrdinaryReturnFacts}
+          <PAOrdinaryReturnDetails originalInput={ordinaryOriginalInput ?? null} primaryName={primaryName} data={current.paOrdinaryReturnFacts}
             onChange={paOrdinaryReturnFacts => onDataChange({ ...current, paOrdinaryReturnFacts })} />
           <PAOrdinaryReturnCompletionDetails currentWorkspaceId={currentWorkspaceId} originalInput={ordinaryOriginalInput ?? null} ordinaryFacts={current.paOrdinaryReturnFacts} data={current.paOrdinaryReturnCompletionSources}
             onChange={paOrdinaryReturnCompletionSources => onDataChange({ ...current, paOrdinaryReturnCompletionSources })} />

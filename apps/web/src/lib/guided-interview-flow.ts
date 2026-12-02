@@ -27,7 +27,7 @@ import { buildGuidedOhioPaymentFacts, guidedOhioScheduleAPaymentClaim } from "./
 import { buildGuidedOhioRetirementIncome, type OhioRetirementCreditDraft } from "./guided-ohio-retirement-credit";
 import { buildGuidedPAResidencySources } from "./guided-pa-residency-facts";
 import { buildGuidedPAReciprocitySources } from "./guided-pa-reciprocity-facts";
-import { buildGuidedPAOrdinaryReturnFacts } from "./guided-pa-ordinary-return-facts";
+import { assertGuidedPAPaperName, buildGuidedPAOrdinaryReturnFacts } from "./guided-pa-ordinary-return-facts";
 import { buildGuidedPAOrdinaryReturnCompletionSources, type GuidedPAOrdinaryReturnCompletionSources } from "./guided-pa-ordinary-return-completion";
 import { requireGuidedPA2026CareHouseholdReview, requireGuidedPA2026CareReview } from "./guided-pa-care-sources";
 import { assertW2StateLocalSources } from "@/engine/forms/w2-state-local";
@@ -2134,7 +2134,7 @@ function buildPAOrdinarySourceInputUsing(state: GuidedFlowState, currentInput: (
 function paOrdinarySourceValues(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(paOrdinarySourceValues);
   if (value && typeof value === "object") return Object.fromEntries(Object.entries(value)
-    .filter(([key]) => !["sourceFactsConfirmed", "originalFederalSources", "originalTaxpayer", "originalFederalDependent"].includes(key))
+    .filter(([key]) => !["sourceFactsConfirmed", "originalFederalSources", "originalTaxpayer", "originalFederalDependent", "paperName"].includes(key))
     .map(([key, child]) => [key, paOrdinarySourceValues(child)]));
   return value;
 }
@@ -3827,7 +3827,11 @@ function guidedPAOrdinaryReturnSourceErrors(state: GuidedFlowState): Record<stri
   let ordinaryFacts: PAOrdinaryReturnFacts | undefined;
   if (!data?.paOrdinaryReturnFacts) errors.paOrdinaryReturnFacts = "Complete and confirm the actual Pennsylvania return records.";
   else if (current) {
-    try { ordinaryFacts = buildGuidedPAOrdinaryReturnFacts(current, data.paOrdinaryReturnFacts); }
+    try {
+      const replayed = buildGuidedPAOrdinaryReturnFacts(current, data.paOrdinaryReturnFacts);
+      assertGuidedPAPaperName(current,replayed,state.sectionData['personal-info']);
+      ordinaryFacts = replayed;
+    }
     catch (error) { errors.paOrdinaryReturnFacts = error instanceof Error ? error.message : "Reconcile the actual Pennsylvania return records."; }
   }
   if (!data?.paOrdinaryReturnCompletionSources) errors.paOrdinaryReturnCompletionSources = "Complete and confirm the actual Pennsylvania completion records.";

@@ -11,7 +11,7 @@ import { buildGuidedOhioPaymentFacts } from "./guided-ohio-payment-facts";
 import { buildGuidedOhioRetirementIncome } from "./guided-ohio-retirement-credit";
 import { buildGuidedPAResidencySources } from "./guided-pa-residency-facts";
 import { buildGuidedPAReciprocitySources } from "./guided-pa-reciprocity-facts";
-import {buildGuidedPAOrdinaryReturnFacts} from "./guided-pa-ordinary-return-facts";
+import {assertGuidedPAPaperName,buildGuidedPAOrdinaryReturnFacts} from "./guided-pa-ordinary-return-facts";
 import {buildGuidedPAOrdinaryReturnCompletionSources} from "./guided-pa-ordinary-return-completion";
 import Decimal from "decimal.js";
 import {consumeOhioStandaloneSchoolPreviewAdapter,type OhioSourceAdapterInvocation} from '@/engine/state/oh-source-adapter-invocation';
@@ -167,6 +167,7 @@ function replayGuidedStateOriginals<T>(input:TaxYearInput,state:GuidedFlowState|
       ...("reciprocitySources" in bound ? {paReciprocitySources:bound.reciprocitySources} : {})};
     // Replays only: no confirmation action and no refreshed snapshot on read.
     const paOrdinaryReturnFacts=buildGuidedPAOrdinaryReturnFacts(current,data.paOrdinaryReturnFacts);
+    assertGuidedPAPaperName(current,paOrdinaryReturnFacts,state.sectionData['personal-info']);
     reconcileSavedStateLedger(data,input.taxpayer.taxYear,"PA",paOrdinaryReturnFacts.payments.rows.map(row=>row.original),input.form1099R??[],{input:current,state});
     const paOrdinaryReturnCompletionSources=buildGuidedPAOrdinaryReturnCompletionSources(current,data.paOrdinaryReturnCompletionSources,paOrdinaryReturnFacts);
     return use({...current,paOrdinaryReturnFacts,paOrdinaryReturnCompletionSources});

@@ -819,6 +819,7 @@ function SectionContent({
           stateCode={state.segmentation.stateCode as SupportedStateCode}
           originalInput={originalInput}
           ordinaryOriginalInput={stateProjection.ordinaryOriginalInput}
+          primaryName={state.sectionData['personal-info']}
           schoolDisplayObservation={stateProjection.schoolDisplayObservation}
           reciprocalDisplayObservation={stateProjection.reciprocalDisplayObservation}
           taxYear={state.taxYear}

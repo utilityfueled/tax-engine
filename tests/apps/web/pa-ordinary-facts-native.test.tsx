@@ -12,11 +12,13 @@ import { confirmGuidedPAResidencySources } from '@/lib/guided-pa-residency-facts
 import { confirmGuidedPAMarriedOrdinarySources } from '@/lib/guided-pa-married-ordinary-sources';
 import { buildTaxInputFromGuidedData, isSeparateStatePreview } from '@/lib/guided-interview-bridge';
 import { computeGuidedPreviewOutcome } from '@/lib/guided-preview-compute';
+import { buildGuidedPAOrdinarySourceInput, updateSectionData } from '@/lib/guided-interview-flow';
 import { calculatePA2026OrdinaryDraft, calculatePAOrdinaryReturn } from '@/engine/state/pa-ordinary-return.js';
 import { calculatePAOrdinaryReturnFacts } from '@/engine/state/pa-ordinary-return-facts.js';
 import { PAOrdinaryReturnFactsSchema, PA_SP_OTHER_LINES, type PAOrdinaryReturnFacts } from '@/models/pa-ordinary-return-facts.js';
 import { TaxYearInputSchema, type TaxYearInput } from '@/models/inputs.js';
 import { guidedPAOrdinaryPanelFixture, required } from '../../fixtures/guided-pa-ordinary-panels';
+import { guidedPACompleteOriginals } from '../../fixtures/guided-pa-complete-originals';
 import { guidedPAMarriedNativeFixture } from '../../fixtures/guided-pa-married-native';
 import { paOrdinaryReturnFixture, paOrdinaryReturnRefundFixture } from '../../fixtures/pa-ordinary-return';
 import { paNonchildHouseholdFixture } from '../../fixtures/pa-nonchild-dependent-household';
@@ -29,6 +31,28 @@ afterEach(() => vi.useRealTimers());
 type Panel = Awaited<ReturnType<typeof mountGuidedPanel>>;
 const confirm = 'Confirm all actual PA return sources after the last edit';
 const minimumRefundNotice = 'You requested a $1 Pennsylvania cash refund on PA-40 line 30. Pennsylvania will not issue a cash refund on this $1 overpayment. The estimated payable Pennsylvania refund is $0.';
+
+it('confirms the current separate guided name with the actual PA sources', async () => {
+  let saved = guidedPACompleteOriginals('resident', 'Rose');
+  const facts = required(saved.sectionData['state-return']?.paOrdinaryReturnFacts);
+  delete facts.paperName;
+  facts.sourceFactsConfirmed = null;
+  function Harness() {
+    const [state, setState] = useState(saved);
+    return <SectionStateReturn stateCode="PA" taxYear={state.taxYear} data={state.sectionData['state-return']}
+      guidedPreview={null} ordinaryOriginalInput={buildGuidedPAOrdinarySourceInput(state)} primaryName={state.sectionData['personal-info']}
+      onDataChange={data => { saved = updateSectionData(state, 'state-return', data); setState(saved); }} />;
+  }
+  const panel = await mountGuidedPanel(<Harness />);
+  try {
+    await panel.click(confirm);
+    const confirmed = saved.sectionData['state-return']?.paOrdinaryReturnFacts;
+    expect(confirmed?.sourceFactsConfirmed).toBe(true);
+    expect(confirmed?.paperName).toMatchObject({ firstName: 'Avery', middleInitial: 'R', lastName: 'Pennsylvania' });
+  } finally {
+    await panel.dispose();
+  }
+});
 
 function hasMinimumRefundNotice(container: HTMLElement): boolean {
   return [...container.querySelectorAll('p')].some(paragraph => paragraph.textContent === minimumRefundNotice);

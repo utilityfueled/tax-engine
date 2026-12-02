@@ -24,3 +24,7 @@ lines:
     description: "Year and final-form gates precede current review rendering"
     formula: "Mismatched interview/workspace year and blocked2026 output reject before renderer; no fallback to2025 map."
     testRef: "tests/apps/web/pa-complete-workspace-export.test.ts::complete PA workspace retains year and unqualified2026 export gates"
+  - line: "primary-paper-name"
+    description: "Confirm the entered primary given names and separate middle initial"
+    formula: "The actual Pennsylvania source confirmation retains the current About You given names, separately entered middle initial and taxpayer identity. The saved interview replays the same split before review export. A changed or contradictory saved split cannot inherit confirmation. An omitted separate middle name leaves all given names together, and a legacy packet without this snapshot is not silently confirmed."
+    testRef: "tests/apps/web/pa-complete-workspace-export.test.ts::prints the confirmed guided given names and middle initial after save and reopen"

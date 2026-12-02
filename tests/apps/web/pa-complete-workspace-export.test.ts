@@ -5,6 +5,7 @@ import {mkdtemp,writeFile,rm,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {buildWorkspaceFilledReturnDownload} from '@/lib/workspace-filled-return';
+import {loadGuidedFlowState,saveGuidedFlowState,validateSection} from '@/lib/guided-interview-flow';
 import * as rendering from '@/pdf/fill-return';
 import {guidedPACompleteOriginals} from '../../fixtures/guided-pa-complete-originals';
 import {stateOriginalsReviewWorkspace} from '../../fixtures/guided-state-originals';
@@ -49,4 +50,22 @@ it('complete PA workspace rejects edited federal originals before actual renderi
 });
 it('complete PA workspace retains year and unqualified2026 export gates',async()=>{
  const renderer=vi.spyOn(rendering,'fillReturn');try{const state=guidedPACompleteOriginals(),workspace=stateOriginalsReviewWorkspace();state.taxYear=2026;await expect(buildWorkspaceFilledReturnDownload(workspace,state)).rejects.toThrow(/year|agree/i);workspace.returnSummary.targetTaxYear=2026;await expect(buildWorkspaceFilledReturnDownload(workspace,state)).rejects.toThrow(/2026|qualif|available|support|gate/i);expect(renderer).not.toHaveBeenCalled();}finally{renderer.mockRestore();}
+});
+it('prints the confirmed guided given names and middle initial after save and reopen',async()=>{
+ const saved=guidedPACompleteOriginals('resident','Rose'),workspace=stateOriginalsReviewWorkspace();
+ const entries=new Map<string,string>();
+ const storage={getItem:(key:string)=>entries.get(key)??null,setItem:(key:string,value:string)=>entries.set(key,value),removeItem:(key:string)=>entries.delete(key)} as Storage;
+ expect(saveGuidedFlowState(storage,workspace.id,saved)).toBe(true);
+ const reopened=loadGuidedFlowState(storage,workspace.id);
+ const facts=reopened?.sectionData['state-return']?.paOrdinaryReturnFacts;
+ expect(facts?.paperName).toMatchObject({firstName:'Avery',middleInitial:'R',lastName:'Pennsylvania',sourceTaxYear:2025,sourceFactsConfirmed:true});
+ const download=await buildWorkspaceFilledReturnDownload(workspace,reopened);
+ expect(download.includedForms).toContain('pa-40-filled.pdf');
+ const scanned=await inspectPacket(download.contents,'confirmed-paper-name');
+ expect(scanned.text).toMatch(/Avery\s+R\s+Pennsylvania/);
+ if(!reopened?.sectionData['personal-info']||!facts?.paperName)throw Error('Actual confirmed name missing');
+ const personal=reopened.sectionData['personal-info'];
+ personal.firstName='Avery R';personal.middleName=''; // Same canonical joined string, different confirmed paper cells.
+ expect(validateSection(reopened,'state-return').fieldErrors?.paOrdinaryReturnFacts).toMatch(/confirmed.*name|name.*confirm/i);
+ await expect(buildWorkspaceFilledReturnDownload(workspace,reopened)).rejects.toThrow(/confirmed.*name|name.*confirm/i);
 });
