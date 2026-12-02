@@ -56,6 +56,8 @@ it("retains original retirement benefit boxes and reconciles the worksheet and s
         expect(page.some(i=>i.str.trim()===val && i.transform[4]>=x && i.transform[4]<x+72 && i.transform[5]>=126 && i.transform[5]<138)).toBe(true);
       const [sheet]=await printedRows(packet.benefitsWorksheet,[1]);
       expect(sheet.some(i=>i.str.includes("Keep for your records"))).toBe(true);
+      expect(sheet.some(i=>i.str.includes("Stop."))).toBe(zero);
+      expect(sheet.some(i=>i.str === "18")).toBe(!zero);
     }
   }
 });
