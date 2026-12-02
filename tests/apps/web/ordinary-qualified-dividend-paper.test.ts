@@ -53,7 +53,7 @@ it("holds unsupported dividends and unconfirmed source records",()=>{
  for (const change of [{dividendHoldingConfirmed:false},{dividendReturnConfirmed:null},{dividendStatementReference:draft.sourceReference}]) {
    expect(()=>confirmGuidedFederalOrdinaryPaperDraft(state,{...draft,...change})).toThrow();
  }
- for(const patch of [{qualifiedDividends:"0"},{qualifiedDividends:"1001"},{ordinaryDividends:"1500.01"},{foreignTaxPaid:"1"},{capitalGainDistributions:"1"}]){
+ for(const patch of [{ordinaryDividends:"0",qualifiedDividends:"0"},{qualifiedDividends:""},{qualifiedDividends:"1001"},{ordinaryDividends:"1500.01"},{foreignTaxPaid:"1"},{capitalGainDistributions:"1"}]){
   state.sectionData["income-investments"]!.dividendEntries=[{...entry,...patch}];
   expect(()=>confirmGuidedFederalOrdinaryPaperDraft(state,draft)).toThrow();
  }
@@ -111,5 +111,35 @@ it("uses ordinary tax when source-confirmed qualified dividends round to zero", 
       "16": year === 2025 ? "2255" : "2203", "37": year === 2025 ? "255" : "203"});
     expect(packet.scheduleB).toBeDefined();
     expect(packet.dividendWorksheet).toBeUndefined();
+  }
+});
+
+it("prints ordinary-only dividends without requiring a stock holding period", async () => {
+  for (const year of [2025, 2026] as const) {
+    const {state, draft, entry} = fixture(year, "0.00");
+    delete entry.directQualifiedDividendFacts2026;
+    delete entry.originalStatementReference;
+    entry.ordinaryDividends = "1500.01";
+    state.sectionData.review = {...state.sectionData.review, scheduleBPartThreeByYear: {
+      [year]: {hasForeignAccounts:false, hasForeignTrust:false},
+    }};
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {...draft, dividendHoldingConfirmed:null});
+    const restored = parseGuidedFlowState(JSON.stringify(state));
+    assert.ok(restored);
+    const workspace = createWorkspaceRecord("domestic-ordinary-only");
+    workspace.returnSummary.targetTaxYear = year;
+    const packet = await prepareSavedQualifiedDividendPaperPacket({state:restored, workspace, cacheWorkspaceId:null,
+      template:await readFile(`forms/blank/${year}/f1040.pdf`), scheduleBTemplate:await readFile(`forms/blank/${year}/f1040sb.pdf`),
+      observedThrough:"2026-12-02"});
+    const [front, back] = await printedRows(packet.form1040,[1,2]);
+    expect(cell(front,504,198,72)).toBe("1500");
+    expect(cell(front,504,30,72)).toBe("36500");
+    expect(packet.lines["25a"]).toBe("2000");
+    expect(cell(back,504,year === 2025 ? 624 : 612,72)).toBe(year === 2025 ? "2255" : "2203");
+    expect(cell(back,504,year === 2025 ? 228 : 198,72)).toBe(year === 2025 ? "255" : "203");
+    expect(packet.dividendWorksheet).toBeUndefined();
+    assert.ok(packet.scheduleB);
+    const [schedule] = await printedRows(packet.scheduleB,[1]);
+    expect(schedule.filter(item => item.str === "1500")).toHaveLength(2);
   }
 });

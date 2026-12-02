@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -26,7 +27,12 @@ describe("representative draft evaluation corpus", () => {
     for (const item of cases) {
       expect(item.reviewCriteria.length).toBeGreaterThan(0);
       expect(item.reviewCriteria.every(criterion => criterion.length > 30)).toBe(true);
-      expect(item.sourceIds).toEqual([`${item.id}:source`]);
+      expect(item.id).toMatch(/^case-/);
+      const seed = item.id.slice("case-".length);
+      const reference = item.split === "development"
+        ? createHash("sha256").update("provider-eval-development-reference/1/" + seed).digest("hex").slice(0, 32) + ":source"
+        : item.id + ":source";
+      expect(item.sourceIds).toEqual([reference]);
       expect(item.input).toContain(item.sourceIds[0]);
       expect(item.tags).toContain("individually-authored-draft");
       for (const field of Object.values(item.expected.fields)) {

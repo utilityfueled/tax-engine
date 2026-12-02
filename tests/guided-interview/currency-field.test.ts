@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // Spec: spec/federal/guided-currency-input-grammar.yaml.
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import Decimal from "decimal.js";
 import { createElement, act, useState } from "react";
 import { mountGuidedPanel } from "../apps/web/guided-panel-dom";
 import {
@@ -231,4 +232,40 @@ describe("raw currency absence and malformed symbols", () => {
       await panel.dispose();
     }
   });
+});
+
+
+it("validates an untouched amount once while editing a sibling source", async () => {
+  function Fields({ allowNegative = false }: { allowNegative?: boolean }) {
+    const [amount, setAmount] = useState("-42.50");
+    const [other, setOther] = useState("");
+    return createElement("div", {},
+      createElement(CurrencyField, { label: "Original wages", value: amount, onChange: setAmount, allowNegative }),
+      createElement(CurrencyField, { label: "Other withholding", value: other, onChange: setOther }),
+    );
+  }
+  const validity = vi.spyOn(Decimal.prototype, "isFinite");
+  const panel = await mountGuidedPanel(createElement(Fields));
+  try {
+    const wages = panel.control("Original wages");
+    expect(wages.getAttribute("aria-invalid")).toBe("true");
+    validity.mockClear();
+    // Non-numeric sibling text does not invoke Decimal, so every observed
+    // finite check here would be a repeat for the untouched wages control.
+    await panel.change("Other withholding", "?");
+    await panel.change("Other withholding", "??");
+    expect(validity).not.toHaveBeenCalled();
+    await panel.render(createElement(Fields, { allowNegative: true }));
+    expect(wages.getAttribute("aria-invalid")).toBeNull();
+    expect(validity).toHaveBeenCalledTimes(1);
+    await panel.change("Original wages", "malformed");
+    expect(wages.getAttribute("aria-invalid")).toBe("true");
+    await act(async () => wages.focus());
+    expect(wages.getAttribute("aria-invalid")).toBeNull();
+    await act(async () => wages.blur());
+    expect(wages.getAttribute("aria-invalid")).toBe("true");
+  } finally {
+    validity.mockRestore();
+    await panel.dispose();
+  }
 });

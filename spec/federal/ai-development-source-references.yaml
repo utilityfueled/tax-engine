@@ -1,0 +1,8 @@
+form: "Development model evaluation source references"
+taxYear: 2026
+reference: "Published synthetic source pack and versioned application request contract"
+lines:
+  - line: "Reference labels and source citation integrity"
+    description: "Keep the development case name outside provider-visible identity and prose"
+    formula: "Give each development case a stable opaque source identity, with distinct packet and excerpt references. The request uses these identities for citations, keeps underlying source text and actual audit labels, and excludes scenario identifiers. A different case's reference must fail grounding. Internal fixture IDs continue to associate dispatches and history. Preserve all published expected facts and human review states."
+    testRef: "tests/engine/ai-development-source-references.test.ts::uses stable opaque identities for every development packet and excerpt"

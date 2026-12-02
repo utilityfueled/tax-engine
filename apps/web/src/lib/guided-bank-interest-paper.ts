@@ -11,6 +11,11 @@ export function hasGuidedBankInterestPaperFacts(state: GuidedFlowState) {
   return types.length === 2 && types.includes("w2-wages") && types.includes("investments") && !hasGuidedQualifiedDividendPaperFacts(state);
 }
 
+export function hasGuidedCombinedInvestmentPaperFacts(state: GuidedFlowState) {
+  return hasGuidedQualifiedDividendPaperFacts(state) &&
+    enteredInterestSources(state.sectionData["income-investments"]?.interestEntries).length > 0;
+}
+
 export function readBankInterestPaperSource(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   canonical: ReturnType<typeof buildInterestInputs> | undefined, year: 2025 | 2026) {
   const entries = enteredInterestSources(state.sectionData["income-investments"]?.interestEntries);
@@ -18,7 +23,7 @@ export function readBankInterestPaperSource(state: GuidedFlowState, draft: Guide
   const foreign = state.sectionData.review?.scheduleBPartThreeByYear?.[year];
   if (!entry || entries.length !== 1 || canonical?.length !== 1 || state.segmentation.lifeEvents.length ||
       !draft.bankStatementReference?.trim() || draft.bankStatementReference.trim() === draft.sourceReference.trim() ||
-      draft.bankInterestReturnConfirmed !== true || draft.noScheduleBTriggersConfirmed !== true ||
+      (hasGuidedCombinedInvestmentPaperFacts(state) ? draft.combinedInvestmentReturnConfirmed : draft.bankInterestReturnConfirmed) !== true || draft.noScheduleBTriggersConfirmed !== true ||
       foreign?.hasForeignAccounts || foreign?.hasForeignTrust || foreign?.fbarRequired || foreign?.foreignAccountCountries?.length ||
       entry.stateTaxReporting !== "none" || entry.foreignCountry?.trim() || entry.sourceTaxYear?.trim() !== String(year) ||
       interestSourceAmounts.some(([key]) => key !== "interestIncome" && (!entry[key]?.trim() || !parseGuidedCurrency(entry[key]).isZero()))) {

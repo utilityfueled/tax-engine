@@ -1,3 +1,10 @@
+import { hasGuidedOrdinaryCashGift, readGuidedOrdinaryCashGift, type GuidedCashGiftEvidence } from "./guided-ordinary-cash-gift";
+import { calculateOrdinaryW2WithCashGift, digestOrdinaryCashGiftSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import {hasGuidedRetirementBenefits, readRetirementBenefit, type GuidedRetirementEvidence} from "./guided-retirement-benefits";
+import {calculateOrdinaryW2WithRetirementBenefits, digestOrdinaryRetirementSources} from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import { SideBusinessProof, SideBusinessRecords } from "@/engine/forms/ordinary-w2-side-business";
+import { calculateOrdinaryW2WithSideBusiness, digestOrdinarySideBusinessSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import type { z } from "zod";
 import { DependentStudentEvidence } from "@/engine/forms/ordinary-dependent-student";
 import { hasGuidedDependentStudentFacts, type GuidedDependentStudentDraft } from "./guided-dependent-student";
 import { readSingleWageMinimumTax, type GuidedMinimumTaxDraft } from "./guided-w2-minimum-tax";
@@ -6,7 +13,7 @@ import { calculateOrdinaryW2WithQualifiedDividends, digestQualifiedDividendSourc
 import { DomesticScheduleBAnswersSchema, exceedsScheduleBIncomeThreshold } from "@/models/ordinary-bank-interest";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { hasGuidedBankInterestPaperFacts, readBankInterestPaperSource } from "./guided-bank-interest-paper";
+import { hasGuidedBankInterestPaperFacts, hasGuidedCombinedInvestmentPaperFacts, readBankInterestPaperSource } from "./guided-bank-interest-paper";
 import { hasGuidedUnemploymentPaperFacts, readUnemploymentPaperSource } from "./guided-unemployment-paper";
 import { readTraditional401kPlan, type GuidedTraditional401kDraft } from "./guided-traditional-401k-paper";
 import { hasGuidedSeniorPaperFacts, readGuidedSeniorProof, type GuidedSeniorEvidenceDraft } from "./guided-senior-paper";
@@ -63,12 +70,16 @@ export interface GuidedFederalOrdinaryPaperDraft {
   jointWages?: import("./guided-joint-wage-paper").JointWageDraft;
   secondW2?: GuidedW2OriginalDraft;
   twoEmployersConfirmed?: boolean | null;
+  cashGift?: GuidedCashGiftEvidence;
+  socialSecurity?: GuidedRetirementEvidence;
   dividendStatementReference?: string;
   dividendHoldingConfirmed?: boolean | null;
+  combinedInvestmentReturnConfirmed?: boolean | null;
   dividendReturnConfirmed?: boolean | null;
   bankStatementReference?: string;
   bankInterestReturnConfirmed?: boolean | null;
   noScheduleBTriggersConfirmed?: boolean | null;
+  sideBusiness?: Partial<Record<keyof z.input<typeof SideBusinessProof>,string | boolean | null>>;
   studentLoanReturnConfirmed?: boolean | null;
   educatorWorksheetReference?: string;
   educatorReturnConfirmed?: boolean | null;
@@ -121,11 +132,17 @@ function sameName(left: string, right: string): boolean {
   return left.normalize("NFKC").toUpperCase() === right.normalize("NFKC").toUpperCase();
 }
 
+export function hasGuidedSideBusinessPaperFacts(state: GuidedFlowState) {
+  const types = state.segmentation.incomeTypes;
+  return state.segmentation.filingStatus === "single" && !state.segmentation.lifeEvents.length && types.length === 2 &&
+    types.includes("w2-wages") && types.includes("self-employment");
+}
+
 export function canCollectGuidedFederalOrdinaryPaperSources(state: GuidedFlowState): boolean {
   return (state.taxYear === 2025 || state.taxYear === 2026) && (state.segmentation.filingStatus === "single"
     || (["mfj","hoh"].includes(state.segmentation.filingStatus ?? "") && state.segmentation.incomeTypes.length === 1 && !state.segmentation.lifeEvents.length))
     && ((state.segmentation.incomeTypes.length === 1 && state.segmentation.incomeTypes[0] === "w2-wages")
-      || hasGuidedQualifiedDividendPaperFacts(state) || hasGuidedBankInterestPaperFacts(state) || hasGuidedUnemploymentPaperFacts(state));
+      || hasGuidedRetirementBenefits(state) || hasGuidedSideBusinessPaperFacts(state) || hasGuidedQualifiedDividendPaperFacts(state) || hasGuidedBankInterestPaperFacts(state) || hasGuidedUnemploymentPaperFacts(state));
 }
 
 export function guidedFederalOrdinaryMainHome(state: GuidedFlowState): boolean | null {
@@ -225,11 +242,26 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     throw new Error("Review one original same-year W-2, including the federal boxes and any detected values, in W-2 Income.");
   }
   const input = buildTaxInputFromGuidedData(state);
+  const cashGift = hasGuidedOrdinaryCashGift(state) ? readGuidedOrdinaryCashGift(state, draft.cashGift, input?.donations) : undefined;
+  if (draft.cashGift && !cashGift || cashGift && (employerIndex !== undefined || seniorClaim || studentClaim || draft.minimumTax ||
+      draft.traditional401k || draft.saverCredit || draft.childlessEic || draft.overtimePayroll)) {
+    throw new Error("Reconcile the cash gift with the single wage return and its current deduction records.");
+  }
   const dependentStudent = studentClaim ? DependentStudentEvidence.safeParse(draft.dependentStudent) : undefined;
   if (dependentStudent && (!dependentStudent.success || !input?.standardDeductionFacts?.dependentEarnedIncome ||
       input.eic?.primaryIsFullTimeStudent === false || input.eic?.claimantEligibility?.primaryQualifyingChildOfAnotherTaxpayer === false)) {
     throw new Error("Check the dependent earned-income worksheet, student status, and parental claim records.");
   }
+  const businessMode = hasGuidedSideBusinessPaperFacts(state);
+  const businessEntry = state.sectionData["income-self-employment"];
+  const businessProof = businessMode ? SideBusinessProof.parse(draft.sideBusiness) : undefined;
+  if (!businessMode && draft.sideBusiness) throw new Error("Reconcile business records with the selected income and filing status.");
+  if (businessMode && (input?.form1099Nec?.length !== 1 || !input.scheduleC || businessEntry?.businessFacts?.incomeReconciled !== true ||
+      businessEntry.businessFacts.expensesReconciled !== true || businessEntry.businessFacts.singleBusinessConfirmed !== true ||
+      businessEntry.necEntries[0]?.stateTaxReporting !== "none" || !/^0+(?:\.0+)?$/.test(businessEntry.manualGrossReceipts))) {
+    throw new Error("Reconcile the original 1099-NEC, cash ledger and expenses for one business.");
+  }
+  const business = businessMode && input?.scheduleC ? SideBusinessRecords.parse(JSON.parse(JSON.stringify({business:input.scheduleC,nec:input.form1099Nec[0]}))) : undefined;
   const studentLoan = hasGuidedStudentLoanPaperFacts(state);
   const loan = input?.form1098E?.length === 1 && input.studentLoanInterestFacts
     ? {facts: input.studentLoanInterestFacts, form: input.form1098E[0]} : undefined;
@@ -238,10 +270,13 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
       || seniorClaim || studentClaim || employerIndex !== undefined || joint || headOfHousehold)) {
     throw new Error("Review one actual borrower statement, the student loan worksheet and the federal paper answers.");
   }
+  const retirement = hasGuidedRetirementBenefits(state) ? readRetirementBenefit(state,draft.socialSecurity,input?.formSSA1099) : undefined;
+  if (!retirement && draft.socialSecurity) throw new Error("Reconcile the benefit statement with the selected income.");
   const educator = hasGuidedEducatorPaperFacts(state);
+  const combinedInvestments = hasGuidedCombinedInvestmentPaperFacts(state);
   const dividend = hasGuidedQualifiedDividendPaperFacts(state)
-    ? readQualifiedDividendPaperSource(state, draft, input?.form1099Div, taxYear) : undefined;
-  const bankInterest = hasGuidedBankInterestPaperFacts(state)
+    ? readQualifiedDividendPaperSource(state, draft, input?.form1099Div, taxYear, combinedInvestments) : undefined;
+  const bankInterest = combinedInvestments || hasGuidedBankInterestPaperFacts(state)
     ? readBankInterestPaperSource(state, draft, input?.form1099Int, taxYear) : undefined;
   const adjustment = input?.adjustments;
   const government = hasGuidedUnemploymentPaperFacts(state)
@@ -261,7 +296,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     throw new Error("Confirm one current educator worksheet, its original receipts and the other federal paper answers.");
   }
   if (!input || input.w2s?.length !== expectedCount || Object.entries(input).some(([key, value]) =>
-      !ordinaryInputKeys.has(key) && !(studentLoan && (key === "form1098E" || key === "studentLoanInterestFacts")) && !((senior || overtime) && key === "schedule1A") && !(educator && key === "adjustments") && !(dividend && (key === "form1099Div" || key === "scheduleBPartThree")) && !(bankInterest && (key === "form1099Int" || key === "scheduleBPartThree"))
+      !ordinaryInputKeys.has(key) && !(cashGift && key === "donations") && !(retirement && (key === "formSSA1099" || key === "socialSecurityFacts")) && !(businessMode && ["form1099Nec","scheduleC"].includes(key)) && !(studentLoan && (key === "form1098E" || key === "studentLoanInterestFacts")) && !((senior || overtime) && key === "schedule1A") && !(educator && key === "adjustments") && !(dividend && (key === "form1099Div" || key === "scheduleBPartThree")) && !(bankInterest && (key === "form1099Int" || key === "scheduleBPartThree"))
       && !(government && key === "form1099G") && meaningful(value))
     || Object.values(input.childTaxCredit ?? {}).some(meaningful)
     || Object.entries(input.eic ?? {}).some(([key, value]) => !["claimantEligibility", "primaryIsFullTimeStudent"].includes(key) && !((eic || headOfHousehold && draft.household?.refundableChild) && key === "disallowanceSources") && meaningful(value))) {
@@ -305,7 +340,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     || (existingMainHome !== null && draft.usMainHomeMoreThanHalfYear !== null && draft.usMainHomeMoreThanHalfYear !== existingMainHome)
     || (taxYear === 2026 && draft.workAuthorizedAtFiling !== true)
     || draft.digitalAssetAnswer !== false || typeof draft.presidentialElectionFund !== "boolean"
-    || draft.thirdPartyDesignee !== false || draft.ipPinAssigned !== false || draft.selfPrepared !== true || (!senior && !overtime && !eic && !eligibleCredit && !studentLoan && !educator && !bankInterest && !dividend && !government && employerIndex === undefined && draft.ordinaryReturnConfirmed !== true)) {
+    || draft.thirdPartyDesignee !== false || draft.ipPinAssigned !== false || draft.selfPrepared !== true || (!cashGift && !retirement && !senior && !overtime && !eic && !eligibleCredit && !businessMode && !studentLoan && !educator && !bankInterest && !dividend && !government && employerIndex === undefined && draft.ordinaryReturnConfirmed !== true)) {
     throw new Error("Answer each paper question. An IP PIN, a designee, a paid preparer, digital assets or different work status needs another path.");
   }
 
@@ -313,13 +348,16 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     ...(dependentStudent?.success ? { dependentStudent: dependentStudent.data, dependentEarnedIncome: input.standardDeductionFacts!.dependentEarnedIncome } : {}),
     ...(senior ? { senior } : {}),
     ...(overtime ? { overtime } : {}),
+    ...(retirement ? {retirement} : {}),
     ...(eic ? { eic } : {}),
+    ...(cashGift ? { cashGift } : {}),
     ...(government ? { government } : {}),
     ...(traditional401k ? { traditional401k } : {}),
     ...(minimumTax ? { minimumTax } : {}),
     ...(eligibleCredit ? { saverCredit: draft.saverCredit } : {}),
     ...(dividend ? { dividend } : {}),
     ...(bankInterest ? { bankInterest } : {}),
+    ...(business && businessProof ? {sideBusiness:{records:business,proof:businessProof}} : {}),
     ...(studentLoan && loan ? { studentLoan: loan } : {}),
     ...(educator && educatorSources?.length === 1 ? { educatorWorksheet: educatorSources[0] } : {}),
     taxYear, firstName, middleInitial, lastName, ssn, street, ...(apt ? { apt } : {}), city, state: addressState, zip,
@@ -351,7 +389,13 @@ export function confirmGuidedFederalOrdinaryPaperDraft(
 ): GuidedFederalOrdinaryPaperDraft {
   const current = { ...draft, attachment };
   const sources = collect(state, current);
-  if (sources.senior) {
+  if (sources.cashGift) {
+    const candidate = cashGiftInputs(state, sources, sources.cashGift);
+    calculateOrdinaryW2WithCashGift(candidate.sources, candidate.workpaper, currentLocalCivilDate());
+  } else if (sources.retirement) {
+    const candidate = retirementInputs(state,sources,sources.retirement);
+    calculateOrdinaryW2WithRetirementBenefits(candidate.sources,candidate.workpaper,currentLocalCivilDate());
+  } else if (sources.senior) {
     const candidate = seniorInputs(state, sources, sources.senior);
     calculateOrdinaryW2WithSeniorDeduction(candidate.sources, candidate.workpaper, currentLocalCivilDate());
   } else if (sources.overtime) {
@@ -372,12 +416,16 @@ export function confirmGuidedFederalOrdinaryPaperDraft(
     calculateOrdinaryW2WithUnemployment(candidate.sources, candidate.workpaper, currentLocalCivilDate());
   }
   if (sources.dividend) {
-    const candidate = dividendInputs(state, sources, sources.dividend);
+    const candidate = dividendInputs(state, sources, sources.dividend, current.bankStatementReference);
     calculateOrdinaryW2WithQualifiedDividends(candidate.sources, candidate.workpaper, currentLocalCivilDate());
   }
-  if (sources.bankInterest) {
+  if (sources.bankInterest && !sources.dividend) {
     const candidate = bankInputs(state, sources, current.bankStatementReference);
     calculateOrdinaryW2WithBankInterest(candidate.sources, candidate.workpaper, currentLocalCivilDate());
+  }
+  if (sources.sideBusiness) {
+    const candidate = sideBusinessInputs(state,sources,sources.sideBusiness);
+    calculateOrdinaryW2WithSideBusiness(candidate.sources,candidate.workpaper,currentLocalCivilDate());
   }
   if (sources.studentLoan) {
     const candidate = studentLoanInputs(state, sources, sources.studentLoan);
@@ -402,7 +450,7 @@ export function readConfirmedGuidedFederalPaperSources(state: GuidedFlowState | 
 }
 
 export function readGuidedFederalOrdinaryPaperSources(state: GuidedFlowState | null | undefined) {
-  if (!state || hasGuidedStudentLoanPaperFacts(state) || hasGuidedSeniorPaperFacts(state) || hasGuidedOvertimePaperFacts(state) || hasGuidedEducatorPaperFacts(state) || hasGuidedQualifiedDividendPaperFacts(state) || hasGuidedBankInterestPaperFacts(state) || hasGuidedUnemploymentPaperFacts(state) || hasGuidedSaverCreditPaperFacts(state) || hasGuidedChildlessEicPaperFacts(state)) return null;
+  if (!state || hasGuidedOrdinaryCashGift(state) || hasGuidedRetirementBenefits(state) || hasGuidedSideBusinessPaperFacts(state) || hasGuidedStudentLoanPaperFacts(state) || hasGuidedSeniorPaperFacts(state) || hasGuidedOvertimePaperFacts(state) || hasGuidedEducatorPaperFacts(state) || hasGuidedQualifiedDividendPaperFacts(state) || hasGuidedBankInterestPaperFacts(state) || hasGuidedUnemploymentPaperFacts(state) || hasGuidedSaverCreditPaperFacts(state) || hasGuidedChildlessEicPaperFacts(state)) return null;
   return readConfirmedGuidedFederalPaperSources(state);
 }
 
@@ -480,6 +528,31 @@ export function prepareGuidedFederalOrdinaryPaperReturn(state: GuidedFlowState |
   }
 }
 
+function cashGiftInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSources,
+  gift: NonNullable<GuidedFederalOrdinaryPaperSources["cashGift"]>) {
+  const payroll = payrollInputs(state, paper);
+  const sources = { ...payroll.sources, cashGift: gift.gift };
+  const { noOtherTaxDeductionsCreditsOrPaymentsConfirmed: _other, ...verified } = payroll.workpaper;
+  return { paper, sources, workpaper: { ...verified, canonicalInputSha256: digestOrdinaryCashGiftSources(sources), cashGiftEvidence: gift.evidence } };
+}
+
+export function prepareGuidedFederalCashGiftReturn(state: GuidedFlowState) {
+  const paper = readConfirmedGuidedFederalPaperSources(state);
+  return paper?.cashGift ? cashGiftInputs(state, paper, paper.cashGift) : null;
+}
+
+function retirementInputs(state:GuidedFlowState,paper:GuidedFederalOrdinaryPaperSources,retirement:NonNullable<GuidedFederalOrdinaryPaperSources["retirement"]>) {
+  const payroll = payrollInputs(state,paper);
+  const sources = {...payroll.sources,retirementStatement:retirement.statement,...(paper.senior && {seniorWorksheet:paper.senior.worksheet})};
+  const {onlyOrdinaryWagesAndWithholdingConfirmed:_wages, noOtherTaxDeductionsCreditsOrPaymentsConfirmed:_other, ...verified}=payroll.workpaper;
+  return {paper,sources,workpaper:{...verified,canonicalInputSha256:digestOrdinaryRetirementSources(sources),
+    retirementEvidence:retirement.evidence,...(paper.senior && {seniorEvidence:paper.senior.evidence})}};
+}
+export function prepareGuidedFederalSocialSecurityReturn(state:GuidedFlowState) {
+  const paper=readConfirmedGuidedFederalPaperSources(state);
+  return paper?.retirement ? retirementInputs(state,paper,paper.retirement) : null;
+}
+
 function seniorInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSources, senior: NonNullable<GuidedFederalOrdinaryPaperSources["senior"]>) {
   const payroll = payrollInputs(state, paper);
   const sources = { ...payroll.sources, seniorWorksheet: senior.worksheet };
@@ -489,7 +562,7 @@ function seniorInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperS
 
 export function prepareGuidedFederalSeniorReturn(state: GuidedFlowState) {
   const paper = readConfirmedGuidedFederalPaperSources(state);
-  return paper?.senior ? seniorInputs(state, paper, paper.senior) : null;
+  return paper?.senior && !paper.retirement ? seniorInputs(state, paper, paper.senior) : null;
 }
 
 function overtimeInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSources, overtime: NonNullable<GuidedFederalOrdinaryPaperSources["overtime"]>) {
@@ -543,21 +616,24 @@ export function prepareGuidedFederalUnemploymentReturn(state: GuidedFlowState) {
   return paper?.government ? unemploymentInputs(state, paper, paper.government) : null;
 }
 
-function dividendInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSources, dividend: NonNullable<GuidedFederalOrdinaryPaperSources["dividend"]>) {
+function dividendInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSources, dividend: NonNullable<GuidedFederalOrdinaryPaperSources["dividend"]>, bankReference?: string) {
   const payroll = payrollInputs(state, paper);
-  const scheduleBPartThree = exceedsScheduleBIncomeThreshold(dividend.ordinaryDividends)
+  const bank = paper.bankInterest;
+  const scheduleBPartThree = exceedsScheduleBIncomeThreshold(dividend.ordinaryDividends) || (bank && exceedsScheduleBIncomeThreshold(bank.interestIncome))
     ? DomesticScheduleBAnswersSchema.parse(state.sectionData.review?.scheduleBPartThreeByYear?.[paper.taxYear]) : undefined;
-  const sources = { ...payroll.sources, dividend, ...(scheduleBPartThree ? {scheduleBPartThree} : {}) };
+  const sources = { ...payroll.sources, dividend, ...(bank ? {bankInterest:bank} : {}), ...(scheduleBPartThree ? {scheduleBPartThree} : {}) };
   const {onlyOrdinaryWagesAndWithholdingConfirmed: _wagesOnly, ...originals} = payroll.workpaper;
   const workpaper = {...originals, canonicalInputSha256: digestQualifiedDividendSources(sources),
-    onlyDomesticDividendsAndWagesConfirmed: true as const, holdingPeriodAndNoRelatedPaymentsConfirmed: true as const,
+    ...(bank ? {onlyDomesticInterestDividendsAndWagesConfirmed:true as const, noOtherScheduleBTriggersConfirmed:true as const,
+      originalInterest:{sourceReference:bankReference?.trim(), taxpayerSsn:paper.ssn, record:bank}} : {onlyDomesticDividendsAndWagesConfirmed:true as const}),
+    ...(new Decimal(dividend.qualifiedDividends).gt(0) ? {holdingPeriodAndNoRelatedPaymentsConfirmed:true as const} : {}),
     originalDividend: {sourceReference: dividend.originalStatementReference, taxpayerSsn: paper.ssn, record: dividend}};
   return {sources, workpaper, paper};
 }
 
 export function prepareGuidedFederalQualifiedDividendReturn(state: GuidedFlowState) {
   const paper = readConfirmedGuidedFederalPaperSources(state);
-  return paper?.dividend ? dividendInputs(state, paper, paper.dividend) : null;
+  return paper?.dividend ? dividendInputs(state, paper, paper.dividend, state.federalOrdinaryPaperDraft?.bankStatementReference) : null;
 }
 
 function bankInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSources, reference?: string) {
@@ -578,8 +654,19 @@ function bankInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSou
 
 export function prepareGuidedFederalBankInterestReturn(state: GuidedFlowState) {
   const paper = readConfirmedGuidedFederalPaperSources(state);
-  if (!paper?.bankInterest) return null;
+  if (!paper?.bankInterest || paper.dividend) return null;
   return bankInputs(state, paper, state.federalOrdinaryPaperDraft?.bankStatementReference);
+}
+
+function sideBusinessInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSources, business: NonNullable<GuidedFederalOrdinaryPaperSources["sideBusiness"]>) {
+  const payroll = payrollInputs(state,paper);
+  const sources = {...payroll.sources, sideBusiness:business.records};
+  const {onlyOrdinaryWagesAndWithholdingConfirmed:_wages, noOtherTaxDeductionsCreditsOrPaymentsConfirmed:_items, ...verified} = payroll.workpaper;
+  return {sources, paper, workpaper:{...verified,canonicalInputSha256:digestOrdinarySideBusinessSources(sources),sideBusiness:business.proof}};
+}
+export function prepareGuidedFederalSideBusinessReturn(state: GuidedFlowState) {
+  const paper = readConfirmedGuidedFederalPaperSources(state);
+  return paper?.sideBusiness ? sideBusinessInputs(state,paper,paper.sideBusiness) : null;
 }
 
 function studentLoanInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSources, loan: NonNullable<GuidedFederalOrdinaryPaperSources["studentLoan"]>) {

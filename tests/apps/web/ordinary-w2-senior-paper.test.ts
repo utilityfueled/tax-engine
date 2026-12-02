@@ -9,7 +9,7 @@ import { emptySchedule1AData } from "@/lib/guided-schedule-1-a-facts";
 import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
 import { createWorkspaceRecord } from "@/lib/workspace-storage";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
-import { printedRows } from "../../pdf/printed-page-text";
+import { printed1040Amount, printedRows } from "../../pdf/printed-page-text";
 import { currentLocalCivilDate } from "@/utils/civil-date";
 
 function senior(year: 2025 | 2026) {
@@ -66,7 +66,8 @@ it("prints the independently sourced age allowance and senior deduction after re
       return items.filter(i=>i.transform[4]>=x&&i.transform[4]<x+w&&i.transform[5]>=y&&i.transform[5]<y+12).map(i=>i.str).join("").replaceAll(/\s/gu,"");
     }
     expect(cell(page,504,684)).toBe(historical?"17750":"18150");
-    expect(cell(page,504,historical?660:672)).toBe("6000");
+    if (!historical) expect(printed1040Amount(page,"12f")).toBe("");
+    expect(printed1040Amount(page,historical?"13b":"13a")).toBe("6000");
     expect(cell(page,504,historical?636:624)).toBe(historical?"11250":"10850");
     expect(cell(page,504,historical?624:612)).toBe(historical?"1128":"1088");
     expect(cell(page,504,historical?288:246)).toBe(historical?"872":"912");

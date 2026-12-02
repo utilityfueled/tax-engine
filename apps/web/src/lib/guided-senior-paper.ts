@@ -1,4 +1,5 @@
 import { OrdinarySeniorWorksheet, SeniorEvidence } from "@/engine/forms/ordinary-w2-senior";
+import {hasGuidedRetirementBenefits} from "./guided-retirement-benefits";
 import type { GuidedFlowState } from "./guided-interview-flow";
 
 export interface GuidedSeniorEvidenceDraft {
@@ -11,8 +12,8 @@ export interface GuidedSeniorEvidenceDraft {
 }
 
 export function hasGuidedSeniorPaperFacts(state: GuidedFlowState) {
-  return state.segmentation.filingStatus === "single" && state.segmentation.incomeTypes.length === 1
-    && state.segmentation.incomeTypes[0] === "w2-wages" && state.segmentation.lifeEvents.every(event => event === "additional-deductions")
+  return state.segmentation.filingStatus === "single" && (hasGuidedRetirementBenefits(state) || (state.segmentation.incomeTypes.length === 1
+    && state.segmentation.incomeTypes[0] === "w2-wages")) && state.segmentation.lifeEvents.every(event => event === "additional-deductions")
     && Boolean(state.sectionData["additional-deductions"]?.schedule1A?.seniorOwners.length);
 }
 
