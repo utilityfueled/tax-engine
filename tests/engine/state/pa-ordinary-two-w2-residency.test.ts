@@ -95,3 +95,27 @@ it.each((['inbound', 'nonresident-ny'] as const).flatMap(shape => [['Schedule C 
     rebindPAMover(f);
     expect(() => compose(f)).toThrow(kind === 'Schedule C business' ? /complete current Schedule C source method/ : /complete actual2025 source confirmations required/);
   });
+
+// PA-40 IN 2025 page 12: employee contributions to an employer plan are PA compensation even when excluded from
+// federal wages. $77,000.00 Box 1 + $3,000.00 code D = $80,000.00 Boxes 5 and 16; with $120 interest
+// 80,120 x 3.07% = 2,459.684 -> 2,460, matched by $2,460.00 withheld.
+function withDeferral(f: Fixture, box1: string, codeD: string) {
+  Object.assign(f.input.w2s[0], { wages: box1, box12CodeD: codeD, medicareWages: '80000.00', socialSecurityWages: '80000.00',
+    stateWages: '80000.00', stateTaxWithheld: '2460.00' });
+  Object.assign(f.input.paResidencySources.wages[0].payroll[0], { grossCompensation: '80000.00', paServicesCompensation: '80000.00', outsidePAServicesCompensation: '0' });
+  rebindPAMover(f);
+  // The 2026 bank-interest draft uses the high-wage single method; $77,000 of Box 1 wages proves EIC phase-out.
+  delete f.sources.eitcChildInventory;
+  return f;
+}
+
+it.each([2025, 2026] as const)('PA ordinary counts a 401k elective deferral as compensation for %s', year => {
+  const p = compose(withDeferral(paResidentBaseFixture(year), '77000.00', '3000.00')).pa40;
+  expect([p.compensation, p.interest, p.taxLiability, p.stateWithholding, p.taxDue, p.netOverpayment].map(v => v.toFixed()))
+    .toEqual(['80000', '120', '2460', '2460', '0', '0']);
+});
+
+it('PA ordinary rejects deferrals that do not explain the Box 1 to Box 5 difference', () => {
+  const f = withDeferral(paResidentBaseFixture(2025), '77000.00', '2500.00');
+  expect(() => compose(f)).toThrow(/Box 5 Medicare wages equal to Box 1 plus the Box 12 deferrals/);
+});

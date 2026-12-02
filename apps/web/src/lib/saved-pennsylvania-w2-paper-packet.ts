@@ -1,5 +1,6 @@
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import { sha256 } from "@noble/hashes/sha2.js";
+import Decimal from "decimal.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { preparePennsylvaniaW2PaperPacket, type OrdinaryPennsylvaniaPaperIdentity } from "@/pdf/ordinary-w2-paper-pa40.js";
@@ -20,6 +21,7 @@ export async function prepareSavedPennsylvaniaW2PaperPacket(args: {
   template: Uint8Array;
   paper: OrdinaryPennsylvaniaPaperIdentity & { payment: "none" | "mypath" };
   observedThrough?: string;
+  w2rwTemplate?: Uint8Array;
 }) {
   const { state, workspace, cacheWorkspaceId } = args;
   const confirmed = readGuidedFederalOrdinaryPaperSources(state);
@@ -42,8 +44,10 @@ export async function prepareSavedPennsylvaniaW2PaperPacket(args: {
   if (bytesToHex(sha256(wageStatement)) !== source.copyBDocumentSha256) {
     throw new Error("The confirmed Pennsylvania W-2 has changed.");
   }
-  const original = await inspectPennsylvaniaW2PaperOriginal(file).catch(() => null);
+  const medicareAboveStateWages = input.w2s.length === 1 && new Decimal(input.w2s[0]?.medicareWages ?? "0").gt(input.w2s[0]?.stateWages ?? "0");
+  const original = await inspectPennsylvaniaW2PaperOriginal(file, { medicareAboveStateWages }).catch(() => null);
   if (!original) throw new Error("Use the complete printed W-2 with its single Pennsylvania wages and withholding row.");
   return preparePennsylvaniaW2PaperPacket({ input, paper, observedThrough, occupation: confirmed.occupation, original, template,
-    wageStatement, wageStatementSha256: source.copyBDocumentSha256 });
+    wageStatement, wageStatementSha256: source.copyBDocumentSha256,
+    ...(args.w2rwTemplate ? { w2rwTemplate: Uint8Array.from(args.w2rwTemplate) } : {}) });
 }

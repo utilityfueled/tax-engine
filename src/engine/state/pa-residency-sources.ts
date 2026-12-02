@@ -389,7 +389,14 @@ function amount(value: unknown): Decimal {
   for (const row of source.wages) {
     if (row.ordinaryCashCompensationOnlyConfirmed !== true || !row.payroll.length) return error("actual ordinary cash payroll and PA/federal compensation facts required");
     const w2 = input.w2s[row.originalIndex as number];
-    for (const key of ["box12CodeD", "box12CodeE", "box12CodeF", "box12CodeG", "box12CodeH", "box12CodeS", "box12CodeW", "box12CodeP", "box12CodeT", "box10DependentCareBenefits", "allocatedTips"] as const) if (w2[key] !== undefined && !amount(w2[key]).isZero()) return error("retained nonordinary PA/federal wage adjustment requires its actual source method");
+    for (const key of ["box12CodeW", "box12CodeP", "box12CodeT", "box10DependentCareBenefits", "allocatedTips"] as const) if (w2[key] !== undefined && !amount(w2[key]).isZero()) return error("retained nonordinary PA/federal wage adjustment requires its actual source method");
+    // PA-40 IN 2025 page 12: employee contributions to an employer-sponsored retirement plan are PA compensation
+    // even when excluded from federal wages. Box 12 codes D, E, F, G, H and S are such elective deferrals; Medicare
+    // wages (Box 5) include them, so Box 5 must equal Box 1 plus the deferrals for nothing else to be unexplained.
+    const electiveDeferrals = (["box12CodeD", "box12CodeE", "box12CodeF", "box12CodeG", "box12CodeH", "box12CodeS"] as const)
+      .reduce((sum, key) => w2[key] === undefined ? sum : sum.plus(amount(w2[key])), new Money(0));
+    const paCompensationBasis = amount(w2.wages).plus(electiveDeferrals);
+    if (electiveDeferrals.gt(0) && !amount(w2.medicareWages).eq(paCompensationBasis)) return error("elective deferrals require Box 5 Medicare wages equal to Box 1 plus the Box 12 deferrals; other differences require their actual source method");
     if (w2.box12CodeQ !== undefined && amount(w2.box12CodeQ).gt(0)) return error("reported combat pay requires its actual military compensation method");
     if (w2.militaryService?.activeDuty === true) return error("military compensation requires its actual PA source method");
     const employee = actualEmployees.get(row.originalIndex as number);
@@ -448,7 +455,7 @@ function amount(value: unknown): Decimal {
       }
       gross = gross.plus(total); included = included.plus(resident ? total : pa); excluded = excluded.plus(resident ? 0 : outside);
     }
-    if (!gross.eq(amount(w2.wages))) return error("actual payroll ledger does not reconcile current original W2 compensation");
+    if (!gross.eq(paCompensationBasis)) return error("actual payroll ledger does not reconcile current original W2 compensation");
     const actualRows = actualW2Rows.get(row.originalIndex as number);
     if (year === 2026 && actualRows === undefined && w2.stateTaxWithheld !== undefined
       && amount(w2.stateTaxWithheld).gt(0) && !isUSStateOrTerritoryCode(w2.state ?? "")) {

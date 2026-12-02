@@ -200,3 +200,17 @@ lines:
     testRef: "tests/apps/web/pa-nonresident-home-state-warning.test.ts::PA completion does not ask a nonresident commuter for a credit method for home-state tax"
     testRefs:
       - "tests/apps/web/pa-nonresident-home-state-warning.test.ts::PA completion keeps the credit method warning for %s"
+  - line: "elective-deferral-compensation"
+    description: "Count W-2 Box 12 elective deferrals as PA compensation"
+    formula: |
+      PA-40 IN 2025 page 12, "Contributions": "The contributions you make to your
+      employer's sponsored retirement plan are PA-taxable compensation, even if your
+      contributions are not taxable for federal purposes or included in the state
+      wages shown on your W-2." Box 12 codes D, E, F, G, H and S are admitted when
+      Box 5 Medicare wages equal Box 1 plus those deferrals exactly; the payroll ledger
+      then reconciles to Box 1 plus deferrals. Hand-derived: Box 1 77,000.00 + code D
+      3,000.00 = 80,000.00 = Boxes 5 and 16; with 120 interest, 80,120 x 3.07% =
+      2,459.684 -> 2,460. Any other Box 1 to Box 5 difference rejects.
+    testRef: "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA ordinary counts a 401k elective deferral as compensation for %s"
+    testRefs:
+      - "tests/engine/state/pa-ordinary-two-w2-residency.test.ts::PA ordinary rejects deferrals that do not explain the Box 1 to Box 5 difference"

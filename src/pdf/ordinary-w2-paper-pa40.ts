@@ -10,6 +10,7 @@ import { officialPaperTextWriter } from "./official-paper-text.js";
 import { flattenForm } from "./flatten-form.js";
 import { PA_40_FIELDS as fields, preparePA40OfficialWidget, selectPA40OfficialWidget } from "./mappings/2025/pa-40-fields.js";
 import { removeTrustedTemplateLegacyFormData } from "./trusted-review-template-cleanup.js";
+import { fillPAW2ReconciliationWorksheet, reconcilePAW2 } from "./pa-w2-rw-paper.js";
 
 const pa40TemplateSha256 = "fcd7648601f3ce5a7a258be49c54aa1c604e1c61c1fe9175351451ac6087d8b3";
 const text = (value: string) => value.normalize("NFKC").trim().replace(/\s+/gu, " ").toUpperCase();
@@ -35,6 +36,8 @@ export interface PennsylvaniaPaperW2Original {
   federalWithholding: string;
   stateWages: string;
   stateWithholding: string;
+  /** Box 5, when the inspected original prints Medicare wages above PA wages. */
+  medicareWages?: string;
 }
 
 // Official 2025 PA-40 residency ovals: R, N and P (PA-40 IN page 6).
@@ -66,6 +69,8 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   template: Uint8Array;
   wageStatement: Uint8Array;
   wageStatementSha256: string;
+  /** Official PA-40 W-2 RW (09-25); required only when Box 5 exceeds Box 16. */
+  w2rwTemplate?: Uint8Array;
 }) {
   const { input, original, paper, occupation } = args;
   const template = Uint8Array.from(args.template);
@@ -104,14 +109,29 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
     || original.employeeSsn !== name.ssn.replaceAll("-", "") || original.employerEin !== w2.employer.ein.replaceAll("-", "")) {
     throw new Error("The original W-2 employee and employer must match the confirmed Pennsylvania paper identity.");
   }
-  // Paper-filed W-2s with Box 1 or Box 5 above Box 16 need the PA-40 W-2 RW (PA-40 IN page 10).
-  if (!d(w2.stateWages ?? "0").eq(w2.wages) || !d(w2.medicareWages).eq(w2.stateWages ?? "0")) {
-    throw new Error("This W-2's Pennsylvania wages differ from its federal or Medicare wages. The PA-40 W-2 Reconciliation Worksheet these papers would need is not prepared here.");
+  // PA-40 W-2 RW instructions (09-25): the worksheet is required when Box 5 exceeds Box 16 and the
+  // W-2 itself cannot reconcile the difference. Box 1 below Box 16 is explained by Box 12 deferrals.
+  const box5 = d(w2.medicareWages), box16 = d(w2.stateWages ?? "0");
+  if (box16.gt(box5)) throw new Error("This W-2's Pennsylvania wages exceed its Medicare wages. Reconcile it with the employer before preparing these papers.");
+  let w2rw: ReturnType<typeof reconcilePAW2> | undefined;
+  if (box5.gt(box16)) {
+    const status = residence.residency.status;
+    // Out-of-state services while domiciled outside Pennsylvania are not PA compensation (PA-40 IN page 42).
+    const periods = residence.residency.domicilePeriods;
+    const outside = (residence.wages[0]?.payroll ?? []).reduce((sum, period) => {
+      const domicile = periods.find(row => row.from <= period.serviceFrom && period.serviceThrough <= row.through);
+      return domicile && domicile.state !== "PA" ? sum.plus(period.outsidePAServicesCompensation) : sum;
+    }, d(0));
+    if (status !== "part_year" || !args.w2rwTemplate) {
+      throw new Error("This W-2's Medicare wages exceed its Pennsylvania wages. The W-2 Reconciliation Worksheet is prepared here only for a part-year resident's out-of-state wages before or after the move.");
+    }
+    w2rw = reconcilePAW2(w2, outside);
   }
   if (!stateSources || stateSources.stateRows.length !== 1 || stateSources.localRows.length || row?.state !== "PA"
     || row.employerStateIDStatus !== "reported" || row.employerStateID !== original.employerStateId
     || ![original.wages, original.federalWithholding, original.stateWages, original.stateWithholding].every(value => sourceAmountPattern.test(value))
-    || !d(original.wages).eq(w2.wages) || !d(original.stateWages).eq(w2.medicareWages) || !d(original.federalWithholding).eq(w2.federalWithheld)
+    || !d(original.wages).eq(w2.wages) || !d(original.medicareWages ?? original.stateWages).eq(w2.medicareWages)
+    || !d(original.stateWages).eq(box16) || !d(original.federalWithholding).eq(w2.federalWithheld)
     || !d(original.stateWages).eq(row.wages) || !d(original.stateWithholding).eq(row.withheld)) {
     throw new Error("The printed W-2 state wages and withholding must match the confirmed Pennsylvania row exactly.");
   }
@@ -121,7 +141,7 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
     throw new Error("The calculated Pennsylvania residency differs from the confirmed residency records.");
   }
   const wages = d(original.stateWages), withholding = d(original.stateWithholding);
-  if (!wages.gt(0) || !wages.eq(original.wages)
+  if (!wages.gt(0)
     || ![pa.compensation, pa.netCompensation, pa.totalPATaxableIncome, pa.adjustedPATaxableIncome].every(value => value.eq(roundDollar(wages)))
     || !pa.stateWithholding.eq(roundDollar(withholding)) || !pa.totalPaymentsAndCredits.eq(pa.stateWithholding)
     || [pa.interest, pa.dividends, pa.netBusinessIncome, pa.netGainOrLoss, pa.netRentalIncome, pa.estateTrustIncome, pa.gamblingIncome,
@@ -212,6 +232,14 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   for (const page of doc.getPages()) page.node.delete(PDFName.of("Annots"));
   const print = await PDFDocument.create();
   for (const page of await print.copyPages(doc, [0, 1])) print.addPage(page);
+  if (w2rw && args.w2rwTemplate) {
+    const worksheet = await fillPAW2ReconciliationWorksheet({ template: Uint8Array.from(args.w2rwTemplate),
+      name: `${text(primary.firstName)} ${text(primary.lastName)}`, ssn: original.employeeSsn, ein: original.employerEin, lines: w2rw });
+    const [page] = await print.copyPages(worksheet, [0]);
+    print.addPage(page);
+  }
   return { pa40: await print.save(), wageStatement, lines, residency, taxpayerSignatureRequired: true as const,
+    w2rw: w2rw && Object.fromEntries(Object.entries({ startA: w2rw.startA, startC: w2rw.startC, additions: w2rw.additions,
+      outsidePA: w2rw.outsidePA, finishA: w2rw.finishA, finishB: w2rw.finishB, finishC: w2rw.finishC }).map(([key, value]) => [key, value.toFixed(0)])),
     payment: { kind: paper.payment, amountDue: pa.totalAmountDue.toFixed(0) } };
 }

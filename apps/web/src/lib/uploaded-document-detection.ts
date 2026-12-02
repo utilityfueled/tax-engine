@@ -41,7 +41,7 @@ interface ExtractedTextItem {
 type NecCopyB = { amount: string | null; taxYear: number | null };
 type PennsylvaniaW2CopyB = {
   firstNameAndInitial: string; lastName: string; suffix: string; employeeSsn: string; employerEin: string;
-  employerStateId: string; stateWages: string; stateWithholding: string;
+  employerStateId: string; stateWages: string; stateWithholding: string; medicareWages: string;
 };
 type FederalW2Identity = { firstNameAndInitial: string; lastName: string; employeeSsn: string; employerEin: string };
 type W2CopyB = { federalIdentity?: FederalW2Identity; taxYear: 2025 | 2026; wages: string | null; withheld: string | null; informationalPacket?: boolean; pennsylvania?: PennsylvaniaW2CopyB };
@@ -337,8 +337,9 @@ function readPennsylvaniaW2CopyB(
     ["f2_42[0]", [526.6, 455.998, 574, 467.999]],
   ];
   if (!firstNameAndInitial || !lastName || suffix === null || !ssn || !ein || state !== "PA" || !employerStateId
-    || !stateWages || medicareWages !== stateWages || !stateWithholding || otherRows.some(([field, rect]) => cells(field, rect).some(value => value !== undefined))) return;
-  return { firstNameAndInitial, lastName, suffix, employeeSsn: ssn, employerEin: ein, employerStateId, stateWages, stateWithholding };
+    // Box 5 may exceed Box 16 (the PA-40 W-2 RW then reconciles it); it may not fall below it.
+    || !stateWages || !medicareWages || new Decimal(medicareWages).lt(stateWages) || !stateWithholding || otherRows.some(([field, rect]) => cells(field, rect).some(value => value !== undefined))) return;
+  return { firstNameAndInitial, lastName, suffix, employeeSsn: ssn, employerEin: ein, employerStateId, stateWages, stateWithholding, medicareWages };
 }
 
 // Read identity only when privately reconciling two original W-2s. Both annual
@@ -486,9 +487,12 @@ export async function inspectFederalW2PaperOriginal(file: File) {
   return { ...w2CopyB.federalIdentity, year: w2CopyB.taxYear, wages: w2CopyB.wages, federalWithholding: w2CopyB.withheld };
 }
 
-export async function inspectPennsylvaniaW2PaperOriginal(file: File) {
+/** Box 5 must equal Box 16 unless the caller is preparing the PA-40 W-2 RW that reconciles a larger Box 5. */
+export async function inspectPennsylvaniaW2PaperOriginal(file: File, options: { medicareAboveStateWages?: boolean } = {}) {
   const { w2CopyB } = await readPdf(file, true, true);
   if (w2CopyB?.taxYear !== 2025 || !w2CopyB.pennsylvania || !w2CopyB.wages || !w2CopyB.withheld) return null;
+  const { medicareWages, stateWages } = w2CopyB.pennsylvania;
+  if (!options.medicareAboveStateWages && !new Decimal(medicareWages).eq(stateWages)) return null;
   return { ...w2CopyB.pennsylvania, wages: w2CopyB.wages, federalWithholding: w2CopyB.withheld };
 }
 
