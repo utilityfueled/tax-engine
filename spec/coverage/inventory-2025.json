@@ -2902,6 +2902,29 @@
       ]
     },
     {
+      "key": "federal/form-1040-head-household-child",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf",
+      "specPath": "spec/federal/form-1040-head-household-child.yaml",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/engine/forms/head-household-child.test.ts::requires more than half the actual eligible household costs",
+        "tests/engine/forms/head-household-child.test.ts::uses the head of household deduction, tax table and credit threshold"
+      ],
+      "implementationNote": "Head of household, wages, household expenses and one qualifying child.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/form-1040-joint-ordinary-wages",
       "jurisdiction": "federal",
       "taxYear": 2026,
@@ -2925,6 +2948,29 @@
       ]
     },
     {
+      "key": "federal/form-1040-joint-two-children",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-prior/i1040s8--2025.pdf",
+      "specPath": "spec/federal/form-1040-joint-two-children.yaml",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/engine/forms/joint-two-children.test.ts::reconciles both child originals and the two-child EIC boundary",
+        "tests/engine/forms/joint-two-children.test.ts::transfers the two-child Schedule 8812 credit"
+      ],
+      "implementationNote": "Two independently verified qualifying children and the joint Schedule 8812.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/form-1040-ordinary-bank-interest",
       "jurisdiction": "federal",
       "taxYear": 2026,
@@ -2937,6 +2983,29 @@
         "tests/apps/web/ordinary-bank-interest-paper.test.ts::prints bank interest on the annual identified Form 1040"
       ],
       "implementationNote": "Private single W-2 and domestic bank interest return with no Schedule B trigger.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/form-1040-ordinary-family-child",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-prior/i1040s8--2025.pdf",
+      "specPath": "spec/federal/form-1040-ordinary-family-child.yaml",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/engine/forms/ordinary-family-child.test.ts::requires a current qualifying child and excludes possible EIC",
+        "tests/engine/forms/ordinary-family-child.test.ts::reconciles the annual child credit and settlement"
+      ],
+      "implementationNote": "Joint wages and one qualifying child with Schedule 8812.",
       "specExists": true,
       "engineExists": true,
       "packetGenerationExists": true,
@@ -9401,6 +9470,29 @@
       ]
     },
     {
+      "key": "federal/guided-ordinary-unemployment-paper",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/taxtopics/tc418",
+      "specPath": "spec/federal/guided-ordinary-unemployment-paper.yaml",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-unemployment-paper.test.ts::reconciles the current unemployment original before preparing either form",
+        "tests/apps/web/ordinary-unemployment-paper.test.ts::prepares the identified 1040 and Schedule 1 from a reopened unemployment interview"
+      ],
+      "implementationNote": "Saved W-2 and government benefit sources flow to the annual Form 1040 and Schedule 1.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/guided-ordinary-w2-paper-sources",
       "jurisdiction": "federal",
       "taxYear": 2026,
@@ -9423,6 +9515,52 @@
       "status": "partial",
       "knownGaps": [
         "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/guided-ordinary-w2-saver-credit",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-prior/f8880--2025.pdf",
+      "specPath": "spec/federal/guided-ordinary-w2-saver-credit.yaml",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-w2-saver-credit.test.ts::requires complete observed distribution records and fresh original credit facts",
+        "tests/apps/web/ordinary-w2-saver-credit.test.ts::prints the reopened credit return and its attachments with the confirmed refund election"
+      ],
+      "implementationNote": "Source evidence for the distribution period travels with the reopened return.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/guided-ordinary-w2-traditional-401k",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/taxtopics/tc424",
+      "specPath": "spec/federal/guided-ordinary-w2-traditional-401k.yaml",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-w2-traditional-401k.test.ts::reopens the one-plan W-2 and prints its taxable wages without a second deduction",
+        "tests/apps/web/ordinary-w2-traditional-401k.test.ts::holds incomplete plan records and taxpayers who need a different retirement worksheet"
+      ],
+      "implementationNote": "Reopens the separately confirmed plan statement and original W-2.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
         "Missing e-file and business-rule validation coverage"
       ]
     },
@@ -12911,6 +13049,73 @@
         "tests/apps/web/private-w2-refund-election.test.tsx::shows the transient deposit election for a confirmed wage overpayment in the private download panel"
       ],
       "implementationNote": "Single wage return with a freshly confirmed direct deposit election.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-w2-saver-credit",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-pdf/f8880.pdf",
+      "specPath": "spec/federal/ordinary-w2-saver-credit.yaml",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::reconciles the Saver's Credit through Schedule 3 to the refund"
+      ],
+      "implementationNote": "Transfers reconciled Form 8880 and Schedule 3 to the single worker’s Form 1040.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-w2-saver-credit-paper",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-prior/f8880--2026.pdf",
+      "specPath": "spec/federal/ordinary-w2-saver-credit-paper.yaml",
+      "enginePath": "src/engine/forms/form-8880.ts",
+      "packetPath": "src/pdf/ordinary-w2-saver-credit-paper.ts",
+      "implementationTestRefs": [
+        "tests/pdf/ordinary-w2-saver-credit-paper.test.ts::prints the actual annual filing cells and separates the retained credit-limit worksheet in %i",
+        "tests/pdf/ordinary-w2-paper-1040.test.ts::prints the Saver's Credit through Form 1040 line 20 and the confirmed refund with both identified filing attachments"
+      ],
+      "implementationNote": "Identified filing attachments and a separate taxpayer records worksheet.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-w2-traditional-401k",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/instructions/iw2w3",
+      "specPath": "spec/federal/ordinary-w2-traditional-401k.yaml",
+      "enginePath": "src/engine/forms/ordinary-w2-traditional-401k.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::retains box 1 wages for a confirmed traditional 401(k) deferral"
+      ],
+      "implementationNote": "Single traditional non-SIMPLE plan with a zero income-based Saver’s Credit rate.",
       "specExists": true,
       "engineExists": true,
       "packetGenerationExists": true,

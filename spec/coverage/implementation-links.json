@@ -3,6 +3,94 @@
   "purpose": "Explicit implementation traceability; not legal review, scenario qualification, filing readiness or e-file support.",
   "entries": [
     {
+      "key": "federal/ordinary-w2-saver-credit-paper",
+      "enginePath": "src/engine/forms/form-8880.ts",
+      "packetPath": "src/pdf/ordinary-w2-saver-credit-paper.ts",
+      "testRefs": [
+        "tests/pdf/ordinary-w2-saver-credit-paper.test.ts::prints the actual annual filing cells and separates the retained credit-limit worksheet in %i",
+        "tests/pdf/ordinary-w2-paper-1040.test.ts::prints the Saver's Credit through Form 1040 line 20 and the confirmed refund with both identified filing attachments"
+      ],
+      "note": "Identified filing attachments and a separate taxpayer records worksheet."
+    },
+    {
+      "key": "federal/guided-ordinary-w2-saver-credit",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-w2-saver-credit.test.ts::requires complete observed distribution records and fresh original credit facts",
+        "tests/apps/web/ordinary-w2-saver-credit.test.ts::prints the reopened credit return and its attachments with the confirmed refund election"
+      ],
+      "note": "Source evidence for the distribution period travels with the reopened return."
+    },
+    {
+      "key": "federal/ordinary-w2-saver-credit",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::reconciles the Saver's Credit through Schedule 3 to the refund"
+      ],
+      "note": "Transfers reconciled Form 8880 and Schedule 3 to the single worker’s Form 1040."
+    },
+    {
+      "key": "federal/guided-ordinary-w2-traditional-401k",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-w2-traditional-401k.test.ts::reopens the one-plan W-2 and prints its taxable wages without a second deduction",
+        "tests/apps/web/ordinary-w2-traditional-401k.test.ts::holds incomplete plan records and taxpayers who need a different retirement worksheet"
+      ],
+      "note": "Reopens the separately confirmed plan statement and original W-2."
+    },
+    {
+      "key": "federal/ordinary-w2-traditional-401k",
+      "enginePath": "src/engine/forms/ordinary-w2-traditional-401k.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::retains box 1 wages for a confirmed traditional 401(k) deferral"
+      ],
+      "note": "Single traditional non-SIMPLE plan with a zero income-based Saver’s Credit rate."
+    },
+    {
+      "key": "federal/guided-ordinary-unemployment-paper",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-unemployment-paper.test.ts::reconciles the current unemployment original before preparing either form",
+        "tests/apps/web/ordinary-unemployment-paper.test.ts::prepares the identified 1040 and Schedule 1 from a reopened unemployment interview"
+      ],
+      "note": "Saved W-2 and government benefit sources flow to the annual Form 1040 and Schedule 1."
+    },
+    {
+      "key": "federal/form-1040-joint-two-children",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/engine/forms/joint-two-children.test.ts::reconciles both child originals and the two-child EIC boundary",
+        "tests/engine/forms/joint-two-children.test.ts::transfers the two-child Schedule 8812 credit"
+      ],
+      "note": "Two independently verified qualifying children and the joint Schedule 8812."
+    },
+    {
+      "key": "federal/form-1040-head-household-child",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/engine/forms/head-household-child.test.ts::requires more than half the actual eligible household costs",
+        "tests/engine/forms/head-household-child.test.ts::uses the head of household deduction, tax table and credit threshold"
+      ],
+      "note": "Head of household, wages, household expenses and one qualifying child."
+    },
+    {
+      "key": "federal/form-1040-ordinary-family-child",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/engine/forms/ordinary-family-child.test.ts::requires a current qualifying child and excludes possible EIC",
+        "tests/engine/forms/ordinary-family-child.test.ts::reconciles the annual child credit and settlement"
+      ],
+      "note": "Joint wages and one qualifying child with Schedule 8812."
+    },
+    {
       "key": "federal/form-1040-joint-ordinary-wages",
       "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
       "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
