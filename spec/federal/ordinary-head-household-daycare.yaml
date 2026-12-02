@@ -22,5 +22,8 @@ lines:
       against the selected employee's annual original. A positive amount requires Form 2441 Part III
       before determining the Part II credit. An unreadable or conflicting amount requires review.
       For previously confirmed returns re-read the exact retained Copy B, including its printed
-      amount or visibly blank cell, before preparing the no-benefits filing packet.
+      amount or visibly blank cell, before preparing the no-benefits filing packet. Compare actual
+      benefits with the fully documented expected amount to the cent before any whole-dollar return rounding.
     testRef: "tests/apps/web/household-w2-original-boxes.test.ts::checks original dependent-care benefits before confirming or printing the no-benefits Form 2441"
+    testRefs:
+      - "tests/apps/web/ordinary-w2-dependent-care-original.test.ts::matches original dependent care benefits to an explicit expected amount to the cent"

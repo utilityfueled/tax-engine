@@ -2,6 +2,7 @@
 import { PDFDocument, PDFTextField, rgb } from "pdf-lib";
 import { expect, it } from "vitest";
 import { inspectFederalW2PaperOriginal } from "@/lib/uploaded-document-detection";
+import { checkDependentCareBenefits } from "@/lib/verified-federal-w2-original";
 import { ordinaryW2CopyB } from "../../fixtures/ordinary-w2-copy-b";
 
 const inspect = (bytes: Uint8Array<ArrayBuffer>) =>
@@ -31,4 +32,15 @@ it("reads the 2026 employee's lower Copy B panel without borrowing the blank upp
     field.setText("");
   }
   expect((await inspect(Uint8Array.from(await doc.save())))?.dependentCareBenefits).toBe("1200.35");
+});
+
+it("matches original dependent care benefits to an explicit expected amount to the cent", () => {
+  const original = {dependentCareBenefits: "1200.35"};
+  expect(() => checkDependentCareBenefits(original, "1,200.35")).not.toThrow();
+  expect(() => checkDependentCareBenefits({dependentCareBenefits: "0.00"}, "0")).not.toThrow();
+  for (const expected of ["1200.34", "1200.36", "0", "", "-1200.35", "1200.345", "12,00.35"]) {
+    expect(() => checkDependentCareBenefits(original, expected)).toThrow();
+  }
+  expect(() => checkDependentCareBenefits({dependentCareBenefits: null}, "0")).toThrow();
+  expect(() => checkDependentCareBenefits({dependentCareBenefits: null}, "1,200.35")).toThrow();
 });
