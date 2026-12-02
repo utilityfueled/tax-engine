@@ -77,7 +77,13 @@ export async function prepareSavedPennsylvaniaW2PaperPacket(args: {
   }
   const draft = buildTaxInputFromGuidedData(state);
   if (!draft) throw new Error("Complete the saved Pennsylvania return and its original source facts.");
-  const input = buildGuidedStateOriginals(TaxYearInputSchema.parse(draft), state);
+  // Spec: state/pa-ordinary-w2-private-paper.yaml#paper-ignores-local-eit-draft. The PA-40 never reads the local EIT records
+  // (pa-local-eit-final-return.yaml#guided-interview), so, as the preview does, the local draft is left out before the
+  // originals are built; an unfinished local return cannot hold the PA-40.
+  const stateData = state.sectionData["state-return"];
+  const paState = stateData?.paLocalEITSources
+    ? { ...state, sectionData: { ...state.sectionData, "state-return": { ...stateData, paLocalEITSources: undefined } } } : state;
+  const input = buildGuidedStateOriginals(TaxYearInputSchema.parse(draft), paState);
   const observedThrough = args.observedThrough ?? currentLocalCivilDate();
   const paper = { ...args.paper };
   const template = Uint8Array.from(args.template);
