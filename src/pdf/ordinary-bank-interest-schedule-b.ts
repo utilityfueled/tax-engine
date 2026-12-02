@@ -2,14 +2,14 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { PDFDocument } from "pdf-lib";
 import { z } from "zod";
-import { DomesticScheduleBAnswersSchema, JointOrdinaryBankInterestSchema, OrdinaryBankInterestSchema, exceedsScheduleBIncomeThreshold } from "@/models/ordinary-bank-interest.js";
+import { DomesticScheduleBAnswersSchema, JointOrdinaryBankInterestSchema, OrdinaryBankInterestSchema, SingleFilerBankInterestSchema, exceedsScheduleBIncomeThreshold, taxableStatementInterest } from "@/models/ordinary-bank-interest.js";
 import { OrdinaryQualifiedDividendSchema } from "@/models/ordinary-qualified-dividend.js";
 import { d, roundDollar } from "@/utils/decimal.js";
 import { flattenForm } from "./flatten-form.js";
 import { officialPaperTextWriter } from "./official-paper-text.js";
 import { removeTrustedTemplateLegacyFormData } from "./trusted-review-template-cleanup.js";
 
-const sources = z.object({bankInterest: z.union([OrdinaryBankInterestSchema, JointOrdinaryBankInterestSchema]),
+const sources = z.object({bankInterest: z.union([SingleFilerBankInterestSchema, JointOrdinaryBankInterestSchema]),
   scheduleBPartThree: DomesticScheduleBAnswersSchema.optional()});
 const blanks = { 2025: "dd1ec3719954532bd219343d81385a2ada3c8e9573fc755a3893f1fbbecc63e2",
   2026: "f4b1827b12113dcdc2b5e14181b3c658fa5553a277dea02e5106000b592815af" };
@@ -17,7 +17,7 @@ const blanks = { 2025: "dd1ec3719954532bd219343d81385a2ada3c8e9573fc755a3893f1fb
 /** Spec: federal/ordinary-bank-interest-schedule-b-paper.yaml. Native fields match for these two pinned annual blanks. */
 export async function renderOrdinaryBankInterestScheduleB(raw: unknown, name: string, ssn: string, line2b: string, template?: Uint8Array) {
   const { bankInterest: bank, scheduleBPartThree } = sources.parse(raw);
-  return renderDomesticScheduleB({year:bank.taxYear, interest:{payer:bank.payer, reported:bank.interestIncome, transfer:line2b},
+  return renderDomesticScheduleB({year:bank.taxYear, interest:{payer:bank.payer, reported:taxableStatementInterest(bank).toFixed(), transfer:line2b},
     name, ssn, answers:scheduleBPartThree, template});
 }
 

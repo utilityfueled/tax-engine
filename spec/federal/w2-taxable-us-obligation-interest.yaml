@@ -1,0 +1,22 @@
+form: "Single worker with a W-2 and one domestic 1099-INT reporting U.S. obligation interest"
+fullName: "Form 1040 line 2b and Schedule B with taxable Box 1 and Box 3 interest"
+taxYear: 2026
+irsReference: "https://www.irs.gov/instructions/i1099int"
+reviewStatus: "independent-review-pending"
+notes: |
+  This covers federal interest fully reportable in the current year with no
+  savings-bond education exclusion or premium, nominee or OID adjustment.
+  See IRS Publication 550 for prior reporting of savings-bond interest and
+  the instructions for Schedule B for the threshold and Form 8815.
+  Final annual 2026 Form 1040 instructions and the tax table remain pending.
+lines:
+  - line: "Form 1040 line 2b and Schedule B lines 1, 2 and 4"
+    formula: |
+      Box 3 is separate from Box 1. When the original recipient is confirmed
+      and the reporting history supports including the full Box 3 amount in
+      the current year, add the two original amounts before rounding. Compare
+      this unrounded sum to $1,500; a positive cent above the threshold
+      requires Schedule B even if the reported whole-dollar total is $1,500.
+      Identify the single payer once. Hold a claimed exclusion, interest already
+      reported, incomplete source boxes or an unresolved recipient.
+    testRef: "tests/apps/web/ordinary-bank-interest-paper.test.ts::reports fully taxable Box 3 interest once and checks the combined Schedule B threshold"

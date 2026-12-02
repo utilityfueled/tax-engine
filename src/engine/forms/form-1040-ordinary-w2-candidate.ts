@@ -12,7 +12,10 @@ import { z } from "zod";
 import { getConstants } from "@/models/constants.js";
 import { FEDERAL_2026_CONSTANTS, FEDERAL_2026_INDEXED } from "@/models/federal-2026-indexed.js";
 import { DependentSchema, EducatorExpenseSourceSchema, StandardDeductionFactsSchema, TaxpayerSchema, TaxYearInputSchema, W2Schema } from "@/models/inputs.js";
-import { JointOrdinaryBankInterestSchema, DomesticScheduleBAnswersSchema, OrdinaryBankInterestSchema, exceedsScheduleBIncomeThreshold } from "@/models/ordinary-bank-interest.js";
+import {
+  DomesticScheduleBAnswersSchema, JointOrdinaryBankInterestSchema, OrdinaryBankInterestSchema,
+  SingleFilerBankInterestSchema, TreasuryInterestReportingSchema, exceedsScheduleBIncomeThreshold, taxableStatementInterest,
+} from "@/models/ordinary-bank-interest.js";
 import { isActualDate } from "@/utils/civil-date.js";
 import { CapitalDistributionExceptionSchema, OrdinaryQualifiedDividendSchema } from "@/models/ordinary-qualified-dividend.js";
 import { resolveDirectQualifiedDividend } from "../qualified-dividend-source.js";
@@ -252,12 +255,13 @@ const dividendOriginals = z.union([
 ]).refine(proof => d(proof.originalDividend.record.qualifiedDividends).isZero() || proof.holdingPeriodAndNoRelatedPaymentsConfirmed === true,
   "Confirm the holding period and related-payment facts for the reported qualified dividends.");
 
-const bankSourcesSchema = sourcesSchema.extend({bankInterest: OrdinaryBankInterestSchema, scheduleBPartThree: DomesticScheduleBAnswersSchema.optional()});
+const bankSourcesSchema = sourcesSchema.extend({bankInterest: SingleFilerBankInterestSchema, scheduleBPartThree: DomesticScheduleBAnswersSchema.optional()});
 const bankWorkpaperSchema = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdingConfirmed: true}).extend({
   onlyWagesAndDomesticBankInterestConfirmed: z.literal(true),
   noScheduleBTriggersConfirmed: z.literal(true).optional(),
   noOtherScheduleBTriggersConfirmed: z.literal(true).optional(),
-  originalInterest: interestEvidence,
+  originalInterest: interestEvidence.extend({record: SingleFilerBankInterestSchema}),
+  treasuryInterest: TreasuryInterestReportingSchema.optional(),
 });
 
 const unemploymentStatement = z.strictObject({
@@ -397,7 +401,13 @@ export function calculateOrdinaryW2WithBankInterest(rawSources: unknown, rawWork
   const sources = bankSourcesSchema.parse(rawSources);
   const originals = bankWorkpaperSchema.parse(rawWorkpaper);
   const record = originals.originalInterest;
-  const needsSchedule = exceedsScheduleBIncomeThreshold(sources.bankInterest.interestIncome);
+  const taxableInterest = taxableStatementInterest(sources.bankInterest);
+  const hasTreasuryInterest = d(sources.bankInterest.usSavingsBondInterest).gt(0);
+  if (hasTreasuryInterest !== Boolean(originals.treasuryInterest) || (originals.treasuryInterest &&
+      originals.treasuryInterest.recipientTinLastFour !== sources.taxpayer.primary.ssn.slice(-4))) {
+    throw new Error("Match the original Box 3 recipient and confirm the full interest is taxable this year.");
+  }
+  const needsSchedule = exceedsScheduleBIncomeThreshold(taxableInterest.toFixed());
   if (needsSchedule ? !sources.scheduleBPartThree || !originals.noOtherScheduleBTriggersConfirmed || originals.noScheduleBTriggersConfirmed
     : !originals.noScheduleBTriggersConfirmed || originals.noOtherScheduleBTriggersConfirmed || sources.scheduleBPartThree) {
     throw new Error("Confirm the Schedule B threshold and the taxpayer's actual foreign account and foreign trust answers.");
@@ -407,7 +417,7 @@ export function calculateOrdinaryW2WithBankInterest(rawSources: unknown, rawWork
       sources.bankInterest.taxYear !== originals.taxYear || JSON.stringify(record.record) !== JSON.stringify(sources.bankInterest)) {
     throw new Error("Reconcile the bank statement with the actual taxpayer, year and interest source.");
   }
-  return projectOrdinaryW2(sources, originals, observedThrough, { bankInterest: d(sources.bankInterest.interestIncome) });
+  return projectOrdinaryW2(sources, originals, observedThrough, { bankInterest: taxableInterest });
 }
 
 export function digestOrdinaryUnemploymentSources(raw: unknown): string {

@@ -134,6 +134,9 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const childlessEic = hasGuidedChildlessEicPaperFacts(state);
   const saver = hasGuidedSaverCreditPaperFacts(state);
   const combinedInvestments = hasGuidedCombinedInvestmentPaperFacts(state);
+  const hasTreasuryInterest = hasGuidedBankInterestPaperFacts(state) && state.sectionData["income-investments"]?.interestEntries?.some(
+    entry => parseGuidedDisplayAmount(entry.usSavingsBondInterest).gt(0));
+  const treasury = draft.treasuryInterest;
   const hasQualifiedDividend = state.sectionData["income-investments"]?.dividendEntries?.some(
     entry => parseGuidedDisplayAmount(entry.qualifiedDividends).gt(0));
   const hasFundGain = hasGuidedQualifiedDividendPaperFacts(state) && state.sectionData["income-investments"]?.dividendEntries?.some(
@@ -228,7 +231,23 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
               <p className="guided-hint">For more than $1,500 of taxable interest, answer both annual questions under Foreign accounts and trusts (Schedule B) on this review screen.</p>
               <TextFact label="Reference for your original bank Form 1099-INT" value={draft.bankStatementReference ?? ""}
                 onChange={bankStatementReference => edit({ bankStatementReference, bankInterestReturnConfirmed: null })} />
-              <BooleanFact label="I checked my domestic bank statement. Box 1 is my only interest, all other boxes are empty or zero, and this W-2 and bank interest are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
+              {hasTreasuryInterest && <>
+                <TextFact label="Last four digits of the recipient TIN on the Form 1099-INT with Box 3 interest"
+                  value={treasury?.recipientTinLastFour ?? ""} onChange={recipientTinLastFour =>
+                    edit({treasuryInterest:{...treasury,recipientTinLastFour}, bankInterestReturnConfirmed:null})} />
+                <TextFact label="Reference for the records you checked for prior reporting of Box 3 interest"
+                  value={treasury?.reportingHistoryReference ?? ""} onChange={reportingHistoryReference =>
+                    edit({treasuryInterest:{...treasury,reportingHistoryReference}, bankInterestReturnConfirmed:null})} />
+                <BooleanFact label="I checked my records. None of this Box 3 interest was reported on an earlier return."
+                  value={treasury?.noPreviouslyReportedInterest} onChange={noPreviouslyReportedInterest =>
+                    edit({treasuryInterest:{...treasury,noPreviouslyReportedInterest}, bankInterestReturnConfirmed:null})} />
+                <BooleanFact label="The entire Box 3 amount is taxable to me this year. I am not claiming an education savings bond exclusion."
+                  value={treasury?.entireBox3TaxableThisYear} onChange={entireBox3TaxableThisYear =>
+                    edit({treasuryInterest:{...treasury,entireBox3TaxableThisYear}, bankInterestReturnConfirmed:null})} />
+              </>}
+              <BooleanFact label={hasTreasuryInterest
+                ? "I checked Boxes 1 and 3 on my Form 1099-INT. All other boxes are empty or zero. My only income is these amounts and my W-2 wages. I have no dependents, adjustments, credits, additional taxes or other federal payments."
+                : "I checked my domestic bank statement. Box 1 is my only interest, all other boxes are empty or zero, and this W-2 and bank interest are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."}
                 value={draft.bankInterestReturnConfirmed ?? null} onChange={bankInterestReturnConfirmed => edit({ bankInterestReturnConfirmed })} />
               <BooleanFact label="I have no seller-financed mortgage interest, accrued bond interest, original issue discount adjustment, bond premium adjustment, savings bond exclusion, nominee income, foreign account or signature authority, or foreign trust activity."
                 value={draft.noScheduleBTriggersConfirmed ?? null} onChange={noScheduleBTriggersConfirmed => edit({ noScheduleBTriggersConfirmed })} />

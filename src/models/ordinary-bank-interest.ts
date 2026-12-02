@@ -21,6 +21,21 @@ export const JointOrdinaryBankInterestSchema = OrdinaryBankInterestSchema.extend
     .refine(value => value.replace("-", "") !== "000000000"),
 });
 
+export const SingleFilerBankInterestSchema = OrdinaryBankInterestSchema.extend({
+  interestIncome: money, usSavingsBondInterest: money,
+}).refine(record => taxableStatementInterest(record).gt(0), "Enter positive taxable interest from the statement.");
+
+export function taxableStatementInterest(record: { interestIncome: string; usSavingsBondInterest: string }) {
+  return d(record.interestIncome).plus(record.usSavingsBondInterest);
+}
+
+export const TreasuryInterestReportingSchema = z.strictObject({
+  reportingHistoryReference: z.string().trim().min(1),
+  recipientTinLastFour: z.string().regex(/^\d{4}$/u),
+  noPreviouslyReportedInterest: z.literal(true),
+  entireBox3TaxableThisYear: z.literal(true),
+});
+
 export const DomesticScheduleBAnswersSchema = z.strictObject({
   hasForeignAccounts: z.literal(false), hasForeignTrust: z.literal(false),
 });

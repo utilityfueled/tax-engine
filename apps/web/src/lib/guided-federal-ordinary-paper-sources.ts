@@ -18,7 +18,7 @@ import { readSingleWageMinimumTax, type GuidedMinimumTaxDraft } from "./guided-w
 import { CapitalDistributionExceptionSchema } from "@/models/ordinary-qualified-dividend";
 import { hasGuidedQualifiedDividendPaperFacts, readQualifiedDividendPaperSource } from "./guided-qualified-dividend-paper";
 import { calculateOrdinaryW2WithQualifiedDividends, digestQualifiedDividendSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
-import { DomesticScheduleBAnswersSchema, exceedsScheduleBIncomeThreshold } from "@/models/ordinary-bank-interest";
+import { DomesticScheduleBAnswersSchema, TreasuryInterestReportingSchema, exceedsScheduleBIncomeThreshold, taxableStatementInterest } from "@/models/ordinary-bank-interest";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { hasJointBankInterestPaperFacts, hasGuidedBankInterestPaperFacts, hasGuidedCombinedInvestmentPaperFacts, readBankInterestPaperSource } from "./guided-bank-interest-paper";
@@ -99,6 +99,10 @@ export interface GuidedFederalOrdinaryPaperDraft {
   combinedInvestmentReturnConfirmed?: boolean | null;
   dividendReturnConfirmed?: boolean | null;
   bankStatementReference?: string;
+  treasuryInterest?: {
+    reportingHistoryReference?: string; recipientTinLastFour?: string;
+    noPreviouslyReportedInterest?: boolean | null; entireBox3TaxableThisYear?: boolean | null;
+  };
   bankInterestReturnConfirmed?: boolean | null;
   noScheduleBTriggersConfirmed?: boolean | null;
   sideBusiness?: Partial<Record<keyof z.input<typeof SideBusinessProof>,string | boolean | null>>;
@@ -488,7 +492,7 @@ export function confirmGuidedFederalOrdinaryPaperDraft(
     calculateOrdinaryW2WithQualifiedDividends(candidate.sources, candidate.workpaper, currentLocalCivilDate());
   }
   if (sources.bankInterest && !sources.dividend) {
-    const candidate = bankInputs(state, sources, current.bankStatementReference);
+    const candidate = bankInputs(state, sources, current);
     calculateOrdinaryW2WithBankInterest(candidate.sources, candidate.workpaper, currentLocalCivilDate());
   }
   if (sources.sideBusiness) {
@@ -736,16 +740,19 @@ export function prepareGuidedFederalQualifiedDividendReturn(state: GuidedFlowSta
   return paper?.dividend ? dividendInputs(state, paper, paper.dividend, state.federalOrdinaryPaperDraft?.bankStatementReference) : null;
 }
 
-function bankInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSources, reference?: string) {
+function bankInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSources, draft?: GuidedFederalOrdinaryPaperDraft) {
+  const reference = draft?.bankStatementReference;
   if (!paper.bankInterest || !reference?.trim()) throw new Error("Review the original bank statement.");
   const payroll = payrollInputs(state, paper);
-  const scheduleBPartThree = exceedsScheduleBIncomeThreshold(paper.bankInterest.interestIncome)
+  const scheduleBPartThree = exceedsScheduleBIncomeThreshold(taxableStatementInterest(paper.bankInterest).toFixed())
     ? DomesticScheduleBAnswersSchema.parse(state.sectionData.review?.scheduleBPartThreeByYear?.[paper.taxYear]) : undefined;
   const sources = { ...payroll.sources, bankInterest: paper.bankInterest, ...(scheduleBPartThree ? {scheduleBPartThree} : {}) };
   const { onlyOrdinaryWagesAndWithholdingConfirmed: _wagesOnly, ...originals } = payroll.workpaper;
   const workpaper = {
     ...originals, canonicalInputSha256: digestBankInterestForm1040Sources(sources),
     onlyWagesAndDomesticBankInterestConfirmed: true as const,
+    ...(new Decimal(paper.bankInterest.usSavingsBondInterest).gt(0)
+      ? { treasuryInterest: TreasuryInterestReportingSchema.parse(draft?.treasuryInterest) } : {}),
     ...(scheduleBPartThree ? {noOtherScheduleBTriggersConfirmed: true as const} : {noScheduleBTriggersConfirmed: true as const}),
     originalInterest: { sourceReference: reference.trim(), taxpayerSsn: paper.ssn, record: paper.bankInterest },
   };
@@ -755,7 +762,7 @@ function bankInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSou
 export function prepareGuidedFederalBankInterestReturn(state: GuidedFlowState) {
   const paper = readConfirmedGuidedFederalPaperSources(state);
   if (!paper?.bankInterest || paper.dividend) return null;
-  return bankInputs(state, paper, state.federalOrdinaryPaperDraft?.bankStatementReference);
+  return bankInputs(state, paper, state.federalOrdinaryPaperDraft);
 }
 
 function sideBusinessInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSources, business: NonNullable<GuidedFederalOrdinaryPaperSources["sideBusiness"]>) {

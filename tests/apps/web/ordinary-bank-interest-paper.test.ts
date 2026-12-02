@@ -1,7 +1,7 @@
 /** Spec: spec/federal/form-1040-ordinary-bank-interest.yaml. */
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { calculateOrdinaryW2Form1040, calculateOrdinaryW2WithBankInterest } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { confirmGuidedFederalOrdinaryPaperDraft, prepareGuidedFederalBankInterestReturn, prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
@@ -23,6 +23,56 @@ function interestCase(year: 2025 | 2026, amount = "250.49") {
   };
   return { state, record, draft };
 }
+
+describe.each([2025, 2026] as const)("Taxable U.S. obligation interest for %i", year => {
+  describe.each([
+    ["0.00", "1500.00", "1500", false],
+    ["1000.49", "499.52", "1500", true],
+    ["1000.49", "500.49", "1501", true],
+  ] as const)("Box 1 %s and Box 3 %s", (box1, box3, printedAmount, needsSchedule) => {
+    it("reports fully taxable Box 3 interest once and checks the combined Schedule B threshold", async () => {
+      const { state, record, draft } = interestCase(year, box1);
+      record.usSavingsBondInterest = box3;
+      const reporting = { reportingHistoryReference: "Annual interest statements and prior return", recipientTinLastFour: "3333",
+        noPreviouslyReportedInterest: true, entireBox3TaxableThisYear: true };
+      state.sectionData.review = { ...state.sectionData.review, scheduleBPartThreeByYear: {
+        [year]: { hasForeignAccounts: false, hasForeignTrust: false },
+      } };
+      for (const invalid of [undefined, { ...reporting, recipientTinLastFour: "3334" },
+        { ...reporting, noPreviouslyReportedInterest: false }, { ...reporting, entireBox3TaxableThisYear: false }]) {
+        expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, treasuryInterest: invalid })).toThrow();
+      }
+      state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, treasuryInterest: reporting });
+      const restored = parseGuidedFlowState(JSON.stringify(state));
+      assert.ok(restored);
+      const confirmed = prepareGuidedFederalBankInterestReturn(restored);
+      assert.ok(confirmed);
+      expect(() => calculateOrdinaryW2WithBankInterest(confirmed.sources,
+        { ...confirmed.workpaper, treasuryInterest: undefined }, "2026-12-02")).toThrow(/Box 3/);
+      expect(() => calculateOrdinaryW2WithBankInterest(confirmed.sources, { ...confirmed.workpaper,
+        treasuryInterest: { ...reporting, recipientTinLastFour: "4444" } }, "2026-12-02")).toThrow(/Box 3/);
+      const workspace = createWorkspaceRecord("us-obligation-interest");
+      workspace.returnSummary.targetTaxYear = year;
+      const args = { state: restored, workspace, cacheWorkspaceId: null, observedThrough: "2026-12-02",
+        template: await readFile(`forms/blank/${year}/f1040.pdf`) };
+      if (needsSchedule) await expect(prepareSavedBankInterestPaperPacket(args)).rejects.toThrow(/Schedule B/);
+      const packet = await prepareSavedBankInterestPaperPacket({ ...args,
+        scheduleBTemplate: needsSchedule ? await readFile(`forms/blank/${year}/f1040sb.pdf`) : undefined });
+      const [form] = await printedRows(packet.form1040, [1]);
+      expect(cell(form, 504, 210)).toBe(printedAmount);
+      expect(Boolean(packet.scheduleB)).toBe(needsSchedule);
+      if (packet.scheduleB) {
+        const [schedule] = await printedRows(packet.scheduleB, [1]);
+        expect(schedule.filter(item => item.str === record.payer)).toHaveLength(1);
+        expect(schedule.filter(item => item.str === printedAmount)).toHaveLength(3);
+      }
+      const original = restored.sectionData["income-investments"]?.interestEntries[0];
+      assert.ok(original);
+      original.usSavingsBondInterest = "";
+      expect(prepareGuidedFederalBankInterestReturn(restored)).toBeNull();
+    });
+  });
+});
 
 it("binds bank statement facts and holds every unsupported source", () => {
   const { state, record, draft } = interestCase(2025, "1500.00");

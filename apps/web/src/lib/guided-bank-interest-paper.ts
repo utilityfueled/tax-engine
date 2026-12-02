@@ -1,5 +1,5 @@
 import { hasGuidedQualifiedDividendPaperFacts } from "./guided-qualified-dividend-paper";
-import { JointOrdinaryBankInterestSchema, DomesticScheduleBAnswersSchema, OrdinaryBankInterestSchema, requiresOrdinaryBankScheduleB } from "@/models/ordinary-bank-interest";
+import { JointOrdinaryBankInterestSchema, DomesticScheduleBAnswersSchema, OrdinaryBankInterestSchema, SingleFilerBankInterestSchema, TreasuryInterestReportingSchema, requiresOrdinaryBankScheduleB } from "@/models/ordinary-bank-interest";
 import type { GuidedFederalOrdinaryPaperDraft } from "./guided-federal-ordinary-paper-sources";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { enteredInterestSources, type buildInterestInputs } from "./guided-interest-originals";
@@ -30,6 +30,7 @@ function checkedBankFields(state: GuidedFlowState, draft: GuidedFederalOrdinaryP
   const [entry] = entries;
   const foreign = state.sectionData.review?.scheduleBPartThreeByYear?.[year];
   const joint = hasJointBankInterestPaperFacts(state);
+  const singleWorker = hasGuidedBankInterestPaperFacts(state);
   const sourceReference = joint ? draft.jointWages?.bankStatementReference : draft.bankStatementReference;
   const confirmed = joint ? draft.jointWages?.jointWagesAndInterestOnlyConfirmed :
     hasGuidedCombinedInvestmentPaperFacts(state) ? draft.combinedInvestmentReturnConfirmed : draft.bankInterestReturnConfirmed;
@@ -39,17 +40,27 @@ function checkedBankFields(state: GuidedFlowState, draft: GuidedFederalOrdinaryP
       confirmed !== true || noOtherTriggers !== true ||
       foreign?.hasForeignAccounts || foreign?.hasForeignTrust || foreign?.fbarRequired || foreign?.foreignAccountCountries?.length ||
       entry.stateTaxReporting !== "none" || entry.foreignCountry?.trim() || entry.sourceTaxYear?.trim() !== String(year) ||
-      interestSourceAmounts.some(([key]) => key !== "interestIncome" && (!entry[key]?.trim() || !parseGuidedCurrency(entry[key]).isZero()))) {
-    throw new Error("Confirm one current domestic bank statement with interest only in Box 1 and no additional Schedule B triggers.");
+      interestSourceAmounts.some(([key]) => key !== "interestIncome" && !(singleWorker && key === "usSavingsBondInterest")
+        && (!entry[key]?.trim() || !parseGuidedCurrency(entry[key]).isZero()))) {
+    throw new Error("Confirm the taxable interest and other boxes on one current domestic statement and review the Schedule B questions.");
   }
-  if (requiresOrdinaryBankScheduleB(parseGuidedCurrency(entry.interestIncome).toFixed()) && !DomesticScheduleBAnswersSchema.safeParse(foreign).success) {
+  const box3 = parseGuidedCurrency(entry.usSavingsBondInterest);
+  if (box3.gt(0)) {
+    const reporting = TreasuryInterestReportingSchema.parse(draft.treasuryInterest);
+    if (reporting.recipientTinLastFour !== state.sectionData["personal-info"]?.ssn?.slice(-4)) {
+      throw new Error("Match the recipient on the original Box 3 statement.");
+    }
+  }
+  const taxable = parseGuidedCurrency(entry.interestIncome).plus(box3);
+  if (requiresOrdinaryBankScheduleB(taxable.toFixed()) && !DomesticScheduleBAnswersSchema.safeParse(foreign).success) {
     throw new Error("Answer both annual foreign account and foreign trust questions under Foreign accounts and trusts (Schedule B).");
   }
   return Object.fromEntries(Object.entries(canonical[0]).filter(([, value]) => value !== undefined));
 }
 
 export function readBankInterestPaperSource(...args: Parameters<typeof checkedBankFields>) {
-  return OrdinaryBankInterestSchema.parse(checkedBankFields(...args));
+  const schema = hasGuidedBankInterestPaperFacts(args[0]) ? SingleFilerBankInterestSchema : OrdinaryBankInterestSchema;
+  return schema.parse(checkedBankFields(...args));
 }
 
 export function readJointBankInterestPaperSource(...args: Parameters<typeof checkedBankFields>) {
