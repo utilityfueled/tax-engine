@@ -1,0 +1,26 @@
+form: "Guided single W-2 and classroom educator expenses"
+taxYear: 2026
+status: "private-source-preparation"
+irsReference: "https://www.irs.gov/pub/irs-pdf/f1040s1.pdf"
+lines:
+  - line: "Schedule 1 lines 11 and 26 and Form 1040 line 10"
+    description: "Revalidate the reopened teacher's W-2, school employment and receipt worksheet"
+    formula: >-
+      A single filer with one ordinary W-2 and the standard deduction can confirm a distinct
+      primary educator worksheet reference and the absence of other federal items after
+      checking each actual receipt and its funding. Bind the confirmation to the exact
+      interview. Feed the two originals to the paired Schedule 1 and Form 1040 calculator.
+      Display the adjustment, resulting tax and settlement in the workspace. Keep the annual
+      qualification visible. A changed worksheet or W-2 requires reconfirmation.
+    testRef: "tests/apps/web/saved-ordinary-educator-paper.test.tsx::reopens the teacher's original sources and displays the resulting Schedule 1 transfer"
+    testRefs:
+      - "apps/web/tests/ordinary-educator-paper.spec.ts::collects a teacher's school and receipts through the interview and reopens the confirmed return"
+  - line: "physical copies"
+    description: "Prepare both complete private forms and reconcile Copy B for this workspace"
+    formula: >-
+      Use the year-matched official blank forms and the current confirmed worksheet and W-2.
+      Require the exact cached original for uploaded delivery or the confirmed separate physical
+      Copy B. Keep wage-only exports restricted to wage-only returns. Do not enable public filing.
+    testRef: "tests/apps/web/saved-ordinary-educator-paper.test.tsx::prepares both private forms and rejects changed originals and wage-only exports"
+    testRefs:
+      - "tests/apps/web/saved-ordinary-educator-paper.test.tsx::returns only the original confirmed Copy B with the teacher packet"

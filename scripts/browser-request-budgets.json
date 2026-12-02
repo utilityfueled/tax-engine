@@ -3971,6 +3971,18 @@
       "reviewBasis": "Reviewed fixed actual download action and helper invocation sites; expected400 filing POSTs included; conservative per-file bound applies to every registered case",
       "skippedTitles": []
     },
+    "ordinary-educator-paper.spec.ts": {
+      "caseCount": 2,
+      "bounds": {
+        "filled-return": 0,
+        "provider": 0,
+        "business-expense-analysis": 0,
+        "self-employment-income-analysis": 0
+      },
+      "requestSourceLines": [],
+      "reviewBasis": "School and receipt entry, paper source confirmation and reload use browser-local state. Both cases assert zero requests to all four protected scopes.",
+      "skippedTitles": []
+    },
     "pa-married-native.spec.ts": {
       "caseCount": 4,
       "bounds": {

@@ -6,22 +6,27 @@ import { useMemo } from "react";
 import type { GuidedFlowState } from "@/lib/guided-interview-flow";
 import {
   canCollectGuidedFederalOrdinaryPaperSources,
-  prepareGuidedFederalOrdinaryPaperReturn,
+  prepareGuidedFederalOrdinaryPaperReturn, hasGuidedEducatorPaperFacts, prepareGuidedFederalEducatorPaperReturn,
 } from "@/lib/guided-federal-ordinary-paper-sources";
-import { calculateOrdinaryW2Form1040 } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
 
 export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlowState; workspace: ReturnWorkspaceRecord }) {
   const summary = useMemo(() => {
     if (!canCollectGuidedFederalOrdinaryPaperSources(state)) return null;
-    const inputs = prepareGuidedFederalOrdinaryPaperReturn(state);
-    if (!inputs) return { message: "Confirm your W-2 and federal paper return details in the guided interview." };
+    const educator = hasGuidedEducatorPaperFacts(state);
+    const inputs = educator ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
+    if (!inputs) return { message: educator
+      ? "Confirm your W-2, educator worksheet and federal paper return details in the guided interview."
+      : "Confirm your W-2 and federal paper return details in the guided interview." };
     if (!workspaceMatchesOrdinaryW2Original(workspace, inputs.paper)) {
       return { message: "Reconcile the documents in this workspace with the single W-2 you confirmed." };
     }
     try {
-      const result = calculateOrdinaryW2Form1040(inputs.sources, inputs.workpaper, currentLocalCivilDate());
-      return { result, delivery: inputs.paper.originalW2.copyBDelivery };
+      const observedThrough = currentLocalCivilDate();
+      const result = educator ? calculateOrdinaryW2Form1040WithEducatorExpense(inputs.sources, inputs.workpaper, observedThrough).form1040
+        : calculateOrdinaryW2Form1040(inputs.sources, inputs.workpaper, observedThrough);
+      return { result, educator, delivery: inputs.paper.originalW2.copyBDelivery };
     } catch {
       return { message: "Your confirmed facts require a calculation beyond the single-W-2 paper return." };
     }
@@ -37,6 +42,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
           <p>{annualHold ? "Estimated amounts using the draft 2026 IRS tax table." : "Amounts using the final 2025 IRS tax table."}</p>
           <dl className="fact-list">
             <div><dt>Wages · line 1a</dt><dd>${lines["1a"]}</dd></div>
+            {summary.educator && <div><dt>Educator expenses · Schedule 1 line 26 and Form 1040 line 10</dt><dd>${lines["10"]}</dd></div>}
             <div><dt>Tax · line 16</dt><dd>${lines["16"]}</dd></div>
             <div><dt>Federal withholding · line 25a</dt><dd>${lines["25a"]}</dd></div>
             {lines["34"] ? <div><dt>Overpayment · line 34</dt><dd>${lines["34"]}</dd></div>

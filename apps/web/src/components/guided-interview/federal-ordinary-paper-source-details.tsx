@@ -5,7 +5,7 @@ import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import {
   canCollectGuidedFederalOrdinaryPaperSources, confirmGuidedFederalOrdinaryPaperDraft,
   emptyGuidedFederalOrdinaryPaperDraft, federalOrdinaryW2CopyBDocuments, guidedFederalOrdinaryMainHome,
-  inspectGuidedFederalOrdinaryW2Attachment, readGuidedFederalOrdinaryPaperSources,
+  hasGuidedEducatorPaperFacts, inspectGuidedFederalOrdinaryW2Attachment, readConfirmedGuidedFederalPaperSources,
   type GuidedFederalOrdinaryPaperDraft,
 } from "@/lib/guided-federal-ordinary-paper-sources";
 import type { GuidedFlowState } from "@/lib/guided-interview-flow";
@@ -74,7 +74,8 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
 
   const existingMainHome = guidedFederalOrdinaryMainHome(state);
   const documents = federalOrdinaryW2CopyBDocuments(workspace, state.taxYear);
-  const sources = readGuidedFederalOrdinaryPaperSources(state);
+  const educator = hasGuidedEducatorPaperFacts(state);
+  const sources = readConfirmedGuidedFederalPaperSources(state);
   const confirmed = sources && (sources.originalW2.copyBDelivery === "separate-paper" || documents.some(document => document.id === sources.originalW2.copyBDocumentId));
   const payroll = state.sectionData["income-w2"]?.entries.filter(isStartedW2) ?? [];
   const reviewedW2 = payroll.length === 1 ? payroll[0] : null;
@@ -137,8 +138,13 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
             {questions.map(([key, label]) => <BooleanFact key={key} label={label} value={draft[key]} onChange={answer => edit({ [key]: answer })} />)}
             <BooleanFact label="I checked the original Copy B against the W-2 information entered above." value={draft.copyBConfirmed}
               onChange={copyBConfirmed => edit({ copyBConfirmed })} />
-            <BooleanFact label="I reviewed my federal records and confirm I have no dependents, other income, adjustments, credits, additional taxes or other federal payments."
-              value={draft.ordinaryReturnConfirmed} onChange={ordinaryReturnConfirmed => edit({ ordinaryReturnConfirmed })} />
+            {educator ? <>
+              <TextFact label="Reference for your educator worksheet and receipts" value={draft.educatorWorksheetReference ?? ""}
+                onChange={educatorWorksheetReference => edit({ educatorWorksheetReference, educatorReturnConfirmed: null })} />
+              <BooleanFact label="I checked that this W-2 covers my work at the school on my worksheet, and I checked the receipts. My classroom expenses are my only adjustment, and I have no dependents, other income, credits, additional taxes or other federal payments."
+                value={draft.educatorReturnConfirmed ?? null} onChange={educatorReturnConfirmed => edit({ educatorReturnConfirmed })} />
+            </> : <BooleanFact label="I reviewed my federal records and confirm I have no dependents, other income, adjustments, credits, additional taxes or other federal payments."
+              value={draft.ordinaryReturnConfirmed} onChange={ordinaryReturnConfirmed => edit({ ordinaryReturnConfirmed })} />}
           </div>
           <p>Check that the original has no payroll items that require additional federal reporting. If you use a separate paper Copy B, keep it to attach to the signed Form 1040.</p>
           <button className="utility-button" type="button" onClick={() => { void confirm(draft); }}>
