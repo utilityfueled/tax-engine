@@ -341,7 +341,7 @@ export function calculateOhioResidentReturn(
     otherDeductions: input.otherDeductions,
   });
 
-  if (reciprocal && (!adjustments.line14_totalAdditions.isZero() || !adjustments.line47_totalDeductions.eq(reciprocal.deduction)
+  if (reciprocal && (!adjustments.line14_totalAdditions.isZero() || !adjustments.line47_totalDeductions.eq(roundDollar(reciprocal.deduction))
     || !d(input.ohioWithholding).eq(reciprocal.withholding) || !d(input.estimatedPayments).isZero()
     || !input.paymentSourceDigest || !input.residencySourceDigest || !input.paymentTiming
     || input.residentCredit !== undefined || input.nonresidentCredit !== undefined || (input.otherStateTaxes?.length??0))) {

@@ -374,9 +374,12 @@ function spousesMeetQualifyingIncomeThreshold(
   }
 
   if (hasExplicitSpouseQualifyingIncome(input)) {
+    // Spec: state/oh-whole-dollar-thresholds.yaml#joint-qualifying-income. Each spouse's 2025 qualifying income is a
+    // whole-dollar figure (booklet p.5) before the $500 test.
+    const figure = (value: Decimal | string | number | undefined) => input.taxYear === 2025 ? roundDollar(d(value)) : d(value);
     return (
-      d(input.primaryQualifyingIncome).greaterThanOrEqualTo(500) &&
-      d(input.spouseQualifyingIncome).greaterThanOrEqualTo(500)
+      figure(input.primaryQualifyingIncome).greaterThanOrEqualTo(500) &&
+      figure(input.spouseQualifyingIncome).greaterThanOrEqualTo(500)
     );
   }
 

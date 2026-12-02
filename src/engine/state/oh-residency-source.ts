@@ -319,7 +319,7 @@ export function buildOhioResidencySource(
         if (facts.owners.some(o => (o.stateAdditions?.length ?? 0) || (o.stateDeductions?.length ?? 0)))
             fail('claimed adjustment source rows require complete actual current line reconciliation');
         const actualAdjustments = calculateOhioScheduleOfAdjustments(effectiveOhio);
-        if (!actualAdjustments.line14_totalAdditions.isZero() || !actualAdjustments.line47_totalDeductions.minus(business?.worksheet.businessIncomeDeduction ?? new Decimal(0)).isZero())
+        if (!actualAdjustments.line14_totalAdditions.isZero() || !actualAdjustments.line47_totalDeductions.minus(roundDollar(business?.worksheet.businessIncomeDeduction ?? new Decimal(0))).isZero())
             fail('actual Ohio additions/deductions require complete allocation and exclusion sources');
         // Initial canonical cohort has no state adjustments. The isolated worksheet
         // accepts actual listed rows; no exclusions or depreciation are guessed here.

@@ -100,7 +100,7 @@ export function prepareOhioBusinessOfficialReview(
  const credits=result.scheduleOfCredits,it=result.it1040,adj=result.scheduleOfAdjustments;
  if(!federal.scheduleC||!federal.scheduleSE||!worksheet.columnA.eq(federal.scheduleC.netProfit)
   ||!worksheet.columnB.isZero()||!current.residentFederalDeductions.isZero()
-  ||!adj.line14_totalAdditions.isZero()||!adj.line47_totalDeductions.eq(worksheet.businessIncomeDeduction)
+  ||!adj.line14_totalAdditions.isZero()||!adj.line47_totalDeductions.eq(roundDollar(worksheet.businessIncomeDeduction))
   ||!credits.line10_totalFirstBatch.isZero()||!credits.line36_totalSecondBatch.isZero()||!credits.line39_residentCredit.isZero()
   ||!credits.line38_nonresidentCredit.eq(nrc.line20)||!credits.line40_totalNonrefundableCredits.eq(nrc.line20)
   ||[it.line7_taxableNonbusinessIncome,it.line8a_nonbusinessTax,it.line11_underpaymentPenalty,it.line12_useTax,

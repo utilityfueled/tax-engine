@@ -7,7 +7,7 @@ import Decimal from "decimal.js";
 import { OHIO_TAX_CONSTANTS, type RetirementIncomeCreditTier } from "@/models/constants.js";
 import type { CalculatedLine } from "@/models/outputs.js";
 import { AuditTrail } from "@/utils/audit.js";
-import { d, sum } from "@/utils/decimal.js";
+import { d, roundDollar, sum } from "@/utils/decimal.js";
 
 export interface OhioLumpSumRetirementCreditRecipientInput {
   age: number;
@@ -98,9 +98,12 @@ export function calculateOhioLumpSumRetirementCredit(
   const audit = new AuditTrail();
   const recipients = input.recipients.map((recipient, index) => {
     const column = getColumnLabel(index);
-    const line1 = d(recipient.retirementIncome);
+    // Spec: state/oh-whole-dollar-thresholds.yaml#lump-sum-line-3. Booklet p.5 rounds every 2025 figure; the worksheet exempts
+    // only line 9 ("Do not round"), so lines 1 and 3 are whole dollars before the Table 2 lookup.
+    const whole = (value: Decimal) => input.taxYear === 2025 ? roundDollar(value) : value;
+    const line1 = whole(d(recipient.retirementIncome));
     const line2 = getAgeMultiple(recipient.age, constants.lumpSumAgeMultiples);
-    const line3 = line1.div(line2);
+    const line3 = whole(line1.div(line2));
     const line4 = getRetirementIncomeCredit(
       line3,
       constants.retirementIncomeCreditTiers,
