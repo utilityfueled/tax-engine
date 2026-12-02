@@ -74,7 +74,8 @@ describe("sample tax document registry", () => {
       if (entry.kind === "training-scenario") {
         expect(fixture?.aliases).not.toContain(downloadBasename);
       } else if (entry.id === "irs-w2-2026") {
-        expect(fixture?.aliases).not.toContain(downloadBasename);
+        expect(downloadBasename).toBe("fw2--2026");
+        expect(fixture?.aliases).not.toContain("fw2");
         expect(fixture?.aliases).toContain("fw2--2026");
       } else {
         expect(fixture?.aliases).toContain(downloadBasename);
