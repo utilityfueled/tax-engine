@@ -121,7 +121,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
       {lines ? (
         <>
           <p>{annualHold ? `Estimated amounts using the draft 2026 IRS ${method}.` : `Amounts using the final 2025 IRS ${method}.`}</p>
-          {summary.stockSale && summary.result?.dividendWorksheet?.length && <p>Line 16 uses the Qualified Dividends and Capital Gain Tax Worksheet.</p>}
+          {summary.stockSale && lines["7a"] !== "0" && <p>Line 16 uses the Qualified Dividends and Capital Gain Tax Worksheet.</p>}
           <dl className="fact-list">
             <div><dt>Wages · line 1a</dt><dd>${lines["1a"]}</dd></div>
             {ira && <div><dt>Taxable IRA distribution · line 4b</dt><dd>${lines["4b"]}</dd></div>}
