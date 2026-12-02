@@ -12,7 +12,7 @@ import { PA_40_FIELDS as fields, preparePA40OfficialWidget, selectPA40OfficialWi
 import { removeTrustedTemplateLegacyFormData } from "./trusted-review-template-cleanup.js";
 import { fillPAW2ReconciliationWorksheet, reconcilePAW2 } from "./pa-w2-rw-paper.js";
 import { preparePACompensationStatement } from "./pa-compensation-statement-paper.js";
-import { shouldIncludePAScheduleAReferenceSummary } from "./mappings/2025/fill-pa-schedule-a.js";
+import { shouldIncludePAScheduleAReferenceSummary } from "./mappings/2025/pa-schedule-a-inclusion.js";
 import { fillPAScheduleAPaper, PA_NONRESIDENCY_PERIOD_INTEREST } from "./pa-schedule-a-paper.js";
 
 const pa40TemplateSha256 = "fcd7648601f3ce5a7a258be49c54aa1c604e1c61c1fe9175351451ac6087d8b3";
