@@ -1,4 +1,5 @@
-import { DaycareReceipt, OrdinaryDaycareFacts } from "@/engine/forms/ordinary-daycare";
+import { DaycareReceipt, DaycareEmployeeBenefits, OrdinaryDaycareFacts } from "@/engine/forms/ordinary-daycare";
+import { parseGuidedCurrency } from "./guided-currency";
 import { currentLocalCivilDate } from "@/utils/civil-date";
 import { RefundableChildSources, type RefundableChildAnswers } from "@/engine/forms/ordinary-refundable-child";
 import type { z } from "zod";
@@ -41,16 +42,20 @@ export function headHouseholdPaperInputs(state: GuidedFlowState, draft: GuidedFe
     throw new Error("Complete the current IRS history and claimant records in About You and confirm your child's income and residence records.");
   }
   const careInput = daycare && buildTaxInputFromGuidedData(state);
-  if (daycare && (refundableChild || !careInput?.dependentCare || careInput.dependentCareBenefits)) throw new Error("Complete the paid care and provider records in Credits.");
+  if (daycare && (refundableChild || !careInput?.dependentCare)) throw new Error("Complete the paid care and provider records in Credits.");
   const care = careInput && OrdinaryDaycareFacts.parse(careInput.dependentCare);
-  const sources = { ...base, w2s: [w2], ...(care ? { dependentCare: care } : {}), ...(evidence?.success ? { refundableChild: evidence.data } : {}) };
+  const benefits = careInput?.dependentCareBenefits && DaycareEmployeeBenefits.parse(careInput.dependentCareBenefits);
+  const sources = { ...base, w2s: [w2], ...(care ? { dependentCare: care } : {}), ...(benefits ? { dependentCareBenefits: benefits } : {}), ...(evidence?.success ? { refundableChild: evidence.data } : {}) };
   const { originalW2, noQualifyingEicChildConfirmed: _noChild, onlyOrdinaryWagesAndWithholdingConfirmed: _wagesOnly,
     noOtherTaxDeductionsCreditsOrPaymentsConfirmed: _noCredits, ...common } = row.workpaper;
   const { originalW2: copyB, ...identity } = row.paper;
 
   if (!identity.usMainHomeMoreThanHalfYear) throw new Error("Confirm the shared U.S. main home.");
   const { coveredCredits, ...originals } = common;
-  const scope = daycare ? { coveredCredits, daycareReceipt: DaycareReceipt.parse(daycare), canonicalInputSha256: digestDaycareHouseholdSources(sources) }
+  const daycareReceipt = daycare && DaycareReceipt.parse({...daycare,
+    reimbursedAmount: daycare.reimbursedAmount?.trim() ? parseGuidedCurrency(daycare.reimbursedAmount).toFixed() : undefined,
+  });
+  const scope = daycareReceipt ? { coveredCredits, daycareReceipt, canonicalInputSha256: digestDaycareHouseholdSources(sources) }
     : refundableChild ? { onlyWagesAndRefundableFamilyCreditsConfirmed, canonicalInputSha256: digestRefundableHeadHouseholdSources(sources) }
     : { coveredCredits, ordinaryWagesAndChildCreditOnly: facts.ordinaryWagesAndChildCreditOnly, canonicalInputSha256: digestHeadOfHouseholdChildSources(sources) };
   const workpaper = { ...originals, ...scope, originalW2s: [originalW2], homeRecord, childRecord: {

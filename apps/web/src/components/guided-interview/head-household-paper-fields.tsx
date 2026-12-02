@@ -1,8 +1,9 @@
 import type { HeadHouseholdDraft, RefundableChildDraft } from "@/lib/guided-head-household-child";
+import { CurrencyField } from "./currency-field";
 import { BooleanFact, TextFact } from "./fact-fields";
 import { ChildPaperFields } from "./joint-wage-paper-fields";
 
-export function HeadHouseholdPaperFields({ year, value, onChange }: { year: number | null; value?: HeadHouseholdDraft; onChange: (next: HeadHouseholdDraft) => void }) {
+export function HeadHouseholdPaperFields({ year, value, onChange, employeeBenefits }: { employeeBenefits?: boolean; year: number | null; value?: HeadHouseholdDraft; onChange: (next: HeadHouseholdDraft) => void }) {
   const facts = value ?? {};
   const edit = (patch: Partial<HeadHouseholdDraft>) => onChange({ ...facts, ...patch });
   return <fieldset className="guided-fieldset"><legend>Head of household and child tax credit</legend>
@@ -22,8 +23,14 @@ export function HeadHouseholdPaperFields({ year, value, onChange }: { year: numb
       {([["reference","Daycare receipt and payment record"],["careFrom","First date of care"],["careThrough","Last date of care"],["paidOn","Date you paid the daycare center"],
         ["street","Center street address"],["unit","Center suite or unit, if any"],["city","Center city"],["state","Center state abbreviation"],["zip","Center ZIP code"]] as const).map(([key,label]) =>
         <TextFact key={key} label={label} type={["careFrom","careThrough","paidOn"].includes(key) ? "date" : "text"} value={facts.daycare?.[key] ?? ""} onChange={value => edit({daycare:{...facts.daycare,[key]:value}})} />)}
+      {employeeBenefits ? <>
+        <TextFact label="Employer dependent-care FSA statement and reimbursement reference" value={facts.daycare.employeePlanReference ?? ""} onChange={employeePlanReference=>edit({daycare:{...facts.daycare,employeePlanReference}})} />
+        <TextFact label="Date you received the FSA reimbursement" type="date" value={facts.daycare.reimbursedOn ?? ""} onChange={reimbursedOn=>edit({daycare:{...facts.daycare,reimbursedOn}})} />
+        <CurrencyField label="Amount reimbursed on the employer statement" value={facts.daycare.reimbursedAmount ?? ""} onChange={reimbursedAmount=>edit({daycare:{...facts.daycare,reimbursedAmount}})} />
+        <BooleanFact label="Did you pay the entire center charge and receive only this employee FSA reimbursement for that care, with no tuition, overnight care or payment to a relative?" value={facts.daycare.onlyEmployeePlanReimbursementConfirmed} onChange={onlyEmployeePlanReimbursementConfirmed=>edit({daycare:{...facts.daycare,taxpayerPaidEligibleExpensesConfirmed:undefined,onlyEmployeePlanReimbursementConfirmed}})} />
+      </> : <BooleanFact label="Did you personally pay the full care charge shown, with no reimbursement, tuition, overnight care or payment to a relative?"
+        value={facts.daycare.taxpayerPaidEligibleExpensesConfirmed} onChange={taxpayerPaidEligibleExpensesConfirmed=>edit({daycare:{...facts.daycare,employeePlanReference:undefined,reimbursedOn:undefined,reimbursedAmount:undefined,onlyEmployeePlanReimbursementConfirmed:undefined,taxpayerPaidEligibleExpensesConfirmed}})} />}
       {([["eligibleCenterAndWorkConfirmed","Did the center meet applicable licensing requirements and provide daytime care for this child so you could work?"],
-        ["taxpayerPaidEligibleExpensesConfirmed","Did you personally pay the full care charge shown, with no reimbursement, tuition, overnight care or payment to a relative?"],
         ["onlyDaycareAndChildCreditConfirmed","Are wages, withholding, the standard deduction, child tax credit and care credit the only federal items on your return?"]] as const).map(([key,label]) =>
         <BooleanFact key={key} label={label} value={facts.daycare?.[key]} onChange={value => edit({daycare:{...facts.daycare,[key]:value}})} />)}
     </fieldset>}
