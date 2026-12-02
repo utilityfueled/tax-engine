@@ -42,7 +42,7 @@ function policy(task: AiTask, profile: AiProfileId, maxOutputTokens: number, ext
 }
 export const AI_TASKS: Readonly<Record<AiTask, AiTaskPolicy>> = Object.freeze({
   "workspace-summary": policy("workspace-summary", "luna-high", 4096, { promptVersion: "workspace-summary/4", schemaVersion: "workspace-summary/3" }),
-  "interview-wording": policy("interview-wording", "luna-high", 4096),
+  "interview-wording": policy("interview-wording", "luna-high", 4096, { promptVersion: "interview-wording/3" }),
   "unsupported-route": policy("unsupported-route", "luna-high", 4096),
   "document-classification": policy("document-classification", "luna-high", 4096, { requiresUserConfirmation: true, maxEscalations: 1, promptVersion: "document-classification/3", schemaVersion: "document-classification/3" }),
   "income-extraction": policy("income-extraction", "luna-high", 8192, { requiresUserConfirmation: true, maxEscalations: 1, promptVersion: "income-extraction/3", schemaVersion: "income-extraction/3" }),

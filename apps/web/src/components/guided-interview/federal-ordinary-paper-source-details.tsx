@@ -136,12 +136,17 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const combinedInvestments = hasGuidedCombinedInvestmentPaperFacts(state);
   const hasQualifiedDividend = state.sectionData["income-investments"]?.dividendEntries?.some(
     entry => parseGuidedDisplayAmount(entry.qualifiedDividends).gt(0));
+  const hasFundGain = hasGuidedQualifiedDividendPaperFacts(state) && state.sectionData["income-investments"]?.dividendEntries?.some(
+    entry => parseGuidedDisplayAmount(entry.capitalGainDistributions).gt(0));
+  const exception = draft.capitalDistributionException;
   const sources = readConfirmedGuidedFederalPaperSources(state);
   const combined = joint ? prepareGuidedJointWageReturn(state) : two && prepareGuidedTwoEmployerPaperReturn(state);
   const confirmed = combined ? workspaceMatchesTwoW2Originals(workspace, combined.paper) : sources && (sources.originalW2.copyBDelivery === "separate-paper" || documents.some(document => document.id === sources.originalW2.copyBDocumentId));
 
   return (
     <section className="guided-form-section" aria-label="Federal paper return details">
+      {exception && !hasFundGain && <button className="utility-button" type="button"
+        onClick={() => edit({capitalDistributionException:undefined,dividendReturnConfirmed:null})}>Clear prior fund capital gain answers</button>}
       <h2>Federal paper return details</h2>
       <p>Use your completed employee Copy B. These details stay in this browser and in your encrypted backup.</p>
       {!supported ? <p role="status">The saved paper details are for the single W-2 return path. Review your filing status and income sources to use them.</p> : (
@@ -186,10 +191,23 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
               : hasGuidedQualifiedDividendPaperFacts(state) ? <>
               <p className="guided-hint">If taxable interest or ordinary dividends exceed $1,500, answer the annual foreign account and trust questions for Schedule B on this review screen.</p>
               <TextFact label="Reference for your original Form 1099-DIV" value={draft.dividendStatementReference ?? ""}
-                onChange={dividendStatementReference => edit({dividendStatementReference, dividendReturnConfirmed: null, combinedInvestmentReturnConfirmed:null})} />
+                onChange={dividendStatementReference => edit({dividendStatementReference, dividendReturnConfirmed: null, combinedInvestmentReturnConfirmed:null, capitalDistributionException:undefined})} />
               {hasQualifiedDividend && <BooleanFact label="I checked my stock records. I held the domestic common shares for more than 60 days in the 121-day period beginning 60 days before the ex-dividend date. I excluded purchase days and days with reduced risk. I had no sales or related payment obligations."
                 value={draft.dividendHoldingConfirmed ?? null} onChange={dividendHoldingConfirmed => edit({dividendHoldingConfirmed})} />}
-              {combinedInvestments ? <>
+              {hasFundGain && !combinedInvestments ? <>
+                <TextFact label="Reference for your capital gain and loss records" value={exception?.capitalRecordsReference ?? ""}
+                  onChange={capitalRecordsReference => edit({capitalDistributionException:{...exception,capitalRecordsReference}})} />
+                <TextFact label="Last four digits of the recipient TIN on the fund statement" value={exception?.statementRecipientLastFour ?? ""}
+                  onChange={statementRecipientLastFour => edit({capitalDistributionException:{...exception,statementRecipientLastFour}})} />
+                <BooleanFact label="My only capital gain was the Box 2a distribution from this U.S. fund. I checked that Boxes 2b, 2c and 2d have no amounts."
+                  value={exception?.onlyGainFromThisDomesticFundConfirmed} onChange={onlyGainFromThisDomesticFundConfirmed => edit({capitalDistributionException:{...exception,onlyGainFromThisDomesticFundConfirmed}})} />
+                <BooleanFact label="I checked my capital records and prior return. I have no capital losses this year and no capital loss carryover."
+                  value={exception?.noCapitalLossOrCarryoverConfirmed} onChange={noCapitalLossOrCarryoverConfirmed => edit({capitalDistributionException:{...exception,noCapitalLossOrCarryoverConfirmed}})} />
+                <BooleanFact label="I am not deferring any capital gain through a qualified opportunity fund."
+                  value={exception?.noQofDeferralConfirmed} onChange={noQofDeferralConfirmed => edit({capitalDistributionException:{...exception,noQofDeferralConfirmed}})} />
+                <BooleanFact label="I matched the fund statement to my name, account and taxpayer ID. Only Boxes 1a, 1b or 2a have income. This fund and my W-2 are my only income. I have no nominee or foreign activity, dependents, adjustments, credits, additional taxes or other payments."
+                  value={draft.dividendReturnConfirmed} onChange={dividendReturnConfirmed => edit({dividendReturnConfirmed})} />
+              </> : combinedInvestments ? <>
                 <TextFact label="Reference for your original bank Form 1099-INT" value={draft.bankStatementReference ?? ""}
                   onChange={bankStatementReference => edit({bankStatementReference, combinedInvestmentReturnConfirmed:null})} />
                 <BooleanFact label="I matched the recipient, payer and amounts on both original statements to my records. My only income is this W-2, domestic bank interest in Box 1 of Form 1099-INT and domestic dividends in Boxes 1a and 1b of Form 1099-DIV. All other statement boxes are empty or zero. I had no sales, dependents, adjustments, credits, additional taxes or other payments."

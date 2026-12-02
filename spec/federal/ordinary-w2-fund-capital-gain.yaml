@@ -1,0 +1,45 @@
+form: "Ordinary W-2 and one domestic fund capital gain distribution"
+fullName: "Form 1040 lines 3a, 3b, 7a, 7b and 16 under the first Schedule D exception"
+taxYear: 2026
+irsReference: "https://www.irs.gov/instructions/i1040gi"
+reviewStatus: "independent-review-pending"
+notes: |
+  Use the final 2025 Form 1040 instructions under lines 7a/7b and the Qualified
+  Dividends and Capital Gain Tax Worksheet under line 16. The 2026 calculation
+  uses the existing provisional annual regular tax source until final instructions
+  and the tax table qualify. This ordinary path covers a single domestic fund
+  statement, a single W-2, the standard deduction and no other investment income.
+lines:
+  - line: "7a and Schedule D not required at 7b"
+    formula: |
+      Require positive original Box 2a, checked zero special components in Boxes 2b–2d,
+      original year/account/owner and recipient reconciliation, and actual review of the
+      capital records. The taxpayer has no capital loss including prior-year carryover,
+      no gain except the distribution, and no qualified opportunity fund deferral.
+      Report rounded Box 2a once on line 7a. The verified exception sets the line 7b
+      Schedule D checkbox. Box 1a alone controls the $1,500 Schedule B threshold.
+    testRef: "tests/engine/forms/ordinary-fund-distribution.test.ts::requires verified exception facts and matching original domestic fund amounts"
+  - line: "3a, 3b, 9, 11 and 15"
+    formula: |
+      Keep the reported eligible Box 1b portion within Box 1a. Whole-dollar 1040
+      income is wages plus Box 1a plus Box 2a. Subtract the annual standard deduction.
+      For Boxes 1a and 1b both zero no stock holding period is required.
+    testRef: "tests/engine/forms/ordinary-fund-distribution.test.ts::reports independent annual ordinary qualified and capital amounts exactly once"
+  - line: "16 and qualified dividends and capital gain worksheet lines 1–25"
+    formula: |
+      Pass actual whole-dollar line 3a to worksheet line 2 and line 7a to worksheet
+      line 3. Use the annual preferential-rate thresholds and the annual ordinary
+      tax table on the nonpreferential portion, capped by regular tax on all taxable
+      income. With wages $35,000, withholding $2,000, and a $35,000.50 Box 2a alone,
+      report $35,001. For 2025, $54,251 taxable exceeds the $48,350 zero-rate limit
+      by $5,901. For 2026 the provisional $53,901 taxable exceeds $49,450 by $4,451.
+      If both worksheet inputs round to zero use regular tax.
+    testRef: "tests/engine/forms/ordinary-fund-distribution.test.ts::taxes only the capital amount above the annual zero rate threshold at fifteen percent"
+  - line: "ordinary interview confirmation and reopen"
+    formula: |
+      Enter the W-2 and one Form 1099-DIV with the actual year, payer, owner, account
+      and distribution amounts. Match the original recipient TIN ending and the
+      actual capital gain/loss records during review. Save the answers locally and
+      revalidate the source and all exception conditions when reopening. Reject a
+      stale source or changed eligibility before preparing paper.
+    testRef: "tests/apps/web/ordinary-fund-distribution-saved.test.ts::reopens the verified single-fund case and rejects changed fund or capital facts"

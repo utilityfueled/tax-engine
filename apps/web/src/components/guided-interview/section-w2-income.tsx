@@ -537,6 +537,8 @@ function W2Card({
         />
         <CurrencyField
           label="Box 2 — Federal income tax withheld"
+          placeholder="Amount shown"
+          hint={entry.federalWithheld?.trim() ? undefined : "What does Box 2 on your original W-2 show? Enter the printed amount, including a printed zero. Leave this field empty if the box is blank or unreadable."}
           value={entry.federalWithheld}
           onChange={(v) => onUpdate("federalWithheld", v)}
           fieldClassName={entry.aiSuggestedFields?.federalWithheld?.status === "pending-confirmation"
@@ -641,7 +643,10 @@ function W2Card({
       <CompensationReportingFields data={entry} kind="w2" showOriginalYear={false} onChange={patch => { for (const [field, value] of Object.entries(patch)) onUpdate(field as keyof W2EntryData, value); }} />
           <CurrencyField label="Box 8 — Allocated tips" hint="Enter the actual reported amount. Unknown stays blank; checked zero remains zero." value={entry.allocatedTips ?? ""} onChange={value => onUpdate("allocatedTips", value)} />
           <CurrencyField label="Box 10 — Dependent-care benefits"
-            hint="Check the actual W-2. Enter 0 only if no benefits are reported. Positive amounts need the benefit details in Tax Credits."
+            placeholder="Amount shown"
+            hint={entry.box10DependentCareBenefits?.trim()
+              ? "For a positive amount, complete the dependent-care benefit details in Tax Credits."
+              : "What does Box 10 on your original W-2 show? Enter the printed amount, including a printed zero. Leave this field empty if the box is blank or unreadable. If your employer confirms there were no benefits, enter 0."}
             value={entry.box10DependentCareBenefits ?? ""} onChange={value => onUpdate("box10DependentCareBenefits", value)}
             fieldClassName={entry.aiSuggestedFields?.box10DependentCareBenefits?.status === "pending-confirmation" ? "guided-field-ai-pending" : entry.aiSuggestedFields?.box10DependentCareBenefits?.status === "confirmed" ? "guided-field-ai-confirmed" : undefined}
             footer={<SuggestedFieldNotice suggestion={entry.aiSuggestedFields?.box10DependentCareBenefits} availableSuggestions={availableSuggestions} onConfirm={() => onConfirmField("box10DependentCareBenefits")} />} />

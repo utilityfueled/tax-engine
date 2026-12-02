@@ -50,6 +50,7 @@ export function isValidCurrencyValue(value: string, allowNegative = false): bool
 export function CurrencyField({
   label,
   hint,
+  placeholder = "0.00",
   value,
   onChange,
   fieldClassName,
@@ -59,6 +60,7 @@ export function CurrencyField({
 }: {
   label: string;
   hint?: string;
+  placeholder?: string;
   value: string;
   onChange: (value: string) => void;
   fieldClassName?: string;
@@ -96,7 +98,7 @@ export function CurrencyField({
           onFocus={() => setFocused(true)}
           onBlur={handleBlur}
           inputMode="decimal"
-          placeholder="0.00"
+          placeholder={placeholder}
           aria-required={required || undefined}
           aria-invalid={invalid || undefined}
           aria-describedby={describedBy}

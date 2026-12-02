@@ -15,6 +15,7 @@ import type { z } from "zod";
 import { DependentStudentEvidence } from "@/engine/forms/ordinary-dependent-student";
 import { hasGuidedDependentStudentFacts, type GuidedDependentStudentDraft } from "./guided-dependent-student";
 import { readSingleWageMinimumTax, type GuidedMinimumTaxDraft } from "./guided-w2-minimum-tax";
+import { CapitalDistributionExceptionSchema } from "@/models/ordinary-qualified-dividend";
 import { hasGuidedQualifiedDividendPaperFacts, readQualifiedDividendPaperSource } from "./guided-qualified-dividend-paper";
 import { calculateOrdinaryW2WithQualifiedDividends, digestQualifiedDividendSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { DomesticScheduleBAnswersSchema, exceedsScheduleBIncomeThreshold } from "@/models/ordinary-bank-interest";
@@ -85,6 +86,13 @@ export interface GuidedFederalOrdinaryPaperDraft {
   homeowner?: GuidedHomeownerEvidence;
   cashGift?: GuidedCashGiftEvidence;
   socialSecurity?: GuidedRetirementEvidence;
+  capitalDistributionException?: {
+    capitalRecordsReference?: string;
+    statementRecipientLastFour?: string;
+    onlyGainFromThisDomesticFundConfirmed?: boolean | null;
+    noCapitalLossOrCarryoverConfirmed?: boolean | null;
+    noQofDeferralConfirmed?: boolean | null;
+  };
   dividendStatementReference?: string;
   dividendHoldingConfirmed?: boolean | null;
   combinedInvestmentReturnConfirmed?: boolean | null;
@@ -303,6 +311,12 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   const combinedInvestments = hasGuidedCombinedInvestmentPaperFacts(state);
   const dividend = hasGuidedQualifiedDividendPaperFacts(state)
     ? readQualifiedDividendPaperSource(state, draft, input?.form1099Div, taxYear, combinedInvestments) : undefined;
+  const hasFundGain = dividend && new Decimal(dividend.totalCapitalGainDistributions).gt(0);
+  if ((Boolean(draft.capitalDistributionException) !== Boolean(hasFundGain)) || (hasFundGain && (
+    combinedInvestments || (taxYear === 2026 && state.sectionData.review?.qof2026Disclosure !== false)))) {
+    throw new Error("Reconcile the capital gain distribution and your capital records with the annual return.");
+  }
+  const capitalDistributionException = hasFundGain ? CapitalDistributionExceptionSchema.parse(draft.capitalDistributionException) : undefined;
   const bankInterest = combinedInvestments || hasGuidedBankInterestPaperFacts(state)
     ? readBankInterestPaperSource(state, draft, input?.form1099Int, taxYear) : undefined;
   const adjustment = input?.adjustments;
@@ -388,6 +402,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     ...(minimumTax ? { minimumTax } : {}),
     ...(eligibleCredit ? { saverCredit: draft.saverCredit } : {}),
     ...(dividend ? { dividend } : {}),
+    ...(capitalDistributionException ? {capitalDistributionException} : {}),
     ...(bankInterest ? { bankInterest } : {}),
     ...(business && businessProof ? {sideBusiness:{records:business,proof:businessProof}} : {}),
     ...(employerHsa ? {employerHsa} : {}),
@@ -705,6 +720,7 @@ function dividendInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPape
   const workpaper = {...originals, canonicalInputSha256: digestQualifiedDividendSources(sources),
     ...(bank ? {onlyDomesticInterestDividendsAndWagesConfirmed:true as const, noOtherScheduleBTriggersConfirmed:true as const,
       originalInterest:{sourceReference:bankReference?.trim(), taxpayerSsn:paper.ssn, record:bank}} : {onlyDomesticDividendsAndWagesConfirmed:true as const}),
+    ...(paper.capitalDistributionException ? {capitalDistributionException: paper.capitalDistributionException} : {}),
     ...(new Decimal(dividend.qualifiedDividends).gt(0) ? {holdingPeriodAndNoRelatedPaymentsConfirmed:true as const} : {}),
     originalDividend: {sourceReference: dividend.originalStatementReference, taxpayerSsn: paper.ssn, record: dividend}};
   return {sources, workpaper, paper};

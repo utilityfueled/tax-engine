@@ -19,14 +19,15 @@ export function readQualifiedDividendPaperSource(state: GuidedFlowState, draft: 
   const reference = draft.dividendStatementReference?.trim();
   const statedReference = entry?.originalStatementReference?.trim();
   const hasQualifiedAmount = parseGuidedCurrency(canonical?.[0]?.qualifiedDividends).gt(0);
-  if (!entry || entries?.length !== 1 || canonical?.length !== 1 || state.segmentation.lifeEvents.length ||
+  const actualGain = entry?.capitalGainDistributions?.trim();
+  if (!entry || !actualGain || entries?.length !== 1 || canonical?.length !== 1 || state.segmentation.lifeEvents.length ||
       !reference || reference === draft.sourceReference.trim() || (statedReference && reference !== statedReference) ||
       (year === 2026 && hasQualifiedAmount && reference !== canonical[0].originalStatementReference) ||
       (hasQualifiedAmount && draft.dividendHoldingConfirmed !== true) || (combined ? draft.combinedInvestmentReturnConfirmed : draft.dividendReturnConfirmed) !== true ||
       (!hasQualifiedAmount && entry.directQualifiedDividendFacts2026?.sourceFactsConfirmed === true) ||
       foreign?.hasForeignAccounts || foreign?.hasForeignTrust || foreign?.fbarRequired || foreign?.foreignAccountCountries?.length ||
       entry.stateTaxReporting !== "none" || entry.foreignCountry?.trim() || entry.sourceTaxYear?.trim() !== String(year) ||
-      dividendSourceAmounts.some(([key]) => key !== "ordinaryDividends" && key !== "qualifiedDividends" &&
+      dividendSourceAmounts.some(([key]) => key !== "ordinaryDividends" && key !== "qualifiedDividends" && key !== "capitalGainDistributions" &&
         (!entry[key]?.trim() || !parseGuidedCurrency(entry[key]).isZero()))) {
     throw new Error("Check the original domestic Form 1099-DIV, any qualified dividend records and the other income answers.");
   }

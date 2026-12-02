@@ -17,6 +17,27 @@ function executor(payload: unknown) {
 }
 
 describe("grounded text-only document tasks", () => {
+  it("uses the same clarification instructions for an unreadable source in both entry points", async () => {
+    const original = "The printed interest on this bank statement is smudged.";
+    const probe = executor({disposition: "answer", sourceIds: ["document:1"],
+      summary: "What interest amount can you read on your original statement?"});
+    const answer = await probe.run("interview-wording", "Guide the taxpayer.", original);
+    expect(answer).toMatchObject({disposition: "answer"});
+    const { evaluationRequestContent } = await import("../../../packages/engine/src/provider-eval-application");
+    const request = evaluationRequestContent({id: "local-bank-question", version: 1, task: "interview-wording",
+      split: "development", taxYear: 2025, ruleVersion: "local-only", tags: [], input: original, sourceIds: ["source"],
+      expected: {disposition: "answer", fields: {}, category: null, engineValues: {}}, reviewCriteria: [],
+      review: {author: "test", status: "pending", reviewer: null, reviewedAt: null}});
+    const body = JSON.parse(probe.fetchFn.mock.calls[0][1].body);
+    expect(body.instructions).toContain(request.instruction);
+    expect(request.instruction).toContain("ask one neutral question");
+    expect(request.instruction).toContain("printed zero");
+    expect(request.promptVersion).toBe("interview-wording/3");
+    expect(request.schemaVersion).toBe("interview-wording/2");
+    const unsupported = executor({disposition: "abstain", sourceIds: ["document:1"], summary: "Separate review is needed."});
+    expect(await unsupported.run("interview-wording", "Guide the taxpayer.", "The question is outside this interview.")).toBeNull();
+  });
+
   it("uses the actual source-fact contract and bills rejected grounding once", async () => {
     const fetchFn = vi.fn().mockResolvedValue(Response.json({ status: "completed", model: "gpt-6-luna", output_text: JSON.stringify({
       ...expense, suggestions: [], facts: [{ name: "amount", kind: "money", value: "84.92", sourceId: "document:1", sourceQuote: source }],

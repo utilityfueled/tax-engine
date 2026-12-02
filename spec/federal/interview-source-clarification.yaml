@@ -1,0 +1,16 @@
+form: "Interview source clarification"
+taxYears: [2025, 2026]
+scope: "Unconfirmed document entries in the guided interview and optional assisted wording"
+lines:
+  - line: "question for an uncertain amount"
+    formula: >-
+      Ask the taxpayer what is printed in the named box on the original. Leave the input empty
+      when the amount is unknown. Preserve a confirmed printed zero and the cents of any amount
+      the taxpayer enters.
+    testRef: "tests/apps/web/w2-source-interactions.test.tsx::asks what the original shows and preserves empty, zero and nonzero entries"
+  - line: "assisted interview wording"
+    formula: >-
+      Use the interview instructions in the application and evaluation requests. Request a neutral
+      clarification of a missing supported source fact, without proposing a value. Preserve abstention
+      for unsupported requests and the existing source citations and output schema.
+    testRef: "tests/apps/web/document-ai-tasks.test.ts::uses the same clarification instructions for an unreadable source in both entry points"

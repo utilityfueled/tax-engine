@@ -6,7 +6,7 @@ import { ordinary1040MonetaryPages, ordinary1040WidgetName } from "../../src/pdf
 import { printedRows, type PrintedItem } from "./printed-page-text.js";
 
 // Independent inventory of supported printed amounts. Widget names come only from the renderer.
-const pageOne = "1a 1z 2b 3a 3b 4b 5b 6a 6b 8 9 10 11a";
+const pageOne = "1a 1z 2b 3a 3b 4b 5b 6a 6b 7a 8 9 10 11a";
 const pageTwo = {
   2025: "11b 12e 13a 13b 14 15 16 18 19 20 21 22 23 24 25a 25b 25d 27a 28 32 33 34 35a 36 37",
   2026: "11b 12e 12f 13a 13b 14 15 16 18 19 20 21 22 23 24a 24c 25a 25b 25d 27a 28 32a 32b 32c 33 34 35a 36 37",
