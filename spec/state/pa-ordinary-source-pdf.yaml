@@ -58,3 +58,35 @@ lines:
     description: "The physical reference marker must fit its unchanged official widget"
     formula: "Logical SEE REFERENCE is insufficient if its appearance clips. Original school widget width77.619pt/height12.270pt has1pt inset each side; Helvetica10 text width84.46pt exceeds75.619pt inner width. Use automatic fitting text size as existing occupation fields do, preserve exact full marker and labelled full sanitized reference, and keep original rectangle/template/source unchanged. Saved appearance glyph width and height must fit the original clipping area."
     testRef: "tests/pdf/pa-ordinary-source-pdf.test.ts::PA ordinary PDF school reference marker fits its original appearance clipping area"
+  - line: "single-w2-resident-paper"
+    description: "Print the same primary W-2 and confirmed name parts on the final resident PA-40"
+    formula: |
+      With confirmed full-year Harrisburg City residency, actual annual PA
+      employer Boxes 15–17 of PA, $35,000 and $1,074.50, and no other PA
+      income, deductions, taxes, credits or payments, print $35,000 on
+      lines 1a, 1c, 9 and 11. Calculate line 12 as $35,000 × 3.07%,
+      rounded to $1,075. Round line 13 once to $1,075 and transfer it to
+      line 24. No balance and no overpayment result. Verify the saved main
+      return has the resident and Single selections and school code 22275.
+      When the separately confirmed name parts are present, reconcile
+      their complete joined given names, surname, SSN, source year and
+      document reference to the same original taxpayer. Fill the separate
+      given-name and middle-initial widgets from those parts. Where no
+      separate original is retained, preserve all given-name words and leave
+      the middle-initial widget blank. Blank confirmed MI is also valid.
+      A present, unconfirmed or contradictory source holds PDF preparation.
+      Existing identifier redaction continues in the review packet.
+    testRef: "tests/pdf/pa-ordinary-single-w2-paper.test.ts::prints the final 2025 PA-40 resident identity, wages, withholding and even settlement"
+    testRefs:
+      - "tests/pdf/pa-ordinary-single-w2-paper.test.ts::preserves multiword given names and holds a contradictory paper identity"
+  - line: "single-w2-resident-2026-authority"
+    description: "Keep the same source-complete 2026 state calculation separate from paper authority"
+    formula: |
+      The PA Department of Revenue's released 2026 REV-413(I) confirms
+      3.07% for the estimated tax worksheet. The official annual 2026
+      PA-40 and PA-40 IN remain unavailable. A same-year W-2 with the
+      same values and confirmed non-EIC household and actual state facts
+      can support a state-only draft. Hold its physical form and filing
+      export. Never reuse the final 2025 blank for those sources.
+    irsRef: "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax; https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_rev-413i.pdf#page=3"
+    testRef: "tests/pdf/pa-ordinary-single-w2-paper.test.ts::calculates the same 2026 state-only wage control and holds its annual paper release"

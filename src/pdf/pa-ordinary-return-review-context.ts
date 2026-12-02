@@ -16,10 +16,27 @@ import {shouldIncludePAScheduleAReferenceSummary} from './fill-pa-schedule-a.js'
 import {shouldIncludePAScheduleBReferenceSummary} from './mappings/2025/fill-pa-schedule-b.js';
 const brand=Symbol('actual prepared PA ordinary return review');
 export interface PreparedPAOrdinaryReturnReview {readonly [brand]:true}
-interface Context {original:TaxYearInput;originalDigest:string;redactedDigest:string;expected:PAOrdinaryReturnResult;care?:PACareOwnedPaper;federal?:TaxReturnResult;residentCredit?:PAOrdinaryResidentCreditRenderFacts;scheduleD?:PAOrdinaryScheduleDRenderFacts;scheduleA?:PAOrdinaryScheduleARenderFacts;scheduleB?:PAOrdinaryScheduleBRenderFacts;scheduleBNotRequired?:true;dividendFederal3b?:string}
+interface PA40ReviewName {firstName:string;middleInitial:string;lastName:string}
+interface Context {original:TaxYearInput;originalDigest:string;redactedDigest:string;expected:PAOrdinaryReturnResult;primaryName?:PA40ReviewName;care?:PACareOwnedPaper;federal?:TaxReturnResult;residentCredit?:PAOrdinaryResidentCreditRenderFacts;scheduleD?:PAOrdinaryScheduleDRenderFacts;scheduleA?:PAOrdinaryScheduleARenderFacts;scheduleB?:PAOrdinaryScheduleBRenderFacts;scheduleBNotRequired?:true;dividendFederal3b?:string}
 const contexts=new WeakMap<PreparedPAOrdinaryReturnReview,Context>();
 const digest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const fail=(detail:string):never=>{throw new Error('PA ordinary PDF source review: '+detail);};
+
+function actualPaperName(input: TaxYearInput): PA40ReviewName | undefined {
+ const source = input.paOrdinaryReturnFacts?.paperName;
+ if (!source) return;
+ const owner = input.taxpayer.primary;
+ const firstName = source.firstName.trim(), middleInitial = source.middleInitial.trim(), lastName = source.lastName.trim();
+ const normalize = (value: string) => value.normalize('NFKC').trim().replace(/\s+/gu, ' ').toUpperCase();
+ const ssn = /^(?:\d{9}|\d{3}-\d{2}-\d{4})$/u;
+ if (source.sourceTaxYear !== input.taxpayer.taxYear || source.sourceFactsConfirmed !== true || !source.sourceReference.trim() ||
+    !firstName || !lastName || !/^[A-Za-z]?$/u.test(middleInitial) || !ssn.test(source.ssn) || !ssn.test(owner.ssn) ||
+    source.ssn.replaceAll('-', '') !== owner.ssn.replaceAll('-', '') ||
+    normalize([firstName, middleInitial].filter(Boolean).join(' ')) !== normalize(owner.firstName) || normalize(lastName) !== normalize(owner.lastName)) {
+  return fail('confirmed paper name must match the actual taxpayer and source year');
+ }
+ return {firstName, middleInitial, lastName};
+}
 /** Use the existing canonical redaction contract, including private-key aliases and ssns arrays. */
 function privateSourceTextRedactor(original:TaxYearInput,additionalPrivateValues:readonly string[]=[]):(text:string)=>string{
  const values=new Set<string>(additionalPrivateValues.filter(value=>value.trim()));
@@ -175,6 +192,7 @@ export function preparePAOrdinaryReturnReview(input:TaxYearInput):PreparedPAOrdi
  if(!TaxYearInputSchema.safeParse(input).success)return fail('complete strict canonical actual originals are required');
  if(!input.paOrdinaryReturnFacts||!input.paOrdinaryReturnCompletionSources||!input.paResidencySources)return fail('complete actual ordinary completion and residency originals are required');
  if(input.paResidencySources.nrk1Source)return fail('original PA NRK-1 attachment requires a separate physical review method');
+ const primaryName=actualPaperName(input);
  const original=structuredClone(input),expected=calculatePAOrdinaryReturn(original,original.paOrdinaryReturnFacts,original.paOrdinaryReturnCompletionSources);
  if(expected.refundDisposition.donations.length>5)return fail('more than five original donation elections require their physical continuation method');
  const residentCredit=actualResidentCreditPaper(original,expected),scheduleD=actualDigitalPaper(original,expected),scheduleA=actualInterestPaper(original,expected),dividendReview=actualDividendReview(original,expected),scheduleB=dividendReview?.kind==='paper'?dividendReview.paper:undefined,scheduleBNotRequired=dividendReview?.kind==='not-required-nonresident';
@@ -185,9 +203,10 @@ export function preparePAOrdinaryReturnReview(input:TaxYearInput):PreparedPAOrdi
  if(dividendReview&&(dividendFederal3b===undefined||!new PaperMoney(dividendFederal3b).toDecimalPlaces(0,Decimal.ROUND_HALF_UP).eq(expected.scheduleB.line1)))return fail('actual original federal dividend Line3b does not reconcile with printed BLine1');
  const care=source&&source.paperIdentitySources&&federal&&expected.scheduleDC?projectPACareOwnedPaper(original,source,expected.scheduleDC,federal):undefined;
  if(source?.paperIdentitySources&&!care)fail('actual care paper requires supported complete care source credit');
- const token:PreparedPAOrdinaryReturnReview=Object.freeze({[brand]:true as const});contexts.set(token,{original,expected,...(care?{care}:{}),...(federal?{federal}:{}),...(residentCredit?{residentCredit}:{}),...(scheduleD?{scheduleD}:{}),...(scheduleA?{scheduleA}:{}),...(scheduleB?{scheduleB}:{}),...(scheduleBNotRequired?{scheduleBNotRequired:true as const}:{}),...(dividendReview?{dividendFederal3b}:{}),originalDigest:digest(original),redactedDigest:digest(redactReviewIdentifiers(original))});return token;
+ const token:PreparedPAOrdinaryReturnReview=Object.freeze({[brand]:true as const});contexts.set(token,{original,expected,...(primaryName?{primaryName}:{}),...(care?{care}:{}),...(federal?{federal}:{}),...(residentCredit?{residentCredit}:{}),...(scheduleD?{scheduleD}:{}),...(scheduleA?{scheduleA}:{}),...(scheduleB?{scheduleB}:{}),...(scheduleBNotRequired?{scheduleBNotRequired:true as const}:{}),...(dividendReview?{dividendFederal3b}:{}),originalDigest:digest(original),redactedDigest:digest(redactReviewIdentifiers(original))});return token;
 }
 export interface PAOrdinaryReviewRenderFacts{
+ primaryName?: PA40ReviewName;
  care?:PACareOwnedPaper;filingStatus:'S'|'F';finalReturnReason:string;dependentChildren:number;residentCredit?:PAOrdinaryResidentCreditRenderFacts;scheduleD?:PAOrdinaryScheduleDRenderFacts;scheduleA?:PAOrdinaryScheduleARenderFacts;scheduleB?:PAOrdinaryScheduleBRenderFacts;scheduleBNotRequired?:true;
  residency:{status:'resident'|'part_year'|'nonresident';schoolCode:string;schoolDistrictName:string;from?:string;through?:string};
  scheduleNRH?: PAScheduleNRHReviewFacts;
@@ -215,7 +234,7 @@ export function assertPAOrdinaryReturnReview(input:TaxYearInput,result:TaxReturn
  const scheduleNRH = actual === context.redactedDigest ? projectPAScheduleNRHReview(original, expected) : undefined;
  const redactSourceText=privateSourceTextRedactor(original);
  const period=expected.residencyStatus==='part_year'?residency.residency.domicilePeriods.find(p=>p.state==='PA'):undefined;
- return {...(scheduleNRH ? { scheduleNRH } : {}),...(care?{care}:{}),...(context.residentCredit?{residentCredit:structuredClone(context.residentCredit)}:{}),...(context.scheduleD?{scheduleD:structuredClone(context.scheduleD)}:{}),...(context.scheduleA?{scheduleA:structuredClone(context.scheduleA)}:{}),...(context.scheduleB?{scheduleB:structuredClone(context.scheduleB)}:{}),...(context.scheduleBNotRequired?{scheduleBNotRequired:true as const}:{}),filingStatus:expected.filingChoice,finalReturnReason:redactSourceText(facts.filing.finalReturnReason),dependentChildren:expected.dependentChildren,
+ return {...(context.primaryName ? {primaryName:{...context.primaryName}} : {}),...(scheduleNRH ? { scheduleNRH } : {}),...(care?{care}:{}),...(context.residentCredit?{residentCredit:structuredClone(context.residentCredit)}:{}),...(context.scheduleD?{scheduleD:structuredClone(context.scheduleD)}:{}),...(context.scheduleA?{scheduleA:structuredClone(context.scheduleA)}:{}),...(context.scheduleB?{scheduleB:structuredClone(context.scheduleB)}:{}),...(context.scheduleBNotRequired?{scheduleBNotRequired:true as const}:{}),filingStatus:expected.filingChoice,finalReturnReason:redactSourceText(facts.filing.finalReturnReason),dependentChildren:expected.dependentChildren,
  residency:{status:expected.residencyStatus,schoolCode:expected.schoolDistrictCode,schoolDistrictName:redactSourceText(residency.residency.schoolDistrictName),...(period?{from:period.from,through:period.through}:{})},
  requestedRefund:expected.refundDisposition.refund.toFixed(0),nextYearCredit:expected.refundDisposition.nextYearCredit.toFixed(0),donations:expected.refundDisposition.donations.map(row=>({code:row.code,amount:row.amount.toFixed(0)}))};
 }

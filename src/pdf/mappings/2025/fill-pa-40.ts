@@ -1,7 +1,7 @@
 import {isPAMarriedOrdinaryReturnResult,assertNoPAMarriedPaperExport} from '@/engine/state/pa-return-result.js';
 import { markReviewPdf } from "../../export-policy.js";
 import { assertPAWorkingCreditReview, type PreparedPAWorkingCreditReview } from "../../pa-working-credit-review-context.js";
-import {assertPAOrdinaryReturnReview,isPAOrdinaryReturnResult,type PreparedPAOrdinaryReturnReview} from "../../pa-ordinary-return-review-context.js";
+import {assertPAOrdinaryReturnReview,isPAOrdinaryReturnResult,type PAOrdinaryReviewRenderFacts,type PreparedPAOrdinaryReturnReview} from "../../pa-ordinary-return-review-context.js";
 import type {PAOrdinaryReturnResult} from "@/engine/state/pa-ordinary-return.js";
 import { assertPdfExportAllowed } from "../../export-policy.js";
 /**
@@ -152,6 +152,7 @@ export type PA40FieldProjection=Pick<PAPacketResult,'pa40'|'scheduleSP'> & Parti
 
 /** Render-only original facts. Diagnostic callers do not gain source qualification. */
 export interface PA40DiagnosticRenderFacts {
+  primaryName?: PAOrdinaryReviewRenderFacts["primaryName"];
   filingStatus?: "S" | "J" | "M" | "F";
   taxForgivenessCategory?: "married";
   residency?: { status: "resident" | "part_year" | "nonresident"; schoolCode: string; schoolDistrictName: string; from?: string; through?: string };
@@ -266,7 +267,7 @@ function applyPA40FieldMap(doc: PDFDocument, taxpayer: TaxYearInput["taxpayer"],
   const pa40 = paResult.pa40;
 
   // ── Personal Information ──
-  fillPersonalInfo(form, taxpayer);
+  fillPersonalInfo(form, taxpayer, facts?.primaryName);
 
   // ── Filing Info ──
   fillFilingInfo(form, taxpayer, paResult, facts);
@@ -333,13 +334,15 @@ async function appendSourceTextReferences(doc:PDFDocument,facts?:PA40DiagnosticR
 function fillPersonalInfo(
   form: ReturnType<PDFDocument["getForm"]>,
   tp: TaxYearInput["taxpayer"],
+  primaryName?: PA40DiagnosticRenderFacts["primaryName"],
 ): void {
   const F = PA_40_FIELDS;
   const fields = createPdfFieldBatch(form);
 
   fields.setText(F.primarySSN, tp.primary.ssn.replace(/-/g, ""));
-  fields.setText(F.primaryFirstName, tp.primary.firstName.toUpperCase());
-  fields.setText(F.primaryLastName, tp.primary.lastName.toUpperCase());
+  fields.setText(F.primaryFirstName, (primaryName?.firstName ?? tp.primary.firstName).toUpperCase());
+  if (primaryName) fields.setText(F.primaryMiddleInitial, primaryName.middleInitial.toUpperCase());
+  fields.setText(F.primaryLastName, (primaryName?.lastName ?? tp.primary.lastName).toUpperCase());
 
   if (tp.spouse) {
     fields.setText(F.spouseSSN, tp.spouse.ssn.replace(/-/g, ""));
