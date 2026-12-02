@@ -609,6 +609,10 @@ lines:
       downloaded W-2s are byte-identical to the uploads in either order.
       Hosted is skipped: the hosted rehearsal needs a Vercel preview actor and
       the hosted shell renames uploads, so no Copy B can be chosen.
+      A self-host server started without TAX_ENGINE_PRIVATE_PAPER_REHEARSAL=1
+      (as the managed suite server in playwright.config.ts is) answers 404 on
+      the rehearsal blank-form route and renders no PA-40 panel; the journey
+      then skips with that reason instead of failing at the missing panel.
     testRef: "apps/web/tests/pa-mover-two-w2-paper.spec.ts::uploads both originals, confirms the federal paper sources, reopens and downloads the private PA-40"
   - line: "browser-oh-mover-review-2025"
     description: "Browser journey: Ohio mover into Columbus, saved, reopened and review PDF downloaded"
