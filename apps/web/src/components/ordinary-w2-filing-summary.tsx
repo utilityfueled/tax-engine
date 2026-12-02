@@ -87,6 +87,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
           <p>{annualHold ? `Estimated amounts using the draft 2026 IRS ${method}.` : `Amounts using the final 2025 IRS ${method}.`}</p>
           <dl className="fact-list">
             <div><dt>Wages · line 1a</dt><dd>${lines["1a"]}</dd></div>
+            {summary.result?.primaryClaimedAsDependent && <div><dt>Dependent standard deduction · line 12e</dt><dd>${lines["12e"]}</dd></div>}
             {summary.government && <div><dt>Unemployment compensation · Schedule 1 line 7 and Form 1040 line 8</dt><dd>${lines["8"]}</dd></div>}
             {lines["3a"] && <>
               <div><dt>Qualified dividends · line 3a</dt><dd>${lines["3a"]}</dd></div>

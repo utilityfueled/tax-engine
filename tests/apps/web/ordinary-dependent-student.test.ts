@@ -18,16 +18,16 @@ function student(year: 2025 | 2026, wages = "4000") {
   personal.standardDeductionFacts = { ...personal.standardDeductionFacts, primaryCanBeClaimedAsDependent: true, dependentEarnedIncome: wages };
   const entry = state.sectionData["income-w2"]!.entries[0];
   Object.assign(entry, { wages, federalWithheld: "300", socialSecurityWages: wages, socialSecurityWithheld: d(wages).mul("0.062").toFixed(2), medicareWages: wages, medicareWithheld: d(wages).mul("0.0145").toFixed(2) });
-  const dependentStudent = { sourceTaxYear:String(year), parentClaimReference:"Parent's filed tax return", parentReturnFiledOn:`${year+1}-04-01`,
-    studentSsn:"111-22-3333", studentDateOfBirth:personal.dateOfBirth, schoolRecordReference:"Full-time enrollment and residence records",
-    parentClaimedStudentConfirmed:true, qualifyingChildConfirmed:true, fullTimeFiveMonthsConfirmed:true, noOtherIncomeOrEducationCreditConfirmed:true };
+  const dependentStudent = { sourceTaxYear:String(year), parentClaimedStudentConfirmed:year===2025,
+    ...(year===2025 ? {parentClaimReference:"Parent's filed tax return", studentSsn:"111-22-3333", studentDateOfBirth:personal.dateOfBirth}
+      : {noQualifiedEducationExpensesConfirmed:true}), qualifyingChildConfirmed:true, fullTimeFiveMonthsConfirmed:true, noOtherIncomeOrEducationCreditConfirmed:true };
   return { state, entry, personal, draft: { ...ordinaryW2PaperFacts(year), dependentStudent } };
 }
 afterEach(() => vi.useRealTimers());
 
 it("reopens the claimed student wage return and reconciles original earnings", () => {
   for (const year of [2025,2026] as const) {
-    const asOf = year===2025 ? "2026-12-02" : "2027-04-15";
+    const asOf = "2026-12-02";
     vi.useFakeTimers({toFake:["Date"]}); vi.setSystemTime(new Date(asOf+"T12:00:00Z"));
     for (const [wages,expected] of [["4000","4450"],["800","1350"],["900","1350"],["900.50","1351"],["20000",year===2025?"15750":"16100"]]) {
       const {state,draft} = student(year,wages);
@@ -40,7 +40,7 @@ it("reopens the claimed student wage return and reconciles original earnings", (
       if(wages==="4000") expect(result.lines).toMatchObject({"1a":"4000","15":"0","16":"0","27a":"0","25a":"300","34":"300"});
     }
     const {state,personal,draft}=student(year);
-    for(const patch of [{studentSsn:"333224444"},{studentDateOfBirth:"2004-06-06"},{parentReturnFiledOn:`${year}-12-01`},{parentReturnFiledOn:"2028-01-01"},{parentClaimedStudentConfirmed:false},{noOtherIncomeOrEducationCreditConfirmed:false}]) {
+    for(const patch of [{studentSsn:"333224444"},{studentDateOfBirth:"2004-06-06"},{parentClaimedStudentConfirmed:false,noQualifiedEducationExpensesConfirmed:false},{noOtherIncomeOrEducationCreditConfirmed:false}]) {
       expect(()=>confirmGuidedFederalOrdinaryPaperDraft(state,{...draft,dependentStudent:{...draft.dependentStudent,...patch}})).toThrow();
     }
     personal.standardDeductionFacts!.dependentEarnedIncome="4000.01";
@@ -50,7 +50,7 @@ it("reopens the claimed student wage return and reconciles original earnings", (
 
 it("prints the student's own dependent checkbox and withholding refund", async () => {
   for (const year of [2025,2026] as const) {
-    const asOf = year === 2025 ? "2026-12-02" : "2027-04-15";
+    const asOf = "2026-12-02";
     vi.useFakeTimers({toFake:["Date"]});
     vi.setSystemTime(new Date(asOf+"T12:00:00Z"));
     const {state,draft}=student(year);

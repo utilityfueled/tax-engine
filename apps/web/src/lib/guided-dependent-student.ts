@@ -1,7 +1,7 @@
 import type { GuidedFlowState } from "./guided-interview-flow";
 
 export interface GuidedDependentStudentDraft {
-  sourceTaxYear?: string; parentClaimReference?: string; schoolRecordReference?: string; parentReturnFiledOn?: string;
+  sourceTaxYear?: string; parentClaimReference?: string; noQualifiedEducationExpensesConfirmed?: boolean | null;
   studentDateOfBirth?: string; studentSsn?: string; parentClaimedStudentConfirmed?: boolean | null; qualifyingChildConfirmed?: boolean | null;
   fullTimeFiveMonthsConfirmed?: boolean | null; noOtherIncomeOrEducationCreditConfirmed?: boolean | null;
 }
