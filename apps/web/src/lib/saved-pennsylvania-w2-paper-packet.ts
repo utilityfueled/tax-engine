@@ -74,7 +74,10 @@ export async function prepareSavedPennsylvaniaW2PaperPacket(args: {
     // A W-2 whose only state row is another state has no Pennsylvania row to read.
     const pennsylvaniaRow = w2?.stateLocalSources?.stateRows.some(row => row.state === "PA") ?? true;
     const medicareAboveStateWages = input.w2s.length === 1 && new Decimal(w2?.medicareWages ?? "0").gt(w2?.stateWages ?? "0");
-    const original = pennsylvaniaRow ? await inspectPennsylvaniaW2PaperOriginal(file, { medicareAboveStateWages }).catch(() => null) : null;
+    // A reciprocal-state resident's refund claim: the original may print the home state's row beside the PA row.
+    const reciprocalState = input.paReciprocitySources?.segments.find(segment => segment.originalIndex === index)?.reciprocalState;
+    const original = pennsylvaniaRow ? await inspectPennsylvaniaW2PaperOriginal(file, { medicareAboveStateWages, ...(reciprocalState ? { reciprocalState } : {}) })
+      .catch(() => null) : null;
     if (pennsylvaniaRow && !original) throw new Error("Use the complete printed W-2 with its single Pennsylvania wages and withholding row.");
     statements.push({ original, wageStatement, wageStatementSha256: source.copyBDocumentSha256 });
   }

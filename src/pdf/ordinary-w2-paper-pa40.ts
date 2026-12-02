@@ -3,6 +3,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { PDFButton, PDFCheckBox, PDFDocument, PDFName } from "pdf-lib";
 import { calculatePAOrdinaryReturn } from "@/engine/state/pa-ordinary-return.js";
+import { calculatePAReciprocalCompensation } from "@/engine/state/pa-reciprocity.js";
 import type { TaxYearInput } from "@/models/inputs.js";
 import { isActualDate } from "@/utils/civil-date.js";
 import { d, roundDollar } from "@/utils/decimal.js";
@@ -41,6 +42,9 @@ export interface PennsylvaniaPaperW2Original {
   stateWithholding: string;
   /** Box 5, when the inspected original prints Medicare wages above PA wages. */
   medicareWages?: string;
+  /** A reciprocal-state resident's original that prints the home state's row beside the PA row. */
+  pennsylvaniaPrintedRow?: 1 | 2;
+  reciprocalRow?: { printedRow: 1 | 2; state: string; employerStateId: string; stateWages: string; stateWithholding: string };
 }
 
 /** One confirmed original W-2. A W-2 without a Pennsylvania row has no inspected PA original. */
@@ -99,6 +103,31 @@ function paperResidency(residency: NonNullable<TaxYearInput["paResidencySources"
   return { status, oval, from: printed(period.from), through: printed(period.through) };
 }
 
+// PA-40 IN 2025 page 11, "Resident of a Reciprocal State Filing for a Refund": "You report zero taxable compensation on
+// Line 1a, and the PA tax withheld on Line 13. You must submit a legible photocopy of your Form W-2, a copy of the resident
+// income tax return that you filed with your resident state (without the supporting forms and schedules), and a statement
+// explaining that you are a resident of a reciprocal state."
+const reciprocalStateNames = new Map([["IN", "Indiana"], ["MD", "Maryland"], ["NJ", "New Jersey"], ["OH", "Ohio"], ["VA", "Virginia"], ["WV", "West Virginia"]]);
+const reciprocalRefundOnly = "This Pennsylvania paper return prints a reciprocal-state resident's refund only for a full-year nonresident's single W-2 whose PA wages are all excluded reciprocal compensation and whose refund support is complete.";
+
+/** The 2B claim: a full-year nonresident's single W-2, every payroll segment excluded for one reciprocal home state. */
+function reciprocalRefundClaim(input: TaxYearInput) {
+  const proof = input.paReciprocitySources, residence = input.paResidencySources;
+  if (!proof) return undefined;
+  const states = new Set(proof.segments.map(segment => segment.reciprocalState));
+  const [state] = states;
+  const [original] = proof.originals;
+  if (!residence || residence.residency.status !== "nonresident" || input.w2s.length !== 1 || proof.originals.length !== 1
+    || original?.originalIndex !== 0 || original.refundRequested !== true || states.size !== 1 || !state || !reciprocalStateNames.has(state)
+    || proof.segments.some(segment => segment.originalIndex !== 0) || residence.residency.dec31PrincipalResidenceState !== state) {
+    throw new Error(reciprocalRefundOnly);
+  }
+  const classified = calculatePAReciprocalCompensation(input, residence, proof);
+  const [support] = classified.originals;
+  if (classified.originals.length !== 1 || support?.refundSupportStatus !== "complete" || !support.actualPAWithheld.gt(0)) throw new Error(reciprocalRefundOnly);
+  return { state, excluded: classified.totalExcludedPACompensation, withheld: support.actualPAWithheld };
+}
+
 /** Renders the same source-qualified account using the PA-40 IN whole-dollar method. */
 export async function preparePennsylvaniaW2PaperPacket(args: {
   input: TaxYearInput;
@@ -126,11 +155,12 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   const { taxpayer, paResidencySources: residence, paOrdinaryReturnFacts: facts, paOrdinaryReturnCompletionSources: completion } = input;
   const { primary, address } = taxpayer;
   const name = facts?.paperName;
+  const reciprocal = reciprocalRefundClaim(input);
   if (taxpayer.taxYear !== 2025 || input.w2s.length !== statements.length || input.w2s.some(w2 => w2.taxYear !== 2025 || w2.accountHolder !== "primary")
     || taxpayer.filingStatus !== "single" || taxpayer.spouse || taxpayer.dependents.length || !facts || !completion || !residence
     || !paperResidencyOvals.has(residence.residency.status)
     || (residence.residency.status === "resident" && residence.residency.dec31PrincipalResidenceState !== "PA")
-    || residence.wages.length !== input.w2s.length || residence.employeeSources || input.paReciprocitySources
+    || residence.wages.length !== input.w2s.length || residence.employeeSources
     || facts.filing.choice !== "S" || facts.filing.claimedAsDependentOnAnotherReturn !== false || facts.filing.aliveEntireYear !== true
     || facts.timing.returnKind !== "original" || facts.timing.kind !== "expected" || facts.timing.filingExtension !== "none" || facts.timing.paymentExtension !== "none"
     || facts.payments.rows.length || !["no_overpayment", "allocation"].includes(facts.disposition.kind) || !name || name.sourceFactsConfirmed !== true) {
@@ -153,9 +183,18 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   const statementRows = input.w2s.map((w2: PaperW2, index) => {
     const { original } = statements[index] ?? { original: null };
     const stateSources = w2.stateLocalSources;
-    const [row] = stateSources?.stateRows ?? [];
-    if (!stateSources || stateSources.stateRows.length !== 1 || stateSources.localRows.length || !row) {
+    // The 2B original prints the reciprocal home state's row beside its single PA row; each must match its printed row.
+    const homeRow = reciprocal ? stateSources?.stateRows.find(stateRow => stateRow.state === reciprocal.state) : undefined;
+    const [row] = homeRow ? stateSources?.stateRows.filter(stateRow => stateRow.state === "PA") ?? [] : stateSources?.stateRows ?? [];
+    if (!stateSources || stateSources.stateRows.length !== (homeRow ? 2 : 1) || stateSources.localRows.length || !row) {
       throw new Error("The printed W-2 state wages and withholding must match the confirmed Pennsylvania row exactly.");
+    }
+    const printedHome = original?.reciprocalRow;
+    if (homeRow ? !printedHome || printedHome.state !== homeRow.state || printedHome.printedRow !== homeRow.printedRow
+      || original.pennsylvaniaPrintedRow !== row.printedRow || homeRow.employerStateIDStatus !== "reported" || printedHome.employerStateId !== homeRow.employerStateID
+      || !sourceAmountPattern.test(printedHome.stateWages) || !sourceAmountPattern.test(printedHome.stateWithholding)
+      || !d(printedHome.stateWages).eq(homeRow.wages) || !d(printedHome.stateWithholding).eq(homeRow.withheld) : printedHome) {
+      throw new Error("The printed W-2 reciprocal home-state row must match the confirmed state rows exactly.");
     }
     if (row.state !== "PA") {
       // The second original carries no PA row to inspect; its identity and Boxes 1 and 2 were matched at the federal Copy B step.
@@ -218,8 +257,9 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
     throw new Error("This PA Schedule A adjustment is not printed here. Only interest earned while a nonresident (Line 8) is supported.");
   }
   if (scheduleARequired && !args.scheduleATemplate) throw new Error("This return requires PA Schedule A. Provide the official 2025 PA Schedule A to prepare these papers.");
-  const reportedWages = roundDollar(wages);
-  if (!wages.gt(0)
+  // 2B: Line 1a is zero and every PA wage on the original is excluded reciprocal compensation (PA-40 IN page 11).
+  const reportedWages = reciprocal ? d(0) : roundDollar(wages);
+  if (!wages.gt(0) || (reciprocal && (!reciprocal.excluded.eq(wages) || !reciprocal.withheld.eq(withholding) || result.reciprocalOhioRefund))
     || ![pa.compensation, pa.netCompensation].every(value => value.eq(reportedWages))
     || ![pa.totalPATaxableIncome, pa.adjustedPATaxableIncome].every(value => value.eq(reportedWages.plus(pa.interest)))
     || !pa.stateWithholding.eq(roundDollar(withholding)) || !pa.totalPaymentsAndCredits.eq(pa.stateWithholding)
@@ -345,5 +385,16 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   return { pa40: await print.save(), wageStatement: wageStatements[0] ?? args.wageStatement, wageStatements, lines, residency, taxpayerSignatureRequired: true as const,
     w2rw: w2rw && Object.fromEntries(Object.entries({ startA: w2rw.lines.startA, startC: w2rw.lines.startC, additions: w2rw.lines.additions,
       outsidePA: w2rw.lines.outsidePA, finishA: w2rw.lines.finishA, finishB: w2rw.lines.finishB, finishC: w2rw.lines.finishC }).map(([key, value]) => [key, value.toFixed(0)])),
-    compensationStatement, scheduleA: scheduleALines, payment: { kind: paper.payment, amountDue: pa.totalAmountDue.toFixed(0) } };
+    compensationStatement, scheduleA: scheduleALines, payment: { kind: paper.payment, amountDue: pa.totalAmountDue.toFixed(0) },
+    ...(reciprocal ? { reciprocalRefund: reciprocalRefundAttachments(reciprocal.state) } : {}) };
+}
+
+/** PA-40 IN 2025 page 11: the W-2 photocopy is in this packet; the filed home-state return and the residency statement are the taxpayer's own. */
+function reciprocalRefundAttachments(state: string) {
+  const home = reciprocalStateNames.get(state) ?? state;
+  return { state, source: "PA-40 IN 2025 page 11, Resident of a Reciprocal State Filing for a Refund", attachments: [
+    { document: "Legible photocopy of Form W-2", provided: true },
+    { document: `Copy of the 2025 ${home} resident income tax return you filed, without its supporting forms and schedules`, provided: false },
+    { document: `Statement explaining that you are a resident of ${home}, a reciprocal state`, provided: false },
+  ] };
 }

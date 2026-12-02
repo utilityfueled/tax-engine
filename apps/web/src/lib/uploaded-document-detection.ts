@@ -42,7 +42,13 @@ type NecCopyB = { amount: string | null; taxYear: number | null };
 type PennsylvaniaW2CopyB = {
   firstNameAndInitial: string; lastName: string; suffix: string; employeeSsn: string; employerEin: string;
   employerStateId: string; stateWages: string; stateWithholding: string; medicareWages: string;
+  /** Set only when Box 15 prints a reciprocal home state's row beside the single PA row. */
+  pennsylvaniaPrintedRow?: 1 | 2;
+  reciprocalRow?: ReciprocalW2CopyBRow;
 };
+type ReciprocalW2CopyBRow = { printedRow: 1 | 2; state: string; employerStateId: string; stateWages: string; stateWithholding: string };
+// PA-40 IN 2025 page 11: Pennsylvania's reciprocal compensation agreement states.
+const reciprocalW2States = new Set(["IN", "MD", "NJ", "OH", "VA", "WV"]);
 type FederalW2Identity = { firstNameAndInitial: string; lastName: string; employeeSsn: string; employerEin: string };
 type W2CopyB = { box12CodeDD?: string; federalIdentity?: FederalW2Identity; taxYear: 2025 | 2026; wages: string | null; withheld: string | null; informationalPacket?: boolean; pennsylvania?: PennsylvaniaW2CopyB };
 type PdfRectangle = readonly [number, number, number, number];
@@ -362,10 +368,34 @@ function readPennsylvaniaW2CopyB(
     ["f2_41[0]", [526.6, 480.002, 574, 492.001]],
     ["f2_42[0]", [526.6, 455.998, 574, 467.999]],
   ];
+  const filled = (rows: readonly (readonly [string, PdfRectangle])[]) => rows.some(([field, rect]) => cells(field, rect).some(value => value !== undefined));
   if (!firstNameAndInitial || !lastName || suffix === null || !ssn || !ein || state !== "PA" || !employerStateId
     // Box 5 may exceed Box 16 (the PA-40 W-2 RW then reconciles it); it may not fall below it.
-    || !stateWages || !medicareWages || new Decimal(medicareWages).lt(stateWages) || !stateWithholding || otherRows.some(([field, rect]) => cells(field, rect).some(value => value !== undefined))) return;
+    || !stateWages || !medicareWages || new Decimal(medicareWages).lt(stateWages) || !stateWithholding || filled(otherRows)) {
+    return readReciprocalPennsylvaniaW2CopyB();
+  }
   return { firstNameAndInitial, lastName, suffix, employeeSsn: ssn, employerEin: ein, employerStateId, stateWages, stateWithholding, medicareWages };
+
+  /** A reciprocal-state resident's W-2 may print the home state's Box 15-17 row beside the PA row (PA-40 IN 2025 page 11).
+   * Both rows are read exactly; Boxes 18-20 must be empty. Only the opt-in reciprocal inspection accepts this result. */
+  function readReciprocalPennsylvaniaW2CopyB(): PennsylvaniaW2CopyB | undefined {
+    if (!firstNameAndInitial || !lastName || suffix === null || !ssn || !ein || !medicareWages || filled(otherRows.slice(4))) return;
+    const rows = [
+      { printedRow: 1 as const, state, employerStateId, stateWages, stateWithholding },
+      { printedRow: 2 as const, state: read("Boxes15_ReadOrder[0].f2_31[0]", [38, 455.998, 63.8, 467.999]),
+        employerStateId: read("Boxes15_ReadOrder[0].f2_32[0]", [65.8, 456.001, 193.4, 468]),
+        stateWages: read("Box16_ReadOrder[0].f2_34[0]", [195.4, 455.998, 279.8, 467.999], parseAmount),
+        stateWithholding: read("Box17_ReadOrder[0].f2_36[0]", [281.8, 455.998, 359, 467.999], parseAmount) },
+    ];
+    const complete = rows.flatMap(row => row.state && row.employerStateId && row.stateWages && row.stateWithholding
+      ? [{ printedRow: row.printedRow, state: row.state, employerStateId: row.employerStateId, stateWages: row.stateWages, stateWithholding: row.stateWithholding }] : []);
+    const pennsylvania = complete.filter(row => row.state === "PA");
+    const [paRow] = pennsylvania, [homeRow] = complete.filter(row => row.state !== "PA");
+    if (complete.length !== 2 || pennsylvania.length !== 1 || !paRow || !homeRow || !reciprocalW2States.has(homeRow.state)
+      || new Decimal(medicareWages).lt(paRow.stateWages)) return;
+    return { firstNameAndInitial, lastName, suffix, employeeSsn: ssn, employerEin: ein, employerStateId: paRow.employerStateId,
+      stateWages: paRow.stateWages, stateWithholding: paRow.stateWithholding, medicareWages, pennsylvaniaPrintedRow: paRow.printedRow, reciprocalRow: homeRow };
+  }
 }
 
 // Read identity only when privately reconciling two original W-2s. Both annual
@@ -515,9 +545,12 @@ export async function inspectFederalW2PaperOriginal(file: File) {
 }
 
 /** Box 5 must equal Box 16 unless the caller is preparing the PA-40 W-2 RW that reconciles a larger Box 5. */
-export async function inspectPennsylvaniaW2PaperOriginal(file: File, options: { medicareAboveStateWages?: boolean } = {}) {
+export async function inspectPennsylvaniaW2PaperOriginal(file: File, options: { medicareAboveStateWages?: boolean; reciprocalState?: string } = {}) {
   const { w2CopyB } = await readPdf(file, true, true);
   if (w2CopyB?.taxYear !== 2025 || !w2CopyB.pennsylvania || !w2CopyB.wages || !w2CopyB.withheld) return null;
+  // A second (reciprocal home-state) row is read only for that state's confirmed reciprocal refund claim.
+  const homeRow = w2CopyB.pennsylvania.reciprocalRow;
+  if (homeRow && homeRow.state !== options.reciprocalState) return null;
   const { medicareWages, stateWages } = w2CopyB.pennsylvania;
   if (!options.medicareAboveStateWages && !new Decimal(medicareWages).eq(stateWages)) return null;
   return { ...w2CopyB.pennsylvania, wages: w2CopyB.wages, federalWithholding: w2CopyB.withheld };
