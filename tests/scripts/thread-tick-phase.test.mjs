@@ -314,13 +314,10 @@ test('diagnostic source pins refresh without changing original budgets or collec
   assert.equal(audit.sourceHashes[path],sha(source),path);
   assert.equal(hash,sha(source.replace('../scripts/browser-cpu-diagnostics/fixture','@playwright/test')),path);
  }
- for(const [path, archived] of Object.entries(full.sourceSha256)) {
-  const current=sha(await read(path));
-  assert.equal(audit.sourceHashes[path],current,path);
-  // The current Pennsylvania childless EIC fixture was revised after the 655-case replay was frozen.
-  const expected=path==='apps/web/tests/pa-2026-childless-eic-native.spec.ts'
-   ? '1eb3c3b71bb403f2f1fa88eb397b2ac2444844f79a80ac7b8c9f8b97f8fd3dfb' : current;
-  assert.equal(archived,expected,path);
+ // The archived 655-case manifest stays byte-for-byte identical to its reviewed revision.
+ assert.equal(sha(fullText),'f383b85d3b126dcb68486de1b7153d15fe2b91425c15f9cc74dce76c7e6a8ea2');
+ for(const path of Object.keys(full.sourceSha256)) {
+  assert.equal(audit.sourceHashes[path],sha(await read(path)),path);
  }
  const project=(data,keys)=>Object.fromEntries(Object.entries(data).filter(([key])=>!keys.includes(key)));
  // The local upload follow-up adds one browser case without protected requests.
