@@ -13035,6 +13035,27 @@
       ]
     },
     {
+      "key": "federal/ordinary-dependent-student",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": null,
+      "specPath": null,
+      "enginePath": "src/engine/forms/ordinary-dependent-student.ts",
+      "packetPath": null,
+      "specExists": false,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": false,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing spec coverage",
+        "Missing packet generation or inclusion rule",
+        "Missing complete spec-linked regression coverage",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/ordinary-head-household-refundable-child",
       "jurisdiction": "federal",
       "taxYear": 2026,
@@ -13112,6 +13133,29 @@
         "tests/apps/web/ordinary-w2-childless-eic.test.ts::prints the annual EIC, total payments and refund on the saved single worker return"
       ],
       "implementationNote": "Checks the childless claimant and earned income credit; includes the draft Schedule 3-A election on the provisional 2026 copy.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-w2-dependent-student",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf",
+      "specPath": "spec/federal/ordinary-w2-dependent-student.yaml",
+      "enginePath": "src/engine/forms/ordinary-dependent-student.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-dependent-student.test.ts::reopens the claimed student wage return and reconciles original earnings",
+        "tests/apps/web/ordinary-dependent-student.test.ts::prints the student's own dependent checkbox and withholding refund"
+      ],
+      "implementationNote": "Uses the claimable worker’s earned-income deduction and marks the taxpayer box on the annual Form 1040.",
       "specExists": true,
       "engineExists": true,
       "packetGenerationExists": true,
@@ -13359,6 +13403,28 @@
         "tests/apps/web/ordinary-w2-senior-paper.test.ts::prints the independently sourced age allowance and senior deduction after reopening"
       ],
       "implementationNote": "Checks age, filing status and modified AGI, then prints the age allowance and enhanced senior deduction on their separate annual lines.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-w2-student-loan-interest",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/taxtopics/tc456",
+      "specPath": "spec/federal/ordinary-w2-student-loan-interest.yaml",
+      "enginePath": "src/engine/forms/student-loan-interest.ts",
+      "packetPath": "src/pdf/single-educator-schedule-1.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-w2-student-loan.test.ts::reopens the source-confirmed student loan and prepares both official forms"
+      ],
+      "implementationNote": "Carries the eligible borrower’s net interest from original lender and assistance records to Schedule 1 and Form 1040.",
       "specExists": true,
       "engineExists": true,
       "packetGenerationExists": true,

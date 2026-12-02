@@ -3,6 +3,25 @@
   "purpose": "Explicit implementation traceability; not legal review, scenario qualification, filing readiness or e-file support.",
   "entries": [
     {
+      "key": "federal/ordinary-w2-student-loan-interest",
+      "enginePath": "src/engine/forms/student-loan-interest.ts",
+      "packetPath": "src/pdf/single-educator-schedule-1.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-w2-student-loan.test.ts::reopens the source-confirmed student loan and prepares both official forms"
+      ],
+      "note": "Carries the eligible borrower’s net interest from original lender and assistance records to Schedule 1 and Form 1040."
+    },
+    {
+      "key": "federal/ordinary-w2-dependent-student",
+      "enginePath": "src/engine/forms/ordinary-dependent-student.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-dependent-student.test.ts::reopens the claimed student wage return and reconciles original earnings",
+        "tests/apps/web/ordinary-dependent-student.test.ts::prints the student's own dependent checkbox and withholding refund"
+      ],
+      "note": "Uses the claimable worker’s earned-income deduction and marks the taxpayer box on the annual Form 1040."
+    },
+    {
       "key": "federal/ordinary-w2-health-coverage",
       "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
       "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
