@@ -1,4 +1,5 @@
 import {readFile} from "node:fs/promises";
+import {printedRows} from "../../pdf/printed-page-text";
 import {PDFDocument} from "pdf-lib";
 import {ensureWorkspace} from "@/lib/workspace-storage";
 import {calculateOrdinaryW2WithSideBusiness} from "@/engine/forms/form-1040-ordinary-w2-candidate";
@@ -36,7 +37,8 @@ function entered(year:2025|2026) {
   state.federalOrdinaryPaperDraft=confirmGuidedFederalOrdinaryPaperDraft(state,draft);
   return parseGuidedFlowState(JSON.stringify(state))!;
 }
-it.each([2025,2026] as const)("prepares a saved, source-confirmed side business for %s",async year=>{
+it("prepares both annual side business packets and checks the actual Form 8995 income categories",async ()=>{
+ for(const year of [2025,2026] as const){
   const state=entered(year);
   expect(prepareGuidedFederalOrdinaryPaperReturn(state)).toBeNull();
   const candidate=prepareGuidedFederalSideBusinessReturn(state)!;
@@ -51,9 +53,16 @@ it.each([2025,2026] as const)("prepares a saved, source-confirmed side business 
   for(const bytes of [packet.form1040,packet.schedule1,packet.schedule2,packet.scheduleC,packet.scheduleSE,packet.form8995]){
     const doc=await PDFDocument.load(bytes);expect(doc.getForm().getFields()).toHaveLength(0);
   }
+  if(year===2025) {
+    const [items]=await printedRows(packet.form8995,[1]);
+    const positions=[[410,372,"0"],[413,348,"0"],[410,324,"0"]];
+    for(const [x,y,value] of positions) expect(items.filter(item=>item.transform[4]>=Number(x) && item.transform[4]<481 && /^\d+$/.test(item.str.trim()) &&
+      item.transform[5]>=Number(y) && item.transform[5]<Number(y)+12).map(i=>i.str.trim()).join("")).toBe(value);
+  }
   for(const diff of [{recipientSsn:"111223399"},{suppliesPaid:"999.99"},{supplyDate:"2027-01-02"},{ledgerReference:candidate.workpaper.sideBusiness.necReference}]) {
     expect(()=>calculateOrdinaryW2WithSideBusiness(candidate.sources,{...candidate.workpaper,sideBusiness:{...candidate.workpaper.sideBusiness,...diff}},observedThrough)).toThrow();
   }
   state.sectionData["income-self-employment"]!.expenses.supplies="1001";
   expect(prepareGuidedFederalSideBusinessReturn(state)).toBeNull();
+ }
 });

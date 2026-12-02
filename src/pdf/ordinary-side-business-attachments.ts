@@ -66,12 +66,20 @@ export async function renderOrdinarySideBusinessAttachments(year:2025|2026, temp
   if(year===2026)schedule2Values.push([2,"f2_07",se.totalSETax.toFixed()]);
   const schedule2=render("schedule2",schedule2Values);
   const qbiValues:Values=[...header(year===2025),[1,annual("f1_03","f1_3"),name],[1,annual("f1_04","f1_4"),ssn],[1,annual("f1_05","f1_5"),q.qbiAmounts[0].toFixed()]];
-  const get=(n:number,fallback:string)=>q.lines.find(l=>l.line===String(n))?.value.toFixed(0)??fallback;
+  // Historical engine audit labels predate the final Form 8995 line numbering.
+  // The printed form uses the named business and REIT/PTP components directly.
   const standardValues=[q.totalQBI,"0",q.totalQBI,q.qbiComponent,q.reitPTPAmount,"0",q.netReitPtpAmount,q.reitPTPComponent,
-    q.combinedComponent,q.taxableIncomeBeforeQBI,q.netCapitalGainAmount,q.taxableIncomeBeforeQBI,q.incomeLimitation];
-  standardValues.forEach((v,i)=>qbiValues.push([1,"f1_"+(18+i),get(i+2,typeof v==="string"?v:roundDollar(v).toFixed())]));
-  for(let line=15;line<=(year===2025?17:19);line++) {
-    qbiValues.push([1,"f1_"+(line+16), get(line,"0")]);
+    q.combinedComponent,q.taxableIncomeBeforeQBI,q.netCapitalGainAmount,q.taxableIncomeBeforeQBI.minus(q.netCapitalGainAmount),q.incomeLimitation];
+  standardValues.forEach((v,i)=>qbiValues.push([1,"f1_"+(18+i),typeof v==="string"?v:roundDollar(v).toFixed()]));
+  if (year === 2025) {
+    qbiValues.push([1,"f1_31",q.qbiDeduction.toFixed()],[1,"f1_32",q.qbiLossCarryforward.toFixed()],
+      [1,"f1_33",q.reitPtpLossCarryforward.toFixed()]);
+  } else {
+    for(let line=15;line<=19;line++) {
+      const value=q.lines.find(row=>row.line===String(line));
+      if(!value) throw new Error("Missing annual Form 8995 line "+line);
+      qbiValues.push([1,"f1_"+(line+16),roundDollar(value.value).toFixed()]);
+    }
   }
   const form8995=render("form8995",qbiValues);
   const [a,b,f,g,h]=await Promise.all([scheduleC,scheduleSE,schedule1,schedule2,form8995]);
