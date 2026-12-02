@@ -5,6 +5,7 @@ import { JointWagePaperFields } from "./joint-wage-paper-fields";
 import { hasHouseholdWagePaperFacts, confirmJointWagePaperDraft, prepareGuidedJointWageReturn } from "@/lib/guided-joint-wage-paper";
 import { hasTwoEmployerPaperFacts, inspectTwoEmployerOriginal, confirmTwoEmployerPaperDraft, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
 import { PaperW2OriginalFields, blankW2Original } from "./paper-w2-original-fields";
+import { hasGuidedQualifiedDividendPaperFacts } from "@/lib/guided-qualified-dividend-paper";
 import { hasGuidedBankInterestPaperFacts } from "@/lib/guided-bank-interest-paper";
 import { hasGuidedUnemploymentPaperFacts } from "@/lib/guided-unemployment-paper";
 import { isSingleWagePlanReturn } from "@/lib/guided-traditional-401k-paper";
@@ -137,7 +138,14 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
               : hasGuidedUnemploymentPaperFacts(state) ? <BooleanFact
                 label="I checked my government Form 1099-G against the payer, recipient, benefits and withholding in Government Payments. This W-2 and those benefits are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
                 value={draft.governmentReturnConfirmed ?? null} onChange={governmentReturnConfirmed => edit({ governmentReturnConfirmed })} />
-              : hasGuidedBankInterestPaperFacts(state) ? <>
+              : hasGuidedQualifiedDividendPaperFacts(state) ? <>
+              <TextFact label="Reference for your original Form 1099-DIV" value={draft.dividendStatementReference ?? ""}
+                onChange={dividendStatementReference => edit({dividendStatementReference, dividendReturnConfirmed: null})} />
+              <BooleanFact label="I checked my stock records. I held the domestic common shares for more than 60 days in the 121-day period beginning 60 days before the ex-dividend date. I excluded purchase days and days with reduced risk. I had no sales or related payment obligations."
+                value={draft.dividendHoldingConfirmed ?? null} onChange={dividendHoldingConfirmed => edit({dividendHoldingConfirmed})} />
+              <BooleanFact label="I checked my only Form 1099-DIV. Only boxes 1a and 1b have amounts. This dividend and my W-2 are my only income. I have no nominee income, foreign accounts, signature authority, foreign trusts, dependents, adjustments, credits, additional taxes or other payments."
+                value={draft.dividendReturnConfirmed ?? null} onChange={dividendReturnConfirmed => edit({dividendReturnConfirmed})} />
+            </> : hasGuidedBankInterestPaperFacts(state) ? <>
               <p className="guided-hint">For more than $1,500 of taxable interest, answer both annual questions under Foreign accounts and trusts (Schedule B) on this review screen.</p>
               <TextFact label="Reference for your original bank Form 1099-INT" value={draft.bankStatementReference ?? ""}
                 onChange={bankStatementReference => edit({ bankStatementReference, bankInterestReturnConfirmed: null })} />

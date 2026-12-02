@@ -1,0 +1,33 @@
+form: "Single W-2 and one domestic qualified-dividend statement"
+fullName: "Form 1040 lines 3a, 3b and 16 with the Qualified Dividends and Capital Gain Tax Worksheet"
+taxYear: 2026
+irsReference: "https://www.irs.gov/instructions/i1040gi"
+reviewStatus: "independent-review-pending"
+notes: |
+  Use the final 2025 tax table and the provisional 2026 regular tax source.
+  This packet covers a single domestic common-stock holding with actual
+  qualified dividends, no sale, no capital gain or other distributions,
+  no foreign account or trust and no Schedule B triggers.
+lines:
+  - line: "3a, 3b"
+    description: "Report the eligible Box 1b portion and the entire Box 1a total once."
+    formula: |
+      Confirm one original Form 1099-DIV for the taxpayer and year. Require
+      positive Box 1b not exceeding Box 1a and no more than $1,500 in Box 1a
+      before rounding. Reconcile original issuer/statement, applicable holding
+      period, and no diminished risk or related payment obligation. Report
+      each line rounded to whole dollars, and include only Box 1a in AGI.
+    irsRef: "https://www.irs.gov/instructions/i1040gi"
+    testRef: "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::prints the source-confirmed ordinary and qualified portions and worksheet tax"
+  - line: "16"
+    description: "Use the 25-line Qualified Dividends and Capital Gain Tax Worksheet."
+    formula: |
+      With $35,000 wages, $1,000 Box 1a and $600 Box 1b, AGI is $36,000.
+      Final 2025 taxable income is $20,250; the zero-rate $600 leaves $19,650
+      subject to the ordinary tax table. The $19,650 to under $19,700 single
+      row is $2,123. Compare with regular tax on all $20,250 and carry the
+      lesser to line 16. Provisional 2026 taxable income is $19,900; ordinary
+      taxable income $19,300, tax $2,071. With $2,000 withheld the balance
+      due is $123 or $71. Retain the worksheet with the taxpayer's records.
+    irsRef: "https://www.irs.gov/pub/irs-prior/p1040--2025.pdf"
+    testRef: "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::prints the source-confirmed ordinary and qualified portions and worksheet tax"

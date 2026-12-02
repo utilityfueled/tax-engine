@@ -6,6 +6,8 @@ import { z } from "zod";
 import { calculateOrdinaryW2WithChildlessEic, calculateOrdinaryW2Form1040WithSaverCredit, calculateOrdinaryW2WithUnemployment, calculateHeadOfHouseholdChildForm1040, calculateJointTwoChildForm1040, calculateJointFamilyForm1040, calculateJointOrdinaryWageForm1040, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense, type OrdinaryW2Form1040Result } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { TaxpayerSchema, W2Schema } from "@/models/inputs.js";
 import { d } from "@/utils/decimal.js";
+import { renderQualifiedDividendWorksheet } from "./ordinary-qualified-dividend-worksheet.js";
+import { calculateOrdinaryW2WithQualifiedDividends } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { renderOrdinaryBankInterestScheduleB } from "./ordinary-bank-interest-schedule-b.js";
 import { renderOrdinaryChildlessEicSchedule3A } from "./ordinary-childless-eic-schedule-3a.js";
 import { renderOrdinaryW2SaverCreditAttachments } from "./ordinary-w2-saver-credit-paper.js";
@@ -67,7 +69,7 @@ const annualCells = {
     "25d": "f2_23", "32a": "Line31-32_ReadOrder[0].f2_31", "32c": "f2_33", "33": "f2_34", "34": "f2_35", "35a": "f2_36", "37": "f2_40",
   },
 } as const;
-const wageCells = { "1a": "f1_47", "1z": "f1_57", "2b": "f1_59", "8": "f1_72", "9": "f1_73", "10": "f1_74", "11a": "f1_75" } as const;
+const wageCells = { "1a": "f1_47", "1z": "f1_57", "2b": "f1_59", "3a": "f1_60", "3b": "f1_61", "8": "f1_72", "9": "f1_73", "10": "f1_74", "11a": "f1_75" } as const;
 
 export interface OrdinaryW2PaperFormInput {
   readonly sources: unknown;
@@ -300,6 +302,15 @@ async function renderJointPacket(input: WagePaperFormInput & { copyBs: readonly 
     return verifiedCopyB(bytes, original.copyBDocumentSha256);
   }));
   return { ...await renderPaperForm(checked[0], result, input.refundElection, childRecords), employeeCopyBs };
+}
+
+export async function prepareOrdinaryQualifiedDividendPaperPacket(input: WagePaperFormInput & {copyB?: Uint8Array}) {
+  const paper = z.union([uploadedCopyB, separateCopyB]).parse(input.paper);
+  const checked = checkPaperForm(input, paper);
+  const result = calculateOrdinaryW2WithQualifiedDividends(input.sources, input.workpaper, input.observedThrough);
+  const employeeCopyB = await originalAttachment(paper.originalW2, input.copyB);
+  const dividendWorksheet = await renderQualifiedDividendWorksheet(paper.taxYear, checked.name + " " + paper.lastName, result.dividendWorksheet);
+  return {...await renderPaperForm(checked, result, input.refundElection), employeeCopyB, dividendWorksheet};
 }
 
 export async function prepareOrdinaryBankInterestPaperPacket(input: WagePaperFormInput & { copyB?: Uint8Array; scheduleBTemplate?: Uint8Array }) {

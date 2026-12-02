@@ -1,3 +1,4 @@
+import { hasGuidedQualifiedDividendPaperFacts } from "./guided-qualified-dividend-paper";
 import { DomesticScheduleBAnswersSchema, OrdinaryBankInterestSchema, requiresOrdinaryBankScheduleB } from "@/models/ordinary-bank-interest";
 import type { GuidedFederalOrdinaryPaperDraft } from "./guided-federal-ordinary-paper-sources";
 import type { GuidedFlowState } from "./guided-interview-flow";
@@ -7,7 +8,7 @@ import { parseGuidedCurrency } from "./guided-currency";
 
 export function hasGuidedBankInterestPaperFacts(state: GuidedFlowState) {
   const types = state.segmentation.incomeTypes;
-  return types.length === 2 && types.includes("w2-wages") && types.includes("investments");
+  return types.length === 2 && types.includes("w2-wages") && types.includes("investments") && !hasGuidedQualifiedDividendPaperFacts(state);
 }
 
 export function readBankInterestPaperSource(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,

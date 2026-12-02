@@ -1,0 +1,67 @@
+/** Spec: federal/ordinary-w2-qualified-dividend-paper.yaml. */
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {expect,it} from "vitest";
+import {createWorkspaceRecord} from "@/lib/workspace-storage";
+import {parseGuidedFlowState} from "@/lib/guided-interview-flow";
+import {confirmGuidedFederalOrdinaryPaperDraft} from "@/lib/guided-federal-ordinary-paper-sources";
+import {prepareSavedQualifiedDividendPaperPacket} from "@/lib/saved-qualified-dividend-paper-packet";
+import {ordinaryW2Interview,ordinaryW2PaperFacts} from "../../guided-interview/ordinary-w2-paper";
+import {completeDividendEntry} from "../../guided-interview/complete-facts";
+import {confirmedQualifiedDividend2026} from "../../fixtures/qualified-dividend-2026";
+import {printedRows, type PrintedItem} from "../../pdf/printed-page-text";
+
+function fixture(year:2025|2026) {
+  const state=ordinaryW2Interview(year);
+  state.segmentation.incomeTypes.push("investments");
+  if(year===2026)state.sectionData.review={qof2026Disclosure:false};
+  const lot=confirmedQualifiedDividend2026("600");
+  const entry={...completeDividendEntry,sourceTaxYear:String(year),payer:"Synthetic Domestic Corporation",
+    ordinaryDividends:"1000",qualifiedDividends:"600",accountReference:lot.accountReference,
+    ...(year===2026?{originalStatementReference:lot.originalStatementReference,directQualifiedDividendFacts2026:{...lot.directQualifiedDividendFacts2026,sourceTaxYear:"2026",positionEnded:false}}:{})};
+  state.sectionData["income-investments"]={interestEntries:[],dividendEntries:[entry],brokerageEntries:[]};
+  const draft={...ordinaryW2PaperFacts(year),ordinaryReturnConfirmed:null,dividendStatementReference:lot.originalStatementReference,
+    dividendHoldingConfirmed:true,dividendReturnConfirmed:true};
+  return {state,draft,entry};
+}
+function cell(page:PrintedItem[],left:number,bottom:number,width:number) {
+  return page.filter(({transform:[,,,,x,y]})=>x>=left && x<left+width && y>=bottom && y<bottom+12).map(i=>i.str).join("").trim();
+}
+it("prints the source-confirmed ordinary and qualified portions and worksheet tax",async()=>{
+  for(const year of [2025,2026] as const){
+    const {state,draft}=fixture(year);
+    state.federalOrdinaryPaperDraft=confirmGuidedFederalOrdinaryPaperDraft(state,draft);
+    const restored=parseGuidedFlowState(JSON.stringify(state));assert.ok(restored);
+    const workspace=createWorkspaceRecord("domestic-dividends");workspace.returnSummary.targetTaxYear=year;
+    const packet=await prepareSavedQualifiedDividendPaperPacket({state:restored,workspace,cacheWorkspaceId:null,
+      template:await readFile(`forms/blank/${year}/f1040.pdf`),observedThrough:"2026-12-02"});
+    const [front,back]=await printedRows(packet.form1040,[1,2]);
+    expect(cell(front,252,198,72)).toBe("600");expect(cell(front,504,198,72)).toBe("1000");
+    expect(cell(front,504,30,72)).toBe("36000");
+    expect(cell(back,504,year===2025?624:612,72)).toBe(year===2025?"2123":"2071");
+    expect(cell(back,504,year===2025?228:198,72)).toBe(year===2025?"123":"71");
+    const [sheet] = await printedRows(packet.dividendWorksheet,[1]);
+    for (const [row,expected] of [[1, year===2025?"20250":"19900"], [2,"600"], [5,year===2025?"19650":"19300"], [22,year===2025?"2123":"2071"], [25,year===2025?"2123":"2071"]] as const) {
+      expect(cell(sheet,513,662-(row-1)*23,62)).toBe(expected);
+    }
+    expect(sheet.map(item=>item.str).join(" ")).toContain("Keep for your records");
+  }
+});
+it("holds unsupported dividends and unconfirmed source records",()=>{
+ const {state,draft,entry}=fixture(2025);
+ for (const change of [{dividendHoldingConfirmed:false},{dividendReturnConfirmed:null},{dividendStatementReference:draft.sourceReference}]) {
+   expect(()=>confirmGuidedFederalOrdinaryPaperDraft(state,{...draft,...change})).toThrow();
+ }
+ for(const patch of [{qualifiedDividends:"0"},{qualifiedDividends:"1001"},{ordinaryDividends:"1500.01"},{foreignTaxPaid:"1"},{capitalGainDistributions:"1"}]){
+  state.sectionData["income-investments"]!.dividendEntries=[{...entry,...patch}];
+  expect(()=>confirmGuidedFederalOrdinaryPaperDraft(state,draft)).toThrow();
+ }
+});
+
+it("requires the unsold common stock lot to support the entire 2026 qualified amount", () => {
+  const {state, draft, entry}=fixture(2026);
+  for (const change of [{positionEnded:true},{sourceFactsConfirmed:false},{heldThrough:"2026-03-03"}]) {
+    state.sectionData["income-investments"]!.dividendEntries=[{...entry,directQualifiedDividendFacts2026:{...entry.directQualifiedDividendFacts2026,...change}}];
+    expect(()=>confirmGuidedFederalOrdinaryPaperDraft(state,draft)).toThrow();
+  }
+});

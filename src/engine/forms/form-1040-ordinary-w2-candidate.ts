@@ -7,8 +7,10 @@ import { FEDERAL_2026_CONSTANTS, FEDERAL_2026_INDEXED } from "@/models/federal-2
 import { DependentSchema, EducatorExpenseSourceSchema, StandardDeductionFactsSchema, TaxpayerSchema, TaxYearInputSchema, W2Schema } from "@/models/inputs.js";
 import { DomesticScheduleBAnswersSchema, OrdinaryBankInterestSchema, requiresOrdinaryBankScheduleB } from "@/models/ordinary-bank-interest.js";
 import { isActualDate } from "@/utils/civil-date.js";
+import { OrdinaryQualifiedDividendSchema } from "@/models/ordinary-qualified-dividend.js";
+import { resolveDirectQualifiedDividend } from "../qualified-dividend-source.js";
 import { d, roundDollar, sumStrings, zeroFloor } from "@/utils/decimal.js";
-import { calculateRegularIncomeTax, regularIncomeTaxSource, type RegularIncomeTaxSource } from "@/utils/tax-math.js";
+import { calculateCapitalGainsTax, calculateRegularIncomeTax, regularIncomeTaxSource, type RegularIncomeTaxSource } from "@/utils/tax-math.js";
 import { calculateEducatorExpensesDeduction } from "./educator-expenses.js";
 import { calculateForm1099G } from "./form-1099-g.js";
 import { Form1099GSchema } from "@/models/inputs.js";
@@ -134,6 +136,12 @@ const educatorWorkpaperSchema = workpaperSchema.omit({ onlyOrdinaryWagesAndWithh
   originalEducatorExpense: z.strictObject({ sourceReference: reference, taxpayerSsn: ssn, record: educatorExpenseSchema }),
 });
 
+const dividendSources = sourcesSchema.extend({ dividend: OrdinaryQualifiedDividendSchema });
+const dividendOriginals = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdingConfirmed:true}).extend({
+  onlyDomesticDividendsAndWagesConfirmed:z.literal(true), holdingPeriodAndNoRelatedPaymentsConfirmed:z.literal(true),
+  originalDividend:z.strictObject({sourceReference:reference, taxpayerSsn:ssn, record:OrdinaryQualifiedDividendSchema}),
+});
+
 const bankSourcesSchema = sourcesSchema.extend({bankInterest: OrdinaryBankInterestSchema, scheduleBPartThree: DomesticScheduleBAnswersSchema.optional()});
 const bankWorkpaperSchema = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdingConfirmed: true}).extend({
   onlyWagesAndDomesticBankInterestConfirmed: z.literal(true),
@@ -167,7 +175,7 @@ export type OrdinaryW2Form1040Workpaper = z.input<typeof ordinaryWageWorkpaper>;
 export type OrdinaryW2EducatorForm1040Sources = z.input<typeof educatorSourcesSchema>;
 export type OrdinaryW2EducatorForm1040Workpaper = z.input<typeof educatorWorkpaperSchema>;
 type OrdinaryW2Form1040Line =
-  | "1a" | "1z" | "2b" | "8" | "9" | "10" | "11a" | "11b" | "12e" | "14" | "15" | "16" | "17" | "18" | "19" | "20" | "21" | "22" | "23"
+  | "1a" | "1z" | "2b" | "3a" | "3b" | "8" | "9" | "10" | "11a" | "11b" | "12e" | "14" | "15" | "16" | "17" | "18" | "19" | "20" | "21" | "22" | "23"
   | "24" | "24a" | "24b" | "24c" | "25a" | "25b" | "25c" | "25d" | "26" | "27a" | "28" | "29" | "30" | "31"
   | "32" | "32a" | "32b" | "32c" | "33" | "34" | "35a" | "37";
 export interface OrdinaryW2Form1040Result {
@@ -218,6 +226,23 @@ export function digestOrdinaryW2Form1040Sources(rawSources: unknown): string {
 /** Bind both the W-2 and educator evidence before preparing the paired calculation. */
 export function digestOrdinaryW2EducatorForm1040Sources(rawSources: unknown): string {
   return sourceDigest(readEducatorSources(rawSources));
+}
+
+export function digestQualifiedDividendSources(raw: unknown) {
+  return sourceDigest(dividendSources.parse(raw));
+}
+
+export function calculateOrdinaryW2WithQualifiedDividends(raw: unknown, original: unknown, observedThrough: string) {
+  const sources = dividendSources.parse(raw), workpaper = dividendOriginals.parse(original);
+  const row = sources.dividend, proof = workpaper.originalDividend;
+  if (row.taxYear !== workpaper.taxYear || proof.sourceReference !== row.originalStatementReference ||
+      proof.sourceReference === workpaper.originalW2.sourceReference || proof.taxpayerSsn !== sources.taxpayer.primary.ssn.replaceAll("-", "") ||
+      JSON.stringify(proof.record) !== JSON.stringify(row)) throw new Error("Reconcile the original dividend statement with the taxpayer and year.");
+  const qualified = resolveDirectQualifiedDividend(row,{taxYear:row.taxYear, filingStatus:"single",spousePresent:false,asOfDate:observedThrough}).amount;
+  if (!qualified.eq(row.qualifiedDividends) || roundDollar(qualified).isZero()) throw new Error("Check the original qualified dividend and lot records.");
+  const result = projectOrdinaryW2(sources, workpaper, observedThrough, {dividend:{ordinary:d(row.ordinaryDividends),qualified}});
+  if (!result.dividendWorksheet?.length) throw new Error("Check the ordinary dividend tax worksheet.");
+  return {...result, dividendWorksheet:result.dividendWorksheet};
 }
 
 export function digestBankInterestForm1040Sources(rawSources: unknown): string {
@@ -515,8 +540,9 @@ function projectOrdinaryW2(
   originals: Pick<z.output<typeof workpaperSchema>, "taxYear" | "canonicalInputSha256" | "fullRefundRequested"> &
     (Pick<z.output<typeof workpaperSchema>, "originalW2"> | Pick<z.output<typeof jointWageWorkpaper>, "originalW2s">),
   observedThrough: string,
-  { educator, bankInterest, childlessEic = false, traditionalDeferral = false, joint = false, headOfHousehold = false, government }: {
+  { educator, bankInterest, dividend, childlessEic = false, traditionalDeferral = false, joint = false, headOfHousehold = false, government }: {
     educator?: { source: z.output<typeof educatorExpenseSchema>; original: z.output<typeof educatorWorkpaperSchema>["originalEducatorExpense"] };
+    dividend?: {ordinary:ReturnType<typeof d>; qualified:ReturnType<typeof d>};
     bankInterest?: ReturnType<typeof d>;
     childlessEic?: boolean;
     traditionalDeferral?: boolean;
@@ -524,7 +550,7 @@ function projectOrdinaryW2(
     headOfHousehold?: boolean;
     government?: Pick<ReturnType<typeof calculateForm1099G>, "taxableUnemployment" | "federalWithheld">;
   } = {},
-): OrdinaryW2Form1040Result & { lines: { readonly "10": string } } {
+): OrdinaryW2Form1040Result & { lines: { readonly "10": string }; dividendWorksheet?: ReturnType<typeof calculateCapitalGainsTax>["lines"] } {
   const { taxpayer, standardDeductionFacts } = sources;
   const w2s = "w2s" in sources ? sources.w2s : [sources.w2];
   const statements = "originalW2s" in originals ? originals.originalW2s : [originals.originalW2];
@@ -572,7 +598,7 @@ function projectOrdinaryW2(
   const childlessEicEnd = joint
     ? taxYear === 2025 ? d("26214") : FEDERAL_2026_INDEXED.eitc.completedPhaseOutMFJ[0]
     : taxYear === 2025 ? d("19104") : FEDERAL_2026_INDEXED.eitc.completedPhaseOutSingleHoH[0];
-  if ((!childlessEic && wages.lt(childlessEicEnd)) || wages.plus(bankInterest ?? 0).plus(government?.taxableUnemployment ?? 0).gt(constants.amt.exemption[taxpayer.filingStatus]) || withholding.gt(wages) ||
+  if ((!childlessEic && wages.lt(childlessEicEnd)) || wages.plus(bankInterest ?? 0).plus(dividend?.ordinary ?? 0).plus(government?.taxableUnemployment ?? 0).gt(constants.amt.exemption[taxpayer.filingStatus]) || withholding.gt(wages) ||
       medicareWages.gt(constants.additionalMedicareTax.threshold[taxpayer.filingStatus])) {
     throw new Error("Form 1040 sources are outside the bounded ordinary wage range.");
   }
@@ -613,10 +639,11 @@ function projectOrdinaryW2(
   const reportedWages = roundDollar(wages);
   const reportedInterest = roundDollar(bankInterest ?? d(0));
   const benefits = roundDollar(government?.taxableUnemployment ?? d(0));
-  const totalIncome = reportedWages.plus(reportedInterest).plus(benefits);
+  const totalIncome = reportedWages.plus(reportedInterest).plus(benefits).plus(roundDollar(d(dividend?.ordinary)));
   const agi = totalIncome.minus(adjustment);
   const taxable = zeroFloor(agi.minus(standard.standardDeduction));
-  const tax = roundDollar(calculateRegularIncomeTax(taxable, taxpayer.filingStatus, constants));
+  const capital = dividend && calculateCapitalGainsTax(taxable, dividend.qualified, d(0), taxpayer.filingStatus, constants);
+  const tax = roundDollar(capital?.tax ?? calculateRegularIncomeTax(taxable, taxpayer.filingStatus, constants));
   const payrollPaid = roundDollar(withholding);
   const benefitsPaid = roundDollar(government?.federalWithheld ?? d(0));
   const payments = payrollPaid.plus(benefitsPaid);
@@ -629,8 +656,10 @@ function projectOrdinaryW2(
   return {
     taxYear,
     authority: { annualInstructions: taxYear === 2025 ? "final" : "awaiting-final", taxTable: regularIncomeTaxSource(constants) },
+    ...(capital ? {dividendWorksheet:capital.lines} : {}),
     lines: {
       "1a": income, "1z": income, ...(educator || government ? { "8": benefits.toFixed() } : {}),
+      ...(dividend ? { "3a": roundDollar(dividend.qualified).toFixed(), "3b": roundDollar(dividend.ordinary).toFixed() } : {}),
       ...(bankInterest ? { "2b": reportedInterest.toFixed() } : {}), "9": totalIncome.toFixed(),
       "10": adjustment.toFixed(), "11a": agi.toFixed(), "11b": agi.toFixed(),
       "12e": deduction, "14": deduction, "15": taxable.toFixed(), "16": assessed, "17": "0", "18": assessed,
