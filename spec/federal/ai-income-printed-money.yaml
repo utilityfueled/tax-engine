@@ -1,0 +1,11 @@
+form: "AI income proposal amounts"
+taxYears: [2025, 2026]
+scope: "Application source grounding and unconfirmed income proposals"
+lines:
+  - line: "source money"
+    formula: >-
+      Read an unconfirmed income fact with a verbatim source quotation. Accept correctly grouped US
+      dollar amounts, convert only the grouping separators in the proposed value, and preserve the
+      signed decimal, cents, unknowns and explicit zeros. Retain existing source, box and quote checks.
+      Reject malformed grouping or conflicting values. Keep the provider's original observation for review.
+    testRef: "tests/engine/ai-application-bindings.test.ts::normalizes correctly grouped income without changing quoted or provider evidence"
