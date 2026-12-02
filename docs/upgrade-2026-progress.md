@@ -97,6 +97,19 @@ original and their 2025 Form 1040 showed $75 due. Both taxpayers reopened
 their saved returns and downloaded the original W-2. See `c65026289` and
 `a1351715f`.
 
+A claimable student earning $4,000 printed a $300 withholding refund even
+when the parent had yet to file. On packaged ARM64, the student, single
+parent, Roth contributor, worker with employer health coverage and mixed
+401(k) saver completed both years. The run verified 62 downloads on
+`a94f23716`, including every applicable schedule and the original W-2.
+
+A worker with $1,200 of student loan interest and $200 of excluded employer
+assistance printed a $1,000 adjustment and a $45 refund for 2025 ($97 for
+provisional 2026). Another worker with $2,000.49 in ordinary dividends,
+including $600 qualified, reopened Schedule B, Form 1040 and the dividends
+worksheet. The 2025 form showed $243 due, and the provisional 2026 form
+showed $191 due. See `80bd81232` and `db86fa7f0`.
+
 [Claude’s overnight assignment](upgrade-2026-claude-overnight.md) covers the remaining PA and Ohio returns, including local taxes, school districts and cross-state households. Codex owns the first full-year wage controls, federal returns and shared release work, and will review and merge Claude’s completed [PR #14](https://github.com/utilityfueled/tax-engine/pull/14).
 
 To resume, read the active checklist and the small checkpoint selection below.
@@ -110,7 +123,7 @@ jq '{source: .resume.latestScopedApplicationCommit, release: .resume.currentLoca
 
 | Package | Remaining release evidence |
 | --- | --- |
-| Baseline and advisories | On `8f178b398`, unit and coverage each passed 32,553 tests with 96 skips. Branch coverage was 89.18%. Both registry audits reported zero findings (550 full and 457 production dependencies). Final public Linux x86-64 CI and runtime advisory dispositions remain open. |
+| Baseline and advisories | On `020dcb4c1`, Mac unit and coverage each passed 32,763 tests with 96 expected skips. Branch coverage was 88.94%. Both package audits had zero findings, both PostgreSQL ledgers passed 44 cases, and all 664 Chromium cases reconciled. GitHub-hosted Linux jobs were queued with no runner assigned. |
 | Taxpayer facts and federal law | The guided 2026 qualifying surviving spouse path validates listed-child residence, a listed child still missing at year end or returned during the year, a documented live birth and death without an SSN, and unlisted-child exceptions alone or together. Adoption followed by death and a death determination after kidnapping require authoritative resolution. Final Schedule H instructions match the draft used to build the private candidate. The paired Form 8815 and Schedule B also have private review candidates. Obtain qualified independent review and final form qualification, including the Schedule 2 transfer, the no-SSN dependent attachment and the Form 172/§1202 case. See the [human tax review packet](upgrade-2026-human-tax-review-packet.md). |
 | Pennsylvania, Ohio and exports | Both states are selected for full-year, part-year and nonresident returns. Qualify the final revisions, blank hashes, mappings and transfers before enabling each filing output. |
 | AI routing and evaluation | The five-model development comparison reached 48 dispatches after Google funding. Four profiles returned 42 answers in total, at $0.06645250 in metered cost including probes. The high-effort Google probe and one later baseline request returned HTTP errors. The 160 development and 80 held-out cases still require independent decisions. |
