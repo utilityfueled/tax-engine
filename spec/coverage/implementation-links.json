@@ -3,6 +3,24 @@
   "purpose": "Explicit implementation traceability; not legal review, scenario qualification, filing readiness or e-file support.",
   "entries": [
     {
+      "key": "federal/ordinary-head-household-daycare",
+      "enginePath": "src/engine/forms/ordinary-daycare.ts",
+      "packetPath": "src/pdf/ordinary-family-daycare.ts",
+      "testRefs": [
+        "tests/engine/forms/ordinary-head-household-daycare.test.ts::matches the daycare originals to the qualifying child and limits the care credit"
+      ],
+      "note": "Matches the child, provider, work-related care and paid expenses to Form 2441, then transfers the limited credit through Schedule 3."
+    },
+    {
+      "key": "federal/ordinary-w2-traditional-ira",
+      "enginePath": "src/engine/forms/ordinary-employer-pension.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-w2-traditional-ira.test.ts::places a single fully taxable traditional IRA on its actual 1040 row"
+      ],
+      "note": "Matches one fully taxable traditional IRA distribution and withholding with the original Form 1099-R and the correct Form 1040 retirement lines."
+    },
+    {
       "key": "federal/ordinary-w2-employer-hsa",
       "enginePath": "src/engine/forms/ordinary-employer-hsa.ts",
       "packetPath": "src/pdf/ordinary-employer-hsa-paper.ts",

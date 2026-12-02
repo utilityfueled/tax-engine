@@ -13098,6 +13098,27 @@
       ]
     },
     {
+      "key": "federal/ordinary-daycare",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": null,
+      "specPath": null,
+      "enginePath": "src/engine/forms/ordinary-daycare.ts",
+      "packetPath": null,
+      "specExists": false,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": false,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing spec coverage",
+        "Missing packet generation or inclusion rule",
+        "Missing complete spec-linked regression coverage",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/ordinary-dependent-student",
       "jurisdiction": "federal",
       "taxYear": null,
@@ -13157,6 +13178,28 @@
         "Missing spec coverage",
         "Missing packet generation or inclusion rule",
         "Missing complete spec-linked regression coverage",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-head-household-daycare",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": "https://www.irs.gov/instructions/i2441",
+      "specPath": "spec/federal/ordinary-head-household-daycare.yaml",
+      "enginePath": "src/engine/forms/ordinary-daycare.ts",
+      "packetPath": "src/pdf/ordinary-family-daycare.ts",
+      "implementationTestRefs": [
+        "tests/engine/forms/ordinary-head-household-daycare.test.ts::matches the daycare originals to the qualifying child and limits the care credit"
+      ],
+      "implementationNote": "Matches the child, provider, work-related care and paid expenses to Form 2441, then transfers the limited credit through Schedule 3.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
         "Missing e-file and business-rule validation coverage"
       ]
     },
@@ -13735,6 +13778,28 @@
         "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::retains box 1 wages for a confirmed traditional 401(k) deferral"
       ],
       "implementationNote": "Single traditional non-SIMPLE plan with a zero income-based Saver’s Credit rate.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-w2-traditional-ira",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": "https://www.irs.gov/instructions/i1040gi",
+      "specPath": "spec/federal/ordinary-w2-traditional-ira.yaml",
+      "enginePath": "src/engine/forms/ordinary-employer-pension.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-w2-traditional-ira.test.ts::places a single fully taxable traditional IRA on its actual 1040 row"
+      ],
+      "implementationNote": "Matches one fully taxable traditional IRA distribution and withholding with the original Form 1099-R and the correct Form 1040 retirement lines.",
       "specExists": true,
       "engineExists": true,
       "packetGenerationExists": true,
