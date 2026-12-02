@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { AI_TASKS, type AiTask } from "./ai-task-registry";
-import { AI_APPLICATION_BINDING_VERSION, AI_APPLICATION_INSTRUCTIONS, applicationSchemaForTask,
+import { applicationInstructionsForTask } from "./ai-interview-instructions";
+import { AI_APPLICATION_BINDING_VERSION, applicationSchemaForTask,
   normalizeApplicationTaskOutput, parseApplicationTaskOutput, validateApplicationTaxContext, validateWorkspaceNumericClaims,
   type ApplicationGroundingContext } from "./ai-application-bindings";
 import type { ProviderEvalFixture } from "./provider-eval-fixtures";
@@ -55,7 +56,7 @@ export function evaluationRequestContent(fixture: ProviderEvalFixture) {
   if (prepared.kind !== "provider") throw new Error(`Evaluation preflight: ${prepared.reason}.`);
   const policy = AI_TASKS[fixture.task];
   return { task: fixture.task, promptVersion: policy.promptVersion, schemaVersion: policy.schemaVersion,
-    instruction: AI_APPLICATION_INSTRUCTIONS, context: prepared.context,
+    instruction: applicationInstructionsForTask(fixture.task), context: prepared.context,
     requestedAuditIds: providerEvalRequestedAuditIds(fixture) };
 }
 export function validateProviderEvalOutput(fixture: ProviderEvalFixture, payload: unknown) {

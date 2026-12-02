@@ -31,6 +31,34 @@ beforeEach(() => { vi.clearAllMocks(); vi.mocked(hasCachedWorkspaceDocumentFile)
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); });
 
 describe("W-2 source entry interactions", () => {
+  it("asks what the original shows and preserves empty, zero and nonzero entries", async () => {
+    let latest: (typeof emptyW2Entry)[] = [{ ...emptyW2Entry, federalWithheld: "", box10DependentCareBenefits: "" }];
+    const workspace = createWorkspaceRecord("uncertain-payroll");
+    function Harness() {
+      const [entries, setEntries] = useState(latest);
+      return <SectionW2Income taxYear={2025} entries={entries} workspace={workspace} onEntriesChange={next => {
+        latest = next;
+        setEntries(next);
+      }} />;
+    }
+    await act(async () => root.render(<Harness />));
+    for (const [label, box] of [["Box 2 — Federal income tax withheld", "Box 2"], ["Box 10 — Dependent-care benefits", "Box 10"]]) {
+      const field = control(label) as HTMLInputElement;
+      expect(field.value).toBe("");
+      expect(field.placeholder).not.toBe("0.00");
+      const hint = document.getElementById(field.getAttribute("aria-describedby")!)!.textContent;
+      expect(hint).toContain("What does " + box + " on your original W-2 show?");
+      expect(hint).toMatch(/printed zero/i);
+      expect(hint).toMatch(/blank or unreadable/i);
+      await change(label, "0.00");
+      expect(field.value).toBe("0.00");
+      await change(label, "283.17");
+      expect(field.value).toBe("283.17");
+      await change(label, "");
+      expect(field.value).toBe("");
+    }
+  });
+
   it("checks retained W-2 years in the visible original year field without taking the upload year", async () => {
     let latest: typeof completeW2Entry[] = [{ ...completeW2Entry, wages: "55000.05", requiresSourceYearConfirmation: true }];
     const workspace = workspaceWithSource();
