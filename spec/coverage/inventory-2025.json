@@ -13182,6 +13182,28 @@
       ]
     },
     {
+      "key": "federal/ordinary-w2-cash-gift",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": "IRC 170(p); IRS Publication 6196 (October 2026), Publication 526 (2025), Form 1040 (2025 and 2026).",
+      "specPath": "spec/federal/ordinary-w2-cash-gift.yaml",
+      "enginePath": "src/engine/forms/ordinary-w2-cash-gift.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-w2-cash-gift.test.ts::prints a confirmed cash gift under the applicable annual standard deduction rules"
+      ],
+      "implementationNote": "Validates a qualifying cash gift and transfers the 2026 nonitemizer deduction to Form 1040 line 12f.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/ordinary-w2-childless-eic",
       "jurisdiction": "federal",
       "taxYear": 2026,
