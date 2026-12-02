@@ -1,5 +1,6 @@
 "use client";
 
+import { hasGuidedSideBusinessPaperFacts, prepareGuidedFederalSideBusinessReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { useEffect, useState } from "react";
 import { calculateGuidedJointReturn, hasHouseholdWagePaperFacts, prepareGuidedJointWageReturn } from "@/lib/guided-joint-wage-paper";
 import { hasTwoEmployerPaperFacts, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
@@ -26,7 +27,7 @@ interface Props {
   cacheWorkspaceId: string | null;
 }
 
-async function loadAnnualBlank(year: number, form: "f1040s1a" | "f1040s3a-draft" | "f1040" | "f1040s1" | "f1040sb" | "f1040s3" | "f1040s8" | "f1040sei" | "f8880") {
+async function loadAnnualBlank(year: number, form: "f1040sc" | "f1040sse" | "f1040s2" | "f8995" | "f8995-draft" | "f1040s1a" | "f1040s3a-draft" | "f1040" | "f1040s1" | "f1040sb" | "f1040s3" | "f1040s8" | "f1040sei" | "f8880") {
   const response = await fetch(`/api/workspace/paper-rehearsal-blank?year=${year}&form=${form}`, { cache: "no-store" });
   if (!response.ok) throw new Error("The private rehearsal blank is unavailable.");
   return new Uint8Array(await response.arrayBuffer());
@@ -45,11 +46,12 @@ function Download({ bytes, name, label }: { bytes: Uint8Array; name: string; lab
 export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: Props) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [copy, setCopy] = useState<(Props & { form1040: Uint8Array; dividendWorksheet?: Uint8Array; schedule1A?: Uint8Array; schedule3A?: Uint8Array; schedule1?: Uint8Array; scheduleB?: Uint8Array; schedule3?: Uint8Array; form8880?: Uint8Array; creditLimitWorksheet?: Uint8Array; schedule8812?: Uint8Array; scheduleEic?: Uint8Array; employeeCopyB?: Uint8Array; employeeCopyBs?: readonly (Uint8Array | undefined)[] }) | null>(null);
+  const [copy, setCopy] = useState<(Props & { form1040: Uint8Array; dividendWorksheet?: Uint8Array; schedule1A?: Uint8Array; schedule3A?: Uint8Array; schedule1?: Uint8Array; scheduleC?:Uint8Array; scheduleSE?:Uint8Array; schedule2?:Uint8Array; form8995?:Uint8Array; scheduleB?: Uint8Array; schedule3?: Uint8Array; form8880?: Uint8Array; creditLimitWorksheet?: Uint8Array; schedule8812?: Uint8Array; scheduleEic?: Uint8Array; employeeCopyB?: Uint8Array; employeeCopyBs?: readonly (Uint8Array | undefined)[] }) | null>(null);
   const senior = hasGuidedSeniorPaperFacts(state);
   const overtime = hasGuidedOvertimePaperFacts(state);
   const childlessEic = hasGuidedChildlessEicPaperFacts(state);
   const saver = hasGuidedSaverCreditPaperFacts(state);
+  const business = hasGuidedSideBusinessPaperFacts(state);
   const loan = hasGuidedStudentLoanPaperFacts(state);
   const teacher = hasGuidedEducatorPaperFacts(state);
   const dividend = hasGuidedQualifiedDividendPaperFacts(state);
@@ -57,7 +59,7 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
   const government = hasGuidedUnemploymentPaperFacts(state);
   const joint = hasHouseholdWagePaperFacts(state);
   const two = joint ? prepareGuidedJointWageReturn(state) : hasTwoEmployerPaperFacts(state) ? prepareGuidedTwoEmployerPaperReturn(state) : null;
-  const one = senior ? prepareGuidedFederalSeniorReturn(state) : overtime ? prepareGuidedFederalOvertimeReturn(state) : childlessEic ? prepareGuidedFederalChildlessEicReturn(state) : saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : dividend ? prepareGuidedFederalQualifiedDividendReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : loan ? prepareGuidedFederalStudentLoanReturn(state) : teacher ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
+  const one = senior ? prepareGuidedFederalSeniorReturn(state) : overtime ? prepareGuidedFederalOvertimeReturn(state) : childlessEic ? prepareGuidedFederalChildlessEicReturn(state) : saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : dividend ? prepareGuidedFederalQualifiedDividendReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : business ? prepareGuidedFederalSideBusinessReturn(state) : loan ? prepareGuidedFederalStudentLoanReturn(state) : teacher ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
   const confirmed = two ?? one;
   if (!confirmed || (two ? !workspaceMatchesTwoW2Originals(workspace, two.paper) : !one || !workspaceMatchesOrdinaryW2Original(workspace, one.paper))) return null;
   const year = confirmed.paper.taxYear;
@@ -132,6 +134,13 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
         const scheduleBTemplate = bankSources?.sources.scheduleBPartThree ? await loadAnnualBlank(year, "f1040sb") : undefined;
         const packet = await prepareSavedBankInterestPaperPacket({ ...input, scheduleBTemplate, refundElection, cacheWorkspaceId });
         setCopy({ state, workspace, cacheWorkspaceId, ...packet });
+      } else if (business) {
+        const {prepareSavedOrdinarySideBusinessPacket}=await import("@/lib/saved-ordinary-side-business-paper");
+        const [scheduleC,scheduleSE,schedule1,schedule2,form8995] = await Promise.all([
+          loadAnnualBlank(year,"f1040sc"),loadAnnualBlank(year,"f1040sse"),loadAnnualBlank(year,"f1040s1"),loadAnnualBlank(year,"f1040s2"),
+          loadAnnualBlank(year,year===2025?"f8995":"f8995-draft")]);
+        const packet=await prepareSavedOrdinarySideBusinessPacket({...input,businessTemplates:{scheduleC,scheduleSE,schedule1,schedule2,form8995},cacheWorkspaceId,refundElection});
+        setCopy({state,workspace,cacheWorkspaceId,...packet});
       } else if (loan) {
         const {prepareSavedOrdinaryStudentLoanPaperPacket} = await import("@/lib/saved-ordinary-student-loan-paper-packet");
         const schedule1Template = await loadAnnualBlank(year, "f1040s1");
@@ -172,6 +181,10 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
       {current.schedule1A && <li><Download bytes={current.schedule1A} name={`schedule-1a-${year}.pdf`} label="Download Schedule 1-A" /></li>}
       {current.schedule3A && <li><Download bytes={current.schedule3A} name={`schedule-3a-draft-${year}.pdf`} label="Download draft Schedule 3-A" /></li>}
       {current.schedule3 && <li><Download bytes={current.schedule3} name={`schedule-3-${year}.pdf`} label="Download Schedule 3" /></li>}
+      {current.schedule2 && <li><Download bytes={current.schedule2} name={`schedule-2-${year}.pdf`} label="Download Schedule 2" /></li>}
+      {current.scheduleC && <li><Download bytes={current.scheduleC} name={`schedule-c-${year}.pdf`} label="Download Schedule C" /></li>}
+      {current.scheduleSE && <li><Download bytes={current.scheduleSE} name={`schedule-se-${year}.pdf`} label="Download Schedule SE" /></li>}
+      {current.form8995 && <li><Download bytes={current.form8995} name={`form-8995-${year}.pdf`} label={year===2025?"Download Form 8995":"Download draft Form 8995"} /></li>}
       {current.form8880 && <li><Download bytes={current.form8880} name={`form-8880-${year}.pdf`} label="Download Form 8880" /></li>}
       {current.creditLimitWorksheet && <li><Download bytes={current.creditLimitWorksheet} name={`credit-limit-worksheet-${year}.pdf`} label="Download credit limit worksheet for your records" /></li>}
       {current.scheduleEic && <li><Download bytes={current.scheduleEic} name={`schedule-eic-${year}.pdf`} label="Download Schedule EIC" /></li>}

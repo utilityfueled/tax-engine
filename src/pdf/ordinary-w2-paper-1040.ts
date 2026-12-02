@@ -1,3 +1,6 @@
+import { renderOrdinarySideBusinessAttachments, type SideBusinessTemplates } from "./ordinary-side-business-attachments.js";
+import { calculateOrdinaryW2WithSideBusiness } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { SideBusinessRecords } from "@/engine/forms/ordinary-w2-side-business.js";
 /** Private, complete-data paper packet. Spec: spec/federal/ordinary-w2-paper-1040.yaml. */
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
@@ -62,12 +65,12 @@ const normalized = (value: string) => value.normalize("NFKC").trim().replace(/\s
 const pg = (number: 1 | 2, field: string) => `topmostSubform[0].Page${number}[0].${field}`;
 const annualCells = {
   2025: {
-    "11b": "f2_01", "12e": "f2_02", "13b": "f2_04", "14": "f2_05", "15": "f2_06", "16": "f2_08", "18": "f2_10",
+    "11b": "f2_01", "12e": "f2_02", "13a": "f2_03", "13b": "f2_04", "14": "f2_05", "15": "f2_06", "16": "f2_08", "18": "f2_10",
     "19": "f2_11", "20": "f2_12", "21": "f2_13", "22": "f2_14", "24": "f2_16", "25a": "f2_17", "25d": "f2_20",
     "32": "f2_28", "33": "f2_29", "34": "f2_30", "35a": "f2_31", "37": "f2_35",
   },
   2026: {
-    "11b": "f2_01", "12e": "f2_02", "13a": "f2_03", "14": "f2_06", "15": "f2_07", "16": "f2_09", "18": "f2_11",
+    "11b": "f2_01", "12e": "f2_02", "13a": "f2_03", "13b": "f2_04", "14": "f2_06", "15": "f2_07", "16": "f2_09", "18": "f2_11",
     "19": "f2_12", "20": "f2_13", "21": "f2_14", "22": "f2_15", "24a": "f2_17", "24c": "f2_19", "25a": "Line25_ReadOrder[0].f2_20",
     "25d": "f2_23", "32a": "Line31-32_ReadOrder[0].f2_31", "32c": "f2_33", "33": "f2_34", "34": "f2_35", "35a": "f2_36", "37": "f2_40",
   },
@@ -157,6 +160,7 @@ async function renderPaperForm({ paper, name, template, jointSpouse }: ReturnTyp
   form.getCheckBox(pg(1, "c1_10[1]")).check(); // Digital assets: No.
   if (paper.taxYear === 2026) form.getCheckBox(pg(1, "c1_11[0]")).check(); // Taxpayer work authorization: Yes.
   if (result.primaryClaimedAsDependent) form.getCheckBox(pg(2, "c2_1[0]")).check();
+  if (result.lines["23"] && result.lines["23"] !== "0") write(pg(2,paper.taxYear === 2025 ? "f2_15[0]" : "f2_16[0]"),result.lines["23"]!);
   if (primaryAgeBox) form.getCheckBox(pg(2, "c2_5[0]")).check();
   if (paper.usMainHomeMoreThanHalfYear && (!jointSpouse || jointSpouse.usMainHomeMoreThanHalfYear)) form.getCheckBox(pg(1, "c1_5[0]")).check();
   if (paper.presidentialElectionFund) form.getCheckBox(pg(1, "c1_6[0]")).check();
@@ -407,6 +411,17 @@ export async function prepareOrdinaryW2SaverCreditPaperPacket(input: WagePaperFo
     originalAttachment(paper.originalW2, input.copyB),
   ]);
   return { ...return1040, ...attachments, employeeCopyB, copyBDelivery: paper.originalW2.copyBDelivery };
+}
+
+export async function prepareOrdinarySideBusinessPacket(input: WagePaperFormInput & {businessTemplates:SideBusinessTemplates;copyB?:Uint8Array}) {
+  const paper = z.union([uploadedCopyB,separateCopyB]).parse(input.paper);
+  const checked = checkPaperForm(input,paper);
+  const result = calculateOrdinaryW2WithSideBusiness(input.sources,input.workpaper,input.observedThrough);
+  const {sideBusiness:{business}} = z.object({sideBusiness:SideBusinessRecords}).parse(input.sources);
+  const [fed,attachments,employeeCopyB] = await Promise.all([renderPaperForm(checked,result.form1040,input.refundElection),
+    renderOrdinarySideBusinessAttachments(paper.taxYear,input.businessTemplates,[checked.name,paper.lastName].join(" "),paper.ssn,
+      business.principalBusinessActivity,business.businessCode,result),originalAttachment(paper.originalW2,input.copyB)]);
+  return {...fed,...attachments,employeeCopyB,copyBDelivery:paper.originalW2.copyBDelivery};
 }
 
 export function prepareOrdinaryStudentLoanPaperPacket(input: Schedule1PaperInput) {

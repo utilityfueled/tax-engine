@@ -1,0 +1,59 @@
+import {readFile} from "node:fs/promises";
+import {PDFDocument} from "pdf-lib";
+import {ensureWorkspace} from "@/lib/workspace-storage";
+import {calculateOrdinaryW2WithSideBusiness} from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import {prepareSavedOrdinarySideBusinessPacket} from "@/lib/saved-ordinary-side-business-paper";
+// Spec: spec/federal/ordinary-w2-side-business.yaml
+import { expect, it } from "vitest";
+import { emptyNecEntry, emptyScheduleCExpenses, parseGuidedFlowState, type SelfEmploymentSectionData } from "@/lib/guided-interview-flow";
+import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
+import { confirmGuidedFederalOrdinaryPaperDraft, prepareGuidedFederalSideBusinessReturn, prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
+import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
+
+function interview(year: 2025 | 2026) {
+  const state = ordinaryW2Interview(year);
+  state.segmentation.incomeTypes.push("self-employment");
+  state.sectionData["income-w2"]!.entries[0].federalWithheld = "3000";
+  state.sectionData["income-self-employment"] = {
+    necEntries: [{ ...emptyNecEntry, sourceTaxYear: String(year), payerName: "Example design client", payerTin: "98-7623100",
+      accountHolder: "primary", nonemployeeCompensation: "6000", federalWithheld: "0", stateTaxReporting: "none",
+      ...(year === 2026 ? {cashTips:"0", qualifiedOvertimeCompensation:"0", treasuryTippedOccupationCodes:[]} : {}) }],
+    manualGrossReceipts: "0", expenses: { ...Object.fromEntries(Object.keys(emptyScheduleCExpenses).map(k=>[k,"0"])), supplies:"1000" },
+    businessFacts: {accountHolder:"primary", activityDescription:"Graphic design", businessCode:"541430", accountingMethod:"cash", singleBusinessConfirmed:true,
+      incomeReconciled:true, expensesReconciled:true, returnsAndAllowances:"0", costOfGoodsSold:"0", otherIncome:"0", contractLabor:"0", depreciation:"0",
+      legalAndProfessional:"0", w2WagesPaid:"0", ubiaQualifiedProperty:"0", isSST:false, allInvestmentAtRisk:true, priorYearUnallowedLoss:"0", additionalWorksheetRequired:false},
+    qbiMateriallyParticipated:true,
+  } as SelfEmploymentSectionData;
+  return state;
+}
+function entered(year:2025|2026) {
+  const state = interview(year);
+  expect(buildTaxInputFromGuidedData(state)?.scheduleC?.grossReceipts).toBe("6000");
+  const draft = {...ordinaryW2PaperFacts(year), ordinaryReturnConfirmed:null, sideBusiness: {
+    necReference:"Original design client 1099-NEC",recipientSsn:"111-22-3333",ledgerReference:"Business receipts and expense ledger",
+    supplyDate:year+"-02-12",suppliesReference:"Paper and ink receipt",suppliesPaid:"1000",receiptsReconciled:true,otherItemsExcluded:true,
+    businessAtHomeAddress:true,existingBusiness:true,no1099Payments:true,noTradeNameOrEin:true,qualifiedDomesticBusiness:true}};
+  state.federalOrdinaryPaperDraft=confirmGuidedFederalOrdinaryPaperDraft(state,draft);
+  return parseGuidedFlowState(JSON.stringify(state))!;
+}
+it.each([2025,2026] as const)("prepares a saved, source-confirmed side business for %s",async year=>{
+  const state=entered(year);
+  expect(prepareGuidedFederalOrdinaryPaperReturn(state)).toBeNull();
+  const candidate=prepareGuidedFederalSideBusinessReturn(state)!;
+  const workspace=ensureWorkspace({getItem:()=>null,setItem(){},removeItem(){}} as unknown as Storage,"side-"+year);
+  workspace.returnSummary.targetTaxYear=year;workspace.documents=[];
+  const blank=(name:string)=>readFile("forms/blank/"+year+"/"+name+".pdf");
+  const [template,schedule1,schedule2,scheduleC,scheduleSE,form8995]=await Promise.all(["f1040","f1040s1","f1040s2","f1040sc","f1040sse",year===2025?"f8995":"f8995-draft"].map(blank));
+  const observedThrough="2026-12-02";
+  const packet=await prepareSavedOrdinarySideBusinessPacket({state,workspace,cacheWorkspaceId:null,observedThrough,template,businessTemplates:{schedule1,schedule2,scheduleC,scheduleSE,form8995}});
+  expect(packet.lines).toMatchObject({"8":"5000","9":"40000","10":"354","11b":"39646",[year===2025?"13a":"13b"]:"929",
+    "15":year===2025?"22967":"22617","16":year===2025?"2519":"2467","23":"707","25a":"3000","37":year===2025?"226":"174"});
+  for(const bytes of [packet.form1040,packet.schedule1,packet.schedule2,packet.scheduleC,packet.scheduleSE,packet.form8995]){
+    const doc=await PDFDocument.load(bytes);expect(doc.getForm().getFields()).toHaveLength(0);
+  }
+  for(const diff of [{recipientSsn:"111223399"},{suppliesPaid:"999.99"},{supplyDate:"2027-01-02"},{ledgerReference:candidate.workpaper.sideBusiness.necReference}]) {
+    expect(()=>calculateOrdinaryW2WithSideBusiness(candidate.sources,{...candidate.workpaper,sideBusiness:{...candidate.workpaper.sideBusiness,...diff}},observedThrough)).toThrow();
+  }
+  state.sectionData["income-self-employment"]!.expenses.supplies="1001";
+  expect(prepareGuidedFederalSideBusinessReturn(state)).toBeNull();
+});

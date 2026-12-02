@@ -1,3 +1,4 @@
+import { calculateOrdinarySideBusiness, SideBusinessRecords, SideBusinessProof } from "./ordinary-w2-side-business.js";
 /** Source-bound Form 1040 workpapers for ordinary wages, bank interest and classroom expenses. */
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
@@ -182,6 +183,19 @@ export function calculateOrdinaryW2WithStudentLoan(rawSources: unknown, rawOrigi
   const adjustment = roundDollar(worksheet.deduction);
   const form1040 = projectOrdinaryW2(sources, originals, observedThrough, {studentLoan: adjustment});
   return {form1040, schedule1: {lines: {"9":"0", "10":"0", "11":"0", "21":adjustment.toFixed(), "25":"0", "26":adjustment.toFixed()}}};
+}
+
+const sideBusinessSources = sourcesSchema.extend({ sideBusiness: SideBusinessRecords });
+const sideBusinessOriginals = workpaperSchema.omit({ onlyOrdinaryWagesAndWithholdingConfirmed:true, noOtherTaxDeductionsCreditsOrPaymentsConfirmed:true })
+  .extend({ sideBusiness: SideBusinessProof });
+export function digestOrdinarySideBusinessSources(raw:unknown) {
+  return sourceDigest(sideBusinessSources.parse(raw));
+}
+export function calculateOrdinaryW2WithSideBusiness(raw:unknown, original:unknown, observedThrough:string) {
+  const sources = sideBusinessSources.parse(raw), proof = sideBusinessOriginals.parse(original);
+  const base = projectOrdinaryW2(sources,proof,observedThrough);
+  return calculateOrdinarySideBusiness(sources.taxpayer,sources.w2,sources.sideBusiness,proof.sideBusiness,
+    proof.originalW2.sourceReference,observedThrough,base,proof.fullRefundRequested);
 }
 
 const dividendSources = sourcesSchema.extend({ dividend: OrdinaryQualifiedDividendSchema, scheduleBPartThree: DomesticScheduleBAnswersSchema.optional() });
