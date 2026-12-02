@@ -20974,7 +20974,7 @@
       "key": "state/oh-guided-currency-blur",
       "jurisdiction": "state",
       "taxYear": 2025,
-      "sourceAuthority": "apps/web/src/components/guided-interview/source-currency-field.tsx",
+      "sourceAuthority": "apps/web/src/components/guided-interview/ohio-currency-field.tsx",
       "specPath": "spec/state/oh-guided-currency-blur.yaml",
       "enginePath": null,
       "packetPath": null,
