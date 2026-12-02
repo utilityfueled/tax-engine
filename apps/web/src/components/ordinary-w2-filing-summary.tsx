@@ -1,5 +1,6 @@
 "use client";
 
+import { hasTwoEmployerPaperFacts, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
 import { hasGuidedBankInterestPaperFacts } from "@/lib/guided-bank-interest-paper";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
@@ -9,12 +10,24 @@ import {
   canCollectGuidedFederalOrdinaryPaperSources,
   prepareGuidedFederalBankInterestReturn, prepareGuidedFederalOrdinaryPaperReturn, hasGuidedEducatorPaperFacts, prepareGuidedFederalEducatorPaperReturn,
 } from "@/lib/guided-federal-ordinary-paper-sources";
-import { calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
 
 export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlowState; workspace: ReturnWorkspaceRecord }) {
   const summary = useMemo(() => {
     if (!canCollectGuidedFederalOrdinaryPaperSources(state)) return null;
+    if (hasTwoEmployerPaperFacts(state)) {
+      const inputs = prepareGuidedTwoEmployerPaperReturn(state);
+      if (!inputs || !workspaceMatchesTwoW2Originals(workspace, inputs.paper)) {
+        return { message: "Confirm both employers’ W-2 originals and the federal paper return details in the guided interview." };
+      }
+      try {
+        const result = calculateTwoOrdinaryW2Form1040(inputs.sources, inputs.workpaper, currentLocalCivilDate());
+        return { result, two: true, delivery: inputs.paper.originalW2s.some(w2 => w2.copyBDelivery === "separate-paper") ? "separate-paper" : "uploaded-original" };
+      } catch {
+        return { message: "Review both original W-2s and the federal paper return details." };
+      }
+    }
     const educator = hasGuidedEducatorPaperFacts(state);
     const bank = hasGuidedBankInterestPaperFacts(state);
     const inputs = bank ? prepareGuidedFederalBankInterestReturn(state) : educator ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
@@ -54,7 +67,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
             {lines["34"] ? <div><dt>Overpayment · line 34</dt><dd>${lines["34"]}</dd></div>
               : <div><dt>Amount due · line 37</dt><dd>${lines["37"] ?? "0"}</dd></div>}
           </dl>
-          <p>{summary.delivery === "separate-paper" ? "Keep your paper W-2 Copy B to attach to your signed return." : "Keep the confirmed W-2 Copy B with your return."}</p>
+          <p>{summary.two ? "Keep both employers’ confirmed W-2 Copy B originals to attach to your signed return." : summary.delivery === "separate-paper" ? "Keep your paper W-2 Copy B to attach to your signed return." : "Keep the confirmed W-2 Copy B with your return."}</p>
         </>
       ) : <p>{summary.message}</p>}
       <p>{annualHold

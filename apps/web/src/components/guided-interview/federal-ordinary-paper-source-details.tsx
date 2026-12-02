@@ -1,5 +1,7 @@
 "use client";
 
+import { hasTwoEmployerPaperFacts, inspectTwoEmployerOriginal, confirmTwoEmployerPaperDraft, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
+import { PaperW2OriginalFields, blankW2Original } from "./paper-w2-original-fields";
 import { hasGuidedBankInterestPaperFacts } from "@/lib/guided-bank-interest-paper";
 import { useEffect, useRef, useState } from "react";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
@@ -38,6 +40,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   }, [state, workspace, cache]);
 
   const draft = state.federalOrdinaryPaperDraft;
+  const two = hasTwoEmployerPaperFacts(state);
   const supported = canCollectGuidedFederalOrdinaryPaperSources(state);
   if (!draft && !supported) return null;
 
@@ -61,6 +64,16 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
     setError(null);
     setPending(true);
     try {
+      if (two) {
+        if (!paper.secondW2) throw new Error("Enter the second employer’s Copy B details.");
+        const [first, second] = await Promise.all([
+          inspectTwoEmployerOriginal(state, workspace, cache, paper, 0),
+          inspectTwoEmployerOriginal(state, workspace, cache, paper.secondW2, 1),
+        ]);
+        if (currentProbe.current !== probe) return;
+        save(confirmTwoEmployerPaperDraft(state, { ...paper, ...first, secondW2: second }));
+        return;
+      }
       const attachment = paper.copyBDelivery === "uploaded-original"
         ? await inspectGuidedFederalOrdinaryW2Attachment(state, workspace, cache, paper.copyBDocumentId) : undefined;
       if (currentProbe.current !== probe) return;
@@ -77,9 +90,9 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const documents = federalOrdinaryW2CopyBDocuments(workspace, state.taxYear);
   const educator = hasGuidedEducatorPaperFacts(state);
   const sources = readConfirmedGuidedFederalPaperSources(state);
-  const confirmed = sources && (sources.originalW2.copyBDelivery === "separate-paper" || documents.some(document => document.id === sources.originalW2.copyBDocumentId));
+  const combined = two && prepareGuidedTwoEmployerPaperReturn(state);
+  const confirmed = combined ? workspaceMatchesTwoW2Originals(workspace, combined.paper) : sources && (sources.originalW2.copyBDelivery === "separate-paper" || documents.some(document => document.id === sources.originalW2.copyBDocumentId));
   const payroll = state.sectionData["income-w2"]?.entries.filter(isStartedW2) ?? [];
-  const reviewedW2 = payroll.length === 1 ? payroll[0] : null;
 
   return (
     <section className="guided-form-section" aria-label="Federal paper return details">
@@ -88,42 +101,10 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
       {!supported ? <p role="status">The saved paper details are for the single W-2 return path. Review your filing status and income sources to use them.</p> : (
         <fieldset disabled={pending}>
           <legend>Review the original W-2 and your filing answers</legend>
-          {reviewedW2 ? <dl>
-            <dt>Recorded W-2 year</dt><dd>{reviewedW2.sourceTaxYear || "Needs original year"}</dd>
-            <dt>Recorded employer</dt><dd>{reviewedW2.employerName || "Needs employer"}</dd>
-            <dt>Recorded Box 1 wages</dt><dd>{reviewedW2.wages || "Needs amount"}</dd>
-            <dt>Recorded Box 2 federal withholding</dt><dd>{reviewedW2.federalWithheld || "Needs amount"}</dd>
-          </dl> : <p>Review exactly one original in W-2 Income before confirming here.</p>}
+          <PaperW2OriginalFields draft={draft} documents={documents} entry={payroll[0]} number={1} edit={edit} />
+          {two && <PaperW2OriginalFields draft={draft.secondW2 ?? blankW2Original} documents={documents} entry={payroll[1]} number={2}
+            edit={patch => edit({ secondW2: { ...(draft.secondW2 ?? blankW2Original), ...patch, attachment: undefined }, twoEmployersConfirmed: null })} />}
           <div className="guided-form-grid">
-            <label className="guided-field">
-              <span className="guided-field-label">W-2 Copy B delivery</span>
-              <select className="guided-input" value={draft.copyBDelivery} onChange={(event) => {
-                const value = event.target.value;
-                edit({ copyBDelivery: value === "uploaded-original" || value === "separate-paper" ? value : "", copyBDocumentId: "", sourceReference: "", copyBConfirmed: null });
-              }}>
-                <option value="">Choose how you will attach Copy B</option>
-                <option value="uploaded-original">Attach the original PDF saved in this browser</option>
-                <option value="separate-paper">I will attach the separate paper Copy B</option>
-              </select>
-            </label>
-            {draft.copyBDelivery === "uploaded-original" && <label className="guided-field">
-              <span className="guided-field-label">Original W-2 Copy B PDF</span>
-              <select className="guided-input" value={draft.copyBDocumentId} onChange={(event) => edit({ copyBDocumentId: event.target.value, copyBConfirmed: null })}>
-                <option value="">Select the completed Copy B</option>
-                {documents.map(document => <option key={document.id} value={document.id}>{document.name}</option>)}
-              </select>
-              {documents.length === 0 && <small>Attach the completed same-year PDF in W-2 Income first, or keep your separate paper copy.</small>}
-            </label>}
-            {draft.copyBDelivery === "separate-paper" && <TextFact label="Reference for this W-2 original" value={draft.sourceReference}
-              onChange={sourceReference => edit({ sourceReference })} />}
-            <TextFact label="Employee first name on W-2 (Box e)" value={draft.employeeFirstName} onChange={employeeFirstName => edit({ employeeFirstName })} />
-            <TextFact label="Employee middle initial on W-2 (Box e)" value={draft.employeeMiddleInitial} onChange={employeeMiddleInitial => edit({ employeeMiddleInitial })} />
-            <TextFact label="Employee last name on W-2 (Box e)" value={draft.employeeLastName} onChange={employeeLastName => edit({ employeeLastName })} />
-            <label className="guided-field">
-              <span className="guided-field-label">Employee SSN on W-2 (Box a)</span>
-              <input className="guided-input" autoComplete="off" inputMode="numeric" value={draft.employeeSsn}
-                onChange={event => edit({ employeeSsn: event.target.value })} />
-            </label>
             <TextFact label="Your occupation" value={draft.occupation} onChange={occupation => edit({ occupation })} />
             {existingMainHome === null ? <BooleanFact label={`Was your main home in the United States for more than half of ${state.taxYear}?`}
               value={draft.usMainHomeMoreThanHalfYear} onChange={usMainHomeMoreThanHalfYear => edit({ usMainHomeMoreThanHalfYear })} /> : (
@@ -137,9 +118,9 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
             {state.taxYear === 2026 && <BooleanFact label="At filing, are you a U.S. citizen, U.S. national, or an alien lawfully authorized to work in the United States?"
               value={draft.workAuthorizedAtFiling} onChange={workAuthorizedAtFiling => edit({ workAuthorizedAtFiling })} />}
             {questions.map(([key, label]) => <BooleanFact key={key} label={label} value={draft[key]} onChange={answer => edit({ [key]: answer })} />)}
-            <BooleanFact label="I checked the original Copy B against the W-2 information entered above." value={draft.copyBConfirmed}
-              onChange={copyBConfirmed => edit({ copyBConfirmed })} />
-            {hasGuidedBankInterestPaperFacts(state) ? <>
+            {two ? <BooleanFact label="I checked both original W-2s from different employers. They are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
+              value={draft.twoEmployersConfirmed ?? null} onChange={twoEmployersConfirmed => edit({ twoEmployersConfirmed })} />
+              : hasGuidedBankInterestPaperFacts(state) ? <>
               <TextFact label="Reference for your original bank Form 1099-INT" value={draft.bankStatementReference ?? ""}
                 onChange={bankStatementReference => edit({ bankStatementReference, bankInterestReturnConfirmed: null })} />
               <BooleanFact label="I checked my domestic bank statement. Box 1 is my only interest, all other boxes are empty or zero, and this W-2 and bank interest are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
