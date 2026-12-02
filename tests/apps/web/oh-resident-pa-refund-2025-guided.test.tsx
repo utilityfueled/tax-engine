@@ -114,3 +114,22 @@ it('accepts the PA withholding as the currency field displays it after blur (1,0
   expect(confirmed.reciprocitySources.originals.map(row => row.actualPAWithheld)).toEqual(['1074.50']);
   expect(confirmed.residencySources.sourceFactsConfirmed).toBe(true);
 });
+
+it('confirms the reciprocity proof when the PA payroll amounts are displayed grouped after blur (35,000)', async () => {
+  // Spec: state/pa-oh-reciprocal-pairs.yaml guided-2b-grouped-payroll. Found by the keyboard-only 2B journey: tabbing past a
+  // payroll amount saves 35,000; the residency confirmation ungroups it, so the reciprocity segment must carry the same amounts.
+  const { confirmGuidedPAReciprocitySources } = await import('@/lib/guided-pa-reciprocity-facts');
+  const { pa } = ohioResidentPennsylvaniaCommuter2025();
+  const residency = structuredClone(pa.input.paResidencySources as PAResidencySources);
+  for (const wage of residency.wages) for (const period of wage.payroll) Object.assign(period, { grossCompensation: '35,000', paServicesCompensation: '35,000' });
+  const { paReciprocitySources: proof, ...input } = pa.input as TaxYearInput & { paReciprocitySources: PAReciprocitySources };
+  const confirmed = confirmGuidedPAReciprocitySources(input as TaxYearInput, { ...residency, sourceFactsConfirmed: null }, { ...proof, sourceFactsConfirmed: null });
+  const payroll = (rows: Array<{ grossCompensation: string; paServicesCompensation: string; outsidePAServicesCompensation: string } | undefined>) =>
+    rows.map(row => [row?.grossCompensation, row?.paServicesCompensation, row?.outsidePAServicesCompensation]);
+  expect(payroll(confirmed.reciprocitySources.segments.map(segment => segment.actualPayroll))).toEqual([['35000', '35000', '0']]);
+  expect(payroll(confirmed.residencySources.wages.flatMap(wage => wage.payroll))).toEqual([['35000', '35000', '0']]);
+  // pair-2b-2025: line 13 1,074.50 -> 1,075 refunded.
+  const result = calculatePAOrdinaryReturn({ ...input, paResidencySources: confirmed.residencySources, paReciprocitySources: confirmed.reciprocitySources } as TaxYearInput,
+    pa.facts, pa.sources);
+  expect([result.pa40.stateWithholding, result.pa40.netOverpayment].map(value => value.toFixed())).toEqual(['1075', '1075']);
+});
