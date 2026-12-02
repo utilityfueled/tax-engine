@@ -436,3 +436,17 @@ lines:
     testRef: "tests/engine/state/pa-oh-part-year-precedence.test.ts::pa-reciprocity: a PA-to-Ohio mover whose last PA-period paycheck is paid three days after the move"
     testRefs:
       - "tests/engine/state/pa-oh-part-year-precedence.test.ts::pa-residency-sources: the 2026 Ohio-to-PA mover whose Ohio-period paycheck is paid after the July 1 move"
+  - line: "guided-2b-2025"
+    description: "Guided 2025 entry of the Ohio resident's PA withholding refund (2B)"
+    formula: |
+      In 2025 the refund proof is the PA-40 reciprocity packet; the Ohio IT
+      1040 needs none. Entered in the PA reciprocity panel (W-2 with OH and PA
+      rows, so "zero or one state row" is No; PA Box 17 1074.50; refund
+      requested; W-2 copy, statement of Ohio residence and Ohio IT 1040 copy
+      references; one Ohio-resident employee segment), confirmed, saved through
+      the guided flow storage, reopened and bound by the guided builder:
+      PA-40 nonresident 1a 0, tax 0, line 13 1075, overpayment 1075 refunded,
+      not filing eligible. Same W-2 on the Ohio IT 1040: tax 522, withholding
+      600, refund 78. The 2026 Ohio side is guided-intake in
+      oh-pa-reciprocal-withholding-refund.yaml.
+    testRef: "tests/apps/web/oh-resident-pa-refund-2025-guided.test.tsx::enters, confirms, saves, reopens and calculates the 2025 Ohio resident PA withholding refund (2B)"
