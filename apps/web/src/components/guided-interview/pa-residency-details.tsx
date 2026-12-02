@@ -6,6 +6,7 @@ import type { PAOrdinaryDividendSource } from "@/models/pa-ordinary-investment-s
 import { getPASchoolDistrictName, matchesPASchoolDistrictName, PA_SCHOOL_DISTRICT_LOOKUP_URL } from "@/engine/state/pa-school-district-catalog";
 import { BooleanFact, TextFact } from "./fact-fields";
 import { CurrencyField } from "./source-currency-field";
+import { PAResidentRetirementDetails } from "./pa-resident-retirement-details";
 import { PAUnionDuesDetails } from "./pa-union-dues-details";
 import { confirmGuidedPAResidencySources, emptyGuidedPAOrdinaryNrk1Source, emptyGuidedPAResidencySources, updateGuidedPAResidencySources } from "@/lib/guided-pa-residency-facts";
 import { emptyGuidedPADividendSource, emptyGuidedPADividendCredit, updateGuidedPADividendSource } from "@/lib/guided-pa-dividend-sources";
@@ -184,6 +185,7 @@ export function PAResidencyDetails({ originalInput, data, onChange }: {
       <button type="button" onClick={() => update({ interest: current.interest.filter((_, i) => i !== index) })}>Remove bank source {index + 1}</button>
     </fieldset>)}
     <button type="button" onClick={() => update({ interest: [...current.interest, { originalIndex: null, sourceTaxYear: null, sourceReference: "", sourceFactsConfirmed: null, ordinaryPersonalBankInterestConfirmed: null, currentUncorrectedNonvoidOriginalConfirmed: null, allOriginalBoxesKnownConfirmed: null, credits: [] }] })}>Add actual bank-interest source</button>
+    <PAResidentRetirementDetails input={originalInput} data={current} update={update} />
     <PAUnionDuesDetails input={originalInput} data={current} onChange={onChange} />
     <h4>Actual personal dividend distributions</h4>
     <p className="guided-hint">Cover each entered 1099-DIV original exactly once, including an actual zero statement. Enter the ordinary dividends and regulated investment company capital gain distributions from each dated credit record. Actual receipt dates determine the resident-period allocation; a fund address or an estimated percentage does not. Leave unknown amounts blank and enter zero only when supported by the records. Business investments, exempt-interest dividends, return of capital and other special adjustments require their corresponding methods.</p>

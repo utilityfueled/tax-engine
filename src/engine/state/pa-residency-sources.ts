@@ -286,7 +286,25 @@ function amount(value: unknown): Decimal {
   for (const key of ["w2s", "form1099Int", "form1099Div", "form1099B", "form1099Nec", "form1099Misc", "scheduleK1"] as const) if (!Array.isArray(input[key])) return error("complete current canonical document arrays are required before source derivation");
   const personalDebtSources=calculatePAPersonalDebtAndForeignBankSources(input,{personalDebtDischarges:source.personalDebtDischarges,foreignBankTaxSources:source.foreignBankTaxSources});
   const excludedUnemployment = unemployment && readPA2026GovernmentUnemployment(input, unemployment);
-  for (const key of ["formW2G", "form1099G", "form1099K", "form1099Q", "form1099SA", "formSSA1099", "formRRB1099", "rentalProperties", "homeSales", "savingsBondRedemptions", "scheduleK1Form1041", "paPassThroughStatements", "paScheduleJStatements", "paScheduleGLStatements"] as const) {
+  const benefits = input.formSSA1099 ?? [];
+  const retirement = source.socialSecurityRetirement;
+  if (benefits.length && !retirement) return error("additional retained income originals need their actual PA class source method: confirm the Social Security retirement statement");
+  if (benefits.length || retirement) {
+    const benefit = benefits[0], facts = input.socialSecurityFacts;
+    if (year !== 2025 || source.residency.status !== "resident" || input.taxpayer.filingStatus !== "single" ||
+      input.w2s.length !== 1 || input.form1099R?.length || input.formRRB1099?.length || input.socialSecurityLumpSumElection ||
+      input.form1099Int.length || input.form1099Div.length || input.form1099B.length || input.form1099Nec.length || input.form1099Misc.length ||
+      input.form1099OID.length || input.form1099DA.length || input.scheduleC || input.scheduleK1.length || input.rentalProperties.length ||
+      benefits.length !== 1 || !benefit || retirement?.ownCurrentYearRetirementBenefitConfirmed !== true ||
+      stable(benefit) !== stable(retirement.original) || benefit.recipient !== [actual.firstName, actual.lastName].join(" ") ||
+      (benefit.sourceTaxYear !== undefined && benefit.sourceTaxYear !== year) || (benefit.accountHolder !== undefined && benefit.accountHolder !== "primary") ||
+      !amount(benefit.netBenefits).gt(0) || benefit.federalWithheld === undefined || amount(benefit.federalWithheld).gt(benefit.netBenefits) ||
+      facts?.sourceFactsConfirmed !== true || facts.puertoRicoIncomeExclusion === undefined || !amount(facts.puertoRicoIncomeExclusion).isZero() ||
+      facts.americanSamoaIncomeExclusion === undefined || !amount(facts.americanSamoaIncomeExclusion).isZero()) {
+      return error("Confirm one current Social Security retirement statement for the full-year resident and reconcile its beneficiary and amounts.");
+    }
+  }
+  for (const key of ["formW2G", "form1099G", "form1099K", "form1099Q", "form1099SA", "formRRB1099", "rentalProperties", "homeSales", "savingsBondRedemptions", "scheduleK1Form1041", "paPassThroughStatements", "paScheduleJStatements", "paScheduleGLStatements"] as const) {
     if (key === "form1099G" && excludedUnemployment) continue;
     const rows = input[key]; if (Array.isArray(rows) && rows.length) return error("additional retained income originals need their actual PA class source method");
   }
@@ -620,6 +638,8 @@ function amount(value: unknown): Decimal {
   const audit = new AuditTrail();
   if (inboundMoveOrigin) audit.record("PA-Residency-Sources", `${inboundMoveOrigin.toLowerCase()}-move-residency`, "Confirmed PA physical-presence days", new Money(residency.totalDays), `One ${inboundMoveOrigin}-to-PA domicile move, confirmed permanent PA abode and more than 183 PA days; apply the full-year PA wage basis`);
   if (residency.outboundMoveNonresident) audit.record("PA-Residency-Sources", "outbound-move-statutory-nonresident", "Confirmed PA physical-presence days", new Money(residency.totalDays), "One PA-to-New York domicile move, a year-round outside permanent abode, no PA permanent abode and no more than 30 PA days; apply PA-source rules for the whole year");
+  if (retirement && benefits[0]) audit.record("PA-Residency-Sources", "excluded-social-security", "Exempt Social Security retirement benefits",
+    amount(benefits[0].netBenefits), "2025 PA-40 IN pages 8 and 38: excluded from compensation and Schedule SP eligibility income.");
   audit.record("PA-Residency-Sources", "compensation", "Actual ordinary taxable PA compensation", compensation, "Resident-period all-source plus nonresident-period actual PA services, less actual reciprocal employee exclusions; complete original payroll reconciliation");
   audit.record("PA-Residency-Sources", "interest", "Actual ordinary taxable PA bank interest", interest, "Actual dated personal bank credits during resident periods; nonresident ordinary bank credits excluded");
   audit.record("PA-Residency-Sources", "reported-compensation", "Reported ordinary PA compensation", reportedCompensation, "Aggregate exact actual compensation class, then round once to whole dollars");

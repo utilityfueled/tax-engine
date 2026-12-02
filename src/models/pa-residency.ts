@@ -74,6 +74,10 @@ export const PAResidencySourcesSchema = z.object({
   employeeSources: PAOrdinaryEmployeeSourcesSchema.optional(),
   digitalSources: PAOrdinaryDigitalSourcesSchema.optional(),
   retirementSources: PARetirementSourcesSchema.optional(),
+  socialSecurityRetirement: z.object({
+    ownCurrentYearRetirementBenefitConfirmed: answer,
+    original,
+  }).strict().optional(),
   brokerageSources: PAOrdinaryBrokerageSourcesSchema.optional(),
   personalDebtDischarges: z.array(PAPersonalDebtDischargeSourceSchema).optional(),
   foreignBankTaxSources: z.array(PAForeignBankTaxSourceSchema).optional(),

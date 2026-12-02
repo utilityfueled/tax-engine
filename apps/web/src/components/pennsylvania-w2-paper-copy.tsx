@@ -20,6 +20,8 @@ interface PreparedCopy {
   pa40: string;
   w2s: string[];
   amountDue: string;
+  pensionPhotocopies: string[];
+  pensionCopyB?: string;
   necPhotocopies: Array<{ payer: string; amount: string }>;
   scheduleC: boolean;
   /** A reciprocal-state resident's refund claim: documents the taxpayer adds (PA-40 IN 2025 page 11). */
@@ -55,6 +57,7 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
   useEffect(() => () => {
     if (prepared) {
       URL.revokeObjectURL(prepared.pa40);
+      if (prepared.pensionCopyB) URL.revokeObjectURL(prepared.pensionCopyB);
       for (const w2 of prepared.w2s) URL.revokeObjectURL(w2);
     }
   }, [prepared]);
@@ -103,7 +106,7 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
       });
       if (request.current !== id) return;
       setPrepared({ state, workspace, asOf, pa40: pdfURL(packet.pa40), w2s: packet.wageStatements.map(pdfURL), amountDue: packet.payment.amountDue,
-        necPhotocopies: packet.necPhotocopies, scheduleC: Boolean(packet.scheduleC),
+        pensionCopyB: packet.pensionCopyB && pdfURL(packet.pensionCopyB), pensionPhotocopies: packet.pensionPhotocopies, necPhotocopies: packet.necPhotocopies, scheduleC: Boolean(packet.scheduleC),
         taxpayerAttachments: packet.reciprocalRefund?.attachments.filter(attachment => !attachment.provided).map(attachment => attachment.document) ?? [],
         residencyStatement: Boolean(packet.reciprocalRefund) });
     } catch (failure) {
@@ -137,6 +140,8 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
         <p>Print every file. Sign and date page two and include {latest.w2s.length > 1 ? "each W-2 and the compensation statement page" : "the W-2"} with the state return.</p>
         <p><a href={latest.pa40} download="2025-PA-40.pdf">Download PA-40</a>{latest.w2s.map((w2, index) => <span key={w2}> · <a href={w2}
           download={latest.w2s.length > 1 ? `2025-PA-W-2-${index + 1}.pdf` : "2025-PA-W-2.pdf"}>Download original W-2{latest.w2s.length > 1 ? ` ${index + 1}` : ""}</a></span>)}</p>
+        {latest.pensionCopyB && <p><a href={latest.pensionCopyB} download="2025-PA-1099-R.pdf">Download original 1099-R</a></p>}
+        {latest.pensionPhotocopies.map(payer => <p key={payer}>Attach a copy of the Form 1099-R from {payer} with your PA-40, even though Pennsylvania excludes this pension.</p>)}
         {latest.scheduleC && <p>The PA-40 file includes PA Schedule C after the PA-40 pages.</p>}
         {latest.necPhotocopies.map(nec => <p key={nec.payer + nec.amount}>Include a photocopy of the 1099-NEC from {nec.payer} (${nec.amount}) with the state return.</p>)}
         {latest.residencyStatement && <p>The PA-40 file includes your statement of residence in the reciprocal state after the PA-40 pages.</p>}
