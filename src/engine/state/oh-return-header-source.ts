@@ -12,6 +12,7 @@ import {buildOhioPaymentSource} from './oh-payment-source.js';
 import {buildOhioResidentCreditSource} from './oh-resident-credit-source.js';
 import {calculateOhioCanonicalBusinessSource} from './oh-business-source.js';
 import {lookupOhioSchoolDistrictMetadata,lookupOhioSchoolDistrictNumberByName} from './oh-school-district-lookup.js';
+import {d} from '@/utils/decimal.js';
 const columbusHeaderRow={county:'FRANKLIN',district:'2503',printedPage:50};
 const akronHeaderRow={county:'SUMMIT',district:'7701',printedPage:49};
 const hillsdaleHeaderRow={county:'ASHLAND',district:'0302',printedPage:51};
@@ -26,7 +27,7 @@ const encoded=(value:unknown)=>JSON.stringify(stable(value));
 function same(a:unknown,b:unknown){return encoded(a)===encoded(b);}
 function date(value:string):number{const n=Date.parse(value+'T00:00:00Z');if(!Number.isFinite(n)||new Date(n).toISOString().slice(0,10)!==value)return fail('valid actual document and residence dates are required');return n;}
 export interface OhioReturnHeaderSourceResult{
- readonly methodVersion:'oh-2025-resident-header-v1'|'oh-2025-py-business-header-212-v1'|'oh-2025-py-school-header-212-v1';
+ readonly methodVersion:'oh-2025-resident-header-v1'|'oh-2025-py-business-header-212-v1'|'oh-2025-py-school-header-212-v1'|'oh-2025-py-ordinary-header-v1';
  readonly header:{readonly schoolDistrictNumber:string;readonly ohioCounty:string;readonly residency:'resident'|'part_year_resident'};
  readonly residentDays:number;
  /** Private binding; never include in public review/audit/provider payloads. */
@@ -46,13 +47,17 @@ function calculateHeader(input:TaxYearInput,raw:unknown,proof?:OhioSourceAdapter
  const partYearBusiness=owner?.status==='part_year_resident'&&facts.businessSources!==undefined;
  const partYearSchool=owner?.status==='part_year_resident'&&context.ohioSchoolDistrict?.partYearWageSources!==undefined;
  const partYear=partYearBusiness||partYearSchool;
- if(context.taxpayer.taxYear!==2025||context.taxpayer.filingStatus!=='single'||context.taxpayer.spouse||facts.taxYear!==2025||paid.taxYear!==2025||facts.owners.length!==1||owner?.accountHolder!=='primary'||(!partYear&&owner.status!=='full_year_resident')||source.owner.accountHolder!=='primary')return fail('this finite header method requires the actual 2025 single primary full-year Ohio resident');
+ const partYearOrdinary=owner?.status==='part_year_resident'&&!partYear;
+ if(context.taxpayer.taxYear!==2025||context.taxpayer.filingStatus!=='single'||context.taxpayer.spouse||facts.taxYear!==2025||paid.taxYear!==2025||facts.owners.length!==1||owner?.accountHolder!=='primary'||(!partYear&&!partYearOrdinary&&owner.status!=='full_year_resident')||source.owner.accountHolder!=='primary')return fail('this finite header method requires the actual 2025 single primary full-year Ohio resident');
  if(!person.dateOfBirth||!same(source.owner.originalTaxpayer,{firstName:person.firstName,lastName:person.lastName,ssn:person.ssn,dateOfBirth:person.dateOfBirth})||!/^\d{9}$/.test(person.ssn.replace(/[\s-]/g,'')))return fail('actual current owner identity and date of birth must match');
  if(date(person.dateOfBirth)>=date('2025-01-01'))return fail('actual current owner date of birth is inconsistent');
  if(!same(source.originalFederalSources,currentFederal)||!same(facts.originalFederalSources,currentFederal)||!same(paid.originalFederalSources,currentFederal)||!same(source.originalOhioResidencySources,facts)||!same(source.originalOhioPaymentSources,paid))return fail('retained complete federal, domicile or payment originals are stale');
  if((partYearSchool?facts.schoolDistrictStatus!=='actual_district_sources_required':facts.schoolDistrictStatus!=='no_ohio_taxing_district_residency'||context.ohioSchoolDistrict!==undefined)||facts.reciprocalWageSources||facts.allFederalSourcesIncludedConfirmed!==true)return fail('separate actual district or income method composition is required');
  let residentDays:number;
- if(partYear){
+ if(partYearOrdinary){
+  residentDays=partYearOrdinaryResidentDays(context,facts,source);
+  try{buildOhioPaymentSource(context,paid);}catch{return fail('current complete payment source replay must be valid');}
+ }else if(partYear){
   // This distinct documentary family avoids interpreting the earlier181-day county case.
   if(context.taxpayer.dependents.length||facts.noBusinessIncomeConfirmed!==(partYearBusiness?false:true)||facts.residentCreditSources||partYearSchool&&facts.businessSources)return fail('this finite part-year header requires only the separately supported primary ordinary sources');
   const periods=[...owner.periods].sort((a,b)=>a.from.localeCompare(b.from)),ohio=periods[0],other=periods[1];
@@ -104,7 +109,47 @@ function calculateHeader(input:TaxYearInput,raw:unknown,proof?:OhioSourceAdapter
  if(finder.districtCode!==expectedDistrict||lookupOhioSchoolDistrictNumberByName(finder.districtName)!==expectedDistrict||(partYearSchool?finder.schoolIncomeTax!=='reported'||metadata?.taxType!=='earned_income'||!metadata.rate.eq('0.0125'):finder.schoolIncomeTax!=='none'||metadata!==null))return fail('actual district originals require their separately supported official row');
  if(list.publication!=='ohio_2025_it1040_booklet'||list.publicationSha256!==OHIO_HEADER_2025_BOOKLET_SHA256||list.printedPage!==printedPage||list.districtCode!==expectedDistrict||lookupOhioSchoolDistrictNumberByName(list.districtName)!==expectedDistrict||list.rateDisplay!==(partYearSchool?'.0125':'-')||list.taxBaseDisplay!==(partYearSchool?'E':'-'))return fail('review the exact official 2025 district-list row matching the actual Finder original');
  const {scheduleBPartThree:_scheduleB,...stateContext}=context;
- return{methodVersion:partYearSchool?'oh-2025-py-school-header-212-v1':partYearBusiness?'oh-2025-py-business-header-212-v1':'oh-2025-resident-header-v1',header:{schoolDistrictNumber:finder.districtCode,ohioCounty:county.countyName.trim().slice(0,4).toUpperCase(),residency:partYear?'part_year_resident':'resident'},residentDays,
+ return{methodVersion:partYearSchool?'oh-2025-py-school-header-212-v1':partYearBusiness?'oh-2025-py-business-header-212-v1':partYearOrdinary?'oh-2025-py-ordinary-header-v1':'oh-2025-resident-header-v1',header:{schoolDistrictNumber:finder.districtCode,ohioCounty:county.countyName.trim().slice(0,4).toUpperCase(),residency:partYear||partYearOrdinary?'part_year_resident':'resident'},residentDays,
  sourceCommitment:bytesToHex(sha256(new TextEncoder().encode(encoded({context:stateContext,source})))),
- audit:[{rule:'actual-resident-header',description:partYear?'Current owner and complete212-day majority-year residential originals match the supported official district and county sources.':'Current owner and complete full-year residential originals match the supported official district and county sources.',status:'validated'}]};
+ audit:[{rule:'actual-resident-header',description:partYearOrdinary?'Current owner and complete majority-year Ohio residential originals match the supported official district and county sources.':partYear?'Current owner and complete212-day majority-year residential originals match the supported official district and county sources.':'Current owner and complete full-year residential originals match the supported official district and county sources.',status:'validated'}]};
+}
+
+/** Spec: state/oh-mover-nonresident-official-review.yaml. Booklet printed15-16 majority-year district, county and other state. */
+const recognizedStates=new Set(['AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','RI','SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY']);
+/** Ohio's wage reciprocity states; their movers use the separate reciprocal method. */
+export const OHIO_RECIPROCAL_STATES:ReadonlySet<string>=new Set(['PA','IN','KY','MI','WV']);
+/** True for a recognized US state or DC other than Ohio and its reciprocity states. */
+export function isOhioNonreciprocalOtherState(state:string):boolean{return recognizedStates.has(state)&&state!=='OH'&&!OHIO_RECIPROCAL_STATES.has(state);}
+type ParsedSources=ReturnType<typeof OhioReturnHeaderSourcesSchema.parse>;
+type ParsedResidency=ReturnType<typeof OhioResidencyFactsSchema.parse>;
+function partYearOrdinaryResidentDays(context:TaxYearInput,facts:ParsedResidency,source:ParsedSources):number{
+ const owner=facts.owners[0];
+ if(!owner||context.taxpayer.dependents.length||facts.businessSources||facts.noBusinessIncomeConfirmed!==true||facts.residentCreditSources||facts.reciprocalWageSources)
+  return fail('this part-year ordinary header requires a single primary without dependents, business, resident credit or reciprocal sources');
+ const periods=[...owner.periods].sort((a,b)=>a.from.localeCompare(b.from)),first=periods[0],second=periods[1];
+ if(periods.length!==2||!first||!second)return fail('this part-year ordinary header supports one move into or out of Ohio');
+ if(first.from!=='2025-01-01'||second.to!=='2025-12-31'||date(second.from)-date(first.to)!==86400000||(first.domicileState==='OH')===(second.domicileState==='OH'))
+  return fail('this part-year ordinary header supports one move into or out of Ohio covering all of 2025');
+ const ohio=first.domicileState==='OH'?first:second,other=ohio===first?second:first;
+ if(OHIO_RECIPROCAL_STATES.has(other.domicileState))return fail('a move to or from a reciprocal state requires the separate reciprocal method');
+ if(!isOhioNonreciprocalOtherState(other.domicileState))return fail('the other domicile state must be a recognized US state or DC');
+ const ohioDays=(date(ohio.to)-date(ohio.from))/86400000+1;
+ // Printed15: district and county follow the majority-year residence; a minority Ohio period leaves no Ohio majority residence.
+ if(ohioDays*2<=365)return fail('an Ohio residence for a minority of the year needs separate review of the IT 1040 school district and county instructions');
+ const residence=source.residence.periods[0];
+ if(source.residence.periods.length!==1||residence?.from!==ohio.from||residence.through!==ohio.to)return fail('the actual Ohio residence period must match the Ohio domicile period');
+ // Wages reported to the other state may not include Ohio resident-period wages: that overlap needs the resident credit or a corrected W-2.
+ let federalWages=d(0),otherStateWages=d(0);
+ for(const w2 of context.w2s){
+  if(w2.accountHolder!=='primary'||!w2.stateLocalSources)return fail('every actual primary W-2 with its printed state rows is required');
+  federalWages=federalWages.plus(d(w2.wages));
+  for(const row of w2.stateLocalSources.stateRows){
+   if(row.state==='OH')continue;
+   if(row.state!==other.domicileState)return fail('W-2 state rows must name only Ohio and the other actual domicile state');
+   otherStateWages=otherStateWages.plus(d(row.wages));
+  }
+ }
+ const resident=d(owner.amounts?.wages.residentAmount??'0');
+ if(otherStateWages.plus(resident).gt(federalWages))return fail('wages reported to the other state overlap Ohio resident-period wages; the resident credit or a corrected W-2 requires its separate method');
+ return ohioDays;
 }

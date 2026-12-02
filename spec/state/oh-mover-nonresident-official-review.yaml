@@ -1,0 +1,96 @@
+form: "Ohio part-year mover and nonreciprocal nonresident official review"
+fullName: "Finite 2025 single one-W-2 Ohio part-year and nonreciprocal nonresident IT 1040, IT NRC, Schedule of Credits and Schedule of Withholding review"
+taxYear: 2025
+reference: "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+sources:
+  - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.05"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.20"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.025"
+notes: |
+  Sources retrieved 2026-12-02. The 2025 IT 1040 booklet used here has SHA-256
+  931b21e7484ba96e561cf2346d8a7d2a8005bd990724b5903c9a90acede5f50e, the same
+  revision already pinned by the resident header method. Physical templates are
+  the existing exact-hash 2025 IT 1040 bundle and IT NRC used by the ordinary
+  review. All outputs remain review copies; filing exports stay disabled.
+
+  Booklet printed page 15: a part-year resident enters the school district and
+  the first four letters of the county where they lived during the majority of
+  the year; full-year nonresidents enter 9999 and leave county blank. Printed
+  page 16: part-year and nonresident filers write the two-letter code of the
+  other state where they resided for the majority of the year. Printed page 17:
+  exemption $2,150 for MAGI $40,001-$80,000. Printed page 18: $342 plus 2.75%
+  of taxable nonbusiness income over $26,050 up to $100,000; the booklet's own
+  example taxes $68,050 at $1,497. Printed page 35 and the IT NRC face: Column B
+  line 1 holds compensation paid while an Ohio resident or for Ohio services
+  while a nonresident; part-year residents enter their dates of Ohio residency;
+  line 19 is carried to four digits without rounding; line 20 is line 19 times
+  Schedule of Credits line 37 and transfers to Schedule of Credits line 38.
+
+  The majority-of-year instruction is only applied when the Ohio domicile period
+  is a majority of the 365-day year (at least 183 days). A shorter Ohio period
+  leaves the district and county instruction unresolved and is held for review.
+  Moves to or from Pennsylvania, Indiana, Kentucky, Michigan or West Virginia
+  belong to the separate reciprocal method. Wages reported to the other state
+  that overlap Ohio resident-period wages would need the resident credit or a
+  corrected W-2 and are held. Expected values below were derived by hand from the
+  booklet before reading engine output.
+lines:
+  - line: "mover-in-values"
+    description: "Single W-2 earner moves from Virginia into Columbus on July 1, 2025"
+    formula: |
+      Domicile VA 2025-01-01..2025-06-30 and OH 2025-07-01..2025-12-31 (184
+      Ohio days). One W-2: federal wages $61,000; VA row $24,400 with $900 VA
+      withholding; OH row $36,600 with $800 Ohio withholding. Ohio resident-period
+      wages $36,600, no nonresident Ohio wages. Federal and Ohio AGI $61,000;
+      exemption $2,150; taxable nonbusiness income $58,850; tax
+      $342 + 0.0275 x $32,800 = $1,244. IT NRC 1b/9b/17b $36,600, 16b $61,000,
+      18b $24,400, 19 .4000, 20 = round($1,244 x .4000) = $498. Tax after credits
+      $746, Ohio withholding $800, requested refund $54. IT 1040 prints part-year
+      status, VA, district 2503 and FRAN; IT NRC prints residency 07 01 25 to 12 31 25.
+    testRef: "tests/pdf/oh-mover-nonresident-official-review.test.ts::renders the part-year mover into Ohio with dates, credit and refund"
+  - line: "mover-out-values"
+    description: "Single W-2 earner moves from Columbus to North Carolina on August 1, 2025"
+    formula: |
+      Domicile OH 2025-01-01..2025-07-31 (212 days) and NC 2025-08-01..2025-12-31.
+      One W-2: federal wages $62,150; OH row $37,290 with $700 Ohio withholding;
+      NC row $24,860 with $1,000 NC withholding. Resident-period wages $37,290.
+      Exemption $2,150; taxable $60,000; tax $342 + 0.0275 x $33,950 = $1,275.625,
+      rounded to $1,276. IT NRC 18b $24,860, 19 .4000, 20 = round($510.40) = $510.
+      Tax after credits $766; withholding $700; balance due $66 with the actual
+      expected April 15, 2026 payment record. Mailing address stays in NC; the
+      header district and county come from the Ohio residence.
+    testRef: "tests/pdf/oh-mover-nonresident-official-review.test.ts::renders the part-year mover out of Ohio with a balance due"
+  - line: "nonreciprocal-nonresident-values"
+    description: "New York resident with Ohio-service wages"
+    formula: |
+      Domicile NY all of 2025. One W-2: federal wages $70,200; NY row $70,200 with
+      $2,600 NY withholding; OH row $14,040 with $350 Ohio withholding. Nonresident
+      Ohio wages $14,040. Exemption $2,150; taxable $68,050; tax $1,497 (booklet
+      example). IT NRC 18b $56,160, 19 .8000, 20 = round($1,197.60) = $1,198.
+      Tax after credits $299; withholding $350; requested refund $51. IT 1040 prints
+      nonresident status, NY, district 9999 and no county. Other-state withholding
+      on the domicile-state row is not an Ohio payment.
+    testRef: "tests/pdf/oh-mover-nonresident-official-review.test.ts::renders the New York nonresident with Ohio-service wages"
+  - line: "majority-boundary"
+    description: "Ohio residence must be a majority of the year for the district and county instruction"
+    formula: "A move into Ohio on July 2 gives 183 Ohio days and is accepted. A move on July 3 gives 182 Ohio days and is rejected with a specific minority-year message."
+    testRef: "tests/engine/state/oh-part-year-ordinary-header.test.ts::Ohio part-year ordinary header accepts 183 Ohio days and rejects 182"
+  - line: "held-combinations"
+    description: "Unsupported part-year combinations reject explicitly at header confirmation"
+    formula: "Reject a move to a reciprocal state, an unrecognized other-state code, other-state W-2 wages overlapping Ohio resident-period wages, a residence period that differs from the Ohio domicile period, and a third domicile period."
+    testRef: "tests/engine/state/oh-part-year-ordinary-header.test.ts::Ohio part-year ordinary header rejects %s"
+  - line: "nonresident-unrecognized-state"
+    description: "A nonresident domicile outside the recognized states and DC gets no official review"
+    formula: "Keep the reference summaries and emit no official IT 1040 or IT NRC review page."
+    testRef: "tests/pdf/oh-mover-nonresident-official-review.test.ts::omits official pages for an unrecognized nonresident domicile code"
+    testRefs:
+      - "tests/pdf/oh-mover-nonresident-official-review.test.ts::omits official part-year pages without actual Ohio residence header records"
+  - line: "part-year-header-projection"
+    description: "Confirmed Ohio residence records give the part-year district and county"
+    formula: "For one move into or out of Ohio, the actual Ohio residence period equals the Ohio domicile period and the Finder, county and booklet row records project district 2503 and county FRAN with part-year residency; residentDays counts the Ohio period (184 in, 212 out)."
+    testRef: "tests/engine/state/oh-part-year-ordinary-header.test.ts::Ohio part-year ordinary header projects the Ohio residence for movers in both directions"
+  - line: "guided-packet"
+    description: "The saved interview produces the complete identified review packet"
+    formula: "Build the mover and New York nonresident from the guided interview W-2 rows, residency, payments and (for the mover) header sources. The merged review lists the IT 1040, IT NRC, Schedule of Credits and Schedule of Withholding; saving and reloading the interview yields the same forms and amounts."
+    testRef: "tests/apps/web/oh-mover-nonresident-packet.test.ts::exports the guided %s review packet after save and reopen"
