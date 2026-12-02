@@ -61,7 +61,7 @@ it("reopens the teacher's original sources and displays the resulting Schedule 1
     const expenses = renderToStaticMarkup(<EducatorSourceDetails taxYear={year} sources={required(state.sectionData.adjustments).educatorExpenseSources} onChange={() => {}} />);
     expect(expenses).toMatch(/Reimbursements for this receipt/);
     const summary = renderToStaticMarkup(<OrdinaryW2FilingSummary state={state} workspace={workspace} />);
-    expect(summary).toContain("Schedule 1");
+    expect(summary).toContain("Educator expenses · Schedule 1 line 11 and Form 1040 line 10");
     for (const amount of (year === 2025 ? ["300", "2039", "139"] : ["350", "1981", "81"])) expect(summary).toContain(`<dd>$${amount}</dd>`);
     expect(summary).toContain(`final ${year} IRS tax table`);
     expect(summary).not.toContain("111223333");
