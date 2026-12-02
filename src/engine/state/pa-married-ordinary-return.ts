@@ -60,8 +60,41 @@ function semantic(value:unknown,key=''):unknown{
 export function calculatePAMarriedOrdinaryReturn(input:TaxYearInput,raw:unknown):PAMarriedOrdinaryReturnResult{
  return calculatePAMarriedOrdinaryReturnWithFederal(input,raw).pennsylvania;
 }
-
+/** A projection without the federal-EIC-dependent WPTC rows, as the 2026 state-only draft composes it. */
+export type PAMarriedOrdinaryCoreProjection=Omit<PAMarriedOrdinaryReturnProjection,'workingCredit'|'wptcProcessing'>&Partial<Pick<PAMarriedOrdinaryReturnProjection,'workingCredit'|'wptcProcessing'>>;
+export type PAMarriedOrdinaryCoreResult=Omit<PAMarriedOrdinaryReturnResult,'federal'|'returns'>&{federal?:PAMarriedOrdinaryReturnResult['federal'];returns:PAMarriedOrdinaryCoreProjection[]};
+function hasFullFederal(result:PAMarriedOrdinaryCoreResult):result is PAMarriedOrdinaryReturnResult{
+ return result.federal!==undefined&&result.returns.every(row=>row.workingCredit!==undefined&&row.wptcProcessing!==undefined);
+}
 export function calculatePAMarriedOrdinaryReturnWithFederal(input:TaxYearInput,raw:unknown):{pennsylvania:PAMarriedOrdinaryReturnResult;federal:TaxReturnResult}{
+ const {pennsylvania,federal}=composePAMarriedOrdinary(input,raw,false);
+ if(!federal||!hasFullFederal(pennsylvania))return fail('full federal household composition is incomplete');
+ return {pennsylvania,federal};
+}
+export interface PA2026MarriedOrdinaryDraftResult{
+ kind:'pa-2026-married-ordinary-source-draft';taxYear:2026;pa:PAMarriedOrdinaryCoreResult;
+ workingCredit:{status:'held';reason:'federal-2026-earned-income-credit-not-calculated'};
+ readiness:{filingEligible:false;fullFederalCalculated:false;blockers:string[]};
+}
+/** Spec: state/pa-2026-married-ordinary-draft.yaml. Raw-packet scope checks run before any composition. */
+function requirePA2026MarriedStateOnlyScope(input:TaxYearInput,raw:unknown):void{
+ if(input.taxpayer.taxYear!==2026)fail('the state-only married draft requires actual 2026 household originals');
+ const packet:Record<string,unknown>=raw&&typeof raw==='object'?{...raw}:{};
+ if(packet.filingMode==='M')fail('separate PA returns are not supported by the 2026 state-only married draft; a positive joint federal EIC allocation needs the full federal calculation');
+ if(packet.residencySources!==undefined)fail('the 2026 state-only married draft requires both spouses to be full-year Pennsylvania residents; mixed or part-year residency needs its successor');
+ if(packet.paymentSources!==undefined||packet.priorYearHistory!==undefined)fail('estimated, extension or prior-year payment accounts require their 2026 successor; the state-only married draft holds them');
+ const care=packet.care&&typeof packet.care==='object'?{...packet.care}:undefined;
+ if(input.dependentCare!==undefined||(care!==undefined&&'status' in care&&care.status==='actual_expenses'))fail('actual married care requires the full federal Form 2441 calculation; the 2026 state-only draft holds it');
+}
+/** State-only 2026 J draft; never computes a federal return, EIC or WPTC and never qualifies a filing. */
+export function calculatePA2026MarriedOrdinaryDraft(input:TaxYearInput,raw:unknown):PA2026MarriedOrdinaryDraftResult{
+ requirePA2026MarriedStateOnlyScope(input,raw);
+ const {pennsylvania}=composePAMarriedOrdinary(input,raw,true);
+ return {kind:'pa-2026-married-ordinary-source-draft',taxYear:2026,pa:pennsylvania,
+  workingCredit:{status:'held',reason:'federal-2026-earned-income-credit-not-calculated'},
+  readiness:{filingEligible:false,fullFederalCalculated:false,blockers:['state-only-source-draft','full-federal-calculation-unavailable','working-pennsylvanians-tax-credit-held-pending-federal-2026-eic','final-2026-forms-unqualified','review-only-not-qualified-for-filing']}};
+}
+function composePAMarriedOrdinary(input:TaxYearInput,raw:unknown,stateOnly:boolean):{pennsylvania:PAMarriedOrdinaryCoreResult;federal?:TaxReturnResult}{
  const parsed=PAMarriedOrdinarySourcesSchema.safeParse(raw);if(!parsed.success)return fail('complete actual source packet shape is missing or unsupported');
  if(input.paMarriedOrdinarySources!==undefined&&stable(input.paMarriedOrdinarySources)!==stable(raw))return fail('attached canonical source packet conflicts with supplied actual source facts');
  const sources=parsed.data,y=input.taxpayer.taxYear,mode=sources.filingMode;
@@ -162,16 +195,18 @@ export function calculatePAMarriedOrdinaryReturnWithFederal(input:TaxYearInput,r
    })),
   })};
  }
- const federal=calculateFederalTax(federalInput),rawTotal=sum([...aggregates.values()].map(a=>a.raw));
+ // The 2026 state-only draft never runs the incomplete federal rule pack; the retained-root and
+ // coverage gates above stand in for the federal AGI reconciliation, and EIC/WPTC stay held.
+ const federal=stateOnly?undefined:calculateFederalTax(federalInput),rawTotal=sum([...aggregates.values()].map(a=>a.raw));
  const worldwideTotal=sum([...aggregates.values()].map(a=>a.worldwide));
- if(!federal.agi.eq(worldwideTotal))return fail('actual federal income/adjustments contradict the complete wages-only household source method');
- if(mode==='M'&&federal.earnedIncomeCredit.gt(0))return fail('positive actual joint federal EIC needs the separate-PA greater-tax and both-eligible source successor');
+ if(federal&&!federal.agi.eq(worldwideTotal))return fail('actual federal income/adjustments contradict the complete wages-only household source method');
+ if(mode==='M'&&federal?.earnedIncomeCredit.gt(0))return fail('positive actual joint federal EIC needs the separate-PA greater-tax and both-eligible source successor');
  const scheduleDC=calculatePAMarriedCareSources(input,sources,federal,asOf);
  const tags:ReturnOwner[]=mode==='J'?['joint']:['primary','spouse'];if(sources.dispositions.length!==tags.length)return fail('exact actual return disposition coverage is required');
  const dispositionMap=new Map<ReturnOwner,PAMarriedOrdinarySources['dispositions'][number]>();for(const d of sources.dispositions){const tag=d.accountHolder;if(!tags.includes(tag as ReturnOwner)||tag===''||dispositionMap.has(tag))return fail('unknown/duplicate actual return disposition');ref(d.sourceReference);dispositionMap.set(tag,d);}
  const ownerTotals=(tag:Owner)=>aggregate(tag),reportedComp=(tag:Owner)=>roundDollar(ownerTotals(tag).raw);
  const jointSp=residency?sum((['primary','spouse'] as const).map(tag=>roundDollar(ownerTotals(tag).worldwide).plus(roundDollar(ownerTotals(tag).sp)))):mode==='J'?roundDollar(rawTotal).plus(roundDollar(sum([...aggregates.values()].map(a=>a.sp)))):sum((['primary','spouse'] as const).map(tag=>reportedComp(tag).plus(roundDollar(ownerTotals(tag).sp))));
- const returns:PAMarriedOrdinaryReturnProjection[]=[];
+ const returns:PAMarriedOrdinaryCoreProjection[]=[];
  for(const tag of tags){const own=tag==='joint'?{raw:rawTotal,wh:sum([...aggregates.values()].map(a=>a.wh)),sp:sum([...aggregates.values()].map(a=>a.sp)),paServices:sum([...aggregates.values()].map(a=>a.paServices))}:ownerTotals(tag);const compensation=roundDollar(own.raw),withheld=roundDollar(own.wh);
   const payments=tag==='joint'?undefined:paymentAccounts?.get(tag);
   const base:PA40Input={taxYear:y,compensation,unreimbursedExpenses:zero(),interest:zero(),dividends:zero(),netBusinessIncome:zero(),netGainOrLoss:zero(),netRentalIncome:zero(),estateTrustIncome:zero(),gamblingIncome:zero(),otherDeductions:zero(),taxForgivenessEligibilityIncome:jointSp,useTax:zero(),stateWithholding:withheld,creditFromPriorYear:payments?.creditFromPriorYear??zero(),estimatedPayments:payments?.estimatedPayments??zero(),extensionPayment:payments?.extensionPayment??zero(),nonresidentTaxWithheld:zero(),refundableCredits:zero(),taxForgivenessCredit:zero(),residentCredit:zero(),otherCredits:zero(),underpaymentPenalty:zero(),lateFilingOrPaymentPenalty:zero(),latePaymentInterest:zero()};
@@ -188,14 +223,14 @@ export function calculatePAMarriedOrdinaryReturnWithFederal(input:TaxYearInput,r
   if(!refund.plus(credit).plus(sum(donations.map(v=>v.amount))).eq(pa40.netOverpayment))return fail('actual per-return refund/credit/donation election does not reconcile fresh printed overpayment');
   const remaining=d.remainingPayment;ref(remaining.sourceReference);if(pa40.taxDue.isZero()){if(remaining.status!=='no_remaining_tax'||remaining.date!==undefined||remaining.amountAppliedToTax!==undefined||remaining.original!==undefined)return fail('actual zero principal requires explicit no-remaining-tax source');}
   else if(remaining.status!=='expected_payment'||remaining.original!==undefined||day(remaining.date)!==`${y+1}-04-15`||day(remaining.date)<asOf||!amount(remaining.amountAppliedToTax).eq(pa40.taxDue))return fail('actual remaining principal needs explicit source-supported expected April15 amount/date; other payments need actual-account successor');
-  const wptc=calculatePAWorkingPennsylvaniansTaxCredit({taxYear:y,paEarnedIncome:own.paServices,federalEarnedIncomeCredit:federal.earnedIncomeCredit,isClaimedAsDependentOnAnotherFederalReturn:false}),applied=Decimal.min(wptc.credit,pa40.taxDue);
+  const wptc=federal?calculatePAWorkingPennsylvaniansTaxCredit({taxYear:y,paEarnedIncome:own.paServices,federalEarnedIncomeCredit:federal.earnedIncomeCredit,isClaimedAsDependentOnAnotherFederalReturn:false}):undefined,applied=wptc?Decimal.min(wptc.credit,pa40.taxDue):undefined;
   const actualResidency=tag==='joint'?undefined:residency?.get(tag);const school=actualResidency?{dec31SchoolDistrictCode:actualResidency.schoolDistrictCode,dec31SchoolDistrictName:actualResidency.schoolDistrictName}:tag==='spouse'?spouse.residency:primary.residency;
-  returns.push({accountHolder:tag,filingChoice:mode as 'J'|'M',schoolDistrictCode:school.dec31SchoolDistrictCode,schoolDistrictName:school.dec31SchoolDistrictName,...(actualResidency?{residency:{status:actualResidency.status,residentPeriods:actualResidency.residentPeriods.map(p=>({...p}))}}:{}),pa40,scheduleSP:sp,...(scheduleDC?{scheduleDC}:{}),rev1630:rev,workingCredit:wptc,refundDisposition:{refund:publicOrdinaryMoney(refund),nextYearCredit:publicOrdinaryMoney(credit),donations},wptcProcessing:{stage:'department-processing-reference',credit:publicOrdinaryMoney(wptc.credit),creditAppliedToTaxDue:publicOrdinaryMoney(applied),additionalOverpaymentBeforePenalties:publicOrdinaryMoney(Money.max(0,new Money(wptc.credit).minus(pa40.taxDue))),remainingTaxDueBeforePenalties:publicOrdinaryMoney(Money.max(0,new Money(pa40.taxDue).minus(wptc.credit)))},penaltyCode:rev.totalInterest.gt(0)?'E':null});
+  returns.push({accountHolder:tag,filingChoice:mode as 'J'|'M',schoolDistrictCode:school.dec31SchoolDistrictCode,schoolDistrictName:school.dec31SchoolDistrictName,...(actualResidency?{residency:{status:actualResidency.status,residentPeriods:actualResidency.residentPeriods.map(p=>({...p}))}}:{}),pa40,scheduleSP:sp,...(scheduleDC?{scheduleDC}:{}),rev1630:rev,...(wptc?{workingCredit:wptc}:{}),refundDisposition:{refund:publicOrdinaryMoney(refund),nextYearCredit:publicOrdinaryMoney(credit),donations},...(wptc&&applied?{wptcProcessing:{stage:'department-processing-reference' as const,credit:publicOrdinaryMoney(wptc.credit),creditAppliedToTaxDue:publicOrdinaryMoney(applied),additionalOverpaymentBeforePenalties:publicOrdinaryMoney(Money.max(0,new Money(wptc.credit).minus(pa40.taxDue))),remainingTaxDueBeforePenalties:publicOrdinaryMoney(Money.max(0,new Money(pa40.taxDue).minus(wptc.credit)))}}:{}),penaltyCode:rev.totalInterest.gt(0)?'E':null});
  }
  if(mode==='M'&&returns.some(r=>r.pa40.netOverpayment.gt(0))&&returns.some(r=>r.pa40.taxDue.gt(0)))return fail('opposing separate-owner excess/deficit requires actual117.2 account/request source successor; no invented settled cross-offset');
  const commitment=bytesToHex(sha256(new TextEncoder().encode(stable({version:'pa-married-ordinary-return-v1',originals:snapshotPAMarriedOrdinaryOriginals(input),sources:raw}))));
  const audit=new AuditTrail();if(residency)for(const tag of ['primary','spouse'] as const){const own=ownerTotals(tag),calendar=residency.get(tag);if(!calendar)return fail('actual owner calendar missing');audit.record('PA-Married-Residency',tag+'-worldwide','Actual owner worldwide ordinary cash compensation',own.worldwide,'Complete current original Box1 and dated payroll; not limited to PA taxable cash');audit.record('PA-Married-Residency',tag+'-taxable','Actual owner PA taxable ordinary cash compensation',own.raw,'Actual resident-period gross plus nonresident PA services; no day ratio',{status:calendar.status});}for(const row of reportedW2LocalRows)audit.record('PA-Married-Ordinary',`reported-local-${row.originalIndex}-${row.printedRow}`,'Actual reported local withholding; separate local return required',row.withheld,'Actual original W2 local row only; excluded from PA withholding credit',{originalIndex:String(row.originalIndex),printedRow:String(row.printedRow),accountHolder:row.accountHolder});audit.record('PA-Married-Ordinary','source','Complete two-owner original commitment',zero(),'Stable SHA256 binds raw household originals and actual source packet',{sourceCommitment:commitment});
- for(const r of returns){for(const line of [...r.pa40.lines,...r.scheduleSP.lines,...(r.scheduleDC?.lines??[]),...r.rev1630.lines,...r.workingCredit.lines])audit.record(line.form,`${r.accountHolder}:${line.line}`,line.description,line.value,line.formula,line.inputs);}
- const pennsylvania:PAMarriedOrdinaryReturnResult={methodVersion:'pa-married-ordinary-return-v1',taxYear:y,filingMode:mode as 'J'|'M',sourceCommitment:commitment,federal:{filingStatus:input.taxpayer.filingStatus,adjustedGrossIncome:publicOrdinaryMoney(federal.agi),earnedIncomeCredit:publicOrdinaryMoney(federal.earnedIncomeCredit)},perOwner:(['primary','spouse'] as const).map(tag=>{const a=ownerTotals(tag);return {accountHolder:tag,rawCompensation:publicOrdinaryMoney(a.raw),rawPAWithholding:publicOrdinaryMoney(a.wh),reportedCompensation:publicOrdinaryMoney(reportedComp(tag)),reportedPAWithholding:publicOrdinaryMoney(roundDollar(a.wh)),spOtherIncome:publicOrdinaryMoney(roundDollar(a.sp)),actualPAServiceCompensation:publicOrdinaryMoney(a.paServices)};}),returns,localBoundary:{status:'separate_return_required',jurisdictions:coverage.localJurisdictions.map(l=>l.name),...(reportedW2LocalRows.length?{reportedW2LocalRows}:{})},readiness:{filingEligible:false,formStatus:y===2025?'actual_2025_review_only':'draft_2026_review_only',blockers:[...(residency?['mixed-residency-native-and-paper-unqualified']:[]),'review-only-not-qualified-for-filing','married-native-and-public-export-integration-pending','separate-local-return-required',...(y===2026?['final-2026-forms-unqualified']:[]),...(federal.earnedIncomeCredit.gt(0)?['filed-federal1040-copy-required-for-department-processing']:[])]},lines:publicOrdinaryLines(audit.getLines())};
+ for(const r of returns){for(const line of [...r.pa40.lines,...r.scheduleSP.lines,...(r.scheduleDC?.lines??[]),...r.rev1630.lines,...(r.workingCredit?.lines??[])])audit.record(line.form,`${r.accountHolder}:${line.line}`,line.description,line.value,line.formula,line.inputs);}
+ const pennsylvania:PAMarriedOrdinaryCoreResult={methodVersion:'pa-married-ordinary-return-v1',taxYear:y,filingMode:mode as 'J'|'M',sourceCommitment:commitment,...(federal?{federal:{filingStatus:input.taxpayer.filingStatus,adjustedGrossIncome:publicOrdinaryMoney(federal.agi),earnedIncomeCredit:publicOrdinaryMoney(federal.earnedIncomeCredit)}}:{}),perOwner:(['primary','spouse'] as const).map(tag=>{const a=ownerTotals(tag);return {accountHolder:tag,rawCompensation:publicOrdinaryMoney(a.raw),rawPAWithholding:publicOrdinaryMoney(a.wh),reportedCompensation:publicOrdinaryMoney(reportedComp(tag)),reportedPAWithholding:publicOrdinaryMoney(roundDollar(a.wh)),spOtherIncome:publicOrdinaryMoney(roundDollar(a.sp)),actualPAServiceCompensation:publicOrdinaryMoney(a.paServices)};}),returns,localBoundary:{status:'separate_return_required',jurisdictions:coverage.localJurisdictions.map(l=>l.name),...(reportedW2LocalRows.length?{reportedW2LocalRows}:{})},readiness:{filingEligible:false,formStatus:y===2025?'actual_2025_review_only':'draft_2026_review_only',blockers:[...(residency?['mixed-residency-native-and-paper-unqualified']:[]),'review-only-not-qualified-for-filing','married-native-and-public-export-integration-pending','separate-local-return-required',...(stateOnly?['state-only-source-draft','working-pennsylvanians-tax-credit-held-pending-federal-2026-eic']:[]),...(y===2026?['final-2026-forms-unqualified']:[]),...(federal?.earnedIncomeCredit.gt(0)?['filed-federal1040-copy-required-for-department-processing']:[])]},lines:publicOrdinaryLines(audit.getLines())};
  return {pennsylvania,federal};
 }
