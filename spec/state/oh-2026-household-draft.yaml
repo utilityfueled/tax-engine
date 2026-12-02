@@ -107,3 +107,13 @@ lines:
     description: "Bank interest balance cases the draft still holds"
     formula: "Reject: bank interest plus cash dividends with a balance payment (actual small balance payment needs the ordinary employee method); a bank interest balance above $500 (statutory $500 threshold); a payment that does not equal the fresh balance."
     testRef: "tests/engine/state/oh-2026-household-draft.test.ts::holds the bank interest balance neighbor %s"
+  - line: "guided-household"
+    description: "Guided interview: a single full-year employee with one federal dependent enters, saves and reopens the 2026 household draft"
+    formula: |
+      With federal dependents the 2026 employment panel asks for the federal dependent review (source reference, all
+      dependents claimed on the federal return, no other federal dependents) in place of the no-EITC-child answer; the
+      replay sends federalDependentReview to the ordinary employee method. The child tax credit's zero Puerto Rico and
+      possession exclusions change no AGI and are dropped as with no dependents. W-2 90,000 (Ohio withheld 2,500):
+      exemptions 2 x 1,900 = 3,800; taxable 86,200; tax 332 + .0275 x 60,150 = 1,986.125 -> 1,986; no exemption credit;
+      refund 514. Withdrawing a review answer clears the confirmation and the replay holds.
+    testRef: "tests/apps/web/ohio-2026-household-guided.test.tsx::enters, saves and reopens the 2026 Ohio household draft for a single employee with one federal dependent"

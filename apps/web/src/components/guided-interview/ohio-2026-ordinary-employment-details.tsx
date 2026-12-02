@@ -5,7 +5,7 @@ import type { TaxYearInput } from '@/models/inputs';
 import type { StateReturnData } from '@/lib/guided-interview-flow';
 import {
   buildGuidedOhio2026OrdinaryEmployment, confirmGuidedOhio2026OrdinaryEmployment,
-  emptyOhio2026OrdinaryEmploymentDraft, emptyOhio2026PaWithholdingRefundDraft, emptyOhioEmploymentOriginal, emptyOhioPaRefundOriginal, emptyOhioPayrollOriginal,
+  emptyOhio2026FederalDependentReviewDraft, emptyOhio2026OrdinaryEmploymentDraft, emptyOhio2026PaWithholdingRefundDraft, emptyOhioEmploymentOriginal, emptyOhioPaRefundOriginal, emptyOhioPayrollOriginal,
   type Ohio2026OrdinaryEmploymentDraft, type Ohio2026PaRefundClaimDraft, type Ohio2026PaRefundOriginalDraft,
 } from '@/lib/guided-ohio-2026-ordinary-employment';
 import { CurrencyField } from './source-currency-field';
@@ -62,6 +62,8 @@ export function Ohio2026OrdinaryEmploymentDetails({ originalInput, data, onChang
     }
   }
   const refund = draft?.paWithholdingRefund;
+  const dependentCount = originalInput?.taxpayer.dependents?.length ?? 0;
+  const review = draft?.federalDependentReview ?? emptyOhio2026FederalDependentReviewDraft();
   function updateRefundOriginal(index: number, patch: Partial<Ohio2026PaRefundOriginalDraft>) {
     if (!refund) return;
     edit({ paWithholdingRefund: { ...refund, originals: refund.originals.map((row, rowIndex) => rowIndex === index ? { ...row, ...patch } : row) } });
@@ -82,7 +84,16 @@ export function Ohio2026OrdinaryEmploymentDetails({ originalInput, data, onChang
       Add ordinary Ohio employment originals
     </button> : <>
       <TextFact label="Ohio employment source reference" value={draft.sourceReference} onChange={sourceReference => edit({ sourceReference })} />
-      {inventoryQuestions.map(([field, label]) => <BooleanFact key={field} label={label} value={draft[field]} onChange={answer => edit({ [field]: answer })} />)}
+      {inventoryQuestions.filter(([field]) => !dependentCount || field !== 'noQualifyingEitcChildrenConfirmed')
+        .map(([field, label]) => <BooleanFact key={field} label={label} value={draft[field]} onChange={answer => edit({ [field]: answer })} />)}
+      {dependentCount ? <>
+        <p>Each dependent claimed on the federal return adds one Ohio exemption. Income must be above the federal earned income credit range for three children; otherwise the earned income credit method applies.</p>
+        <TextFact label="Ohio federal dependents source reference" value={review.sourceReference} onChange={sourceReference => edit({ federalDependentReview: { ...review, sourceReference } })} />
+        <BooleanFact label={`All ${dependentCount} dependents are claimed on the federal return`} value={review.dependentsClaimedOnFederalReturnConfirmed}
+          onChange={answer => edit({ federalDependentReview: { ...review, dependentsClaimedOnFederalReturnConfirmed: answer } })} />
+        <BooleanFact label="No other federal dependents" value={review.allFederalDependentsIncludedConfirmed}
+          onChange={answer => edit({ federalDependentReview: { ...review, allFederalDependentsIncludedConfirmed: answer } })} />
+      </> : null}
       {records.map((record, index) => {
         const label = `Ohio employer ${index + 1}`;
         const employerText = (field: 'sourceReference' | 'sourceTaxYear' | 'employerName' | 'employerTin', suffix: string) =>

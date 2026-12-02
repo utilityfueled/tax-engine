@@ -65,7 +65,17 @@ export interface Ohio2026OrdinaryEmploymentDraft {
   employmentOriginals: EmploymentDraft[];
   /** Present only when the employer withheld PA tax in error; the PA-40 nonresident claim refunds it. */
   paWithholdingRefund?: Ohio2026PaWithholdingRefundDraft;
+  /** Spec state/oh-2026-household-draft.yaml#guided-household: the federal dependents, one Ohio exemption each. */
+  federalDependentReview?: Ohio2026FederalDependentReviewDraft;
   confirmation?: string;
+}
+export interface Ohio2026FederalDependentReviewDraft {
+  sourceReference: string;
+  dependentsClaimedOnFederalReturnConfirmed: Answer;
+  allFederalDependentsIncludedConfirmed: Answer;
+}
+export function emptyOhio2026FederalDependentReviewDraft(): Ohio2026FederalDependentReviewDraft {
+  return { sourceReference: '', dependentsClaimedOnFederalReturnConfirmed: null, allFederalDependentsIncludedConfirmed: null };
 }
 
 interface OrdinaryEmploymentHandoff {
@@ -134,7 +144,9 @@ function engineOriginals(input: TaxYearInput): TaxYearInput {
     if (Array.isArray(originals[field]) && originals[field].length === 0) delete originals[field];
   }
   if (originals.deductionElection === 'automatic' || originals.deductionElection === 'standard') delete originals.deductionElection;
-  if (input.taxpayer.dependents?.length === 0 && neutralChildCredit(originals.childTaxCredit)) delete originals.childTaxCredit;
+  // The child tax credit's Puerto Rico and possession exclusions, all known zero, change no AGI; with federal dependents
+  // (spec state/oh-2026-household-draft.yaml#guided-household) the guide records them too.
+  if (neutralChildCredit(originals.childTaxCredit)) delete originals.childTaxCredit;
   return originals;
 }
 
@@ -199,7 +211,13 @@ function prepare(input: TaxYearInput | null, data: StateReturnData, draft: Ohio2
     throw new Error('Complete the actual Ohio addition and deduction inventory for this ordinary wage-only method.');
   }
   const originalFederalSources = engineOriginals(input);
-  const { confirmation: _confirmation, noOhioAdjustmentsConfirmed: _adjustments, paWithholdingRefund, ...entered } = draft;
+  const { confirmation: _confirmation, noOhioAdjustmentsConfirmed: _adjustments, paWithholdingRefund, federalDependentReview, ...inventory } = draft;
+  // With federal dependents the household method replaces the no-EITC-child answer with the federal dependent review.
+  const dependentCount = input.taxpayer.dependents?.length ?? 0;
+  const { noQualifyingEitcChildrenConfirmed, ...withoutChildren } = inventory;
+  const entered = dependentCount ? withoutChildren : { ...withoutChildren, noQualifyingEitcChildrenConfirmed };
+  if (dependentCount && !federalDependentReview) throw new Error('Confirm the dependents claimed on the federal return before confirming ordinary employment.');
+  const household = dependentCount && federalDependentReview ? { federalDependentReview: { ...federalDependentReview, sourceReference: federalDependentReview.sourceReference.trim() } } : {};
   const person = input.taxpayer.primary;
   const refundMethod = paWithholdingRefund === undefined ? {} : {
     methodId: OHIO_2026_PA_WITHHOLDING_REFUND_METHOD,
@@ -210,7 +228,7 @@ function prepare(input: TaxYearInput | null, data: StateReturnData, draft: Ohio2
       owner: { firstName: person.firstName, lastName: person.lastName, ssn: person.ssn } },
   };
   const parsed = (paWithholdingRefund === undefined ? Ohio2026OrdinarySourcesSchema : Ohio2026PaWithholdingRefundSourcesSchema).safeParse({
-    ...entered, ...refundMethod, taxYear: input.taxpayer.taxYear, sourceFactsConfirmed: true, originalFederalSources,
+    ...entered, ...household, ...refundMethod, taxYear: input.taxpayer.taxYear, sourceFactsConfirmed: true, originalFederalSources,
     noTaxingSchoolDistrictResidencyConfirmed: true,
     employmentOriginals: draft.employmentOriginals.map(employment => ({
       ...employment, sourceTaxYear: /^\d{4}$/.test(employment.sourceTaxYear) ? Number(employment.sourceTaxYear) : employment.sourceTaxYear,
@@ -229,7 +247,7 @@ function prepare(input: TaxYearInput | null, data: StateReturnData, draft: Ohio2
     ohioPayments: { ...payments, originalFederalSources },
   };
   const confirmation = bytesToHex(sha256(new TextEncoder().encode(JSON.stringify(stable({
-    originalInput: snapshotGuidedOhioOriginals(input), residency, rawResidency, payments, rawPayments, entered, paWithholdingRefund,
+    originalInput: snapshotGuidedOhioOriginals(input), residency, rawResidency, payments, rawPayments, entered, paWithholdingRefund, household,
   })))));
   return { taxInput, sources, confirmation };
 }
