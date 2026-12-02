@@ -156,6 +156,7 @@ async function renderPaperForm({ paper, name, template, jointSpouse }: ReturnTyp
   }
   form.getCheckBox(pg(1, "c1_10[1]")).check(); // Digital assets: No.
   if (paper.taxYear === 2026) form.getCheckBox(pg(1, "c1_11[0]")).check(); // Taxpayer work authorization: Yes.
+  if (result.primaryClaimedAsDependent) form.getCheckBox(pg(2, "c2_1[0]")).check();
   if (primaryAgeBox) form.getCheckBox(pg(2, "c2_5[0]")).check();
   if (paper.usMainHomeMoreThanHalfYear && (!jointSpouse || jointSpouse.usMainHomeMoreThanHalfYear)) form.getCheckBox(pg(1, "c1_5[0]")).check();
   if (paper.presidentialElectionFund) form.getCheckBox(pg(1, "c1_6[0]")).check();

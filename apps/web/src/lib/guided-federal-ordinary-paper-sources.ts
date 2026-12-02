@@ -1,3 +1,5 @@
+import { DependentStudentEvidence } from "@/engine/forms/ordinary-dependent-student";
+import { hasGuidedDependentStudentFacts, type GuidedDependentStudentDraft } from "./guided-dependent-student";
 import { readSingleWageMinimumTax, type GuidedMinimumTaxDraft } from "./guided-w2-minimum-tax";
 import { hasGuidedQualifiedDividendPaperFacts, readQualifiedDividendPaperSource } from "./guided-qualified-dividend-paper";
 import { calculateOrdinaryW2WithQualifiedDividends, digestQualifiedDividendSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
@@ -51,6 +53,7 @@ export interface GuidedFederalOrdinaryPaperDraft {
   governmentReturnConfirmed?: boolean | null;
   traditional401k?: GuidedTraditional401kDraft;
   minimumTax?: GuidedMinimumTaxDraft;
+  dependentStudent?: GuidedDependentStudentDraft;
   seniorEvidence?: GuidedSeniorEvidenceDraft;
   overtimePayroll?: GuidedOvertimePayrollDraft;
   childlessEic?: GuidedChildlessEicPaperDraft;
@@ -182,12 +185,14 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     throw new Error("This paper source check supports a single filer with one ordinary W-2.");
   }
   const personal = state.sectionData["personal-info"];
+  const studentClaim = hasGuidedDependentStudentFacts(state);
+  if (!studentClaim && draft.dependentStudent) throw new Error("Reconcile the student records with About You.");
   const seniorClaim = hasGuidedSeniorPaperFacts(state);
   const standard = personal?.standardDeductionFacts;
   const family = (joint || headOfHousehold) && personal?.dependentCount === "1" || joint && personal?.dependentCount === "2";
   if (!personal || (!family && personal.dependentCount !== "0") || (personal.dependents?.length ?? 0) !== Number(personal.dependentCount)
     || (!family && taxYear === 2026 && personal.dependentCountConfirmedForYear !== 2026)
-    || standard?.primaryBlind !== false || standard.primaryCanBeClaimedAsDependent !== false
+    || standard?.primaryBlind !== false || standard.primaryCanBeClaimedAsDependent !== studentClaim
     || standard.primaryDeceased !== false || standard.nonresidentAlien !== false || standard.dualStatusAlien !== false
     || standard.shortTaxYear !== false || standard.primaryDeathDate?.trim()
     || !isActualBirthDate(personal.dateOfBirth, taxYear) || (personal.dateOfBirth <= `${taxYear - 64}-01-01`) !== seniorClaim
@@ -215,6 +220,11 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     throw new Error("Review one original same-year W-2, including the federal boxes and any detected values, in W-2 Income.");
   }
   const input = buildTaxInputFromGuidedData(state);
+  const dependentStudent = studentClaim ? DependentStudentEvidence.safeParse(draft.dependentStudent) : undefined;
+  if (dependentStudent && (!dependentStudent.success || !input?.standardDeductionFacts?.dependentEarnedIncome ||
+      input.eic?.primaryIsFullTimeStudent === false || input.eic?.claimantEligibility?.primaryQualifyingChildOfAnotherTaxpayer === false)) {
+    throw new Error("Check the dependent earned-income worksheet, student status, and parental claim records.");
+  }
   const educator = hasGuidedEducatorPaperFacts(state);
   const dividend = hasGuidedQualifiedDividendPaperFacts(state)
     ? readQualifiedDividendPaperSource(state, draft, input?.form1099Div, taxYear) : undefined;
@@ -287,6 +297,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   }
 
   return {
+    ...(dependentStudent?.success ? { dependentStudent: dependentStudent.data, dependentEarnedIncome: input.standardDeductionFacts!.dependentEarnedIncome } : {}),
     ...(senior ? { senior } : {}),
     ...(overtime ? { overtime } : {}),
     ...(eic ? { eic } : {}),
@@ -338,7 +349,7 @@ export function confirmGuidedFederalOrdinaryPaperDraft(
   } else if (sources.saverCredit) {
     const candidate = saverInputs(state, sources, sources.saverCredit);
     calculateOrdinaryW2Form1040WithSaverCredit(candidate.sources, candidate.workpaper, currentLocalCivilDate());
-  } else if (sources.traditional401k) {
+  } else if (sources.traditional401k || sources.dependentStudent) {
     const candidate = payrollInputs(state, sources);
     calculateOrdinaryW2Form1040(candidate.sources, candidate.workpaper, currentLocalCivilDate());
   }
@@ -399,6 +410,7 @@ function payrollInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaper
       dependents: joint || state.segmentation.filingStatus === "hoh" ? buildDependents(personal?.dependentCount, personal?.dependents) : [],
     }),
     standardDeductionFacts: {
+      ...(paper.dependentStudent ? { dependentEarnedIncome: paper.dependentEarnedIncome } : {}),
       primaryBlind: primary?.primaryBlind ?? undefined, primaryCanBeClaimedAsDependent: primary?.primaryCanBeClaimedAsDependent ?? undefined,
       nonresidentAlien: primary?.nonresidentAlien ?? undefined, dualStatusAlien: primary?.dualStatusAlien ?? undefined,
       shortTaxYear: primary?.shortTaxYear ?? undefined, primaryDeathDate: null,
@@ -406,6 +418,7 @@ function payrollInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaper
     w2: record,
   };
   const workpaper: OrdinaryW2Form1040Workpaper = {
+    ...(paper.dependentStudent ? { dependentStudent: paper.dependentStudent } : {}),
     ...(paper.traditional401k ? { traditional401k: paper.traditional401k } : {}),
     ...(paper.minimumTax ? { minimumTax: paper.minimumTax } : {}),
     taxYear: paper.taxYear, canonicalInputSha256: joint || state.segmentation.filingStatus === "hoh" ? "" : digestOrdinaryW2Form1040Sources(sources),

@@ -14,6 +14,7 @@ import { calculateCapitalGainsTax, calculateRegularIncomeTax, regularIncomeTaxSo
 import { calculateEducatorExpensesDeduction } from "./educator-expenses.js";
 import { calculateForm1099G } from "./form-1099-g.js";
 import { Form1099GSchema } from "@/models/inputs.js";
+import { DependentStudentEvidence, verifyOrdinaryDependentStudent } from "./ordinary-dependent-student.js";
 import { RefundableChildSources, calculateRefundableChildEic } from "./ordinary-refundable-child.js";
 import { calculateForm8812 } from "./form-8812.js";
 import { Traditional401kWorkpaperSchema, verifyOrdinaryW2TraditionalDeferral } from "./ordinary-w2-traditional-401k.js";
@@ -47,7 +48,7 @@ const sourcesSchema = z.strictObject({
   standardDeductionFacts: StandardDeductionFactsSchema.pick({
     primaryBlind: true, primaryCanBeClaimedAsDependent: true, dualStatusAlien: true,
     nonresidentAlien: true, shortTaxYear: true, primaryDeathDate: true,
-  }).strict(),
+  }).strict().extend({ dependentEarnedIncome: dollarsAndCents.optional() }),
   w2: ordinaryW2Schema,
 });
 const workpaperSchema = z.strictObject({
@@ -177,6 +178,7 @@ const unemploymentWorkpaper = workpaperSchema.omit({ onlyOrdinaryWagesAndWithhol
 });
 
 const ordinaryWageWorkpaper = workpaperSchema.extend({
+  dependentStudent: DependentStudentEvidence.optional(),
   traditional401k: Traditional401kWorkpaperSchema.optional(), minimumTax: OrdinaryW2MinimumTaxSchema.optional(),
 });
 
@@ -190,6 +192,7 @@ type OrdinaryW2Form1040Line =
   | "24" | "24a" | "24b" | "24c" | "25a" | "25b" | "25c" | "25d" | "26" | "27a" | "28" | "29" | "30" | "31"
   | "32" | "32a" | "32b" | "32c" | "33" | "34" | "35a" | "37";
 export interface OrdinaryW2Form1040Result {
+  primaryClaimedAsDependent?: true;
   taxYear: 2025 | 2026;
   authority: {
     annualInstructions: "final" | "awaiting-final";
@@ -465,14 +468,19 @@ export function calculateOrdinaryW2Form1040(rawSources: unknown, rawWorkpaper: u
   const sources = readSources(rawSources);
   const workpaper = ordinaryWageWorkpaper.safeParse(rawWorkpaper);
   if (!workpaper.success) throw new Error("Form 1040 requires confirmed originals and each covered credit to equal zero.");
-  const { taxYear, originalW2, traditional401k } = workpaper.data;
+  const { taxYear, originalW2, traditional401k, dependentStudent } = workpaper.data;
+  if (dependentStudent) {
+    if (traditional401k || workpaper.data.minimumTax) throw new Error("Review the additional retirement or minimum-tax records separately.");
+    verifyOrdinaryDependentStudent(dependentStudent, taxYear, sources.taxpayer.primary, sources.w2.wages,
+      sources.standardDeductionFacts.dependentEarnedIncome, originalW2.sourceReference, observedThrough);
+  }
   if (traditional401k) {
     verifyOrdinaryW2TraditionalDeferral(taxYear, sources.w2.wages, sources.w2.box12CodeD, sources.w2.box12CodeAA, originalW2.sourceReference, traditional401k);
     if (!saverCreditRateAtIncome("single", roundDollar(d(sources.w2.wages)), taxYear).isZero()) {
       throw new Error("Review eligibility and actual contributions on Form 8880 before preparing this return.");
     }
   }
-  return projectOrdinaryW2(sources, workpaper.data, observedThrough, { traditionalDeferral: Boolean(traditional401k), minimumTax: workpaper.data.minimumTax });
+  return projectOrdinaryW2(sources, workpaper.data, observedThrough, { claimedStudent: Boolean(dependentStudent), traditionalDeferral: Boolean(traditional401k), minimumTax: workpaper.data.minimumTax });
 }
 
 const seniorSources = sourcesSchema.extend({ seniorWorksheet: OrdinarySeniorWorksheet });
@@ -604,7 +612,8 @@ function projectOrdinaryW2(
   originals: Pick<z.output<typeof workpaperSchema>, "taxYear" | "canonicalInputSha256" | "fullRefundRequested"> &
     (Pick<z.output<typeof workpaperSchema>, "originalW2"> | Pick<z.output<typeof jointWageWorkpaper>, "originalW2s">),
   observedThrough: string,
-  { senior, overtime, educator, bankInterest, dividend, allowEarnedIncomeCredit = false, traditionalDeferral = false, minimumTax, joint = false, headOfHousehold = false, government }: {
+  { claimedStudent = false, senior, overtime, educator, bankInterest, dividend, allowEarnedIncomeCredit = false, traditionalDeferral = false, minimumTax, joint = false, headOfHousehold = false, government }: {
+    claimedStudent?: boolean;
     senior?: ReturnType<typeof d>;
     overtime?: ReturnType<typeof d>;
     educator?: { source: z.output<typeof educatorExpenseSchema>; original: z.output<typeof educatorWorkpaperSchema>["originalEducatorExpense"] };
@@ -627,7 +636,7 @@ function projectOrdinaryW2(
   }
   if (taxpayer.taxYear !== taxYear || (joint ? taxpayer.filingStatus !== "married_filing_jointly" || !taxpayer.spouse : taxpayer.filingStatus !== (headOfHousehold ? "head_of_household" : "single") || taxpayer.spouse) ||
       standardDeductionFacts.primaryDeathDate !== null || standardDeductionFacts.primaryBlind !== false ||
-      standardDeductionFacts.primaryCanBeClaimedAsDependent !== false || standardDeductionFacts.shortTaxYear !== false ||
+      standardDeductionFacts.primaryCanBeClaimedAsDependent !== claimedStudent || (!claimedStudent && standardDeductionFacts.dependentEarnedIncome !== undefined) || standardDeductionFacts.shortTaxYear !== false ||
       standardDeductionFacts.nonresidentAlien !== false || standardDeductionFacts.dualStatusAlien !== false) {
     throw new Error("Form 1040 requires confirmed full-year ordinary single-filer originals.");
   }
@@ -667,7 +676,7 @@ function projectOrdinaryW2(
   const childlessEicEnd = joint
     ? taxYear === 2025 ? d("26214") : FEDERAL_2026_INDEXED.eitc.completedPhaseOutMFJ[0]
     : taxYear === 2025 ? d("19104") : FEDERAL_2026_INDEXED.eitc.completedPhaseOutSingleHoH[0];
-  if ((!allowEarnedIncomeCredit && wages.lt(childlessEicEnd)) || (!minimumTax && wages.plus(bankInterest ?? 0).plus(dividend?.ordinary ?? 0).plus(government?.taxableUnemployment ?? 0).gt(constants.amt.exemption[taxpayer.filingStatus])) || withholding.gt(wages) ||
+  if ((!claimedStudent && !allowEarnedIncomeCredit && wages.lt(childlessEicEnd)) || (!minimumTax && wages.plus(bankInterest ?? 0).plus(dividend?.ordinary ?? 0).plus(government?.taxableUnemployment ?? 0).gt(constants.amt.exemption[taxpayer.filingStatus])) || withholding.gt(wages) ||
       medicareWages.gt(constants.additionalMedicareTax.threshold[taxpayer.filingStatus])) {
     throw new Error("Form 1040 sources are outside the bounded ordinary wage range.");
   }
@@ -726,7 +735,7 @@ function projectOrdinaryW2(
   const assessed = tax.toFixed();
   const paid = payments.toFixed();
   return {
-    taxYear,
+    taxYear, ...(claimedStudent ? { primaryClaimedAsDependent: true as const } : {}),
     authority: { annualInstructions: taxYear === 2025 ? "final" : "awaiting-final", taxTable: regularIncomeTaxSource(constants),
       ...(minimumTax && taxable.gte("100000") ? { regularTaxMethod: "computation-worksheet" as const } : {}),
     },

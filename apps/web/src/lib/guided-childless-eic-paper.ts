@@ -1,3 +1,4 @@
+import { hasGuidedDependentStudentFacts } from "./guided-dependent-student";
 import { calculateEicCreditTable } from "@/engine/forms/eic-credit-table";
 import { ChildlessEicPaperSources } from "@/engine/forms/ordinary-w2-childless-eic";
 import { getConstants } from "@/models/constants";
@@ -22,7 +23,7 @@ export interface GuidedChildlessEicPaperDraft {
 export function hasGuidedChildlessEicPaperFacts(state: GuidedFlowState) {
   const wages = state.sectionData["income-w2"]?.entries.filter(isStartedW2) ?? [];
   const year = state.taxYear;
-  if (!isSingleWagePlanReturn(state,wages.length) || (year !== 2025 && year !== 2026)) return false;
+  if (hasGuidedDependentStudentFacts(state) || !isSingleWagePlanReturn(state,wages.length) || (year !== 2025 && year !== 2026)) return false;
   try {
     return parseGuidedCurrency(wages[0].box12CodeD).plus(parseGuidedCurrency(wages[0].box12CodeAA)).isZero() && calculateEicCreditTable({
       income: parseGuidedCurrency(wages[0].wages), filingStatus: "single", qualifyingChildren: 0, lookup: "earned",

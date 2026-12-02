@@ -1,5 +1,7 @@
 "use client";
 
+import { hasGuidedDependentStudentFacts } from "@/lib/guided-dependent-student";
+import { OrdinaryDependentStudentFields } from "./ordinary-dependent-student-fields";
 import { HeadHouseholdPaperFields } from "./head-household-paper-fields";
 import { JointWagePaperFields } from "./joint-wage-paper-fields";
 import { hasHouseholdWagePaperFacts, confirmJointWagePaperDraft, prepareGuidedJointWageReturn } from "@/lib/guided-joint-wage-paper";
@@ -175,6 +177,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
             <OrdinaryMinimumTaxPaperFields value={draft.minimumTax} onChange={minimumTax => edit({ minimumTax })} />}
           {((isSingleWagePlanReturn(state, payroll.length) && [payroll[0]?.box12CodeD, payroll[0]?.box12CodeAA].some(amount => amount?.trim() && !/^0+(?:\.0+)?$/u.test(amount.trim()))) || draft.traditional401k) &&
             <Traditional401kPaperFields value={draft.traditional401k} onChange={traditional401k => edit({ traditional401k })} />}
+          {(hasGuidedDependentStudentFacts(state) || draft.dependentStudent) && <OrdinaryDependentStudentFields value={draft.dependentStudent} onChange={dependentStudent => edit({ dependentStudent })} />}
           {(senior || draft.seniorEvidence) && <OrdinarySeniorPaperFields value={draft.seniorEvidence} onChange={seniorEvidence => edit({ seniorEvidence })} />}
           {(overtime || draft.overtimePayroll) && state.taxYear && <OrdinaryOvertimePaperFields year={state.taxYear} value={draft.overtimePayroll}
             onChange={overtimePayroll => edit({ overtimePayroll })} />}
