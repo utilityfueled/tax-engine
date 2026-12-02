@@ -13,7 +13,14 @@ export const Ohio2026OrdinarySourcesSchema = z.object({
   originalFederalSources: z.record(z.string(), z.unknown()),
   allIncomeAndAdjustmentOriginalsIncludedConfirmed: z.literal(true),
   noOtherIncomeOrAdjustmentSourcesConfirmed: z.literal(true),
-  noQualifyingEitcChildrenConfirmed: z.literal(true),
+  /** Required unless a federal dependent review is present (spec state/oh-2026-household-draft.yaml). */
+  noQualifyingEitcChildrenConfirmed: z.literal(true).optional(),
+  /** Spec: state/oh-2026-household-draft.yaml. Dependents claimed on the federal return, one Ohio exemption each. */
+  federalDependentReview: z.strictObject({
+    sourceReference: reference,
+    dependentsClaimedOnFederalReturnConfirmed: z.literal(true),
+    allFederalDependentsIncludedConfirmed: z.literal(true),
+  }).optional(),
   noOtherOhioCreditSourcesConfirmed: z.literal(true),
   noOtherStateTaxOnOhioResidentIncomeConfirmed: z.literal(true),
   noTaxingSchoolDistrictResidencyConfirmed: z.literal(true),
@@ -40,7 +47,7 @@ export type Ohio2026OrdinarySources = z.infer<typeof Ohio2026OrdinarySourcesSche
 /** Spec: state/oh-2026-eic-employee-draft.yaml. Positive federal entitlement is recomputed. */
 export const OHIO_2026_EIC_EMPLOYEE_METHOD = 'oh-2026-eic-employee-draft-v1';
 export const Ohio2026EicEmployeeSourcesSchema = Ohio2026OrdinarySourcesSchema.omit({
-  noQualifyingEitcChildrenConfirmed: true, seniorCreditHistory: true,
+  noQualifyingEitcChildrenConfirmed: true, seniorCreditHistory: true, federalDependentReview: true,
 }).extend({
   methodId: z.literal(OHIO_2026_EIC_EMPLOYEE_METHOD),
   qualifyingChildReview: z.strictObject({

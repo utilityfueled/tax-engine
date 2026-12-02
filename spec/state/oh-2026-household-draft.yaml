@@ -1,0 +1,109 @@
+form: "Ohio 2026 household and balance drafts"
+fullName: "2026 Ohio ordinary drafts for joint and dependent households and bank interest with an actual balance payment, checked against the enrolled H.B. 96 text"
+taxYear: 2026
+reference: "https://search-prod.lis.state.oh.us/api/v2/general_assembly_136/legislation/hb96/07_EN/pdf/"
+sources:
+  - "https://search-prod.lis.state.oh.us/api/v2/general_assembly_136/legislation/hb96/07_EN/pdf/"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.025"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.02"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.05"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.01"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.054"
+  - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+notes: |
+  Enrolled law, retrieved 2026-12-02:
+  - Am. Sub. H.B. 96 (136th G.A.) as enrolled, 3,156-page PDF from
+    https://search-prod.lis.state.oh.us/api/v2/general_assembly_136/legislation/hb96/07_EN/pdf/
+    (linked from https://www.legislature.ohio.gov/legislation/136/hb96), SHA-256
+    017afcd3fef334845f743dbc6ea0c7a64ef5638b1888f7f94ad48d084ea2cacc.
+    Section 757.120(A), enrolled page 3145: "The Tax Commissioner shall not make
+    adjustments in 2025 or 2026 to the income amounts in divisions (A)(2) and (3)
+    of section 5747.02 ... or make adjustments in 2025 or 2026 to the personal
+    exemption amounts prescribed in division (A) of section 5747.025". Under
+    R.C. 5747.025(C) the last adjusted amounts keep applying "until a calendar
+    year in which a new adjustment is made", so 2026 keeps the indexed amounts
+    printed for 2025 on booklet page 17: $2,400 (MAGI <= $40,000), $2,150
+    ($40,000 < MAGI <= $80,000), $1,900 (MAGI > $80,000).
+    R.C. 5747.025(A) as amended, enrolled pages 2611-2612: the exemption applies
+    only if MAGI "is less than seven hundred fifty thousand dollars for taxable
+    years beginning in 2025 or five hundred thousand dollars for taxable years
+    beginning in 2026 or thereafter" (exclusive; MAGI of exactly $500,000 gets
+    no exemption). The unindexed statutory base amounts are $2,350/$2,100/$1,850.
+    R.C. 5747.02(A)(3)(c), enrolled page 2610: 2026 tax on the nonbusiness base
+    above $26,050 is "$332.00 plus 2.75% of the amount in excess of $26,050"; zero
+    at or below $26,050. R.C. 5747.02(A)(4)(a)-(b), page 2610: business income
+    tax is 3% of taxable business income after unused exemptions.
+    R.C. 5747.05(E), enrolled page 2615: joint filing credit for spouses "each of
+    whom had adjusted gross income of at least five hundred dollars, exclusive of
+    interest, dividends and distributions, royalties, rent, and capital gains";
+    20% / 15% / 10% / 5% at MAGI less exemptions <= $25,000 / <= $50,000 /
+    <= $75,000 / above; lesser of that and $650; "No taxpayer shall claim this
+    credit unless the taxpayer's modified adjusted gross income is ... less than
+    five hundred thousand dollars for taxable years beginning in 2026".
+  - Codified copies from codes.ohio.gov (effective September 30, 2025, H.B. 96),
+    same retrieval date, SHA-256 of the saved HTML: 5747.025
+    9eba07cc9c58742990e8e55b84e7b3e0906cd8733eec4e5d16af86f8393c40d8, 5747.02
+    36700182663f28bc5797ac4ff2db7b15d203b18f826e81be5f970f7d987b208f, 5747.05
+    26be1c397378ade3dedd56deebebb09a2c9e9a5be8363a9c16f277c05985f6a6, 5747.01
+    472464faefb257aac665389c4574f8d8b2a70741984ca077cb7e01687412d207. Their
+    text matches the enrolled sections above. In 5747.01 the $250,000 business
+    income deduction is division (A)(28) (not (A)(31), which is the educator
+    deduction); Social Security is deducted under (A)(5); "taxable business
+    income" is division (GG) and MAGI ((II)) adds back the (A)(28) and (A)(34)
+    deductions.
+  - The LSC comparison document (printed page 8) agrees on all three points:
+    $2,400/$2,150/$1,900 for 2026, a $500,000 ceiling for 2026 (vs $750,000 for
+    2025), and no indexing in 2025 or 2026. The engine constants in
+    src/models/ohio-2026-baseline.ts already match; no constant changed.
+  Dependents: booklet printed pages 16-17 (line 4) allow an exemption for "your
+  dependents claimed on your federal tax return" (R.C. 5747.025, 5747.01(O)).
+  The draft takes the confirmed federal dependent records and adds one exemption
+  per dependent. The Ohio EIC (R.C. 5747.71) and the child and dependent care
+  credit (R.C. 5747.054, booklet printed page 28: MAGI under $40,000) need no
+  dependent facts here because the draft requires federal AGI at or above the
+  completed 2026 EITC phaseout for three or more children ($70,244 joint,
+  $62,974 single); below that the separate EIC method is required.
+  Whole-dollar rounding: booklet printed page 16 (whole dollars) and 2025 booklet
+  page 17 (round each line). Cents on W-2s are admitted; federal AGI rounds the
+  exact sum once, withholding rounds the exact annual Ohio total once.
+  2026 forms and instructions are unpublished: every result stays an
+  incomplete, non-filing draft (filingQualified false) and no 2026 PDF exists.
+  Expected amounts below were derived by hand before running the engine and
+  agree with the independent reviewer's TP2, TP5 (four variants) and TP6 2026
+  rows.
+lines:
+  - line: "enrolled-law-pin"
+    description: "2026 constants equal the enrolled H.B. 96 text"
+    formula: "Nonbusiness threshold $26,050, base tax $332, rate 2.75%; business rate 3%; exemption tiers $2,400 at MAGI <= $40,000, $2,150 at <= $80,000, $1,900 above; exemption and joint credit only when MAGI < $500,000; joint tiers 20/15/10/5% at MAGI less exemptions <= $25,000/$50,000/$75,000/above, $650 cap, $500 minimum qualifying income per spouse. MAGI $499,999 keeps the $1,900 exemption; MAGI $500,000 gets none."
+    testRef: "tests/engine/state/oh-2026-household-draft.test.ts::pins the enrolled H.B. 96 2026 rate exemption and joint credit constants"
+  - line: "joint-dependent-household"
+    description: "Joint W-2 household with two federal dependents"
+    formula: |
+      TP5: P W-2 $58,214.90 (Ohio withheld $1,050.00), S W-2 $41,377.25 ($690.40); federal AGI = round(99,592.15) = 99,592 = Ohio AGI = MAGI. Exemptions 4 x $1,900 = 7,600. Base 91,992. Tax 332 + 0.0275 x 65,942 = 2,145.405 -> 2,145. Exemption credit 0 (91,992 >= 30,000). Joint 5% x 2,145 = 107.25 -> 107. Income tax 2,038. Withholding round(1,740.40) = 1,740. Due 298, paid 298 on April 15, 2027.
+      TP5-B80000: $46,812.40 + $33,187.60 = 80,000; 4 x $2,150 = 8,600; base 71,400; tax 332 + 0.0275 x 45,350 = 1,579.125 -> 1,579; joint 10% -> 157.9 -> 158; tax 1,421; withholding round(1,325.20) = 1,325; due 96.
+      TP5-B80001: $46,812.40 + $33,188.35 = 80,000.75 -> 80,001; 4 x $1,900 = 7,600; base 72,401; tax 332 + 0.0275 x 46,351 = 1,606.6525 -> 1,607; joint 10% -> 160.7 -> 161; tax 1,446; due 121.
+      TP5-HIGH: $331,250.40 + $268,760.35 = 600,010.75 -> 600,011; MAGI >= 500,000 so exemptions 0 and joint credit 0; tax 332 + 0.0275 x 573,961 = 16,115.9275 -> 16,116; withholding 17,400; refund 1,284.
+    testRef: "tests/engine/state/oh-2026-household-draft.test.ts::drafts the reviewer %s joint household with two dependents"
+  - line: "single-dependent-household"
+    description: "Single W-2 filer with one federal dependent"
+    formula: "Single, W-2 $70,000.00 with $1,500.00 Ohio withholding, one dependent: AGI 70,000 >= $62,974; exemptions 2 x $2,150 = 4,300; base 65,700; tax 332 + 0.0275 x 39,650 = 1,422.375 -> 1,422; no joint or exemption credit; refund 1,500 - 1,422 = 78."
+    testRef: "tests/engine/state/oh-2026-household-draft.test.ts::adds one exemption for a single filer's federal dependent"
+  - line: "dependent-neighbors"
+    description: "Dependent households the draft still holds"
+    formula: "Reject with a specific message: dependents without the confirmed federal dependent review; a dependent whose SSN repeats an owner or another dependent (already rejected by the shared taxpayer validation) or is not nine digits; a dependent born after 2026; a dependent with neither the child tax credit nor the other dependent credit flag (not a claimed federal dependent); joint AGI below the $70,244 three-child EITC phaseout (the separate EIC method is required); dependents on the bank interest method; and a W-2 row withholding a third state's tax on Ohio-resident wages."
+    testRef: "tests/engine/state/oh-2026-household-draft.test.ts::holds the dependent household neighbor %s"
+  - line: "bank-interest-balance"
+    description: "Bank interest with an actual timely balance payment"
+    formula: |
+      TP6: full-year resident, W-2 $46,830.12 with $865.00 Ohio withholding, bank interest Box 1 $1,284.67 credited 2026-12-31. AGI round(48,114.79) = 48,115; exemption $2,150; base 45,965; tax 332 + 0.0275 x 19,915 = 879.6625 -> 880; no exemption credit (45,965 >= 30,000); due 880 - 865 = 15, paid 15.
+      TP2: Ohio resident 2026-01-01 to 2026-06-27, Virginia from 2026-06-28. Ohio W-2 $41,205.33 for service 2026-01-01 to 2026-06-20 ($735.60 Ohio withheld); Virginia W-2 $39,880.00 for service 2026-07-07 to 2026-12-31 ($1,650.00 Virginia withheld). Interest $30.00 credited on the 15th of each month, $180.00 while an Ohio resident. AGI round(81,445.33) = 81,445; exemption $1,900; base 79,545; tax 332 + 0.0275 x 53,495 = 1,803.1125 -> 1,803. IT NRC: Ohio-allocated 41,205.33 + 180 = 41,385.33; nonresident portion 40,059.67; ratio truncated 0.4918; credit 0.4918 x 1,803 = 886.7154 -> 887. Income tax 916; withholding 736; due 180, paid 180.
+      Employment that starts or ends during the year is admitted for the bank interest method and for an actual balance payment, with the same contiguous, reconciled service-row rules as the withholding-only draft.
+    testRef: "tests/engine/state/oh-2026-household-draft.test.ts::drafts the reviewer %s bank interest return with an actual balance payment"
+  - line: "midyear-move-balance"
+    description: "Midyear jobs with an actual balance payment"
+    formula: "TP1: New York resident to 2026-07-14, Ohio from 2026-07-15. New York W-2 $38,412.60 for service 2026-01-02 to 2026-07-11 ($1,902.55 New York withheld); Ohio W-2 $34,180.45 for service 2026-07-21 to 2026-12-31 ($612.30 Ohio withheld). AGI round(72,593.05) = 72,593; exemption $2,150; base 70,443; tax 332 + 0.0275 x 44,393 = 1,552.8075 -> 1,553. IT NRC: Ohio-allocated 34,180.45; nonresident portion 38,412.55; ratio truncated 0.5291; credit 0.5291 x 1,553 = 821.69 -> 822. Income tax 731; withholding 612; due 119, paid 119. Before this change the balance payment required a full-year payroll ledger for each employer."
+    testRef: "tests/engine/state/oh-2026-household-draft.test.ts::drafts the reviewer TP1 midyear-move wage return with an actual balance payment"
+  - line: "bank-interest-balance-neighbors"
+    description: "Bank interest balance cases the draft still holds"
+    formula: "Reject: bank interest plus cash dividends with a balance payment (actual small balance payment needs the ordinary employee method); a bank interest balance above $500 (statutory $500 threshold); a payment that does not equal the fresh balance."
+    testRef: "tests/engine/state/oh-2026-household-draft.test.ts::holds the bank interest balance neighbor %s"

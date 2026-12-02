@@ -306,6 +306,8 @@ interface Projection {
   unemploymentWithholding?: string;
   primaryQualifyingIncome: string; spouseQualifyingIncome?: string;
   seniorCreditEligibleByAge?: true;
+  /** Confirmed federal dependents, one Ohio exemption each. */
+  federalDependents?: number;
   actualBalancePayment?: true;
   originalWithholding?: string;
   residency: OhioResidencyFacts;
@@ -406,9 +408,26 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
   if (!taxpayer.success || !standard.success || input.taxpayer.taxYear !== 2026 || facts.taxYear !== 2026 || payments.taxYear !== 2026) fail('actual current2026 taxpayer and source year required');
   const filingStatus = input.taxpayer.filingStatus;
   if (!['single', 'married_filing_jointly'].includes(filingStatus)) fail('other filing statuses need their separate actual method');
+  const dependentReview = 'federalDependentReview' in source ? source.federalDependentReview : undefined;
   if (childReview) {
     if (filingStatus !== 'single' || input.taxpayer.dependents?.length !== 1) fail('this EIC method requires a single filer with one actual dependent');
-  } else if (!Array.isArray(input.taxpayer.dependents) || input.taxpayer.dependents.length) fail('actual no-dependent and no EITC-child cohort required');
+  } else if (!Array.isArray(input.taxpayer.dependents)) fail('actual no-dependent and no EITC-child cohort required');
+  else if (input.taxpayer.dependents.length) {
+    // Spec state/oh-2026-household-draft.yaml: one exemption per dependent claimed on the federal return (RC5747.025).
+    if (schema !== Ohio2026OrdinarySourcesSchema) fail('dependents require the ordinary employee method');
+    if (!dependentReview) fail('dependents require the confirmed federal dependent review');
+    if (input.taxpayer.dependents.length > 20) fail('a bounded actual dependent inventory is required');
+    const identities = new Set([input.taxpayer.primary.ssn, input.taxpayer.spouse?.ssn].filter(ssn => ssn !== undefined).map(tin));
+    for (const dependent of input.taxpayer.dependents) {
+      if (!dependent.firstName.trim() || !dependent.lastName.trim() || !/^\d{9}$/.test(tin(dependent.ssn)) || identities.has(tin(dependent.ssn))) fail('distinct actual dependent identities required');
+      identities.add(tin(dependent.ssn));
+      day(dependent.dateOfBirth);
+      if (dependent.dateOfBirth > '2026-12-31') fail('an actual dependent born by the end of 2026 is required');
+      if (dependent.qualifiesForCTC !== true && dependent.qualifiesForODC !== true) fail('each dependent must be a claimed federal dependent with the child tax credit or the credit for other dependents');
+    }
+  } else if (dependentReview) fail('a federal dependent review requires actual dependents');
+  else if (!('noQualifyingEitcChildrenConfirmed' in source) || source.noQualifyingEitcChildrenConfirmed !== true) fail('actual no-dependent and no EITC-child cohort required');
+  const dependentCount = childReview ? 0 : input.taxpayer.dependents.length;
   const holders: Array<'primary' | 'spouse'> = filingStatus === 'married_filing_jointly' ? ['primary', 'spouse'] : ['primary'];
   if (filingStatus === 'single' && input.taxpayer.spouse || filingStatus === 'married_filing_jointly' && !input.taxpayer.spouse) fail('actual filing owner composition differs');
   if (input.taxpayer.spouse && tin(input.taxpayer.primary.ssn) === tin(input.taxpayer.spouse.ssn)) fail('distinct actual joint owners required');
@@ -466,8 +485,9 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
   let withholding = unemploymentAmounts?.ohioWithholding ?? new Decimal(0);
   const indexes = new Set<number>(), documentIds = new Set<string>();
   const originalW2References = new Set<string>();
-  const allowEmploymentBoundaryGaps = (schema === Ohio2026OrdinarySourcesSchema || childReview !== undefined)
-    && payments.remainingTaxPayment.status === 'no_remaining_tax';
+  // Spec state/oh-2026-household-draft.yaml: documented midyear jobs also carry the bank interest method and an actual balance payment.
+  const allowEmploymentBoundaryGaps = (schema === Ohio2026OrdinarySourcesSchema || childReview !== undefined || schema === Ohio2026BankInterestEmployeeSourcesSchema)
+    && ['no_remaining_tax', 'actual_payment'].includes(payments.remainingTaxPayment.status);
   const yearStart = day('2026-01-01'), nextYearStart = day('2027-01-01');
   for (const employment of source.employmentOriginals) {
     const index = employment.w2Index, w2 = input.w2s[index];
@@ -495,8 +515,10 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
     withholding = withholding.plus(actual.stateRows.filter(row => row.state === 'OH').reduce((sum, row) => sum.plus(row.withheld), new Decimal(0)));
     // Spec state/oh-w2-box12-retirement-codes.yaml: elective deferrals (D, E, G, S) are already outside box 1 and
     // designated Roth amounts (AA, BB) already inside it; Ohio line 1 is federal AGI, so they only need known amounts.
+    // Code W stays held: Ohio needs no HSA fact, but federal AGI (Ohio line 1) adds back employer contributions above
+    // the Form 8889 Part I limit, which turns on HDHP coverage months and type that this draft does not collect.
     for (const key of ['box12CodeD', 'box12CodeE', 'box12CodeG', 'box12CodeS', 'box12CodeAA', 'box12CodeBB'] as const) cash(w2[key]);
-    if (!cash(w2.box12CodeW).isZero()) fail('box 12 code W employer HSA contributions need the separate Form 8889 method');
+    if (!cash(w2.box12CodeW).isZero()) fail('box 12 code W employer HSA contributions need the separate Form 8889 method: federal AGI includes any code W amount above the Form 8889 Part I HDHP coverage limit');
     for (const key of ['socialSecurityTips', 'allocatedTips', 'box10DependentCareBenefits', 'box12CodeF', 'box12CodeH', 'box12CodeEE', 'box12CodeT'] as const) if (!cash(w2[key]).isZero()) fail('actual nonspecial W2 boxes including known zero required');
     for (const key of ['federalWithheld', 'socialSecurityWages', 'socialSecurityWithheld', 'medicareWages', 'medicareWithheld'] as const) cash(w2[key]);
     if (w2.box12CodeQ !== undefined && cash(w2.box12CodeQ).gt(0)) fail('reported combat pay requires its separate military compensation method');
@@ -547,8 +569,12 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
   // Apply the exact statutory subtractions before rounding Ohio AGI.
   const ohioAgi = partYearReciprocal ? roundDollar(federalWages.minus(partYearExclusion))
     : coupon ? roundDollar(federalWages) : federalAgi;
-  const cutoff = filingStatus === 'married_filing_jointly' ? FEDERAL_2026_INDEXED.eitc.completedPhaseOutMFJ[0] : FEDERAL_2026_INDEXED.eitc.completedPhaseOutSingleHoH[0];
-  if (!childReview && (!cutoff || federalAgi.lt(cutoff))) fail('actual EITC requires its separate eligible-income method');
+  // With dependents, any of them could be an EITC child: require AGI past the three-or-more-child phaseout.
+  const childColumn = dependentCount ? 3 : 0;
+  const cutoff = filingStatus === 'married_filing_jointly' ? FEDERAL_2026_INDEXED.eitc.completedPhaseOutMFJ[childColumn] : FEDERAL_2026_INDEXED.eitc.completedPhaseOutSingleHoH[childColumn];
+  if (!childReview && (!cutoff || federalAgi.lt(cutoff))) {
+    fail(dependentCount ? 'dependents with federal AGI below the completed 2026 EITC phaseout for three or more children need the separate EIC method' : 'actual EITC requires its separate eligible-income method');
+  }
   calculateOhioITNRC({ taxYear: 2026, filingStatus, federalAgi, ohioAgi, taxRemainingBeforeResidencyCredits: '0', residencyFacts: facts,
     expectedFederalCategories: Object.fromEntries(ohioNrcCategories.map(category => [category,
       category === 'wages' ? roundDollar(federalWages) : category === 'unemployment' ? unemploymentAmounts?.box1 ?? '0'
@@ -557,7 +583,7 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
     assertOhio2026PrimaryResidencyDeclaration(input.taxpayer, facts);
   }
   const actualBalancePayment = payments.remainingTaxPayment.status === 'actual_payment';
-  if (actualBalancePayment && (paWithholdingRefund || reciprocal || residentCredit || unemployment || treasuryCoupon || bankInterest || cashDividend || childReview)) {
+  if (actualBalancePayment && (paWithholdingRefund || reciprocal || residentCredit || unemployment || treasuryCoupon || cashDividend || childReview)) {
     fail('actual small balance payment needs the ordinary employee method');
   }
   const observedThrough = validateOhio2026OrdinaryPaymentSources(input, payments);
@@ -568,7 +594,8 @@ function qualifyEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
   const currentDigest = digest({ input, sources: raw });
   const methodId = 'methodId' in source ? source.methodId : 'oh-2026-ordinary-employee-draft-v1';
   const context: Ohio2026OrdinaryContext = Object.freeze({ methodId, sourceCommitment: currentDigest });
-  contexts.set(context, { currentDigest, projection: { ...(actualBalancePayment ? {actualBalancePayment: true as const, originalWithholding: withholding.toFixed()} : {}), filingStatus: filingStatus as Projection['filingStatus'], federalAgi: federalAgi.toFixed(), ...(reciprocal ? { reciprocalWageExclusion: partYearExclusion ?? federalAgi.toFixed() } : {}), ...(paidResident ? { residentCreditIncome: paidResident.income, residentCreditTaxPaid: paidResident.taxPaid } : {}), withholding: roundDollar(withholding).toFixed(), eligibleExemptions: holders.length + (federalEic === undefined ? 0 : 1),
+  contexts.set(context, { currentDigest, projection: { ...(actualBalancePayment ? {actualBalancePayment: true as const, originalWithholding: withholding.toFixed()} : {}), filingStatus: filingStatus as Projection['filingStatus'], federalAgi: federalAgi.toFixed(), ...(reciprocal ? { reciprocalWageExclusion: partYearExclusion ?? federalAgi.toFixed() } : {}), ...(paidResident ? { residentCreditIncome: paidResident.income, residentCreditTaxPaid: paidResident.taxPaid } : {}), withholding: roundDollar(withholding).toFixed(), eligibleExemptions: holders.length + dependentCount + (federalEic === undefined ? 0 : 1),
+    ...(dependentCount ? { federalDependents: dependentCount } : {}),
     ...(federalEic === undefined ? {} : { federalEarnedIncomeCredit: federalEic.toFixed() }),
     ...(partYearReciprocal ? { partYearReciprocalOhioAgi: ohioAgi.toFixed() } : {}),
     ...(coupon ? { treasuryCoupon: { deduction: coupon.toFixed(), ohioAgi: ohioAgi.toFixed() } } : {}),

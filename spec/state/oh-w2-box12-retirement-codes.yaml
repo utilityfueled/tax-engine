@@ -18,10 +18,28 @@ notes: |
   box 1, so none changes Ohio tax. 2025: the official review path already
   accepts D, E, G, AA, BB and W; tests pin unchanged amounts for a resident, a
   mover and a New York nonresident. 2026: the ordinary employee draft rejected
-  every nonzero box 12 amount; it now admits D, E, G, S, AA and BB. Code W
-  (employer HSA contributions) stays rejected in 2026 with a specific message
-  because the draft has no Form 8889 source; F, H, EE and T keep the generic
-  rejection. Code DD (employer health coverage cost) is informational, has no
+  every nonzero box 12 amount; it now admits D, E, G, S, AA and BB. F, H, EE
+  and T keep the generic rejection.
+  Code W (employer HSA contributions), reviewed 2026-12-02, stays held in 2026.
+  Ohio itself needs no HSA fact: the Schedule of Adjustments medical savings
+  account lines 6 and 45 (booklet printed pages 19, 26 and 42) cover only an
+  Ohio medical savings account and say not to include amounts deducted
+  federally for a health savings account; no other Ohio line uses code W. But
+  Ohio line 1 is federal AGI, and federal AGI equals box 1 only when code W is
+  within the Form 8889 contribution limit. IRS Publication 969 (2025), page
+  https://www.irs.gov/publications/p969 retrieved 2026-12-02 (saved HTML SHA-256
+  9a857be95ddc92c435d4a73f6468723ec64ef52cee0529a6629ecf30c980721e), "Excess
+  contributions": "Excess contributions made by your employer are included in
+  your gross income. If the excess contribution isn't included in Form W-2,
+  box 1 you must report the excess as 'Other income' on your tax return." The
+  limit turns on Form 8889 Part I facts (HDHP coverage months and self-only or
+  family coverage, age 55 catch-up, last-month rule); with no eligible month
+  the whole code W amount is excess. The 2026 draft collects none of these.
+  The federal engine is no substitute: calculateFederalTax rejects every 2026
+  return ("rule pack ... is incomplete; calculation is unavailable"), and the
+  2025 federal engine leaves AGI unchanged for an owner-tagged code W with no
+  Form 8889 or Form 5329 facts (probe: $85,000 AGI with W $0 or $1,000), so it
+  does not decide the excess either. The rejection message names the reason. Code DD (employer health coverage cost) is informational, has no
   field in the W-2 record and no tax effect.
 lines:
   - line: "2025-retirement-codes"
@@ -34,5 +52,5 @@ lines:
     testRef: "tests/engine/state/oh-2026-w2-box12-codes.test.ts::admits 2026 W-2 elective deferral and Roth codes for the %s"
   - line: "2026-hsa-code"
     description: "2026 drafts reject box 12 code W with a specific message"
-    formula: "Employer HSA contributions need the Form 8889 source, which the 2026 ordinary draft does not have."
+    formula: "Reject nonzero code W with 'box 12 code W employer HSA contributions need the separate Form 8889 method: federal AGI includes any code W amount above the Form 8889 Part I HDHP coverage limit'. Ohio needs no HSA fact, but Ohio line 1 (federal AGI) includes employer contributions above the Form 8889 limit (Pub. 969), which depends on HDHP coverage facts the 2026 draft does not collect."
     testRef: "tests/engine/state/oh-2026-w2-box12-codes.test.ts::rejects 2026 W-2 box 12 code W with the HSA message"

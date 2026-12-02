@@ -18934,6 +18934,26 @@
       ]
     },
     {
+      "key": "state/oh-2026-household-draft",
+      "jurisdiction": "state",
+      "taxYear": 2026,
+      "sourceAuthority": "https://search-prod.lis.state.oh.us/api/v2/general_assembly_136/legislation/hb96/07_EN/pdf/",
+      "specPath": "spec/state/oh-2026-household-draft.yaml",
+      "enginePath": null,
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": false,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing engine implementation",
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "state/oh-2026-magi-successor",
       "jurisdiction": "state",
       "taxYear": 2026,

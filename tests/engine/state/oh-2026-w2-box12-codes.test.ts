@@ -17,5 +17,5 @@ it.each([
 });
 
 it('rejects 2026 W-2 box 12 code W with the HSA message', () => {
-  expect(() => draft({ ...mover2026Into, box12: { box12CodeW: '1000' } })).toThrow(/box 12 code W employer HSA contributions need the separate Form 8889 method/);
+  expect(() => draft({ ...mover2026Into, box12: { box12CodeW: '1000' } })).toThrow(/box 12 code W employer HSA contributions need the separate Form 8889 method: federal AGI includes any code W amount above the Form 8889 Part I HDHP coverage limit/);
 });
