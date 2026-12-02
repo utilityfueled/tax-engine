@@ -9,10 +9,18 @@ export const OrdinaryQualifiedDividendSchema = z.strictObject({
   payer:z.string().trim().min(1), payerTin:z.string().trim().min(1), accountReference:z.string().trim().min(1),
   originalStatementReference:z.string().trim().min(1), ordinaryDividends:cents, qualifiedDividends:cents,
   directQualifiedDividendFacts2026:DirectQualifiedDividendFacts2026Schema.optional(),
-  federalWithheld:zero, totalCapitalGainDistributions:zero, section1250Gain:zero, section1202Gain:zero, collectiblesGain:zero,
+  federalWithheld:zero, totalCapitalGainDistributions:cents, section1250Gain:zero, section1202Gain:zero, collectiblesGain:zero,
   nondividendDistributions:zero, section199ADividends:zero, foreignTaxPaid:zero, exemptInterestDividends:zero,
   specifiedPrivateActivityBondInterest:zero, stateWithheld:zero,
-}).refine(row => d(row.ordinaryDividends).gt(0) && d(row.qualifiedDividends).lte(row.ordinaryDividends) &&
+}).refine(row => (d(row.ordinaryDividends).gt(0) || d(row.totalCapitalGainDistributions).gt(0)) && d(row.qualifiedDividends).lte(row.ordinaryDividends) &&
   (row.taxYear===2025 || d(row.qualifiedDividends).isZero() ? !row.directQualifiedDividendFacts2026 :
     row.directQualifiedDividendFacts2026?.positionEnded===false && row.directQualifiedDividendFacts2026.relatedPaymentObligation===false),
-  "Confirm one domestic dividend statement, any eligible Box 1b portion, no sales, and no other distributions.");
+  "Confirm one domestic dividend statement, eligible Box 1a/1b or Box 2a distributions, and the original holding records where applicable.");
+
+export const CapitalDistributionExceptionSchema = z.strictObject({
+  capitalRecordsReference: z.string().trim().min(1),
+  statementRecipientLastFour: z.string().regex(/^\d{4}$/u),
+  onlyGainFromThisDomesticFundConfirmed: z.literal(true),
+  noCapitalLossOrCarryoverConfirmed: z.literal(true),
+  noQofDeferralConfirmed: z.literal(true),
+});
