@@ -103,6 +103,14 @@ lines:
       IT 1040 L9 20, L10 0, refund 2,001; IT NRC L1, L16, L19, L20 all 0. Since line40-nominal (32a02638) the browser
       journey apps/web/tests/oh-reciprocal-native.spec.ts expects IT 1040 line 9 = 20 (it expected 0 under the old cap).
     testRef: "tests/engine/state/oh-reciprocal-zero-tax-credits.test.ts::OH 2025 PA reciprocal filer with zero tax prints the 20 exemption credit on IT 1040 line 9, line 10 0, and IT NRC lines 1, 16, 19, 20 at 0"
+  - line: "review-assembly-order"
+    description: "Review pages follow the booklet p.5 assembly order; the IT NRC (an attachment) comes after the Schedule of Withholding"
+    formula: |
+      Booklet p.5: "1. Ohio IT 1040 (pages 1 and 2) 2. Ohio Schedule of Adjustments 3. Ohio Schedule of Business Income
+      4. Ohio Schedule of Credits 5. Ohio Schedule of Dependents 6. Ohio Schedule of Withholding 7. Worksheets and
+      attachments 8. Wage and income statements". Inspector N4: the review path put the IT NRC right after the IT 1040; the
+      identified paper path already followed the booklet. Mover into Ohio: IT 1040, Credits, Withholding, IT NRC.
+    testRef: "tests/pdf/oh-review-assembly-order.test.ts::OH review pages follow the booklet assembly order with the IT NRC after the Schedule of Withholding"
   - line: "resident-w2-rows"
     description: "Full-year resident W-2 without an Ohio row, or with Ohio box 16 below box 1, prints"
     formula: |

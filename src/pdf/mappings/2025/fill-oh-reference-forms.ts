@@ -513,12 +513,15 @@ async function renderOhioOrdinaryOfficialReview(
   if(nrcDoc)await nrcDoc.getForm().updateFieldAppearances(await nrcDoc.embedFont(StandardFonts.Helvetica));
   group(bundle,'CHK_PRIM_RES',resident?'1':partYear?'2':'3');group(bundle,'CHK_FILING_STATUS',joint?'2':'1');if(joint)group(bundle,'CHK_SP_RES','1');
   await flattenSource(bundle,true);if(nrcDoc)await flattenSource(nrcDoc,false);
-  const plans=[{source:bundle,pages:[0,1],name:'oh-it-1040-review.pdf'},...(nrcDoc?[{source:nrcDoc,pages:[0],name:'oh-it-nrc-review.pdf'}]:[]),
+  // Booklet p.5 assembly order: IT 1040, Schedule of Adjustments, Business Income, Credits, Dependents, Withholding, then
+  // "Worksheets and attachments" (the IT NRC), as on the identified paper path.
+  const plans=[{source:bundle,pages:[0,1],name:'oh-it-1040-review.pdf'},
     ...(includeAdjustments?[{source:bundle,pages:[2,3],name:'oh-schedule-adjustments-review.pdf'}]:[]),
     ...(scheduleC?[{source:bundle,pages:[4,5],name:'oh-schedule-business-income-review.pdf'}]:[]),
     ...(includeCredits?[{source:bundle,pages:[6,7],name:'oh-schedule-credits-review.pdf'}]:[]),
     ...(dependents.length?[{source:bundle,pages:[8],name:'oh-schedule-dependents-review.pdf'}]:[]),
-    ...(includeWithholding?[{source:bundle,pages:[10,11],name:'oh-schedule-of-withholding-review.pdf'}]:[])];
+    ...(includeWithholding?[{source:bundle,pages:[10,11],name:'oh-schedule-of-withholding-review.pdf'}]:[]),
+    ...(nrcDoc?[{source:nrcDoc,pages:[0],name:'oh-it-nrc-review.pdf'}]:[])];
   const prepared: Array<{path:string;bytes:Uint8Array}>=[];
   for(const plan of plans){
     const clean=await PDFDocument.create();for(const page of await clean.copyPages(plan.source,plan.pages))clean.addPage(page);
