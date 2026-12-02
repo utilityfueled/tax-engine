@@ -66,11 +66,12 @@ it('OH 2026 PA reciprocal admits a PA row of box 1 plus a 401(k) deferral', () =
   expect(() => calculateOhio2026ReturnDraftFromSources({ taxInput: wrong.input, sources: wrong.sources })).toThrow(/Box 1 plus the Box 12 D, E, G and S elective deferrals/);
 });
 
+// A W-2 for work outside Ohio is admitted (spec state/oh-pa-reciprocal-outside-w2.yaml); a second Ohio employer still holds.
 it('OH 2026 PA reciprocal names the missing allocation for a second W-2', () => {
   const packet = ohio2026PaReciprocalFixture('1000'), w2 = packet.input.w2s[0];
   if (!w2) throw new Error('Fictional W-2 required');
   packet.input.w2s.push(structuredClone(w2));
-  expect(() => calculateOhio2026ReturnDraftFromSources({ taxInput: packet.input, sources: packet.sources })).toThrow(/second W-2 .* IT NRC allocation of non-Ohio income/);
+  expect(() => calculateOhio2026ReturnDraftFromSources({ taxInput: packet.input, sources: packet.sources })).toThrow(/a second W-2 with an Ohio row \(another Ohio employer\) needs the multi-employer 2026 reciprocal payroll originals/);
 });
 
 it('OH 2026 ordinary mover classifies a paycheck paid after the move by its payment date', () => {

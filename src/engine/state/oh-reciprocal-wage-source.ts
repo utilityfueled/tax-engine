@@ -74,10 +74,13 @@ export function calculateOhioReciprocalWageSourceWithPayment(taxInput:TaxYearInp
   // Spec: state/pa-oh-reciprocal-pairs.yaml#pair-two-ohio-employers-2025. Every current W-2 is one employer with its own
   // originals, including an employer that withheld no Ohio tax: its Ohio compensation is still reciprocity wages.
   const employers=[{w2Index:0,originalW2:source.originalW2,employerEntityOriginal:source.employerEntityOriginal,serviceOriginal:source.serviceOriginal,payrollRows:source.payrollRows},...(source.additionalEmployers??[])];
-  // Spec: state/pa-oh-reciprocal-pairs.yaml#non-ohio-w2-2025. Line 14 deducts Ohio-earned compensation; a W2 for work
-  // outside Ohio stays in Ohio AGI and needs the nonresident credit allocation, which this method does not carry.
-  if(input.w2s.some(w2=>!(w2.stateLocalSources?.stateRows.map(row=>row.state)??[w2.state]).includes('OH')))fail('a W2 with no Ohio row (pay for work outside Ohio) needs the nonresident Ohio income allocation method; this reciprocal method admits only W2s for Ohio work');
-  if(input.taxpayer.taxYear!==2025||result.taxYear!==2025||facts.taxYear!==2025||input.taxpayer.filingStatus!=='single'||input.taxpayer.spouse||facts.owners.length!==1||owner?.accountHolder!=='primary'||owner.status!=='nonresident'||input.w2s.length!==employers.length||employers.some((employer,index)=>employer.w2Index!==index))fail('only current2025 single primary full-year PA employee admitted, with one employer original per current W2 in order');
+  // Spec: state/oh-pa-reciprocal-outside-w2.yaml (was pa-oh-reciprocal-pairs.yaml#non-ohio-w2-2025). Line 14 deducts
+  // Ohio-earned compensation only (booklet p.20); a W2 for work outside Ohio stays in Ohio AGI and the IT NRC credits it.
+  // Each such W2 is listed once in outsideOhioW2s; the Ohio W2s come first, in order, each with its employer originals.
+  const outside=source.outsideOhioW2s??[];
+  const hasOhioRow=(w2:TaxYearInput['w2s'][number])=>(w2.stateLocalSources?.stateRows.map(row=>row.state)??[w2.state]).includes('OH');
+  if(input.w2s.some((w2,index)=>!hasOhioRow(w2)&&!outside.some(listed=>listed.w2Index===index)))fail('a W2 with no Ohio row (pay for work outside Ohio) must be listed with its work state and the confirmation that all its services were outside Ohio (outsideOhioW2s)');
+  if(input.taxpayer.taxYear!==2025||result.taxYear!==2025||facts.taxYear!==2025||input.taxpayer.filingStatus!=='single'||input.taxpayer.spouse||facts.owners.length!==1||owner?.accountHolder!=='primary'||owner.status!=='nonresident'||input.w2s.length!==employers.length+outside.length||employers.some((employer,index)=>employer.w2Index!==index)||outside.some((listed,index)=>listed.w2Index!==employers.length+index))fail('only current2025 single primary full-year PA employee admitted, with one employer original per current W2 in order (the Ohio W2s first), then each W2 for work outside Ohio');
   if(facts.businessSources||facts.allFederalSourcesIncludedConfirmed!==true||facts.noBusinessIncomeConfirmed!==true)fail('complete nonbusiness income inventory required');
   if(source.sourceTaxYear!==2025||source.accountHolder!=='primary')fail('current2025 primary employee source required');
   if(digest(source.originalTaxpayer)!==digest({firstName:person.firstName,lastName:person.lastName,ssn:person.ssn}))fail('current actual full W2 owner year or identity differs');
@@ -151,9 +154,30 @@ export function calculateOhioReciprocalWageSourceWithPayment(taxInput:TaxYearInp
     if(next!==day('2026-01-01')||!employerWages.eq(w2.wages)||!employerWages.eq(services.totalCompensation)||!employerWithheld.eq(ohio.withheld.toFixed()))fail('complete actual payroll wages and withholding do not reconcile original W2');
     wages=wages.plus(employerWages);withheld=withheld.plus(employerWithheld);boxOne=boxOne.plus(w2.wages);
   }
+  let outsideWages=new D(0);
+  for(const listed of outside){
+    const w2=input.w2s[listed.w2Index];
+    if(!w2||hasOhioRow(w2)||digest(listed.originalW2)!==digest(w2)||w2.accountHolder!=='primary'||w2.taxYear!==2025)fail('a W2 listed for work outside Ohio must be the current primary W2 with no Ohio row');
+    const actual=calculateW2StateLocalSources(input,listed.w2Index,w2.stateLocalSources);
+    const deferrals=(['box12CodeD','box12CodeE','box12CodeG','box12CodeS'] as const).reduce((sum,key)=>sum.plus(w2[key]??'0'),new D(0));
+    const [row]=actual.stateRows;
+    // The work state is the one printed row; a PA row is PA compensation (Box 1 plus elective deferrals, PA-40 IN line 1a).
+    if(listed.workState==='OH'||actual.localRows.length||actual.stateRows.length!==1||row?.state!==listed.workState||(row.state==='PA'&&!row.wages.eq(new D(w2.wages).plus(deferrals))))
+      fail('a W2 for work outside Ohio needs exactly one printed state row, for its work state, and no local rows');
+    if(w2.militaryService||!/^\d{9}$/.test(tin(w2.employer.ein)))fail('actual ordinary employer TIN and nonspecial services required');
+    if(employerTins.has(tin(w2.employer.ein)))fail('each current W2 must be a distinct actual employer');employerTins.add(tin(w2.employer.ein));
+    for(const key of ['federalWithheld','socialSecurityWages','socialSecurityWithheld','medicareWages','medicareWithheld','box12CodeD','box12CodeE','box12CodeG','box12CodeS','box12CodeAA','box12CodeBB'] as const){
+      const value=w2[key];if(value===undefined||!new Decimal(value).isFinite()||new Decimal(value).isNegative())fail('actual modeled original W2 boxes including known zero are required');
+    }
+    for(const key of ['socialSecurityTips','allocatedTips','box10DependentCareBenefits','box12CodeW','box12CodeF','box12CodeH','box12CodeEE','box12CodeT'] as const){
+      const value=w2[key];if(value===undefined||!new Decimal(value).isZero())fail('actual all-box known zero and ordinary compensation classification required');
+    }
+    if((w2.box12CodeQ!==undefined&&new Decimal(w2.box12CodeQ).gt(0))||(w2.box12CodeP!==undefined&&!new Decimal(w2.box12CodeP).isZero())||w2.box12CodeTP!==undefined||w2.box12CodeTT!==undefined||(w2.treasuryTippedOccupationCodes?.length??0)>0)fail('special compensation needs its separate source method');
+    outsideWages=outsideWages.plus(w2.wages);boxOne=boxOne.plus(w2.wages);
+  }
   if(!result.totalIncome.eq(boxOne.plus(interest))||!result.totalWages.eq(boxOne)||!result.agi.eq(boxOne.plus(interest))||!result.adjustmentsToIncome.isZero())fail('actual complete federal wage and adjustment totals differ');
   if(!new D(owner.amounts?.interestDividends.federalAmount??'0').eq(interest))fail('bank interest (1099-INT) on the 2025 PA reciprocal claim must be listed in the owner interest and dividend category (federal amount Box 1, no Ohio amount)');
-  for(const category of ohioNrcCategories){const amount=owner.amounts?.[category];if(!amount||!new D(amount.federalAmount).eq(category==='wages'?wages:category==='interestDividends'?interest:0)||!new D(amount.residentAmount).isZero()||!new D(amount.nonresidentOhioAmount).eq(category==='wages'?wages:0))fail('actual raw owner income and Ohio services allocation differs');}
+  for(const category of ohioNrcCategories){const amount=owner.amounts?.[category];if(!amount||!new D(amount.federalAmount).eq(category==='wages'?wages.plus(outsideWages):category==='interestDividends'?interest:0)||!new D(amount.residentAmount).isZero()||!new D(amount.nonresidentOhioAmount).eq(category==='wages'?wages:0))fail('actual raw owner income and Ohio services allocation differs');}
   if((owner.stateAdditions?.length??0)||(owner.stateDeductions?.length??0))fail('other actual state adjustment originals require separate classification');
   // IT 1040 line 1 is federal AGI rounded once; line 14 is the Ohio compensation rounded to the dollar.
   const reported=new D(result.agi.toString()).toDecimalPlaces(0,D.ROUND_HALF_UP).toFixed(0),deduction=wages.toDecimalPlaces(0,D.ROUND_HALF_UP).toFixed(0);

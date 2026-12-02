@@ -34,4 +34,8 @@ const employerEntity2025Original = z.object({sourceId: ref,sourceTaxYear: year,e
 export const Ohio2025ReciprocalWageSourcesSchema = OhioReciprocalWageSourcesSchema.extend({
   employerEntityOriginal: employerEntity2025Original,
   additionalEmployers: z.array(z.object({w2Index: z.number().int().min(1), originalW2: z.record(z.string(),z.unknown()), employerEntityOriginal: employerEntity2025Original, serviceOriginal, payrollRows}).strict()).optional(),
+  /** Spec state/oh-pa-reciprocal-outside-w2.yaml: a current W-2 with no Ohio row, for work done entirely outside Ohio. It is
+   * not line 14 compensation; it stays in Ohio AGI and the IT NRC credits it (not Ohio-sourced for a nonresident). */
+  outsideOhioW2s: z.array(z.object({w2Index: z.number().int().min(1), sourceReference: ref, originalW2: z.record(z.string(),z.unknown()),
+    workState: z.string().regex(/^[A-Z]{2}$/), allServicesOutsideOhioConfirmed: z.literal(true)}).strict()).max(6).optional(),
 }).strict();

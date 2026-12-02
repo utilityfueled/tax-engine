@@ -15,6 +15,7 @@ import { moverIntoOhioTwoEmployers, ohioMoverWithHeader, residentTwoEmployers, t
 import { retireeWithSocialSecurity } from '../fixtures/oh-retiree-official-review.js';
 import { allocate, tp8Shape, withScheduleC } from '../fixtures/oh-schedule-c-official-review.js';
 import { reciprocalOfficialReviewFixture, reciprocalPaperCases } from '../fixtures/oh-reciprocal-official-review.js';
+import { reciprocalWithBankInterest2025, reciprocalWithPennsylvaniaW2 } from '../fixtures/oh-pa-reciprocal-other-income.js';
 import { businessPaperCases, businessPaperFixture } from '../fixtures/oh-business-official-review.js';
 import { ohioResidentCreditOfficialReviewFixture } from '../fixtures/oh-resident-credit-official-review.js';
 import { bindSchoolDistrictFixture, schoolW2Packet, type SchoolDistrictFixtureInput } from '../fixtures/oh-school-district-sources.js';
@@ -161,6 +162,9 @@ const sweep: Array<[string, () => TaxYearInput, RegExp | 'prints']> = [
   ['the resident Schedule C', tp8, 'prints'],
   ['the PA reciprocal refund', () => reciprocalOfficialReviewFixture(reciprocalCase).input, 'prints'],
   ['the resident credit', () => ohioResidentCreditOfficialReviewFixture(), 'prints'],
+  // Ohio lane: the calculation admits other Ohio AGI beside reciprocal wages; the reciprocal review has no IT NRC page.
+  ['the PA reciprocal claim with bank interest', () => reciprocalWithBankInterest2025('141.48').input, /reciprocal wages beside other Ohio AGI .* IT NRC page/u],
+  ['the PA reciprocal claim with a W-2 for Pennsylvania work', () => reciprocalWithPennsylvaniaW2('8000.00', '245.60').input, /reciprocal wages beside other Ohio AGI .* IT NRC page/u],
   ['the nonresident business apportionment', () => businessPaperFixture(businessCase).input, 'prints'],
   ['the part-year business apportionment without a header', () => businessPaperFixture(partYearBusiness).input, /business review prints the IT NRC and schedules but not the IT 1040/u],
   ['a school district return', () => withEmployerId(talawandaTraditional()), /school district packet does not print IT 1040 review pages/u],
