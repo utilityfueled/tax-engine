@@ -10,26 +10,7 @@ import { prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-or
 import { createWorkspaceRecord } from "@/lib/workspace-storage";
 import { printedRows, type PrintedItem } from "../../pdf/printed-page-text";
 
-function jointCase(year: 2025 | 2026) {
-  const state = ordinaryW2Interview(year);
-  state.segmentation.filingStatus = "mfj";
-  const personal = state.sectionData["personal-info"];
-  const wages = state.sectionData["income-w2"];
-  assert.ok(personal?.standardDeductionFacts && wages);
-  personal.spouse = { firstName: "Casey", lastName: "River", ssn: "234-56-7888", dateOfBirth: "1983-01-01",
-    usResidencyMonths: "12", employmentValidSsnIssuedByDueDate: true };
-  personal.livedWithSpouseAtAnyTimeDuringYear = true;
-  Object.assign(personal.standardDeductionFacts, { spouseBlind: false, spouseCanBeClaimedAsDependent: false, spouseDeceased: false });
-  const first = wages.entries[0];
-  Object.assign(first, { wages: "35000", federalWithheld: "2000", accountHolder: "primary" });
-  wages.entries.push({ ...first, accountHolder: "spouse", employerName: "River Storage", employerEin: "23-4567800" });
-  const base = ordinaryW2PaperFacts(year);
-  const draft = { ...base, secondW2: { copyBDelivery: "separate-paper" as const, copyBDocumentId: "", sourceReference: "Casey W2",
-      employeeFirstName: "Casey", employeeMiddleInitial: "J", employeeLastName: "River", employeeSsn: "234-56-7888", copyBConfirmed: true },
-    jointWages: { spouseMiddleInitial: "J", spouseOccupation: "Teacher", bothAgreeToFile: true, onlyWagesConfirmed: true,
-      spouseCampaignFund: false, spouseMainHome: true, spouseIpPin: false, spouseDigitalAssets: false, spouseWorkAuthorized: year === 2026 ? true : null } };
-  return { state, draft };
-}
+import { jointWageInterview as jointCase } from "../../fixtures/ordinary-joint-wages";
 
 it("requires separate original W-2 ownership and each spouse’s filing choices", () => {
   const { state, draft } = jointCase(2026);

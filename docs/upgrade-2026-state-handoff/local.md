@@ -142,6 +142,7 @@ Save and reopen: each Ohio cohort above (plus existing Hillsdale) round-trips th
 | F6 PA low-income exemption tested on the prorated part-year share | Yes | caae2e0a: annual earned income (LTEA 301.1(b) "per annum") |
 | F7 same-collector move should be one return | Reviewer numbers reproduce | Not changed. LTEA 502(b) apportions per political subdivision; Keystone: "File one local earned income tax return for each municipality"; the Berkheimer e-file instructions state no part-year rule. Pinned by `pa-local-eit-adversarial.test.ts` (due 61 / refund 86). |
 | F8 printed spellings (PA TOWNSHIP, EMST, LOCAL SVC; Ohio "SD0909") | Yes | caae2e0a (PA), c13c1c75 (Ohio); a postal place name such as ELKINS PARK still holds |
+| Inspector: PA local review dropped W-2 worksheet rows after about the 12th (drawn under the footer and off the page) | Yes (30 employers: one page, rows 13-30 at negative y) | 958280a1: continuation pages with a "continued" heading and the footer; rows stay above a 40-point margin; printed allowed amounts sum to line 10 for 30 W-2s, 12 W-2s and a married 14 + 10 case (`tests/pdf/pa-local-eit-review-overflow.test.ts`). Ohio SD 100 review fills fixed form fields: five schedule rows print, six and thirty hold (`tests/pdf/oh-sd-100-withholding-rows.test.ts`) |
 
 ## Blocked cases
 

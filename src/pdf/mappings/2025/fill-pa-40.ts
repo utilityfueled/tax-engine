@@ -120,6 +120,14 @@ export async function fillPA40(
 }
 
 /** Internal scalar field projection: it does not validate original taxpayer sources. */
+/**
+ * PA-40 page 2 heads lines 19a to 21 "Tax Forgiveness Credit, submit PA Schedule SP". Schedule SP is claimed and
+ * included in the review packet when its credit is above zero (fill-return adds the Schedule SP reference on the same rule).
+ */
+function claimsPAScheduleSP(paResult: PA40FieldProjection): boolean {
+  return paResult.scheduleSP.taxForgivenessCredit.gt(0);
+}
+
 function applyPA40FieldMap(doc: PDFDocument, taxpayer: TaxYearInput["taxpayer"], paResult: PA40FieldProjection, facts?: PA40DiagnosticRenderFacts): void {
   const form = doc.getForm();
   const F = PA_40_FIELDS;
@@ -135,7 +143,7 @@ function applyPA40FieldMap(doc: PDFDocument, taxpayer: TaxYearInput["taxpayer"],
   fillIncome(form, pa40);
 
   // ── Part B: Tax, Payments, Credits (Lines 12–29) ──
-  fillTaxAndPayments(form, pa40, facts);
+  fillTaxAndPayments(form, pa40, claimsPAScheduleSP(paResult), facts);
   keepReviewNoticeVisible(doc);
 
   // ── Page 2 header ──
@@ -211,10 +219,10 @@ function fillPersonalInfo(
     }
   }
 
-  fields.setText(F.addressLine1, tp.address.street.toUpperCase());
-  if (tp.address.apt) {
-    fields.setText(F.addressLine2, tp.address.apt.toUpperCase());
-  }
+  // PA-40 IN 2025 p.5: the apartment, suite, room or floor goes on the first line, so the street moves to the second.
+  const apt = tp.address.apt?.trim();
+  fields.setText(F.addressLine1, (apt || tp.address.street).toUpperCase());
+  if (apt) fields.setText(F.addressLine2, tp.address.street.toUpperCase());
   fields.setText(F.city, tp.address.city.toUpperCase());
   fields.setText(F.state, tp.address.state.toUpperCase());
   fields.setText(F.zip, tp.address.zip);
@@ -262,10 +270,10 @@ function fillFilingInfo(
     }
   } else preparePA40OfficialWidget(form, F.residencyStatus);
 
-  // Dependents count
+  // Line 19b: dependents from Schedule SP Section II, printed only with a Schedule SP claim
   const depCount = facts?.dependentChildren ?? tp.dependents?.length ?? 0;
   if(!Number.isInteger(depCount)||depCount<0)throw new Error("PA40 actual dependent child count is invalid");
-  if (depCount > 0 || facts?.dependentChildren!==undefined) {
+  if (claimsPAScheduleSP(paResult) && (depCount > 0 || facts?.dependentChildren!==undefined)) {
     setTextField(form, F.dependents, String(depCount));
   }
 
@@ -275,8 +283,8 @@ function fillFilingInfo(
     setTextField(form,F.finalReturn,max!==undefined&&facts.finalReturnReason.length>max?"SEE REFERENCE":facts.finalReturnReason);
   }
   // Tax Forgiveness checkbox (if Schedule SP credit > 0)
-  setCheckBox(form, F.taxForgiveness, paResult.scheduleSP.taxForgivenessCredit.gt(0));
-  if(facts?.taxForgivenessCategory==="married"&&paResult.scheduleSP.taxForgivenessCredit.gt(0))selectPA40OfficialWidget(form,F.taxForgiveness,"2");
+  setCheckBox(form, F.taxForgiveness, claimsPAScheduleSP(paResult));
+  if(facts?.taxForgivenessCategory==="married"&&claimsPAScheduleSP(paResult))selectPA40OfficialWidget(form,F.taxForgiveness,"2");
 
   // REV-1630 checkbox (underpayment penalty)
   if ("rev1630"in paResult && paResult.rev1630?.totalInterest.gt(0)) {
@@ -338,6 +346,7 @@ function fillIncome(
 function fillTaxAndPayments(
   form: ReturnType<PDFDocument["getForm"]>,
   pa40: PA40Result,
+  scheduleSPClaimed: boolean,
   facts?: PA40DiagnosticRenderFacts,
 ): void {
   const F = PA_40_FIELDS;
@@ -364,11 +373,11 @@ function fillTaxAndPayments(
   // Line 18: Total estimated payments and credits
   mappedFields.setCurrency(F.line18, pa40.totalEstimatedPaymentsAndCredits);
 
-  // Line 20: Total eligibility income (from Schedule SP)
-  mappedFields.setCurrency(F.line20, pa40.taxForgivenessEligibilityIncome);
-
-  // Line 21: Tax forgiveness credit (from Schedule SP)
-  mappedFields.setCurrency(F.line21, pa40.taxForgivenessCredit);
+  // Lines 20 and 21 come from Schedule SP and print only when it is claimed and included
+  if (scheduleSPClaimed) {
+    mappedFields.setCurrency(F.line20, pa40.taxForgivenessEligibilityIncome);
+    mappedFields.setCurrency(F.line21, pa40.taxForgivenessCredit);
+  }
 
   // Line 22: Resident credit (from Schedule G-L)
   mappedFields.setCurrency(F.line22, pa40.residentCredit);

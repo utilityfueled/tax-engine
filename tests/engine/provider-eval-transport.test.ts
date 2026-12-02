@@ -59,10 +59,15 @@ describe("official evaluation transport", () => {
       expect(fetchFn).toHaveBeenCalledOnce();
     }
   });
-  it("holds completed evaluation text with provably zero visible output tokens", async () => {
+  it("holds complete and partial evaluation text with provably zero visible output tokens", async () => {
     const geminiId = "gemini-fixture-visible-tokens";
     const cases = [
       ["luna-high", "openai", { ...openai, usage: { ...openai.usage, output_tokens: 0, total_tokens: 100 } }, openai.id],
+      ["luna-high", "openai", { ...openai, status: "incomplete", output_text: '{"probe":',
+        usage: { ...openai.usage, output_tokens_details: { reasoning_tokens: 50 } } }, openai.id],
+      ["gemini-flash-high", "google", { modelVersion: "gemini-3.8-flash", responseId: geminiId,
+        candidates: [{ finishReason: "MAX_TOKENS", content: { parts: [{ text: '{"probe":' }] } }],
+        usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 0, thoughtsTokenCount: 3 } }, geminiId],
       ["luna-high", "openai", { ...openai, usage: { ...openai.usage, output_tokens_details: { reasoning_tokens: 50 } } }, openai.id],
       ["gemini-flash-high", "google", { modelVersion: "gemini-3.8-flash", responseId: geminiId,
         candidates: [{ finishReason: "STOP", content: { parts: [{ text: '{"probe":"ok"}' }] } }],
@@ -80,6 +85,10 @@ describe("official evaluation transport", () => {
   it("preserves consistent evaluation usage when reported visible output is permitted", async () => {
     const cases = [
       ["luna-high", "openai", openai, 50, { probe: "ok" }],
+      ["luna-high", "openai", { ...openai, status: "incomplete", output_text: '{"probe":' }, 50, null],
+      ["gemini-flash-high", "google", { modelVersion: "gemini-3.8-flash",
+        candidates: [{ finishReason: "MAX_TOKENS", content: { parts: [{ text: '{"probe":' }] } }],
+        usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 1, thoughtsTokenCount: 2 } }, 3, null],
       ["luna-high", "openai", { ...openai, usage: { ...openai.usage, output_tokens_details: { reasoning_tokens: 49 } } }, 50, { probe: "ok" }],
       ["luna-high", "openai", { ...openai, output_text: undefined,
         output: [{ type: "message", content: [{ type: "refusal" }] }], usage: { ...openai.usage, output_tokens: 0 } }, 0, null],

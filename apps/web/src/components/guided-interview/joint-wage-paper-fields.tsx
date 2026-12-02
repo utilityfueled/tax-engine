@@ -1,8 +1,8 @@
 import type { JointChildDraft, JointWageDraft } from "@/lib/guided-joint-wage-paper";
 import { BooleanFact, TextFact } from "./fact-fields";
 
-export function JointWagePaperFields({ value, year, childrenNames, onChange }: {
-  value?: JointWageDraft; childrenNames: string[]; year: number | null; onChange: (next: JointWageDraft) => void;
+export function JointWagePaperFields({ value, year, childrenNames, bankInterest = false, onChange }: {
+  bankInterest?: boolean; value?: JointWageDraft; childrenNames: string[]; year: number | null; onChange: (next: JointWageDraft) => void;
 }) {
   const facts = value ?? { spouseMiddleInitial: "", spouseOccupation: "" };
   const edit = (patch: Partial<JointWageDraft>) => onChange({ ...facts, ...patch });
@@ -24,7 +24,23 @@ export function JointWagePaperFields({ value, year, childrenNames, onChange }: {
       value={facts.spouseWorkAuthorized} onChange={spouseWorkAuthorized => edit({ spouseWorkAuthorized })} />}
     <BooleanFact label="We were married at year-end, both agree to file jointly and neither spouse needs a nonresident or dual-status election."
       value={facts.bothAgreeToFile} onChange={bothAgreeToFile => edit({ bothAgreeToFile })} />
-    {childrenNames.length === 2 ? <>
+    {!bankInterest && (facts.bankStatementReference || facts.bankRecipientName || facts.bankRecipientLastFour ||
+      facts.jointWagesAndInterestOnlyConfirmed != null || facts.noOtherScheduleBTriggersConfirmed != null) &&
+      <button type="button" className="utility-button" onClick={()=>edit({bankStatementReference:undefined,bankRecipientName:undefined,
+        bankRecipientLastFour:undefined,jointWagesAndInterestOnlyConfirmed:undefined,noOtherScheduleBTriggersConfirmed:undefined})}>Clear prior joint bank answers</button>}
+    {bankInterest ? <>
+      <TextFact label="Reference for the original household Form 1099-INT" value={facts.bankStatementReference ?? ""}
+        onChange={bankStatementReference => edit({bankStatementReference,onlyWagesConfirmed:null,jointWagesAndInterestOnlyConfirmed:null})}/>
+      <TextFact label="Recipient name on the household bank statement" value={facts.bankRecipientName ?? ""}
+        onChange={bankRecipientName => edit({bankRecipientName,onlyWagesConfirmed:null,jointWagesAndInterestOnlyConfirmed:null})}/>
+      <TextFact label="Last four digits of the recipient TIN on the household bank statement" value={facts.bankRecipientLastFour ?? ""}
+        onChange={bankRecipientLastFour => edit({bankRecipientLastFour,onlyWagesConfirmed:null,jointWagesAndInterestOnlyConfirmed:null})}/>
+      <BooleanFact label="We matched the bank payer, account, named recipient and Box 1 interest to our original Form 1099-INT. Our two W-2s and this domestic savings interest are our only income. We have no dependents, adjustments, credits, other taxes or other payments."
+        value={facts.jointWagesAndInterestOnlyConfirmed} onChange={jointWagesAndInterestOnlyConfirmed => edit({jointWagesAndInterestOnlyConfirmed,onlyWagesConfirmed:null})}/>
+      <BooleanFact label="Neither of us has nominee or seller-financed interest, a bond adjustment or savings bond exclusion, a foreign account or signature authority, or foreign trust activity."
+        value={facts.noOtherScheduleBTriggersConfirmed} onChange={noOtherScheduleBTriggersConfirmed => edit({noOtherScheduleBTriggersConfirmed})}/>
+      <p className="guided-hint">If your taxable interest exceeds $1,500, complete the annual foreign account and trust questions for Schedule B.</p>
+    </> : childrenNames.length === 2 ? <>
       <fieldset className="guided-fieldset"><legend>Dependent 1 · {childrenNames[0]}</legend>
         <ChildPaperFields child={child} updateChild={updateChild} joint twoChildren />
       </fieldset>

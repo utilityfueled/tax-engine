@@ -9,7 +9,22 @@ const taxpayer = { firstName: "Fictional", middleInitial: "J", lastName: "Sample
   street: "10 Example Road", apt: "2A", city: "Harrisburg", state: "PA", zip: "17101" };
 const blank = (year: number) => readFile(new URL(`../../forms/blank/${year}/f1040v.pdf`, import.meta.url));
 
-describe.each([2025, 2026] as const)("single W-2 paper payment for %i", year => {
+describe.each([2025, 2026] as const)("wage return paper payment for %i", year => {
+  it("prints the joint filers in return order and the actual partial payment", async () => {
+    const identity = { ...taxpayer, taxYear: year,
+      spouse: { firstName: "Casey", middleInitial: "J", lastName: "River", ssn: "234567888" } };
+    const voucher = await renderSingleWagePaymentVoucher(await blank(year), identity,
+      year === 2025 ? "350" : "247", { method: "check", amount: "200.09" });
+    const [page] = await printedRows(voucher, [1]);
+    for (const [value, left, right, bottom, top] of [
+      ["123456789", 36, 180, 132, 144], ["234567888", 180, 330, 132, 144], ["200.09", 460, 576, 132, 144],
+      ["Fictional J", 37, 295, 108, 122], ["Sample", 296, 576, 108, 122],
+      ["Casey J", 37, 295, 84, 97], ["River", 296, 576, 84, 97],
+    ] as const) {
+      expect(page.filter(({ str, transform: [,,,,x,y] }) =>
+        str === value && x >= left && x < right && y >= bottom && y < top)).toHaveLength(1);
+    }
+  });
   it("prints the confirmed single filer and the chosen payment on the original annual voucher", async () => {
     const template = await blank(year);
     const bytes = await renderSingleWagePaymentVoucher(template, { ...taxpayer, taxYear: year },

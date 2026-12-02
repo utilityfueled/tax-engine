@@ -21,6 +21,7 @@ import { calculateOrdinaryW2WithStudentLoan, calculateOrdinaryW2WithChildlessEic
 import { TaxpayerSchema, W2Schema } from "@/models/inputs.js";
 import { d } from "@/utils/decimal.js";
 import { renderQualifiedDividendWorksheet } from "./ordinary-qualified-dividend-worksheet.js";
+import { calculateJointWagesWithBankInterest } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { calculateOrdinaryW2WithQualifiedDividends } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { renderOrdinaryBankInterestScheduleB, renderOrdinaryDividendScheduleB } from "./ordinary-bank-interest-schedule-b.js";
 import { calculateOrdinaryW2WithSeniorDeduction, calculateOrdinaryW2WithOvertime } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
@@ -271,16 +272,33 @@ export async function prepareJointOrdinaryWagePaperPacket(input: WagePaperFormIn
   return renderJointPacket(input, result);
 }
 
+function jointScheduleIdentity(raw: unknown) {
+  const { taxpayer } = z.object({ taxpayer: TaxpayerSchema }).parse(raw);
+  if (!taxpayer.spouse) throw new Error("Missing joint spouse.");
+  const names = [taxpayer.primary, taxpayer.spouse].map(person => `${person.firstName} ${person.lastName}`).join(" & ");
+  return { names, primarySsn: taxpayer.primary.ssn.replaceAll("-", "") };
+}
+
+export async function prepareJointWagesWithInterestPaperPacket(input: WagePaperFormInput & {
+  copyBs: readonly (Uint8Array | undefined)[]; scheduleBTemplate?: Uint8Array;
+}) {
+  const result = calculateJointWagesWithBankInterest(input.sources, input.workpaper, input.observedThrough);
+  const interest = result.lines["2b"];
+  if (interest === undefined) throw new Error("Missing joint return interest on Form 1040 line 2b.");
+  const packet = await renderJointPacket(input, result);
+  const { names, primarySsn } = jointScheduleIdentity(input.sources);
+  const scheduleB = await renderOrdinaryBankInterestScheduleB(input.sources, names, primarySsn, interest, input.scheduleBTemplate);
+  return { ...packet, scheduleB };
+}
+
 export async function prepareJointFamilyPaperPacket(input: WagePaperFormInput & {
   copyBs: readonly (Uint8Array | undefined)[]; schedule8812Template: Uint8Array;
 }) {
   const two = input.workpaper && typeof input.workpaper === "object" && "secondChildRecord" in input.workpaper;
   const { form1040, schedule8812, childRecords } = (two ? calculateJointTwoChildForm1040 : calculateJointFamilyForm1040)(input.sources, input.workpaper, input.observedThrough);
   const packet = await renderJointPacket(input, form1040, childRecords);
-  const { taxpayer } = z.object({ taxpayer: TaxpayerSchema }).parse(input.sources);
-  if (!taxpayer.spouse) throw new Error("Missing joint spouse.");
-  const names = [taxpayer.primary, taxpayer.spouse].map(person => `${person.firstName} ${person.lastName}`).join(" & ");
-  const schedule = await renderOrdinaryFamilySchedule8812(input.schedule8812Template, form1040.taxYear, names, taxpayer.primary.ssn.replaceAll("-", ""), schedule8812);
+  const { names, primarySsn } = jointScheduleIdentity(input.sources);
+  const schedule = await renderOrdinaryFamilySchedule8812(input.schedule8812Template, form1040.taxYear, names, primarySsn, schedule8812);
   return { ...packet, schedule8812: schedule };
 }
 

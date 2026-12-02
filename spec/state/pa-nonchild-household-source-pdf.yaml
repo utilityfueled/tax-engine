@@ -15,7 +15,7 @@ notes: |
 lines:
   - line: "all-three-residencies"
     description: "Actual source-complete family classification reaches saved paper review"
-    formula: "Resident/partyear/nonresident actual3 federal originals+1qualifiedchild+2confirmed nonchildparent records yield PA40childfield1, tax1539/799/184 and official residency selection1/3/2. Fresh calculated result and genuine prepared context required; originals immutable."
+    formula: "Resident/partyear/nonresident actual3 federal originals+1qualifiedchild+2confirmed nonchildparent records yield Schedule SP child count 1 (PA-40 line 19b stays blank because no Schedule SP credit is claimed; spec pa-40.yaml review-schedule-sp-lines-only-when-claimed), tax1539/799/184 and official residency selection1/3/2. Fresh calculated result and genuine prepared context required; originals immutable."
     testRef: "tests/pdf/pa-nonchild-household-source-pdf.test.ts::actual sourcecomplete3federal1PAchild saved PDF in %s"
   - line: "missing-source-denial"
     description: "A federal count cannot substitute an actual relationship source"

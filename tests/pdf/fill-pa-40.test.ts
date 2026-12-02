@@ -505,14 +505,17 @@ describe("PA40 field-map diagnostic — MFJ filer with multiple income classes a
     doc = await projectMappingFixture(paMFJFiler, paMFJResult, BLANK_PDF);
     const F = PA_40_FIELDS;
 
-    expect(getFieldText(doc, F.addressLine1)).toBe("456 OAK AVE");
-    expect(getFieldText(doc, F.addressLine2)).toBe("SUITE 2A");
+    // PA-40 IN 2025 p.5: the apartment or suite goes on the first line.
+    expect(getFieldText(doc, F.addressLine1)).toBe("SUITE 2A");
+    expect(getFieldText(doc, F.addressLine2)).toBe("456 OAK AVE");
     expect(getFieldText(doc, F.city)).toBe("PITTSBURGH");
   });
 
-  it("fills dependents count", async () => {
+  it("leaves the dependents count blank without a Schedule SP claim", async () => {
     doc = await projectMappingFixture(paMFJFiler, paMFJResult, BLANK_PDF);
-    expect(getFieldText(doc, PA_40_FIELDS.dependents)).toBe("2");
+    // Line 19b is the Schedule SP Section II count; this fixture claims no Schedule SP credit.
+    expect(paMFJResult.stateReturns?.pennsylvania?.scheduleSP.taxForgivenessCredit.isZero()).toBe(true);
+    expect(getFieldText(doc, PA_40_FIELDS.dependents) ?? "").toBe("");
   });
 
   it("selects the official J appearance for the MFJ filing group", async () => {

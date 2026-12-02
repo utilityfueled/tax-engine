@@ -15,4 +15,7 @@ lines:
   - line: "Payer Copy B boxes 2b through 19"
     formula: "On the one-page annual payer Copy B, reconcile the printed custodian, identifiers, account, taxable and gross distribution, Box 4 withholding and classification marks. Confirm zero or blank basis and other unsupported amounts, no Roth year or special payment date, and no state or local records. Reject ambiguous or contradictory printed values or PDF widgets and re-read cached originals after reopening. Preserve a separately confirmed physical Copy B when the PDF layout cannot be established."
     testRef: "tests/apps/web/ordinary-retirement-original-boxes.test.ts::requires the annual payer copy to agree with the zero-basis and excluded boxes"
+  - line: "Original statement after reopening"
+    formula: "Match the pension or IRA mark in Box 7, the taxpayer's masked recipient TIN, and the exact Box 4 amount to the saved return. Deliver the same payer Copy B bytes from the workspace after reopening."
+    testRef: "tests/apps/web/pension-copy-b-physical.test.ts::reopens the verified payer Copy B and distinguishes pension from IRA"
 status: "Final 2025 instructions and tax table. The 2026 annual 1040 instructions and tax table require final verification."

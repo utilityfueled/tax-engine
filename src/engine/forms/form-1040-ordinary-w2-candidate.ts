@@ -12,7 +12,10 @@ import { z } from "zod";
 import { getConstants } from "@/models/constants.js";
 import { FEDERAL_2026_CONSTANTS, FEDERAL_2026_INDEXED } from "@/models/federal-2026-indexed.js";
 import { DependentSchema, EducatorExpenseSourceSchema, StandardDeductionFactsSchema, TaxpayerSchema, TaxYearInputSchema, W2Schema } from "@/models/inputs.js";
-import { DomesticScheduleBAnswersSchema, OrdinaryBankInterestSchema, exceedsScheduleBIncomeThreshold } from "@/models/ordinary-bank-interest.js";
+import {
+  DomesticScheduleBAnswersSchema, JointOrdinaryBankInterestSchema, OrdinaryBankInterestSchema,
+  SingleFilerBankInterestSchema, TreasuryInterestReportingSchema, exceedsScheduleBIncomeThreshold, taxableStatementInterest,
+} from "@/models/ordinary-bank-interest.js";
 import { isActualDate } from "@/utils/civil-date.js";
 import { CapitalDistributionExceptionSchema, OrdinaryQualifiedDividendSchema } from "@/models/ordinary-qualified-dividend.js";
 import { resolveDirectQualifiedDividend } from "../qualified-dividend-source.js";
@@ -98,6 +101,18 @@ const jointWageSources = sourcesSchema.omit({ w2: true }).extend({
 const jointWageWorkpaper = workpaperSchema.omit({ originalW2: true, onlyOrdinaryWagesAndWithholdingConfirmed: true }).extend({
   originalW2s: z.array(employerOriginal).min(1).max(2), jointWagesOnlyConfirmed: z.literal(true),
   bothSpousesAgreeToFile: z.literal(true),
+});
+
+const jointBankSources = jointWageSources.extend({
+  bankInterest: JointOrdinaryBankInterestSchema,
+  scheduleBPartThree: DomesticScheduleBAnswersSchema.optional(),
+});
+const jointBankOriginals = jointWageWorkpaper.omit({jointWagesOnlyConfirmed:true}).extend({
+  jointWagesAndInterestOnlyConfirmed: z.literal(true),
+  noOtherScheduleBTriggersConfirmed: z.literal(true),
+  originalInterest: z.strictObject({
+    sourceReference: reference, recipientName: reference, recipientLastFour: z.string().regex(/^\d{4}$/u), record: JointOrdinaryBankInterestSchema,
+  }),
 });
 
 const jointFamilySources = jointWageSources.extend({
@@ -228,22 +243,25 @@ export function calculateOrdinaryW2WithSideBusiness(raw:unknown, original:unknow
 const dividendSources = sourcesSchema.extend({ dividend: OrdinaryQualifiedDividendSchema, bankInterest: OrdinaryBankInterestSchema.optional(), scheduleBPartThree: DomesticScheduleBAnswersSchema.optional() });
 const dividendEvidence = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdingConfirmed:true}).extend({
   holdingPeriodAndNoRelatedPaymentsConfirmed:z.literal(true).optional(),
+  capitalDistributionException:CapitalDistributionExceptionSchema.optional(),
   originalDividend:z.strictObject({sourceReference:reference, taxpayerSsn:ssn, record:OrdinaryQualifiedDividendSchema}),
 });
 const interestEvidence = z.strictObject({sourceReference:reference, taxpayerSsn:ssn, record:OrdinaryBankInterestSchema});
 const dividendOriginals = z.union([
-  dividendEvidence.extend({onlyDomesticDividendsAndWagesConfirmed:z.literal(true), capitalDistributionException:CapitalDistributionExceptionSchema.optional()}),
+  dividendEvidence.extend({onlyDomesticDividendsAndWagesConfirmed:z.literal(true)}),
   dividendEvidence.extend({onlyDomesticInterestDividendsAndWagesConfirmed:z.literal(true),
-    noOtherScheduleBTriggersConfirmed:z.literal(true), originalInterest:interestEvidence}),
+    noOtherScheduleBTriggersConfirmed:z.literal(true), originalInterest:interestEvidence,
+    combinedFundBankRecipientLastFour:z.string().regex(/^\d{4}$/u).optional()}),
 ]).refine(proof => d(proof.originalDividend.record.qualifiedDividends).isZero() || proof.holdingPeriodAndNoRelatedPaymentsConfirmed === true,
   "Confirm the holding period and related-payment facts for the reported qualified dividends.");
 
-const bankSourcesSchema = sourcesSchema.extend({bankInterest: OrdinaryBankInterestSchema, scheduleBPartThree: DomesticScheduleBAnswersSchema.optional()});
+const bankSourcesSchema = sourcesSchema.extend({bankInterest: SingleFilerBankInterestSchema, scheduleBPartThree: DomesticScheduleBAnswersSchema.optional()});
 const bankWorkpaperSchema = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdingConfirmed: true}).extend({
   onlyWagesAndDomesticBankInterestConfirmed: z.literal(true),
   noScheduleBTriggersConfirmed: z.literal(true).optional(),
   noOtherScheduleBTriggersConfirmed: z.literal(true).optional(),
-  originalInterest: interestEvidence,
+  originalInterest: interestEvidence.extend({record: SingleFilerBankInterestSchema}),
+  treasuryInterest: TreasuryInterestReportingSchema.optional(),
 });
 
 const unemploymentStatement = z.strictObject({
@@ -355,8 +373,16 @@ export function calculateOrdinaryW2WithQualifiedDividends(raw: unknown, original
       proof.sourceReference === workpaper.originalW2.sourceReference || proof.taxpayerSsn !== sources.taxpayer.primary.ssn.replaceAll("-", "") ||
       JSON.stringify(proof.record) !== JSON.stringify(row)) throw new Error("Reconcile the original dividend statement with the taxpayer and year.");
   const gain = d(row.totalCapitalGainDistributions);
-  const exception = "capitalDistributionException" in workpaper && workpaper.capitalDistributionException;
-  if (gain.gt(0) !== Boolean(exception) || (exception && (bank || exception.statementRecipientLastFour !== proof.taxpayerSsn.slice(-4)))) {
+  const exception = workpaper.capitalDistributionException;
+  const bankRecipient = "combinedFundBankRecipientLastFour" in workpaper ? workpaper.combinedFundBankRecipientLastFour : undefined;
+  if (exception && bank) {
+    if (!bank.payerTin || !bank.accountReference || !interestProof || bankRecipient !== interestProof.taxpayerSsn.slice(-4)) {
+      throw new Error("Match the original bank statement payer, account, and recipient to the combined bank and fund return.");
+    }
+  } else if (bankRecipient !== undefined) {
+    throw new Error("Reconcile the bank recipient with the current capital gain and interest sources.");
+  }
+  if (gain.gt(0) !== Boolean(exception) || (exception && exception.statementRecipientLastFour !== proof.taxpayerSsn.slice(-4))) {
     throw new Error("Review the original fund distribution, all capital gains and losses, and the opportunity fund deferral decision.");
   }
   const qualified = resolveDirectQualifiedDividend(row,{taxYear:row.taxYear, filingStatus:"single",spousePresent:false,asOfDate:observedThrough}).amount;
@@ -375,7 +401,13 @@ export function calculateOrdinaryW2WithBankInterest(rawSources: unknown, rawWork
   const sources = bankSourcesSchema.parse(rawSources);
   const originals = bankWorkpaperSchema.parse(rawWorkpaper);
   const record = originals.originalInterest;
-  const needsSchedule = exceedsScheduleBIncomeThreshold(sources.bankInterest.interestIncome);
+  const taxableInterest = taxableStatementInterest(sources.bankInterest);
+  const hasTreasuryInterest = d(sources.bankInterest.usSavingsBondInterest).gt(0);
+  if (hasTreasuryInterest !== Boolean(originals.treasuryInterest) || (originals.treasuryInterest &&
+      originals.treasuryInterest.recipientTinLastFour !== sources.taxpayer.primary.ssn.slice(-4))) {
+    throw new Error("Match the original Box 3 recipient and confirm the full interest is taxable this year.");
+  }
+  const needsSchedule = exceedsScheduleBIncomeThreshold(taxableInterest.toFixed());
   if (needsSchedule ? !sources.scheduleBPartThree || !originals.noOtherScheduleBTriggersConfirmed || originals.noScheduleBTriggersConfirmed
     : !originals.noScheduleBTriggersConfirmed || originals.noOtherScheduleBTriggersConfirmed || sources.scheduleBPartThree) {
     throw new Error("Confirm the Schedule B threshold and the taxpayer's actual foreign account and foreign trust answers.");
@@ -385,7 +417,7 @@ export function calculateOrdinaryW2WithBankInterest(rawSources: unknown, rawWork
       sources.bankInterest.taxYear !== originals.taxYear || JSON.stringify(record.record) !== JSON.stringify(sources.bankInterest)) {
     throw new Error("Reconcile the bank statement with the actual taxpayer, year and interest source.");
   }
-  return projectOrdinaryW2(sources, originals, observedThrough, { bankInterest: d(sources.bankInterest.interestIncome) });
+  return projectOrdinaryW2(sources, originals, observedThrough, { bankInterest: taxableInterest });
 }
 
 export function digestOrdinaryUnemploymentSources(raw: unknown): string {
@@ -440,6 +472,31 @@ export function calculateJointOrdinaryWageForm1040(rawSources: unknown, rawWorkp
   const originals = jointWageWorkpaper.parse(rawWorkpaper);
   checkJointOriginals(sources, originals, observedThrough);
   return projectOrdinaryW2(sources, originals, observedThrough, { joint: true });
+}
+
+export function digestJointBankInterestSources(raw: unknown) {
+  return sourceDigest(jointBankSources.parse(raw));
+}
+
+export function calculateJointWagesWithBankInterest(raw: unknown, original: unknown, observedThrough: string) {
+  const sources = jointBankSources.parse(raw), workpaper = jointBankOriginals.parse(original);
+  checkJointOriginals(sources, workpaper, observedThrough);
+  const bank = sources.bankInterest, proof = workpaper.originalInterest;
+  const recipient = bank.accountHolder === "primary" ? sources.taxpayer.primary : sources.taxpayer.spouse;
+  const namedSpouses = [sources.taxpayer.primary,sources.taxpayer.spouse].filter(person => {
+    if (!person || person.ssn.replaceAll("-", "").slice(-4) !== proof.recipientLastFour) return false;
+    const given = normalizeName(person.firstName), surname = normalizeName(person.lastName);
+    const printedName = normalizeName(proof.recipientName).replace(/\b(\p{L})\.(?=\s|$)/gu, "$1");
+    return [given, given.replace(/\s+\p{L}\.?$/u,"")].some(name => name + " " + surname === printedName);
+  });
+  if (sources.w2s.length !== 2 || bank.taxYear !== workpaper.taxYear || !recipient ||
+      namedSpouses.length !== 1 || namedSpouses[0] !== recipient ||
+      JSON.stringify(proof.record) !== JSON.stringify(bank) ||
+      new Set([proof.sourceReference, ...workpaper.originalW2s.map(row => row.sourceReference)]).size !== 3 ||
+      exceedsScheduleBIncomeThreshold(bank.interestIncome) !== Boolean(sources.scheduleBPartThree)) {
+    throw new Error("Reconcile both W-2s, the bank statement recipient and the annual Schedule B answers.");
+  }
+  return projectOrdinaryW2(sources, workpaper, observedThrough, {joint:true, bankInterest:d(bank.interestIncome)});
 }
 
 function checkJointOriginals(sources: z.output<typeof jointWageSources>, originals: Pick<z.output<typeof jointWageWorkpaper>, "taxYear" | "originalW2s">, observedThrough: string) {

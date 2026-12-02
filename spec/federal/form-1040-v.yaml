@@ -1,4 +1,4 @@
-form: "Form 1040-V for a single wage earner mailing a check or money order"
+form: "Form 1040-V for single and joint wage returns paid by check or money order"
 irsReference: "https://www.irs.gov/pub/irs-prior/f1040v--2025.pdf; https://www.irs.gov/pub/irs-pdf/f1040v.pdf"
 notes: "Both annual voucher blanks are final. The private 2026 return still requires final Form 1040 instructions, tax tables and independent review."
 lines:
@@ -8,3 +8,6 @@ lines:
   - line: "3"
     formula: "Offer the voucher only after preparing a return with a positive line 37 balance. Require the filer to choose one check or money order and enter its actual amount independently. Accept a positive amount up to the balance, including a partial payment. Retain exact cents using Decimal. Reject a single check of $100 million or more. Keep the election local to the open form. Preparing the voucher does not pay the balance."
     testRef: "tests/pdf/ordinary-w2-payment-voucher.test.ts::rejects a mismatched year or invalid payment before producing a voucher"
+  - line: "1, 2 and 4 for a joint return"
+    formula: "Use the two spouses in the same order as on the prepared Form 1040. Enter the first SSN on line 1 and the second on line 2. Print both names, their middle initials where provided, and their domestic mailing address on line 4. Preserve the taxpayer's actual payment amount and the annual mailing instructions."
+    testRef: "tests/pdf/ordinary-w2-payment-voucher.test.ts::prints the joint filers in return order and the actual partial payment"

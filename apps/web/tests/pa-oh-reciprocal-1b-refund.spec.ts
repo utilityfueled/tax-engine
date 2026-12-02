@@ -1,7 +1,7 @@
 // Spec: spec/state/pa-oh-reciprocal-pairs.yaml browser-1b-2025. A full-year PA resident whose employer withheld Ohio tax
 // (2,000.60) in error enters the Ohio refund records in the ordinary PA completion panel, confirms, reviews, saves and reopens.
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { journeyActor, reconfirmReopenedPackets, type JourneyActor, type JourneyMode } from './helpers/journey-actor';
+import { journeyActor, type JourneyActor, type JourneyMode } from './helpers/journey-actor';
 import { distribution, savedGuidedState, seedGuidedState, startGuidedReturn } from './helpers/journey-distribution';
 import { paResidentOhioRefundBrowserState } from '../../../tests/fixtures/pa-oh-reciprocal-browser';
 
@@ -47,9 +47,14 @@ for (const { viewport, mode } of journeys) test.describe(`PA resident Ohio refun
     await actor.press(page.getByRole('button', { name: 'Add Ohio withholding refund records', exact: true }));
     await actor.press(page.getByRole('button', { name: 'Add Ohio refund W-2', exact: true }));
     for (const [label, value] of records) await actor.enter(control(page, label), value);
-    if (mode === 'keyboard') test.info().annotations.push({ type: 'reconfirmed-after-tab-traversal', description: (await reconfirmReopenedPackets(page, actor)).join('; ') || 'none' });
+    // Tabbing past the confirmed PA amounts leaves both PA packets confirmed (PA lane fix 38738140; before it, keyboard
+    // traversal saved grouped amounts and cleared both confirmations).
+    const traversed = required((await savedGuidedState(page, id)).sectionData['state-return']);
+    expect([traversed.paResidencySources?.sourceFactsConfirmed, traversed.paOrdinaryReturnFacts?.sourceFactsConfirmed]).toEqual([true, true]);
     await actor.press(page.getByRole('button', { name: 'Confirm Ohio refund records', exact: true }));
     await expect(region.first()).toContainText('Ohio refund records confirmed.');
+    // guided-1b-ohio-attachments: Ohio 2025 IT 1040 booklet pages 5 and 17.
+    await expect(region.first()).toContainText('complete the Schedule of Ohio Withholding and include copies of the W-2s that show the Ohio tax withheld');
     await actor.press(page.getByRole('button', { name: 'Confirm actual PA completion sources after the last edit', exact: true }));
     await expect.poll(async () => (await completion(page, id)).sourceFactsConfirmed).toBe(true);
     const confirmed = await completion(page, id);

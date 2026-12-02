@@ -120,6 +120,22 @@ Tests: `tests/engine/state/pa-oh-adversarial-triage.test.ts` (11).
 | `apps/web/src/components/pennsylvania-w2-paper-copy.tsx` | PA | Lists the attachments the taxpayer adds | 09bc2052 |
 | `apps/web/src/lib/guided-pa-reciprocity-facts.ts` | PA | Ungroups `actualPAWithheld` on confirm | 9007e978 |
 
+## Round four
+
+Recovery, distributions and browser cohorts are recorded in [recovery.md](recovery.md). Two packet changes came out of it:
+- 2B: the private PA-40 packet now prints the statement that the taxpayer is a resident of the reciprocal state (PA-40 IN 2025 page 11) after the PA-40 pages; the copy of the filed Ohio return stays the taxpayer's (`paper-2b-residency-statement`, 7d33b711).
+- 1B: the Ohio refund records panel now says what Ohio needs with the IT 1040 that claims the refund: the Schedule of Ohio Withholding and copies of the W-2s (Ohio 2025 booklet printed pages 5 and 17). The product does not prepare that Ohio return (`guided-1b-ohio-attachments`, 7d33b711).
+
+## Round-four edits outside this lane's own files
+
+| File | Lane | Edit | Commit |
+|---|---|---|---|
+| `apps/web/src/lib/guided-pa-reciprocity-facts.ts` | PA | Ungroups each reciprocity segment's actual payroll on confirm, as the residency confirmation does | bf020c41 |
+| `src/pdf/ordinary-w2-paper-pa40.ts` | PA | Adds the reciprocal residency statement page for the 2B claim; the attachment is listed as provided | 7d33b711 |
+| `apps/web/src/components/pennsylvania-w2-paper-copy.tsx` | PA | Says that the PA-40 file includes the residency statement | 7d33b711 |
+| `apps/web/src/components/guided-interview/pa-reciprocal-ohio-refund-details.tsx` | PA | One hint sentence on the Ohio IT 1040 attachments | 7d33b711 |
+| `tests/fixtures/state-cohort-recovery.ts` | Shared (mine) | The PA mover interview moved to `tests/fixtures/pa-mover-two-w2.ts` | e02d5fd6 |
+
 Known inherited failure (round three): `tests/apps/web/pa-private-schedule-c-paper.test.ts` "holds the wage and Schedule C Pennsylvania paper return at the identified federal paper step" fails on the merged tree at `expect(canCollectGuidedFederalOrdinaryPaperSources(state)).toBe(false)`. My branch differs from `claude/2026-state-returns` (1c20e668) only in lane files; the federal paper source check changed there (787dbd5e, 979a9b25). Inferred inherited from the diff, not run on the base.
 
 Known inherited failure: `tests/engine/state/pa-elective-deferrals.test.ts` "PA ordinary carries no code DD amount" fails on `claude/2026-state-returns` itself (main added `box12CodeDD` to the W-2 schema). Not changed here.

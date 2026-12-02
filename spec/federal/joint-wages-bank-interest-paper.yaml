@@ -1,0 +1,19 @@
+form: "Joint Form 1040 and Schedule B with two wage statements and one savings account"
+fullName: "Married filing jointly, standard deduction, one domestic bank payer and no other investment income"
+taxYear: 2026
+irsReference: "https://www.irs.gov/instructions/i1040sb"
+reviewStatus: "independent-review-pending"
+notes: |
+  The 2025 tax calculation uses the final annual instructions. The 2026
+  return remains provisional until its final instructions and tax table qualify.
+lines:
+  - line: "Form 1040 line 2b and Schedule B Part I"
+    formula: |
+      Transfer the interest once to the joint Form 1040 for either spouse's
+      individually held domestic account. Above $1,500 of unrounded interest,
+      attach the annual Schedule B with both names as shown on the joint return,
+      the primary taxpayer's SSN, bank name, and rounded interest on lines
+      1, 2 and 4. Use the explicitly confirmed annual Part III answers. Keep
+      each original W-2 for attachment. Exactly $1,500 requires no Schedule B
+      when the other triggers have been excluded.
+    testRef: "tests/pdf/joint-wages-bank-interest-paper.test.ts::prints both spouses and the primary SSN on the annual savings schedule"

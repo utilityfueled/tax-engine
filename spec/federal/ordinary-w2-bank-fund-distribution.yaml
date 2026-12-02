@@ -1,0 +1,35 @@
+form: "One W-2, savings interest, and fund capital gain distribution"
+taxYear: 2026
+irsReference: "https://www.irs.gov/instructions/i1040gi"
+notes: |
+  Final 2025 Form 1040 lines 7a/7b, Exception 1 and the qualified dividends
+  and capital gain worksheet; Schedule B Parts I–III. Retain provisional 2026
+  instructions and tax-table status. The three original income sources belong
+  to the same taxpayer and year. One domestic bank, Box 1 interest only; one
+  domestic fund, Boxes 1a/1b/2a only; no additional capital gains or losses,
+  carryover, foreign or nominee income, QOF deferral or special gain boxes.
+lines:
+  - line: "1040 lines 2b, 3a, 3b, 7a, 7b, 9, 15 and 16"
+    formula: |
+      Carry rounded 1099-INT Box 1, 1099-DIV Box 1a and 1099-DIV Box 2a
+      into income once. Carry a separately eligible Box 1b to 3a and apply the
+      QDCG worksheet to qualified dividends and Box 2a. The bank does not
+      change Exception 1 when the verified fund distribution is the only gain.
+      With wages $35,000, interest $1,700.25, ordinary dividends $1,600.51,
+      qualified dividends zero and capital distribution $35,000.50, total
+      income is $73,302. With $3,250 withheld, final 2025 tax is $3,851 and
+      balance due $601. Provisional 2026 tax is $3,582 and balance due $332.
+    testRef: "tests/apps/web/ordinary-bank-fund-distribution.test.ts::reopens all three verified originals and reports fund capital gains apart from both Schedule B amounts"
+  - line: "Schedule B parts I, II and III"
+    formula: |
+      Use original unrounded bank interest and gross ordinary dividends as
+      separate $1,500 thresholds. Box 2a never triggers Schedule B. If required,
+      use the actual annual Part III answers. Keep the taxable interest payer
+      and fund's ordinary dividend payer in their respective parts. Hold
+      changed original amounts, mismatched recipient or missing capital evidence.
+    testRef: "tests/apps/web/ordinary-bank-fund-distribution.test.ts::requires separate bank and fund evidence and checks the thresholds before rounding"
+  - line: "Unresolved estimated tax"
+    formula: |
+      An unresolved balance of at least $1,000 still needs the existing
+      estimated-payment review before this combined filing copy can be printed.
+    testRef: "tests/apps/web/ordinary-bank-fund-distribution.test.ts::holds the saved paper return when underpayment remains unresolved"

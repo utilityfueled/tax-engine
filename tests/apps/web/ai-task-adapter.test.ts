@@ -585,10 +585,16 @@ describe("task-based candidate AI adapter", () => {
       expect(recordUnknownAttempt).toHaveBeenCalledExactlyOnceWith(expect.anything(), { providerRequestId: id });
     }
   });
-  it("holds completed provider text with provably zero visible output tokens", async () => {
+  it("holds complete and partial provider text with provably zero visible output tokens", async () => {
     const id = "resp_fixtureVisibleTokens";
     const cases = [
       ["openai", envelope(undefined, { id, usage: { input_tokens: 100, output_tokens: 0, total_tokens: 100 } }), id],
+      ["openai", envelope('{"summary":', { id, status: "incomplete", usage: {
+        input_tokens: 100, output_tokens: 3, output_tokens_details: { reasoning_tokens: 3 },
+      } }), id],
+      ["google", { modelVersion: "gemini-3.8-flash", candidates: [{ finishReason: "MAX_TOKENS",
+        content: { parts: [{ text: '{"summary":' }] } }],
+        usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 0, thoughtsTokenCount: 3 } }, undefined],
       ["openai", envelope(undefined, { id, usage: { input_tokens: 100, output_tokens: 3,
         output_tokens_details: { reasoning_tokens: 3 } } }), id],
       ["google", { modelVersion: "gemini-3.8-flash", candidates: [{ finishReason: "STOP",
@@ -611,6 +617,10 @@ describe("task-based candidate AI adapter", () => {
   it("preserves consistent usage when reported visible output is permitted", async () => {
     const cases = [
       ["openai", envelope(undefined, { usage: { input_tokens: 100, output_tokens: 3 } }), true, 3],
+      ["openai", envelope('{"summary":', { status: "incomplete", usage: { input_tokens: 100, output_tokens: 3 } }), false, 3],
+      ["google", { modelVersion: "gemini-3.8-flash", candidates: [{ finishReason: "MAX_TOKENS",
+        content: { parts: [{ text: '{"summary":' }] } }],
+        usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 1, thoughtsTokenCount: 2 } }, false, 3],
       ["openai", envelope(undefined, { usage: { input_tokens: 100, output_tokens: 3,
         output_tokens_details: { reasoning_tokens: 2 } } }), true, 3],
       ["openai", envelope(undefined, { output: [{ type: "message", content: [{ type: "refusal" }] }],
