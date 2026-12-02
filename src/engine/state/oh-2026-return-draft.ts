@@ -103,10 +103,16 @@ export function calculateOhio2026ReturnDraft(input: TaxYearInput, sources: unkno
     : Decimal.min(baseline.taxAfterJointCredit, roundDollar(federalEic.times('0.30')));
   const taxAfterEarnedIncomeCredit = baseline.taxAfterJointCredit.minus(earnedIncomeCredit);
   // The full-year investment methods already reconciled domicile and income.
-  const nrc = (reciprocal && !partYearReciprocal) || actual.treasuryCoupon || fullYearBankInterest || fullYearCashDividend
+  // Spec state/oh-pa-reciprocal-bank-interest.yaml: beside the full-year PA reciprocal wages, Ohio AGI is the bank interest
+  // of a PA domiciliary, which is not allocable to Ohio (RC5747.20(B)(6)); the line 14 compensation stays out of IT NRC
+  // column B (2025 booklet p.35), so the IT NRC credits all of the tax.
+  const reciprocalBankInterest = reciprocal && !partYearReciprocal && bankInterest;
+  const nrcFacts = reciprocalBankInterest ? { ...actual.residency, owners: actual.residency.owners.map(owner => owner.amounts
+    ? { ...owner, amounts: { ...owner.amounts, wages: { ...owner.amounts.wages, nonresidentOhioAmount: '0' } } } : owner) } : actual.residency;
+  const nrc = ((reciprocal && !partYearReciprocal) && !reciprocalBankInterest) || actual.treasuryCoupon || fullYearBankInterest || fullYearCashDividend
     ? { line19: new Decimal(0), line20: new Decimal(0), lines: [] } : calculateOhioITNRC({ taxYear: 2026, filingStatus: actual.filingStatus,
     federalAgi, ohioAgi, taxRemainingBeforeResidencyCredits: taxAfterEarnedIncomeCredit,
-    residencyFacts: actual.residency });
+    residencyFacts: nrcFacts });
   // The draft worksheet requires a nonresident period, and Part B requires a part-year owner.
   const { owners } = actual.residency;
   const nrcLines = owners.every(owner => owner.status === 'full_year_resident') ? []
@@ -134,9 +140,12 @@ export function calculateOhio2026ReturnDraft(input: TaxYearInput, sources: unkno
     'Current complete full-year PA ordinary employee originals; RC5747.05(A)(2). Ohio AGI0; excluded compensation creates neither NRC nor resident credit. No final2026 form qualification.');
   if (treasuryCouponDeduction) audit.record('OH2026 enacted Treasury coupon draft', 'direct-treasury-coupon', 'Direct United States Treasury coupon exempt from Ohio income tax', treasuryCouponDeduction,
     'Subtract the exact source-qualified direct Treasury coupon from unrounded federal income included in AGI before rounding the Ohio amount; RC5747.01(A)(3) and 31 USC3124(a).');
-  if (bankInterest && (fullYearBankInterest || nonresidentBankInterest || combinedInvestment)) {
+  const paRefundBankInterest = bankInterest && context.methodId === 'oh-2026-pa-withholding-refund-resident-draft-v1';
+  if (bankInterest && (fullYearBankInterest || nonresidentBankInterest || combinedInvestment || reciprocalBankInterest || paRefundBankInterest)) {
     audit.record('OH2026 enacted bank interest draft', 'ohio-bank-interest', 'Ordinary bank interest allocated to Ohio', new Decimal(bankInterestOhioAllocation),
-      fullYearBankInterest
+      reciprocalBankInterest ? 'A PA domiciliary\'s exact reconciled Box 1 bank credits are not allocable to Ohio under RC5747.20(B)(6); they stay in Ohio AGI after line 14 and the IT NRC credits them.'
+      : paRefundBankInterest ? 'All exact reconciled Box 1 bank credits are allocated to Ohio for the full-year resident under RC5747.20(A).'
+      : fullYearBankInterest
         ? 'All exact reconciled Box 1 bank credits are allocated to Ohio for the full-year resident under RC5747.20(A).'
         : nonresidentBankInterest ? 'All exact reconciled Box 1 bank credits fall outside verified Ohio domicile under RC5747.20(B)(6).'
           : 'Sum exact reconciled Box 1 bank credits received during confirmed Ohio domicile under RC5747.20(A), (B)(6), and (C).');

@@ -137,7 +137,8 @@ it('carries actual corporate interest and capital once into Ohio federal AGI wit
   const input = source(), federal = calculateFederalTax(input), ohio = buildOhioResidentReturnInput(input, federal);
   const baseline = source(); baseline.form1099DA = []; const base = calculateFederalTax(baseline);
   expect(federal.agi.minus(base.agi).toFixed()).toBe('200.02');
-  expect(ohio.federalAgi.eq(federal.agi)).toBe(true);
+  // IT 1040 line 1 is federal AGI rounded once (spec state/oh-cents-source-rounding.yaml#every-path): 85,200.02 -> 85,200.
+  expect([federal.agi.toFixed(), new Decimal(ohio.federalAgi).toFixed()]).toEqual(['85200.02', '85200']);
   expect(new Decimal(ohio.federalInterestExemptFromOhio ?? 0).toFixed()).toBe('0');
   expect(new Decimal(ohio.qualifyingBusinessIncome ?? 0).toFixed()).toBe('0');
   const capital = calculateDigitalAssetStateSources(input, 'OH').form1099B[0].transactions[0];

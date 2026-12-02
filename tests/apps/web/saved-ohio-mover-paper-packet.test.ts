@@ -13,7 +13,7 @@ import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
 import { prepareSavedOhioW2PaperPacket } from "@/lib/saved-ohio-w2-paper-packet";
 import { createWorkspaceRecord } from "@/lib/workspace-storage";
 import { required } from "../../fixtures/guided-oh-resident-credit-complete";
-import { ohioPrivateMoverGuided, paperMoverIntoOhio, paperMoverOutOfOhio, paperNewYorkNonresident, type OhioMoverPaperShape } from "../../fixtures/oh-private-mover-guided";
+import { ohioPrivateMoverGuided, paperMoverIntoOhio, paperMoverIntoOhioTwoEmployers, paperMoverOutOfOhio, paperNewYorkNonresident, type OhioMoverPaperShape } from "../../fixtures/oh-private-mover-guided";
 
 const bundlePath = "forms/blank/2025/oh-it1040-bundle.pdf", nrcPath = "forms/blank/2025/oh-it-nrc.pdf";
 const pages = [["bundle", 0], ["bundle", 1], ["bundle", 6], ["bundle", 7], ["bundle", 10], ["bundle", 11], ["nrc", 0]];
@@ -113,4 +113,30 @@ it("serves the exact 2025 IT NRC blank to the private paper form", async () => {
   const { rehearsalBlankFile } = await import("@/lib/private-paper-rehearsal");
   expect(rehearsalBlankFile("2025", "oh-it-nrc")).toEqual(["2025", "oh-it-nrc.pdf"]);
   expect(rehearsalBlankFile("2026", "oh-it-nrc")).toBeNull();
+});
+
+it("prints the identified part-year return for a mover with a Virginia employer and a Columbus employer from a saved interview", async () => {
+  // Same amounts as the one-W-2 mover: line 1 24,400 + 36,600 = 61,000; tax 1,244; IT NRC 1a 61,000, 1b 36,600, .4000, 498;
+  // 746; refund 54. The Virginia W-2 has no Ohio row, so only the Columbus W-2's Ohio Copy 2 is entered and listed on
+  // Schedule W (row 1); the VA withholding 900 is not Ohio withholding.
+  const shape = paperMoverIntoOhioTwoEmployers, columbus = required(required(shape.statements?.[1]).rows[0]);
+  const reopened = required(parseGuidedFlowState(JSON.stringify(ohioPrivateMoverGuided(shape))));
+  const workspace = createWorkspaceRecord("ohio-mover-two-employers");
+  workspace.returnSummary.targetTaxYear = 2025;
+  const paper = { firstName: "Jordan", middleInitial: "A", lastName: "Example", ssn: "111-22-3333", employerEin: "90-7000615", ohioEmployerID: columbus.id,
+    wages: "36600", federalWithheld: "3000", stateWages: columbus.wages, stateWithheld: columbus.withheld,
+    street: shape.mailing.street, apartment: "", city: shape.mailing.city, state: shape.mailing.state, zip: shape.mailing.zip, telephone: "6145550174", confirmed: true };
+  const args = { state: reopened, workspace, observedThrough: "2026-04-01", cacheWorkspaceId: null, paper,
+    template: await readFile(bundlePath), nrcTemplate: await readFile(nrcPath) };
+  const result = await prepareSavedOhioW2PaperPacket(args);
+  expect([result.refund, result.amountDue, result.pageCount]).toEqual(["54", "0", 7]);
+  verify(result.packet, "2", [
+    { L1: "61000", L5: "58850", PRIM_NON_RES_STATE: "VA" }, { L8A: "1244", L9: "498", L10: "746", L14: "800", L26: "54" }, {}, { SchedC_L38: "498" },
+    { SchedW_A: "800", SchedW_B_L1_EIN: "907000615", SchedW_B_L1_OHID: "07100415", SchedW_B_L1_WAGE: "36600", SchedW_B_L1_FITW: "3000",
+      SchedW_B_L1_OHWAGE: "36600", SchedW_B_L1_OHIT: "800", SchedW_B_L2_WAGE: "" }, {},
+    { "1a": "61000", "1b": "36600", "18b": "24400", "19": ".4000", "20": "498" },
+  ]);
+  // Entering the Virginia W-2 as a second Ohio Copy 2 holds.
+  await expect(prepareSavedOhioW2PaperPacket({ ...args, paper: { ...paper, additionalCopies: [{ employerEin: "90-7000614", ohioEmployerID: "71000414",
+    wages: "24400", federalWithheld: "2000", stateWages: "24400", stateWithheld: "900" }] } })).rejects.toThrow("each W-2 with an Ohio row");
 });

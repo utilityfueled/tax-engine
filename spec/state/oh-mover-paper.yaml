@@ -17,8 +17,15 @@ notes: |
   and only the other domicile state's row besides; Schedule of Credits lines 9 and 38 only; refund, or a balance of at
   most $500 paid with the return. Everything else holds with a named message, including a reciprocity state (its line 14
   method is on the review path only), a balance above $500 (IT/SD 2210), interest, pensions and business income.
-  Uncertain: only IT NRC page 1 is printed; pages 2 and 3 (Sections II and III, business income) are blank for these
-  wage-only cohorts and are left out, as on the reviewed redacted packet.
+  IT NRC pages (checked 2026-12-02 against the 2025 booklet): printed page 5, "Include all necessary schedules and
+  worksheets."; printed page 36, Section II: "List every sole proprietorship or pass-through entity in which you held an
+  ownership interest during the tax year."; printed page 37, Section III: "Complete a separate Section III for each sole
+  proprietorship or pass-through entity having property, payroll, and/or sales in Ohio." A wage-only filer has no entity to
+  list and no Section III to complete, so pages 2 and 3 are not necessary and the packet includes only page 1 (Section I).
+  The booklet has no sentence that says to include a blank IT NRC page; the form's own page 2 text ("Report each business
+  from which the taxpayer received business income or loss") likewise has nothing to report.
+  Spec #two-employers: a W-2 from an employer in the other state with no Ohio row has no Ohio Copy 2; only W-2s with an
+  Ohio row are entered and listed on Schedule W, and a W-2 without one may show only the other state's rows.
 lines:
   - line: "mover-in"
     description: "Mover into Ohio (VA to Ohio 7/1): IT 1040, Credits, Withholding and IT NRC from a saved interview"
@@ -40,3 +47,11 @@ lines:
     description: "The private paper form fetches the exact 2025 IT NRC blank"
     formula: "rehearsalBlankFile('2025','oh-it-nrc') = ['2025','oh-it-nrc.pdf']; 2026 null."
     testRef: "tests/apps/web/saved-ohio-mover-paper-packet.test.ts::serves the exact 2025 IT NRC blank to the private paper form"
+  - line: "nrc-pages"
+    description: "Only IT NRC page 1 (Section I) for wage-only filers: 7 pages in all"
+    formula: "Booklet p.5 'Include all necessary schedules and worksheets.'; p.36-37 Sections II and III only for entities. Packet = IT 1040 (2), Credits (2), Schedule W (2), IT NRC page 1."
+    testRef: "tests/apps/web/saved-ohio-mover-paper-packet.test.ts::prints the identified part-year return for a move into Ohio from a saved interview"
+  - line: "two-employers"
+    description: "Saved mover interview with a Virginia employer (no Ohio row) and a Columbus employer"
+    formula: "Line 1 24,400 + 36,600 = 61,000; tax 1,244; IT NRC .4000, 498; 746; withholding 800 (Columbus W-2 only); refund 54; Schedule W row 1 only. Entering the VA W-2 as an Ohio Copy 2 holds."
+    testRef: "tests/apps/web/saved-ohio-mover-paper-packet.test.ts::prints the identified part-year return for a mover with a Virginia employer and a Columbus employer from a saved interview"
